@@ -98,6 +98,23 @@ def hydrate_multimodal_messages(
     return hydrated
 
 
+def _row_has_thinking_or_tools(messages: list[dict[str, Any]]) -> bool:
+    """Return True if any assistant message has structured thinking or tool_calls."""
+    for m in messages:
+        if m.get("role") == "tool_declare":
+            return True
+        if m.get("role") == "assistant":
+            if m.get("tool_calls"):
+                return True
+            content = m.get("content")
+            if isinstance(content, list) and any(
+                isinstance(p, dict) and p.get("type") == "thinking" and p.get("thinking")
+                for p in content
+            ):
+                return True
+    return False
+
+
 def build_multimodal_sft_datums(
     renderer: Any,
     train_on_what: Any,
@@ -107,11 +124,18 @@ def build_multimodal_sft_datums(
     max_ctx: int = 65536,
     repo_root: Path = _REPO_ROOT,
 ) -> tuple[list[Any], int]:
-    """Render any text, tool-calling, or multimodal JSONL row into Tinker `Datum` objects using `mi.length`."""
+    """Render any text, tool-calling, or multimodal JSONL row into Tinker `Datum` objects using `mi.length`.
+
+    - Renders rows without structured `thinking` or `tool_calls` at `effort=0.0` so training
+      direct-answer datasets NEVER teaches empty thinking blocks at `effort=0.5`!
+    - Normalizes per-example weights (`example` weighting, matching Stage 16A) so 16K-token
+      multi-file rows never drown out shorter tool-calling trajectories.
+    """
     from tinker_cookbook.supervised.common import datum_from_model_input_weights
 
     msgs = hydrate_multimodal_messages(row["messages"], repo_root=repo_root, training=True)
-    rendered = renderer.build_supervised_examples(msgs, train_on_what=train_on_what, effort=effort)
+    row_effort = effort if _row_has_thinking_or_tools(msgs) else 0.0
+    rendered = renderer.build_supervised_examples(msgs, train_on_what=train_on_what, effort=row_effort)
     if not rendered:
         raise ValueError(f"No supervised examples rendered for row {row.get('id')}")
     datums: list[Any] = []
@@ -121,7 +145,12 @@ def build_multimodal_sft_datums(
         max_len = max(max_len, n_tok)
         if n_tok > max_ctx:
             raise ValueError(f"Row {row.get('id')} length {n_tok} exceeds max_ctx {max_ctx}")
-        datums.append(datum_from_model_input_weights(mi, weights, max_length=None))
+        # Example-level weight normalization (matching Stage16A `sft_weighting: "example"`)
+        w_t = weights if isinstance(weights, torch.Tensor) else torch.tensor(weights, dtype=torch.float32)
+        w_sum = float(w_t[1:].sum().item()) if len(w_t) > 1 else 0.0
+        if w_sum > 0.0:
+            w_t = (w_t.to(dtype=torch.float32) / w_sum) * 256.0
+        datums.append(datum_from_model_input_weights(mi, w_t, max_length=None))
     return datums, max_len
 
 
@@ -419,10 +448,14 @@ def run_stage17_unified_sft(
             prog = (step - 1) / max(1, cfg.total_steps - 1)
             cos_mult = 0.1 + 0.45 * (1.0 + math.cos(math.pi * prog))
 
-            # 1) Differentiable numerical batch (calibration warmstart first, then interleaved!)
-            do_num = (step <= cfg.calib_warmup_steps) or (step % max(1, cfg.num_every_n_steps) == 0)
+            # 1) Differentiable numerical batch (soft-bounded log1p loss to prevent gradient spikes,
+            #    using Track 0 calibration heavily in first 20 steps while ALWAYS running SFT alongside!)
+            do_num = step % max(1, cfg.num_every_n_steps) == 0
             if do_num and prepared_num:
-                pool_src = prepared_calib if step <= cfg.calib_warmup_steps else prepared_num
+                if step <= cfg.calib_warmup_steps:
+                    pool_src = prepared_calib
+                else:
+                    pool_src = prepared_num
                 idxs = rng.choice(len(pool_src), size=min(cfg.num_batch_size, len(pool_src)), replace=False)
                 batch_items = [pool_src[int(i)] for i in idxs]
                 datums = [item[4] for item in batch_items]
@@ -435,21 +468,26 @@ def run_stage17_unified_sft(
                         z = extract_multislot_log_odds(lp, pos, safe_spec)
                         lv, _m = compute_num_loss(z, task)
                         if torch.isfinite(lv):
-                            losses.append(lv)
+                            # Soft log1p compression bounds high-scale ODE/linalg residuals so all
+                            # 21 numerical subtracks contribute balanced gradients without shocking LoRA!
+                            lv_bounded = torch.log1p(lv.clamp_min(0.0))
+                            losses.append(lv_bounded)
                             val = float(lv.detach().item())
                             num_losses.append(val)
                             by_tr.setdefault(num_task_track_name(task), []).append(val)
                     tot = torch.stack(losses).mean() if losses else torch.tensor(0.0, requires_grad=True)
                     return tot, {"num_loss": float(tot.detach().item())}
 
+                # Linear warmup for first 10% of steps
+                warmup_mult = min(1.0, step / max(1, cfg.total_steps // 10))
                 tc.forward_backward_custom(datums, _num_loss_fn).result()
-                tc.optim_step(types.AdamParams(learning_rate=cfg.num_lr * cos_mult, grad_clip_norm=1.0)).result()
+                tc.optim_step(types.AdamParams(learning_rate=cfg.num_lr * cos_mult * warmup_mult, grad_clip_norm=0.5)).result()
                 if num_losses:
                     step_rec["num_loss"] = round(float(np.mean(num_losses)), 5)
                     step_rec["num_tracks"] = {k: round(float(np.mean(v)), 4) for k, v in sorted(by_tr.items())}
 
-            # 2) Unified multimodal + tool + text SFT batch (after initial calibration warmup)
-            if step > cfg.calib_warmup_steps and sft_pool:
+            # 2) Unified multimodal + tool + text SFT batch (EVERY step from Step 1 — never unanchored!)
+            if sft_pool:
                 batch_datums: list[Any] = []
                 skipped = 0
                 src_counts: dict[str, int] = {}
@@ -471,8 +509,9 @@ def run_stage17_unified_sft(
                         if skipped <= 2:
                             print(f"[stage17] skip row {row.get('id')}: {type(exc).__name__}: {exc}", flush=True)
                 if batch_datums:
+                    warmup_mult = min(1.0, step / max(1, cfg.total_steps // 10))
                     fb = tc.forward_backward(batch_datums, loss_fn="cross_entropy").result()
-                    tc.optim_step(types.AdamParams(learning_rate=cfg.lr * cos_mult, grad_clip_norm=1.0)).result()
+                    tc.optim_step(types.AdamParams(learning_rate=cfg.lr * cos_mult * warmup_mult, grad_clip_norm=1.0)).result()
                     step_rec["sft_loss"] = round(float(fb.metrics.get("loss:sum", 0.0)), 5)
                     step_rec["sft_datums"] = len(batch_datums)
                     step_rec["sft_skipped"] = skipped
