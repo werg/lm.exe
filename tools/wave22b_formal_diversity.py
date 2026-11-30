@@ -1670,6 +1670,15 @@ def _build_formal_contract_spec_body(task: dict[str, Any]) -> str:
         f"(vendored implementation bodies are intentionally hidden; use their types, signatures, "
         f"and formal contracts/docstrings to determine exact behavior)."
     ]
+    if lang == "dafny":
+        parts.append(
+            "#### Dafny Runtime & Extern Host Contract\n"
+            "- Standard Dafny CLI `Main(args: seq<string>)` convention: `args[0]` is the executable name, "
+            "and `args[1..]` correspond 1-to-1 to `Command argv` (so `args[1]` is `argv[0]`, `args[2]` is `argv[1]`, etc.).\n"
+            "- `HostExt.HttpRequest(baseUrl, meth, path, payload)` issues `http.request` to `baseUrl + path` with method `meth`; "
+            "when `payload` is non-empty, it sends `headers: {\"Content-Type\": \"application/json\"}` and `body: payload` "
+            "(when `payload` is empty, it omits `Content-Type` and body)."
+        )
 
     # 1. Show CLI orchestration (`src/Main.*` and non-vendor app helpers, excluding Python extern glue)
     app_keys = [k for k in sorted(files.keys()) if not k.startswith("vendor/") and not k.endswith(".py")]
