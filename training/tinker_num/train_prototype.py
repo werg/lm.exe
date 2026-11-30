@@ -42,6 +42,12 @@ from tinker_num.log_odds_head import (  # noqa: E402
 from tinker_num.track_a_linalg_qp import TrackATask, compute_track_a_loss, generate_track_a_tasks  # noqa: E402
 from tinker_num.track_b_ode_pde import TrackBTask, compute_track_b_loss, generate_track_b_tasks  # noqa: E402
 from tinker_num.track_c_vision_graphics import TrackCTask, compute_track_c_loss, generate_track_c_tasks  # noqa: E402
+from tinker_num.track_d_ml import (  # noqa: E402
+    TrackDTask,
+    compute_track_d_loss,
+    compute_track_d_rl_reward,
+    generate_track_d_tasks,
+)
 
 
 DEFAULT_MODEL = "thinkingmachines/Inkling-2-Mini:peft:65536:free"
@@ -55,7 +61,28 @@ def _compute_any_loss(z_pred: torch.Tensor, task: Any) -> tuple[torch.Tensor, di
         return compute_track_b_loss(z_pred, task)
     if isinstance(task, TrackCTask):
         return compute_track_c_loss(z_pred, task)
+    if isinstance(task, TrackDTask):
+        return compute_track_d_loss(z_pred, task)
     raise TypeError(f"Unsupported numerical task type: {type(task)}")
+
+
+def compute_any_rl_reward(z_pred: torch.Tensor, task: Any) -> float:
+    """Bounded [0, 1] end-to-end RL reward across all 4 tracks (A/B/C/D)."""
+    if isinstance(task, TrackDTask):
+        return compute_track_d_rl_reward(z_pred, task)
+    with torch.no_grad():
+        loss, m = _compute_any_loss(z_pred, task)
+        lv = float(loss.item())
+        if not math.isfinite(lv):
+            return 0.0
+        if isinstance(task, TrackCTask):
+            return float(max(0.0, min(1.0, 0.5 * m.get("ssim", 0.0) + 0.5 * math.exp(-3.0 * m.get("pixel_l1", 1.0)))))
+        if isinstance(task, TrackATask):
+            err = m.get("rel_residual", m.get("kkt_residual", lv))
+            return float(math.exp(-max(0.0, 2.0 * err)))
+        if isinstance(task, TrackBTask):
+            return float(math.exp(-max(0.0, m.get("traj_rmse", 1.0) + 0.25 * m.get("ode_residual", 1.0))))
+    return 0.0
 
 
 def _task_track_name(task: Any) -> str:
@@ -65,6 +92,8 @@ def _task_track_name(task: Any) -> str:
         return "track_b/ode_cheb"
     if isinstance(task, TrackCTask):
         return f"track_c/{task.subtrack}"
+    if isinstance(task, TrackDTask):
+        return f"track_d/{task.subtrack}"
     return "unknown"
 
 
@@ -104,6 +133,11 @@ def _build_datasets(
                 allow_unit_test_fallback=allow_fallback_images,
             )
         )
+    if "d" in tracks:
+        per_sub_train = max(2, num_train // 4)
+        per_sub_eval = max(1, num_eval // 4)
+        train_tasks.extend(generate_track_d_tasks(num_per_subtrack=per_sub_train, seed=404, split="train"))
+        eval_tasks.extend(generate_track_d_tasks(num_per_subtrack=per_sub_eval, seed=404, split="eval"))
     return train_tasks, eval_tasks
 
 
@@ -275,7 +309,7 @@ def run_live_tinker_prototype(
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--tracks", default="a,b,c", help="Comma-separated tracks from {a,b,c}")
+    ap.add_argument("--tracks", default="a,b,c,d", help="Comma-separated tracks from {a,b,c,d}")
     ap.add_argument("--steps", type=int, default=40)
     ap.add_argument("--batch-size", type=int, default=8)
     ap.add_argument("--lr", type=float, default=2e-4)

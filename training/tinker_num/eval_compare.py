@@ -15,6 +15,7 @@ import torch
 from .track_a_linalg_qp import TrackATask, compute_track_a_loss
 from .track_b_ode_pde import CHEB_MODES, TrackBTask, compute_track_b_loss
 from .track_c_vision_graphics import TrackCTask, compute_track_c_loss
+from .track_d_ml import TrackDTask, compute_track_d_loss
 
 
 _FLOAT_RE = re.compile(r"[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?")
@@ -60,6 +61,8 @@ def evaluate_text_baseline_response(task: Any, response_text: str, generated_tok
             loss, metrics = compute_track_b_loss(t_vec, task)
         elif isinstance(task, TrackCTask):
             loss, metrics = compute_track_c_loss(t_vec, task)
+        elif isinstance(task, TrackDTask):
+            loss, metrics = compute_track_d_loss(t_vec, task)
         else:
             raise TypeError(f"Unsupported task type: {type(task)}")
     return {

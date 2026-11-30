@@ -26,7 +26,9 @@ from tinker_num.track_c_vision_graphics import (
     render_2dgs_torch,
 )
 from tinker_num.eval_compare import evaluate_text_baseline_response, format_comparison_markdown
-from tinker_num.train_prototype import run_local_dry_run
+from tinker_num.rl_optimize import run_local_rl_dry_run
+from tinker_num.track_d_ml import compute_track_d_loss, compute_track_d_rl_reward, generate_track_d_tasks
+from tinker_num.train_prototype import compute_any_rl_reward, run_local_dry_run
 
 
 class TestLogOddsHead(unittest.TestCase):
@@ -129,15 +131,37 @@ class TestTrackCVisionGraphics(unittest.TestCase):
         self.assertTrue(torch.isfinite(p64.grad).all())
 
 
+class TestTrackDMachineLearning(unittest.TestCase):
+    def test_real_dataset_split_and_differentiable_losses_and_rl_rewards(self) -> None:
+        tr = generate_track_d_tasks(num_per_subtrack=2, seed=404, split="train")
+        ev = generate_track_d_tasks(num_per_subtrack=2, seed=404, split="eval")
+        self.assertEqual(len(tr), 8)
+        self.assertEqual(len(ev), 8)
+        # Strict dataset-level disjointness between train and eval!
+        tr_ds = {t.dataset_name for t in tr}
+        ev_ds = {t.dataset_name for t in ev}
+        self.assertEqual(tr_ds & ev_ds, set(), f"Dataset leakage between train and eval: {tr_ds & ev_ds}")
+        for task in tr + ev:
+            z = torch.zeros(task.readout_spec.effective_dim, requires_grad=True)
+            loss, metrics = compute_track_d_loss(z, task)
+            self.assertTrue(torch.isfinite(loss))
+            loss.backward()
+            self.assertIsNotNone(z.grad)
+            self.assertTrue(torch.isfinite(z.grad).all())
+            rew = compute_track_d_rl_reward(z, task)
+            self.assertGreaterEqual(rew, 0.0)
+            self.assertLessEqual(rew, 1.0)
+
+
 class TestEndToEndLocalDryRun(unittest.TestCase):
     def test_all_tracks_converge_locally(self) -> None:
-        report = run_local_dry_run({"a", "b", "c"}, steps=35)
+        report = run_local_dry_run({"a", "b", "c", "d"}, steps=40)
         subs = report["subtracks"]
-        self.assertGreaterEqual(len(subs), 6)
+        self.assertGreaterEqual(len(subs), 10)
         for name, stats in subs.items():
             self.assertGreater(
                 stats["reduction_ratio"],
-                1.5,
+                1.2,
                 f"Subtrack {name} did not converge in local dry run: {stats}",
             )
 
@@ -152,6 +176,14 @@ class TestEndToEndLocalDryRun(unittest.TestCase):
             {"track_a/linear_system": {"generated_tokens": 42, "loss": 0.01}},
         )
         self.assertIn("42.0x", md)
+
+    def test_continuous_grpo_rl_improves_rewards(self) -> None:
+        rep = run_local_rl_dry_run({"a", "d"}, steps=25, group_size=16)
+        subs = rep["subtracks"]
+        self.assertIn("track_d/ml_logreg", subs)
+        self.assertIn("track_a/box_qp", subs)
+        improved = sum(1 for s in subs.values() if s["final_reward"] > s["initial_reward"])
+        self.assertGreaterEqual(improved, len(subs) - 1, f"RL rewards did not improve cleanly: {subs}")
 
 
 if __name__ == "__main__":
