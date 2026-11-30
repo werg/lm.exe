@@ -7900,6 +7900,7 @@ def _execute_zig_native(
             "exec_kind": exec_kind,
             "instrument": instrument,
             "needs_host": needs_host,
+            "opt": "ReleaseSafe",
         }
         bin_key = _sha256(cache_payload)
         cached_bin = bins_cache / f"zig_{bin_key[:24]}"
@@ -7929,7 +7930,7 @@ def _execute_zig_native(
                     zig_bin,
                     "build-exe",
                     "-O",
-                    "Debug",
+                    "ReleaseSafe",
                     f"-femit-bin={tmp_out_bin}",
                 ]
                 if exec_kind == "function":
@@ -8670,7 +8671,7 @@ def _execute_haskell_native(
         cmd = [runghc_bin, "--", "-Wno-missed-extra-shared-lib", *hs_ext_flags, *inc_flags, run_target]
         if exec_kind == "cli":
             cmd.extend(prepared.get("argv") or [])
-        return _execute_compiled_runs(
+        res = _execute_compiled_runs(
             prepared,
             lang_label="Haskell",
             cmd=cmd,
@@ -8680,6 +8681,24 @@ def _execute_haskell_native(
             timeout_s=timeout_s,
             needs_host=needs_host,
         )
+        # Strip compile-time GHC warning blocks emitted by runghc (e.g. [GHC-98887] Safe Haskell warnings)
+        # so runtime CLI stderr reflects only program output.
+        _ghc_warn_re = re.compile(
+            r"(?:^|\n)(?:<no location info>|[^\n]+\.hs:\d+:\d+): warning: \[GHC-\d+\][^\n]*(?:\n(?:[ \t]+[^\n]*|\s*))*",
+            re.MULTILINE,
+        )
+        def _strip_ghc_warnings(text: str) -> str:
+            if "warning: [GHC-" not in text:
+                return text
+            cleaned = _ghc_warn_re.sub("\n", text)
+            return cleaned.lstrip("\n")
+        if isinstance(res.get("stderr"), str):
+            res["stderr"] = _strip_ghc_warnings(res["stderr"])
+        if isinstance(res.get("cli"), dict) and isinstance(res["cli"].get("stderr"), str):
+            res["cli"]["stderr"] = _strip_ghc_warnings(res["cli"]["stderr"])
+        if isinstance(res.get("outcome"), dict) and isinstance(res["outcome"].get("stderr"), str):
+            res["outcome"]["stderr"] = _strip_ghc_warnings(res["outcome"]["stderr"])
+        return res
 
 
 def _execute_native(prepared: dict[str, Any], *, instrument: bool, runs: int = 2) -> dict[str, Any]:
