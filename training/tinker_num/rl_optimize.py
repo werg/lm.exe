@@ -248,7 +248,7 @@ def run_live_tinker_rl(
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--tracks", default="a,b,c,d,e")
+    ap.add_argument("--tracks", default="a,b,c,d,e,f")
     ap.add_argument("--steps", type=int, default=30)
     ap.add_argument("--batch-size", type=int, default=8)
     ap.add_argument("--group-size", type=int, default=16)

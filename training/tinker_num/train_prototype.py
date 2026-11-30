@@ -54,6 +54,12 @@ from tinker_num.track_e_weight_space import (  # noqa: E402
     compute_track_e_rl_reward,
     generate_track_e_tasks,
 )
+from tinker_num.track_f_3d import (  # noqa: E402
+    TrackFTask,
+    compute_track_f_loss,
+    compute_track_f_rl_reward,
+    generate_track_f_tasks,
+)
 
 
 DEFAULT_MODEL = "thinkingmachines/Inkling-2-Mini:peft:65536:free"
@@ -71,15 +77,19 @@ def _compute_any_loss(z_pred: torch.Tensor, task: Any) -> tuple[torch.Tensor, di
         return compute_track_d_loss(z_pred, task)
     if isinstance(task, TrackETask):
         return compute_track_e_loss(z_pred, task)
+    if isinstance(task, TrackFTask):
+        return compute_track_f_loss(z_pred, task)
     raise TypeError(f"Unsupported numerical task type: {type(task)}")
 
 
 def compute_any_rl_reward(z_pred: torch.Tensor, task: Any) -> float:
-    """Bounded [0, 1] end-to-end RL reward across all 5 tracks (A/B/C/D/E)."""
+    """Bounded [0, 1] end-to-end RL reward across all 6 tracks (A/B/C/D/E/F)."""
     if isinstance(task, TrackDTask):
         return compute_track_d_rl_reward(z_pred, task)
     if isinstance(task, TrackETask):
         return compute_track_e_rl_reward(z_pred, task)
+    if isinstance(task, TrackFTask):
+        return compute_track_f_rl_reward(z_pred, task)
     with torch.no_grad():
         loss, m = _compute_any_loss(z_pred, task)
         lv = float(loss.item())
@@ -106,6 +116,8 @@ def _task_track_name(task: Any) -> str:
         return f"track_d/{task.subtrack}"
     if isinstance(task, TrackETask):
         return f"track_e/{task.subtrack}"
+    if isinstance(task, TrackFTask):
+        return f"track_f/{task.subtrack}"
     return "unknown"
 
 
@@ -155,6 +167,11 @@ def _build_datasets(
         per_sub_eval = max(1, num_eval // 4)
         train_tasks.extend(generate_track_e_tasks(num_per_subtrack=per_sub_train, seed=505, split="train"))
         eval_tasks.extend(generate_track_e_tasks(num_per_subtrack=per_sub_eval, seed=505, split="eval"))
+    if "f" in tracks:
+        per_sub_train = max(2, num_train // 3)
+        per_sub_eval = max(1, num_eval // 3)
+        train_tasks.extend(generate_track_f_tasks(num_per_subtrack=per_sub_train, seed=606, split="train"))
+        eval_tasks.extend(generate_track_f_tasks(num_per_subtrack=per_sub_eval, seed=606, split="eval"))
     return train_tasks, eval_tasks
 
 
@@ -327,7 +344,7 @@ def run_live_tinker_prototype(
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--tracks", default="a,b,c,d,e", help="Comma-separated tracks from {a,b,c,d,e}")
+    ap.add_argument("--tracks", default="a,b,c,d,e,f", help="Comma-separated tracks from {a,b,c,d,e,f}")
     ap.add_argument("--steps", type=int, default=40)
     ap.add_argument("--batch-size", type=int, default=8)
     ap.add_argument("--lr", type=float, default=2e-4)

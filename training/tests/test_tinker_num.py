@@ -29,6 +29,13 @@ from tinker_num.eval_compare import evaluate_text_baseline_response, format_comp
 from tinker_num.rl_optimize import run_local_rl_dry_run
 from tinker_num.track_d_ml import compute_track_d_loss, compute_track_d_rl_reward, generate_track_d_tasks
 from tinker_num.track_e_weight_space import compute_track_e_loss, compute_track_e_rl_reward, generate_track_e_tasks
+from tinker_num.track_f_3d import (
+    apply_3d_pose_edit_and_render,
+    compute_track_f_loss,
+    compute_track_f_rl_reward,
+    generate_track_f_tasks,
+    render_3dgs_multiview_torch,
+)
 from tinker_num.train_prototype import compute_any_rl_reward, run_local_dry_run
 
 
@@ -178,11 +185,37 @@ class TestTrackEWeightSpaceProgramming(unittest.TestCase):
             self.assertLessEqual(rew, 1.0)
 
 
+class TestTrackF3DDifferentiable(unittest.TestCase):
+    def test_3dgs_pose_edit_identity_and_sdf_gradients(self) -> None:
+        tr = generate_track_f_tasks(num_per_subtrack=2, seed=606, split="train")
+        self.assertEqual(len(tr), 6)
+        by_sub = {t.subtrack: t for t in tr}
+
+        # Zero 16-float operator must be exact identity on 3D scene
+        t_pose = by_sub["3d_pose_edit"]
+        base_t = torch.from_numpy(t_pose.base_3d_params)
+        v_base = render_3dgs_multiview_torch(base_t)
+        v_id = apply_3d_pose_edit_and_render(base_t, torch.zeros(16))
+        self.assertLess(float(torch.max(torch.abs(v_base - v_id)).item()), 1e-5)
+
+        for task in tr:
+            self.assertEqual(task.input_image.size, (128, 128))
+            z = torch.zeros(task.readout_spec.effective_dim, requires_grad=True)
+            loss, _ = compute_track_f_loss(z, task)
+            self.assertTrue(torch.isfinite(loss))
+            loss.backward()
+            self.assertIsNotNone(z.grad)
+            self.assertTrue(torch.isfinite(z.grad).all())
+            rew = compute_track_f_rl_reward(z, task)
+            self.assertGreaterEqual(rew, 0.0)
+            self.assertLessEqual(rew, 1.0)
+
+
 class TestEndToEndLocalDryRun(unittest.TestCase):
     def test_all_tracks_converge_locally(self) -> None:
-        report = run_local_dry_run({"a", "b", "c", "d", "e"}, steps=40)
+        report = run_local_dry_run({"a", "b", "c", "d", "e", "f"}, steps=40)
         subs = report["subtracks"]
-        self.assertGreaterEqual(len(subs), 14)
+        self.assertGreaterEqual(len(subs), 17)
         for name, stats in subs.items():
             self.assertGreater(
                 stats["reduction_ratio"],
