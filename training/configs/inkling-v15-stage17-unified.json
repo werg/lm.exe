@@ -1,0 +1,27 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "initial_checkpoint": null,
+  "output_dir": "runs/inkling-v15-stage17-unified",
+  "max_ctx": 65536,
+  "effort": 0.5,
+  "total_steps": 120,
+  "sft_batch_size": 12,
+  "num_batch_size": 8,
+  "num_every_n_steps": 2,
+  "calib_warmup_steps": 12,
+  "lr": 1.5e-05,
+  "num_lr": 0.00012,
+  "num_tracks": ["0", "a", "b", "c", "d", "e", "f"],
+  "sft_sources": [
+    { "name": "wave22_formal_oss", "path": "runs/wave22-formal-oss/wave22-formal-oss.jsonl", "repeat": 2 },
+    { "name": "wave22b_messy_formal", "path": "runs/wave22b-formal-diversity/messy-formal.jsonl", "repeat": 2 },
+    { "name": "wave22b_formal_spec", "path": "runs/wave22b-formal-diversity/formal-spec-to-exec.jsonl", "repeat": 2 },
+    { "name": "wave22c_formal_native", "path": "runs/wave22c-formal-native/train.jsonl", "repeat": 2 },
+    { "name": "wave23_web_vision", "path": "runs/wave23-web-vision/train.jsonl", "repeat": 1 },
+    { "name": "wave23b_web_diverse", "path": "runs/wave23b-web-vision-diverse/train.jsonl", "repeat": 2 },
+    { "name": "wave23c_multifile_web", "path": "runs/wave23c-multifile-web/train.jsonl", "repeat": 2 },
+    { "name": "wave24_3d_modeling", "path": "runs/wave24-3d-modeling/train.jsonl", "repeat": 1 },
+    { "name": "wave24b_native_3d", "path": "runs/wave24b-native-3d/train.jsonl", "repeat": 2 },
+    { "name": "wave25_visual_loop", "path": "runs/wave25-visual-loop/train.jsonl", "repeat": 2 }
+  ]
+}

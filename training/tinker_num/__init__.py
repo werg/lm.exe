@@ -8,14 +8,24 @@ Implements the Exact Log-Odds Cancellation Head (`z_j = logp(v_j|h) - logp(v_0|h
              2D Gaussian Splatting, 2D DCT image spectrum, and 1-token continuous affine color-grade + warp)
 """
 
+from .autonomous_protocol import (
+    AutonomousNumController,
+    NumReadoutTrigger,
+    NumToolObservation,
+    build_autonomous_sft_messages,
+    format_num_readout_trigger,
+    parse_num_readout_trigger,
+)
 from .log_odds_head import (
     DEFAULT_BASE_TOKEN_ID,
     DEFAULT_FLOATS_PER_SLOT,
+    SAFE_UNUSED_SPECIAL_IDS,
     LogOddsReadoutSpec,
     build_multislot_datum,
     build_prompt_with_readout_slots,
     extract_multislot_log_odds,
     readout_single_prefill,
+    select_safe_candidate_pool,
 )
 from .scalar_token_codec import (
     decode_floats_q10,

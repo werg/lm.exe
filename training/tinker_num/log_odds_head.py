@@ -25,8 +25,53 @@ import torch
 
 
 DEFAULT_FLOATS_PER_SLOT = 16   # K = 17 <= 20 dense rank-2 ceiling
-DEFAULT_BASE_TOKEN_ID = 1000   # Clean, stable standard vocabulary token IDs
+# Ultra-rare tail vocabulary base ID in Inkling-2-Mini (H200kBaseChatTokenizer, vocab ~200K)
+# so `train_unembed=True` updates NEVER collide with common ASCII/English/code/JSON tokens!
+DEFAULT_BASE_TOKEN_ID = 195000
 MAX_DENSE_K = 20               # Empirically verified ceiling on Tinker 0.40.0
+
+# Verified literal `<|unused_*|>` special token IDs in Inkling-2-Mini (42 total, zero text collision).
+# Used as deterministic 1-token-per-slot input markers (first 32 slots) and optional zero-collision candidates.
+SAFE_UNUSED_SPECIAL_IDS: tuple[int, ...] = (
+    200025, 200026, 200027, 200029, 200030, 200031, 200032, 200033,
+    200034, 200035, 200036, 200037, 200038, 200039, 200040, 200041,
+    200042, 200044, 200045, 200046, 200047, 200048, 200050, 200051,
+    200052, 200053, 200054, 200055, 200056, 200011, 200012, 200013,
+    200014, 200015, 200016, 200017, 200018, 200019, 200021, 200007,
+    200009, 199998,
+)
+
+
+def select_safe_candidate_pool(
+    tokenizer: Any,
+    *,
+    num_slots: int = 32,
+    floats_per_slot: int = DEFAULT_FLOATS_PER_SLOT,
+) -> tuple[int, ...]:
+    """Select `num_slots * (floats_per_slot + 1)` disjoint, non-ASCII / unused tail token IDs.
+
+    Guarantees zero overlap with `SAFE_UNUSED_SPECIAL_IDS[:32]` input markers and zero overlap
+    with any ASCII code/JSON/English token so joint `train_unembed=True` training on the main
+    `lm.exe` model has zero language/code interference.
+    """
+    needed = num_slots * (floats_per_slot + 1)
+    marker_reserved = set(SAFE_UNUSED_SPECIAL_IDS[:32])
+    pool: list[int] = [tid for tid in SAFE_UNUSED_SPECIAL_IDS[32:] if tid not in marker_reserved]
+    # Scan downward from 198230 collecting clean non-ASCII tail tokens
+    for tid in range(198230, 180000, -1):
+        if len(pool) >= needed:
+            break
+        if tid in marker_reserved:
+            continue
+        try:
+            piece = tokenizer.decode([tid])
+        except Exception:
+            continue
+        if piece and (not piece.isascii()) and ("\ufffd" not in piece) and (not piece.startswith("<|")):
+            pool.append(tid)
+    if len(pool) < needed:
+        raise RuntimeError(f"Could only find {len(pool)} safe non-ASCII tail tokens, needed {needed}")
+    return tuple(pool[:needed])
 
 
 @dataclass(frozen=True)
@@ -37,6 +82,7 @@ class LogOddsReadoutSpec:
     floats_per_slot: int = DEFAULT_FLOATS_PER_SLOT
     base_token_id: int = DEFAULT_BASE_TOKEN_ID
     output_dim: int | None = None
+    candidate_pool: tuple[int, ...] | None = None
 
     def __post_init__(self) -> None:
         if self.num_slots < 1:
@@ -45,6 +91,10 @@ class LogOddsReadoutSpec:
             raise ValueError(f"floats_per_slot must be in 1..{MAX_DENSE_K - 1}, got {self.floats_per_slot}")
         if self.output_dim is not None and not (1 <= self.output_dim <= self.capacity):
             raise ValueError(f"output_dim={self.output_dim} exceeds capacity={self.capacity}")
+        if self.candidate_pool is not None and len(self.candidate_pool) < self.num_slots * self.k_width:
+            raise ValueError(
+                f"candidate_pool size {len(self.candidate_pool)} < required {self.num_slots * self.k_width}"
+            )
 
     @property
     def k_width(self) -> int:
@@ -63,8 +113,19 @@ class LogOddsReadoutSpec:
 
         Each slot uses its own disjoint slice of unembedding rows so slots never interfere!
         """
+        if self.candidate_pool is not None:
+            s = slot_idx * self.k_width
+            return list(self.candidate_pool[s : s + self.k_width])
         start = self.base_token_id + slot_idx * self.k_width
         return list(range(start, start + self.k_width))
+
+    def slot_marker_ids(self) -> list[int]:
+        """Return M deterministic single-token input markers (literal `<|unused_*|>` IDs first)."""
+        if self.num_slots <= len(SAFE_UNUSED_SPECIAL_IDS):
+            return list(SAFE_UNUSED_SPECIAL_IDS[: self.num_slots])
+        extra_needed = self.num_slots - len(SAFE_UNUSED_SPECIAL_IDS)
+        extra_start = 190000
+        return list(SAFE_UNUSED_SPECIAL_IDS) + [extra_start + i for i in range(extra_needed)]
 
     def marker_suffix(self) -> str:
         return " ".join(f"<num:{i}>" for i in range(self.num_slots))
@@ -104,11 +165,9 @@ def build_prompt_with_readout_slots(
     base_mi = renderer.build_generation_prompt(messages, effort=effort)
     base_len = int(base_mi.length)
 
-    # Append M explicit distinct single-token readout markers so each slot occupies
-    # exactly 1 deterministic position `[base_len + 0, ..., base_len + M - 1]`.
-    # Use high-entropy stable token IDs outside the candidate readout range.
-    marker_start = spec.base_token_id + 10000
-    marker_ids = [marker_start + i for i in range(spec.num_slots)]
+    # Append M explicit distinct single-token readout markers (`<|unused_*|>` IDs) so each slot
+    # occupies 1 deterministic position `[base_len + 0, ..., base_len + M - 1]` with zero text collision.
+    marker_ids = spec.slot_marker_ids()
 
     chunks = list(base_mi.chunks)
     chunks.append(types.EncodedTextChunk(tokens=marker_ids))

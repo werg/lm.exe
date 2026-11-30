@@ -45,7 +45,12 @@ from tinker_num.track_0_calibration import (  # noqa: E402
     compute_track_0_rl_reward,
     generate_track_0_tasks,
 )
-from tinker_num.track_a_linalg_qp import TrackATask, compute_track_a_loss, generate_track_a_tasks  # noqa: E402
+from tinker_num.track_a_linalg_qp import (  # noqa: E402
+    TrackATask,
+    compute_track_a_loss,
+    generate_track_a_scaled_and_refine_tasks,
+    generate_track_a_tasks,
+)
 from tinker_num.track_b_ode_pde import TrackBTask, compute_track_b_loss, generate_track_b_tasks  # noqa: E402
 from tinker_num.track_c_vision_graphics import TrackCTask, compute_track_c_loss, generate_track_c_tasks  # noqa: E402
 from tinker_num.track_d_ml import (  # noqa: E402
@@ -149,7 +154,9 @@ def _build_datasets(
         eval_tasks.extend(generate_track_0_tasks(num_per_subtrack=per_sub_eval, seed=100, split="eval"))
     if "a" in tracks:
         train_tasks.extend(generate_track_a_tasks(num_tasks=num_train, seed=101, split="train"))
+        train_tasks.extend(generate_track_a_scaled_and_refine_tasks(num_multislot=max(2, num_train // 4), num_refine=max(2, num_train // 4), seed=109, split="train"))
         eval_tasks.extend(generate_track_a_tasks(num_tasks=num_eval, seed=101, split="eval"))
+        eval_tasks.extend(generate_track_a_scaled_and_refine_tasks(num_multislot=max(1, num_eval // 4), num_refine=max(1, num_eval // 4), seed=109, split="eval"))
     if "b" in tracks:
         train_tasks.extend(generate_track_b_tasks(num_tasks=num_train, seed=202, split="train"))
         eval_tasks.extend(generate_track_b_tasks(num_tasks=num_eval, seed=202, split="eval"))

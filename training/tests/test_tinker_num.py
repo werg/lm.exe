@@ -202,8 +202,8 @@ class TestTrackF3DDifferentiable(unittest.TestCase):
     def test_3dgs_pose_edit_identity_and_sdf_gradients(self) -> None:
         tr = generate_track_f_tasks(num_per_subtrack=2, seed=606, split="train")
         ev = generate_track_f_tasks(num_per_subtrack=2, seed=606, split="eval")
-        self.assertEqual(len(tr), 6)
-        self.assertEqual(len(ev), 6)
+        self.assertEqual(len(tr), 7)
+        self.assertEqual(len(ev), 7)
         # Strict real-OSS repo disjointness between train and eval meshes!
         tr_repos = {t.oss_repo for t in tr}
         ev_repos = {t.oss_repo for t in ev}

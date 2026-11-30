@@ -44,12 +44,15 @@ REAL_3D_EVAL_MANIFEST = _REPO_ROOT / "runs" / "3d-model-bench-v1" / "meshes_mani
 
 
 RENDER_3D_SIZE = 48
-NUM_3D_GAUSSIANS = 8          # 8 x 10 = 80 floats = 5 readout tokens
+RENDER_3D_HD_SIZE = 64
+NUM_3D_GAUSSIANS = 8              # 8 x 10 = 80 floats = 5 readout tokens
 GAUSS_3D_PARAMS = NUM_3D_GAUSSIANS * 10  # 80
-POSE_3D_PARAMS = 16           # 1 single readout token!
-NUM_SDF_PRIMS = 4             # 4 x 11 + 1 = 45 floats = 3 readout tokens
+NUM_3D_GAUSSIANS_HD = 32          # 32 x 10 = 320 floats = 20 readout tokens (high-detail compressed 3D!)
+GAUSS_3D_HD_PARAMS = NUM_3D_GAUSSIANS_HD * 10  # 320
+POSE_3D_PARAMS = 16               # 1 single readout token!
+NUM_SDF_PRIMS = 4                 # 4 x 11 + 1 = 45 floats = 3 readout tokens
 SDF_3D_PARAMS = NUM_SDF_PRIMS * 11 + 1   # 45
-SDF_GRID_RES = 14             # 14^3 = 2,744 3D query points (instant on CPU!)
+SDF_GRID_RES = 14                 # 14^3 = 2,744 3D query points (instant on CPU!)
 
 # 3 canonical camera views: (azimuth_deg, elevation_deg)
 CANONICAL_VIEWS: tuple[tuple[float, float], ...] = (
@@ -76,6 +79,8 @@ class TrackFTask:
     def readout_spec(self) -> LogOddsReadoutSpec:
         if self.subtrack == "3dgs":
             return LogOddsReadoutSpec(num_slots=5, floats_per_slot=16, output_dim=GAUSS_3D_PARAMS)
+        if self.subtrack == "3dgs_hd":
+            return LogOddsReadoutSpec(num_slots=20, floats_per_slot=16, output_dim=GAUSS_3D_HD_PARAMS)
         if self.subtrack == "3d_pose_edit":
             return LogOddsReadoutSpec(num_slots=1, floats_per_slot=16, output_dim=POSE_3D_PARAMS)
         if self.subtrack == "3d_sdf_primitives":
@@ -116,11 +121,16 @@ def _camera_rotation_matrix(azim_deg: float, elev_deg: float, dtype: torch.dtype
     return torch.from_numpy(R).to(dtype=dtype, device=device)
 
 
-def _unpack_3dgs(params80: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-    """Unpack 80 floats into (centers [N,3], radii [N,3], rgb [N,3], opacity [N])."""
-    g = params80[:GAUSS_3D_PARAMS].view(NUM_3D_GAUSSIANS, 10)
+def _unpack_3dgs(
+    params: torch.Tensor,
+    num_gaussians: int = NUM_3D_GAUSSIANS,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Unpack `num_gaussians * 10` floats into (centers [N,3], radii [N,3], rgb [N,3], opacity [N])."""
+    g = params[: num_gaussians * 10].view(num_gaussians, 10)
     centers = torch.tanh(g[:, 0:3]) * 0.85                     # [-0.85, 0.85]^3
-    radii = 0.08 + 0.34 * torch.sigmoid(g[:, 3:6])             # [0.08, 0.42]
+    max_r = 0.34 if num_gaussians <= 8 else 0.22
+    min_r = 0.08 if num_gaussians <= 8 else 0.04
+    radii = min_r + max_r * torch.sigmoid(g[:, 3:6])
     rgb = torch.sigmoid(g[:, 6:9])                             # [0, 1]^3
     opacity = 0.25 + 0.72 * torch.sigmoid(g[:, 9])             # [0.25, 0.97]
     return centers, radii, rgb, opacity
@@ -136,8 +146,9 @@ def _render_3dgs_prim_view(
     *,
     cam_dist: float = 2.8,
     focal: float = 1.9,
+    render_size: int = RENDER_3D_SIZE,
 ) -> torch.Tensor:
-    """Differentiably splat 3D Gaussians into a `[3, H, W]` RGB image from `(azim_deg, elev_deg)`."""
+    """Differentiably splat N 3D Gaussians into a `[3, H, W]` RGB image from `(azim_deg, elev_deg)`."""
     R = _camera_rotation_matrix(azim_deg, elev_deg, centers.dtype, centers.device)  # [3, 3]
     p_cam = centers @ R.T                                                            # [N, 3]
     depth = (cam_dist - p_cam[:, 2]).clamp_min(0.4)                                  # [N] positive forward depth
@@ -147,42 +158,56 @@ def _render_3dgs_prim_view(
     # Project diagonal 3D covariance into camera axes (fast exact upper-bound projected extents)
     R_sq = R * R                                                                     # [3, 3]
     var_cam = (radii * radii) @ R_sq.T                                               # [N, 3]
-    su = (focal * torch.sqrt(var_cam[:, 0].clamp_min(1e-5)) / depth).clamp(0.03, 0.9)
-    sv = (focal * torch.sqrt(var_cam[:, 1].clamp_min(1e-5)) / depth).clamp(0.03, 0.9)
+    su = (focal * torch.sqrt(var_cam[:, 0].clamp_min(1e-5)) / depth).clamp(0.025, 0.9)
+    sv = (focal * torch.sqrt(var_cam[:, 1].clamp_min(1e-5)) / depth).clamp(0.025, 0.9)
 
-    # Sort front-to-back by depth (permutation is piecewise constant -> exact gradients through centers/radii/rgb)
     order = torch.argsort(depth, descending=False)
-    px = torch.from_numpy(_PIX_X_NP).to(dtype=centers.dtype, device=centers.device)  # [H, W]
-    py = torch.from_numpy(_PIX_Y_NP).to(dtype=centers.dtype, device=centers.device)  # [H, W]
+    if render_size == RENDER_3D_SIZE:
+        px = torch.from_numpy(_PIX_X_NP).to(dtype=centers.dtype, device=centers.device)
+        py = torch.from_numpy(_PIX_Y_NP).to(dtype=centers.dtype, device=centers.device)
+    else:
+        lin_y = torch.linspace(1.0, -1.0, render_size, dtype=centers.dtype, device=centers.device)
+        lin_x = torch.linspace(-1.0, 1.0, render_size, dtype=centers.dtype, device=centers.device)
+        py, px = torch.meshgrid(lin_y, lin_x, indexing="ij")
 
-    # Studio light-gray background
-    bg = torch.full((3, RENDER_3D_SIZE, RENDER_3D_SIZE), 0.94, dtype=centers.dtype, device=centers.device)
-    accum = torch.zeros((3, RENDER_3D_SIZE, RENDER_3D_SIZE), dtype=centers.dtype, device=centers.device)
-    trans = torch.ones((1, RENDER_3D_SIZE, RENDER_3D_SIZE), dtype=centers.dtype, device=centers.device)
+    # Vectorized over all N sorted Gaussians for fast 32-Gaussian HD CPU splatting!
+    u_s = u[order].view(-1, 1, 1)
+    v_s = v[order].view(-1, 1, 1)
+    su_s = su[order].view(-1, 1, 1)
+    sv_s = sv[order].view(-1, 1, 1)
+    rgb_s = rgb[order].view(-1, 3, 1, 1)
+    op_s = opacity[order].view(-1, 1, 1)
 
-    # Simple directional shading modulation based on screen-space offset for crisp 3D depth cues
-    for idx_t in order:
-        i = int(idx_t.item())
-        du = (px - u[i]) / su[i]
-        dv = (py - v[i]) / sv[i]
-        d2 = du * du + dv * dv
-        # Pseudo-normal spherical shading on each ellipsoid splat (light from top-right-front)
-        shade = (0.72 + 0.28 * torch.clamp(0.45 * du + 0.55 * dv + 0.5 * torch.exp(-0.5 * d2), -0.6, 1.0)).unsqueeze(0)
-        a_i = (opacity[i] * torch.exp(-0.5 * d2)).clamp(0.0, 0.98).unsqueeze(0)     # [1, H, W]
-        c_i = torch.clamp(rgb[i].view(3, 1, 1) * shade, 0.0, 1.0)
-        accum = accum + trans * a_i * c_i
-        trans = trans * (1.0 - a_i)
-
-    return torch.clamp(accum + trans * bg, 0.0, 1.0)
+    du = (px.unsqueeze(0) - u_s) / su_s
+    dv = (py.unsqueeze(0) - v_s) / sv_s
+    d2 = du * du + dv * dv
+    shade = (0.72 + 0.28 * torch.clamp(0.45 * du + 0.55 * dv + 0.5 * torch.exp(-0.5 * d2), -0.6, 1.0)).unsqueeze(1)
+    alphas = (op_s * torch.exp(-0.5 * d2)).clamp(0.0, 0.98)          # [N, H, W]
+    one_minus_a = (1.0 - alphas).clamp_min(1e-6)
+    # Exclusive cumulative transmittance T_i = prod_{j < i} (1 - a_j)
+    cum = torch.cumprod(one_minus_a, dim=0)
+    ones_top = torch.ones((1, render_size, render_size), dtype=centers.dtype, device=centers.device)
+    trans = torch.cat([ones_top, cum[:-1]], dim=0)                   # [N, H, W]
+    weights = (trans * alphas).unsqueeze(1)                          # [N, 1, H, W]
+    colors = torch.clamp(rgb_s * shade, 0.0, 1.0)                    # [N, 3, H, W]
+    accum = torch.sum(weights * colors, dim=0)                       # [3, H, W]
+    bg = torch.full((3, render_size, render_size), 0.94, dtype=centers.dtype, device=centers.device)
+    return torch.clamp(accum + cum[-1].unsqueeze(0) * bg, 0.0, 1.0)
 
 
 def render_3dgs_multiview_torch(
-    params80: torch.Tensor,
+    params: torch.Tensor,
     views: tuple[tuple[float, float], ...] = CANONICAL_VIEWS,
+    *,
+    num_gaussians: int = NUM_3D_GAUSSIANS,
+    render_size: int = RENDER_3D_SIZE,
 ) -> torch.Tensor:
-    """Render 80-float 3DGS scene across all viewpoints -> `[V, 3, H, W]`."""
-    centers, radii, rgb, opacity = _unpack_3dgs(params80)
-    imgs = [_render_3dgs_prim_view(centers, radii, rgb, opacity, az, el) for az, el in views]
+    """Render N-Gaussian 3DGS scene across all viewpoints -> `[V, 3, H, W]`."""
+    centers, radii, rgb, opacity = _unpack_3dgs(params, num_gaussians=num_gaussians)
+    imgs = [
+        _render_3dgs_prim_view(centers, radii, rgb, opacity, az, el, render_size=render_size)
+        for az, el in views
+    ]
     return torch.stack(imgs, dim=0)
 
 
@@ -431,10 +456,11 @@ def _render_real_mesh_multiview(
     *,
     cam_dist: float = 2.8,
     focal: float = 1.9,
+    render_size: int = RENDER_3D_SIZE,
 ) -> np.ndarray:
     """Fast vectorized Phong-shaded multi-view splat rasterizer `[V, 3, H, W]` for a real OSS mesh."""
-    H = RENDER_3D_SIZE
-    W = RENDER_3D_SIZE
+    H = render_size
+    W = render_size
     light_dir = np.array([0.45, 0.60, 0.66], dtype=np.float32)
     light_dir /= float(np.linalg.norm(light_dir))
     views_out: list[np.ndarray] = []
@@ -564,6 +590,7 @@ def generate_track_f_tasks(
     num_per_subtrack: int = 8,
     seed: int = 606,
     split: str = "train",
+    include_hd: bool = True,
 ) -> list[TrackFTask]:
     """Generate 100% real-OSS-mesh Track F multi-view differentiable 3D tasks (disjoint repos across splits)."""
     rng = np.random.default_rng(seed + (0 if split == "train" else 66661))
@@ -680,6 +707,31 @@ def generate_track_f_tasks(
             mesh_slug=mc["slug"],
         ))
 
+    # 4. `3dgs_hd`: High-detail 32-Gaussian compressed 3D reconstruction (20 readout tokens = 320 floats @ 64x64)
+    if include_hd:
+        for idx in range(max(1, num_per_subtrack // 2)):
+            mc = mesh_cache[(idx + 3) % len(mesh_cache)]
+            tgt_views = _render_real_mesh_multiview(
+                mc["pts_hi"], mc["nrm_hi"], mc["col_a"], render_size=RENDER_3D_HD_SIZE
+            )
+            sheet = _views_to_contact_sheet(tgt_views, size=128)
+            prompt = (
+                f"High-Detail Compressed 3D Modeling from Multi-View Images (real OSS mesh '{mc['slug']}', repo '{mc['oss_repo']}'):\n"
+                "The attached contact sheet shows Front, 3/4 Isometric, and Side views of a real 3D mesh.\n"
+                f"Output {NUM_3D_GAUSSIANS_HD} continuous 3D Gaussians [x,y,z,sx,sy,sz,r,g,b,alpha] ({GAUSS_3D_HD_PARAMS} floats) "
+                "in 20 numerical readout tokens."
+            )
+            tasks.append(TrackFTask(
+                task_id=f"trackf-{split}-3dgshd-{idx:03d}-{mc['slug']}",
+                subtrack="3dgs_hd",
+                prompt=prompt,
+                input_image=sheet,
+                target_views=tgt_views,
+                target_params=None,
+                oss_repo=mc["oss_repo"],
+                mesh_slug=mc["slug"],
+            ))
+
     return tasks
 
 
@@ -694,9 +746,14 @@ def compute_track_f_loss(
     param_anchor_weight: float = 0.2,
 ) -> tuple[torch.Tensor, dict[str, float]]:
     """Pure-PyTorch differentiable multi-view rendering / 3D volumetric SDF loss for Track F."""
-    if task.subtrack == "3dgs":
+    if task.subtrack in ("3dgs", "3dgs_hd"):
         assert task.target_views is not None
-        pred_views = render_3dgs_multiview_torch(z_pred[:GAUSS_3D_PARAMS])
+        is_hd = task.subtrack == "3dgs_hd"
+        n_g = NUM_3D_GAUSSIANS_HD if is_hd else NUM_3D_GAUSSIANS
+        r_sz = RENDER_3D_HD_SIZE if is_hd else RENDER_3D_SIZE
+        pred_views = render_3dgs_multiview_torch(
+            z_pred[: n_g * 10], num_gaussians=n_g, render_size=r_sz
+        )
         tgt_t = torch.from_numpy(task.target_views).to(dtype=z_pred.dtype, device=z_pred.device)
         total_loss = torch.tensor(0.0, dtype=z_pred.dtype, device=z_pred.device)
         l1s, ssims = [], []
@@ -765,7 +822,7 @@ def compute_track_f_rl_reward(z_pred: torch.Tensor, task: TrackFTask) -> float:
         loss, m = compute_track_f_loss(z_pred, task)
         if not math.isfinite(float(loss.item())):
             return 0.0
-        if task.subtrack in ("3dgs", "3d_pose_edit"):
+        if task.subtrack in ("3dgs", "3dgs_hd", "3d_pose_edit"):
             return float(max(0.0, min(1.0, 0.55 * m["mv_ssim"] + 0.45 * math.exp(-4.0 * m["mv_pixel_l1"]))))
         if task.subtrack == "3d_sdf_primitives":
             return float(max(0.0, min(1.0, 0.65 * m["iou_3d"] + 0.35 * math.exp(-4.0 * m["sdf_l1"]))))

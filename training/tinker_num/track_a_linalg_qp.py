@@ -39,6 +39,7 @@ class TrackATask:
     upper: np.ndarray | None = None  # [n] for box_qp
     source_dataset: str = ""
     input_image: Image.Image | None = None  # calibrated visual tensor-image of (A, b) / (Q, c, l, u)
+    x_init: np.ndarray | None = None        # optional initial iterate for iterative residual refinement (`x = x_init + z`)
 
     @property
     def readout_spec(self) -> LogOddsReadoutSpec:
@@ -209,6 +210,124 @@ def generate_track_a_tasks(
     return tasks
 
 
+def generate_track_a_scaled_and_refine_tasks(
+    *,
+    num_multislot: int = 8,
+    num_refine: int = 8,
+    seed: int = 109,
+    split: str = "train",
+    real_data_path: Path | None = None,
+) -> list[TrackATask]:
+    """Generate scaled multi-slot (`n=24..48`, `2-3` readout tokens) real empirical SPD/QP tasks
+    plus 2-step iterative residual refinement tasks (`r_0 = b - A x_0 -> Δx`).
+
+    100% real data sourced from `runs/tinker-num-real-data/ml_manifest.json` & `linalg_qp_real.json`.
+    """
+    from .track_d_ml import REAL_ML_MANIFEST_PATH
+
+    rng = np.random.default_rng(seed + (0 if split == "train" else 88811))
+    tasks: list[TrackATask] = []
+
+    # 1. Multi-slot high-dimensional real Gram/covariance SPD systems (n = 24, 32, 48 -> 2-3 readout tokens)
+    if REAL_ML_MANIFEST_PATH.is_file() and num_multislot > 0:
+        manifest = json.loads(REAL_ML_MANIFEST_PATH.read_text(encoding="utf-8"))
+        root = REAL_ML_MANIFEST_PATH.parent
+        tables: list[tuple[str, np.ndarray]] = []
+        for entry in manifest.get("datasets", []):
+            if entry.get("split") != split:
+                continue
+            npz = root / entry["npz_relpath"]
+            if not npz.is_file():
+                continue
+            with np.load(npz) as data:
+                X = data["X"].astype(np.float32)
+            # Use samples as rows -> kernel/Gram SPD matrix K = X_sub X_sub^T + lambda I of size n x n!
+            if X.ndim == 2 and X.shape[0] >= 48 and X.shape[1] >= 2:
+                tables.append((str(entry["name"]), X))
+        if tables:
+            perm = rng.permutation(len(tables))
+            tables = [tables[int(i)] for i in perm]
+            target_dims = (24, 32, 48)
+            for idx in range(num_multislot):
+                ds_name, X_all = tables[idx % len(tables)]
+                n = target_dims[idx % len(target_dims)]
+                row_sel = rng.choice(X_all.shape[0], size=n, replace=False)
+                Xs = X_all[row_sel].astype(np.float64)
+                Xs = (Xs - Xs.mean(axis=0, keepdims=True)) / np.maximum(Xs.std(axis=0, keepdims=True), 1e-4)
+                # Real empirical RBF/linear kernel ridge SPD matrix K (n x n)
+                A = (Xs @ Xs.T) / max(1.0, float(Xs.shape[1])) + 0.35 * np.eye(n, dtype=np.float64)
+                A = 0.5 * (A + A.T)
+                # Real target vector from first principal/standardized feature projection
+                b = Xs[:, 0] if Xs.shape[1] > 0 else rng.normal(0.0, 1.0, size=n)
+                b = (b / max(float(np.linalg.norm(b)), 1.0)) * math.sqrt(n) * 0.5
+                x_star = np.linalg.solve(A, b)
+                A32, b32, x32 = A.astype(np.float32), b.astype(np.float32), x_star.astype(np.float32)
+                sheet_img, sheet_meta = encode_named_tensors_to_sheet([("A", A32), ("b", b32[:, None])], sheet_size=128)
+                vis_hdr = format_tensor_sheet_header(sheet_meta)
+                slots = math.ceil(n / 16)
+                prompt = (
+                    f"Solve the {n}x{n} real empirical kernel-ridge SPD linear system A x = b "
+                    f"(dataset '{ds_name}', multi-slot {slots} readout tokens).\n"
+                    f"{vis_hdr}\n"
+                    f"{encode_vector_q10_inline(np.diag(A32), name='diagA')}\n"
+                    f"{encode_vector_q10_inline(b32, name='b')}\n"
+                    f"Output continuous solution vector x in R^{n} via {slots} numerical readout tokens."
+                )
+                tasks.append(TrackATask(
+                    task_id=f"tracka-{split}-multislot-{n}d-{idx:03d}-{ds_name}",
+                    kind="linear_system",
+                    family=f"kernel_ridge_{n}d",
+                    dim=n,
+                    prompt=prompt,
+                    A=A32,
+                    b=b32,
+                    x_star=x32,
+                    source_dataset=ds_name,
+                    input_image=sheet_img,
+                ))
+
+    # 2. Iterative Residual Refinement tasks: given approximate x_0 + residual r_0 = b - A x_0 -> predict Δx!
+    if num_refine > 0:
+        base_tasks = generate_track_a_tasks(
+            num_tasks=num_refine * 2, seed=seed + 17, split=split, real_data_path=real_data_path
+        )
+        lin_tasks = [t for t in base_tasks if t.kind == "linear_system"][:num_refine]
+        for idx, bt in enumerate(lin_tasks):
+            noise = rng.normal(0.0, 0.25 * max(float(np.std(bt.x_star)), 0.2), size=bt.dim).astype(np.float32)
+            x0 = (bt.x_star + noise).astype(np.float32)
+            r0 = (bt.b - bt.A @ x0).astype(np.float32)
+            dx_star = (bt.x_star - x0).astype(np.float32)
+            sheet_img, sheet_meta = encode_named_tensors_to_sheet(
+                [("A", bt.A), ("x0", x0[:, None]), ("r0", r0[:, None])],
+                sheet_size=128,
+            )
+            vis_hdr = format_tensor_sheet_header(sheet_meta)
+            prompt = (
+                f"Iterative Residual Refinement for {bt.dim}x{bt.dim} real SPD system A x = b (dataset '{bt.source_dataset}'):\n"
+                f"Given current approximate iterate x0 and residual r0 = b - A x0, predict the continuous correction Δx "
+                f"such that x1 = x0 + Δx satisfies A x1 = b.\n"
+                f"{vis_hdr}\n"
+                f"{encode_vector_q10_inline(x0, name='x0')}\n"
+                f"{encode_vector_q10_inline(r0, name='r0')}\n"
+                f"Output continuous refinement vector Δx in R^{bt.dim} via {bt.readout_spec.num_slots} numerical readout token(s)."
+            )
+            tasks.append(TrackATask(
+                task_id=f"{bt.task_id}-refine-{idx:02d}",
+                kind="linear_system",
+                family=f"{bt.family}_refine",
+                dim=bt.dim,
+                prompt=prompt,
+                A=bt.A,
+                b=bt.b,
+                x_star=dx_star,
+                source_dataset=bt.source_dataset,
+                input_image=sheet_img,
+                x_init=x0,
+            ))
+
+    return tasks
+
+
 def compute_track_a_loss(
     z_pred: torch.Tensor,
     task: TrackATask,
@@ -216,13 +335,14 @@ def compute_track_a_loss(
     physics_weight: float = 0.5,
     supervised_weight: float = 1.0,
 ) -> tuple[torch.Tensor, dict[str, float]]:
-    """Differentiable physics-residual + KKT + supervised loss for Track A."""
-    x = z_pred[: task.dim]
-    A_t = torch.from_numpy(task.A).to(dtype=x.dtype, device=x.device)
-    b_t = torch.from_numpy(task.b).to(dtype=x.dtype, device=x.device)
-    x_star_t = torch.from_numpy(task.x_star).to(dtype=x.dtype, device=x.device)
+    """Differentiable physics-residual + KKT + supervised loss for Track A (supports iterative refinement!)."""
+    z = z_pred[: task.dim]
+    A_t = torch.from_numpy(task.A).to(dtype=z.dtype, device=z.device)
+    b_t = torch.from_numpy(task.b).to(dtype=z.dtype, device=z.device)
+    x_star_t = torch.from_numpy(task.x_star).to(dtype=z.dtype, device=z.device)
+    x = z + torch.from_numpy(task.x_init).to(dtype=z.dtype, device=z.device) if task.x_init is not None else z
 
-    sup_mse = torch.mean((x - x_star_t) ** 2)
+    sup_mse = torch.mean((z - x_star_t) ** 2)
 
     if task.kind == "linear_system":
         resid = A_t @ x - b_t
@@ -232,7 +352,7 @@ def compute_track_a_loss(
         metrics = {
             "mse": float(sup_mse.detach().item()),
             "rel_residual": float(torch.sqrt(rel_res_sq.detach().clamp_min(0.0)).item()),
-            "max_abs_err": float(torch.max(torch.abs(x.detach() - x_star_t)).item()),
+            "max_abs_err": float(torch.max(torch.abs(z.detach() - x_star_t)).item()),
         }
         return loss, metrics
 
