@@ -1,0 +1,15 @@
+node_modules/
+.venv-tinker/
+training/.venv/
+training/*.egg-info/
+training/build/
+runs/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+pytest-of-*/
+.cache/
+.DS_Store
+*.trace.json
+training-local.jsonl
+training-manifest.json

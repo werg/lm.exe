@@ -1,0 +1,35 @@
+{
+  "name": "lm.exe",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "lm.exe — neural execution of real open-source programs & natural-language specs across 18 languages with verified OS-level side effects",
+  "engines": {
+    "node": ">=20"
+  },
+  "exports": {
+    "./training/tinker": "./src/training/tinker-execution.js",
+    "./training/tinker-import": "./src/training/tinker-import.js",
+    "./training/wasm": "./src/training/tinker-wasm.js"
+  },
+  "scripts": {
+    "test": "npm run test:js && npm run test:py",
+    "test:js": "node --experimental-vm-modules --test test/tinker-*.test.js",
+    "test:py": "PYTHONPATH=training:training/tests .venv-tinker/bin/python -m unittest discover -s training/tests -p 'test_*.py'",
+    "train": "PYTHONPATH=training .venv-tinker/bin/python training/run.py",
+    "check": "PYTHONPATH=training .venv-tinker/bin/python training/run.py --config training/configs/inkling-mini.json check",
+    "eval:polyglot": "PYTHONPATH=training .venv-tinker/bin/python tools/eval-polyglot-bench.py",
+    "eval:realexec": "PYTHONPATH=training .venv-tinker/bin/python tools/eval-realexecbench.py",
+    "audit": "node tools/tinker-supervision.mjs"
+  },
+  "dependencies": {
+    "acorn": "8.15.0",
+    "typescript": "5.9.3"
+  },
+  "imports": {
+    "#owned-proxy-check": {
+      "browser": "./src/host/proxy-check-browser.js",
+      "default": "./src/host/proxy-check-node.js"
+    }
+  }
+}

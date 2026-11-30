@@ -1,0 +1,343 @@
+{
+  "catalog": "bounded-semantic-operations",
+  "version": 1,
+  "profile": "bounded-js-subset/1",
+  "status": "prototype; not the full Section 29 normative catalog",
+  "entries": [
+    {
+      "operationId": "literal.materialize",
+      "version": 1,
+      "kind": "primitive"
+    },
+    {
+      "operationId": "binding.declare",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "binding.initialize",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "binding.read",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "binding.default.guard",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "binding.write",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "binding.update",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "function.define",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "function.home",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "primitive.binary",
+      "version": 1,
+      "kind": "primitive"
+    },
+    {
+      "operationId": "primitive.unary",
+      "version": 1,
+      "kind": "primitive"
+    },
+    {
+      "operationId": "template.substitute",
+      "version": 1,
+      "kind": "primitive"
+    },
+    {
+      "operationId": "spec.to-primitive",
+      "version": 1,
+      "kind": "owned-spec-phase"
+    },
+    {
+      "operationId": "spec.to-numeric",
+      "version": 1,
+      "kind": "owned-spec-phase"
+    },
+    {
+      "operationId": "spec.to-number",
+      "version": 1,
+      "kind": "owned-spec-phase"
+    },
+    {
+      "operationId": "spec.to-string",
+      "version": 1,
+      "kind": "owned-spec-phase"
+    },
+    {
+      "operationId": "spec.binary.select",
+      "version": 1,
+      "kind": "owned-spec-phase"
+    },
+    {
+      "operationId": "spec.numeric.same-type",
+      "version": 1,
+      "kind": "owned-spec-phase"
+    },
+    {
+      "operationId": "spec.numeric.apply",
+      "version": 1,
+      "kind": "owned-spec-phase"
+    },
+    {
+      "operationId": "spec.string.concatenate",
+      "version": 1,
+      "kind": "owned-spec-phase"
+    },
+    {
+      "operationId": "spec.operation.complete",
+      "version": 1,
+      "kind": "owned-spec-phase"
+    },
+    {
+      "operationId": "stack.pop",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "stack.duplicate",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "call.enter",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "call.return",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "completion.throw",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "async.await",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "object.allocate",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "array.allocate",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "property.read",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "property.write",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "environment.enter",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "environment.leave",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "control.jump",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "control.branch",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "effect.dispatch",
+      "version": 1,
+      "kind": "external"
+    },
+    {
+      "operationId": "external.callback.enqueue",
+      "version": 1,
+      "kind": "external"
+    },
+    {
+      "operationId": "external.input.arrive",
+      "version": 1,
+      "kind": "external"
+    },
+    {
+      "operationId": "external.input.deliver",
+      "version": 1,
+      "kind": "external"
+    },
+    {
+      "operationId": "job.enter",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "completion.handler.enter",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "completion.handler.normal",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "completion.catch.bind",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "completion.finally.end",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "control.loop.enter",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "control.loop.exit",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "completion.loop.jump",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "reference.this",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "reference.super",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "spec.internal.get",
+      "version": 1,
+      "kind": "owned-spec-phase"
+    },
+    {
+      "operationId": "spec.internal.call",
+      "version": 1,
+      "kind": "owned-spec-phase"
+    },
+    {
+      "operationId": "spec.internal.return",
+      "version": 1,
+      "kind": "owned-spec-phase"
+    },
+    {
+      "operationId": "proxy.allocate",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "proxy.revocable.allocate",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "environment.iteration",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "property.update",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "property.delete",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "object.construct",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "execution.unsupported",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "regexp.allocate",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "host.task.enter",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "completion.pending.read",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "continuation.yield",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "intrinsic.number.resume",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "property.key.convert",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "property.key.resume",
+      "version": 1,
+      "kind": "algorithm"
+    },
+    {
+      "operationId": "script.enter",
+      "version": 1,
+      "kind": "algorithm"
+    }
+  ]
+}

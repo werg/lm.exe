@@ -1,0 +1,1434 @@
+"""Multi-language virtual codebase indexer, manifest renderer, and on-demand `code.load` server
+for Java, Rust, C, C++, Bash/Shell, Perl, Tcl, AWK, Lua, and jq repositories.
+
+Mirrors the exact wire protocol of `tinker_py.codebase` (`code.load`, `code.search`, `code.list`,
+including `mode: "file" | "range" | "symbol" | "outline" | "imports"`) while providing
+language-aware declaration symbol indexing for `.java`, `.rs`, `.c`, `.h`, `.cpp`, `.hpp`,
+`.sh`, `.awk`, `.jq`, `.lua`, `.pl`, `.pm`, and `.tcl`.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from functools import lru_cache
+import hashlib
+import json
+import re
+from typing import Any
+
+from tinker_py.codebase import (
+    ADAPTIVE_MANIFEST_FILE_THRESHOLD,
+    CODE_LIST_OPERATION,
+    CODE_LIST_TOOL_SPEC,
+    CODE_LOAD_OPERATION,
+    CODE_SEARCH_OPERATION,
+    CODE_SEARCH_TOOL_SPEC,
+    MAX_CODE_LOAD_BATCH,
+    MAX_CODE_LOAD_RESPONSE_BYTES,
+    WHOLE_FILE_THRESHOLD_BYTES,
+    is_multifile_task,
+    normalize_codebase_files,
+    normalize_rel_path,
+    serve_code_list,
+    serve_code_search,
+)
+
+MULTILANG_CODE_LOAD_TOOL_DESCRIPTION = (
+    "Load source code from repository files on demand. "
+    'Pass {"arguments": [req1, ...]} where each request supports optional "mode": "file" | "range" | "symbol" | "outline" | "imports": '
+    '{"path": "src/Utils.java"} (whole file; prefer for small files <= 3 KB to save round-trips), '
+    '{"path": "include/engine.hpp", "mode": "outline"} (compact structural outline of classes/structs/functions with exact line ranges), '
+    '{"path": "src/main.cpp", "mode": "imports"} (includes/imports/sourced scripts with resolved repo-relative paths), '
+    '{"path": "src/parser.rs", "symbol": "parse_expr"} (symbol snippet with headers/imports; prefer for large files), '
+    'or {"path": "scripts/lib.sh", "start_line": 10, "end_line": 60} (bounded 1-based line range; startLine/endLine also accepted). '
+    "Multiple requests may be batched in one call."
+)
+
+
+def _json_compact(value: Any) -> str:
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
+def _strip_comments_preserve_lines(source: str) -> str:
+    """Strip // and /* ... */ comments and string contents while preserving newline counts."""
+    out: list[str] = []
+    i = 0
+    n = len(source)
+    while i < n:
+        ch = source[i]
+        nxt = source[i + 1] if i + 1 < n else ""
+        if ch == "/" and nxt == "/":
+            while i < n and source[i] != "\n":
+                out.append(" ")
+                i += 1
+        elif ch == "/" and nxt == "*":
+            out.append("  ")
+            i += 2
+            while i < n:
+                if source[i] == "*" and i + 1 < n and source[i + 1] == "/":
+                    out.append("  ")
+                    i += 2
+                    break
+                out.append("\n" if source[i] == "\n" else " ")
+                i += 1
+        elif ch == '"':
+            out.append('"')
+            i += 1
+            while i < n:
+                c = source[i]
+                if c == "\\" and i + 1 < n:
+                    out.append("  ")
+                    i += 2
+                    continue
+                if c == '"':
+                    out.append('"')
+                    i += 1
+                    break
+                out.append("\n" if c == "\n" else " ")
+                i += 1
+        elif ch == "'":
+            out.append("'")
+            i += 1
+            # Rust lifetimes like 'a vs char literals 'x' / '\n'
+            if i < n and source[i] == "\\":
+                while i < n and source[i] != "'" and source[i] != "\n":
+                    out.append(" ")
+                    i += 1
+                if i < n and source[i] == "'":
+                    out.append("'")
+                    i += 1
+            elif i + 1 < n and source[i + 1] == "'":
+                out.append(" ")
+                out.append("'")
+                i += 2
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
+def _strip_bash_comments_preserve_lines(source: str) -> str:
+    """Strip unquoted Bash/AWK/jq # comments while preserving quotes and line numbers."""
+    out: list[str] = []
+    i = 0
+    n = len(source)
+    while i < n:
+        ch = source[i]
+        if ch == "\\" and i + 1 < n:
+            out.append(ch)
+            out.append(source[i + 1])
+            i += 2
+            continue
+        if ch == "'":
+            out.append("'")
+            i += 1
+            while i < n:
+                c = source[i]
+                out.append("\n" if c == "\n" else ("'" if c == "'" else " "))
+                i += 1
+                if c == "'":
+                    break
+            continue
+        if ch == '"':
+            out.append('"')
+            i += 1
+            while i < n:
+                c = source[i]
+                if c == "\\" and i + 1 < n:
+                    out.append("  ")
+                    i += 2
+                    continue
+                if c == '"':
+                    out.append('"')
+                    i += 1
+                    break
+                out.append("\n" if c == "\n" else " ")
+                i += 1
+            continue
+        if ch == "#":
+            prev = source[i - 1] if i > 0 else "\n"
+            # Treat # as comment only at line start or after whitespace/command delimiters
+            if prev in ("\n", "\r", " ", "\t", ";", "|", "&", "("):
+                while i < n and source[i] != "\n":
+                    out.append(" ")
+                    i += 1
+                continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _strip_lua_comments_preserve_lines(source: str) -> str:
+    """Strip Lua `--` and `--[=[ ... ]=]` comments and string literals while preserving line counts."""
+    out: list[str] = []
+    i = 0
+    n = len(source)
+
+    def _match_long_bracket(pos: int) -> int | None:
+        if pos >= n or source[pos] != "[":
+            return None
+        j = pos + 1
+        while j < n and source[j] == "=":
+            j += 1
+        if j < n and source[j] == "[":
+            return j - pos - 1
+        return None
+
+    while i < n:
+        ch = source[i]
+        if ch == "-" and i + 1 < n and source[i + 1] == "-":
+            eq = _match_long_bracket(i + 2)
+            if eq is not None:
+                close_seq = "]" + ("=" * eq) + "]"
+                end_pos = source.find(close_seq, i + 4 + eq)
+                stop = (end_pos + len(close_seq)) if end_pos >= 0 else n
+                for k in range(i, stop):
+                    out.append("\n" if source[k] == "\n" else " ")
+                i = stop
+            else:
+                while i < n and source[i] != "\n":
+                    out.append(" ")
+                    i += 1
+            continue
+        if ch in ('"', "'"):
+            quote = ch
+            out.append(quote)
+            i += 1
+            while i < n:
+                c = source[i]
+                if c == "\\" and i + 1 < n:
+                    out.append(" " if source[i + 1] != "\n" else "\n")
+                    out.append(" ")
+                    i += 2
+                    continue
+                if c == quote:
+                    out.append(quote)
+                    i += 1
+                    break
+                out.append("\n" if c == "\n" else " ")
+                i += 1
+            continue
+        if ch == "[":
+            eq = _match_long_bracket(i)
+            if eq is not None:
+                close_seq = "]" + ("=" * eq) + "]"
+                end_pos = source.find(close_seq, i + 2 + eq)
+                stop = (end_pos + len(close_seq)) if end_pos >= 0 else n
+                out.append('"')
+                for k in range(i + 1, max(i + 1, stop - 1)):
+                    out.append("\n" if source[k] == "\n" else " ")
+                out.append('"')
+                i = stop
+                continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def normalized_multilang_source_digest(source: str, language: str = "") -> str:
+    """Whitespace- and comment-normalized SHA-256 digest of supported multi-language source."""
+    if language == "lua":
+        stripped = _strip_lua_comments_preserve_lines(source)
+    elif language in ("bash", "perl", "tcl", "awk", "jq"):
+        stripped = _strip_bash_comments_preserve_lines(source)
+    else:
+        stripped = _strip_comments_preserve_lines(source)
+    collapsed = re.sub(r"\s+", " ", stripped).strip()
+    return hashlib.sha256(collapsed.encode("utf-8")).hexdigest()
+
+
+def normalized_multilang_multifile_hash(files: dict[str, str], entry_file: str, language: str = "") -> str:
+    parts = [
+        [rel_path, normalized_multilang_source_digest(files[rel_path], _detect_lang_from_path(rel_path, language or None))]
+        for rel_path in sorted(files.keys())
+    ]
+    payload = _json_compact({"entryFile": entry_file, "files": parts})
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+@dataclass(frozen=True)
+class MLFileSymbol:
+    name: str
+    kind: str
+    start_line: int
+    end_line: int
+
+
+@dataclass(frozen=True)
+class MLFileIndex:
+    path: str
+    bytes: int
+    lines: int
+    symbols: tuple[MLFileSymbol, ...]
+    header_ranges: tuple[tuple[int, int], ...]
+
+
+def _find_matching_brace_line(clean_lines: list[str], start_idx: int) -> int:
+    depth = 0
+    seen_open = False
+    for idx in range(start_idx, len(clean_lines)):
+        for ch in clean_lines[idx]:
+            if ch == "{":
+                depth += 1
+                seen_open = True
+            elif ch == "}":
+                depth -= 1
+                if seen_open and depth <= 0:
+                    return idx + 1
+    return min(len(clean_lines), start_idx + 1)
+
+
+_JAVA_DECL_RE = re.compile(
+    r"^\s*(?:(?:public|protected|private|static|final|abstract|sealed|non-sealed|strictfp)\s+)*"
+    r"(class|interface|enum|record)\s+([A-Za-z_][A-Za-z0-9_]*)\b"
+)
+_JAVA_METHOD_RE = re.compile(
+    r"^\s*(?:(?:public|protected|private|static|final|synchronized|abstract|default|native)\s+)+"
+    r"(?:<[^>]+>\s+)?[A-Za-z_][A-Za-z0-9_<>\[\]., ?]*\s+([A-Za-z_][A-Za-z0-9_]*)\s*\("
+)
+_RUST_ITEM_RE = re.compile(
+    r"^\s*(?:pub(?:\([^)]*\))?\s+)?(?:async\s+)?(?:unsafe\s+)?(?:const\s+)?"
+    r"(fn|struct|enum|trait|mod|type|const|static)\s+([A-Za-z_][A-Za-z0-9_]*)\b"
+)
+_RUST_IMPL_RE = re.compile(
+    r"^\s*(?:unsafe\s+)?impl(?:<[^>]*>)?\s+(?:[A-Za-z0-9_:<>]+\s+for\s+)?([A-Za-z_][A-Za-z0-9_]*)\b"
+)
+_C_FUNC_RE = re.compile(
+    r"^\s*(?:(?:static|inline|extern|const|unsigned|signed|struct|enum)\s+)*"
+    r"[A-Za-z_][A-Za-z0-9_]*[\s*]+([A-Za-z_][A-Za-z0-9_]*)\s*\([^;]*$"
+)
+_C_TYPE_RE = re.compile(
+    r"^\s*(?:typedef\s+)?(struct|enum|union)\s+([A-Za-z_][A-Za-z0-9_]*)\b"
+)
+_C_DEFINE_RE = re.compile(r"^\s*#\s*define\s+([A-Za-z_][A-Za-z0-9_]*)\b")
+_C_CONTROL_KW = frozenset({"if", "for", "while", "switch", "else", "do", "return", "sizeof", "catch", "try", "delete", "new"})
+_CPP_TYPE_RE = re.compile(
+    r"^\s*(?:template\s*<[^>]*>\s*)?(?:(?:inline|static|extern)\s+)*"
+    r"(class|struct|enum\s+class|enum|union|namespace)\s+([A-Za-z_][A-Za-z0-9_]*)\b"
+)
+_CPP_FUNC_RE = re.compile(
+    r"^\s*(?:template\s*<[^>]*>\s*)?(?:(?:static|inline|virtual|explicit|constexpr|consteval|extern|friend|const|unsigned|signed|typename|auto)\s+)*"
+    r"(?:[A-Za-z_][A-Za-z0-9_:<>,\s*&]*[\s*&]+)?([A-Za-z_~][A-Za-z0-9_]*(?:::[A-Za-z_~][A-Za-z0-9_]*)?)\s*\([^;]*$"
+)
+_BASH_FUNC_RE = re.compile(
+    r"^\s*(?:function\s+([A-Za-z_][A-Za-z0-9_-]*)(?:\s*\(\s*\))?\s*\{?|([A-Za-z_][A-Za-z0-9_-]*)\s*\(\s*\)\s*\{?)"
+)
+_BASH_CONST_RE = re.compile(r"^\s*(?:(?:export|readonly|declare(?:\s+-[a-zA-Z]+)*)\s+)?([A-Z_][A-Z0-9_]*)\s*=")
+_BASH_SOURCE_RE = re.compile(r"^\s*(?:source|\.)\s+(.+)$")
+_PERL_PKG_RE = re.compile(r"^\s*package\s+([A-Za-z_][A-Za-z0-9_:]*)\b")
+_PERL_SUB_RE = re.compile(r"^\s*sub\s+([A-Za-z_][A-Za-z0-9_]*)\b")
+_PERL_CONST_RE = re.compile(r"^\s*use\s+constant\s+([A-Z_][A-Z0-9_]*)\b")
+_TCL_NS_RE = re.compile(r"^\s*namespace\s+eval\s+([A-Za-z_:][A-Za-z0-9_:]*)\b")
+_TCL_PROC_RE = re.compile(r"^\s*proc\s+([A-Za-z_:][A-Za-z0-9_:]*)\b")
+_AWK_FUNC_RE = re.compile(r"^\s*function\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+_AWK_INCLUDE_RE = re.compile(r"^\s*#\s*@?(?:include|require):?\s+([^\s;#]+)")
+_LUA_FUNC_RE = re.compile(
+    r"^\s*(?:local\s+)?function\s+([A-Za-z_][A-Za-z0-9_.:]*)\s*\("
+)
+_LUA_ASSIGN_FUNC_RE = re.compile(
+    r"^\s*(?:local\s+)?([A-Za-z_][A-Za-z0-9_.]*)\s*=\s*function\s*\("
+)
+_LUA_REQUIRE_RE = re.compile(
+    r"""(?:^|[^A-Za-z0-9_])(?:require|dofile)\s*(?:\(\s*["']([^"']+)["']\s*\)|["']([^"']+)["'])"""
+)
+_LUA_WORD_RE = re.compile(r"\b(?:function|if|for|while|repeat|until|end)\b")
+_JQ_DEF_RE = re.compile(r"^\s*def\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?:\([^)]*\))?\s*:")
+_JQ_IMPORT_RE = re.compile(r'^\s*(include|import)\s+"([^"]+)"(?:\s+as\s+([A-Za-z_$][A-Za-z0-9_]*))?\s*;')
+_ZIG_FN_RE = re.compile(r"^\s*(?:pub\s+)?(?:inline\s+|export\s+|extern\s+)?fn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+_ZIG_TYPE_CONST_RE = re.compile(
+    r"^\s*(?:pub\s+)?const\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(?:(?:packed|extern)\s+)?(struct|enum|union|error)\b"
+)
+_ZIG_IMPORT_RE = re.compile(r'@import\s*\(\s*"([^"]+)"\s*\)')
+
+_RACKET_DEFINE_RE = re.compile(r"^\s*\(\s*(define|define-type|struct|define-syntax|define-syntax-rule)\s+\(?\s*([A-Za-z_!$%&*+./:<=>?@^~-][A-Za-z0-9_!$%&*+./:<=>?@^~-]*)")
+_RACKET_REQUIRE_FILE_RE = re.compile(r'"([^"]+\.(?:rkt|ss|scm))"')
+_HS_TYPE_DECL_RE = re.compile(r"^(data|newtype|type|class)\s+([A-Z][A-Za-z0-9_']*)")
+_HS_FN_SIG_RE = re.compile(r"^([a-z_][A-Za-z0-9_']*)\s*::")
+_HS_FN_EQ_RE = re.compile(r"^([a-z_][A-Za-z0-9_']*)\b")
+_HS_IMPORT_RE = re.compile(r"^\s*import\s+(?:qualified\s+)?([A-Z][A-Za-z0-9_.']*)")
+_SQL_CREATE_RE = re.compile(
+    r"^\s*CREATE\s+(?:TEMP\s+|TEMPORARY\s+|UNIQUE\s+)?(TABLE|VIEW|TRIGGER|INDEX)\s+(?:IF\s+NOT\s+EXISTS\s+)?[\"`\[]?([A-Za-z_][A-Za-z0-9_]*)[\"`\]]?",
+    re.IGNORECASE,
+)
+
+
+def _strip_racket_comments_preserve_lines(source: str) -> str:
+    out: list[str] = []
+    i = 0
+    n = len(source)
+    while i < n:
+        ch = source[i]
+        if ch == ";":
+            while i < n and source[i] != "\n":
+                out.append(" ")
+                i += 1
+            continue
+        if ch == "#" and i + 1 < n and source[i + 1] == "|":
+            depth = 1
+            out.append("  ")
+            i += 2
+            while i < n and depth > 0:
+                if source[i] == "#" and i + 1 < n and source[i + 1] == "|":
+                    depth += 1
+                    out.append("  ")
+                    i += 2
+                elif source[i] == "|" and i + 1 < n and source[i + 1] == "#":
+                    depth -= 1
+                    out.append("  ")
+                    i += 2
+                else:
+                    out.append("\n" if source[i] == "\n" else " ")
+                    i += 1
+            continue
+        if ch == '"':
+            out.append('"')
+            i += 1
+            while i < n:
+                if source[i] == "\\" and i + 1 < n:
+                    out.append("  ")
+                    i += 2
+                    continue
+                if source[i] == '"':
+                    out.append('"')
+                    i += 1
+                    break
+                out.append("\n" if source[i] == "\n" else " ")
+                i += 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _strip_haskell_comments_preserve_lines(source: str) -> str:
+    out: list[str] = []
+    i = 0
+    n = len(source)
+    while i < n:
+        ch = source[i]
+        nxt = source[i + 1] if i + 1 < n else ""
+        if ch == "-" and nxt == "-":
+            while i < n and source[i] != "\n":
+                out.append(" ")
+                i += 1
+            continue
+        if ch == "{" and nxt == "-":
+            depth = 1
+            out.append("  ")
+            i += 2
+            while i < n and depth > 0:
+                if source[i] == "{" and i + 1 < n and source[i + 1] == "-":
+                    depth += 1
+                    out.append("  ")
+                    i += 2
+                elif source[i] == "-" and i + 1 < n and source[i + 1] == "}":
+                    depth -= 1
+                    out.append("  ")
+                    i += 2
+                else:
+                    out.append("\n" if source[i] == "\n" else " ")
+                    i += 1
+            continue
+        if ch == '"':
+            out.append('"')
+            i += 1
+            while i < n:
+                if source[i] == "\\" and i + 1 < n:
+                    out.append("  ")
+                    i += 2
+                    continue
+                if source[i] == '"':
+                    out.append('"')
+                    i += 1
+                    break
+                out.append("\n" if source[i] == "\n" else " ")
+                i += 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _find_matching_paren_line(clean_lines: list[str], start_idx: int) -> int:
+    depth = 0
+    seen_open = False
+    for idx in range(start_idx, len(clean_lines)):
+        for ch in clean_lines[idx]:
+            if ch in "([{":
+                depth += 1
+                seen_open = True
+            elif ch in ")]}":
+                depth -= 1
+                if seen_open and depth <= 0:
+                    return idx + 1
+    return min(len(clean_lines), start_idx + 1)
+
+
+def _find_hs_decl_end_line(raw_lines: list[str], start_idx: int, name: str) -> int:
+    end_idx = start_idx
+    n = len(raw_lines)
+    idx = start_idx + 1
+    while idx < n:
+        ln = raw_lines[idx]
+        s = ln.strip()
+        if not s or s.startswith("--"):
+            idx += 1
+            continue
+        if ln[0].isspace():
+            end_idx = idx
+            idx += 1
+            continue
+        # Continuation equation for the same function name
+        m_eq = _HS_FN_EQ_RE.match(ln)
+        if m_eq and m_eq.group(1) == name:
+            end_idx = idx
+            idx += 1
+            continue
+        break
+    return end_idx + 1
+
+
+def _find_sql_stmt_end_line(clean_lines: list[str], start_idx: int) -> int:
+    in_trigger = bool(re.search(r"\bCREATE\s+(?:TEMP\s+|TEMPORARY\s+)?TRIGGER\b", clean_lines[start_idx], re.IGNORECASE))
+    for idx in range(start_idx, len(clean_lines)):
+        ln = clean_lines[idx]
+        if in_trigger:
+            if re.search(r"\bEND\s*;", ln, re.IGNORECASE):
+                return idx + 1
+        elif ";" in ln:
+            return idx + 1
+    return min(len(clean_lines), start_idx + 1)
+
+
+def _find_lua_end_line(clean_lines: list[str], start_idx: int) -> int:
+    depth = 0
+    seen_open = False
+    for idx in range(start_idx, len(clean_lines)):
+        for m in _LUA_WORD_RE.finditer(clean_lines[idx]):
+            kw = m.group(0)
+            if kw in ("function", "if", "for", "while", "repeat"):
+                depth += 1
+                seen_open = True
+            elif kw in ("end", "until"):
+                depth -= 1
+                if seen_open and depth <= 0:
+                    return idx + 1
+    return min(len(clean_lines), start_idx + 1)
+
+
+def _find_jq_def_end_line(clean_lines: list[str], start_idx: int) -> int:
+    """Find the matching top-level `;` terminating a `def ...: ...;` definition."""
+    paren = 0
+    bracket = 0
+    brace = 0
+    nested_defs = 0
+    seen_colon = False
+    for idx in range(start_idx, len(clean_lines)):
+        line = clean_lines[idx]
+        i = 0
+        n = len(line)
+        while i < n:
+            ch = line[i]
+            if ch == "(":
+                paren += 1
+            elif ch == ")":
+                paren = max(0, paren - 1)
+            elif ch == "[":
+                bracket += 1
+            elif ch == "]":
+                bracket = max(0, bracket - 1)
+            elif ch == "{":
+                brace += 1
+            elif ch == "}":
+                brace = max(0, brace - 1)
+            elif not seen_colon and ch == ":" and paren == 0 and bracket == 0 and brace == 0:
+                seen_colon = True
+            elif seen_colon and paren == 0 and bracket == 0 and brace == 0:
+                if line[i : i + 3] == "def" and (i == 0 or not (line[i - 1].isalnum() or line[i - 1] == "_")) and (i + 3 >= n or not (line[i + 3].isalnum() or line[i + 3] == "_")):
+                    nested_defs += 1
+                    i += 3
+                    continue
+                if ch == ";":
+                    if nested_defs > 0:
+                        nested_defs -= 1
+                    else:
+                        return idx + 1
+            i += 1
+    return min(len(clean_lines), start_idx + 1)
+
+
+def _detect_lang_from_path(path: str, language: str | None = None) -> str:
+    if language in ("java", "rust", "c", "cpp", "bash", "perl", "tcl", "awk", "lua", "jq", "zig", "racket", "haskell", "sql"):
+        return language
+    lower = path.lower()
+    if lower.endswith(".java"):
+        return "java"
+    if lower.endswith(".rs"):
+        return "rust"
+    if lower.endswith(".zig"):
+        return "zig"
+    if lower.endswith((".rkt", ".ss", ".scm")):
+        return "racket"
+    if lower.endswith(".hs"):
+        return "haskell"
+    if lower.endswith(".sql"):
+        return "sql"
+    if lower.endswith((".cpp", ".cc", ".cxx", ".hpp", ".hh", ".hxx")):
+        return "cpp"
+    if lower.endswith(".awk"):
+        return "awk"
+    if lower.endswith((".tcl", ".tm", ".itcl")):
+        return "tcl"
+    if lower.endswith(".lua"):
+        return "lua"
+    if lower.endswith(".jq"):
+        return "jq"
+    if lower.endswith((".sh", ".bash")):
+        return "bash"
+    if lower.endswith((".pl", ".pm", ".t")):
+        return "perl"
+    return "c"
+
+
+@lru_cache(maxsize=4096)
+def index_multilang_file(source: str, path: str = "", language: str = "") -> MLFileIndex:
+    lang = _detect_lang_from_path(path, language or None)
+    src_bytes = len(source.encode("utf-8"))
+    raw_lines = source.splitlines()
+    if lang == "lua":
+        cleaner = _strip_lua_comments_preserve_lines
+    elif lang == "racket":
+        cleaner = _strip_racket_comments_preserve_lines
+    elif lang == "haskell":
+        cleaner = _strip_haskell_comments_preserve_lines
+    elif lang == "sql":
+        cleaner = _strip_lua_comments_preserve_lines
+    elif lang in ("bash", "perl", "tcl", "awk", "jq"):
+        cleaner = _strip_bash_comments_preserve_lines
+    else:
+        cleaner = _strip_comments_preserve_lines
+    clean_lines = cleaner(source).splitlines()
+    if len(clean_lines) < len(raw_lines):
+        clean_lines.extend([""] * (len(raw_lines) - len(clean_lines)))
+
+    symbols: list[MLFileSymbol] = []
+    header_ranges: list[tuple[int, int]] = []
+    seen_names: set[str] = set()
+    brace_depth = 0
+    ns_depths: list[int] = []
+
+    for idx, clean in enumerate(clean_lines):
+        lineno = idx + 1
+        stripped = clean.strip()
+        if lang == "java":
+            if stripped.startswith(("package ", "import ")):
+                header_ranges.append((lineno, lineno))
+            m_cls = _JAVA_DECL_RE.match(clean)
+            if m_cls:
+                kind, name = m_cls.group(1), m_cls.group(2)
+                end_line = _find_matching_brace_line(clean_lines, idx)
+                if name not in seen_names:
+                    seen_names.add(name)
+                    symbols.append(MLFileSymbol(name=name, kind=kind, start_line=lineno, end_line=end_line))
+            elif brace_depth == 1:
+                m_meth = _JAVA_METHOD_RE.match(clean)
+                if m_meth and m_meth.group(1) not in _C_CONTROL_KW:
+                    name = m_meth.group(1)
+                    end_line = _find_matching_brace_line(clean_lines, idx) if "{" in clean or (idx + 1 < len(clean_lines) and "{" in clean_lines[idx + 1]) else lineno
+                    if name not in seen_names:
+                        seen_names.add(name)
+                        symbols.append(MLFileSymbol(name=name, kind="method", start_line=lineno, end_line=end_line))
+        elif lang == "rust":
+            if stripped.startswith(("use ", "mod ")) and stripped.endswith(";"):
+                header_ranges.append((lineno, lineno))
+            if brace_depth == 0:
+                m_item = _RUST_ITEM_RE.match(clean)
+                if m_item:
+                    kind, name = m_item.group(1), m_item.group(2)
+                    end_line = _find_matching_brace_line(clean_lines, idx) if "{" in clean or not stripped.endswith(";") else lineno
+                    if name not in seen_names:
+                        seen_names.add(name)
+                        symbols.append(MLFileSymbol(name=name, kind=kind, start_line=lineno, end_line=end_line))
+                else:
+                    m_impl = _RUST_IMPL_RE.match(clean)
+                    if m_impl:
+                        name = f"impl_{m_impl.group(1)}"
+                        end_line = _find_matching_brace_line(clean_lines, idx)
+                        if name not in seen_names:
+                            seen_names.add(name)
+                            symbols.append(MLFileSymbol(name=name, kind="impl", start_line=lineno, end_line=end_line))
+            elif brace_depth == 1:
+                m_fn = _RUST_ITEM_RE.match(clean)
+                if m_fn and m_fn.group(1) == "fn":
+                    name = m_fn.group(2)
+                    end_line = _find_matching_brace_line(clean_lines, idx)
+                    if name not in seen_names:
+                        seen_names.add(name)
+                        symbols.append(MLFileSymbol(name=name, kind="fn", start_line=lineno, end_line=end_line))
+        elif lang == "cpp":
+            if stripped.startswith(("#include", "using namespace ")):
+                header_ranges.append((lineno, lineno))
+            m_def = _C_DEFINE_RE.match(clean)
+            if m_def:
+                name = m_def.group(1)
+                if name not in seen_names:
+                    seen_names.add(name)
+                    symbols.append(MLFileSymbol(name=name, kind="macro", start_line=lineno, end_line=lineno))
+            elif brace_depth <= len(ns_depths) + 1:
+                m_type = _CPP_TYPE_RE.match(clean)
+                if m_type and not stripped.endswith(";"):
+                    kind_raw, name = m_type.group(1), m_type.group(2)
+                    kind = "enum" if kind_raw.startswith("enum") else kind_raw
+                    if "{" in clean or (idx + 1 < len(clean_lines) and "{" in clean_lines[idx + 1]):
+                        end_line = _find_matching_brace_line(clean_lines, idx)
+                        if kind == "namespace":
+                            ns_depths.append(brace_depth + 1)
+                        if name not in seen_names:
+                            seen_names.add(name)
+                            symbols.append(MLFileSymbol(name=name, kind=kind, start_line=lineno, end_line=end_line))
+                else:
+                    m_fn = _CPP_FUNC_RE.match(clean)
+                    if m_fn and not stripped.startswith("#"):
+                        fn_name = m_fn.group(1).split("::")[-1]
+                        if fn_name not in _C_CONTROL_KW:
+                            window = "\n".join(clean_lines[idx : min(len(clean_lines), idx + 3)])
+                            if "{" in window and not stripped.endswith(";"):
+                                full_name = m_fn.group(1)
+                                end_line = _find_matching_brace_line(clean_lines, idx)
+                                kind = "method" if brace_depth > len(ns_depths) else "function"
+                                if full_name not in seen_names:
+                                    seen_names.add(full_name)
+                                    symbols.append(MLFileSymbol(name=full_name, kind=kind, start_line=lineno, end_line=end_line))
+        elif lang == "bash":
+            if _BASH_SOURCE_RE.match(clean) or stripped.startswith("set "):
+                header_ranges.append((lineno, lineno))
+            if brace_depth == 0:
+                m_bfn = _BASH_FUNC_RE.match(clean)
+                if m_bfn:
+                    name = m_bfn.group(1) or m_bfn.group(2)
+                    if name and name not in _C_CONTROL_KW:
+                        end_line = _find_matching_brace_line(clean_lines, idx) if "{" in clean or (idx + 1 < len(clean_lines) and "{" in clean_lines[idx + 1]) else lineno
+                        if name not in seen_names:
+                            seen_names.add(name)
+                            symbols.append(MLFileSymbol(name=name, kind="function", start_line=lineno, end_line=end_line))
+                else:
+                    m_const = _BASH_CONST_RE.match(clean)
+                    if m_const:
+                        name = m_const.group(1)
+                        if name not in seen_names:
+                            seen_names.add(name)
+                            symbols.append(MLFileSymbol(name=name, kind="constant", start_line=lineno, end_line=lineno))
+        elif lang == "perl":
+            if stripped.startswith(("use ", "require ", "package ")):
+                header_ranges.append((lineno, lineno))
+            m_pkg = _PERL_PKG_RE.match(clean)
+            if m_pkg:
+                name = m_pkg.group(1)
+                if name not in seen_names:
+                    seen_names.add(name)
+                    symbols.append(MLFileSymbol(name=name, kind="package", start_line=lineno, end_line=lineno))
+            m_const = _PERL_CONST_RE.match(clean)
+            if m_const:
+                name = m_const.group(1)
+                if name not in seen_names:
+                    seen_names.add(name)
+                    symbols.append(MLFileSymbol(name=name, kind="constant", start_line=lineno, end_line=lineno))
+            elif brace_depth == 0:
+                m_sub = _PERL_SUB_RE.match(clean)
+                if m_sub:
+                    name = m_sub.group(1)
+                    end_line = (
+                        _find_matching_brace_line(clean_lines, idx)
+                        if "{" in clean or (idx + 1 < len(clean_lines) and "{" in clean_lines[idx + 1])
+                        else lineno
+                    )
+                    if name not in seen_names:
+                        seen_names.add(name)
+                        symbols.append(MLFileSymbol(name=name, kind="sub", start_line=lineno, end_line=end_line))
+        elif lang == "tcl":
+            if stripped.startswith(("source ", "package ")):
+                header_ranges.append((lineno, lineno))
+            if brace_depth <= 1:
+                m_ns = _TCL_NS_RE.match(clean)
+                if m_ns:
+                    name = m_ns.group(1).lstrip(":")
+                    end_line = _find_matching_brace_line(clean_lines, idx) if "{" in clean else lineno
+                    if name and name not in seen_names:
+                        seen_names.add(name)
+                        symbols.append(MLFileSymbol(name=name, kind="namespace", start_line=lineno, end_line=end_line))
+                else:
+                    m_proc = _TCL_PROC_RE.match(clean)
+                    if m_proc:
+                        name = m_proc.group(1).lstrip(":")
+                        end_line = _find_matching_brace_line(clean_lines, idx) if "{" in clean else lineno
+                        if name and name not in seen_names:
+                            seen_names.add(name)
+                            symbols.append(MLFileSymbol(name=name, kind="proc", start_line=lineno, end_line=end_line))
+        elif lang == "awk":
+            if _AWK_INCLUDE_RE.match(raw_lines[idx]):
+                header_ranges.append((lineno, lineno))
+            if brace_depth == 0:
+                m_afn = _AWK_FUNC_RE.match(clean)
+                if m_afn:
+                    name = m_afn.group(1)
+                    end_line = (
+                        _find_matching_brace_line(clean_lines, idx)
+                        if "{" in clean or (idx + 1 < len(clean_lines) and "{" in clean_lines[idx + 1])
+                        else lineno
+                    )
+                    if name not in seen_names:
+                        seen_names.add(name)
+                        symbols.append(MLFileSymbol(name=name, kind="function", start_line=lineno, end_line=end_line))
+                elif re.match(r"^\s*BEGIN\b", clean):
+                    end_line = _find_matching_brace_line(clean_lines, idx) if "{" in clean else lineno
+                    if "BEGIN" not in seen_names:
+                        seen_names.add("BEGIN")
+                        symbols.append(MLFileSymbol(name="BEGIN", kind="rule", start_line=lineno, end_line=end_line))
+                elif re.match(r"^\s*END\b", clean):
+                    end_line = _find_matching_brace_line(clean_lines, idx) if "{" in clean else lineno
+                    if "END" not in seen_names:
+                        seen_names.add("END")
+                        symbols.append(MLFileSymbol(name="END", kind="rule", start_line=lineno, end_line=end_line))
+        elif lang == "lua":
+            if _LUA_REQUIRE_RE.search(raw_lines[idx]):
+                header_ranges.append((lineno, lineno))
+            m_lfn = _LUA_FUNC_RE.match(clean) or _LUA_ASSIGN_FUNC_RE.match(clean)
+            if m_lfn:
+                name = m_lfn.group(1)
+                end_line = _find_lua_end_line(clean_lines, idx)
+                if name not in seen_names:
+                    seen_names.add(name)
+                    symbols.append(MLFileSymbol(name=name, kind="function", start_line=lineno, end_line=end_line))
+        elif lang == "jq":
+            if stripped.startswith(("module ", "include ", "import ")):
+                header_ranges.append((lineno, lineno))
+            m_jdef = _JQ_DEF_RE.match(clean)
+            if m_jdef:
+                name = m_jdef.group(1)
+                end_line = _find_jq_def_end_line(clean_lines, idx)
+                if name not in seen_names:
+                    seen_names.add(name)
+                    symbols.append(MLFileSymbol(name=name, kind="def", start_line=lineno, end_line=end_line))
+        elif lang == "zig":
+            if _ZIG_IMPORT_RE.search(raw_lines[idx]):
+                header_ranges.append((lineno, lineno))
+            if brace_depth == 0:
+                m_zt = _ZIG_TYPE_CONST_RE.match(clean)
+                if m_zt:
+                    name, kind = m_zt.group(1), m_zt.group(2)
+                    end_line = _find_matching_brace_line(clean_lines, idx) if "{" in clean or not stripped.endswith(";") else lineno
+                    if name not in seen_names:
+                        seen_names.add(name)
+                        symbols.append(MLFileSymbol(name=name, kind=kind, start_line=lineno, end_line=end_line))
+                else:
+                    m_zfn = _ZIG_FN_RE.match(clean)
+                    if m_zfn:
+                        name = m_zfn.group(1)
+                        end_line = _find_matching_brace_line(clean_lines, idx) if "{" in clean or (idx + 1 < len(clean_lines) and "{" in clean_lines[idx + 1]) else lineno
+                        if name not in seen_names:
+                            seen_names.add(name)
+                            symbols.append(MLFileSymbol(name=name, kind="fn", start_line=lineno, end_line=end_line))
+            elif brace_depth == 1:
+                m_zfn = _ZIG_FN_RE.match(clean)
+                if m_zfn:
+                    name = m_zfn.group(1)
+                    end_line = _find_matching_brace_line(clean_lines, idx) if "{" in clean or (idx + 1 < len(clean_lines) and "{" in clean_lines[idx + 1]) else lineno
+                    if name not in seen_names:
+                        seen_names.add(name)
+                        symbols.append(MLFileSymbol(name=name, kind="fn", start_line=lineno, end_line=end_line))
+        elif lang == "racket":
+            raw_s = raw_lines[idx].strip()
+            if raw_s.startswith(("#lang ", "(require", "(provide")):
+                header_ranges.append((lineno, lineno))
+            m_rkt = _RACKET_DEFINE_RE.match(clean)
+            if m_rkt and not raw_lines[idx][:1].isspace():
+                kind_raw, name = m_rkt.group(1), m_rkt.group(2)
+                kind = "type" if kind_raw == "define-type" else ("struct" if kind_raw == "struct" else ("macro" if "syntax" in kind_raw else "fn"))
+                end_line = _find_matching_paren_line(clean_lines, idx)
+                if name not in seen_names:
+                    seen_names.add(name)
+                    symbols.append(MLFileSymbol(name=name, kind=kind, start_line=lineno, end_line=end_line))
+        elif lang == "haskell":
+            raw_ln = raw_lines[idx]
+            raw_s = raw_ln.strip()
+            if raw_s.startswith(("module ", "import ", "{-#")):
+                header_ranges.append((lineno, lineno))
+            if raw_ln and not raw_ln[0].isspace():
+                m_ht = _HS_TYPE_DECL_RE.match(clean)
+                if m_ht:
+                    kind, name = m_ht.group(1), m_ht.group(2)
+                    end_line = _find_hs_decl_end_line(raw_lines, idx, name)
+                    if name not in seen_names:
+                        seen_names.add(name)
+                        symbols.append(MLFileSymbol(name=name, kind=kind, start_line=lineno, end_line=end_line))
+                else:
+                    m_hsig = _HS_FN_SIG_RE.match(clean)
+                    if m_hsig:
+                        name = m_hsig.group(1)
+                        if name not in seen_names:
+                            seen_names.add(name)
+                            end_line = _find_hs_decl_end_line(raw_lines, idx, name)
+                            symbols.append(MLFileSymbol(name=name, kind="fn", start_line=lineno, end_line=end_line))
+                    else:
+                        m_heq = _HS_FN_EQ_RE.match(clean)
+                        if m_heq and m_heq.group(1) not in ("module", "import", "data", "newtype", "type", "class", "instance", "deriving", "infix", "infixl", "infixr", "default", "where") and "=" in clean:
+                            name = m_heq.group(1)
+                            if name not in seen_names:
+                                seen_names.add(name)
+                                end_line = _find_hs_decl_end_line(raw_lines, idx, name)
+                                symbols.append(MLFileSymbol(name=name, kind="fn", start_line=lineno, end_line=end_line))
+        elif lang == "sql":
+            m_sql = _SQL_CREATE_RE.match(clean)
+            if m_sql:
+                kind = m_sql.group(1).lower()
+                name = m_sql.group(2)
+                end_line = _find_sql_stmt_end_line(clean_lines, idx)
+                if name not in seen_names:
+                    seen_names.add(name)
+                    symbols.append(MLFileSymbol(name=name, kind=kind, start_line=lineno, end_line=end_line))
+        else:
+            if stripped.startswith("#include"):
+                header_ranges.append((lineno, lineno))
+            m_def = _C_DEFINE_RE.match(clean)
+            if m_def:
+                name = m_def.group(1)
+                if name not in seen_names:
+                    seen_names.add(name)
+                    symbols.append(MLFileSymbol(name=name, kind="macro", start_line=lineno, end_line=lineno))
+            elif brace_depth == 0:
+                m_type = _C_TYPE_RE.match(clean)
+                if m_type and ("{" in clean or (idx + 1 < len(clean_lines) and "{" in clean_lines[idx + 1])):
+                    kind, name = m_type.group(1), m_type.group(2)
+                    end_line = _find_matching_brace_line(clean_lines, idx)
+                    if name not in seen_names:
+                        seen_names.add(name)
+                        symbols.append(MLFileSymbol(name=name, kind=kind, start_line=lineno, end_line=end_line))
+                else:
+                    m_fn = _C_FUNC_RE.match(clean)
+                    if m_fn and m_fn.group(1) not in _C_CONTROL_KW and not stripped.startswith("#"):
+                        # Check that an opening brace appears within next 2 lines
+                        window = "\n".join(clean_lines[idx : min(len(clean_lines), idx + 3)])
+                        if "{" in window and not stripped.endswith(";"):
+                            name = m_fn.group(1)
+                            end_line = _find_matching_brace_line(clean_lines, idx)
+                            if name not in seen_names:
+                                seen_names.add(name)
+                                symbols.append(MLFileSymbol(name=name, kind="function", start_line=lineno, end_line=end_line))
+        brace_depth += clean.count("{") - clean.count("}")
+        if brace_depth < 0:
+            brace_depth = 0
+        while ns_depths and brace_depth < ns_depths[-1]:
+            ns_depths.pop()
+
+    return MLFileIndex(
+        path=path,
+        bytes=src_bytes,
+        lines=len(raw_lines),
+        symbols=tuple(symbols),
+        header_ranges=tuple(header_ranges),
+    )
+
+
+def render_multilang_manifest(
+    files: dict[str, str],
+    entry_file: str,
+    initial_loaded_files: list[str] | None = None,
+    *,
+    language: str = "",
+) -> str:
+    norm_entry = normalize_rel_path(entry_file)
+    loaded_set = set(initial_loaded_files) if initial_loaded_files is not None else {norm_entry}
+    ordered_paths = [norm_entry] + sorted(p for p in files.keys() if p != norm_entry)
+    lines = [
+        "Repository files (call `code.load` on demand; load small files whole to save round-trips, "
+        "or specific symbols from large files to save tokens):"
+    ]
+    for path in ordered_paths:
+        idx = index_multilang_file(files[path], path, language)
+        size_kb = idx.bytes / 1024.0
+        loaded_tag = " [loaded]" if path in loaded_set else ""
+        syms = [s.name for s in idx.symbols[:12]]
+        if len(idx.symbols) > 12:
+            syms.append("...")
+        if syms:
+            lines.append(f"- {path} ({size_kb:.1f} KB, {idx.lines} lines){loaded_tag}: {', '.join(syms)}")
+        else:
+            lines.append(f"- {path} ({size_kb:.1f} KB, {idx.lines} lines){loaded_tag}")
+    return "\n".join(lines)
+
+
+def _merge_ranges(ranges: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    if not ranges:
+        return []
+    ordered = sorted(ranges)
+    merged = [ordered[0]]
+    for s, e in ordered[1:]:
+        ps, pe = merged[-1]
+        if s <= pe + 1:
+            merged[-1] = (ps, max(pe, e))
+        else:
+            merged.append((s, e))
+    return merged
+
+
+def build_multilang_outline(source: str, rel_path: str, language: str = "") -> dict[str, Any]:
+    """Build a compact structural outline of a multi-language source file with exact 1-based line ranges."""
+    idx = index_multilang_file(source, rel_path, language)
+    raw_lines = source.splitlines()
+    entries: list[dict[str, Any]] = []
+    out_lines: list[str] = [f"# outline: {rel_path} ({idx.lines} lines, {idx.bytes} bytes)"]
+    for sym in idx.symbols:
+        sig = raw_lines[sym.start_line - 1].strip() if 0 <= sym.start_line - 1 < len(raw_lines) else sym.name
+        if len(sig) > 120:
+            sig = sig[:117] + "..."
+        entries.append({
+            "name": sym.name,
+            "kind": sym.kind,
+            "start_line": sym.start_line,
+            "end_line": sym.end_line,
+            "signature": sig,
+        })
+        out_lines.append(f"L{sym.start_line}-L{sym.end_line} [{sym.kind}] {sym.name}: {sig}")
+    content = "\n".join(out_lines)
+    return {
+        "entries": entries,
+        "total_lines": idx.lines,
+        "full_bytes": idx.bytes,
+        "bytes": len(content.encode("utf-8")),
+        "content": content,
+    }
+
+
+def _resolve_repo_include(files: dict[str, str], rel_path: str, target: str) -> str | None:
+    cleaned = target.strip().strip('"').strip("'").strip("<>")
+    cleaned = re.sub(r'^\$\(dirname\s+[^)]+\)/?', "", cleaned)
+    cleaned = re.sub(r'^\$\{?[A-Za-z_][A-Za-z0-9_]*\}?/?', "", cleaned)
+    cleaned = re.sub(r'^\./', "", cleaned)
+    if not cleaned:
+        return None
+    base_dir = rel_path.rsplit("/", 1)[0] if "/" in rel_path else ""
+    candidates: list[str] = []
+    if base_dir:
+        candidates.append(f"{base_dir}/{cleaned}")
+    candidates.append(cleaned)
+    for cand in candidates:
+        try:
+            norm = normalize_rel_path(cand)
+        except TypeError:
+            continue
+        if norm in files:
+            return norm
+    # Fallback by suffix match (unique)
+    matches = [p for p in sorted(files.keys()) if p == cleaned or p.endswith("/" + cleaned)]
+    return matches[0] if len(matches) == 1 else None
+
+
+def build_multilang_imports(files: dict[str, str], source: str, rel_path: str, language: str = "") -> dict[str, Any]:
+    """Extract imports/includes/sourced dependencies and exported symbols with resolved repo paths."""
+    lang = _detect_lang_from_path(rel_path, language or None)
+    idx = index_multilang_file(source, rel_path, lang)
+    imports: list[dict[str, Any]] = []
+    raw_lines = source.splitlines()
+
+    for lineno, line in enumerate(raw_lines, 1):
+        s = line.strip()
+        if not s:
+            continue
+        if lang in ("c", "cpp"):
+            m = re.match(r'^#\s*include\s+([<"][^>"]+[>"])', s)
+            if m:
+                raw_tgt = m.group(1)
+                resolved = _resolve_repo_include(files, rel_path, raw_tgt) if raw_tgt.startswith('"') else None
+                rec: dict[str, Any] = {"line": lineno, "raw": s, "target": raw_tgt.strip('<>"')}
+                if resolved:
+                    rec["resolved_path"] = resolved
+                imports.append(rec)
+        elif lang == "bash":
+            m_src = re.match(r"^(?:source|\.)\s+([^;#|&]+)", s)
+            if m_src:
+                tgt = m_src.group(1).strip()
+                resolved = _resolve_repo_include(files, rel_path, tgt)
+                rec = {"line": lineno, "raw": s, "target": tgt.strip("\"'")}
+                if resolved:
+                    rec["resolved_path"] = resolved
+                imports.append(rec)
+            for m_f in re.finditer(r'\b(?:awk|jq)\b[^\n|;&]*?-f\s+([^\s;#|&]+)', s):
+                tgt = m_f.group(1)
+                resolved = _resolve_repo_include(files, rel_path, tgt)
+                rec = {"line": lineno, "raw": s, "target": tgt.strip("\"'")}
+                if resolved:
+                    rec["resolved_path"] = resolved
+                imports.append(rec)
+        elif lang == "java":
+            m_imp = re.match(r"^import\s+(?:static\s+)?([A-Za-z0-9_.*]+)\s*;", s)
+            if m_imp:
+                tgt = m_imp.group(1)
+                cls_path = tgt.replace(".", "/") + ".java"
+                resolved = _resolve_repo_include(files, rel_path, cls_path)
+                rec = {"line": lineno, "raw": s, "target": tgt}
+                if resolved:
+                    rec["resolved_path"] = resolved
+                imports.append(rec)
+        elif lang == "rust":
+            m_mod = re.match(r"^(?:pub\s+)?mod\s+([A-Za-z_][A-Za-z0-9_]*)\s*;", s)
+            if m_mod:
+                mod_name = m_mod.group(1)
+                resolved = _resolve_repo_include(files, rel_path, f"{mod_name}.rs") or _resolve_repo_include(
+                    files, rel_path, f"{mod_name}/mod.rs"
+                )
+                rec = {"line": lineno, "raw": s, "target": mod_name}
+                if resolved:
+                    rec["resolved_path"] = resolved
+                imports.append(rec)
+            m_use = re.match(r"^(?:pub\s+)?use\s+([^;]+);", s)
+            if m_use:
+                imports.append({"line": lineno, "raw": s, "target": m_use.group(1).strip()})
+        elif lang == "perl":
+            m_use = re.match(r"^(?:use|require)\s+([A-Za-z_][A-Za-z0-9_:]*)\b", s)
+            if m_use:
+                mod = m_use.group(1)
+                if mod not in ("strict", "warnings", "utf8", "feature", "constant", "lib", "Exporter", "overload"):
+                    pm_rel = mod.replace("::", "/") + ".pm"
+                    resolved = (
+                        _resolve_repo_include(files, rel_path, pm_rel)
+                        or _resolve_repo_include(files, rel_path, f"lib/{pm_rel}")
+                    )
+                    rec = {"line": lineno, "raw": s, "target": mod}
+                    if resolved:
+                        rec["resolved_path"] = resolved
+                    imports.append(rec)
+            else:
+                m_req_str = re.match(r'^(?:require|do)\s+["\']([^"\']+)["\']', s)
+                if m_req_str:
+                    tgt = m_req_str.group(1)
+                    resolved = _resolve_repo_include(files, rel_path, tgt)
+                    rec = {"line": lineno, "raw": s, "target": tgt}
+                    if resolved:
+                        rec["resolved_path"] = resolved
+                    imports.append(rec)
+        elif lang == "tcl":
+            m_src = re.match(r"^source\s+(.+)$", s)
+            if m_src:
+                raw_expr = m_src.group(1).strip()
+                m_join = re.search(
+                    r'file\s+join\s+\[file\s+dirname\s+\[info\s+script\]\]\s+([^\]]+)\]',
+                    raw_expr,
+                )
+                if m_join:
+                    parts = [p.strip('"\'{}') for p in m_join.group(1).strip().split()]
+                    tgt = "/".join(parts)
+                else:
+                    tgt = raw_expr.split()[0].strip('"\'{}')
+                resolved = _resolve_repo_include(files, rel_path, tgt)
+                rec = {"line": lineno, "raw": s, "target": tgt}
+                if resolved:
+                    rec["resolved_path"] = resolved
+                imports.append(rec)
+        elif lang == "awk":
+            m_inc = _AWK_INCLUDE_RE.match(s)
+            if m_inc:
+                tgt = m_inc.group(1).strip('"\'<>')
+                resolved = _resolve_repo_include(files, rel_path, tgt)
+                rec = {"line": lineno, "raw": s, "target": tgt}
+                if resolved:
+                    rec["resolved_path"] = resolved
+                imports.append(rec)
+        elif lang == "lua":
+            for m_req in _LUA_REQUIRE_RE.finditer(s):
+                tgt = m_req.group(1) or m_req.group(2) or ""
+                if not tgt:
+                    continue
+                mod_path = tgt if tgt.endswith(".lua") else tgt.replace(".", "/") + ".lua"
+                resolved = (
+                    _resolve_repo_include(files, rel_path, mod_path)
+                    or _resolve_repo_include(files, rel_path, f"lib/{mod_path}")
+                    or _resolve_repo_include(files, rel_path, f"src/{mod_path}")
+                )
+                rec = {"line": lineno, "raw": s, "target": tgt}
+                if resolved:
+                    rec["resolved_path"] = resolved
+                imports.append(rec)
+        elif lang == "jq":
+            m_jimp = _JQ_IMPORT_RE.match(s)
+            if m_jimp:
+                tgt = m_jimp.group(2)
+                jq_path = tgt if tgt.endswith(".jq") else f"{tgt}.jq"
+                resolved = (
+                    _resolve_repo_include(files, rel_path, jq_path)
+                    or _resolve_repo_include(files, rel_path, f"lib/{jq_path}")
+                    or _resolve_repo_include(files, rel_path, f"{tgt}/{tgt}.jq")
+                )
+                rec = {"line": lineno, "raw": s, "target": tgt}
+                if resolved:
+                    rec["resolved_path"] = resolved
+                imports.append(rec)
+        elif lang == "zig":
+            for m_zimp in _ZIG_IMPORT_RE.finditer(s):
+                tgt = m_zimp.group(1)
+                if tgt in ("std", "builtin", "root", "host", "host.zig"):
+                    continue
+                zig_path = tgt if tgt.endswith(".zig") else f"{tgt}.zig"
+                resolved = (
+                    _resolve_repo_include(files, rel_path, zig_path)
+                    or _resolve_repo_include(files, rel_path, f"src/{zig_path}")
+                    or _resolve_repo_include(files, rel_path, f"lib/{zig_path}")
+                )
+                rec = {"line": lineno, "raw": s, "target": tgt}
+                if resolved:
+                    rec["resolved_path"] = resolved
+                imports.append(rec)
+        elif lang == "racket":
+            if "require" in s or s.endswith(('.rkt")', '.rkt"]')):
+                for m_rimp in _RACKET_REQUIRE_FILE_RE.finditer(s):
+                    tgt = m_rimp.group(1)
+                    if tgt in ("host.rkt", "__tinker_racket_trace.rkt"):
+                        continue
+                    resolved = (
+                        _resolve_repo_include(files, rel_path, tgt)
+                        or _resolve_repo_include(files, rel_path, f"src/{tgt}")
+                        or _resolve_repo_include(files, rel_path, f"lib/{tgt}")
+                    )
+                    rec = {"line": lineno, "raw": s, "target": tgt}
+                    if resolved:
+                        rec["resolved_path"] = resolved
+                    imports.append(rec)
+        elif lang == "haskell":
+            m_himp = _HS_IMPORT_RE.match(s)
+            if m_himp:
+                mod = m_himp.group(1)
+                if mod in ("Prelude", "Host", "TinkerTrace", "TinkerJson"):
+                    continue
+                hs_path = mod.replace(".", "/") + ".hs"
+                resolved = (
+                    _resolve_repo_include(files, rel_path, hs_path)
+                    or _resolve_repo_include(files, rel_path, f"src/{hs_path}")
+                    or _resolve_repo_include(files, rel_path, f"lib/{hs_path}")
+                )
+                rec = {"line": lineno, "raw": s, "target": mod}
+                if resolved:
+                    rec["resolved_path"] = resolved
+                imports.append(rec)
+        elif lang == "sql":
+            m_inc = re.match(r"^\s*--\s*(?:@include|@depends)\s+(\S+)", s)
+            if m_inc:
+                tgt = m_inc.group(1)
+                resolved = _resolve_repo_include(files, rel_path, tgt)
+                rec = {"line": lineno, "raw": s, "target": tgt}
+                if resolved:
+                    rec["resolved_path"] = resolved
+                imports.append(rec)
+
+    exports = [s.name for s in idx.symbols]
+    out_lines = [f"# imports: {rel_path}"]
+    for imp in imports:
+        arrow = f" -> {imp['resolved_path']}" if imp.get("resolved_path") else ""
+        out_lines.append(f"L{imp['line']}: {imp['raw']}{arrow}")
+    if exports:
+        out_lines.append("# exports: " + ", ".join(exports[:24]))
+    content = "\n".join(out_lines)
+    return {
+        "imports": imports,
+        "exports": exports,
+        "total_lines": idx.lines,
+        "bytes": len(content.encode("utf-8")),
+        "content": content,
+    }
+
+
+def serve_multilang_code_load(
+    files: dict[str, str],
+    requests: Any,
+    *,
+    language: str = "",
+    max_response_bytes: int = MAX_CODE_LOAD_RESPONSE_BYTES,
+) -> list[dict[str, Any]]:
+    if isinstance(requests, dict):
+        req_list: list[Any] = [requests]
+    elif isinstance(requests, (list, tuple)):
+        req_list = list(requests)
+        if len(req_list) == 1 and isinstance(req_list[0], (list, tuple)):
+            req_list = list(req_list[0])
+    else:
+        req_list = [requests]
+
+    if not req_list:
+        return [{"error": "empty code.load request list"}]
+    req_list = req_list[:MAX_CODE_LOAD_BATCH]
+
+    results: list[dict[str, Any]] = []
+    seen_keys: set[str] = set()
+    used_bytes = 0
+
+    for raw_req in req_list:
+        if not isinstance(raw_req, dict):
+            results.append({"error": "invalid request: expected object with 'path'"})
+            continue
+        raw_path = raw_req.get("path")
+        if not isinstance(raw_path, str) or not raw_path.strip():
+            results.append({"error": "missing or invalid 'path'", "available_files": sorted(files.keys())[:32]})
+            continue
+        try:
+            norm_path = normalize_rel_path(raw_path)
+        except TypeError:
+            results.append({"path": raw_path, "error": "file not found", "available_files": sorted(files.keys())[:32]})
+            continue
+        if norm_path not in files:
+            results.append({"path": norm_path, "error": "file not found", "available_files": sorted(files.keys())[:32]})
+            continue
+
+        raw_mode = raw_req.get("mode")
+        mode: str | None = None
+        if raw_mode is not None:
+            if not isinstance(raw_mode, str) or raw_mode.strip().lower() not in ("file", "range", "symbol", "outline", "imports"):
+                results.append({
+                    "path": norm_path,
+                    "error": f"invalid mode {raw_mode!r}; expected 'file', 'range', 'symbol', 'outline', or 'imports'",
+                })
+                continue
+            mode = raw_mode.strip().lower()
+
+        raw_start = raw_req.get("startLine") if "startLine" in raw_req else raw_req.get("start_line")
+        raw_end = raw_req.get("endLine") if "endLine" in raw_req else raw_req.get("end_line")
+        has_symbol = "symbol" in raw_req and raw_req["symbol"] is not None
+        has_range = raw_start is not None or raw_end is not None
+
+        if mode == "outline":
+            dedup_key = _json_compact(["outline", norm_path])
+        elif mode == "imports":
+            dedup_key = _json_compact(["imports", norm_path])
+        elif (mode is None or mode == "symbol") and has_symbol:
+            dedup_key = _json_compact(["symbol", norm_path, str(raw_req["symbol"]).strip()])
+        elif mode == "range" or (mode is None and has_range):
+            dedup_key = _json_compact(["range", norm_path, raw_start, raw_end])
+        else:
+            dedup_key = _json_compact(["file", norm_path])
+        if dedup_key in seen_keys:
+            continue
+        seen_keys.add(dedup_key)
+
+        src = files[norm_path]
+        src_lines = src.splitlines()
+        total_lines = len(src_lines)
+        idx = index_multilang_file(src, norm_path, language)
+
+        item: dict[str, Any]
+        if mode == "outline":
+            outlined = build_multilang_outline(src, norm_path, language)
+            item = {
+                "path": norm_path,
+                "mode": "outline",
+                "total_lines": total_lines,
+                "totalLines": total_lines,
+                "bytes": outlined["bytes"],
+                "fullBytes": outlined["full_bytes"],
+                "entries": outlined["entries"],
+                "content": outlined["content"],
+            }
+        elif mode == "imports":
+            imp_info = build_multilang_imports(files, src, norm_path, language)
+            item = {
+                "path": norm_path,
+                "mode": "imports",
+                "total_lines": total_lines,
+                "totalLines": total_lines,
+                "bytes": imp_info["bytes"],
+                "imports": imp_info["imports"],
+                "exports": imp_info["exports"],
+                "content": imp_info["content"],
+            }
+        elif (mode is None or mode == "symbol") and has_symbol:
+            sym_name = str(raw_req["symbol"]).strip()
+            match = next((s for s in idx.symbols if s.name == sym_name), None)
+            if match is None and ("." in sym_name or "::" in sym_name):
+                tail = sym_name.rsplit("::", 1)[-1].rsplit(".", 1)[-1]
+                match = next((s for s in idx.symbols if s.name == tail or s.name.endswith("::" + tail)), None)
+            if match is None:
+                item = {
+                    "path": norm_path,
+                    "symbol": sym_name,
+                    "error": "symbol not found",
+                    "available_symbols": [s.name for s in idx.symbols[:32]],
+                }
+            else:
+                selected = [*idx.header_ranges, (match.start_line, match.end_line)]
+                merged = _merge_ranges(selected)
+                blocks: list[str] = []
+                prev_end: int | None = None
+                det_lang = _detect_lang_from_path(norm_path, language or None)
+                comment_prefix = (
+                    "--"
+                    if det_lang in ("lua", "haskell", "sql")
+                    else (";" if det_lang == "racket" else ("#" if det_lang in ("bash", "perl", "tcl", "awk", "jq") else "//"))
+                )
+                for s, e in merged:
+                    if prev_end is not None and s > prev_end + 1:
+                        blocks.append(f"{comment_prefix} ... (lines {prev_end + 1}-{s - 1} omitted)")
+                    blocks.append("\n".join(src_lines[s - 1 : e]))
+                    prev_end = e
+                item = {
+                    "path": norm_path,
+                    "mode": "symbol",
+                    "symbol": match.name,
+                    "start_line": match.start_line,
+                    "end_line": match.end_line,
+                    "total_lines": total_lines,
+                    "content": "\n".join(blocks),
+                }
+        elif mode == "range" or (mode is None and has_range):
+            sl = 1 if raw_start is None else raw_start
+            el = total_lines if raw_end is None else raw_end
+            if not isinstance(sl, int) or isinstance(sl, bool) or not isinstance(el, int) or isinstance(el, bool):
+                item = {"path": norm_path, "error": "start_line and end_line must be integers"}
+            else:
+                sl = max(1, min(sl, max(1, total_lines)))
+                el = max(sl, min(el, max(1, total_lines)))
+                item = {
+                    "path": norm_path,
+                    "mode": "range",
+                    "start_line": sl,
+                    "end_line": el,
+                    "total_lines": total_lines,
+                    "content": "\n".join(src_lines[sl - 1 : el]),
+                }
+        else:
+            item = {
+                "path": norm_path,
+                "mode": "file",
+                "total_lines": total_lines,
+                "content": src,
+            }
+
+        item_bytes = len(_json_compact(item).encode("utf-8"))
+        if results and used_bytes + item_bytes > max_response_bytes:
+            results.append({"path": norm_path, "truncated": True, "error": "response size limit reached"})
+            break
+        results.append(item)
+        used_bytes += item_bytes
+
+    return results
+
+
+__all__ = [
+    "ADAPTIVE_MANIFEST_FILE_THRESHOLD",
+    "CODE_LIST_OPERATION",
+    "CODE_LIST_TOOL_SPEC",
+    "CODE_LOAD_OPERATION",
+    "CODE_SEARCH_OPERATION",
+    "CODE_SEARCH_TOOL_SPEC",
+    "MULTILANG_CODE_LOAD_TOOL_DESCRIPTION",
+    "WHOLE_FILE_THRESHOLD_BYTES",
+    "MLFileIndex",
+    "MLFileSymbol",
+    "build_multilang_imports",
+    "build_multilang_outline",
+    "index_multilang_file",
+    "is_multifile_task",
+    "normalize_codebase_files",
+    "normalize_rel_path",
+    "normalized_multilang_multifile_hash",
+    "normalized_multilang_source_digest",
+    "render_multilang_manifest",
+    "serve_code_list",
+    "serve_code_search",
+    "serve_multilang_code_load",
+]
