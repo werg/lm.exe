@@ -83,6 +83,7 @@ class LogOddsReadoutSpec:
     base_token_id: int = DEFAULT_BASE_TOKEN_ID
     output_dim: int | None = None
     candidate_pool: tuple[int, ...] | None = None
+    shared_candidate_ids: bool = False
 
     def __post_init__(self) -> None:
         if self.num_slots < 1:
@@ -91,9 +92,10 @@ class LogOddsReadoutSpec:
             raise ValueError(f"floats_per_slot must be in 1..{MAX_DENSE_K - 1}, got {self.floats_per_slot}")
         if self.output_dim is not None and not (1 <= self.output_dim <= self.capacity):
             raise ValueError(f"output_dim={self.output_dim} exceeds capacity={self.capacity}")
-        if self.candidate_pool is not None and len(self.candidate_pool) < self.num_slots * self.k_width:
+        req_pool = self.k_width if self.shared_candidate_ids else self.num_slots * self.k_width
+        if self.candidate_pool is not None and len(self.candidate_pool) < req_pool:
             raise ValueError(
-                f"candidate_pool size {len(self.candidate_pool)} < required {self.num_slots * self.k_width}"
+                f"candidate_pool size {len(self.candidate_pool)} < required {req_pool}"
             )
 
     @property
@@ -111,12 +113,16 @@ class LogOddsReadoutSpec:
     def slot_candidate_ids(self, slot_idx: int) -> list[int]:
         """Return the K = D+1 candidate token IDs for readout slot `slot_idx`.
 
-        Each slot uses its own disjoint slice of unembedding rows so slots never interfere!
+        When `shared_candidate_ids=True`, all slots reuse the same K <= 20 candidate IDs
+        (differentiated by distinct per-slot input marker hidden states), guaranteeing
+        1-prefill `target_prompt_logprobs` readout for arbitrary `num_slots`.
+        Otherwise each slot uses its own disjoint slice of unembedding rows.
         """
+        eff_idx = 0 if self.shared_candidate_ids else slot_idx
         if self.candidate_pool is not None:
-            s = slot_idx * self.k_width
+            s = eff_idx * self.k_width
             return list(self.candidate_pool[s : s + self.k_width])
-        start = self.base_token_id + slot_idx * self.k_width
+        start = self.base_token_id + eff_idx * self.k_width
         return list(range(start, start + self.k_width))
 
     def slot_marker_ids(self) -> list[int]:
@@ -224,11 +230,17 @@ def readout_single_prefill(
     readout_positions: Sequence[int],
     spec: LogOddsReadoutSpec,
 ) -> torch.Tensor:
-    """Read out the continuous `[effective_dim]` vector in ONE prefill call via `target_prompt_logprobs`.
+    """Read out the continuous `[effective_dim]` vector via `target_prompt_logprobs`.
 
     Note: Tinker's `target_prompt_logprobs` has length `len(prompt) - 1`, where row `pos`
-    scores candidate tokens conditioned on hidden state `h[pos]`. Appending 1 dummy token
+    scores candidate tokens conditioned on hidden state `h[pos]`, and enforces
+    `distinct target token IDs <= MAX_DENSE_K (20)` per request. Appending 1 dummy token
     ensures row `pos` exists even when `pos == model_input.length - 1`.
+
+    - Single-slot specs and `shared_candidate_ids=True` multi-slot specs use <= 20 distinct IDs
+      and execute in ONE prefill call.
+    - Disjoint-ID multi-slot specs (> 20 distinct IDs across slots) automatically batch slots
+      into <= MAX_DENSE_K distinct-ID requests issued concurrently against the shared prefix.
     """
     from tinker import types
 
@@ -238,20 +250,48 @@ def readout_single_prefill(
     n_rows = int(mi_plus.length) - 1
     K = spec.k_width
 
-    t_ids = torch.full((n_rows, K), -1, dtype=torch.int64)
+    # Group slots into minimal batches whose union of distinct candidate IDs <= MAX_DENSE_K.
+    batches: list[list[tuple[int, int, list[int]]]] = []
+    cur_batch: list[tuple[int, int, list[int]]] = []
+    cur_ids: set[int] = set()
     for slot_idx, pos in enumerate(readout_positions):
-        t_ids[pos] = torch.tensor(spec.slot_candidate_ids(slot_idx), dtype=torch.int64)
-    sparse_target = types.TensorData.from_torch_sparse(t_ids, pad_value=-1)
+        cids = spec.slot_candidate_ids(slot_idx)
+        cset = set(cids)
+        if cur_batch and len(cur_ids | cset) > MAX_DENSE_K:
+            batches.append(cur_batch)
+            cur_batch = [(slot_idx, pos, cids)]
+            cur_ids = set(cset)
+        else:
+            cur_batch.append((slot_idx, pos, cids))
+            cur_ids |= cset
+    if cur_batch:
+        batches.append(cur_batch)
 
-    res = sampling_client.sample(
-        prompt=mi_plus,
-        num_samples=1,
-        sampling_params=types.SamplingParams(max_tokens=1, temperature=0.0),
-        include_prompt_logprobs=False,
-        target_prompt_logprobs=sparse_target,
-    ).result()
-    tlp = res.target_prompt_logprobs.to_torch()  # [n_rows, K]
-    return extract_multislot_log_odds(tlp, readout_positions, spec).detach()
+    futures: list[tuple[list[tuple[int, int, list[int]]], Any]] = []
+    for batch in batches:
+        t_ids = torch.full((n_rows, K), -1, dtype=torch.int64)
+        for _slot_idx, pos, cids in batch:
+            t_ids[pos] = torch.tensor(cids, dtype=torch.int64)
+        sparse_target = types.TensorData.from_torch_sparse(t_ids, pad_value=-1)
+        fut = sampling_client.sample(
+            prompt=mi_plus,
+            num_samples=1,
+            sampling_params=types.SamplingParams(max_tokens=1, temperature=0.0),
+            include_prompt_logprobs=False,
+            target_prompt_logprobs=sparse_target,
+        )
+        futures.append((batch, fut))
+
+    slot_vecs: list[torch.Tensor | None] = [None] * len(readout_positions)
+    for batch, fut in futures:
+        res = fut.result()
+        tlp = res.target_prompt_logprobs.to_torch()  # [n_rows, K]
+        for slot_idx, pos, _cids in batch:
+            row = tlp[pos]
+            slot_vecs[slot_idx] = (row[1:] - row[0]).detach()
+
+    vec = torch.cat([v for v in slot_vecs if v is not None], dim=0)
+    return vec[: spec.effective_dim]
 
 
 def build_server_side_mse_loss_fn():

@@ -32,33 +32,11 @@ for _p in (str(_REPO_ROOT / "training"), str(_REPO_ROOT / "tools")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from wave23_web_vision_lib import verify_prediction  # noqa: E402
-from wave23b_verifiers import verify_prediction_23b  # noqa: E402
-from wave24_3d_lib import verify_3d_prediction  # noqa: E402
-
-_WAVE23B_KINDS = frozenset({
-    "html_messy_debug",
-    "html_rich_render_and_dom",
-    "js_unminify_effectful_oracle",
-    "svg_color_render_match",
-})
-_WAVE24_3D_KINDS = frozenset({
-    "cad_csg_multiview",
-    "cad_edit_multiview",
-    "mesh_pose_rerender",
-    "mesh_script_invariants",
-    "sdf_program_multiview",
-    "svg_extrude_3d_multiview",
-})
+from tinker_js.multimodal_stage17 import dispatch_unified_verifier  # noqa: E402
 
 
 def verify_any_multimodal_prediction(row: dict[str, Any], pred_text: str) -> dict[str, Any]:
-    kind = str((row.get("verifier") or {}).get("kind") or "")
-    if kind in _WAVE23B_KINDS:
-        return verify_prediction_23b(row, pred_text)
-    if kind in _WAVE24_3D_KINDS:
-        return verify_3d_prediction(row, pred_text)
-    return verify_prediction(row, pred_text)
+    return dispatch_unified_verifier(row, pred_text)
 
 
 DEFAULT_MODEL = "thinkingmachines/Inkling-2-Mini:peft:65536:free"

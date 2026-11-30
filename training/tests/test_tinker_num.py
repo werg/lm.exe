@@ -7,7 +7,12 @@ import unittest
 import numpy as np
 import torch
 
-from tinker_num.log_odds_head import LogOddsReadoutSpec, extract_multislot_log_odds
+from tinker_num.log_odds_head import (
+    MAX_DENSE_K,
+    LogOddsReadoutSpec,
+    extract_multislot_log_odds,
+    readout_single_prefill,
+)
 from tinker_num.track_a_linalg_qp import compute_track_a_loss, generate_track_a_tasks
 from tinker_num.track_b_ode_pde import (
     CHEB_MODES,
@@ -75,6 +80,57 @@ class TestLogOddsHead(unittest.TestCase):
         (z1 ** 2).mean().backward()
         self.assertIsNotNone(logits.grad)
         self.assertTrue(torch.isfinite(logits.grad).all())
+
+    def test_readout_single_prefill_chunking_and_shared_ids(self) -> None:
+        from types import SimpleNamespace
+        from tinker import types as ttypes
+
+        class _FakeFuture:
+            def __init__(self, tlp: torch.Tensor) -> None:
+                self._tlp = tlp
+
+            def result(self) -> SimpleNamespace:
+                return SimpleNamespace(target_prompt_logprobs=ttypes.TensorData.from_torch(self._tlp))
+
+        class _FakeClient:
+            def __init__(self, expected_fn) -> None:
+                self.calls = 0
+                self._expected_fn = expected_fn
+
+            def sample(self, prompt, target_prompt_logprobs, **_kw):
+                self.calls += 1
+                t_ids = target_prompt_logprobs.to_torch()
+                distinct = {int(v) for v in t_ids.flatten().tolist() if int(v) >= 0}
+                assert len(distinct) <= MAX_DENSE_K, f"exceeded MAX_DENSE_K: {len(distinct)}"
+                tlp = torch.zeros(t_ids.shape, dtype=torch.float32)
+                for r in range(t_ids.shape[0]):
+                    for c in range(t_ids.shape[1]):
+                        tid = int(t_ids[r, c].item())
+                        if tid >= 0:
+                            tlp[r, c] = float(self._expected_fn(r, c, tid))
+                return _FakeFuture(tlp)
+
+        mi = ttypes.ModelInput(chunks=[ttypes.EncodedTextChunk(tokens=[1, 2, 3, 4, 5, 6])])
+        positions = [2, 3, 4, 5]
+
+        # 1) Disjoint 4-slot spec -> 4 batched calls, each <= 20 distinct IDs, exact values
+        spec_disjoint = LogOddsReadoutSpec(num_slots=4, floats_per_slot=16, output_dim=61)
+        client_d = _FakeClient(lambda r, c, tid: 0.0 if c == 0 else float(r * 100 + c))
+        vec_d = readout_single_prefill(client_d, mi, positions, spec_disjoint)
+        self.assertEqual(client_d.calls, 4)
+        self.assertEqual(tuple(vec_d.shape), (61,))
+        self.assertAlmostEqual(float(vec_d[0].item()), 201.0, places=5)
+        self.assertAlmostEqual(float(vec_d[16].item()), 301.0, places=5)
+        self.assertAlmostEqual(float(vec_d[60].item()), 513.0, places=5)
+
+        # 2) Shared-ID 4-slot spec -> 1 single prefill call for all 4 slots!
+        spec_shared = LogOddsReadoutSpec(
+            num_slots=4, floats_per_slot=16, output_dim=61, shared_candidate_ids=True
+        )
+        client_s = _FakeClient(lambda r, c, tid: 0.0 if c == 0 else float(r * 100 + c))
+        vec_s = readout_single_prefill(client_s, mi, positions, spec_shared)
+        self.assertEqual(client_s.calls, 1)
+        self.assertTrue(torch.allclose(vec_d, vec_s, atol=1e-5))
 
 
 class TestTrackALinalgQP(unittest.TestCase):
