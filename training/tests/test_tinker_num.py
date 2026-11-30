@@ -28,6 +28,7 @@ from tinker_num.track_c_vision_graphics import (
 from tinker_num.eval_compare import evaluate_text_baseline_response, format_comparison_markdown
 from tinker_num.rl_optimize import run_local_rl_dry_run
 from tinker_num.track_d_ml import compute_track_d_loss, compute_track_d_rl_reward, generate_track_d_tasks
+from tinker_num.track_e_weight_space import compute_track_e_loss, compute_track_e_rl_reward, generate_track_e_tasks
 from tinker_num.train_prototype import compute_any_rl_reward, run_local_dry_run
 
 
@@ -153,11 +154,35 @@ class TestTrackDMachineLearning(unittest.TestCase):
             self.assertLessEqual(rew, 1.0)
 
 
+class TestTrackEWeightSpaceProgramming(unittest.TestCase):
+    def test_large_step_weight_updates_and_visual_feedback(self) -> None:
+        tr = generate_track_e_tasks(num_per_subtrack=2, seed=505, split="train")
+        ev = generate_track_e_tasks(num_per_subtrack=2, seed=505, split="eval")
+        self.assertEqual(len(tr), 8)
+        self.assertEqual(len(ev), 8)
+        # Visual feedback tasks carry real rendered PIL RGB images
+        vis_tasks = [t for t in tr + ev if t.subtrack in ("wsp_visual_feedback_inr", "wsp_visual_boundary_patch")]
+        self.assertEqual(len(vis_tasks), 8)
+        for t in vis_tasks:
+            self.assertIsNotNone(t.input_image)
+            self.assertEqual(t.input_image.size, (128, 128))
+        for task in tr + ev:
+            z = torch.zeros(task.readout_spec.effective_dim, requires_grad=True)
+            loss, _ = compute_track_e_loss(z, task)
+            self.assertTrue(torch.isfinite(loss))
+            loss.backward()
+            self.assertIsNotNone(z.grad)
+            self.assertTrue(torch.isfinite(z.grad).all())
+            rew = compute_track_e_rl_reward(z, task)
+            self.assertGreaterEqual(rew, 0.0)
+            self.assertLessEqual(rew, 1.0)
+
+
 class TestEndToEndLocalDryRun(unittest.TestCase):
     def test_all_tracks_converge_locally(self) -> None:
-        report = run_local_dry_run({"a", "b", "c", "d"}, steps=40)
+        report = run_local_dry_run({"a", "b", "c", "d", "e"}, steps=40)
         subs = report["subtracks"]
-        self.assertGreaterEqual(len(subs), 10)
+        self.assertGreaterEqual(len(subs), 14)
         for name, stats in subs.items():
             self.assertGreater(
                 stats["reduction_ratio"],

@@ -174,7 +174,8 @@ def run_live_tinker_rl(
         renderer = adapter._sdk().renderer
 
         def _prep(task: Any):
-            imgs = [task.input_image] if hasattr(task, "input_image") else None
+            img = getattr(task, "input_image", None)
+            imgs = [img] if img is not None else None
             mi, pos = build_prompt_with_readout_slots(renderer, task.prompt, task.readout_spec, images=imgs, effort=0.0)
             datum = build_multislot_datum(mi, pos, task.readout_spec)
             return task, mi, pos, datum
@@ -247,7 +248,7 @@ def run_live_tinker_rl(
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--tracks", default="a,b,c,d")
+    ap.add_argument("--tracks", default="a,b,c,d,e")
     ap.add_argument("--steps", type=int, default=30)
     ap.add_argument("--batch-size", type=int, default=8)
     ap.add_argument("--group-size", type=int, default=16)
