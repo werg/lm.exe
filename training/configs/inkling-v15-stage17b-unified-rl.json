@@ -1,0 +1,40 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "initial_checkpoint": null,
+  "output_dir": "runs/inkling-v15-stage17b-rl",
+  "max_ctx": 65536,
+  "effort": 0.5,
+  "rl_steps": 40,
+  "single_tasks_per_step": 4,
+  "vloop_tasks_per_step": 2,
+  "group_size": 4,
+  "vloop_max_turns": 3,
+  "max_tokens": 6144,
+  "temperature": 0.8,
+  "rl_lr": 4.0e-06,
+  "replay_lr": 2.0e-06,
+  "replay_batch_size": 8,
+  "replay_every_n_steps": 2,
+  "num_lr": 4.0e-06,
+  "num_grad_clip_norm": 0.2,
+  "num_batch_size": 8,
+  "num_every_n_steps": 4,
+  "shared_candidate_ids": true,
+  "checkpoint_every": 10,
+  "concurrency": 6,
+  "num_tracks": ["0", "a", "b", "c", "d", "e", "f"],
+  "single_turn_sources": [
+    { "name": "wave22c_formal_native", "path": "runs/wave22c-formal-native/train.jsonl", "repeat": 2 },
+    { "name": "wave23_web_vision", "path": "runs/wave23-web-vision/train.jsonl", "max_rows": 150, "repeat": 1 },
+    { "name": "wave23b_web_diverse", "path": "runs/wave23b-web-vision-diverse/train.jsonl", "repeat": 1 },
+    { "name": "wave24_3d_modeling", "path": "runs/wave24-3d-modeling/train.jsonl", "max_rows": 150, "repeat": 1 },
+    { "name": "wave24b_native_3d", "path": "runs/wave24b-native-3d/train.jsonl", "repeat": 2 }
+  ],
+  "visual_loop_sources": [
+    { "name": "wave25_visual_loop", "path": "runs/wave25-visual-loop/train.jsonl", "repeat": 1 }
+  ],
+  "replay_sources": [
+    { "name": "stage16a_core_replay", "path": "runs/inkling-v14-stage16a-sft/train.jsonl", "repeat": 2 },
+    { "name": "wave22b_formal_spec", "path": "runs/wave22b-formal-diversity/formal-spec-to-exec.jsonl", "repeat": 1 }
+  ]
+}

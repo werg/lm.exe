@@ -1,0 +1,636 @@
+"""Stage 17B Unified Multi-Domain GRPO RL Trainer (Multimodal + Live VisualLoopEnv + Proof Repair + Core Replay + tinker_num).
+
+Directly optimizes the Stage 17 unified LoRA checkpoint (`Inkling-2-Mini:peft:65536:free`) using
+real deterministic verifiers across ALL modalities on Tinker's `importance_sampling` loss:
+  1. Single-turn multimodal/3D/native-CAD/Lean4+Dafny4 proof-repair GRPO (`dispatch_unified_verifier`)
+  2. Live multi-turn `VisualLoopEnv` GRPO (`render_svg`, `render_html`, `render_3d`, `render_pose`
+     returning real `TARGET | CANDIDATE | 3x DIFF` PNG observations at every turn!)
+  3. Core 20-language + formal execution replay anchor (`cross_entropy` at tiny LR)
+  4. Differentiable continuous `tinker_num` refinement on the 17 pure `<|unused_*|>` shared readout IDs
+
+Explicitly penalizes unclosed `<|content_thinking|>` `max_tokens` truncations (`-0.35`) and
+rewards concise verified passes and positive multi-turn visual refinement lift.
+"""
+
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass
+import json
+import math
+from pathlib import Path
+import sys
+import tempfile
+import time
+from typing import Any
+
+import numpy as np
+import torch
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+for _p in (str(_REPO_ROOT / "training"), str(_REPO_ROOT / "tools")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+from tinker_js.multimodal_stage17 import (  # noqa: E402
+    SAFE_UNUSED_SPECIAL_IDS,
+    _safe_delete_remote_checkpoint,
+    build_multimodal_sft_datums,
+    build_num_datasets,
+    compute_num_loss,
+    dispatch_unified_verifier,
+    extract_multislot_log_odds,
+    hydrate_multimodal_messages,
+    load_weighted_sft_pool,
+    num_task_track_name,
+    prepare_num_task_datum,
+    readout_single_prefill,
+    format_comparison_markdown,
+)
+from tinker_multimodal.visual_loop import VisualLoopEnv  # noqa: E402
+
+
+def _extract_response_parts(parsed_msg: dict[str, Any]) -> tuple[str | None, str]:
+    content = parsed_msg.get("content")
+    if isinstance(content, str):
+        return None, content
+    if isinstance(content, list):
+        thinks: list[str] = []
+        texts: list[str] = []
+        for p in content:
+            if isinstance(p, dict):
+                if p.get("type") == "thinking":
+                    thinks.append(str(p.get("thinking") or ""))
+                elif p.get("type") == "text":
+                    texts.append(str(p.get("text") or ""))
+        thinking = "\n".join(t for t in thinks if t.strip()) or None
+        return thinking, "\n".join(texts)
+    return None, str(content or "")
+
+
+def compute_single_turn_reward(
+    *,
+    passed: bool,
+    score: float,
+    gen_tokens: int,
+    max_tokens: int,
+    truncation_penalty: float = 0.35,
+    concise_bonus: float = 0.08,
+) -> float:
+    """Deterministic reward combining pass, graded score, truncation penalty, and conciseness."""
+    s = float(np.clip(score if math.isfinite(score) else 0.0, 0.0, 1.0))
+    reward = 1.0 if passed else 0.5 * s
+    truncated = gen_tokens >= max(1, max_tokens - 2)
+    if truncated:
+        reward -= truncation_penalty
+    elif passed:
+        frac = min(1.0, float(gen_tokens) / float(max(1, max_tokens)))
+        reward += concise_bonus * (1.0 - frac)
+    return float(reward)
+
+
+def compute_visual_loop_reward(
+    *,
+    final_passed: bool,
+    final_score: float,
+    turn1_score: float,
+    any_truncated: bool,
+    used_tool: bool,
+    truncation_penalty: float = 0.35,
+    lift_bonus: float = 0.20,
+) -> float:
+    """Multi-turn visual-feedback loop reward incentivizing tool use, lift, and clean stopping."""
+    fs = float(np.clip(final_score if math.isfinite(final_score) else 0.0, 0.0, 1.0))
+    t1 = float(np.clip(turn1_score if math.isfinite(turn1_score) else 0.0, 0.0, 1.0))
+    reward = 1.0 if final_passed else 0.5 * fs
+    if used_tool and fs > t1:
+        reward += lift_bonus * (fs - t1)
+    if any_truncated:
+        reward -= truncation_penalty
+    return float(reward)
+
+
+def compute_group_advantages(rewards: list[float], *, min_std: float = 0.15) -> list[float]:
+    """Group-centered GRPO advantages with safe denominator; returns zeros if degenerate."""
+    if len(rewards) < 2:
+        return [0.0 for _ in rewards]
+    arr = np.asarray(rewards, dtype=np.float64)
+    if float(np.max(arr) - np.min(arr)) < 1e-6:
+        return [0.0 for _ in rewards]
+    mean = float(arr.mean())
+    std = max(float(arr.std()), float(min_std))
+    return [float((r - mean) / std) for r in rewards]
+
+
+def build_multimodal_rl_datum(
+    prompt_mi: Any,
+    gen_tokens: list[int],
+    gen_logprobs: list[float],
+    advantage: float,
+    *,
+    max_ctx: int = 65536,
+    normalize_by_length: bool = True,
+) -> Any | None:
+    """Build a multimodal-safe Tinker `importance_sampling` Datum using `ImageChunk`-aware shifting."""
+    from tinker import types
+    from tinker_cookbook.supervised.common import create_rightshifted_model_input_and_leftshifted_targets
+
+    if not gen_tokens or len(gen_tokens) != len(gen_logprobs) or abs(advantage) < 1e-8:
+        return None
+    if int(prompt_mi.length) + len(gen_tokens) > max_ctx:
+        return None
+
+    chunks = list(prompt_mi.chunks) + [types.EncodedTextChunk(tokens=list(gen_tokens))]
+    input_mi, target_tokens = create_rightshifted_model_input_and_leftshifted_targets(chunks)
+    total_len = len(target_tokens)
+    n_gen = len(gen_tokens)
+    prefix_len = total_len - n_gen
+    if prefix_len < 0:
+        return None
+
+    # Trajectory-level normalization keeps gradient magnitude steady across short vs long outputs.
+    per_tok_adv = float(advantage) / max(1.0, math.sqrt(float(n_gen))) if normalize_by_length else float(advantage)
+    lp_vec = [0.0] * prefix_len + [float(x) for x in gen_logprobs]
+    adv_vec = [0.0] * prefix_len + [per_tok_adv] * n_gen
+
+    return types.Datum(
+        model_input=input_mi,
+        loss_fn_inputs={
+            "target_tokens": types.TensorData(data=list(target_tokens), dtype="int64", shape=[total_len]),
+            "logprobs": types.TensorData(data=lp_vec, dtype="float32", shape=[total_len]),
+            "advantages": types.TensorData(data=adv_vec, dtype="float32", shape=[total_len]),
+        },
+    )
+
+
+@dataclass(frozen=True)
+class Stage17BRLConfig:
+    model: str = "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+    initial_checkpoint: str | None = None
+    output_dir: str = "runs/inkling-v15-stage17b-rl"
+    max_ctx: int = 65536
+    effort: float = 0.5
+    rl_steps: int = 40
+    single_tasks_per_step: int = 4
+    vloop_tasks_per_step: int = 2
+    group_size: int = 4
+    vloop_max_turns: int = 3
+    max_tokens: int = 6144
+    temperature: float = 0.8
+    rl_lr: float = 4.0e-6
+    replay_lr: float = 2.0e-6
+    replay_batch_size: int = 8
+    replay_every_n_steps: int = 2
+    num_lr: float = 4.0e-6
+    num_grad_clip_norm: float = 0.2
+    num_batch_size: int = 8
+    num_every_n_steps: int = 4
+    shared_candidate_ids: bool = True
+    checkpoint_every: int = 10
+    concurrency: int = 6
+    num_tracks: tuple[str, ...] = ("0", "a", "b", "c", "d", "e", "f")
+    single_turn_sources: tuple[dict[str, Any], ...] = ()
+    visual_loop_sources: tuple[dict[str, Any], ...] = ()
+    replay_sources: tuple[dict[str, Any], ...] = ()
+
+
+def run_stage17b_unified_rl(
+    cfg: Stage17BRLConfig,
+    *,
+    dry_run: bool = False,
+    resume: bool = False,
+) -> dict[str, Any]:
+    from tinker_cookbook import model_info, renderers
+    from tinker_cookbook.renderers import TrainOnWhat, get_renderer
+    from tinker_cookbook.tokenizer_utils import get_tokenizer
+
+    tokenizer = get_tokenizer(cfg.model)
+    rname = model_info.get_recommended_renderer_name(cfg.model)
+    renderer = get_renderer(rname, tokenizer)
+    stop_seqs = renderer.get_stop_sequences()
+
+    single_pool = load_weighted_sft_pool(list(cfg.single_turn_sources), seed=17)
+    vloop_pool = load_weighted_sft_pool(list(cfg.visual_loop_sources), seed=23)
+    replay_pool = load_weighted_sft_pool(list(cfg.replay_sources), seed=29)
+    candidate_pool = tuple(SAFE_UNUSED_SPECIAL_IDS[25:42])
+    num_train, num_eval = build_num_datasets(
+        set(cfg.num_tracks),
+        num_train=36,
+        num_eval=12,
+        allow_fallback_images=dry_run,
+    )
+
+    if dry_run:
+        # Verify prompt rendering + multimodal RL Datum construction + visual-loop reset locally
+        checked_single = 0
+        for row in single_pool[:4]:
+            pmsgs = hydrate_multimodal_messages(row["messages"][:-1], repo_root=_REPO_ROOT, training=False)
+            pmi = renderer.build_generation_prompt(pmsgs, effort=cfg.effort)
+            d = build_multimodal_rl_datum(pmi, [10, 20, 30], [-0.5, -0.4, -0.3], 0.8, max_ctx=cfg.max_ctx)
+            assert d is not None
+            checked_single += 1
+        checked_vloop = 0
+        for row in vloop_pool[:2]:
+            with VisualLoopEnv(row, max_turns=cfg.vloop_max_turns, obs_role="tool") as env:
+                pmsgs = hydrate_multimodal_messages(env.messages, repo_root=_REPO_ROOT, training=False)
+                pmi = renderer.build_generation_prompt(pmsgs, effort=cfg.effort)
+                assert int(pmi.length) <= cfg.max_ctx
+                checked_vloop += 1
+        checked_replay = 0
+        for row in replay_pool[:2]:
+            ds, ln = build_multimodal_sft_datums(renderer, TrainOnWhat.CUSTOMIZED, row, effort=cfg.effort, max_ctx=cfg.max_ctx)
+            assert ds and ln <= cfg.max_ctx
+            checked_replay += 1
+        return {
+            "mode": "dry_run",
+            "single_pool": len(single_pool),
+            "vloop_pool": len(vloop_pool),
+            "replay_pool": len(replay_pool),
+            "num_train": len(num_train),
+            "num_eval": len(num_eval),
+            "checked_single": checked_single,
+            "checked_vloop": checked_vloop,
+            "checked_replay": checked_replay,
+            "shared_candidate_ids": cfg.shared_candidate_ids,
+            "candidate_pool_size": len(candidate_pool),
+        }
+
+    import tinker
+    from tinker import types
+
+    out_dir = Path(cfg.output_dir)
+    if not out_dir.is_absolute():
+        out_dir = _REPO_ROOT / out_dir
+    out_dir.mkdir(parents=True, exist_ok=True)
+    state_file = out_dir / "state.json"
+    metrics_file = out_dir / "metrics.jsonl"
+    t0 = time.monotonic()
+
+    start_step = 1
+    load_ckpt = cfg.initial_checkpoint
+    prev_rec_train: str | None = None
+    if resume and state_file.is_file():
+        st = json.loads(state_file.read_text(encoding="utf-8"))
+        start_step = int(st.get("completed_step", 0)) + 1
+        if st.get("recovery_training_checkpoint"):
+            load_ckpt = str(st["recovery_training_checkpoint"])
+            prev_rec_train = load_ckpt
+        print(f"[stage17b-rl] resuming from step {start_step} via {load_ckpt}", flush=True)
+
+    sc = tinker.ServiceClient()
+    try:
+        if load_ckpt:
+            tc = sc.create_training_client_from_state(load_ckpt).result()
+        else:
+            tc = sc.create_lora_training_client(
+                base_model=cfg.model, rank=32, seed=42, train_mlp=True, train_attn=True, train_unembed=True
+            ).result()
+
+        prepared_num = [
+            (t, *prepare_num_task_datum(renderer, t, candidate_pool, shared_candidate_ids=cfg.shared_candidate_ids))
+            for t in num_train
+        ]
+        prepared_num_eval = [
+            (t, *prepare_num_task_datum(renderer, t, candidate_pool, shared_candidate_ids=cfg.shared_candidate_ids))
+            for t in num_eval
+        ]
+        rng = np.random.default_rng(1700 + start_step)
+
+        for step in range(start_step, cfg.rl_steps + 1):
+            st0 = time.monotonic()
+            prog = (step - 1) / max(1, cfg.rl_steps - 1)
+            cos_mult = 0.2 + 0.4 * (1.0 + math.cos(math.pi * prog))
+            step_rec: dict[str, Any] = {"step": step}
+
+            # Refresh on-policy sampler weights every step (fast ephemeral save!)
+            sampler = tc.save_weights_and_get_sampling_client(name=f"stage17b-tmp-s{step:04d}").result()
+
+            rl_datums: list[Any] = []
+            single_rewards: list[float] = []
+            single_passes: list[bool] = []
+            single_truncs = 0
+            vloop_rewards: list[float] = []
+            vloop_passes: list[bool] = []
+            vloop_lifts: list[float] = []
+
+            # --- 1) Single-turn multimodal/3D/proof-repair GRPO rollouts ---
+            if single_pool and cfg.single_tasks_per_step > 0:
+                s_idxs = rng.choice(len(single_pool), size=min(cfg.single_tasks_per_step, len(single_pool)), replace=False)
+                s_rows = [single_pool[int(i)] for i in s_idxs]
+
+                def _rollout_single_group(row: dict[str, Any]) -> tuple[list[Any], list[float], list[bool], int]:
+                    pmsgs = hydrate_multimodal_messages(row["messages"][:-1], repo_root=_REPO_ROOT, training=False)
+                    pmi = renderer.build_generation_prompt(pmsgs, effort=cfg.effort)
+                    avail = cfg.max_ctx - int(pmi.length) - 16
+                    if avail < 512:
+                        return [], [], [], 0
+                    step_max = min(cfg.max_tokens, avail)
+                    out = sampler.sample(
+                        prompt=pmi,
+                        num_samples=cfg.group_size,
+                        sampling_params=types.SamplingParams(
+                            max_tokens=step_max,
+                            temperature=cfg.temperature,
+                            stop=stop_seqs,
+                        ),
+                    ).result()
+                    rewards: list[float] = []
+                    passes: list[bool] = []
+                    truncs = 0
+                    seqs = list(out.sequences)
+                    for seq in seqs:
+                        toks = list(seq.tokens)
+                        parsed, _ok = renderer.parse_response(toks)
+                        _th, visible = _extract_response_parts(parsed)
+                        try:
+                            ver = dispatch_unified_verifier(row, visible)
+                            passed = bool(ver.get("passed"))
+                            score = float(ver.get("score", 1.0 if passed else 0.0))
+                        except Exception:
+                            passed, score = False, 0.0
+                        if len(toks) >= step_max - 2:
+                            truncs += 1
+                        r = compute_single_turn_reward(
+                            passed=passed, score=score, gen_tokens=len(toks), max_tokens=step_max
+                        )
+                        rewards.append(r)
+                        passes.append(passed)
+                    advs = compute_group_advantages(rewards)
+                    ds: list[Any] = []
+                    for seq, adv in zip(seqs, advs):
+                        lps = list(seq.logprobs or [])
+                        if lps and abs(adv) > 1e-6:
+                            d = build_multimodal_rl_datum(pmi, list(seq.tokens), lps, adv, max_ctx=cfg.max_ctx)
+                            if d is not None:
+                                ds.append(d)
+                    return ds, rewards, passes, truncs
+
+                with ThreadPoolExecutor(max_workers=max(1, cfg.concurrency)) as ex:
+                    for fut in as_completed([ex.submit(_rollout_single_group, r) for r in s_rows]):
+                        try:
+                            ds, rews, ps, tr = fut.result()
+                            rl_datums.extend(ds)
+                            single_rewards.extend(rews)
+                            single_passes.extend(ps)
+                            single_truncs += tr
+                        except Exception as exc:
+                            print(f"[stage17b-rl] single group skip: {exc}", flush=True)
+
+            # --- 2) Live multi-turn `VisualLoopEnv` GRPO rollouts ---
+            if vloop_pool and cfg.vloop_tasks_per_step > 0:
+                v_idxs = rng.choice(len(vloop_pool), size=min(cfg.vloop_tasks_per_step, len(vloop_pool)), replace=False)
+                v_rows = [vloop_pool[int(i)] for i in v_idxs]
+
+                def _rollout_vloop_episode(row: dict[str, Any]) -> tuple[list[tuple[Any, list[int], list[float]]], float, bool, float]:
+                    turns_data: list[tuple[Any, list[int], list[float]]] = []
+                    t1_score = 0.0
+                    final_score = 0.0
+                    final_passed = False
+                    any_trunc = False
+                    used_tool = False
+                    with tempfile.TemporaryDirectory(prefix="st17b_vloop_") as td:
+                        with VisualLoopEnv(row, artifact_dir=Path(td), max_turns=cfg.vloop_max_turns, obs_role="tool") as env:
+                            while not env.done:
+                                hmsgs = hydrate_multimodal_messages(env.messages, repo_root=_REPO_ROOT, training=False)
+                                pmi = renderer.build_generation_prompt(hmsgs, effort=cfg.effort)
+                                avail = cfg.max_ctx - int(pmi.length) - 16
+                                if avail < 512:
+                                    any_trunc = True
+                                    break
+                                step_max = min(cfg.max_tokens, avail)
+                                out = sampler.sample(
+                                    prompt=pmi,
+                                    num_samples=1,
+                                    sampling_params=types.SamplingParams(
+                                        max_tokens=step_max,
+                                        temperature=cfg.temperature,
+                                        stop=stop_seqs,
+                                    ),
+                                ).result()
+                                seq = out.sequences[0]
+                                toks = list(seq.tokens)
+                                lps = list(seq.logprobs or [])
+                                if len(toks) >= step_max - 2:
+                                    any_trunc = True
+                                parsed, _ok = renderer.parse_response(toks)
+                                thinking, visible = _extract_response_parts(parsed)
+                                step_res = env.step(visible, thinking=thinking)
+                                if step_res.is_tool_call:
+                                    used_tool = True
+                                sc_here = float(
+                                    step_res.metrics.get("score", step_res.tool_result.get("score", step_res.reward))
+                                )
+                                if step_res.turn == 1:
+                                    t1_score = sc_here
+                                final_score = sc_here
+                                final_passed = bool(step_res.passed)
+                                if lps:
+                                    turns_data.append((pmi, toks, lps))
+                    rew = compute_visual_loop_reward(
+                        final_passed=final_passed,
+                        final_score=final_score,
+                        turn1_score=t1_score,
+                        any_truncated=any_trunc,
+                        used_tool=used_tool,
+                    )
+                    return turns_data, rew, final_passed, final_score - t1_score
+
+                for row in v_rows:
+                    ep_results: list[tuple[list[tuple[Any, list[int], list[float]]], float, bool, float]] = []
+                    with ThreadPoolExecutor(max_workers=min(cfg.group_size, cfg.concurrency)) as ex:
+                        futs = [ex.submit(_rollout_vloop_episode, row) for _ in range(cfg.group_size)]
+                        for fut in as_completed(futs):
+                            try:
+                                ep_results.append(fut.result())
+                            except Exception as exc:
+                                print(f"[stage17b-rl] vloop ep skip: {exc}", flush=True)
+                    rews = [e[1] for e in ep_results]
+                    advs = compute_group_advantages(rews)
+                    for (turns_data, rew, fp, lift), adv in zip(ep_results, advs):
+                        vloop_rewards.append(rew)
+                        vloop_passes.append(fp)
+                        vloop_lifts.append(lift)
+                        if abs(adv) > 1e-6:
+                            per_turn_adv = adv / max(1.0, float(len(turns_data)))
+                            for pmi, toks, lps in turns_data:
+                                d = build_multimodal_rl_datum(pmi, toks, lps, per_turn_adv, max_ctx=cfg.max_ctx)
+                                if d is not None:
+                                    rl_datums.append(d)
+
+            # Apply GRPO `importance_sampling` update
+            if rl_datums:
+                fb_rl = tc.forward_backward(rl_datums, loss_fn="importance_sampling").result()
+                tc.optim_step(types.AdamParams(learning_rate=cfg.rl_lr * cos_mult, grad_clip_norm=0.5)).result()
+                step_rec["rl_datums"] = len(rl_datums)
+                step_rec["rl_loss"] = round(float(fb_rl.metrics.get("loss:sum", 0.0)), 5)
+            if single_rewards:
+                step_rec["single_reward"] = round(float(np.mean(single_rewards)), 4)
+                step_rec["single_pass"] = round(float(np.mean(single_passes)), 4)
+                step_rec["single_truncs"] = single_truncs
+            if vloop_rewards:
+                step_rec["vloop_reward"] = round(float(np.mean(vloop_rewards)), 4)
+                step_rec["vloop_pass"] = round(float(np.mean(vloop_passes)), 4)
+                step_rec["vloop_lift"] = round(float(np.mean(vloop_lifts)), 4)
+
+            # --- 3) Core execution & formal replay anchor ---
+            if replay_pool and cfg.replay_every_n_steps > 0 and step % cfg.replay_every_n_steps == 0:
+                r_idxs = rng.choice(len(replay_pool), size=min(cfg.replay_batch_size, len(replay_pool)), replace=False)
+                r_datums: list[Any] = []
+                for idx in r_idxs:
+                    try:
+                        ds, _ln = build_multimodal_sft_datums(
+                            renderer, TrainOnWhat.CUSTOMIZED, replay_pool[int(idx)], effort=cfg.effort, max_ctx=cfg.max_ctx
+                        )
+                        r_datums.extend(ds)
+                    except Exception:
+                        pass
+                if r_datums:
+                    fb_rep = tc.forward_backward(r_datums, loss_fn="cross_entropy").result()
+                    tc.optim_step(types.AdamParams(learning_rate=cfg.replay_lr * cos_mult, grad_clip_norm=0.5)).result()
+                    step_rec["replay_loss"] = round(float(fb_rep.metrics.get("loss:sum", 0.0)), 5)
+
+            # --- 4) Gentle shared-unused `tinker_num` refinement ---
+            if prepared_num and cfg.num_every_n_steps > 0 and step % cfg.num_every_n_steps == 0:
+                n_idxs = rng.choice(len(prepared_num), size=min(cfg.num_batch_size, len(prepared_num)), replace=False)
+                batch_items = [prepared_num[int(i)] for i in n_idxs]
+                datums = [item[4] for item in batch_items]
+                n_vals: list[float] = []
+
+                def _num_loss_fn(_data: list[Any], logprobs_list: list[torch.Tensor]):
+                    losses = []
+                    for (task, _mi, pos, safe_spec, _d), lp in zip(batch_items, logprobs_list):
+                        z = extract_multislot_log_odds(lp, pos, safe_spec)
+                        lv, _m = compute_num_loss(z, task)
+                        if torch.isfinite(lv):
+                            losses.append(torch.log1p(lv.clamp_min(0.0)))
+                            n_vals.append(float(lv.detach().item()))
+                    tot = torch.stack(losses).mean() if losses else torch.tensor(0.0, requires_grad=True)
+                    return tot, {"num_loss": float(tot.detach().item())}
+
+                tc.forward_backward_custom(datums, _num_loss_fn).result()
+                tc.optim_step(
+                    types.AdamParams(learning_rate=cfg.num_lr * cos_mult, grad_clip_norm=cfg.num_grad_clip_norm)
+                ).result()
+                if n_vals:
+                    step_rec["num_loss"] = round(float(np.mean(n_vals)), 5)
+
+            step_rec["elapsed_s"] = round(time.monotonic() - st0, 2)
+            with metrics_file.open("a", encoding="utf-8") as mf:
+                mf.write(json.dumps(step_rec) + "\n")
+            print(
+                f"[stage17b-rl] step {step:2d}/{cfg.rl_steps}: "
+                f"s_pass={step_rec.get('single_pass', '-')} s_rew={step_rec.get('single_reward', '-')} "
+                f"trunc={step_rec.get('single_truncs', 0)} "
+                f"vl_pass={step_rec.get('vloop_pass', '-')} vl_lift={step_rec.get('vloop_lift', '-')} "
+                f"datums={step_rec.get('rl_datums', 0)} t={step_rec['elapsed_s']}s",
+                flush=True,
+            )
+
+            # Periodic recovery checkpoint + auto-prune previous recovery checkpoint
+            if cfg.checkpoint_every > 0 and step < cfg.rl_steps and step % cfg.checkpoint_every == 0:
+                rec_tr = tc.save_state(name=f"stage17b-rl-rec-{step:06d}").result()
+                rec_sm = tc.save_weights_for_sampler(name=f"stage17b-rl-step-{step:06d}").result()
+                state_file.write_text(
+                    json.dumps(
+                        {
+                            "completed_step": step,
+                            "recovery_training_checkpoint": rec_tr.path,
+                            "recovery_sampler_checkpoint": rec_sm.path,
+                        },
+                        indent=2,
+                    ),
+                    encoding="utf-8",
+                )
+                if prev_rec_train and prev_rec_train != cfg.initial_checkpoint:
+                    _safe_delete_remote_checkpoint(prev_rec_train)
+                prev_rec_train = rec_tr.path
+
+        saved = tc.save_state(name=f"stage17b-rl-final-{cfg.rl_steps:06d}").result()
+        sampler_saved = tc.save_weights_for_sampler(name=f"stage17b-rl-final-{cfg.rl_steps:06d}").result()
+        if prev_rec_train and prev_rec_train != cfg.initial_checkpoint and prev_rec_train != saved.path:
+            _safe_delete_remote_checkpoint(prev_rec_train)
+
+        # Held-out 1-prefill `tinker_num` eval on final RL checkpoint
+        final_sampler = sc.create_sampling_client(model_path=sampler_saved.path).result()
+        eval_by_sub: dict[str, list[dict[str, float]]] = {}
+        for task, mi, pos, safe_spec, _d in prepared_num_eval:
+            try:
+                z_infer = readout_single_prefill(final_sampler, mi, pos, safe_spec)
+                with torch.no_grad():
+                    loss_e, m_e = compute_num_loss(z_infer, task)
+                m_e["loss"] = float(loss_e.item())
+                m_e["readout_tokens"] = float(safe_spec.num_slots)
+                m_e["continuous_floats"] = float(safe_spec.effective_dim)
+                eval_by_sub.setdefault(num_task_track_name(task), []).append(m_e)
+            except Exception as exc:
+                print(f"[stage17b-rl] num eval skip {task.task_id}: {exc}", flush=True)
+
+        eval_num_summary = {
+            k: {mk: round(float(np.mean([r[mk] for r in rows])), 5) for mk in rows[0]}
+            for k, rows in sorted(eval_by_sub.items())
+        }
+        (out_dir / "num_scoreboard.md").write_text(format_comparison_markdown(eval_num_summary), encoding="utf-8")
+
+        summary = {
+            "model": cfg.model,
+            "initial_checkpoint": cfg.initial_checkpoint,
+            "training_checkpoint": saved.path,
+            "sampler_checkpoint": sampler_saved.path,
+            "rl_steps": cfg.rl_steps,
+            "elapsed_seconds": round(time.monotonic() - t0, 2),
+            "eval_num_summary": eval_num_summary,
+        }
+        (out_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        print(f"[stage17b-rl] DONE! sampler={sampler_saved.path}", flush=True)
+        return summary
+    finally:
+        try:
+            sc.close("success", "stage17b-unified-rl").result()
+        except Exception:
+            pass
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--config", type=Path, required=True)
+    ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--resume", action="store_true")
+    args = ap.parse_args(argv)
+    raw = json.loads(args.config.read_text(encoding="utf-8"))
+    cfg = Stage17BRLConfig(
+        model=str(raw.get("model", Stage17BRLConfig.model)),
+        initial_checkpoint=raw.get("initial_checkpoint"),
+        output_dir=str(raw.get("output_dir", Stage17BRLConfig.output_dir)),
+        max_ctx=int(raw.get("max_ctx", 65536)),
+        effort=float(raw.get("effort", 0.5)),
+        rl_steps=int(raw.get("rl_steps", 40)),
+        single_tasks_per_step=int(raw.get("single_tasks_per_step", 4)),
+        vloop_tasks_per_step=int(raw.get("vloop_tasks_per_step", 2)),
+        group_size=int(raw.get("group_size", 4)),
+        vloop_max_turns=int(raw.get("vloop_max_turns", 3)),
+        max_tokens=int(raw.get("max_tokens", 6144)),
+        temperature=float(raw.get("temperature", 0.8)),
+        rl_lr=float(raw.get("rl_lr", 4.0e-6)),
+        replay_lr=float(raw.get("replay_lr", 2.0e-6)),
+        replay_batch_size=int(raw.get("replay_batch_size", 8)),
+        replay_every_n_steps=int(raw.get("replay_every_n_steps", 2)),
+        num_lr=float(raw.get("num_lr", 4.0e-6)),
+        num_grad_clip_norm=float(raw.get("num_grad_clip_norm", 0.2)),
+        num_batch_size=int(raw.get("num_batch_size", 8)),
+        num_every_n_steps=int(raw.get("num_every_n_steps", 4)),
+        shared_candidate_ids=bool(raw.get("shared_candidate_ids", True)),
+        checkpoint_every=int(raw.get("checkpoint_every", 10)),
+        concurrency=int(raw.get("concurrency", 6)),
+        num_tracks=tuple(raw.get("num_tracks", ("0", "a", "b", "c", "d", "e", "f"))),
+        single_turn_sources=tuple(raw.get("single_turn_sources", ())),
+        visual_loop_sources=tuple(raw.get("visual_loop_sources", ())),
+        replay_sources=tuple(raw.get("replay_sources", ())),
+    )
+    res = run_stage17b_unified_rl(cfg, dry_run=args.dry_run, resume=args.resume)
+    print(json.dumps(res, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
