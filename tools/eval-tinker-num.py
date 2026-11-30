@@ -25,7 +25,7 @@ for _p in (str(_REPO_ROOT / "training"), str(_REPO_ROOT / "tools")):
         sys.path.insert(0, _p)
 
 from tinker_js.multimodal_stage17 import (  # noqa: E402
-    Stage17Config,
+    Stage17MixConfig,
     build_num_datasets,
     compute_num_loss,
     format_comparison_markdown,
@@ -48,21 +48,21 @@ def evaluate_tinker_num_checkpoint(
     import tinker
     from tinker_cookbook import model_info, renderers, tokenizer_utils
 
-    cfg = Stage17Config.from_json(config_path)
+    raw_cfg = json.loads(config_path.read_text(encoding="utf-8"))
+    cfg = Stage17MixConfig(
+        model=str(raw_cfg.get("model", Stage17MixConfig.model)),
+        num_tracks=tuple(raw_cfg.get("num_tracks", Stage17MixConfig.num_tracks)),
+    )
     tok = tokenizer_utils.get_tokenizer(cfg.model)
     rname = model_info.get_recommended_renderer_name(cfg.model)
     renderer = renderers.get_renderer(rname, tok)
-    candidate_pool = select_safe_candidate_pool(tok, num_slots=32, floats_per_slot=16)
+    candidate_pool = select_safe_candidate_pool(tok, num_slots=24, floats_per_slot=16)
 
     _num_train, num_eval = build_num_datasets(
-        n_a=cfg.num_n_a,
-        n_b=cfg.num_n_b,
-        n_c=cfg.num_n_c,
-        n_d=cfg.num_n_d,
-        n_e=cfg.num_n_e,
-        n_f=cfg.num_n_f,
-        n_0=cfg.num_n_0,
-        seed=17,
+        set(cfg.num_tracks),
+        num_train=36,
+        num_eval=12,
+        allow_fallback_images=False,
     )
     if limit > 0:
         num_eval = num_eval[:limit]
