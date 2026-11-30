@@ -165,6 +165,7 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     "js_unminify_effectful_oracle": ("wave23b_verifiers", "verify_prediction_23b"),
     "svg_color_render_match": ("wave23b_verifiers", "verify_prediction_23b"),
     # Wave 23C multi-file stateful web
+    "multifile_web_stateful": ("wave23c_multifile_web", "verify_multifile_web_prediction"),
     "multifile_web_app": ("wave23c_multifile_web", "verify_multifile_web_prediction"),
     "multifile_web_build": ("wave23c_multifile_web", "verify_multifile_web_prediction"),
     "multifile_web_bugfix": ("wave23c_multifile_web", "verify_multifile_web_prediction"),
