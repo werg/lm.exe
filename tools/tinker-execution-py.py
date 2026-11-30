@@ -124,12 +124,12 @@ def dispatch(request: dict[str, Any]) -> Any:
             return {
                 "schema": TINKER_MULTILANG_EXECUTION_SCHEMA,
                 "language": lang,
-                "languages": ["java", "rust", "c", "cpp", "bash", "perl", "tcl", "awk", "lua", "jq", "zig", "racket", "haskell"],
+                "languages": ["java", "rust", "c", "cpp", "bash", "perl", "tcl", "awk", "lua", "jq", "zig", "racket", "haskell", "lean", "dafny"],
                 "python": platform.python_version(),
             }
         return {
             "schema": TINKER_PY_EXECUTION_SCHEMA,
-            "languages": ["py", "sql", "java", "rust", "c", "cpp", "bash", "perl", "tcl", "awk", "lua", "jq", "zig", "racket", "haskell"],
+            "languages": ["py", "sql", "java", "rust", "c", "cpp", "bash", "perl", "tcl", "awk", "lua", "jq", "zig", "racket", "haskell", "lean", "dafny"],
             "python": platform.python_version(),
         }
 

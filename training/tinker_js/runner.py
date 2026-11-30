@@ -601,7 +601,7 @@ class Bridge:
             return False
         inner = task.get("task") if isinstance(task.get("task"), dict) else task
         return inner.get("language") in (
-            "py", "sql", "java", "rust", "c", "cpp", "bash", "perl", "tcl", "awk", "lua", "jq", "zig", "racket", "haskell"
+            "py", "sql", "java", "rust", "c", "cpp", "bash", "perl", "tcl", "awk", "lua", "jq", "zig", "racket", "haskell", "lean", "dafny"
         )
 
     def _worker_for(self, backend: str) -> _JsonlWorker:
@@ -653,7 +653,7 @@ class Bridge:
                     }
                 return self._worker_for("js").request(op, payload)
             if op == "health" and payload.get("language") in (
-                "py", "sql", "java", "rust", "c", "cpp", "bash", "perl", "tcl", "awk", "lua", "jq", "zig", "racket", "haskell"
+                "py", "sql", "java", "rust", "c", "cpp", "bash", "perl", "tcl", "awk", "lua", "jq", "zig", "racket", "haskell", "lean", "dafny"
             ):
                 return self._worker_for("py").request(op, payload)
             return self._worker_for("js").request(op, payload)
@@ -2316,6 +2316,10 @@ def train_rl(bridge: Any, adapter: Any, rows: list[dict], config: dict, output_d
     _require_clean_updates(output_dir, state, rng)
     resume_validation(bridge, adapter, rows, config, output_dir, state, rng)
     if state["phase"] == "rl_done":
+        return
+    if int(config.get("rl_steps", 0)) <= 0:
+        state["phase"] = "rl_done"
+        save_state(output_dir, state, rng)
         return
     train_rows = sorted((row for row in rows if row["split"] == "train"), key=lambda row: row["id"])
     if not train_rows:

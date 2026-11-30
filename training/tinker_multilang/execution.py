@@ -17,6 +17,7 @@ import re
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -67,8 +68,11 @@ from .tracers import (
     BASH_TRACE_ENV_SCRIPT,
     CPP_TRACE_HEADER,
     C_TRACE_HEADER,
+    DAFNY_TRACE_EXT_PY,
+    DAFNY_TRACE_MODULE_DFY,
     HASKELL_TRACE_MODULE,
     JAVA_TRACE_HELPER_CLASS,
+    LEAN_TRACE_MODULE,
     LUA_TRACE_MODULE,
     PERL_TRACE_MODULE,
     RACKET_TRACE_MODULE,
@@ -79,9 +83,11 @@ from .tracers import (
     instrument_awk_source,
     instrument_c_source,
     instrument_cpp_source,
+    instrument_dafny_source,
     instrument_haskell_source,
     instrument_java_source,
     instrument_jq_source,
+    instrument_lean_source,
     instrument_racket_source,
     instrument_rust_source,
     instrument_zig_source,
@@ -103,6 +109,8 @@ MULTILANG_LANGUAGES = (
     "zig",
     "racket",
     "haskell",
+    "lean",
+    "dafny",
 )
 TINKER_MULTILANG_EXECUTION_SCHEMA = "readable-multilang-execution/1"
 
@@ -120,6 +128,8 @@ _LANG_LABELS = {
     "zig": "Zig",
     "racket": "Racket",
     "haskell": "Haskell",
+    "lean": "Lean 4",
+    "dafny": "Dafny",
 }
 _LANG_FENCES = {
     "java": "java",
@@ -135,6 +145,8 @@ _LANG_FENCES = {
     "zig": "zig",
     "racket": "racket",
     "haskell": "haskell",
+    "lean": "lean",
+    "dafny": "dafny",
 }
 
 
@@ -272,7 +284,7 @@ _HASKELL_HOST_PATTERNS: list[tuple[re.Pattern[str], str]] = [
 
 
 def _scan_multilang_source_tools(source: str, language: str) -> list[str]:
-    if language in ("bash", "awk", "jq"):
+    if language in ("bash", "awk", "jq", "lean", "dafny"):
         return []
     patterns = {
         "java": _JAVA_HOST_PATTERNS,
@@ -349,7 +361,15 @@ def _build_multilang_system_prompt(
                                         else (
                                             'Uncaught Haskell exceptions use {"name":"HaskellException","message":"..."}.'
                                             if language == "haskell"
-                                            else 'Runtime aborts/signals use {"name":"SIGABRT","message":"..."}.'
+                                            else (
+                                                'Uncaught Lean IO errors use {"name":"LeanIOError","message":"..."}.'
+                                                if language == "lean"
+                                                else (
+                                                    'Uncaught Dafny runtime errors use {"name":"DafnyError","message":"..."}.'
+                                                    if language == "dafny"
+                                                    else 'Runtime aborts/signals use {"name":"SIGABRT","message":"..."}.'
+                                                )
+                                            )
                                         )
                                     )
                                 )
@@ -722,10 +742,10 @@ def normalize_multilang_task(input_task: dict[str, Any]) -> dict[str, Any]:
     _demand(isinstance(family, str) and len(family) > 0, "Source family required")
     _demand(is_multilang_language(language), f"Unsupported language: {language!r}")
 
-    default_exec_kind = "cli" if language in ("bash", "awk", "jq") else "function"
+    default_exec_kind = "cli" if language in ("bash", "awk", "jq", "lean", "dafny") else "function"
     execution_kind = input_task.get("executionKind", default_exec_kind)
     _demand(execution_kind in ("function", "cli"), "executionKind must be function or cli")
-    if language in ("bash", "awk", "jq"):
+    if language in ("bash", "awk", "jq", "lean", "dafny"):
         _demand(execution_kind == "cli", f"{language} tasks require executionKind == 'cli'")
     world_mode = input_task.get("worldMode", "scripted")
     _demand(world_mode in ("scripted", "stateful"), "worldMode must be scripted or stateful")
@@ -8701,6 +8721,334 @@ def _execute_haskell_native(
         return res
 
 
+# ---------------------------------------------------------------------------
+# Lean 4 (`lean --run`) Native Runner with Topological `.olean` Cache
+# ---------------------------------------------------------------------------
+
+_LEAN_IMPORT_LINE_RE = re.compile(r"^\s*(?:(?:public|private)\s+)?import\s+([A-Za-z_][A-Za-z0-9_.']*)\b")
+
+
+def _resolve_lean_bin() -> str:
+    pinned = Path.home() / ".elan/toolchains/leanprover--lean4---v4.36.0/bin/lean"
+    if pinned.is_file() and os.access(str(pinned), os.X_OK):
+        return str(pinned)
+    for cand in (Path.home() / ".elan/bin/lean", Path.home() / ".local/bin/lean"):
+        if cand.is_file() and os.access(str(cand), os.X_OK):
+            return str(cand)
+    found = shutil.which("lean")
+    if found:
+        return found
+    raise RuntimeError("lean binary not found in ~/.elan/toolchains, ~/.elan/bin, ~/.local/bin, or PATH")
+
+
+def _lean_module_name_for_rel(rel: str) -> str:
+    norm = rel.replace("\\", "/")
+    for pref in ("vendor/", "src/", "lib/"):
+        if norm.startswith(pref):
+            norm = norm[len(pref) :]
+            break
+    if norm.endswith(".lean"):
+        norm = norm[:-5]
+    return norm.replace("/", ".")
+
+
+def _topo_sort_lean_deps(dep_files: dict[str, str]) -> list[str]:
+    """Topologically sort non-entry .lean files so imported modules compile before dependents."""
+    mod_to_rel: dict[str, str] = {}
+    for rel in sorted(dep_files.keys()):
+        mod_to_rel[_lean_module_name_for_rel(rel)] = rel
+
+    deps_of: dict[str, list[str]] = {}
+    for rel, content in dep_files.items():
+        local_deps: list[str] = []
+        for ln in content.splitlines():
+            m = _LEAN_IMPORT_LINE_RE.match(ln)
+            if m:
+                dep_rel = mod_to_rel.get(m.group(1))
+                if dep_rel and dep_rel != rel and dep_rel not in local_deps:
+                    local_deps.append(dep_rel)
+        deps_of[rel] = local_deps
+
+    visited: set[str] = set()
+    in_stack: set[str] = set()
+    order: list[str] = []
+
+    def dfs(node: str) -> None:
+        if node in visited or node in in_stack:
+            return
+        in_stack.add(node)
+        for d in deps_of.get(node, ()):
+            dfs(d)
+        in_stack.remove(node)
+        visited.add(node)
+        order.append(node)
+
+    for rel in sorted(dep_files.keys()):
+        dfs(rel)
+    return order
+
+
+def _execute_lean_native(
+    prepared: dict[str, Any],
+    *,
+    instrument: bool,
+    runs: int = 2,
+) -> dict[str, Any]:
+    lean_bin = _resolve_lean_bin()
+    timeout_s = max(20.0, prepared["timeoutMs"] / 1000.0)
+    multifile = is_multifile_task(prepared)
+
+    with tempfile.TemporaryDirectory(prefix="tinker-lean-") as td:
+        build_dir = Path(td)
+        written_files: dict[str, str] = {}
+
+        if multifile:
+            entry_rel = prepared["entryFile"]
+            for rel, content in sorted(prepared["files"].items()):
+                out_src = content
+                if instrument and rel.endswith(".lean") and not _skip_vendor_inst(prepared, rel):
+                    mod_pref = "" if rel == entry_rel else Path(rel).stem
+                    out_src = instrument_lean_source(out_src, module_prefix=mod_pref)
+                p = build_dir / rel
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(out_src, encoding="utf-8")
+                written_files[rel] = out_src
+        else:
+            entry_rel = "Main.lean"
+            src = prepared["source"]
+            out_src = instrument_lean_source(src) if instrument else src
+            (build_dir / entry_rel).write_text(out_src, encoding="utf-8")
+            written_files[entry_rel] = out_src
+
+        lean_roots: list[Path] = [build_dir]
+        for sub in ("vendor", "src", "lib"):
+            sp = build_dir / sub
+            if sp.is_dir() and sp not in lean_roots:
+                lean_roots.append(sp)
+        lean_path = ":".join(str(r) for r in lean_roots)
+        lean_env = {
+            "LEAN_PATH": lean_path,
+            "ELAN_TOOLCHAIN": "leanprover/lean4:v4.36.0",
+        }
+        compile_env = {**os.environ, **lean_env}
+
+        dep_lean = {
+            rel: src
+            for rel, src in written_files.items()
+            if rel.endswith(".lean") and rel != entry_rel
+        }
+        if instrument:
+            (build_dir / "TinkerTrace.lean").write_text(LEAN_TRACE_MODULE, encoding="utf-8")
+
+        # Content-hash cache for compiled `.olean` modules (TinkerTrace + vendored/local libs)
+        if instrument or dep_lean:
+            cache_payload = {
+                "lean_bin": lean_bin,
+                "instrument": instrument,
+                "trace_mod": LEAN_TRACE_MODULE if instrument else "",
+                "deps": sorted(dep_lean.items()),
+            }
+            cache_key = hashlib.sha256(_json_compact(cache_payload).encode("utf-8")).hexdigest()[:24]
+            cache_root = Path(tempfile.gettempdir()) / "tinker-lean-cache" / cache_key
+            ready_marker = cache_root / ".ready"
+            if ready_marker.is_file():
+                for olean_src in cache_root.rglob("*.olean"):
+                    rel_olean = olean_src.relative_to(cache_root)
+                    dst = build_dir / rel_olean
+                    dst.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(olean_src, dst)
+            else:
+                compiled_oleans: list[Path] = []
+                if instrument:
+                    trace_lean = build_dir / "TinkerTrace.lean"
+                    trace_olean = build_dir / "TinkerTrace.olean"
+                    cp = subprocess.run(
+                        [lean_bin, "-o", str(trace_olean), str(trace_lean)],
+                        cwd=str(build_dir),
+                        env=compile_env,
+                        capture_output=True,
+                        text=True,
+                        timeout=60.0,
+                    )
+                    if cp.returncode != 0:
+                        raise RuntimeError(
+                            f"Lean TinkerTrace compilation failed: {(cp.stdout + cp.stderr).strip()[:1200]}"
+                        )
+                    compiled_oleans.append(Path("TinkerTrace.olean"))
+
+                for rel in _topo_sort_lean_deps(dep_lean):
+                    src_p = build_dir / rel
+                    olean_rel = Path(rel[:-5] + ".olean")
+                    olean_p = build_dir / olean_rel
+                    olean_p.parent.mkdir(parents=True, exist_ok=True)
+                    cp = subprocess.run(
+                        [lean_bin, "-o", str(olean_p), str(src_p)],
+                        cwd=str(build_dir),
+                        env=compile_env,
+                        capture_output=True,
+                        text=True,
+                        timeout=max(60.0, timeout_s),
+                    )
+                    if cp.returncode != 0:
+                        raise RuntimeError(
+                            f"Lean module compilation failed for {rel}: {(cp.stdout + cp.stderr).strip()[:1200]}"
+                        )
+                    compiled_oleans.append(olean_rel)
+
+                try:
+                    tmp_cache = cache_root.parent / f".tmp-{cache_key}-{os.getpid()}"
+                    tmp_cache.mkdir(parents=True, exist_ok=True)
+                    for olean_rel in compiled_oleans:
+                        dst = tmp_cache / olean_rel
+                        dst.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copy2(build_dir / olean_rel, dst)
+                    (tmp_cache / ".ready").write_text("ok\n", encoding="utf-8")
+                    if not ready_marker.is_file():
+                        tmp_cache.rename(cache_root)
+                    else:
+                        shutil.rmtree(tmp_cache, ignore_errors=True)
+                except OSError:
+                    pass
+
+        cmd = [lean_bin, "--run", str(build_dir / entry_rel), *(prepared.get("argv") or [])]
+        return _execute_compiled_runs(
+            prepared,
+            lang_label="Lean 4",
+            cmd=cmd,
+            build_dir=build_dir,
+            instrument=instrument,
+            runs=runs,
+            timeout_s=timeout_s,
+            needs_host=False,
+            base_extra_env=lean_env,
+        )
+
+
+# ---------------------------------------------------------------------------
+# Dafny 4 (`dafny build --target:py`) Native Runner with Content-Hash Cache
+# ---------------------------------------------------------------------------
+
+def _resolve_dafny_bin() -> str:
+    for cand in (Path.home() / ".local/bin/dafny", Path.home() / ".local/opt/dafny/dafny"):
+        if cand.is_file() and os.access(str(cand), os.X_OK):
+            return str(cand)
+    found = shutil.which("dafny")
+    if found:
+        return found
+    raise RuntimeError("dafny binary not found in ~/.local/bin/dafny, ~/.local/opt/dafny/dafny, or PATH")
+
+
+def _execute_dafny_native(
+    prepared: dict[str, Any],
+    *,
+    instrument: bool,
+    runs: int = 2,
+) -> dict[str, Any]:
+    dafny_bin = _resolve_dafny_bin()
+    timeout_s = max(20.0, prepared["timeoutMs"] / 1000.0)
+    multifile = is_multifile_task(prepared)
+
+    with tempfile.TemporaryDirectory(prefix="tinker-dafny-") as td:
+        build_dir = Path(td)
+        written_files: dict[str, str] = {}
+        py_extern_files: list[tuple[str, str]] = []
+
+        if multifile:
+            entry_rel = prepared["entryFile"]
+        else:
+            entry_rel = "Main.dfy"
+
+        trace_dfy_path = (build_dir / entry_rel).parent / "TinkerTrace.dfy"
+        if instrument:
+            trace_dfy_path.parent.mkdir(parents=True, exist_ok=True)
+            trace_dfy_path.write_text(DAFNY_TRACE_MODULE_DFY, encoding="utf-8")
+
+        if multifile:
+            for rel, content in sorted(prepared["files"].items()):
+                p = build_dir / rel
+                p.parent.mkdir(parents=True, exist_ok=True)
+                out_src = content
+                if instrument and rel.endswith(".dfy") and not _skip_vendor_inst(prepared, rel):
+                    mod_pref = "" if rel == entry_rel else Path(rel).stem
+                    rel_inc = os.path.relpath(str(trace_dfy_path), str(p.parent)).replace("\\", "/")
+                    out_src = instrument_dafny_source(out_src, module_prefix=mod_pref, trace_include=rel_inc)
+                p.write_text(out_src, encoding="utf-8")
+                written_files[rel] = out_src
+                if rel.endswith(".py"):
+                    py_extern_files.append((Path(rel).name, content))
+        else:
+            src = prepared["source"]
+            out_src = instrument_dafny_source(src) if instrument else src
+            (build_dir / entry_rel).write_text(out_src, encoding="utf-8")
+            written_files[entry_rel] = out_src
+
+        cache_payload = {
+            "dafny_bin": dafny_bin,
+            "entry": entry_rel,
+            "instrument": instrument,
+            "trace_dfy": DAFNY_TRACE_MODULE_DFY if instrument else "",
+            "trace_py": DAFNY_TRACE_EXT_PY if instrument else "",
+            "files": sorted(written_files.items()),
+        }
+        cache_key = hashlib.sha256(_json_compact(cache_payload).encode("utf-8")).hexdigest()[:24]
+        cache_dir = Path(tempfile.gettempdir()) / "tinker-dafny-cache" / cache_key
+        cache_py_dir = cache_dir / "prog-py"
+
+        if (cache_py_dir / "__main__.py").is_file():
+            run_py_dir = cache_py_dir
+        else:
+            out_prefix = build_dir / "prog"
+            cp = subprocess.run(
+                [
+                    dafny_bin,
+                    "build",
+                    "--target:py",
+                    "--standard-libraries",
+                    "--allow-warnings",
+                    "--no-verify",
+                    "-o",
+                    str(out_prefix),
+                    str(build_dir / entry_rel),
+                ],
+                cwd=str(build_dir),
+                capture_output=True,
+                text=True,
+                timeout=max(60.0, timeout_s),
+            )
+            built_py_dir = build_dir / "prog-py"
+            if cp.returncode != 0 or not (built_py_dir / "__main__.py").is_file():
+                raise RuntimeError(
+                    f"Dafny compilation failed (rc={cp.returncode}): {(cp.stdout + cp.stderr).strip()[:1600]}"
+                )
+            if instrument:
+                (built_py_dir / "tinker_trace.py").write_text(DAFNY_TRACE_EXT_PY, encoding="utf-8")
+            for py_name, py_src in py_extern_files:
+                (built_py_dir / py_name).write_text(py_src, encoding="utf-8")
+            run_py_dir = built_py_dir
+            try:
+                tmp_cache = cache_dir.parent / f".tmp-{cache_key}-{os.getpid()}"
+                tmp_cache.mkdir(parents=True, exist_ok=True)
+                shutil.copytree(built_py_dir, tmp_cache / "prog-py")
+                if not (cache_py_dir / "__main__.py").is_file():
+                    tmp_cache.rename(cache_dir)
+                else:
+                    shutil.rmtree(tmp_cache, ignore_errors=True)
+            except OSError:
+                pass
+
+        cmd = [sys.executable, str(run_py_dir / "__main__.py"), *(prepared.get("argv") or [])]
+        return _execute_compiled_runs(
+            prepared,
+            lang_label="Dafny",
+            cmd=cmd,
+            build_dir=build_dir,
+            instrument=instrument,
+            runs=runs,
+            timeout_s=timeout_s,
+            needs_host=False,
+        )
+
+
 def _execute_native(prepared: dict[str, Any], *, instrument: bool, runs: int = 2) -> dict[str, Any]:
     lang = prepared["language"]
     if lang == "java":
@@ -8729,6 +9077,10 @@ def _execute_native(prepared: dict[str, Any], *, instrument: bool, runs: int = 2
         return _execute_racket_native(prepared, instrument=instrument, runs=runs)
     if lang == "haskell":
         return _execute_haskell_native(prepared, instrument=instrument, runs=runs)
+    if lang == "lean":
+        return _execute_lean_native(prepared, instrument=instrument, runs=runs)
+    if lang == "dafny":
+        return _execute_dafny_native(prepared, instrument=instrument, runs=runs)
     raise ValueError(f"Unsupported language: {lang!r}")
 
 

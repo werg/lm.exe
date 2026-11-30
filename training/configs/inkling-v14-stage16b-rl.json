@@ -23,7 +23,7 @@
   "reference_kl_coef": 0.08,
   "reference_kl_clip": 20.0,
   "lora_rank": 32,
-  "dataset": "runs/messy-v14-stage16/stage16b-rl.jsonl",
+  "dataset": "runs/messy-v14-stage16/stage16b-rl-w21.jsonl",
   "output_dir": "runs/inkling-v14-stage16b-rl",
   "skip_failed_exports": true,
   "tolerate_rollout_errors": true,
@@ -108,8 +108,8 @@
   "evaluation_only": false,
   "diagnostic_only": false,
   "initial_sft_checkpoint": {
-    "training_path": "tinker://04caaddc-17b9-5a3e-a6ff-56a88f65c726:train:0/weights/rl-000060",
-    "sampler_path": "tinker://04caaddc-17b9-5a3e-a6ff-56a88f65c726:train:0/sampler_weights/rl-000060"
+    "training_path": "tinker://9779a2f8-11c2-5cb5-9eb8-70637a0534fe:train:0/weights/sft-final-000050",
+    "sampler_path": "tinker://9779a2f8-11c2-5cb5-9eb8-70637a0534fe:train:0/sampler_weights/sft-final-000050"
   },
   "trace_format": "compact",
   "reasoning_channel": "auto",

@@ -23,6 +23,8 @@ EVAL_BUCKETS = (
     "zig",
     "racket",
     "haskell",
+    "lean",
+    "dafny",
     "wasm",
     "multifile",
     "sql",
@@ -83,6 +85,10 @@ def task_eval_bucket(row_or_record: dict) -> str:
         return "racket"
     if language == "haskell" or task_id.startswith(("haskell-", "hs-")) or "haskell" in features:
         return "haskell"
+    if language == "lean" or task_id.startswith("lean-") or "lean" in features:
+        return "lean"
+    if language == "dafny" or task_id.startswith(("dafny-", "dfy-")) or "dafny" in features:
+        return "dafny"
     if language == "c" or task_id.startswith("c-") or "c-lang" in features or "lang-c" in features:
         return "c"
     if language == "wasm" or task_id.startswith("wasm-") or "wasm" in features:

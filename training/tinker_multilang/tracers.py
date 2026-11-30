@@ -3673,17 +3673,140 @@ def parse_trace_turns(
     return buckets
 
 
+LEAN_TRACE_MODULE = r"""namespace TinkerTrace
+
+private def escJson (s : String) : String :=
+  s.foldl (fun acc c =>
+    match c with
+    | '\\' => acc ++ "\\\\"
+    | '"'  => acc ++ "\\\""
+    | '\n' => acc ++ "\\n"
+    | '\r' => acc ++ "\\r"
+    | '\t' => acc ++ "\\t"
+    | _    => if c.toNat < 32 then acc ++ " " else acc.push c) ""
+
+def emit (kind msg : String) : IO Unit := do
+  match (← IO.getEnv "__TINKER_TRACE_FILE") with
+  | some path =>
+    if !path.isEmpty then
+      try
+        let h ← IO.FS.Handle.mk ⟨path⟩ IO.FS.Mode.append
+        h.putStr s!"\{\"ev\":\"{escJson kind}\",\"msg\":\"{escJson msg}\"}\n"
+        h.flush
+      catch _ => pure ()
+  | none => pure ()
+
+end TinkerTrace
+"""
+
+
+def instrument_lean_source(source: str, *, module_prefix: str = "") -> str:
+    """Instrument non-vendor Lean 4 `IO` `do` blocks with `TinkerTrace.emit` without touching pure defs/theorems."""
+    lines = source.splitlines(keepends=True)
+    if not lines:
+        return source
+
+    # Find insertion index for `import TinkerTrace` (right after last top-level import)
+    last_import_idx = -1
+    for i, ln in enumerate(lines):
+        s = ln.strip()
+        if s.startswith(("import ", "public import ", "private import ")):
+            last_import_idx = i
+    if not any("import TinkerTrace" in ln for ln in lines):
+        insert_at = last_import_idx + 1 if last_import_idx >= 0 else 0
+        lines.insert(insert_at, "import TinkerTrace\n")
+
+    out: list[str] = []
+    fn_re = re.compile(r"^(?:private\s+|partial\s+)?def\s+([A-Za-z_][A-Za-z0-9_']*)\b.*:\s*IO\b.*:=\s*do\s*$")
+    for ln in lines:
+        out.append(ln)
+        m = fn_re.match(ln.rstrip("\r\n"))
+        if m:
+            name = f"{module_prefix}.{m.group(1)}" if module_prefix else m.group(1)
+            out.append(f'  TinkerTrace.emit "enter" "{name}"\n')
+    return "".join(out)
+
+
+DAFNY_TRACE_MODULE_DFY = r"""module {:extern "tinker_trace"} TinkerTrace {
+  method {:extern} Emit(kind: string, msg: string)
+}
+"""
+
+DAFNY_TRACE_EXT_PY = r"""import json
+import os
+
+_COUNT = 0
+
+
+class default__:
+    @staticmethod
+    def Emit(kind, msg):
+        global _COUNT
+        path = os.environ.get("__TINKER_TRACE_FILE", "")
+        if not path or _COUNT >= 2500:
+            return
+        _COUNT += 1
+        k = kind.VerbatimString(False) if hasattr(kind, "VerbatimString") else str(kind)
+        m = msg.VerbatimString(False) if hasattr(msg, "VerbatimString") else str(msg)
+        try:
+            with open(path, "a", encoding="utf-8") as fh:
+                fh.write(json.dumps({"ev": k, "msg": m}, ensure_ascii=False, separators=(",", ":")) + "\n")
+        except Exception:
+            pass
+"""
+
+
+def instrument_dafny_source(source: str, *, module_prefix: str = "", trace_include: str = "TinkerTrace.dfy") -> str:
+    """Instrument top-level Dafny `method` bodies with `TinkerTrace.Emit` without altering pure functions/lemmas."""
+    lines = source.splitlines(keepends=True)
+    if not lines:
+        return source
+    inc_line = f'include "{trace_include}"\n'
+    if not any("TinkerTrace.dfy" in ln for ln in lines):
+        lines.insert(0, inc_line)
+
+    out: list[str] = []
+    meth_re = re.compile(r"^(\s*)method\s+(?:\{:[^{}]*\}\s*)*([A-Za-z_][A-Za-z0-9_']*)\b")
+    in_meth_sig: str | None = None
+    in_meth_indent = ""
+    brace_depth = 0
+    for ln in lines:
+        out.append(ln)
+        stripped = ln.strip()
+        if in_meth_sig is None:
+            m = meth_re.match(ln)
+            if m and brace_depth == 0 and "{:extern" not in ln and not stripped.startswith("ghost "):
+                in_meth_indent = m.group(1)
+                in_meth_sig = f"{module_prefix}.{m.group(2)}" if module_prefix else m.group(2)
+                if "{" in stripped and not stripped.endswith("}"):
+                    out.append(f'{in_meth_indent}  TinkerTrace.Emit("enter", "{in_meth_sig}");\n')
+                    in_meth_sig = None
+        else:
+            if stripped.startswith("{") and not stripped.endswith("}"):
+                out.append(f'{in_meth_indent}  TinkerTrace.Emit("enter", "{in_meth_sig}");\n')
+                in_meth_sig = None
+            elif stripped.startswith(("method ", "function ", "predicate ", "lemma ", "module ")):
+                in_meth_sig = None
+        brace_depth = max(0, brace_depth + ln.count("{") - ln.count("}"))
+    return "".join(out)
+
+
 __all__ = [
     "AWK_TRACE_END",
     "AWK_TRACE_LIB",
     "BASH_TRACE_ENV_SCRIPT",
     "CPP_TRACE_HEADER",
     "C_TRACE_HEADER",
+    "DAFNY_TRACE_EXT_PY",
+    "DAFNY_TRACE_MODULE_DFY",
+    "HASKELL_TRACE_MODULE",
     "JAVA_TRACE_HELPER_CLASS",
     "JQ_TRACE_HEADER",
     "JQ_TRACE_SENTINEL",
+    "LEAN_TRACE_MODULE",
     "LUA_TRACE_MODULE",
     "PERL_TRACE_MODULE",
+    "RACKET_TRACE_MODULE",
     "RUST_TRACE_MODULE",
     "TCL_TRACE_MODULE",
     "ZIG_TRACE_HELPER",
@@ -3692,8 +3815,12 @@ __all__ = [
     "instrument_awk_source",
     "instrument_c_source",
     "instrument_cpp_source",
+    "instrument_dafny_source",
+    "instrument_haskell_source",
     "instrument_java_source",
     "instrument_jq_source",
+    "instrument_lean_source",
+    "instrument_racket_source",
     "instrument_rust_source",
     "instrument_zig_source",
     "parse_bash_raw_trace_to_jsonl",

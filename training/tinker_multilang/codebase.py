@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 import hashlib
 import json
+import posixpath
 import re
 from typing import Any
 
@@ -227,8 +228,14 @@ def _strip_lua_comments_preserve_lines(source: str) -> str:
 
 def normalized_multilang_source_digest(source: str, language: str = "") -> str:
     """Whitespace- and comment-normalized SHA-256 digest of supported multi-language source."""
-    if language == "lua":
+    if language in ("lua", "sql"):
         stripped = _strip_lua_comments_preserve_lines(source)
+    elif language == "racket":
+        stripped = _strip_racket_comments_preserve_lines(source)
+    elif language == "haskell":
+        stripped = _strip_haskell_comments_preserve_lines(source)
+    elif language == "lean":
+        stripped = _strip_lean_comments_preserve_lines(source)
     elif language in ("bash", "perl", "tcl", "awk", "jq"):
         stripped = _strip_bash_comments_preserve_lines(source)
     else:
@@ -350,6 +357,17 @@ _SQL_CREATE_RE = re.compile(
     r"^\s*CREATE\s+(?:TEMP\s+|TEMPORARY\s+|UNIQUE\s+)?(TABLE|VIEW|TRIGGER|INDEX)\s+(?:IF\s+NOT\s+EXISTS\s+)?[\"`\[]?([A-Za-z_][A-Za-z0-9_]*)[\"`\]]?",
     re.IGNORECASE,
 )
+_LEAN_DECL_RE = re.compile(
+    r"^\s*(?:(?:private|protected|partial|noncomputable|unsafe|scoped|local)\s+)*"
+    r"(def|theorem|lemma|structure|inductive|class|abbrev|instance|opaque|axiom|namespace)\s+([A-Za-z_][A-Za-z0-9_.']*)\b"
+)
+_LEAN_IMPORT_RE = re.compile(r"^\s*import\s+([A-Za-z_][A-Za-z0-9_.']*)\b")
+_DAFNY_DECL_RE = re.compile(
+    r"^\s*(?:(?:ghost|static|opaque|twostate|abstract|export)\s+)*"
+    r"(module|class|trait|datatype|codatatype|newtype|type|method|function|predicate|lemma|constructor|iterator)\s+([A-Za-z_][A-Za-z0-9_']*)\b"
+)
+_DAFNY_INCLUDE_RE = re.compile(r'^\s*include\s+"([^"]+)"')
+_DAFNY_IMPORT_RE = re.compile(r"^\s*import\s+(?:opened\s+)?([A-Za-z_][A-Za-z0-9_.]*)(?:\s*=\s*([A-Za-z_][A-Za-z0-9_.]*))?")
 
 
 def _strip_racket_comments_preserve_lines(source: str) -> str:
@@ -447,6 +465,81 @@ def _strip_haskell_comments_preserve_lines(source: str) -> str:
         out.append(ch)
         i += 1
     return "".join(out)
+
+
+def _strip_lean_comments_preserve_lines(source: str) -> str:
+    """Strip Lean 4 `--` line comments, nested `/- ... -/` block comments, and string literals."""
+    out: list[str] = []
+    i = 0
+    n = len(source)
+    while i < n:
+        ch = source[i]
+        nxt = source[i + 1] if i + 1 < n else ""
+        if ch == "-" and nxt == "-":
+            while i < n and source[i] != "\n":
+                out.append(" ")
+                i += 1
+            continue
+        if ch == "/" and nxt == "-":
+            depth = 1
+            out.append("  ")
+            i += 2
+            while i < n and depth > 0:
+                if source[i] == "/" and i + 1 < n and source[i + 1] == "-":
+                    depth += 1
+                    out.append("  ")
+                    i += 2
+                elif source[i] == "-" and i + 1 < n and source[i + 1] == "/":
+                    depth -= 1
+                    out.append("  ")
+                    i += 2
+                else:
+                    out.append("\n" if source[i] == "\n" else " ")
+                    i += 1
+            continue
+        if ch == '"':
+            out.append('"')
+            i += 1
+            while i < n:
+                if source[i] == "\\" and i + 1 < n:
+                    out.append("  ")
+                    i += 2
+                    continue
+                if source[i] == '"':
+                    out.append('"')
+                    i += 1
+                    break
+                out.append("\n" if source[i] == "\n" else " ")
+                i += 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _find_lean_decl_end_line(raw_lines: list[str], clean_lines: list[str], start_idx: int) -> int:
+    """Find the end line of a Lean 4 top-level/indented declaration."""
+    base_indent = len(raw_lines[start_idx]) - len(raw_lines[start_idx].lstrip(" \t"))
+    end_idx = start_idx
+    n = len(raw_lines)
+    idx = start_idx + 1
+    while idx < n:
+        ln = raw_lines[idx]
+        s = clean_lines[idx].strip()
+        if not s:
+            idx += 1
+            continue
+        indent = len(ln) - len(ln.lstrip(" \t"))
+        if indent > base_indent:
+            end_idx = idx
+            idx += 1
+            continue
+        if indent == base_indent and s.startswith(("|", "where", "deriving")):
+            end_idx = idx
+            idx += 1
+            continue
+        break
+    return end_idx + 1
 
 
 def _find_matching_paren_line(clean_lines: list[str], start_idx: int) -> int:
@@ -558,7 +651,7 @@ def _find_jq_def_end_line(clean_lines: list[str], start_idx: int) -> int:
 
 
 def _detect_lang_from_path(path: str, language: str | None = None) -> str:
-    if language in ("java", "rust", "c", "cpp", "bash", "perl", "tcl", "awk", "lua", "jq", "zig", "racket", "haskell", "sql"):
+    if language in ("java", "rust", "c", "cpp", "bash", "perl", "tcl", "awk", "lua", "jq", "zig", "racket", "haskell", "sql", "lean", "dafny"):
         return language
     lower = path.lower()
     if lower.endswith(".java"):
@@ -573,6 +666,10 @@ def _detect_lang_from_path(path: str, language: str | None = None) -> str:
         return "haskell"
     if lower.endswith(".sql"):
         return "sql"
+    if lower.endswith(".lean"):
+        return "lean"
+    if lower.endswith(".dfy"):
+        return "dafny"
     if lower.endswith((".cpp", ".cc", ".cxx", ".hpp", ".hh", ".hxx")):
         return "cpp"
     if lower.endswith(".awk"):
@@ -601,6 +698,8 @@ def index_multilang_file(source: str, path: str = "", language: str = "") -> MLF
         cleaner = _strip_racket_comments_preserve_lines
     elif lang == "haskell":
         cleaner = _strip_haskell_comments_preserve_lines
+    elif lang == "lean":
+        cleaner = _strip_lean_comments_preserve_lines
     elif lang == "sql":
         cleaner = _strip_lua_comments_preserve_lines
     elif lang in ("bash", "perl", "tcl", "awk", "jq"):
@@ -886,6 +985,27 @@ def index_multilang_file(source: str, path: str = "", language: str = "") -> MLF
                 if name not in seen_names:
                     seen_names.add(name)
                     symbols.append(MLFileSymbol(name=name, kind=kind, start_line=lineno, end_line=end_line))
+        elif lang == "lean":
+            if stripped.startswith(("import ", "open ", "set_option ", "universe ", "variable ")):
+                header_ranges.append((lineno, lineno))
+            m_lean = _LEAN_DECL_RE.match(clean)
+            if m_lean:
+                kind, name = m_lean.group(1), m_lean.group(2)
+                end_line = _find_lean_decl_end_line(raw_lines, clean_lines, idx)
+                if name not in seen_names:
+                    seen_names.add(name)
+                    symbols.append(MLFileSymbol(name=name, kind=kind, start_line=lineno, end_line=end_line))
+        elif lang == "dafny":
+            if stripped.startswith(("include ", "import ")):
+                header_ranges.append((lineno, lineno))
+            m_dfy = _DAFNY_DECL_RE.match(clean)
+            if m_dfy:
+                kind, name = m_dfy.group(1), m_dfy.group(2)
+                window = "\n".join(clean_lines[idx : min(len(clean_lines), idx + 8)])
+                end_line = _find_matching_brace_line(clean_lines, idx) if "{" in window else lineno
+                if name not in seen_names:
+                    seen_names.add(name)
+                    symbols.append(MLFileSymbol(name=name, kind=kind, start_line=lineno, end_line=end_line))
         else:
             if stripped.startswith("#include"):
                 header_ranges.append((lineno, lineno))
@@ -1012,8 +1132,11 @@ def _resolve_repo_include(files: dict[str, str], rel_path: str, target: str) -> 
         candidates.append(f"{base_dir}/{cleaned}")
     candidates.append(cleaned)
     for cand in candidates:
+        collapsed = posixpath.normpath(cand)
+        if collapsed.startswith("../") or collapsed == "..":
+            continue
         try:
-            norm = normalize_rel_path(cand)
+            norm = normalize_rel_path(collapsed)
         except TypeError:
             continue
         if norm in files:
@@ -1217,6 +1340,44 @@ def build_multilang_imports(files: dict[str, str], source: str, rel_path: str, l
                 if resolved:
                     rec["resolved_path"] = resolved
                 imports.append(rec)
+        elif lang == "lean":
+            m_limp = _LEAN_IMPORT_RE.match(s)
+            if m_limp:
+                mod = m_limp.group(1)
+                if mod in ("Init", "Std", "Lean", "TinkerTrace"):
+                    continue
+                lean_path = mod.replace(".", "/") + ".lean"
+                resolved = (
+                    _resolve_repo_include(files, rel_path, lean_path)
+                    or _resolve_repo_include(files, rel_path, f"src/{lean_path}")
+                    or _resolve_repo_include(files, rel_path, f"lib/{lean_path}")
+                    or _resolve_repo_include(files, rel_path, f"vendor/{lean_path}")
+                )
+                rec = {"line": lineno, "raw": s, "target": mod}
+                if resolved:
+                    rec["resolved_path"] = resolved
+                imports.append(rec)
+        elif lang == "dafny":
+            m_dinc = _DAFNY_INCLUDE_RE.match(s)
+            if m_dinc:
+                tgt = m_dinc.group(1)
+                if tgt.endswith("__tinker_dafny_trace.dfy"):
+                    continue
+                resolved = (
+                    _resolve_repo_include(files, rel_path, tgt)
+                    or _resolve_repo_include(files, rel_path, f"src/{tgt}")
+                    or _resolve_repo_include(files, rel_path, f"vendor/{tgt}")
+                )
+                rec = {"line": lineno, "raw": s, "target": tgt}
+                if resolved:
+                    rec["resolved_path"] = resolved
+                imports.append(rec)
+            else:
+                m_dimp = _DAFNY_IMPORT_RE.match(s)
+                if m_dimp:
+                    tgt = m_dimp.group(2) or m_dimp.group(1)
+                    if tgt not in ("TinkerTrace", "Std"):
+                        imports.append({"line": lineno, "raw": s, "target": tgt})
 
     exports = [s.name for s in idx.symbols]
     out_lines = [f"# imports: {rel_path}"]
@@ -1357,7 +1518,7 @@ def serve_multilang_code_load(
                 det_lang = _detect_lang_from_path(norm_path, language or None)
                 comment_prefix = (
                     "--"
-                    if det_lang in ("lua", "haskell", "sql")
+                    if det_lang in ("lua", "haskell", "sql", "lean")
                     else (";" if det_lang == "racket" else ("#" if det_lang in ("bash", "perl", "tcl", "awk", "jq") else "//"))
                 )
                 for s, e in merged:
