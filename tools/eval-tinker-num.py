@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Standalone Full Held-Out `tinker_num` Evaluator (all 92 tasks across Tracks 0 & A-F).
+
+Evaluates any Tinker sampler checkpoint (and optional comparison baseline) using
+`readout_single_prefill()` with automatic multi-slot chunking for disjoint-ID specs
+and single-prefill readout for 1-slot and shared-ID specs.
+"""
+
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import json
+from pathlib import Path
+import sys
+import time
+from typing import Any
+
+import numpy as np
+import torch
+
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+for _p in (str(_REPO_ROOT / "training"), str(_REPO_ROOT / "tools")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+from tinker_js.multimodal_stage17 import (  # noqa: E402
+    Stage17Config,
+    build_num_datasets,
+    compute_num_loss,
+    format_comparison_markdown,
+    num_task_track_name,
+    prepare_num_task_datum,
+    readout_single_prefill,
+    select_safe_candidate_pool,
+)
+
+
+def evaluate_tinker_num_checkpoint(
+    *,
+    config_path: Path,
+    checkpoint: str | None,
+    output_dir: Path,
+    label: str,
+    concurrency: int = 4,
+    limit: int = 0,
+) -> dict[str, Any]:
+    import tinker
+    from tinker_cookbook import model_info, renderers, tokenizer_utils
+
+    cfg = Stage17Config.from_json(config_path)
+    tok = tokenizer_utils.get_tokenizer(cfg.model)
+    rname = model_info.get_recommended_renderer_name(cfg.model)
+    renderer = renderers.get_renderer(rname, tok)
+    candidate_pool = select_safe_candidate_pool(tok, num_slots=32, floats_per_slot=16)
+
+    _num_train, num_eval = build_num_datasets(
+        n_a=cfg.num_n_a,
+        n_b=cfg.num_n_b,
+        n_c=cfg.num_n_c,
+        n_d=cfg.num_n_d,
+        n_e=cfg.num_n_e,
+        n_f=cfg.num_n_f,
+        n_0=cfg.num_n_0,
+        seed=17,
+    )
+    if limit > 0:
+        num_eval = num_eval[:limit]
+
+    print(
+        f"[eval-num] label={label} tasks={len(num_eval)} checkpoint={checkpoint or cfg.model}",
+        flush=True,
+    )
+    prepared = [(t, *prepare_num_task_datum(renderer, t, candidate_pool)) for t in num_eval]
+
+    output_dir.mkdir(parents=True, exist_ok=True)
+    t0 = time.monotonic()
+    sc = tinker.ServiceClient()
+    try:
+        if checkpoint:
+            sampler = sc.create_sampling_client(model_path=checkpoint).result()
+        else:
+            sampler = sc.create_sampling_client(base_model=cfg.model).result()
+
+        def _eval_one(idx_item: tuple[int, Any]) -> dict[str, Any]:
+            idx, (task, mi, pos, safe_spec, _d) = idx_item
+            st = time.monotonic()
+            track = num_task_track_name(task)
+            try:
+                z_infer = readout_single_prefill(sampler, mi, pos, safe_spec)
+                with torch.no_grad():
+                    loss_e, m_e = compute_num_loss(z_infer, task)
+                metrics = {k: float(v) for k, v in m_e.items()}
+                metrics["loss"] = float(loss_e.item())
+                metrics["readout_tokens"] = float(safe_spec.num_slots)
+                metrics["continuous_floats"] = float(safe_spec.effective_dim)
+                return {
+                    "idx": idx,
+                    "task_id": str(task.task_id),
+                    "track": track,
+                    "ok": True,
+                    "error": None,
+                    "metrics": metrics,
+                    "elapsed_s": round(time.monotonic() - st, 2),
+                }
+            except Exception as exc:
+                return {
+                    "idx": idx,
+                    "task_id": str(task.task_id),
+                    "track": track,
+                    "ok": False,
+                    "error": f"{type(exc).__name__}: {exc}",
+                    "metrics": {},
+                    "elapsed_s": round(time.monotonic() - st, 2),
+                }
+
+        records: list[dict[str, Any]] = []
+        done = 0
+        with ThreadPoolExecutor(max_workers=max(1, concurrency)) as ex:
+            futs = [ex.submit(_eval_one, (i, item)) for i, item in enumerate(prepared)]
+            for fut in as_completed(futs):
+                rec = fut.result()
+                records.append(rec)
+                done += 1
+                if not rec["ok"] or done % 10 == 0 or done == len(prepared):
+                    status = "OK" if rec["ok"] else f"ERR({rec['error']})"
+                    print(
+                        f"[eval-num] {done:3d}/{len(prepared)} {rec['track']} {rec['task_id']} "
+                        f"{status} ({rec['elapsed_s']}s)",
+                        flush=True,
+                    )
+
+        records.sort(key=lambda r: r["idx"])
+        with (output_dir / "results.jsonl").open("w", encoding="utf-8") as fh:
+            for r in records:
+                fh.write(json.dumps(r) + "\n")
+
+        by_track: dict[str, list[dict[str, float]]] = {}
+        ok_count = 0
+        for r in records:
+            if r["ok"]:
+                ok_count += 1
+                by_track.setdefault(r["track"], []).append(r["metrics"])
+
+        eval_num_summary = {
+            k: {
+                "count": len(rows),
+                **{mk: round(float(np.mean([row[mk] for row in rows])), 5) for mk in rows[0]},
+            }
+            for k, rows in sorted(by_track.items())
+        }
+        md = format_comparison_markdown(eval_num_summary)
+        (output_dir / "num_scoreboard_full.md").write_text(md, encoding="utf-8")
+
+        summary = {
+            "label": label,
+            "model": cfg.model,
+            "checkpoint": checkpoint,
+            "config": str(config_path),
+            "total_tasks": len(records),
+            "evaluated_ok": ok_count,
+            "errors": len(records) - ok_count,
+            "elapsed_seconds": round(time.monotonic() - t0, 2),
+            "eval_num_summary": eval_num_summary,
+        }
+        (output_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        print(
+            f"[eval-num] DONE {label}: {ok_count}/{len(records)} ok in {summary['elapsed_seconds']}s -> {output_dir}",
+            flush=True,
+        )
+        return summary
+    finally:
+        try:
+            sc.close("success", f"eval-num-{label}").result()
+        except Exception:
+            pass
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--config", type=Path, required=True)
+    ap.add_argument("--checkpoint", type=str, default=None)
+    ap.add_argument("--output-dir", type=Path, required=True)
+    ap.add_argument("--label", type=str, default="eval-num")
+    ap.add_argument("--concurrency", type=int, default=4)
+    ap.add_argument("--limit", type=int, default=0)
+    args = ap.parse_args(argv)
+    evaluate_tinker_num_checkpoint(
+        config_path=args.config,
+        checkpoint=args.checkpoint,
+        output_dir=args.output_dir,
+        label=args.label,
+        concurrency=args.concurrency,
+        limit=args.limit,
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
