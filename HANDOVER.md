@@ -2,114 +2,87 @@
 
 *Updated: 2026-11-30 · Repo: `/home/werg/lm.exe` (`https://github.com/werg/lm.exe`)*
 
-> **New session quickstart**: Read this file and [AGENTS.md](AGENTS.md), then jump straight to [Section 5: Immediate Next Steps](#5-immediate-next-steps).
+> **New session quickstart**: Read this file and [AGENTS.md](AGENTS.md), then jump straight to [Section 5: Active Runs & Next Steps](#5-active-runs--next-steps).
 
 ---
 
 ## 1. North Star & Non-Negotiable Constraints
 
-Train and benchmark **`thinkingmachines/Inkling-2-Mini:peft:65536:free`** (strictly free Tinker tier, `65,536`-token context ceiling) so it accurately and token-efficiently executes **100% real open-source programs** and **natural-language behavioral specifications (`spec_to_exec`)** across **all 18 programming languages** with verified OS-level side effects, multi-file on-demand code browsing (`code.list`/`code.search`/`code.load`), parallel batched `tool_calls`, and multi-window `context.handover` compaction.
+Train and benchmark **`thinkingmachines/Inkling-2-Mini:peft:65536:free`** (strictly free Tinker tier, `65,536`-token context ceiling) across:
+1. **20-Language Real-OSS Polyglot & Formal Execution**: 18 core languages + **Lean 4 (`v4.36.0`)** & **Dafny (`v4.11.0`)**, with real native stdlib/OS side-effect capture (`strace -f` + `_RecordingHttpProxy`), multi-file `code.load`, parallel tool calls, `context.handover`, and natural-language `spec_to_exec`.
+2. **Multimodal Vision + HTML/SVG + Code Un-Minification + Image Manipulation**: `image -> SVG`, `image -> HTML/CSS`, visual layout bug fixing, accessible HTML5/ARIA refactoring, XSS sanitization, interactive DOM widgets, `terser`/Acorn semantically verified code un-minification, color-grade recovery, visual diff localization, design tokens, and chart-to-JSON.
+3. **Separate Differentiable Numerical Computing, ML & Weight-Space Programming Prototype (`training/tinker_num/`)**: Exact Log-Odds Cancellation Head (`z_j = logp(v_j|h) - logp(v_0|h)`, `K <= 20` dense → `16` unbounded floats per readout token, `<= 5e-6` train-vs-inference parity) with **Stage 1 Differentiable SFT + Stage 2 Antithetic Continuous-Action GRPO RL** across Tracks A–E (merge into main model only once proven strong).
 
-- **Real OSS programs ONLY**: never fabricate synthetic toy programs for training or evaluation.
-- **100% semantic verification**: flat semantic values, semantic JSON HTTP bodies, case-insensitive & transport-default HTTP headers, live virtual world grading (`worldMode: "stateful"`). No `$ref` pointer ceremony; historical comparability is NOT required.
+- **Real OSS programs/assets ONLY**: never fabricate synthetic toy programs for training or evaluation.
+- **100% semantic verification**: flat semantic values, real final OS world state, Chrome SSIM/IoU/DOM execution, mathematical/physics/ML residuals.
 - **Tinker API key**: `TINKER_API_KEY="$(tr -d '[:space:]' < "$HOME/tinker")"` (never print, log, or commit).
 - **Python env**: `.venv-tinker/bin/python` with `PYTHONPATH=training` (Node deps in `node_modules/`).
 - **Scheduled timers**: ALWAYS **`<= 45 minutes` (`<= 2700s`)** for prompt-cache reasons.
-- **Safety**: never mutate tracked code files while a training/eval run is reading them; auto-prune superseded recovery checkpoints; keep commits small and push promptly.
+- **Safety**: never mutate tracked runtime files while a training run is reading them; prune superseded remote Tinker checkpoints (100 GB free storage cap!); keep commits small and push promptly.
 
 ---
 
 ## 2. Current Best Checkpoints & Benchmark Leaderboard
 
-| Checkpoint | Tinker Path | `core_260` | `RealPolyglotBench v2` (15 langs, 150 tasks) | `SpecExecBench v2` (18 langs, 208 tasks) | Notes |
-|---|---|---:|---:|---:|---|
-| **`Stage15B-RL60`** *(current best)* | `tinker://04caaddc-17b9-5a3e-a6ff-56a88f65c726:train:0/{weights,sampler_weights}/rl-000060` | **`206/260` (`79.2%`)** ★ | **`86/150` (`57.3%`)** ★ (pairs `48.6%`) | *(not yet run)* | New all-time `core_260` & `RPBv2` highs; `11/300` `tool_call_schema_error` from pre-fix RL scale spikes (to be healed by Stage 16A SFT) |
-| `Stage15A-SFT31` | `tinker://bf416d37-d37c-5c80-b6a6-24af300e8797:train:0/{weights,sampler_weights}/sft-final-000031` | `200/260` (`76.9%`) | `53/150` (`35.3%`, pre-fix) | — | Clean schema (`2` errors) |
-| `Stage14B-RL15` | `tinker://484ba4ab-1cbd-57c8-a5fd-5d47924b7710:train:0/{weights,sampler_weights}/rl-000015` | — | — | `39/208` (`18.8%`) | Baseline `SpecExecBench v2` |
-| `Stage14A-SFT69` | `tinker://cdd1fcb2-5f5d-53d6-b86c-70e661121b58:train:0/{weights,sampler_weights}/sft-final-000069` | `205/260` (`78.8%`) | `55/150` (`36.7%`, pre-fix) | — | Previous `core_260` high |
+| Checkpoint | Tinker Path | `core_260` | `RealPolyglotBench v2` (15 langs, 150) | `SpecExecBench v2` (18 langs, 208) | `FormalExecBench v1` (Lean+Dafny, 24) | `WebVisionBench v1` (13 tracks, 143) |
+|---|---|---:|---:|---:|---:|---:|
+| **`Stage16A-SFT50`** *(current best)* | `tinker://9779a2f8-11c2-5cb5-9eb8-70637a0534fe:train:0/{weights,sampler_weights}/sft-final-000050` | `199/260` (`76.5%`) | **`95/150` (`63.3%`)** ★ (`+6.0 pts`, pairs `54.3%`) | **`54/208` (`26.0%`)** ★ (`+7.2 pts`, `-28.9%` tok/ok) | **`19/24` (`79.2%`)** ★ *(zero-shot: Dafny `91.7%`, Lean `66.7%`)* | **`56/143` (`39.2%`)** *(zero-shot; mean score `0.736`)* |
+| `Stage15B-RL60` *(sampler kept)* | `tinker://04caaddc-17b9-5a3e-a6ff-56a88f65c726:train:0/sampler_weights/rl-000060` | **`206/260` (`79.2%`)** ★ | `86/150` (`57.3%`) | — | — | — |
+| `Stage14B-RL15` *(pruned)* | — | — | — | `39/208` (`18.8%`) | — | — |
 
-### `RealPolyglotBench v2` Per-Language Breakdown (`Stage15B-RL60`, post-fix `86/150 = 57.3%`)
-- **Strong (`70–100%`)**: `sql` `100%`, `jq` `90%`, `racket` `90%`, `perl` `80%` *(was `0%`)*, `cpp` `80%` *(was `40%`)*, `rust` `80%`, `java` `70%`
-- **Mid (`40–60%`)**: `c` `50%` *(was `0%`)*, `bash` `40%`, `awk` `40%`, `tcl` `40%`
-- **Weak / Next Targets (`20–30%`)**: `zig` `20%` *(+40 pp expected immediately now that `zig-yaml` debug stderr noise is fixed!)*, `haskell` `20%` *(+20 pp expected immediately now that GHC warning stderr noise is fixed!)*, `lua` `30%` *(4/10 are 160-round SHA1 truncation)*, `wasm` `30%` *(disassembled loop truncation)*
-- **Handover usage**: `0/26` on `RPBv2` (when `handover_pressure_tokens=null`); Wave 20B (`96` deep 24–60 file real-OSS repos) is now in Stage 16 to strengthen natural long-repo handover.
+### `RealPolyglotBench v2` Per-Language Breakdown (`Stage16A-SFT50`, `95/150 = 63.3%`, `7,868` tok/ok)
+- **100% Perfect**: `cpp` **`100%`** (+20), `jq` **`100%`** (+10), `sql` **`100%`**
+- **Strong (`70–90%`)**: `racket` `90%`, `java` `80%` (+10), `perl` `80%`, `haskell` **`70%`** (**+50 pts!**)
+- **Mid (`50–60%`)**: `zig` **`60%`** (**+40 pts!**), `awk` `60%` (+20), `rust` `60%`, `bash` `50%` (+10)
+- **Remaining Targets (`10–40%`)**: `tcl` `40%`, `lua` `30%`, `c` `20%`, `wasm` `10%` (truncation)
 
----
-
-## 3. Recent Root-Cause Fixes Already Landed in `lm.exe`
-
-All verified (`88/88` JS tests + `407/407` Python tests fixed & verified + `npm run check` 36/36):
-
-1. **Weak Spot 1 Verifier & Capture Fixes** (`RPBv2` jumped `35.3% → 57.3%` before even retraining):
-   - **Wave 20 semantic HTTP header matcher** (`src/training/tinker-execution.js`, `training/tinker_py/execution.py`, shared by `tinker_multilang`): case-insensitive header keys (`Content-Type`, `Authorization`, `Cookie`) + omitted transport-default `content-type` (`application/x-www-form-urlencoded`, `text/plain`) on body requests (`curl --data` / `HTTP::Tiny`).
-   - **C/C++ `inet_pton` → POSIX `getaddrinfo`** (`tools/wave17a_lang_c.py`, `tools/wave17a_lang_cpp.py`, `tools/wave19_lang_c.py`, plus all existing C/C++ JSONLs patched & `strace -f` verified): fixed `api.local` hostname failure in C/C++ HTTP clients (`0` `inet_pton` remaining).
-   - **Zig `-O ReleaseSafe` & Haskell GHC warning stripping** (`training/tinker_multilang/execution.py`): eliminated `6.3 KB` Zig Debug tokenizer logs (`rpbv2-zig-yaml-*`) and `1.7 KB` GHC `[GHC-98887]` compile warnings (`rpbv2-hs-hsyaml-*`, `w17a-hs-*`) from `expectedCli.stderr` (`8` RPBv2 + `8` Wave 17A rows cleanly re-exported to `stderr == ""`).
-2. **RL Trough & Schema-Error Root-Cause Fixes** (`training/tinker_js/{adapter.py,learning.py,runner.py}`):
-   - **Clamped trajectory length scaling**: `rl_length_norm_floor_tokens=64`, `rl_max_length_scale=4.0`, `rl_min_length_scale=0.25` — eliminates the `597×` unclamped advantage spikes (`+862 / -465` on 5-token turns) that overwhelmed KL by `>100,000×` and caused `tool_call_schema_error` to jump `2 → 12 → 11` in Stage 15B.
-   - **Capped `difficulty_sampling.max_weight=8.0`**: stops compounding multiplicative boosts (`595×`!) from letting `spec_to_exec` hijack `73.1%` of RL rollouts.
-   - **Centered OPSD deltas (`opsd_center_deltas=true`) + disabled empty-thinking failure anchors (`multiturn_failure_anchor_weight=0.0`)**: removes uniform `-KL` negative bias (`97.2%` negative deltas) and stops `score_rollout_turn_failure` from rewarding empty-thinking tool blurts.
+### `WebVisionBench v1` Zero-Shot Breakdown (`Stage16A-SFT50`, `56/143 = 39.2%`)
+- **Strong zero-shot**: `html-interactive-widget` `100%` (8/8), `unminify-html-css` `83.3%` (5/6), `html-a11y-semantic-refactor` `80%` (8/10), `html-visual-bugfix` `70%` (7/10), `html-xss-sanitize` `70%` (7/10), `unminify-js` `69.2%` (9/13), `html-to-json-extract` `60%` (6/10).
+- **High-headroom vision tracks**: `image-color-grade-recovery` `30%`, `image-visual-diff` `25%`, `image-to-html` `8.3%`, `image-to-svg` `0%` (`0.628` score), `image-design-tokens` `0%` (`0.794` score), `image-chart-to-json` `0%`.
 
 ---
 
-## 4. Data & Frozen Benchmarks in `runs/` (Zero-Leakage)
+## 3. Completed Infrastructure & Verified Data Packs (2026-11-30)
 
-- **7 Frozen Benchmarks (NEVER train on any overlapping id/family/sourceHash/repo)**:
-  - `runs/real-polyglot-bench-v2/benchmark_full_15lang.jsonl` (`150` tasks, `15` non-JS/TS/Py langs)
-  - `runs/spec-exec-bench-v2/benchmark.jsonl` (`208` tasks, all `18` langs)
-  - `runs/spec-exec-bench-v1/benchmark.jsonl` (`89` tasks)
-  - `runs/realexecbench-v1/benchmark.jsonl` (`256` tasks)
-  - `runs/polyglot-bench-v1/benchmark.jsonl`, `polyglot-bench-v1-ext/`, `polyglot-bench-v1-fp/`
-- **Pre-Built Stage 16 Corpora** (`runs/messy-v14-stage16/`, `0` leaks, `0` dropped >65K, `split_examples` verified):
-  - `stage16a-sft.jsonl`: **`800` train + `300` val** (Wave 20B `96` deep 65K handover + Wave 20A `258` Wave 19 stateful `spec_to_exec` + patched Wave 19 `194` + patched Wave 17A `72` + `180` clean JS/TS/Py syntax-healing anchor).
-  - `stage16b-rl.jsonl`: **`8,753` train + `300` val** across all `18` languages (`1,610` `spec_to_exec`, `338` handover).
-- **Ready Configs**:
-  - `training/configs/inkling-v14-stage16a-sft.json` (warm-starts from `Stage15B-RL60`, `1 epoch`, `LR=8e-6`)
-  - `training/configs/inkling-v14-stage16b-rl.json` (update `initial_sft_checkpoint` to Stage 16A final checkpoint before launching! `90 steps`, `LR=2.5e-6`, `KL=0.08`, `opsd_coef=0.20`, `opsd_center_deltas=true`, `multiturn_failure_anchor_weight=0.0`, `rl_max_length_scale=4.0`, `max_weight=8.0`).
+1. **Wave 21 Targeted Weak-Language OSS Pack** (`22d5d11`):
+   - `runs/wave21-targeted-oss/wave21-targeted-oss.jsonl`: **100** `strace -f` tasks across **25 disjoint repos** (Haskell 24, Lua 24, Tcl 20, Bash 12, AWK 12, Zig 8; 24 handovers; 100/100 replay; 0 leaks).
+   - `runs/wave21-targeted-oss/spec-to-exec/wave20a-wave19-spec-to-exec.jsonl`: **100** stateful `spec_to_exec` v2 tasks (100/100 replay; 0 leaks).
+   - `runs/messy-v14-stage16/stage16b-rl-w21.jsonl`: **`8,953` train + `300` val** (feeding active Stage 16B RL).
+2. **Lean 4 (`v4.36.0`) & Dafny (`v4.11.0`) Native Runtimes + Wave 22 + `FormalExecBench v1`** (`0fdb1b0`, `95bd27b`):
+   - Wired into `training/tinker_multilang/{execution,codebase,tracers}.py`, `training/tinker_js/{metrics,runner}.py`, `tools/tinker-execution-py.py` (`npm test`: all JS + `412/412` Python tests OK).
+   - `runs/wave22-formal-oss/wave22-formal-oss.jsonl`: **48** real-OSS tasks (`24` Lean 4 + `24` Dafny, `12` repos, `8` handovers, `24/24` Dafny `dafny verify` verified, `48/48` Bridge replay, 0 leaks).
+   - `runs/formal-exec-bench-v1/benchmark.jsonl`: **24** strictly repo-disjoint frozen eval tasks (`12` Lean 4 + `12` Dafny, `6` repos, `12/12` Dafny verified, `24/24` replay).
+3. **Wave 23 Vision + HTML/SVG + Code Un-Minification + Image Ops + `WebVisionBench v1`** (`d5d6f51`, `85824dd`):
+   - `runs/wave23-web-vision/train.jsonl`: **408** rows (`351` multimodal + `57` text-only, `32` real MIT/ISC/BSD OSS repos, `258` Chrome PNGs, `408/408` self-verified & `TmlV0Renderer`-verified).
+   - `runs/web-vision-bench-v1/benchmark.jsonl`: **143** strictly repo-disjoint frozen eval rows (`120` multimodal, `14` repos, `87` PNGs, `143/143` verified).
+   - Standalone multimodal trainer & evaluator: `tools/train-web-vision.py` (supports `--verify-dry-run`, `--eval-only`, `--train-sft`).
+4. **Separate Differentiable Numerical Computing, ML & Weight-Space Programming Prototype (`training/tinker_num/`)** (`0fdb1b0`, `5c56f64`, `7226e54`, `44ba7b0`):
+   - Phase 0 empirical probe (`tools/probe-tinker-diff-head.py`) passed on Tinker free tier (`K=9/17/20` dense, `train_unembed=True`, server-side `create_custom_loss`, `5e-6` train-vs-inference parity).
+   - **9/9 unit tests passing** (`training/tests/test_tinker_num.py`) across all **5 Tracks (14 subtracks)** + **Stage 1 Differentiable SFT (`train_prototype.py`)** + **Stage 2 Antithetic Continuous-Action GRPO RL (`rl_optimize.py`)**:
+     - **Track A**: Linear systems (`Ax=b`) & Box-Constrained Convex QP (`1` readout token)
+     - **Track B**: 6 Strogatz / `ODEBench` physical ODEs → 8-mode Chebyshev spectral trajectory + collocation residual (`1` readout token)
+     - **Track C**: Multimodal `image + description -> compressed numerical image output` (`1`-token 3×4 RGB grade + 2D warp, `4`-token YCbCr 2D DCT RGB, `4`-token 8× 2D Gaussian Splatting)
+     - **Track D**: Real-dataset (`mwaskom/seaborn-data`, strictly dataset-disjoint!) differentiable ML (`ml_logreg`, `ml_mlp_hypernet` 1-shot 43-param 2-layer MLP, `ml_gp_kernel` exact Cholesky NLML, `ml_gmm_cluster` `logsumexp` NLL)
+     - **Track E**: Differentiable Weight-Space Programming & Large-Step Semantic/Visual Adaptation (`wsp_semantic_patch_cls`, `wsp_lora_adapt`, `wsp_visual_feedback_inr` rendered SIREN PNG → `Δθ` → pixel L1+SSIM, `wsp_visual_boundary_patch` rendered decision-boundary plot → `Δθ`)
 
 ---
 
-## 5. Immediate Next Steps
+## 4. Tinker Storage Hygiene (Free Tier 100 GB Cap)
 
-### Step 1 — Launch Stage 16A Surgical SFT on Tinker (~15–25 min)
-Heals `Stage15B-RL60`'s `11` tool-call schema errors while absorbing Wave 20A (`258` stateful `spec_to_exec`), Wave 20B (`96` deep 24–60 file handover repos), and patched C/C++/Haskell `strace -f` rows:
-```bash
-TINKER_API_KEY="$(tr -d '[:space:]' < "$HOME/tinker")" \
-  PYTHONPATH=training .venv-tinker/bin/python -m tinker_js run \
-  --config training/configs/inkling-v14-stage16a-sft.json
-```
-Check validation (`core_260` + `spec_40` + `tool_call_schema_error <= 3`) upon completion.
+- Pruned 19 obsolete `lm.exe` historical checkpoints (freed `57.62 GB`; currently `25.12 GB` used across account).
+- **DO NOT touch** `a5684b3b-f3cf-5ac3-8aba-5057bf7229b3` (user's separate training run).
+- Kept `lm.exe` checkpoints: `Stage16B-RL` latest recovery (`b73b2d52`), `Stage16A-SFT50` (`9779a2f8`), and `Stage15B-RL60` sampler (`04caaddc`).
 
-### Step 2 — Launch Stage 16B Stabilized Hybrid KL-RL on Tinker
-Update `initial_sft_checkpoint` in `training/configs/inkling-v14-stage16b-rl.json` to Stage 16A's saved `sft-final-*` checkpoint, commit, and launch:
-```bash
-TINKER_API_KEY="$(tr -d '[:space:]' < "$HOME/tinker")" \
-  PYTHONPATH=training .venv-tinker/bin/python -m tinker_js run \
-  --config training/configs/inkling-v14-stage16b-rl.json
-```
-Verify during Steps 1–15 that:
-- `spec_to_exec` rollout share stays balanced (~`25–35%`, NOT `73%`),
-- `tool_call_schema_error` stays low (`<= 4`),
-- validation improves monotonically without the Stage 15B Step 45 trough!
-*(Always set check-in timers to `<= 45 min` / `<= 2700s`.)*
+---
 
-### Step 3 — Benchmark Stage 16A & Stage 16B on Frozen Suites
-Evaluate on:
-1. **`RealPolyglotBench v2`** (`150` tasks, now with clean Zig & Haskell `stderr`!)
-2. **`SpecExecBench v2`** (`208` tasks, 18 langs — measure progress vs `Stage14B-RL15`'s `18.8%`)
-3. **`RealExecBench v1`** (`tools/eval-realexecbench.py`)
+## 5. Active Runs & Next Steps
 
-```bash
-TINKER_API_KEY="$(tr -d '[:space:]' < "$HOME/tinker")" \
-  PYTHONPATH=training .venv-tinker/bin/python tools/eval-polyglot-bench.py run \
-    --model thinkingmachines/Inkling-2-Mini:peft:65536:free \
-    --benchmark runs/real-polyglot-bench-v2/benchmark_full_15lang.jsonl \
-    --checkpoint <tinker_sampler_path> \
-    --output-dir runs/real-polyglot-bench-v2/eval-stage16 \
-    --label stage16 --concurrency 10 --seed 17 --effort 0.5 --temperature 1.0 \
-    --max-tokens 20480 --max-generated-tokens 49152 --max-turns 48
-```
-
-### Step 4 — Parallel Local CPU Data Collection (Wave 21) While Stage 16B Trains
-Analyze remaining bottlenecks from `RealPolyglotBench v2` + `SpecExecBench v2` and harvest disjoint real-OSS GitHub repos for **Wave 21**:
-- **Haskell (`rpbv2-hs-tar-*` `world-state-mismatch`)**, **Tcl (`rpbv2-tcl-crypto-*`)**, **Bash (`shunit`)**, **AWK (`wrong-stdout`)**, **Zig (`ws` framing)**, and **compact WASM / Lua loops** (avoiding >20K crypto-hash traps like 160-round SHA-1).
-- **Stateful `spec_to_exec` v2** across JS/TS/Py/multi-file repos + targeted RFT (`tools/tinker-rft-collect.py`) on newly solved Stage 16B tasks!
+1. **Monitor Stage 16B RL (`runs/inkling-v14-stage16b-rl`)**: Resumed cleanly from `recovery-rl-000003` (`rl_steps_completed = 3` / `90`). Check Step 15 validation (`core_260`, `spec_40`, `tool_call_schema_error`), benchmark Stage 16B RL checkpoints on `RealPolyglotBench v2` + `SpecExecBench v2`, and auto-prune superseded checkpoints.
+2. **Train Separate Differentiable Numerical / ML / Weight-Space Programming Prototype (`training/tinker_num/`)** once a training window opens:
+   ```bash
+   TINKER_API_KEY="$(tr -d '[:space:]' < "$HOME/tinker")" PYTHONPATH=training \
+     .venv-tinker/bin/python training/tinker_num/train_prototype.py --tracks a,b,c,d,e --steps 60 --batch-size 8 --lr 2e-4 --live
+   ```
+   Followed by Stage 2 Antithetic Continuous-Action GRPO RL (`training/tinker_num/rl_optimize.py --checkpoint <stage1_ckpt> --tracks a,b,c,d,e --steps 30 --live`) and comparison vs text-token baseline (`eval_compare.py`).
+3. **Train Multimodal Vision + HTML/SVG + Unminify Adapter (`tools/train-web-vision.py --train-sft`)** on Wave 23 (`408` rows) and measure gain on `WebVisionBench v1` (`143` tasks, baseline `39.2%`).
+4. **Stage 17 Unified Polyglot + Formal + Multimodal Merge**: Combine Wave 22 (Lean 4 + Dafny + formal-contract `spec_to_exec`) + Wave 23 (Vision/HTML/SVG/Unminify) + best Stage 16B RL checkpoint (plus any promising `tinker_num` capabilities).
