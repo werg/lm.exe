@@ -17,6 +17,12 @@ from .log_odds_head import (
     extract_multislot_log_odds,
     readout_single_prefill,
 )
+from .scalar_token_codec import (
+    decode_floats_q10,
+    encode_floats_q10,
+    encode_vector_q10_inline,
+    verify_q10_tokenization,
+)
 from .tensor_image_codec import (
     decode_image_to_tensor,
     encode_named_tensors_to_sheet,
@@ -30,10 +36,14 @@ __all__ = [
     "LogOddsReadoutSpec",
     "build_multislot_datum",
     "build_prompt_with_readout_slots",
+    "decode_floats_q10",
     "decode_image_to_tensor",
+    "encode_floats_q10",
     "encode_named_tensors_to_sheet",
     "encode_tensor_to_image",
+    "encode_vector_q10_inline",
     "extract_multislot_log_odds",
     "format_tensor_sheet_header",
     "readout_single_prefill",
+    "verify_q10_tokenization",
 ]

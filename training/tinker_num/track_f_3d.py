@@ -25,7 +25,9 @@ Subtracks (100% pure-PyTorch CPU differentiable + Stage 2 Continuous-Action GRPO
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 import math
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -35,6 +37,10 @@ import torch.nn.functional as F
 
 from .log_odds_head import LogOddsReadoutSpec
 from .track_c_vision_graphics import image_l1_ssim_loss
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+REAL_3D_TRAIN_MANIFEST = _REPO_ROOT / "runs" / "wave24-3d-modeling" / "meshes_manifest.json"
+REAL_3D_EVAL_MANIFEST = _REPO_ROOT / "runs" / "3d-model-bench-v1" / "meshes_manifest.json"
 
 
 RENDER_3D_SIZE = 48
@@ -63,6 +69,8 @@ class TrackFTask:
     target_views: np.ndarray | None = None     # [V, 3, H, W] float32 multi-view target images
     target_sdf_grid: np.ndarray | None = None  # [G, G, G] float32 ground-truth 3D SDF volume
     target_params: np.ndarray | None = None    # optional ground-truth continuous params
+    oss_repo: str = ""
+    mesh_slug: str = ""
 
     @property
     def readout_spec(self) -> LogOddsReadoutSpec:
@@ -350,42 +358,205 @@ def _views_to_contact_sheet(views_vchw: np.ndarray, size: int = 128) -> Image.Im
 
 
 # ---------------------------------------------------------------------------
-# Task Generator (Structured Mechanical/Architectural 3D Objects + Edits)
+# Real OSS 3D Mesh Loader, Multi-View Renderer, 8-Gaussian Proxy & Real SDF
 # ---------------------------------------------------------------------------
 
-def _make_structured_3d_archetype(idx: int, rng: np.random.Generator) -> tuple[str, np.ndarray]:
-    """Create structured multi-part 3D assemblies (chair, table, rocket, snowman, arch, drone, mug, tower)."""
-    archetypes = ("pedestal_arch", "rocket_craft", "biped_bot", "table_frame", "twin_towers", "ring_satellite")
-    name = archetypes[idx % len(archetypes)]
-    p = np.zeros((NUM_3D_GAUSSIANS, 10), dtype=np.float32)
-    base_col = rng.uniform(-1.5, 1.5, size=(3,)).astype(np.float32)
-    acc_col = -base_col * 0.7 + rng.uniform(-0.5, 0.5, size=(3,)).astype(np.float32)
-    # Default opacities strong
-    p[:, 9] = 1.5
-    if name == "pedestal_arch":
-        coords = [[0, -0.5, 0], [-0.45, 0.0, 0], [0.45, 0.0, 0], [0, 0.45, 0], [-0.25, 0.35, 0], [0.25, 0.35, 0], [0, -0.5, 0.25], [0, -0.5, -0.25]]
-        scales = [[1.5, -1.2, 0.5], [-0.8, 1.2, -0.8], [-0.8, 1.2, -0.8], [1.4, -0.8, -0.5], [0.0, -0.5, -0.6], [0.0, -0.5, -0.6], [0.8, -1.3, -0.5], [0.8, -1.3, -0.5]]
-    elif name == "rocket_craft":
-        coords = [[0, 0.0, 0], [0, 0.55, 0], [0, -0.45, 0], [-0.35, -0.5, 0], [0.35, -0.5, 0], [0, -0.5, 0.35], [0, -0.5, -0.35], [0, 0.2, 0.22]]
-        scales = [[-0.2, 1.5, -0.2], [-0.8, 0.3, -0.8], [0.2, -0.5, 0.2], [-0.5, -0.2, -1.4], [-0.5, -0.2, -1.4], [-1.4, -0.2, -0.5], [-1.4, -0.2, -0.5], [-1.1, -1.1, -1.1]]
-    elif name == "biped_bot":
-        coords = [[0, 0.05, 0], [0, 0.55, 0], [-0.45, 0.1, 0], [0.45, 0.1, 0], [-0.22, -0.5, 0], [0.22, -0.5, 0], [-0.1, 0.58, 0.2], [0.1, 0.58, 0.2]]
-        scales = [[0.5, 0.6, 0.1], [-0.2, -0.2, -0.2], [-1.0, 0.4, -1.0], [-1.0, 0.4, -1.0], [-0.9, 0.7, -0.9], [-0.9, 0.7, -0.9], [-1.8, -1.8, -1.8], [-1.8, -1.8, -1.8]]
-    elif name == "table_frame":
-        coords = [[0, 0.35, 0], [-0.45, -0.15, -0.35], [0.45, -0.15, -0.35], [-0.45, -0.15, 0.35], [0.45, -0.15, 0.35], [0, 0.45, 0], [-0.2, 0.45, 0.1], [0.2, 0.45, -0.1]]
-        scales = [[1.6, -1.4, 1.2], [-1.3, 1.1, -1.3], [-1.3, 1.1, -1.3], [-1.3, 1.1, -1.3], [-1.3, 1.1, -1.3], [-0.5, -0.5, -0.5], [-1.0, -0.8, -1.0], [-1.0, -0.8, -1.0]]
-    elif name == "twin_towers":
-        coords = [[-0.4, 0.0, 0], [0.4, 0.0, 0], [0, 0.15, 0], [0, -0.55, 0], [-0.4, 0.55, 0], [0.4, 0.55, 0], [-0.4, -0.2, 0.18], [0.4, -0.2, -0.18]]
-        scales = [[-0.3, 1.6, -0.3], [-0.3, 1.6, -0.3], [1.1, -1.2, -0.9], [1.6, -1.2, 0.9], [-0.9, -0.6, -0.9], [-0.9, -0.6, -0.9], [-1.1, -0.5, -1.1], [-1.1, -0.5, -1.1]]
-    else:
-        coords = [[0, 0, 0], [-0.55, 0, 0], [0.55, 0, 0], [0, 0, -0.55], [0, 0, 0.55], [0, 0.45, 0], [0, -0.45, 0], [0.35, 0.35, 0.35]]
-        scales = [[0.2, 0.2, 0.2], [0.8, -1.5, -0.3], [0.8, -1.5, -0.3], [-0.3, -1.5, 0.8], [-0.3, -1.5, 0.8], [-0.9, 0.3, -0.9], [-0.9, 0.3, -0.9], [-1.2, -1.2, -1.2]]
+def _load_obj_mesh(path: Path) -> tuple[np.ndarray, np.ndarray]:
+    """Load triangulated vertices [N, 3] and faces [M, 3] from a normalized Wave 24 `.obj` mesh."""
+    verts: list[list[float]] = []
+    faces: list[list[int]] = []
+    for raw in path.read_text(encoding="utf-8", errors="ignore").splitlines():
+        line = raw.strip()
+        if line.startswith("v "):
+            parts = line.split()
+            if len(parts) >= 4:
+                verts.append([float(parts[1]), float(parts[2]), float(parts[3])])
+        elif line.startswith("f "):
+            parts = line.split()[1:]
+            idxs = [int(p.split("/")[0]) - 1 for p in parts if p]
+            for k in range(1, len(idxs) - 1):
+                faces.append([idxs[0], idxs[k], idxs[k + 1]])
+    V = np.asarray(verts, dtype=np.float32)
+    F = np.asarray(faces, dtype=np.int32)
+    if V.ndim != 2 or V.shape[0] < 4 or F.ndim != 2 or F.shape[0] < 4:
+        raise ValueError(f"Degenerate OBJ mesh: {path}")
+    # Center and normalize max extent to [-0.72, 0.72]
+    lo, hi = V.min(axis=0), V.max(axis=0)
+    center = 0.5 * (lo + hi)
+    span = float(np.max(hi - lo))
+    if span > 1e-6:
+        V = (V - center) * (1.44 / span)
+    return V, F
 
-    p[:, 0:3] = np.array(coords, dtype=np.float32) + rng.normal(0.0, 0.05, size=(NUM_3D_GAUSSIANS, 3)).astype(np.float32)
-    p[:, 3:6] = np.array(scales, dtype=np.float32) + rng.normal(0.0, 0.12, size=(NUM_3D_GAUSSIANS, 3)).astype(np.float32)
-    for k in range(NUM_3D_GAUSSIANS):
-        p[k, 6:9] = base_col if k % 2 == 0 else acc_col
-    return name, p.ravel()
+
+def _sample_mesh_surface(
+    V: np.ndarray,
+    F: np.ndarray,
+    num_pts: int,
+    rng: np.random.Generator,
+    *,
+    outward_winding_ratio: float = 0.8,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Uniform area-weighted sampling of `num_pts` surface points & outward unit normals."""
+    v0 = V[F[:, 0]]
+    v1 = V[F[:, 1]]
+    v2 = V[F[:, 2]]
+    cross = np.cross(v1 - v0, v2 - v0)
+    areas = 0.5 * np.linalg.norm(cross, axis=-1)
+    total_area = float(np.sum(areas))
+    if total_area <= 1e-9:
+        idx = rng.integers(0, V.shape[0], size=num_pts)
+        pts = V[idx].copy()
+        nrm = pts / np.maximum(np.linalg.norm(pts, axis=-1, keepdims=True), 1e-6)
+        return pts, nrm
+    probs = areas / total_area
+    f_idx = rng.choice(F.shape[0], size=num_pts, replace=True, p=probs)
+    u = np.sqrt(rng.uniform(0.0, 1.0, size=(num_pts, 1)).astype(np.float32))
+    v = rng.uniform(0.0, 1.0, size=(num_pts, 1)).astype(np.float32)
+    pts = (1.0 - u) * v0[f_idx] + u * (1.0 - v) * v1[f_idx] + u * v * v2[f_idx]
+    nrm = cross[f_idx] / np.maximum(np.linalg.norm(cross[f_idx], axis=-1, keepdims=True), 1e-6)
+    # Orient normals consistently outward if the raw OSS mesh had flipped winding
+    if outward_winding_ratio < 0.55:
+        cent = np.mean(pts, axis=0, keepdims=True)
+        flip = np.sum((pts - cent) * nrm, axis=-1, keepdims=True) < 0.0
+        nrm = np.where(flip, -nrm, nrm)
+    return pts.astype(np.float32), nrm.astype(np.float32)
+
+
+def _render_real_mesh_multiview(
+    pts: np.ndarray,
+    nrm: np.ndarray,
+    base_rgb: np.ndarray,
+    views: tuple[tuple[float, float], ...] = CANONICAL_VIEWS,
+    *,
+    cam_dist: float = 2.8,
+    focal: float = 1.9,
+) -> np.ndarray:
+    """Fast vectorized Phong-shaded multi-view splat rasterizer `[V, 3, H, W]` for a real OSS mesh."""
+    H = RENDER_3D_SIZE
+    W = RENDER_3D_SIZE
+    light_dir = np.array([0.45, 0.60, 0.66], dtype=np.float32)
+    light_dir /= float(np.linalg.norm(light_dir))
+    views_out: list[np.ndarray] = []
+
+    for azim_deg, elev_deg in views:
+        R = _camera_rotation_matrix(azim_deg, elev_deg, torch.float32, torch.device("cpu")).numpy()
+        p_cam = pts @ R.T
+        n_cam = nrm @ R.T
+        depth = np.maximum(cam_dist - p_cam[:, 2], 0.4)
+        u = focal * (p_cam[:, 0] / depth)
+        v = focal * (p_cam[:, 1] / depth)
+        # Pixel coordinates
+        px = np.rint((u + 1.0) * 0.5 * (W - 1)).astype(np.int32)
+        py = np.rint((1.0 - v) * 0.5 * (H - 1)).astype(np.int32)
+        ndotl = np.abs(np.sum(n_cam * light_dir[None, :], axis=-1))
+        shade = 0.28 + 0.72 * ndotl
+        cols = np.clip(base_rgb[None, :] * shade[:, None], 0.02, 0.98)
+
+        # Back-to-front painter's algorithm with 3x3 micro-splat for watertight silhouette at 48x48
+        img = np.full((H, W, 3), 0.94, dtype=np.float32)
+        zbuf = np.full((H, W), 1e9, dtype=np.float32)
+        order = np.argsort(depth)[::-1]
+        for idx in order:
+            x0, y0, d0 = int(px[idx]), int(py[idx]), float(depth[idx])
+            c0 = cols[idx]
+            for dy in (-1, 0, 1):
+                yy = y0 + dy
+                if 0 <= yy < H:
+                    for dx in (-1, 0, 1):
+                        xx = x0 + dx
+                        if 0 <= xx < W and d0 <= zbuf[yy, xx]:
+                            zbuf[yy, xx] = d0
+                            img[yy, xx] = c0
+        views_out.append(np.transpose(img, (2, 0, 1)))
+    return np.stack(views_out, axis=0).astype(np.float32)
+
+
+def _fit_mesh_to_3dgs_params80(
+    pts: np.ndarray,
+    base_rgb: np.ndarray,
+    acc_rgb: np.ndarray,
+    rng: np.random.Generator,
+) -> np.ndarray:
+    """Fit a deterministic 8-Gaussian 3DGS decomposition to a real OSS mesh's surface points."""
+    # Farthest-point seeding + 8 iterations of k-means
+    K = NUM_3D_GAUSSIANS
+    centers = np.zeros((K, 3), dtype=np.float32)
+    centers[0] = pts[int(rng.integers(0, pts.shape[0]))]
+    min_d2 = np.sum((pts - centers[0]) ** 2, axis=-1)
+    for k in range(1, K):
+        centers[k] = pts[int(np.argmax(min_d2))]
+        d2 = np.sum((pts - centers[k]) ** 2, axis=-1)
+        min_d2 = np.minimum(min_d2, d2)
+
+    labels = np.zeros(pts.shape[0], dtype=np.int32)
+    for _ in range(8):
+        dists = np.sum((pts[:, None, :] - centers[None, :, :]) ** 2, axis=-1)
+        labels = np.argmin(dists, axis=-1)
+        for k in range(K):
+            mask = labels == k
+            if np.any(mask):
+                centers[k] = np.mean(pts[mask], axis=0)
+
+    def _inv_sigmoid(y: np.ndarray) -> np.ndarray:
+        yc = np.clip(y, 1e-4, 1.0 - 1e-4)
+        return np.log(yc / (1.0 - yc))
+
+    p = np.zeros((K, 10), dtype=np.float32)
+    for k in range(K):
+        mask = labels == k
+        cluster = pts[mask] if np.any(mask) else pts
+        c_clamped = np.clip(centers[k] / 0.85, -0.95, 0.95)
+        p[k, 0:3] = np.arctanh(c_clamped)
+        rad = np.clip(1.65 * np.std(cluster, axis=0) + 0.06, 0.09, 0.40)
+        p[k, 3:6] = _inv_sigmoid((rad - 0.08) / 0.34)
+        col = base_rgb if k % 2 == 0 else acc_rgb
+        p[k, 6:9] = _inv_sigmoid(np.clip(col, 0.05, 0.95))
+        p[k, 9] = 1.6  # strong solid opacity
+    return p.ravel().astype(np.float32)
+
+
+def _compute_real_mesh_sdf_grid(pts: np.ndarray, nrm: np.ndarray) -> np.ndarray:
+    """Compute signed distance field of a real OSS mesh on the `[G, G, G]` 3D grid."""
+    # Exact nearest surface point over 256 area-sampled surface points (vectorized, ~4ms on CPU)
+    gpts = _SDF_GRID_PTS_NP  # [G^3, 3]
+    diff = gpts[:, None, :] - pts[None, :, :]          # [G^3, P, 3]
+    dist = np.linalg.norm(diff, axis=-1)               # [G^3, P]
+    nn_idx = np.argmin(dist, axis=-1)                  # [G^3]
+    min_d = dist[np.arange(gpts.shape[0]), nn_idx]     # [G^3]
+    vec_to_pt = gpts - pts[nn_idx]                     # [G^3, 3]
+    dot = np.sum(vec_to_pt * nrm[nn_idx], axis=-1)
+    sign = np.where(dot >= 0.0, 1.0, -1.0).astype(np.float32)
+    sdf = (sign * min_d).astype(np.float32)
+    # Ensure non-empty interior even for thin open shells by treating points within 0.08 of surface as solid core
+    if float(np.mean(sdf <= 0.0)) < 0.03:
+        sdf = min_d - 0.14
+    return sdf.reshape(SDF_GRID_RES, SDF_GRID_RES, SDF_GRID_RES)
+
+
+def _load_real_oss_mesh_entries(split: str) -> list[dict[str, Any]]:
+    manifest_path = REAL_3D_TRAIN_MANIFEST if split == "train" else REAL_3D_EVAL_MANIFEST
+    if not manifest_path.is_file():
+        raise FileNotFoundError(
+            f"Real 3D OSS mesh manifest not found at {manifest_path}. Run tools/build-wave24-3d.py first."
+        )
+    entries = json.loads(manifest_path.read_text(encoding="utf-8"))
+    # Deduplicate by slug so every base real OSS mesh is distinct
+    seen: set[str] = set()
+    unique: list[dict[str, Any]] = []
+    for e in entries:
+        slug = str(e.get("slug", ""))
+        obj_rel = str(e.get("mesh_obj", ""))
+        if not slug or slug in seen:
+            continue
+        obj_path = _REPO_ROOT / obj_rel
+        if not obj_path.is_file():
+            continue
+        seen.add(slug)
+        unique.append({**e, "_abs_obj": obj_path})
+    if not unique:
+        raise ValueError(f"No readable real OSS .obj meshes found in {manifest_path}")
+    return unique
 
 
 def generate_track_f_tasks(
@@ -394,9 +565,39 @@ def generate_track_f_tasks(
     seed: int = 606,
     split: str = "train",
 ) -> list[TrackFTask]:
-    """Generate Track F multi-view differentiable 3D tasks (disjoint archetypes/edits across splits)."""
+    """Generate 100% real-OSS-mesh Track F multi-view differentiable 3D tasks (disjoint repos across splits)."""
     rng = np.random.default_rng(seed + (0 if split == "train" else 66661))
-    tasks: list[TrackFTask] = []
+    entries = _load_real_oss_mesh_entries(split)
+    perm = rng.permutation(len(entries))
+    entries = [entries[int(i)] for i in perm]
+
+    # Pre-sample surface points once per needed mesh for speed
+    needed = min(len(entries), max(num_per_subtrack, 1) * 2)
+    mesh_cache: list[dict[str, Any]] = []
+    studio_palette = [
+        (np.array([0.24, 0.56, 0.84], dtype=np.float32), np.array([0.36, 0.68, 0.90], dtype=np.float32)),
+        (np.array([0.82, 0.44, 0.28], dtype=np.float32), np.array([0.90, 0.62, 0.38], dtype=np.float32)),
+        (np.array([0.26, 0.68, 0.52], dtype=np.float32), np.array([0.40, 0.78, 0.64], dtype=np.float32)),
+        (np.array([0.62, 0.38, 0.78], dtype=np.float32), np.array([0.74, 0.52, 0.86], dtype=np.float32)),
+        (np.array([0.76, 0.62, 0.24], dtype=np.float32), np.array([0.86, 0.74, 0.36], dtype=np.float32)),
+    ]
+    for i in range(needed):
+        e = entries[i]
+        V, F = _load_obj_mesh(e["_abs_obj"])
+        owr = float((e.get("stats") or {}).get("outward_winding_ratio", 0.8))
+        pts_hi, nrm_hi = _sample_mesh_surface(V, F, 900, rng, outward_winding_ratio=owr)
+        pts_lo, nrm_lo = pts_hi[:256], nrm_hi[:256]
+        col_a, col_b = studio_palette[i % len(studio_palette)]
+        mesh_cache.append({
+            "slug": str(e["slug"]),
+            "oss_repo": str(e["oss_repo"]),
+            "pts_hi": pts_hi,
+            "nrm_hi": nrm_hi,
+            "pts_lo": pts_lo,
+            "nrm_lo": nrm_lo,
+            "col_a": col_a,
+            "col_b": col_b,
+        })
 
     pose_edits = [
         ("Rotate +40 deg around Y axis and warm color toward copper/amber", [0.0, 0.698, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.35, 0.05, -0.25, 0.0]),
@@ -406,30 +607,34 @@ def generate_track_f_tasks(
         ("Roll +30 deg around Z, shrink uniformly by 0.8x, and cool tint cyan-blue", [0.0, 0.0, 0.524, 0.0, 0.0, 0.0, -0.22, -0.22, -0.22, 0.0, 0.0, 0.0, -0.25, 0.10, 0.35, 0.0]),
     ]
 
-    # 1. `3dgs`: Multi-view image -> 8 continuous 3D Gaussians (5 readout tokens)
+    tasks: list[TrackFTask] = []
+
+    # 1. `3dgs`: Multi-view render of REAL OSS 3D mesh -> 8 continuous 3D Gaussians (5 readout tokens)
     for idx in range(num_per_subtrack):
-        arch_name, gt_p80 = _make_structured_3d_archetype(idx + (0 if split == "train" else 3), rng)
-        with torch.no_grad():
-            tgt_views = render_3dgs_multiview_torch(torch.from_numpy(gt_p80)).numpy()
+        mc = mesh_cache[idx % len(mesh_cache)]
+        tgt_views = _render_real_mesh_multiview(mc["pts_hi"], mc["nrm_hi"], mc["col_a"])
         sheet = _views_to_contact_sheet(tgt_views, size=128)
         prompt = (
-            f"3D Modeling from Multi-View Images (object class: {arch_name}):\n"
-            "The attached contact sheet shows Front, 3/4 Isometric, and Side views of a 3D object.\n"
+            f"3D Modeling from Multi-View Images (real OSS mesh '{mc['slug']}', repo '{mc['oss_repo']}'):\n"
+            "The attached contact sheet shows Front, 3/4 Isometric, and Side views of a real 3D mesh.\n"
             f"Output {NUM_3D_GAUSSIANS} continuous 3D Gaussians [x,y,z,sx,sy,sz,r,g,b,alpha] ({GAUSS_3D_PARAMS} floats) "
             "in 5 numerical readout tokens."
         )
         tasks.append(TrackFTask(
-            task_id=f"trackf-{split}-3dgs-{idx:03d}-{arch_name}",
+            task_id=f"trackf-{split}-3dgs-{idx:03d}-{mc['slug']}",
             subtrack="3dgs",
             prompt=prompt,
             input_image=sheet,
-            target_views=tgt_views.astype(np.float32),
+            target_views=tgt_views,
             target_params=None,  # permutation-invariant multi-view rendering loss!
+            oss_repo=mc["oss_repo"],
+            mesh_slug=mc["slug"],
         ))
 
-    # 2. `3d_pose_edit`: 1-token continuous 3D rigid/affine + material manipulation
+    # 2. `3d_pose_edit`: 1-token continuous 3D rigid/affine + material manipulation on real OSS mesh proxy
     for idx in range(num_per_subtrack):
-        arch_name, base_p80 = _make_structured_3d_archetype(idx + 1, rng)
+        mc = mesh_cache[(idx + 1) % len(mesh_cache)]
+        base_p80 = _fit_mesh_to_3dgs_params80(mc["pts_lo"], mc["col_a"], mc["col_b"], rng)
         edit_desc, e_vec = pose_edits[idx % len(pose_edits)]
         gt_edit = np.array(e_vec, dtype=np.float32)
         with torch.no_grad():
@@ -437,58 +642,42 @@ def generate_track_f_tasks(
             tgt_views = apply_3d_pose_edit_and_render(torch.from_numpy(base_p80), torch.from_numpy(gt_edit)).numpy()
         sheet = _views_to_contact_sheet(base_views, size=128)
         prompt = (
-            f"Continuous 3D Model Editing ({arch_name}):\n"
+            f"Continuous 3D Model Editing (real OSS mesh '{mc['slug']}', repo '{mc['oss_repo']}'):\n"
             f"Apply the following 3D manipulation to the object shown in the multi-view sheet: {edit_desc}.\n"
             "Output the 16-float continuous 3D pose, scale, shear, and material operator in 1 numerical readout token."
         )
         tasks.append(TrackFTask(
-            task_id=f"trackf-{split}-pose3d-{idx:03d}-{arch_name}",
+            task_id=f"trackf-{split}-pose3d-{idx:03d}-{mc['slug']}",
             subtrack="3d_pose_edit",
             prompt=prompt,
             input_image=sheet,
-            base_3d_params=base_p80.astype(np.float32),
+            base_3d_params=base_p80,
             target_views=tgt_views.astype(np.float32),
             target_params=gt_edit,
+            oss_repo=mc["oss_repo"],
+            mesh_slug=mc["slug"],
         ))
 
-    # 3. `3d_sdf_primitives`: Multi-view -> 3-token smooth-CSG 3D SDF solid
-    pts_t = torch.from_numpy(_SDF_GRID_PTS_NP)
+    # 3. `3d_sdf_primitives`: Multi-view projections of REAL OSS mesh 3D SDF -> 3-token smooth-CSG solid
     for idx in range(num_per_subtrack):
-        gt_sdf_p = np.zeros(SDF_3D_PARAMS, dtype=np.float32)
-        prims = gt_sdf_p[: NUM_SDF_PRIMS * 11].reshape(NUM_SDF_PRIMS, 11)
-        # Base block centered near origin
-        prims[0, 0:3] = rng.uniform(-0.15, 0.15, size=3)
-        prims[0, 3:6] = rng.uniform(0.3, 1.0, size=3)
-        prims[0, 6:9] = rng.uniform(-0.25, 0.25, size=3)
-        prims[0, 9] = rng.uniform(-1.0, 0.5)
-        prims[0, 10] = 2.0
-        for k in range(1, NUM_SDF_PRIMS):
-            prims[k, 0:3] = rng.uniform(-0.55, 0.55, size=3)
-            prims[k, 3:6] = rng.uniform(-0.8, 0.4, size=3)
-            prims[k, 6:9] = rng.uniform(-0.5, 0.5, size=3)
-            prims[k, 9] = rng.uniform(-1.0, 0.5)
-            # Mix additive bosses (+) and subtractive holes/cutouts (-)
-            prims[k, 10] = 2.0 if (k + idx) % 2 == 0 else -2.0
-        gt_sdf_p[-1] = float(rng.uniform(-1.0, 0.5))
-
-        with torch.no_grad():
-            gt_vol = eval_smooth_csg_sdf_torch(torch.from_numpy(gt_sdf_p), pts_t).numpy().reshape(
-                SDF_GRID_RES, SDF_GRID_RES, SDF_GRID_RES
-            )
+        mc = mesh_cache[(idx + 2) % len(mesh_cache)]
+        gt_vol = _compute_real_mesh_sdf_grid(mc["pts_lo"], mc["nrm_lo"])
         sheet = _render_sdf_contact_sheet(gt_vol, size=128)
         prompt = (
-            "3D Smooth-CSG Signed Distance Field Recovery from Multi-View Projections:\n"
-            "The attached 2x2 sheet shows Front, Side, Top depth projections and central Z-slice of a 3D CSG solid.\n"
+            f"3D Smooth-CSG Signed Distance Field Recovery (real OSS mesh '{mc['slug']}', repo '{mc['oss_repo']}'):\n"
+            "The attached 2x2 sheet shows Front, Side, Top depth projections and central Z-slice of a real 3D mesh.\n"
             f"Output {NUM_SDF_PRIMS} smooth-CSG 3D primitive descriptors + blend radius ({SDF_3D_PARAMS} floats) "
             "in 3 numerical readout tokens."
         )
         tasks.append(TrackFTask(
-            task_id=f"trackf-{split}-sdf3d-{idx:03d}",
+            task_id=f"trackf-{split}-sdf3d-{idx:03d}-{mc['slug']}",
             subtrack="3d_sdf_primitives",
             prompt=prompt,
             input_image=sheet,
-            target_sdf_grid=gt_vol.astype(np.float32),
-            target_params=gt_sdf_p,
+            target_sdf_grid=gt_vol,
+            target_params=None,
+            oss_repo=mc["oss_repo"],
+            mesh_slug=mc["slug"],
         ))
 
     return tasks

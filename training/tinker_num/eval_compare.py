@@ -12,6 +12,7 @@ from typing import Any
 import numpy as np
 import torch
 
+from .track_0_calibration import Track0Task, compute_track_0_loss
 from .track_a_linalg_qp import TrackATask, compute_track_a_loss
 from .track_b_ode_pde import CHEB_MODES, TrackBTask, compute_track_b_loss
 from .track_c_vision_graphics import TrackCTask, compute_track_c_loss
@@ -57,7 +58,9 @@ def evaluate_text_baseline_response(task: Any, response_text: str, generated_tok
         }
     t_vec = torch.from_numpy(vec)
     with torch.no_grad():
-        if isinstance(task, TrackATask):
+        if isinstance(task, Track0Task):
+            loss, metrics = compute_track_0_loss(t_vec, task)
+        elif isinstance(task, TrackATask):
             loss, metrics = compute_track_a_loss(t_vec, task)
         elif isinstance(task, TrackBTask):
             loss, metrics = compute_track_b_loss(t_vec, task)

@@ -27,11 +27,17 @@ from tinker_num.track_c_vision_graphics import (
 )
 from tinker_num.eval_compare import evaluate_text_baseline_response, format_comparison_markdown
 from tinker_num.rl_optimize import run_local_rl_dry_run
+from tinker_num.scalar_token_codec import decode_floats_q10, encode_floats_q10
 from tinker_num.tensor_image_codec import (
     decode_image_to_tensor,
     encode_named_tensors_to_sheet,
     encode_tensor_to_image,
     format_tensor_sheet_header,
+)
+from tinker_num.track_0_calibration import (
+    compute_track_0_loss,
+    compute_track_0_rl_reward,
+    generate_track_0_tasks,
 )
 from tinker_num.track_d_ml import compute_track_d_loss, compute_track_d_rl_reward, generate_track_d_tasks
 from tinker_num.track_e_weight_space import compute_track_e_loss, compute_track_e_rl_reward, generate_track_e_tasks
@@ -195,7 +201,14 @@ class TestTrackEWeightSpaceProgramming(unittest.TestCase):
 class TestTrackF3DDifferentiable(unittest.TestCase):
     def test_3dgs_pose_edit_identity_and_sdf_gradients(self) -> None:
         tr = generate_track_f_tasks(num_per_subtrack=2, seed=606, split="train")
+        ev = generate_track_f_tasks(num_per_subtrack=2, seed=606, split="eval")
         self.assertEqual(len(tr), 6)
+        self.assertEqual(len(ev), 6)
+        # Strict real-OSS repo disjointness between train and eval meshes!
+        tr_repos = {t.oss_repo for t in tr}
+        ev_repos = {t.oss_repo for t in ev}
+        self.assertTrue(all(t.oss_repo and t.mesh_slug for t in tr + ev))
+        self.assertEqual(tr_repos & ev_repos, set(), f"3D repo leakage: {tr_repos & ev_repos}")
         by_sub = {t.subtrack: t for t in tr}
 
         # Zero 16-float operator must be exact identity on 3D scene
@@ -205,7 +218,7 @@ class TestTrackF3DDifferentiable(unittest.TestCase):
         v_id = apply_3d_pose_edit_and_render(base_t, torch.zeros(16))
         self.assertLess(float(torch.max(torch.abs(v_base - v_id)).item()), 1e-5)
 
-        for task in tr:
+        for task in tr + ev:
             self.assertEqual(task.input_image.size, (128, 128))
             z = torch.zeros(task.readout_spec.effective_dim, requires_grad=True)
             loss, _ = compute_track_f_loss(z, task)
@@ -216,6 +229,48 @@ class TestTrackF3DDifferentiable(unittest.TestCase):
             rew = compute_track_f_rl_reward(z, task)
             self.assertGreaterEqual(rew, 0.0)
             self.assertLessEqual(rew, 1.0)
+
+
+class TestScalarTokenCodecAndCalibration(unittest.TestCase):
+    def test_q10_linear_and_symlog_roundtrip(self) -> None:
+        rng = np.random.default_rng(19)
+        vec = rng.uniform(-3.5, 4.2, size=(16,)).astype(np.float32)
+        s_lin, meta_lin = encode_floats_q10(vec, name="b", mode="linear")
+        rec_lin, _ = decode_floats_q10(s_lin)
+        self.assertEqual(rec_lin.shape, (16,))
+        self.assertEqual(len(meta_lin["digits"]), 16 * 3)
+        self.assertLess(float(np.max(np.abs(rec_lin - vec))) / (4.2 - (-3.5)), 0.002)
+
+        wide = np.array([-100.0, -2.5, -0.05, 0.0, 0.08, 1.2, 42.0, 250.0], dtype=np.float32)
+        s_log, _ = encode_floats_q10(wide, name="w", mode="symlog")
+        rec_log, _ = decode_floats_q10(s_log)
+        self.assertEqual(rec_log.shape, wide.shape)
+        self.assertLess(float(np.max(np.abs(rec_log - wide) / (np.abs(wide) + 1.0))), 0.025)
+
+    def test_track_0_calibration_real_data_disjoint_and_gradients(self) -> None:
+        tr = generate_track_0_tasks(num_per_subtrack=3, seed=100, split="train")
+        ev = generate_track_0_tasks(num_per_subtrack=2, seed=100, split="eval")
+        self.assertEqual(len(tr), 9)
+        self.assertEqual(len(ev), 6)
+        self.assertEqual({t.subtrack for t in tr}, {"calib_visual_readback", "calib_visual_spectral", "calib_q10_decode"})
+        tr_ds = {t.source_dataset for t in tr if t.source_dataset}
+        ev_ds = {t.source_dataset for t in ev if t.source_dataset}
+        self.assertEqual(tr_ds & ev_ds, set(), f"Calibration dataset leakage: {tr_ds & ev_ds}")
+        for task in tr + ev:
+            if task.subtrack == "calib_q10_decode":
+                self.assertIn("q10(v,", task.prompt)
+            else:
+                self.assertIsNotNone(task.input_image)
+                self.assertEqual(task.input_image.size, (128, 128))
+            gt = torch.from_numpy(task.target_vec).clone().requires_grad_(True)
+            loss_gt, m_gt = compute_track_0_loss(gt, task)
+            self.assertLess(float(loss_gt.item()), 1e-6, f"Nonzero optimal loss for {task.task_id}: {m_gt}")
+            z0 = torch.zeros(task.readout_spec.effective_dim, requires_grad=True)
+            loss0, _ = compute_track_0_loss(z0, task)
+            loss0.backward()
+            self.assertTrue(torch.isfinite(z0.grad).all())
+            rew = compute_track_0_rl_reward(gt, task)
+            self.assertGreater(rew, 0.999)
 
 
 class TestVisualTensorImageCodec(unittest.TestCase):
@@ -251,9 +306,9 @@ class TestVisualTensorImageCodec(unittest.TestCase):
 
 class TestEndToEndLocalDryRun(unittest.TestCase):
     def test_all_tracks_converge_locally(self) -> None:
-        report = run_local_dry_run({"a", "b", "c", "d", "e", "f"}, steps=40)
+        report = run_local_dry_run({"0", "a", "b", "c", "d", "e", "f"}, steps=40)
         subs = report["subtracks"]
-        self.assertGreaterEqual(len(subs), 17)
+        self.assertGreaterEqual(len(subs), 20)
         for name, stats in subs.items():
             self.assertGreater(
                 stats["reduction_ratio"],

@@ -39,6 +39,12 @@ from tinker_num.log_odds_head import (  # noqa: E402
     extract_multislot_log_odds,
     readout_single_prefill,
 )
+from tinker_num.track_0_calibration import (  # noqa: E402
+    Track0Task,
+    compute_track_0_loss,
+    compute_track_0_rl_reward,
+    generate_track_0_tasks,
+)
 from tinker_num.track_a_linalg_qp import TrackATask, compute_track_a_loss, generate_track_a_tasks  # noqa: E402
 from tinker_num.track_b_ode_pde import TrackBTask, compute_track_b_loss, generate_track_b_tasks  # noqa: E402
 from tinker_num.track_c_vision_graphics import TrackCTask, compute_track_c_loss, generate_track_c_tasks  # noqa: E402
@@ -67,6 +73,8 @@ DEFAULT_OUTPUT_DIR = _REPO_ROOT / "runs" / "tinker-num-prototype"
 
 
 def _compute_any_loss(z_pred: torch.Tensor, task: Any) -> tuple[torch.Tensor, dict[str, float]]:
+    if isinstance(task, Track0Task):
+        return compute_track_0_loss(z_pred, task)
     if isinstance(task, TrackATask):
         return compute_track_a_loss(z_pred, task)
     if isinstance(task, TrackBTask):
@@ -83,7 +91,9 @@ def _compute_any_loss(z_pred: torch.Tensor, task: Any) -> tuple[torch.Tensor, di
 
 
 def compute_any_rl_reward(z_pred: torch.Tensor, task: Any) -> float:
-    """Bounded [0, 1] end-to-end RL reward across all 6 tracks (A/B/C/D/E/F)."""
+    """Bounded [0, 1] end-to-end RL reward across all tracks (0/A/B/C/D/E/F)."""
+    if isinstance(task, Track0Task):
+        return compute_track_0_rl_reward(z_pred, task)
     if isinstance(task, TrackDTask):
         return compute_track_d_rl_reward(z_pred, task)
     if isinstance(task, TrackETask):
@@ -106,6 +116,8 @@ def compute_any_rl_reward(z_pred: torch.Tensor, task: Any) -> float:
 
 
 def _task_track_name(task: Any) -> str:
+    if isinstance(task, Track0Task):
+        return f"track_0/{task.subtrack}"
     if isinstance(task, TrackATask):
         return f"track_a/{task.kind}"
     if isinstance(task, TrackBTask):
@@ -130,6 +142,11 @@ def _build_datasets(
 ) -> tuple[list[Any], list[Any]]:
     train_tasks: list[Any] = []
     eval_tasks: list[Any] = []
+    if "0" in tracks:
+        per_sub_train = max(2, num_train // 3)
+        per_sub_eval = max(1, num_eval // 3)
+        train_tasks.extend(generate_track_0_tasks(num_per_subtrack=per_sub_train, seed=100, split="train"))
+        eval_tasks.extend(generate_track_0_tasks(num_per_subtrack=per_sub_eval, seed=100, split="eval"))
     if "a" in tracks:
         train_tasks.extend(generate_track_a_tasks(num_tasks=num_train, seed=101, split="train"))
         eval_tasks.extend(generate_track_a_tasks(num_tasks=num_eval, seed=101, split="eval"))
@@ -344,7 +361,7 @@ def run_live_tinker_prototype(
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--tracks", default="a,b,c,d,e,f", help="Comma-separated tracks from {a,b,c,d,e,f}")
+    ap.add_argument("--tracks", default="0,a,b,c,d,e,f", help="Comma-separated tracks from {0,a,b,c,d,e,f}")
     ap.add_argument("--steps", type=int, default=40)
     ap.add_argument("--batch-size", type=int, default=8)
     ap.add_argument("--lr", type=float, default=2e-4)

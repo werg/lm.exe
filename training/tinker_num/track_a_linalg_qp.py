@@ -18,6 +18,7 @@ from PIL import Image
 import torch
 
 from .log_odds_head import LogOddsReadoutSpec
+from .scalar_token_codec import encode_vector_q10_inline
 from .tensor_image_codec import encode_named_tensors_to_sheet, format_tensor_sheet_header
 
 
@@ -143,9 +144,10 @@ def generate_track_a_tasks(
         if kind == "linear_system":
             sheet_img, sheet_meta = encode_named_tensors_to_sheet([("A", A), ("b", b[:, None])], sheet_size=128)
             vis_hdr = format_tensor_sheet_header(sheet_meta)
-            # For compact high-dim matrices (n >= 12), rely on visual tensor-image + diagonal summary!
+            # For high-dim matrices (n >= 12), use visual tensor-image + 1-token/float q10 vectors!
             mat_block = (
-                f"diag(A) = {_fmt_vec(np.diag(A))}\nb = {_fmt_vec(b)}\n"
+                f"{encode_vector_q10_inline(np.diag(A), name='diagA')}\n"
+                f"{encode_vector_q10_inline(b, name='b')}\n"
                 if n >= 12
                 else f"A = {_fmt_mat(A)}\nb = {_fmt_vec(b)}\n"
             )
@@ -176,7 +178,10 @@ def generate_track_a_tasks(
             )
             vis_hdr = format_tensor_sheet_header(sheet_meta)
             mat_block = (
-                f"diag(Q) = {_fmt_vec(np.diag(A))}\nc = {_fmt_vec(b)}\nl = {_fmt_vec(lower)}\nu = {_fmt_vec(upper)}\n"
+                f"{encode_vector_q10_inline(np.diag(A), name='diagQ')}\n"
+                f"{encode_vector_q10_inline(b, name='c')}\n"
+                f"{encode_vector_q10_inline(lower, name='l')}\n"
+                f"{encode_vector_q10_inline(upper, name='u')}\n"
                 if n >= 12
                 else f"Q = {_fmt_mat(A)}\nc = {_fmt_vec(b)}\nl = {_fmt_vec(lower)}\nu = {_fmt_vec(upper)}\n"
             )
