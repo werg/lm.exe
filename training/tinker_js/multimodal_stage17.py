@@ -187,6 +187,12 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
 
 def dispatch_unified_verifier(row: dict[str, Any], pred_text: str) -> dict[str, Any]:
     """Deterministically verify any Wave 22C / 23 / 23B / 23C / 24 / 24B / 25 row."""
+    if row.get("schema") == "tinker-formal-repair/v1" or row.get("track") in (
+        "lean4-proof-repair",
+        "dafny-verify-repair",
+    ):
+        mod = importlib.import_module("wave22c_formal_native")
+        return mod.verify_formal_repair_prediction(row, pred_text)
     verifier = row.get("verifier") or {}
     kind = str(verifier.get("kind") or "")
     if kind.startswith("visual_loop_") and isinstance(verifier.get("inner_verifier"), dict):
