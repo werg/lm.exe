@@ -23,15 +23,22 @@ from __future__ import annotations
 
 import csv
 from dataclasses import dataclass
+import json
 import math
 from pathlib import Path
 from typing import Any
 
 import numpy as np
+from PIL import Image
 import torch
 import torch.nn.functional as F
 
 from .log_odds_head import LogOddsReadoutSpec
+from .tensor_image_codec import encode_named_tensors_to_sheet, format_tensor_sheet_header
+
+
+REAL_ML_DATA_ROOT = Path(__file__).resolve().parents[2] / "runs" / "tinker-num-real-data"
+REAL_ML_MANIFEST_PATH = REAL_ML_DATA_ROOT / "ml_manifest.json"
 
 
 MLP_IN_DIM = 4
@@ -54,6 +61,7 @@ class TrackDTask:
     X_val: np.ndarray          # [N_val, d]
     y_val: np.ndarray | None   # [N_val]
     num_classes: int = 1       # 1 for regression / unsupervised, 2 for binary, 3 for 3-class
+    input_image: Image.Image | None = None  # visual tensor-image of (X_train, y_train)
 
     @property
     def readout_spec(self) -> LogOddsReadoutSpec:
@@ -158,54 +166,86 @@ def _sample_split(
     return X_tr, y[tr_idx], X_va, y[va_idx]
 
 
+def load_real_ml_category(
+    split: str,
+    category: str,
+    *,
+    manifest_path: Path | None = None,
+) -> list[dict[str, Any]]:
+    """Load all cached real-world `.npz` datasets for `(split, category)` from `ml_manifest.json`."""
+    mp = manifest_path or REAL_ML_MANIFEST_PATH
+    if not mp.is_file():
+        raise FileNotFoundError(
+            f"Real ML manifest not found at {mp}. Run tools/harvest-tinker-num-real-data.py first."
+        )
+    root = mp.parent
+    manifest = json.loads(mp.read_text(encoding="utf-8"))
+    out: list[dict[str, Any]] = []
+    for entry in manifest.get("datasets", []):
+        if entry.get("split") != split or entry.get("category") != category:
+            continue
+        npz_path = root / entry["npz_relpath"]
+        with np.load(npz_path) as data:
+            rec = {
+                "name": str(entry["name"]),
+                "X": data["X"].astype(np.float32),
+                "top4_indices": data["top4_indices"].astype(np.int64),
+                "top2_indices": data["top2_indices"].astype(np.int64),
+                "num_classes": int(entry.get("num_classes") or 1),
+                "source_repo": str(entry.get("source_repo", "")),
+            }
+            if "y" in data:
+                rec["y"] = data["y"]
+        out.append(rec)
+    if not out:
+        raise ValueError(f"No real ML datasets found for split={split!r}, category={category!r}")
+    return out
+
+
+def _select_top_k_features(X: np.ndarray, indices: np.ndarray, k: int) -> np.ndarray:
+    idx = [int(i) for i in indices if 0 <= int(i) < X.shape[1]]
+    if not idx:
+        idx = list(range(min(k, X.shape[1])))
+    while len(idx) < k:
+        idx.append(idx[len(idx) % len(idx)])
+    return X[:, idx[:k]].astype(np.float32)
+
+
 def generate_track_d_tasks(
     *,
     data_dir: Path | None = None,
-    num_per_subtrack: int = 8,
+    num_per_subtrack: int = 12,
     seed: int = 404,
     split: str = "train",
 ) -> list[TrackDTask]:
-    """Harvest real ML tasks from `mwaskom/seaborn-data` with strict dataset-level train/eval split."""
-    if data_dir is None:
-        data_dir = Path(__file__).resolve().parents[2] / "runs" / "tinker-num-ml-data" / "seaborn-data"
-    if not data_dir.is_dir():
-        raise FileNotFoundError(
-            f"Real ML dataset directory not found: {data_dir}. "
-            "Clone https://github.com/mwaskom/seaborn-data into runs/tinker-num-ml-data/seaborn-data."
-        )
-
+    """Harvest real ML tasks from ALL 55 strictly dataset-disjoint UCI / vega / seaborn datasets."""
+    mp = (data_dir / "ml_manifest.json") if (data_dir is not None and (data_dir / "ml_manifest.json").is_file()) else REAL_ML_MANIFEST_PATH
     rng = np.random.default_rng(seed + (0 if split == "train" else 55553))
     tasks: list[TrackDTask] = []
 
-    # ------------------------------------------------------------------
-    # 1. `ml_logreg`: Classification HyperNetwork (1 readout token)
-    #    Train datasets: iris (3-class), penguins (3-class)
-    #    Eval datasets:  titanic (binary), geyser (binary)
-    # ------------------------------------------------------------------
-    cls_specs = (
-        [
-            ("iris", "iris.csv", ["sepal_length", "sepal_width", "petal_length", "petal_width"], "species"),
-            ("penguins", "penguins.csv", ["bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g"], "species"),
-        ]
-        if split == "train"
-        else [
-            ("titanic", "titanic.csv", ["pclass", "age", "sibsp", "fare"], "survived"),
-            ("geyser", "geyser.csv", ["duration", "waiting"], "kind"),
-        ]
-    )
-    loaded_cls = []
-    for name, fname, fcols, tcol in cls_specs:
-        X, y, classes = _extract_numeric_matrix(_load_csv_rows(data_dir / fname), fcols, tcol, categorical_target=True)
-        loaded_cls.append((name, X, y, len(classes)))
-
+    # 1. `ml_logreg` across all 18 real classification datasets (11 train / 7 unseen eval)
+    cls_ds = load_real_ml_category(split, "classification", manifest_path=mp)
     for idx in range(num_per_subtrack):
-        name, X, y, n_cls = loaded_cls[idx % len(loaded_cls)]
-        X_tr, y_tr, X_va, y_va = _sample_split(rng, X, y, n_train=20, n_val=24)
+        ds = cls_ds[idx % len(cls_ds)]
+        name = ds["name"]
+        X_full = _select_top_k_features(ds["X"], ds["top4_indices"], 4)
+        y_raw = ds["y"].astype(np.int64)
+        n_cls_raw = int(ds["num_classes"])
+        # Keep <=3 classes for 1-token (<=15 floats); binarize >3-class datasets cleanly (class 0 vs rest)
+        if n_cls_raw > 3:
+            y = (y_raw > 0).astype(np.int64)
+            n_cls = 2
+        else:
+            y = y_raw
+            n_cls = max(2, n_cls_raw)
+        X_tr, y_tr, X_va, y_va = _sample_split(rng, X_full, y, n_train=20, n_val=24)
         c_out = 1 if n_cls <= 2 else n_cls
         d = X_tr.shape[1]
+        sheet_img, sheet_meta = encode_named_tensors_to_sheet([("X_tr", X_tr), ("y_tr", y_tr.astype(np.float32)[:, None])], sheet_size=128)
         prompt = (
-            f"Fit a standardized linear classifier ({n_cls} classes, {d} features) on dataset '{name}':\n"
-            f"{_fmt_table(X_tr, y_tr, max_rows=20)}\n"
+            f"Fit a standardized linear classifier ({n_cls} classes, {d} features) on real dataset '{name}':\n"
+            f"{format_tensor_sheet_header(sheet_meta)}\n"
+            f"{_fmt_table(X_tr, y_tr, max_rows=12)}\n"
             f"Output flattened weights [W ({c_out}x{d}), b ({c_out})] in 1 numerical readout token."
         )
         tasks.append(TrackDTask(
@@ -218,46 +258,27 @@ def generate_track_d_tasks(
             X_val=X_va,
             y_val=y_va,
             num_classes=n_cls,
+            input_image=sheet_img,
         ))
 
-    # ------------------------------------------------------------------
-    # 2. `ml_mlp_hypernet`: 1-Shot 2-Layer MLP Synthesis (3 readout tokens = 43 params)
-    #    Train datasets: mpg, diamonds, car_crashes
-    #    Eval datasets:  taxis, healthexp (padded/4 features)
-    # ------------------------------------------------------------------
-    reg_specs = (
-        [
-            ("mpg", "mpg.csv", ["cylinders", "displacement", "horsepower", "weight"], "mpg"),
-            ("diamonds", "diamonds.csv", ["carat", "depth", "table", "x"], "price"),
-            ("car_crashes", "car_crashes.csv", ["speeding", "alcohol", "not_distracted", "no_previous"], "total"),
-        ]
-        if split == "train"
-        else [
-            ("taxis", "taxis.csv", ["passengers", "distance", "fare", "tolls"], "total"),
-            ("tips_4d", "tips.csv", ["total_bill", "size", "total_bill", "size"], "tip"),
-        ]
-    )
-    loaded_reg = []
-    for name, fname, fcols, tcol in reg_specs:
-        X, y, _ = _extract_numeric_matrix(_load_csv_rows(data_dir / fname), fcols, tcol, categorical_target=False)
-        assert y is not None
-        # Cap huge CSVs cleanly for fast sampling
-        if len(X) > 2000:
-            sub = rng.permutation(len(X))[:2000]
-            X, y = X[sub], y[sub]
-        loaded_reg.append((name, X, y))
-
+    # 2. `ml_mlp_hypernet` across all 14 real regression datasets (9 train / 5 unseen eval)
+    reg_ds = load_real_ml_category(split, "regression", manifest_path=mp)
     for idx in range(num_per_subtrack):
-        name, X, y = loaded_reg[idx % len(loaded_reg)]
-        X_tr, y_tr, X_va, y_va = _sample_split(rng, X, y, n_train=20, n_val=30)
+        ds = reg_ds[idx % len(reg_ds)]
+        name = ds["name"]
+        X_full = _select_top_k_features(ds["X"], ds["top4_indices"], MLP_IN_DIM)
+        y_raw = ds["y"].astype(np.float32)
+        X_tr, y_tr, X_va, y_va = _sample_split(rng, X_full, y_raw, n_train=20, n_val=30)
         assert y_tr is not None and y_va is not None
         y_mu, y_sd = float(y_tr.mean()), float(max(y_tr.std(), 1e-6))
         y_tr_n = ((y_tr - y_mu) / y_sd).astype(np.float32)
         y_va_n = ((y_va - y_mu) / y_sd).astype(np.float32)
+        sheet_img, sheet_meta = encode_named_tensors_to_sheet([("X_tr", X_tr), ("y_tr", y_tr_n[:, None])], sheet_size=128)
         prompt = (
-            f"Synthesize weights for a 2-layer tanh MLP (4 -> {MLP_HIDDEN} -> 1, {MLP_PARAM_COUNT} params) "
+            f"Synthesize weights for a 2-layer tanh MLP ({MLP_IN_DIM} -> {MLP_HIDDEN} -> 1, {MLP_PARAM_COUNT} params) "
             f"for standardized regression on real dataset '{name}':\n"
-            f"{_fmt_table(X_tr, y_tr_n, max_rows=20)}\n"
+            f"{format_tensor_sheet_header(sheet_meta)}\n"
+            f"{_fmt_table(X_tr, y_tr_n, max_rows=12)}\n"
             f"Output flattened [W1, b1, W2, b2] in 3 numerical readout tokens."
         )
         tasks.append(TrackDTask(
@@ -270,37 +291,20 @@ def generate_track_d_tasks(
             X_val=X_va,
             y_val=y_va_n,
             num_classes=1,
+            input_image=sheet_img,
         ))
 
-    # ------------------------------------------------------------------
-    # 3. `ml_gp_kernel`: Differentiable GP Marginal Likelihood (1 readout token)
-    #    Train time-series: flights, fmri
-    #    Eval time-series:  dowjones, seaice
-    # ------------------------------------------------------------------
-    ts_series: list[tuple[str, np.ndarray]] = []
-    if split == "train":
-        rows_f = _load_csv_rows(data_dir / "flights.csv")
-        ts_series.append(("flights", np.array([float(r["passengers"]) for r in rows_f], dtype=np.float32)))
-        rows_fmri = _load_csv_rows(data_dir / "fmri.csv")
-        # Group by timepoint average BOLD signal
-        by_tp: dict[int, list[float]] = {}
-        for r in rows_fmri:
-            by_tp.setdefault(int(r["timepoint"]), []).append(float(r["signal"]))
-        ts_series.append(("fmri", np.array([np.mean(by_tp[k]) for k in sorted(by_tp)], dtype=np.float32)))
-    else:
-        rows_dj = _load_csv_rows(data_dir / "dowjones.csv")
-        ts_series.append(("dowjones", np.array([float(r["Price"]) for r in rows_dj[:160]], dtype=np.float32)))
-        rows_si = _load_csv_rows(data_dir / "seaice.csv")
-        ts_series.append(("seaice", np.array([float(r["Extent"]) for r in rows_si[::10][:160]], dtype=np.float32)))
-
+    # 3. `ml_gp_kernel` across all 16 real time-series datasets (9 train / 7 unseen eval)
+    ts_ds = load_real_ml_category(split, "time_series", manifest_path=mp)
     for idx in range(num_per_subtrack):
-        name, vals = ts_series[idx % len(ts_series)]
+        ds = ts_ds[idx % len(ts_ds)]
+        name = ds["name"]
+        vals = ds["y"].astype(np.float32)
         win = min(len(vals), 30)
         start = int(rng.integers(0, max(1, len(vals) - win + 1)))
         seg = vals[start : start + win]
         seg_n = ((seg - seg.mean()) / max(float(seg.std()), 1e-6)).astype(np.float32)
         t_all = np.linspace(0.0, 1.0, len(seg_n), dtype=np.float32)[:, None]
-        # Interleaved train/val split for interpolation + short-horizon extrapolation
         tr_mask = np.arange(len(seg_n)) % 3 != 2
         X_tr, y_tr = t_all[tr_mask], seg_n[tr_mask]
         X_va, y_va = t_all[~tr_mask], seg_n[~tr_mask]
@@ -322,32 +326,15 @@ def generate_track_d_tasks(
             num_classes=1,
         ))
 
-    # ------------------------------------------------------------------
-    # 4. `ml_gmm_cluster`: Unsupervised K=3 GMM Density Estimation (1 readout token)
-    #    Train datasets: penguins, iris
-    #    Eval datasets:  geyser, mpg
-    # ------------------------------------------------------------------
-    gmm_specs = (
-        [
-            ("penguins_2d", "penguins.csv", ["bill_length_mm", "flipper_length_mm"]),
-            ("iris_2d", "iris.csv", ["petal_length", "petal_width"]),
-        ]
-        if split == "train"
-        else [
-            ("geyser_2d", "geyser.csv", ["duration", "waiting"]),
-            ("mpg_2d", "mpg.csv", ["weight", "horsepower"]),
-        ]
-    )
-    loaded_gmm = []
-    for name, fname, fcols in gmm_specs:
-        X, _, _ = _extract_numeric_matrix(_load_csv_rows(data_dir / fname), fcols, None)
-        loaded_gmm.append((name, X))
-
+    # 4. `ml_gmm_cluster` across all 7 real clustering datasets (4 train / 3 unseen eval)
+    gmm_ds = load_real_ml_category(split, "clustering", manifest_path=mp)
     for idx in range(num_per_subtrack):
-        name, X = loaded_gmm[idx % len(loaded_gmm)]
-        X_tr, _, X_va, _ = _sample_split(rng, X, None, n_train=24, n_val=32)
+        ds = gmm_ds[idx % len(gmm_ds)]
+        name = ds["name"]
+        X_2d = _select_top_k_features(ds["X"], ds["top2_indices"], 2)
+        X_tr, _, X_va, _ = _sample_split(rng, X_2d, None, n_train=24, n_val=32)
         prompt = (
-            f"Fit a {GMM_K}-component diagonal Gaussian Mixture Model (GMM) to standardized 2D points from '{name}':\n"
+            f"Fit a {GMM_K}-component diagonal Gaussian Mixture Model (GMM) to standardized 2D points from real dataset '{name}':\n"
             f"{_fmt_table(X_tr, None, max_rows=24)}\n"
             f"Output {GMM_PARAM_COUNT} continuous parameters [log_pi_k, mu_x_k, mu_y_k, log_sx_k, log_sy_k] in 1 readout token."
         )

@@ -27,6 +27,12 @@ from tinker_num.track_c_vision_graphics import (
 )
 from tinker_num.eval_compare import evaluate_text_baseline_response, format_comparison_markdown
 from tinker_num.rl_optimize import run_local_rl_dry_run
+from tinker_num.tensor_image_codec import (
+    decode_image_to_tensor,
+    encode_named_tensors_to_sheet,
+    encode_tensor_to_image,
+    format_tensor_sheet_header,
+)
 from tinker_num.track_d_ml import compute_track_d_loss, compute_track_d_rl_reward, generate_track_d_tasks
 from tinker_num.track_e_weight_space import compute_track_e_loss, compute_track_e_rl_reward, generate_track_e_tasks
 from tinker_num.track_f_3d import (
@@ -93,9 +99,10 @@ class TestTrackBOdeChebyshev(unittest.TestCase):
             self.assertEqual(task.readout_spec.effective_dim, 2 * CHEB_MODES)
             c_true = torch.from_numpy(task.cheb_true.ravel()).clone().requires_grad_(True)
             loss, m = compute_track_b_loss(c_true, task)
-            # 8-mode Chebyshev projection on smooth trajectories achieves very small error
-            self.assertLess(m["traj_rmse"], 0.05, f"High spectral proj RMSE for {task.system_name}: {m}")
-            self.assertLess(m["ic_err"], 0.05, f"High IC error for {task.system_name}: {m}")
+            # 8-mode Chebyshev projection on real ODEBench trajectories achieves tight relative RMSE
+            scale = max(float(np.std(task.u_true)), 1.0)
+            self.assertLess(m["traj_rmse"] / scale, 0.15, f"High spectral proj RMSE for {task.system_name}: {m}")
+            self.assertLess(m["ic_err"] / scale, 0.35, f"High IC error for {task.system_name}: {m}")
             loss.backward()
             self.assertTrue(torch.isfinite(c_true.grad).all())
 
@@ -209,6 +216,37 @@ class TestTrackF3DDifferentiable(unittest.TestCase):
             rew = compute_track_f_rl_reward(z, task)
             self.assertGreaterEqual(rew, 0.0)
             self.assertLessEqual(rew, 1.0)
+
+
+class TestVisualTensorImageCodec(unittest.TestCase):
+    def test_divergent_log_and_coarse_fine_roundtrip_and_task_attachment(self) -> None:
+        rng = np.random.default_rng(7)
+        mat = rng.normal(0.0, 2.5, size=(16, 16)).astype(np.float32)
+
+        # divergent_log round-trip accuracy (< 2% of scale)
+        img_dl, meta_dl = encode_tensor_to_image(mat, out_size=(128, 128), mode="divergent_log")
+        rec_dl = decode_image_to_tensor(img_dl, meta_dl)
+        self.assertEqual(rec_dl.shape, mat.shape)
+        self.assertLess(float(np.max(np.abs(rec_dl - mat))) / float(meta_dl["scale"]), 0.02)
+
+        # coarse_fine_rgb high-precision round-trip (< 1e-4 of scale!)
+        img_cf, meta_cf = encode_tensor_to_image(mat, out_size=(128, 128), mode="coarse_fine_rgb")
+        rec_cf = decode_image_to_tensor(img_cf, meta_cf)
+        self.assertLess(float(np.max(np.abs(rec_cf - mat))) / float(meta_cf["scale"]), 1e-4)
+
+        # Multi-tensor sheet + header
+        sheet, smeta = encode_named_tensors_to_sheet([("A", mat), ("b", mat[:, 0:1])], sheet_size=128)
+        self.assertEqual(sheet.size, (128, 128))
+        hdr = format_tensor_sheet_header(smeta)
+        self.assertIn("A:shape=[16, 16]", hdr)
+
+        # Real Track A, Track D, Track E tasks carry calibrated visual tensor-image inputs
+        ta = generate_track_a_tasks(num_tasks=2, split="eval")
+        self.assertTrue(all(t.input_image is not None and t.input_image.size == (128, 128) for t in ta))
+        td = generate_track_d_tasks(num_per_subtrack=1, split="eval")
+        self.assertTrue(any(t.input_image is not None for t in td))
+        te = generate_track_e_tasks(num_per_subtrack=1, split="eval")
+        self.assertTrue(all(t.input_image is not None and t.input_image.size == (128, 128) for t in te))
 
 
 class TestEndToEndLocalDryRun(unittest.TestCase):

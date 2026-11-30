@@ -40,8 +40,20 @@ import torch
 import torch.nn.functional as F
 
 from .log_odds_head import LogOddsReadoutSpec
-from .track_c_vision_graphics import differentiable_ssim, image_l1_ssim_loss
-from .track_d_ml import _extract_numeric_matrix, _load_csv_rows, _sample_split
+from .tensor_image_codec import encode_named_tensors_to_sheet, format_tensor_sheet_header
+from .track_c_vision_graphics import (
+    _load_real_oss_images,
+    _pil_to_tensor_np,
+    apply_affine_grade_warp_torch,
+    differentiable_ssim,
+    image_l1_ssim_loss,
+)
+from .track_d_ml import (
+    REAL_ML_MANIFEST_PATH,
+    _sample_split,
+    _select_top_k_features,
+    load_real_ml_category,
+)
 
 
 # Coordinate-MLP / SIREN INR: 2 -> 8 (sin) -> 3  =>  2*8 + 8 + 8*3 + 3 = 51 params (4 readout tokens)
@@ -261,6 +273,21 @@ def _fmt_vec_compact(v: np.ndarray, max_items: int = 24) -> str:
 # Task Generator (Strictly Dataset-Disjoint Train vs Eval!)
 # ---------------------------------------------------------------------------
 
+def _quick_fit_inr_to_image(img_chw: np.ndarray, *, steps: int = 35, seed: int = 0) -> np.ndarray:
+    """Fit 2 -> 8 (sin) -> 3 Coordinate-MLP INR weights to a REAL rendered OSS image."""
+    g = torch.Generator().manual_seed(seed)
+    theta = (torch.randn(INR_PARAM_COUNT, generator=g) * 0.8).detach().requires_grad_(True)
+    opt = torch.optim.Adam([theta], lr=0.12)
+    tgt = torch.from_numpy(img_chw)
+    for _ in range(steps):
+        opt.zero_grad()
+        pred = render_inr_torch(theta)
+        loss = torch.mean(torch.abs(pred - tgt))
+        loss.backward()
+        opt.step()
+    return theta.detach().numpy().astype(np.float32)
+
+
 def generate_track_e_tasks(
     *,
     data_dir: Path | None = None,
@@ -268,41 +295,28 @@ def generate_track_e_tasks(
     seed: int = 505,
     split: str = "train",
 ) -> list[TrackETask]:
-    """Build real-dataset Weight-Space Programming & Visual-Feedback Adaptation tasks."""
-    if data_dir is None:
-        data_dir = Path(__file__).resolve().parents[2] / "runs" / "tinker-num-ml-data" / "seaborn-data"
-    if not data_dir.is_dir():
-        raise FileNotFoundError(f"Real ML dataset directory not found: {data_dir}")
-
+    """Build 100% real-dataset Weight-Space Programming & Visual-Feedback Adaptation tasks."""
+    mp = (data_dir / "ml_manifest.json") if (data_dir is not None and (data_dir / "ml_manifest.json").is_file()) else REAL_ML_MANIFEST_PATH
     rng = np.random.default_rng(seed + (0 if split == "train" else 88883))
     tasks: list[TrackETask] = []
 
-    # ------------------------------------------------------------------
-    # 1. `wsp_semantic_patch_cls`: Surgical Direct Weight Patching from Text Critique
-    # ------------------------------------------------------------------
-    cls_specs = (
-        [
-            ("iris", "iris.csv", ["sepal_length", "sepal_width", "petal_length", "petal_width"], "species"),
-            ("penguins", "penguins.csv", ["bill_length_mm", "bill_depth_mm", "flipper_length_mm", "body_mass_g"], "species"),
-        ]
-        if split == "train"
-        else [
-            ("titanic", "titanic.csv", ["pclass", "age", "sibsp", "fare"], "survived"),
-            ("geyser", "geyser.csv", ["duration", "waiting"], "kind"),
-        ]
-    )
-    loaded_cls = [
-        (name, *_extract_numeric_matrix(_load_csv_rows(data_dir / fn), fc, tc, categorical_target=True))
-        for name, fn, fc, tc in cls_specs
-    ]
-
+    # 1. `wsp_semantic_patch_cls` across all real classification datasets (11 train / 7 unseen eval)
+    cls_ds = load_real_ml_category(split, "classification", manifest_path=mp)
     for idx in range(num_per_subtrack):
-        name, X, y, classes = loaded_cls[idx % len(loaded_cls)]
-        n_cls = len(classes)
-        X_tr, y_tr, X_va, y_va = _sample_split(rng, X, y, n_train=40, n_val=36)
+        ds = cls_ds[idx % len(cls_ds)]
+        name = ds["name"]
+        X_full = _select_top_k_features(ds["X"], ds["top4_indices"], 4)
+        y_raw = ds["y"].astype(np.int64)
+        n_cls_raw = int(ds["num_classes"])
+        if n_cls_raw > 3:
+            y = (y_raw > 0).astype(np.int64)
+            n_cls = 2
+        else:
+            y = y_raw
+            n_cls = max(2, n_cls_raw)
+        X_tr, y_tr, X_va, y_va = _sample_split(rng, X_full, y, n_train=40, n_val=36)
         assert y_tr is not None and y_va is not None
         good_w = _quick_fit_linear_cls(X_tr, y_tr, n_cls)
-        # Inject a realistic large-scale weight bug (sign flip or class bias collapse)
         bug_w = good_w.copy()
         d = X_tr.shape[1]
         if n_cls <= 2:
@@ -331,8 +345,13 @@ def generate_track_e_tasks(
         X_prs = X_va[preserve_mask] if np.any(preserve_mask) else X_va
         y_prs = y_va[preserve_mask] if np.any(preserve_mask) else y_va
 
+        c_out = 1 if n_cls <= 2 else n_cls
+        W_vis = bug_w[: c_out * d].reshape(c_out, d)
+        b_vis = bug_w[c_out * d : c_out * (d + 1)][:, None]
+        w_img, w_meta = encode_named_tensors_to_sheet([("W_cur", W_vis), ("b_cur", b_vis)], sheet_size=128)
         prompt = (
             f"Weight-Space Programming — Direct Classifier Patch ({name}, {n_cls} classes, {d} features):\n"
+            f"{format_tensor_sheet_header(w_meta)}\n"
             f"Current buggy weights w_cur = {_fmt_vec_compact(bug_w, 20)}\n"
             f"Diagnostic feedback: {critique}\n"
             f"Output direct weight delta Delta_w (applied as w_new = w_cur + Delta_w) in 1 numerical readout token."
@@ -348,39 +367,22 @@ def generate_track_e_tasks(
             X_preserve=X_prs,
             y_preserve=y_prs,
             num_classes=n_cls,
+            input_image=w_img,
         ))
 
-    # ------------------------------------------------------------------
-    # 2. `wsp_lora_adapt`: Semantic Text-to-LoRA Large-Step Domain Adaptation
-    # ------------------------------------------------------------------
-    reg_specs = (
-        [
-            ("mpg", "mpg.csv", ["cylinders", "displacement", "horsepower", "weight"], "mpg"),
-            ("car_crashes", "car_crashes.csv", ["speeding", "alcohol", "not_distracted", "no_previous"], "total"),
-        ]
-        if split == "train"
-        else [
-            ("taxis", "taxis.csv", ["passengers", "distance", "fare", "tolls"], "total"),
-            ("tips_4d", "tips.csv", ["total_bill", "size", "total_bill", "size"], "tip"),
-        ]
-    )
-    loaded_reg = []
-    for name, fn, fc, tc in reg_specs:
-        X, y, _ = _extract_numeric_matrix(_load_csv_rows(data_dir / fn), fc, tc, categorical_target=False)
-        assert y is not None
-        if len(X) > 1000:
-            sel = rng.permutation(len(X))[:1000]
-            X, y = X[sel], y[sel]
-        loaded_reg.append((name, X, y))
-
+    # 2. `wsp_lora_adapt` across all real regression datasets (9 train / 5 unseen eval)
+    reg_ds = load_real_ml_category(split, "regression", manifest_path=mp)
     adapt_shifts = [
         ("Invert target sign and amplify gain by 1.5x (y_new = -1.5 * y_base)", lambda y: -1.5 * y),
         ("Shift target baseline upward by +1.2 and attenuate slope by 0.6x (y_new = 0.6 * y_base + 1.2)", lambda y: 0.6 * y + 1.2),
         ("Nonlinear quadratic saturation adaptation (y_new = 0.8 * y_base + 0.35 * y_base^2 - 0.35)", lambda y: 0.8 * y + 0.35 * (y ** 2) - 0.35),
     ]
     for idx in range(num_per_subtrack):
-        name, X, y = loaded_reg[idx % len(loaded_reg)]
-        X_tr, y_tr, X_va, y_va = _sample_split(rng, X, y, n_train=40, n_val=36)
+        ds = reg_ds[idx % len(reg_ds)]
+        name = ds["name"]
+        X_full = _select_top_k_features(ds["X"], ds["top4_indices"], LORA_IN)
+        y_raw = ds["y"].astype(np.float32)
+        X_tr, y_tr, X_va, y_va = _sample_split(rng, X_full, y_raw, n_train=40, n_val=36)
         assert y_tr is not None and y_va is not None
         mu_y, sd_y = float(y_tr.mean()), float(max(y_tr.std(), 1e-6))
         y_tr_n = ((y_tr - mu_y) / sd_y).astype(np.float32)
@@ -389,8 +391,13 @@ def generate_track_e_tasks(
         shift_desc, shift_fn = adapt_shifts[idx % len(adapt_shifts)]
         y_va_adapted = shift_fn(y_va_n).astype(np.float32)
 
+        W1_vis = base_mlp[: LORA_H * LORA_IN].reshape(LORA_H, LORA_IN)
+        b1_vis = base_mlp[LORA_H * LORA_IN : LORA_H * LORA_IN + LORA_H][:, None]
+        W2_vis = base_mlp[LORA_H * LORA_IN + LORA_H : LORA_H * LORA_IN + 2 * LORA_H][None, :]
+        w_img, w_meta = encode_named_tensors_to_sheet([("W1_base", W1_vis), ("b1_base", b1_vis), ("W2_base", W2_vis)], sheet_size=128)
         prompt = (
-            f"Text-to-LoRA Large-Step Adaptation on pretrained MLP (4 -> {LORA_H} -> 1, dataset '{name}'):\n"
+            f"Text-to-LoRA Large-Step Adaptation on pretrained MLP ({LORA_IN} -> {LORA_H} -> 1, real dataset '{name}'):\n"
+            f"{format_tensor_sheet_header(w_meta)}\n"
             f"Base weights summary: {_fmt_vec_compact(base_mlp, 16)}\n"
             f"Semantic adaptation specification: {shift_desc}.\n"
             f"Output rank-{LORA_R} LoRA adapter [A1, B1, db1, dW2, db2] ({LORA_PARAM_COUNT} floats) in 3 numerical readout tokens."
@@ -404,34 +411,37 @@ def generate_track_e_tasks(
             X_eval=X_va,
             y_eval=y_va_adapted,
             num_classes=1,
+            input_image=w_img,
         ))
 
-    # ------------------------------------------------------------------
-    # 3. `wsp_visual_feedback_inr`: Visual-Feedback Direct Weight Update of a Neural Image Network!
-    # ------------------------------------------------------------------
+    # 3. `wsp_visual_feedback_inr`: Base INR fitted to REAL rendered OSS images (disjoint train vs eval!)
+    repo_root = Path(__file__).resolve().parents[2]
+    asset_dir = (
+        repo_root / "runs" / "wave23-web-vision" / "assets"
+        if split == "train"
+        else repo_root / "runs" / "web-vision-bench-v1" / "assets"
+    )
+    real_imgs = _load_real_oss_images([asset_dir], max_images=max(12, num_per_subtrack * 2))
+    if not real_imgs:
+        raise FileNotFoundError(f"No real OSS images found in {asset_dir} for Track E visual INR feedback.")
+
     inr_edits = [
-        ("Shift the neural pattern horizontally right and warm its color palette toward red/amber", np.array([0.45, 0.0, 0.55, -0.1, -0.45])),
-        ("Rotate/tilt the implicit neural field and cool the colors toward cyan/blue", np.array([-0.35, 0.35, -0.45, 0.15, 0.55])),
-        ("Increase spatial frequency contrast and invert brightness/colors", np.array([0.2, -0.3, -0.7, -0.7, -0.7])),
+        ("Apply warm amber/golden shift and nudge pattern right", np.array([0.15, 0, 0, 0.08, 0, 0.02, 0, 0.02, 0, 0, -0.20, -0.04, 0, 0, 0.12, 0], dtype=np.float32)),
+        ("Apply cool cyan-blue tint and slight zoom-in", np.array([-0.18, 0, 0, -0.02, 0, 0.05, 0, 0.02, 0, 0, 0.20, 0.06, 0.15, 0, 0, 0], dtype=np.float32)),
+        ("Invert RGB luminance/colors (negative)", np.array([-2.0, 0, 0, 1.0, 0, -2.0, 0, 1.0, 0, 0, -2.0, 1.0, 0, 0, 0, 0], dtype=np.float32)),
     ]
     for idx in range(num_per_subtrack):
-        # Create a base Coordinate-MLP (SIREN) neural network and a semantically edited target INR
-        g_base = np.random.default_rng(seed * 10 + idx + (0 if split == "train" else 5000))
-        base_inr = g_base.normal(0.0, 1.1, size=INR_PARAM_COUNT).astype(np.float32)
-        edit_desc, evec = inr_edits[idx % len(inr_edits)]
-        tgt_inr = base_inr.copy()
-        # Apply structured semantic edit in INR weight space: phase shift b1, color shift b2 & W2
-        tgt_inr[2 * INR_H : 3 * INR_H] += evec[0]
-        tgt_inr[: 2 * INR_H] *= (1.0 + 0.35 * evec[1])
-        tgt_inr[-3:] += evec[2:5]
-
+        asset_name, pil_img = real_imgs[idx % len(real_imgs)]
+        src_np = _pil_to_tensor_np(pil_img, INR_SIZE)
+        base_inr = _quick_fit_inr_to_image(src_np, steps=30, seed=seed + idx)
+        edit_desc, edit_op = inr_edits[idx % len(inr_edits)]
         with torch.no_grad():
             cur_img_t = render_inr_torch(torch.from_numpy(base_inr)).numpy()
-            tgt_img_t = render_inr_torch(torch.from_numpy(tgt_inr)).numpy()
+            tgt_img_t = apply_affine_grade_warp_torch(torch.from_numpy(src_np), torch.from_numpy(edit_op)).numpy()
         cur_pil = _tensor_to_pil(cur_img_t, out_size=128)
 
         prompt = (
-            "Visual-Feedback Weight-Space Programming (Coordinate-MLP INR 2 -> 8 (sin) -> 3):\n"
+            f"Visual-Feedback Weight-Space Programming (Coordinate-MLP INR 2 -> {INR_H} (sin) -> 3, asset '{Path(asset_name).stem}'):\n"
             "The attached image is rendered directly by the current neural network weights:\n"
             f"theta_cur = {_fmt_vec_compact(base_inr, 18)}\n"
             f"Visual/semantic edit feedback: {edit_desc}.\n"
@@ -440,7 +450,7 @@ def generate_track_e_tasks(
         tasks.append(TrackETask(
             task_id=f"tracke-{split}-vsinr-{idx:03d}",
             subtrack="wsp_visual_feedback_inr",
-            dataset_name=f"siren_inr_{split}",
+            dataset_name=f"real_oss_inr_{Path(asset_name).stem[:24]}",
             prompt=prompt,
             base_weights=base_inr,
             input_image=cur_pil,
@@ -448,33 +458,14 @@ def generate_track_e_tasks(
             num_classes=1,
         ))
 
-    # ------------------------------------------------------------------
-    # 4. `wsp_visual_boundary_patch`: Visual Decision-Boundary Plot -> Direct MLP Weight Update
-    # ------------------------------------------------------------------
-    bnd_specs = (
-        [
-            ("penguins_2d", "penguins.csv", ["bill_length_mm", "flipper_length_mm"], "species"),
-            ("iris_2d", "iris.csv", ["petal_length", "petal_width"], "species"),
-        ]
-        if split == "train"
-        else [
-            ("geyser_2d", "geyser.csv", ["duration", "waiting"], "kind"),
-            ("titanic_2d", "titanic.csv", ["pclass", "fare"], "survived"),
-        ]
-    )
-    loaded_bnd = []
-    for name, fn, fc, tc in bnd_specs:
-        X, y, _ = _extract_numeric_matrix(_load_csv_rows(data_dir / fn), fc, tc, categorical_target=True)
-        assert y is not None
-        # Binarize cleanly: class 0 vs rest
-        y_bin = (y > 0).astype(np.int64)
-        loaded_bnd.append((name, X, y_bin))
-
+    # 4. `wsp_visual_boundary_patch`: Visual Decision-Boundary Plot across all real classification datasets
     for idx in range(num_per_subtrack):
-        name, X, y = loaded_bnd[idx % len(loaded_bnd)]
-        X_tr, y_tr, X_va, y_va = _sample_split(rng, X, y, n_train=36, n_val=36)
+        ds = cls_ds[(idx + 2) % len(cls_ds)]
+        name = ds["name"]
+        X_2d = _select_top_k_features(ds["X"], ds["top2_indices"], 2)
+        y_bin = (ds["y"].astype(np.int64) > 0).astype(np.int64)
+        X_tr, y_tr, X_va, y_va = _sample_split(rng, X_2d, y_bin, n_train=36, n_val=36)
         assert y_tr is not None and y_va is not None
-        # Start from a deliberately mis-oriented 2-layer boundary MLP so visual plot shows clear yellow rings
         bug_mlp = rng.normal(0.0, 0.7, size=BND_PARAM_COUNT).astype(np.float32)
         bnd_pil = _render_decision_boundary_plot(bug_mlp, X_tr, y_tr, size=128)
         with torch.no_grad():
@@ -482,7 +473,7 @@ def generate_track_e_tasks(
             init_acc = float(((init_logits > 0.0).astype(np.int64) == y_tr).mean())
 
         prompt = (
-            f"Visual Decision-Boundary Weight-Space Patching (2 -> {BND_H} -> 1 MLP on '{name}'):\n"
+            f"Visual Decision-Boundary Weight-Space Patching (2 -> {BND_H} -> 1 MLP on real dataset '{name}'):\n"
             f"The attached plot shows the current classifier's 2D decision boundary (train acc={init_acc*100:.1f}%; "
             "yellow-ringed dots are misclassified points).\n"
             f"Current weights theta_cur = {_fmt_vec_compact(bug_mlp, 18)}\n"

@@ -8,13 +8,20 @@ optimality loss backpropagated through the Log-Odds Cancellation Head.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 import math
+from pathlib import Path
 from typing import Any
 
 import numpy as np
+from PIL import Image
 import torch
 
 from .log_odds_head import LogOddsReadoutSpec
+from .tensor_image_codec import encode_named_tensors_to_sheet, format_tensor_sheet_header
+
+
+REAL_LINALG_QP_PATH = Path(__file__).resolve().parents[2] / "runs" / "tinker-num-real-data" / "linalg_qp_real.json"
 
 
 @dataclass(frozen=True)
@@ -29,6 +36,8 @@ class TrackATask:
     x_star: np.ndarray     # [n]    exact reference solution
     lower: np.ndarray | None = None  # [n] for box_qp
     upper: np.ndarray | None = None  # [n] for box_qp
+    source_dataset: str = ""
+    input_image: Image.Image | None = None  # calibrated visual tensor-image of (A, b) / (Q, c, l, u)
 
     @property
     def readout_spec(self) -> LogOddsReadoutSpec:
@@ -88,131 +97,109 @@ def generate_track_a_tasks(
     num_tasks: int = 48,
     seed: int = 101,
     split: str = "train",
-    dims: tuple[int, ...] = (4, 8),
+    dims: tuple[int, ...] = (4, 6, 8, 12, 16),
+    real_data_path: Path | None = None,
 ) -> list[TrackATask]:
-    """Generate structured engineering linear systems & convex box-QPs (disjoint by seed/split)."""
+    """Load 100% real-data empirical SPD linear systems & convex box-QPs (strictly dataset-disjoint)."""
+    path = real_data_path or REAL_LINALG_QP_PATH
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"Real Track A dataset not found at {path}. Run tools/harvest-tinker-num-real-data.py first."
+        )
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    candidates = [
+        p for p in payload.get("problems", [])
+        if p.get("split") == split and (not dims or int(p["dim"]) in dims)
+    ]
+    if not candidates:
+        raise ValueError(f"No real Track A problems found for split={split!r}, dims={dims!r}")
+
+    # Deterministic stratified order across families so small slices always cover both linear_system & box_qp
+    by_fam: dict[str, list[dict[str, Any]]] = {}
+    for p in candidates:
+        by_fam.setdefault(str(p["family"]), []).append(p)
     rng = np.random.default_rng(seed + (0 if split == "train" else 99991))
-    families = (
-        "poisson_1d",
-        "toeplitz_spd",
-        "ridge_normal",
-        "box_qp_portfolio",
-        "box_qp_control",
-    )
+    ordered: list[dict[str, Any]] = []
+    fams = sorted(by_fam.keys())
+    for f in fams:
+        perm = rng.permutation(len(by_fam[f]))
+        by_fam[f] = [by_fam[f][int(i)] for i in perm]
+    max_len = max(len(v) for v in by_fam.values())
+    for i in range(max_len):
+        for f in fams:
+            if i < len(by_fam[f]):
+                ordered.append(by_fam[f][i])
+
     tasks: list[TrackATask] = []
-    for idx in range(num_tasks):
-        fam = families[idx % len(families)]
-        n = dims[idx % len(dims)]
-        if fam == "poisson_1d":
-            # 1D discrete Helmholtz/Poisson (-u'' + alpha u = f)
-            alpha = float(rng.uniform(0.25, 2.5))
-            A = np.zeros((n, n), dtype=np.float64)
-            for i in range(n):
-                A[i, i] = 2.0 + alpha
-                if i > 0:
-                    A[i, i - 1] = -1.0
-                if i + 1 < n:
-                    A[i, i + 1] = -1.0
-            x_true = rng.uniform(-2.0, 2.0, size=n)
-            b = A @ x_true
-            x_star = np.linalg.solve(A, b)
+    for p in ordered[:num_tasks]:
+        A = np.array(p["A"], dtype=np.float32)
+        b = np.array(p["b"], dtype=np.float32)
+        x_star = np.array(p["x_star"], dtype=np.float32)
+        n = int(p["dim"])
+        kind = str(p["kind"])
+        fam = str(p["family"])
+        src_ds = str(p.get("source_dataset", ""))
+        feats = ", ".join(str(x) for x in (p.get("feature_names") or [])[:6])
+        if kind == "linear_system":
+            sheet_img, sheet_meta = encode_named_tensors_to_sheet([("A", A), ("b", b[:, None])], sheet_size=128)
+            vis_hdr = format_tensor_sheet_header(sheet_meta)
+            # For compact high-dim matrices (n >= 12), rely on visual tensor-image + diagonal summary!
+            mat_block = (
+                f"diag(A) = {_fmt_vec(np.diag(A))}\nb = {_fmt_vec(b)}\n"
+                if n >= 12
+                else f"A = {_fmt_mat(A)}\nb = {_fmt_vec(b)}\n"
+            )
             prompt = (
-                f"Solve the {n}x{n} SPD linear system A x = b for x in R^{n} "
-                f"(1D discrete Helmholtz/Poisson, alpha={alpha:.4g}).\n"
-                f"A = {_fmt_mat(A)}\n"
-                f"b = {_fmt_vec(b)}\n"
-                f"Output continuous solution vector x via numerical readout slots."
+                f"Solve the {n}x{n} empirical SPD linear system A x = b ({fam}, dataset '{src_ds}', features: {feats}).\n"
+                f"{vis_hdr}\n"
+                f"{mat_block}"
+                f"Output continuous solution vector x in R^{n} via 1 numerical readout token."
             )
             tasks.append(TrackATask(
-                task_id=f"tracka-{split}-{idx:03d}-{fam}-n{n}",
+                task_id=str(p["task_id"]),
                 kind="linear_system",
                 family=fam,
                 dim=n,
                 prompt=prompt,
-                A=A.astype(np.float32),
-                b=b.astype(np.float32),
-                x_star=x_star.astype(np.float32),
-            ))
-        elif fam == "toeplitz_spd":
-            rho = float(rng.uniform(0.2, 0.75))
-            diag_boost = float(rng.uniform(0.2, 0.8))
-            idx_grid = np.arange(n)
-            A = (rho ** np.abs(idx_grid[:, None] - idx_grid[None, :])) + diag_boost * np.eye(n)
-            x_true = rng.uniform(-1.5, 1.5, size=n)
-            b = A @ x_true
-            x_star = np.linalg.solve(A, b)
-            prompt = (
-                f"Solve the {n}x{n} Toeplitz covariance linear system A x = b for x in R^{n}.\n"
-                f"A = {_fmt_mat(A)}\n"
-                f"b = {_fmt_vec(b)}\n"
-                f"Output continuous solution vector x via numerical readout slots."
-            )
-            tasks.append(TrackATask(
-                task_id=f"tracka-{split}-{idx:03d}-{fam}-n{n}",
-                kind="linear_system",
-                family=fam,
-                dim=n,
-                prompt=prompt,
-                A=A.astype(np.float32),
-                b=b.astype(np.float32),
-                x_star=x_star.astype(np.float32),
-            ))
-        elif fam == "ridge_normal":
-            M = rng.normal(0.0, 0.6, size=(n + 2, n))
-            lam = float(rng.uniform(0.3, 1.5))
-            A = (M.T @ M) / (n + 2) + lam * np.eye(n)
-            b = rng.uniform(-2.0, 2.0, size=n)
-            x_star = np.linalg.solve(A, b)
-            prompt = (
-                f"Solve the {n}x{n} Ridge regression normal equations A x = b for x in R^{n}.\n"
-                f"A = {_fmt_mat(A)}\n"
-                f"b = {_fmt_vec(b)}\n"
-                f"Output continuous solution vector x via numerical readout slots."
-            )
-            tasks.append(TrackATask(
-                task_id=f"tracka-{split}-{idx:03d}-{fam}-n{n}",
-                kind="linear_system",
-                family=fam,
-                dim=n,
-                prompt=prompt,
-                A=A.astype(np.float32),
-                b=b.astype(np.float32),
-                x_star=x_star.astype(np.float32),
+                A=A,
+                b=b,
+                x_star=x_star,
+                source_dataset=src_ds,
+                input_image=sheet_img,
             ))
         else:
-            # Box-constrained Convex QP: min_{l <= x <= u} 0.5 x^T Q x + c^T x
-            M = rng.normal(0.0, 0.5, size=(n + 2, n))
-            Q = (M.T @ M) / (n + 2) + float(rng.uniform(0.4, 1.2)) * np.eye(n)
-            c = rng.uniform(-2.5, 2.5, size=n)
-            if fam == "box_qp_portfolio":
-                lower = np.zeros(n, dtype=np.float64)
-                upper = rng.uniform(0.6, 1.5, size=n)
-            else:
-                half = rng.uniform(0.5, 1.5, size=n)
-                lower = -half
-                upper = half
-            x_star, kkt = _solve_box_qp_exact(Q, c, lower, upper)
-            assert kkt < 1e-6, f"Exact QP solver did not converge: kkt={kkt}"
+            lower = np.array(p["lower"], dtype=np.float32)
+            upper = np.array(p["upper"], dtype=np.float32)
+            sheet_img, sheet_meta = encode_named_tensors_to_sheet(
+                [("Q", A), ("c", b[:, None]), ("l", lower[:, None]), ("u", upper[:, None])],
+                sheet_size=128,
+            )
+            vis_hdr = format_tensor_sheet_header(sheet_meta)
+            mat_block = (
+                f"diag(Q) = {_fmt_vec(np.diag(A))}\nc = {_fmt_vec(b)}\nl = {_fmt_vec(lower)}\nu = {_fmt_vec(upper)}\n"
+                if n >= 12
+                else f"Q = {_fmt_mat(A)}\nc = {_fmt_vec(b)}\nl = {_fmt_vec(lower)}\nu = {_fmt_vec(upper)}\n"
+            )
             prompt = (
-                f"Solve the {n}-variable convex box-constrained QP:\n"
+                f"Solve the {n}-variable convex box-constrained QP ({fam}, dataset '{src_ds}', features: {feats}):\n"
                 f"  minimize 0.5 * x^T Q x + c^T x  subject to  l <= x <= u\n"
-                f"Q = {_fmt_mat(Q)}\n"
-                f"c = {_fmt_vec(c)}\n"
-                f"l = {_fmt_vec(lower)}\n"
-                f"u = {_fmt_vec(upper)}\n"
-                f"Output continuous optimal vector x* via numerical readout slots."
+                f"{vis_hdr}\n"
+                f"{mat_block}"
+                f"Output continuous optimal vector x* in R^{n} via 1 numerical readout token."
             )
             tasks.append(TrackATask(
-                task_id=f"tracka-{split}-{idx:03d}-{fam}-n{n}",
+                task_id=str(p["task_id"]),
                 kind="box_qp",
                 family=fam,
                 dim=n,
                 prompt=prompt,
-                A=Q.astype(np.float32),
-                b=c.astype(np.float32),
-                x_star=x_star.astype(np.float32),
-                lower=lower.astype(np.float32),
-                upper=upper.astype(np.float32),
+                A=A,
+                b=b,
+                x_star=x_star,
+                lower=lower,
+                upper=upper,
+                source_dataset=src_ds,
+                input_image=sheet_img,
             ))
     return tasks
 

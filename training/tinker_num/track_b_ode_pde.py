@@ -13,8 +13,11 @@ Trained end-to-end with:
 
 from __future__ import annotations
 
+import ast
 from dataclasses import dataclass
+import json
 import math
+from pathlib import Path
 from typing import Callable
 
 import numpy as np
@@ -25,6 +28,7 @@ from .log_odds_head import LogOddsReadoutSpec
 
 CHEB_MODES = 8       # 8 modes x 2 state dims = 16 floats = 1 readout token!
 COLLOC_POINTS = 33   # Chebyshev-Lobatto collocation grid
+REAL_ODEBENCH_PATH = Path(__file__).resolve().parents[2] / "runs" / "tinker-num-real-data" / "odebench_real.json"
 
 
 @dataclass(frozen=True)
@@ -39,10 +43,92 @@ class TrackBTask:
     tau_grid: np.ndarray      # [COLLOC_POINTS] in [-1, 1]
     u_true: np.ndarray        # [COLLOC_POINTS, 2] high-precision RK4 trajectory
     cheb_true: np.ndarray     # [2, CHEB_MODES] exact Chebyshev projection coefficients
+    eq_exprs: tuple[str, str] | None = None  # real ODEBench substituted RHS strings
 
     @property
     def readout_spec(self) -> LogOddsReadoutSpec:
         return LogOddsReadoutSpec(num_slots=1, floats_per_slot=16, output_dim=2 * CHEB_MODES)
+
+
+def _eval_safe_ode_ast_torch(node: ast.AST, x0: torch.Tensor, x1: torch.Tensor) -> torch.Tensor:
+    """Safe differentiable PyTorch AST evaluator for real ODEBench substituted equations."""
+    if isinstance(node, ast.Expression):
+        return _eval_safe_ode_ast_torch(node.body, x0, x1)
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        return torch.full_like(x0, float(node.value))
+    if isinstance(node, ast.Name):
+        if node.id == "x_0":
+            return x0
+        if node.id == "x_1":
+            return x1
+        if node.id == "pi":
+            return torch.full_like(x0, math.pi)
+        raise ValueError(f"Unsupported symbol in ODE expression: {node.id}")
+    if isinstance(node, ast.UnaryOp):
+        v = _eval_safe_ode_ast_torch(node.operand, x0, x1)
+        if isinstance(node.op, ast.USub):
+            return -v
+        if isinstance(node.op, ast.UAdd):
+            return v
+        raise ValueError(f"Unsupported unary op: {node.op}")
+    if isinstance(node, ast.BinOp):
+        a = _eval_safe_ode_ast_torch(node.left, x0, x1)
+        b = _eval_safe_ode_ast_torch(node.right, x0, x1)
+        if isinstance(node.op, ast.Add):
+            return a + b
+        if isinstance(node.op, ast.Sub):
+            return a - b
+        if isinstance(node.op, ast.Mult):
+            return a * b
+        if isinstance(node.op, ast.Div):
+            # Safe denominator away from zero during early training exploration
+            denom = torch.where(torch.abs(b) < 1e-2, torch.where(b >= 0, torch.full_like(b, 1e-2), torch.full_like(b, -1e-2)), b)
+            return a / denom
+        if isinstance(node.op, ast.Pow):
+            # Integer powers stay exact & negative-base safe; fractional powers clamp base positive
+            if isinstance(node.right, ast.Constant) and isinstance(node.right.value, (int, float)) and float(node.right.value).is_integer():
+                return a ** int(node.right.value)
+            return torch.clamp(a, min=1e-4) ** b
+        raise ValueError(f"Unsupported binary op: {node.op}")
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+        arg = _eval_safe_ode_ast_torch(node.args[0], x0, x1)
+        fn = node.func.id
+        if fn == "sin":
+            return torch.sin(arg)
+        if fn == "cos":
+            return torch.cos(arg)
+        if fn == "tan":
+            c = torch.cos(arg)
+            c = torch.where(torch.abs(c) < 1e-2, torch.where(c >= 0, torch.full_like(c, 1e-2), torch.full_like(c, -1e-2)), c)
+            return torch.sin(arg) / c
+        if fn == "cot":
+            s = torch.sin(arg)
+            s = torch.where(torch.abs(s) < 1e-2, torch.where(s >= 0, torch.full_like(s, 1e-2), torch.full_like(s, -1e-2)), s)
+            return torch.cos(arg) / s
+        if fn == "sinh":
+            return torch.sinh(torch.clamp(arg, -6.0, 6.0))
+        if fn == "cosh":
+            return torch.cosh(torch.clamp(arg, -6.0, 6.0))
+        if fn == "exp":
+            return torch.exp(torch.clamp(arg, -6.0, 6.0))
+        if fn == "tanh":
+            return torch.tanh(arg)
+        if fn == "log":
+            return torch.log(torch.clamp(arg, min=1e-4))
+        if fn == "sqrt":
+            return torch.sqrt(torch.clamp(arg, min=1e-4))
+        if fn in ("abs", "Abs"):
+            return torch.abs(arg)
+        raise ValueError(f"Unsupported call in ODE expression: {fn}")
+    raise ValueError(f"Unsupported AST node: {type(node).__name__}")
+
+
+def _ode_exprs_rhs_torch(eq_exprs: tuple[str, str], u: torch.Tensor) -> torch.Tensor:
+    x0 = u[:, 0]
+    x1 = u[:, 1]
+    dx0 = _eval_safe_ode_ast_torch(ast.parse(eq_exprs[0], mode="eval"), x0, x1)
+    dx1 = _eval_safe_ode_ast_torch(ast.parse(eq_exprs[1], mode="eval"), x0, x1)
+    return torch.stack([dx0, dx1], dim=-1)
 
 
 def _ode_rhs_np(system_name: str, u: np.ndarray, p: dict[str, float]) -> np.ndarray:
@@ -141,94 +227,60 @@ def generate_track_b_tasks(
     num_tasks: int = 48,
     seed: int = 202,
     split: str = "train",
+    real_data_path: Path | None = None,
 ) -> list[TrackBTask]:
-    """Generate real Strogatz / ODEBench physical dynamical systems with exact spectral targets."""
+    """Load 100% real MIT-licensed Strogatz / ODEBench dynamical systems (disjoint by system ID)."""
+    path = real_data_path or REAL_ODEBENCH_PATH
+    if not path.is_file():
+        raise FileNotFoundError(
+            f"Real ODEBench dataset not found at {path}. Run tools/harvest-tinker-num-real-data.py first."
+        )
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    rows = [r for r in payload.get("trajectories", []) if r.get("split") == split]
+    if not rows:
+        raise ValueError(f"No ODEBench trajectories found for split={split!r}")
+    # Stratify by odebench_id first so every small batch covers maximum distinct physical systems
+    by_sys: dict[int, list[dict]] = {}
+    for r in rows:
+        by_sys.setdefault(int(r["odebench_id"]), []).append(r)
     rng = np.random.default_rng(seed + (0 if split == "train" else 77773))
-    systems = (
-        "lotka_volterra",
-        "van_der_pol",
-        "damped_pendulum",
-        "duffing",
-        "sir_epidemic",
-        "brusselator",
-    )
+    sys_ids = sorted(by_sys.keys())
+    sys_ids = [sys_ids[int(i)] for i in rng.permutation(len(sys_ids))]
+    ordered_rows: list[dict] = []
+    max_per = max(len(v) for v in by_sys.values())
+    for k in range(max_per):
+        for sid in sys_ids:
+            if k < len(by_sys[sid]):
+                ordered_rows.append(by_sys[sid][k])
     tasks: list[TrackBTask] = []
-    for idx in range(num_tasks):
-        sys_name = systems[idx % len(systems)]
-        if sys_name == "lotka_volterra":
-            p = {
-                "alpha": round(float(rng.uniform(0.6, 1.3)), 3),
-                "beta": round(float(rng.uniform(0.4, 0.9)), 3),
-                "delta": round(float(rng.uniform(0.3, 0.7)), 3),
-                "gamma": round(float(rng.uniform(0.6, 1.2)), 3),
-            }
-            u0 = np.array([round(float(rng.uniform(0.8, 2.0)), 3), round(float(rng.uniform(0.5, 1.5)), 3)])
-            t_end = round(float(rng.uniform(1.5, 2.5)), 2)
-            eq_str = f"dx/dt = {p['alpha']}*x - {p['beta']}*x*y, dy/dt = {p['delta']}*x*y - {p['gamma']}*y"
-        elif sys_name == "van_der_pol":
-            p = {"mu": round(float(rng.uniform(0.3, 1.4)), 3)}
-            u0 = np.array([round(float(rng.uniform(-1.5, 1.5)), 3), round(float(rng.uniform(-1.0, 1.0)), 3)])
-            t_end = round(float(rng.uniform(1.5, 2.5)), 2)
-            eq_str = f"dx/dt = y, dy/dt = {p['mu']}*(1 - x^2)*y - x"
-        elif sys_name == "damped_pendulum":
-            p = {
-                "gamma": round(float(rng.uniform(0.15, 0.7)), 3),
-                "omega2": round(float(rng.uniform(0.8, 2.2)), 3),
-            }
-            u0 = np.array([round(float(rng.uniform(-1.4, 1.4)), 3), round(float(rng.uniform(-0.8, 0.8)), 3)])
-            t_end = round(float(rng.uniform(1.5, 2.5)), 2)
-            eq_str = f"dtheta/dt = omega, domega/dt = -{p['gamma']}*omega - {p['omega2']}*sin(theta)"
-        elif sys_name == "duffing":
-            p = {
-                "delta": round(float(rng.uniform(0.15, 0.6)), 3),
-                "alpha": round(float(rng.uniform(0.5, 1.5)), 3),
-                "beta": round(float(rng.uniform(0.2, 0.8)), 3),
-            }
-            u0 = np.array([round(float(rng.uniform(-1.2, 1.2)), 3), round(float(rng.uniform(-0.8, 0.8)), 3)])
-            t_end = round(float(rng.uniform(1.5, 2.5)), 2)
-            eq_str = f"dx/dt = y, dy/dt = -{p['delta']}*y - {p['alpha']}*x - {p['beta']}*x^3"
-        elif sys_name == "sir_epidemic":
-            p = {
-                "beta": round(float(rng.uniform(0.8, 2.2)), 3),
-                "gamma": round(float(rng.uniform(0.25, 0.8)), 3),
-            }
-            s0 = round(float(rng.uniform(0.75, 0.95)), 3)
-            i0 = round(float(rng.uniform(0.03, 0.18)), 3)
-            u0 = np.array([s0, i0])
-            t_end = round(float(rng.uniform(2.0, 3.5)), 2)
-            eq_str = f"dS/dt = -{p['beta']}*S*I, dI/dt = {p['beta']}*S*I - {p['gamma']}*I"
-        else:
-            p = {
-                "A": round(float(rng.uniform(0.8, 1.4)), 3),
-                "B": round(float(rng.uniform(1.2, 2.0)), 3),
-            }
-            u0 = np.array([round(float(rng.uniform(0.6, 1.5)), 3), round(float(rng.uniform(0.6, 1.5)), 3)])
-            t_end = round(float(rng.uniform(1.2, 2.0)), 2)
-            eq_str = f"dx/dt = {p['A']} + x^2*y - ({p['B']}+1)*x, dy/dt = {p['B']}*x - x^2*y"
-
-        t_grid = 0.5 * t_end * (_TAU_COLLOC + 1.0)
-        u_true = _rk4_integrate_to_grid(sys_name, u0, p, t_grid)
-        # Exact least-squares Chebyshev projection onto K=8 modes per variable
-        cheb_true = (_CHEB_PINV_NP @ u_true).T  # [2, CHEB_MODES]
-
+    for r in ordered_rows[:num_tasks]:
+        eq_sub = tuple(str(e) for e in r["eq_substituted"])
+        assert len(eq_sub) == 2
+        u0 = np.array(r["u0"], dtype=np.float32)
+        t_end = float(r["t_end"])
+        sys_name = f"odebench_{r['odebench_id']}"
+        desc = str(r.get("eq_description", sys_name))
+        var_desc = str(r.get("var_description", "x_0, x_1"))
         prompt = (
-            f"Integrate the physical dynamical system ({sys_name}) over t in [0, {t_end}]:\n"
-            f"  {eq_str}\n"
-            f"  Initial condition u(0) = [{u0[0]:.3f}, {u0[1]:.3f}]\n"
+            f"Integrate the real ODEBench/Strogatz dynamical system ({desc}; variables: {var_desc}) over t in [0, {t_end:g}]:\n"
+            f"  dx_0/dt = {eq_sub[0]}\n"
+            f"  dx_1/dt = {eq_sub[1]}\n"
+            f"  Initial condition u(0) = [{u0[0]:.4g}, {u0[1]:.4g}]\n"
             f"Output the {CHEB_MODES}-mode Chebyshev spectral trajectory coefficients "
-            f"[c_x0..c_x{CHEB_MODES-1}, c_y0..c_y{CHEB_MODES-1}] in 1 numerical readout token."
+            f"[c_x0_0..c_x0_{CHEB_MODES-1}, c_x1_0..c_x1_{CHEB_MODES-1}] in 1 numerical readout token."
         )
         tasks.append(TrackBTask(
-            task_id=f"trackb-{split}-{idx:03d}-{sys_name}",
+            task_id=str(r["task_id"]),
             system_name=sys_name,
-            params=p,
-            u0=u0.astype(np.float32),
-            t_end=float(t_end),
+            params={"odebench_id": float(r["odebench_id"])},
+            u0=u0,
+            t_end=t_end,
             prompt=prompt,
-            t_grid=t_grid.astype(np.float32),
-            tau_grid=_TAU_COLLOC.astype(np.float32),
-            u_true=u_true.astype(np.float32),
-            cheb_true=cheb_true.astype(np.float32),
+            t_grid=np.array(r["t_grid"], dtype=np.float32),
+            tau_grid=np.array(r["tau_grid"], dtype=np.float32),
+            u_true=np.array(r["u_true"], dtype=np.float32),
+            cheb_true=np.array(r["cheb_true"], dtype=np.float32),
+            eq_exprs=eq_sub,
         ))
     return tasks
 
@@ -261,8 +313,12 @@ def compute_track_b_loss(
 
     # Exact differentiable physics residual: clamp u mildly for numerical stability on cubic/quadratic terms
     u_safe = torch.clamp(u_pred, -10.0, 10.0)
-    rhs = _ode_rhs_torch(task.system_name, u_safe, task.params)
-    ode_resid_mse = torch.mean((du_dt_pred - rhs) ** 2)
+    rhs = (
+        _ode_exprs_rhs_torch(task.eq_exprs, u_safe)
+        if task.eq_exprs is not None
+        else _ode_rhs_torch(task.system_name, u_safe, task.params)
+    )
+    ode_resid_mse = torch.mean(torch.clamp((du_dt_pred - rhs) ** 2, max=1e4))
 
     loss = traj_mse + ic_weight * ic_mse + physics_weight * ode_resid_mse
     metrics = {
