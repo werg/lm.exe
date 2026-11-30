@@ -1,0 +1,29 @@
+"""Separate Differentiable Numerical Computing Prototype (`tinker_num`) for Tinker free tier.
+
+Implements the Exact Log-Odds Cancellation Head (`z_j = logp(v_j|h) - logp(v_0|h)`) on
+`thinkingmachines/Inkling-2-Mini:peft:65536:free` with `train_unembed=True`:
+  - Track A: Linear Systems (`Ax = b`) & Box-Constrained Convex QP (differentiable residual + KKT loss)
+  - Track B: Dynamical Systems (Strogatz / ODEBench real physical ODEs -> Chebyshev spectral trajectory in 1 token)
+  - Track C: Differentiable 2D Graphics & Compressed Numerical Image Output (`image + description -> 1..8 readout tokens`:
+             2D Gaussian Splatting, 2D DCT image spectrum, and 1-token continuous affine color-grade + warp)
+"""
+
+from .log_odds_head import (
+    DEFAULT_BASE_TOKEN_ID,
+    DEFAULT_FLOATS_PER_SLOT,
+    LogOddsReadoutSpec,
+    build_multislot_datum,
+    build_prompt_with_readout_slots,
+    extract_multislot_log_odds,
+    readout_single_prefill,
+)
+
+__all__ = [
+    "DEFAULT_BASE_TOKEN_ID",
+    "DEFAULT_FLOATS_PER_SLOT",
+    "LogOddsReadoutSpec",
+    "build_multislot_datum",
+    "build_prompt_with_readout_slots",
+    "extract_multislot_log_odds",
+    "readout_single_prefill",
+]

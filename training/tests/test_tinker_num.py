@@ -1,0 +1,158 @@
+"""Unit tests for `tinker_num` — Differentiable Numerical Computing Prototype (Tracks A, B, C)."""
+
+from __future__ import annotations
+
+import unittest
+
+import numpy as np
+import torch
+
+from tinker_num.log_odds_head import LogOddsReadoutSpec, extract_multislot_log_odds
+from tinker_num.track_a_linalg_qp import compute_track_a_loss, generate_track_a_tasks
+from tinker_num.track_b_ode_pde import (
+    CHEB_MODES,
+    compute_track_b_loss,
+    eval_cheb_trajectory_torch,
+    generate_track_b_tasks,
+)
+from tinker_num.track_c_vision_graphics import (
+    DCT_TOTAL_COEFFS,
+    NUM_GAUSSIANS,
+    apply_affine_grade_warp_torch,
+    compute_track_c_loss,
+    decode_dct_coeffs_torch,
+    encode_image_to_dct_coeffs,
+    generate_track_c_tasks,
+    render_2dgs_torch,
+)
+from tinker_num.eval_compare import evaluate_text_baseline_response, format_comparison_markdown
+from tinker_num.train_prototype import run_local_dry_run
+
+
+class TestLogOddsHead(unittest.TestCase):
+    def test_exact_partition_cancellation_and_multislot_extraction(self) -> None:
+        spec = LogOddsReadoutSpec(num_slots=4, floats_per_slot=16, output_dim=61)
+        self.assertEqual(spec.k_width, 17)
+        self.assertEqual(spec.capacity, 64)
+        # Disjoint candidate IDs across slots
+        all_ids = [cid for s in range(spec.num_slots) for cid in spec.slot_candidate_ids(s)]
+        self.assertEqual(len(all_ids), len(set(all_ids)))
+
+        logits = torch.randn(10, spec.k_width, requires_grad=True)
+        # Adding an arbitrary per-row constant C must not change z (exact partition cancellation)
+        shift = torch.randn(10, 1) * 100.0
+        lp1 = torch.log_softmax(logits, dim=-1)
+        lp2 = torch.log_softmax(logits + shift, dim=-1)
+        positions = [6, 7, 8, 9]
+        z1 = extract_multislot_log_odds(lp1, positions, spec)
+        z2 = extract_multislot_log_odds(lp2, positions, spec)
+        self.assertEqual(tuple(z1.shape), (61,))
+        self.assertLess(float(torch.max(torch.abs(z1 - z2)).item()), 5e-5)
+
+        # Backprop works cleanly
+        (z1 ** 2).mean().backward()
+        self.assertIsNotNone(logits.grad)
+        self.assertTrue(torch.isfinite(logits.grad).all())
+
+
+class TestTrackALinalgQP(unittest.TestCase):
+    def test_exact_solutions_and_zero_loss_at_optimum(self) -> None:
+        tasks = generate_track_a_tasks(num_tasks=10, seed=7, split="train")
+        self.assertEqual(len(tasks), 10)
+        kinds = {t.kind for t in tasks}
+        self.assertEqual(kinds, {"linear_system", "box_qp"})
+        for task in tasks:
+            x_star_t = torch.from_numpy(task.x_star).clone().requires_grad_(True)
+            loss, m = compute_track_a_loss(x_star_t, task)
+            self.assertLess(float(loss.item()), 1e-5, f"Nonzero optimal loss for {task.task_id}: {m}")
+            # Perturbed point has positive gradient pointing back toward optimum
+            x_pert = (torch.from_numpy(task.x_star) + 0.3).detach().requires_grad_(True)
+            loss_p, _ = compute_track_a_loss(x_pert, task)
+            loss_p.backward()
+            self.assertGreater(float(loss_p.item()), float(loss.item()))
+            self.assertTrue(torch.isfinite(x_pert.grad).all())
+
+
+class TestTrackBOdeChebyshev(unittest.TestCase):
+    def test_spectral_accuracy_and_physics_residual(self) -> None:
+        tasks = generate_track_b_tasks(num_tasks=6, seed=13, split="train")
+        self.assertEqual(len(tasks), 6)
+        self.assertEqual(len({t.system_name for t in tasks}), 6)
+        for task in tasks:
+            self.assertEqual(task.readout_spec.num_slots, 1)
+            self.assertEqual(task.readout_spec.effective_dim, 2 * CHEB_MODES)
+            c_true = torch.from_numpy(task.cheb_true.ravel()).clone().requires_grad_(True)
+            loss, m = compute_track_b_loss(c_true, task)
+            # 8-mode Chebyshev projection on smooth trajectories achieves very small error
+            self.assertLess(m["traj_rmse"], 0.05, f"High spectral proj RMSE for {task.system_name}: {m}")
+            self.assertLess(m["ic_err"], 0.05, f"High IC error for {task.system_name}: {m}")
+            loss.backward()
+            self.assertTrue(torch.isfinite(c_true.grad).all())
+
+
+class TestTrackCVisionGraphics(unittest.TestCase):
+    def test_affine_identity_dct_roundtrip_and_2dgs_grad(self) -> None:
+        tasks = generate_track_c_tasks(num_per_subtrack=2, split="train", allow_unit_test_fallback=True)
+        self.assertEqual(len(tasks), 6)
+        by_sub = {t.subtrack: t for t in tasks}
+
+        # C3: Zero operator is exact identity on input image
+        t_grade = by_sub["affine_grade_warp"]
+        in_t = torch.from_numpy(t_grade.input_tensor)
+        out_id = apply_affine_grade_warp_torch(in_t, torch.zeros(16))
+        self.assertLess(float(torch.max(torch.abs(out_id - in_t)).item()), 1e-4)
+        # Ground-truth operator recovers target with ~0 pixel L1
+        gt_p = torch.from_numpy(t_grade.target_params).clone().requires_grad_(True)
+        loss_g, mg = compute_track_c_loss(gt_p, t_grade)
+        self.assertLess(mg["pixel_l1"], 1e-5)
+        self.assertGreater(mg["ssim"], 0.999)
+
+        # C2: 4-token DCT encode/decode round-trip preserves smooth structure
+        t_dct = by_sub["dct_rgb"]
+        coeffs = encode_image_to_dct_coeffs(t_dct.target_tensor)
+        self.assertEqual(len(coeffs), DCT_TOTAL_COEFFS)
+        rec = decode_dct_coeffs_torch(torch.from_numpy(coeffs))
+        self.assertEqual(tuple(rec.shape), (3, 64, 64))
+        c_t = torch.from_numpy(coeffs).clone().requires_grad_(True)
+        loss_d, md = compute_track_c_loss(c_t, t_dct)
+        loss_d.backward()
+        self.assertTrue(torch.isfinite(c_t.grad).all())
+        self.assertGreater(md["ssim"], 0.65)
+
+        # C1: 4-token 2DGS rasterizer produces valid RGB and finite gradients
+        t_gs = by_sub["2dgs"]
+        p64 = torch.zeros(NUM_GAUSSIANS * 8, requires_grad=True)
+        img_gs = render_2dgs_torch(p64)
+        self.assertEqual(tuple(img_gs.shape), (3, 64, 64))
+        loss_gs, _ = compute_track_c_loss(p64, t_gs)
+        loss_gs.backward()
+        self.assertTrue(torch.isfinite(p64.grad).all())
+
+
+class TestEndToEndLocalDryRun(unittest.TestCase):
+    def test_all_tracks_converge_locally(self) -> None:
+        report = run_local_dry_run({"a", "b", "c"}, steps=35)
+        subs = report["subtracks"]
+        self.assertGreaterEqual(len(subs), 6)
+        for name, stats in subs.items():
+            self.assertGreater(
+                stats["reduction_ratio"],
+                1.5,
+                f"Subtrack {name} did not converge in local dry run: {stats}",
+            )
+
+    def test_text_baseline_evaluator_and_scoreboard(self) -> None:
+        task = generate_track_a_tasks(num_tasks=1, seed=99, split="eval")[0]
+        arr_str = "[" + ", ".join(f"{float(v):.6f}" for v in task.x_star) + "]"
+        res = evaluate_text_baseline_response(task, f"Solution:\n```json\n{arr_str}\n```", generated_tokens=42)
+        self.assertTrue(res["parsed"])
+        self.assertLess(res["loss"], 1e-5)
+        md = format_comparison_markdown(
+            {"track_a/linear_system": {"readout_tokens": 1, "continuous_floats": 4, "loss": 0.01, "rel_residual": 0.05, "max_abs_err": 0.02}},
+            {"track_a/linear_system": {"generated_tokens": 42, "loss": 0.01}},
+        )
+        self.assertIn("42.0x", md)
+
+
+if __name__ == "__main__":
+    unittest.main()
