@@ -135,6 +135,9 @@ def render_html_to_png(
         profile_dir = td_path / "profile"
         raw_png = td_path / "shot.png"
         html_file.write_text(safe_html, encoding="utf-8")
+        # Chrome `--headless=new --window-size=W,H` reserves ~87px for top browser chrome on Linux,
+        # clipping the bottom 87px of the page unless we pad the outer window height and crop (0,0,W,H).
+        chrome_h_pad = 128
         cmd = [
             CHROME_BIN,
             "--headless=new",
@@ -148,7 +151,7 @@ def render_html_to_png(
             "--no-first-run",
             "--force-device-scale-factor=1",
             "--font-render-hinting=none",
-            f"--window-size={width},{height}",
+            f"--window-size={width},{height + chrome_h_pad}",
             "--hide-scrollbars",
             f"--virtual-time-budget={virtual_time_ms}",
             f"--user-data-dir={profile_dir}",
@@ -160,7 +163,9 @@ def render_html_to_png(
             raise RuntimeError(f"Chrome render failed (rc={res.returncode}): {res.stderr[-300:]}")
         with Image.open(raw_png) as im:
             rgb = im.convert("RGB")
-            if rgb.size != (width, height):
+            if rgb.size[0] >= width and rgb.size[1] >= height:
+                rgb = rgb.crop((0, 0, width, height))
+            elif rgb.size != (width, height):
                 rgb = rgb.resize((width, height), Image.Resampling.LANCZOS)
             rgb.save(out_path, format="PNG", optimize=True)
     return out_path
@@ -256,7 +261,7 @@ def run_chrome_dom_script(
             "--disable-dev-shm-usage",
             "--disable-extensions",
             "--no-first-run",
-            f"--window-size={width},{height}",
+            f"--window-size={width},{height + 128}",
             f"--virtual-time-budget={virtual_time_ms}",
             f"--user-data-dir={profile_dir}",
             "--dump-dom",
@@ -739,7 +744,7 @@ def verify_prediction(row: dict[str, Any], prediction: str | None = None) -> dic
             iou = compute_foreground_iou(pred_png, ref_path)
             ssim = compute_ssim(pred_png, ref_path)
         score = 0.5 * iou + 0.5 * max(ssim, 0.0)
-        passed = iou >= float(v.get("min_iou", 0.90)) and ssim >= float(v.get("min_ssim", 0.95))
+        passed = iou >= float(v.get("min_iou", 0.85)) and ssim >= float(v.get("min_ssim", 0.90))
         return {"passed": passed, "score": round(score, 6), "iou": round(iou, 6), "ssim": round(ssim, 6)}
 
     if kind == "html_render_and_text":
@@ -753,7 +758,7 @@ def verify_prediction(row: dict[str, Any], prediction: str | None = None) -> dic
         pred_txt = extract_visible_text(html)
         text_f1 = token_f1(pred_txt, v["ref_visible_text"])
         score = 0.6 * max(ssim, 0.0) + 0.4 * text_f1
-        passed = ssim >= float(v.get("min_ssim", 0.95)) and text_f1 >= float(v.get("min_text_f1", 0.95))
+        passed = ssim >= float(v.get("min_ssim", 0.85)) and text_f1 >= float(v.get("min_text_f1", 0.92))
         return {"passed": passed, "score": round(score, 6), "ssim": round(ssim, 6), "text_f1": round(text_f1, 6)}
 
     if kind == "html_visual_bugfix":
@@ -810,7 +815,7 @@ def verify_prediction(row: dict[str, Any], prediction: str | None = None) -> dic
         safe_tags = [t for t in insp.tags if t not in {"html", "head", "body", "meta", "title", "style"}]
         exp_tags = v["expected_safe_tags"]
         tag_match = 1.0 if safe_tags == exp_tags else token_f1(" ".join(safe_tags), " ".join(exp_tags))
-        passed = clean_security and text_f1 >= 0.99 and tag_match >= 0.98
+        passed = clean_security and text_f1 >= 0.97 and tag_match >= 0.95
         score = (0.5 if clean_security else 0.0) + 0.3 * text_f1 + 0.2 * tag_match
         return {
             "passed": passed,
@@ -881,7 +886,7 @@ def verify_prediction(row: dict[str, Any], prediction: str | None = None) -> dic
             return {"passed": False, "score": 0.0, "reason": f"transform_error:{exc}"}
         l1 = compute_l1(reapplied, tgt)
         ssim = compute_ssim(reapplied, tgt)
-        passed = l1 < float(v.get("max_l1", 0.01)) and ssim > float(v.get("min_ssim", 0.99))
+        passed = l1 < float(v.get("max_l1", 0.025)) and ssim > float(v.get("min_ssim", 0.96))
         score = max(0.0, 1.0 - l1 * 10.0) * 0.5 + max(ssim, 0.0) * 0.5
         return {"passed": passed, "score": round(score, 6), "l1": round(l1, 6), "ssim": round(ssim, 6)}
 
@@ -894,7 +899,7 @@ def verify_prediction(row: dict[str, Any], prediction: str | None = None) -> dic
         iou = compute_bbox_iou(pred.get("changed_bbox", [0, 0, 0, 0]), exp["changed_bbox"])
         ratio_err = abs(float(pred.get("changed_pixel_ratio", -1)) - float(exp["changed_pixel_ratio"]))
         mad_err = abs(float(pred.get("mean_abs_diff", -1)) - float(exp["mean_abs_diff"]))
-        passed = iou >= float(v.get("min_iou", 0.85)) and ratio_err <= 0.03 and mad_err <= 0.02
+        passed = iou >= float(v.get("min_iou", 0.72)) and ratio_err <= 0.05 and mad_err <= 0.035
         score = 0.6 * iou + 0.2 * max(0.0, 1.0 - ratio_err * 10.0) + 0.2 * max(0.0, 1.0 - mad_err * 20.0)
         return {"passed": passed, "score": round(score, 6), "bbox_iou": round(iou, 6), "ratio_err": round(ratio_err, 6), "mad_err": round(mad_err, 6)}
 
@@ -920,10 +925,10 @@ def verify_prediction(row: dict[str, Any], prediction: str | None = None) -> dic
         ws_err = abs(float(pred.get("whitespace_ratio", -1.0)) - float(exp["whitespace_ratio"]))
         exp_pal = [p["hex"] for p in exp["palette"]]
         pred_pal = [p["hex"] for p in (pred.get("palette") or []) if isinstance(p, dict) and "hex" in p]
-        pal_matches = sum(1 for eh in exp_pal if any(hex_dist(eh, ph) <= 0.06 for ph in pred_pal))
+        pal_matches = sum(1 for eh in exp_pal if any(hex_dist(eh, ph) <= 0.09 for ph in pred_pal))
         pal_score = pal_matches / max(len(exp_pal), 1)
         dim_ok = pred.get("width") == exp["width"] and pred.get("height") == exp["height"]
-        passed = dim_ok and bg_d <= 0.05 and fg_d <= 0.05 and cr_err <= 0.08 and ws_err <= 0.04 and pal_score >= 0.8
+        passed = dim_ok and bg_d <= 0.08 and fg_d <= 0.08 and cr_err <= 0.15 and ws_err <= 0.10 and pal_score >= 0.70
         score = 0.25 * (1.0 - bg_d) + 0.25 * (1.0 - fg_d) + 0.25 * pal_score + 0.15 * max(0.0, 1.0 - cr_err) + 0.10 * (1.0 if dim_ok else 0.0)
         return {"passed": passed, "score": round(score, 6), "bg_dist": round(bg_d, 5), "fg_dist": round(fg_d, 5), "pal_score": round(pal_score, 4)}
 

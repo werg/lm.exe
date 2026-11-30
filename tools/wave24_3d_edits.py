@@ -25,7 +25,9 @@ import wave24_3d_cad_sdf as cad_mod
 
 EDIT_SYSTEM_PROMPT = """You are an expert 3D CAD & parametric CSG editing engineer.
 Given a 1x2 multi-view render (ISO + FRONT) of an existing 3D solid, its current Python CSG/SDF code defining `def build_model():`, and a concrete geometric/structural edit instruction, modify the Python code cleanly and minimally to implement the requested 3D edit.
-Available CSG/SDF functions: `box`, `rounded_box`, `sphere`, `cylinder`, `cone`, `torus`, `capsule`, `octahedron`, `prism`, `slab`, `extrude_polygon`, `union`, `difference`, `intersection`, `smooth_union`, `smooth_difference`, `smooth_intersection`, `shell`, `round_sdf`, `translate`, `rotate`, `scale`, `mirror`, `repeat_polar`.
+Exact CSG/SDF function signatures (`math` is pre-imported):
+- Primitives: `box(size)`, `rounded_box(size, r)`, `sphere(r)`, `cylinder(r, h)`, `cone(r1, r2, h)`, `torus(R, r)`, `capsule(a, b, r)`, `octahedron(s)`, `prism(n, r, h)`, `slab(z0, z1)`, `extrude_polygon(pts_2d, h, bevel=0.0)`
+- Combinators & Transforms: `union(*shapes)`, `difference(base, *cutters)`, `intersection(*shapes)`, `smooth_union(a, b, k)`, `smooth_difference(base, cutter, k)`, `smooth_intersection(a, b, k)`, `shell(s, thickness)`, `round_sdf(s, r)`, `translate(s, (x, y, z))`, `rotate(s, rx=0.0, ry=0.0, rz=0.0)` (degrees), `scale(s, factor_or_vec3)`, `mirror(s, axis)`, `repeat_polar(s, n, axis)`.
 Return only the complete updated executable Python code defining `build_model()`."""
 
 

@@ -176,7 +176,7 @@ def evaluate_web_vision_bench(
     checkpoint: str | None = None,
     label: str = "eval",
     concurrency: int = 8,
-    max_tokens: int = 4096,
+    max_tokens: int = 10240,
     effort: float = 0.5,
     temperature: float = 0.2,
     limit: int | None = None,
@@ -229,13 +229,16 @@ def evaluate_web_vision_bench(
                 pred_text = str(content)
 
             ver = verify_any_multimodal_prediction(row, pred_text)
+            details = ver.get("details") if isinstance(ver.get("details"), dict) else {
+                k: val for k, val in ver.items() if k not in ("passed", "score")
+            }
             return {
                 "id": row["id"],
                 "track": row.get("track", "unknown"),
                 "oss_repo": row.get("oss_repo", ""),
                 "passed": bool(ver.get("passed")),
                 "score": float(ver.get("score", 0.0)),
-                "details": ver.get("details", {}),
+                "details": details,
                 "generated_tokens": len(toks),
                 "prompt_tokens": int(prompt_mi.length),
                 "latency_s": round(time.monotonic() - t0, 2),
@@ -415,6 +418,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--checkpoint", default=None)
     ap.add_argument("--label", default="eval")
     ap.add_argument("--effort", type=float, default=0.5)
+    ap.add_argument("--max-tokens", type=int, default=10240)
     ap.add_argument("--max-ctx", type=int, default=65536)
     ap.add_argument("--epochs", type=int, default=2)
     ap.add_argument("--batch-size", type=int, default=16)
@@ -439,6 +443,7 @@ def main(argv: list[str] | None = None) -> int:
             checkpoint=args.checkpoint,
             label=args.label,
             concurrency=args.concurrency,
+            max_tokens=args.max_tokens,
             effort=args.effort,
             limit=args.limit,
         )

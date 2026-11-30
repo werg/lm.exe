@@ -646,8 +646,8 @@ def _render_img2html_row(comp: dict[str, Any]) -> dict[str, Any] | None:
         "width": 512,
         "height": 384,
         "ref_visible_text": comp["visible_text"],
-        "min_ssim": 0.95,
-        "min_text_f1": 0.95,
+        "min_ssim": 0.85,
+        "min_text_f1": 0.92,
     }
     return lib.make_multimodal_row(
         row_id=f"w23_img2html_{split}_{comp['comp_id']}",

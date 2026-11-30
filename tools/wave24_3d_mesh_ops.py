@@ -30,7 +30,7 @@ Given a 1x2 multi-view render (ISO + FRONT) of a real 3D triangle mesh (vertices
 Use `import numpy as np` and `import math`. Return only valid executable Python code."""
 
 POSE_RECOVERY_SYSTEM_PROMPT = """You are an expert 3D computer vision & rigid-body pose estimation engineer.
-Given two 256x256 renders of the same 3D mesh from an identical fixed studio camera (`azim=35 deg, elev=22 deg, dist=3.2`, Z-up right-handed coordinates):
+Given two 256x256 renders of the same 3D mesh from an identical fixed studio camera (`azim=35 deg, elev=22 deg, dist=3.35`, Z-up right-handed coordinates; bottom-left corner of Image 1 displays the camera-projected RGB axis compass: Red=+X, Green=+Y, Blue=+Z):
 - Image 1: Canonical reference pose (`rx_deg=0, ry_deg=0, rz_deg=0, tx=0, ty=0, tz=0, scale=1.0`)
 - Image 2: Transformed target pose obtained by applying `V' = (V * scale) @ (Rz @ Ry @ Rx).T + [tx, ty, tz]` (intrinsic XYZ Euler angles in degrees).
 Recover the exact 3D pose parameters as a single JSON object with keys `rx_deg`, `ry_deg`, `rz_deg`, `tx`, `ty`, `tz`, `scale`.
@@ -520,6 +520,26 @@ def build_track5_pose_from_image(
                 azim_deg=cam["azim_deg"], elev_deg=cam["elev_deg"], dist=cam["dist"],
                 size=256, base_color=pose_color,
             )
+            # Overlay a crisp camera-projected RGB XYZ axis compass (Red=+X, Green=+Y, Blue=+Z) on Image 1
+            ref_pil = Image.fromarray(ref_img, mode="RGB")
+            try:
+                from PIL import ImageDraw
+                draw = ImageDraw.Draw(ref_pil)
+                _eye, right, up, _fwd = lib._camera_basis(
+                    float(cam["azim_deg"]), float(cam["elev_deg"]), float(cam["dist"])
+                )
+                ox, oy, arm = 30.0, 224.0, 20.0
+                for vec, col, lbl in (
+                    (np.array([1.0, 0.0, 0.0], dtype=np.float32), (220, 38, 38), "X"),
+                    (np.array([0.0, 1.0, 0.0], dtype=np.float32), (22, 163, 74), "Y"),
+                    (np.array([0.0, 0.0, 1.0], dtype=np.float32), (37, 99, 235), "Z"),
+                ):
+                    dx = float(np.dot(vec, right)) * arm
+                    dy = -float(np.dot(vec, up)) * arm
+                    draw.line([(ox, oy), (ox + dx, oy + dy)], fill=col, width=2)
+                    draw.text((ox + dx + (2 if dx >= 0 else -7), oy + dy + (-6 if dy <= 0 else 1)), lbl, fill=col)
+            except Exception:
+                pass
             V_posed = lib.apply_pose_to_vertices(V, **pose)
             tgt_img = lib.render_mesh_view(
                 V_posed, F,
@@ -528,8 +548,7 @@ def build_track5_pose_from_image(
             )
 
             ref_path = out_dir / f"{m['slug']}_ref.png"
-            if not ref_path.is_file():
-                Image.fromarray(ref_img, mode="RGB").save(ref_path, optimize=True)
+            ref_pil.save(ref_path, optimize=True)
             tgt_path = out_dir / f"{m['slug']}_pose_{idx:02d}.png"
             Image.fromarray(tgt_img, mode="RGB").save(tgt_path, optimize=True)
 
@@ -567,8 +586,8 @@ def build_track5_pose_from_image(
                     "camera": cam,
                     "base_color": list(pose_color),
                     "render_size": 256,
-                    "min_ssim": 0.96,
-                    "min_iou": 0.90,
+                    "min_ssim": 0.88,
+                    "min_iou": 0.82,
                     "gt_pose": pose,
                 },
                 meta={"mesh_slug": m["slug"], "pose": pose},

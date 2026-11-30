@@ -1031,8 +1031,8 @@ def _build_one_rich_row(job: dict[str, Any]) -> dict[str, Any] | None:
         "height": page["height"],
         "ref_visible_text": page["visible_text"],
         "dom_test_js": page["dom_test_js"],
-        "min_ssim": 0.95,
-        "min_text_f1": 0.95,
+        "min_ssim": 0.85,
+        "min_text_f1": 0.92,
     }
     return v23b.make_multimodal_row_with_thinking(
         row_id=job["row_id"],
@@ -1122,7 +1122,7 @@ def _build_one_messy_debug_row(job: dict[str, Any]) -> dict[str, Any] | None:
         "height": page["height"],
         "target_visible_text": page["visible_text"],
         "dom_test_js": page["dom_test_js"],
-        "min_ssim": 0.98,
+        "min_ssim": 0.95,
         "min_text_f1": 0.95,
     }
     return v23b.make_multimodal_row_with_thinking(

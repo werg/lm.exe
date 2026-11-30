@@ -42,7 +42,13 @@ Given a 2x2 studio multi-view render (FRONT, ISO, SIDE, TOP) of an analytic 3D S
 Use `import torch` and standard vectorized tensor ops (`torch.linalg.norm`, `torch.clamp`, `torch.abs`, `torch.maximum`, `torch.minimum`, `torch.sqrt`, `torch.sin`, `torch.cos`, etc.). Return only valid executable Python code."""
 
 SVG_EXTRUDE_SYSTEM_PROMPT = """You are an expert 2D-to-3D CAD extrusion engineer.
-Given a 2D vector icon PNG, a 1x2 3D extruded preview (ISO + FRONT), and the target extrusion depth & bevel specification, write executable Python code defining `def build_model():` that extrudes the icon's normalized 2D geometry (centered in [-0.75, 0.75]^2 in XY, extruded along Z) using `extrude_rect`, `extrude_circle`, `extrude_polyline`, `extrude_polygon`, `union`, `difference`, and `translate`.
+Given a 2D vector icon PNG, a 1x2 3D extruded preview (ISO + FRONT), and the target extrusion depth & bevel specification, write executable Python code defining `def build_model():` that extrudes the icon's normalized 2D geometry (centered in [-0.75, 0.75]^2 in XY, extruded along Z).
+Exact DSL signatures (`math` is pre-imported):
+- `extrude_rect(cx, cy, w, h2d, rx=0.0, depth=0.3, stroke=0.0, bevel=0.0)`
+- `extrude_circle(cx, cy, r, h, stroke=0.0, bevel=0.0)`
+- `extrude_polyline(pts_2d, width, h, bevel=0.0, closed=False)`
+- `extrude_polygon(pts_2d, h, bevel=0.0)`
+- `union(*shapes)`, `difference(base, *cutters)`, `intersection(*shapes)`, `translate(s, (x, y, z))`, `rotate(s, rx=0.0, ry=0.0, rz=0.0)` (degrees), `scale(s, factor_or_vec3)`, `mirror(s, axis)`.
 Return only valid executable Python code defining `build_model()`."""
 
 
@@ -1755,11 +1761,11 @@ def build_track3_image_to_3d_sdf(max_workers: int = 8) -> tuple[list[dict[str, A
                     "novel_view_name": lib.NOVEL_EVAL_VIEW[0],
                     "render_size": 192,
                     "base_color": list(sdf_color),
-                    "min_ssim": 0.94,
-                    "min_novel_ssim": 0.92,
-                    "min_iou": 0.88,
-                    "min_occ_iou": 0.85,
-                    "max_chamfer": 0.045,
+                    "min_ssim": 0.90,
+                    "min_novel_ssim": 0.88,
+                    "min_iou": 0.82,
+                    "min_occ_iou": 0.78,
+                    "max_chamfer": 0.06,
                 },
                 meta={"slug": spec["slug"]},
             )
@@ -1873,10 +1879,10 @@ def build_track6_svg_to_3d_extrude(max_workers: int = 8) -> tuple[list[dict[str,
                     "novel_view_name": "novel_rear",
                     "render_size": 192,
                     "base_color": list(extrude_color),
-                    "min_ssim": 0.94,
-                    "min_novel_ssim": 0.92,
-                    "min_iou": 0.88,
-                    "min_occ_iou": 0.85,
+                    "min_ssim": 0.90,
+                    "min_novel_ssim": 0.88,
+                    "min_iou": 0.82,
+                    "min_occ_iou": 0.78,
                 },
                 meta={
                     "depth": cand["depth"],

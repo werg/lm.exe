@@ -1278,14 +1278,19 @@ def strip_dafny_impl_bodies(src: str) -> str:
     brace_stack: list[str] = []
     in_sig = False
     sig_brace_depth = 0
+    sig_start = 0
+    sig_kind = ""
     in_container_hdr = False
     paren = 0
     bracket = 0
     last_sig_tok = ""
 
+    # Preserve `predicate` and `function` bodies verbatim because Dafny `requires`/`ensures`
+    # contracts directly invoke them to define formal semantics; strip only imperative
+    # `method`/`constructor`/`iterator` bodies that carry an `ensures` contract (plus `lemma` proofs).
     decl_re = re.compile(
         r"(?:(?:ghost|twostate|static|opaque|least|greatest)\s+)*"
-        r"(?:method|function|predicate|lemma|constructor|iterator)\b"
+        r"(?:method|lemma|constructor|iterator)\b"
     )
     cont_re = re.compile(r"(?:abstract\s+)?(?:module|class|trait)\b")
     non_callable_re = re.compile(r"(?:datatype|codatatype|newtype|type|const|var|import|include|export)\b")
@@ -1356,7 +1361,9 @@ def strip_dafny_impl_bodies(src: str) -> str:
                 if md and not in_container_hdr:
                     in_sig = True
                     sig_brace_depth = len(brace_stack)
-                    last_sig_tok = md.group(0).split()[-1]
+                    sig_start = i
+                    sig_kind = md.group(0).split()[-1]
+                    last_sig_tok = sig_kind
                     out.append(md.group(0))
                     i = md.end()
                     continue
@@ -1413,6 +1420,14 @@ def strip_dafny_impl_bodies(src: str) -> str:
                 and not is_attr
                 and last_sig_tok not in set_prev_toks
             ):
+                sig_hdr = src[sig_start:i]
+                has_contract = sig_kind == "lemma" or bool(re.search(r"\bensures\b", sig_hdr))
+                if not has_contract:
+                    in_sig = False
+                    brace_stack.append("other")
+                    out.append(ch)
+                    i += 1
+                    continue
                 depth = 1
                 j = i + 1
                 while j < n and depth > 0:
@@ -1624,9 +1639,19 @@ def strip_lean_impl_bodies(src: str) -> str:
             if sp is not None:
                 s_li, s_col = sp
                 head = ("".join(span[:s_li]) + span[s_li][:s_col]).rstrip()
-                out.append(head + " := sorry -- implementation hidden\n")
-                li = lj
-                continue
+                # Preserve exact wire-formatting, display instances (`ToString`/`Repr`),
+                # and literal constants so output string formats are never underdetermined.
+                keep_fmt = bool(
+                    re.search(
+                        r"\b(?:ToString|Repr|toString|toHex|format|show|render|print)\b",
+                        head,
+                    )
+                    or re.match(r"^\s*(?:private\s+|protected\s+)?def\s+[A-Z][A-Z0-9_]+\b", head)
+                )
+                if not keep_fmt:
+                    out.append(head + " := sorry -- implementation hidden\n")
+                    li = lj
+                    continue
         out.append(ln)
         li += 1
     return "".join(out)

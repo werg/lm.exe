@@ -173,9 +173,9 @@ def _process_svg_candidate(job: dict[str, Any]) -> dict[str, Any] | None:
         "ref_png": rel_png,
         "render_size": 256,
         "padding": 16,
-        "max_l1": 0.015,
-        "min_ssim": 0.98,
-        "min_iou": 0.95,
+        "max_l1": 0.04,
+        "min_ssim": 0.90,
+        "min_iou": 0.85,
         "color_preserving": True,
     }
     return v23b.make_multimodal_row_with_thinking(

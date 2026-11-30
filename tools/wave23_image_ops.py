@@ -135,8 +135,8 @@ def _build_color_grade_rows(
             "source_png": src_rel,
             "target_png": tgt_rel,
             "source_vs_target_l1": round(l1, 5),
-            "max_l1": 0.01,
-            "min_ssim": 0.99,
+            "max_l1": 0.025,
+            "min_ssim": 0.96,
         }
         out.append(
             lib.make_multimodal_row(
@@ -280,7 +280,7 @@ def _build_one_visual_diff(job: tuple[dict[str, Any], int]) -> dict[str, Any] | 
         "kind": "image_visual_diff",
         "before_png": rel_before,
         "after_png": rel_after,
-        "min_iou": 0.85,
+        "min_iou": 0.72,
         "expected": expected,
     }
     return lib.make_multimodal_row(

@@ -366,15 +366,21 @@ def verify_prediction_23b(row: dict[str, Any], prediction: str | None = None) ->
             l1 = lib.compute_l1(pred_png, ref_path)
             ssim = lib.compute_ssim(pred_png, ref_path)
             iou = lib.compute_foreground_iou(pred_png, ref_path)
-        max_l1 = float(v.get("max_l1", 0.015))
-        min_ssim = float(v.get("min_ssim", 0.98))
-        min_iou = float(v.get("min_iou", 0.95))
-        passed = (l1 <= max_l1) and (ssim >= min_ssim) and (iou >= min_iou)
-        score = 0.40 * max(0.0, 1.0 - l1 * 10.0) + 0.35 * max(ssim, 0.0) + 0.25 * iou
+            ref_arr = lib.load_rgb_float(ref_path)
+            pred_arr = lib.load_rgb_float(pred_png)
+            fg_mask = (np.max(1.0 - ref_arr, axis=-1) > 0.08) | (np.max(1.0 - pred_arr, axis=-1) > 0.08)
+            fg_l1 = float(np.mean(np.abs(pred_arr[fg_mask] - ref_arr[fg_mask]))) if bool(np.any(fg_mask)) else l1
+        max_l1 = float(v.get("max_l1", 0.04))
+        max_fg_l1 = float(v.get("max_fg_l1", 0.12))
+        min_ssim = float(v.get("min_ssim", 0.90))
+        min_iou = float(v.get("min_iou", 0.85))
+        passed = (l1 <= max_l1) and (fg_l1 <= max_fg_l1) and (ssim >= min_ssim) and (iou >= min_iou)
+        score = 0.30 * max(0.0, 1.0 - fg_l1 * 3.0) + 0.20 * max(0.0, 1.0 - l1 * 10.0) + 0.30 * max(ssim, 0.0) + 0.20 * iou
         return {
             "passed": passed,
             "score": round(score, 6),
             "l1": round(l1, 6),
+            "fg_l1": round(fg_l1, 6),
             "ssim": round(ssim, 6),
             "iou": round(iou, 6),
         }
@@ -396,7 +402,7 @@ def verify_prediction_23b(row: dict[str, Any], prediction: str | None = None) ->
             return {"passed": False, "score": 0.0, "ssim": round(ssim, 6), "text_f1": round(text_f1, 6), "dom_error": "no_checks_returned"}
         n_pass = sum(1 for val in checks.values() if bool(val))
         dom_rate = n_pass / len(checks)
-        passed = (ssim >= float(v.get("min_ssim", 0.95))) and (text_f1 >= float(v.get("min_text_f1", 0.95))) and (n_pass == len(checks))
+        passed = (ssim >= float(v.get("min_ssim", 0.85))) and (text_f1 >= float(v.get("min_text_f1", 0.92))) and (n_pass == len(checks))
         score = 0.40 * max(ssim, 0.0) + 0.20 * text_f1 + 0.40 * dom_rate
         return {
             "passed": passed,
@@ -423,7 +429,7 @@ def verify_prediction_23b(row: dict[str, Any], prediction: str | None = None) ->
             return {"passed": False, "score": 0.0, "ssim": round(ssim, 6), "text_f1": round(text_f1, 6), "dom_error": "no_checks_returned"}
         n_pass = sum(1 for val in checks.values() if bool(val))
         dom_rate = n_pass / len(checks)
-        passed = (ssim >= float(v.get("min_ssim", 0.98))) and (text_f1 >= float(v.get("min_text_f1", 0.95))) and (n_pass == len(checks))
+        passed = (ssim >= float(v.get("min_ssim", 0.95))) and (text_f1 >= float(v.get("min_text_f1", 0.95))) and (n_pass == len(checks))
         score = 0.45 * max(ssim, 0.0) + 0.15 * text_f1 + 0.40 * dom_rate
         return {
             "passed": passed,

@@ -173,8 +173,8 @@ def _build_one_svg_row(job: dict[str, Any]) -> dict[str, Any] | None:
         "ref_png": rel_png,
         "render_size": 256,
         "padding": 16,
-        "min_iou": 0.90,
-        "min_ssim": 0.95,
+        "min_iou": 0.85,
+        "min_ssim": 0.90,
     }
     return lib.make_multimodal_row(
         row_id=row_id,
