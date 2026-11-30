@@ -25,6 +25,7 @@ for _p in (str(_REPO_ROOT / "training"), str(_REPO_ROOT / "tools")):
         sys.path.insert(0, _p)
 
 from tinker_js.multimodal_stage17 import (  # noqa: E402
+    SAFE_UNUSED_SPECIAL_IDS,
     Stage17MixConfig,
     build_num_datasets,
     compute_num_loss,
@@ -51,12 +52,16 @@ def evaluate_tinker_num_checkpoint(
     raw_cfg = json.loads(config_path.read_text(encoding="utf-8"))
     cfg = Stage17MixConfig(
         model=str(raw_cfg.get("model", Stage17MixConfig.model)),
+        shared_candidate_ids=bool(raw_cfg.get("shared_candidate_ids", False)),
         num_tracks=tuple(raw_cfg.get("num_tracks", Stage17MixConfig.num_tracks)),
     )
     tok = tokenizer_utils.get_tokenizer(cfg.model)
     rname = model_info.get_recommended_renderer_name(cfg.model)
     renderer = renderers.get_renderer(rname, tok)
-    candidate_pool = select_safe_candidate_pool(tok, num_slots=24, floats_per_slot=16)
+    if cfg.shared_candidate_ids:
+        candidate_pool = tuple(SAFE_UNUSED_SPECIAL_IDS[25:42])
+    else:
+        candidate_pool = select_safe_candidate_pool(tok, num_slots=24, floats_per_slot=16)
 
     _num_train, num_eval = build_num_datasets(
         set(cfg.num_tracks),
@@ -68,10 +73,14 @@ def evaluate_tinker_num_checkpoint(
         num_eval = num_eval[:limit]
 
     print(
-        f"[eval-num] label={label} tasks={len(num_eval)} checkpoint={checkpoint or cfg.model}",
+        f"[eval-num] label={label} tasks={len(num_eval)} shared_ids={cfg.shared_candidate_ids} "
+        f"checkpoint={checkpoint or cfg.model}",
         flush=True,
     )
-    prepared = [(t, *prepare_num_task_datum(renderer, t, candidate_pool)) for t in num_eval]
+    prepared = [
+        (t, *prepare_num_task_datum(renderer, t, candidate_pool, shared_candidate_ids=cfg.shared_candidate_ids))
+        for t in num_eval
+    ]
 
     output_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.monotonic()

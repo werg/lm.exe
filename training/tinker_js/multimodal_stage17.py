@@ -45,6 +45,7 @@ from tinker_num.autonomous_protocol import (  # noqa: E402
 )
 from tinker_num.eval_compare import format_comparison_markdown  # noqa: E402
 from tinker_num.log_odds_head import (  # noqa: E402
+    SAFE_UNUSED_SPECIAL_IDS,
     LogOddsReadoutSpec,
     build_multislot_datum,
     build_prompt_with_readout_slots,
@@ -211,14 +212,25 @@ def dispatch_unified_verifier(row: dict[str, Any], pred_text: str) -> dict[str, 
 # 3. Safe Tail-Vocab Numerical Datum Preparation + Autonomous Trigger Mixing
 # ---------------------------------------------------------------------------
 
-def bind_safe_candidate_pool(spec: LogOddsReadoutSpec, candidate_pool: tuple[int, ...]) -> LogOddsReadoutSpec:
-    """Bind a tokenizer-verified zero-collision tail candidate pool onto a `LogOddsReadoutSpec`."""
+def bind_safe_candidate_pool(
+    spec: LogOddsReadoutSpec,
+    candidate_pool: tuple[int, ...],
+    *,
+    shared_candidate_ids: bool = False,
+) -> LogOddsReadoutSpec:
+    """Bind a tokenizer-verified zero-collision tail candidate pool onto a `LogOddsReadoutSpec`.
+
+    When `shared_candidate_ids=True`, all readout slots share the same K <= 20 pure
+    `<|unused_*|>` candidate IDs (`SAFE_UNUSED_SPECIAL_IDS[25:42]`), enabling 1-prefill
+    multi-slot readout, 100% unembedding transfer across slots, and zero non-unused vocab touch.
+    """
     return LogOddsReadoutSpec(
         num_slots=spec.num_slots,
         floats_per_slot=spec.floats_per_slot,
         base_token_id=spec.base_token_id,
         output_dim=spec.output_dim,
         candidate_pool=candidate_pool,
+        shared_candidate_ids=shared_candidate_ids,
     )
 
 
@@ -229,11 +241,14 @@ def prepare_num_task_datum(
     *,
     effort: float = 0.0,
     include_autonomous_trigger_prefix: bool = True,
+    shared_candidate_ids: bool = False,
 ) -> tuple[Any, list[int], LogOddsReadoutSpec, Any]:
     """Prepare a multimodal/text `tinker_num` task datum with safe zero-collision tail token IDs."""
     from tinker import types
 
-    safe_spec = bind_safe_candidate_pool(task.readout_spec, candidate_pool)
+    safe_spec = bind_safe_candidate_pool(
+        task.readout_spec, candidate_pool, shared_candidate_ids=shared_candidate_ids
+    )
     img = getattr(task, "input_image", None)
     imgs = [img] if img is not None else None
     kind_name = num_task_track_name(task).replace("/", "_")
@@ -280,6 +295,8 @@ class Stage17MixConfig:
     checkpoint_every: int = 25
     lr: float = 1.5e-5
     num_lr: float = 1.2e-4
+    num_grad_clip_norm: float = 0.5
+    shared_candidate_ids: bool = False
     num_tracks: tuple[str, ...] = ("0", "a", "b", "c", "d", "e", "f")
     sft_sources: tuple[dict[str, Any], ...] = ()
 
@@ -338,7 +355,11 @@ def run_stage17_unified_sft(
     tokenizer = get_tokenizer(cfg.model)
     rname = model_info.get_recommended_renderer_name(cfg.model)
     renderer = get_renderer(rname, tokenizer)
-    candidate_pool = select_safe_candidate_pool(tokenizer, num_slots=24, floats_per_slot=16)
+    if cfg.shared_candidate_ids:
+        # 17 pure `<|unused_*|>` special tokens (disjoint from slots 0..24 markers!)
+        candidate_pool = tuple(SAFE_UNUSED_SPECIAL_IDS[25:42])
+    else:
+        candidate_pool = select_safe_candidate_pool(tokenizer, num_slots=24, floats_per_slot=16)
 
     sft_pool = load_weighted_sft_pool(list(cfg.sft_sources))
     num_train, num_eval = build_num_datasets(
@@ -370,7 +391,9 @@ def run_stage17_unified_sft(
                 sft_checked += 1
         num_checked = 0
         for task in num_train[:12]:
-            mi, pos, safe_spec, datum = prepare_num_task_datum(renderer, task, candidate_pool)
+            mi, pos, safe_spec, datum = prepare_num_task_datum(
+                renderer, task, candidate_pool, shared_candidate_ids=cfg.shared_candidate_ids
+            )
             assert int(mi.length) <= cfg.max_ctx
             assert len(pos) == safe_spec.num_slots
             assert datum is not None
@@ -440,8 +463,14 @@ def run_stage17_unified_sft(
 
         rng = np.random.default_rng(17 + start_step)
         print("[stage17] pre-rendering tinker_num train & eval datums...", flush=True)
-        prepared_num = [(t, *prepare_num_task_datum(renderer, t, candidate_pool)) for t in num_train]
-        prepared_num_eval = [(t, *prepare_num_task_datum(renderer, t, candidate_pool)) for t in num_eval]
+        prepared_num = [
+            (t, *prepare_num_task_datum(renderer, t, candidate_pool, shared_candidate_ids=cfg.shared_candidate_ids))
+            for t in num_train
+        ]
+        prepared_num_eval = [
+            (t, *prepare_num_task_datum(renderer, t, candidate_pool, shared_candidate_ids=cfg.shared_candidate_ids))
+            for t in num_eval
+        ]
         prepared_calib = [
             item for item in prepared_num if num_task_track_name(item[0]).startswith("track_0/")
         ] or prepared_num
@@ -488,7 +517,12 @@ def run_stage17_unified_sft(
                 # Linear warmup for first 10% of steps
                 warmup_mult = min(1.0, step / max(1, cfg.total_steps // 10))
                 tc.forward_backward_custom(datums, _num_loss_fn).result()
-                tc.optim_step(types.AdamParams(learning_rate=cfg.num_lr * cos_mult * warmup_mult, grad_clip_norm=0.5)).result()
+                tc.optim_step(
+                    types.AdamParams(
+                        learning_rate=cfg.num_lr * cos_mult * warmup_mult,
+                        grad_clip_norm=cfg.num_grad_clip_norm,
+                    )
+                ).result()
                 if num_losses:
                     step_rec["num_loss"] = round(float(np.mean(num_losses)), 5)
                     step_rec["num_tracks"] = {k: round(float(np.mean(v)), 4) for k, v in sorted(by_tr.items())}
@@ -640,6 +674,8 @@ def main(argv: list[str] | None = None) -> int:
         checkpoint_every=int(raw.get("checkpoint_every", 25)),
         lr=float(raw.get("lr", 1.5e-5)),
         num_lr=float(raw.get("num_lr", 1.2e-4)),
+        num_grad_clip_norm=float(raw.get("num_grad_clip_norm", 0.5)),
+        shared_candidate_ids=bool(raw.get("shared_candidate_ids", False)),
         num_tracks=tuple(raw.get("num_tracks", ("0", "a", "b", "c", "d", "e", "f"))),
         sft_sources=tuple(raw.get("sft_sources", ())),
     )
