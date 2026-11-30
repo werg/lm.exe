@@ -2,21 +2,26 @@
 
 Unifies ALL `lm.exe` capabilities onto a SINGLE shared `thinkingmachines/Inkling-2-Mini:peft:65536:free`
 LoRA adapter (`train_attn=True, train_mlp=True, train_unembed=True`, continuing directly from
-Stage 16B RL without a cold start):
-  1. 20-language real-OSS execution & formal-contract `spec_to_exec` (Waves 1-22C)
+Stage 16A-SFT50 without a cold start):
+  1. 20-language real-OSS execution & formal-contract `spec_to_exec` + proof repair (Waves 1-22C)
   2. Multimodal Vision, HTML/SVG, Un-minification, Multi-file Stateful Web (Waves 23/23B/23C)
   3. 3D Modeling, Editing, Native `trimesh`/`manifold3d`, & Multi-Turn Visual-Feedback Loops (Waves 24/24B/25)
   4. Differentiable Continuous Numerical Output (`tinker_num` Tracks 0 & A-F + autonomous `<|num_readout|>`
      protocol), interleaved via `forward_backward_custom` using zero-collision unused/non-ASCII tail
      vocabulary token IDs (`select_safe_candidate_pool`)!
 
-Designed to be completely self-contained and safe to test while Stage 16B RL is running;
-can be invoked directly as `training/tinker_js/multimodal_stage17.py` or imported by `runner.py`.
+Features:
+  - Lossless hydration for BOTH multi-turn `lm.exe` tool-calling (`tool_declare`, `tool_calls`, `tool`)
+    AND multimodal `ImageChunk` conversations (`image_path` -> `PIL.Image`, `mi.length` budgeting).
+  - Fault-tolerant per-row error skipping, per-step `metrics.jsonl` logging, periodic recovery
+    checkpointing with automatic pruning of superseded `stage17-rec-*` remote checkpoints,
+    `--resume` support, and automatic held-out `tinker_num` single-prefill evaluation + scoreboard.
 """
 
 from __future__ import annotations
 
 import argparse
+import copy
 from dataclasses import dataclass
 import importlib
 import json
@@ -36,26 +41,26 @@ for _p in (str(_REPO_ROOT / "training"), str(_REPO_ROOT / "tools")):
         sys.path.insert(0, _p)
 
 from tinker_num.autonomous_protocol import (  # noqa: E402
-    build_autonomous_sft_messages,
     format_num_readout_trigger,
 )
+from tinker_num.eval_compare import format_comparison_markdown  # noqa: E402
 from tinker_num.log_odds_head import (  # noqa: E402
     LogOddsReadoutSpec,
     build_multislot_datum,
     build_prompt_with_readout_slots,
     extract_multislot_log_odds,
+    readout_single_prefill,
     select_safe_candidate_pool,
 )
 from tinker_num.train_prototype import (  # noqa: E402
     _build_datasets as build_num_datasets,
     _compute_any_loss as compute_num_loss,
     _task_track_name as num_task_track_name,
-    compute_any_rl_reward as compute_num_rl_reward,
 )
 
 
 # ---------------------------------------------------------------------------
-# 1. Native Multimodal Message Hydration & `mi.length` Datum Builder
+# 1. Lossless Multimodal + Tool-Call Hydration & `mi.length` Datum Builder
 # ---------------------------------------------------------------------------
 
 def hydrate_multimodal_messages(
@@ -64,15 +69,16 @@ def hydrate_multimodal_messages(
     repo_root: Path = _REPO_ROOT,
     training: bool = False,
 ) -> list[dict[str, Any]]:
-    """Hydrate `image_path` parts into live RGB `PIL.Image` parts for `TmlV0Renderer`.
+    """Losslessly hydrate `image_path` parts into live RGB `PIL.Image` parts for `TmlV0Renderer`.
 
-    Supports single-turn AND multi-turn conversations (e.g. Wave 25 visual-feedback tool loops)
-    as well as structured `[{"type": "thinking", ...}, {"type": "text", ...}]` assistant content.
+    Preserves `tool_declare`, `tool_calls`, `tool_call_id`, `name`, `thinking`, and all
+    multi-turn fields across both `lm.exe` tool trajectories and multimodal visual loops.
     """
     hydrated: list[dict[str, Any]] = []
     for msg in messages:
-        role = str(msg["role"])
-        content = msg.get("content")
+        item = copy.deepcopy(dict(msg))
+        role = str(item["role"])
+        content = item.get("content")
         if isinstance(content, list):
             new_parts: list[dict[str, Any]] = []
             for part in content:
@@ -85,13 +91,9 @@ def hydrate_multimodal_messages(
                     new_parts.append({"type": "image", "image": rgb})
                 else:
                     new_parts.append(part)
-            new_content: Any = new_parts
-        else:
-            new_content = content
-        item: dict[str, Any] = {"role": role, "content": new_content}
+            item["content"] = new_parts
         if training:
-            # Train on all assistant turns (supports multi-turn visual refinement loops!)
-            item["trainable"] = role == "assistant"
+            item["trainable"] = role == "assistant" and item.get("trainable", True) is not False
         hydrated.append(item)
     return hydrated
 
@@ -105,7 +107,7 @@ def build_multimodal_sft_datums(
     max_ctx: int = 65536,
     repo_root: Path = _REPO_ROOT,
 ) -> tuple[list[Any], int]:
-    """Render any text or multimodal JSONL row into Tinker `Datum` objects using `mi.length`."""
+    """Render any text, tool-calling, or multimodal JSONL row into Tinker `Datum` objects using `mi.length`."""
     from tinker_cookbook.supervised.common import datum_from_model_input_weights
 
     msgs = hydrate_multimodal_messages(row["messages"], repo_root=repo_root, training=True)
@@ -158,7 +160,6 @@ def dispatch_unified_verifier(row: dict[str, Any], pred_text: str) -> dict[str, 
     """Deterministically verify any Wave 22C / 23 / 23B / 23C / 24 / 24B / 25 row."""
     verifier = row.get("verifier") or {}
     kind = str(verifier.get("kind") or "")
-    # Wave 25 visual-loop trajectories wrap an inner target verifier under `final_verifier` or `verifier`
     if kind.startswith("visual_loop_") and isinstance(verifier.get("inner_verifier"), dict):
         inner_row = {**row, "verifier": verifier["inner_verifier"]}
         return dispatch_unified_verifier(inner_row, pred_text)
@@ -202,7 +203,6 @@ def prepare_num_task_datum(
     kind_name = num_task_track_name(task).replace("/", "_")
 
     if include_autonomous_trigger_prefix:
-        # Train continuous readout immediately following the autonomous `<|num_readout ...|>` tag!
         trig = format_num_readout_trigger(kind_name, safe_spec.effective_dim, safe_spec.num_slots)
         prompt_with_hint = (
             f"{task.prompt}\n"
@@ -211,7 +211,6 @@ def prepare_num_task_datum(
         base_mi, base_pos = build_prompt_with_readout_slots(
             renderer, prompt_with_hint, safe_spec, images=imgs, effort=effort
         )
-        # Insert trigger text tokens immediately BEFORE the M `<|unused_*|>` marker tokens
         trig_toks = renderer.tokenizer.encode(trig, add_special_tokens=False)
         chunks = list(base_mi.chunks)
         marker_chunk = chunks.pop()
@@ -237,13 +236,14 @@ class Stage17MixConfig:
     output_dir: str = "runs/inkling-v15-stage17-unified"
     max_ctx: int = 65536
     effort: float = 0.5
-    total_steps: int = 120
+    total_steps: int = 150
     sft_batch_size: int = 12
     num_batch_size: int = 8
-    num_every_n_steps: int = 2       # interleave differentiable numerical batch every N steps!
-    calib_warmup_steps: int = 12     # start with Track 0 visual/q10 calibration warmstart!
+    num_every_n_steps: int = 2
+    calib_warmup_steps: int = 12
+    checkpoint_every: int = 25
     lr: float = 1.5e-5
-    num_lr: float = 1.2e-4           # higher LR for fresh rare-vocab unembed readout rows
+    num_lr: float = 1.2e-4
     num_tracks: tuple[str, ...] = ("0", "a", "b", "c", "d", "e", "f")
     sft_sources: tuple[dict[str, Any], ...] = ()
 
@@ -252,8 +252,10 @@ def load_weighted_sft_pool(
     sources: list[dict[str, Any]],
     *,
     repo_root: Path = _REPO_ROOT,
+    seed: int = 17,
 ) -> list[dict[str, Any]]:
-    """Load and deterministically interleave existing JSONL sources with per-source weights."""
+    """Load and deterministically interleave existing JSONL sources with `max_rows` & `repeat`."""
+    rng = np.random.default_rng(seed)
     rows: list[dict[str, Any]] = []
     for src in sources:
         p = Path(src["path"])
@@ -262,16 +264,37 @@ def load_weighted_sft_pool(
         if not p.is_file():
             continue
         weight = max(1, int(src.get("repeat", 1)))
+        max_rows = src.get("max_rows")
         with p.open("r", encoding="utf-8") as fh:
             loaded = [json.loads(ln) for ln in fh if ln.strip()]
+        if max_rows is not None and len(loaded) > int(max_rows):
+            sel = sorted(rng.choice(len(loaded), size=int(max_rows), replace=False).tolist())
+            loaded = [loaded[i] for i in sel]
         for _ in range(weight):
             for r in loaded:
                 rows.append({**r, "_source_name": src.get("name", p.stem)})
     return rows
 
 
-def run_stage17_unified_sft(cfg: Stage17MixConfig, *, dry_run: bool = False) -> dict[str, Any]:
-    """Run Stage 17 Unified Interleaved SFT (Text + Multimodal + Visual-Loop + `tinker_num`)."""
+def _safe_delete_remote_checkpoint(tinker_path: str | None) -> None:
+    if not tinker_path:
+        return
+    try:
+        import tinker
+        rc = tinker.RestClient()
+        rc.delete_checkpoint_from_tinker_path(tinker_path).result()
+        print(f"[stage17] pruned superseded checkpoint: {tinker_path}", flush=True)
+    except Exception as exc:
+        print(f"[stage17] warn: failed to prune {tinker_path}: {exc}", flush=True)
+
+
+def run_stage17_unified_sft(
+    cfg: Stage17MixConfig,
+    *,
+    dry_run: bool = False,
+    resume: bool = False,
+) -> dict[str, Any]:
+    """Run Stage 17 Unified Interleaved SFT (Text + Tool + Multimodal + Visual-Loop + `tinker_num`)."""
     from tinker_cookbook import model_info
     from tinker_cookbook.renderers import TrainOnWhat, get_renderer
     from tinker_cookbook.tokenizer_utils import get_tokenizer
@@ -291,10 +314,17 @@ def run_stage17_unified_sft(cfg: Stage17MixConfig, *, dry_run: bool = False) -> 
     calib_tasks = [t for t in num_train if num_task_track_name(t).startswith("track_0/")]
 
     if dry_run:
-        # Verify multimodal datum construction + safe tail-vocab numerical datum construction locally!
+        # Check at least 1 row from EVERY configured SFT source so tool_declare + multimodal both verify!
+        seen_src: set[str] = set()
+        sample_rows: list[dict[str, Any]] = []
+        for row in sft_pool:
+            sn = str(row.get("_source_name", ""))
+            if sn not in seen_src:
+                seen_src.add(sn)
+                sample_rows.append(row)
         sft_checked = 0
         max_sft_len = 0
-        for row in sft_pool[:16]:
+        for row in sample_rows:
             if "messages" in row:
                 datums, ln = build_multimodal_sft_datums(
                     renderer, TrainOnWhat.CUSTOMIZED, row, effort=cfg.effort, max_ctx=cfg.max_ctx
@@ -311,6 +341,7 @@ def run_stage17_unified_sft(cfg: Stage17MixConfig, *, dry_run: bool = False) -> 
             num_checked += 1
         return {
             "mode": "dry_run",
+            "sft_sources_checked": sorted(seen_src),
             "sft_pool_size": len(sft_pool),
             "sft_checked": sft_checked,
             "max_sft_len": max_sft_len,
@@ -331,12 +362,36 @@ def run_stage17_unified_sft(cfg: Stage17MixConfig, *, dry_run: bool = False) -> 
     if not out_dir.is_absolute():
         out_dir = _REPO_ROOT / out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
+    state_file = out_dir / "state.json"
+    metrics_file = out_dir / "metrics.jsonl"
     t0 = time.monotonic()
+
+    start_step = 1
+    load_ckpt = cfg.initial_checkpoint
+    prev_rec_train: str | None = None
+    prev_rec_sampler: str | None = None
+    history: list[dict[str, Any]] = []
+
+    if resume and state_file.is_file():
+        st = json.loads(state_file.read_text(encoding="utf-8"))
+        start_step = int(st.get("completed_step", 0)) + 1
+        if st.get("recovery_training_checkpoint"):
+            load_ckpt = str(st["recovery_training_checkpoint"])
+            prev_rec_train = load_ckpt
+            prev_rec_sampler = st.get("recovery_sampler_checkpoint")
+        print(f"[stage17] resuming from step {start_step} via {load_ckpt}", flush=True)
+
+    print(
+        f"[stage17] starting unified SFT+Num: steps={start_step}..{cfg.total_steps}, "
+        f"sft_pool={len(sft_pool)}, num_train={len(num_train)}, num_eval={len(num_eval)}, "
+        f"init={load_ckpt}",
+        flush=True,
+    )
 
     sc = tinker.ServiceClient()
     try:
-        if cfg.initial_checkpoint:
-            tc = sc.create_training_client_from_state(cfg.initial_checkpoint).result()
+        if load_ckpt:
+            tc = sc.create_training_client_from_state(load_ckpt).result()
         else:
             tc = sc.create_lora_training_client(
                 base_model=cfg.model,
@@ -347,20 +402,19 @@ def run_stage17_unified_sft(cfg: Stage17MixConfig, *, dry_run: bool = False) -> 
                 train_unembed=True,
             ).result()
 
-        rng = np.random.default_rng(17)
-        prepared_num = [
-            (t, *prepare_num_task_datum(renderer, t, candidate_pool))
-            for t in num_train
-        ]
+        rng = np.random.default_rng(17 + start_step)
+        print("[stage17] pre-rendering tinker_num train & eval datums...", flush=True)
+        prepared_num = [(t, *prepare_num_task_datum(renderer, t, candidate_pool)) for t in num_train]
+        prepared_num_eval = [(t, *prepare_num_task_datum(renderer, t, candidate_pool)) for t in num_eval]
         prepared_calib = [
             item for item in prepared_num if num_task_track_name(item[0]).startswith("track_0/")
         ] or prepared_num
 
-        history: list[dict[str, Any]] = []
         sft_cursor = 0
         sft_order = list(rng.permutation(len(sft_pool))) if sft_pool else []
 
-        for step in range(1, cfg.total_steps + 1):
+        for step in range(start_step, cfg.total_steps + 1):
+            st0 = time.monotonic()
             step_rec: dict[str, Any] = {"step": step}
             prog = (step - 1) / max(1, cfg.total_steps - 1)
             cos_mult = 0.1 + 0.45 * (1.0 + math.cos(math.pi * prog))
@@ -373,24 +427,32 @@ def run_stage17_unified_sft(cfg: Stage17MixConfig, *, dry_run: bool = False) -> 
                 batch_items = [pool_src[int(i)] for i in idxs]
                 datums = [item[4] for item in batch_items]
                 num_losses: list[float] = []
+                by_tr: dict[str, list[float]] = {}
 
                 def _num_loss_fn(_data: list[Any], logprobs_list: list[torch.Tensor]) -> tuple[torch.Tensor, dict[str, float]]:
                     losses = []
                     for (task, _mi, pos, safe_spec, _d), lp in zip(batch_items, logprobs_list):
                         z = extract_multislot_log_odds(lp, pos, safe_spec)
                         lv, _m = compute_num_loss(z, task)
-                        losses.append(lv)
-                        num_losses.append(float(lv.detach().item()))
-                    tot = torch.stack(losses).mean()
+                        if torch.isfinite(lv):
+                            losses.append(lv)
+                            val = float(lv.detach().item())
+                            num_losses.append(val)
+                            by_tr.setdefault(num_task_track_name(task), []).append(val)
+                    tot = torch.stack(losses).mean() if losses else torch.tensor(0.0, requires_grad=True)
                     return tot, {"num_loss": float(tot.detach().item())}
 
                 tc.forward_backward_custom(datums, _num_loss_fn).result()
                 tc.optim_step(types.AdamParams(learning_rate=cfg.num_lr * cos_mult, grad_clip_norm=1.0)).result()
-                step_rec["num_loss"] = round(float(np.mean(num_losses)), 5)
+                if num_losses:
+                    step_rec["num_loss"] = round(float(np.mean(num_losses)), 5)
+                    step_rec["num_tracks"] = {k: round(float(np.mean(v)), 4) for k, v in sorted(by_tr.items())}
 
-            # 2) Unified multimodal + text SFT batch (after initial calibration warmup)
+            # 2) Unified multimodal + tool + text SFT batch (after initial calibration warmup)
             if step > cfg.calib_warmup_steps and sft_pool:
                 batch_datums: list[Any] = []
+                skipped = 0
+                src_counts: dict[str, int] = {}
                 for _ in range(cfg.sft_batch_size):
                     if sft_cursor >= len(sft_order):
                         sft_order = list(rng.permutation(len(sft_pool)))
@@ -402,28 +464,107 @@ def run_stage17_unified_sft(cfg: Stage17MixConfig, *, dry_run: bool = False) -> 
                             renderer, TrainOnWhat.CUSTOMIZED, row, effort=cfg.effort, max_ctx=cfg.max_ctx
                         )
                         batch_datums.extend(ds)
-                    except Exception:
-                        continue
+                        sn = str(row.get("_source_name", "unknown"))
+                        src_counts[sn] = src_counts.get(sn, 0) + 1
+                    except Exception as exc:
+                        skipped += 1
+                        if skipped <= 2:
+                            print(f"[stage17] skip row {row.get('id')}: {type(exc).__name__}: {exc}", flush=True)
                 if batch_datums:
                     fb = tc.forward_backward(batch_datums, loss_fn="cross_entropy").result()
                     tc.optim_step(types.AdamParams(learning_rate=cfg.lr * cos_mult, grad_clip_norm=1.0)).result()
                     step_rec["sft_loss"] = round(float(fb.metrics.get("loss:sum", 0.0)), 5)
+                    step_rec["sft_datums"] = len(batch_datums)
+                    step_rec["sft_skipped"] = skipped
+                    step_rec["sft_sources"] = src_counts
 
+            step_rec["elapsed_s"] = round(time.monotonic() - st0, 2)
             history.append(step_rec)
-            if step % 10 == 0 or step == cfg.total_steps:
-                print(f"[stage17] step {step}/{cfg.total_steps}: {step_rec}", flush=True)
+            with metrics_file.open("a", encoding="utf-8") as mfh:
+                mfh.write(json.dumps(step_rec) + "\n")
 
-        saved = tc.save_state(name=f"stage17-sft-{cfg.total_steps:06d}").result()
-        sampler_saved = tc.save_weights_for_sampler(name=f"stage17-sft-{cfg.total_steps:06d}").result()
+            if step <= 5 or step % 5 == 0 or step == cfg.total_steps:
+                print(
+                    f"[stage17] step {step:3d}/{cfg.total_steps}: "
+                    f"sft={step_rec.get('sft_loss', '-')} num={step_rec.get('num_loss', '-')} "
+                    f"t={step_rec['elapsed_s']}s",
+                    flush=True,
+                )
+
+            # Periodic recovery checkpoint + auto-prune previous recovery checkpoint
+            if cfg.checkpoint_every > 0 and step < cfg.total_steps and step % cfg.checkpoint_every == 0:
+                rec_tr = tc.save_state(name=f"stage17-rec-{step:06d}").result()
+                rec_sm = tc.save_weights_for_sampler(name=f"stage17-step-{step:06d}").result()
+                state_payload = {
+                    "completed_step": step,
+                    "recovery_training_checkpoint": rec_tr.path,
+                    "recovery_sampler_checkpoint": rec_sm.path,
+                    "candidate_pool_size": len(candidate_pool),
+                }
+                state_file.write_text(json.dumps(state_payload, indent=2), encoding="utf-8")
+                print(f"[stage17] saved recovery checkpoint @ step {step}: {rec_sm.path}", flush=True)
+                if prev_rec_train and prev_rec_train != cfg.initial_checkpoint:
+                    _safe_delete_remote_checkpoint(prev_rec_train)
+                prev_rec_train = rec_tr.path
+                prev_rec_sampler = rec_sm.path
+
+        # Final save & prune last recovery training checkpoint
+        saved = tc.save_state(name=f"stage17-final-{cfg.total_steps:06d}").result()
+        sampler_saved = tc.save_weights_for_sampler(name=f"stage17-final-{cfg.total_steps:06d}").result()
+        if prev_rec_train and prev_rec_train != cfg.initial_checkpoint and prev_rec_train != saved.path:
+            _safe_delete_remote_checkpoint(prev_rec_train)
+
+        state_file.write_text(
+            json.dumps(
+                {
+                    "completed_step": cfg.total_steps,
+                    "recovery_training_checkpoint": saved.path,
+                    "recovery_sampler_checkpoint": sampler_saved.path,
+                    "final": True,
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+
+        # Held-out single-prefill `tinker_num` evaluation (Tracks 0 & A-F)
+        print(f"[stage17] evaluating held-out tinker_num ({len(prepared_num_eval)} tasks)...", flush=True)
+        sampler = sc.create_sampling_client(model_path=sampler_saved.path).result()
+        eval_by_sub: dict[str, list[dict[str, float]]] = {}
+        for task, mi, pos, safe_spec, _d in prepared_num_eval:
+            try:
+                z_infer = readout_single_prefill(sampler, mi, pos, safe_spec)
+                with torch.no_grad():
+                    loss_e, m_e = compute_num_loss(z_infer, task)
+                m_e["loss"] = float(loss_e.item())
+                m_e["readout_tokens"] = float(safe_spec.num_slots)
+                m_e["continuous_floats"] = float(safe_spec.effective_dim)
+                eval_by_sub.setdefault(num_task_track_name(task), []).append(m_e)
+            except Exception as exc:
+                print(f"[stage17] num eval skip {task.task_id}: {exc}", flush=True)
+
+        eval_num_summary = {
+            k: {mk: round(float(np.mean([r[mk] for r in rows])), 5) for mk in rows[0]}
+            for k, rows in sorted(eval_by_sub.items())
+        }
+        (out_dir / "num_scoreboard.md").write_text(
+            format_comparison_markdown(eval_num_summary), encoding="utf-8"
+        )
+
         summary = {
             "model": cfg.model,
             "initial_checkpoint": cfg.initial_checkpoint,
             "training_checkpoint": saved.path,
             "sampler_checkpoint": sampler_saved.path,
+            "total_steps": cfg.total_steps,
+            "sft_pool_size": len(sft_pool),
+            "num_train_size": len(num_train),
+            "num_eval_size": len(num_eval),
             "elapsed_seconds": round(time.monotonic() - t0, 2),
-            "history": history,
+            "eval_num_summary": eval_num_summary,
         }
         (out_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+        print(f"[stage17] DONE! sampler={sampler_saved.path}", flush=True)
         return summary
     finally:
         try:
@@ -436,6 +577,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--config", type=Path, required=True)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--resume", action="store_true")
     args = ap.parse_args(argv)
     raw = json.loads(args.config.read_text(encoding="utf-8"))
     cfg = Stage17MixConfig(
@@ -444,17 +586,18 @@ def main(argv: list[str] | None = None) -> int:
         output_dir=str(raw.get("output_dir", Stage17MixConfig.output_dir)),
         max_ctx=int(raw.get("max_ctx", 65536)),
         effort=float(raw.get("effort", 0.5)),
-        total_steps=int(raw.get("total_steps", 120)),
+        total_steps=int(raw.get("total_steps", 150)),
         sft_batch_size=int(raw.get("sft_batch_size", 12)),
         num_batch_size=int(raw.get("num_batch_size", 8)),
         num_every_n_steps=int(raw.get("num_every_n_steps", 2)),
         calib_warmup_steps=int(raw.get("calib_warmup_steps", 12)),
+        checkpoint_every=int(raw.get("checkpoint_every", 25)),
         lr=float(raw.get("lr", 1.5e-5)),
         num_lr=float(raw.get("num_lr", 1.2e-4)),
         num_tracks=tuple(raw.get("num_tracks", ("0", "a", "b", "c", "d", "e", "f"))),
         sft_sources=tuple(raw.get("sft_sources", ())),
     )
-    res = run_stage17_unified_sft(cfg, dry_run=args.dry_run)
+    res = run_stage17_unified_sft(cfg, dry_run=args.dry_run, resume=args.resume)
     print(json.dumps(res, indent=2))
     return 0
 
