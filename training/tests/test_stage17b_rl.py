@@ -12,6 +12,7 @@ from tinker_js.stage17b_unified_rl import (
     compute_group_advantages,
     compute_single_turn_reward,
     compute_visual_loop_reward,
+    persist_trajectory_messages,
     run_stage17b_unified_rl,
 )
 
@@ -120,6 +121,33 @@ class TestStage17BUnifiedRL(unittest.TestCase):
         self.assertEqual(res["num_train"], 0)
         self.assertEqual(res["checked_single"], 4)
         self.assertEqual(res["checked_vloop"], 2)
+
+    def test_persist_trajectory_messages_copies_ephemeral_images(self) -> None:
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as td_tmp, tempfile.TemporaryDirectory() as td_dst:
+            tmp_png = Path(td_tmp) / "obs_turn1.png"
+            tmp_png.write_bytes(b"\x89PNG\r\n\x1a\nfake")
+            repo_root = Path(__file__).resolve().parents[2]
+            existing_repo_file = Path(__file__).resolve()
+            msgs = [
+                {
+                    "role": "tool",
+                    "content": [
+                        {"type": "image_path", "path": str(tmp_png)},
+                        {"type": "image_path", "path": str(existing_repo_file)},
+                        {"type": "text", "text": "diff obs"},
+                    ],
+                }
+            ]
+            persisted = persist_trajectory_messages(
+                msgs, image_dir=Path(td_dst), prefix="s0001_vl_task_g0", repo_root=repo_root
+            )
+            parts = persisted[0]["content"]
+            copied = Path(parts[0]["path"])
+            self.assertTrue(copied.is_file())
+            self.assertEqual(copied.read_bytes(), b"\x89PNG\r\n\x1a\nfake")
+            self.assertEqual(parts[1]["path"], "training/tests/test_stage17b_rl.py")
 
 
 if __name__ == "__main__":

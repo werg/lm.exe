@@ -25,6 +25,7 @@
   "num_batch_size": 0,
   "num_every_n_steps": 0,
   "shared_candidate_ids": true,
+  "record_trajectories": true,
   "checkpoint_every": 10,
   "concurrency": 6,
   "num_tracks": [],

@@ -16,10 +16,13 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
+import copy
 from dataclasses import dataclass
 import json
 import math
 from pathlib import Path
+import re
+import shutil
 import sys
 import tempfile
 import time
@@ -171,6 +174,65 @@ def build_multimodal_rl_datum(
     )
 
 
+def _format_assistant_distill_message(thinking: str | None, visible: str) -> dict[str, Any]:
+    """Build a canonical `TmlV0`-compatible assistant message preserving thinking + text."""
+    if thinking and thinking.strip():
+        return {
+            "role": "assistant",
+            "content": [
+                {"type": "thinking", "thinking": thinking.strip()},
+                {"type": "text", "text": visible},
+            ],
+        }
+    return {"role": "assistant", "content": visible}
+
+
+def persist_trajectory_messages(
+    messages: list[dict[str, Any]],
+    *,
+    image_dir: Path,
+    prefix: str,
+    repo_root: Path = _REPO_ROOT,
+) -> list[dict[str, Any]]:
+    """Deep-copy `messages` for distillation, persisting any ephemeral/temp `image_path` files."""
+    saved: list[dict[str, Any]] = []
+    img_idx = 0
+    repo_resolved = repo_root.resolve()
+    safe_prefix = re.sub(r"[^a-zA-Z0-9_.-]+", "_", prefix)[:80]
+    for msg in messages:
+        item = copy.deepcopy(dict(msg))
+        content = item.get("content")
+        if isinstance(content, list):
+            new_parts: list[dict[str, Any]] = []
+            for part in content:
+                if isinstance(part, dict) and part.get("type") == "image_path" and part.get("path"):
+                    raw_p = Path(str(part["path"]))
+                    resolved = raw_p.resolve() if raw_p.is_absolute() else (repo_resolved / raw_p).resolve()
+                    try:
+                        rel = resolved.relative_to(repo_resolved)
+                        new_parts.append({"type": "image_path", "path": str(rel)})
+                    except ValueError:
+                        # Ephemeral temp file (e.g. VisualLoopEnv obs_*.png) -> copy into distill_images/
+                        if resolved.is_file():
+                            image_dir.mkdir(parents=True, exist_ok=True)
+                            ext = resolved.suffix or ".png"
+                            dst = image_dir / f"{safe_prefix}_{img_idx:02d}{ext}"
+                            shutil.copy2(resolved, dst)
+                            img_idx += 1
+                            try:
+                                rel_dst = dst.resolve().relative_to(repo_resolved)
+                                new_parts.append({"type": "image_path", "path": str(rel_dst)})
+                            except ValueError:
+                                new_parts.append({"type": "image_path", "path": str(dst.resolve())})
+                        else:
+                            new_parts.append(part)
+                else:
+                    new_parts.append(part)
+            item["content"] = new_parts
+        saved.append(item)
+    return saved
+
+
 @dataclass(frozen=True)
 class Stage17BRLConfig:
     model: str = "thinkingmachines/Inkling-2-Mini:peft:65536:free"
@@ -199,6 +261,7 @@ class Stage17BRLConfig:
     num_batch_size: int = 8
     num_every_n_steps: int = 4
     shared_candidate_ids: bool = True
+    record_trajectories: bool = True
     checkpoint_every: int = 10
     concurrency: int = 6
     num_tracks: tuple[str, ...] = ("0", "a", "b", "c", "d", "e", "f")
@@ -288,6 +351,9 @@ def run_stage17b_unified_rl(
     out_dir.mkdir(parents=True, exist_ok=True)
     state_file = out_dir / "state.json"
     metrics_file = out_dir / "metrics.jsonl"
+    all_traj_file = out_dir / "rollout_trajectories.jsonl"
+    distill_traj_file = out_dir / "distill_trajectories.jsonl"
+    distill_img_dir = out_dir / "distill_images"
     t0 = time.monotonic()
 
     start_step = 1
@@ -372,6 +438,8 @@ def run_stage17b_unified_rl(
             vloop_rewards: list[float] = []
             vloop_passes: list[bool] = []
             vloop_lifts: list[float] = []
+            step_all_trajs: list[dict[str, Any]] = []
+            step_distill_trajs: list[dict[str, Any]] = []
 
             # --- 0) Live 20-language + Formal + spec_to_exec Bridge GRPO rollouts ---
             if bridge is not None and bridge_adapter is not None and bridge_pool and cfg.bridge_tasks_per_step > 0:
@@ -384,7 +452,7 @@ def run_stage17b_unified_rl(
                 b_idxs = rng.choice(len(bridge_pool), size=min(cfg.bridge_tasks_per_step, len(bridge_pool)), replace=False)
                 b_rows = [bridge_pool[int(i)] for i in b_idxs]
 
-                def _rollout_bridge_one(row: dict[str, Any], g_idx: int) -> tuple[list[dict[str, Any]], float, bool, bool]:
+                def _rollout_bridge_one(row: dict[str, Any], g_idx: int) -> tuple[list[dict[str, Any]], float, bool, bool, dict[str, Any]]:
                     task_obj = dict(row["task"])
                     override = extract_spec_to_exec_prompt_prefix(row) if is_spec_to_exec_row(row) else None
                     rec = bridge_rollout(
@@ -409,10 +477,28 @@ def run_stage17b_unified_rl(
                         expected_external=int(grade.get("expectedExternalCalls") or 0),
                     )
                     is_tr = fc in {"truncation", "malformed-action", "tool_call_schema_error", "thinking_without_text"}
-                    return list(rec.get("samples") or []), rew, ok, is_tr
+                    traj = {
+                        "schema": "lm-exe-rl-trajectory/v1",
+                        "step": step,
+                        "source": "bridge",
+                        "source_name": str(row.get("_source_name", "")),
+                        "id": f"step{step:04d}_bridge_{row.get('id', 'task')}_g{g_idx}",
+                        "task_id": str(row.get("id") or task_obj.get("id") or ""),
+                        "family": str(row.get("family") or task_obj.get("family") or ""),
+                        "track": str(row.get("track") or ""),
+                        "language": str(row.get("language") or task_obj.get("language") or ""),
+                        "passed": ok,
+                        "score": 1.0 if ok else 0.0,
+                        "reward": round(float(rew), 5),
+                        "generated_tokens": gtok,
+                        "truncated": is_tr,
+                        "failure_category": fc,
+                        "messages": list(rec.get("messages") or []),
+                    }
+                    return list(rec.get("samples") or []), rew, ok, is_tr, traj
 
                 for row in b_rows:
-                    b_eps: list[tuple[list[dict[str, Any]], float, bool, bool]] = []
+                    b_eps: list[tuple[list[dict[str, Any]], float, bool, bool, dict[str, Any]]] = []
                     with ThreadPoolExecutor(max_workers=min(cfg.group_size, cfg.concurrency)) as ex:
                         futs = [ex.submit(_rollout_bridge_one, row, g) for g in range(cfg.group_size)]
                         for fut in as_completed(futs):
@@ -422,11 +508,16 @@ def run_stage17b_unified_rl(
                                 print(f"[stage17b-rl] bridge ep skip {row.get('id')}: {exc}", flush=True)
                     rews = [e[1] for e in b_eps]
                     advs = compute_group_advantages(rews)
-                    for (samples, rew, ok, is_tr), adv in zip(b_eps, advs):
+                    for (samples, rew, ok, is_tr, traj), adv in zip(b_eps, advs):
                         bridge_rewards.append(rew)
                         bridge_passes.append(ok)
                         if is_tr:
                             bridge_truncs += 1
+                        if cfg.record_trajectories and traj.get("messages"):
+                            traj["advantage"] = round(float(adv), 5)
+                            step_all_trajs.append(traj)
+                            if ok:
+                                step_distill_trajs.append(traj)
                         if abs(adv) > 1e-6 and samples:
                             per_turn_adv = adv / max(1.0, float(len(samples)))
                             for s in samples:
@@ -444,12 +535,12 @@ def run_stage17b_unified_rl(
                 s_idxs = rng.choice(len(single_pool), size=min(cfg.single_tasks_per_step, len(single_pool)), replace=False)
                 s_rows = [single_pool[int(i)] for i in s_idxs]
 
-                def _rollout_single_group(row: dict[str, Any]) -> tuple[list[Any], list[float], list[bool], int]:
+                def _rollout_single_group(row: dict[str, Any]) -> tuple[list[Any], list[float], list[bool], int, list[dict[str, Any]], list[dict[str, Any]]]:
                     pmsgs = hydrate_multimodal_messages(row["messages"][:-1], repo_root=_REPO_ROOT, training=False)
                     pmi = renderer.build_generation_prompt(pmsgs, effort=cfg.effort)
                     avail = cfg.max_ctx - int(pmi.length) - 16
                     if avail < 512:
-                        return [], [], [], 0
+                        return [], [], [], 0, [], []
                     step_max = min(cfg.max_tokens, avail)
                     out = sampler.sample(
                         prompt=pmi,
@@ -462,43 +553,77 @@ def run_stage17b_unified_rl(
                     ).result()
                     rewards: list[float] = []
                     passes: list[bool] = []
+                    scores: list[float] = []
+                    parts_list: list[tuple[str | None, str, int, bool]] = []
                     truncs = 0
                     seqs = list(out.sequences)
                     for seq in seqs:
                         toks = list(seq.tokens)
                         parsed, _ok = renderer.parse_response(toks)
-                        _th, visible = _extract_response_parts(parsed)
+                        th, visible = _extract_response_parts(parsed)
                         try:
                             ver = dispatch_unified_verifier(row, visible)
                             passed = bool(ver.get("passed"))
                             score = float(ver.get("score", 1.0 if passed else 0.0))
                         except Exception:
                             passed, score = False, 0.0
-                        if len(toks) >= step_max - 2:
+                        is_tr = len(toks) >= step_max - 2
+                        if is_tr:
                             truncs += 1
                         r = compute_single_turn_reward(
                             passed=passed, score=score, gen_tokens=len(toks), max_tokens=step_max
                         )
                         rewards.append(r)
                         passes.append(passed)
+                        scores.append(score)
+                        parts_list.append((th, visible, len(toks), is_tr))
                     advs = compute_group_advantages(rewards)
                     ds: list[Any] = []
-                    for seq, adv in zip(seqs, advs):
+                    g_all_trajs: list[dict[str, Any]] = []
+                    g_distill_trajs: list[dict[str, Any]] = []
+                    base_prompt_msgs = copy.deepcopy(list(row["messages"][:-1]))
+                    for g_idx, (seq, adv, r, passed, score, (th, visible, ntok, is_tr)) in enumerate(
+                        zip(seqs, advs, rewards, passes, scores, parts_list)
+                    ):
                         lps = list(seq.logprobs or [])
                         if lps and abs(adv) > 1e-6:
                             d = build_multimodal_rl_datum(pmi, list(seq.tokens), lps, adv, max_ctx=cfg.max_ctx)
                             if d is not None:
                                 ds.append(d)
-                    return ds, rewards, passes, truncs
+                        if cfg.record_trajectories:
+                            traj_msgs = base_prompt_msgs + [_format_assistant_distill_message(th, visible)]
+                            traj = {
+                                "schema": "lm-exe-rl-trajectory/v1",
+                                "step": step,
+                                "source": "single_turn",
+                                "source_name": str(row.get("_source_name", "")),
+                                "id": f"step{step:04d}_single_{row.get('id', 'task')}_g{g_idx}",
+                                "task_id": str(row.get("id") or ""),
+                                "family": str(row.get("family") or ""),
+                                "track": str(row.get("track") or ""),
+                                "passed": passed,
+                                "score": round(float(score), 5),
+                                "reward": round(float(r), 5),
+                                "advantage": round(float(adv), 5),
+                                "generated_tokens": ntok,
+                                "truncated": is_tr,
+                                "messages": traj_msgs,
+                            }
+                            g_all_trajs.append(traj)
+                            if (passed or score >= 0.85) and not is_tr:
+                                g_distill_trajs.append(traj)
+                    return ds, rewards, passes, truncs, g_all_trajs, g_distill_trajs
 
                 with ThreadPoolExecutor(max_workers=max(1, cfg.concurrency)) as ex:
                     for fut in as_completed([ex.submit(_rollout_single_group, r) for r in s_rows]):
                         try:
-                            ds, rews, ps, tr = fut.result()
+                            ds, rews, ps, tr, g_all, g_dist = fut.result()
                             rl_datums.extend(ds)
                             single_rewards.extend(rews)
                             single_passes.extend(ps)
                             single_truncs += tr
+                            step_all_trajs.extend(g_all)
+                            step_distill_trajs.extend(g_dist)
                         except Exception as exc:
                             print(f"[stage17b-rl] single group skip: {exc}", flush=True)
 
@@ -507,13 +632,17 @@ def run_stage17b_unified_rl(
                 v_idxs = rng.choice(len(vloop_pool), size=min(cfg.vloop_tasks_per_step, len(vloop_pool)), replace=False)
                 v_rows = [vloop_pool[int(i)] for i in v_idxs]
 
-                def _rollout_vloop_episode(row: dict[str, Any]) -> tuple[list[tuple[Any, list[int], list[float]]], float, bool, float]:
+                def _rollout_vloop_episode(
+                    row: dict[str, Any], g_idx: int
+                ) -> tuple[list[tuple[Any, list[int], list[float]]], float, bool, float, dict[str, Any], bool]:
                     turns_data: list[tuple[Any, list[int], list[float]]] = []
                     t1_score = 0.0
                     final_score = 0.0
                     final_passed = False
                     any_trunc = False
                     used_tool = False
+                    total_gen_toks = 0
+                    persisted_msgs: list[dict[str, Any]] = []
                     with tempfile.TemporaryDirectory(prefix="st17b_vloop_") as td:
                         with VisualLoopEnv(row, artifact_dir=Path(td), max_turns=cfg.vloop_max_turns, obs_role="tool") as env:
                             while not env.done:
@@ -536,6 +665,7 @@ def run_stage17b_unified_rl(
                                 seq = out.sequences[0]
                                 toks = list(seq.tokens)
                                 lps = list(seq.logprobs or [])
+                                total_gen_toks += len(toks)
                                 if len(toks) >= step_max - 2:
                                     any_trunc = True
                                 parsed, _ok = renderer.parse_response(toks)
@@ -552,6 +682,20 @@ def run_stage17b_unified_rl(
                                 final_passed = bool(step_res.passed)
                                 if lps:
                                     turns_data.append((pmi, toks, lps))
+                            keep_for_distill = (
+                                final_passed
+                                or (used_tool and final_score >= 0.70 and (final_score - t1_score) > 0.05)
+                            ) and not any_trunc
+                            if cfg.record_trajectories:
+                                if keep_for_distill:
+                                    # Copy ephemeral `obs_*.png` diff images before `TemporaryDirectory` exits!
+                                    persisted_msgs = persist_trajectory_messages(
+                                        env.messages,
+                                        image_dir=distill_img_dir,
+                                        prefix=f"s{step:04d}_{row.get('id', 'vl')}_g{g_idx}",
+                                    )
+                                else:
+                                    persisted_msgs = copy.deepcopy(env.messages)
                     rew = compute_visual_loop_reward(
                         final_passed=final_passed,
                         final_score=final_score,
@@ -559,12 +703,32 @@ def run_stage17b_unified_rl(
                         any_truncated=any_trunc,
                         used_tool=used_tool,
                     )
-                    return turns_data, rew, final_passed, final_score - t1_score
+                    lift = final_score - t1_score
+                    traj = {
+                        "schema": "lm-exe-rl-trajectory/v1",
+                        "step": step,
+                        "source": "visual_loop",
+                        "source_name": str(row.get("_source_name", "")),
+                        "id": f"step{step:04d}_vloop_{row.get('id', 'task')}_g{g_idx}",
+                        "task_id": str(row.get("id") or ""),
+                        "family": str(row.get("family") or ""),
+                        "track": str(row.get("track") or ""),
+                        "passed": final_passed,
+                        "score": round(float(final_score), 5),
+                        "turn1_score": round(float(t1_score), 5),
+                        "lift": round(float(lift), 5),
+                        "used_tool": used_tool,
+                        "reward": round(float(rew), 5),
+                        "generated_tokens": total_gen_toks,
+                        "truncated": any_trunc,
+                        "messages": persisted_msgs,
+                    }
+                    return turns_data, rew, final_passed, lift, traj, keep_for_distill
 
                 for row in v_rows:
-                    ep_results: list[tuple[list[tuple[Any, list[int], list[float]]], float, bool, float]] = []
+                    ep_results: list[tuple[list[tuple[Any, list[int], list[float]]], float, bool, float, dict[str, Any], bool]] = []
                     with ThreadPoolExecutor(max_workers=min(cfg.group_size, cfg.concurrency)) as ex:
-                        futs = [ex.submit(_rollout_vloop_episode, row) for _ in range(cfg.group_size)]
+                        futs = [ex.submit(_rollout_vloop_episode, row, g) for g in range(cfg.group_size)]
                         for fut in as_completed(futs):
                             try:
                                 ep_results.append(fut.result())
@@ -572,16 +736,34 @@ def run_stage17b_unified_rl(
                                 print(f"[stage17b-rl] vloop ep skip: {exc}", flush=True)
                     rews = [e[1] for e in ep_results]
                     advs = compute_group_advantages(rews)
-                    for (turns_data, rew, fp, lift), adv in zip(ep_results, advs):
+                    for (turns_data, rew, fp, lift, traj, keep_distill), adv in zip(ep_results, advs):
                         vloop_rewards.append(rew)
                         vloop_passes.append(fp)
                         vloop_lifts.append(lift)
+                        if cfg.record_trajectories and traj.get("messages"):
+                            traj["advantage"] = round(float(adv), 5)
+                            step_all_trajs.append(traj)
+                            if keep_distill:
+                                step_distill_trajs.append(traj)
                         if abs(adv) > 1e-6:
                             per_turn_adv = adv / max(1.0, float(len(turns_data)))
                             for pmi, toks, lps in turns_data:
                                 d = build_multimodal_rl_datum(pmi, toks, lps, per_turn_adv, max_ctx=cfg.max_ctx)
                                 if d is not None:
                                     rl_datums.append(d)
+
+            # Persist trajectories for downstream smaller-model distillation
+            if cfg.record_trajectories:
+                if step_all_trajs:
+                    with all_traj_file.open("a", encoding="utf-8") as af:
+                        for tr in step_all_trajs:
+                            af.write(json.dumps(tr) + "\n")
+                if step_distill_trajs:
+                    with distill_traj_file.open("a", encoding="utf-8") as df:
+                        for tr in step_distill_trajs:
+                            df.write(json.dumps(tr) + "\n")
+                step_rec["traj_recorded"] = len(step_all_trajs)
+                step_rec["distill_saved"] = len(step_distill_trajs)
 
             # Apply GRPO `importance_sampling` update
             if rl_datums:
@@ -653,6 +835,7 @@ def run_stage17b_unified_rl(
                 f"s_pass={step_rec.get('single_pass', '-')} s_rew={step_rec.get('single_reward', '-')} "
                 f"trunc={step_rec.get('single_truncs', 0) + step_rec.get('bridge_truncs', 0)} "
                 f"vl_pass={step_rec.get('vloop_pass', '-')} vl_lift={step_rec.get('vloop_lift', '-')} "
+                f"distill={step_rec.get('distill_saved', 0)}/{step_rec.get('traj_recorded', 0)} "
                 f"datums={step_rec.get('rl_datums', 0)} t={step_rec['elapsed_s']}s",
                 flush=True,
             )
@@ -762,6 +945,7 @@ def main(argv: list[str] | None = None) -> int:
         num_batch_size=int(raw.get("num_batch_size", 8)),
         num_every_n_steps=int(raw.get("num_every_n_steps", 4)),
         shared_candidate_ids=bool(raw.get("shared_candidate_ids", True)),
+        record_trajectories=bool(raw.get("record_trajectories", True)),
         checkpoint_every=int(raw.get("checkpoint_every", 10)),
         concurrency=int(raw.get("concurrency", 6)),
         num_tracks=tuple(raw.get("num_tracks", ("0", "a", "b", "c", "d", "e", "f"))),
