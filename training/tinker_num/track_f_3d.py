@@ -39,8 +39,16 @@ from .log_odds_head import LogOddsReadoutSpec
 from .track_c_vision_graphics import image_l1_ssim_loss
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
+REAL_3D_UNIFIED_MANIFEST = _REPO_ROOT / "runs" / "tinker-num-real-data" / "meshes_3d_manifest.json"
 REAL_3D_TRAIN_MANIFEST = _REPO_ROOT / "runs" / "wave24-3d-modeling" / "meshes_manifest.json"
 REAL_3D_EVAL_MANIFEST = _REPO_ROOT / "runs" / "3d-model-bench-v1" / "meshes_manifest.json"
+EVAL_3D_REPOS: frozenset[str] = frozenset({
+    "CadQuery/cadquery",
+    "fogleman/sdf",
+    "KhronosGroup/glTF-Sample-Assets",
+    "mikedh/trimesh",
+    "BelfrySCAD/BOSL2",
+})
 
 
 RENDER_3D_SIZE = 48
@@ -258,10 +266,10 @@ def apply_3d_pose_edit_and_render(
     rx = torch.clamp(edit16[0], -math.pi, math.pi)
     ry = torch.clamp(edit16[1], -math.pi, math.pi)
     rz = torch.clamp(edit16[2], -math.pi, math.pi)
-    t = torch.tanh(edit16[3:6]) * 0.6
-    sc = torch.exp(torch.clamp(edit16[6:9], -0.6, 0.6))
-    sh = torch.tanh(edit16[9:12]) * 0.4
-    drgb = torch.tanh(edit16[12:15]) * 0.6
+    t = torch.tanh(edit16[3:6]) * 0.78
+    sc = torch.exp(torch.clamp(edit16[6:9], -0.65, 0.65))
+    sh = torch.tanh(edit16[9:12]) * 0.45
+    drgb = torch.tanh(edit16[12:15]) * 0.85
 
     R = _euler_xyz_matrix_torch(rx, ry, rz)
     # Build upper-triangular shear matrix S_shear
@@ -479,21 +487,20 @@ def _render_real_mesh_multiview(
         shade = 0.28 + 0.72 * ndotl
         cols = np.clip(base_rgb[None, :] * shade[:, None], 0.02, 0.98)
 
-        # Back-to-front painter's algorithm with 3x3 micro-splat for watertight silhouette at 48x48
+        # Vectorized back-to-front painter's algorithm with 3x3 micro-splat (~30x faster than Python loop!)
         img = np.full((H, W, 3), 0.94, dtype=np.float32)
-        zbuf = np.full((H, W), 1e9, dtype=np.float32)
         order = np.argsort(depth)[::-1]
-        for idx in order:
-            x0, y0, d0 = int(px[idx]), int(py[idx]), float(depth[idx])
-            c0 = cols[idx]
-            for dy in (-1, 0, 1):
-                yy = y0 + dy
-                if 0 <= yy < H:
-                    for dx in (-1, 0, 1):
-                        xx = x0 + dx
-                        if 0 <= xx < W and d0 <= zbuf[yy, xx]:
-                            zbuf[yy, xx] = d0
-                            img[yy, xx] = c0
+        px_s = px[order]
+        py_s = py[order]
+        cols_s = cols[order]
+        for dy in (-1, 0, 1):
+            yy = py_s + dy
+            ymask = (yy >= 0) & (yy < H)
+            for dx in (-1, 0, 1):
+                xx = px_s + dx
+                valid = ymask & (xx >= 0) & (xx < W)
+                if np.any(valid):
+                    img[yy[valid], xx[valid]] = cols_s[valid]
         views_out.append(np.transpose(img, (2, 0, 1)))
     return np.stack(views_out, axis=0).astype(np.float32)
 
@@ -561,6 +568,31 @@ def _compute_real_mesh_sdf_grid(pts: np.ndarray, nrm: np.ndarray) -> np.ndarray:
 
 
 def _load_real_oss_mesh_entries(split: str) -> list[dict[str, Any]]:
+    # Prefer the broadened Wave 27E unified manifest + fast .npz surface point cache
+    if REAL_3D_UNIFIED_MANIFEST.is_file():
+        payload = json.loads(REAL_3D_UNIFIED_MANIFEST.read_text(encoding="utf-8"))
+        base_dir = REAL_3D_UNIFIED_MANIFEST.parent
+        unique: list[dict[str, Any]] = []
+        seen: set[str] = set()
+        for e in payload.get("meshes", []):
+            if e.get("split") != split:
+                continue
+            repo = str(e.get("oss_repo", ""))
+            if split == "train" and repo in EVAL_3D_REPOS:
+                continue
+            if split == "eval" and repo not in EVAL_3D_REPOS:
+                continue
+            slug = str(e.get("slug", ""))
+            if not slug or slug in seen:
+                continue
+            npz_path = base_dir / str(e.get("npz_relpath", ""))
+            if not npz_path.is_file():
+                continue
+            seen.add(slug)
+            unique.append({**e, "_abs_npz": npz_path})
+        if unique:
+            return unique
+
     manifest_path = REAL_3D_TRAIN_MANIFEST if split == "train" else REAL_3D_EVAL_MANIFEST
     if not manifest_path.is_file():
         raise FileNotFoundError(
@@ -568,11 +600,14 @@ def _load_real_oss_mesh_entries(split: str) -> list[dict[str, Any]]:
         )
     entries = json.loads(manifest_path.read_text(encoding="utf-8"))
     # Deduplicate by slug so every base real OSS mesh is distinct
-    seen: set[str] = set()
-    unique: list[dict[str, Any]] = []
+    seen = set()
+    unique = []
     for e in entries:
         slug = str(e.get("slug", ""))
         obj_rel = str(e.get("mesh_obj", ""))
+        repo = str(e.get("oss_repo", ""))
+        if split == "train" and repo in EVAL_3D_REPOS:
+            continue
         if not slug or slug in seen:
             continue
         obj_path = _REPO_ROOT / obj_rel
@@ -581,8 +616,63 @@ def _load_real_oss_mesh_entries(split: str) -> list[dict[str, Any]]:
         seen.add(slug)
         unique.append({**e, "_abs_obj": obj_path})
     if not unique:
-        raise ValueError(f"No readable real OSS .obj meshes found in {manifest_path}")
+        raise ValueError(f"No readable real OSS meshes found in {manifest_path}")
     return unique
+
+
+def _rotate_and_shift_pts(
+    pts: np.ndarray,
+    nrm: np.ndarray,
+    rng: np.random.Generator,
+    *,
+    max_shift: float = 0.28,
+    min_shift: float = 0.14,
+    scale: float = 1.0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Apply a random 3D Euler rotation and non-trivial 3D translation so meshes aren't glued to origin."""
+    rx, ry, rz = rng.uniform(-math.pi, math.pi, size=3)
+    cx, sx = math.cos(rx), math.sin(rx)
+    cy, sy = math.cos(ry), math.sin(ry)
+    cz, sz = math.cos(rz), math.sin(rz)
+    Rx = np.array([[1.0, 0.0, 0.0], [0.0, cx, -sx], [0.0, sx, cx]], dtype=np.float32)
+    Ry = np.array([[cy, 0.0, sy], [0.0, 1.0, 0.0], [-sy, 0.0, cy]], dtype=np.float32)
+    Rz = np.array([[cz, -sz, 0.0], [sz, cz, 0.0], [0.0, 0.0, 1.0]], dtype=np.float32)
+    R = (Rz @ Ry @ Rx).astype(np.float32)
+    # Direction on sphere scaled to [min_shift, max_shift] so the mesh moves cleanly off (0,0,0)
+    d = rng.normal(0.0, 1.0, size=3).astype(np.float32)
+    dn = float(np.linalg.norm(d))
+    d = (d / max(dn, 1e-6)) * float(rng.uniform(min_shift, max_shift))
+    pts_new = (pts * scale) @ R.T + d[None, :]
+    nrm_new = nrm @ R.T
+    return pts_new.astype(np.float32), nrm_new.astype(np.float32)
+
+
+def _sample_pose_edit(
+    idx: int,
+    pose_edits: list[tuple[str, list[float]]],
+    rng: np.random.Generator,
+) -> tuple[str, np.ndarray]:
+    """Return strong 3D pose+scale+material edits (exact presets first, continuous variations beyond)."""
+    if idx < len(pose_edits):
+        desc, vec = pose_edits[idx]
+        return desc, np.array(vec, dtype=np.float32)
+    base_desc, base_vec = pose_edits[idx % len(pose_edits)]
+    vec = np.array(base_vec, dtype=np.float32)
+    # Continuous perturbations while maintaining large distance from identity (z=0)
+    vec[0:3] = np.clip(vec[0:3] + rng.uniform(-0.35, 0.35, size=3), -2.5, 2.5)
+    vec[3:6] = np.clip(vec[3:6] + rng.uniform(-0.30, 0.30, size=3), -1.8, 1.8)
+    vec[6:9] = np.clip(vec[6:9] + rng.uniform(-0.15, 0.15, size=3), -0.60, 0.60)
+    vec[9:12] = np.clip(vec[9:12] + rng.uniform(-0.20, 0.20, size=3), -1.2, 1.2)
+    vec[12:15] = np.clip(vec[12:15] + rng.uniform(-0.25, 0.25, size=3), -1.8, 1.8)
+    if float(np.linalg.norm(vec[3:6])) < 0.85:
+        vec[3] = 1.1 if vec[3] >= 0 else -1.1
+    eff_t = np.tanh(vec[3:6]) * 0.78
+    eff_s = np.exp(np.clip(vec[6:9], -0.65, 0.65))
+    desc = (
+        f"{base_desc}; refined 3D transform: euler_deg=({math.degrees(vec[0]):+.0f}, {math.degrees(vec[1]):+.0f}, {math.degrees(vec[2]):+.0f}), "
+        f"shift=({eff_t[0]:+.2f}, {eff_t[1]:+.2f}, {eff_t[2]:+.2f}), scale=({eff_s[0]:.2f}, {eff_s[1]:.2f}, {eff_s[2]:.2f})"
+    )
+    return desc, vec
 
 
 def generate_track_f_tasks(
@@ -598,21 +688,29 @@ def generate_track_f_tasks(
     perm = rng.permutation(len(entries))
     entries = [entries[int(i)] for i in perm]
 
-    # Pre-sample surface points once per needed mesh for speed
+    # Load all needed distinct real OSS meshes (up to full pool of 80 train / 60 eval!)
     needed = min(len(entries), max(num_per_subtrack, 1) * 2)
     mesh_cache: list[dict[str, Any]] = []
     studio_palette = [
-        (np.array([0.24, 0.56, 0.84], dtype=np.float32), np.array([0.36, 0.68, 0.90], dtype=np.float32)),
-        (np.array([0.82, 0.44, 0.28], dtype=np.float32), np.array([0.90, 0.62, 0.38], dtype=np.float32)),
-        (np.array([0.26, 0.68, 0.52], dtype=np.float32), np.array([0.40, 0.78, 0.64], dtype=np.float32)),
-        (np.array([0.62, 0.38, 0.78], dtype=np.float32), np.array([0.74, 0.52, 0.86], dtype=np.float32)),
-        (np.array([0.76, 0.62, 0.24], dtype=np.float32), np.array([0.86, 0.74, 0.36], dtype=np.float32)),
+        (np.array([0.14, 0.44, 0.86], dtype=np.float32), np.array([0.28, 0.60, 0.94], dtype=np.float32)),
+        (np.array([0.86, 0.30, 0.16], dtype=np.float32), np.array([0.94, 0.48, 0.24], dtype=np.float32)),
+        (np.array([0.14, 0.68, 0.40], dtype=np.float32), np.array([0.26, 0.80, 0.52], dtype=np.float32)),
+        (np.array([0.64, 0.22, 0.78], dtype=np.float32), np.array([0.78, 0.38, 0.88], dtype=np.float32)),
+        (np.array([0.84, 0.62, 0.12], dtype=np.float32), np.array([0.92, 0.76, 0.22], dtype=np.float32)),
+        (np.array([0.12, 0.66, 0.76], dtype=np.float32), np.array([0.22, 0.78, 0.86], dtype=np.float32)),
+        (np.array([0.82, 0.18, 0.46], dtype=np.float32), np.array([0.92, 0.34, 0.58], dtype=np.float32)),
+        (np.array([0.36, 0.30, 0.78], dtype=np.float32), np.array([0.50, 0.44, 0.88], dtype=np.float32)),
     ]
     for i in range(needed):
         e = entries[i]
-        V, F = _load_obj_mesh(e["_abs_obj"])
-        owr = float((e.get("stats") or {}).get("outward_winding_ratio", 0.8))
-        pts_hi, nrm_hi = _sample_mesh_surface(V, F, 900, rng, outward_winding_ratio=owr)
+        if "_abs_npz" in e:
+            with np.load(e["_abs_npz"]) as d:
+                pts_hi = d["pts_hi"].astype(np.float32)
+                nrm_hi = d["nrm_hi"].astype(np.float32)
+        else:
+            V, F = _load_obj_mesh(e["_abs_obj"])
+            owr = float((e.get("stats") or {}).get("outward_winding_ratio", 0.8))
+            pts_hi, nrm_hi = _sample_mesh_surface(V, F, 900, rng, outward_winding_ratio=owr)
         pts_lo, nrm_lo = pts_hi[:256], nrm_hi[:256]
         col_a, col_b = studio_palette[i % len(studio_palette)]
         mesh_cache.append({
@@ -626,20 +724,34 @@ def generate_track_f_tasks(
             "col_b": col_b,
         })
 
-    pose_edits = [
-        ("Rotate +40 deg around Y axis and warm color toward copper/amber", [0.0, 0.698, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.35, 0.05, -0.25, 0.0]),
-        ("Stretch vertically 1.35x and shift upward by +0.20", [0.0, 0.0, 0.0, 0.0, 0.35, 0.0, 0.0, 0.30, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
-        ("Tilt +25 deg around X, yaw -30 deg around Y, and tint emerald green", [0.436, -0.524, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, -0.25, 0.35, -0.15, 0.0]),
-        ("Shear along X-Y (+0.25), widen X by 1.25x, and shift right", [0.0, 0.0, 0.0, 0.30, 0.0, 0.0, 0.22, 0.0, 0.0, 0.65, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
-        ("Roll +30 deg around Z, shrink uniformly by 0.8x, and cool tint cyan-blue", [0.0, 0.0, 0.524, 0.0, 0.0, 0.0, -0.22, -0.22, -0.22, 0.0, 0.0, 0.0, -0.25, 0.10, 0.35, 0.0]),
+    # Large-step 3D rigid + affine + bold material edits so z=0 identity fails decisively across all 3 views!
+    pose_edits: list[tuple[str, list[float]]] = [
+        ("Rotate +95 deg around Y, tilt +40 deg X, shift right-up (+0.65, +0.45, -0.35), scale 1.45x Y, and recolor deep crimson-orange",
+         [0.698, 1.658, 0.0, 1.25, 0.65, -0.50, -0.15, 0.38, 0.15, 0.35, 0.0, 0.0, 1.50, -1.10, -1.30, 0.0]),
+        ("Rotate -110 deg around Y, roll +55 deg Z, shift left-down (-0.65, -0.50, +0.40), widen 1.55x X, and recolor vibrant emerald",
+         [0.0, -1.920, 0.960, -1.30, -0.80, 0.60, 0.44, -0.25, 0.10, -0.45, 0.25, 0.0, -1.35, 1.45, -1.00, 0.0]),
+        ("Tilt +75 deg around X, yaw -80 deg Y, shift far-right-forward (+0.60, -0.45, +0.55), stretch Z 1.5x, and recolor bright gold-amber",
+         [1.309, -1.396, 0.45, 1.10, -0.68, 0.90, 0.20, -0.30, 0.42, 0.0, 0.55, -0.35, 1.45, 1.15, -1.55, 0.0]),
+        ("Shear strongly along X-Y (+0.40) and Y-Z (-0.35), shift left-up (-0.62, +0.58, -0.45), roll -70 deg Z, scale 1.4x, and recolor electric magenta",
+         [0.50, 0.85, -1.222, -1.18, 1.00, -0.68, 0.35, 0.35, -0.22, 1.15, 0.0, -0.95, 1.40, -1.45, 1.25, 0.0]),
+        ("Rotate +125 deg around Y, tilt -60 deg X, shift up-back (+0.48, +0.62, -0.58), shrink 0.68x Y, and recolor deep cobalt-cyan",
+         [-1.047, 2.182, -0.40, 0.72, 1.15, -1.00, 0.35, -0.42, 0.30, -0.50, 0.45, 0.30, -1.40, 0.85, 1.60, 0.0]),
+        ("Flip +105 deg X, roll +80 deg Z, shift down-right (+0.58, -0.60, -0.40), compress X 0.65x, stretch Y 1.55x, and recolor dark violet",
+         [1.833, -0.60, 1.396, 1.02, -1.08, -0.58, -0.43, 0.45, 0.25, 0.60, -0.55, 0.40, 0.85, -1.50, 1.35, 0.0]),
+        ("Yaw -130 deg Y, tilt +50 deg X, shift left-forward (-0.66, +0.42, +0.52), uniform inflate 1.38x, and recolor warm coral-red",
+         [0.873, -2.269, 0.35, -1.35, 0.60, 0.82, 0.32, 0.32, 0.32, 0.40, 0.35, -0.45, 1.60, -0.75, -1.20, 0.0]),
+        ("Roll -95 deg Z, yaw +70 deg Y, shift right-down (+0.55, -0.55, +0.48), shear X-Z +0.38, scale (1.45, 0.70, 1.35), and recolor teal-mint",
+         [-0.45, 1.222, -1.658, 0.90, -0.90, 0.72, 0.37, -0.36, 0.30, 0.0, 1.05, 0.55, -1.45, 1.35, 1.10, 0.0]),
     ]
 
     tasks: list[TrackFTask] = []
 
-    # 1. `3dgs`: Multi-view render of REAL OSS 3D mesh -> 8 continuous 3D Gaussians (5 readout tokens)
+    # 1. `3dgs`: Multi-view render of REAL OSS 3D mesh (varied poses/colors!) -> 8 continuous 3D Gaussians (5 tokens)
     for idx in range(num_per_subtrack):
         mc = mesh_cache[idx % len(mesh_cache)]
-        tgt_views = _render_real_mesh_multiview(mc["pts_hi"], mc["nrm_hi"], mc["col_a"])
+        pts_p, nrm_p = _rotate_and_shift_pts(mc["pts_hi"], mc["nrm_hi"], rng, max_shift=0.40, min_shift=0.24, scale=1.12)
+        col = studio_palette[(idx + 1) % len(studio_palette)][0]
+        tgt_views = _render_real_mesh_multiview(pts_p, nrm_p, col)
         sheet = _views_to_contact_sheet(tgt_views, size=128)
         prompt = (
             f"3D Modeling from Multi-View Images (real OSS mesh '{mc['slug']}', repo '{mc['oss_repo']}'):\n"
@@ -661,9 +773,10 @@ def generate_track_f_tasks(
     # 2. `3d_pose_edit`: 1-token continuous 3D rigid/affine + material manipulation on real OSS mesh proxy
     for idx in range(num_per_subtrack):
         mc = mesh_cache[(idx + 1) % len(mesh_cache)]
-        base_p80 = _fit_mesh_to_3dgs_params80(mc["pts_lo"], mc["col_a"], mc["col_b"], rng)
-        edit_desc, e_vec = pose_edits[idx % len(pose_edits)]
-        gt_edit = np.array(e_vec, dtype=np.float32)
+        pts_base, _ = _rotate_and_shift_pts(mc["pts_lo"], mc["nrm_lo"], rng, max_shift=0.16, min_shift=0.04)
+        col_a, col_b = studio_palette[(idx + 2) % len(studio_palette)]
+        base_p80 = _fit_mesh_to_3dgs_params80(pts_base, col_a, col_b, rng)
+        edit_desc, gt_edit = _sample_pose_edit(idx, pose_edits, rng)
         with torch.no_grad():
             base_views = render_3dgs_multiview_torch(torch.from_numpy(base_p80)).numpy()
             tgt_views = apply_3d_pose_edit_and_render(torch.from_numpy(base_p80), torch.from_numpy(gt_edit)).numpy()
@@ -688,7 +801,8 @@ def generate_track_f_tasks(
     # 3. `3d_sdf_primitives`: Multi-view projections of REAL OSS mesh 3D SDF -> 3-token smooth-CSG solid
     for idx in range(num_per_subtrack):
         mc = mesh_cache[(idx + 2) % len(mesh_cache)]
-        gt_vol = _compute_real_mesh_sdf_grid(mc["pts_lo"], mc["nrm_lo"])
+        pts_s, nrm_s = _rotate_and_shift_pts(mc["pts_lo"], mc["nrm_lo"], rng, max_shift=0.18, min_shift=0.05)
+        gt_vol = _compute_real_mesh_sdf_grid(pts_s, nrm_s)
         sheet = _render_sdf_contact_sheet(gt_vol, size=128)
         prompt = (
             f"3D Smooth-CSG Signed Distance Field Recovery (real OSS mesh '{mc['slug']}', repo '{mc['oss_repo']}'):\n"
@@ -711,8 +825,10 @@ def generate_track_f_tasks(
     if include_hd:
         for idx in range(max(1, num_per_subtrack // 2)):
             mc = mesh_cache[(idx + 3) % len(mesh_cache)]
+            pts_hd, nrm_hd = _rotate_and_shift_pts(mc["pts_hi"], mc["nrm_hi"], rng, max_shift=0.40, min_shift=0.24, scale=1.12)
+            col_hd = studio_palette[(idx + 4) % len(studio_palette)][0]
             tgt_views = _render_real_mesh_multiview(
-                mc["pts_hi"], mc["nrm_hi"], mc["col_a"], render_size=RENDER_3D_HD_SIZE
+                pts_hd, nrm_hd, col_hd, render_size=RENDER_3D_HD_SIZE
             )
             sheet = _views_to_contact_sheet(tgt_views, size=128)
             prompt = (

@@ -254,11 +254,19 @@ def generate_track_a_scaled_and_refine_tasks(
                 row_sel = rng.choice(X_all.shape[0], size=n, replace=False)
                 Xs = X_all[row_sel].astype(np.float64)
                 Xs = (Xs - Xs.mean(axis=0, keepdims=True)) / np.maximum(Xs.std(axis=0, keepdims=True), 1e-4)
-                # Real empirical RBF/linear kernel ridge SPD matrix K (n x n)
-                A = (Xs @ Xs.T) / max(1.0, float(Xs.shape[1])) + 0.35 * np.eye(n, dtype=np.float64)
+                # Real empirical linear or RBF kernel ridge SPD matrix K (n x n)
+                if idx % 2 == 0:
+                    A = (Xs @ Xs.T) / max(1.0, float(Xs.shape[1])) + float(rng.uniform(0.25, 0.55)) * np.eye(n, dtype=np.float64)
+                    kname = "linear"
+                else:
+                    diff = Xs[:, None, :] - Xs[None, :, :]
+                    d2 = np.sum(diff ** 2, axis=-1) / max(1.0, float(Xs.shape[1]))
+                    A = np.exp(-0.5 * d2) + float(rng.uniform(0.20, 0.50)) * np.eye(n, dtype=np.float64)
+                    kname = "rbf"
                 A = 0.5 * (A + A.T)
-                # Real target vector from first principal/standardized feature projection
-                b = Xs[:, 0] if Xs.shape[1] > 0 else rng.normal(0.0, 1.0, size=n)
+                # Real target vector from standardized feature projection
+                col_i = int(idx % max(1, Xs.shape[1]))
+                b = Xs[:, col_i] if Xs.shape[1] > 0 else rng.normal(0.0, 1.0, size=n)
                 b = (b / max(float(np.linalg.norm(b)), 1.0)) * math.sqrt(n) * 0.5
                 x_star = np.linalg.solve(A, b)
                 A32, b32, x32 = A.astype(np.float32), b.astype(np.float32), x_star.astype(np.float32)
@@ -266,7 +274,7 @@ def generate_track_a_scaled_and_refine_tasks(
                 vis_hdr = format_tensor_sheet_header(sheet_meta)
                 slots = math.ceil(n / 16)
                 prompt = (
-                    f"Solve the {n}x{n} real empirical kernel-ridge SPD linear system A x = b "
+                    f"Solve the {n}x{n} real empirical {kname} kernel-ridge SPD linear system A x = b "
                     f"(dataset '{ds_name}', multi-slot {slots} readout tokens).\n"
                     f"{vis_hdr}\n"
                     f"{encode_vector_q10_inline(np.diag(A32), name='diagA')}\n"
@@ -276,7 +284,7 @@ def generate_track_a_scaled_and_refine_tasks(
                 tasks.append(TrackATask(
                     task_id=f"tracka-{split}-multislot-{n}d-{idx:03d}-{ds_name}",
                     kind="linear_system",
-                    family=f"kernel_ridge_{n}d",
+                    family=f"kernel_ridge_{kname}_{n}d",
                     dim=n,
                     prompt=prompt,
                     A=A32,
@@ -289,10 +297,11 @@ def generate_track_a_scaled_and_refine_tasks(
     # 2. Iterative Residual Refinement tasks: given approximate x_0 + residual r_0 = b - A x_0 -> predict Δx!
     if num_refine > 0:
         base_tasks = generate_track_a_tasks(
-            num_tasks=num_refine * 2, seed=seed + 17, split=split, real_data_path=real_data_path
+            num_tasks=max(num_refine * 3, 16), seed=seed + 17, split=split, real_data_path=real_data_path
         )
-        lin_tasks = [t for t in base_tasks if t.kind == "linear_system"][:num_refine]
-        for idx, bt in enumerate(lin_tasks):
+        lin_tasks = [t for t in base_tasks if t.kind == "linear_system"]
+        for idx in range(num_refine):
+            bt = lin_tasks[idx % len(lin_tasks)]
             noise = rng.normal(0.0, 0.25 * max(float(np.std(bt.x_star)), 0.2), size=bt.dim).astype(np.float32)
             x0 = (bt.x_star + noise).astype(np.float32)
             r0 = (bt.b - bt.A @ x0).astype(np.float32)

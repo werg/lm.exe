@@ -114,9 +114,21 @@ def generate_track_0_tasks(
         use_ml = bool(ml_tables) and (idx % 3 == 2)
         if use_ml:
             ds_name, X_full = ml_tables[idx % len(ml_tables)]
-            # Crop up to 32 rows x 8 cols -> output [col_means(d), col_stds(d)] (<= 16 floats)
-            d = min(8, X_full.shape[1])
-            X = X_full[: min(32, X_full.shape[0]), :d]
+            # Globally standardize X_full first so target stats live cleanly in O(1) for log-odds readout,
+            # then slice a distinct random row window & feature subset!
+            mu_all = np.mean(X_full, axis=0, keepdims=True)
+            sd_all = np.std(X_full, axis=0, keepdims=True)
+            sd_all = np.where(sd_all < 1e-6, 1.0, sd_all)
+            X_std = ((X_full - mu_all) / sd_all).astype(np.float32)
+            d = min(8, X_std.shape[1])
+            n_win = min(32, max(12, X_std.shape[0] // 2))
+            row_sel = rng.choice(X_std.shape[0], size=min(n_win, X_std.shape[0]), replace=False)
+            col_sel = (
+                np.arange(d)
+                if idx < len(ml_tables) * 3 or X_std.shape[1] <= d
+                else np.sort(rng.choice(X_std.shape[1], size=d, replace=False))
+            )
+            X = X_std[row_sel][:, col_sel]
             sheet, meta = encode_named_tensors_to_sheet([("X", X)], sheet_size=128)
             hdr = format_tensor_sheet_header(meta)
             means = np.mean(X, axis=0).astype(np.float32)
@@ -124,7 +136,7 @@ def generate_track_0_tasks(
             tgt = np.concatenate([means, stds], axis=0).astype(np.float32)
             scale = max(float(np.std(X)), float(np.max(np.abs(tgt))), 0.25)
             prompt = (
-                f"Visual Tensor-Image Calibration (dataset '{ds_name}', shape {X.shape[0]}x{d}):\n"
+                f"Visual Tensor-Image Calibration (standardized dataset '{ds_name}', shape {X.shape[0]}x{d}):\n"
                 f"{hdr}\n"
                 f"From the visual heatmap of matrix X alone, read out the {d} column means followed by "
                 f"the {d} column standard deviations ({len(tgt)} floats) in 1 numerical readout token."

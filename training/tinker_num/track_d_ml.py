@@ -211,6 +211,21 @@ def _select_top_k_features(X: np.ndarray, indices: np.ndarray, k: int) -> np.nda
     return X[:, idx[:k]].astype(np.float32)
 
 
+def _select_varied_k_features(
+    X: np.ndarray,
+    indices: np.ndarray,
+    k: int,
+    idx: int,
+    num_ds: int,
+    rng: np.random.Generator,
+) -> np.ndarray:
+    """Use top-k ranked features on first pass, then vary real feature subsets across scaled passes."""
+    if idx < num_ds or X.shape[1] <= k:
+        return _select_top_k_features(X, indices, k)
+    cols = rng.choice(X.shape[1], size=k, replace=False)
+    return X[:, cols].astype(np.float32)
+
+
 def generate_track_d_tasks(
     *,
     data_dir: Path | None = None,
@@ -218,17 +233,17 @@ def generate_track_d_tasks(
     seed: int = 404,
     split: str = "train",
 ) -> list[TrackDTask]:
-    """Harvest real ML tasks from ALL 55 strictly dataset-disjoint UCI / vega / seaborn datasets."""
+    """Harvest real ML tasks from ALL strictly dataset-disjoint UCI / vega / seaborn datasets."""
     mp = (data_dir / "ml_manifest.json") if (data_dir is not None and (data_dir / "ml_manifest.json").is_file()) else REAL_ML_MANIFEST_PATH
     rng = np.random.default_rng(seed + (0 if split == "train" else 55553))
     tasks: list[TrackDTask] = []
 
-    # 1. `ml_logreg` across all 18 real classification datasets (11 train / 7 unseen eval)
+    # 1. `ml_logreg` across all real classification datasets (12 train / 7 unseen eval)
     cls_ds = load_real_ml_category(split, "classification", manifest_path=mp)
     for idx in range(num_per_subtrack):
         ds = cls_ds[idx % len(cls_ds)]
         name = ds["name"]
-        X_full = _select_top_k_features(ds["X"], ds["top4_indices"], 4)
+        X_full = _select_varied_k_features(ds["X"], ds["top4_indices"], 4, idx, len(cls_ds), rng)
         y_raw = ds["y"].astype(np.int64)
         n_cls_raw = int(ds["num_classes"])
         # Keep <=3 classes for 1-token (<=15 floats); binarize >3-class datasets cleanly (class 0 vs rest)
@@ -261,12 +276,12 @@ def generate_track_d_tasks(
             input_image=sheet_img,
         ))
 
-    # 2. `ml_mlp_hypernet` across all 14 real regression datasets (9 train / 5 unseen eval)
+    # 2. `ml_mlp_hypernet` across all real regression datasets (11 train / 5 unseen eval)
     reg_ds = load_real_ml_category(split, "regression", manifest_path=mp)
     for idx in range(num_per_subtrack):
         ds = reg_ds[idx % len(reg_ds)]
         name = ds["name"]
-        X_full = _select_top_k_features(ds["X"], ds["top4_indices"], MLP_IN_DIM)
+        X_full = _select_varied_k_features(ds["X"], ds["top4_indices"], MLP_IN_DIM, idx, len(reg_ds), rng)
         y_raw = ds["y"].astype(np.float32)
         X_tr, y_tr, X_va, y_va = _sample_split(rng, X_full, y_raw, n_train=20, n_val=30)
         assert y_tr is not None and y_va is not None
@@ -294,13 +309,14 @@ def generate_track_d_tasks(
             input_image=sheet_img,
         ))
 
-    # 3. `ml_gp_kernel` across all 16 real time-series datasets (9 train / 7 unseen eval)
+    # 3. `ml_gp_kernel` across all real time-series datasets (12 train / 7 unseen eval)
     ts_ds = load_real_ml_category(split, "time_series", manifest_path=mp)
     for idx in range(num_per_subtrack):
         ds = ts_ds[idx % len(ts_ds)]
         name = ds["name"]
         vals = ds["y"].astype(np.float32)
-        win = min(len(vals), 30)
+        win_target = 30 if idx < len(ts_ds) else int(rng.integers(24, 37))
+        win = min(len(vals), win_target)
         start = int(rng.integers(0, max(1, len(vals) - win + 1)))
         seg = vals[start : start + win]
         seg_n = ((seg - seg.mean()) / max(float(seg.std()), 1e-6)).astype(np.float32)
@@ -326,12 +342,12 @@ def generate_track_d_tasks(
             num_classes=1,
         ))
 
-    # 4. `ml_gmm_cluster` across all 7 real clustering datasets (4 train / 3 unseen eval)
+    # 4. `ml_gmm_cluster` across all real clustering datasets (8 train / 3 unseen eval)
     gmm_ds = load_real_ml_category(split, "clustering", manifest_path=mp)
     for idx in range(num_per_subtrack):
         ds = gmm_ds[idx % len(gmm_ds)]
         name = ds["name"]
-        X_2d = _select_top_k_features(ds["X"], ds["top2_indices"], 2)
+        X_2d = _select_varied_k_features(ds["X"], ds["top2_indices"], 2, idx, len(gmm_ds), rng)
         X_tr, _, X_va, _ = _sample_split(rng, X_2d, None, n_train=24, n_val=32)
         prompt = (
             f"Fit a {GMM_K}-component diagonal Gaussian Mixture Model (GMM) to standardized 2D points from real dataset '{name}':\n"

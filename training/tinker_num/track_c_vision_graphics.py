@@ -23,6 +23,7 @@ trained directly with pure-PyTorch pixel L1 + SSIM loss via Tinker's Log-Odds Ca
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 import math
 from pathlib import Path
 from typing import Sequence
@@ -33,6 +34,9 @@ import torch
 import torch.nn.functional as F
 
 from .log_odds_head import LogOddsReadoutSpec
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+REAL_OSS_IMAGES_MANIFEST = _REPO_ROOT / "runs" / "tinker-num-real-data" / "oss_images_manifest.json"
 
 
 RENDER_SIZE = 64
@@ -272,36 +276,140 @@ def _pil_to_tensor_np(img: Image.Image, size: int = RENDER_SIZE) -> np.ndarray:
 
 
 def _make_edit_presets() -> list[tuple[str, np.ndarray]]:
-    """Named semantic image edits parameterized by exact 16-float residual operators."""
+    """Named semantic image edits parameterized by exact 16-float residual operators.
+
+    Every preset applies a genuinely non-trivial color grade AND/OR geometric warp so the
+    constant-zero identity baseline (`z = 0`) fails decisively.
+    """
     presets: list[tuple[str, list[float]]] = [
-        ("Increase brightness by +0.20", [0, 0, 0, 0.20, 0, 0, 0, 0.20, 0, 0, 0, 0.20, 0, 0, 0, 0]),
-        ("Apply warm golden sunset color grade", [0.15, 0, 0, 0.08, 0, 0.02, 0, 0.02, 0, 0, -0.20, -0.04, 0, 0, 0, 0]),
-        ("Apply cool cyan-blue tint", [-0.18, 0, 0, -0.02, 0, 0.05, 0, 0.02, 0, 0, 0.20, 0.06, 0, 0, 0, 0]),
-        ("Convert to classic sepia tone", [-0.607, 0.769, 0.189, 0, 0.349, -0.314, 0.168, 0, 0.272, 0.534, -0.869, 0, 0, 0, 0, 0]),
-        ("Invert RGB colors (negative)", [-2.0, 0, 0, 1.0, 0, -2.0, 0, 1.0, 0, 0, -2.0, 1.0, 0, 0, 0, 0]),
-        ("Boost contrast by 1.4x", [0.4, 0, 0, -0.2, 0, 0.4, 0, -0.2, 0, 0, 0.4, -0.2, 0, 0, 0, 0]),
-        ("Zoom in 1.25x and shift right", [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.223, 0, 0.18, 0]),
-        ("Rotate 15 degrees clockwise and warm slightly", [0.08, 0, 0, 0.02, 0, 0, 0, 0, 0, 0, -0.08, 0, 0, 0.262, 0, 0]),
-        ("Convert to luminance grayscale", [-0.701, 0.587, 0.114, 0, 0.299, -0.413, 0.114, 0, 0.299, 0.587, -0.886, 0, 0, 0, 0, 0]),
-        ("Shift left-up and dim by -0.15", [0, 0, 0, -0.15, 0, 0, 0, -0.15, 0, 0, 0, -0.15, 0, 0, -0.16, -0.16]),
+        ("Invert RGB colors (negative), zoom in 1.16x, rotate +35 deg clockwise, and shift right-up",
+         [-2.0, 0, 0, 1.0, 0, -2.0, 0, 1.0, 0, 0, -2.0, 1.0, 0.15, 0.611, 0.25, -0.20]),
+        ("Rotate -45 deg counterclockwise, zoom in 1.45x, shift left-down, and apply deep golden sunset grade",
+         [0.35, 0, 0, 0.08, 0, -0.15, 0, -0.08, 0, 0, -0.58, -0.18, 0.372, -0.785, -0.35, 0.28]),
+        ("Swap red and blue channels, zoom out 0.72x, rotate +26 deg, and shift right-down",
+         [-1.0, 0, 1.0, -0.05, 0, -0.20, 0, 0.02, 1.0, 0, -1.0, -0.05, -0.328, 0.454, 0.45, 0.35]),
+        ("Apply dark cyan-teal duotone, rotate +50 deg clockwise, zoom in 1.28x, and shift left-up",
+         [-0.58, 0, 0, -0.26, 0, 0.15, 0, -0.10, 0, 0, 0.42, 0.02, 0.247, 0.873, -0.40, -0.30]),
+        ("Apply high-contrast magenta-violet grade, zoom in 1.50x, rotate -32 deg, and shift left-up",
+         [0.42, 0, 0.18, -0.18, -0.20, -0.52, 0, -0.22, 0.18, 0, 0.38, -0.12, 0.405, -0.558, -0.45, -0.38]),
+        ("Invert green channel, rotate +60 deg clockwise, zoom in 1.20x, and shift down-left",
+         [0.20, 0, 0, -0.18, 0, -2.0, 0, 1.0, 0, 0, -0.25, -0.12, 0.182, 1.047, -0.32, 0.42]),
+        ("Convert to sepia negative, zoom out 0.75x, rotate -40 deg, and shift right-up",
+         [-1.393, -0.769, -0.189, 0.95, -0.349, -1.686, -0.168, 0.90, -0.272, -0.534, -1.131, 0.85, -0.288, -0.698, 0.36, -0.32]),
+        ("Apply deep emerald-forest grade, rotate +40 deg, zoom in 1.35x, and shift right-up",
+         [-0.52, 0, 0, -0.20, 0, 0.32, 0, -0.08, 0, 0, -0.48, -0.20, 0.300, 0.698, 0.40, -0.40]),
+        ("Cycle RGB channels to GBR, boost contrast, rotate -55 deg, and zoom in 1.25x",
+         [-1.0, 1.15, 0, -0.10, 0, -1.0, 1.15, -0.10, 1.15, 0, -1.0, -0.10, 0.223, -0.960, 0.28, 0.32]),
+        ("Apply moody dark sapphire grade (-0.36), rotate +35 deg, zoom in 1.40x, and shift left-down",
+         [-0.48, 0, 0, -0.36, 0, -0.28, 0, -0.28, 0, 0, 0.30, -0.10, 0.336, 0.611, -0.42, 0.32]),
+        ("Invert red and blue channels, zoom out 0.78x, rotate -48 deg, and shift right-up",
+         [-2.0, 0, 0, 1.0, 0, 0.12, 0, -0.16, 0, 0, -2.0, 1.0, -0.248, -0.838, 0.48, -0.24]),
+        ("Apply bold crimson-coral grade, zoom in 1.55x, rotate +30 deg, and shift left-down",
+         [0.45, 0.10, 0, 0.04, -0.15, -0.55, 0, -0.24, -0.10, 0, -0.60, -0.26, 0.438, 0.524, -0.28, 0.44]),
     ]
     return [(desc, np.array(vec, dtype=np.float32)) for desc, vec in presets]
 
 
+def _sample_varied_edit(
+    idx: int,
+    presets: list[tuple[str, np.ndarray]],
+    rng: np.random.Generator,
+) -> tuple[str, np.ndarray]:
+    """Return base preset for the first cycle and deterministic continuous variations beyond."""
+    if idx < len(presets):
+        desc, vec = presets[idx]
+        return desc, vec.copy()
+    base_desc, base_vec = presets[idx % len(presets)]
+    vec = base_vec.copy()
+    # Perturb geometric warp and color bias while guaranteeing strong non-identity magnitude
+    d_scale = float(rng.uniform(-0.18, 0.18))
+    d_rot_deg = float(rng.choice([-1.0, 1.0]) * rng.uniform(12.0, 28.0))
+    d_tx = float(rng.uniform(-0.18, 0.18))
+    d_ty = float(rng.uniform(-0.18, 0.18))
+    vec[12] = float(np.clip(vec[12] + d_scale, -0.55, 0.58))
+    vec[13] = float(np.clip(vec[13] + math.radians(d_rot_deg), -1.35, 1.35))
+    vec[14] = float(np.clip(vec[14] + d_tx, -0.65, 0.65))
+    vec[15] = float(np.clip(vec[15] + d_ty, -0.65, 0.65))
+    # Ensure at least moderate rotation/shift magnitude
+    if abs(vec[13]) < 0.35:
+        vec[13] = 0.50 if vec[13] >= 0 else -0.50
+    c_bias = rng.uniform(-0.08, 0.08, size=3).astype(np.float32)
+    vec[3] += float(c_bias[0])
+    vec[7] += float(c_bias[1])
+    vec[11] += float(c_bias[2])
+    eff_scale = math.exp(float(vec[12]))
+    eff_rot_deg = math.degrees(float(vec[13]))
+    eff_tx = math.tanh(float(vec[14])) * 0.5
+    eff_ty = math.tanh(float(vec[15])) * 0.5
+    desc = (
+        f"{base_desc}; refined warp: scale={eff_scale:.2f}x, rot={eff_rot_deg:+.1f} deg, "
+        f"shift=({eff_tx:+.2f}, {eff_ty:+.2f}), rgb_bias=({c_bias[0]:+.2f}, {c_bias[1]:+.2f}, {c_bias[2]:+.2f})"
+    )
+    return desc, vec
+
+
+def _open_real_oss_rgb(path: Path) -> Image.Image:
+    with Image.open(path) as raw:
+        if raw.mode in ("RGBA", "LA") or ("transparency" in raw.info):
+            rgba = raw.convert("RGBA")
+            bg = Image.new("RGBA", rgba.size, (236, 239, 244, 255))
+            return Image.alpha_composite(bg, rgba).convert("RGB")
+        return raw.convert("RGB")
+
+
 def _load_real_oss_images(asset_dirs: Sequence[Path], max_images: int = 32) -> list[tuple[str, Image.Image]]:
     out: list[tuple[str, Image.Image]] = []
+    exts = ("*.png", "*.jpg", "*.jpeg")
     for d in asset_dirs:
         if not d.is_dir():
             continue
-        for p in sorted(d.rglob("*.png")):
+        files: list[Path] = []
+        for pat in exts:
+            files.extend(sorted(d.rglob(pat)))
+        for p in files:
             try:
-                img = Image.open(p).convert("RGB")
+                img = _open_real_oss_rgb(p)
                 out.append((str(p), img))
                 if len(out) >= max_images:
                     return out
             except Exception:
                 continue
     return out
+
+
+def load_real_oss_image_bank(
+    split: str,
+    *,
+    asset_dirs: Sequence[Path] = (),
+    max_images: int = 340,
+    manifest_path: Path | None = None,
+) -> list[tuple[str, Image.Image]]:
+    """Load strictly split-disjoint real OSS images from `oss_images_manifest.json` (or `asset_dirs`)."""
+    mp = manifest_path or REAL_OSS_IMAGES_MANIFEST
+    out: list[tuple[str, Image.Image]] = []
+    if mp.is_file():
+        payload = json.loads(mp.read_text(encoding="utf-8"))
+        entries = [e for e in payload.get("images", []) if e.get("split") == split]
+        for e in entries:
+            if len(out) >= max_images:
+                break
+            p = Path(e["abs_path"]) if e.get("abs_path") else (_REPO_ROOT / e["path"])
+            if not p.is_file():
+                p = _REPO_ROOT / str(e.get("path", ""))
+            if not p.is_file():
+                continue
+            try:
+                img = _open_real_oss_rgb(p)
+                repo = str(e.get("source_repo", ""))
+                tag = f"{repo}::{p.name}" if repo else str(p)
+                out.append((tag, img))
+            except Exception:
+                continue
+    if out:
+        return out
+    if asset_dirs:
+        return _load_real_oss_images(asset_dirs, max_images=max_images)
+    return []
 
 
 def _fallback_test_images(count: int = 6) -> list[tuple[str, Image.Image]]:
@@ -323,25 +431,34 @@ def generate_track_c_tasks(
     asset_dirs: Sequence[Path] = (),
     num_per_subtrack: int = 12,
     split: str = "train",
+    seed: int = 303,
     allow_unit_test_fallback: bool = False,
 ) -> list[TrackCTask]:
     """Build Track C multimodal `(image + description -> compressed numerical image)` tasks."""
-    loaded = _load_real_oss_images(asset_dirs, max_images=max(24, num_per_subtrack * 2))
+    if allow_unit_test_fallback and not asset_dirs:
+        loaded = _fallback_test_images(max(6, num_per_subtrack))
+    else:
+        loaded = load_real_oss_image_bank(
+            split,
+            asset_dirs=asset_dirs,
+            max_images=max(48, num_per_subtrack * 2),
+        )
     if not loaded:
         if not allow_unit_test_fallback:
             raise FileNotFoundError(
-                f"No real-OSS PNG assets found in {[str(d) for d in asset_dirs]}. "
-                "Run Wave 23 harvester first or pass real-OSS image directories."
+                f"No real-OSS image assets found for split={split!r} in manifest {REAL_OSS_IMAGES_MANIFEST} "
+                f"or dirs {[str(d) for d in asset_dirs]}. Run tools/scale-tinker-num-corpus.py first."
             )
         loaded = _fallback_test_images(max(6, num_per_subtrack))
 
+    rng = np.random.default_rng(seed + (0 if split == "train" else 33331))
     presets = _make_edit_presets()
     tasks: list[TrackCTask] = []
 
     # C3: 1-token affine color-grade + 2D warp
     for idx in range(num_per_subtrack):
         src_name, pil_img = loaded[idx % len(loaded)]
-        desc, gt_params = presets[idx % len(presets)]
+        desc, gt_params = _sample_varied_edit(idx, presets, rng)
         in_np = _pil_to_tensor_np(pil_img, RENDER_SIZE)
         with torch.no_grad():
             tgt_t = apply_affine_grade_warp_torch(torch.from_numpy(in_np), torch.from_numpy(gt_params))
@@ -361,8 +478,8 @@ def generate_track_c_tasks(
 
     # C2: 4-token compressed 2D DCT image output
     for idx in range(num_per_subtrack):
-        src_name, pil_img = loaded[(idx + 3) % len(loaded)]
-        desc, gt_params = presets[(idx + 2) % len(presets)]
+        src_name, pil_img = loaded[(idx + max(1, len(loaded) // 3)) % len(loaded)]
+        desc, gt_params = _sample_varied_edit(idx + 2, presets, rng)
         in_np = _pil_to_tensor_np(pil_img, RENDER_SIZE)
         with torch.no_grad():
             tgt_t = apply_affine_grade_warp_torch(torch.from_numpy(in_np), torch.from_numpy(gt_params))
@@ -384,7 +501,7 @@ def generate_track_c_tasks(
 
     # C1: 4-token compressed 2D Gaussian Splatting (2DGS)
     for idx in range(num_per_subtrack):
-        src_name, pil_img = loaded[(idx + 5) % len(loaded)]
+        src_name, pil_img = loaded[(idx + max(2, (2 * len(loaded)) // 3)) % len(loaded)]
         in_np = _pil_to_tensor_np(pil_img, RENDER_SIZE)
         tasks.append(TrackCTask(
             task_id=f"trackc-{split}-2dgs-{idx:03d}",

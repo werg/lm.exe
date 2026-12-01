@@ -75,6 +75,9 @@ from tinker_num.track_f_3d import (  # noqa: E402
 
 DEFAULT_MODEL = "thinkingmachines/Inkling-2-Mini:peft:65536:free"
 DEFAULT_OUTPUT_DIR = _REPO_ROOT / "runs" / "tinker-num-prototype"
+DEFAULT_NUM_TRAIN = 36
+DEFAULT_NUM_EVAL = 12
+SCALED_NUM_TRAIN = 360  # 10x corpus: 2,760 real-OSS train tasks across all 21 subtracks!
 
 
 def _compute_any_loss(z_pred: torch.Tensor, task: Any) -> tuple[torch.Tensor, dict[str, float]]:
@@ -141,10 +144,13 @@ def _task_track_name(task: Any) -> str:
 def _build_datasets(
     tracks: set[str],
     *,
-    num_train: int,
-    num_eval: int,
-    allow_fallback_images: bool,
+    num_train: int = DEFAULT_NUM_TRAIN,
+    num_eval: int = DEFAULT_NUM_EVAL,
+    allow_fallback_images: bool = False,
+    scaled: bool = False,
 ) -> tuple[list[Any], list[Any]]:
+    if scaled and num_train <= DEFAULT_NUM_TRAIN:
+        num_train = SCALED_NUM_TRAIN
     train_tasks: list[Any] = []
     eval_tasks: list[Any] = []
     if "0" in tracks:
@@ -161,7 +167,11 @@ def _build_datasets(
         train_tasks.extend(generate_track_b_tasks(num_tasks=num_train, seed=202, split="train"))
         eval_tasks.extend(generate_track_b_tasks(num_tasks=num_eval, seed=202, split="eval"))
     if "c" in tracks:
-        train_asset_dirs = [_REPO_ROOT / "runs" / "wave23-web-vision" / "assets"]
+        train_asset_dirs = [
+            _REPO_ROOT / "runs" / "wave23-web-vision" / "assets",
+            _REPO_ROOT / "runs" / "wave23b-web-vision-diverse" / "assets",
+            _REPO_ROOT / "runs" / "wave23c-multifile-web" / "assets",
+        ]
         eval_asset_dirs = [_REPO_ROOT / "runs" / "web-vision-bench-v1" / "assets"]
         per_sub_train = max(2, num_train // 3)
         per_sub_eval = max(1, num_eval // 3)
@@ -175,7 +185,7 @@ def _build_datasets(
         )
         eval_tasks.extend(
             generate_track_c_tasks(
-                asset_dirs=eval_asset_dirs if eval_asset_dirs[0].is_dir() else train_asset_dirs,
+                asset_dirs=eval_asset_dirs,
                 num_per_subtrack=per_sub_eval,
                 split="eval",
                 allow_unit_test_fallback=allow_fallback_images,
@@ -250,6 +260,9 @@ def run_live_tinker_prototype(
     lr: float,
     output_dir: Path,
     model: str = DEFAULT_MODEL,
+    num_train: int = DEFAULT_NUM_TRAIN,
+    num_eval: int = DEFAULT_NUM_EVAL,
+    scaled: bool = False,
 ) -> dict[str, Any]:
     """Train a separate LoRA adapter (`train_unembed=True`) on Tinker free tier & evaluate parity."""
     import tinker
@@ -258,7 +271,13 @@ def run_live_tinker_prototype(
 
     output_dir.mkdir(parents=True, exist_ok=True)
     t0 = time.monotonic()
-    train_tasks, eval_tasks = _build_datasets(tracks, num_train=36, num_eval=12, allow_fallback_images=False)
+    train_tasks, eval_tasks = _build_datasets(
+        tracks,
+        num_train=num_train,
+        num_eval=num_eval,
+        allow_fallback_images=False,
+        scaled=scaled,
+    )
 
     sc = tinker.ServiceClient()
     tc = None
@@ -373,6 +392,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--batch-size", type=int, default=8)
     ap.add_argument("--lr", type=float, default=2e-4)
     ap.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
+    ap.add_argument("--num-train", type=int, default=DEFAULT_NUM_TRAIN)
+    ap.add_argument("--num-eval", type=int, default=DEFAULT_NUM_EVAL)
+    ap.add_argument("--scaled", action="store_true", help="Use 10x scaled real-OSS corpus (num_train=360 -> 2,760 tasks)")
     ap.add_argument("--dry-run-local", action="store_true", help="Run local CPU PyTorch differentiability check")
     ap.add_argument("--live", action="store_true", help="Run live Tinker LoRA prototype training")
     args = ap.parse_args(argv)
@@ -388,6 +410,9 @@ def main(argv: list[str] | None = None) -> int:
         batch_size=args.batch_size,
         lr=args.lr,
         output_dir=args.output_dir,
+        num_train=args.num_train,
+        num_eval=args.num_eval,
+        scaled=args.scaled,
     )
     print(json.dumps(res["eval_summary"], indent=2))
     return 0

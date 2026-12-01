@@ -15,6 +15,7 @@
   "num_grad_clip_norm": 0.25,
   "shared_candidate_ids": true,
   "num_logit_scale": 0.2,
+  "num_scaled_corpus": true,
   "num_tracks": ["0", "a", "b", "c", "d", "e", "f"],
   "sft_sources": [
     { "name": "stage16a_core_replay", "path": "runs/inkling-v14-stage16a-sft/train.jsonl", "repeat": 2 },

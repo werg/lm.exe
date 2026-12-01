@@ -42,11 +42,11 @@ import torch.nn.functional as F
 from .log_odds_head import LogOddsReadoutSpec
 from .tensor_image_codec import encode_named_tensors_to_sheet, format_tensor_sheet_header
 from .track_c_vision_graphics import (
-    _load_real_oss_images,
     _pil_to_tensor_np,
     apply_affine_grade_warp_torch,
     differentiable_ssim,
     image_l1_ssim_loss,
+    load_real_oss_image_bank,
 )
 from .track_d_ml import (
     REAL_ML_MANIFEST_PATH,
@@ -225,11 +225,11 @@ def _render_decision_boundary_plot(params25: np.ndarray, X: np.ndarray, y: np.nd
     return Image.fromarray((np.clip(canvas, 0.0, 1.0) * 255).astype(np.uint8), mode="RGB")
 
 
-def _quick_fit_linear_cls(X: np.ndarray, y: np.ndarray, num_classes: int, steps: int = 80) -> np.ndarray:
+def _quick_fit_linear_cls(X: np.ndarray, y: np.ndarray, num_classes: int, steps: int = 36) -> np.ndarray:
     d = X.shape[1]
     c_out = 1 if num_classes <= 2 else num_classes
     w = torch.zeros(c_out * (d + 1), dtype=torch.float32, requires_grad=True)
-    opt = torch.optim.Adam([w], lr=0.15)
+    opt = torch.optim.Adam([w], lr=0.22)
     Xt = torch.from_numpy(X)
     yt = torch.from_numpy(y)
     for _ in range(steps):
@@ -245,11 +245,11 @@ def _quick_fit_linear_cls(X: np.ndarray, y: np.ndarray, num_classes: int, steps:
     return w.detach().numpy().astype(np.float32)
 
 
-def _quick_fit_mlp_reg(X: np.ndarray, y: np.ndarray, steps: int = 120, seed: int = 0) -> np.ndarray:
+def _quick_fit_mlp_reg(X: np.ndarray, y: np.ndarray, steps: int = 48, seed: int = 0) -> np.ndarray:
     g = torch.Generator().manual_seed(seed)
     total = LORA_H * LORA_IN + LORA_H + LORA_H + 1
     w = (torch.randn(total, generator=g) * 0.35).detach().requires_grad_(True)
-    opt = torch.optim.Adam([w], lr=0.05)
+    opt = torch.optim.Adam([w], lr=0.08)
     Xt = torch.from_numpy(X)
     yt = torch.from_numpy(y)
     zero_lora = torch.zeros(LORA_PARAM_COUNT)
@@ -273,19 +273,45 @@ def _fmt_vec_compact(v: np.ndarray, max_items: int = 24) -> str:
 # Task Generator (Strictly Dataset-Disjoint Train vs Eval!)
 # ---------------------------------------------------------------------------
 
-def _quick_fit_inr_to_image(img_chw: np.ndarray, *, steps: int = 35, seed: int = 0) -> np.ndarray:
-    """Fit 2 -> 8 (sin) -> 3 Coordinate-MLP INR weights to a REAL rendered OSS image."""
+_INR_FIT_COORDS_NP = _INR_COORDS_NP.reshape(INR_SIZE, INR_SIZE, 2)[::2, ::2].reshape(-1, 2).copy()
+
+
+def _quick_fit_inr_to_image(img_chw: np.ndarray, *, steps: int = 20, seed: int = 0) -> np.ndarray:
+    """Fit 2 -> 8 (sin) -> 3 Coordinate-MLP INR weights to a REAL rendered OSS image (fast 24x24 grid)."""
     g = torch.Generator().manual_seed(seed)
     theta = (torch.randn(INR_PARAM_COUNT, generator=g) * 0.8).detach().requires_grad_(True)
-    opt = torch.optim.Adam([theta], lr=0.12)
-    tgt = torch.from_numpy(img_chw)
+    opt = torch.optim.Adam([theta], lr=0.16)
+    coords = torch.from_numpy(_INR_FIT_COORDS_NP)
+    tgt_sub = torch.from_numpy(img_chw[:, ::2, ::2].reshape(3, -1).T.copy())  # [HW/4, 3]
+    i0 = 2 * INR_H
+    i1 = i0 + INR_H
+    i2 = i1 + INR_H * 3
     for _ in range(steps):
         opt.zero_grad()
-        pred = render_inr_torch(theta)
-        loss = torch.mean(torch.abs(pred - tgt))
+        W1 = theta[:i0].view(INR_H, 2)
+        b1 = theta[i0:i1]
+        W2 = theta[i1:i2].view(3, INR_H)
+        b2 = theta[i2 : i2 + 3]
+        pred = torch.sigmoid(torch.sin(coords @ W1.T + b1) @ W2.T + b2)
+        loss = torch.mean(torch.abs(pred - tgt_sub))
         loss.backward()
         opt.step()
     return theta.detach().numpy().astype(np.float32)
+
+
+def _select_varied_features(
+    X: np.ndarray,
+    top_indices: np.ndarray,
+    k: int,
+    idx: int,
+    num_ds: int,
+    rng: np.random.Generator,
+) -> np.ndarray:
+    """Use ranked top-k features on the first cycle and varied real subsets on subsequent cycles."""
+    if idx < num_ds or X.shape[1] <= k:
+        return _select_top_k_features(X, top_indices, k)
+    cols = rng.choice(X.shape[1], size=k, replace=False)
+    return X[:, cols].astype(np.float32)
 
 
 def generate_track_e_tasks(
@@ -300,12 +326,12 @@ def generate_track_e_tasks(
     rng = np.random.default_rng(seed + (0 if split == "train" else 88883))
     tasks: list[TrackETask] = []
 
-    # 1. `wsp_semantic_patch_cls` across all real classification datasets (11 train / 7 unseen eval)
+    # 1. `wsp_semantic_patch_cls` across all real classification datasets (12 train / 7 unseen eval)
     cls_ds = load_real_ml_category(split, "classification", manifest_path=mp)
     for idx in range(num_per_subtrack):
         ds = cls_ds[idx % len(cls_ds)]
         name = ds["name"]
-        X_full = _select_top_k_features(ds["X"], ds["top4_indices"], 4)
+        X_full = _select_varied_features(ds["X"], ds["top4_indices"], 4, idx, len(cls_ds), rng)
         y_raw = ds["y"].astype(np.int64)
         n_cls_raw = int(ds["num_classes"])
         if n_cls_raw > 3:
@@ -320,14 +346,19 @@ def generate_track_e_tasks(
         bug_w = good_w.copy()
         d = X_tr.shape[1]
         if n_cls <= 2:
-            if idx % 2 == 0:
+            mode = idx % 3
+            if mode == 0:
                 bug_w[:d] = -bug_w[:d]
                 critique = "Sign-inversion bug: all feature weights have flipped signs, causing near-0% accuracy. Flip and recalibrate the decision boundary in one large step."
-            else:
+            elif mode == 1:
                 bug_w[d] += 3.5
                 critique = "Severe positive bias shift (+3.5): model predicts class 1 for almost every input. Re-center the bias and sharpen weights."
-            broken_mask = y_va == 0
-            preserve_mask = y_va == 1
+            else:
+                bug_w[:d] = -0.5 * bug_w[:d]
+                bug_w[d] -= 3.2
+                critique = "Negative bias collapse (-3.2) and inverted weights: model predicts class 0 almost everywhere. Restore positive slope and centered bias in one large step."
+            broken_mask = y_va == (0 if mode != 2 else 1)
+            preserve_mask = ~broken_mask
         else:
             corrupt_cls = idx % n_cls
             bug_w[corrupt_cls * d : (corrupt_cls + 1) * d] *= -1.0
@@ -370,24 +401,27 @@ def generate_track_e_tasks(
             input_image=w_img,
         ))
 
-    # 2. `wsp_lora_adapt` across all real regression datasets (9 train / 5 unseen eval)
+    # 2. `wsp_lora_adapt` across all real regression datasets (11 train / 5 unseen eval)
     reg_ds = load_real_ml_category(split, "regression", manifest_path=mp)
     adapt_shifts = [
         ("Invert target sign and amplify gain by 1.5x (y_new = -1.5 * y_base)", lambda y: -1.5 * y),
         ("Shift target baseline upward by +1.2 and attenuate slope by 0.6x (y_new = 0.6 * y_base + 1.2)", lambda y: 0.6 * y + 1.2),
         ("Nonlinear quadratic saturation adaptation (y_new = 0.8 * y_base + 0.35 * y_base^2 - 0.35)", lambda y: 0.8 * y + 0.35 * (y ** 2) - 0.35),
+        ("Invert target sign and shift downward by -1.1 (y_new = -1.2 * y_base - 1.1)", lambda y: -1.2 * y - 1.1),
+        ("Soft-tanh saturating regime with 1.8x gain and +0.7 bias (y_new = 1.8 * tanh(y_base) + 0.7)", lambda y: 1.8 * np.tanh(y) + 0.7),
+        ("Asymmetric hinge amplification (y_new = 1.4 * max(y_base, 0) - 0.5 * min(y_base, 0) - 0.6)", lambda y: 1.4 * np.maximum(y, 0.0) - 0.5 * np.minimum(y, 0.0) - 0.6),
     ]
     for idx in range(num_per_subtrack):
         ds = reg_ds[idx % len(reg_ds)]
         name = ds["name"]
-        X_full = _select_top_k_features(ds["X"], ds["top4_indices"], LORA_IN)
+        X_full = _select_varied_features(ds["X"], ds["top4_indices"], LORA_IN, idx, len(reg_ds), rng)
         y_raw = ds["y"].astype(np.float32)
         X_tr, y_tr, X_va, y_va = _sample_split(rng, X_full, y_raw, n_train=40, n_val=36)
         assert y_tr is not None and y_va is not None
         mu_y, sd_y = float(y_tr.mean()), float(max(y_tr.std(), 1e-6))
         y_tr_n = ((y_tr - mu_y) / sd_y).astype(np.float32)
         y_va_n = ((y_va - mu_y) / sd_y).astype(np.float32)
-        base_mlp = _quick_fit_mlp_reg(X_tr, y_tr_n, steps=100, seed=idx + 10)
+        base_mlp = _quick_fit_mlp_reg(X_tr, y_tr_n, seed=idx + 10)
         shift_desc, shift_fn = adapt_shifts[idx % len(adapt_shifts)]
         y_va_adapted = shift_fn(y_va_n).astype(np.float32)
 
@@ -414,34 +448,43 @@ def generate_track_e_tasks(
             input_image=w_img,
         ))
 
-    # 3. `wsp_visual_feedback_inr`: Base INR fitted to REAL rendered OSS images (disjoint train vs eval!)
+    # 3. `wsp_visual_feedback_inr`: Base INR fitted to REAL OSS images from broadened bank (strictly disjoint!)
     repo_root = Path(__file__).resolve().parents[2]
-    asset_dir = (
+    fallback_dir = (
         repo_root / "runs" / "wave23-web-vision" / "assets"
         if split == "train"
         else repo_root / "runs" / "web-vision-bench-v1" / "assets"
     )
-    real_imgs = _load_real_oss_images([asset_dir], max_images=max(12, num_per_subtrack * 2))
+    real_imgs = load_real_oss_image_bank(
+        split,
+        asset_dirs=[fallback_dir],
+        max_images=max(24, num_per_subtrack * 2),
+    )
     if not real_imgs:
-        raise FileNotFoundError(f"No real OSS images found in {asset_dir} for Track E visual INR feedback.")
+        raise FileNotFoundError(f"No real OSS images found for split={split!r} for Track E visual INR feedback.")
 
     inr_edits = [
-        ("Apply warm amber/golden shift and nudge pattern right", np.array([0.15, 0, 0, 0.08, 0, 0.02, 0, 0.02, 0, 0, -0.20, -0.04, 0, 0, 0.12, 0], dtype=np.float32)),
-        ("Apply cool cyan-blue tint and slight zoom-in", np.array([-0.18, 0, 0, -0.02, 0, 0.05, 0, 0.02, 0, 0, 0.20, 0.06, 0.15, 0, 0, 0], dtype=np.float32)),
-        ("Invert RGB luminance/colors (negative)", np.array([-2.0, 0, 0, 1.0, 0, -2.0, 0, 1.0, 0, 0, -2.0, 1.0, 0, 0, 0, 0], dtype=np.float32)),
+        ("Invert RGB luminance/colors (negative) and rotate +30 deg", np.array([-2.0, 0, 0, 1.0, 0, -2.0, 0, 1.0, 0, 0, -2.0, 1.0, 0.12, 0.524, 0.18, -0.14], dtype=np.float32)),
+        ("Apply deep warm sunset grade, zoom in 1.35x, and shift right-down", np.array([0.35, 0, 0, 0.08, 0, -0.12, 0, -0.05, 0, 0, -0.55, -0.18, 0.30, -0.45, 0.35, 0.25], dtype=np.float32)),
+        ("Apply deep cool cyan-blue tint, rotate -40 deg, and shift left-up", np.array([-0.52, 0, 0, -0.22, 0, 0.15, 0, -0.05, 0, 0, 0.42, 0.05, 0.25, -0.698, -0.35, -0.28], dtype=np.float32)),
+        ("Swap red and blue channels, zoom out 0.75x, and rotate +45 deg", np.array([-1.0, 0, 1.0, -0.05, 0, -0.20, 0, 0.0, 1.0, 0, -1.0, -0.05, -0.288, 0.785, 0.30, -0.30], dtype=np.float32)),
+        ("Apply emerald-forest tint, darken by -0.25, and zoom in 1.40x", np.array([-0.50, 0, 0, -0.25, 0, 0.32, 0, -0.08, 0, 0, -0.48, -0.22, 0.336, 0.55, -0.30, 0.32], dtype=np.float32)),
+        ("Apply high-contrast magenta-violet duotone and rotate -50 deg", np.array([0.40, 0, 0.18, -0.15, -0.20, -0.50, 0, -0.22, 0.18, 0, 0.36, -0.10, 0.22, -0.873, 0.38, 0.28], dtype=np.float32)),
     ]
     for idx in range(num_per_subtrack):
         asset_name, pil_img = real_imgs[idx % len(real_imgs)]
         src_np = _pil_to_tensor_np(pil_img, INR_SIZE)
-        base_inr = _quick_fit_inr_to_image(src_np, steps=30, seed=seed + idx)
+        base_inr = _quick_fit_inr_to_image(src_np, seed=seed + idx)
         edit_desc, edit_op = inr_edits[idx % len(inr_edits)]
         with torch.no_grad():
             cur_img_t = render_inr_torch(torch.from_numpy(base_inr)).numpy()
             tgt_img_t = apply_affine_grade_warp_torch(torch.from_numpy(src_np), torch.from_numpy(edit_op)).numpy()
         cur_pil = _tensor_to_pil(cur_img_t, out_size=128)
+        repo_tag = asset_name.split("::")[0] if "::" in asset_name else Path(asset_name).parent.name
+        short_stem = asset_name.split("::")[-1].rsplit(".", 1)[0][:24]
 
         prompt = (
-            f"Visual-Feedback Weight-Space Programming (Coordinate-MLP INR 2 -> {INR_H} (sin) -> 3, asset '{Path(asset_name).stem}'):\n"
+            f"Visual-Feedback Weight-Space Programming (Coordinate-MLP INR 2 -> {INR_H} (sin) -> 3, asset '{asset_name}'):\n"
             "The attached image is rendered directly by the current neural network weights:\n"
             f"theta_cur = {_fmt_vec_compact(base_inr, 18)}\n"
             f"Visual/semantic edit feedback: {edit_desc}.\n"
@@ -450,7 +493,7 @@ def generate_track_e_tasks(
         tasks.append(TrackETask(
             task_id=f"tracke-{split}-vsinr-{idx:03d}",
             subtrack="wsp_visual_feedback_inr",
-            dataset_name=f"real_oss_inr_{Path(asset_name).stem[:24]}",
+            dataset_name=f"{repo_tag}::{short_stem}",
             prompt=prompt,
             base_weights=base_inr,
             input_image=cur_pil,
@@ -462,7 +505,7 @@ def generate_track_e_tasks(
     for idx in range(num_per_subtrack):
         ds = cls_ds[(idx + 2) % len(cls_ds)]
         name = ds["name"]
-        X_2d = _select_top_k_features(ds["X"], ds["top2_indices"], 2)
+        X_2d = _select_varied_features(ds["X"], ds["top2_indices"], 2, idx, len(cls_ds), rng)
         y_bin = (ds["y"].astype(np.int64) > 0).astype(np.int64)
         X_tr, y_tr, X_va, y_va = _sample_split(rng, X_2d, y_bin, n_train=36, n_val=36)
         assert y_tr is not None and y_va is not None
