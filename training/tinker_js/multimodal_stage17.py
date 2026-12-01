@@ -184,6 +184,14 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     # Wave 22C native formal proof/contract repair
     "lean4_proof_repair": ("wave22c_formal_native", "verify_formal_repair_prediction"),
     "dafny_verify_repair": ("wave22c_formal_native", "verify_formal_repair_prediction"),
+    # Wave 26A hairy blind 3D & computational geometry mesh algorithms
+    "blind_trimesh_csg_edit": ("wave26a_hairy_3d", "verify_wave26a_prediction"),
+    "hard_mesh_algorithm": ("wave26a_hairy_3d", "verify_wave26a_prediction"),
+    # Wave 26B hairy web / XSS / charts / WCAG
+    "blind_web_visual_js_triage": ("wave26b_hairy_web", "verify_wave26b_prediction"),
+    "adversarial_xss_sanitize": ("wave26b_hairy_web", "verify_wave26b_prediction"),
+    "hard_chart_to_json": ("wave26b_hairy_web", "verify_wave26b_prediction"),
+    "hard_a11y_wcag_audit_fix": ("wave26b_hairy_web", "verify_wave26b_prediction"),
 }
 
 

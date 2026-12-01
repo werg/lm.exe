@@ -1,0 +1,46 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "initial_checkpoint": "tinker://9fda88fe-e7f2-504c-b179-f0935b725511:train:0/weights/stage17b-rl-final-000040",
+  "output_dir": "runs/inkling-v15-stage18-spec-3d-vision",
+  "max_ctx": 65536,
+  "effort": 0.5,
+  "rl_steps": 35,
+  "bridge_tasks_per_step": 0,
+  "single_tasks_per_step": 4,
+  "vloop_tasks_per_step": 2,
+  "group_size": 4,
+  "vloop_max_turns": 4,
+  "max_tokens": 8192,
+  "temperature": 0.8,
+  "rl_lr": 3.5e-06,
+  "replay_lr": 1.2e-06,
+  "replay_batch_size": 6,
+  "replay_every_n_steps": 4,
+  "num_lr": 0.0,
+  "num_batch_size": 0,
+  "num_every_n_steps": 0,
+  "shared_candidate_ids": true,
+  "difficulty_weighted_sampling": true,
+  "record_trajectories": true,
+  "checkpoint_every": 10,
+  "concurrency": 6,
+  "num_tracks": [],
+  "bridge_sources": [],
+  "single_turn_sources": [
+    { "name": "wave26a_hairy_3d", "path": "runs/wave26a-hairy-3d/train.jsonl", "repeat": 2 },
+    { "name": "wave26b_hairy_web", "path": "runs/wave26b-hairy-web/train.jsonl", "repeat": 2 },
+    { "name": "wave24b_native_3d", "path": "runs/wave24b-native-3d/train.jsonl", "repeat": 2 },
+    { "name": "wave23c_multifile_web", "path": "runs/wave23c-multifile-web/train.jsonl", "repeat": 2 },
+    { "name": "wave23b_web_diverse", "path": "runs/wave23b-web-vision-diverse/train.jsonl", "repeat": 1 },
+    { "name": "wave24_3d_modeling", "path": "runs/wave24-3d-modeling/train.jsonl", "max_rows": 140, "repeat": 1 },
+    { "name": "wave23_web_vision", "path": "runs/wave23-web-vision/train.jsonl", "max_rows": 120, "repeat": 1 }
+  ],
+  "visual_loop_sources": [
+    { "name": "wave25_visual_loop", "path": "runs/wave25-visual-loop/train.jsonl", "repeat": 2 }
+  ],
+  "replay_sources": [
+    { "name": "wave26a_hairy_3d_replay", "path": "runs/wave26a-hairy-3d/train.jsonl", "repeat": 1 },
+    { "name": "wave26b_hairy_web_replay", "path": "runs/wave26b-hairy-web/train.jsonl", "repeat": 1 },
+    { "name": "stage16a_core_replay", "path": "runs/inkling-v14-stage16a-sft/train.jsonl", "max_rows": 250, "repeat": 1 }
+  ]
+}
