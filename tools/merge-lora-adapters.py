@@ -115,6 +115,31 @@ def qr_svd_merge_lora_pair(
         `(a_merged, b_merged, diagnostics)` in the original dtype of `a_main`/`b_main`.
     """
     orig_dtype = a_main.dtype
+    orig_a_shape = tuple(a_main.shape)
+    orig_b_shape = tuple(b_main.shape)
+
+    # Support 3D MoE shared-factor LoRAs (e.g. Inkling-2-Mini experts w1/w2/w3):
+    #   Case 1 (w1/w3): A=[1, r, d_in], B=[E, d_out, r] -> A2d=[r, d_in], B2d=[E*d_out, r]
+    #   Case 2 (w2):    A=[E, r, d_in], B=[1, d_out, r] -> A2d=[r, E*d_in], B2d=[d_out, r]
+    moe_mode: str | None = None
+    if a_main.ndim == 3 and b_main.ndim == 3:
+        if a_main.shape[0] == 1 and b_main.shape[0] >= 1:
+            moe_mode = "shared_a"
+            e_cnt, d_out_e, r_e = b_main.shape
+            a_main = a_main.squeeze(0)
+            a_spec = a_spec.squeeze(0)
+            b_main = b_main.reshape(e_cnt * d_out_e, r_e)
+            b_spec = b_spec.reshape(e_cnt * d_out_e, r_e)
+        elif b_main.shape[0] == 1 and a_main.shape[0] >= 1:
+            moe_mode = "shared_b"
+            e_cnt, r_e, d_in_e = a_main.shape
+            a_main = a_main.permute(1, 0, 2).reshape(r_e, e_cnt * d_in_e)
+            a_spec = a_spec.permute(1, 0, 2).reshape(r_e, e_cnt * d_in_e)
+            b_main = b_main.squeeze(0)
+            b_spec = b_spec.squeeze(0)
+        else:
+            raise ValueError(f"Unsupported 3D LoRA shapes: A={orig_a_shape}, B={orig_b_shape}")
+
     r_target = int(rank if rank is not None else a_main.shape[0])
 
     A1 = a_main.to(torch.float32)
@@ -122,14 +147,21 @@ def qr_svd_merge_lora_pair(
     A2 = a_spec.to(torch.float32)
     B2 = b_spec.to(torch.float32) * float(w_spec)
 
+    def _restore_shape(am_2d: torch.Tensor, bm_2d: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        if moe_mode == "shared_a":
+            return am_2d.unsqueeze(0).to(orig_dtype), bm_2d.reshape(orig_b_shape[0], orig_b_shape[1], -1).to(orig_dtype)
+        if moe_mode == "shared_b":
+            r_out = am_2d.shape[0]
+            am_3d = am_2d.reshape(r_out, orig_a_shape[0], orig_a_shape[2]).permute(1, 0, 2).contiguous()
+            return am_3d.to(orig_dtype), bm_2d.unsqueeze(0).to(orig_dtype)
+        return am_2d.to(orig_dtype), bm_2d.to(orig_dtype)
+
     if abs(w_spec) < 1e-12:
-        return (
-            (A1 * (1.0 if abs(w_main) > 1e-12 else 0.0)).to(orig_dtype),
-            B1.to(orig_dtype),
-            {"rel_err": 0.0, "spec_energy_frac": 0.0},
-        )
+        am_out, bm_out = _restore_shape(A1 * (1.0 if abs(w_main) > 1e-12 else 0.0), B1)
+        return am_out, bm_out, {"rel_err": 0.0, "spec_energy_frac": 0.0}
     if abs(w_main) < 1e-12 and not graft_row_ids:
-        return A2.to(orig_dtype), B2.to(orig_dtype), {"rel_err": 0.0, "spec_energy_frac": 1.0}
+        am_out, bm_out = _restore_shape(A2, B2)
+        return am_out, bm_out, {"rel_err": 0.0, "spec_energy_frac": 1.0}
 
     valid_graft: list[int] = []
     if graft_row_ids:
@@ -191,7 +223,8 @@ def qr_svd_merge_lora_pair(
         g_ref = float(target_graft.norm().item())
         diag["graft_rel_err"] = round(g_err / max(g_ref, 1e-12), 6)
 
-    return A_m.to(orig_dtype), B_m.to(orig_dtype), diag
+    am_out, bm_out = _restore_shape(A_m, B_m)
+    return am_out, bm_out, diag
 
 
 @dataclass(frozen=True)
@@ -301,15 +334,15 @@ def merge_lora_state_dicts(
 
 
 def _export_and_download_tinker_lora(
-    sc: Any,
+    tc: Any,
     rc: Any,
     ckpt_path: str,
     dst_file: Path,
     *,
     tmp_export_name: str,
 ) -> None:
-    """Export a Tinker training checkpoint (`weights/...`) to external safetensors, download, and prune temp export."""
-    tc = sc.create_training_client_from_state(ckpt_path).result()
+    """Load `ckpt_path` into an existing TrainingClient, export safetensors, download, and prune temp export."""
+    tc.load_state(ckpt_path).result()
     ext = tc.save_weights_external(name=tmp_export_name, ttl_seconds=3600).result()
     try:
         urls = rc.get_external_weights_urls(ext.path).result().urls
@@ -400,15 +433,17 @@ def main(argv: list[str] | None = None) -> int:
             sc = tinker.ServiceClient()
             rc = tinker.RestClient()
             try:
+                first_ckpt = args.main_ckpt or args.spec_ckpt
+                tc = sc.create_training_client_from_state(first_ckpt).result()
                 if args.main_ckpt:
                     main_path = td_path / "main_adapter.safetensors"
                     _export_and_download_tinker_lora(
-                        sc, rc, args.main_ckpt, main_path, tmp_export_name="tmp-merge-main"
+                        tc, rc, args.main_ckpt, main_path, tmp_export_name="tmp-merge-main"
                     )
                 if args.spec_ckpt:
                     spec_path = td_path / "spec_adapter.safetensors"
                     _export_and_download_tinker_lora(
-                        sc, rc, args.spec_ckpt, spec_path, tmp_export_name="tmp-merge-spec"
+                        tc, rc, args.spec_ckpt, spec_path, tmp_export_name="tmp-merge-spec"
                     )
             finally:
                 sc.close("success", "merge-lora-download").result()

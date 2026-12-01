@@ -95,6 +95,37 @@ class TestMergeLoraAdapters(unittest.TestCase):
             )
         )
 
+    def test_3d_moe_shared_factor_qr_svd_exact(self) -> None:
+        torch.manual_seed(23)
+        E, r, d_in, d_out = 8, 4, 16, 12
+        # Case 1 (w1/w3): A=[1, r, d_in], B=[E, d_out, r]
+        A1 = torch.randn(1, r, d_in)
+        B1 = torch.randn(E, d_out, r)
+        A2 = torch.randn(1, r, d_in)
+        B2 = torch.randn(E, d_out, r)
+        Am, Bm, diag = _MOD.qr_svd_merge_lora_pair(A1, B1, A2, B2, w_main=1.0, w_spec=0.6, rank=2 * r)
+        self.assertEqual(tuple(Am.shape), (1, 2 * r, d_in))
+        self.assertEqual(tuple(Bm.shape), (E, d_out, 2 * r))
+        for e in range(E):
+            ref = B1[e] @ A1[0] + 0.6 * (B2[e] @ A2[0])
+            got = Bm[e] @ Am[0]
+            self.assertLess((got - ref).norm().item() / ref.norm().item(), 1e-5)
+        self.assertLess(diag["rel_err"], 1e-5)
+
+        # Case 2 (w2): A=[E, r, d_in], B=[1, d_out, r]
+        A1w = torch.randn(E, r, d_in)
+        B1w = torch.randn(1, d_out, r)
+        A2w = torch.randn(E, r, d_in)
+        B2w = torch.randn(1, d_out, r)
+        Amw, Bmw, diagw = _MOD.qr_svd_merge_lora_pair(A1w, B1w, A2w, B2w, w_main=1.0, w_spec=0.4, rank=2 * r)
+        self.assertEqual(tuple(Amw.shape), (E, 2 * r, d_in))
+        self.assertEqual(tuple(Bmw.shape), (1, d_out, 2 * r))
+        for e in range(E):
+            ref = B1w[0] @ A1w[e] + 0.4 * (B2w[0] @ A2w[e])
+            got = Bmw[0] @ Amw[e]
+            self.assertLess((got - ref).norm().item() / ref.norm().item(), 1e-5)
+        self.assertLess(diagw["rel_err"], 1e-5)
+
 
 if __name__ == "__main__":
     unittest.main()
