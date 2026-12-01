@@ -314,6 +314,9 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     # Wave 31 Paradigm-Diverse Real-OSS (SWI-Prolog, OCaml, Erlang, Forth)
     "wave31_exec_json": ("wave31_prolog_forth_ocaml_erlang", "verify_wave31_prediction"),
     "wave31_native_bugfix": ("wave31_prolog_forth_ocaml_erlang", "verify_wave31_prediction"),
+    # Wave 32 Long-Horizon Stateful Execution & Spec-Guided Real-DSL Execution
+    "wave32_exec_json": ("wave32_long_horizon_dsl", "verify_wave32_prediction"),
+    "wave32_native_bugfix": ("wave32_long_horizon_dsl", "verify_wave32_prediction"),
 }
 
 

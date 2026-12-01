@@ -124,12 +124,18 @@ SUITE_SPECS: tuple[SuiteSpec, ...] = (
         "single-turn",
         "Paradigm-Diverse Real-OSS (SWI-Prolog, OCaml, Erlang, Forth)",
     ),
+    SuiteSpec(
+        "wave32",
+        "runs/wave32-long-horizon-dsl/eval.jsonl",
+        "single-turn",
+        "Long-Horizon Stateful Execution & Spec-Guided Real-DSL Execution",
+    ),
 )
 
 SUITE_BY_NAME: dict[str, SuiteSpec] = {s.name: s for s in SUITE_SPECS}
 SUITE_ORDER: tuple[str, ...] = tuple(s.name for s in SUITE_SPECS)
 DEFAULT_WAVE26_29_SUITES: tuple[str, ...] = tuple(
-    s.name for s in SUITE_SPECS if s.name not in ("wave30", "wave30b", "wave31")
+    s.name for s in SUITE_SPECS if s.name not in ("wave30", "wave30b", "wave31", "wave32")
 )
 
 HYBRID_SUITES: frozenset[str] = frozenset({"wave28b", "wave28c", "wave28e", "wave28f", "wave29c_comp"})
