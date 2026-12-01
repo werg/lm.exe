@@ -31,6 +31,7 @@ import torch
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 OSS_CACHE_DIR = Path("/tmp/wave24_oss_repos")
+WAVE27C_OSS_CACHE_DIR = Path("/tmp/wave27c_oss_3d_repos")
 WAVE23_OSS_CACHE_DIR = Path("/tmp/wave23_oss_repos")
 TRAIN_OUT_DIR = REPO_ROOT / "runs" / "wave24-3d-modeling"
 EVAL_OUT_DIR = REPO_ROOT / "runs" / "3d-model-bench-v1"
@@ -83,15 +84,18 @@ def sha256_text(text: str) -> str:
 
 def get_oss_repo_dir(repo: str, *, cache_dir: Path | None = None) -> tuple[Path, str]:
     """Return local path and HEAD commit SHA for a cloned OSS repo."""
-    base = cache_dir if cache_dir is not None else OSS_CACHE_DIR
-    dest = base / repo.replace("/", "__")
-    if not (dest / ".git").exists():
-        # Check wave23 cache fallback for shared SVG icon repos
-        alt = WAVE23_OSS_CACHE_DIR / repo.replace("/", "__")
-        if (alt / ".git").exists():
-            dest = alt
-        else:
-            raise FileNotFoundError(f"OSS repo not cloned locally: {repo} (expected {dest})")
+    slug = repo.replace("/", "__")
+    search_dirs = [cache_dir] if cache_dir is not None else []
+    search_dirs.extend([OSS_CACHE_DIR, WAVE27C_OSS_CACHE_DIR, WAVE23_OSS_CACHE_DIR])
+    dest: Path | None = None
+    for base in search_dirs:
+        cand = base / slug
+        if (cand / ".git").exists():
+            dest = cand
+            break
+    if dest is None:
+        expected = (cache_dir if cache_dir is not None else OSS_CACHE_DIR) / slug
+        raise FileNotFoundError(f"OSS repo not cloned locally: {repo} (expected {expected})")
     proc = subprocess.run(
         ["git", "-C", str(dest), "rev-parse", "HEAD"],
         capture_output=True,
@@ -309,18 +313,7 @@ def _node_local_mat4(node: dict[str, Any]) -> np.ndarray:
     return t @ r @ s
 
 
-def load_gltf(path: Path | str) -> tuple[np.ndarray, np.ndarray]:
-    p = Path(path)
-    doc = json.loads(p.read_text(encoding="utf-8"))
-    buffers: list[bytes] = []
-    for buf in doc.get("buffers", []):
-        uri = buf.get("uri", "")
-        if uri.startswith("data:"):
-            _, b64 = uri.split(",", 1)
-            buffers.append(base64.b64decode(b64))
-        else:
-            buffers.append((p.parent / uri).read_bytes())
-
+def _load_gltf_doc_and_buffers(doc: dict[str, Any], buffers: list[bytes]) -> tuple[np.ndarray, np.ndarray]:
     comp_dtype = {
         5120: np.int8,
         5121: np.uint8,
@@ -333,6 +326,11 @@ def load_gltf(path: Path | str) -> tuple[np.ndarray, np.ndarray]:
 
     def read_accessor(acc_idx: int) -> np.ndarray:
         acc = doc["accessors"][acc_idx]
+        if "bufferView" not in acc:
+            count = int(acc["count"])
+            n_comp = type_num[acc["type"]]
+            dt = np.dtype(comp_dtype[acc["componentType"]])
+            return np.zeros((count, n_comp), dtype=dt) if n_comp > 1 else np.zeros((count,), dtype=dt)
         bv = doc["bufferViews"][acc["bufferView"]]
         buf = buffers[bv["buffer"]]
         dt = np.dtype(comp_dtype[acc["componentType"]])
@@ -412,18 +410,283 @@ def load_gltf(path: Path | str) -> tuple[np.ndarray, np.ndarray]:
     return _deduplicate_vertices(V, F, decimals=6)
 
 
+def _has_draco_extension(doc: dict[str, Any]) -> bool:
+    used = set(doc.get("extensionsUsed") or []) | set(doc.get("extensionsRequired") or [])
+    if "KHR_draco_mesh_compression" in used:
+        return True
+    for mesh in doc.get("meshes") or []:
+        for prim in mesh.get("primitives") or []:
+            if "KHR_draco_mesh_compression" in (prim.get("extensions") or {}):
+                return True
+    return False
+
+
+def load_gltf(path: Path | str) -> tuple[np.ndarray, np.ndarray]:
+    p = Path(path)
+    doc = json.loads(p.read_text(encoding="utf-8"))
+    if _has_draco_extension(doc):
+        return np.zeros((0, 3), dtype=np.float32), np.zeros((0, 3), dtype=np.int32)
+    buffers: list[bytes] = []
+    for buf in doc.get("buffers", []):
+        uri = buf.get("uri", "")
+        if uri.startswith("data:"):
+            _, b64 = uri.split(",", 1)
+            buffers.append(base64.b64decode(b64))
+        else:
+            buffers.append((p.parent / uri).read_bytes())
+    return _load_gltf_doc_and_buffers(doc, buffers)
+
+
+def load_glb(path: Path | str) -> tuple[np.ndarray, np.ndarray]:
+    """Pure-NumPy binary glTF 2.0 (.glb) parser with safe trimesh fallback for non-Draco files."""
+    p = Path(path)
+    data = p.read_bytes()
+    if len(data) < 20 or data[:4] != b"glTF":
+        return _load_mesh_trimesh(p)
+    _version, total_len = struct.unpack("<II", data[4:12])
+    offset = 12
+    doc: dict[str, Any] | None = None
+    bin_chunk: bytes = b""
+    while offset + 8 <= min(len(data), total_len):
+        chunk_len, chunk_type = struct.unpack("<II", data[offset : offset + 8])
+        chunk_data = data[offset + 8 : offset + 8 + chunk_len]
+        offset += 8 + chunk_len
+        if chunk_type == 0x4E4F534A:  # JSON
+            doc = json.loads(chunk_data.decode("utf-8"))
+        elif chunk_type == 0x004E4942:  # BIN
+            bin_chunk = chunk_data
+    if doc is None:
+        return _load_mesh_trimesh(p)
+    # Skip Draco-compressed GLBs cleanly unless DracoPy is installed
+    if _has_draco_extension(doc):
+        try:
+            import DracoPy  # noqa: F401
+        except ImportError:
+            return np.zeros((0, 3), dtype=np.float32), np.zeros((0, 3), dtype=np.int32)
+        return _load_mesh_trimesh(p)
+    buffers: list[bytes] = []
+    for i, buf in enumerate(doc.get("buffers", [])):
+        uri = buf.get("uri", "")
+        if not uri:
+            buffers.append(bin_chunk if i == 0 else b"")
+        elif uri.startswith("data:"):
+            _, b64 = uri.split(",", 1)
+            buffers.append(base64.b64decode(b64))
+        else:
+            buffers.append((p.parent / uri).read_bytes())
+    if not buffers and bin_chunk:
+        buffers.append(bin_chunk)
+    try:
+        V, F = _load_gltf_doc_and_buffers(doc, buffers)
+        if len(V) > 0 and len(F) > 0:
+            return V, F
+    except Exception:
+        pass
+    return _load_mesh_trimesh(p)
+
+
+_PLY_TYPE_MAP: dict[str, tuple[str, int]] = {
+    "char": ("b", 1),
+    "int8": ("b", 1),
+    "uchar": ("B", 1),
+    "uint8": ("B", 1),
+    "short": ("h", 2),
+    "int16": ("h", 2),
+    "ushort": ("H", 2),
+    "uint16": ("H", 2),
+    "int": ("i", 4),
+    "int32": ("i", 4),
+    "uint": ("I", 4),
+    "uint32": ("I", 4),
+    "float": ("f", 4),
+    "float32": ("f", 4),
+    "double": ("d", 8),
+    "float64": ("d", 8),
+}
+
+
+def load_ply(path: Path | str) -> tuple[np.ndarray, np.ndarray]:
+    """Pure-NumPy ASCII & binary PLY triangle mesh parser with trimesh fallback."""
+    p = Path(path)
+    raw = p.read_bytes()
+    end_marker = b"end_header"
+    h_idx = raw.find(end_marker)
+    if h_idx < 0:
+        return _load_mesh_trimesh(p)
+    # Advance past newline after end_header
+    nl = raw.find(b"\n", h_idx)
+    if nl < 0:
+        return _load_mesh_trimesh(p)
+    header_text = raw[:nl].decode("ascii", errors="ignore")
+    body = raw[nl + 1 :]
+
+    fmt = ""
+    elements: list[dict[str, Any]] = []
+    cur_elem: dict[str, Any] | None = None
+    for ln in header_text.splitlines():
+        s = ln.strip()
+        if not s or s.startswith(("comment", "obj_info", "ply", "end_header")):
+            continue
+        parts = s.split()
+        if parts[0] == "format" and len(parts) >= 2:
+            fmt = parts[1]
+        elif parts[0] == "element" and len(parts) >= 3:
+            cur_elem = {"name": parts[1], "count": int(parts[2]), "props": []}
+            elements.append(cur_elem)
+        elif parts[0] == "property" and cur_elem is not None:
+            if parts[1] == "list" and len(parts) >= 5:
+                cur_elem["props"].append(("list", parts[2], parts[3], parts[4]))
+            elif len(parts) >= 3:
+                cur_elem["props"].append(("scalar", parts[1], parts[2]))
+
+    if fmt == "ascii":
+        try:
+            lines = [ln.strip() for ln in body.decode("utf-8", errors="ignore").splitlines() if ln.strip()]
+            li = 0
+            verts: list[list[float]] = []
+            faces: list[list[int]] = []
+            for el in elements:
+                cnt = el["count"]
+                if el["name"] == "vertex":
+                    names = [pr[2] for pr in el["props"] if pr[0] == "scalar"]
+                    ix, iy, iz = names.index("x"), names.index("y"), names.index("z")
+                    for _ in range(cnt):
+                        toks = lines[li].split()
+                        li += 1
+                        verts.append([float(toks[ix]), float(toks[iy]), float(toks[iz])])
+                elif el["name"] == "face":
+                    for _ in range(cnt):
+                        toks = lines[li].split()
+                        li += 1
+                        k = int(toks[0])
+                        if k >= 3 and len(toks) >= 1 + k:
+                            idx_f = [int(toks[1 + j]) for j in range(k)]
+                            for j in range(1, k - 1):
+                                faces.append([idx_f[0], idx_f[j], idx_f[j + 1]])
+                else:
+                    li += cnt
+            if verts and faces:
+                V = np.asarray(verts, dtype=np.float32)
+                F = np.asarray(faces, dtype=np.int32)
+                valid = (
+                    (F[:, 0] >= 0) & (F[:, 0] < len(V))
+                    & (F[:, 1] >= 0) & (F[:, 1] < len(V))
+                    & (F[:, 2] >= 0) & (F[:, 2] < len(V))
+                    & (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 2] != F[:, 0])
+                )
+                return V, F[valid]
+        except Exception:
+            pass
+        return _load_mesh_trimesh(p)
+
+    if fmt in ("binary_little_endian", "binary_big_endian"):
+        endian = "<" if fmt == "binary_little_endian" else ">"
+        try:
+            pos = 0
+            V_out = np.zeros((0, 3), dtype=np.float32)
+            faces_list: list[list[int]] = []
+            for el in elements:
+                cnt = el["count"]
+                has_list = any(pr[0] == "list" for pr in el["props"])
+                if el["name"] == "vertex" and not has_list:
+                    dt_fields = []
+                    for pr in el["props"]:
+                        code, _sz = _PLY_TYPE_MAP[pr[1]]
+                        dt_fields.append((pr[2], endian + code))
+                    v_dt = np.dtype(dt_fields)
+                    arr = np.frombuffer(body, dtype=v_dt, count=cnt, offset=pos)
+                    pos += cnt * v_dt.itemsize
+                    V_out = np.stack([arr["x"], arr["y"], arr["z"]], axis=-1).astype(np.float32)
+                elif el["name"] == "face":
+                    for _ in range(cnt):
+                        for pr in el["props"]:
+                            if pr[0] == "list":
+                                c_code, c_sz = _PLY_TYPE_MAP[pr[1]]
+                                i_code, i_sz = _PLY_TYPE_MAP[pr[2]]
+                                k = struct.unpack_from(endian + c_code, body, pos)[0]
+                                pos += c_sz
+                                vals = struct.unpack_from(f"{endian}{k}{i_code}", body, pos)
+                                pos += k * i_sz
+                                if pr[3] in ("vertex_indices", "vertex_index") and k >= 3:
+                                    for j in range(1, k - 1):
+                                        faces_list.append([int(vals[0]), int(vals[j]), int(vals[j + 1])])
+                            else:
+                                _code, sz = _PLY_TYPE_MAP[pr[1]]
+                                pos += sz
+                else:
+                    if not has_list:
+                        stride = sum(_PLY_TYPE_MAP[pr[1]][1] for pr in el["props"])
+                        pos += cnt * stride
+                    else:
+                        for _ in range(cnt):
+                            for pr in el["props"]:
+                                if pr[0] == "list":
+                                    c_code, c_sz = _PLY_TYPE_MAP[pr[1]]
+                                    _i_code, i_sz = _PLY_TYPE_MAP[pr[2]]
+                                    k = struct.unpack_from(endian + c_code, body, pos)[0]
+                                    pos += c_sz + k * i_sz
+                                else:
+                                    pos += _PLY_TYPE_MAP[pr[1]][1]
+            if len(V_out) > 0 and faces_list:
+                F_out = np.asarray(faces_list, dtype=np.int32)
+                valid = (
+                    (F_out[:, 0] >= 0) & (F_out[:, 0] < len(V_out))
+                    & (F_out[:, 1] >= 0) & (F_out[:, 1] < len(V_out))
+                    & (F_out[:, 2] >= 0) & (F_out[:, 2] < len(V_out))
+                    & (F_out[:, 0] != F_out[:, 1]) & (F_out[:, 1] != F_out[:, 2]) & (F_out[:, 2] != F_out[:, 0])
+                )
+                return V_out, F_out[valid]
+        except Exception:
+            pass
+    return _load_mesh_trimesh(p)
+
+
+def _load_mesh_trimesh(path: Path | str) -> tuple[np.ndarray, np.ndarray]:
+    """Fallback loader via `trimesh.load(..., force='mesh')` for complex PLY/GLB/glTF scenes."""
+    try:
+        import trimesh  # type: ignore
+    except ImportError as exc:
+        raise RuntimeError(f"trimesh fallback unavailable for {path}: {exc}") from exc
+    loaded = trimesh.load(str(path), force="mesh")
+    if hasattr(loaded, "dump"):
+        loaded = loaded.dump(concatenate=True)
+    if not hasattr(loaded, "vertices") or not hasattr(loaded, "faces"):
+        return np.zeros((0, 3), dtype=np.float32), np.zeros((0, 3), dtype=np.int32)
+    V = np.asarray(loaded.vertices, dtype=np.float32)
+    F = np.asarray(loaded.faces, dtype=np.int32)
+    if V.ndim != 2 or V.shape[1] != 3 or F.ndim != 2 or F.shape[1] != 3 or len(F) == 0:
+        return np.zeros((0, 3), dtype=np.float32), np.zeros((0, 3), dtype=np.int32)
+    valid = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 2] != F[:, 0])
+    return V, F[valid]
+
+
 def load_mesh(path: Path | str) -> tuple[np.ndarray, np.ndarray]:
     p = Path(path)
     ext = p.suffix.lower()
     if ext == ".obj":
-        return load_obj(p)
-    if ext == ".off":
-        return load_off(p)
-    if ext == ".stl":
-        return load_stl(p)
-    if ext == ".gltf":
-        return load_gltf(p)
-    raise ValueError(f"Unsupported mesh extension: {ext!r} ({p})")
+        V, F = load_obj(p)
+    elif ext == ".off":
+        V, F = load_off(p)
+    elif ext == ".stl":
+        V, F = load_stl(p)
+    elif ext == ".gltf":
+        try:
+            V, F = load_gltf(p)
+        except Exception:
+            V, F = np.zeros((0, 3), dtype=np.float32), np.zeros((0, 3), dtype=np.int32)
+        return V, F
+    elif ext == ".glb":
+        return load_glb(p)
+    elif ext == ".ply":
+        V, F = load_ply(p)
+    else:
+        raise ValueError(f"Unsupported mesh extension: {ext!r} ({p})")
+    if (len(V) == 0 or len(F) == 0) and ext in (".obj", ".off", ".stl", ".ply"):
+        try:
+            return _load_mesh_trimesh(p)
+        except Exception:
+            pass
+    return V, F
 
 
 def save_obj(path: Path | str, V: np.ndarray, F: np.ndarray) -> Path:
@@ -1805,9 +2068,20 @@ def make_3d_row(
     }
 
 
+def _extract_assistant_text(content: Any) -> str:
+    if isinstance(content, list):
+        parts = [
+            str(b.get("text", ""))
+            for b in content
+            if isinstance(b, dict) and b.get("type") == "text"
+        ]
+        return "\n".join(parts)
+    return str(content)
+
+
 def verify_3d_prediction(row: dict[str, Any], pred_text: str | None = None) -> dict[str, Any]:
     """Deterministically verify a model prediction (or GT assistant response if `pred_text is None`)."""
-    prediction = pred_text if pred_text is not None else str(row["messages"][-1]["content"])
+    prediction = pred_text if pred_text is not None else _extract_assistant_text(row["messages"][-1]["content"])
     v = row["verifier"]
     kind = v["kind"]
 

@@ -60,13 +60,18 @@ SVG_SOURCES: list[dict[str, Any]] = [
 ]
 
 
-def clean_svg_markup(raw: str) -> str | None:
+def clean_svg_markup(raw: str, *, max_chars: int = 3200, min_chars: int = 60, ensure_viewbox: bool = False) -> str | None:
     """Strip XML comments / declarations and validate clean <svg>...</svg> markup."""
-    s = re.sub(r"<!--.*?-->", "", raw, flags=re.S).strip()
+    s = re.sub(r"<\?xml[^>]*\?>", "", raw, flags=re.I)
+    s = re.sub(r"<!DOCTYPE[^>]*>", "", s, flags=re.I)
+    s = re.sub(r"<!--.*?-->", "", s, flags=re.S).strip()
     m = re.search(r"<svg\b[^>]*>.*?</svg>", s, flags=re.S | re.I)
     if not m:
         return None
     svg = m.group(0).strip()
+    lower = svg.lower()
+    if any(bad in lower for bad in ("<script", "<foreignobject", "<image", "javascript:")):
+        return None
     # Normalize blank lines while preserving clean readable formatting
     svg = re.sub(r"\n{2,}", "\n", svg)
     try:
@@ -75,10 +80,71 @@ def clean_svg_markup(raw: str) -> str | None:
         return None
     if not root.tag.lower().endswith("svg"):
         return None
-    # Skip overly huge SVGs (keep crisp icons <= 3200 chars)
-    if len(svg) > 3200 or len(svg) < 60:
+    if ensure_viewbox:
+        has_vb = any(k.lower() == "viewbox" for k in root.attrib)
+        if not has_vb:
+            w_str = root.attrib.get("width", "")
+            h_str = root.attrib.get("height", "")
+            mw = re.match(r"^\s*(\d+(?:\.\d+)?)\s*(?:px)?\s*$", w_str)
+            mh = re.match(r"^\s*(\d+(?:\.\d+)?)\s*(?:px)?\s*$", h_str)
+            if not (mw and mh):
+                return None
+            svg = re.sub(r"<svg\b", f'<svg viewBox="0 0 {mw.group(1)} {mh.group(1)}"', svg, count=1, flags=re.I)
+    if len(svg) > max_chars or len(svg) < min_chars:
         return None
     return svg
+
+
+_SVG_PRIMITIVE_TAGS = frozenset({"path", "circle", "rect", "ellipse", "polygon", "polyline", "line"})
+
+
+def analyze_svg_structure(svg: str) -> dict[str, Any]:
+    """Return rich geometric & chromatic complexity metrics for real OSS multi-path SVGs."""
+    root = ET.fromstring(svg)
+    prim_counts: dict[str, int] = {}
+    total_primitives = 0
+    bezier_curves = 0
+    arc_segments = 0
+    fill_count = 0
+    stroke_count = 0
+    gradient_count = 0
+    for el in root.iter():
+        tag = el.tag.split("}")[-1].lower()
+        if tag in _SVG_PRIMITIVE_TAGS:
+            prim_counts[tag] = prim_counts.get(tag, 0) + 1
+            total_primitives += 1
+        elif tag in ("lineargradient", "radialgradient"):
+            gradient_count += 1
+        if tag == "path":
+            d_attr = el.attrib.get("d", "")
+            bezier_curves += len(re.findall(r"[CcSsQqTt]", d_attr))
+            arc_segments += len(re.findall(r"[Aa]", d_attr))
+        fill_v = (el.attrib.get("fill") or "").strip().lower()
+        stroke_v = (el.attrib.get("stroke") or "").strip().lower()
+        if fill_v and fill_v != "none":
+            fill_count += 1
+        if stroke_v and stroke_v != "none":
+            stroke_count += 1
+    hex_raw = re.findall(r"#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b", svg)
+    uniq_hex = list(
+        dict.fromkeys(
+            ("#" + "".join(c * 2 for c in h[1:])) if len(h) == 4 else h.upper()
+            for h in hex_raw
+        )
+    )
+    return {
+        "viewBox": _extract_viewbox(svg),
+        "total_primitives": total_primitives,
+        "primitive_counts": prim_counts,
+        "bezier_commands": bezier_curves,
+        "arc_commands": arc_segments,
+        "fill_attrs": fill_count,
+        "stroke_attrs": stroke_count,
+        "gradient_count": gradient_count,
+        "hex_colors": uniq_hex,
+        "num_hex_colors": len(uniq_hex),
+        "char_len": len(svg),
+    }
 
 
 def _svg_complexity(svg: str) -> tuple[int, int]:

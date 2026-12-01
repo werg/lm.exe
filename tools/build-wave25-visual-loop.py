@@ -509,6 +509,26 @@ def build_pose_drafts(gold_pose: dict[str, Any], idx: int, three_turn: bool) -> 
 # Grounded Thinking Trace Builders (quoting exact measured metrics!)
 # ---------------------------------------------------------------------------
 
+def format_diagnostics_note(res: dict[str, Any]) -> str:
+    """Summarize spatial/color diagnostics from `VisualLoopEnv` for grounded thinking traces."""
+    diag = res.get("diagnostics")
+    if not isinstance(diag, dict):
+        return ""
+    bits: list[str] = []
+    ql1 = diag.get("quadrant_l1")
+    if isinstance(ql1, dict) and ql1:
+        worst_q, worst_v = max(ql1.items(), key=lambda kv: float(kv[1]))
+        bits.append(f"peak quadrant_l1={worst_q}({float(worst_v):.4f})")
+    shift = diag.get("centroid_shift_xy")
+    if isinstance(shift, list) and len(shift) == 2:
+        bits.append(f"centroid_shift_xy=({float(shift[0]):+.3f}, {float(shift[1]):+.3f})")
+    t_cols = diag.get("top_colors_target")
+    c_cols = diag.get("top_colors_cand")
+    if isinstance(t_cols, list) and isinstance(c_cols, list) and (t_cols or c_cols):
+        bits.append(f"palette target={t_cols[:3]} vs cand={c_cols[:3]}")
+    return (" Diagnostics: " + "; ".join(bits) + ".") if bits else ""
+
+
 def _summarize_metrics(tool_name: str, res: dict[str, Any]) -> str:
     if res.get("error"):
         return f"error={res['error']}"
@@ -586,15 +606,16 @@ def _refinement_thinking(
         else:
             progress = f" Score shifted from {s0:.4f} to {s1:.4f}, exposing the remaining discrepancy clearly in the 3x diff."
 
+    diag_note = format_diagnostics_note(prev_res)
     if is_final:
         return (
-            f"Turn {turn_idx - 1} `{tool_name}` feedback: {metrics_str}.{progress} "
+            f"Turn {turn_idx - 1} `{tool_name}` feedback: {metrics_str}.{progress}{diag_note} "
             f"Inspecting the `TARGET | CANDIDATE | 3x DIFF` heatmap reveals the exact discrepancy: {prev_defect}. "
             "Correcting this discrepancy directly so the rendered output and all deterministic checks match the target cleanly. "
             "Returning the final verified solution now."
         )
     return (
-        f"Turn {turn_idx - 1} `{tool_name}` feedback: {metrics_str}. "
+        f"Turn {turn_idx - 1} `{tool_name}` feedback: {metrics_str}.{diag_note} "
         f"The `TARGET | CANDIDATE | 3x DIFF` heatmap highlights compound discrepancies ({prev_defect}). "
         f"First, let me fix the primary structural/alignment issue while verifying the intermediate result with `{tool_name}` "
         "before resolving any remaining detail."
