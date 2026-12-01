@@ -192,6 +192,10 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     "adversarial_xss_sanitize": ("wave26b_hairy_web", "verify_wave26b_prediction"),
     "hard_chart_to_json": ("wave26b_hairy_web", "verify_wave26b_prediction"),
     "hard_a11y_wcag_audit_fix": ("wave26b_hairy_web", "verify_wave26b_prediction"),
+    # Wave 26C hairy SQL analytics/ACID, hard jq, & multi-lemma Dafny/Lean
+    "wave26c_sql_exec": ("wave26c_hairy_sql_jq_formal", "verify_wave26c_prediction"),
+    "wave26c_jq_transform": ("wave26c_hairy_sql_jq_formal", "verify_wave26c_prediction"),
+    "wave26c_formal_multi_lemma": ("wave26c_hairy_sql_jq_formal", "verify_wave26c_prediction"),
 }
 
 
@@ -358,6 +362,9 @@ class Stage17MixConfig:
     num_grad_clip_norm: float = 0.5
     shared_candidate_ids: bool = False
     num_logit_scale: float = 1.0
+    num_train_tasks: int = 36
+    num_eval_tasks: int = 12
+    num_scaled_corpus: bool = False
     num_tracks: tuple[str, ...] = ("0", "a", "b", "c", "d", "e", "f")
     sft_sources: tuple[dict[str, Any], ...] = ()
 
@@ -425,9 +432,10 @@ def run_stage17_unified_sft(
     sft_pool = load_weighted_sft_pool(list(cfg.sft_sources))
     num_train, num_eval = build_num_datasets(
         set(cfg.num_tracks),
-        num_train=36,
-        num_eval=12,
+        num_train=cfg.num_train_tasks,
+        num_eval=cfg.num_eval_tasks,
         allow_fallback_images=dry_run,
+        scaled=cfg.num_scaled_corpus,
     )
     calib_tasks = [t for t in num_train if num_task_track_name(t).startswith("track_0/")]
 
@@ -760,6 +768,9 @@ def main(argv: list[str] | None = None) -> int:
         num_grad_clip_norm=float(raw.get("num_grad_clip_norm", 0.5)),
         shared_candidate_ids=bool(raw.get("shared_candidate_ids", False)),
         num_logit_scale=float(raw.get("num_logit_scale", 1.0)),
+        num_train_tasks=int(raw.get("num_train_tasks", 36)),
+        num_eval_tasks=int(raw.get("num_eval_tasks", 12)),
+        num_scaled_corpus=bool(raw.get("num_scaled_corpus", False)),
         num_tracks=tuple(raw.get("num_tracks", ("0", "a", "b", "c", "d", "e", "f"))),
         sft_sources=tuple(raw.get("sft_sources", ())),
     )

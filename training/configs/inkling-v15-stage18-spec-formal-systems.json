@@ -1,0 +1,48 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "initial_checkpoint": "tinker://9fda88fe-e7f2-504c-b179-f0935b725511:train:0/weights/stage17b-rl-final-000040",
+  "output_dir": "runs/inkling-v15-stage18-spec-formal-systems",
+  "max_ctx": 65536,
+  "effort": 0.5,
+  "rl_steps": 35,
+  "bridge_tasks_per_step": 4,
+  "single_tasks_per_step": 3,
+  "vloop_tasks_per_step": 0,
+  "group_size": 4,
+  "max_tokens": 8192,
+  "bridge_max_tokens": 4096,
+  "bridge_max_generated_tokens": 10240,
+  "bridge_max_turns": 8,
+  "bridge_timeout_seconds": 60.0,
+  "temperature": 0.8,
+  "rl_lr": 3.5e-06,
+  "replay_lr": 1.2e-06,
+  "replay_batch_size": 6,
+  "replay_every_n_steps": 4,
+  "num_lr": 0.0,
+  "num_batch_size": 0,
+  "num_every_n_steps": 0,
+  "shared_candidate_ids": true,
+  "difficulty_weighted_sampling": true,
+  "record_trajectories": true,
+  "checkpoint_every": 10,
+  "concurrency": 6,
+  "num_tracks": [],
+  "bridge_sources": [
+    { "name": "wave22_formal_oss", "path": "runs/wave22-formal-oss/wave22-formal-oss.jsonl", "repeat": 2 },
+    { "name": "wave22b_messy_formal", "path": "runs/wave22b-formal-diversity/messy-formal.jsonl", "repeat": 2 },
+    { "name": "wave22b_formal_spec", "path": "runs/wave22b-formal-diversity/formal-spec-to-exec.jsonl", "repeat": 2 },
+    { "name": "wave21_targeted_oss", "path": "runs/wave21-targeted-oss/wave21-targeted-oss.jsonl", "repeat": 2 },
+    { "name": "wave21_spec_to_exec", "path": "runs/wave21-targeted-oss/spec-to-exec/wave20a-wave19-spec-to-exec.jsonl", "repeat": 2 },
+    { "name": "stage16b_core_rl", "path": "runs/messy-v14-stage16/stage16b-rl-w21.jsonl", "max_rows": 400, "repeat": 1 }
+  ],
+  "single_turn_sources": [
+    { "name": "wave26c_hairy_sql_jq_formal", "path": "runs/wave26c-hairy-sql-jq-formal/train.jsonl", "repeat": 2 },
+    { "name": "wave22c_formal_native", "path": "runs/wave22c-formal-native/train.jsonl", "repeat": 2 }
+  ],
+  "visual_loop_sources": [],
+  "replay_sources": [
+    { "name": "wave26c_replay", "path": "runs/wave26c-hairy-sql-jq-formal/train.jsonl", "repeat": 1 },
+    { "name": "stage16a_core_replay", "path": "runs/inkling-v14-stage16a-sft/train.jsonl", "max_rows": 300, "repeat": 1 }
+  ]
+}
