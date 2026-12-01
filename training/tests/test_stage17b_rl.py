@@ -6,6 +6,7 @@ from pathlib import Path
 import unittest
 
 from tinker_js.stage17b_unified_rl import (
+    DifficultyWeightedSampler,
     Stage17BRLConfig,
     build_multimodal_rl_datum,
     compute_bridge_reward,
@@ -148,6 +149,44 @@ class TestStage17BUnifiedRL(unittest.TestCase):
             self.assertTrue(copied.is_file())
             self.assertEqual(copied.read_bytes(), b"\x89PNG\r\n\x1a\nfake")
             self.assertEqual(parts[1]["path"], "training/tests/test_stage17b_rl.py")
+
+    def test_difficulty_weighted_sampler_prioritizes_frontier_and_persists(self) -> None:
+        import numpy as np
+
+        sampler = DifficultyWeightedSampler(ema_alpha=0.5)
+        row_easy = {"id": "t_easy", "track": "tr_easy"}
+        row_frontier = {"id": "t_frontier", "track": "tr_hard"}
+        row_zero_flat = {"id": "t_zero_flat", "track": "tr_hard"}
+        row_unseen = {"id": "t_unseen", "track": "tr_hard"}
+
+        for _ in range(4):
+            sampler.update(row_easy, [True, True, True, True], [1.05, 1.04, 1.05, 1.06])
+            sampler.update(row_frontier, [True, False, True, False], [1.05, 0.2, 1.02, 0.1])
+            sampler.update(row_zero_flat, [False, False, False, False], [0.0, 0.0, 0.0, 0.0])
+
+        w_easy = sampler.task_weight("t_easy", "tr_easy")
+        w_frontier = sampler.task_weight("t_frontier", "tr_hard")
+        w_zero = sampler.task_weight("t_zero_flat", "tr_hard")
+        w_unseen = sampler.task_weight("t_unseen", "tr_hard")
+
+        # Frontier task (~50% pass) must outweigh both saturated easy tasks and flat-zero tasks
+        self.assertGreater(w_frontier, w_easy * 5.0)
+        self.assertGreater(w_frontier, w_zero * 2.0)
+        self.assertGreater(w_unseen, w_easy * 3.0)
+
+        # Round-trip serialization for --resume
+        restored = DifficultyWeightedSampler()
+        restored.load_dict(sampler.to_dict())
+        self.assertAlmostEqual(restored.task_weight("t_frontier", "tr_hard"), w_frontier, places=6)
+
+        # Statistical sampling check: frontier should be drawn far more often than easy
+        rng = np.random.default_rng(42)
+        pool = [row_easy, row_frontier, row_zero_flat, row_unseen]
+        counts = {"t_easy": 0, "t_frontier": 0, "t_zero_flat": 0, "t_unseen": 0}
+        for _ in range(400):
+            picked = restored.sample_rows(pool, 1, rng)[0]
+            counts[picked["id"]] += 1
+        self.assertGreater(counts["t_frontier"], counts["t_easy"] * 5)
 
 
 if __name__ == "__main__":

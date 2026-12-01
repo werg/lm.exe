@@ -233,6 +233,120 @@ def persist_trajectory_messages(
     return saved
 
 
+class DifficultyWeightedSampler:
+    """Dynamic online difficulty-weighted curriculum sampler for GRPO within a cluster.
+
+    Prioritizes tasks at the solvable learning frontier (`0 < pass_rate < 0.85`, peaking at
+    maximum Bernoulli variance `p*(1-p)` around `p=0.5`), gives optimistic exploration weight
+    to unseen tasks, smoothly down-weights saturated tasks (`p >= 0.85` -> floor `0.15`), and
+    boosts weaker sub-tracks within the cluster via an inverse track pass-rate multiplier.
+    """
+
+    def __init__(self, ema_alpha: float = 0.35) -> None:
+        self.ema_alpha = float(ema_alpha)
+        self.task_stats: dict[str, dict[str, float]] = {}
+        self.track_stats: dict[str, dict[str, float]] = {}
+
+    @staticmethod
+    def row_task_key(row: dict[str, Any]) -> str:
+        t = row.get("task")
+        tid = row.get("id") or (t.get("id") if isinstance(t, dict) else None) or row.get("source_id")
+        return str(tid or id(row))
+
+    @staticmethod
+    def row_track_key(row: dict[str, Any]) -> str:
+        t = row.get("task")
+        tr = (
+            row.get("track")
+            or row.get("language")
+            or (t.get("language") if isinstance(t, dict) else None)
+            or row.get("_source_name")
+            or "default"
+        )
+        return str(tr)
+
+    def task_weight(self, task_key: str, track_key: str) -> float:
+        st = self.task_stats.get(task_key)
+        if st is None or st.get("n", 0.0) <= 0.0:
+            base = 1.5
+        else:
+            p = float(np.clip(st.get("ema_pass", 0.5), 0.0, 1.0))
+            vs = float(np.clip(st.get("ema_var", 0.5), 0.0, 1.0))
+            if p >= 0.85:
+                base = max(0.15, 0.6 * (1.0 - p) / 0.15)
+            elif p > 0.02:
+                frontier = 4.0 * p * (1.0 - p)  # peaks at 1.0 when p=0.5
+                base = 0.6 + 2.4 * frontier
+            else:
+                # Very hard task: keep strong weight if partial-reward shaping has variance, else gentle re-probe
+                base = 0.45 + 1.2 * vs
+
+        tst = self.track_stats.get(track_key)
+        if tst is not None and tst.get("n", 0.0) > 0.0:
+            tp = float(np.clip(tst.get("ema_pass", 0.5), 0.0, 1.0))
+            track_mult = 1.0 + 0.8 * (1.0 - tp)
+        else:
+            track_mult = 1.4
+        return float(max(0.05, base * track_mult))
+
+    def sample_rows(self, pool: list[dict[str, Any]], k: int, rng: np.random.Generator) -> list[dict[str, Any]]:
+        n = len(pool)
+        if n == 0 or k <= 0:
+            return []
+        take = min(k, n)
+        weights = np.array(
+            [self.task_weight(self.row_task_key(r), self.row_track_key(r)) for r in pool],
+            dtype=np.float64,
+        )
+        total = float(weights.sum())
+        probs = (weights / total) if total > 0.0 else np.full(n, 1.0 / n, dtype=np.float64)
+        idxs = rng.choice(n, size=take, replace=False, p=probs)
+        return [pool[int(i)] for i in idxs]
+
+    def update(self, row: dict[str, Any], passes: list[bool], rewards: list[float]) -> None:
+        if not passes:
+            return
+        tkey = self.row_task_key(row)
+        trkey = self.row_track_key(row)
+        pass_rate = float(np.mean([1.0 if p else 0.0 for p in passes]))
+        rew_std = float(np.std(rewards)) if len(rewards) > 1 else 0.0
+        var_sig = 1.0 if ((0.0 < pass_rate < 1.0) or (rew_std > 0.02)) else 0.0
+        a = self.ema_alpha
+
+        st = self.task_stats.get(tkey)
+        if st is None:
+            self.task_stats[tkey] = {"n": 1.0, "ema_pass": pass_rate, "ema_var": var_sig}
+        else:
+            st["n"] = float(st.get("n", 0.0)) + 1.0
+            st["ema_pass"] = (1.0 - a) * float(st["ema_pass"]) + a * pass_rate
+            st["ema_var"] = (1.0 - a) * float(st["ema_var"]) + a * var_sig
+
+        tst = self.track_stats.get(trkey)
+        if tst is None:
+            self.track_stats[trkey] = {"n": 1.0, "ema_pass": pass_rate}
+        else:
+            tst["n"] = float(tst.get("n", 0.0)) + 1.0
+            tst["ema_pass"] = (1.0 - a) * float(tst["ema_pass"]) + a * pass_rate
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "ema_alpha": self.ema_alpha,
+            "task_stats": self.task_stats,
+            "track_stats": self.track_stats,
+        }
+
+    def load_dict(self, data: dict[str, Any] | None) -> None:
+        if not isinstance(data, dict):
+            return
+        if isinstance(data.get("task_stats"), dict):
+            self.task_stats = {str(k): dict(v) for k, v in data["task_stats"].items() if isinstance(v, dict)}
+        if isinstance(data.get("track_stats"), dict):
+            self.track_stats = {str(k): dict(v) for k, v in data["track_stats"].items() if isinstance(v, dict)}
+
+    def summary(self) -> dict[str, float]:
+        return {k: round(float(v.get("ema_pass", 0.0)), 3) for k, v in sorted(self.track_stats.items())}
+
+
 @dataclass(frozen=True)
 class Stage17BRLConfig:
     model: str = "thinkingmachines/Inkling-2-Mini:peft:65536:free"
@@ -262,6 +376,7 @@ class Stage17BRLConfig:
     num_every_n_steps: int = 4
     shared_candidate_ids: bool = True
     num_logit_scale: float = 1.0
+    difficulty_weighted_sampling: bool = True
     record_trajectories: bool = True
     checkpoint_every: int = 10
     concurrency: int = 6
@@ -360,12 +475,15 @@ def run_stage17b_unified_rl(
     start_step = 1
     load_ckpt = cfg.initial_checkpoint
     prev_rec_train: str | None = None
+    diff_sampler = DifficultyWeightedSampler() if cfg.difficulty_weighted_sampling else None
     if resume and state_file.is_file():
         st = json.loads(state_file.read_text(encoding="utf-8"))
         start_step = int(st.get("completed_step", 0)) + 1
         if st.get("recovery_training_checkpoint"):
             load_ckpt = str(st["recovery_training_checkpoint"])
             prev_rec_train = load_ckpt
+        if diff_sampler is not None and isinstance(st.get("difficulty_sampler"), dict):
+            diff_sampler.load_dict(st["difficulty_sampler"])
         print(f"[stage17b-rl] resuming from step {start_step} via {load_ckpt}", flush=True)
 
     sc = tinker.ServiceClient()
@@ -468,8 +586,11 @@ def run_stage17b_unified_rl(
                     is_spec_to_exec_row,
                 )
 
-                b_idxs = rng.choice(len(bridge_pool), size=min(cfg.bridge_tasks_per_step, len(bridge_pool)), replace=False)
-                b_rows = [bridge_pool[int(i)] for i in b_idxs]
+                if diff_sampler is not None:
+                    b_rows = diff_sampler.sample_rows(bridge_pool, cfg.bridge_tasks_per_step, rng)
+                else:
+                    b_idxs = rng.choice(len(bridge_pool), size=min(cfg.bridge_tasks_per_step, len(bridge_pool)), replace=False)
+                    b_rows = [bridge_pool[int(i)] for i in b_idxs]
 
                 def _rollout_bridge_one(row: dict[str, Any], g_idx: int) -> tuple[list[dict[str, Any]], float, bool, bool, dict[str, Any]]:
                     task_obj = dict(row["task"])
@@ -526,6 +647,8 @@ def run_stage17b_unified_rl(
                             except Exception as exc:
                                 print(f"[stage17b-rl] bridge ep skip {row.get('id')}: {exc}", flush=True)
                     rews = [e[1] for e in b_eps]
+                    if diff_sampler is not None and b_eps:
+                        diff_sampler.update(row, [e[2] for e in b_eps], rews)
                     advs = compute_group_advantages(rews)
                     for (samples, rew, ok, is_tr, traj), adv in zip(b_eps, advs):
                         bridge_rewards.append(rew)
@@ -551,8 +674,11 @@ def run_stage17b_unified_rl(
 
             # --- 1) Single-turn multimodal/3D/proof-repair GRPO rollouts ---
             if single_pool and cfg.single_tasks_per_step > 0:
-                s_idxs = rng.choice(len(single_pool), size=min(cfg.single_tasks_per_step, len(single_pool)), replace=False)
-                s_rows = [single_pool[int(i)] for i in s_idxs]
+                if diff_sampler is not None:
+                    s_rows = diff_sampler.sample_rows(single_pool, cfg.single_tasks_per_step, rng)
+                else:
+                    s_idxs = rng.choice(len(single_pool), size=min(cfg.single_tasks_per_step, len(single_pool)), replace=False)
+                    s_rows = [single_pool[int(i)] for i in s_idxs]
 
                 def _rollout_single_group(row: dict[str, Any]) -> tuple[list[Any], list[float], list[bool], int, list[dict[str, Any]], list[dict[str, Any]]]:
                     pmsgs = hydrate_multimodal_messages(row["messages"][:-1], repo_root=_REPO_ROOT, training=False)
@@ -560,7 +686,9 @@ def run_stage17b_unified_rl(
                     avail = cfg.max_ctx - int(pmi.length) - 16
                     if avail < 512:
                         return [], [], [], 0, [], []
-                    step_max = min(cfg.max_tokens, avail)
+                    v_kind = str((row.get("verifier") or {}).get("kind") or "")
+                    req_max = max(cfg.max_tokens, 16384) if v_kind == "multifile_web_stateful" else cfg.max_tokens
+                    step_max = min(req_max, avail)
                     out = sampler.sample(
                         prompt=pmi,
                         num_samples=cfg.group_size,
@@ -634,9 +762,13 @@ def run_stage17b_unified_rl(
                     return ds, rewards, passes, truncs, g_all_trajs, g_distill_trajs
 
                 with ThreadPoolExecutor(max_workers=max(1, cfg.concurrency)) as ex:
-                    for fut in as_completed([ex.submit(_rollout_single_group, r) for r in s_rows]):
+                    fut_map = {ex.submit(_rollout_single_group, r): r for r in s_rows}
+                    for fut in as_completed(fut_map):
+                        row_r = fut_map[fut]
                         try:
                             ds, rews, ps, tr, g_all, g_dist = fut.result()
+                            if diff_sampler is not None and ps:
+                                diff_sampler.update(row_r, ps, rews)
                             rl_datums.extend(ds)
                             single_rewards.extend(rews)
                             single_passes.extend(ps)
@@ -648,8 +780,11 @@ def run_stage17b_unified_rl(
 
             # --- 2) Live multi-turn `VisualLoopEnv` GRPO rollouts ---
             if vloop_pool and cfg.vloop_tasks_per_step > 0:
-                v_idxs = rng.choice(len(vloop_pool), size=min(cfg.vloop_tasks_per_step, len(vloop_pool)), replace=False)
-                v_rows = [vloop_pool[int(i)] for i in v_idxs]
+                if diff_sampler is not None:
+                    v_rows = diff_sampler.sample_rows(vloop_pool, cfg.vloop_tasks_per_step, rng)
+                else:
+                    v_idxs = rng.choice(len(vloop_pool), size=min(cfg.vloop_tasks_per_step, len(vloop_pool)), replace=False)
+                    v_rows = [vloop_pool[int(i)] for i in v_idxs]
 
                 def _rollout_vloop_episode(
                     row: dict[str, Any], g_idx: int
@@ -754,6 +889,8 @@ def run_stage17b_unified_rl(
                             except Exception as exc:
                                 print(f"[stage17b-rl] vloop ep skip: {exc}", flush=True)
                     rews = [e[1] for e in ep_results]
+                    if diff_sampler is not None and ep_results:
+                        diff_sampler.update(row, [e[2] for e in ep_results], rews)
                     advs = compute_group_advantages(rews)
                     for (turns_data, rew, fp, lift, traj, keep_distill), adv in zip(ep_results, advs):
                         vloop_rewards.append(rew)
@@ -845,6 +982,8 @@ def run_stage17b_unified_rl(
                 if n_vals:
                     step_rec["num_loss"] = round(float(np.mean(n_vals)), 5)
 
+            if diff_sampler is not None and diff_sampler.track_stats:
+                step_rec["track_ema_pass"] = diff_sampler.summary()
             step_rec["elapsed_s"] = round(time.monotonic() - st0, 2)
             with metrics_file.open("a", encoding="utf-8") as mf:
                 mf.write(json.dumps(step_rec) + "\n")
@@ -863,17 +1002,14 @@ def run_stage17b_unified_rl(
             if cfg.checkpoint_every > 0 and step < cfg.rl_steps and step % cfg.checkpoint_every == 0:
                 rec_tr = tc.save_state(name=f"stage17b-rl-rec-{step:06d}").result()
                 rec_sm = tc.save_weights_for_sampler(name=f"stage17b-rl-step-{step:06d}").result()
-                state_file.write_text(
-                    json.dumps(
-                        {
-                            "completed_step": step,
-                            "recovery_training_checkpoint": rec_tr.path,
-                            "recovery_sampler_checkpoint": rec_sm.path,
-                        },
-                        indent=2,
-                    ),
-                    encoding="utf-8",
-                )
+                state_payload: dict[str, Any] = {
+                    "completed_step": step,
+                    "recovery_training_checkpoint": rec_tr.path,
+                    "recovery_sampler_checkpoint": rec_sm.path,
+                }
+                if diff_sampler is not None:
+                    state_payload["difficulty_sampler"] = diff_sampler.to_dict()
+                state_file.write_text(json.dumps(state_payload, indent=2), encoding="utf-8")
                 if prev_rec_train and prev_rec_train != cfg.initial_checkpoint:
                     _safe_delete_remote_checkpoint(prev_rec_train)
                 prev_rec_train = rec_tr.path
@@ -965,6 +1101,7 @@ def main(argv: list[str] | None = None) -> int:
         num_every_n_steps=int(raw.get("num_every_n_steps", 4)),
         shared_candidate_ids=bool(raw.get("shared_candidate_ids", True)),
         num_logit_scale=float(raw.get("num_logit_scale", 1.0)),
+        difficulty_weighted_sampling=bool(raw.get("difficulty_weighted_sampling", True)),
         record_trajectories=bool(raw.get("record_trajectories", True)),
         checkpoint_every=int(raw.get("checkpoint_every", 10)),
         concurrency=int(raw.get("concurrency", 6)),
