@@ -8,7 +8,7 @@ import unittest
 
 import numpy as np
 
-from tinker_multimodal.formal_loop import FormalLoopEnv, format_tool_call
+from tinker_multimodal.formal_loop import FormalLoopEnv, format_tool_call, parse_formal_diagnostics
 from tinker_multimodal.visual_loop import compute_visual_diagnostics
 
 
@@ -57,6 +57,7 @@ class TestFormalAndVisualDiagnostics(unittest.TestCase):
             self.assertFalse(s1.done)
             self.assertFalse(s1.tool_result["passed"])
             self.assertTrue(len(s1.tool_result["diagnostic"]) > 5)
+            self.assertTrue(s1.tool_result.get("first_error"))
 
             # Turn 2: submit repaired source via tool call -> real native verification passes!
             s2 = env.step(format_tool_call(tool_name, {arg_key: gt_src}), thinking="Fixing based on diagnostic.")
@@ -70,6 +71,19 @@ class TestFormalAndVisualDiagnostics(unittest.TestCase):
             self.assertTrue(s3.done)
             self.assertTrue(s3.passed)
             self.assertEqual(s3.reward, 1.0)
+
+    def test_parse_formal_diagnostics_lean_and_dafny(self) -> None:
+        lean_diag = "Foo/Bar.lean:42:4: error: unsolved goals\n⊢ a = b"
+        lp = parse_formal_diagnostics("lean", lean_diag)
+        self.assertEqual(lp["error_lines"], [42])
+        self.assertIn("unsolved_goals", lp["error_categories"])
+        self.assertIn("line 42", lp["first_error"])
+
+        dafny_diag = "Spec.dfy(18,12): Error: A postcondition could not be proved on this return path"
+        dp = parse_formal_diagnostics("dafny", dafny_diag)
+        self.assertEqual(dp["error_lines"], [18])
+        self.assertIn("postcondition_not_proved", dp["error_categories"])
+        self.assertIn("line 18", dp["first_error"])
 
 
 if __name__ == "__main__":

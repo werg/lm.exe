@@ -38,6 +38,9 @@ class TestWebRepoAndMeshCadEnvs(unittest.TestCase):
             self.assertFalse(s2.tool_result["passed"])
             self.assertTrue(Path(s2.tool_result["image_path"]).is_file())
             self.assertIn("quadrant_l1", s2.tool_result["diagnostics"])
+            self.assertIn("console_errors", s2.tool_result)
+            self.assertIn("failed_checks", s2.tool_result)
+            self.assertGreater(len(s2.tool_result["failed_checks"]), 0)
 
             # Turns 3..k: write only the modified files cleanly one by one
             for fname, content in gold_patch.items():
@@ -58,27 +61,48 @@ class TestWebRepoAndMeshCadEnvs(unittest.TestCase):
         row = next(r for r in rows if r["track"] == "native-mesh-repair-export")
         gt_code = row["verifier"]["gt_code"]
 
-        env = MeshCadEnv(row, max_turns=4)
-        # Turn 1: inspect raw messy mesh defects!
-        s1 = env.step(format_tool_call("inspect_mesh", {}))
-        self.assertTrue(s1.tool_result["ok"])
-        self.assertGreater(s1.tool_result["num_faces"], 0)
-        self.assertFalse(s1.tool_result["is_watertight"])
+        with MeshCadEnv(row, max_turns=4) as env:
+            # Turn 1: inspect raw messy mesh defects!
+            s1 = env.step(format_tool_call("inspect_mesh", {}))
+            self.assertTrue(s1.tool_result["ok"])
+            self.assertGreater(s1.tool_result["num_faces"], 0)
+            self.assertFalse(s1.tool_result["is_watertight"])
+            self.assertIn("defect_summary", s1.tool_result)
+            self.assertIn("boundary_edges", s1.tool_result)
 
-        # Turn 2: buggy trimesh 3.x code fails with clear diagnostic!
-        s2 = env.step(format_tool_call("run_cad", {"python_code": "def repair_and_export(mesh):\n    mesh.remove_degenerate_faces()\n    return {}"}))
-        self.assertFalse(s2.tool_result["passed"])
-        self.assertIn("AttributeError", str(s2.tool_result.get("reason", "")))
+            # Turn 2: buggy trimesh 3.x code fails with clear diagnostic!
+            s2 = env.step(format_tool_call("run_cad", {"python_code": "def repair_and_export(mesh):\n    mesh.remove_degenerate_faces()\n    return {}"}))
+            self.assertFalse(s2.tool_result["passed"])
+            self.assertIn("AttributeError", str(s2.tool_result.get("reason", "")))
 
-        # Turn 3: repaired trimesh 5.x code passes!
-        s3 = env.step(format_tool_call("run_cad", {"python_code": gt_code}))
-        self.assertTrue(s3.tool_result["passed"])
+            # Turn 3: repaired trimesh 5.x code passes and produces TARGET | CANDIDATE | 3x DIFF PNG!
+            s3 = env.step(format_tool_call("run_cad", {"python_code": gt_code}))
+            self.assertTrue(s3.tool_result["passed"])
+            self.assertTrue(Path(s3.tool_result["image_path"]).is_file())
+            self.assertIn("quadrant_l1", s3.tool_result["diagnostics"])
 
-        # Turn 4: final submission passes with reward=1.0
-        s4 = env.step(gt_code)
-        self.assertTrue(s4.done)
-        self.assertTrue(s4.passed)
-        self.assertEqual(s4.reward, 1.0)
+            # Turn 4: final submission passes with reward=1.0
+            s4 = env.step(gt_code)
+            self.assertTrue(s4.done)
+            self.assertTrue(s4.passed)
+            self.assertEqual(s4.reward, 1.0)
+
+    def test_extended_oss_css_frameworks_catalog_broad_and_disjoint(self) -> None:
+        import sys
+        tools_dir = str(_REPO_ROOT / "tools")
+        if tools_dir not in sys.path:
+            sys.path.insert(0, tools_dir)
+        import wave23c_multifile_web as w23c
+
+        fws = w23c.load_extended_frameworks()
+        self.assertGreaterEqual(len(fws["train"]), 15)
+        self.assertGreaterEqual(len(fws["eval"]), 4)
+        tr_repos = {f["repo"].lower() for f in fws["train"]}
+        ev_repos = {f["repo"].lower() for f in fws["eval"]}
+        self.assertEqual(tr_repos & ev_repos, set())
+        # Strictly disjoint from WebVisionBench / Wave 23C eval frameworks
+        heldout = {"picturepan2/spectre", "tachyons-css/tachyons", "jenil/chota", "kognise/water.css", "kevquirk/simple.css"}
+        self.assertEqual(tr_repos & heldout, set())
 
     def test_unified_multi_env_classifier_and_factory(self) -> None:
         self.assertEqual(classify_interactive_env({"schema": "tinker-formal-repair/v1"}), "formal_loop")
