@@ -49,6 +49,46 @@ LANGUAGE_ORDER: tuple[str, ...] = (
 )
 TASK_MODE_ORDER: tuple[str, ...] = ("execute", "repair_or_synth")
 
+# Concise, task-agnostic language reference manuals for Pillar A (`--with-lang-spec`).
+# Covers only core syntax, evaluation order, and I/O primitives — never task-specific hints.
+ESOTERIC_LANG_SPECS: dict[str, str] = {
+    "uxntal": """### Language Reference: Uxntal (Uxn 16-bit Stack VM + Varvara Devices)
+- **Memory & Stacks**: 64KB RAM (`|0100` entry point); 256-byte working stack (`WST`) and return stack (`RST`).
+- **Opcode Modifiers**: `2` = short (16-bit), `k` = keep (don't pop inputs), `r` = return stack (e.g. `ADD2`, `LDAk`, `STHr`).
+- **Core Opcodes**: `LIT`/`#xx`/`#xxxx` push literal; `POP` `NIP` `SWP` `ROT` `DUP` `OVR` `EQU` `NEQ` `GTH` `LTH`; `ADD` `SUB` `MUL` `DIV` `AND` `ORA` `EOR` `SFT` (shift: high nibble left, low nibble right); `LDA`/`STA` (absolute mem), `LDZ`/`STZ` (zero-page), `DEI`/`DEO` (device read/write); `JMP`/`JCN`/`JSR` + `JMP2r` (return); `BRK` ends vector.
+- **Addressing Runes**: `@label` defines label, `&sub` sublabel; `;label` pushes 16-bit abs addr, `,label` relative addr, `.label` zero-page byte; `!label` = `JMI` jump, `?label` = `JCI` conditional jump (jumps if top byte != 0), `label` bare = `JSI` call; `"text` emits raw ASCII bytes (no auto-NUL).
+- **Varvara Device Ports**:
+  - `|00 @System` (`#0f` `.System/state`: write `#80` to exit cleanly with status 0).
+  - `|10 @Console` (`#10` vector, `#12` read byte, `#17` type, `#18` write byte to stdout, `#19` write byte to stderr).
+  - `|a0 @File` (`#a2` success 2B, `#a4` stat 2B, `#a6` delete 1B, `#a7` append 1B: `0`=overwrite / `1`=append, `#a8` name 2B NUL-terminated ptr, `#aa` length 2B, `#ac` read 2B dest ptr, `#ae` write 2B src ptr). Second file device at `|b0 @File2`.
+  - Writing `.File/name DEO2`, `.File/length DEO2`, then `.File/read DEO2` or `.File/write DEO2` performs I/O and stores bytes transferred in `.File/success DEI2`.""",
+    "uiua": """### Language Reference: Uiua 0.19 (Stack-Based Tacit Array Language)
+- **Execution Order**: Right-to-left on each line; values sit on a stack (top of stack is leftmost argument to a function). Comments start with `#`.
+- **Bindings & Modifiers**: `Name ← expr` binds a value or function; `|` separates switch branches; `⟜` (on: keeps first arg below result), `⊙` (dip: hides top arg), `∘` (identity), `⋅` (gap: pops top), `∩` (both: applies to top 2), `Fork`/`⊃` (applies multiple funcs to same args), `⍜` (under: transform, apply, invert).
+- **Stack & Array Ops**: `.` dup, `,` over, `:` flip, `;` pop; `[]` array, `{}` box array, `□` box, `⊔` unbox; `△` shape, `⧻` len, `⇡` range `0..n-1`, `⊂` join, `↙` take, `↘` drop, `⊏` select, `⊡` pick, `⇌` reverse, `⍆` sort, `◴` deduplicate, `▽` keep (mask, arr), `⊜` partition (splits by mask/key), `⊕` group, `/` reduce, `\` scan, `≡` rows (map over rows), `⍚` inventory (map over boxes).
+- **Math & Comparison**: `+` `-` `×` `÷` `◿` (mod), `ⁿ` pow, `⌊` floor, `⌈` ceil, `⌵` abs, `↥` max, `↧` min, `=` `≠` `<` `≤` `>` `≥`. **Argument order**: for non-commutative dyadic ops (`-`, `÷`, `◿`, `<`, `≤`, `>`, `≥`), `op x y` evaluates **`y op x`** (e.g. `- 2 5` = `3`, `÷ 2 10` = `5`, `> 3 5` = `1`, `< 3 5` = `0`, `◿ 3 10` = `1`).
+- **Strings & Side-Effect I/O**: Strings are rank-1 char arrays; `⋕` parse number; `$ ...` format string (`_` interpolates); `&p` print line to stdout, `&pf` print without newline; `&fras` read UTF-8 file to string, `&fwa` write string/bytes to file (`&fwa filename data`), `&var` read env var.""",
+    "icon": """### Language Reference: Icon 9.5 (Goal-Directed Evaluation & Generators)
+- **Goal-Directed Execution**: Every expression either *succeeds* (producing 1 or more values via backtracking) or *fails* (producing no value, aborting enclosing expression rather than returning null/false).
+- **Generators & Control**: `1 to n`, `e1 | e2` (alternation), `!x` (generates elements of list/string/table/file); `every expr do body` exhausts all generated values; `if e then a else b` tests whether `e` succeeds; `while e do body`; `suspend expr` yields a value from a procedure and resumes on backtracking (`return expr` exits immediately with 1 value; `fail` fails).
+- **Assignment & Data**: `:=` assign, `:=:` swap, `local x, y`; strings are 1-indexed (`s[1]` first char, `s[i:j]` slice, `*s` length, `||` concat); lists `[a, b]` (`put`/`push`/`pop`/`get`/`sort`), sets `set()`, tables `table(default_val)` (missing key returns `default_val`, e.g. `table(0)`!).
+- **String Scanning**: `s ? expr` sets `&subject := s`, `&pos := 1`; `tab(i)` moves `&pos` to `i` returning matched substring, `move(k)` advances `k` chars, `upto(cset)`/`many(cset)`/`find(str)`/`match(str)`/`any(cset)` return positions (`&pos` is 1-based; `&pos` starts at 1, `tab(0)` takes rest of string).
+- **File & Stdout I/O**: `write(e1, ...)` prints to stdout (or first arg if file handle `write(f, ...)`), `writes(...)` no newline; `open(path, "r"|"w"|"a")`, `read(f)` reads next line (fails at EOF!), `close(f)`.""",
+    "rexx": """### Language Reference: Regina REXX 3.9 (Imperative Scripting & Stem Arrays)
+- **Syntax & Variables**: Case-insensitive keywords and variable names (unassigned variable evaluates to its uppercase name!); comments `/* ... */`; string concat via space (`a b`), abutment (`ab`), or `||` (`a || b`).
+- **Control Flow**: `IF cond THEN stmt [ELSE stmt]`; `DO ... END`, `DO i = start TO end [BY step] ... END`, `DO WHILE cond ... END`, `DO UNTIL cond ... END`; `SELECT; WHEN c THEN ...; OTHERWISE ...; END`; `CALL proc arg1, arg2` (result in `RESULT`) or `fn(arg1, arg2)`. Subroutines share caller variables UNLESS declared `PROCEDURE` (`PROCEDURE EXPOSE v1 v2 stem.` exposes listed vars/stems).
+- **Associative Stems (Compound Variables)**: `stem. = 0` sets default value for all `stem.k`; `stem.key` substitutes the value of variable `key` (not literal `"key"`!).
+- **Template Parsing (`PARSE`)**: `PARSE VAR str a b c` splits on whitespace (last var gets remainder); `PARSE VAR str a ',' b ':' c` splits on literal delimiters; `PARSE ARG ...` reads arguments; `PARSE UPPER VAR ...` uppercases first.
+- **Built-ins & File I/O**: `LENGTH(s)`, `SUBSTR(s, pos, len)` (1-based), `POS(needle, hay)`, `WORD(s, n)`, `WORDS(s)`, `STRIP(s)`, `TRANSLATE(s)`, `LEFT`/`RIGHT`, `DATATYPE(x, 'N')`; `SAY expr` prints to stdout; `LINES(file)` > 0 while unread lines remain, `LINEIN(file)` reads 1 line, `LINEOUT(file, line)` appends 1 line (calling `LINEOUT(file)` with no 2nd arg closes the file!), `STREAM(file, 'C', 'OPEN WRITE REPLACE')` truncates/opens.""",
+    "snobol4": """### Language Reference: CSNOBOL4 2.3 (Pattern-Directed Control Flow)
+- **Line Layout**: Column 1: `*` starts a comment, non-blank starts a `LABEL`, blank starts an unlabeled statement; `+` or `.` in column 1 continues previous line; `END` in column 1 terminates program.
+- **Statement Form**: `[LABEL] [SUBJECT] [PATTERN] [= REPLACEMENT] [:GOTO]`
+  - Goto field `:S(L1)F(L2)` jumps to `L1` on success, `L2` on failure; `:(L)` unconditional jump; `S(L)` or `F(L)` alone falls through on the opposite outcome.
+- **Expressions & Operators**: Whitespace is string concatenation (`A B`); arithmetic `+ - * /` requires spaces around binary operators (`N = N + 1`); predicates `EQ` `NE` `LT` `LE` `GT` `GE` (numeric), `IDENT(a, b)` `DIFFER(a, b)` `LGT(a, b)` (string) succeed (returning `""`) or fail!
+- **Patterns**: `LEN(n)`, `SPAN(chars)` (longest non-empty run of chars), `BREAK(chars)` (up to char in set), `ANY(chars)`, `NOTANY(chars)`, `ARB` (shortest arbitrary match), `REM` (rest of string), `|` alternation, `P . VAR` conditional assignment on full match, `P $ VAR` immediate assignment. `SUBJ PAT = REPL` replaces first match (loop via `:S(LBL)` for global replace).
+- **Tables, Arrays & File I/O**: `T = TABLE()` (`T<k>` defaults to `""`, `CONVERT(T, 'ARRAY')` converts to 2-col array `A<i,1>`, `A<i,2>`); `OUTPUT = expr` writes stdout; `INPUT('VAR', unit, , 'filename')` binds file read to `VAR` (reading `VAR` fails at EOF!), `OUTPUT('OVAR', unit, , 'filename')` binds file write to `OVAR` (`OVAR = line`), `ENDFILE(unit)` closes channel.""",
+}
+
 
 def _load_alien_bench_module() -> Any:
     path = _REPO_ROOT / "tools" / "build-alien-lang-bench.py"
@@ -73,11 +113,22 @@ def _parse_csv_filter(raw: str | None) -> list[str] | None:
     return [p.strip() for p in s.split(",") if p.strip()]
 
 
-def _prompt_messages_for_row(row: dict[str, Any]) -> list[dict[str, Any]]:
-    """Strip final gold assistant turn so generation starts right after the user prompt."""
-    msgs = list(row.get("messages") or [])
+def _prompt_messages_for_row(row: dict[str, Any], *, with_lang_spec: bool = False) -> list[dict[str, Any]]:
+    """Strip final gold assistant turn so generation starts right after the user prompt.
+
+    When `with_lang_spec=True`, prepends a concise, task-agnostic language reference manual
+    to Pillar A (`esoteric_oss`) user prompts (Pillar B already carries its full spec in-context).
+    """
+    msgs = [dict(m) for m in (row.get("messages") or [])]
     while msgs and msgs[-1].get("role") == "assistant":
         msgs.pop()
+    if with_lang_spec and row.get("pillar") == "esoteric_oss":
+        spec = ESOTERIC_LANG_SPECS.get(str(row.get("language") or "").lower())
+        if spec:
+            for m in reversed(msgs):
+                if m.get("role") == "user" and isinstance(m.get("content"), str):
+                    m["content"] = f"{spec}\n\n{m['content']}"
+                    break
     return msgs
 
 
@@ -260,6 +311,7 @@ def evaluate_alien_lang_bench(
     limit: int = 0,
     resume: bool = False,
     gold_smoke: bool = False,
+    with_lang_spec: bool = False,
 ) -> dict[str, Any]:
     ab = _load_alien_bench_module()
     verify_fn = ab.verify_alien_lang_prediction
@@ -293,6 +345,7 @@ def evaluate_alien_lang_bench(
         "languages": sorted(languages) if languages else None,
         "limit": int(limit),
         "gold_smoke": bool(gold_smoke),
+        "with_lang_spec": bool(with_lang_spec),
     }
 
     existing: dict[str, dict[str, Any]] = {}
@@ -365,7 +418,7 @@ def evaluate_alien_lang_bench(
         else:
             from tinker import types
 
-            msgs = _prompt_messages_for_row(row)
+            msgs = _prompt_messages_for_row(row, with_lang_spec=with_lang_spec)
             prompt_mi = renderer.build_generation_prompt(msgs, effort=effort)
             prompt_tokens = int(prompt_mi.length)
             avail = max_ctx - prompt_tokens - 16
@@ -477,6 +530,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--resume", action="store_true", help="Protocol-locked incremental resume")
     ap.add_argument("--gold-smoke", action="store_true", help="Zero-API-call local smoke verification using gold answers")
+    ap.add_argument(
+        "--with-lang-spec",
+        action="store_true",
+        help="Prepend a concise, task-agnostic language reference manual to Pillar A (esoteric_oss) prompts",
+    )
     args = ap.parse_args(argv)
 
     evaluate_alien_lang_bench(
@@ -495,6 +553,7 @@ def main(argv: list[str] | None = None) -> int:
         limit=args.limit,
         resume=args.resume,
         gold_smoke=args.gold_smoke,
+        with_lang_spec=args.with_lang_spec,
     )
     return 0
 
