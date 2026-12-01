@@ -116,6 +116,63 @@ def _row_has_thinking_or_tools(messages: list[dict[str, Any]]) -> bool:
     return False
 
 
+def _row_has_tool_protocol(messages: list[dict[str, Any]]) -> bool:
+    """Return True if the conversation uses tool declarations or tool calls."""
+    for m in messages:
+        if m.get("role") in ("tool_declare", "tool"):
+            return True
+        if m.get("role") == "assistant" and m.get("tool_calls"):
+            return True
+    return False
+
+
+def _maybe_strip_synthetic_thinking(
+    messages: list[dict[str, Any]],
+    *,
+    force_strip: bool = False,
+    min_thinking_chars: int = 0,
+) -> list[dict[str, Any]]:
+    """Strip terse synthetic `thinking` stubs from non-tool SFT rows so they render at `effort=0.0`.
+
+    Empirically (AlienLangBench v1 Pillar B), supervising `effort=0.5` on short synthetic `<thinking>`
+    summaries compresses test-time CoT and induces premature wrong answers, whereas stripping them
+    (while keeping authentic long model rollouts and tool trajectories at `effort=0.5`) preserves
+    generalization.
+    """
+    if not force_strip and min_thinking_chars <= 0:
+        return messages
+    if _row_has_tool_protocol(messages):
+        return messages
+    if not force_strip:
+        think_lens: list[int] = []
+        for m in messages:
+            if m.get("role") == "assistant" and isinstance(m.get("content"), list):
+                for p in m["content"]:
+                    if isinstance(p, dict) and p.get("type") == "thinking":
+                        t = str(p.get("thinking") or "").strip()
+                        if t:
+                            think_lens.append(len(t))
+        if not think_lens or any(ln >= min_thinking_chars for ln in think_lens):
+            return messages
+    cleaned: list[dict[str, Any]] = []
+    for m in messages:
+        if m.get("role") == "assistant" and isinstance(m.get("content"), list):
+            kept = [
+                p for p in m["content"]
+                if not (isinstance(p, dict) and p.get("type") == "thinking")
+            ]
+            if kept:
+                nm = dict(m)
+                if len(kept) == 1 and isinstance(kept[0], dict) and kept[0].get("type") == "text":
+                    nm["content"] = str(kept[0].get("text") or "")
+                else:
+                    nm["content"] = kept
+                cleaned.append(nm)
+                continue
+        cleaned.append(m)
+    return cleaned
+
+
 def build_multimodal_sft_datums(
     renderer: Any,
     train_on_what: Any,
@@ -124,17 +181,25 @@ def build_multimodal_sft_datums(
     effort: float = 0.5,
     max_ctx: int = 65536,
     repo_root: Path = _REPO_ROOT,
+    strip_short_synthetic_thinking_chars: int = 0,
 ) -> tuple[list[Any], int]:
     """Render any text, tool-calling, or multimodal JSONL row into Tinker `Datum` objects using `mi.length`.
 
     - Renders rows without structured `thinking` or `tool_calls` at `effort=0.0` so training
       direct-answer datasets NEVER teaches empty thinking blocks at `effort=0.5`!
+    - Optionally strips short synthetic `thinking` blocks (via source `strip_thinking: true` or
+      `strip_short_synthetic_thinking_chars > 0`) so harvested OSS waves don't compress `effort=0.5` CoT.
     - Normalizes per-example weights (`example` weighting, matching Stage 16A) so 16K-token
       multi-file rows never drown out shorter tool-calling trajectories.
     """
     from tinker_cookbook.supervised.common import datum_from_model_input_weights
 
     msgs = hydrate_multimodal_messages(row["messages"], repo_root=repo_root, training=True)
+    msgs = _maybe_strip_synthetic_thinking(
+        msgs,
+        force_strip=bool(row.get("_strip_thinking", False)),
+        min_thinking_chars=int(strip_short_synthetic_thinking_chars or 0),
+    )
     row_effort = effort if _row_has_thinking_or_tools(msgs) else 0.0
     rendered = renderer.build_supervised_examples(msgs, train_on_what=train_on_what, effort=row_effort)
     if not rendered:
@@ -508,6 +573,7 @@ class Stage17MixConfig:
     num_eval_tasks: int = 12
     num_scaled_corpus: bool = False
     num_tracks: tuple[str, ...] = ("0", "a", "b", "c", "d", "e", "f")
+    strip_short_synthetic_thinking_chars: int = 0
     sft_sources: tuple[dict[str, Any], ...] = ()
 
 
@@ -610,9 +676,13 @@ def load_weighted_sft_pool(
             loaded = filtered
         if max_rows is not None and len(loaded) > int(max_rows):
             loaded = _stratified_downsample_rows(loaded, int(max_rows), rng)
+        strip_thinking = bool(src.get("strip_thinking", False))
         for _ in range(weight):
             for r in loaded:
-                rows.append({**r, "_source_name": src.get("name", p.stem)})
+                row_copy = {**r, "_source_name": src.get("name", p.stem)}
+                if strip_thinking:
+                    row_copy["_strip_thinking"] = True
+                rows.append(row_copy)
     return rows
 
 
@@ -672,7 +742,12 @@ def run_stage17_unified_sft(
         for row in sample_rows:
             if "messages" in row:
                 datums, ln = build_multimodal_sft_datums(
-                    renderer, TrainOnWhat.CUSTOMIZED, row, effort=cfg.effort, max_ctx=cfg.max_ctx
+                    renderer,
+                    TrainOnWhat.CUSTOMIZED,
+                    row,
+                    effort=cfg.effort,
+                    max_ctx=cfg.max_ctx,
+                    strip_short_synthetic_thinking_chars=cfg.strip_short_synthetic_thinking_chars,
                 )
                 assert datums
                 max_sft_len = max(max_sft_len, ln)
@@ -850,7 +925,12 @@ def run_stage17_unified_sft(
                     sft_cursor += 1
                     try:
                         ds, _ln = build_multimodal_sft_datums(
-                            renderer, TrainOnWhat.CUSTOMIZED, row, effort=cfg.effort, max_ctx=cfg.max_ctx
+                            renderer,
+                            TrainOnWhat.CUSTOMIZED,
+                            row,
+                            effort=cfg.effort,
+                            max_ctx=cfg.max_ctx,
+                            strip_short_synthetic_thinking_chars=cfg.strip_short_synthetic_thinking_chars,
                         )
                         batch_datums.extend(ds)
                         sn = str(row.get("_source_name", "unknown"))
@@ -991,6 +1071,7 @@ def main(argv: list[str] | None = None) -> int:
         num_eval_tasks=int(raw.get("num_eval_tasks", 12)),
         num_scaled_corpus=bool(raw.get("num_scaled_corpus", False)),
         num_tracks=tuple(raw.get("num_tracks", ("0", "a", "b", "c", "d", "e", "f"))),
+        strip_short_synthetic_thinking_chars=int(raw.get("strip_short_synthetic_thinking_chars", 0)),
         sft_sources=tuple(raw.get("sft_sources", ())),
     )
     res = run_stage17_unified_sft(cfg, dry_run=args.dry_run, resume=args.resume)

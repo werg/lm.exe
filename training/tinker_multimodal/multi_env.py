@@ -19,6 +19,7 @@ from .comp_env import CompositionalLoopEnv
 from .formal_loop import FormalLoopEnv
 from .inspect_env import InspectLoopEnv
 from .mesh_cad_env import MeshCadEnv
+from .polyglot_exec_loop import POLYGLOT_EXEC_LOOP_KINDS, PolyglotExecLoopEnv
 from .rtl_loop import RtlLoopEnv
 from .solver_loop import SolverLoopEnv
 from .visual_loop import VisualLoopEnv
@@ -69,6 +70,10 @@ _COMP_SINGLE_TURN_KINDS = frozenset({
     "comp_midrun_fs_cli",
     "comp_midrun_gdb_x86",
     "comp_midrun_iverilog_vcd",
+    "wave30_exec_json",
+    "wave30b_exec_json",
+    "wave31_exec_json",
+    "wave32_exec_json",
 })
 
 
@@ -86,6 +91,8 @@ def classify_interactive_env(row: dict[str, Any]) -> str | None:
         return "comp_loop"
     if kind in _COMP_SINGLE_TURN_KINDS or row.get("schema") == "wave29c-compositional-workflows/v1":
         return None
+    if kind in POLYGLOT_EXEC_LOOP_KINDS:
+        return "polyglot_exec_loop"
     if kind.startswith("active_inspect"):
         return "inspect_loop"
     if kind in ("formal_loop_repair", "wave26c_formal_multi_lemma"):
@@ -128,6 +135,8 @@ def create_interactive_env(
             obs_role=obs_role,
             file_prefix=file_prefix,
         )
+    if env_kind == "polyglot_exec_loop":
+        return PolyglotExecLoopEnv(row, max_turns=max_turns or 4, obs_role=obs_role)
     if env_kind == "formal_loop":
         return FormalLoopEnv(row, max_turns=max_turns or 4, obs_role=obs_role)
     if env_kind == "rtl_loop":
