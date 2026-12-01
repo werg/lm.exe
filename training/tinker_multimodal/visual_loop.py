@@ -105,9 +105,19 @@ VISUAL_TOOL_SPECS: dict[str, dict[str, Any]] = {
         "name": "render_3d",
         "arg_key": "python_code",
         "description": (
-            "Execute candidate Python 3D CSG/SDF code (`build_model()` or `sdf(p)`), render ISO and FRONT views "
-            "side-by-side against the target (`TARGET | CANDIDATE | 3x DIFF`), and return `mean_ssim`, "
-            "`novel_ssim`, `mean_iou`, `occ_iou`, and `passed`."
+            "Execute candidate Python 3D CSG/SDF code (`def build_model():` or `def sdf(p):`) in the "
+            "preloaded PyTorch CSG/SDF sandbox, render ISO and FRONT views side-by-side against the target "
+            "(`TARGET | CANDIDATE | 3x DIFF`), and return `mean_ssim`, `novel_ssim`, `mean_iou`, `occ_iou`, and `passed`."
+        ),
+        "extra_note": (
+            "Sandbox 3D CSG/SDF DSL (already preloaded — do NOT `import cadquery`, `trimesh`, or external packages): "
+            "primitives `box(size)`, `rounded_box(size, r)`, `sphere(r)`, `cylinder(r, h)`, `cone(r1, r2, h)`, "
+            "`torus(R, r)`, `capsule(r, h)`, `prism(n, r, h)`, `octahedron(r)`, `slab(z_min, z_max)`, "
+            "`extrude_polygon(pts, h)`, `extrude_polyline(pts, stroke_w, h)`, `extrude_circle(cx, cy, r, h)`, "
+            "`extrude_rect(x, y, w, h_rect, depth)`; booleans `union(...)`, `difference(a, b)`, `intersection(...)`, "
+            "`smooth_union(a, b, k)`, `smooth_difference(a, b, k)`, `smooth_intersection(a, b, k)`; transforms "
+            "`translate(obj, (x, y, z))`, `rotate(obj, (rx_deg, ry_deg, rz_deg))`, `scale(obj, s)`, `mirror(obj, axis)`, "
+            "`shell(obj, thickness)`, `round_sdf(obj, r)`, `repeat_polar(obj, count, radius)`, plus `SDF`, `torch`, `np`, `math`."
         ),
     },
     "render_pose": {
@@ -118,6 +128,10 @@ VISUAL_TOOL_SPECS: dict[str, dict[str, Any]] = {
             "`tx`, `ty`, `tz`, `scale`), compare against the target (`TARGET | CANDIDATE | 3x DIFF`), "
             "and return `ssim`, `iou`, and `passed`."
         ),
+        "extra_note": (
+            "Tip: when `ssim >= 0.85` and `iou >= 0.75`, apply small incremental refinements (2–10 deg or 0.02–0.08 shift) "
+            "guided by the `3x DIFF` silhouette edge rather than large jumps that overshoot."
+        ),
     },
 }
 
@@ -126,9 +140,10 @@ def format_tool_contract(tool_name: str, *, max_turns: int = 4) -> str:
     """Return a concise, consistent tool-use contract string for system/user prompts."""
     spec = VISUAL_TOOL_SPECS[tool_name]
     arg_key = spec["arg_key"]
+    extra = f"\n{spec['extra_note']}" if spec.get("extra_note") else ""
     return (
         f"Visual inspection tool available (up to {max_turns - 1} render checks before your final answer):\n"
-        f"- `{tool_name}({arg_key})`: {spec['description']}\n"
+        f"- `{tool_name}({arg_key})`: {spec['description']}{extra}\n"
         "To inspect a draft, emit ONLY a tool call block:\n"
         f"{TOOL_CALL_OPEN}\n"
         f'{{"name": "{tool_name}", "arguments": {{"{arg_key}": "..."}}}}\n'
@@ -284,6 +299,94 @@ def _draw_label_pill(draw: ImageDraw.ImageDraw, x: int, y: int, text: str) -> No
     draw.text((x + 5, y + 3), text, fill=(245, 247, 250))
 
 
+def _top_non_bg_hex_colors(img_u8: np.ndarray, *, bg_rgb: np.ndarray, k: int = 3) -> list[str]:
+    """Return up to `k` dominant non-background `#RRGGBB` colors quantized to 16-level bins."""
+    diff = np.max(np.abs(img_u8.astype(np.int16) - bg_rgb.astype(np.int16)), axis=-1)
+    fg = img_u8[diff > 18]
+    if fg.size == 0:
+        return []
+    q = (fg // 16).astype(np.int32)
+    keys = (q[:, 0] << 8) | (q[:, 1] << 4) | q[:, 2]
+    uniq, counts = np.unique(keys, return_counts=True)
+    order = np.argsort(-counts)[:k]
+    hexes: list[str] = []
+    for idx in order:
+        bin_key = int(uniq[idx])
+        mask = keys == bin_key
+        mean_rgb = np.round(fg[mask].mean(axis=0)).astype(np.int32).clip(0, 255)
+        hexes.append(f"#{mean_rgb[0]:02x}{mean_rgb[1]:02x}{mean_rgb[2]:02x}")
+    return hexes
+
+
+def _fg_bbox_and_centroid(img_u8: np.ndarray, *, bg_rgb: np.ndarray) -> tuple[list[float] | None, list[float] | None]:
+    """Return normalized foreground `[x0, y0, x1, y1]` and `[cx, cy]` in `[0, 1]`."""
+    h, w = img_u8.shape[:2]
+    diff = np.max(np.abs(img_u8.astype(np.int16) - bg_rgb.astype(np.int16)), axis=-1)
+    ys, xs = np.nonzero(diff > 18)
+    if xs.size == 0:
+        return None, None
+    bbox = [
+        round(float(xs.min()) / max(1, w - 1), 3),
+        round(float(ys.min()) / max(1, h - 1), 3),
+        round(float(xs.max()) / max(1, w - 1), 3),
+        round(float(ys.max()) / max(1, h - 1), 3),
+    ]
+    cent = [
+        round(float(xs.mean()) / max(1, w - 1), 3),
+        round(float(ys.mean()) / max(1, h - 1), 3),
+    ]
+    return bbox, cent
+
+
+def compute_visual_diagnostics(
+    target_img: np.ndarray | Image.Image | Path | str,
+    candidate_img: np.ndarray | Image.Image | Path | str,
+    *,
+    include_palette: bool = True,
+) -> dict[str, Any]:
+    """Compute compact, deterministic spatial & color diff diagnostics for visual refinement.
+
+    Returns quadrant L1 error map, normalized foreground bounding boxes, centroid shift
+    `(cand - target)` in `[x, y]`, and optional top-3 non-background `#RRGGBB` palette colors.
+    """
+    t_u8 = _to_rgb_uint8(target_img)
+    c_u8 = _to_rgb_uint8(candidate_img)
+    th, tw = t_u8.shape[:2]
+    if c_u8.shape[:2] != (th, tw):
+        c_u8 = _resize_u8(c_u8, tw, th)
+
+    # Estimate background RGB from image corners
+    corners = np.stack([t_u8[0, 0], t_u8[0, -1], t_u8[-1, 0], t_u8[-1, -1]], axis=0)
+    bg_rgb = np.median(corners, axis=0).astype(np.uint8)
+
+    abs_diff = np.abs(c_u8.astype(np.float32) - t_u8.astype(np.float32)) / 255.0
+    my, mx = max(1, th // 2), max(1, tw // 2)
+    quad_l1 = {
+        "top_left": round(float(abs_diff[:my, :mx].mean()), 4),
+        "top_right": round(float(abs_diff[:my, mx:].mean()), 4),
+        "bottom_left": round(float(abs_diff[my:, :mx].mean()), 4),
+        "bottom_right": round(float(abs_diff[my:, mx:].mean()), 4),
+    }
+
+    t_bbox, t_cent = _fg_bbox_and_centroid(t_u8, bg_rgb=bg_rgb)
+    c_bbox, c_cent = _fg_bbox_and_centroid(c_u8, bg_rgb=bg_rgb)
+    shift = (
+        [round(c_cent[0] - t_cent[0], 3), round(c_cent[1] - t_cent[1], 3)]
+        if (t_cent is not None and c_cent is not None)
+        else None
+    )
+    diag: dict[str, Any] = {
+        "quadrant_l1": quad_l1,
+        "fg_bbox_target": t_bbox,
+        "fg_bbox_cand": c_bbox,
+        "centroid_shift_xy": shift,
+    }
+    if include_palette:
+        diag["top_colors_target"] = _top_non_bg_hex_colors(t_u8, bg_rgb=bg_rgb, k=3)
+        diag["top_colors_cand"] = _top_non_bg_hex_colors(c_u8, bg_rgb=bg_rgb, k=3)
+    return diag
+
+
 def make_comparison_png(
     target_img: np.ndarray | Image.Image | Path | str,
     candidate_img: np.ndarray | Image.Image | Path | str,
@@ -420,6 +523,7 @@ def render_svg(
             cand_arr = w23.load_rgb_float(cand_png)
             fg_mask = (np.max(1.0 - ref_arr, axis=-1) > 0.08) | (np.max(1.0 - cand_arr, axis=-1) > 0.08)
             fg_l1 = float(np.mean(np.abs(cand_arr[fg_mask] - ref_arr[fg_mask]))) if bool(np.any(fg_mask)) else l1
+            diag = compute_visual_diagnostics(ref_path, cand_png, include_palette=True)
             make_comparison_png(ref_path, cand_png, out_path, max_panel_dim=size)
     except Exception as exc:
         return {"image_path": None, "ssim": 0.0, "iou": 0.0, "fg_l1": 1.0, "l1": 1.0, "score": 0.0, "passed": False, "error": f"render_error:{exc}"}
@@ -446,6 +550,7 @@ def render_svg(
         "iou": round(float(iou), 6),
         "fg_l1": round(float(fg_l1), 6),
         "l1": round(float(l1), 6),
+        "diagnostics": diag,
         "score": round(float(score), 6),
         "passed": bool(passed),
     }
@@ -478,6 +583,7 @@ def render_html(
             cand_png = Path(td) / "cand.png"
             w23.render_html_to_png(html, cand_png, width=w, height=h)
             ssim = w23.compute_ssim(cand_png, target_path)
+            diag = compute_visual_diagnostics(target_path, cand_png, include_palette=True)
             make_comparison_png(target_path, cand_png, out_path, max_panel_dim=320)
     except Exception as exc:
         return {"image_path": None, "ssim": 0.0, "text_f1": 0.0, "dom_checks": {}, "score": 0.0, "passed": False, "error": f"render_error:{exc}"}
@@ -537,6 +643,7 @@ def render_html(
         "ssim": round(float(ssim), 6),
         "text_f1": round(float(text_f1), 6),
         "dom_checks": dom_checks,
+        "diagnostics": diag,
         "score": round(float(score), 6),
         "passed": bool(passed),
     }
@@ -669,6 +776,8 @@ def render_3d(
     display_keys = _pick_iso_and_front_views(views_spec)
     view_pairs = [(vk, gt_views[vk], pred_views[vk]) for vk in display_keys]
     make_multiview_comparison_png(view_pairs, out_path, max_panel_dim=render_size)
+    primary_vk = display_keys[0]
+    diag = compute_visual_diagnostics(gt_views[primary_vk], pred_views[primary_vk], include_palette=False)
 
     min_ssim = float(verifier.get("min_ssim", 0.90))
     min_novel = float(verifier.get("min_novel_ssim", 0.88))
@@ -693,6 +802,7 @@ def render_3d(
         "mean_iou": round(float(mv["mean_iou"]), 6),
         "occ_iou": round(float(occ_iou), 6),
         "per_view": mv["per_view"],
+        "diagnostics": diag,
         "score": round(float(score), 6),
         "passed": bool(passed),
         **extra,
@@ -748,6 +858,7 @@ def render_pose(
     gt_path = w24.resolve_repo_path(verifier["target_png"])
     ssim = w24.compute_ssim(pred_img, gt_path)
     iou = w24.compute_silhouette_iou(pred_img, gt_path)
+    diag = compute_visual_diagnostics(gt_path, pred_img, include_palette=False)
     make_comparison_png(gt_path, pred_img, out_path, max_panel_dim=size)
 
     passed = ssim >= float(verifier.get("min_ssim", 0.88)) and iou >= float(verifier.get("min_iou", 0.82))
@@ -756,6 +867,7 @@ def render_pose(
         "image_path": _to_repo_rel_or_abs(out_path),
         "ssim": round(float(ssim), 6),
         "iou": round(float(iou), 6),
+        "diagnostics": diag,
         "score": round(float(score), 6),
         "passed": bool(passed),
     }

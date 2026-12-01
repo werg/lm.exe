@@ -1,0 +1,76 @@
+"""Unit & real-compiler integration tests for FormalLoopEnv and VisualLoopEnv diagnostics."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import unittest
+
+import numpy as np
+
+from tinker_multimodal.formal_loop import FormalLoopEnv, format_tool_call
+from tinker_multimodal.visual_loop import compute_visual_diagnostics
+
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+class TestFormalAndVisualDiagnostics(unittest.TestCase):
+    def test_visual_diagnostics_quadrant_bbox_shift_and_palette(self) -> None:
+        bg = np.full((64, 64, 3), 255, dtype=np.uint8)
+        target = bg.copy()
+        cand = bg.copy()
+        # Target has a red square in top-left; candidate shifted it right + painted it blue!
+        target[8:24, 8:24] = (220, 30, 30)
+        cand[8:24, 40:56] = (30, 60, 220)
+
+        diag = compute_visual_diagnostics(target, cand, include_palette=True)
+        self.assertGreater(diag["quadrant_l1"]["top_left"], 0.05)
+        self.assertGreater(diag["quadrant_l1"]["top_right"], 0.05)
+        self.assertEqual(diag["quadrant_l1"]["bottom_left"], 0.0)
+        self.assertEqual(diag["quadrant_l1"]["bottom_right"], 0.0)
+        self.assertGreater(diag["centroid_shift_xy"][0], 0.4)
+        self.assertAlmostEqual(diag["centroid_shift_xy"][1], 0.0, places=2)
+        self.assertEqual(diag["top_colors_target"][0], "#dc1e1e")
+        self.assertEqual(diag["top_colors_cand"][0], "#1e3cdc")
+
+    def test_formal_loop_env_real_lean_and_dafny_turn1_fail_turn2_pass(self) -> None:
+        train_path = _REPO_ROOT / "runs" / "wave22c-formal-native" / "train.jsonl"
+        if not train_path.is_file():
+            self.skipTest("Wave 22C train.jsonl not present")
+        rows = [json.loads(ln) for ln in train_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+        lean_row = next(r for r in rows if r["language"] == "lean")
+        dafny_row = next(r for r in rows if r["language"] == "dafny")
+
+        for row, tool_name, arg_key, fence in (
+            (lean_row, "check_lean", "lean_code", "lean"),
+            (dafny_row, "check_dafny", "dafny_code", "dafny"),
+        ):
+            env = FormalLoopEnv(row, max_turns=4)
+            target_rel = row["task"]["targetFile"]
+            broken_src = row["task"]["files"][target_rel]
+            gt_src = row["task"]["groundTruthFile"]
+
+            # Turn 1: submit broken source via tool call -> real native compiler diagnostic!
+            s1 = env.step(format_tool_call(tool_name, {arg_key: broken_src}), thinking="Checking initial draft.")
+            self.assertTrue(s1.is_tool_call)
+            self.assertFalse(s1.done)
+            self.assertFalse(s1.tool_result["passed"])
+            self.assertTrue(len(s1.tool_result["diagnostic"]) > 5)
+
+            # Turn 2: submit repaired source via tool call -> real native verification passes!
+            s2 = env.step(format_tool_call(tool_name, {arg_key: gt_src}), thinking="Fixing based on diagnostic.")
+            self.assertTrue(s2.is_tool_call)
+            self.assertFalse(s2.done)
+            self.assertTrue(s2.tool_result["passed"])
+
+            # Turn 3: final submission -> episode completes with reward=1.0
+            s3 = env.step(f"```{fence}\n{gt_src}\n```", thinking="Verified cleanly, submitting final file.")
+            self.assertFalse(s3.is_tool_call)
+            self.assertTrue(s3.done)
+            self.assertTrue(s3.passed)
+            self.assertEqual(s3.reward, 1.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
