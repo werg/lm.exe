@@ -664,6 +664,7 @@ class Stage17BRLConfig:
     checkpoint_every: int = 10
     concurrency: int = 6
     num_tracks: tuple[str, ...] = ("0", "a", "b", "c", "d", "e", "f")
+    strip_short_synthetic_thinking_chars: int = 0
     bridge_sources: tuple[dict[str, Any], ...] = ()
     single_turn_sources: tuple[dict[str, Any], ...] = ()
     visual_loop_sources: tuple[dict[str, Any], ...] = ()
@@ -733,7 +734,14 @@ def run_stage17b_unified_rl(
                 break
         checked_replay = 0
         for row in replay_pool[:2]:
-            ds, ln = build_multimodal_sft_datums(renderer, TrainOnWhat.CUSTOMIZED, row, effort=cfg.effort, max_ctx=cfg.max_ctx)
+            ds, ln = build_multimodal_sft_datums(
+                renderer,
+                TrainOnWhat.CUSTOMIZED,
+                row,
+                effort=cfg.effort,
+                max_ctx=cfg.max_ctx,
+                strip_short_synthetic_thinking_chars=cfg.strip_short_synthetic_thinking_chars,
+            )
             assert ds and ln <= cfg.max_ctx
             checked_replay += 1
         return {
@@ -1324,7 +1332,12 @@ def run_stage17b_unified_rl(
                 for idx in r_idxs:
                     try:
                         ds, _ln = build_multimodal_sft_datums(
-                            renderer, TrainOnWhat.CUSTOMIZED, replay_pool[int(idx)], effort=cfg.effort, max_ctx=cfg.max_ctx
+                            renderer,
+                            TrainOnWhat.CUSTOMIZED,
+                            replay_pool[int(idx)],
+                            effort=cfg.effort,
+                            max_ctx=cfg.max_ctx,
+                            strip_short_synthetic_thinking_chars=cfg.strip_short_synthetic_thinking_chars,
                         )
                         r_datums.extend(ds)
                     except Exception:
@@ -1496,6 +1509,7 @@ def main(argv: list[str] | None = None) -> int:
         checkpoint_every=int(raw.get("checkpoint_every", 10)),
         concurrency=int(raw.get("concurrency", 6)),
         num_tracks=tuple(raw.get("num_tracks", ("0", "a", "b", "c", "d", "e", "f"))),
+        strip_short_synthetic_thinking_chars=int(raw.get("strip_short_synthetic_thinking_chars", 0)),
         bridge_sources=tuple(raw.get("bridge_sources", ())),
         single_turn_sources=tuple(raw.get("single_turn_sources", ())),
         visual_loop_sources=tuple(raw.get("visual_loop_sources", ())),
