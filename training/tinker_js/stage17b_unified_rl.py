@@ -94,6 +94,30 @@ def compute_visual_loop_reward(
     return float(reward)
 
 
+def compute_bridge_reward(
+    *,
+    success: bool,
+    gen_tokens: int,
+    max_generated_tokens: int,
+    failure_category: str | None = None,
+    matched_external: int = 0,
+    expected_external: int = 0,
+    truncation_penalty: float = 0.35,
+    concise_bonus: float = 0.12,
+) -> float:
+    """Deterministic Bridge execution RL reward with external-prefix shaping and truncation penalty."""
+    if success:
+        frac = min(1.0, float(max(0, gen_tokens)) / float(max(1, max_generated_tokens)))
+        return float(1.0 + concise_bonus * (1.0 - frac))
+    fc = str(failure_category or "")
+    if fc in {"truncation", "malformed-action", "tool_call_schema_error", "thinking_without_text"}:
+        return float(-truncation_penalty)
+    if expected_external > 0 and matched_external > 0:
+        shaping = min(0.35, 0.35 * float(matched_external) / float(expected_external))
+        return float(shaping)
+    return 0.0
+
+
 def compute_group_advantages(rewards: list[float], *, min_std: float = 0.15) -> list[float]:
     """Group-centered GRPO advantages with safe denominator; returns zeros if degenerate."""
     if len(rewards) < 2:
@@ -155,6 +179,11 @@ class Stage17BRLConfig:
     max_ctx: int = 65536
     effort: float = 0.5
     rl_steps: int = 40
+    bridge_tasks_per_step: int = 0
+    bridge_max_tokens: int = 12288
+    bridge_max_generated_tokens: int = 32768
+    bridge_max_turns: int = 32
+    bridge_timeout_seconds: float = 60.0
     single_tasks_per_step: int = 4
     vloop_tasks_per_step: int = 2
     group_size: int = 4
@@ -173,6 +202,7 @@ class Stage17BRLConfig:
     checkpoint_every: int = 10
     concurrency: int = 6
     num_tracks: tuple[str, ...] = ("0", "a", "b", "c", "d", "e", "f")
+    bridge_sources: tuple[dict[str, Any], ...] = ()
     single_turn_sources: tuple[dict[str, Any], ...] = ()
     visual_loop_sources: tuple[dict[str, Any], ...] = ()
     replay_sources: tuple[dict[str, Any], ...] = ()
@@ -193,19 +223,27 @@ def run_stage17b_unified_rl(
     renderer = get_renderer(rname, tokenizer)
     stop_seqs = renderer.get_stop_sequences()
 
+    bridge_pool = load_weighted_sft_pool(list(cfg.bridge_sources), seed=13)
     single_pool = load_weighted_sft_pool(list(cfg.single_turn_sources), seed=17)
     vloop_pool = load_weighted_sft_pool(list(cfg.visual_loop_sources), seed=23)
     replay_pool = load_weighted_sft_pool(list(cfg.replay_sources), seed=29)
     candidate_pool = tuple(SAFE_UNUSED_SPECIAL_IDS[25:42])
-    num_train, num_eval = build_num_datasets(
-        set(cfg.num_tracks),
-        num_train=36,
-        num_eval=12,
-        allow_fallback_images=dry_run,
-    )
+    if cfg.num_every_n_steps > 0:
+        num_train, num_eval = build_num_datasets(
+            set(cfg.num_tracks),
+            num_train=36,
+            num_eval=12,
+            allow_fallback_images=dry_run,
+        )
+    else:
+        num_train, num_eval = [], []
 
     if dry_run:
-        # Verify prompt rendering + multimodal RL Datum construction + visual-loop reset locally
+        # Verify Bridge task schema + multimodal RL Datum construction + visual-loop reset locally
+        checked_bridge = 0
+        for row in bridge_pool[:4]:
+            assert isinstance(row.get("task"), dict), f"Bridge row missing 'task': {row.get('id')}"
+            checked_bridge += 1
         checked_single = 0
         for row in single_pool[:4]:
             pmsgs = hydrate_multimodal_messages(row["messages"][:-1], repo_root=_REPO_ROOT, training=False)
@@ -227,11 +265,13 @@ def run_stage17b_unified_rl(
             checked_replay += 1
         return {
             "mode": "dry_run",
+            "bridge_pool": len(bridge_pool),
             "single_pool": len(single_pool),
             "vloop_pool": len(vloop_pool),
             "replay_pool": len(replay_pool),
             "num_train": len(num_train),
             "num_eval": len(num_eval),
+            "checked_bridge": checked_bridge,
             "checked_single": checked_single,
             "checked_vloop": checked_vloop,
             "checked_replay": checked_replay,
@@ -262,6 +302,9 @@ def run_stage17b_unified_rl(
         print(f"[stage17b-rl] resuming from step {start_step} via {load_ckpt}", flush=True)
 
     sc = tinker.ServiceClient()
+    bridge: Any = None
+    bridge_adapter: Any = None
+    bridge_cfg: dict[str, Any] = {}
     try:
         if load_ckpt:
             tc = sc.create_training_client_from_state(load_ckpt).result()
@@ -269,6 +312,33 @@ def run_stage17b_unified_rl(
             tc = sc.create_lora_training_client(
                 base_model=cfg.model, rank=32, seed=42, train_mlp=True, train_attn=True, train_unembed=True
             ).result()
+
+        if bridge_pool and cfg.bridge_tasks_per_step > 0:
+            from tinker_js.adapter import TinkerAdapter
+            from tinker_js.runner import Bridge, load_config as load_bridge_config
+
+            bridge = Bridge(_REPO_ROOT, timeout=cfg.bridge_timeout_seconds)
+            bridge_cfg = load_bridge_config(
+                overrides={
+                    "model": cfg.model,
+                    "effort": cfg.effort,
+                    "max_context_tokens": cfg.max_ctx,
+                    "max_tokens": cfg.bridge_max_tokens,
+                    "max_generated_tokens": cfg.bridge_max_generated_tokens,
+                    "max_turns": cfg.bridge_max_turns,
+                    "temperature": cfg.temperature,
+                }
+            )
+            bridge_adapter = TinkerAdapter(
+                {
+                    "model": cfg.model,
+                    "effort": cfg.effort,
+                    "max_context_tokens": cfg.max_ctx,
+                    "max_tokens": cfg.bridge_max_tokens,
+                    "temperature": cfg.temperature,
+                },
+                service_client=sc,
+            )
 
         prepared_num = [
             (t, *prepare_num_task_datum(renderer, t, candidate_pool, shared_candidate_ids=cfg.shared_candidate_ids))
@@ -288,14 +358,86 @@ def run_stage17b_unified_rl(
 
             # Refresh on-policy sampler weights every step (zero-storage ephemeral snapshot!)
             sampler = tc.save_weights_and_get_sampling_client().result()
+            if bridge_adapter is not None:
+                bridge_adapter.sampling_client = sampler
+                bridge_adapter.sampling_revision = f"stage17b-step-{step}"
 
             rl_datums: list[Any] = []
+            bridge_rewards: list[float] = []
+            bridge_passes: list[bool] = []
+            bridge_truncs = 0
             single_rewards: list[float] = []
             single_passes: list[bool] = []
             single_truncs = 0
             vloop_rewards: list[float] = []
             vloop_passes: list[bool] = []
             vloop_lifts: list[float] = []
+
+            # --- 0) Live 20-language + Formal + spec_to_exec Bridge GRPO rollouts ---
+            if bridge is not None and bridge_adapter is not None and bridge_pool and cfg.bridge_tasks_per_step > 0:
+                from tinker_js.runner import rollout as bridge_rollout
+                from tinker_js.spec_to_exec import (
+                    extract_spec_to_exec_prompt_prefix,
+                    is_spec_to_exec_row,
+                )
+
+                b_idxs = rng.choice(len(bridge_pool), size=min(cfg.bridge_tasks_per_step, len(bridge_pool)), replace=False)
+                b_rows = [bridge_pool[int(i)] for i in b_idxs]
+
+                def _rollout_bridge_one(row: dict[str, Any], g_idx: int) -> tuple[list[dict[str, Any]], float, bool, bool]:
+                    task_obj = dict(row["task"])
+                    override = extract_spec_to_exec_prompt_prefix(row) if is_spec_to_exec_row(row) else None
+                    rec = bridge_rollout(
+                        bridge,
+                        bridge_adapter,
+                        task_obj,
+                        bridge_cfg,
+                        seed=int(17000 + step * 100 + g_idx * 7),
+                        temperature=cfg.temperature,
+                        prompt_override=override,
+                    )
+                    grade = rec.get("grade") or {}
+                    ok = bool(grade.get("success"))
+                    fc = str(grade.get("failureCategory") or "")
+                    gtok = int(rec.get("generated_tokens") or 0)
+                    rew = compute_bridge_reward(
+                        success=ok,
+                        gen_tokens=gtok,
+                        max_generated_tokens=cfg.bridge_max_generated_tokens,
+                        failure_category=fc,
+                        matched_external=int(grade.get("matchedExternalCalls") or 0),
+                        expected_external=int(grade.get("expectedExternalCalls") or 0),
+                    )
+                    is_tr = fc in {"truncation", "malformed-action", "tool_call_schema_error", "thinking_without_text"}
+                    return list(rec.get("samples") or []), rew, ok, is_tr
+
+                for row in b_rows:
+                    b_eps: list[tuple[list[dict[str, Any]], float, bool, bool]] = []
+                    with ThreadPoolExecutor(max_workers=min(cfg.group_size, cfg.concurrency)) as ex:
+                        futs = [ex.submit(_rollout_bridge_one, row, g) for g in range(cfg.group_size)]
+                        for fut in as_completed(futs):
+                            try:
+                                b_eps.append(fut.result())
+                            except Exception as exc:
+                                print(f"[stage17b-rl] bridge ep skip {row.get('id')}: {exc}", flush=True)
+                    rews = [e[1] for e in b_eps]
+                    advs = compute_group_advantages(rews)
+                    for (samples, rew, ok, is_tr), adv in zip(b_eps, advs):
+                        bridge_rewards.append(rew)
+                        bridge_passes.append(ok)
+                        if is_tr:
+                            bridge_truncs += 1
+                        if abs(adv) > 1e-6 and samples:
+                            per_turn_adv = adv / max(1.0, float(len(samples)))
+                            for s in samples:
+                                p_toks = list(s.get("prompt_tokens") or [])
+                                g_toks = list(s.get("token_ids") or [])
+                                g_lps = list(s.get("logprobs") or [])
+                                if p_toks and g_toks and len(g_toks) == len(g_lps) and all(lp is not None for lp in g_lps):
+                                    pmi = types.ModelInput(chunks=[types.EncodedTextChunk(tokens=p_toks)])
+                                    d = build_multimodal_rl_datum(pmi, g_toks, [float(lp) for lp in g_lps], per_turn_adv, max_ctx=cfg.max_ctx)
+                                    if d is not None:
+                                        rl_datums.append(d)
 
             # --- 1) Single-turn multimodal/3D/proof-repair GRPO rollouts ---
             if single_pool and cfg.single_tasks_per_step > 0:
@@ -447,6 +589,10 @@ def run_stage17b_unified_rl(
                 tc.optim_step(types.AdamParams(learning_rate=cfg.rl_lr * cos_mult, grad_clip_norm=0.5)).result()
                 step_rec["rl_datums"] = len(rl_datums)
                 step_rec["rl_loss"] = round(float(fb_rl.metrics.get("loss:sum", 0.0)), 5)
+            if bridge_rewards:
+                step_rec["bridge_reward"] = round(float(np.mean(bridge_rewards)), 4)
+                step_rec["bridge_pass"] = round(float(np.mean(bridge_passes)), 4)
+                step_rec["bridge_truncs"] = bridge_truncs
             if single_rewards:
                 step_rec["single_reward"] = round(float(np.mean(single_rewards)), 4)
                 step_rec["single_pass"] = round(float(np.mean(single_passes)), 4)
@@ -503,8 +649,9 @@ def run_stage17b_unified_rl(
                 mf.write(json.dumps(step_rec) + "\n")
             print(
                 f"[stage17b-rl] step {step:2d}/{cfg.rl_steps}: "
+                f"b_pass={step_rec.get('bridge_pass', '-')} b_rew={step_rec.get('bridge_reward', '-')} "
                 f"s_pass={step_rec.get('single_pass', '-')} s_rew={step_rec.get('single_reward', '-')} "
-                f"trunc={step_rec.get('single_truncs', 0)} "
+                f"trunc={step_rec.get('single_truncs', 0) + step_rec.get('bridge_truncs', 0)} "
                 f"vl_pass={step_rec.get('vloop_pass', '-')} vl_lift={step_rec.get('vloop_lift', '-')} "
                 f"datums={step_rec.get('rl_datums', 0)} t={step_rec['elapsed_s']}s",
                 flush=True,
@@ -534,26 +681,28 @@ def run_stage17b_unified_rl(
         if prev_rec_train and prev_rec_train != cfg.initial_checkpoint and prev_rec_train != saved.path:
             _safe_delete_remote_checkpoint(prev_rec_train)
 
-        # Held-out 1-prefill `tinker_num` eval on final RL checkpoint
-        final_sampler = sc.create_sampling_client(model_path=sampler_saved.path).result()
-        eval_by_sub: dict[str, list[dict[str, float]]] = {}
-        for task, mi, pos, safe_spec, _d in prepared_num_eval:
-            try:
-                z_infer = readout_single_prefill(final_sampler, mi, pos, safe_spec)
-                with torch.no_grad():
-                    loss_e, m_e = compute_num_loss(z_infer, task)
-                m_e["loss"] = float(loss_e.item())
-                m_e["readout_tokens"] = float(safe_spec.num_slots)
-                m_e["continuous_floats"] = float(safe_spec.effective_dim)
-                eval_by_sub.setdefault(num_task_track_name(task), []).append(m_e)
-            except Exception as exc:
-                print(f"[stage17b-rl] num eval skip {task.task_id}: {exc}", flush=True)
+        # Held-out 1-prefill `tinker_num` eval on final RL checkpoint (only when num tracks enabled)
+        eval_num_summary: dict[str, dict[str, float]] = {}
+        if prepared_num_eval:
+            final_sampler = sc.create_sampling_client(model_path=sampler_saved.path).result()
+            eval_by_sub: dict[str, list[dict[str, float]]] = {}
+            for task, mi, pos, safe_spec, _d in prepared_num_eval:
+                try:
+                    z_infer = readout_single_prefill(final_sampler, mi, pos, safe_spec)
+                    with torch.no_grad():
+                        loss_e, m_e = compute_num_loss(z_infer, task)
+                    m_e["loss"] = float(loss_e.item())
+                    m_e["readout_tokens"] = float(safe_spec.num_slots)
+                    m_e["continuous_floats"] = float(safe_spec.effective_dim)
+                    eval_by_sub.setdefault(num_task_track_name(task), []).append(m_e)
+                except Exception as exc:
+                    print(f"[stage17b-rl] num eval skip {task.task_id}: {exc}", flush=True)
 
-        eval_num_summary = {
-            k: {mk: round(float(np.mean([r[mk] for r in rows])), 5) for mk in rows[0]}
-            for k, rows in sorted(eval_by_sub.items())
-        }
-        (out_dir / "num_scoreboard.md").write_text(format_comparison_markdown(eval_num_summary), encoding="utf-8")
+            eval_num_summary = {
+                k: {mk: round(float(np.mean([r[mk] for r in rows])), 5) for mk in rows[0]}
+                for k, rows in sorted(eval_by_sub.items())
+            }
+            (out_dir / "num_scoreboard.md").write_text(format_comparison_markdown(eval_num_summary), encoding="utf-8")
 
         summary = {
             "model": cfg.model,
@@ -568,6 +717,11 @@ def run_stage17b_unified_rl(
         print(f"[stage17b-rl] DONE! sampler={sampler_saved.path}", flush=True)
         return summary
     finally:
+        if bridge is not None:
+            try:
+                bridge.close()
+            except Exception:
+                pass
         try:
             sc.close("success", "stage17b-unified-rl").result()
         except Exception:
@@ -588,11 +742,16 @@ def main(argv: list[str] | None = None) -> int:
         max_ctx=int(raw.get("max_ctx", 65536)),
         effort=float(raw.get("effort", 0.5)),
         rl_steps=int(raw.get("rl_steps", 40)),
+        bridge_tasks_per_step=int(raw.get("bridge_tasks_per_step", 0)),
         single_tasks_per_step=int(raw.get("single_tasks_per_step", 4)),
         vloop_tasks_per_step=int(raw.get("vloop_tasks_per_step", 2)),
         group_size=int(raw.get("group_size", 4)),
         vloop_max_turns=int(raw.get("vloop_max_turns", 3)),
         max_tokens=int(raw.get("max_tokens", 6144)),
+        bridge_max_tokens=int(raw.get("bridge_max_tokens", 4096)),
+        bridge_max_generated_tokens=int(raw.get("bridge_max_generated_tokens", 8192)),
+        bridge_max_turns=int(raw.get("bridge_max_turns", 6)),
+        bridge_timeout_seconds=float(raw.get("bridge_timeout_seconds", 60.0)),
         temperature=float(raw.get("temperature", 0.8)),
         rl_lr=float(raw.get("rl_lr", 4.0e-6)),
         replay_lr=float(raw.get("replay_lr", 2.0e-6)),
@@ -606,6 +765,7 @@ def main(argv: list[str] | None = None) -> int:
         checkpoint_every=int(raw.get("checkpoint_every", 10)),
         concurrency=int(raw.get("concurrency", 6)),
         num_tracks=tuple(raw.get("num_tracks", ("0", "a", "b", "c", "d", "e", "f"))),
+        bridge_sources=tuple(raw.get("bridge_sources", ())),
         single_turn_sources=tuple(raw.get("single_turn_sources", ())),
         visual_loop_sources=tuple(raw.get("visual_loop_sources", ())),
         replay_sources=tuple(raw.get("replay_sources", ())),

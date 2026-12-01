@@ -8,6 +8,7 @@ import unittest
 from tinker_js.stage17b_unified_rl import (
     Stage17BRLConfig,
     build_multimodal_rl_datum,
+    compute_bridge_reward,
     compute_group_advantages,
     compute_single_turn_reward,
     compute_visual_loop_reward,
@@ -36,6 +37,28 @@ class TestStage17BUnifiedRL(unittest.TestCase):
         )
         self.assertGreater(vl_lift, vl_flat)
         self.assertGreater(vl_flat, vl_trunc)
+
+        b_pass_fast = compute_bridge_reward(
+            success=True, gen_tokens=600, max_generated_tokens=8192, failure_category=""
+        )
+        b_pass_slow = compute_bridge_reward(
+            success=True, gen_tokens=6000, max_generated_tokens=8192, failure_category=""
+        )
+        b_partial = compute_bridge_reward(
+            success=False,
+            gen_tokens=1000,
+            max_generated_tokens=8192,
+            failure_category="wrong-result",
+            matched_external=2,
+            expected_external=4,
+        )
+        b_trunc = compute_bridge_reward(
+            success=False, gen_tokens=8192, max_generated_tokens=8192, failure_category="truncation"
+        )
+        self.assertGreater(b_pass_fast, b_pass_slow)
+        self.assertGreater(b_pass_slow, b_partial)
+        self.assertGreater(b_partial, b_trunc)
+        self.assertLess(b_trunc, 0.0)
 
     def test_group_advantages_zero_on_tie_and_centered(self) -> None:
         self.assertEqual(compute_group_advantages([0.5, 0.5, 0.5, 0.5]), [0.0, 0.0, 0.0, 0.0])
@@ -74,6 +97,29 @@ class TestStage17BUnifiedRL(unittest.TestCase):
         self.assertEqual(res["checked_vloop"], 2)
         self.assertEqual(res["checked_replay"], 2)
         self.assertEqual(res["candidate_pool_size"], 17)
+
+    def test_stage18_full_rl_config_dry_run_with_bridge_and_split_num(self) -> None:
+        import json
+
+        cfg_path = Path(__file__).resolve().parents[1] / "configs" / "inkling-v15-stage18-full-rl.json"
+        raw = json.loads(cfg_path.read_text(encoding="utf-8"))
+        cfg = Stage17BRLConfig(
+            model=raw["model"],
+            bridge_tasks_per_step=int(raw["bridge_tasks_per_step"]),
+            num_every_n_steps=int(raw["num_every_n_steps"]),
+            num_tracks=tuple(raw["num_tracks"]),
+            bridge_sources=tuple(raw["bridge_sources"]),
+            single_turn_sources=tuple(raw["single_turn_sources"]),
+            visual_loop_sources=tuple(raw["visual_loop_sources"]),
+            replay_sources=tuple(raw["replay_sources"]),
+        )
+        res = run_stage17b_unified_rl(cfg, dry_run=True)
+        self.assertEqual(res["mode"], "dry_run")
+        self.assertGreater(res["bridge_pool"], 500)
+        self.assertEqual(res["checked_bridge"], 4)
+        self.assertEqual(res["num_train"], 0)
+        self.assertEqual(res["checked_single"], 4)
+        self.assertEqual(res["checked_vloop"], 2)
 
 
 if __name__ == "__main__":

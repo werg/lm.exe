@@ -1,0 +1,54 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "initial_checkpoint": "tinker://9fda88fe-e7f2-504c-b179-f0935b725511:train:0/weights/stage17b-rl-final-000040",
+  "output_dir": "runs/inkling-v15-stage18-full-rl",
+  "max_ctx": 65536,
+  "effort": 0.5,
+  "rl_steps": 40,
+  "bridge_tasks_per_step": 3,
+  "single_tasks_per_step": 4,
+  "vloop_tasks_per_step": 2,
+  "group_size": 4,
+  "vloop_max_turns": 3,
+  "max_tokens": 8192,
+  "bridge_max_tokens": 4096,
+  "bridge_max_generated_tokens": 8192,
+  "bridge_max_turns": 6,
+  "bridge_timeout_seconds": 60.0,
+  "temperature": 0.8,
+  "rl_lr": 3.5e-06,
+  "replay_lr": 1.5e-06,
+  "replay_batch_size": 8,
+  "replay_every_n_steps": 2,
+  "num_lr": 0.0,
+  "num_grad_clip_norm": 0.2,
+  "num_batch_size": 0,
+  "num_every_n_steps": 0,
+  "shared_candidate_ids": true,
+  "checkpoint_every": 10,
+  "concurrency": 6,
+  "num_tracks": [],
+  "bridge_sources": [
+    { "name": "wave22_formal_oss", "path": "runs/wave22-formal-oss/wave22-formal-oss.jsonl", "repeat": 3 },
+    { "name": "wave22b_messy_formal", "path": "runs/wave22b-formal-diversity/messy-formal.jsonl", "repeat": 3 },
+    { "name": "wave22b_formal_spec", "path": "runs/wave22b-formal-diversity/formal-spec-to-exec.jsonl", "repeat": 3 },
+    { "name": "wave21_targeted_oss", "path": "runs/wave21-targeted-oss/wave21-targeted-oss.jsonl", "repeat": 2 },
+    { "name": "wave21_spec_to_exec", "path": "runs/wave21-targeted-oss/spec-to-exec/wave20a-wave19-spec-to-exec.jsonl", "repeat": 2 },
+    { "name": "stage16b_core_rl", "path": "runs/messy-v14-stage16/stage16b-rl-w21.jsonl", "max_rows": 400, "repeat": 1 }
+  ],
+  "single_turn_sources": [
+    { "name": "wave22c_formal_native", "path": "runs/wave22c-formal-native/train.jsonl", "repeat": 2 },
+    { "name": "wave23c_multifile_web", "path": "runs/wave23c-multifile-web/train.jsonl", "repeat": 2 },
+    { "name": "wave24b_native_3d", "path": "runs/wave24b-native-3d/train.jsonl", "repeat": 2 },
+    { "name": "wave23_web_vision", "path": "runs/wave23-web-vision/train.jsonl", "max_rows": 120, "repeat": 1 },
+    { "name": "wave23b_web_diverse", "path": "runs/wave23b-web-vision-diverse/train.jsonl", "repeat": 1 },
+    { "name": "wave24_3d_modeling", "path": "runs/wave24-3d-modeling/train.jsonl", "max_rows": 120, "repeat": 1 }
+  ],
+  "visual_loop_sources": [
+    { "name": "wave25_visual_loop", "path": "runs/wave25-visual-loop/train.jsonl", "repeat": 1 }
+  ],
+  "replay_sources": [
+    { "name": "stage16a_core_replay", "path": "runs/inkling-v14-stage16a-sft/train.jsonl", "repeat": 2 },
+    { "name": "wave22b_formal_spec", "path": "runs/wave22b-formal-diversity/formal-spec-to-exec.jsonl", "repeat": 1 }
+  ]
+}

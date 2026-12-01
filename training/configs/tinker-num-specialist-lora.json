@@ -1,0 +1,19 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "initial_checkpoint": null,
+  "output_dir": "runs/tinker-num-specialist-v1",
+  "max_ctx": 65536,
+  "effort": 0.0,
+  "total_steps": 150,
+  "sft_batch_size": 0,
+  "num_batch_size": 10,
+  "num_every_n_steps": 1,
+  "calib_warmup_steps": 24,
+  "checkpoint_every": 50,
+  "lr": 0.0,
+  "num_lr": 1.5e-04,
+  "num_grad_clip_norm": 1.0,
+  "shared_candidate_ids": true,
+  "num_tracks": ["0", "a", "b", "c", "d", "e", "f"],
+  "sft_sources": []
+}
