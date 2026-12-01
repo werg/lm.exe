@@ -371,6 +371,55 @@ class TestVerifierAndPromptFixes(unittest.TestCase):
             segs = [r.get("handover_segment") for r in out_rows]
             self.assertEqual(segs, ["pre_handover", "post_handover"])
 
+    def test_wave29a_and_wave29b_unified_verifier_routes(self) -> None:
+        from tinker_js.multimodal_stage17 import _VERIFIER_ROUTES, dispatch_unified_verifier
+
+        self.assertEqual(
+            _VERIFIER_ROUTES.get("counterfactual_cue_exec"),
+            ("wave29a_counterfactual_cues", "verify_wave29a_prediction"),
+        )
+        self.assertEqual(
+            _VERIFIER_ROUTES.get("natural_boundary_events"),
+            ("wave29b_boundary_checkpoints", "verify_wave29b_prediction"),
+        )
+
+        # Synthetic schema unit check for Wave 29A counterfactual_cue_exec
+        row_a = {
+            "language": "python",
+            "verifier": {"kind": "counterfactual_cue_exec"},
+            "task": {"expectedOutput": [1, 2, 3], "shortcutOutput": [3, 2, 1]},
+            "metadata": {"cue_family": "contradicting_docstring"},
+        }
+        ok_a = dispatch_unified_verifier(row_a, "```json\n[1, 2, 3]\n```")
+        short_a = dispatch_unified_verifier(row_a, "```json\n[3, 2, 1]\n```")
+        self.assertTrue(ok_a["passed"])
+        self.assertFalse(ok_a["fell_for_shortcut"])
+        self.assertFalse(short_a["passed"])
+        self.assertTrue(short_a["fell_for_shortcut"])
+
+        # Synthetic schema unit check for Wave 29B natural_boundary_events (dense prefix+LCS monotonicity)
+        events = [
+            {"fn": "f1", "args": [1], "ret": 2},
+            {"fn": "f2", "args": [2], "ret": 4},
+            {"fn": "f3", "args": [4], "ret": 8},
+            {"fn": "main", "args": [1], "ret": 8},
+        ]
+        row_b = {
+            "language": "c",
+            "verifier": {"kind": "natural_boundary_events"},
+            "task": {"expectedEvents": events, "expectedFinal": 8},
+        }
+        res_gold = dispatch_unified_verifier(row_b, json.dumps({"events": events, "final": 8}))
+        res_half = dispatch_unified_verifier(row_b, json.dumps({"events": events[:2], "final": 8}))
+        res_final_only = dispatch_unified_verifier(row_b, json.dumps({"events": [], "final": 8}))
+        res_empty = dispatch_unified_verifier(row_b, "")
+        self.assertTrue(res_gold["passed"])
+        self.assertEqual(res_gold["score"], 1.0)
+        self.assertFalse(res_half["passed"])
+        self.assertGreater(res_gold["score"], res_half["score"])
+        self.assertGreater(res_half["score"], res_final_only["score"])
+        self.assertGreater(res_final_only["score"], res_empty["score"])
+
 
 if __name__ == "__main__":
     unittest.main()

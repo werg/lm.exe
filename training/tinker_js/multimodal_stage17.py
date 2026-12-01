@@ -226,6 +226,8 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     "dsp_vloop_spectral": ("wave28f_dsp_ffmpeg", "verify_wave28f_prediction"),
     # Wave 29A Counterfactual-Cue Anti-Shortcut Suite (PyINE-inspired)
     "counterfactual_cue_exec": ("wave29a_counterfactual_cues", "verify_wave29a_prediction"),
+    # Wave 29B Natural Function-Boundary Return Checkpoints (SYREN + StepCodeReasoner, zero instrumentation)
+    "natural_boundary_events": ("wave29b_boundary_checkpoints", "verify_wave29b_prediction"),
 }
 
 
