@@ -421,9 +421,22 @@ class TestVerifierAndPromptFixes(unittest.TestCase):
         self.assertGreater(res_final_only["score"], res_empty["score"])
 
     def test_extract_tml_thinking_and_text_preserves_native_tool_calls(self) -> None:
+        from dataclasses import dataclass
         from tinker_js.multimodal_stage17 import extract_tml_thinking_and_text
 
-        parsed = {
+        @dataclass
+        class FunctionBody:
+            name: str
+            arguments: str
+
+        @dataclass
+        class ToolCall:
+            type: str
+            id: str
+            function: FunctionBody
+
+        # Dict form
+        parsed_dict = {
             "role": "assistant",
             "content": [{"type": "thinking", "thinking": "Inspect config first."}],
             "tool_calls": [
@@ -433,11 +446,29 @@ class TestVerifierAndPromptFixes(unittest.TestCase):
                 }
             ],
         }
-        thinking, visible = extract_tml_thinking_and_text(parsed)
+        thinking, visible = extract_tml_thinking_and_text(parsed_dict)
         self.assertEqual(thinking, "Inspect config first.")
         self.assertIn("<tool_call>", visible)
         self.assertIn('"name": "search_files"', visible)
         self.assertIn('"DEFAULT_TIMEOUT"', visible)
+
+        # Dataclass form (exact shape returned by tinker_cookbook TmlV0Renderer)
+        parsed_dc = {
+            "role": "assistant",
+            "content": [{"type": "thinking", "thinking": "Search for versionNumber."}],
+            "tool_calls": [
+                ToolCall(
+                    type="function",
+                    id="functions.search_files:0",
+                    function=FunctionBody(name="search_files", arguments='{"query": "LZ4_versionNumber"}'),
+                )
+            ],
+        }
+        thinking_dc, visible_dc = extract_tml_thinking_and_text(parsed_dc)
+        self.assertEqual(thinking_dc, "Search for versionNumber.")
+        self.assertIn("<tool_call>", visible_dc)
+        self.assertIn('"name": "search_files"', visible_dc)
+        self.assertIn('"LZ4_versionNumber"', visible_dc)
 
     def test_extract_tml_thinking_and_text_recovers_malformed_invoke_tool_json(self) -> None:
         from tinker_js.multimodal_stage17 import extract_tml_thinking_and_text

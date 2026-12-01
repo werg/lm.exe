@@ -244,18 +244,25 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
 
 
 def _format_native_tool_calls(tool_calls: Any) -> str:
-    """Serialize `TmlV0Renderer` native `tool_calls` into canonical `<tool_call>` XML blocks."""
-    if not isinstance(tool_calls, list) or not tool_calls:
+    """Serialize `TmlV0Renderer` native `tool_calls` (dicts OR dataclass objects like `ToolCall`/`FunctionBody`) into canonical `<tool_call>` XML blocks."""
+    if not isinstance(tool_calls, (list, tuple)) or not tool_calls:
         return ""
     blocks: list[str] = []
     for tc in tool_calls:
-        if not isinstance(tc, dict):
-            continue
-        fn = tc.get("function") if isinstance(tc.get("function"), dict) else tc
-        name = str(fn.get("name") or "").strip()
+        if isinstance(tc, dict):
+            fn = tc.get("function") if tc.get("function") is not None else tc
+        else:
+            fn = getattr(tc, "function", None)
+            if fn is None:
+                fn = tc
+        if isinstance(fn, dict):
+            name = str(fn.get("name") or "").strip()
+            raw_args = fn.get("arguments", fn.get("args", {}))
+        else:
+            name = str(getattr(fn, "name", "") or "").strip()
+            raw_args = getattr(fn, "arguments", getattr(fn, "args", {}))
         if not name:
             continue
-        raw_args = fn.get("arguments", {})
         if isinstance(raw_args, str):
             try:
                 args_obj = json.loads(raw_args)
