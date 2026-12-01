@@ -232,6 +232,14 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     "cf_stateful_prefix_flip": ("wave29a_counterfactual_triplets", "verify_wave29a_prediction"),
     # Wave 29B Natural Function-Boundary Return Checkpoints (SYREN + StepCodeReasoner, zero instrumentation)
     "natural_boundary_events": ("wave29b_boundary_checkpoints", "verify_wave29b_prediction"),
+    # Wave 29C Compositional Multi-Capability Workflows & Mid-Run Resume-from-Snapshot
+    "comp_pose_closed_loop": ("wave29c_compositional_workflows", "verify_wave29c_prediction"),
+    "comp_shader_closed_loop": ("wave29c_compositional_workflows", "verify_wave29c_prediction"),
+    "comp_dsp_closed_loop": ("wave29c_compositional_workflows", "verify_wave29c_prediction"),
+    "comp_db_browser_reload": ("wave29c_compositional_workflows", "verify_wave29c_prediction"),
+    "comp_midrun_fs_cli": ("wave29c_compositional_workflows", "verify_wave29c_prediction"),
+    "comp_midrun_gdb_x86": ("wave29c_compositional_workflows", "verify_wave29c_prediction"),
+    "comp_midrun_iverilog_vcd": ("wave29c_compositional_workflows", "verify_wave29c_prediction"),
 }
 
 
