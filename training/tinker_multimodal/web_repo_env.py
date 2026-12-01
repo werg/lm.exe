@@ -43,15 +43,17 @@ from .visual_loop import (  # noqa: E402
 ALLOWED_WEB_FILES: tuple[str, ...] = ("index.html", "styles.css", "api.js", "app.js")
 
 
-def format_web_repo_contract(*, max_turns: int = 8) -> str:
+def format_web_repo_contract(*, max_turns: int = 8, allowed_files: tuple[str, ...] = ALLOWED_WEB_FILES) -> str:
+    files_str = ", ".join(f"`{f}`" for f in allowed_files)
     return (
         f"Multi-file web workspace tools available (up to {max_turns - 1} tool calls before submitting):\n"
-        "- `list_files()` — list workspace files (`index.html`, `styles.css`, `api.js`, `app.js`) and sizes.\n"
+        f"- `list_files()` — list workspace files ({files_str}) and sizes.\n"
         "- `read_file(path)` — read a workspace file.\n"
-        "- `write_file(path, content)` — write or replace a single file (no need to dump all 4 files at once).\n"
+        "- `write_file(path, content)` — write or replace a single file (no need to dump all files at once).\n"
         "- `patch_file(path, old_str, new_str)` — replace exact substring `old_str` with `new_str` in `path`.\n"
-        "- `browser_check()` — serve the workspace in headless Chromium, run visual + 2-pass DOM/fetch/hash-router/"
-        "localStorage checks, and return `TARGET | CANDIDATE | 3x DIFF` PNG + `ssim`, `text_f1`, `checks`, and `diagnostics`.\n"
+        "- `browser_check()` — serve the workspace in headless Chromium, run visual + 2-pass DOM/state/reload "
+        "checks, and return `TARGET | CANDIDATE | 3x DIFF` PNG + `ssim`, `text_f1`, `checks`, `failed_checks`, "
+        "`console_errors`, and `diagnostics`.\n"
         "Call tools with ONLY:\n"
         f"{TOOL_CALL_OPEN}\n"
         '{"name": "<tool_name>", "arguments": {...}}\n'
@@ -97,6 +99,8 @@ class WebRepoEnv:
             self.artifact_dir = Path(artifact_dir)
             self.artifact_dir.mkdir(parents=True, exist_ok=True)
         self.files: dict[str, str] = {}
+        v = self.row.get("verifier") or {}
+        self.allowed_files: tuple[str, ...] = tuple(v.get("allowed_files") or ALLOWED_WEB_FILES)
         self.turn = 0
         self.done = False
         self.messages: list[dict[str, Any]] = []
@@ -120,10 +124,13 @@ class WebRepoEnv:
         self.history = []
         v = self.row.get("verifier") or {}
         base = v.get("base_files")
-        self.files = {k: str(base[k]) for k in ALLOWED_WEB_FILES if isinstance(base, dict) and k in base}
+        self.files = {k: str(base[k]) for k in self.allowed_files if isinstance(base, dict) and k in base}
 
-        base_msgs = copy.deepcopy(list(self.row["messages"][:-1]))
-        contract = format_web_repo_contract(max_turns=self.max_turns)
+        raw_msgs = list(self.row.get("messages") or [])
+        if raw_msgs and raw_msgs[-1].get("role") == "assistant":
+            raw_msgs = raw_msgs[:-1]
+        base_msgs = copy.deepcopy(raw_msgs)
+        contract = format_web_repo_contract(max_turns=self.max_turns, allowed_files=self.allowed_files)
         for m in reversed(base_msgs):
             if m.get("role") == "user":
                 c = m.get("content")
@@ -182,10 +189,14 @@ class WebRepoEnv:
                 img_path_str = None
 
         out = dict(ver)
+        out.setdefault("console_errors", [])
+        out.setdefault("failed_checks", [k for k, ok in (out.get("checks") or {}).items() if not bool(ok)])
         if diag is not None:
             out["diagnostics"] = diag
         if img_path_str is not None:
             out["image_path"] = img_path_str
+        if out.get("passed"):
+            out["hint"] = "Browser verification PASSED! Reply with a brief confirmation (no `<tool_call>`) to submit."
         return out, img_path_str
 
     def step(self, assistant_text: str, *, thinking: str | None = None) -> WebRepoStepResult:
@@ -225,7 +236,7 @@ class WebRepoEnv:
                 payload = {
                     "ok": True,
                     "files": {k: len(v) for k, v in sorted(self.files.items())},
-                    "allowed_files": list(ALLOWED_WEB_FILES),
+                    "allowed_files": list(self.allowed_files),
                     "remaining_turns": rem,
                 }
             elif name == "read_file":
@@ -237,10 +248,10 @@ class WebRepoEnv:
             elif name == "write_file":
                 fpath = str(args.get("path") or "").lstrip("./")
                 content = args.get("content")
-                if fpath not in ALLOWED_WEB_FILES or not isinstance(content, str):
+                if fpath not in self.allowed_files or not isinstance(content, str):
                     payload = {
                         "ok": False,
-                        "error": f"invalid_write_target:{fpath} (allowed: {ALLOWED_WEB_FILES})",
+                        "error": f"invalid_write_target:{fpath} (allowed: {self.allowed_files})",
                         "remaining_turns": rem,
                     }
                 else:
@@ -294,7 +305,7 @@ class WebRepoEnv:
             maybe_json = w23.extract_json_payload(assistant_text)
             if isinstance(maybe_json, dict) and isinstance(maybe_json.get("files"), dict):
                 for k, val in maybe_json["files"].items():
-                    if k in ALLOWED_WEB_FILES and isinstance(val, str):
+                    if k in self.allowed_files and isinstance(val, str):
                         self.files[k] = val
         except Exception:
             pass

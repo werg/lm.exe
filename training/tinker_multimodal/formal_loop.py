@@ -17,6 +17,7 @@ import copy
 from dataclasses import dataclass, field
 import json
 from pathlib import Path
+import re
 import sys
 from typing import Any
 
@@ -91,6 +92,56 @@ def _clip_diagnostic(text: str, max_chars: int = 2400) -> str:
     return f"{head}\n... [truncated {len(s) - max_chars} chars] ...\n{tail}"
 
 
+def parse_formal_diagnostics(lang: str, diag: str) -> dict[str, Any]:
+    """Extract structured error line numbers, categories, and headline from Lean 4 / Dafny 4 output."""
+    text = str(diag or "").strip()
+    lines: list[int] = []
+    first_err = ""
+    if lang == "lean":
+        for m in re.finditer(r":(\d+):\d+:\s*error:\s*(.*)", text):
+            ln = int(m.group(1))
+            if ln not in lines:
+                lines.append(ln)
+            if not first_err:
+                first_err = f"line {ln}: {m.group(2).strip()[:180]}"
+    else:
+        for m in re.finditer(r"\((\d+),\d+\):\s*Error:\s*(.*)", text):
+            ln = int(m.group(1))
+            if ln not in lines:
+                lines.append(ln)
+            if not first_err:
+                first_err = f"line {ln}: {m.group(2).strip()[:180]}"
+    if not first_err and text:
+        first_err = text.splitlines()[0].strip()[:180]
+
+    low = text.lower()
+    cats: list[str] = []
+    for pat, label in (
+        ("unsolved goals", "unsolved_goals"),
+        ("type mismatch", "type_mismatch"),
+        ("tactic '", "tactic_failed"),
+        ("unknown identifier", "unknown_identifier"),
+        ("unknown constant", "unknown_constant"),
+        ("postcondition could not be proved", "postcondition_not_proved"),
+        ("postcondition might not hold", "postcondition_not_proved"),
+        ("assertion could not be proved", "assertion_not_proved"),
+        ("assertion might not hold", "assertion_not_proved"),
+        ("loop invariant", "loop_invariant_failure"),
+        ("decreases", "termination_failure"),
+        ("precondition", "precondition_failure"),
+        ("unexpected token", "syntax_error"),
+        ("invalid expression", "syntax_error"),
+    ):
+        if pat in low and label not in cats:
+            cats.append(label)
+
+    return {
+        "error_lines": lines[:8],
+        "error_categories": cats[:6],
+        "first_error": first_err,
+    }
+
+
 @dataclass
 class FormalStepResult:
     turn: int
@@ -133,7 +184,10 @@ class FormalLoopEnv:
         self.turn = 0
         self.done = False
         self.history = []
-        base_msgs = copy.deepcopy(list(self.row["messages"][:-1]))
+        raw_msgs = list(self.row.get("messages") or [])
+        if raw_msgs and raw_msgs[-1].get("role") == "assistant":
+            raw_msgs = raw_msgs[:-1]
+        base_msgs = copy.deepcopy(raw_msgs)
         contract = format_formal_tool_contract(self.fence, max_turns=self.max_turns)
         # Append tool contract to final user prompt if not already present
         for m in reversed(base_msgs):
@@ -166,13 +220,16 @@ class FormalLoopEnv:
 
     def _run_verifier(self, raw_code: str) -> dict[str, Any]:
         code_str = str(raw_code or "").strip()
-        if "```" not in code_str:
+        if w22c.extract_repaired_code(code_str) is None:
             fenced = f"```{self.fence}\n{code_str}\n```"
         else:
             fenced = code_str
-        res = w22c.verify_formal_repair_prediction(self.row, fenced)
+        res = w22c.verify_formal_repair_prediction(self.row, fenced, use_olean_cache=True)
         out = dict(res)
-        out["diagnostic"] = _clip_diagnostic(str(res.get("diagnostic") or ""), max_chars=self.max_diag_chars)
+        clipped = _clip_diagnostic(str(res.get("diagnostic") or ""), max_chars=self.max_diag_chars)
+        out["diagnostic"] = clipped
+        if not out.get("passed"):
+            out.update(parse_formal_diagnostics(self.fence, clipped))
         return out
 
     def step(self, assistant_text: str, *, thinking: str | None = None) -> FormalStepResult:
@@ -251,6 +308,13 @@ class FormalLoopEnv:
                 "diagnostic": ver.get("diagnostic", ""),
                 "remaining_turns": rem,
             }
+            if not passed:
+                if ver.get("error_lines"):
+                    obs_payload["error_lines"] = ver["error_lines"]
+                if ver.get("error_categories"):
+                    obs_payload["error_categories"] = ver["error_categories"]
+                if ver.get("first_error"):
+                    obs_payload["first_error"] = ver["first_error"]
             if passed:
                 obs_payload["hint"] = (
                     f"Verification SUCCEEDED! Emit ONLY the verified ```{self.fence} ... ``` "
@@ -303,4 +367,5 @@ __all__ = [
     "formal_tool_spec_for_row",
     "format_formal_tool_contract",
     "format_tool_call",
+    "parse_formal_diagnostics",
 ]

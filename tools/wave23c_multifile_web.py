@@ -137,10 +137,61 @@ EVAL_FRAMEWORK_SPECS: list[tuple[str, str, list[str], str, str]] = [
     ("kevquirk/simple.css", "MIT", ["simple.css"], "Simple.css", "notice"),
 ]
 
+# Extended 18-framework real OSS CSS kit for Wave 27A+ WebRepoEnv (strictly disjoint
+# from ALL held-out eval benchmarks including spectre, tachyons, chota, water.css, simple.css, beercss).
+EXTENDED_TRAIN_FRAMEWORK_SPECS: list[tuple[str, str, list[str], str, str]] = [
+    ("picocss/pico", "MIT", ["css/pico.min.css"], "Pico CSS", "contrast outline"),
+    ("jgthms/bulma", "MIT", ["css/bulma.min.css"], "Bulma CSS", "box button is-primary"),
+    ("halfmoonui/halfmoon", "MIT", ["css/halfmoon.css"], "Halfmoon CSS", "card btn btn-primary"),
+    (
+        "pure-css/pure",
+        "BSD-3-Clause",
+        [
+            "src/base/css/base.css",
+            "src/buttons/css/buttons.css",
+            "src/forms/css/forms.css",
+            "src/tables/css/tables.css",
+            "src/menus/css/menus-core.css",
+            "src/menus/css/menus-horizontal.css",
+        ],
+        "Pure CSS",
+        "pure-button pure-button-primary pure-form",
+    ),
+    ("milligram/milligram", "MIT", ["dist/milligram.css"], "Milligram CSS", "button button-outline"),
+    ("andybrewer/mvp", "MIT", ["mvp.css"], "MVP.css", "card"),
+    ("oxalorg/sakura", "MIT", ["css/normalize.css", "css/sakura.css"], "Sakura CSS", "button"),
+    ("xz/new.css", "MIT", ["new.css"], "new.css", "button"),
+    ("louismerlin/concrete.css", "MIT", ["concrete.css"], "Concrete.css", "button"),
+    (
+        "lowlighter/matcha",
+        "MIT",
+        ["app/mod.css", "styles/@root/mod.css", "styles/@layouts/mod.css"],
+        "Matcha CSS",
+        "default accent",
+    ),
+    ("emareg/classlesscss", "MIT", ["docs/classless.css"], "Classless.css", "card"),
+    ("Spiderpig86/Cirrus", "MIT", ["dist/cirrus.min.css"], "Cirrus UI", "btn-info card u-flex"),
+    ("dhg/Skeleton", "MIT", ["css/normalize.css", "css/skeleton.css"], "Skeleton CSS", "button button-primary"),
+    ("franciscop/picnic", "MIT", ["picnic.css"], "Picnic CSS", "button card label"),
+    ("mblode/marx", "MIT", ["css/marx.css"], "Marx CSS", "button"),
+    ("vinibiavatti1/TuiCss", "MIT", ["dist/tuicss.css"], "TuiCss", "tui-window tui-button"),
+    ("vladocar/Basic.css", "MIT", ["css/basic.css"], "Basic.css", "card"),
+    ("edwardtufte/tufte-css", "MIT", ["tufte.css"], "Tufte CSS", "sans"),
+]
 
-def load_frameworks() -> dict[str, list[dict[str, Any]]]:
-    out: dict[str, list[dict[str, Any]]] = {"train": [], "eval": []}
-    for split, specs in (("train", TRAIN_FRAMEWORK_SPECS), ("eval", EVAL_FRAMEWORK_SPECS)):
+EXTENDED_EVAL_FRAMEWORK_SPECS: list[tuple[str, str, list[str], str, str]] = [
+    ("Chalarangelo/mini.css", "MIT", ["dist/mini-default.css"], "mini.css", "card button primary"),
+    ("kbrsh/wing", "MIT", ["dist/wing.css"], "Wing CSS", "btn cards"),
+    ("jdan/98.css", "MIT", ["style.css"], "98.css", "window title-bar"),
+    ("susam/spcss", "MIT", ["sp.css"], "SPCSS", "button"),
+]
+
+
+def _load_framework_specs(
+    specs_by_split: dict[str, list[tuple[str, str, list[str], str, str]]],
+) -> dict[str, list[dict[str, Any]]]:
+    out: dict[str, list[dict[str, Any]]] = {k: [] for k in specs_by_split}
+    for split, specs in specs_by_split.items():
         for repo, lic, css_rels, label, fw_classes in specs:
             repo_dir, commit = lib.ensure_oss_repo(repo)
             parts: list[str] = []
@@ -163,6 +214,18 @@ def load_frameworks() -> dict[str, list[dict[str, Any]]]:
                 "css_text": "\n".join(parts),
             })
     return out
+
+
+def load_frameworks() -> dict[str, list[dict[str, Any]]]:
+    return _load_framework_specs({"train": TRAIN_FRAMEWORK_SPECS, "eval": EVAL_FRAMEWORK_SPECS})
+
+
+def load_extended_frameworks() -> dict[str, list[dict[str, Any]]]:
+    """Load the broadened 18-train + 4-eval real OSS CSS framework catalog."""
+    return _load_framework_specs({
+        "train": EXTENDED_TRAIN_FRAMEWORK_SPECS,
+        "eval": EXTENDED_EVAL_FRAMEWORK_SPECS,
+    })
 
 
 # ---------------------------------------------------------------------------
@@ -1122,11 +1185,43 @@ def _run_chrome_dump_url(
 
 
 def _inject_test_harness(index_html: str, test_js: str) -> str:
+    early_hook = """
+<script>
+(function() {
+  window.__w23cConsoleErrors = [];
+  function pushErr(msg) {
+    try {
+      var s = String(msg || "").trim();
+      if (s && window.__w23cConsoleErrors.length < 25) {
+        window.__w23cConsoleErrors.push(s.slice(0, 400));
+      }
+    } catch (_e) {}
+  }
+  var origErr = console.error ? console.error.bind(console) : null;
+  console.error = function() {
+    var parts = [];
+    for (var i = 0; i < arguments.length; i++) {
+      parts.push(typeof arguments[i] === "string" ? arguments[i] : String(arguments[i]));
+    }
+    pushErr("console.error: " + parts.join(" "));
+    if (origErr) return origErr.apply(console, arguments);
+  };
+  window.addEventListener("error", function(ev) {
+    var loc = ev && ev.filename ? (" @" + ev.filename.split("/").pop() + ":" + ev.lineno + ":" + ev.colno) : "";
+    pushErr("UncaughtError: " + (ev && ev.message ? ev.message : String(ev)) + loc);
+  });
+  window.addEventListener("unhandledrejection", function(ev) {
+    var reason = ev && ev.reason ? (ev.reason.message || String(ev.reason)) : "unknown";
+    pushErr("UnhandledRejection: " + reason);
+  });
+})();
+</script>
+"""
     harness = f"""
 <script>
 (function() {{
   async function __w23cRun() {{
-    var out = {{ ok: false, error: null, data: null }};
+    var out = {{ ok: false, error: null, data: null, console_errors: [] }};
     try {{
       out.data = await (async function() {{
         {test_js}
@@ -1135,6 +1230,7 @@ def _inject_test_harness(index_html: str, test_js: str) -> str:
     }} catch (err) {{
       out.error = String(err && err.stack ? err.stack : err);
     }}
+    out.console_errors = Array.isArray(window.__w23cConsoleErrors) ? window.__w23cConsoleErrors.slice() : [];
     var el = document.createElement('pre');
     el.id = '__w23c_result__';
     el.textContent = JSON.stringify(out);
@@ -1148,10 +1244,16 @@ def _inject_test_harness(index_html: str, test_js: str) -> str:
 }})();
 </script>
 """
-    if "</body>" in index_html.lower():
-        idx = index_html.lower().rfind("</body>")
-        return index_html[:idx] + harness + index_html[idx:]
-    return index_html + harness
+    out_html = index_html
+    head_m = re.search(r"<head\b[^>]*>", out_html, flags=re.I)
+    if head_m:
+        out_html = out_html[: head_m.end()] + early_hook + out_html[head_m.end() :]
+    else:
+        out_html = early_hook + out_html
+    if "</body>" in out_html.lower():
+        idx = out_html.lower().rfind("</body>")
+        return out_html[:idx] + harness + out_html[idx:]
+    return out_html + harness
 
 
 def _build_pass1_and_pass2_scripts(initial_theme: str, expected_first_title: str) -> tuple[str, str]:
@@ -1284,36 +1386,40 @@ return {{ checks, themeAfterReload, labelAfterReload }};
     return pass1_js, pass2_js
 
 
-def _validate_multifile_structure(files: Any) -> tuple[bool, str]:
+def _validate_multifile_structure(
+    files: Any,
+    required: tuple[str, ...] = ("index.html", "styles.css", "api.js", "app.js"),
+) -> tuple[bool, str]:
     if not isinstance(files, dict):
         return False, "missing_files_dict"
-    required = ("index.html", "styles.css", "api.js", "app.js")
     for name in required:
         val = files.get(name)
         if not isinstance(val, str) or len(val.strip()) < 25:
             return False, f"missing_or_empty:{name}"
     html = files["index.html"]
-    if not re.search(r'<link\b[^>]*href=["\'](?:\./)?styles\.css["\']', html, flags=re.I):
+    if "styles.css" in required and not re.search(r'<link\b[^>]*href=["\'](?:\./)?styles\.css["\']', html, flags=re.I):
         return False, "index_missing_styles_link"
-    if not re.search(r'<script\b[^>]*src=["\'](?:\./)?api\.js["\']', html, flags=re.I):
-        return False, "index_missing_api_script"
-    if not re.search(r'<script\b[^>]*src=["\'](?:\./)?app\.js["\']', html, flags=re.I):
-        return False, "index_missing_app_script"
+    for js_name in required:
+        if js_name.endswith(".js"):
+            escaped = re.escape(js_name)
+            if not re.search(rf'<script\b[^>]*src=["\'](?:\./)?{escaped}["\']', html, flags=re.I):
+                return False, f"index_missing_{js_name.replace('.', '_')}_script"
     # Reject single-file inline dumps
     for tag in ("style", "script"):
         for blk in re.findall(rf"<{tag}\b[^>]*>(.*?)</{tag}>", html, flags=re.S | re.I):
             if len(blk.strip()) > 250:
                 return False, f"disallowed_large_inline_{tag}"
     # Validate JS syntax via real Acorn parser
-    for js_name in ("api.js", "app.js"):
-        info = lib.check_js_acorn_and_readability(files[js_name], min_lines=4)
-        if not info.get("valid"):
-            return False, f"invalid_js:{js_name}"
+    for js_name, content in files.items():
+        if js_name.endswith(".js") and isinstance(content, str):
+            info = lib.check_js_acorn_and_readability(content, min_lines=4)
+            if not info.get("valid"):
+                return False, f"invalid_js:{js_name}"
     return True, "ok"
 
 
 def verify_multifile_web_prediction(row: dict[str, Any], pred_text: str | None = None) -> dict[str, Any]:
-    """Deterministically grade a 4-file web app JSON prediction in real headless Chrome."""
+    """Deterministically grade a multi-file web app JSON prediction in real headless Chrome."""
     if pred_text is None:
         pred_text = v23b.extract_assistant_text(row["messages"][-1]["content"])
 
@@ -1323,14 +1429,16 @@ def verify_multifile_web_prediction(row: dict[str, Any], pred_text: str | None =
         return {"passed": False, "score": 0.0, "reason": f"json_parse_error:{exc}"}
 
     v = row["verifier"]
+    allowed_files = tuple(v.get("allowed_files") or ("index.html", "styles.css", "api.js", "app.js"))
+    required_files = tuple(v.get("required_files") or allowed_files)
     files = parsed.get("files") if isinstance(parsed, dict) else None
     if isinstance(files, dict) and isinstance(v.get("base_files"), dict):
         merged = dict(v["base_files"])
         for k, val in files.items():
-            if k in ("index.html", "styles.css", "api.js", "app.js") and isinstance(val, str):
+            if k in allowed_files and isinstance(val, str):
                 merged[k] = val
         files = merged
-    struct_ok, struct_reason = _validate_multifile_structure(files)
+    struct_ok, struct_reason = _validate_multifile_structure(files, required=required_files)
     if not struct_ok:
         return {"passed": False, "score": 0.0, "reason": struct_reason}
 
@@ -1344,8 +1452,9 @@ def verify_multifile_web_prediction(row: dict[str, Any], pred_text: str | None =
         app_dir.mkdir(parents=True, exist_ok=True)
         if vendor_css:
             (app_dir / "vendor.css").write_text(vendor_css, encoding="utf-8")
-        for fname in ("index.html", "styles.css", "api.js", "app.js"):
-            (app_dir / fname).write_text(files[fname], encoding="utf-8")
+        for fname, content in files.items():
+            if fname in allowed_files and isinstance(content, str):
+                (app_dir / fname).write_text(content, encoding="utf-8")
 
         pred_png = td_path / "pred.png"
         render_multifile_dir_to_png(app_dir, pred_png, width=w, height=h)
@@ -1356,16 +1465,22 @@ def verify_multifile_web_prediction(row: dict[str, Any], pred_text: str | None =
         text_f1 = lib.token_f1(vis_text, v["expected_visible_text"])
 
         # Two-pass headless Chromium DOM + fetch + hash-router + localStorage reload verification
-        pass1_js, pass2_js = _build_pass1_and_pass2_scripts(v["initial_theme"], v["expected_first_title"])
+        if v.get("pass1_js") and v.get("pass2_js"):
+            pass1_js = str(v["pass1_js"])
+            pass2_js = str(v["pass2_js"])
+        else:
+            pass1_js, pass2_js = _build_pass1_and_pass2_scripts(v["initial_theme"], v["expected_first_title"])
         dom_dir = td_path / "dom_app"
         dom_dir.mkdir(parents=True, exist_ok=True)
         if vendor_css:
             (dom_dir / "vendor.css").write_text(vendor_css, encoding="utf-8")
-        for fname in ("styles.css", "api.js", "app.js"):
-            (dom_dir / fname).write_text(files[fname], encoding="utf-8")
+        for fname, content in files.items():
+            if fname != "index.html" and fname in allowed_files and isinstance(content, str):
+                (dom_dir / fname).write_text(content, encoding="utf-8")
 
         profile_dir = td_path / "chrome_profile"
         srv, port = _start_ephemeral_server(dom_dir)
+        console_errors: list[str] = []
         try:
             # Pass 1: interactive mutations + fetch + hash routing + localStorage write
             (dom_dir / "index.html").write_text(
@@ -1374,6 +1489,9 @@ def verify_multifile_web_prediction(row: dict[str, Any], pred_text: str | None =
             res1 = _run_chrome_dump_url(
                 f"http://127.0.0.1:{port}/index.html?pass=1", profile_dir, width=w, height=h, virtual_time_ms=3500
             )
+            for err_s in (res1.get("console_errors") or []):
+                if err_s not in console_errors:
+                    console_errors.append(str(err_s))
             if not res1.get("ok"):
                 return {
                     "passed": False,
@@ -1381,6 +1499,7 @@ def verify_multifile_web_prediction(row: dict[str, Any], pred_text: str | None =
                     "ssim": round(ssim, 6),
                     "text_f1": round(text_f1, 6),
                     "dom_error": f"pass1:{res1.get('error')}",
+                    "console_errors": console_errors,
                 }
 
             # Pass 2: true browser reload against same ephemeral origin + profile_dir (cache-busted query)
@@ -1390,6 +1509,9 @@ def verify_multifile_web_prediction(row: dict[str, Any], pred_text: str | None =
             res2 = _run_chrome_dump_url(
                 f"http://127.0.0.1:{port}/index.html?pass=2", profile_dir, width=w, height=h, virtual_time_ms=2800
             )
+            for err_s in (res2.get("console_errors") or []):
+                if err_s not in console_errors:
+                    console_errors.append(str(err_s))
             if not res2.get("ok"):
                 return {
                     "passed": False,
@@ -1397,6 +1519,7 @@ def verify_multifile_web_prediction(row: dict[str, Any], pred_text: str | None =
                     "ssim": round(ssim, 6),
                     "text_f1": round(text_f1, 6),
                     "dom_error": f"pass2:{res2.get('error')}",
+                    "console_errors": console_errors,
                 }
         finally:
             srv.shutdown()
@@ -1406,14 +1529,25 @@ def verify_multifile_web_prediction(row: dict[str, Any], pred_text: str | None =
     checks.update((res1.get("data") or {}).get("checks") or {})
     checks.update((res2.get("data") or {}).get("checks") or {})
     if not checks:
-        return {"passed": False, "score": 0.0, "ssim": round(ssim, 6), "dom_error": "no_checks"}
+        return {
+            "passed": False,
+            "score": 0.0,
+            "ssim": round(ssim, 6),
+            "dom_error": "no_checks",
+            "console_errors": console_errors,
+        }
 
-    n_pass = sum(1 for val in checks.values() if bool(val))
+    failed_checks = [k for k, val in checks.items() if not bool(val)]
+    n_pass = len(checks) - len(failed_checks)
     dom_rate = n_pass / len(checks)
     min_ssim = float(v.get("min_ssim", 0.85))
     min_text_f1 = float(v.get("min_text_f1", 0.92))
-    passed = (ssim >= min_ssim) and (text_f1 >= min_text_f1) and (n_pass == len(checks))
+    forbid_console = bool(v.get("forbid_console_errors", False))
+    console_ok = (len(console_errors) == 0) if forbid_console else True
+    passed = (ssim >= min_ssim) and (text_f1 >= min_text_f1) and (n_pass == len(checks)) and console_ok
     score = 0.35 * max(ssim, 0.0) + 0.15 * text_f1 + 0.50 * dom_rate
+    if forbid_console and console_errors:
+        score = max(0.0, score - 0.15)
     return {
         "passed": passed,
         "score": round(score, 6),
@@ -1422,6 +1556,8 @@ def verify_multifile_web_prediction(row: dict[str, Any], pred_text: str | None =
         "dom_passed": n_pass,
         "dom_total": len(checks),
         "checks": checks,
+        "failed_checks": failed_checks,
+        "console_errors": console_errors,
     }
 
 

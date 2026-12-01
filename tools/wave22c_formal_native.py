@@ -433,7 +433,12 @@ def extract_repaired_code(pred_text: str) -> str | None:
     return None
 
 
-def verify_formal_repair_prediction(row: dict[str, Any], pred_text: str) -> dict[str, Any]:
+def verify_formal_repair_prediction(
+    row: dict[str, Any],
+    pred_text: str,
+    *,
+    use_olean_cache: bool = True,
+) -> dict[str, Any]:
     """Verify a model repair prediction using real native `lean` or `dafny verify` in a clean temp dir.
 
     Enforces:
@@ -491,7 +496,7 @@ def verify_formal_repair_prediction(row: dict[str, Any], pred_text: str) -> dict
 
     files[target_rel] = repaired_code
     if lang == "lean":
-        ok, diag = run_lean_check(files, target_rel)
+        ok, diag = run_lean_check(files, target_rel, use_olean_cache=use_olean_cache)
         cheat_after = detect_lean_cheats(repaired_code, diag)
         if cheat_after:
             return {

@@ -200,6 +200,10 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     "verilog_rtl_bugfix": ("wave28e_verilog_rtl", "verify_wave28e_prediction"),
     "verilog_rtl_synthesize": ("wave28e_verilog_rtl", "verify_wave28e_prediction"),
     "rtl_loop_waveform_debug": ("wave28e_verilog_rtl", "verify_wave28e_prediction"),
+    # Wave 28F Spectral DSP, ffmpeg filtergraphs, & DspLoopEnv
+    "dsp_spectral_filter": ("wave28f_dsp_ffmpeg", "verify_wave28f_prediction"),
+    "ffmpeg_filtergraph": ("wave28f_dsp_ffmpeg", "verify_wave28f_prediction"),
+    "dsp_vloop_spectral": ("wave28f_dsp_ffmpeg", "verify_wave28f_prediction"),
 }
 
 
