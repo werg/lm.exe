@@ -106,10 +106,31 @@ SUITE_SPECS: tuple[SuiteSpec, ...] = (
         "hybrid",
         "Compositional Workflows (CompositionalLoopEnv + Single-Turn)",
     ),
+    SuiteSpec(
+        "wave30",
+        "runs/wave30-mainstream-multifile/eval.jsonl",
+        "single-turn",
+        "Core Mainstream 6-Language Real-OSS Multi-File (Go, Java, Rust, TS, C++, Py)",
+    ),
+    SuiteSpec(
+        "wave30b",
+        "runs/wave30b-ruby-php-oss/eval.jsonl",
+        "single-turn",
+        "Real-OSS Multi-File Ruby & PHP Execution and Bugfix",
+    ),
+    SuiteSpec(
+        "wave31",
+        "runs/wave31-prolog-forth-ocaml-erlang/eval.jsonl",
+        "single-turn",
+        "Paradigm-Diverse Real-OSS (SWI-Prolog, OCaml, Erlang, Forth)",
+    ),
 )
 
 SUITE_BY_NAME: dict[str, SuiteSpec] = {s.name: s for s in SUITE_SPECS}
 SUITE_ORDER: tuple[str, ...] = tuple(s.name for s in SUITE_SPECS)
+DEFAULT_WAVE26_29_SUITES: tuple[str, ...] = tuple(
+    s.name for s in SUITE_SPECS if s.name not in ("wave30", "wave30b", "wave31")
+)
 
 HYBRID_SUITES: frozenset[str] = frozenset({"wave28b", "wave28c", "wave28e", "wave28f", "wave29c_comp"})
 LOOP_VERIFIER_KINDS: frozenset[str] = frozenset(
@@ -132,6 +153,10 @@ SINGLE_TURN_ONLY_KINDS: frozenset[str] = frozenset(
         "comp_midrun_fs_cli",
         "comp_midrun_gdb_x86",
         "comp_midrun_iverilog_vcd",
+        "wave30_exec_json",
+        "wave30b_exec_json",
+        "wave31_exec_json",
+        "wave32_exec_json",
     }
 )
 
@@ -224,17 +249,21 @@ def select_stratified_rows(
 
 
 def parse_suites_arg(raw: str | list[str] | tuple[str, ...] | None) -> list[str]:
-    """Parse `--suites all` or comma-separated suite names, validating every name."""
+    """Parse `--suites all` (15 Wave 26-29 suites), `all_waves` (incl. 30-31), or comma-separated names."""
     if raw is None:
-        return list(SUITE_ORDER)
+        return list(DEFAULT_WAVE26_29_SUITES)
     if isinstance(raw, (list, tuple)):
         items = [str(x).strip() for x in raw if str(x).strip()]
     else:
         s = str(raw).strip()
         if not s or s.lower() == "all":
+            return list(DEFAULT_WAVE26_29_SUITES)
+        if s.lower() == "all_waves":
             return list(SUITE_ORDER)
         items = [p.strip() for p in s.split(",") if p.strip()]
     if not items or (len(items) == 1 and items[0].lower() == "all"):
+        return list(DEFAULT_WAVE26_29_SUITES)
+    if len(items) == 1 and items[0].lower() == "all_waves":
         return list(SUITE_ORDER)
     unknown = [x for x in items if x not in SUITE_BY_NAME]
     if unknown:
