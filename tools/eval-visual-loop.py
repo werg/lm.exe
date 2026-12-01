@@ -62,17 +62,46 @@ def evaluate_visual_loop(
 
     output_dir.mkdir(parents=True, exist_ok=True)
     results_file = output_dir / "results.jsonl"
+    config_file = output_dir / "run_config.json"
     artifacts_root = output_dir / "renders"
     artifacts_root.mkdir(parents=True, exist_ok=True)
 
+    import hashlib as _hashlib
+
+    eval_sha = _hashlib.sha256(eval_path.read_bytes()).hexdigest()
+    run_protocol = {
+        "model": model,
+        "checkpoint": checkpoint,
+        "eval_sha256": eval_sha,
+        "effort": float(effort),
+        "temperature": float(temperature),
+        "max_tokens": int(max_tokens),
+        "max_turns": int(max_turns),
+        "max_ctx": int(max_ctx),
+    }
+
     existing: dict[str, dict[str, Any]] = {}
     if resume and results_file.is_file():
+        if config_file.is_file():
+            saved_cfg = json.loads(config_file.read_text(encoding="utf-8"))
+            for key, expected_val in run_protocol.items():
+                if saved_cfg.get(key) != expected_val:
+                    raise ValueError(
+                        f"Cannot --resume in {output_dir}: saved {key}={saved_cfg.get(key)!r} != {expected_val!r}"
+                    )
+        else:
+            raise ValueError(
+                f"Cannot --resume in {output_dir}: missing run_config.json protocol metadata; run fresh without --resume."
+            )
         for line in results_file.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 rec = json.loads(line)
                 if rec.get("id"):
                     existing[str(rec["id"])] = rec
         print(f"[eval-vloop] resuming with {len(existing)}/{len(rows)} cached tasks", flush=True)
+    elif results_file.is_file() and not resume:
+        results_file.unlink()
+    config_file.write_text(json.dumps({**run_protocol, "label": label, "eval_path": str(eval_path)}, indent=2), encoding="utf-8")
 
     tok = tokenizer_utils.get_tokenizer(model)
     rname = model_info.get_recommended_renderer_name(model)
@@ -147,10 +176,12 @@ def evaluate_visual_loop(
                         }
                     )
 
-                # Extract turn-1 and final outcomes cleanly
+                # Extract turn-1 and final outcomes cleanly (strict: final_passed requires a final answer, not a tool call!)
                 turn1_score = turns_trace[0]["score"] if turns_trace else 0.0
                 turn1_passed = bool(turns_trace[0]["passed"]) if turns_trace else False
-                final_passed = bool(turns_trace[-1]["passed"]) if turns_trace else False
+                submitted_final = bool(turns_trace) and (not bool(turns_trace[-1]["is_tool_call"]))
+                final_tool_passed = bool(turns_trace[-1]["passed"]) if turns_trace else False
+                final_passed = bool(final_tool_passed and submitted_final)
                 final_score = float(turns_trace[-1]["score"]) if turns_trace else 0.0
                 best_score = max((t["score"] for t in turns_trace), default=0.0)
                 any_passed = any(t["passed"] for t in turns_trace)
@@ -162,6 +193,8 @@ def evaluate_visual_loop(
                     "expected_tool": env.expected_tool,
                     "turns": len(turns_trace),
                     "tool_calls": tool_calls,
+                    "submitted_final": submitted_final,
+                    "final_tool_passed": final_tool_passed,
                     "turn1_passed": turn1_passed,
                     "turn1_score": round(turn1_score, 4),
                     "final_passed": final_passed,

@@ -196,6 +196,8 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     "wave26c_sql_exec": ("wave26c_hairy_sql_jq_formal", "verify_wave26c_prediction"),
     "wave26c_jq_transform": ("wave26c_hairy_sql_jq_formal", "verify_wave26c_prediction"),
     "wave26c_formal_multi_lemma": ("wave26c_hairy_sql_jq_formal", "verify_wave26c_prediction"),
+    # Wave 27D deep multi-file Lean 4 & Dafny 4 proof repair
+    "wave27d_deep_formal": ("wave27d_deep_formal", "verify_wave27d_prediction"),
     # Wave 28A x86-64 -O2 Assembly & Real Binary Format Dissection
     "x86_64_asm_trace": ("wave28a_asm_binary", "verify_wave28a_prediction"),
     "x86_64_decompile_equiv": ("wave28a_asm_binary", "verify_wave28a_prediction"),
@@ -204,6 +206,12 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     "glsl_shader_render": ("wave28b_glsl_shaders", "verify_wave28b_prediction"),
     "glsl_sim_debug": ("wave28b_glsl_shaders", "verify_wave28b_prediction"),
     "glsl_vloop_refine": ("wave28b_glsl_shaders", "verify_wave28b_prediction"),
+    # Wave 28C Z3/SMT-LIB2 + Clingo ASP + SolverLoopEnv
+    "smt2_witness_or_core": ("wave28c_constraints_logic", "verify_wave28c_prediction"),
+    "smt2_encoding_repair": ("wave28c_constraints_logic", "verify_wave28c_prediction"),
+    "clingo_asp_modeling": ("wave28c_constraints_logic", "verify_wave28c_prediction"),
+    "solver_loop_smt2_repair": ("wave28c_constraints_logic", "verify_wave28c_prediction"),
+    "solver_loop_asp_repair": ("wave28c_constraints_logic", "verify_wave28c_prediction"),
     # Wave 28D Vectorized Tensor/Einsum, Sparse Linear Algebra, & Symbolic-Numerical SymPy
     "vectorized_tensor_einsum": ("wave28d_tensor_sparse_symbolic", "verify_wave28d_prediction"),
     "sparse_linalg_graph": ("wave28d_tensor_sparse_symbolic", "verify_wave28d_prediction"),
@@ -389,13 +397,22 @@ class Stage17MixConfig:
     sft_sources: tuple[dict[str, Any], ...] = ()
 
 
+_NON_TRAIN_SPLITS = frozenset({"validation", "val", "eval", "test", "holdout", "dev"})
+
+
 def load_weighted_sft_pool(
     sources: list[dict[str, Any]],
     *,
     repo_root: Path = _REPO_ROOT,
     seed: int = 17,
+    allow_non_train: bool = False,
 ) -> list[dict[str, Any]]:
-    """Load and deterministically interleave existing JSONL sources with `max_rows` & `repeat`."""
+    """Load and deterministically interleave existing JSONL sources with `max_rows` & `repeat`.
+
+    Automatically excludes rows tagged with non-train splits (`validation`, `val`, `eval`,
+    `test`, `holdout`, `dev`) unless `allow_non_train=True` or the source dict sets
+    `"allow_non_train": true`, preventing accidental holdout leakage into SFT/RL pools.
+    """
     rng = np.random.default_rng(seed)
     rows: list[dict[str, Any]] = []
     for src in sources:
@@ -406,8 +423,17 @@ def load_weighted_sft_pool(
             continue
         weight = max(1, int(src.get("repeat", 1)))
         max_rows = src.get("max_rows")
+        src_allow_non_train = bool(allow_non_train or src.get("allow_non_train", False))
         with p.open("r", encoding="utf-8") as fh:
             loaded = [json.loads(ln) for ln in fh if ln.strip()]
+        if not src_allow_non_train:
+            filtered: list[dict[str, Any]] = []
+            for r in loaded:
+                split_val = str(r.get("split") or (r.get("task") or {}).get("split") or "").strip().lower()
+                if split_val in _NON_TRAIN_SPLITS:
+                    continue
+                filtered.append(r)
+            loaded = filtered
         if max_rows is not None and len(loaded) > int(max_rows):
             sel = sorted(rng.choice(len(loaded), size=int(max_rows), replace=False).tolist())
             loaded = [loaded[i] for i in sel]

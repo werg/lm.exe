@@ -691,7 +691,11 @@ import json, math, sys
 def _sem_eq(a, b):
     if type(a) is bool or type(b) is bool:
         return type(a) is type(b) and a == b
+    if type(a) is int and type(b) is int:
+        return a == b
     if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        if math.isnan(float(a)) or math.isnan(float(b)):
+            return False
         return math.isclose(float(a), float(b), rel_tol=1e-6, abs_tol=1e-6)
     if type(a) is not type(b):
         return False

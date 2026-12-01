@@ -36,6 +36,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import subprocess
 import sys
 import time
 from typing import Any
@@ -1266,8 +1267,8 @@ def build_track_c_svg_shapely_extrude(max_workers: int = 8) -> tuple[list[dict[s
 # Unified Deterministic Verifier & Self-Check
 # ---------------------------------------------------------------------------
 
-def verify_native_3d_prediction(row: dict[str, Any], pred_text: Any = None) -> dict[str, Any]:
-    """Deterministically verify a native 3D prediction (or GT assistant output if `pred_text is None`)."""
+def _verify_native_3d_prediction_inproc(row: dict[str, Any], pred_text: Any = None) -> dict[str, Any]:
+    """In-process native 3D verification implementation (invoked inside isolated subprocess)."""
     prediction = pred_text if pred_text is not None else row["messages"][-1]["content"]
     v = row["verifier"]
     kind = v["kind"]
@@ -1474,6 +1475,59 @@ def verify_native_3d_prediction(row: dict[str, Any], pred_text: Any = None) -> d
         }
 
     raise ValueError(f"Unknown native 3D verifier kind: {kind!r}")
+
+
+_SUBPROC_VERIFY_DRIVER = """
+import contextlib, io, json, sys
+sys.path.insert(0, sys.argv[1])
+import wave24b_native_3d as m
+payload = json.loads(sys.stdin.read())
+with contextlib.redirect_stdout(sys.stderr):
+    res = m._verify_native_3d_prediction_inproc(payload["row"], payload.get("pred_text"))
+sys.stdout.write(json.dumps(res, ensure_ascii=False))
+"""
+
+
+def verify_native_3d_prediction(
+    row: dict[str, Any],
+    pred_text: Any = None,
+    *,
+    timeout_s: float = 25.0,
+    isolated: bool = True,
+) -> dict[str, Any]:
+    """Deterministically verify a native 3D prediction with subprocess timeout & crash isolation."""
+    if not isolated:
+        return _verify_native_3d_prediction_inproc(row, pred_text=pred_text)
+
+    tools_dir = str(Path(__file__).resolve().parent)
+    env = dict(os.environ)
+    env.setdefault("OMP_NUM_THREADS", "1")
+    payload = json.dumps({"row": row, "pred_text": pred_text}, ensure_ascii=False)
+    try:
+        proc = subprocess.run(
+            [sys.executable, "-c", _SUBPROC_VERIFY_DRIVER, tools_dir],
+            input=payload,
+            capture_output=True,
+            text=True,
+            timeout=float(timeout_s),
+            env=env,
+        )
+    except subprocess.TimeoutExpired:
+        return {"passed": False, "score": 0.0, "reason": f"timeout:{timeout_s:.1f}s"}
+    except Exception as exc:
+        return {"passed": False, "score": 0.0, "reason": f"subprocess_error:{type(exc).__name__}:{exc}"}
+
+    if proc.returncode != 0:
+        err_tail = (proc.stderr or "").strip().splitlines()[-1:] or [""]
+        return {
+            "passed": False,
+            "score": 0.0,
+            "reason": f"subprocess_crash:rc={proc.returncode}:{err_tail[0][:200]}",
+        }
+    try:
+        return json.loads(proc.stdout)
+    except Exception as exc:
+        return {"passed": False, "score": 0.0, "reason": f"subprocess_parse_error:{exc}"}
 
 
 def self_verify_native_rows(rows: list[dict[str, Any]], max_workers: int = 8) -> list[dict[str, Any]]:

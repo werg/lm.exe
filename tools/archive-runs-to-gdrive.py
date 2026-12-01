@@ -26,12 +26,14 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 RCLONE_BIN = shutil.which("rclone") or str(Path.home() / ".local" / "bin" / "rclone")
 
 
-def _sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
+def _hash_file(path: Path) -> tuple[str, str]:
+    h256 = hashlib.sha256()
+    hmd5 = hashlib.md5()
     with path.open("rb") as fh:
         for chunk in iter(lambda: fh.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
+            h256.update(chunk)
+            hmd5.update(chunk)
+    return h256.hexdigest(), hmd5.hexdigest()
 
 
 def _dir_size_bytes(path: Path) -> int:
@@ -49,7 +51,7 @@ def _dir_size_bytes(path: Path) -> int:
 
 def _rclone_lsjson(remote_path: str) -> list[dict[str, Any]]:
     proc = subprocess.run(
-        [RCLONE_BIN, "lsjson", remote_path],
+        [RCLONE_BIN, "lsjson", "--hash", remote_path],
         capture_output=True,
         text=True,
         timeout=120,
@@ -60,6 +62,17 @@ def _rclone_lsjson(remote_path: str) -> list[dict[str, Any]]:
         return json.loads(proc.stdout)
     except Exception:
         return []
+
+
+def _remote_hash_matches(item: dict[str, Any] | None, *, expected_size: int, expected_sha256: str, expected_md5: str) -> bool:
+    if item is None or int(item.get("Size", -1)) != expected_size:
+        return False
+    hashes = {str(k).lower(): str(v).lower() for k, v in (item.get("Hashes") or {}).items()}
+    if "sha256" in hashes:
+        return hashes["sha256"] == expected_sha256.lower()
+    if "md5" in hashes:
+        return hashes["md5"] == expected_md5.lower()
+    return False
 
 
 def archive_and_upload_one(
@@ -85,9 +98,10 @@ def archive_and_upload_one(
         with tarfile.open(archive_path, "w:gz", compresslevel=3) as tf:
             tf.add(target, arcname=target.name)
 
-        digest = _sha256_file(archive_path)
+        digest, md5_digest = _hash_file(archive_path)
         arc_bytes = archive_path.stat().st_size
         sha_path.write_text(f"{digest}  {archive_name}\n", encoding="utf-8")
+        sha_sidecar_sha256, sha_sidecar_md5 = _hash_file(sha_path)
 
         subprocess.run([RCLONE_BIN, "mkdir", remote_dir], check=True, timeout=60)
         for local_f in (archive_path, sha_path):
@@ -111,21 +125,29 @@ def archive_and_upload_one(
                 timeout=7200,
             )
 
-        # Verify remote file exists with exact matching byte size
+        # Verify remote file exists with exact matching byte size AND server-side cryptographic hash (SHA-256 / MD5)
         remote_items = {it["Name"]: it for it in _rclone_lsjson(remote_dir)}
         rem_arc = remote_items.get(archive_name)
         rem_sha = remote_items.get(sha_name)
         verified = (
-            rem_arc is not None
-            and int(rem_arc.get("Size", -1)) == arc_bytes
-            and rem_sha is not None
-            and int(rem_sha.get("Size", -1)) == sha_path.stat().st_size
+            _remote_hash_matches(
+                rem_arc,
+                expected_size=arc_bytes,
+                expected_sha256=digest,
+                expected_md5=md5_digest,
+            )
+            and _remote_hash_matches(
+                rem_sha,
+                expected_size=sha_path.stat().st_size,
+                expected_sha256=sha_sidecar_sha256,
+                expected_md5=sha_sidecar_md5,
+            )
         )
         if not verified:
             return {
                 "target": str(target),
                 "ok": False,
-                "error": f"remote_verify_failed: expected={arc_bytes}, got={rem_arc}",
+                "error": f"remote_hash_verify_failed: expected_size={arc_bytes} sha256={digest}, got={rem_arc}",
             }
 
     pruned = False

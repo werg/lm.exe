@@ -168,14 +168,41 @@ def evaluate_web_vision_bench(
 
     output_dir.mkdir(parents=True, exist_ok=True)
     results_file = output_dir / "results.jsonl"
+    config_file = output_dir / "run_config.json"
     rows = load_jsonl(eval_path)
     if limit is not None:
         rows = rows[:limit]
 
+    import hashlib as _hashlib
+
+    eval_sha = _hashlib.sha256(eval_path.read_bytes()).hexdigest()
+    run_protocol = {
+        "model": model,
+        "checkpoint": checkpoint,
+        "eval_sha256": eval_sha,
+        "effort": float(effort),
+        "temperature": float(temperature),
+        "max_tokens": int(max_tokens),
+    }
+
     done_by_id: dict[str, dict[str, Any]] = {}
     if resume and results_file.is_file():
+        if config_file.is_file():
+            saved_cfg = json.loads(config_file.read_text(encoding="utf-8"))
+            for key, expected_val in run_protocol.items():
+                if saved_cfg.get(key) != expected_val:
+                    raise ValueError(
+                        f"Cannot --resume in {output_dir}: saved {key}={saved_cfg.get(key)!r} != {expected_val!r}"
+                    )
+        else:
+            raise ValueError(
+                f"Cannot --resume in {output_dir}: missing run_config.json protocol metadata; run fresh without --resume."
+            )
         for rec in load_jsonl(results_file):
             done_by_id[str(rec["id"])] = rec
+    elif results_file.is_file() and not resume:
+        results_file.unlink()
+    config_file.write_text(json.dumps({**run_protocol, "label": label, "eval_path": str(eval_path)}, indent=2), encoding="utf-8")
 
     pending = [r for r in rows if str(r["id"]) not in done_by_id]
     renderer, _tok, _tow = _load_renderer(model)

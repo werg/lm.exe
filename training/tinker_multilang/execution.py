@@ -7,6 +7,7 @@ and training/tinker_js/metrics.py using the exact pre-exported JSONL + live brid
 
 from __future__ import annotations
 
+import base64
 import copy
 import hashlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -1402,8 +1403,9 @@ def _normalize_nested_strings(value: Any, fn: Any) -> Any:
 
 
 _STRACE_TRACE_EXPR = (
-    "openat,openat2,creat,unlinkat,unlink,renameat,renameat2,rename,"
-    "mkdirat,mkdir,getdents64,execve,chdir,fchdir"
+    "openat,openat2,creat,write,pwrite64,close,dup,dup2,dup3,fcntl,"
+    "unlinkat,unlink,renameat,renameat2,rename,"
+    "mkdirat,mkdir,getdents64,execve,chdir,fchdir,clone,clone3,fork,vfork"
 )
 _STRACE_LINE_RE = re.compile(r"^(?:\[pid\s+(\d+)\]|(\d+))\s+(\d+\.\d+)\s+(.*)$")
 _STRACE_UNFINISHED_RE = re.compile(r"^([a-zA-Z0-9_]+)\((.*)\s+<unfinished\s+\.\.\.>$")
@@ -1412,6 +1414,79 @@ _STRACE_COMPLETE_RE = re.compile(r"^([a-zA-Z0-9_]+)\((.*)\)\s+=\s+([^\s]+)(?:\s+
 _STRACE_HARNESS_BASENAME_RE = re.compile(r"^(?:trace_\d+\.(?:jsonl|tsv)|args_\d+\.json|res(?:ult)?_\d+\.json|__tinker_.*)$")
 _STRACE_WRITE_FLAGS = ("O_WRONLY", "O_RDWR", "O_CREAT", "O_TRUNC", "O_APPEND")
 _STRACE_READ_OPS = frozenset({"env.get", "fs.readText", "fs.readdir", "fs.exists"})
+
+
+def _unescape_strace_bytes(raw: str) -> bytes:
+    """Decode a double-quoted C-escaped strace string literal into exact raw bytes."""
+    out = bytearray()
+    i = 0
+    n = len(raw)
+    while i < n:
+        ch = raw[i]
+        if ch != "\\" or i + 1 >= n:
+            out.extend(ch.encode("utf-8"))
+            i += 1
+            continue
+        nxt = raw[i + 1]
+        if nxt == "n":
+            out.append(0x0A)
+            i += 2
+        elif nxt == "r":
+            out.append(0x0D)
+            i += 2
+        elif nxt == "t":
+            out.append(0x09)
+            i += 2
+        elif nxt == "\\":
+            out.append(0x5C)
+            i += 2
+        elif nxt == '"':
+            out.append(0x22)
+            i += 2
+        elif nxt == "x" and i + 3 < n:
+            try:
+                out.append(int(raw[i + 2 : i + 4], 16))
+                i += 4
+                continue
+            except ValueError:
+                out.extend(nxt.encode("utf-8"))
+                i += 2
+        elif nxt in "01234567":
+            j = i + 1
+            while j < min(n, i + 4) and raw[j] in "01234567":
+                j += 1
+            try:
+                out.append(int(raw[i + 1 : j], 8) & 0xFF)
+                i = j
+                continue
+            except ValueError:
+                out.extend(nxt.encode("utf-8"))
+                i += 2
+        else:
+            out.extend(nxt.encode("utf-8"))
+            i += 2
+    return bytes(out)
+
+
+def _decode_snapshot_bytes(raw: bytes) -> str:
+    """Losslessly encode sandbox file bytes: UTF-8 string when valid, else `base64:<b64>`."""
+    try:
+        return raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return f"base64:{base64.b64encode(raw).decode('ascii')}"
+
+
+def _extract_strace_bytes(arg: str) -> tuple[bytes | None, bool]:
+    """Parse a strace string buffer arg, returning `(bytes_or_none, was_truncated)`."""
+    s = arg.strip()
+    if not s.startswith('"'):
+        return None, False
+    truncated = s.endswith("...")
+    if truncated:
+        s = s[:-3].rstrip()
+    if len(s) >= 2 and s.startswith('"') and s.endswith('"'):
+        return _unescape_strace_bytes(s[1:-1]), truncated
+    return None, truncated
 
 
 def _unescape_strace_string(raw: str) -> str:
@@ -1521,11 +1596,14 @@ def _parse_strace_log(
     sandbox_dir: Path,
     ignore_rel_paths: set[str],
     allow_root_readdir: bool = False,
-) -> tuple[list[tuple[float, str, str]], list[dict[str, Any]]]:
+) -> tuple[list[tuple[float, str, str, dict[str, Any] | None]], list[dict[str, Any]]]:
     """Parse a `strace -f -qq -ttt -T` log into chronological sandbox FS events & child execs.
 
-    Returns ``(fs_events, child_execs)`` where each FS event is ``(ts, kind, sandbox_rel_path)``
-    with ``kind`` in ``{"read", "write", "unlink", "readdir"}``.
+    Returns ``(fs_events, child_execs)`` where each FS event is
+    ``(ts, kind, sandbox_rel_path, meta)`` with ``kind`` in ``{"read", "write", "unlink", "readdir"}``.
+    For ``write`` events, ``meta`` may contain exact captured bytes (`{"content": str, "append": bool}`)
+    when reconstructed completely from `write`/`pwrite64` syscalls, ensuring intermediate overwrites
+    before subsequent reads are preserved verbatim rather than overwritten by the final snapshot.
     """
     if not log_path.is_file():
         return [], []
@@ -1535,11 +1613,58 @@ def _parse_strace_log(
     pid_cwd: dict[int, str] = {}
     pid_dir_fds: dict[tuple[int, int], str] = {}
     emitted_dir_fds: set[tuple[int, int]] = set()
+    # Map (pid, fd) -> shared open-file-description write capture state
+    pid_write_fds: dict[tuple[int, int], dict[str, Any]] = {}
     pending: dict[tuple[int, str], tuple[float, str]] = {}
 
-    fs_events: list[tuple[float, str, str]] = []
+    fs_events: list[tuple[float, str, str, dict[str, Any] | None]] = []
     child_execs: list[dict[str, Any]] = []
     seen_root_exec = False
+
+    def _parse_fd(tok: str) -> int | None:
+        fd_str = tok.split("<", 1)[0].strip()
+        return int(fd_str) if fd_str.isdigit() else None
+
+    def _flush_write_rec(rec: dict[str, Any], flush_ts: float) -> None:
+        if rec.get("flushed"):
+            return
+        # Only flush once all dup'd references to this open-file description are closed or at read/exit
+        rec["flushed"] = True
+        if rec["dirty"] and not rec["truncated"] and not rec["pwrite"]:
+            meta: dict[str, Any] | None = {
+                "content": _decode_snapshot_bytes(bytes(rec["chunks"])),
+                "append": bool(rec["append"]),
+                "trunc": bool(rec["trunc"]),
+            }
+            fs_events.append((flush_ts, "write", rec["rel"], meta))
+        elif rec["dirty"] or rec["trunc"] or rec["creat"]:
+            fs_events.append((flush_ts, "write", rec["rel"], None))
+        elif rec["rdwr"]:
+            fs_events.append((flush_ts, "read", rec["rel"], None))
+
+    def _release_fd(pid: int, fd: int, ts: float) -> None:
+        pid_dir_fds.pop((pid, fd), None)
+        emitted_dir_fds.discard((pid, fd))
+        rec = pid_write_fds.pop((pid, fd), None)
+        if rec is not None:
+            rec["refs"] = max(0, int(rec["refs"]) - 1)
+            if rec["refs"] == 0:
+                _flush_write_rec(rec, ts)
+
+    def _flush_active_writes_for_path(rel: str, ts: float) -> None:
+        """If any open fd has buffered writes to `rel`, flush a checkpoint before an intervening read."""
+        seen_ids: set[int] = set()
+        for rec in list(pid_write_fds.values()):
+            if rec["rel"] == rel and id(rec) not in seen_ids and rec["dirty"] and not rec["flushed"]:
+                seen_ids.add(id(rec))
+                if not rec["truncated"] and not rec["pwrite"]:
+                    meta = {
+                        "content": _decode_snapshot_bytes(bytes(rec["chunks"])),
+                        "append": bool(rec["append"]),
+                        "trunc": bool(rec["trunc"]),
+                    }
+                    fs_events.append((ts, "write", rel, meta))
+                    rec["flushed"] = True
 
     def _resolve_abs(pid: int, dirfd_token: str | None, raw_path: str) -> str | None:
         if not raw_path or "\x00" in raw_path:
@@ -1549,9 +1674,9 @@ def _parse_strace_log(
         base = pid_cwd.get(pid, sandbox_root)
         if dirfd_token and dirfd_token != "AT_FDCWD":
             # strace may render dirfd as `3</path/to/dir>` or `3`
-            fd_num_str = dirfd_token.split("<", 1)[0].strip()
-            if fd_num_str.isdigit():
-                mapped = pid_dir_fds.get((pid, int(fd_num_str)))
+            fd_num = _parse_fd(dirfd_token)
+            if fd_num is not None:
+                mapped = pid_dir_fds.get((pid, fd_num))
                 if mapped:
                     base = mapped
                 elif "<" in dirfd_token and dirfd_token.endswith(">"):
@@ -1585,6 +1710,65 @@ def _parse_strace_log(
             return
 
         args = _split_strace_args(arg_str)
+        if name in ("clone", "clone3", "fork", "vfork") and ret_val > 0:
+            child_pid = ret_val
+            if pid in pid_cwd:
+                pid_cwd[child_pid] = pid_cwd[pid]
+            for (p, fd), dir_p in list(pid_dir_fds.items()):
+                if p == pid:
+                    pid_dir_fds[(child_pid, fd)] = dir_p
+            for (p, fd), rec in list(pid_write_fds.items()):
+                if p == pid:
+                    pid_write_fds[(child_pid, fd)] = rec
+                    rec["refs"] = int(rec["refs"]) + 1
+            return
+        if name == "close" and len(args) >= 1:
+            fd = _parse_fd(args[0])
+            if fd is not None:
+                _release_fd(pid, fd, ts)
+            return
+        if name in ("dup", "dup2", "dup3") and len(args) >= 1:
+            old_fd = _parse_fd(args[0])
+            new_fd = ret_val
+            if old_fd is None:
+                return
+            if old_fd == new_fd:
+                return
+            _release_fd(pid, new_fd, ts)
+            if (pid, old_fd) in pid_dir_fds:
+                pid_dir_fds[(pid, new_fd)] = pid_dir_fds[(pid, old_fd)]
+            if (pid, old_fd) in pid_write_fds:
+                rec = pid_write_fds[(pid, old_fd)]
+                pid_write_fds[(pid, new_fd)] = rec
+                rec["refs"] = int(rec["refs"]) + 1
+            return
+        if name == "fcntl" and len(args) >= 2 and ("F_DUPFD" in args[1]):
+            old_fd = _parse_fd(args[0])
+            new_fd = ret_val
+            if old_fd is not None and (pid, old_fd) in pid_write_fds:
+                _release_fd(pid, new_fd, ts)
+                rec = pid_write_fds[(pid, old_fd)]
+                pid_write_fds[(pid, new_fd)] = rec
+                rec["refs"] = int(rec["refs"]) + 1
+            return
+        if name in ("write", "pwrite64") and len(args) >= 2 and ret_val > 0:
+            fd = _parse_fd(args[0])
+            if fd is None:
+                return
+            rec = pid_write_fds.get((pid, fd))
+            if rec is None:
+                return
+            rec["dirty"] = True
+            rec["flushed"] = False
+            if name == "pwrite64":
+                rec["pwrite"] = True
+                return
+            buf_bytes, was_trunc = _extract_strace_bytes(args[1])
+            if buf_bytes is None or was_trunc or len(buf_bytes) < ret_val:
+                rec["truncated"] = True
+            else:
+                rec["chunks"].extend(buf_bytes[:ret_val])
+            return
         if name == "chdir" and len(args) >= 1:
             p = _extract_strace_quoted(args[0])
             resolved = _resolve_abs(pid, "AT_FDCWD", p or "")
@@ -1592,9 +1776,9 @@ def _parse_strace_log(
                 pid_cwd[pid] = resolved
             return
         if name == "fchdir" and len(args) >= 1:
-            fd_tok = args[0].split("<", 1)[0].strip()
-            if fd_tok.isdigit() and (pid, int(fd_tok)) in pid_dir_fds:
-                pid_cwd[pid] = pid_dir_fds[(pid, int(fd_tok))]
+            fd_num = _parse_fd(args[0])
+            if fd_num is not None and (pid, fd_num) in pid_dir_fds:
+                pid_cwd[pid] = pid_dir_fds[(pid, fd_num)]
             return
         if name == "execve":
             if not seen_root_exec:
@@ -1626,41 +1810,53 @@ def _parse_strace_log(
             if not raw_path:
                 return
             abs_p = _resolve_abs(pid, dirfd, raw_path)
+            _release_fd(pid, ret_val, ts)
             if "O_DIRECTORY" in flags_str or "O_PATH" in flags_str:
                 if abs_p:
                     pid_dir_fds[(pid, ret_val)] = abs_p
                     emitted_dir_fds.discard((pid, ret_val))
                 return
-            # Non-directory open overwrites any prior dir fd tracking on this slot
-            pid_dir_fds.pop((pid, ret_val), None)
-            emitted_dir_fds.discard((pid, ret_val))
             rel = _to_sandbox_rel(abs_p, allow_root=False)
             if rel is None:
                 return
             is_write = any(fl in flags_str for fl in _STRACE_WRITE_FLAGS)
             if is_write:
-                fs_events.append((ts, "write", rel))
+                pid_write_fds[(pid, ret_val)] = {
+                    "rel": rel,
+                    "chunks": bytearray(),
+                    "append": "O_APPEND" in flags_str,
+                    "trunc": "O_TRUNC" in flags_str,
+                    "creat": "O_CREAT" in flags_str,
+                    "rdwr": "O_RDWR" in flags_str,
+                    "dirty": False,
+                    "truncated": False,
+                    "pwrite": False,
+                    "flushed": False,
+                    "refs": 1,
+                    "open_ts": ts,
+                }
             else:
-                fs_events.append((ts, "read", rel))
+                _flush_active_writes_for_path(rel, ts)
+                fs_events.append((ts, "read", rel, None))
             return
         if name == "getdents64" and ret_val > 0 and len(args) >= 1:
-            fd_tok = args[0].split("<", 1)[0].strip()
-            if not fd_tok.isdigit():
+            fd_num = _parse_fd(args[0])
+            if fd_num is None:
                 return
-            key = (pid, int(fd_tok))
+            key = (pid, fd_num)
             if key in emitted_dir_fds:
                 return
             abs_dir = pid_dir_fds.get(key)
             rel_dir = _to_sandbox_rel(abs_dir, allow_root=allow_root_readdir)
             if rel_dir is not None:
                 emitted_dir_fds.add(key)
-                fs_events.append((ts, "readdir", rel_dir))
+                fs_events.append((ts, "readdir", rel_dir, None))
             return
         if name == "unlink" and len(args) >= 1:
             raw_path = _extract_strace_quoted(args[0])
             rel = _to_sandbox_rel(_resolve_abs(pid, "AT_FDCWD", raw_path or ""), allow_root=False)
             if rel is not None:
-                fs_events.append((ts, "unlink", rel))
+                fs_events.append((ts, "unlink", rel, None))
             return
         if name == "unlinkat" and len(args) >= 3:
             if "AT_REMOVEDIR" in args[2]:
@@ -1668,7 +1864,7 @@ def _parse_strace_log(
             raw_path = _extract_strace_quoted(args[1])
             rel = _to_sandbox_rel(_resolve_abs(pid, args[0], raw_path or ""), allow_root=False)
             if rel is not None:
-                fs_events.append((ts, "unlink", rel))
+                fs_events.append((ts, "unlink", rel, None))
             return
         if name == "rename" and len(args) >= 2:
             old_p = _extract_strace_quoted(args[0])
@@ -1676,9 +1872,9 @@ def _parse_strace_log(
             old_rel = _to_sandbox_rel(_resolve_abs(pid, "AT_FDCWD", old_p or ""), allow_root=False)
             new_rel = _to_sandbox_rel(_resolve_abs(pid, "AT_FDCWD", new_p or ""), allow_root=False)
             if new_rel is not None:
-                fs_events.append((ts, "write", new_rel))
+                fs_events.append((ts, "write", new_rel, None))
             if old_rel is not None and old_rel != new_rel:
-                fs_events.append((ts, "unlink", old_rel))
+                fs_events.append((ts, "unlink", old_rel, None))
             return
         if name in ("renameat", "renameat2") and len(args) >= 4:
             old_p = _extract_strace_quoted(args[1])
@@ -1686,11 +1882,12 @@ def _parse_strace_log(
             old_rel = _to_sandbox_rel(_resolve_abs(pid, args[0], old_p or ""), allow_root=False)
             new_rel = _to_sandbox_rel(_resolve_abs(pid, args[2], new_p or ""), allow_root=False)
             if new_rel is not None:
-                fs_events.append((ts, "write", new_rel))
+                fs_events.append((ts, "write", new_rel, None))
             if old_rel is not None and old_rel != new_rel:
-                fs_events.append((ts, "unlink", old_rel))
+                fs_events.append((ts, "unlink", old_rel, None))
             return
 
+    last_ts = 0.0
     with log_path.open("r", encoding="utf-8", errors="replace") as fh:
         for line in fh:
             line = line.rstrip("\r\n")
@@ -1699,6 +1896,7 @@ def _parse_strace_log(
                 continue
             pid = int(m.group(1) or m.group(2))
             ts = float(m.group(3))
+            last_ts = max(last_ts, ts)
             body = m.group(4).strip()
             if not body or body.startswith(("---", "+++")):
                 continue
@@ -1721,6 +1919,13 @@ def _parse_strace_log(
             mc = _STRACE_COMPLETE_RE.match(body)
             if mc:
                 _process_syscall(pid, ts, mc.group(1), mc.group(2), mc.group(3))
+
+    # Flush any write fds that remained open until process exit
+    flushed_ids: set[int] = set()
+    for rec in list(pid_write_fds.values()):
+        if id(rec) not in flushed_ids:
+            flushed_ids.add(id(rec))
+            _flush_write_rec(rec, last_ts or rec["open_ts"])
 
     return fs_events, child_execs
 
@@ -1877,7 +2082,7 @@ class _RealIoRunContext:
                 "-ttt",
                 "-T",
                 "-s",
-                "512",
+                "4096",
                 "-e",
                 f"trace={_STRACE_TRACE_EXPR}",
                 "-o",
@@ -1974,8 +2179,8 @@ class _RealIoRunContext:
             for ek in self._referenced_env_keys():
                 timeline.append((-1.0, seq, "env", ek))
                 seq += 1
-            for ts, kind, rel in strace_fs_events:
-                timeline.append((ts, seq, f"fs_{kind}", rel))
+            for ts, kind, rel, meta in strace_fs_events:
+                timeline.append((ts, seq, f"fs_{kind}", (rel, meta)))
                 seq += 1
             if self.proxy is not None:
                 for hc in self.proxy.recorded_calls:
@@ -2007,20 +2212,29 @@ class _RealIoRunContext:
                     ec = payload
                     _append_call(ec["operation"], ec["arguments"], ec["status"], ec["result"])
                 elif ev_kind == "fs_read":
-                    rel = str(payload)
+                    rel = str(payload[0])
                     if rel in sim_fs and last_read_version.get(rel) != write_version.get(rel, 0):
                         _append_call("fs.readText", [rel], "fulfilled", sim_fs[rel])
                         last_read_version[rel] = write_version.get(rel, 0)
                 elif ev_kind == "fs_readdir":
-                    dir_rel = str(payload)
+                    dir_rel = str(payload[0])
                     if (dir_rel, fs_epoch) not in emitted_readdirs:
                         st, val = sim_world.execute("fs.readdir", [dir_rel])
                         if st == "fulfilled":
                             _append_call("fs.readdir", [dir_rel], "fulfilled", val)
                             emitted_readdirs.add((dir_rel, fs_epoch))
                 elif ev_kind == "fs_write":
-                    rel = str(payload)
-                    if rel in final_fs:
+                    rel, w_meta = str(payload[0]), payload[1]
+                    if isinstance(w_meta, dict) and "content" in w_meta:
+                        written = self.normalize_text(str(w_meta["content"]))
+                        new_val = (sim_fs.get(rel, "") + written) if w_meta.get("append") else written
+                        if new_val != sim_fs.get(rel):
+                            _append_call("fs.writeText", [rel, new_val], "fulfilled", None)
+                            sim_world.execute("fs.writeText", [rel, new_val])
+                            sim_fs[rel] = new_val
+                            write_version[rel] = write_version.get(rel, 0) + 1
+                            fs_epoch += 1
+                    elif rel in final_fs:
                         if final_fs[rel] != sim_fs.get(rel):
                             _append_call("fs.writeText", [rel, final_fs[rel]], "fulfilled", None)
                             sim_world.execute("fs.writeText", [rel, final_fs[rel]])
@@ -2032,7 +2246,7 @@ class _RealIoRunContext:
                             _append_call("fs.readText", [rel], "fulfilled", sim_fs[rel])
                             last_read_version[rel] = write_version.get(rel, 0)
                 elif ev_kind == "fs_unlink":
-                    rel = str(payload)
+                    rel = str(payload[0])
                     if rel in sim_fs:
                         _append_call("fs.unlink", [rel], "fulfilled", None)
                         sim_world.execute("fs.unlink", [rel])
@@ -4786,7 +5000,7 @@ def _snapshot_sandbox_fs(sandbox_dir: Path, ignore_rel_paths: set[str]) -> dict[
             rel = full.relative_to(sandbox_dir).as_posix()
             if rel in ignore_rel_paths:
                 continue
-            snap[rel] = full.read_text(encoding="utf-8", errors="replace")
+            snap[rel] = _decode_snapshot_bytes(full.read_bytes())
     return snap
 
 

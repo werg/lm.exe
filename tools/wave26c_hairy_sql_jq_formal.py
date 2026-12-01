@@ -147,7 +147,11 @@ def extract_json_payload(pred_text: str) -> tuple[bool, Any, str]:
 def semantic_json_equal(a: Any, b: Any, *, float_tol: float = 1e-6) -> bool:
     if type(a) is bool or type(b) is bool:
         return type(a) is type(b) and a == b
+    if type(a) is int and type(b) is int:
+        return a == b
     if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        if math.isnan(float(a)) or math.isnan(float(b)):
+            return False
         return math.isclose(float(a), float(b), rel_tol=float_tol, abs_tol=float_tol)
     if type(a) is not type(b):
         return False
@@ -968,6 +972,158 @@ canonical_entries as $ents
     },
 ]
 
+# Held-out unseen eval jq program families (strictly disjoint from JQ_PROGRAM_FAMILIES used in train)
+JQ_EVAL_PROGRAM_FAMILIES: list[dict[str, Any]] = [
+    {
+        "name": "eval-depth-histogram-and-leaf-inversion",
+        "features": ["def-helpers", "paths-scalars", "reduce", "group_by", "from_entries"],
+        "filter": r'''def path_key($p):
+  $p | map(tostring) | join(".");
+
+def depth_bucket($d):
+  if $d <= 1 then "d1"
+  elif $d == 2 then "d2"
+  elif $d == 3 then "d3"
+  else "d4_plus"
+  end;
+
+[paths(scalars) as $p
+ | {
+     path: path_key($p),
+     depth: ($p | length),
+     bucket: depth_bucket($p | length),
+     val_type: (getpath($p) | type),
+     val_len: (getpath($p) | tostring | length)
+   }
+] as $leaves
+| (reduce $leaves[] as $x ({}; .[$x.bucket] = ((.[$x.bucket] // 0) + 1))) as $depth_hist
+| ($leaves | sort_by(-.val_len, .path) | .[:5] | map({path, val_type, val_len})) as $longest
+| {
+    total_leaves: ($leaves | length),
+    max_depth: (($leaves | map(.depth) | max) // 0),
+    depth_histogram: $depth_hist,
+    longest_scalars: $longest
+  }''',
+    },
+    {
+        "name": "eval-walk-key-normalizer-and-type-matrix",
+        "features": ["walk", "def-helpers", "regex-test", "reduce", "to_entries"],
+        "filter": r'''def norm_key:
+  ascii_downcase | gsub("[^a-z0-9]+"; "_");
+
+def shape_sig:
+  if type == "object" then ("obj:" + (keys | length | tostring))
+  elif type == "array" then ("arr:" + (length | tostring))
+  else type
+  end;
+
+(walk(
+  if type == "object" then
+    with_entries(.key |= norm_key)
+  else .
+  end
+)) as $normed
+| ($normed | to_entries | sort_by(.key)) as $top
+| (reduce $top[] as $e (
+    {scalars: 0, containers: 0, snake_keys: []};
+    if ($e.value | type) == "object" or ($e.value | type) == "array" then
+      .containers += 1
+    else
+      .scalars += 1
+    end
+    | if ($e.key | test("_")) then .snake_keys += [$e.key] else . end
+  )) as $summary
+| {
+    top_count: ($top | length),
+    summary: $summary,
+    top_shapes: ($top[:8] | map({key, sig: (.value | shape_sig)}))
+  }''',
+    },
+    {
+        "name": "eval-regex-token-frequency-and-window-scan",
+        "features": ["def-helpers", "regex-scan", "foreach", "group_by", "sort_by"],
+        "filter": r'''def extract_tokens:
+  [.. | strings | ascii_downcase | scan("[a-z][a-z0-9_-]{2,}")];
+
+extract_tokens as $toks
+| ($toks
+   | group_by(.)
+   | map({tok: .[0], cnt: length})
+   | sort_by(-.cnt, .tok)) as $freq
+| [foreach ($freq[:6])[] as $item (
+    {cum: 0, idx: 0};
+    {idx: (.idx + 1), tok: $item.tok, cnt: $item.cnt, cum: (.cum + $item.cnt)};
+    .
+  )] as $cum_top
+| {
+    total_tokens: ($toks | length),
+    unique_tokens: ($freq | length),
+    cumulative_top6: $cum_top,
+    has_version_token: ($freq | any(.tok == "version"))
+  }''',
+    },
+    {
+        "name": "eval-pkg-scripts-and-peer-range-classifier",
+        "features": ["def-helpers", "regex-capture", "reduce", "INDEX", "alt-operator"],
+        "filter": r'''def classify_spec($v):
+  if ($v | type) != "string" then "non_string"
+  elif ($v | test("^\\^")) then "caret"
+  elif ($v | test("^~")) then "tilde"
+  elif ($v | test("^(workspace|file|link|git|http)")) then "protocol"
+  elif ($v | test("^[0-9]+\\.[0-9]+\\.[0-9]+")) then "pinned"
+  else "other"
+  end;
+
+def extract_script_bins:
+  ((.scripts // {}) | to_entries | sort_by(.key)
+   | map({
+       name: .key,
+       first_cmd: ((.value | tostring | split(" ") | .[0]) // ""),
+       has_chain: (.value | tostring | test("&&|\\|\\||;"))
+     }));
+
+(reduce ((.dependencies // {}) + (.devDependencies // {}) | to_entries[]) as $d (
+  {};
+  classify_spec($d.value) as $cls
+  | .[$cls] = ((.[$cls] // 0) + 1)
+)) as $range_counts
+| extract_script_bins as $scripts
+| {
+    pkg_name: (.name // "<unnamed>"),
+    is_private: (if .private == true then true else false end),
+    range_counts: $range_counts,
+    script_count: ($scripts | length),
+    chained_scripts: ($scripts | map(select(.has_chain) | .name)),
+    sample_scripts: ($scripts[:5])
+  }''',
+    },
+    {
+        "name": "eval-pkg-key-presence-and-export-path-audit",
+        "features": ["def-helpers", "paths", "reduce", "setpath", "delpaths"],
+        "filter": r'''def required_fields:
+  ["name", "version", "description", "license", "main", "module", "exports", "types"];
+
+def nested_str_paths:
+  [paths(strings) as $p
+   | {p: ($p | map(tostring) | join("/")), v: getpath($p)}
+   | select(.v | test("\\.(js|mjs|cjs|ts|json)$"))
+  ] | sort_by(.p);
+
+. as $root
+| (reduce required_fields[] as $f (
+  {present: [], missing: []};
+  if ($root | has($f)) and ($root[$f] != null) then .present += [$f] else .missing += [$f] end
+)) as $presence
+| nested_str_paths as $asset_refs
+| {
+    present_fields: $presence.present,
+    missing_fields: $presence.missing,
+    asset_ref_count: ($asset_refs | length),
+    first_asset_refs: ($asset_refs[:6])
+  }''',
+    },
+]
+
 
 def _pick_repo_json_artifact(repo_dir: Path, seen_hashes: set[str] | None = None) -> tuple[str, Any, str] | None:
     """Pick the richest real JSON file (450B..9.5KB) from a cloned OSS repo with a unique content hash."""
@@ -1047,13 +1203,20 @@ def build_jq_track(excluded_eval_repos: set[str]) -> tuple[list[dict[str, Any]],
 
     def _build_split(pool: list[tuple[str, Path, str, Any]], split: str) -> list[dict[str, Any]]:
         rows: list[dict[str, Any]] = []
+        fam_pool = JQ_EVAL_PROGRAM_FAMILIES if split == "eval" else JQ_PROGRAM_FAMILIES
+        pkg_only_names = {
+            "pkg-dependency-graph-and-semver-fold",
+            "index-cross-join-and-script-audit",
+            "eval-pkg-scripts-and-peer-range-classifier",
+            "eval-pkg-key-presence-and-export-path-audit",
+        }
         for idx, (repo, rdir, rel, obj) in enumerate(pool):
             # Pick a compatible jq program family (pkg-specific ones only on package.json; general ones on any JSON)
             is_pkg = rel.endswith("package.json") or ("dependencies" in obj or "devDependencies" in obj or "scripts" in obj)
             if is_pkg:
-                fam = JQ_PROGRAM_FAMILIES[idx % len(JQ_PROGRAM_FAMILIES)]
+                fam = fam_pool[idx % len(fam_pool)]
             else:
-                general_fams = [f for f in JQ_PROGRAM_FAMILIES if f["name"] not in ("pkg-dependency-graph-and-semver-fold", "index-cross-join-and-script-audit")]
+                general_fams = [f for f in fam_pool if f["name"] not in pkg_only_names]
                 fam = general_fams[idx % len(general_fams)]
 
             jq_filter = fam["filter"].strip()

@@ -914,6 +914,11 @@ def evaluate_polyglot_bench(
         "benchmark_sha256": bench_sha,
         "tracks": sorted({_row_track(r) for r in selected}),
         "seed": seed,
+        "effort": effort,
+        "temperature": temperature,
+        "max_tokens": max_tokens,
+        "max_generated_tokens": max_generated_tokens,
+        "max_turns": max_turns,
     }
     config_path = out_dir / "run_config.json"
     results_path = out_dir / "results.jsonl"
@@ -924,8 +929,18 @@ def evaluate_polyglot_bench(
     if resume and results_path.exists():
         if config_path.exists():
             saved_cfg = json.loads(config_path.read_text(encoding="utf-8"))
-            for key in ("model", "checkpoint", "benchmark_sha256"):
-                if saved_cfg.get(key) != run_identity.get(key):
+            for key in (
+                "model",
+                "checkpoint",
+                "benchmark_sha256",
+                "seed",
+                "effort",
+                "temperature",
+                "max_tokens",
+                "max_generated_tokens",
+                "max_turns",
+            ):
+                if key in saved_cfg and saved_cfg.get(key) != run_identity.get(key):
                     raise ValueError(
                         f"Cannot --resume in {out_dir}: saved {key}={saved_cfg.get(key)!r} != {run_identity.get(key)!r}"
                     )

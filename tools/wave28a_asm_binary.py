@@ -138,7 +138,11 @@ def extract_code_block(pred_text: str) -> str:
 def semantic_json_equal(a: Any, b: Any, *, float_tol: float = 1e-6) -> bool:
     if type(a) is bool or type(b) is bool:
         return type(a) is type(b) and a == b
+    if type(a) is int and type(b) is int:
+        return a == b
     if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        if math.isnan(float(a)) or math.isnan(float(b)):
+            return False
         return math.isclose(float(a), float(b), rel_tol=float_tol, abs_tol=float_tol)
     if type(a) is not type(b):
         return False

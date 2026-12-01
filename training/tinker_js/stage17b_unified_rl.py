@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
+import contextlib
 import copy
 from dataclasses import dataclass
 import json
@@ -52,6 +53,7 @@ from tinker_js.multimodal_stage17 import (  # noqa: E402
     readout_single_prefill,
     format_comparison_markdown,
 )
+from tinker_multimodal.multi_env import classify_interactive_env, create_interactive_env  # noqa: E402
 from tinker_multimodal.visual_loop import VisualLoopEnv  # noqa: E402
 
 
@@ -97,6 +99,22 @@ def compute_visual_loop_reward(
     return float(reward)
 
 
+_BRIDGE_HARD_TRUNC_FAILURES = frozenset({
+    "truncation",
+    "truncated",
+    "malformed-action",
+    "tool_call_schema_error",
+    "thinking_without_text",
+})
+_BRIDGE_BUDGET_FAILURES = frozenset({
+    "turn_budget_exhausted",
+    "generated_token_budget_exhausted",
+    "gen_budget_exhausted",
+    "context_budget_exhausted",
+})
+_BRIDGE_ALL_TRUNC_FAILURES = _BRIDGE_HARD_TRUNC_FAILURES | _BRIDGE_BUDGET_FAILURES
+
+
 def compute_bridge_reward(
     *,
     success: bool,
@@ -108,13 +126,20 @@ def compute_bridge_reward(
     truncation_penalty: float = 0.35,
     concise_bonus: float = 0.12,
 ) -> float:
-    """Deterministic Bridge execution RL reward with external-prefix shaping and truncation penalty."""
+    """Deterministic Bridge execution RL reward with external-prefix shaping and truncation/budget penalties."""
     if success:
         frac = min(1.0, float(max(0, gen_tokens)) / float(max(1, max_generated_tokens)))
         return float(1.0 + concise_bonus * (1.0 - frac))
     fc = str(failure_category or "")
-    if fc in {"truncation", "malformed-action", "tool_call_schema_error", "thinking_without_text"}:
+    if fc in _BRIDGE_HARD_TRUNC_FAILURES:
         return float(-truncation_penalty)
+    if fc in _BRIDGE_BUDGET_FAILURES:
+        shaping = (
+            min(0.25, 0.25 * float(matched_external) / float(expected_external))
+            if (expected_external > 0 and matched_external > 0)
+            else 0.0
+        )
+        return float(shaping - truncation_penalty)
     if expected_external > 0 and matched_external > 0:
         shaping = min(0.35, 0.35 * float(matched_external) / float(expected_external))
         return float(shaping)
@@ -231,6 +256,35 @@ def persist_trajectory_messages(
             item["content"] = new_parts
         saved.append(item)
     return saved
+
+
+def sanitize_ephemeral_image_paths(
+    messages: list[dict[str, Any]],
+    *,
+    repo_root: Path = _REPO_ROOT,
+) -> list[dict[str, Any]]:
+    """Deep-copy `messages`, replacing non-persisted temp `image_path` parts so logs never hold dead `/tmp` paths."""
+    cleaned: list[dict[str, Any]] = []
+    repo_resolved = repo_root.resolve()
+    for msg in messages:
+        item = copy.deepcopy(dict(msg))
+        content = item.get("content")
+        if isinstance(content, list):
+            new_parts: list[dict[str, Any]] = []
+            for part in content:
+                if isinstance(part, dict) and part.get("type") == "image_path" and part.get("path"):
+                    raw_p = Path(str(part["path"]))
+                    resolved = raw_p.resolve() if raw_p.is_absolute() else (repo_resolved / raw_p).resolve()
+                    try:
+                        rel = resolved.relative_to(repo_resolved)
+                        new_parts.append({"type": "image_path", "path": str(rel)})
+                    except ValueError:
+                        new_parts.append({"type": "ephemeral_image_omitted", "filename": raw_p.name})
+                else:
+                    new_parts.append(part)
+            item["content"] = new_parts
+        cleaned.append(item)
+    return cleaned
 
 
 class DifficultyWeightedSampler:
@@ -431,12 +485,21 @@ def run_stage17b_unified_rl(
             assert d is not None
             checked_single += 1
         checked_vloop = 0
-        for row in vloop_pool[:2]:
-            with VisualLoopEnv(row, max_turns=cfg.vloop_max_turns, obs_role="tool") as env:
+        seen_env_kinds: set[str] = set()
+        for row in vloop_pool:
+            ek = classify_interactive_env(row)
+            if ek in seen_env_kinds and checked_vloop >= 2:
+                continue
+            seen_env_kinds.add(ek)
+            env_obj = create_interactive_env(row, max_turns=cfg.vloop_max_turns, obs_role="tool")
+            env_ctx = env_obj if hasattr(env_obj, "__enter__") else contextlib.nullcontext(env_obj)
+            with env_ctx as env:
                 pmsgs = hydrate_multimodal_messages(env.messages, repo_root=_REPO_ROOT, training=False)
                 pmi = renderer.build_generation_prompt(pmsgs, effort=cfg.effort)
                 assert int(pmi.length) <= cfg.max_ctx
                 checked_vloop += 1
+            if checked_vloop >= 6:
+                break
         checked_replay = 0
         for row in replay_pool[:2]:
             ds, ln = build_multimodal_sft_datums(renderer, TrainOnWhat.CUSTOMIZED, row, effort=cfg.effort, max_ctx=cfg.max_ctx)
@@ -606,7 +669,9 @@ def run_stage17b_unified_rl(
                     )
                     grade = rec.get("grade") or {}
                     ok = bool(grade.get("success"))
-                    fc = str(grade.get("failureCategory") or "")
+                    raw_fc = str(grade.get("failureCategory") or "")
+                    raw_reason = str(grade.get("reason") or "")
+                    fc = raw_fc or raw_reason
                     gtok = int(rec.get("generated_tokens") or 0)
                     rew = compute_bridge_reward(
                         success=ok,
@@ -616,7 +681,7 @@ def run_stage17b_unified_rl(
                         matched_external=int(grade.get("matchedExternalCalls") or 0),
                         expected_external=int(grade.get("expectedExternalCalls") or 0),
                     )
-                    is_tr = fc in {"truncation", "malformed-action", "tool_call_schema_error", "thinking_without_text"}
+                    is_tr = fc in _BRIDGE_ALL_TRUNC_FAILURES
                     traj = {
                         "schema": "lm-exe-rl-trajectory/v1",
                         "step": step,
@@ -633,6 +698,7 @@ def run_stage17b_unified_rl(
                         "generated_tokens": gtok,
                         "truncated": is_tr,
                         "failure_category": fc,
+                        "failure_reason": raw_reason,
                         "messages": list(rec.get("messages") or []),
                     }
                     return list(rec.get("samples") or []), rew, ok, is_tr, traj
@@ -778,7 +844,7 @@ def run_stage17b_unified_rl(
                         except Exception as exc:
                             print(f"[stage17b-rl] single group skip: {exc}", flush=True)
 
-            # --- 2) Live multi-turn `VisualLoopEnv` GRPO rollouts ---
+            # --- 2) Live multi-turn interactive env GRPO rollouts (`multi_env.create_interactive_env`) ---
             if vloop_pool and cfg.vloop_tasks_per_step > 0:
                 if diff_sampler is not None:
                     v_rows = diff_sampler.sample_rows(vloop_pool, cfg.vloop_tasks_per_step, rng)
@@ -793,12 +859,21 @@ def run_stage17b_unified_rl(
                     t1_score = 0.0
                     final_score = 0.0
                     final_passed = False
+                    submitted_final = False
                     any_trunc = False
                     used_tool = False
                     total_gen_toks = 0
                     persisted_msgs: list[dict[str, Any]] = []
+                    env_kind = classify_interactive_env(row)
                     with tempfile.TemporaryDirectory(prefix="st17b_vloop_") as td:
-                        with VisualLoopEnv(row, artifact_dir=Path(td), max_turns=cfg.vloop_max_turns, obs_role="tool") as env:
+                        env_obj = create_interactive_env(
+                            row,
+                            artifact_dir=Path(td),
+                            max_turns=cfg.vloop_max_turns,
+                            obs_role="tool",
+                        )
+                        env_ctx = env_obj if hasattr(env_obj, "__enter__") else contextlib.nullcontext(env_obj)
+                        with env_ctx as env:
                             while not env.done:
                                 hmsgs = hydrate_multimodal_messages(env.messages, repo_root=_REPO_ROOT, training=False)
                                 pmi = renderer.build_generation_prompt(hmsgs, effort=cfg.effort)
@@ -833,13 +908,18 @@ def run_stage17b_unified_rl(
                                 if step_res.turn == 1:
                                     t1_score = sc_here
                                 final_score = sc_here
-                                final_passed = bool(step_res.passed)
+                                submitted_final = not bool(step_res.is_tool_call)
+                                final_passed = bool(step_res.passed) and submitted_final
                                 if lps:
                                     turns_data.append((pmi, toks, lps))
                             keep_for_distill = (
-                                final_passed
-                                or (used_tool and final_score >= 0.70 and (final_score - t1_score) > 0.05)
-                            ) and not any_trunc
+                                submitted_final
+                                and (
+                                    final_passed
+                                    or (used_tool and final_score >= 0.70 and (final_score - t1_score) > 0.05)
+                                )
+                                and not any_trunc
+                            )
                             if cfg.record_trajectories:
                                 if keep_for_distill:
                                     # Copy ephemeral `obs_*.png` diff images before `TemporaryDirectory` exits!
@@ -849,7 +929,7 @@ def run_stage17b_unified_rl(
                                         prefix=f"s{step:04d}_{row.get('id', 'vl')}_g{g_idx}",
                                     )
                                 else:
-                                    persisted_msgs = copy.deepcopy(env.messages)
+                                    persisted_msgs = sanitize_ephemeral_image_paths(env.messages)
                     rew = compute_visual_loop_reward(
                         final_passed=final_passed,
                         final_score=final_score,
@@ -862,12 +942,14 @@ def run_stage17b_unified_rl(
                         "schema": "lm-exe-rl-trajectory/v1",
                         "step": step,
                         "source": "visual_loop",
+                        "env_kind": env_kind,
                         "source_name": str(row.get("_source_name", "")),
                         "id": f"step{step:04d}_vloop_{row.get('id', 'task')}_g{g_idx}",
                         "task_id": str(row.get("id") or ""),
                         "family": str(row.get("family") or ""),
                         "track": str(row.get("track") or ""),
                         "passed": final_passed,
+                        "submitted_final": submitted_final,
                         "score": round(float(final_score), 5),
                         "turn1_score": round(float(t1_score), 5),
                         "lift": round(float(lift), 5),
@@ -1016,6 +1098,15 @@ def run_stage17b_unified_rl(
 
         saved = tc.save_state(name=f"stage17b-rl-final-{cfg.rl_steps:06d}").result()
         sampler_saved = tc.save_weights_for_sampler(name=f"stage17b-rl-final-{cfg.rl_steps:06d}").result()
+        final_state_payload: dict[str, Any] = {
+            "completed_step": cfg.rl_steps,
+            "completed": True,
+            "recovery_training_checkpoint": saved.path,
+            "recovery_sampler_checkpoint": sampler_saved.path,
+        }
+        if diff_sampler is not None:
+            final_state_payload["difficulty_sampler"] = diff_sampler.to_dict()
+        state_file.write_text(json.dumps(final_state_payload, indent=2), encoding="utf-8")
         if prev_rec_train and prev_rec_train != cfg.initial_checkpoint and prev_rec_train != saved.path:
             _safe_delete_remote_checkpoint(prev_rec_train)
 

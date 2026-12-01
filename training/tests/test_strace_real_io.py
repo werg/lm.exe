@@ -560,6 +560,45 @@ printf 'LIST=%s FIRST=%s\n' "$list" "$first"
         self.assertEqual(calls, [("fs.readdir", "inbox"), ("fs.readText", "inbox/a.txt")])
         self.assertTrue(_replay_exported(exported)["success"])
 
+    def test_bash_intermediate_overwrite_and_binary_snapshot_fidelity(self) -> None:
+        import tempfile
+        from pathlib import Path
+        from tinker_multilang.execution import _snapshot_sandbox_fs
+
+        task = {
+            "id": "test-strace-bash-overwrite",
+            "family": "test-strace-bash-overwrite",
+            "language": "bash",
+            "executionKind": "cli",
+            "worldMode": "stateful",
+            "realIo": True,
+            "source": "printf first > a.txt\ncat a.txt\nprintf final > a.txt\ncat a.txt\n",
+            "argv": [],
+            "stdin": "",
+            "initialWorld": {"fs": {}},
+        }
+        exported = export_multilang_example(task, trace_format="compact")
+        self.assertEqual(exported["task"]["expectedCli"]["stdout"], "firstfinal")
+        calls = [(c["operation"], c["arguments"], c["result"]) for c in exported["task"]["fixture"]["calls"]]
+        self.assertEqual(
+            calls,
+            [
+                ("fs.writeText", ["a.txt", "first"], None),
+                ("fs.readText", ["a.txt"], "first"),
+                ("fs.writeText", ["a.txt", "final"], None),
+                ("fs.readText", ["a.txt"], "final"),
+            ],
+        )
+        self.assertTrue(_replay_exported(exported)["success"])
+
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td)
+            (p / "b1.bin").write_bytes(b"\x80\xff")
+            (p / "b2.bin").write_bytes(b"\x81\xfe")
+            snap = _snapshot_sandbox_fs(p, set())
+            self.assertNotEqual(snap["b1.bin"], snap["b2.bin"])
+            self.assertTrue(snap["b1.bin"].startswith("base64:"))
+
 
 if __name__ == "__main__":
     unittest.main()
