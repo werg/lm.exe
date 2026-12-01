@@ -1851,6 +1851,7 @@ def build_spec_to_exec_user_prompt(spec_body: str, task: Mapping[str, Any]) -> s
     if exec_kind == "cli":
         cli_lines = [
             f"- Command argv: `{_format_json_compact(task.get('argv', []))}`",
+            '- Completion contract: End with exactly one fenced JSON block `{"kind":"cli","exitCode":<int>,"stdout":"...","stderr":"..."}` (never emit prose outside the fence or `{"kind":"return",...}`).',
         ]
         if task.get("cwd"):
             cli_lines.append(f"- Working directory: `{task['cwd']}`")
@@ -1865,7 +1866,8 @@ def build_spec_to_exec_user_prompt(spec_body: str, task: Mapping[str, Any]) -> s
         sections.append(
             f"### Entry & Inputs\n"
             f"- Entrypoint: `{entry}`\n"
-            f"- Arguments (JSON array): `{args_json}`"
+            f"- Arguments (JSON array): `{args_json}`\n"
+            f'- Completion contract: End with exactly one fenced JSON block `{{"kind":"return","value":...}}` (or `{{"kind":"throw","value":...}}` if an uncaught error is raised; never emit prose outside the fence or `{{"kind":"cli",...}}`).'
         )
 
     initial_world = task.get("initialWorld")

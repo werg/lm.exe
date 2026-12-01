@@ -263,6 +263,7 @@ def bind_safe_candidate_pool(
     candidate_pool: tuple[int, ...],
     *,
     shared_candidate_ids: bool = False,
+    logit_scale: float = 1.0,
 ) -> LogOddsReadoutSpec:
     """Bind a tokenizer-verified zero-collision tail candidate pool onto a `LogOddsReadoutSpec`.
 
@@ -277,6 +278,7 @@ def bind_safe_candidate_pool(
         output_dim=spec.output_dim,
         candidate_pool=candidate_pool,
         shared_candidate_ids=shared_candidate_ids,
+        logit_scale=float(logit_scale),
     )
 
 
@@ -288,12 +290,16 @@ def prepare_num_task_datum(
     effort: float = 0.0,
     include_autonomous_trigger_prefix: bool = True,
     shared_candidate_ids: bool = False,
+    logit_scale: float = 1.0,
 ) -> tuple[Any, list[int], LogOddsReadoutSpec, Any]:
     """Prepare a multimodal/text `tinker_num` task datum with safe zero-collision tail token IDs."""
     from tinker import types
 
     safe_spec = bind_safe_candidate_pool(
-        task.readout_spec, candidate_pool, shared_candidate_ids=shared_candidate_ids
+        task.readout_spec,
+        candidate_pool,
+        shared_candidate_ids=shared_candidate_ids,
+        logit_scale=logit_scale,
     )
     img = getattr(task, "input_image", None)
     imgs = [img] if img is not None else None
@@ -343,6 +349,7 @@ class Stage17MixConfig:
     num_lr: float = 1.2e-4
     num_grad_clip_norm: float = 0.5
     shared_candidate_ids: bool = False
+    num_logit_scale: float = 1.0
     num_tracks: tuple[str, ...] = ("0", "a", "b", "c", "d", "e", "f")
     sft_sources: tuple[dict[str, Any], ...] = ()
 
@@ -438,7 +445,11 @@ def run_stage17_unified_sft(
         num_checked = 0
         for task in num_train[:12]:
             mi, pos, safe_spec, datum = prepare_num_task_datum(
-                renderer, task, candidate_pool, shared_candidate_ids=cfg.shared_candidate_ids
+                renderer,
+                task,
+                candidate_pool,
+                shared_candidate_ids=cfg.shared_candidate_ids,
+                logit_scale=cfg.num_logit_scale,
             )
             assert int(mi.length) <= cfg.max_ctx
             assert len(pos) == safe_spec.num_slots
@@ -510,11 +521,29 @@ def run_stage17_unified_sft(
         rng = np.random.default_rng(17 + start_step)
         print("[stage17] pre-rendering tinker_num train & eval datums...", flush=True)
         prepared_num = [
-            (t, *prepare_num_task_datum(renderer, t, candidate_pool, shared_candidate_ids=cfg.shared_candidate_ids))
+            (
+                t,
+                *prepare_num_task_datum(
+                    renderer,
+                    t,
+                    candidate_pool,
+                    shared_candidate_ids=cfg.shared_candidate_ids,
+                    logit_scale=cfg.num_logit_scale,
+                ),
+            )
             for t in num_train
         ]
         prepared_num_eval = [
-            (t, *prepare_num_task_datum(renderer, t, candidate_pool, shared_candidate_ids=cfg.shared_candidate_ids))
+            (
+                t,
+                *prepare_num_task_datum(
+                    renderer,
+                    t,
+                    candidate_pool,
+                    shared_candidate_ids=cfg.shared_candidate_ids,
+                    logit_scale=cfg.num_logit_scale,
+                ),
+            )
             for t in num_eval
         ]
         prepared_calib = [
@@ -722,6 +751,7 @@ def main(argv: list[str] | None = None) -> int:
         num_lr=float(raw.get("num_lr", 1.2e-4)),
         num_grad_clip_norm=float(raw.get("num_grad_clip_norm", 0.5)),
         shared_candidate_ids=bool(raw.get("shared_candidate_ids", False)),
+        num_logit_scale=float(raw.get("num_logit_scale", 1.0)),
         num_tracks=tuple(raw.get("num_tracks", ("0", "a", "b", "c", "d", "e", "f"))),
         sft_sources=tuple(raw.get("sft_sources", ())),
     )

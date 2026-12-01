@@ -1485,15 +1485,32 @@ def sdf_surface_points(
         cand = pts[band]
         if cand.numel() == 0:
             return np.zeros((0, 3), dtype=np.float32)
-        # Project once onto the zero isosurface via finite-difference normal
+        # Project once onto the zero isosurface via finite-difference normal.
+        # Guard against near-zero gradients (medial axes / flat shells) and clamp Newton step
+        # so ill-conditioned finite differences can never launch points far outside [-bound, bound]^3.
         eps = 2e-3
         d0 = sdf_fn(cand).reshape(-1, 1)
         dx = sdf_fn(cand + torch.tensor([eps, 0.0, 0.0])).reshape(-1, 1) - d0
         dy = sdf_fn(cand + torch.tensor([0.0, eps, 0.0])).reshape(-1, 1) - d0
         dz = sdf_fn(cand + torch.tensor([0.0, 0.0, eps])).reshape(-1, 1) - d0
         g = torch.cat([dx, dy, dz], dim=-1) / eps
-        g_norm = torch.clamp(torch.linalg.norm(g, dim=-1, keepdim=True), min=1e-6)
-        proj = cand - (d0 / g_norm) * (g / g_norm)
+        raw_norm = torch.linalg.norm(g, dim=-1, keepdim=True)
+        valid_grad = (raw_norm.squeeze(-1) >= 0.05) & torch.isfinite(raw_norm.squeeze(-1)) & torch.isfinite(d0.squeeze(-1))
+        if valid_grad.any():
+            cand_v = cand[valid_grad]
+            d0_v = d0[valid_grad]
+            g_v = g[valid_grad]
+            n_v = raw_norm[valid_grad]
+            # Clamp step size to at most 1.5 voxels along unit normal
+            step_len = torch.clamp(d0_v / n_v, min=-1.5 * step, max=1.5 * step)
+            proj = cand_v - step_len * (g_v / n_v)
+            in_bounds = (torch.abs(proj) <= (bound * 1.15)).all(dim=-1)
+            if in_bounds.any():
+                proj = proj[in_bounds]
+            else:
+                proj = cand_v
+        else:
+            proj = cand
         if len(proj) > max_points:
             idx = torch.linspace(0, len(proj) - 1, max_points).long()
             proj = proj[idx]
@@ -1821,7 +1838,11 @@ def verify_3d_prediction(row: dict[str, Any], pred_text: str | None = None) -> d
             return {"passed": False, "score": 0.0, "reason": f"render_error:{type(exc).__name__}:{exc}"}
 
         mv = multiview_ssim_and_iou(pred_views, gt_views)
-        occ_iou = sdf_occupancy_iou(pred_sdf, gt_sdf, grid_n=int(v.get("occ_grid", 26)), bound=float(v.get("occ_bound", 1.35)))
+        # Thin extruded SVG strokes (~0.08) alias badly at grid_n=26 (voxel=0.108); use >=48 for svg_extrude_3d
+        # and >=36 for general SDF/CSG tasks so thin shells and ridges are resolved cleanly.
+        default_occ_grid = 48 if kind == "svg_extrude_3d_multiview" else 36
+        occ_grid = max(int(v.get("occ_grid", 26)), default_occ_grid)
+        occ_iou = sdf_occupancy_iou(pred_sdf, gt_sdf, grid_n=occ_grid, bound=float(v.get("occ_bound", 1.35)))
         novel_key = str(v.get("novel_view_name", views_spec[-1][0]))
         novel_ssim = mv["per_view"][novel_key]["ssim"]
 

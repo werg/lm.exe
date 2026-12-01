@@ -190,11 +190,14 @@ def evaluate_web_vision_bench(
             t0 = time.monotonic()
             prompt_msgs = hydrate_messages(row["messages"][:-1], training=False)
             prompt_mi = renderer.build_generation_prompt(prompt_msgs, effort=effort)
+            # Multi-file stateful web apps emit 4 full files (~6.5-8k tokens) + thinking; ensure >=16384 ceiling.
+            v_kind = str((row.get("verifier") or {}).get("kind") or "")
+            eff_max_tokens = max(max_tokens, 16384) if v_kind == "multifile_web_stateful" else max_tokens
             sres = sampler.sample(
                 prompt=prompt_mi,
                 num_samples=1,
                 sampling_params=types.SamplingParams(
-                    max_tokens=max_tokens,
+                    max_tokens=eff_max_tokens,
                     temperature=temperature,
                     stop=stop_seqs,
                 ),

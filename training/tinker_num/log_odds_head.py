@@ -84,10 +84,13 @@ class LogOddsReadoutSpec:
     output_dim: int | None = None
     candidate_pool: tuple[int, ...] | None = None
     shared_candidate_ids: bool = False
+    logit_scale: float = 1.0
 
     def __post_init__(self) -> None:
         if self.num_slots < 1:
             raise ValueError("num_slots must be >= 1")
+        if self.logit_scale <= 0.0:
+            raise ValueError(f"logit_scale must be > 0, got {self.logit_scale}")
         if not (1 <= self.floats_per_slot <= MAX_DENSE_K - 1):
             raise ValueError(f"floats_per_slot must be in 1..{MAX_DENSE_K - 1}, got {self.floats_per_slot}")
         if self.output_dim is not None and not (1 <= self.output_dim <= self.capacity):
@@ -216,9 +219,10 @@ def extract_multislot_log_odds(
     Preserves autograd graph cleanly for `forward_backward_custom`.
     """
     slices: list[torch.Tensor] = []
+    scale = float(spec.logit_scale)
     for pos in readout_positions:
         row = logprobs[pos]          # [D + 1]
-        z = row[1:] - row[0]         # [D] exact partition-cancelled log-odds
+        z = (row[1:] - row[0]) * scale  # [D] exact partition-cancelled scaled log-odds
         slices.append(z)
     vec = torch.cat(slices, dim=0)   # [M * D]
     return vec[: spec.effective_dim]
@@ -283,12 +287,13 @@ def readout_single_prefill(
         futures.append((batch, fut))
 
     slot_vecs: list[torch.Tensor | None] = [None] * len(readout_positions)
+    scale = float(spec.logit_scale)
     for batch, fut in futures:
         res = fut.result()
         tlp = res.target_prompt_logprobs.to_torch()  # [n_rows, K]
         for slot_idx, pos, _cids in batch:
             row = tlp[pos]
-            slot_vecs[slot_idx] = (row[1:] - row[0]).detach()
+            slot_vecs[slot_idx] = ((row[1:] - row[0]) * scale).detach()
 
     vec = torch.cat([v for v in slot_vecs if v is not None], dim=0)
     return vec[: spec.effective_dim]

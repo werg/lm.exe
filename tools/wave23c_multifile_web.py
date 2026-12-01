@@ -86,22 +86,22 @@ MULTIFILE_BUILD_PROMPTS: list[str] = [
 ]
 
 MULTIFILE_BUGFIX_PROMPTS: list[str] = [
-    "Fix the broken 4-file web app below ({width}x{height} {theme} mode, {fw_label}) so it matches the target screenshot and passes all failing behaviors. Return the complete fixed JSON bundle `{{\"files\": ...}}`.\n\nFailing behavior report:\n{bug_report}\n\nBroken files:\n```json\n{broken_json}\n```",
-    "Multi-file bug triage ({width}x{height}, {theme}): compare the broken 4-file workspace against the target working UI screenshot and resolve every CSS selector, fetch, localStorage, and hash-router defect listed.\n\nReport:\n{bug_report}\n\n```json\n{broken_json}\n```",
-    "Regression hotfix ({width}x{height} {theme}, {fw_label}): inspect the target screenshot and repair all cross-file defects across `index.html`, `styles.css`, `api.js`, and `app.js`. Output `{{\"files\": ...}}`.\n\nFailures:\n{bug_report}\n\n```json\n{broken_json}\n```",
-    "This 4-file SPA regressed visually and behaviorally at {width}x{height} ({theme}). Using the target screenshot and failure report below, return the repaired `{{\"files\": ...}}` JSON bundle.\n\nFailure report:\n{bug_report}\n\n```json\n{broken_json}\n```",
-    "Debug the multi-file codebase below ({width}x{height} {theme} UI). Align layout/theme styling with the target screenshot and fix the broken stateful JS logic.\n\nQA findings:\n{bug_report}\n\n```json\n{broken_json}\n```",
-    "Repair this broken 4-file application (`index.html`, `styles.css`, `api.js`, `app.js`) for {width}x{height} {theme} mode so it visually matches the target screenshot and passes browser checks.\n\nDefects:\n{bug_report}\n\n```json\n{broken_json}\n```",
-    "Front-end incident fix ({width}x{height}, {theme}): cross-file regressions broke styling and client state. Patch the 4 files to match the target screenshot and satisfy the behavior report.\n\nReport:\n{bug_report}\n\n```json\n{broken_json}\n```",
-    "Patch all visual and runtime regressions in the 4-file JSON bundle below ({width}x{height} {theme}, {fw_label}). Return the complete corrected `{{\"files\": ...}}` JSON.\n\nFailing checks:\n{bug_report}\n\n```json\n{broken_json}\n```",
-    "Resolve the multi-file CSS and JavaScript bugs preventing this {width}x{height} {theme} app from matching the target screenshot and passing reload/fetch/routing tests.\n\nIssues:\n{bug_report}\n\n```json\n{broken_json}\n```",
-    "Bugfix request ({width}x{height} {theme}): restore target UI parity (see screenshot) and fix the broken `api.js` / `app.js` / `styles.css` interactions reported below.\n\nFailing report:\n{bug_report}\n\n```json\n{broken_json}\n```",
-    "Audit and repair this broken 4-file web bundle ({width}x{height}, {theme} mode). Ensure visual parity with the target screenshot and full recovery of localStorage, fetch, and hash routing.\n\nReport:\n{bug_report}\n\n```json\n{broken_json}\n```",
-    "Diagnose the cross-file regressions in this {width}x{height} {theme} workspace and return the fixed 4-file JSON `{{\"files\": ...}}` matching the healthy screenshot.\n\nDiagnostics:\n{bug_report}\n\n```json\n{broken_json}\n```",
-    "Stabilize this broken {width}x{height} {theme} SPA ({fw_label}): fix the selector mismatch in `styles.css` and the state/API/router defects in `api.js` and `app.js`.\n\nFailure log:\n{bug_report}\n\n```json\n{broken_json}\n```",
-    "Restore working UI and stateful behavior to this broken 4-file app ({width}x{height} {theme}). Use the target screenshot as visual ground truth and fix every listed failure.\n\nFailures:\n{bug_report}\n\n```json\n{broken_json}\n```",
-    "Multi-file repair ({width}x{height} {theme}): return a clean `{{\"files\": ...}}` JSON bundle fixing all CSS, fetch error-handling, localStorage, and hash-routing regressions.\n\nQA report:\n{bug_report}\n\n```json\n{broken_json}\n```",
-    "Fix the broken 4-file codebase below so its rendered {width}x{height} {theme} UI matches the attached target screenshot and all stateful browser assertions pass.\n\nReport:\n{bug_report}\n\n```json\n{broken_json}\n```",
+    "Fix the broken 4-file web app below ({width}x{height} {theme} mode, {fw_label}) so it matches the target screenshot and passes all failing behaviors. Return a JSON patch `{{\"files\": {{<modified_filename>: <fixed_content>, ...}}}}` containing ONLY the modified file(s) (unmodified files are kept automatically).\n\nFailing behavior report:\n{bug_report}\n\nBroken files:\n```json\n{broken_json}\n```",
+    "Multi-file bug triage ({width}x{height}, {theme}): compare the broken 4-file workspace against the target working UI screenshot and resolve every CSS selector, fetch, localStorage, and hash-router defect listed. Return `{{\"files\": {{...}}}}` with ONLY the modified file(s).\n\nReport:\n{bug_report}\n\n```json\n{broken_json}\n```",
+    "Regression hotfix ({width}x{height} {theme}, {fw_label}): inspect the target screenshot and repair all cross-file defects across `index.html`, `styles.css`, `api.js`, and `app.js`. Output `{{\"files\": {{...}}}}` containing ONLY the changed file(s).\n\nFailures:\n{bug_report}\n\n```json\n{broken_json}\n```",
+    "This 4-file SPA regressed visually and behaviorally at {width}x{height} ({theme}). Using the target screenshot and failure report below, return a JSON patch `{{\"files\": {{...}}}}` with ONLY the modified file(s).\n\nFailure report:\n{bug_report}\n\n```json\n{broken_json}\n```",
+    "Debug the multi-file codebase below ({width}x{height} {theme} UI). Align layout/theme styling with the target screenshot and fix the broken stateful JS logic. Output `{{\"files\": {{...}}}}` containing ONLY the modified file(s).\n\nQA findings:\n{bug_report}\n\n```json\n{broken_json}\n```",
+    "Repair this broken 4-file application (`index.html`, `styles.css`, `api.js`, `app.js`) for {width}x{height} {theme} mode so it visually matches the target screenshot and passes browser checks. Return `{{\"files\": {{...}}}}` with ONLY the modified file(s).\n\nDefects:\n{bug_report}\n\n```json\n{broken_json}\n```",
+    "Front-end incident fix ({width}x{height}, {theme}): cross-file regressions broke styling and client state. Patch the affected file(s) in `{{\"files\": {{...}}}}` (omit unchanged files) to match the target screenshot and satisfy the behavior report.\n\nReport:\n{bug_report}\n\n```json\n{broken_json}\n```",
+    "Patch all visual and runtime regressions in the 4-file JSON bundle below ({width}x{height} {theme}, {fw_label}). Return a JSON patch `{{\"files\": {{...}}}}` containing ONLY the modified file(s).\n\nFailing checks:\n{bug_report}\n\n```json\n{broken_json}\n```",
+    "Resolve the multi-file CSS and JavaScript bugs preventing this {width}x{height} {theme} app from matching the target screenshot and passing reload/fetch/routing tests. Output `{{\"files\": {{...}}}}` with ONLY the modified file(s).\n\nIssues:\n{bug_report}\n\n```json\n{broken_json}\n```",
+    "Bugfix request ({width}x{height} {theme}): restore target UI parity (see screenshot) and fix the broken `api.js` / `app.js` / `styles.css` interactions reported below. Return `{{\"files\": {{...}}}}` with ONLY the modified file(s).\n\nFailing report:\n{bug_report}\n\n```json\n{broken_json}\n```",
+    "Audit and repair this broken 4-file web bundle ({width}x{height}, {theme} mode). Ensure visual parity with the target screenshot and full recovery of localStorage, fetch, and hash routing. Output `{{\"files\": {{...}}}}` with ONLY the modified file(s).\n\nReport:\n{bug_report}\n\n```json\n{broken_json}\n```",
+    "Diagnose the cross-file regressions in this {width}x{height} {theme} workspace and return a JSON patch `{{\"files\": {{...}}}}` with ONLY the modified file(s) matching the healthy screenshot.\n\nDiagnostics:\n{bug_report}\n\n```json\n{broken_json}\n```",
+    "Stabilize this broken {width}x{height} {theme} SPA ({fw_label}): fix the selector mismatch in `styles.css` and the state/API/router defects in `api.js` and `app.js`. Return `{{\"files\": {{...}}}}` with ONLY the modified file(s).\n\nFailure log:\n{bug_report}\n\n```json\n{broken_json}\n```",
+    "Restore working UI and stateful behavior to this broken 4-file app ({width}x{height} {theme}). Use the target screenshot as visual ground truth and return `{{\"files\": {{...}}}}` with ONLY the modified file(s).\n\nFailures:\n{bug_report}\n\n```json\n{broken_json}\n```",
+    "Multi-file repair ({width}x{height} {theme}): return a clean `{{\"files\": {{...}}}}` JSON patch containing ONLY the modified file(s) fixing all CSS, fetch error-handling, localStorage, and hash-routing regressions.\n\nQA report:\n{bug_report}\n\n```json\n{broken_json}\n```",
+    "Fix the broken 4-file codebase below so its rendered {width}x{height} {theme} UI matches the attached target screenshot and all stateful browser assertions pass. Return `{{\"files\": {{...}}}}` containing ONLY the modified file(s).\n\nReport:\n{bug_report}\n\n```json\n{broken_json}\n```",
 ]
 
 
@@ -1005,6 +1005,10 @@ class _QuietDirHandler(http.server.SimpleHTTPRequestHandler):
     def __init__(self, *args: Any, directory: str, **kwargs: Any) -> None:
         super().__init__(*args, directory=directory, **kwargs)
 
+    def end_headers(self) -> None:
+        self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+        super().end_headers()
+
     def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
         return
 
@@ -1368,7 +1372,7 @@ def verify_multifile_web_prediction(row: dict[str, Any], pred_text: str | None =
                 _inject_test_harness(files["index.html"], pass1_js), encoding="utf-8"
             )
             res1 = _run_chrome_dump_url(
-                f"http://127.0.0.1:{port}/index.html", profile_dir, width=w, height=h, virtual_time_ms=2200
+                f"http://127.0.0.1:{port}/index.html?pass=1", profile_dir, width=w, height=h, virtual_time_ms=3500
             )
             if not res1.get("ok"):
                 return {
@@ -1379,12 +1383,12 @@ def verify_multifile_web_prediction(row: dict[str, Any], pred_text: str | None =
                     "dom_error": f"pass1:{res1.get('error')}",
                 }
 
-            # Pass 2: true browser reload against same ephemeral origin + profile_dir
+            # Pass 2: true browser reload against same ephemeral origin + profile_dir (cache-busted query)
             (dom_dir / "index.html").write_text(
                 _inject_test_harness(files["index.html"], pass2_js), encoding="utf-8"
             )
             res2 = _run_chrome_dump_url(
-                f"http://127.0.0.1:{port}/index.html", profile_dir, width=w, height=h, virtual_time_ms=1800
+                f"http://127.0.0.1:{port}/index.html?pass=2", profile_dir, width=w, height=h, virtual_time_ms=2800
             )
             if not res2.get("ok"):
                 return {

@@ -529,6 +529,36 @@ def _extract_semantic_json(body_html: str) -> tuple[str, dict[str, Any]] | None:
     return None
 
 
+HTML2JSON_SCHEMA_RULES: dict[str, str] = {
+    "table": (
+        "Extraction rules: `headers` is the flat list of ALL `<th>` cell texts in document order "
+        "(including row-header `<th>` cells inside `<tbody>`); `rows` is the list of `<tr>` rows that contain "
+        "at least one `<td>` cell, containing ONLY that row's `<td>` texts in order (preserve `\"\"` for empty `<td>` cells; "
+        "do NOT put `<th>` cells into `rows` and do NOT invent headers)."
+    ),
+    "form": (
+        "Extraction rules: `headings` contains ONLY non-empty `<h1>`–`<h6>` text strings in document order "
+        "(empty `[]` if none — do NOT include `<label>`, `<legend>`, or `<p>` elements); `fields` lists every "
+        "`<input>`, `<select>`, and `<textarea>` in document order with `tag`, `type` (`input` defaults to `\"text\"`, "
+        "`select`/`textarea` use `\"\"`), `name`, `placeholder` (missing string attrs as `\"\"`), and boolean `required`."
+    ),
+    "navigation": (
+        "Extraction rules: `headings` contains ONLY non-empty `<h1>`–`<h6>` text strings in document order "
+        "(empty `[]` if none — do NOT put `<a>` links in `headings`); `links` lists every `<a>` with non-empty visible "
+        "text in document order (preserving duplicates) as `{\"text\": ..., \"href\": ...}`."
+    ),
+    "list": (
+        "Extraction rules: `headings` contains ONLY non-empty `<h1>`–`<h6>` text strings in document order "
+        "(empty `[]` if none); `items` lists every non-empty `<li>` text in document order."
+    ),
+    "article_outline": (
+        "Extraction rules: `headings` lists ONLY non-empty `<h1>`–`<h6>` elements as `{\"level\": int, \"text\": str}` "
+        "in document order; `links` lists every `<a>` with non-empty visible text as `{\"text\": ..., \"href\": ...}`; "
+        "`word_count` is the total count of whitespace-delimited visible text tokens in the component."
+    ),
+}
+
+
 def _build_one_html2json(comp: dict[str, Any]) -> dict[str, Any] | None:
     parsed = _extract_semantic_json(comp["body_html"])
     if parsed is None:
@@ -549,8 +579,10 @@ def _build_one_html2json(comp: dict[str, Any]) -> dict[str, Any] | None:
         "list": '{"schema":"list","headings":[...],"items":[...]}',
         "article_outline": '{"schema":"article_outline","headings":[{"level":int,"text":...}],"links":[{"text":...,"href":...}],"word_count":int}',
     }[schema_name]
+    rules = HTML2JSON_SCHEMA_RULES[schema_name]
     user_text = (
-        f"Extract structured data from this real UI component into exact JSON matching schema `{schema_desc}`.\n\n"
+        f"Extract structured data from this real UI component into exact JSON matching schema `{schema_desc}`.\n"
+        f"{rules}\n\n"
         f"```html\n{comp['body_html']}\n```"
     )
     verifier = {

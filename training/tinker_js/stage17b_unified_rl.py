@@ -261,6 +261,7 @@ class Stage17BRLConfig:
     num_batch_size: int = 8
     num_every_n_steps: int = 4
     shared_candidate_ids: bool = True
+    num_logit_scale: float = 1.0
     record_trajectories: bool = True
     checkpoint_every: int = 10
     concurrency: int = 6
@@ -407,11 +408,29 @@ def run_stage17b_unified_rl(
             )
 
         prepared_num = [
-            (t, *prepare_num_task_datum(renderer, t, candidate_pool, shared_candidate_ids=cfg.shared_candidate_ids))
+            (
+                t,
+                *prepare_num_task_datum(
+                    renderer,
+                    t,
+                    candidate_pool,
+                    shared_candidate_ids=cfg.shared_candidate_ids,
+                    logit_scale=cfg.num_logit_scale,
+                ),
+            )
             for t in num_train
         ]
         prepared_num_eval = [
-            (t, *prepare_num_task_datum(renderer, t, candidate_pool, shared_candidate_ids=cfg.shared_candidate_ids))
+            (
+                t,
+                *prepare_num_task_datum(
+                    renderer,
+                    t,
+                    candidate_pool,
+                    shared_candidate_ids=cfg.shared_candidate_ids,
+                    logit_scale=cfg.num_logit_scale,
+                ),
+            )
             for t in num_eval
         ]
         rng = np.random.default_rng(1700 + start_step)
@@ -945,6 +964,7 @@ def main(argv: list[str] | None = None) -> int:
         num_batch_size=int(raw.get("num_batch_size", 8)),
         num_every_n_steps=int(raw.get("num_every_n_steps", 4)),
         shared_candidate_ids=bool(raw.get("shared_candidate_ids", True)),
+        num_logit_scale=float(raw.get("num_logit_scale", 1.0)),
         record_trajectories=bool(raw.get("record_trajectories", True)),
         checkpoint_every=int(raw.get("checkpoint_every", 10)),
         concurrency=int(raw.get("concurrency", 6)),

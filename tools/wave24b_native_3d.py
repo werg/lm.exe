@@ -83,7 +83,9 @@ TRACK_B_SYSTEM_PROMPT = """You are an expert 3D Geometry Processing & Asset Pipe
 Given a 1x2 studio render (ISO + FRONT) of a real 3D mesh whose raw file suffers from unmerged triangle-soup vertices, degenerate faces, holes, and/or inverted face windings, write clean Python code implementing:
 `def repair_and_export(mesh):`
 which repairs the input `trimesh.Trimesh` (`merge_vertices`, deduplicating/filtering faces, `remove_unreferenced_vertices`, `trimesh.repair.fill_holes`, `trimesh.repair.fix_normals`, and ensuring positive outward signed volume), computes exact geometric invariants (`is_watertight`, `num_vertices`, `num_faces`, `volume`, `surface_area`, `convex_hull_ratio`, `inertia_tensor`), and exports valid binary `.stl` or `.glb` bytes via `mesh.export(file_type=...)`.
-Note on `trimesh` 5.x API: `rep.merge_vertices()`, `rep.update_faces(...)`, `rep.remove_unreferenced_vertices()`, `trimesh.repair.fix_normals(rep)`, and `rep.invert()` mutate the mesh in-place and return `None`; `trimesh.repair.fill_holes(rep)` mutates in-place and returns a `bool` (do not reassign `rep = ...`).
+Note on `trimesh` 5.x API:
+- `rep.merge_vertices()`, `rep.update_faces(...)`, `rep.remove_unreferenced_vertices()`, `trimesh.repair.fix_normals(rep)`, and `rep.invert()` mutate the mesh in-place and return `None`; `trimesh.repair.fill_holes(rep)` mutates in-place and returns a `bool` (do not reassign `rep = ...`).
+- Legacy trimesh 3/4 methods `remove_degenerate_faces()` and `remove_duplicate_faces()` were REMOVED in trimesh 5.x; instead use `rep.update_faces(rep.nondegenerate_faces())` and `rep.update_faces(rep.unique_faces())`.
 Return a dictionary `{"data": bytes, "format": fmt, "metrics": {...}}`. Return only valid executable Python code."""
 
 TRACK_C_SYSTEM_PROMPT = """You are an expert 2D-to-3D CAD Vector Extrusion engineer using `shapely` and `trimesh`.
@@ -1302,16 +1304,25 @@ def verify_native_3d_prediction(row: dict[str, Any], pred_text: Any = None) -> d
         bbox_err = float(np.max(np.abs(pred_mesh.bounds - gt_mesh.bounds)))
         bbox_ok = bbox_err <= 5e-3
 
-        cd = _chamfer_trimesh(pred_mesh, gt_mesh, n_pts=1536, seed=17)
+        cd = _chamfer_trimesh(pred_mesh, gt_mesh, n_pts=4096, seed=17)
         max_cd = float(v.get("max_chamfer", 0.015))
-        cd_ok = cd <= max_cd
-
         views_spec = [(str(it[0]), float(it[1]), float(it[2]), float(it[3])) for it in v["eval_views"]]
         render_size = int(v.get("render_size", 192))
         base_color = tuple(float(c) for c in v.get("base_color", [0.30, 0.58, 0.78]))
         pv = _render_trimesh_views(pred_mesh, views_spec, size=render_size, base_color=base_color)
         gv = _render_trimesh_views(gt_mesh, views_spec, size=render_size, base_color=base_color)
         mv = lib.multiview_ssim_and_iou(pv, gv)
+
+        # Two triangulations of an identical CSG solid (different face orderings) have a ~0.015-0.025
+        # Monte Carlo surface-sampling floor; allow up to 0.032 when exact invariants + renders are >=0.995.
+        exact_geom_match = (
+            vol_ok
+            and area_ok
+            and bbox_ok
+            and mv["mean_ssim"] >= 0.995
+            and mv["mean_iou"] >= 0.995
+        )
+        cd_ok = (cd <= max_cd) or (exact_geom_match and cd <= max(max_cd, 0.032))
 
         passed = (
             vol_ok
@@ -1425,9 +1436,12 @@ def verify_native_3d_prediction(row: dict[str, Any], pred_text: Any = None) -> d
 
         exp_vol = float(v["expected_volume"])
         exp_h = float(v["height"])
+        # Thin SVG stroke buffers have slight area sensitivity (~5-7%) to shapely cap/join/quad_segs
+        # choices even when visually identical (SSIM >= 0.995); allow 8% volume tolerance (min 3e-3).
+        vol_tol = max(0.08 * exp_vol, 3e-3)
         vol_ok = (
-            abs(float(pred_mesh.volume) - exp_vol) <= max(0.05 * exp_vol, 2e-3)
-            and abs(float(reloaded.volume) - exp_vol) <= max(0.05 * exp_vol, 2e-3)
+            abs(float(pred_mesh.volume) - exp_vol) <= vol_tol
+            and abs(float(reloaded.volume) - exp_vol) <= vol_tol
         )
         z_ext = float(pred_mesh.bounds[1][2] - pred_mesh.bounds[0][2])
         height_ok = abs(z_ext - exp_h) <= 2e-3

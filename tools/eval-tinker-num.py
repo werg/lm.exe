@@ -53,6 +53,7 @@ def evaluate_tinker_num_checkpoint(
     cfg = Stage17MixConfig(
         model=str(raw_cfg.get("model", Stage17MixConfig.model)),
         shared_candidate_ids=bool(raw_cfg.get("shared_candidate_ids", False)),
+        num_logit_scale=float(raw_cfg.get("num_logit_scale", 1.0)),
         num_tracks=tuple(raw_cfg.get("num_tracks", Stage17MixConfig.num_tracks)),
     )
     tok = tokenizer_utils.get_tokenizer(cfg.model)
@@ -72,13 +73,39 @@ def evaluate_tinker_num_checkpoint(
     if limit > 0:
         num_eval = num_eval[:limit]
 
+    # Compute deterministic z=0 constant baseline locally on the exact same eval tasks
+    zero_by_track: dict[str, list[dict[str, float]]] = {}
+    for t in num_eval:
+        z0 = torch.zeros(t.readout_spec.effective_dim, dtype=torch.float32)
+        with torch.no_grad():
+            loss_0, m_0 = compute_num_loss(z0, t)
+        zm = {k: float(v) for k, v in m_0.items()}
+        zm["loss"] = float(loss_0.item())
+        zero_by_track.setdefault(num_task_track_name(t), []).append(zm)
+    zero_baseline_summary = {
+        k: {
+            "count": len(rows),
+            **{mk: round(float(np.mean([row[mk] for row in rows])), 5) for mk in rows[0]},
+        }
+        for k, rows in sorted(zero_by_track.items())
+    }
+
     print(
         f"[eval-num] label={label} tasks={len(num_eval)} shared_ids={cfg.shared_candidate_ids} "
-        f"checkpoint={checkpoint or cfg.model}",
+        f"logit_scale={cfg.num_logit_scale} checkpoint={checkpoint or cfg.model}",
         flush=True,
     )
     prepared = [
-        (t, *prepare_num_task_datum(renderer, t, candidate_pool, shared_candidate_ids=cfg.shared_candidate_ids))
+        (
+            t,
+            *prepare_num_task_datum(
+                renderer,
+                t,
+                candidate_pool,
+                shared_candidate_ids=cfg.shared_candidate_ids,
+                logit_scale=cfg.num_logit_scale,
+            ),
+        )
         for t in num_eval
     ]
 
@@ -151,15 +178,40 @@ def evaluate_tinker_num_checkpoint(
                 ok_count += 1
                 by_track.setdefault(r["track"], []).append(r["metrics"])
 
-        eval_num_summary = {
-            k: {
+        eval_num_summary = {}
+        beats_zero_count = 0
+        for k, rows in sorted(by_track.items()):
+            entry = {
                 "count": len(rows),
                 **{mk: round(float(np.mean([row[mk] for row in rows])), 5) for mk in rows[0]},
             }
-            for k, rows in sorted(by_track.items())
-        }
+            z0_entry = zero_baseline_summary.get(k)
+            if z0_entry:
+                z0_loss = float(z0_entry["loss"])
+                entry["zero_baseline_loss"] = z0_loss
+                entry["beats_zero"] = bool(entry["loss"] < z0_loss)
+                if entry["beats_zero"]:
+                    beats_zero_count += 1
+                for km in ("mv_ssim", "ssim", "nrmse", "kkt_residual", "traj_rmse", "val_acc"):
+                    if km in z0_entry:
+                        entry[f"zero_baseline_{km}"] = float(z0_entry[km])
+                        break
+            eval_num_summary[k] = entry
+
         md = format_comparison_markdown(eval_num_summary)
-        (output_dir / "num_scoreboard_full.md").write_text(md, encoding="utf-8")
+        z_lines = [
+            "",
+            f"## Constant-Zero (`z=0`) Baseline Comparison ({beats_zero_count}/{len(eval_num_summary)} subtracks beat `z=0`)",
+            "",
+            "| Subtrack | Model Loss | `z=0` Loss | Beats `z=0`? |",
+            "|---|---:|---:|:---:|",
+        ]
+        for k, entry in sorted(eval_num_summary.items()):
+            z_lines.append(
+                f"| `{k}` | {entry['loss']:.4f} | {entry.get('zero_baseline_loss', float('nan')):.4f} | "
+                f"{'YES' if entry.get('beats_zero') else 'NO'} |"
+            )
+        (output_dir / "num_scoreboard_full.md").write_text(md + "\n" + "\n".join(z_lines) + "\n", encoding="utf-8")
 
         summary = {
             "label": label,
@@ -169,8 +221,11 @@ def evaluate_tinker_num_checkpoint(
             "total_tasks": len(records),
             "evaluated_ok": ok_count,
             "errors": len(records) - ok_count,
+            "subtracks_beating_zero": beats_zero_count,
+            "subtracks_total": len(eval_num_summary),
             "elapsed_seconds": round(time.monotonic() - t0, 2),
             "eval_num_summary": eval_num_summary,
+            "zero_baseline_summary": zero_baseline_summary,
         }
         (output_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
         print(
