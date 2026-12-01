@@ -239,6 +239,34 @@ def build_graph_from_spec(spec: dict[str, Any]) -> sp.csr_matrix:
         W = _build_weighted_mesh_2d(int(spec["nx"]), int(spec["ny"]), int(spec.get("seed", 19)))
         d = np.asarray(W.sum(axis=1)).ravel()
         return (sp.diags(d + 0.15, format="csr") - W).tocsr()
+    if src == "oss_ast_signed":
+        A = _extract_oss_ast_graph(spec["repo"], int(spec.get("target_n", 470)), symmetrize=True)
+        U = sp.triu(A, k=1).tocoo()
+        rng = np.random.default_rng(int(spec.get("seed", 137)))
+        signs = rng.choice(np.array([-1.0, 1.0]), size=U.nnz, p=[0.35, 0.65])
+        weights = signs * rng.uniform(0.5, 2.0, size=U.nnz)
+        W_u = sp.csr_matrix((weights, (U.row, U.col)), shape=A.shape)
+        W = (W_u + W_u.T).tocsr()
+        W.setdiag(0.0)
+        W.eliminate_zeros()
+        return W
+    if src == "mesh2d_permuted":
+        A = _build_mesh_adj_2d(int(spec["nx"]), int(spec["ny"]), float(spec.get("wx", 1.0)), float(spec.get("wy", 1.0)))
+        rng = np.random.default_rng(int(spec.get("seed", 123)))
+        perm0 = rng.permutation(A.shape[0])
+        return A[perm0][:, perm0].tocsr()
+    if src == "oss_ast_conn_weighted":
+        A = _extract_oss_ast_graph(spec["repo"], int(spec.get("target_n", 470)), symmetrize=True)
+        n = A.shape[0]
+        ring = sp.diags([1.0, 1.0], [-1, 1], shape=(n, n), format="csr")
+        M = ((A + ring) > 0).astype(np.float64).tocsr()
+        M.setdiag(0.0)
+        M.eliminate_zeros()
+        U = sp.triu(M, k=1).tocoo()
+        rng = np.random.default_rng(int(spec.get("seed", 105)))
+        w = rng.uniform(0.3, 4.0, size=U.nnz)
+        W_u = sp.csr_matrix((w, (U.row, U.col)), shape=M.shape)
+        return (W_u + W_u.T).tocsr()
     raise ValueError(f"Unknown graph spec source={src}")
 
 
@@ -2095,6 +2123,709 @@ def sparse_ppr_diffusion_solve(A, x, alpha=2.0):
 """,
             "thinking": "Assemble SPD `M = I + alpha * L_sym` in CSR and solve via Jacobi-preconditioned `spla.cg`.",
         },
+        # -------------------------------------------------------------------
+        # Eval-only Unseen Algorithms (15 new distinct sparse algorithms;
+        # 0 overlap with train algo_keys or gold solutions!)
+        # -------------------------------------------------------------------
+        "signed_graph_norm_laplacian": {
+            "fn_name": "signed_normalized_laplacian",
+            "spec": "Compute the Kunegis signed-graph symmetric normalized Laplacian `L_bar = I - D_abs^{-1/2} W D_abs^{-1/2}` where `D_abs = diag(sum_j |W_ij|)` for sparse symmetric signed adjacency `W` (containing both positive and negative edge weights), safely handling zero-degree isolated nodes (`0^{-1/2} -> 0`), eliminating explicit zeros, and returning a `scipy.sparse.csr_matrix` with zero dense conversion.",
+            "gold": """
+import numpy as np
+import scipy.sparse as sp
+
+def signed_normalized_laplacian(W: sp.csr_matrix) -> sp.csr_matrix:
+    W = W.tocsr().astype(np.float64)
+    n = W.shape[0]
+    abs_deg = np.asarray(np.abs(W).sum(axis=1)).ravel()
+    inv_sqrt = np.where(abs_deg > 0.0, 1.0 / np.sqrt(np.where(abs_deg > 0.0, abs_deg, 1.0)), 0.0)
+    D_inv = sp.diags(inv_sqrt, format="csr")
+    L_bar = (sp.eye(n, format="csr", dtype=np.float64) - D_inv @ W @ D_inv).tocsr()
+    L_bar.eliminate_zeros()
+    return L_bar
+""",
+            "neg_dense": """
+import numpy as np, scipy.sparse as sp
+def signed_normalized_laplacian(W: sp.csr_matrix) -> sp.csr_matrix:
+    M = W.toarray()
+    d = np.abs(M).sum(axis=1)
+    s = np.where(d > 0.0, 1.0 / np.sqrt(np.where(d > 0.0, d, 1.0)), 0.0)
+    return sp.csr_matrix(np.eye(M.shape[0]) - (s[:, None] * M) * s[None, :])
+""",
+            "neg_buggy": """
+import numpy as np, scipy.sparse as sp
+def signed_normalized_laplacian(W: sp.csr_matrix) -> sp.csr_matrix:
+    # BUG: uses signed row sum instead of absolute-weight degree D_abs!
+    W = W.tocsr().astype(np.float64)
+    n = W.shape[0]
+    deg = np.maximum(np.asarray(W.sum(axis=1)).ravel(), 0.0)
+    s = np.where(deg > 0.0, 1.0 / np.sqrt(np.where(deg > 0.0, deg, 1.0)), 0.0)
+    D = sp.diags(s, format="csr")
+    return (sp.eye(n, format="csr", dtype=np.float64) - D @ W @ D).tocsr()
+""",
+            "thinking": "For a signed graph `W` with negative weights, compute the unsigned absolute degree `abs_deg = np.abs(W).sum(axis=1)` so `D_abs` is non-negative and `L_bar = I - D_abs^{-1/2} W D_abs^{-1/2}` is symmetric positive semidefinite purely in CSR.",
+        },
+        "sinkhorn_knopp_scaling": {
+            "fn_name": "sparse_sinkhorn_scaling",
+            "spec": "Given nonnegative sparse matrix `A`, form the regularized matrix `M = A + gamma * I` and compute positive Sinkhorn-Knopp diagonal scaling vectors `(r, c)` (`r > 0`, `c > 0`) and doubly-stochastic sparse CSR matrix `P = sp.diags(r) @ M @ sp.diags(c)` satisfying `max(||P 1 - 1||_inf, ||P^T 1 - 1||_inf) <= 1e-6` purely via sparse SpMV without dense conversion. Return `(r, c, P)`.",
+            "gold": """
+import numpy as np
+import scipy.sparse as sp
+
+def sparse_sinkhorn_scaling(
+    A: sp.csr_matrix,
+    gamma: float = 2.0,
+    tol: float = 1e-10,
+    max_iter: int = 1200,
+) -> tuple[np.ndarray, np.ndarray, sp.csr_matrix]:
+    M = (A.tocsr().astype(np.float64) + gamma * sp.eye(A.shape[0], format="csr", dtype=np.float64)).tocsr()
+    MT = M.T.tocsr()
+    n = M.shape[0]
+    r = np.ones(n, dtype=np.float64)
+    c = np.ones(n, dtype=np.float64)
+    for _ in range(max_iter):
+        r = 1.0 / (M @ c)
+        c = 1.0 / (MT @ r)
+        row_err = float(np.max(np.abs(r * (M @ c) - 1.0)))
+        col_err = float(np.max(np.abs(c * (MT @ r) - 1.0)))
+        if max(row_err, col_err) <= tol:
+            break
+    P = (sp.diags(r, format="csr") @ M @ sp.diags(c, format="csr")).tocsr()
+    return r, c, P
+""",
+            "neg_dense": """
+import numpy as np, scipy.sparse as sp
+def sparse_sinkhorn_scaling(A, gamma=2.0, tol=1e-10, max_iter=1200):
+    M = A.toarray() + gamma * np.eye(A.shape[0])
+    r = np.ones(M.shape[0]); c = np.ones(M.shape[0])
+    for _ in range(max_iter):
+        r = 1.0 / (M @ c); c = 1.0 / (M.T @ r)
+    return r, c, sp.csr_matrix((r[:, None] * M) * c[None, :])
+""",
+            "neg_buggy": """
+import numpy as np, scipy.sparse as sp
+def sparse_sinkhorn_scaling(A, gamma=2.0, tol=1e-10, max_iter=1200):
+    # BUG: performs only a single row/column scaling sweep (not doubly stochastic!)
+    M = (A.tocsr().astype(np.float64) + gamma * sp.eye(A.shape[0], format="csr")).tocsr()
+    r = 1.0 / np.asarray(M.sum(axis=1)).ravel()
+    c = 1.0 / (M.T @ r)
+    P = (sp.diags(r, format="csr") @ M @ sp.diags(c, format="csr")).tocsr()
+    return r, c, P
+""",
+            "thinking": "Adding `gamma * I` guarantees strictly positive diagonal (total support), so alternating sparse SpMV updates `r = 1 / (M @ c)` and `c = 1 / (M.T @ r)` converge cleanly to doubly-stochastic `P = diag(r) M diag(c)` in `O(nnz)` per step.",
+        },
+        "rcm_bandwidth_reorder": {
+            "fn_name": "sparse_rcm_reorder",
+            "spec": "Compute a Reverse Cuthill-McKee (RCM) bandwidth-reducing symmetric permutation `perm` of sparse symmetric matrix `A` using `scipy.sparse.csgraph.reverse_cuthill_mckee(A, symmetric_mode=True)`, assemble the symmetrically permuted sparse CSR matrix `P = A[perm][:, perm].tocsr()`, and compute exact half-bandwidths `bw_orig = max_{a_ij != 0} |i - j|` and `bw_new = max_{p_ij != 0} |i - j|` from COO coordinates without dense conversion. Return `(perm, P, bw_orig, bw_new)`.",
+            "gold": """
+import numpy as np
+import scipy.sparse as sp
+from scipy.sparse.csgraph import reverse_cuthill_mckee
+
+def sparse_rcm_reorder(A: sp.csr_matrix) -> tuple[np.ndarray, sp.csr_matrix, int, int]:
+    M = A.tocsr().astype(np.float64)
+    M.eliminate_zeros()
+    coo_orig = M.tocoo()
+    bw_orig = int(np.max(np.abs(coo_orig.row - coo_orig.col))) if coo_orig.nnz > 0 else 0
+    perm = np.asarray(reverse_cuthill_mckee(M, symmetric_mode=True), dtype=np.int64)
+    P = M[perm][:, perm].tocsr()
+    P.eliminate_zeros()
+    coo_new = P.tocoo()
+    bw_new = int(np.max(np.abs(coo_new.row - coo_new.col))) if coo_new.nnz > 0 else 0
+    return perm, P, bw_orig, bw_new
+""",
+            "neg_dense": """
+import numpy as np, scipy.sparse as sp
+from scipy.sparse.csgraph import reverse_cuthill_mckee
+def sparse_rcm_reorder(A):
+    M = A.toarray()
+    r0, c0 = np.nonzero(M)
+    bw0 = int(np.max(np.abs(r0 - c0)))
+    perm = reverse_cuthill_mckee(A, symmetric_mode=True)
+    P = M[np.ix_(perm, perm)]
+    r1, c1 = np.nonzero(P)
+    return perm, sp.csr_matrix(P), bw0, int(np.max(np.abs(r1 - c1)))
+""",
+            "neg_buggy": """
+import numpy as np, scipy.sparse as sp
+def sparse_rcm_reorder(A):
+    # BUG: identity permutation achieves zero bandwidth reduction!
+    M = A.tocsr().astype(np.float64)
+    coo = M.tocoo()
+    bw = int(np.max(np.abs(coo.row - coo.col))) if coo.nnz > 0 else 0
+    return np.arange(M.shape[0], dtype=np.int64), M, bw, bw
+""",
+            "thinking": "Compute original half-bandwidth directly from `M.tocoo()` indices `max(|row - col|)`, run `reverse_cuthill_mckee(M, symmetric_mode=True)`, apply symmetric CSR slicing `P = M[perm][:, perm].tocsr()`, and measure `bw_new` from `P.tocoo()`.",
+        },
+        "sparse_sssp_dijkstra": {
+            "fn_name": "sparse_weighted_sssp_harmonic",
+            "spec": "Given connected undirected positive-weighted sparse graph `A` and source indices `sources` (shape `(K,)`), compute the exact multi-source weighted shortest-path distance matrix `D` of shape `(K, N)` via `scipy.sparse.csgraph.dijkstra(A, directed=False, indices=sources)` and per-source harmonic closeness centrality `h[k] = sum_{j != sources[k]} 1.0 / D[k, j]` without dense conversion. Return `(D, h)`.",
+            "gold": """
+import numpy as np
+import scipy.sparse as sp
+from scipy.sparse.csgraph import dijkstra
+
+def sparse_weighted_sssp_harmonic(A: sp.csr_matrix, sources: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    M = A.tocsr().astype(np.float64)
+    src = np.asarray(sources, dtype=np.int64)
+    dist = np.asarray(dijkstra(M, directed=False, indices=src), dtype=np.float64)
+    inv_dist = np.where(dist > 0.0, 1.0 / np.where(dist > 0.0, dist, 1.0), 0.0)
+    harmonic = inv_dist.sum(axis=1)
+    return dist, harmonic
+""",
+            "neg_dense": """
+import numpy as np, scipy.sparse as sp
+from scipy.sparse.csgraph import dijkstra
+def sparse_weighted_sssp_harmonic(A, sources):
+    dist = dijkstra(A.toarray(), directed=False, indices=sources)
+    inv_d = np.where(dist > 0.0, 1.0 / np.where(dist > 0.0, dist, 1.0), 0.0)
+    return dist, inv_d.sum(axis=1)
+""",
+            "neg_buggy": """
+import numpy as np, scipy.sparse as sp
+from scipy.sparse.csgraph import dijkstra
+def sparse_weighted_sssp_harmonic(A, sources):
+    # BUG: ignores edge weights via unweighted=True!
+    dist = np.asarray(dijkstra(A.tocsr(), directed=False, indices=sources, unweighted=True), dtype=np.float64)
+    inv_d = np.where(dist > 0.0, 1.0 / np.where(dist > 0.0, dist, 1.0), 0.0)
+    return dist, inv_d.sum(axis=1)
+""",
+            "thinking": "Invoke `scipy.sparse.csgraph.dijkstra(M, directed=False, indices=src)` directly on the CSR weighted adjacency matrix so only `K` sources are explored, then safely invert positive distances `dist > 0` and sum along `axis=1` for harmonic centrality.",
+        },
+        "hutchinson_trace_rademacher": {
+            "fn_name": "sparse_hutchinson_trace_inv",
+            "spec": "Given sparse SPD matrix `A: (N, N)` and deterministic Rademacher probe matrix `Z: (N, m)` with entries in `{-1, +1}`, factorize `A` once via `scipy.sparse.linalg.splu(A.tocsc())`, solve `A Y = Z` sparsely, and compute the Hutchinson diagonal estimator `diag_est = mean(Z * Y, axis=1)` and trace estimator `trace_est = float(np.sum(diag_est))` of `A^{-1}` without forming dense `A^{-1}`. Return `(trace_est, diag_est)`.",
+            "gold": """
+import numpy as np
+import scipy.sparse as sp
+import scipy.sparse.linalg as spla
+
+def sparse_hutchinson_trace_inv(A: sp.csr_matrix, Z: np.ndarray) -> tuple[float, np.ndarray]:
+    lu = spla.splu(A.tocsc().astype(np.float64))
+    Z_arr = np.asarray(Z, dtype=np.float64)
+    Y = lu.solve(Z_arr)
+    diag_est = np.mean(Z_arr * Y, axis=1)
+    trace_est = float(np.sum(diag_est))
+    return trace_est, diag_est
+""",
+            "neg_dense": """
+import numpy as np, scipy.sparse as sp
+def sparse_hutchinson_trace_inv(A, Z):
+    Y = np.linalg.inv(A.toarray()) @ Z
+    diag_est = np.mean(Z * Y, axis=1)
+    return float(np.sum(diag_est)), diag_est
+""",
+            "neg_buggy": """
+import numpy as np, scipy.sparse as sp
+def sparse_hutchinson_trace_inv(A, Z):
+    # BUG: applies A @ Z instead of solving A Y = Z (estimates tr(A) instead of tr(A^{-1}))!
+    Y = A.tocsr() @ Z
+    diag_est = np.mean(Z * Y, axis=1)
+    return float(np.sum(diag_est)), diag_est
+""",
+            "thinking": "Factor `A.tocsc()` once with SuperLU (`spla.splu`), solve all `m` Rademacher RHS probes simultaneously via `Y = lu.solve(Z)`, and form `diag_est = np.mean(Z * Y, axis=1)` and `trace_est = float(np.sum(diag_est))`.",
+        },
+        "chebyshev_bandpass_filter": {
+            "fn_name": "chebyshev_bandpass_graph_filter",
+            "spec": "Approximate the Gaussian spectral bandpass graph filter `g(L_sym) x` with `g(lam) = exp(-((lam - mu) / sigma)^2)` on `[0, 2]` via an order-`K` Chebyshev polynomial expansion: compute Gauss-Chebyshev quadrature coefficients `c_k = (2 / M) sum_{j=0}^{M-1} g(1 + cos(theta_j)) cos(k theta_j)` with `M = K + 1`, `theta_j = pi * (j + 0.5) / M`, and evaluate `0.5 * c_0 T_0 + sum_{k=1}^K c_k T_k(L_sym - I) x` via 3-term sparse SpMV recurrence (`L_tilde = -D^{-1/2} A D^{-1/2}`) without dense conversion.",
+            "gold": """
+import numpy as np
+import scipy.sparse as sp
+
+def chebyshev_bandpass_graph_filter(
+    A: sp.csr_matrix,
+    x: np.ndarray,
+    mu: float = 1.0,
+    sigma: float = 0.35,
+    K: int = 24,
+) -> np.ndarray:
+    A = A.tocsr().astype(np.float64)
+    deg = np.asarray(A.sum(axis=1)).ravel()
+    inv_s = np.where(deg > 0.0, 1.0 / np.sqrt(np.where(deg > 0.0, deg, 1.0)), 0.0)
+    D = sp.diags(inv_s, format="csr")
+    L_tilde = -(D @ A @ D).tocsr()
+    m = K + 1
+    j = np.arange(m, dtype=np.float64)
+    theta = np.pi * (j + 0.5) / float(m)
+    lam_j = 1.0 + np.cos(theta)
+    g_j = np.exp(-(((lam_j - mu) / sigma) ** 2))
+    ks = np.arange(K + 1, dtype=np.float64)[:, None]
+    c = (2.0 / float(m)) * (np.cos(ks * theta[None, :]) @ g_j)
+    t0 = np.asarray(x, dtype=np.float64).copy()
+    t1 = L_tilde @ t0
+    out = 0.5 * c[0] * t0 + c[1] * t1
+    for k in range(2, K + 1):
+        tk = 2.0 * (L_tilde @ t1) - t0
+        out = out + c[k] * tk
+        t0, t1 = t1, tk
+    return out
+""",
+            "neg_dense": """
+import numpy as np, scipy.sparse as sp
+def chebyshev_bandpass_graph_filter(A, x, mu=1.0, sigma=0.35, K=24):
+    M = A.toarray(); d = M.sum(1); s = np.where(d>0, 1/np.sqrt(np.where(d>0,d,1.0)), 0.0)
+    L = np.eye(M.shape[0]) - (s[:,None]*M)*s[None,:]
+    w, V = np.linalg.eigh(L)
+    return V @ (np.exp(-(((w - mu) / sigma) ** 2)) * (V.T @ x))
+""",
+            "neg_buggy": """
+import numpy as np, scipy.sparse as sp
+def chebyshev_bandpass_graph_filter(A, x, mu=1.0, sigma=0.35, K=24):
+    # BUG: forgets 0.5 factor on c[0] in Chebyshev series!
+    d = np.asarray(A.sum(1)).ravel(); s = np.where(d>0, 1/np.sqrt(np.where(d>0,d,1.0)), 0.0)
+    Lt = -(sp.diags(s, format="csr") @ A @ sp.diags(s, format="csr")).tocsr()
+    m = K + 1; theta = np.pi * (np.arange(m) + 0.5) / m
+    g_j = np.exp(-(((1.0 + np.cos(theta) - mu) / sigma) ** 2))
+    c = (2.0 / m) * (np.cos(np.arange(K + 1)[:, None] * theta[None, :]) @ g_j)
+    t0 = x.copy(); t1 = Lt @ t0; out = c[0] * t0 + c[1] * t1
+    for k in range(2, K + 1):
+        tk = 2.0 * (Lt @ t1) - t0; out = out + c[k] * tk; t0, t1 = t1, tk
+    return out
+""",
+            "thinking": "Compute exact Gauss-Chebyshev coefficients `c_k` for `g(1 + cos(theta))` on `[-1, 1]`, map `L_sym` to `L_tilde = L_sym - I = -D^{-1/2} A D^{-1/2}`, and accumulate `0.5 * c[0] * T_0 + sum_{k>=1} c[k] * T_k(L_tilde) x` via sparse 3-term recurrence.",
+        },
+        "katz_expm_communicability": {
+            "fn_name": "sparse_communicability_action",
+            "spec": "Compute the Estrada matrix-exponential communicability action `y = exp(beta * S) x` via `scipy.sparse.linalg.expm_multiply(beta * S, x)` where `S = D^{-1/2} A D^{-1/2}` is the symmetric normalized adjacency, extract the strictly >= 2-hop communicability contribution `z = y - x - beta * (S @ x)`, and compute the normalized communicability energy `energy = float(np.dot(x, y) / np.dot(x, x))`. Return `(z, energy)` with zero dense conversion.",
+            "gold": """
+import numpy as np
+import scipy.sparse as sp
+import scipy.sparse.linalg as spla
+
+def sparse_communicability_action(A: sp.csr_matrix, x: np.ndarray, beta: float = 0.4) -> tuple[np.ndarray, float]:
+    A = A.tocsr().astype(np.float64)
+    x = np.asarray(x, dtype=np.float64)
+    deg = np.asarray(A.sum(axis=1)).ravel()
+    inv_s = np.where(deg > 0.0, 1.0 / np.sqrt(np.where(deg > 0.0, deg, 1.0)), 0.0)
+    D = sp.diags(inv_s, format="csr")
+    S = (D @ A @ D).tocsr()
+    y = spla.expm_multiply(beta * S, x)
+    z = y - x - beta * (S @ x)
+    energy = float(np.dot(x, y) / np.dot(x, x))
+    return z, energy
+""",
+            "neg_dense": """
+import numpy as np, scipy.sparse as sp, scipy.linalg as sla
+def sparse_communicability_action(A, x, beta=0.4):
+    M = A.toarray(); d = M.sum(1); s = np.where(d>0, 1/np.sqrt(np.where(d>0,d,1.0)), 0.0)
+    S = (s[:,None]*M)*s[None,:]
+    y = sla.expm(beta * S) @ x
+    return y - x - beta * (S @ x), float(np.dot(x, y) / np.dot(x, x))
+""",
+            "neg_buggy": """
+import numpy as np, scipy.sparse as sp
+def sparse_communicability_action(A, x, beta=0.4):
+    # BUG: truncates exp(beta * S) at 2nd order, missing >= 3-hop terms!
+    d = np.asarray(A.sum(1)).ravel(); s = np.where(d>0, 1/np.sqrt(np.where(d>0,d,1.0)), 0.0)
+    S = (sp.diags(s, format="csr") @ A @ sp.diags(s, format="csr")).tocsr()
+    Sx = S @ x
+    z = 0.5 * (beta * beta) * (S @ Sx)
+    y = x + beta * Sx + z
+    return z, float(np.dot(x, y) / np.dot(x, x))
+""",
+            "thinking": "Assemble sparse `S = D^{-1/2} A D^{-1/2}`, evaluate `y = spla.expm_multiply(beta * S, x)` without forming dense `exp(beta S)`, subtract `x + beta * (S @ x)` for >= 2-hop communicability, and compute the Rayleigh communicability energy `x^T y / x^T x`.",
+        },
+        "lanczos_tridiag_ritz": {
+            "fn_name": "sparse_lanczos_ritz_values",
+            "spec": "Perform `m`-step Lanczos tridiagonalization of the combinatorial Laplacian `L = D - A` starting from `q_0 = v0 / ||v0||_2` with two-pass classical Gram-Schmidt full reorthogonalization against `Q[:, :k+1]` to prevent ghost Ritz values. Return `(alpha, beta, ritz)` where `alpha` (len `m`) is the tridiagonal diagonal, `beta` (len `m - 1`, `beta >= 0`) is the subdiagonal, and `ritz` (len `m`) are the ascending Ritz eigenvalues computed via `scipy.linalg.eigh_tridiagonal(alpha, beta, eigvals_only=True)` with zero dense `N x N` conversion.",
+            "gold": """
+import numpy as np
+import scipy.sparse as sp
+from scipy.linalg import eigh_tridiagonal
+
+def sparse_lanczos_ritz_values(
+    A: sp.csr_matrix,
+    v0: np.ndarray,
+    m: int = 25,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    A = A.tocsr().astype(np.float64)
+    n = A.shape[0]
+    deg = np.asarray(A.sum(axis=1)).ravel()
+    L = (sp.diags(deg, format="csr") - A).tocsr()
+    Q = np.zeros((n, m), dtype=np.float64)
+    alpha = np.zeros(m, dtype=np.float64)
+    beta = np.zeros(m - 1, dtype=np.float64)
+    q = np.asarray(v0, dtype=np.float64)
+    q = q / np.linalg.norm(q)
+    Q[:, 0] = q
+    for k in range(m):
+        w = L @ q
+        if k > 0:
+            w = w - beta[k - 1] * Q[:, k - 1]
+        ak = float(np.dot(q, w))
+        alpha[k] = ak
+        w = w - ak * q
+        for _ in range(2):
+            h = Q[:, : k + 1].T @ w
+            w = w - Q[:, : k + 1] @ h
+        if k + 1 < m:
+            bk = float(np.linalg.norm(w))
+            beta[k] = bk
+            if bk > 1e-15:
+                q = w / bk
+                Q[:, k + 1] = q
+            else:
+                break
+    ritz = np.sort(np.asarray(eigh_tridiagonal(alpha, beta, eigvals_only=True), dtype=np.float64))
+    return alpha, beta, ritz
+""",
+            "neg_dense": """
+import numpy as np, scipy.sparse as sp
+def sparse_lanczos_ritz_values(A, v0, m=25):
+    M = A.toarray(); L = np.diag(M.sum(1)) - M
+    w = np.linalg.eigh(L)[0][:m]
+    return w, np.zeros(m - 1), w
+""",
+            "neg_buggy": """
+import numpy as np, scipy.sparse as sp
+from scipy.linalg import eigh_tridiagonal
+def sparse_lanczos_ritz_values(A, v0, m=25):
+    # BUG: omits beta[k-1] * Q[:, k-1] subtraction in Lanczos recurrence!
+    A = A.tocsr().astype(np.float64); n = A.shape[0]
+    L = (sp.diags(np.asarray(A.sum(1)).ravel(), format="csr") - A).tocsr()
+    alpha = np.zeros(m); beta = np.zeros(m - 1)
+    q = v0 / np.linalg.norm(v0)
+    for k in range(m):
+        w = L @ q; ak = float(np.dot(q, w)); alpha[k] = ak; w = w - ak * q
+        if k + 1 < m:
+            bk = float(np.linalg.norm(w)); beta[k] = bk; q = w / bk
+    return alpha, beta, np.sort(eigh_tridiagonal(alpha, beta, eigvals_only=True))
+""",
+            "thinking": "Build sparse `L = D - A`, maintain only the thin `(N, m)` Krylov basis `Q`, apply `w = L @ q - beta_{k-1} q_{k-1} - alpha_k q_k`, reorthogonalize twice against `Q[:, :k+1]` for `O(1e-15)` orthogonality, and diagonalize the tiny `m x m` tridiagonal `(alpha, beta)` via `eigh_tridiagonal`.",
+        },
+        "ssor_preconditioned_cg": {
+            "fn_name": "ssor_preconditioned_cg",
+            "spec": "Implement Symmetric Successive Over-Relaxation (SSOR) preconditioned Conjugate Gradient for sparse SPD `A x = b`: split `A = D + L + U` (`L = sp.tril(A, k=-1)`), apply the symmetric SPD preconditioner `M^{-1} r = (D + omega U)^{-1} (omega (2 - omega) D) (D + omega L)^{-1} r` via two sparse triangular solves (`scipy.sparse.linalg.spsolve_triangular`), and iterate PCG to relative residual `||A x - b||_2 / ||b||_2 <= 1e-8` with zero dense conversion.",
+            "gold": """
+import numpy as np
+import scipy.sparse as sp
+import scipy.sparse.linalg as spla
+
+def ssor_preconditioned_cg(
+    A: sp.csr_matrix,
+    b: np.ndarray,
+    omega: float = 1.25,
+    tol: float = 1e-9,
+    max_iter: int = 500,
+) -> np.ndarray:
+    A = A.tocsr().astype(np.float64)
+    b = np.asarray(b, dtype=np.float64)
+    n = b.shape[0]
+    bnorm = float(np.linalg.norm(b))
+    if bnorm == 0.0:
+        return np.zeros(n, dtype=np.float64)
+    d = A.diagonal().astype(np.float64)
+    L_low = sp.tril(A, k=-1).tocsr()
+    DL = (sp.diags(d, format="csr") + omega * L_low).tocsr()
+    DU = (sp.diags(d, format="csr") + omega * L_low.T).tocsr()
+    scale = omega * (2.0 - omega) * d
+
+    def apply_precond(v: np.ndarray) -> np.ndarray:
+        y = spla.spsolve_triangular(DL, v, lower=True)
+        return spla.spsolve_triangular(DU, scale * y, lower=False)
+
+    x = np.zeros(n, dtype=np.float64)
+    r = b.copy()
+    z = apply_precond(r)
+    p = z.copy()
+    rz = float(np.dot(r, z))
+    for _ in range(max_iter):
+        Ap = A @ p
+        pAp = float(np.dot(p, Ap))
+        if abs(pAp) < 1e-30:
+            break
+        alpha = rz / pAp
+        x = x + alpha * p
+        r = r - alpha * Ap
+        if float(np.linalg.norm(r)) <= tol * bnorm:
+            break
+        z = apply_precond(r)
+        rz_new = float(np.dot(r, z))
+        p = z + (rz_new / rz) * p
+        rz = rz_new
+    return x
+""",
+            "neg_dense": """
+import numpy as np, scipy.sparse as sp
+def ssor_preconditioned_cg(A, b, omega=1.25, tol=1e-9, max_iter=500):
+    return np.linalg.solve(A.toarray(), b)
+""",
+            "neg_buggy": """
+import numpy as np, scipy.sparse as sp, scipy.sparse.linalg as spla
+def ssor_preconditioned_cg(A, b, omega=1.25, tol=1e-9, max_iter=500):
+    # BUG: applies a single SSOR sweep without PCG iterations!
+    d = A.diagonal().astype(np.float64)
+    DL = (sp.diags(d, format="csr") + omega * sp.tril(A, k=-1)).tocsr()
+    DU = (sp.diags(d, format="csr") + omega * sp.triu(A, k=1)).tocsr()
+    y = spla.spsolve_triangular(DL, b, lower=True)
+    return spla.spsolve_triangular(DU, (omega * (2.0 - omega) * d) * y, lower=False)
+""",
+            "thinking": "Factor the SSOR split into sparse lower triangular `D + omega L` and upper triangular `D + omega U`, apply `spsolve_triangular` forward and backward with central scaling `omega (2 - omega) D` so `M^{-1}` is SPD, and drive PCG to `||r|| <= tol * ||b||`.",
+        },
+        "sparse_lgmres_solve": {
+            "fn_name": "sparse_lgmres_equilibrated",
+            "spec": "Solve non-symmetric sparse linear system `A x = b` using `scipy.sparse.linalg.lgmres` (`inner_m=25`, `outer_k=4`) paired with a row-L2 equilibrated diagonal `LinearOperator` preconditioner `M(v) = v / ||A[i,:]||_2` (safely handling zero rows) to relative residual `||A x - b||_2 / ||b||_2 <= 1e-8` with zero dense conversion.",
+            "gold": """
+import numpy as np
+import scipy.sparse as sp
+import scipy.sparse.linalg as spla
+
+def sparse_lgmres_equilibrated(A: sp.csr_matrix, b: np.ndarray) -> np.ndarray:
+    A = A.tocsr().astype(np.float64)
+    b = np.asarray(b, dtype=np.float64)
+    n = A.shape[0]
+    row_norms = np.sqrt(np.asarray(A.multiply(A).sum(axis=1)).ravel())
+    inv_rn = np.where(row_norms > 1e-15, 1.0 / np.where(row_norms > 1e-15, row_norms, 1.0), 1.0)
+    M = spla.LinearOperator((n, n), matvec=lambda v: inv_rn * v, dtype=np.float64)
+    x, _ = spla.lgmres(A, b, M=M, inner_m=25, outer_k=4, rtol=1e-10, atol=1e-12, maxiter=200)
+    return x
+""",
+            "neg_dense": """
+import numpy as np, scipy.sparse as sp
+def sparse_lgmres_equilibrated(A, b):
+    return np.linalg.solve(A.toarray(), b)
+""",
+            "neg_buggy": """
+import numpy as np, scipy.sparse as sp, scipy.sparse.linalg as spla
+def sparse_lgmres_equilibrated(A, b):
+    # BUG: tiny inner_m=2 and maxiter=1 never converges!
+    x, _ = spla.lgmres(A, b, inner_m=2, maxiter=1, rtol=1e-1)
+    return x
+""",
+            "thinking": "Compute sparse row L2 norms via `sqrt(A.multiply(A).sum(axis=1))`, wrap `v -> inv_rn * v` in a `LinearOperator`, and solve via augmented Krylov `spla.lgmres(..., M=M, inner_m=25, outer_k=4, rtol=1e-10)`.",
+        },
+        "graph_tv_irls_denoise": {
+            "fn_name": "sparse_graph_tv_denoise",
+            "spec": "Perform `n_iters` iterations of Iteratively Reweighted Least Squares (IRLS) for edge-preserving Huber Graph Total Variation denoising minimizing `E(u) = 0.5 ||u - y||_2^2 + 0.5 * lam * sum_{i,j} A_ij sqrt((u_i - u_j)^2 + eps^2)`. Starting from `u = y.copy()`, at each iteration compute reweighted sparse edge weights `w_ij = A_ij / sqrt((u_i - u_j)^2 + eps^2)` directly on COO edge arrays `(row, col)`, build the weighted Laplacian `L_t = D_t - W_t`, and solve `(I + lam * L_t) u = y` via Jacobi-preconditioned `spla.cg` (warm-started at `x0=u`) with zero dense conversion.",
+            "gold": """
+import numpy as np
+import scipy.sparse as sp
+import scipy.sparse.linalg as spla
+
+def sparse_graph_tv_denoise(
+    A: sp.csr_matrix,
+    y: np.ndarray,
+    lam: float = 0.35,
+    eps: float = 0.01,
+    n_iters: int = 8,
+) -> np.ndarray:
+    coo = A.tocsr().astype(np.float64).tocoo()
+    y = np.asarray(y, dtype=np.float64)
+    n = y.shape[0]
+    u = y.copy()
+    I = sp.eye(n, format="csr", dtype=np.float64)
+    for _ in range(n_iters):
+        diff = u[coo.row] - u[coo.col]
+        w = coo.data / np.sqrt(diff * diff + eps * eps)
+        W = sp.csr_matrix((w, (coo.row, coo.col)), shape=(n, n))
+        deg = np.asarray(W.sum(axis=1)).ravel()
+        L = (sp.diags(deg, format="csr") - W).tocsr()
+        M = (I + lam * L).tocsr()
+        inv_d = 1.0 / M.diagonal()
+        P = spla.LinearOperator((n, n), matvec=lambda v, d=inv_d: d * v, dtype=np.float64)
+        u, _ = spla.cg(M, y, x0=u, M=P, rtol=1e-10, atol=1e-12, maxiter=1000)
+    return u
+""",
+            "neg_dense": """
+import numpy as np, scipy.sparse as sp
+def sparse_graph_tv_denoise(A, y, lam=0.35, eps=0.01, n_iters=8):
+    M = A.toarray(); n = M.shape[0]; u = y.copy()
+    for _ in range(n_iters):
+        W = M / np.sqrt((u[:, None] - u[None, :]) ** 2 + eps * eps)
+        L = np.diag(W.sum(1)) - W
+        u = np.linalg.solve(np.eye(n) + lam * L, y)
+    return u
+""",
+            "neg_buggy": """
+import numpy as np, scipy.sparse as sp, scipy.sparse.linalg as spla
+def sparse_graph_tv_denoise(A, y, lam=0.35, eps=0.01, n_iters=8):
+    # BUG: solves static linear Tikhonov without IRLS Huber edge reweighting!
+    n = A.shape[0]; deg = np.asarray(A.sum(axis=1)).ravel()
+    L = (sp.diags(deg, format="csr") - A.tocsr()).tocsr()
+    u, _ = spla.cg((sp.eye(n, format="csr") + lam * L).tocsr(), y, rtol=1e-10)
+    return u
+""",
+            "thinking": "Evaluate edge differences `u[coo.row] - u[coo.col]` in `O(nnz)` directly on COO arrays, reweight `w = coo.data / sqrt(diff^2 + eps^2)` to form the Huber-TV sparse Laplacian `L_t`, and warm-start Jacobi-preconditioned `spla.cg` on `(I + lam * L_t) u = y` for `n_iters` steps.",
+        },
+        "sparse_clustering_coeff": {
+            "fn_name": "sparse_clustering_coefficients",
+            "spec": "Given undirected sparse graph `A`, remove self-loops and binarize (`B` with 0/1 entries), compute per-node triangle counts via sparse Hadamard product `two_tris = ((B @ B).multiply(B)).sum(axis=1)`, local clustering coefficients `c_i = two_tris_i / (d_i * (d_i - 1))` (0 when `d_i < 2`), and global transitivity `T = sum(two_tris) / sum(d_i * (d_i - 1))` purely via sparse CSR ops. Return `(c, T)`.",
+            "gold": """
+import numpy as np
+import scipy.sparse as sp
+
+def sparse_clustering_coefficients(A: sp.csr_matrix) -> tuple[np.ndarray, float]:
+    B = A.tocsr().astype(np.float64).copy()
+    B.setdiag(0.0)
+    B.eliminate_zeros()
+    B.data[:] = 1.0
+    deg = np.asarray(B.sum(axis=1)).ravel()
+    two_tris = np.asarray((B @ B).multiply(B).sum(axis=1)).ravel()
+    wedges = deg * (deg - 1.0)
+    local_c = np.where(wedges > 0.0, two_tris / np.where(wedges > 0.0, wedges, 1.0), 0.0)
+    total_wedges = float(wedges.sum())
+    transitivity = float(two_tris.sum()) / total_wedges if total_wedges > 0.0 else 0.0
+    return local_c, transitivity
+""",
+            "neg_dense": """
+import numpy as np, scipy.sparse as sp
+def sparse_clustering_coefficients(A):
+    M = (A.toarray() > 0).astype(float); np.fill_diagonal(M, 0.0)
+    d = M.sum(1); two_t = np.diag(M @ M @ M); w = d * (d - 1.0)
+    c = np.where(w > 0, two_t / np.where(w > 0, w, 1.0), 0.0)
+    return c, float(two_t.sum() / w.sum())
+""",
+            "neg_buggy": """
+import numpy as np, scipy.sparse as sp
+def sparse_clustering_coefficients(A):
+    # BUG: forgets factor of 2 (divides 0.5*two_tris by d*(d-1) instead of 2*t/(d*(d-1)))!
+    B = A.tocsr().astype(np.float64).copy(); B.setdiag(0.0); B.eliminate_zeros(); B.data[:] = 1.0
+    d = np.asarray(B.sum(1)).ravel()
+    t = 0.5 * np.asarray((B @ B).multiply(B).sum(1)).ravel()
+    w = d * (d - 1.0)
+    c = np.where(w > 0, t / np.where(w > 0, w, 1.0), 0.0)
+    return c, float(t.sum() / w.sum())
+""",
+            "thinking": "Zero self-loops and binarize `B`, compute `(B^3)_{ii} = 2 * t_i` sparsely via `(B @ B).multiply(B).sum(axis=1)`, and divide safely by `d_i * (d_i - 1)` for both local clustering coefficients and global transitivity.",
+        },
+        "amg_twogrid_vcycle": {
+            "fn_name": "sparse_twogrid_vcycle_solve",
+            "spec": "Solve sparse SPD `A x = b` using a 2-grid Algebraic Multigrid (AMG) V-cycle given sparse prolongation `P: (N, N_c)`: assemble Galerkin coarse operator `A_c = (P^T A P).tocsc()`, factor once via `spla.splu(A_c)`, and iterate V-cycles (`nu` pre-smoothing damped Jacobi sweeps `x += omega * (b - A x) / diag(A)` -> restrict residual `r_c = P^T (b - A x)` -> exact sparse coarse solve `e_c = lu_c.solve(r_c)` -> prolongate & correct `x += P @ e_c` -> `nu` post-smoothing damped Jacobi sweeps) until `||b - A x||_2 / ||b||_2 <= tol`, with zero dense conversion.",
+            "gold": """
+import numpy as np
+import scipy.sparse as sp
+import scipy.sparse.linalg as spla
+
+def sparse_twogrid_vcycle_solve(
+    A: sp.csr_matrix,
+    P: sp.csr_matrix,
+    b: np.ndarray,
+    omega: float = 0.67,
+    nu: int = 2,
+    tol: float = 1e-9,
+    max_cycles: int = 80,
+) -> np.ndarray:
+    A = A.tocsr().astype(np.float64)
+    P = P.tocsr().astype(np.float64)
+    PT = P.T.tocsr()
+    b = np.asarray(b, dtype=np.float64)
+    bnorm = float(np.linalg.norm(b))
+    x = np.zeros_like(b)
+    if bnorm == 0.0:
+        return x
+    inv_d = 1.0 / A.diagonal().astype(np.float64)
+    lu_c = spla.splu((PT @ A @ P).tocsc())
+    for _ in range(max_cycles):
+        for _ in range(nu):
+            x = x + omega * inv_d * (b - A @ x)
+        rc = PT @ (b - A @ x)
+        x = x + P @ lu_c.solve(rc)
+        for _ in range(nu):
+            x = x + omega * inv_d * (b - A @ x)
+        if float(np.linalg.norm(b - A @ x)) <= tol * bnorm:
+            break
+    return x
+""",
+            "neg_dense": """
+import numpy as np, scipy.sparse as sp
+def sparse_twogrid_vcycle_solve(A, P, b, omega=0.67, nu=2, tol=1e-9, max_cycles=80):
+    return np.linalg.solve(A.toarray(), b)
+""",
+            "neg_buggy": """
+import numpy as np, scipy.sparse as sp
+def sparse_twogrid_vcycle_solve(A, P, b, omega=0.67, nu=2, tol=1e-9, max_cycles=80):
+    # BUG: omits coarse-grid correction (pure damped Jacobi stalls on low-frequency modes)!
+    inv_d = 1.0 / A.diagonal().astype(np.float64)
+    x = np.zeros_like(b, dtype=np.float64)
+    for _ in range(max_cycles * 2 * nu):
+        x = x + omega * inv_d * (b - A @ x)
+    return x
+""",
+            "thinking": "Factor Galerkin `A_c = P^T A P` once in CSC via `spla.splu`, pair `nu` damped-Jacobi pre/post smoothing sweeps (eliminating high-frequency error) with exact coarse-grid error correction `x += P @ lu_c.solve(P^T @ (b - A @ x))` (eliminating smooth modes).",
+        },
+        "saddle_point_uzawa": {
+            "fn_name": "sparse_saddle_point_schur_solve",
+            "spec": "Solve the sparse KKT saddle-point system `A u + B^T p = f`, `B u = g` for sparse SPD `A: (N, N)` and full-row-rank sparse constraint matrix `B: (M, N)` via matrix-free Schur-complement CG: factor `A` once with `lu_a = spla.splu(A.tocsc())`, define `LinearOperator` `S(p) = B @ lu_a.solve(B^T @ p)`, solve `S p = B @ lu_a.solve(f) - g` via `spla.cg`, and recover `u = lu_a.solve(f - B^T @ p)`. Return `(u, p)` with zero dense conversion.",
+            "gold": """
+import numpy as np
+import scipy.sparse as sp
+import scipy.sparse.linalg as spla
+
+def sparse_saddle_point_schur_solve(
+    A: sp.csr_matrix,
+    B: sp.csr_matrix,
+    f: np.ndarray,
+    g: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray]:
+    A_csc = A.tocsc().astype(np.float64)
+    B = B.tocsr().astype(np.float64)
+    BT = B.T.tocsr()
+    f = np.asarray(f, dtype=np.float64)
+    g = np.asarray(g, dtype=np.float64)
+    m = B.shape[0]
+    lu_a = spla.splu(A_csc)
+    S_op = spla.LinearOperator((m, m), matvec=lambda p: B @ lu_a.solve(BT @ p), dtype=np.float64)
+    rhs_p = B @ lu_a.solve(f) - g
+    p, _ = spla.cg(S_op, rhs_p, rtol=1e-11, atol=1e-12, maxiter=500)
+    u = lu_a.solve(f - BT @ p)
+    return u, p
+""",
+            "neg_dense": """
+import numpy as np, scipy.sparse as sp
+def sparse_saddle_point_schur_solve(A, B, f, g):
+    Ad = A.toarray(); Bd = B.toarray(); m = Bd.shape[0]
+    K = np.block([[Ad, Bd.T], [Bd, np.zeros((m, m))]])
+    sol = np.linalg.solve(K, np.concatenate([f, g]))
+    return sol[: Ad.shape[0]], sol[Ad.shape[0] :]
+""",
+            "neg_buggy": """
+import numpy as np, scipy.sparse as sp, scipy.sparse.linalg as spla
+def sparse_saddle_point_schur_solve(A, B, f, g):
+    # BUG: ignores equality constraint B u = g (sets Lagrange multiplier p = 0)!
+    u = spla.spsolve(A.tocsc().astype(np.float64), np.asarray(f, dtype=np.float64))
+    return u, np.zeros(B.shape[0], dtype=np.float64)
+""",
+            "thinking": "Eliminate `u = A^{-1}(f - B^T p)` using a single sparse SuperLU factorization `lu_a = spla.splu(A.tocsc())`, wrap the SPD Schur complement `S(p) = B @ lu_a.solve(B^T @ p)` in a `LinearOperator`, solve `S p = B @ lu_a.solve(f) - g` via `spla.cg`, and back-substitute for `u`.",
+        },
+        "kronecker_sylvester_cg": {
+            "fn_name": "sparse_sylvester_matrix_free",
+            "spec": "Solve the sparse SPD Sylvester equation `A X + X B = C` (`A: (N, N)` sparse SPD, `B: (M, M)` sparse SPD, `C: (N, M)`) matrix-free via `scipy.sparse.linalg.cg` using a `LinearOperator` applying `V -> A @ V + (B @ V.T).T` and a Kronecker-sum diagonal Jacobi preconditioner `1 / (diag(A)[:, None] + diag(B)[None, :])` without ever forming the `(NM x NM)` Kronecker matrix or dense `A`. Return `X: (N, M)` with `||A X + X B - C||_F / ||C||_F <= 1e-8`.",
+            "gold": """
+import numpy as np
+import scipy.sparse as sp
+import scipy.sparse.linalg as spla
+
+def sparse_sylvester_matrix_free(A: sp.csr_matrix, B: sp.csr_matrix, C: np.ndarray) -> np.ndarray:
+    A = A.tocsr().astype(np.float64)
+    B = B.tocsr().astype(np.float64)
+    C = np.asarray(C, dtype=np.float64)
+    n, m = C.shape
+    inv_diag = (1.0 / (A.diagonal().astype(np.float64)[:, None] + B.diagonal().astype(np.float64)[None, :])).ravel()
+
+    def matvec(v: np.ndarray) -> np.ndarray:
+        V = v.reshape(n, m)
+        return (A @ V + (B @ V.T).T).ravel()
+
+    op = spla.LinearOperator((n * m, n * m), matvec=matvec, dtype=np.float64)
+    M_op = spla.LinearOperator((n * m, n * m), matvec=lambda v: inv_diag * v, dtype=np.float64)
+    x_vec, _ = spla.cg(op, C.ravel(), M=M_op, rtol=1e-10, atol=1e-12, maxiter=1000)
+    return x_vec.reshape(n, m)
+""",
+            "neg_dense": """
+import numpy as np, scipy.sparse as sp
+def sparse_sylvester_matrix_free(A, B, C):
+    n, m = C.shape
+    K = np.kron(np.eye(m), A.toarray()) + np.kron(B.toarray().T, np.eye(n))
+    return np.linalg.solve(K, C.ravel(order="F")).reshape(n, m, order="F")
+""",
+            "neg_buggy": """
+import numpy as np, scipy.sparse as sp, scipy.sparse.linalg as spla
+def sparse_sylvester_matrix_free(A, B, C):
+    # BUG: solves A X = C ignoring the + X B coupling term!
+    return spla.splu(A.tocsc().astype(np.float64)).solve(np.asarray(C, dtype=np.float64))
+""",
+            "thinking": "Represent `(I_m kron A + B^T kron I_n)` matrix-free on flattened `(N, M)` arrays via `A @ V + (B @ V.T).T` using sparse SpMM, precondition with exact Kronecker-sum inverse diagonal `1 / (diag(A)[:, None] + diag(B)[None, :])`, and solve with `spla.cg`.",
+        },
     }
 
 
@@ -2188,25 +2919,25 @@ def _build_track2_catalog() -> list[dict[str, Any]]:
         ("scipy_svds_k4_sympy", "train", "svds_topk", "scipy/scipy", "scipy/sparse/linalg/_eigen/_svds.py", "svds", {"source": "oss_ast_dir", "repo": "sympy/sympy", "target_n": 460}, {"k": 4}, "Top-4 Sparse Singular Values of Directed SymPy AST Matrix"),
         ("nx_rayleigh_kornia", "train", "dirichlet_rayleigh", "networkx/networkx", "networkx/linalg/spectrum.py", "laplacian_spectrum", {"source": "oss_ast_sym", "repo": "kornia/kornia", "target_n": 450}, {}, "Sparse Dirichlet Energy & Normalized Rayleigh Quotient on Kornia"),
 
-        # ---------------- EVAL (18 tasks — strictly disjoint repos & graphs!) ----------------
-        ("sklearn_sym_norm_laplacian", "eval", "sym_norm_laplacian", "scikit-learn/scikit-learn", "sklearn/manifold/_spectral_embedding.py", "spectral_embedding", {"source": "oss_ast_sym", "repo": "scikit-learn/scikit-learn", "target_n": 470}, {}, "Symmetric Normalized Laplacian on Scikit-Learn AST Graph"),
-        ("sklearn_csr_row_l2", "eval", "csr_row_l2_norm", "scikit-learn/scikit-learn", "sklearn/utils/sparsefuncs.py", "inplace_row_scale", {"source": "oss_ast_dir", "repo": "scikit-learn/scikit-learn", "target_n": 470}, {}, "CSR Row Unit-L2 Normalization on Scikit-Learn AST Graph"),
+        # ---------------- EVAL (18 tasks — strictly disjoint repos, graphs & 18 unseen algo_keys!) ----------------
+        ("sklearn_signed_norm_laplacian", "eval", "signed_graph_norm_laplacian", "scikit-learn/scikit-learn", "sklearn/manifold/_spectral_embedding.py", "spectral_embedding", {"source": "oss_ast_signed", "repo": "scikit-learn/scikit-learn", "target_n": 470, "seed": 137}, {}, "Kunegis Signed-Graph Normalized Laplacian on Scikit-Learn AST Graph"),
+        ("sklearn_sinkhorn_knopp_bistochastic", "eval", "sinkhorn_knopp_scaling", "scikit-learn/scikit-learn", "sklearn/utils/sparsefuncs.py", "inplace_row_scale", {"source": "oss_ast_sym", "repo": "scikit-learn/scikit-learn", "target_n": 470}, {"gamma": 2.0}, "Sparse Sinkhorn-Knopp Doubly-Stochastic Scaling on Scikit-Learn AST"),
         ("sklearn_csr_col_var", "eval", "csr_col_variance", "scikit-learn/scikit-learn", "sklearn/utils/sparsefuncs.py", "mean_variance_axis", {"source": "oss_ast_dir", "repo": "scikit-learn/scikit-learn", "target_n": 470}, {}, "Sparse Per-Column Mean & Variance on Scikit-Learn AST Matrix"),
-        ("sklearn_spectral_embed_k3", "eval", "spectral_embed_k3", "scikit-learn/scikit-learn", "sklearn/cluster/_spectral.py", "spectral_clustering", {"source": "mesh2d_adj", "nx": 21, "ny": 22}, {"k": 3}, "Smallest 3 Nontrivial Spectral Embedding Modes (N=462)"),
-        ("sklearn_pagerank_ast", "eval", "pagerank", "scikit-learn/scikit-learn", "sklearn/utils/graph.py", "single_source_shortest_path_length", {"source": "oss_ast_dir", "repo": "scikit-learn/scikit-learn", "target_n": 470}, {"alpha": 0.85}, "PageRank with Dangling-Node Handling on Scikit-Learn AST Graph"),
-        ("sklearn_sparse_ridge_lsqr", "eval", "sparse_ridge_lsqr", "scikit-learn/scikit-learn", "sklearn/utils/_sparse.py", "_align_api_if_sparse", {"source": "oss_ast_dir", "repo": "scikit-learn/scikit-learn", "target_n": 470}, {"lam": 0.75}, "Matrix-Free Sparse Ridge Solve on Scikit-Learn AST Matrix"),
-        ("pygsp_cheb_heat_filter", "eval", "chebyshev_heat", "epfl-lts2/pygsp", "pygsp/filters/approximations.py", "compute_cheby_coeff", {"source": "mesh2d_adj", "nx": 21, "ny": 22}, {"t": 1.2, "K": 12}, "PyGSP Order-12 Chebyshev Heat Filter on 21x22 Mesh"),
-        ("pygsp_heat_expm_ast", "eval", "heat_expm", "epfl-lts2/pygsp", "pygsp/filters/heat.py", "Heat", {"source": "oss_ast_conn", "repo": "epfl-lts2/pygsp", "target_n": 470}, {"t": 0.45}, "Exact Sparse Heat Kernel Diffusion on PyGSP AST Graph"),
-        ("pygsp_fiedler_21x22", "eval", "fiedler_comb", "epfl-lts2/pygsp", "pygsp/graphs/graph.py", "Graph", {"source": "mesh2d_adj", "nx": 21, "ny": 22}, {}, "Fiedler Algebraic Connectivity & Vector on 21x22 Mesh"),
-        ("pygsp_tikhonov_jcg", "eval", "jacobi_cg", "epfl-lts2/pygsp", "pygsp/features.py", "compute_tig", {"source": "poisson2d_spd", "nx": 21, "ny": 22, "shift": 0.25}, {}, "Jacobi-Preconditioned CG Graph Tikhonov Denoising (N=462)"),
-        ("pygsp_jbicgstab_ast", "eval", "jacobi_bicgstab", "epfl-lts2/pygsp", "pygsp/filters/filter.py", "Filter", {"source": "oss_ast_nonsym", "repo": "epfl-lts2/pygsp", "target_n": 470, "shift": 2.0}, {}, "Jacobi-Preconditioned BiCGSTAB on Directed PyGSP AST Operator"),
-        ("pygsp_dirichlet_rayleigh", "eval", "dirichlet_rayleigh", "epfl-lts2/pygsp", "pygsp/features.py", "compute_avg_adj_deg", {"source": "oss_ast_sym", "repo": "epfl-lts2/pygsp", "target_n": 470}, {}, "Sparse Graph Dirichlet Energy & Smoothness on PyGSP AST"),
-        ("pyg_gcn_selfloop_jax", "eval", "gcn_selfloop_norm", "pyg-team/pytorch_geometric", "torch_geometric/utils/_normalize_edge_index.py", "normalize_edge_index", {"source": "oss_ast_sym", "repo": "jax-ml/jax", "target_n": 500}, {}, "GCN Symmetric Self-Loop Normalization on JAX AST Graph"),
+        ("sklearn_rcm_bandwidth_reduction", "eval", "rcm_bandwidth_reorder", "scikit-learn/scikit-learn", "sklearn/cluster/_spectral.py", "spectral_clustering", {"source": "mesh2d_permuted", "nx": 21, "ny": 22, "seed": 123}, {}, "Reverse Cuthill-McKee Sparse Bandwidth Reduction & Reordering (N=462)"),
+        ("sklearn_sparse_weighted_sssp", "eval", "sparse_sssp_dijkstra", "scikit-learn/scikit-learn", "sklearn/utils/graph.py", "single_source_shortest_path_length", {"source": "oss_ast_conn_weighted", "repo": "scikit-learn/scikit-learn", "target_n": 470, "seed": 105}, {}, "Multi-Source Weighted Sparse Dijkstra SSSP & Harmonic Centrality"),
+        ("sklearn_hutchinson_trace_estimator", "eval", "hutchinson_trace_rademacher", "scikit-learn/scikit-learn", "sklearn/utils/_sparse.py", "_align_api_if_sparse", {"source": "oss_ast_spd", "repo": "scikit-learn/scikit-learn", "target_n": 470, "shift": 0.5}, {}, "Deterministic Rademacher Hutchinson Estimator for tr(A^-1) & diag(A^-1)"),
+        ("pygsp_chebyshev_bandpass_filter", "eval", "chebyshev_bandpass_filter", "epfl-lts2/pygsp", "pygsp/filters/approximations.py", "compute_cheby_coeff", {"source": "mesh2d_adj", "nx": 21, "ny": 22}, {"mu": 1.0, "sigma": 0.35, "K": 24}, "PyGSP Order-24 Gauss-Chebyshev Bandpass Graph Filter (N=462)"),
+        ("pygsp_matrix_exp_communicability", "eval", "katz_expm_communicability", "epfl-lts2/pygsp", "pygsp/filters/heat.py", "Heat", {"source": "oss_ast_conn", "repo": "epfl-lts2/pygsp", "target_n": 470}, {"beta": 0.4}, "Estrada Matrix-Exponential Communicability Action on PyGSP AST Graph"),
+        ("pygsp_lanczos_tridiag_ritz", "eval", "lanczos_tridiag_ritz", "epfl-lts2/pygsp", "pygsp/graphs/graph.py", "Graph", {"source": "mesh2d_adj", "nx": 21, "ny": 22}, {"m": 25}, "Reorthogonalized 25-Step Lanczos Tridiagonalization & Ritz Values (N=462)"),
+        ("pygsp_ssor_preconditioned_cg", "eval", "ssor_preconditioned_cg", "epfl-lts2/pygsp", "pygsp/features.py", "compute_tig", {"source": "poisson2d_spd", "nx": 21, "ny": 22, "shift": 0.15}, {"omega": 1.25}, "SSOR-Preconditioned Conjugate Gradient via Sparse Triangular Solves"),
+        ("pygsp_lgmres_nonsym_solve", "eval", "sparse_lgmres_solve", "epfl-lts2/pygsp", "pygsp/filters/filter.py", "Filter", {"source": "oss_ast_nonsym", "repo": "epfl-lts2/pygsp", "target_n": 470, "shift": 2.0}, {}, "Row-Equilibrated LGMRES Non-Symmetric Solver on PyGSP AST Operator"),
+        ("pygsp_graph_tv_irls_denoise", "eval", "graph_tv_irls_denoise", "epfl-lts2/pygsp", "pygsp/features.py", "compute_avg_adj_deg", {"source": "oss_ast_conn", "repo": "epfl-lts2/pygsp", "target_n": 470}, {"lam": 0.35, "eps": 0.01, "n_iters": 8}, "Edge-Preserving Huber Graph Total-Variation IRLS Denoising on PyGSP AST"),
+        ("pyg_local_clustering_coefficients", "eval", "sparse_clustering_coeff", "pyg-team/pytorch_geometric", "torch_geometric/utils/_normalize_edge_index.py", "normalize_edge_index", {"source": "tri2d_adj", "nx": 21, "ny": 22}, {}, "Sparse Local Clustering Coefficients & Global Transitivity via A^3 Hadamard"),
         ("pyg_sparse_row_softmax", "eval", "csr_sparse_softmax", "pyg-team/pytorch_geometric", "torch_geometric/utils/_softmax.py", "softmax", {"source": "wmesh2d_adj", "nx": 21, "ny": 22, "seed": 91}, {}, "Sparse CSR Neighborhood Row-Wise Softmax"),
         ("pyg_normalized_cut_21x22", "eval", "normalized_cut", "pyg-team/pytorch_geometric", "torch_geometric/utils/_normalized_cut.py", "normalized_cut", {"source": "mesh2d_adj", "nx": 21, "ny": 22}, {}, "Sparse 2-Way Normalized Cut via Quadratic Form (N=462)"),
-        ("pyg_spmm_mean_jax", "eval", "spmm_mean_agg", "pyg-team/pytorch_geometric", "torch_geometric/utils/_spmm.py", "spmm", {"source": "oss_ast_sym", "repo": "jax-ml/jax", "target_n": 500}, {}, "Sparse Neighborhood Mean SpMM Aggregation on JAX AST Graph"),
-        ("pyg_pagerank_jax_ast", "eval", "pagerank", "pyg-team/pytorch_geometric", "torch_geometric/utils/_degree.py", "degree", {"source": "oss_ast_dir", "repo": "jax-ml/jax", "target_n": 500}, {"alpha": 0.85}, "PageRank with Dangling-Node Handling on JAX AST Graph"),
-        ("pyg_induced_subgraph_pydy", "eval", "csr_subgraph_slice", "pyg-team/pytorch_geometric", "torch_geometric/utils/_subgraph.py", "subgraph", {"source": "oss_ast_dir", "repo": "pydy/pydy", "target_n": 480}, {}, "CSR Induced Subgraph Extraction & Symmetrization on PyDy AST"),
+        ("pyg_amg_twogrid_vcycle_solver", "eval", "amg_twogrid_vcycle", "pyg-team/pytorch_geometric", "torch_geometric/utils/_spmm.py", "spmm", {"source": "poisson2d_spd", "nx": 21, "ny": 22, "shift": 0.05}, {"omega": 0.67, "nu": 2}, "Two-Grid Algebraic Multigrid (AMG) V-Cycle Solver with Jacobi Smoother"),
+        ("pyg_saddle_point_schur_uzawa", "eval", "saddle_point_uzawa", "pyg-team/pytorch_geometric", "torch_geometric/utils/_degree.py", "degree", {"source": "oss_ast_spd", "repo": "jax-ml/jax", "target_n": 500, "shift": 0.5}, {}, "Matrix-Free Schur-Complement KKT Saddle-Point Solver on JAX AST Graph"),
+        ("pyg_kronecker_sylvester_solver", "eval", "kronecker_sylvester_cg", "pyg-team/pytorch_geometric", "torch_geometric/utils/_subgraph.py", "subgraph", {"source": "oss_ast_spd", "repo": "pydy/pydy", "target_n": 480, "shift": 0.5}, {}, "Matrix-Free Sparse Kronecker Sylvester Equation Solver AX + XB = C on PyDy AST"),
     ]
 
     tasks: list[dict[str, Any]] = []
@@ -2242,15 +2973,47 @@ TRACK2_CATALOG: list[dict[str, Any]] = _build_track2_catalog()
 # ---------------------------------------------------------------------------
 
 
-def _make_extra_args(algo_key: str, A: sp.csr_matrix, extra: dict[str, Any], seed: int) -> tuple[list[Any], dict[str, Any]]:
+def _make_extra_args(
+    algo_key: str,
+    A: sp.csr_matrix,
+    extra: dict[str, Any],
+    seed: int,
+    graph_spec: dict[str, Any] | None = None,
+) -> tuple[list[Any], dict[str, Any]]:
     rng = np.random.default_rng(seed)
     n = A.shape[0]
     pos: list[Any] = [A.copy()]
     kw: dict[str, Any] = dict(extra)
 
-    if algo_key in {"modularity_matvec", "heat_expm", "chebyshev_heat", "backward_euler_heat", "crank_nicolson_heat", "biharmonic_linop", "lazy_rw_multistep", "dirichlet_rayleigh", "ppr_linear_solve"}:
+    if algo_key in {
+        "modularity_matvec",
+        "heat_expm",
+        "chebyshev_heat",
+        "backward_euler_heat",
+        "crank_nicolson_heat",
+        "biharmonic_linop",
+        "lazy_rw_multistep",
+        "dirichlet_rayleigh",
+        "ppr_linear_solve",
+        "chebyshev_bandpass_filter",
+        "katz_expm_communicability",
+        "lanczos_tridiag_ritz",
+        "graph_tv_irls_denoise",
+    }:
         pos.append(rng.standard_normal(n))
-    elif algo_key in {"jacobi_cg", "jacobi_bicgstab", "scipy_cg_linop", "scipy_minres", "sparse_ridge_lsqr", "cgnr_normal", "spilu_gmres", "damped_jacobi_solve", "conjugate_residual"}:
+    elif algo_key in {
+        "jacobi_cg",
+        "jacobi_bicgstab",
+        "scipy_cg_linop",
+        "scipy_minres",
+        "sparse_ridge_lsqr",
+        "cgnr_normal",
+        "spilu_gmres",
+        "damped_jacobi_solve",
+        "conjugate_residual",
+        "ssor_preconditioned_cg",
+        "sparse_lgmres_solve",
+    }:
         pos.append(rng.standard_normal(n))
     elif algo_key == "personalized_pagerank":
         v = np.zeros(n, dtype=np.float64)
@@ -2282,6 +3045,44 @@ def _make_extra_args(algo_key: str, A: sp.csr_matrix, extra: dict[str, Any], see
         s = np.zeros(n, dtype=np.float64)
         s[: n // 2] = 1.0
         pos.append(s)
+    elif algo_key == "sparse_sssp_dijkstra":
+        sources = np.sort(rng.choice(n, size=8, replace=False)).astype(np.int64)
+        pos.append(sources)
+    elif algo_key == "hutchinson_trace_rademacher":
+        Z = rng.choice(np.array([-1.0, 1.0], dtype=np.float64), size=(n, 16))
+        pos.append(Z)
+    elif algo_key == "amg_twogrid_vcycle":
+        gs = graph_spec or {}
+        if "nx" in gs and "ny" in gs and int(gs["nx"]) * int(gs["ny"]) == n:
+            nx, ny = int(gs["nx"]), int(gs["ny"])
+            cx, cy = (nx + 1) // 2, (ny + 1) // 2
+            nc = cx * cy
+            rows_p = np.arange(n, dtype=np.int64)
+            cols_p = np.array([(y // 2) * cx + (x // 2) for y in range(ny) for x in range(nx)], dtype=np.int64)
+            P = sp.csr_matrix((np.ones(n, dtype=np.float64), (rows_p, cols_p)), shape=(n, nc))
+        else:
+            nc = max(4, n // 4)
+            rows_p = np.arange(n, dtype=np.int64)
+            cols_p = np.minimum(rows_p // 4, nc - 1)
+            P = sp.csr_matrix((np.ones(n, dtype=np.float64), (rows_p, cols_p)), shape=(n, nc))
+        pos.append(P)
+        pos.append(rng.standard_normal(n))
+    elif algo_key == "saddle_point_uzawa":
+        m = 32
+        cols_b = np.arange(n, dtype=np.int64)
+        rows_b = cols_b % m
+        vals_b = rng.uniform(0.5, 1.5, size=n)
+        B = sp.csr_matrix((vals_b, (rows_b, cols_b)), shape=(m, n))
+        pos.append(B)
+        pos.append(rng.standard_normal(n))
+        pos.append(rng.standard_normal(m))
+    elif algo_key == "kronecker_sylvester_cg":
+        m = 12
+        eB = sp.diags([1.0, 1.0], [-1, 1], shape=(m, m), format="csr")
+        dB = np.asarray(eB.sum(axis=1)).ravel()
+        B_syl = (sp.diags(dB + 0.5, format="csr") - eB).tocsr()
+        pos.append(B_syl)
+        pos.append(rng.standard_normal((n, m)))
     return pos, kw
 
 
@@ -2328,8 +3129,8 @@ def verify_track2_prediction(row: dict[str, Any], pred_text: str | None = None) 
     n = A.shape[0]
     assert n >= 400, f"Track 2 requires large sparse N >= 400, got {n}"
 
-    pos_ref, kw_ref = _make_extra_args(algo_key, A, extra_kwargs, seed)
-    pos_cand, kw_cand = _make_extra_args(algo_key, A, extra_kwargs, seed)
+    pos_ref, kw_ref = _make_extra_args(algo_key, A, extra_kwargs, seed, graph_spec=graph_spec)
+    pos_cand, kw_cand = _make_extra_args(algo_key, A, extra_kwargs, seed, graph_spec=graph_spec)
 
     # Execute reference and candidate under runtime zero-dense guard!
     try:
@@ -2357,45 +3158,338 @@ def verify_track2_prediction(row: dict[str, Any], pred_text: str | None = None) 
             return {"passed": False, "score": 0.1, "reason": "output_not_sparse", "kind": "sparse_linalg_graph"}
         if cand_out.shape != ref_out.shape:
             return {"passed": False, "score": 0.1, "reason": f"shape_mismatch:{cand_out.shape}!={ref_out.shape}", "kind": "sparse_linalg_graph"}
+        cand_csr = cand_out.tocsr()
+        if cand_csr.nnz > 0 and not np.all(np.isfinite(cand_csr.data)):
+            return {"passed": False, "score": 0.1, "reason": "sparse_output_nonfinite", "kind": "sparse_linalg_graph"}
         # Check exact structural difference & 4 random matvec probes
-        diff = (cand_out.tocsr() - ref_out.tocsr()).tocsr()
+        diff = (cand_csr - ref_out.tocsr()).tocsr()
         diff.eliminate_zeros()
         max_diff = float(np.max(np.abs(diff.data))) if diff.nnz > 0 else 0.0
         probes = rng.standard_normal((ref_out.shape[1], 4))
-        rel_err = float(np.linalg.norm(cand_out @ probes - ref_out @ probes) / max(np.linalg.norm(ref_out @ probes), 1e-12))
-        if rel_err > 1e-6 or max_diff > 1e-6:
+        rel_err = float(np.linalg.norm(cand_csr @ probes - ref_out @ probes) / max(np.linalg.norm(ref_out @ probes), 1e-12))
+        if not (math.isfinite(rel_err) and math.isfinite(max_diff)) or rel_err > 1e-6 or max_diff > 1e-6:
             return {"passed": False, "score": 0.25, "reason": f"sparse_op_mismatch:rel_err={rel_err:.3e},max_diff={max_diff:.3e}", "kind": "sparse_linalg_graph"}
         # Symmetry invariant for symmetric operators
-        if algo_key in {"sym_norm_laplacian", "comb_laplacian", "sym_adj_norm", "reg_sym_laplacian", "bethe_hessian", "signless_norm_laplacian", "gcn_selfloop_norm", "galerkin_rap", "csr_subgraph_slice", "sparse_kron_grid_lap"}:
-            asym = (cand_out - cand_out.T).tocsr()
+        if algo_key in {
+            "sym_norm_laplacian",
+            "comb_laplacian",
+            "sym_adj_norm",
+            "reg_sym_laplacian",
+            "bethe_hessian",
+            "signless_norm_laplacian",
+            "gcn_selfloop_norm",
+            "galerkin_rap",
+            "csr_subgraph_slice",
+            "sparse_kron_grid_lap",
+            "signed_graph_norm_laplacian",
+        }:
+            asym = (cand_csr - cand_csr.T).tocsr()
             asym.eliminate_zeros()
             asym_err = float(np.max(np.abs(asym.data))) if asym.nnz > 0 else 0.0
-            if asym_err > 1e-9:
+            if not math.isfinite(asym_err) or asym_err > 1e-9:
                 return {"passed": False, "score": 0.3, "reason": f"symmetry_violated:{asym_err:.3e}", "kind": "sparse_linalg_graph"}
-        return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "nnz": int(cand_out.nnz), "rel_err": round(rel_err, 12), "dense_free": True}
+        if algo_key == "signed_graph_norm_laplacian":
+            # Kunegis signed normalized Laplacian is symmetric PSD: v^T L_bar v >= 0
+            quad = np.einsum("ij,ij->j", probes, cand_csr @ probes)
+            if not np.all(np.isfinite(quad)) or float(np.min(quad)) < -1e-9:
+                return {"passed": False, "score": 0.3, "reason": f"signed_laplacian_not_psd:{float(np.min(quad)):.3e}", "kind": "sparse_linalg_graph"}
+        return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "nnz": int(cand_csr.nnz), "rel_err": round(rel_err, 12), "dense_free": True}
 
     # --- Sparse Sym/Skew tuple ---
     if algo_key == "sparse_sym_skew_decomp":
         if not (isinstance(cand_out, tuple) and len(cand_out) == 2 and sp.issparse(cand_out[0]) and sp.issparse(cand_out[1])):
             return {"passed": False, "score": 0.1, "reason": "expected_sparse_tuple", "kind": "sparse_linalg_graph"}
-        S_c, K_c = cand_out
+        S_c, K_c = cand_out[0].tocsr(), cand_out[1].tocsr()
         S_r, K_r = ref_out
+        if S_c.shape != S_r.shape or K_c.shape != K_r.shape:
+            return {"passed": False, "score": 0.1, "reason": "decomp_shape_mismatch", "kind": "sparse_linalg_graph"}
+        if (S_c.nnz > 0 and not np.all(np.isfinite(S_c.data))) or (K_c.nnz > 0 and not np.all(np.isfinite(K_c.data))):
+            return {"passed": False, "score": 0.1, "reason": "decomp_nonfinite", "kind": "sparse_linalg_graph"}
         dS = (S_c - S_r).tocsr(); dS.eliminate_zeros()
         dK = (K_c - K_r).tocsr(); dK.eliminate_zeros()
         e1 = float(np.max(np.abs(dS.data))) if dS.nnz else 0.0
         e2 = float(np.max(np.abs(dK.data))) if dK.nnz else 0.0
-        if max(e1, e2) > 1e-7:
+        if not (math.isfinite(e1) and math.isfinite(e2)) or max(e1, e2) > 1e-7:
             return {"passed": False, "score": 0.2, "reason": f"decomp_mismatch:{max(e1, e2):.3e}", "kind": "sparse_linalg_graph"}
         return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "dense_free": True}
 
+    # --- Sinkhorn-Knopp Doubly-Stochastic Scaling ---
+    if algo_key == "sinkhorn_knopp_scaling":
+        if not (isinstance(cand_out, tuple) and len(cand_out) == 3 and sp.issparse(cand_out[2])):
+            return {"passed": False, "score": 0.1, "reason": "expected_sinkhorn_tuple", "kind": "sparse_linalg_graph"}
+        r_c = np.asarray(cand_out[0], dtype=np.float64)
+        c_c = np.asarray(cand_out[1], dtype=np.float64)
+        P_c = cand_out[2].tocsr()
+        if r_c.shape != (n,) or c_c.shape != (n,) or P_c.shape != (n, n):
+            return {"passed": False, "score": 0.1, "reason": "bad_sinkhorn_shape", "kind": "sparse_linalg_graph"}
+        if not (np.all(np.isfinite(r_c)) and np.all(np.isfinite(c_c))) or (P_c.nnz > 0 and not np.all(np.isfinite(P_c.data))):
+            return {"passed": False, "score": 0.1, "reason": "sinkhorn_nonfinite", "kind": "sparse_linalg_graph"}
+        if float(r_c.min()) <= 0.0 or float(c_c.min()) <= 0.0:
+            return {"passed": False, "score": 0.2, "reason": "sinkhorn_nonpositive_scaling", "kind": "sparse_linalg_graph"}
+        gamma = float(extra_kwargs.get("gamma", 2.0))
+        M_reg = (A + gamma * sp.eye(n, format="csr", dtype=np.float64)).tocsr()
+        P_expected = (sp.diags(r_c, format="csr") @ M_reg @ sp.diags(c_c, format="csr")).tocsr()
+        ones = np.ones(n, dtype=np.float64)
+        row_err = float(np.max(np.abs(P_c @ ones - 1.0)))
+        col_err = float(np.max(np.abs(P_c.T @ ones - 1.0)))
+        probes = rng.standard_normal((n, 4))
+        struct_err = float(np.linalg.norm(P_c @ probes - P_expected @ probes) / max(np.linalg.norm(P_expected @ probes), 1e-12))
+        ref_P = ref_out[2].tocsr()
+        ref_err = float(np.linalg.norm(P_c @ probes - ref_P @ probes) / max(np.linalg.norm(ref_P @ probes), 1e-12))
+        if not all(math.isfinite(v) for v in (row_err, col_err, struct_err, ref_err)):
+            return {"passed": False, "score": 0.1, "reason": "sinkhorn_err_nonfinite", "kind": "sparse_linalg_graph"}
+        if max(row_err, col_err) > 1e-6 or struct_err > 1e-6 or ref_err > 1e-5:
+            return {"passed": False, "score": 0.25, "reason": f"sinkhorn_err:row={row_err:.3e},col={col_err:.3e},struct={struct_err:.3e},ref={ref_err:.3e}", "kind": "sparse_linalg_graph"}
+        return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "residual": round(max(row_err, col_err), 12), "dense_free": True}
+
+    # --- Reverse Cuthill-McKee Bandwidth Reduction ---
+    if algo_key == "rcm_bandwidth_reorder":
+        if not (isinstance(cand_out, tuple) and len(cand_out) == 4 and sp.issparse(cand_out[1])):
+            return {"passed": False, "score": 0.1, "reason": "expected_rcm_tuple", "kind": "sparse_linalg_graph"}
+        perm_c = np.asarray(cand_out[0])
+        P_c = cand_out[1].tocsr()
+        try:
+            bw_orig_c = int(cand_out[2])
+            bw_new_c = int(cand_out[3])
+        except Exception:
+            return {"passed": False, "score": 0.1, "reason": "rcm_bad_bw_int", "kind": "sparse_linalg_graph"}
+        if perm_c.shape != (n,) or P_c.shape != (n, n):
+            return {"passed": False, "score": 0.1, "reason": "rcm_shape_mismatch", "kind": "sparse_linalg_graph"}
+        if not np.issubdtype(perm_c.dtype, np.integer) or not np.array_equal(np.sort(perm_c), np.arange(n)):
+            return {"passed": False, "score": 0.1, "reason": "rcm_invalid_permutation", "kind": "sparse_linalg_graph"}
+        if P_c.nnz > 0 and not np.all(np.isfinite(P_c.data)):
+            return {"passed": False, "score": 0.1, "reason": "rcm_matrix_nonfinite", "kind": "sparse_linalg_graph"}
+        P_exp = A[perm_c][:, perm_c].tocsr()
+        diff = (P_c - P_exp).tocsr()
+        diff.eliminate_zeros()
+        max_diff = float(np.max(np.abs(diff.data))) if diff.nnz > 0 else 0.0
+        if not math.isfinite(max_diff) or max_diff > 1e-10:
+            return {"passed": False, "score": 0.2, "reason": f"rcm_perm_matrix_mismatch:{max_diff:.3e}", "kind": "sparse_linalg_graph"}
+        coo_a = A.tocoo()
+        true_bw_orig = int(np.max(np.abs(coo_a.row - coo_a.col))) if coo_a.nnz > 0 else 0
+        P_clean = P_c.copy()
+        P_clean.eliminate_zeros()
+        coo_p = P_clean.tocoo()
+        true_bw_new = int(np.max(np.abs(coo_p.row - coo_p.col))) if coo_p.nnz > 0 else 0
+        ref_bw_new = int(ref_out[3])
+        if bw_orig_c != true_bw_orig or bw_new_c != true_bw_new:
+            return {"passed": False, "score": 0.2, "reason": f"rcm_bw_mismatch:got=({bw_orig_c},{bw_new_c}),true=({true_bw_orig},{true_bw_new})", "kind": "sparse_linalg_graph"}
+        if bw_new_c > max(int(ref_bw_new * 1.25), ref_bw_new + 4) or bw_new_c >= true_bw_orig // 2:
+            return {"passed": False, "score": 0.25, "reason": f"rcm_bw_not_reduced:new={bw_new_c},ref={ref_bw_new},orig={true_bw_orig}", "kind": "sparse_linalg_graph"}
+        return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "bw_orig": true_bw_orig, "bw_new": true_bw_new, "dense_free": True}
+
+    # --- Multi-Source Weighted Dijkstra SSSP & Harmonic Centrality ---
+    if algo_key == "sparse_sssp_dijkstra":
+        if not (isinstance(cand_out, tuple) and len(cand_out) == 2):
+            return {"passed": False, "score": 0.1, "reason": "expected_sssp_tuple", "kind": "sparse_linalg_graph"}
+        dist_c = np.asarray(cand_out[0], dtype=np.float64)
+        harm_c = np.asarray(cand_out[1], dtype=np.float64)
+        dist_r = np.asarray(ref_out[0], dtype=np.float64)
+        harm_r = np.asarray(ref_out[1], dtype=np.float64)
+        sources = np.asarray(pos_cand[1], dtype=np.int64)
+        if dist_c.shape != dist_r.shape or harm_c.shape != harm_r.shape:
+            return {"passed": False, "score": 0.1, "reason": "sssp_shape_mismatch", "kind": "sparse_linalg_graph"}
+        if not (np.all(np.isfinite(dist_c)) and np.all(np.isfinite(harm_c))):
+            return {"passed": False, "score": 0.1, "reason": "sssp_nonfinite", "kind": "sparse_linalg_graph"}
+        if float(dist_c.min()) < -1e-12 or float(np.max(np.abs(dist_c[np.arange(len(sources)), sources]))) > 1e-12:
+            return {"passed": False, "score": 0.2, "reason": "sssp_invalid_distances", "kind": "sparse_linalg_graph"}
+        coo_e = A.tocoo()
+        tri_viol = float(np.max(dist_c[:, coo_e.col] - (dist_c[:, coo_e.row] + coo_e.data[None, :]))) if coo_e.nnz > 0 else 0.0
+        err_d = float(np.linalg.norm(dist_c - dist_r) / max(np.linalg.norm(dist_r), 1e-12))
+        err_h = float(np.linalg.norm(harm_c - harm_r) / max(np.linalg.norm(harm_r), 1e-12))
+        if not all(math.isfinite(v) for v in (tri_viol, err_d, err_h)) or tri_viol > 1e-8 or err_d > 1e-6 or err_h > 1e-6:
+            return {"passed": False, "score": 0.25, "reason": f"sssp_mismatch:d={err_d:.3e},h={err_h:.3e},tri={tri_viol:.3e}", "kind": "sparse_linalg_graph"}
+        return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "rel_err": round(max(err_d, err_h), 12), "dense_free": True}
+
+    # --- Hutchinson Rademacher Trace & Diagonal Estimator ---
+    if algo_key == "hutchinson_trace_rademacher":
+        if not (isinstance(cand_out, tuple) and len(cand_out) == 2):
+            return {"passed": False, "score": 0.1, "reason": "expected_hutchinson_tuple", "kind": "sparse_linalg_graph"}
+        tr_c = float(cand_out[0])
+        diag_c = np.asarray(cand_out[1], dtype=np.float64)
+        tr_r = float(ref_out[0])
+        diag_r = np.asarray(ref_out[1], dtype=np.float64)
+        if not math.isfinite(tr_c) or diag_c.shape != (n,) or not np.all(np.isfinite(diag_c)):
+            return {"passed": False, "score": 0.1, "reason": "hutchinson_shape_or_nan", "kind": "sparse_linalg_graph"}
+        sum_err = abs(tr_c - float(np.sum(diag_c))) / max(abs(tr_r), 1.0)
+        tr_err = abs(tr_c - tr_r) / max(abs(tr_r), 1e-12)
+        diag_err = float(np.linalg.norm(diag_c - diag_r) / max(np.linalg.norm(diag_r), 1e-12))
+        if not all(math.isfinite(v) for v in (sum_err, tr_err, diag_err)) or sum_err > 1e-6 or tr_err > 1e-6 or diag_err > 1e-6:
+            return {"passed": False, "score": 0.25, "reason": f"hutchinson_err:tr={tr_err:.3e},diag={diag_err:.3e},sum={sum_err:.3e}", "kind": "sparse_linalg_graph"}
+        return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "rel_err": round(max(tr_err, diag_err), 12), "dense_free": True}
+
+    # --- Chebyshev Bandpass Graph Filter ---
+    if algo_key == "chebyshev_bandpass_filter":
+        y_c = np.asarray(cand_out, dtype=np.float64)
+        y_r = np.asarray(ref_out, dtype=np.float64)
+        if y_c.shape != (n,) or not np.all(np.isfinite(y_c)):
+            return {"passed": False, "score": 0.1, "reason": "bandpass_shape_or_nan", "kind": "sparse_linalg_graph"}
+        rel_err = float(np.linalg.norm(y_c - y_r) / max(np.linalg.norm(y_r), 1e-12))
+        if not math.isfinite(rel_err) or rel_err > 1e-5:
+            return {"passed": False, "score": 0.25, "reason": f"bandpass_mismatch:{rel_err:.3e}", "kind": "sparse_linalg_graph"}
+        # Verify bandpass strongly attenuates the zero-frequency null mode d^{1/2}
+        deg = np.asarray(A.sum(axis=1)).ravel()
+        nullv = np.sqrt(np.maximum(deg, 0.0))
+        nullv = nullv / max(float(np.linalg.norm(nullv)), 1e-12)
+        try:
+            with runtime_no_dense_guard(min_dim=200):
+                null_out = np.asarray(cand_fn(A.copy(), nullv, **kw_cand), dtype=np.float64)
+        except Exception as exc:
+            return {"passed": False, "score": 0.1, "reason": f"bandpass_null_probe_err:{exc}", "kind": "sparse_linalg_graph"}
+        if null_out.shape != (n,) or not np.all(np.isfinite(null_out)):
+            return {"passed": False, "score": 0.1, "reason": "bandpass_null_nonfinite", "kind": "sparse_linalg_graph"}
+        null_gain = float(np.linalg.norm(null_out))
+        if not math.isfinite(null_gain) or null_gain > 0.02:
+            return {"passed": False, "score": 0.25, "reason": f"bandpass_dc_not_attenuated:{null_gain:.3e}", "kind": "sparse_linalg_graph"}
+        return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "rel_err": round(rel_err, 12), "dense_free": True}
+
+    # --- Estrada Matrix-Exponential Communicability Action ---
+    if algo_key == "katz_expm_communicability":
+        if not (isinstance(cand_out, tuple) and len(cand_out) == 2):
+            return {"passed": False, "score": 0.1, "reason": "expected_comm_tuple", "kind": "sparse_linalg_graph"}
+        z_c = np.asarray(cand_out[0], dtype=np.float64)
+        e_c = float(cand_out[1])
+        z_r = np.asarray(ref_out[0], dtype=np.float64)
+        e_r = float(ref_out[1])
+        if z_c.shape != (n,) or not np.all(np.isfinite(z_c)) or not math.isfinite(e_c):
+            return {"passed": False, "score": 0.1, "reason": "comm_shape_or_nan", "kind": "sparse_linalg_graph"}
+        err_z = float(np.linalg.norm(z_c - z_r) / max(np.linalg.norm(z_r), 1e-12))
+        err_e = abs(e_c - e_r) / max(abs(e_r), 1e-12)
+        if not (math.isfinite(err_z) and math.isfinite(err_e)) or err_z > 1e-5 or err_e > 1e-6:
+            return {"passed": False, "score": 0.25, "reason": f"comm_mismatch:z={err_z:.3e},e={err_e:.3e}", "kind": "sparse_linalg_graph"}
+        return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "rel_err": round(max(err_z, err_e), 12), "dense_free": True}
+
+    # --- Reorthogonalized Lanczos Tridiagonalization & Ritz Values ---
+    if algo_key == "lanczos_tridiag_ritz":
+        from scipy.linalg import eigh_tridiagonal
+        if not (isinstance(cand_out, tuple) and len(cand_out) == 3):
+            return {"passed": False, "score": 0.1, "reason": "expected_lanczos_tuple", "kind": "sparse_linalg_graph"}
+        m = int(extra_kwargs.get("m", 25))
+        al_c = np.asarray(cand_out[0], dtype=np.float64)
+        be_c = np.asarray(cand_out[1], dtype=np.float64)
+        rz_c = np.asarray(cand_out[2], dtype=np.float64)
+        al_r = np.asarray(ref_out[0], dtype=np.float64)
+        be_r = np.asarray(ref_out[1], dtype=np.float64)
+        rz_r = np.asarray(ref_out[2], dtype=np.float64)
+        if al_c.shape != (m,) or be_c.shape != (m - 1,) or rz_c.shape != (m,):
+            return {"passed": False, "score": 0.1, "reason": "lanczos_shape_mismatch", "kind": "sparse_linalg_graph"}
+        if not (np.all(np.isfinite(al_c)) and np.all(np.isfinite(be_c)) and np.all(np.isfinite(rz_c))):
+            return {"passed": False, "score": 0.1, "reason": "lanczos_nonfinite", "kind": "sparse_linalg_graph"}
+        if float(be_c.min()) < -1e-12:
+            return {"passed": False, "score": 0.2, "reason": "lanczos_negative_beta", "kind": "sparse_linalg_graph"}
+        rz_from_t = np.sort(np.asarray(eigh_tridiagonal(al_c, be_c, eigvals_only=True), dtype=np.float64))
+        err_t = float(np.linalg.norm(rz_c - rz_from_t) / max(np.linalg.norm(rz_from_t), 1e-12))
+        err_al = float(np.linalg.norm(al_c - al_r) / max(np.linalg.norm(al_r), 1e-12))
+        err_be = float(np.linalg.norm(be_c - be_r) / max(np.linalg.norm(be_r), 1e-12))
+        err_rz = float(np.linalg.norm(rz_c - rz_r) / max(np.linalg.norm(rz_r), 1e-12))
+        deg = np.asarray(A.sum(axis=1)).ravel()
+        L = (sp.diags(deg, format="csr") - A).tocsr()
+        q0 = np.asarray(pos_cand[1], dtype=np.float64)
+        q0 = q0 / np.linalg.norm(q0)
+        rq = float(np.dot(q0, L @ q0))
+        if not all(math.isfinite(v) for v in (err_t, err_al, err_be, err_rz, rq)):
+            return {"passed": False, "score": 0.1, "reason": "lanczos_err_nonfinite", "kind": "sparse_linalg_graph"}
+        if max(err_t, err_al, err_be, err_rz) > 1e-5 or rq < rz_c[0] - 1e-6 or rq > rz_c[-1] + 1e-6:
+            return {"passed": False, "score": 0.25, "reason": f"lanczos_err:t={err_t:.3e},a={err_al:.3e},b={err_be:.3e},r={err_rz:.3e}", "kind": "sparse_linalg_graph"}
+        return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "rel_err": round(max(err_t, err_al, err_be, err_rz), 12), "dense_free": True}
+
+    # --- Graph Total-Variation IRLS Denoising ---
+    if algo_key == "graph_tv_irls_denoise":
+        u_c = np.asarray(cand_out, dtype=np.float64)
+        u_r = np.asarray(ref_out, dtype=np.float64)
+        y = np.asarray(pos_cand[1], dtype=np.float64)
+        if u_c.shape != (n,) or not np.all(np.isfinite(u_c)):
+            return {"passed": False, "score": 0.1, "reason": "tv_shape_or_nan", "kind": "sparse_linalg_graph"}
+        lam = float(extra_kwargs.get("lam", 0.35))
+        eps = float(extra_kwargs.get("eps", 0.01))
+        coo = A.tocoo()
+        def _tv_energy(vec: np.ndarray) -> float:
+            df = vec[coo.row] - vec[coo.col]
+            return 0.5 * float(np.dot(vec - y, vec - y)) + 0.5 * lam * float(np.sum(coo.data * np.sqrt(df * df + eps * eps)))
+        e_cand = _tv_energy(u_c)
+        e_init = _tv_energy(y)
+        rel_err = float(np.linalg.norm(u_c - u_r) / max(np.linalg.norm(u_r), 1e-12))
+        if not all(math.isfinite(v) for v in (e_cand, e_init, rel_err)) or e_cand >= e_init or rel_err > 1e-5:
+            return {"passed": False, "score": 0.25, "reason": f"tv_mismatch:rel={rel_err:.3e},E={e_cand:.4f},E0={e_init:.4f}", "kind": "sparse_linalg_graph"}
+        return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "rel_err": round(rel_err, 12), "dense_free": True}
+
+    # --- Sparse Clustering Coefficients & Global Transitivity ---
+    if algo_key == "sparse_clustering_coeff":
+        if not (isinstance(cand_out, tuple) and len(cand_out) == 2):
+            return {"passed": False, "score": 0.1, "reason": "expected_clustering_tuple", "kind": "sparse_linalg_graph"}
+        c_c = np.asarray(cand_out[0], dtype=np.float64)
+        t_c = float(cand_out[1])
+        c_r = np.asarray(ref_out[0], dtype=np.float64)
+        t_r = float(ref_out[1])
+        if c_c.shape != (n,) or not np.all(np.isfinite(c_c)) or not math.isfinite(t_c):
+            return {"passed": False, "score": 0.1, "reason": "clustering_shape_or_nan", "kind": "sparse_linalg_graph"}
+        if float(c_c.min()) < -1e-9 or float(c_c.max()) > 1.0 + 1e-9 or t_c < -1e-9 or t_c > 1.0 + 1e-9:
+            return {"passed": False, "score": 0.2, "reason": "clustering_out_of_unit_range", "kind": "sparse_linalg_graph"}
+        err_c = float(np.linalg.norm(c_c - c_r) / max(np.linalg.norm(c_r), 1e-12))
+        err_t = abs(t_c - t_r) / max(abs(t_r), 1e-12)
+        if not (math.isfinite(err_c) and math.isfinite(err_t)) or err_c > 1e-6 or err_t > 1e-6:
+            return {"passed": False, "score": 0.25, "reason": f"clustering_mismatch:c={err_c:.3e},t={err_t:.3e}", "kind": "sparse_linalg_graph"}
+        return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "rel_err": round(max(err_c, err_t), 12), "dense_free": True}
+
+    # --- 2-Grid AMG V-Cycle Solver ---
+    if algo_key == "amg_twogrid_vcycle":
+        x_c = np.asarray(cand_out, dtype=np.float64)
+        b = np.asarray(pos_cand[2], dtype=np.float64)
+        if x_c.shape != b.shape or not np.all(np.isfinite(x_c)):
+            return {"passed": False, "score": 0.1, "reason": "bad_amg_shape_or_nan", "kind": "sparse_linalg_graph"}
+        res = float(np.linalg.norm(A @ x_c - b) / max(np.linalg.norm(b), 1e-12))
+        if not math.isfinite(res) or res > 1e-6:
+            return {"passed": False, "score": 0.25, "reason": f"amg_residual_high:{res:.3e}", "kind": "sparse_linalg_graph"}
+        return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "residual": round(res, 12), "dense_free": True}
+
+    # --- Sparse KKT Saddle-Point Schur-Complement Solver ---
+    if algo_key == "saddle_point_uzawa":
+        if not (isinstance(cand_out, tuple) and len(cand_out) == 2):
+            return {"passed": False, "score": 0.1, "reason": "expected_saddle_tuple", "kind": "sparse_linalg_graph"}
+        B_mat = pos_cand[1]
+        f_vec = np.asarray(pos_cand[2], dtype=np.float64)
+        g_vec = np.asarray(pos_cand[3], dtype=np.float64)
+        u_c = np.asarray(cand_out[0], dtype=np.float64)
+        p_c = np.asarray(cand_out[1], dtype=np.float64)
+        if u_c.shape != f_vec.shape or p_c.shape != g_vec.shape or not (np.all(np.isfinite(u_c)) and np.all(np.isfinite(p_c))):
+            return {"passed": False, "score": 0.1, "reason": "saddle_shape_or_nan", "kind": "sparse_linalg_graph"}
+        res_p = float(np.linalg.norm(A @ u_c + B_mat.T @ p_c - f_vec) / max(np.linalg.norm(f_vec), 1e-12))
+        res_d = float(np.linalg.norm(B_mat @ u_c - g_vec) / max(np.linalg.norm(g_vec), 1e-12))
+        if not (math.isfinite(res_p) and math.isfinite(res_d)) or res_p > 1e-6 or res_d > 1e-6:
+            return {"passed": False, "score": 0.25, "reason": f"saddle_residual:primal={res_p:.3e},dual={res_d:.3e}", "kind": "sparse_linalg_graph"}
+        return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "residual": round(max(res_p, res_d), 12), "dense_free": True}
+
+    # --- Matrix-Free Sparse Kronecker Sylvester Solver AX + XB = C ---
+    if algo_key == "kronecker_sylvester_cg":
+        B_syl = pos_cand[1]
+        C_rhs = np.asarray(pos_cand[2], dtype=np.float64)
+        X_c = np.asarray(cand_out, dtype=np.float64)
+        if X_c.shape != C_rhs.shape or not np.all(np.isfinite(X_c)):
+            return {"passed": False, "score": 0.1, "reason": "sylvester_shape_or_nan", "kind": "sparse_linalg_graph"}
+        res = float(np.linalg.norm(A @ X_c + (B_syl @ X_c.T).T - C_rhs) / max(np.linalg.norm(C_rhs), 1e-12))
+        if not math.isfinite(res) or res > 1e-6:
+            return {"passed": False, "score": 0.25, "reason": f"sylvester_residual_high:{res:.3e}", "kind": "sparse_linalg_graph"}
+        return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "residual": round(res, 12), "dense_free": True}
+
     # --- Linear Solvers: verify exact residual ||Ax - b|| / ||b|| <= 1e-6 ---
-    if algo_key in {"jacobi_cg", "jacobi_bicgstab", "scipy_cg_linop", "cgnr_normal", "spilu_gmres", "splu_multi_rhs", "damped_jacobi_solve", "conjugate_residual"}:
+    if algo_key in {
+        "jacobi_cg",
+        "jacobi_bicgstab",
+        "scipy_cg_linop",
+        "cgnr_normal",
+        "spilu_gmres",
+        "splu_multi_rhs",
+        "damped_jacobi_solve",
+        "conjugate_residual",
+        "ssor_preconditioned_cg",
+        "sparse_lgmres_solve",
+    }:
         x_c = np.asarray(cand_out, dtype=np.float64)
         b = np.asarray(pos_cand[1], dtype=np.float64)
         if x_c.shape != b.shape or not np.all(np.isfinite(x_c)):
             return {"passed": False, "score": 0.1, "reason": "bad_solution_shape_or_nan", "kind": "sparse_linalg_graph"}
         res = float(np.linalg.norm(A @ x_c - b) / max(np.linalg.norm(b), 1e-12))
-        if res > 1e-6:
+        if not math.isfinite(res) or res > 1e-6:
             return {"passed": False, "score": 0.25, "reason": f"residual_too_high:{res:.3e}", "residual": res, "kind": "sparse_linalg_graph"}
         return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "residual": round(res, 12), "dense_free": True}
 
@@ -2442,7 +3536,7 @@ def verify_track2_prediction(row: dict[str, Any], pred_text: str | None = None) 
         P_T = (sp.diags(inv_d, format="csr") @ A).T.tocsr()
         fp_res = float(np.abs(p_c - (alpha * (P_T @ p_c + float(p_c[dang].sum()) * v) + (1.0 - alpha) * v)).sum())
         l1_err = float(np.abs(p_c - p_r).sum())
-        if fp_res > 1e-6 or l1_err > 1e-5:
+        if not (math.isfinite(fp_res) and math.isfinite(l1_err)) or fp_res > 1e-6 or l1_err > 1e-5:
             return {"passed": False, "score": 0.25, "reason": f"pr_fixed_point_err:{fp_res:.3e},l1={l1_err:.3e}", "kind": "sparse_linalg_graph"}
         return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "fp_residual": round(fp_res, 12), "dense_free": True}
 
@@ -2506,9 +3600,9 @@ def verify_track2_prediction(row: dict[str, Any], pred_text: str | None = None) 
             if ac.shape != ar.shape or not np.all(np.isfinite(ac)):
                 return {"passed": False, "score": 0.1, "reason": "tuple_elem_shape_or_nan", "kind": "sparse_linalg_graph"}
             err = float(np.linalg.norm(ac - ar) / max(np.linalg.norm(ar), 1e-12))
-            max_rel = max(max_rel, err)
-            if err > 1e-5:
+            if not math.isfinite(err) or err > 1e-5:
                 return {"passed": False, "score": 0.25, "reason": f"tuple_val_mismatch:{err:.3e}", "kind": "sparse_linalg_graph"}
+            max_rel = max(max_rel, err)
         return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "rel_err": round(max_rel, 12), "dense_free": True}
 
     # --- Dense vector/matrix/scalar output (Heat, Chebyshev, SpMM, Katz, SVDs, Ncut, etc.) ---
@@ -2517,7 +3611,7 @@ def verify_track2_prediction(row: dict[str, Any], pred_text: str | None = None) 
     if ac.shape != ar.shape or not np.all(np.isfinite(ac)):
         return {"passed": False, "score": 0.1, "reason": f"output_shape_or_nan:{ac.shape}!={ar.shape}", "kind": "sparse_linalg_graph"}
     rel_err = float(np.linalg.norm(ac - ar) / max(np.linalg.norm(ar), 1e-12))
-    if rel_err > 1e-5:
+    if not math.isfinite(rel_err) or rel_err > 1e-5:
         return {"passed": False, "score": 0.25, "reason": f"value_mismatch:rel_err={rel_err:.3e}", "rel_err": rel_err, "kind": "sparse_linalg_graph"}
     return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "rel_err": round(rel_err, 12), "dense_free": True}
 
