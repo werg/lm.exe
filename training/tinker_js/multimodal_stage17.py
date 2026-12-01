@@ -187,6 +187,52 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
 }
 
 
+def extract_tml_thinking_and_text(parsed_msg: dict[str, Any]) -> tuple[str | None, str]:
+    """Robustly split a `TmlV0Renderer.parse_response()` message into `(thinking, visible_text)`.
+
+    Handles both structured `[{"type": "thinking"}, {"type": "text"}]` outputs AND the
+    `malformed` fallback where `TmlV0Renderer` returns raw `<|message_model|><|content_thinking|>...`
+    `<|end_message|><|message_model|><|content_text|>...<|end_message|>` strings.
+    """
+    import re as _re
+
+    content = parsed_msg.get("content")
+    if isinstance(content, list):
+        thinks = [str(p.get("thinking") or "") for p in content if isinstance(p, dict) and p.get("type") == "thinking"]
+        texts = [str(p.get("text") or "") for p in content if isinstance(p, dict) and p.get("type") == "text"]
+        thinking = "\n".join(t for t in thinks if t.strip()) or None
+        return thinking, "\n".join(texts)
+
+    raw = str(content or "")
+    if "<|content_text|>" in raw or "<|content_thinking|>" in raw:
+        # Strip trailing stop markers first
+        cleaned = _re.sub(r"(?:<\|end_message\|>|<\|content_model_end_sampling\|>)+\s*$", "", raw)
+        thinks: list[str] = []
+        texts: list[str] = []
+        # Split on `<|content_thinking|>` and `<|content_text|>` markers
+        parts = _re.split(r"(<\|content_thinking\|>|<\|content_text\|>)", cleaned)
+        mode: str | None = None
+        for seg in parts:
+            if seg == "<|content_thinking|>":
+                mode = "thinking"
+                continue
+            if seg == "<|content_text|>":
+                mode = "text"
+                continue
+            # Clean inter-block `<|end_message|>` / `<|message_model|>` tags
+            seg_clean = _re.sub(r"<\|(?:end_message|message_model|content_model_end_sampling)\|>", "", seg)
+            if mode == "thinking":
+                if seg_clean.strip():
+                    thinks.append(seg_clean.strip())
+            elif mode == "text":
+                texts.append(seg_clean)
+        thinking = "\n".join(thinks) or None
+        visible = "\n".join(texts).strip()
+        if visible or thinking:
+            return thinking, visible
+    return None, raw
+
+
 def dispatch_unified_verifier(row: dict[str, Any], pred_text: str) -> dict[str, Any]:
     """Deterministically verify any Wave 22C / 23 / 23B / 23C / 24 / 24B / 25 row."""
     if row.get("schema") == "tinker-formal-repair/v1" or row.get("track") in (

@@ -184,6 +184,8 @@ def parse_tool_call(tool_call_or_final: Any) -> tuple[str, dict[str, Any]] | Non
     text = _extract_text_from_message_or_str(tool_call_or_final)
     m = re.search(r"<tool_call>\s*(.*?)\s*</tool_call>", text, flags=re.S | re.I)
     if not m:
+        m = re.search(r"<tool_call>\s*(\{.*\})\s*$", text, flags=re.S | re.I)
+    if not m:
         return None
     raw = m.group(1).strip()
     raw = re.sub(r"^```(?:json)?\s*\n?", "", raw)

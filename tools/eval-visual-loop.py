@@ -26,30 +26,14 @@ for _p in (str(_REPO_ROOT / "training"), str(_REPO_ROOT / "tools")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from tinker_js.multimodal_stage17 import hydrate_multimodal_messages  # noqa: E402
+from tinker_js.multimodal_stage17 import (  # noqa: E402
+    extract_tml_thinking_and_text as _extract_response_parts,
+    hydrate_multimodal_messages,
+)
 from tinker_multimodal.visual_loop import VisualLoopEnv  # noqa: E402
 
 
 DEFAULT_MODEL = "thinkingmachines/Inkling-2-Mini:peft:65536:free"
-
-
-def _extract_response_parts(parsed_msg: dict[str, Any]) -> tuple[str | None, str]:
-    """Split a renderer-parsed assistant message into `(thinking, visible_text)`."""
-    content = parsed_msg.get("content")
-    if isinstance(content, str):
-        return None, content
-    if isinstance(content, list):
-        thinks: list[str] = []
-        texts: list[str] = []
-        for part in content:
-            if isinstance(part, dict):
-                if part.get("type") == "thinking":
-                    thinks.append(str(part.get("thinking") or ""))
-                elif part.get("type") == "text":
-                    texts.append(str(part.get("text") or ""))
-        thinking = "\n".join(t for t in thinks if t.strip()) or None
-        return thinking, "\n".join(texts)
-    return None, str(content or "")
 
 
 def evaluate_visual_loop(

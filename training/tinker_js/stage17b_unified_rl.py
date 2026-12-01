@@ -41,6 +41,7 @@ from tinker_js.multimodal_stage17 import (  # noqa: E402
     compute_num_loss,
     dispatch_unified_verifier,
     extract_multislot_log_odds,
+    extract_tml_thinking_and_text as _extract_response_parts,
     hydrate_multimodal_messages,
     load_weighted_sft_pool,
     num_task_track_name,
@@ -49,24 +50,6 @@ from tinker_js.multimodal_stage17 import (  # noqa: E402
     format_comparison_markdown,
 )
 from tinker_multimodal.visual_loop import VisualLoopEnv  # noqa: E402
-
-
-def _extract_response_parts(parsed_msg: dict[str, Any]) -> tuple[str | None, str]:
-    content = parsed_msg.get("content")
-    if isinstance(content, str):
-        return None, content
-    if isinstance(content, list):
-        thinks: list[str] = []
-        texts: list[str] = []
-        for p in content:
-            if isinstance(p, dict):
-                if p.get("type") == "thinking":
-                    thinks.append(str(p.get("thinking") or ""))
-                elif p.get("type") == "text":
-                    texts.append(str(p.get("text") or ""))
-        thinking = "\n".join(t for t in thinks if t.strip()) or None
-        return thinking, "\n".join(texts)
-    return None, str(content or "")
 
 
 def compute_single_turn_reward(

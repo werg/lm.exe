@@ -32,7 +32,10 @@ for _p in (str(_REPO_ROOT / "training"), str(_REPO_ROOT / "tools")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from tinker_js.multimodal_stage17 import dispatch_unified_verifier  # noqa: E402
+from tinker_js.multimodal_stage17 import (  # noqa: E402
+    dispatch_unified_verifier,
+    extract_tml_thinking_and_text,
+)
 
 
 def verify_any_multimodal_prediction(row: dict[str, Any], pred_text: str) -> dict[str, Any]:
@@ -199,12 +202,7 @@ def evaluate_web_vision_bench(
             seq = sres.sequences[0]
             toks = list(seq.tokens)
             parsed_msg, _term = renderer.parse_response(toks)
-            content = parsed_msg.get("content", "")
-            if isinstance(content, list):
-                text_parts = [p.get("text", "") for p in content if isinstance(p, dict) and p.get("type") == "text"]
-                pred_text = "\n".join(text_parts)
-            else:
-                pred_text = str(content)
+            _thinking, pred_text = extract_tml_thinking_and_text(parsed_msg)
 
             ver = verify_any_multimodal_prediction(row, pred_text)
             details = ver.get("details") if isinstance(ver.get("details"), dict) else {
