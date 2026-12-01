@@ -26,6 +26,7 @@
   "num_every_n_steps": 5,
   "shared_candidate_ids": true,
   "num_logit_scale": 0.2,
+  "num_scaled_corpus": true,
   "difficulty_weighted_sampling": true,
   "dual_granularity_grpo": true,
   "dg_step_weight": 0.20,
@@ -61,8 +62,10 @@
   ],
   "visual_loop_sources": [
     { "name": "wave29b_active_inspection", "path": "runs/wave29b-active-inspection/train.jsonl", "repeat": 2 },
+    { "name": "wave28b_shader_loop", "path": "runs/wave28b-glsl-shaders/train.jsonl", "repeat": 1 },
     { "name": "wave28c_solver_loop", "path": "runs/wave28c-constraints-logic/train.jsonl", "repeat": 1 },
     { "name": "wave28e_rtl_loop", "path": "runs/wave28e-verilog-rtl/train.jsonl", "repeat": 1 },
+    { "name": "wave28f_dsp_loop", "path": "runs/wave28f-dsp-ffmpeg/train.jsonl", "repeat": 1 },
     { "name": "wave27c_pose_svg", "path": "runs/wave27c-pose-svg-refinement/train.jsonl", "repeat": 1 },
     { "name": "wave25_visual_loop", "path": "runs/wave25-visual-loop/train.jsonl", "repeat": 1 },
     { "name": "wave22c_formal_loop", "path": "runs/wave22c-formal-native/train.jsonl", "repeat": 1 },

@@ -655,6 +655,7 @@ class Stage17BRLConfig:
     num_every_n_steps: int = 4
     shared_candidate_ids: bool = True
     num_logit_scale: float = 1.0
+    num_scaled_corpus: bool = False
     difficulty_weighted_sampling: bool = True
     dual_granularity_grpo: bool = True
     dg_step_weight: float = 0.20
@@ -695,6 +696,7 @@ def run_stage17b_unified_rl(
             num_train=36,
             num_eval=12,
             allow_fallback_images=dry_run,
+            scaled=cfg.num_scaled_corpus,
         )
     else:
         num_train, num_eval = [], []
@@ -1484,6 +1486,7 @@ def main(argv: list[str] | None = None) -> int:
         num_every_n_steps=int(raw.get("num_every_n_steps", 4)),
         shared_candidate_ids=bool(raw.get("shared_candidate_ids", True)),
         num_logit_scale=float(raw.get("num_logit_scale", 1.0)),
+        num_scaled_corpus=bool(raw.get("num_scaled_corpus", False)),
         difficulty_weighted_sampling=bool(raw.get("difficulty_weighted_sampling", True)),
         dual_granularity_grpo=bool(raw.get("dual_granularity_grpo", True)),
         dg_step_weight=float(raw.get("dg_step_weight", 0.20)),

@@ -45,6 +45,18 @@ _RTL_LOOP_KINDS = frozenset({
     "rtl_loop_waveform_debug",
 })
 
+_SHADER_LOOP_KINDS = frozenset({
+    "glsl_shader_render",
+    "glsl_sim_debug",
+    "glsl_vloop_refine",
+})
+
+_DSP_LOOP_KINDS = frozenset({
+    "dsp_spectral_filter",
+    "ffmpeg_filtergraph",
+    "dsp_vloop_spectral",
+})
+
 
 def classify_interactive_env(row: dict[str, Any]) -> str:
     """Return the canonical interactive environment key for a dataset row."""
@@ -64,6 +76,10 @@ def classify_interactive_env(row: dict[str, Any]) -> str:
         return "rtl_loop"
     if kind in _SOLVER_LOOP_KINDS or row.get("schema") == "wave28c-constraints-logic/v1":
         return "solver_loop"
+    if kind in _SHADER_LOOP_KINDS:
+        return "shader_loop"
+    if kind in _DSP_LOOP_KINDS:
+        return "dsp_loop"
     if kind == "multifile_web_stateful":
         return "web_repo"
     if kind in _NATIVE_3D_KINDS:
@@ -89,6 +105,26 @@ def create_interactive_env(
         return SolverLoopEnv(row, max_turns=max_turns or 4, obs_role=obs_role)
     if env_kind == "inspect_loop":
         return InspectLoopEnv(row, max_turns=max_turns or 5, obs_role=obs_role)
+    if env_kind == "shader_loop":
+        import importlib
+        mod = importlib.import_module("wave28b_glsl_shaders")
+        return mod.ShaderLoopEnv(
+            row,
+            artifact_dir=artifact_dir,
+            max_turns=max_turns or 4,
+            obs_role=obs_role,
+            file_prefix=file_prefix,
+        )
+    if env_kind == "dsp_loop":
+        import importlib
+        mod = importlib.import_module("wave28f_dsp_ffmpeg")
+        return mod.DspLoopEnv(
+            row,
+            artifact_dir=artifact_dir,
+            max_turns=max_turns or 4,
+            obs_role=obs_role,
+            file_prefix=file_prefix,
+        )
     if env_kind == "web_repo":
         return WebRepoEnv(
             row,
