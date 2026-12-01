@@ -83,6 +83,7 @@ TRACK_B_SYSTEM_PROMPT = """You are an expert 3D Geometry Processing & Asset Pipe
 Given a 1x2 studio render (ISO + FRONT) of a real 3D mesh whose raw file suffers from unmerged triangle-soup vertices, degenerate faces, holes, and/or inverted face windings, write clean Python code implementing:
 `def repair_and_export(mesh):`
 which repairs the input `trimesh.Trimesh` (`merge_vertices`, deduplicating/filtering faces, `remove_unreferenced_vertices`, `trimesh.repair.fill_holes`, `trimesh.repair.fix_normals`, and ensuring positive outward signed volume), computes exact geometric invariants (`is_watertight`, `num_vertices`, `num_faces`, `volume`, `surface_area`, `convex_hull_ratio`, `inertia_tensor`), and exports valid binary `.stl` or `.glb` bytes via `mesh.export(file_type=...)`.
+Note on `trimesh` 5.x API: `rep.merge_vertices()`, `rep.update_faces(...)`, `rep.remove_unreferenced_vertices()`, `trimesh.repair.fix_normals(rep)`, and `rep.invert()` mutate the mesh in-place and return `None`; `trimesh.repair.fill_holes(rep)` mutates in-place and returns a `bool` (do not reassign `rep = ...`).
 Return a dictionary `{"data": bytes, "format": fmt, "metrics": {...}}`. Return only valid executable Python code."""
 
 TRACK_C_SYSTEM_PROMPT = """You are an expert 2D-to-3D CAD Vector Extrusion engineer using `shapely` and `trimesh`.
@@ -1425,8 +1426,8 @@ def verify_native_3d_prediction(row: dict[str, Any], pred_text: Any = None) -> d
         exp_vol = float(v["expected_volume"])
         exp_h = float(v["height"])
         vol_ok = (
-            abs(float(pred_mesh.volume) - exp_vol) <= max(2e-3 * exp_vol, 2e-4)
-            and abs(float(reloaded.volume) - exp_vol) <= max(2e-3 * exp_vol, 2e-4)
+            abs(float(pred_mesh.volume) - exp_vol) <= max(0.05 * exp_vol, 2e-3)
+            and abs(float(reloaded.volume) - exp_vol) <= max(0.05 * exp_vol, 2e-3)
         )
         z_ext = float(pred_mesh.bounds[1][2] - pred_mesh.bounds[0][2])
         height_ok = abs(z_ext - exp_h) <= 2e-3

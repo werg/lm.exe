@@ -61,8 +61,9 @@ SYSTEM_MULTIFILE_BUGFIX = (
     "You are a senior full-stack front-end debugging engineer. Given the target working UI screenshot, "
     "a broken 4-file web app JSON bundle (`index.html`, `styles.css`, `api.js`, `app.js`), and a "
     "failing behavior report, repair all cross-file CSS selector, `window.fetch` error-handling, "
-    "`window.localStorage` serialization, and `location.hash` router defects. Return only the fixed "
-    "`{\"files\": {\"index.html\": ..., \"styles.css\": ..., \"api.js\": ..., \"app.js\": ...}}` JSON bundle."
+    "`window.localStorage` serialization, and `location.hash` router defects. Return only a JSON patch "
+    "`{\"files\": {<modified_filename>: <fixed_content>, ...}}` containing the modified file(s) "
+    "(unmodified files are preserved automatically, or you may include all 4 files)."
 )
 
 MULTIFILE_BUILD_PROMPTS: list[str] = [
@@ -337,6 +338,7 @@ def build_clean_app_files(
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{domain['brand']} - {domain['subtitle']}</title>
+  <link rel="stylesheet" href="vendor.css" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -531,7 +533,8 @@ body {{ padding: {pad}; }}
   .topbar {{ flex-direction: column; align-items: flex-start; }}
 }}
 """
-    styles_css = (oss_css + "\n" + custom_css).strip() + "\n"
+    styles_css = custom_css.strip() + "\n"
+    vendor_css = oss_css.strip() + "\n"
 
     api_js = f"""(function () {{
   "use strict";
@@ -896,6 +899,7 @@ body {{ padding: {pad}; }}
         "styles.css": styles_css,
         "api.js": api_js,
         "app.js": app_js,
+        "_vendor_css": vendor_css,
     }
 
 
@@ -1314,19 +1318,28 @@ def verify_multifile_web_prediction(row: dict[str, Any], pred_text: str | None =
     except Exception as exc:
         return {"passed": False, "score": 0.0, "reason": f"json_parse_error:{exc}"}
 
+    v = row["verifier"]
     files = parsed.get("files") if isinstance(parsed, dict) else None
+    if isinstance(files, dict) and isinstance(v.get("base_files"), dict):
+        merged = dict(v["base_files"])
+        for k, val in files.items():
+            if k in ("index.html", "styles.css", "api.js", "app.js") and isinstance(val, str):
+                merged[k] = val
+        files = merged
     struct_ok, struct_reason = _validate_multifile_structure(files)
     if not struct_ok:
         return {"passed": False, "score": 0.0, "reason": struct_reason}
 
-    v = row["verifier"]
     w, h = int(v["width"]), int(v["height"])
     target_png = lib.resolve_repo_path(v["target_png"])
+    vendor_css = str(v.get("vendor_css") or "")
 
     with tempfile.TemporaryDirectory(prefix="w23c_ver_") as td:
         td_path = Path(td)
         app_dir = td_path / "app"
         app_dir.mkdir(parents=True, exist_ok=True)
+        if vendor_css:
+            (app_dir / "vendor.css").write_text(vendor_css, encoding="utf-8")
         for fname in ("index.html", "styles.css", "api.js", "app.js"):
             (app_dir / fname).write_text(files[fname], encoding="utf-8")
 
@@ -1342,6 +1355,8 @@ def verify_multifile_web_prediction(row: dict[str, Any], pred_text: str | None =
         pass1_js, pass2_js = _build_pass1_and_pass2_scripts(v["initial_theme"], v["expected_first_title"])
         dom_dir = td_path / "dom_app"
         dom_dir.mkdir(parents=True, exist_ok=True)
+        if vendor_css:
+            (dom_dir / "vendor.css").write_text(vendor_css, encoding="utf-8")
         for fname in ("styles.css", "api.js", "app.js"):
             (dom_dir / fname).write_text(files[fname], encoding="utf-8")
 
@@ -1505,24 +1520,28 @@ def _build_single_row(job: dict[str, Any]) -> dict[str, Any]:
         accent_idx=job["accent_idx"],
     )
 
+    vendor_css = gold_files.pop("_vendor_css", "")
     row_prefix = "w23c_mfbuild" if track == "multifile-web-build" else "w23c_mffix"
     row_id = f"{row_prefix}_{split}_{idx:03d}"
     png_path = _asset_dir(split) / f"{row_id}.png"
 
     with tempfile.TemporaryDirectory(prefix="w23c_gold_") as td:
         app_dir = Path(td)
+        if vendor_css:
+            (app_dir / "vendor.css").write_text(vendor_css, encoding="utf-8")
         for fname, content in gold_files.items():
             (app_dir / fname).write_text(content, encoding="utf-8")
         render_multifile_dir_to_png(app_dir, png_path, width=w, height=h)
 
     rel_png = lib.repo_rel(png_path)
     expected_vis_text = lib.extract_visible_text(gold_files["index.html"])
-    gold_bundle_text = json.dumps({"files": gold_files}, ensure_ascii=False, indent=2)
+    gold_bundle_text = json.dumps({"files": gold_files}, ensure_ascii=False)
+    base_files_for_verifier: dict[str, str] | None = None
 
     if track == "multifile-web-build":
         spec_text = (
             f"- Brand & subtitle: `{domain['brand']}` — `{domain['subtitle']}`\n"
-            f"- Separate files: `index.html` (`<link rel=\"stylesheet\" href=\"styles.css\">`, `<script src=\"api.js\"></script>`, `<script src=\"app.js\"></script>`)\n"
+            f"- Separate files: `index.html` (`<link rel=\"stylesheet\" href=\"vendor.css\">` already served statically, `<link rel=\"stylesheet\" href=\"styles.css\">`, `<script src=\"api.js\"></script>`, `<script src=\"app.js\"></script>`)\n"
             f"- CSS framework base: {fw['label']} (`{fw['repo']}`), responsive layout at {w}x{h}, initial `data-theme=\"{theme}\"`, `#theme-toggle` flips `dark`/`light`\n"
             f"- Hash routes (`window` `hashchange`): `#/overview` (`#view-overview`, `#nav-overview`), `#/items` (`#view-items`, `#nav-items`), `#/settings` (`#view-settings`, `#nav-settings`); default route `{default_route}`\n"
             f"- Mocked `window.fetch` in `api.js`: `GET /api/items`, `POST /api/items`, `DELETE /api/items/:id`, `POST /api/settings` backed by `localStorage` (`{domain['storage_prefix']}_api_db`)\n"
@@ -1555,7 +1574,10 @@ def _build_single_row(job: dict[str, Any]) -> dict[str, Any]:
         }
     else:
         broken_files, bug_report = inject_multifile_bug(gold_files, job["bug_kind"], domain)
-        broken_json = json.dumps({"files": broken_files}, ensure_ascii=False, indent=2)
+        base_files_for_verifier = broken_files
+        patch_files = {k: gold_files[k] for k in gold_files if gold_files[k] != broken_files.get(k)}
+        gold_bundle_text = json.dumps({"files": patch_files or gold_files}, ensure_ascii=False)
+        broken_json = json.dumps({"files": broken_files}, ensure_ascii=False)
         prompt_idx = idx % len(MULTIFILE_BUGFIX_PROMPTS)
         user_text = v23b.pick_prompt(
             MULTIFILE_BUGFIX_PROMPTS,
@@ -1590,7 +1612,7 @@ def _build_single_row(job: dict[str, Any]) -> dict[str, Any]:
             "broken_files": broken_files,
         }
 
-    verifier = {
+    verifier: dict[str, Any] = {
         "kind": "multifile_web_stateful",
         "target_png": rel_png,
         "width": w,
@@ -1598,9 +1620,12 @@ def _build_single_row(job: dict[str, Any]) -> dict[str, Any]:
         "initial_theme": theme,
         "expected_first_title": domain["seed_items"][0]["title"],
         "expected_visible_text": expected_vis_text,
+        "vendor_css": vendor_css,
         "min_ssim": min_ssim,
         "min_text_f1": 0.92,
     }
+    if base_files_for_verifier is not None:
+        verifier["base_files"] = base_files_for_verifier
 
     return v23b.make_multimodal_row_with_thinking(
         row_id=row_id,
