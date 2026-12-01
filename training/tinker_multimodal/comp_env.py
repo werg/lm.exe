@@ -213,7 +213,9 @@ class CompositionalLoopEnv:
         self.verifier: dict[str, Any] = dict(row["verifier"])
         self.verifier_kind = str(self.verifier.get("kind") or "")
         self.expected_tool = comp_tool_name_for_row(row)
-        self.param_order: list[str] = list(self.verifier["param_order"])
+        self.param_order: list[str] = list(
+            self.verifier.get("param_order") or self.verifier["param_names"]
+        )
         self.param_bounds: dict[str, tuple[float, float]] = {
             str(k): (float(b[0]), float(b[1])) for k, b in self.verifier["param_bounds"].items()
         }
@@ -295,7 +297,7 @@ class CompositionalLoopEnv:
     def _extract_candidate_theta(
         self, arguments: dict[str, Any]
     ) -> tuple[dict[str, float], dict[str, float] | None, str | None]:
-        """Extract validated `theta` (from `theta`, `delta_theta` + previous `theta`, or `q10_theta`)."""
+        """Extract validated `theta` (from dict or positional list `theta`, `delta_theta` + previous `theta`, or `q10_theta`)."""
         raw_theta = arguments.get("theta")
         raw_delta = arguments.get("delta_theta")
         raw_q10 = arguments.get("q10_theta")
@@ -311,15 +313,39 @@ class CompositionalLoopEnv:
                     if not w29c._is_finite_num(val):
                         raise ValueError(f"Non-finite delta_theta.{k}")
                     delta_dict[k] = float(val)
+        elif isinstance(raw_delta, (list, tuple)):
+            ok_d, parsed_d, err_d = w29c._coerce_theta_mapping(
+                raw_delta, self.param_order, field_name="delta_theta"
+            )
+            if not ok_d or parsed_d is None:
+                raise ValueError(err_d)
+            delta_dict = parsed_d
+        elif raw_delta is not None:
+            raise ValueError("`delta_theta` must be a JSON object or positional numeric list")
 
         theta_src: dict[str, Any] | None = None
         if isinstance(raw_theta, str) and raw_theta.strip():
             parsed_t = w29c.strict_json_loads(raw_theta)
-            if not isinstance(parsed_t, dict):
-                raise ValueError("`theta` JSON string must decode to an object")
-            theta_src = parsed_t
+            if isinstance(parsed_t, (dict, list)):
+                ok_t, coerced_t, err_t = w29c._coerce_theta_mapping(
+                    parsed_t, self.param_order, field_name="theta"
+                )
+                if not ok_t or coerced_t is None:
+                    raise ValueError(err_t)
+                theta_src = coerced_t
+            else:
+                raise ValueError("`theta` JSON string must decode to an object or numeric list")
+        elif isinstance(raw_theta, (list, tuple)):
+            ok_t, coerced_t, err_t = w29c._coerce_theta_mapping(
+                raw_theta, self.param_order, field_name="theta"
+            )
+            if not ok_t or coerced_t is None:
+                raise ValueError(err_t)
+            theta_src = coerced_t
         elif isinstance(raw_theta, dict) and raw_theta:
             theta_src = raw_theta
+        elif raw_theta is not None:
+            raise ValueError("`theta` must be a JSON object or positional numeric list")
         elif all(k in arguments for k in self.param_order):
             theta_src = {k: arguments[k] for k in self.param_order}
         elif delta_dict is not None and len(delta_dict) == len(self.param_order) and self.last_theta is not None:

@@ -1043,11 +1043,11 @@ def _build_eval_stateful_families() -> list[Track3Family]:
 
     # E1. uiri/toml (Python stateful TOML read-modify-write): policy threshold updates store.toml
     de1 = """
-import pathlib, toml
+import copy, pathlib, toml
 policy = toml.load('policy.toml')
-prefix = [{'op': 'read', 'path': 'policy.toml', 'value': policy}]
+prefix = [{'op': 'read', 'path': 'policy.toml', 'value': copy.deepcopy(policy)}]
 store = toml.load('store.toml')
-div = {'op': 'read', 'path': 'store.toml', 'value': store}
+div = {'op': 'read', 'path': 'store.toml', 'value': copy.deepcopy(store)}
 if store['user']['strikes'] >= policy['limits']['ban_threshold']:
     store['user']['status'] = 'banned'
     pathlib.Path('store.toml').write_text(toml.dumps(store))

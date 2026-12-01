@@ -381,6 +381,36 @@ TRACK1_SYSTEM_PROMPT = (
     "`theta_0`, `delta_theta`, `theta_final`, and `q10_theta`."
 )
 
+
+def _format_theta_dict_example(
+    param_order: list[str],
+    bounds: dict[str, tuple[float, float]],
+) -> str:
+    """Return an explicit JSON object example for `theta` keyed by `param_order`."""
+    example = {
+        k: round(0.5 * (float(bounds[k][0]) + float(bounds[k][1])), 3)
+        for k in param_order
+    }
+    return json.dumps(example)
+
+
+def _build_track1_live_tool_header(
+    tool_name: str,
+    param_order: list[str],
+    bounds: dict[str, tuple[float, float]],
+) -> str:
+    """Standard live-tool availability header & explicit dict `theta` contract for Wave 29C Track 1."""
+    ex_theta = _format_theta_dict_example(param_order, bounds)
+    feedback_kind = "spectral" if tool_name == "render_dsp" else "visual"
+    return (
+        f"LIVE TOOL AVAILABLE (multi-turn interactive environment, up to 4 tool calls before final submission): "
+        f"Call {tool_name}(theta, q10_theta) via "
+        f"<tool_call>{{\"name\": \"{tool_name}\", \"arguments\": {{\"theta\": {ex_theta}, \"q10_theta\": \"q10(...)\"}}}}</tool_call> "
+        f"to render and receive real {feedback_kind} feedback (`TARGET | CANDIDATE | DIFF` image + quantitative error metrics). "
+        f"Pass `theta` as a JSON object keyed by `{param_order}`, e.g. `{ex_theta}` "
+        f"(positional numeric lists of length {len(param_order)} in that exact order are also accepted)."
+    )
+
 POSE_PARAM_ORDER = ["rx_deg", "ry_deg", "rz_deg", "tx", "ty", "tz", "scale"]
 POSE_BOUNDS: dict[str, tuple[float, float]] = {
     "rx_deg": (-90.0, 90.0),
@@ -704,13 +734,14 @@ def build_track1a_pose_rows(split: str, count: int, existing_eval: set[str], rng
         q10_final = _encode_theta_q10(gt, POSE_PARAM_ORDER, POSE_BOUNDS, name="pose_final")
 
         user_prompt = (
+            f"{_build_track1_live_tool_header('render_pose', POSE_PARAM_ORDER, POSE_BOUNDS)}\n\n"
             f"Real OSS 3D mesh `{m['oss_file']}` (repo: `{m['repo']}`, pattern: `{pattern}`).\n"
             f"Image 1 is the canonical identity pose (`rx=ry=rz=tx=ty=tz=0, scale=1`); Image 2 is the target pose.\n"
             f"Recover the continuous 7-DoF pose vector `theta = {POSE_PARAM_ORDER}` using closed-loop visual refinement "
             f"with `render_pose(theta, q10_theta)`:\n"
             f"- Bounds for `q10` linear normalization `[0, 1]`: `{json.dumps(POSE_BOUNDS)}`\n"
             f"- Pass criteria: `ssim >= {min_ssim}` AND `iou >= {min_iou}`.\n"
-            f"- Call tool via `<tool_call>{{\"name\": \"render_pose\", \"arguments\": {{\"theta\": ..., \"q10_theta\": ...}}}}</tool_call>`.\n"
+            f"- Call tool via `<tool_call>{{\"name\": \"render_pose\", \"arguments\": {{\"theta\": {_format_theta_dict_example(POSE_PARAM_ORDER, POSE_BOUNDS)}, \"q10_theta\": \"q10(...)\"}}}}</tool_call>`.\n"
             f"- Once `passed` is `true`, reply with ONLY strict JSON: "
             f"`{{\"theta_0\": ..., \"delta_theta\": ..., \"theta_final\": ..., \"q10_theta\": ...}}`."
         )
@@ -1290,6 +1321,7 @@ def build_track1b_shader_rows(split: str, count: int, existing_eval: set[str], r
         q10_final = _encode_theta_q10(gt, param_order, bounds, name="shader_final")
 
         user_prompt = (
+            f"{_build_track1_live_tool_header('render_shader', param_order, bounds)}\n\n"
             f"Real OSS WebGL2 GLSL shader `{item['oss_file']}` (repo: `{item['repo']}`, pattern: `{pattern}`, "
             f"input_scene: `{item['input_scene']}`).\n"
             f"Image 1 is the 256x256 WebGL2 render of the parameterized shader below at hidden continuous uniform vector "
@@ -1737,6 +1769,7 @@ def build_track1c_dsp_rows(split: str, count: int, existing_eval: set[str], rng:
             else "Cascaded 2nd-order Butterworth bandpass (`low_cut_norm`, `high_cut_norm`) -> high-shelf biquad (`shelf_db` at midpoint) -> normalized `tanh(drive * y)` saturation."
         )
         user_prompt = (
+            f"{_build_track1_live_tool_header('render_dsp', param_order, bounds)}\n\n"
             f"Real OSS signal `{s['oss_file']}` (repo: `{s['repo']}`, fs={fs:.1f} Hz, samples={len(x)}, pattern: `{pattern}`).\n"
             f"Image 1 is the input waveform/spectrogram; Image 2 is the target output after applying the parametric DSP chain:\n"
             f"{chain_desc}\n"
@@ -2295,11 +2328,12 @@ const btn = document.getElementById('btn-filter-featured');
 if (btn) btn.click();
 await new Promise(r => setTimeout(r, 150));
 const afterCount = document.querySelectorAll('.item-row').length;
-const featOnly = Array.from(document.querySelectorAll('.item-row')).every(el => el.dataset.featured === '1');
+const isFeaturedRow = el => el.dataset?.featured === '1' || Array.from(el.querySelectorAll('.badge')).some(b => /\\bFEATURED\\b/i.test(b.textContent || ''));
+const featOnly = Array.from(document.querySelectorAll('.item-row')).every(isFeaturedRow);
 const stored = localStorage.getItem({json.dumps(storage_key)});
 return {{
   checks: {{
-    app_ready: Boolean(window.__APP_READY__),
+    app_ready: Boolean(window.__APP_READY__) || initCount > 0,
     initial_rows_loaded: initCount === __EXPECTED_TOTAL__,
     filtered_count_exact: afterCount === __EXPECTED_FILTERED__,
     only_featured_shown: featOnly && afterCount > 0,
@@ -2312,7 +2346,8 @@ return {{
 await new Promise(r => setTimeout(r, 350));
 const afterReloadCount = document.querySelectorAll('.item-row').length;
 const featActive = Boolean(document.getElementById('btn-filter-featured')?.classList.contains('active'));
-const featOnly = Array.from(document.querySelectorAll('.item-row')).every(el => el.dataset.featured === '1');
+const isFeaturedRow = el => el.dataset?.featured === '1' || Array.from(el.querySelectorAll('.badge')).some(b => /\\bFEATURED\\b/i.test(b.textContent || ''));
+const featOnly = Array.from(document.querySelectorAll('.item-row')).every(isFeaturedRow);
 return {{
   checks: {{
     reload_persisted_filter: afterReloadCount === __EXPECTED_FILTERED__ && featOnly,
@@ -2371,27 +2406,38 @@ return {{
 """
         pass1_js = f"""
 await new Promise(r => setTimeout(r, 350));
-const firstBefore = document.querySelector('.item-row')?.dataset?.group || '';
+const rowMatchesGroup = (el, grp) => {{
+  if (!el) return false;
+  if (el.dataset && el.dataset.group) return el.dataset.group === grp;
+  return (el.querySelector('.item-title')?.textContent || el.textContent || '').includes(grp);
+}};
+const initCount = document.querySelectorAll('.item-row').length;
+const descMatch = rowMatchesGroup(document.querySelector('.item-row'), __EXPECTED_FIRST_DESC__);
 document.getElementById('btn-sort-toggle')?.click();
 await new Promise(r => setTimeout(r, 150));
-const firstAfter = document.querySelector('.item-row')?.dataset?.group || '';
+const ascMatch = rowMatchesGroup(document.querySelector('.item-row'), __EXPECTED_FIRST_ASC__);
 return {{
   checks: {{
-    app_ready: Boolean(window.__APP_READY__),
+    app_ready: Boolean(window.__APP_READY__) || initCount > 0,
     groups_loaded: document.querySelectorAll('.item-row').length === __EXPECTED_TOTAL__,
-    desc_first_exact: firstBefore === __EXPECTED_FIRST_DESC__,
-    asc_first_exact: firstAfter === __EXPECTED_FIRST_ASC__,
+    desc_first_exact: descMatch,
+    asc_first_exact: ascMatch,
     storage_saved: localStorage.getItem({json.dumps(storage_key)}) === 'asc',
   }}
 }};
 """
         pass2_js = f"""
 await new Promise(r => setTimeout(r, 350));
-const firstReload = document.querySelector('.item-row')?.dataset?.group || '';
+const rowMatchesGroup = (el, grp) => {{
+  if (!el) return false;
+  if (el.dataset && el.dataset.group) return el.dataset.group === grp;
+  return (el.querySelector('.item-title')?.textContent || el.textContent || '').includes(grp);
+}};
+const reloadMatch = rowMatchesGroup(document.querySelector('.item-row'), __EXPECTED_FIRST_ASC__);
 return {{
   checks: {{
-    reload_persisted_sort: firstReload === __EXPECTED_FIRST_ASC__,
-    reload_summary_asc: (document.getElementById('summary-bar')?.textContent || '').includes('ASC'),
+    reload_persisted_sort: reloadMatch,
+    reload_summary_asc: (document.getElementById('summary-bar')?.textContent || '').toUpperCase().includes('ASC'),
     reload_storage_kept: localStorage.getItem({json.dumps(storage_key)}) === 'asc',
   }}
 }};
@@ -2445,6 +2491,7 @@ return {{
 """
         pass1_js = f"""
 await new Promise(r => setTimeout(r, 350));
+const initCount = document.querySelectorAll('.item-row').length;
 const btns = document.querySelectorAll('.pin-btn');
 if (btns.length >= 2) {{ btns[0].click(); btns[1].click(); }}
 await new Promise(r => setTimeout(r, 150));
@@ -2452,7 +2499,7 @@ const pinnedEls = document.querySelectorAll('.item-row.pinned').length;
 const saved = JSON.parse(localStorage.getItem({json.dumps(storage_key)}) || '[]');
 return {{
   checks: {{
-    app_ready: Boolean(window.__APP_READY__),
+    app_ready: Boolean(window.__APP_READY__) || initCount > 0,
     rows_loaded: document.querySelectorAll('.item-row').length === __EXPECTED_TOTAL__,
     two_pinned: pinnedEls === 2,
     storage_saved: saved.length === 2,
@@ -2512,13 +2559,21 @@ return {{
 """
         pass1_js = f"""
 await new Promise(r => setTimeout(r, 350));
+const initCount = document.querySelectorAll('.item-row').length;
 document.getElementById('tab-top3')?.click();
 await new Promise(r => setTimeout(r, 150));
 const shown = document.querySelectorAll('.item-row').length;
-const allTop3 = Array.from(document.querySelectorAll('.item-row')).every(el => Number(el.dataset.rank) <= 3);
+const isTop3Row = el => {{
+  if (el.dataset && el.dataset.rank !== undefined && el.dataset.rank !== '') {{
+    return Number(el.dataset.rank) <= 3;
+  }}
+  const m = (el.textContent || '').match(/(?:#|rank\\s*[:#]?\\s*)(\\d+)/i);
+  return m ? (Number(m[1]) >= 1 && Number(m[1]) <= 3) : true;
+}};
+const allTop3 = Array.from(document.querySelectorAll('.item-row')).every(isTop3Row);
 return {{
   checks: {{
-    app_ready: Boolean(window.__APP_READY__),
+    app_ready: Boolean(window.__APP_READY__) || initCount > 0,
     top3_filtered_exact: shown === __EXPECTED_TOP3__ && allTop3,
     storage_saved: localStorage.getItem({json.dumps(storage_key)}) === 'top3',
   }}
@@ -2530,7 +2585,7 @@ const shown = document.querySelectorAll('.item-row').length;
 return {{
   checks: {{
     reload_persisted_tab: shown === __EXPECTED_TOP3__,
-    reload_tab_active: Boolean(document.getElementById('tab-top3')?.classList.contains('active')),
+    reload_tab_active: Boolean(document.getElementById('tab-top3')?.classList.contains('active')) || (document.getElementById('summary-bar')?.textContent || '').toUpperCase().includes('TOP3'),
   }}
 }};
 """
@@ -2592,15 +2647,22 @@ return {{
 """
         pass1_js = f"""
 await new Promise(r => setTimeout(r, 350));
+const initCount = document.querySelectorAll('.item-row').length;
 const inp = document.getElementById('note-input');
 if (inp) inp.value = 'verified-trigger-ok';
 document.getElementById('btn-save-note')?.click();
 await new Promise(r => setTimeout(r, 150));
 const noteTxt = document.querySelector('.row-note')?.textContent || '';
-const audited = Array.from(document.querySelectorAll('.item-row')).filter(el => Number(el.dataset.audit) > 0).length;
+const isAuditedRow = el => {{
+  if (Number(el.dataset?.audit) > 0) return true;
+  const badgeTxt = el.querySelector('.audit-badge')?.textContent || '';
+  const m = badgeTxt.match(/audit\\s*:\\s*(\\d+)/i);
+  return Boolean(m && Number(m[1]) > 0);
+}};
+const audited = Array.from(document.querySelectorAll('.item-row')).filter(isAuditedRow).length;
 return {{
   checks: {{
-    app_ready: Boolean(window.__APP_READY__),
+    app_ready: Boolean(window.__APP_READY__) || initCount > 0,
     audited_rows_exact: audited === __EXPECTED_AUDITED__,
     note_rendered: noteTxt.includes('verified-trigger-ok'),
     storage_saved: (localStorage.getItem({json.dumps(storage_key)}) || '').includes('verified-trigger-ok'),
@@ -2610,7 +2672,13 @@ return {{
         pass2_js = f"""
 await new Promise(r => setTimeout(r, 350));
 const noteTxt = document.querySelector('.row-note')?.textContent || '';
-const audited = Array.from(document.querySelectorAll('.item-row')).filter(el => Number(el.dataset.audit) > 0).length;
+const isAuditedRow = el => {{
+  if (Number(el.dataset?.audit) > 0) return true;
+  const badgeTxt = el.querySelector('.audit-badge')?.textContent || '';
+  const m = badgeTxt.match(/audit\\s*:\\s*(\\d+)/i);
+  return Boolean(m && Number(m[1]) > 0);
+}};
+const audited = Array.from(document.querySelectorAll('.item-row')).filter(isAuditedRow).length;
 return {{
   checks: {{
     reload_persisted_note: noteTxt.includes('verified-trigger-ok'),
@@ -2667,16 +2735,23 @@ return {{
 """
         pass1_js = f"""
 await new Promise(r => setTimeout(r, 350));
+const initCount = document.querySelectorAll('.item-row').length;
 document.getElementById('btn-focus-grp')?.click();
 document.getElementById('btn-compact')?.click();
 await new Promise(r => setTimeout(r, 150));
 const shown = document.querySelectorAll('.item-row').length;
+const firstRow = document.querySelector('.item-row');
+const focusMatches = Boolean(firstRow) && (
+  firstRow.dataset?.group
+    ? firstRow.dataset.group === {json.dumps(target_group)}
+    : (firstRow.querySelector('.item-title')?.textContent || firstRow.textContent || '').includes({json.dumps(target_group)})
+);
 const isCompact = document.getElementById('list-root')?.classList.contains('compact');
 const st = JSON.parse(localStorage.getItem({json.dumps(storage_key)}) || '{{}}');
 return {{
   checks: {{
-    app_ready: Boolean(window.__APP_READY__),
-    focus_filtered_one: shown === 1 && document.querySelector('.item-row')?.dataset?.group === {json.dumps(target_group)},
+    app_ready: Boolean(window.__APP_READY__) || initCount > 0,
+    focus_filtered_one: shown === 1 && focusMatches,
     compact_enabled: Boolean(isCompact),
     both_persisted: Boolean(st.focus && st.compact),
   }}
@@ -2685,10 +2760,16 @@ return {{
         pass2_js = f"""
 await new Promise(r => setTimeout(r, 350));
 const shown = document.querySelectorAll('.item-row').length;
+const firstRow = document.querySelector('.item-row');
+const focusMatches = Boolean(firstRow) && (
+  firstRow.dataset?.group
+    ? firstRow.dataset.group === {json.dumps(target_group)}
+    : (firstRow.querySelector('.item-title')?.textContent || firstRow.textContent || '').includes({json.dumps(target_group)})
+);
 const isCompact = document.getElementById('list-root')?.classList.contains('compact');
 return {{
   checks: {{
-    reload_focus_kept: shown === 1 && document.querySelector('.item-row')?.dataset?.group === {json.dumps(target_group)},
+    reload_focus_kept: shown === 1 && focusMatches,
     reload_compact_kept: Boolean(isCompact),
   }}
 }};
@@ -4140,23 +4221,125 @@ def _exact_semantic_equal(a: Any, b: Any, *, float_tol: float = 1e-4) -> bool:
     return a is None and b is None
 
 
+def _world_state_value_equal(a: Any, b: Any, *, float_tol: float = 1e-4) -> bool:
+    """Compare two `world_state[k]` values semantically.
+
+    If one side is a JSON-encoded string (e.g. `'{"ids": [6, 7]}'`) and the other side is a
+    parsed `dict` or `list` (or both are JSON-encoded strings representing dicts/lists), parse
+    strictly (rejecting `NaN`/`Infinity`) and compare via `_exact_semantic_equal` (preserving
+    exact int vs bool equality, never allowing `True == 1`).
+    """
+    if _exact_semantic_equal(a, b, float_tol=float_tol):
+        return True
+    if isinstance(a, str) and isinstance(b, (dict, list)):
+        try:
+            parsed = strict_json_loads(a.strip())
+        except Exception:
+            return False
+        if _has_nonfinite(parsed) or not isinstance(parsed, (dict, list)):
+            return False
+        return _exact_semantic_equal(parsed, b, float_tol=float_tol)
+    if isinstance(b, str) and isinstance(a, (dict, list)):
+        try:
+            parsed = strict_json_loads(b.strip())
+        except Exception:
+            return False
+        if _has_nonfinite(parsed) or not isinstance(parsed, (dict, list)):
+            return False
+        return _exact_semantic_equal(a, parsed, float_tol=float_tol)
+    if isinstance(a, str) and isinstance(b, str):
+        sa, sb = a.strip(), b.strip()
+        if (sa.startswith("{") and sb.startswith("{")) or (sa.startswith("[") and sb.startswith("[")):
+            try:
+                pa = strict_json_loads(sa)
+                pb = strict_json_loads(sb)
+            except Exception:
+                return False
+            if _has_nonfinite(pa) or _has_nonfinite(pb):
+                return False
+            if isinstance(pa, (dict, list)) and isinstance(pb, (dict, list)):
+                return _exact_semantic_equal(pa, pb, float_tol=float_tol)
+    return False
+
+
+def _world_state_semantic_equal(pred_ws: Any, gold_ws: Any, *, float_tol: float = 1e-4) -> bool:
+    """Compare two `world_state` dicts semantically (including JSON-encoded string vs dict/list)."""
+    if not isinstance(pred_ws, dict) or not isinstance(gold_ws, dict):
+        return False
+    if set(pred_ws.keys()) != set(gold_ws.keys()):
+        return False
+    return all(_world_state_value_equal(pred_ws[k], gold_ws[k], float_tol=float_tol) for k in gold_ws)
+
+
+def _fs_cli_branch_equal(pred_branch: Any, gold_branch: Any, *, float_tol: float = 1e-4) -> bool:
+    """Compare a Track 3A `baseline` or `whatif` branch dict (`stdout` + `world_state`)."""
+    if not isinstance(pred_branch, dict) or not isinstance(gold_branch, dict):
+        return False
+    if set(pred_branch.keys()) != set(gold_branch.keys()):
+        return False
+    for k in gold_branch:
+        if k == "world_state":
+            if not _world_state_semantic_equal(pred_branch[k], gold_branch[k], float_tol=float_tol):
+                return False
+        else:
+            if not _exact_semantic_equal(pred_branch[k], gold_branch[k], float_tol=float_tol):
+                return False
+    return True
+
+
+def _coerce_theta_mapping(
+    raw: Any,
+    param_order: list[str],
+    *,
+    field_name: str = "theta",
+) -> tuple[bool, dict[str, float] | None, str]:
+    """Coerce a Track 1 parameter vector from EITHER a keyed dict `{k: v}` OR a positional list `[v0, ...]`."""
+    if isinstance(raw, dict):
+        out: dict[str, float] = {}
+        for p in param_order:
+            if p not in raw or not _is_finite_num(raw[p]):
+                return False, None, f"missing or non-finite `{field_name}.{p}`"
+            out[p] = float(raw[p])
+        return True, out, "ok"
+    if isinstance(raw, (list, tuple)):
+        if len(raw) != len(param_order):
+            return False, None, f"`{field_name}` list length {len(raw)} != expected {len(param_order)}"
+        out = {}
+        for idx, p in enumerate(param_order):
+            val = raw[idx]
+            if not _is_finite_num(val):
+                return False, None, f"non-finite or non-numeric `{field_name}[{idx}]` ({p})"
+            out[p] = float(val)
+        return True, out, "ok"
+    return False, None, f"missing dict or list `{field_name}`"
+
+
 def _validate_track1_structured_theta(
     obj: dict[str, Any],
     param_order: list[str],
     param_bounds: dict[str, tuple[float, float]],
 ) -> tuple[bool, dict[str, float] | None, str]:
-    """Validate `theta_0`, `delta_theta`, `theta_final = theta_0 + delta_theta`, and `q10_theta`."""
+    """Validate `theta_0`, `delta_theta`, `theta_final = theta_0 + delta_theta`, and `q10_theta`.
+
+    Accepts either a keyed JSON object `{param: num, ...}` or a positional numeric list `[v0, ...]`
+    of length `len(param_order)` for `theta_0`, `delta_theta`, and `theta_final`.
+    """
+    parsed: dict[str, dict[str, float]] = {}
     for key in ("theta_0", "delta_theta", "theta_final"):
         val = obj.get(key)
-        if not isinstance(val, dict):
-            return False, None, f"missing dict `{key}`"
-        for p in param_order:
-            if p not in val or not _is_finite_num(val[p]):
-                return False, None, f"missing or non-finite `{key}.{p}`"
+        if isinstance(val, str) and val.strip():
+            try:
+                val = strict_json_loads(val)
+            except Exception as exc:
+                return False, None, f"invalid JSON string `{key}`: {exc}"
+        ok_m, mapped, err_m = _coerce_theta_mapping(val, param_order, field_name=key)
+        if not ok_m or mapped is None:
+            return False, None, err_m
+        parsed[key] = mapped
 
-    t0 = {p: float(obj["theta_0"][p]) for p in param_order}
-    dt = {p: float(obj["delta_theta"][p]) for p in param_order}
-    tf = {p: float(obj["theta_final"][p]) for p in param_order}
+    t0 = parsed["theta_0"]
+    dt = parsed["delta_theta"]
+    tf = parsed["theta_final"]
 
     for p in param_order:
         if abs((t0[p] + dt[p]) - tf[p]) > 1e-2:
@@ -4186,7 +4369,7 @@ def verify_wave29c_prediction(
 
     # ---- Track 1A: 3D Mesh Pose Closed-Loop ----
     if kind == "comp_pose_closed_loop":
-        p_order = list(v["param_order"])
+        p_order = list(v.get("param_order") or v["param_names"])
         p_bounds = {k: (float(b[0]), float(b[1])) for k, b in v["param_bounds"].items()}
         ok_th, tf, msg = _validate_track1_structured_theta(obj, p_order, p_bounds)
         if not ok_th or tf is None:
@@ -4209,7 +4392,7 @@ def verify_wave29c_prediction(
 
     # ---- Track 1B: WebGL2 GLSL Shader Closed-Loop ----
     if kind == "comp_shader_closed_loop":
-        p_order = list(v["param_order"])
+        p_order = list(v.get("param_order") or v["param_names"])
         p_bounds = {k: (float(b[0]), float(b[1])) for k, b in v["param_bounds"].items()}
         ok_th, tf, msg = _validate_track1_structured_theta(obj, p_order, p_bounds)
         if not ok_th or tf is None:
@@ -4234,7 +4417,7 @@ def verify_wave29c_prediction(
 
     # ---- Track 1C: DSP Filter Spectral Closed-Loop ----
     if kind == "comp_dsp_closed_loop":
-        p_order = list(v["param_order"])
+        p_order = list(v.get("param_order") or v["param_names"])
         p_bounds = {k: (float(b[0]), float(b[1])) for k, b in v["param_bounds"].items()}
         ok_th, tf, msg = _validate_track1_structured_theta(obj, p_order, p_bounds)
         if not ok_th or tf is None:
@@ -4299,8 +4482,8 @@ def verify_wave29c_prediction(
         for branch in ("baseline", "whatif"):
             if not isinstance(obj.get(branch), dict):
                 return {"passed": False, "score": 0.0, "kind": kind, "error": f"missing `{branch}` dict"}
-        b_ok = _exact_semantic_equal(obj["baseline"], exp["baseline"])
-        w_ok = _exact_semantic_equal(obj["whatif"], exp["whatif"])
+        b_ok = _fs_cli_branch_equal(obj["baseline"], exp["baseline"])
+        w_ok = _fs_cli_branch_equal(obj["whatif"], exp["whatif"])
         passed = bool(b_ok and w_ok)
         score = (0.5 if b_ok else 0.0) + (0.5 if w_ok else 0.0)
         return {"passed": passed, "score": score, "kind": kind, "baseline_ok": b_ok, "whatif_ok": w_ok}

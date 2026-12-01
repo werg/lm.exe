@@ -792,50 +792,7 @@ def _build_train_c_families() -> list[Track2CFamily]:
         trace_b="`'b'` is found at index 1; `optstring[2]==':'` and `optstring[3]=='c'!=':'` adds 1 -> returns `1`.",
     ))
 
-    # 17. cesanta/mjson :: mjson_unescape (\\u00xx vs \\u01xx guard)
-    def _mjson_unescape():
-        f_esc, _ = extract_c_function_verbatim("cesanta/mjson", "src/mjson.c", r"^static int mjson_esc\(")
-        f_unhex, _ = extract_c_function_verbatim("cesanta/mjson", "src/mjson.c", r"^static unsigned char unhex\(")
-        f_nimble, _ = extract_c_function_verbatim("cesanta/mjson", "src/mjson.c", r"^static unsigned char mjson_unhex_nimble\(")
-        f_main, fh = extract_c_function_verbatim("cesanta/mjson", "src/mjson.c", r"^static int mjson_unescape\(")
-        src = (
-            "#include <stdint.h>\n#include <stddef.h>\n\n"
-            + "\n\n".join(_make_static_inline(x) for x in [f_esc, f_unhex, f_nimble, f_main]) + "\n\n"
-            + "int32_t fn_target(const uint8_t *in_buf, size_t len, uint8_t *out_buf) {\n"
-            + "    return (int32_t)mjson_unescape((const char *)in_buf, (int)len, (char *)out_buf, 128);\n}\n"
-        )
-        return src, fh, []
-    fams.append(Track2CFamily(
-        slug="mjson-unescape-unicode-guard", split="train", oss_repo="cesanta/mjson", oss_license="MIT",
-        oss_file="src/mjson.c", orig_symbol="mjson_unescape", abi="i32_outbuf_from_buf_len", build_c_unit=_mjson_unescape,
-        vec_a={"buf_hex": b"hi\\u0041".hex()}, vec_b={"buf_hex": b"hi\\u0141".hex()},
-        branch_predicate="For `\\uXXXX`, `if (s[i + 2] != '0' || s[i + 3] != '0') return -1;` rejects non-ASCII high bytes.",
-        counterfactual_delta="Changing `\\u0041` to `\\u0141` trips `s[i+3] != '0'` and returns `-1` instead of decoding `\"hiA\"` (len 3).",
-        trace_a="`\\u0041` passes `s[i+2]=='0' && s[i+3]=='0'`, decoding hex `41` -> `'A'`, producing `\"hiA\"` (`686941`, ret `3`).",
-        trace_b="`\\u0141` fails `s[i+3] == '0'` (`'1' != '0'`), immediately returning `-1` (`0xffffffff`).",
-    ))
-
-    # 18. cesanta/mjson :: mjson_base64_dec (1-pad vs 2-pad branch)
-    def _mjson_b64dec():
-        f_rev, _ = extract_c_function_verbatim("cesanta/mjson", "src/mjson.c", r"^static unsigned char mjson_base64rev\(")
-        f_main, fh = extract_c_function_verbatim("cesanta/mjson", "src/mjson.c", r"^int mjson_base64_dec\(")
-        src = (
-            "#include <stdint.h>\n#include <stddef.h>\n\n"
-            + _make_static_inline(f_rev) + "\n\n"
-            + _make_static_inline(f_main) + "\n\n"
-            + "int32_t fn_target(const uint8_t *in_buf, size_t len, uint8_t *out_buf) {\n"
-            + "    return (int32_t)mjson_base64_dec((const char *)in_buf, (int)len, (char *)out_buf, 128);\n}\n"
-        )
-        return src, fh, []
-    fams.append(Track2CFamily(
-        slug="mjson-base64-dec-padding", split="train", oss_repo="cesanta/mjson", oss_license="MIT",
-        oss_file="src/mjson.c", orig_symbol="mjson_base64_dec", abi="i32_outbuf_from_buf_len", build_c_unit=_mjson_b64dec,
-        vec_a={"buf_hex": b"SGVsbG8=".hex()}, vec_b={"buf_hex": b"SGVsbA==".hex()},
-        branch_predicate="`if (src[2] != '=' && len < dlen)` skips emitting the 2nd & 3rd bytes of a 4-char quartet when `src[2] == '='`.",
-        counterfactual_delta="Changing the second quartet from `bG8=` (1 pad) to `bA==` (2 pads) skips the 2nd output byte (`len` 5 -> 4, `\"Hello\"` -> `\"Hell\"`).",
-        trace_a="Quartet 1 `SGVs` -> `\"Hel\"` (3B); Quartet 2 `bG8=` has `src[2]='8'!='='` and `src[3]='='`, emitting `\"lo\"` -> `\"Hello\"` (len 5).",
-        trace_b="Quartet 1 `SGVs` -> `\"Hel\"` (3B); Quartet 2 `bA==` has `src[2]=='='`, emitting only `'l'` -> `\"Hell\"` (len 4).",
-    ))
+    # (cesanta/mjson omitted from Wave 29A train to keep 0 repo overlap with Wave 29C eval)
 
     # 19. lammertb/libcrc :: checksum_NMEA ($ skip + * sentinel branch)
     def _libcrc_nmea():

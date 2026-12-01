@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import copy
 import json
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
@@ -27,10 +29,12 @@ from tinker_multimodal.multi_env import (  # noqa: E402
     classify_interactive_env,
     create_interactive_env,
 )
+import wave29a_counterfactual_triplets as w29a  # noqa: E402
 import wave29c_compositional_workflows as w29c  # noqa: E402
 
 
 _EVAL_JSONL = _REPO_ROOT / "runs" / "wave29c-compositional-workflows" / "eval.jsonl"
+_W29A_EVAL_JSONL = _REPO_ROOT / "runs" / "wave29a-counterfactual-triplets" / "eval.jsonl"
 _STAGE19_CFG = _REPO_ROOT / "training" / "configs" / "inkling-v15-stage19-joint-rl.json"
 
 
@@ -225,6 +229,196 @@ class TestCompositionalLoopEnv(unittest.TestCase):
         filtered = [r for r in raw_pool if classify_interactive_env(r) is not None]
         self.assertEqual(len(filtered), 60)
         self.assertTrue(all(classify_interactive_env(r) == "comp_loop" for r in filtered))
+
+    def test_track3_world_state_semantic_json_string_vs_dict(self) -> None:
+        row = next(
+            r
+            for r in self.eval_rows
+            if r["id"] == "w29c_t3a_fscli_eval_00_cli_coupled_cross_artifact_jq_sqlite_py_whatif"
+        )
+        exp = copy.deepcopy(row["verifier"]["expected"])
+
+        # Exact Stage 19 Consolidation SFT regression: baseline final_report.json serialized as JSON string
+        pred_sft_like = copy.deepcopy(exp)
+        pred_sft_like["baseline"]["world_state"]["final_report.json"] = json.dumps(
+            exp["baseline"]["world_state"]["final_report.json"], sort_keys=False
+        )
+        pred_sft_like["whatif"]["stdout"] = "WRONG_WHATIF"
+        res_partial = w29c.verify_wave29c_prediction(row, pred_text=json.dumps(pred_sft_like))
+        self.assertTrue(res_partial["baseline_ok"], f"Expected baseline_ok=True, got {res_partial}")
+        self.assertFalse(res_partial["whatif_ok"])
+        self.assertFalse(res_partial["passed"])
+        self.assertEqual(res_partial["score"], 0.5)
+
+        # Both baseline and whatif JSON-encoded strings match semantically
+        pred_both = copy.deepcopy(exp)
+        pred_both["baseline"]["world_state"]["final_report.json"] = json.dumps(
+            exp["baseline"]["world_state"]["final_report.json"], indent=2
+        )
+        pred_both["whatif"]["world_state"]["final_report.json"] = json.dumps(
+            exp["whatif"]["world_state"]["final_report.json"], separators=(",", ":")
+        )
+        res_both = w29c.verify_wave29c_prediction(row, pred_text=json.dumps(pred_both))
+        self.assertTrue(res_both["passed"], f"Expected full pass, got {res_both}")
+        self.assertTrue(res_both["baseline_ok"])
+        self.assertTrue(res_both["whatif_ok"])
+        self.assertEqual(res_both["score"], 1.0)
+
+        # Strict exact int vs bool and NaN rejection inside JSON-encoded string world_state
+        self.assertFalse(w29c._world_state_value_equal('{"flag": true, "n": 1}', {"flag": 1, "n": 1}))
+        self.assertFalse(w29c._world_state_value_equal('{"flag": 1, "n": 1}', {"flag": True, "n": 1}))
+        self.assertFalse(w29c._world_state_value_equal('{"ids": [NaN]}', {"ids": [1]}))
+
+    def test_track2_without_undocumented_app_ready_or_data_audit(self) -> None:
+        # 1) schema_trigger_audit_inline_edit (sakila_films): strip window.__APP_READY__ and data-audit
+        audit_row = next(
+            r
+            for r in self.eval_rows
+            if r["verifier"]["kind"] == "comp_db_browser_reload"
+            and "sakila_films" in r["id"]
+            and r["compositional_pattern"] == "schema_trigger_audit_inline_edit"
+        )
+        gold_obj = json.loads(w29c._extract_final_assistant_text(audit_row))
+        clean_obj = copy.deepcopy(gold_obj)
+        clean_js = clean_obj["files"]["app.js"]
+        clean_js = re.sub(r"window\.__APP_READY__\s*=\s*true;\s*", "", clean_js)
+        clean_js = clean_js.replace(' data-audit="${r.audit_cnt}"', "")
+        self.assertNotIn("__APP_READY__", clean_js)
+        self.assertNotIn("data-audit", clean_js)
+        clean_obj["files"]["app.js"] = clean_js
+
+        res = w29c.verify_wave29c_prediction(audit_row, pred_text=json.dumps(clean_obj))
+        self.assertTrue(res["passed"], f"Expected sakila_films without __APP_READY__/data-audit to pass: {res}")
+        checks = res["metrics"]["checks"]
+        self.assertTrue(checks["p1_app_ready"])
+        self.assertTrue(checks["p1_audited_rows_exact"])
+        self.assertTrue(checks["p2_reload_audited_intact"])
+
+        # Negative: zero audit counts in .audit-badge (and no data-audit) must still fail
+        bad_obj = copy.deepcopy(clean_obj)
+        bad_obj["files"]["app.js"] = bad_obj["files"]["app.js"].replace("audit:${r.audit_cnt}", "audit:0")
+        res_bad = w29c.verify_wave29c_prediction(audit_row, pred_text=json.dumps(bad_obj))
+        self.assertFalse(res_bad["passed"])
+        self.assertIn("p1_audited_rows_exact", res_bad["metrics"]["failed_checks"])
+
+        # 2) schema_cte_pivot_multifilter_theme: strip window.__APP_READY__ and data-group
+        pivot_row = next(
+            r
+            for r in self.eval_rows
+            if r["verifier"]["kind"] == "comp_db_browser_reload"
+            and r["compositional_pattern"] == "schema_cte_pivot_multifilter_theme"
+        )
+        pivot_gold = json.loads(w29c._extract_final_assistant_text(pivot_row))
+        pivot_clean = copy.deepcopy(pivot_gold)
+        pjs = re.sub(r"window\.__APP_READY__\s*=\s*true;\s*", "", pivot_clean["files"]["app.js"])
+        pjs = pjs.replace(' data-group="${r.grp}"', "")
+        self.assertNotIn("__APP_READY__", pjs)
+        self.assertNotIn("data-group", pjs)
+        pivot_clean["files"]["app.js"] = pjs
+        res_pivot = w29c.verify_wave29c_prediction(pivot_row, pred_text=json.dumps(pivot_clean))
+        self.assertTrue(res_pivot["passed"], f"Expected pivot row without __APP_READY__/data-group to pass: {res_pivot}")
+
+    def test_track1_positional_list_theta_and_live_tool_header(self) -> None:
+        # 1) Every Track 1 eval row must carry the explicit LIVE TOOL AVAILABLE header & dict example
+        t1_rows = [r for r in self.eval_rows if r["track"] == "comp-num-visual-closed-loop"]
+        self.assertEqual(len(t1_rows), 18)
+        for r in t1_rows:
+            user_msg = next(m for m in r["messages"] if m["role"] == "user")
+            txt = next(p["text"] for p in user_msg["content"] if p.get("type") == "text")
+            self.assertTrue(txt.startswith("LIVE TOOL AVAILABLE (multi-turn interactive environment"), r["id"])
+            expected_tool = COMP_LOOP_KIND_TO_TOOL[r["verifier"]["kind"]]
+            self.assertIn(f"{expected_tool}(theta, q10_theta)", txt)
+            first_param = r["verifier"]["param_order"][0]
+            self.assertIn(f'"{first_param}":', txt)
+
+        # 2) CompositionalLoopEnv + verify_wave29c_prediction accept positional lists for theta / theta_0 / delta_theta / theta_final
+        pose_row = self._row_by_kind("comp_pose_closed_loop")
+        v = pose_row["verifier"]
+        p_order = list(v["param_order"])
+        p_bounds = {k: (float(b[0]), float(b[1])) for k, b in v["param_bounds"].items()}
+        t0_list = [v["turn1_theta"][k] for k in p_order]
+        gt_list = [v["gt_theta"][k] for k in p_order]
+        dt_list = [round(v["gt_theta"][k] - v["turn1_theta"][k], 6) for k in p_order]
+        q10_gt = w29c._encode_theta_q10(v["gt_theta"], p_order, p_bounds, name="pose_list")
+
+        with tempfile.TemporaryDirectory(prefix="test_comp_list_") as td:
+            with CompositionalLoopEnv(pose_row, artifact_dir=Path(td), max_turns=5) as env:
+                s1 = env.step(
+                    "<tool_call>"
+                    + json.dumps({"name": "render_pose", "arguments": {"theta": t0_list}})
+                    + "</tool_call>"
+                )
+                self.assertTrue(s1.is_tool_call)
+                self.assertFalse(s1.done)
+                self.assertFalse(s1.passed)
+                self.assertNotIn("error", s1.tool_result)
+
+                s2 = env.step(
+                    "<tool_call>"
+                    + json.dumps({"name": "render_pose", "arguments": {"delta_theta": dt_list}})
+                    + "</tool_call>"
+                )
+                self.assertTrue(s2.is_tool_call)
+                self.assertFalse(s2.done)
+                self.assertTrue(s2.passed, f"Positional delta_theta list failed: {s2.tool_result}")
+                self.assertGreater(s2.score, s1.score)
+
+                # Wrong-length positional list must be cleanly rejected
+                s_bad = env.step(
+                    "<tool_call>"
+                    + json.dumps({"name": "render_pose", "arguments": {"theta": gt_list[:-1]}})
+                    + "</tool_call>"
+                )
+                self.assertTrue(s_bad.is_tool_call)
+                self.assertFalse(s_bad.passed)
+                self.assertIn("error", s_bad.tool_result)
+
+                # Final submission using positional lists for theta_0, delta_theta, theta_final
+                final_payload = {
+                    "theta_0": t0_list,
+                    "delta_theta": dt_list,
+                    "theta_final": gt_list,
+                    "q10_theta": q10_gt,
+                }
+                s3 = env.step(json.dumps(final_payload))
+                self.assertTrue(s3.done)
+                self.assertFalse(s3.is_tool_call)
+                self.assertTrue(s3.passed, f"Positional final JSON failed: {s3.metrics}")
+                self.assertGreaterEqual(s3.score, 0.99)
+
+        # Strict rejections on verify_wave29c_prediction: wrong length, bool, NaN
+        bad_len = {"theta_0": t0_list[:-1], "delta_theta": dt_list, "theta_final": gt_list, "q10_theta": q10_gt}
+        self.assertFalse(w29c.verify_wave29c_prediction(pose_row, pred_text=json.dumps(bad_len))["passed"])
+        bad_bool = {"theta_0": [True] + t0_list[1:], "delta_theta": dt_list, "theta_final": gt_list, "q10_theta": q10_gt}
+        self.assertFalse(w29c.verify_wave29c_prediction(pose_row, pred_text=json.dumps(bad_bool))["passed"])
+        bad_nan = json.dumps({"theta_0": t0_list, "delta_theta": dt_list, "theta_final": gt_list, "q10_theta": q10_gt}).replace(
+            str(gt_list[0]), "NaN", 1
+        )
+        self.assertFalse(w29c.verify_wave29c_prediction(pose_row, pred_text=bad_nan)["passed"])
+
+    def test_wave29a_uiritoml_diverging_read_pre_mutation_pending(self) -> None:
+        w29a_rows = [
+            json.loads(ln)
+            for ln in _W29A_EVAL_JSONL.read_text(encoding="utf-8").splitlines()
+            if ln.strip()
+        ]
+        by_id = {r["id"]: r for r in w29a_rows}
+        row_a = by_id["w29a::t3::uiritoml-ban-threshold-flip::stateful::a"]
+        row_b = by_id["w29a::t3::uiritoml-ban-threshold-flip::stateful::b"]
+
+        exp_a = row_a["task"]["expectedJson"]
+        exp_b = row_b["task"]["expectedJson"]
+        self.assertEqual(exp_a["diverging_read"]["value"]["user"]["status"], "pending")
+        self.assertEqual(exp_b["diverging_read"]["value"]["user"]["status"], "pending")
+        self.assertEqual(exp_a["diverging_read"]["value"]["user"]["strikes"], 3)
+        self.assertEqual(exp_b["diverging_read"]["value"]["user"]["strikes"], 2)
+        self.assertIn('status = "banned"', exp_a["final_files"]["store.toml"])
+        self.assertIn('status = "active"', exp_b["final_files"]["store.toml"])
+
+        self.assertTrue(w29a.verify_wave29a_prediction(row_a)["passed"])
+        self.assertTrue(w29a.verify_wave29a_prediction(row_b)["passed"])
+        self.assertFalse(w29a.verify_wave29a_prediction(row_a, w29a.extract_assistant_text(row_b))["passed"])
+        self.assertFalse(w29a.verify_wave29a_prediction(row_b, w29a.extract_assistant_text(row_a))["passed"])
 
 
 if __name__ == "__main__":

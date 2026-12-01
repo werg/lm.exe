@@ -65,7 +65,6 @@ ALL_REQUIRED_REPOS: list[str] = [
     "B-Con/crypto-algorithms",
     "rxi/ini",
     "skeeto/optparse",
-    "cesanta/mjson",
     "lammertb/libcrc",
     # Train Python (6)
     "hukkin/tomli",
