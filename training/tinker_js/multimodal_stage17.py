@@ -243,6 +243,9 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     # Wave 30B Real-OSS Multi-File Ruby & PHP Execution and Bugfix
     "wave30b_exec_json": ("wave30b_ruby_php_oss", "verify_wave30b_prediction"),
     "wave30b_native_bugfix": ("wave30b_ruby_php_oss", "verify_wave30b_prediction"),
+    # Wave 31 Paradigm-Diverse Real-OSS (SWI-Prolog, OCaml, Erlang, Forth)
+    "wave31_exec_json": ("wave31_prolog_forth_ocaml_erlang", "verify_wave31_prediction"),
+    "wave31_native_bugfix": ("wave31_prolog_forth_ocaml_erlang", "verify_wave31_prediction"),
 }
 
 

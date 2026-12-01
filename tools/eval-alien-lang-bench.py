@@ -62,7 +62,7 @@ ESOTERIC_LANG_SPECS: dict[str, str] = {
   - `|10 @Console` (`#10` vector, `#12` read byte, `#17` type, `#18` write byte to stdout, `#19` write byte to stderr).
   - `|a0 @File` (`#a2` success 2B, `#a4` stat 2B, `#a6` delete 1B, `#a7` append 1B: `0`=overwrite / `1`=append, `#a8` name 2B NUL-terminated ptr, `#aa` length 2B, `#ac` read 2B dest ptr, `#ae` write 2B src ptr). Second file device at `|b0 @File2`.
   - Writing `.File/name DEO2`, `.File/length DEO2`, then `.File/read DEO2` or `.File/write DEO2` performs I/O and stores bytes transferred in `.File/success DEI2`.""",
-    "uiua": """### Language Reference: Uiua 0.19 (Stack-Based Tacit Array Language)
+    "uiua": r"""### Language Reference: Uiua 0.19 (Stack-Based Tacit Array Language)
 - **Execution Order**: Right-to-left on each line; values sit on a stack (top of stack is leftmost argument to a function). Comments start with `#`.
 - **Bindings & Modifiers**: `Name ← expr` binds a value or function; `|` separates switch branches; `⟜` (on: keeps first arg below result), `⊙` (dip: hides top arg), `∘` (identity), `⋅` (gap: pops top), `∩` (both: applies to top 2), `Fork`/`⊃` (applies multiple funcs to same args), `⍜` (under: transform, apply, invert).
 - **Stack & Array Ops**: `.` dup, `,` over, `:` flip, `;` pop; `[]` array, `{}` box array, `□` box, `⊔` unbox; `△` shape, `⧻` len, `⇡` range `0..n-1`, `⊂` join, `↙` take, `↘` drop, `⊏` select, `⊡` pick, `⇌` reverse, `⍆` sort, `◴` deduplicate, `▽` keep (mask, arr), `⊜` partition (splits by mask/key), `⊕` group, `/` reduce, `\` scan, `≡` rows (map over rows), `⍚` inventory (map over boxes).
