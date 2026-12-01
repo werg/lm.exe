@@ -16,7 +16,7 @@ Covers every Wave 26–29 held-out eval split under `runs/`:
   - `wave29a_triplets`: runs/wave29a-counterfactual-triplets/eval.jsonl (single-turn; strict `causal_pair_accuracy`)
   - `wave29b_inspect`:  runs/wave29b-active-inspection/eval.jsonl (live multi-turn `InspectLoopEnv`)
   - `wave29b_boundary`: runs/wave29b-boundary-checkpoints/eval.jsonl (single-turn; trace prefix / LCS / final)
-  - `wave29c_comp`:     runs/wave29c-compositional-workflows/eval.jsonl (single-turn; by `compositional_pattern`)
+  - `wave29c_comp`:     runs/wave29c-compositional-workflows/eval.jsonl (hybrid: live `CompositionalLoopEnv` Track 1 + single-turn Tracks 2 & 3; by `compositional_pattern`)
 
 Features:
   - Uses `tinker_js.multimodal_stage17.{dispatch_unified_verifier, hydrate_multimodal_messages,
@@ -65,6 +65,11 @@ from tinker_multimodal.multi_env import (  # noqa: E402
 
 
 DEFAULT_MODEL = "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+DEFAULT_MAX_TOKENS = 8192
+FULL_FILE_SUITE_MAX_TOKENS_FLOOR: dict[str, int] = {
+    "wave26b": 16384,
+    "wave27d": 16384,
+}
 VALID_MODES: tuple[str, ...] = ("auto", "single-turn", "interactive")
 
 
@@ -95,13 +100,18 @@ SUITE_SPECS: tuple[SuiteSpec, ...] = (
     SuiteSpec("wave29a_triplets", "runs/wave29a-counterfactual-triplets/eval.jsonl", "single-turn", "Counterfactual Cross-Rep Triplets"),
     SuiteSpec("wave29b_inspect", "runs/wave29b-active-inspection/eval.jsonl", "interactive", "Budgeted Active Inspection (InspectLoopEnv)"),
     SuiteSpec("wave29b_boundary", "runs/wave29b-boundary-checkpoints/eval.jsonl", "single-turn", "Natural Function-Boundary Checkpoints"),
-    SuiteSpec("wave29c_comp", "runs/wave29c-compositional-workflows/eval.jsonl", "single-turn", "Compositional Multi-Capability Workflows"),
+    SuiteSpec(
+        "wave29c_comp",
+        "runs/wave29c-compositional-workflows/eval.jsonl",
+        "hybrid",
+        "Compositional Workflows (CompositionalLoopEnv + Single-Turn)",
+    ),
 )
 
 SUITE_BY_NAME: dict[str, SuiteSpec] = {s.name: s for s in SUITE_SPECS}
 SUITE_ORDER: tuple[str, ...] = tuple(s.name for s in SUITE_SPECS)
 
-HYBRID_SUITES: frozenset[str] = frozenset({"wave28b", "wave28c", "wave28e", "wave28f"})
+HYBRID_SUITES: frozenset[str] = frozenset({"wave28b", "wave28c", "wave28e", "wave28f", "wave29c_comp"})
 LOOP_VERIFIER_KINDS: frozenset[str] = frozenset(
     {
         "glsl_vloop_refine",
@@ -109,10 +119,108 @@ LOOP_VERIFIER_KINDS: frozenset[str] = frozenset(
         "solver_loop_asp_repair",
         "rtl_loop_waveform_debug",
         "dsp_vloop_spectral",
+        "comp_pose_closed_loop",
+        "comp_shader_closed_loop",
+        "comp_dsp_closed_loop",
     }
 )
-# In wave28c, `smt2_witness_or_core` is a pure JSON/witness task not handled by SolverLoopEnv.
-SINGLE_TURN_ONLY_KINDS: frozenset[str] = frozenset({"smt2_witness_or_core"})
+# Pure single-turn verifier kinds inside hybrid suites that must NEVER run in an interactive loop.
+SINGLE_TURN_ONLY_KINDS: frozenset[str] = frozenset(
+    {
+        "smt2_witness_or_core",
+        "comp_db_browser_reload",
+        "comp_midrun_fs_cli",
+        "comp_midrun_gdb_x86",
+        "comp_midrun_iverilog_vcd",
+    }
+)
+
+
+def effective_max_tokens_for_suite(suite_name: str, requested_max_tokens: int) -> int:
+    """Return the effective per-suite generation token budget.
+
+    Full-file rewrite suites (`wave26b`, `wave27d`) receive a `16384`-token floor when
+    `--max-tokens` is at its default `8192` so multi-file HTML/JS or Lean/Dafny responses
+    do not truncate mid-file. Explicit non-default `--max-tokens` values are honored verbatim.
+    """
+    req = int(requested_max_tokens)
+    if req == DEFAULT_MAX_TOKENS and suite_name in FULL_FILE_SUITE_MAX_TOKENS_FLOOR:
+        return max(req, FULL_FILE_SUITE_MAX_TOKENS_FLOOR[suite_name])
+    return req
+
+
+def select_stratified_rows(
+    rows: list[dict[str, Any]],
+    limit: int,
+    *,
+    preserve_pairs: bool = False,
+) -> list[dict[str, Any]]:
+    """Deterministically select up to `limit` rows via round-robin stratification across tracks.
+
+    Groups rows by `row.get("track")` (preserving track encounter order and file order within
+    each track) and selects 1 item from each track in turn until `limit` rows are chosen.
+    When `preserve_pairs=True` (used for `wave29a_triplets`), keeps `(A, B)` rows sharing a
+    `pairId` together as atomic units so causal pair accuracy remains well-defined.
+    """
+    if limit <= 0 or limit >= len(rows):
+        return list(rows)
+
+    if not preserve_pairs:
+        by_track: dict[str, list[dict[str, Any]]] = {}
+        for r in rows:
+            tr = str(r.get("track") or "unknown")
+            by_track.setdefault(tr, []).append(r)
+        selected: list[dict[str, Any]] = []
+        queues = [list(bucket) for bucket in by_track.values()]
+        while len(selected) < limit and any(queues):
+            for q in queues:
+                if q and len(selected) < limit:
+                    selected.append(q.pop(0))
+        return selected
+
+    by_track_units: dict[str, list[list[dict[str, Any]]]] = {}
+    pair_index: dict[tuple[str, str], int] = {}
+    for r in rows:
+        tr = str(r.get("track") or "unknown")
+        units = by_track_units.setdefault(tr, [])
+        pid = str(r.get("pairId") or "")
+        if pid:
+            key = (tr, pid)
+            if key in pair_index:
+                units[pair_index[key]].append(r)
+            else:
+                pair_index[key] = len(units)
+                units.append([r])
+        else:
+            units.append([r])
+
+    selected = []
+    unit_queues = [list(u) for u in by_track_units.values()]
+    next_q = 0
+    while len(selected) < limit and any(unit_queues):
+        progressed = False
+        n_q = len(unit_queues)
+        start_q = next_q
+        for offset in range(n_q):
+            idx = (start_q + offset) % n_q
+            q = unit_queues[idx]
+            if not q or len(selected) >= limit:
+                continue
+            if len(selected) + len(q[0]) <= limit:
+                selected.extend(q.pop(0))
+                next_q = (idx + 1) % n_q
+                progressed = True
+        if not progressed:
+            start_q = next_q
+            for offset in range(n_q):
+                idx = (start_q + offset) % n_q
+                q = unit_queues[idx]
+                if q and q[0] and len(selected) < limit:
+                    selected.append(q[0].pop(0))
+                    if not q[0]:
+                        q.pop(0)
+                    next_q = (idx + 1) % n_q
+    return selected
 
 
 def parse_suites_arg(raw: str | list[str] | tuple[str, ...] | None) -> list[str]:
@@ -1198,6 +1306,9 @@ def evaluate_wave26_29_suite(
 
     suite_sha256s: dict[str, str] = {}
     suite_paths: dict[str, str] = {}
+    suite_max_tokens: dict[str, int] = {
+        sname: effective_max_tokens_for_suite(sname, max_tokens) for sname in selected_suites
+    }
     tasks: list[tuple[str, dict[str, Any]]] = []
     for sname in selected_suites:
         spec = SUITE_BY_NAME[sname]
@@ -1208,7 +1319,11 @@ def evaluate_wave26_29_suite(
         suite_paths[sname] = str(spec.path)
         rows = [json.loads(ln) for ln in raw_bytes.decode("utf-8").splitlines() if ln.strip()]
         if limit_per_suite > 0:
-            rows = rows[:limit_per_suite]
+            rows = select_stratified_rows(
+                rows,
+                limit_per_suite,
+                preserve_pairs=(sname == "wave29a_triplets"),
+            )
         for r in rows:
             tasks.append((sname, r))
 
@@ -1224,10 +1339,12 @@ def evaluate_wave26_29_suite(
         "effort": float(effort),
         "temperature": float(temperature),
         "max_tokens": int(max_tokens),
+        "suite_max_tokens": suite_max_tokens,
         "max_turns": int(max_turns),
         "max_ctx": int(max_ctx),
         "mode": norm_mode,
         "limit_per_suite": int(limit_per_suite),
+        "limit_stratification": "track_round_robin_v1",
         "gold_smoke": bool(gold_smoke),
     }
 
@@ -1294,6 +1411,7 @@ def evaluate_wave26_29_suite(
             return existing[ck]
 
         interactive = should_run_interactive(sname, row, norm_mode)
+        eff_max_tokens = suite_max_tokens[sname]
         if interactive:
             rec = evaluate_interactive_row(
                 suite_name=sname,
@@ -1305,7 +1423,7 @@ def evaluate_wave26_29_suite(
                 stop_seqs=stop_seqs,
                 effort=effort,
                 temperature=temperature,
-                max_tokens=max_tokens,
+                max_tokens=eff_max_tokens,
                 max_ctx=max_ctx,
             )
         else:
@@ -1318,7 +1436,7 @@ def evaluate_wave26_29_suite(
                 stop_seqs=stop_seqs,
                 effort=effort,
                 temperature=temperature,
-                max_tokens=max_tokens,
+                max_tokens=eff_max_tokens,
                 max_ctx=max_ctx,
             )
 

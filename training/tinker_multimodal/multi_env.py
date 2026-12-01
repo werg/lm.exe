@@ -15,6 +15,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from .comp_env import CompositionalLoopEnv
 from .formal_loop import FormalLoopEnv
 from .inspect_env import InspectLoopEnv
 from .mesh_cad_env import MeshCadEnv
@@ -57,9 +58,22 @@ _DSP_LOOP_KINDS = frozenset({
     "dsp_vloop_spectral",
 })
 
+_COMP_LOOP_KINDS = frozenset({
+    "comp_pose_closed_loop",
+    "comp_shader_closed_loop",
+    "comp_dsp_closed_loop",
+})
 
-def classify_interactive_env(row: dict[str, Any]) -> str:
-    """Return the canonical interactive environment key for a dataset row."""
+_COMP_SINGLE_TURN_KINDS = frozenset({
+    "comp_db_browser_reload",
+    "comp_midrun_fs_cli",
+    "comp_midrun_gdb_x86",
+    "comp_midrun_iverilog_vcd",
+})
+
+
+def classify_interactive_env(row: dict[str, Any]) -> str | None:
+    """Return the canonical interactive environment key for a dataset row, or `None` if single-turn only."""
     if row.get("schema") == "tinker-formal-repair/v1":
         return "formal_loop"
     if row.get("schema") == "wave28e-verilog-rtl/v1":
@@ -68,6 +82,10 @@ def classify_interactive_env(row: dict[str, Any]) -> str:
         return "inspect_loop"
     v = row.get("verifier") or {}
     kind = str(v.get("kind") or "")
+    if kind in _COMP_LOOP_KINDS:
+        return "comp_loop"
+    if kind in _COMP_SINGLE_TURN_KINDS or row.get("schema") == "wave29c-compositional-workflows/v1":
+        return None
     if kind.startswith("active_inspect"):
         return "inspect_loop"
     if kind in ("formal_loop_repair", "wave26c_formal_multi_lemma"):
@@ -97,6 +115,19 @@ def create_interactive_env(
 ) -> Any:
     """Instantiate the matching live multi-turn environment for `row`."""
     env_kind = classify_interactive_env(row)
+    if env_kind is None:
+        vkind = str((row.get("verifier") or {}).get("kind") or "")
+        raise ValueError(
+            f"Row id={row.get('id')!r} (verifier.kind={vkind!r}) is single-turn only and has no interactive environment"
+        )
+    if env_kind == "comp_loop":
+        return CompositionalLoopEnv(
+            row,
+            artifact_dir=artifact_dir,
+            max_turns=max_turns or 5,
+            obs_role=obs_role,
+            file_prefix=file_prefix,
+        )
     if env_kind == "formal_loop":
         return FormalLoopEnv(row, max_turns=max_turns or 4, obs_role=obs_role)
     if env_kind == "rtl_loop":
@@ -151,6 +182,7 @@ def create_interactive_env(
 
 
 __all__ = [
+    "CompositionalLoopEnv",
     "FormalLoopEnv",
     "InspectLoopEnv",
     "MeshCadEnv",

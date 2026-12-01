@@ -500,6 +500,44 @@ class TestVerifierAndPromptFixes(unittest.TestCase):
         self.assertIn('"name": "read_lines"', visible2)
         self.assertIn('"path": "src/app.py"', visible2)
 
+    def test_wave28b_preloaded_noise_helper_injection_is_idempotent(self) -> None:
+        import wave28b_glsl_shaders as w28b
+
+        full_shader = (
+            "#version 300 es\n"
+            "precision highp float;\n"
+            "uniform vec2 u_resolution;\n"
+            "out vec4 fragColor;\n"
+            "float cnoise(vec2 P) { return sin(P.x + P.y); }\n"
+            "void main() {\n"
+            "  vec2 uv = gl_FragCoord.xy / u_resolution;\n"
+            "  fragColor = vec4(vec3(cnoise(uv * 6.0)), 1.0);\n"
+            "}\n"
+        )
+        helper, sigs = w28b.extract_preloaded_noise_helper(full_shader)
+        self.assertIn("float cnoise(vec2 P)", helper)
+        self.assertEqual(sigs, ["float cnoise(vec2 P);"])
+
+        # Short shader omitting cnoise gets helper injected right after header
+        short_shader = (
+            "#version 300 es\n"
+            "precision highp float;\n"
+            "uniform vec2 u_resolution;\n"
+            "out vec4 fragColor;\n"
+            "void main() {\n"
+            "  vec2 uv = gl_FragCoord.xy / u_resolution;\n"
+            "  fragColor = vec4(vec3(cnoise(uv * 6.0)), 1.0);\n"
+            "}\n"
+        )
+        injected = w28b.inject_preloaded_helper(short_shader, helper)
+        self.assertEqual(injected.count("float cnoise(vec2 P)"), 1)
+        self.assertLess(injected.index("out vec4 fragColor;"), injected.index("float cnoise(vec2 P)"))
+        self.assertLess(injected.index("float cnoise(vec2 P)"), injected.index("void main()"))
+
+        # Full shader already declaring cnoise is NOT duplicated
+        unchanged = w28b.inject_preloaded_helper(full_shader, helper)
+        self.assertEqual(unchanged, full_shader)
+
 
 if __name__ == "__main__":
     unittest.main()

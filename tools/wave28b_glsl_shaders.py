@@ -1069,8 +1069,118 @@ def _extract_final_assistant_text(row: dict[str, Any]) -> str:
 
 WAVE28B_VERIFIER_KINDS = frozenset({"glsl_shader_render", "glsl_sim_debug", "glsl_vloop_refine"})
 
+_PRELOAD_NOISE_FN_NAMES = frozenset(
+    {
+        "cnoise",
+        "snoise",
+        "snoise2",
+        "snoise3",
+        "gnoise",
+        "gnoise3",
+        "pnoise",
+        "cellular",
+        "psrdnoise",
+        "curlNoise",
+        "curl",
+        "fbm",
+        "voronoi",
+        "worley",
+        "worley2",
+        "mod289",
+        "permute",
+    }
+)
+
+
+def extract_preloaded_noise_helper(gold_glsl: str) -> tuple[str, list[str]]:
+    """Extract the upstream OSS pseudorandom noise library block (between GLSL header and `void main()`)
+    along with its public entry-point signatures, excluding any local `ramp3` color-ramp helper.
+    """
+    lines = gold_glsl.splitlines()
+    header_end = 0
+    for i, ln in enumerate(lines):
+        s = ln.strip()
+        if s.startswith(("#version ", "precision ", "uniform ", "out ", "#define SAMPLER_")):
+            header_end = i + 1
+    main_idx = None
+    for i, ln in enumerate(lines):
+        if re.match(r"^\s*void\s+main\s*\(", ln):
+            main_idx = i
+            break
+    if main_idx is None or main_idx <= header_end:
+        return "", []
+
+    helper = "\n".join(lines[header_end:main_idx]).strip()
+    # Strip any local `vec3 ramp3(...) { ... }` helper so color-ramp composition stays the model's task
+    helper = re.sub(r"\n?vec3\s+ramp3\s*\([^)]*\)\s*\{[^}]*\}\s*", "\n", helper, flags=re.S).strip()
+
+    sig_re = re.compile(
+        r"^\s*((?:float|vec2|vec3|vec4)\s+([A-Za-z_][A-Za-z0-9_]*)\s*\([^;{}]*\))\s*(?:\{|$)",
+        flags=re.M,
+    )
+    public_sigs: list[str] = []
+    seen_sigs: set[str] = set()
+    for m in sig_re.finditer(helper):
+        sig = re.sub(r"\s+", " ", m.group(1)).strip()
+        fname = m.group(2)
+        if fname in _PRELOAD_NOISE_FN_NAMES and fname not in ("mod289", "permute"):
+            if sig not in seen_sigs:
+                seen_sigs.add(sig)
+                public_sigs.append(sig + ";")
+    return helper, public_sigs
+
+
+def format_preloaded_helper_note(oss_repo: str, sigs: list[str]) -> str:
+    if not sigs:
+        return ""
+    sig_lines = "\n".join(f"  `{s}`" for s in sigs)
+    return (
+        f"Preloaded OSS noise library (`{oss_repo}`): the exact upstream noise helper functions below "
+        "are ALREADY preloaded into the WebGL2 shader runtime — call them directly inside `void main()` "
+        "without re-declaring their permutation/hash internals (re-declaring them is also accepted):\n"
+        f"{sig_lines}"
+    )
+
+
+def inject_preloaded_helper(glsl_code: str, helper_glsl: str) -> str:
+    """Prepend `helper_glsl` right after the GLSL header if the candidate shader does not already define it."""
+    if not helper_glsl or not helper_glsl.strip():
+        return glsl_code
+
+    # Check if the candidate already declares any of the primary noise helper functions
+    helper_fns = set(
+        re.findall(
+            r"^\s*(?:float|vec2|vec3|vec4|int|mat2|mat3|mat4)\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(",
+            helper_glsl,
+            flags=re.M,
+        )
+    )
+    check_fns = (helper_fns & _PRELOAD_NOISE_FN_NAMES) or helper_fns
+    for fn in check_fns:
+        if re.search(
+            rf"^\s*(?:float|vec2|vec3|vec4|int|mat2|mat3|mat4)\s+{re.escape(fn)}\s*\(",
+            glsl_code,
+            flags=re.M,
+        ):
+            return glsl_code
+
+    lines = glsl_code.splitlines()
+    insert_idx = 0
+    for i, ln in enumerate(lines):
+        s = ln.strip()
+        if not s or s.startswith("//"):
+            continue
+        if s.startswith(("#version ", "precision ", "uniform ", "out ", "in ", "#define ", "#extension ")):
+            insert_idx = i + 1
+            continue
+        break
+    return "\n".join(lines[:insert_idx] + ["", helper_glsl.strip(), ""] + lines[insert_idx:])
+
 
 def _render_for_verifier(glsl_code: str, verifier: dict[str, Any]) -> dict[str, Any]:
+    preloaded = str(verifier.get("preloaded_helper_glsl") or "")
+    if preloaded:
+        glsl_code = inject_preloaded_helper(glsl_code, preloaded)
     worker = get_webgl2_worker()
     mode = str(verifier.get("render_mode") or "single_pass")
     size = int(verifier.get("render_size", DEFAULT_RENDER_SIZE))
@@ -1569,13 +1679,20 @@ def _build_t1_row(spec: Any, assets_dir: Path, input_scene_pngs: dict[str, str])
         if spec.input_scene
         else "The image above is the target 256x256 WebGL2 fragment shader output."
     )
+    preloaded_helper_glsl = ""
+    preloaded_note = ""
+    if spec.category == "procedural_noise":
+        preloaded_helper_glsl, preloaded_sigs = extract_preloaded_noise_helper(spec.gold_glsl)
+        preloaded_note = format_preloaded_helper_note(spec.oss_repo, preloaded_sigs)
+
     user_parts.append({
         "type": "text",
         "text": (
             f"Task: {spec.title}\n"
             f"{img_legend}\n\n"
             f"Specification:\n{spec.spec_text}\n\n"
-            f"{uniform_note}\n"
+            + (f"{preloaded_note}\n\n" if preloaded_note else "")
+            + f"{uniform_note}\n"
             "Output a complete, compile-clean `#version 300 es` WebGL2 fragment shader (`out vec4 fragColor;`) "
             "inside a ```glsl code block."
         ),
@@ -1622,6 +1739,7 @@ def _build_t1_row(spec: Any, assets_dir: Path, input_scene_pngs: dict[str, str])
             "target_png": target_rel,
             "min_ssim": 0.90,
             "max_l1": 0.08,
+            **({"preloaded_helper_glsl": preloaded_helper_glsl} if preloaded_helper_glsl else {}),
         },
         "meta": {
             "title": spec.title,
@@ -1817,12 +1935,19 @@ def _build_t3_vloop_row(spec: Any, assets_dir: Path, input_scene_pngs: dict[str,
         f"Uniforms: `u_resolution` (256x256), `u_time = {spec.u_time}`"
         + (f", `u_tex0` (Image 1: `{spec.input_scene}`)." if spec.input_scene else ".")
     )
+    preloaded_helper_glsl = ""
+    preloaded_note = ""
+    if spec.category == "procedural_noise":
+        preloaded_helper_glsl, preloaded_sigs = extract_preloaded_noise_helper(spec.gold_glsl)
+        preloaded_note = format_preloaded_helper_note(spec.oss_repo, preloaded_sigs)
+
     user_parts.append({
         "type": "text",
         "text": (
             f"Task: {spec.title}\n"
-            f"Specification:\n{spec.spec_text}\n{uniform_note}\n\n"
-            f"{format_shader_tool_contract(max_turns=4)}"
+            f"Specification:\n{spec.spec_text}\n{uniform_note}\n"
+            + (f"\n{preloaded_note}\n" if preloaded_note else "")
+            + f"\n{format_shader_tool_contract(max_turns=4)}"
         ),
     })
 
@@ -1841,6 +1966,7 @@ def _build_t3_vloop_row(spec: Any, assets_dir: Path, input_scene_pngs: dict[str,
             "target_png": target_rel,
             "min_ssim": 0.90,
             "max_l1": 0.08,
+            **({"preloaded_helper_glsl": preloaded_helper_glsl} if preloaded_helper_glsl else {}),
         },
     }
 

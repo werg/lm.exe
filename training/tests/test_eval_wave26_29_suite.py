@@ -201,12 +201,13 @@ class TestEvalWave26To29Suite(unittest.TestCase):
     def test_interactive_hybrid_loop_envs_and_strict_submission_rule(self) -> None:
         mod = self.mod
 
-        # Exercise live multi-turn gold replay on ALL 4 hybrid loop envs + InspectLoopEnv
+        # Exercise live multi-turn gold replay on ALL 5 hybrid loop envs + InspectLoopEnv
         loop_samples = [
             ("wave28b", "glsl_vloop_refine"),
             ("wave28c", "solver_loop_smt2_repair"),
             ("wave28e", "rtl_loop_waveform_debug"),
             ("wave28f", "dsp_vloop_spectral"),
+            ("wave29c_comp", "comp_pose_closed_loop"),
             ("wave29b_inspect", ""),
         ]
         for sname, expected_kind in loop_samples:
@@ -402,6 +403,62 @@ class TestEvalWave26To29Suite(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             mod.parse_suites_arg("wave29a_cues,nonexistent_suite")
+
+    def test_wave29c_hybrid_stratification_and_full_file_max_tokens_floor(self) -> None:
+        mod = self.mod
+
+        # 1) wave29c_comp is configured as hybrid: Track 1 interactive, Tracks 2 & 3 single-turn
+        self.assertEqual(mod.SUITE_BY_NAME["wave29c_comp"].kind, "hybrid")
+        self.assertIn("wave29c_comp", mod.HYBRID_SUITES)
+        w29c_rows = [
+            json.loads(ln)
+            for ln in mod.SUITE_BY_NAME["wave29c_comp"].path.read_text(encoding="utf-8").splitlines()
+            if ln.strip()
+        ]
+        for r in w29c_rows:
+            vkind = (r.get("verifier") or {}).get("kind")
+            if vkind in ("comp_pose_closed_loop", "comp_shader_closed_loop", "comp_dsp_closed_loop"):
+                self.assertTrue(mod.should_run_interactive("wave29c_comp", r, "auto"))
+                self.assertTrue(mod.should_run_interactive("wave29c_comp", r, "interactive"))
+                self.assertFalse(mod.should_run_interactive("wave29c_comp", r, "single-turn"))
+            else:
+                self.assertFalse(mod.should_run_interactive("wave29c_comp", r, "auto"))
+                self.assertFalse(mod.should_run_interactive("wave29c_comp", r, "interactive"))
+
+        # 2) Round-robin stratification across tracks for --limit-per-suite
+        for sname in ("wave28b", "wave29c_comp"):
+            rows = [
+                json.loads(ln)
+                for ln in mod.SUITE_BY_NAME[sname].path.read_text(encoding="utf-8").splitlines()
+                if ln.strip()
+            ]
+            sampled = mod.select_stratified_rows(rows, 6)
+            self.assertEqual(len(sampled), 6)
+            from collections import Counter
+            counts = Counter(r["track"] for r in sampled)
+            self.assertEqual(len(counts), 3)
+            self.assertEqual(set(counts.values()), {2})
+
+        # Pair-preserving stratification on wave29a_triplets samples all 3 tracks evenly with 3 complete pairs
+        trip_rows = [
+            json.loads(ln)
+            for ln in mod.SUITE_BY_NAME["wave29a_triplets"].path.read_text(encoding="utf-8").splitlines()
+            if ln.strip()
+        ]
+        trip6 = mod.select_stratified_rows(trip_rows, 6, preserve_pairs=True)
+        self.assertEqual(len(trip6), 6)
+        from collections import Counter
+        self.assertEqual(set(Counter(r["track"] for r in trip6).values()), {2})
+        self.assertEqual(set(Counter(r["pairId"] for r in trip6).values()), {2})
+
+        # 3) Per-suite max_tokens floor (16384 for wave26b & wave27d at default 8192)
+        self.assertEqual(mod.effective_max_tokens_for_suite("wave26b", 8192), 16384)
+        self.assertEqual(mod.effective_max_tokens_for_suite("wave27d", 8192), 16384)
+        self.assertEqual(mod.effective_max_tokens_for_suite("wave26a", 8192), 8192)
+        self.assertEqual(mod.effective_max_tokens_for_suite("wave29c_comp", 8192), 8192)
+        # Non-default explicit --max-tokens is respected directly
+        self.assertEqual(mod.effective_max_tokens_for_suite("wave26b", 4096), 4096)
+        self.assertEqual(mod.effective_max_tokens_for_suite("wave27d", 24576), 24576)
 
 
 if __name__ == "__main__":

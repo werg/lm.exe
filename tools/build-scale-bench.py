@@ -371,6 +371,78 @@ def _run_bash_cmd(
         return cp.returncode, cp.stdout, cp.stderr
 
 
+def _clean_line_slice(src: str, start_line: int, end_line: int) -> str:
+    """Return 1-indexed inclusive complete lines without mid-line truncation."""
+    lines = src.splitlines()
+    s = max(0, start_line - 1)
+    e = min(len(lines), end_line)
+    return "\n".join(lines[s:e]).rstrip()
+
+
+def _truncate_at_line(text: str, max_chars: int) -> str:
+    """Truncate text only at a complete line boundary."""
+    if len(text) <= max_chars:
+        return text.rstrip()
+    out: list[str] = []
+    total = 0
+    for ln in text.splitlines():
+        if total + len(ln) + 1 > max_chars and out:
+            break
+        out.append(ln)
+        total += len(ln) + 1
+    return "\n".join(out).rstrip()
+
+
+def _clean_python_excerpt(src: str, *, max_chars: int = 2800, prefer_names: tuple[str, ...] = ()) -> str:
+    """Extract syntactically complete Python imports + functions/classes without mid-line cuts."""
+    if len(src) <= max_chars:
+        return src.strip()
+    lines = src.splitlines()
+    try:
+        tree = ast.parse(src)
+    except SyntaxError:
+        return _truncate_at_line(src, max_chars)
+
+    def _node_text(node: ast.AST) -> str:
+        s = getattr(node, "lineno", 1) - 1
+        e = getattr(node, "end_lineno", s + 1)
+        return "\n".join(lines[s:e])
+
+    imports = [_node_text(n) for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
+    chosen: list[str] = []
+    if prefer_names:
+        by_name = {
+            getattr(n, "name", ""): n
+            for n in tree.body
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+        }
+        for nm in prefer_names:
+            if nm in by_name:
+                blk = _node_text(by_name[nm])
+                if len(blk) <= max_chars:
+                    chosen.append(blk)
+    if not chosen:
+        total = 0
+        for n in tree.body:
+            blk = _node_text(n)
+            if total + len(blk) + 2 > max_chars and chosen:
+                break
+            if len(blk) <= max_chars:
+                chosen.append(blk)
+                total += len(blk) + 2
+        if chosen:
+            return "\n\n".join(chosen).strip()
+        return _truncate_at_line(src, max_chars)
+
+    parts: list[str] = []
+    imp_blk = "\n".join(imports)
+    body_blk = "\n\n".join(chosen)
+    if imp_blk and len(imp_blk) + len(body_blk) + 2 <= max_chars + 400:
+        parts.append(imp_blk)
+    parts.append(body_blk)
+    return "\n\n".join(parts).strip()
+
+
 def _build_stateful_io_regime() -> list[dict[str, Any]]:
     base = OSS_CLONE_ROOT / "stateful_io"
     rows: list[dict[str, Any]] = []
@@ -385,21 +457,29 @@ def _build_stateful_io_regime() -> list[dict[str, Any]]:
     # --- 1. rupa/z (`z.sh`) ---
     rdir, commit, lic, ssha = _repo_meta("rupa/z", ["z.sh"])
     z_src = (rdir / "z.sh").read_text(encoding="utf-8", errors="ignore")
+    z_add_excerpt = _clean_line_slice(z_src, 34, 102)
     for tier, n in IO_SCALES.items():
         rng = random.Random(10100 + n)
         depts = ["api", "core", "web", "ml", "infra", "cli", "db", "ops"]
         lines = []
+        init_paths: list[str] = []
+        init_rank_sum = 0
         base_ts = 1700000000
         for i in range(n):
             d = depts[i % len(depts)]
-            path = f"/srv/{d}/svc_{i:03d}"
+            path = f"srv/{d}/svc_{i:03d}"
             rank = rng.randint(1, 20)
             ts = base_ts + i * 37
             lines.append(f"{path}|{rank}|{ts}")
-        # Add deterministic visit mutations
-        add_targets = [f"/srv/{depts[(i * 3) % len(depts)]}/svc_{(i * 5) % n:03d}" for i in range(max(3, n // 4))]
+            init_paths.append(path)
+            init_rank_sum += rank
+        # Add deterministic visit mutations (mix of revisits and newly visited directories)
+        add_targets = [f"srv/{depts[(i * 3) % len(depts)]}/svc_{(i * 5) % n:03d}" for i in range(max(3, n // 4))]
+        all_dirs = sorted(set(init_paths) | set(add_targets))
         z_db = "\n".join(lines) + "\n"
+        mkdir_cmd = "mkdir -p " + " ".join(f'"{d}"' for d in all_dirs)
         cmd = (
+            mkdir_cmd + "\n"
             "export _Z_DATA=\"$PWD/zdata.db\"\n"
             "source ./z.sh\n"
             + "\n".join(f'_z --add "{p}"' for p in add_targets)
@@ -427,18 +507,34 @@ def _build_stateful_io_regime() -> list[dict[str, Any]]:
         rc, out, err = _run_bash_cmd({"z.sh": z_src}, {"zdata.db": z_db}, cmd)
         assert rc == 0, f"rupa/z {tier} failed: {err}"
         gold_obj = _strict_json_loads(out.strip())
+        assert gold_obj["entry_count"] >= n, (
+            f"rupa/z {tier} collapsed entries: entry_count={gold_obj['entry_count']} < N={n} ({gold_obj})"
+        )
+        assert gold_obj["total_rank_int"] >= init_rank_sum, (
+            f"rupa/z {tier} total_rank_int unexpectedly dropped: {gold_obj['total_rank_int']} < {init_rank_sum}"
+        )
         user_p = (
             f"### ScaleBench v1 — `scale-stateful-io` | Program: `io_01_rupa_z_frecency` | Scale: `{tier}` (N={n})\n"
             f"- OSS Repo: `rupa/z` (`z.sh`, license: {lic})\n\n"
-            f"#### Real OSS Script (`z.sh` excerpt — `_z --add` AWK mutation logic)\n"
-            f"```bash\n{z_src[:2800]}\n```\n\n"
-            f"#### Initial Workspace File (`zdata.db`, {n} records)\n```\n{z_db.strip()}\n```\n\n"
+            f"#### Real OSS Script (`z.sh` lines 34-102 — complete `_z_dirs` and `_z --add` AWK mutation logic)\n"
+            f"```bash\n{z_add_excerpt}\n```\n\n"
+            f"#### Initial Workspace File (`zdata.db`, {n} records; all listed and visited directories exist on disk)\n"
+            f"```\n{z_db.strip()}\n```\n\n"
             f"#### Mutation Sequence (`_z --add` visits, {len(add_targets)} steps)\n"
             + "\n".join(f"- `_z --add \"{p}\"`" for p in add_targets)
-            + "\n\nCompute the exact final state of `zdata.db` after running all `_z --add` commands using `rupa/z`'s "
-            "AWK aging/increment rule (rank increments by 1 on revisit; if total rank > 9000, ranks multiply by 0.99; "
-            "entries with rank < 1 are dropped). Sort entries by `(-round(rank), path)` and output JSON with keys: "
-            "`exit_code`, `entry_count`, `total_rank_int`, `core_dir_count`, `top3_paths`, `top3_ranks`."
+            + "\n\nCompute the exact final state of `zdata.db` after running all `_z --add` commands in order using "
+            "`rupa/z`'s AWK aging/increment rule (all referenced directories exist on disk so `_z_dirs` retains them; "
+            "each revisit increments rank by 1; each new path starts at rank 1; if `count > 9000` before adding, all "
+            "ranks multiply by `0.99`; entries with `$2 < 1` are dropped on subsequent passes). Parse each final "
+            "`path|rank|ts` line with `rank_int = int(round(float(rank)))` and sort entries by `(-rank_int, path)` "
+            "(descending integer rank, tie-breaking ascending lexicographic path).\n"
+            "Output a single JSON object with exact schema and types:\n"
+            "- `exit_code`: int (`0`)\n"
+            "- `entry_count`: int (number of records remaining in `zdata.db`)\n"
+            "- `total_rank_int`: int (sum of `rank_int` over all remaining records)\n"
+            "- `core_dir_count`: int (number of remaining records whose path contains `\"/core/\"`)\n"
+            "- `top3_paths`: list of 3 strings (first 3 paths in `(-rank_int, path)` order)\n"
+            "- `top3_ranks`: list of 3 ints (corresponding `rank_int` values for `top3_paths`)"
         )
         rows.append(
             _build_row(
@@ -456,8 +552,9 @@ def _build_stateful_io_regime() -> list[dict[str, Any]]:
                 user_prompt=user_p,
                 thinking=(
                     f"Tracing `rupa/z` (`z.sh`) `_z --add` mutations over N={n} initial records and {len(add_targets)} "
-                    f"visit steps: each revisit increments rank by 1 (and decays by 0.99 if sum>9000). Final DB has "
-                    f"{gold_obj['entry_count']} entries, total_rank_int={gold_obj['total_rank_int']}, top3={gold_obj['top3_paths']}."
+                    f"visit steps (all directories present on disk): each revisit increments rank by 1, new dirs start at 1, "
+                    f"and ranks decay by 0.99 only if sum>9000. Final DB has {gold_obj['entry_count']} entries, "
+                    f"total_rank_int={gold_obj['total_rank_int']}, top3={gold_obj['top3_paths']}."
                 ),
                 gold_text=f"```json\n{json.dumps(gold_obj, sort_keys=True)}\n```",
                 verifier={
@@ -475,6 +572,7 @@ def _build_stateful_io_regime() -> list[dict[str, Any]]:
     # --- 2. huyng/bashmarks (`bashmarks.sh`) ---
     rdir, commit, lic, ssha = _repo_meta("huyng/bashmarks", ["bashmarks.sh"])
     bm_src = (rdir / "bashmarks.sh").read_text(encoding="utf-8", errors="ignore")
+    bm_excerpt = _clean_line_slice(bm_src, 35, 157)
     for tier, n in IO_SCALES.items():
         ops = []
         dirs_to_create = set()
@@ -534,11 +632,22 @@ def _build_stateful_io_regime() -> list[dict[str, Any]]:
         user_p = (
             f"### ScaleBench v1 — `scale-stateful-io` | Program: `io_02_bashmarks_sdirs` | Scale: `{tier}` (N={n})\n"
             f"- OSS Repo: `huyng/bashmarks` (`bashmarks.sh`, license: {lic})\n\n"
-            f"#### Real OSS Script (`bashmarks.sh`)\n```bash\n{bm_src[:2600]}\n```\n\n"
+            f"#### Real OSS Script (`bashmarks.sh` lines 35-157 — complete `s`, `g`, `p`, `d`, `_purge_line` functions)\n"
+            f"```bash\n{bm_excerpt}\n```\n\n"
             f"#### Stateful Mutation Sequence ({n} operations against `.sdirs`)\n{ops_desc}\n\n"
-            "Determine the exact final state of `.sdirs` after applying all `s <name>` (save/overwrite) and `d <name>` "
-            "(delete) commands. Output JSON with keys: `exit_code`, `ops_applied`, `sdirs_lines`, `bookmark_count`, "
-            "`first_bookmark`, `last_bookmark`, `first_path`, `last_path`."
+            "Determine the exact final state of `.sdirs` after applying all `s <name>` (save/overwrite via `_purge_line` "
+            "then append) and `d <name>` (delete via `_purge_line`) commands sequentially. Parse remaining "
+            "`export DIR_<name>=\"...\"` lines, keeping the workspace-relative `ws/dir_XXX` path suffix, and sort "
+            "active bookmark names **ascending alphabetically** (`sorted(keys)`, NOT `.sdirs` file line order).\n"
+            "Output a single JSON object with exact schema and types:\n"
+            "- `exit_code`: int (`0`)\n"
+            "- `ops_applied`: int (total operations applied, equal to `N`)\n"
+            "- `sdirs_lines`: int (number of non-empty lines remaining in `.sdirs`)\n"
+            "- `bookmark_count`: int (number of active bookmarks)\n"
+            "- `first_bookmark`: string (first active bookmark name in ascending alphabetical order; `\"\"` if empty)\n"
+            "- `last_bookmark`: string (last active bookmark name in ascending alphabetical order; `\"\"` if empty)\n"
+            "- `first_path`: string (relative `ws/dir_XXX` path of `first_bookmark`; `\"\"` if empty)\n"
+            "- `last_path`: string (relative `ws/dir_XXX` path of `last_bookmark`; `\"\"` if empty)"
         )
         rows.append(
             _build_row(
@@ -611,11 +720,19 @@ def _build_stateful_io_regime() -> list[dict[str, Any]]:
         user_p = (
             f"### ScaleBench v1 — `scale-stateful-io` | Program: `io_03_dsutils_header_body` | Scale: `{tier}` (N={n})\n"
             f"- OSS Repo: `jeroenjanssens/dsutils` (`header`, `body`, license: {lic})\n\n"
-            f"#### Real OSS Scripts\n```bash\n# --- header ---\n{hdr_src}\n# --- body ---\n{bdy_src}\n```\n\n"
-            f"#### Pipeline Command\n```bash\n./header -e 'tr \"[:lower:]\" \"[:upper:]\"' < input.csv | ./body sort -t, -k3,3nr -k1,1 > out.csv\n```\n\n"
+            f"#### Real OSS Scripts\n```bash\n# --- header ---\n{hdr_src.rstrip()}\n# --- body ---\n{bdy_src.rstrip()}\n```\n\n"
+            f"#### Pipeline Command (`LC_ALL=C`)\n"
+            f"```bash\n./header -e 'tr \"[:lower:]\" \"[:upper:]\"' < input.csv | ./body sort -t, -k3,3nr -k1,1 > out.csv\n```\n\n"
             f"#### Input File (`input.csv`, {n} data rows)\n```csv\n{csv_text.strip()}\n```\n\n"
-            "Output JSON with exact keys: `exit_code`, `header`, `row_count`, `sum_score`, `gold_tier_count`, "
-            "`top3_rows`, `bottom2_rows`."
+            "Data rows are sorted under `LC_ALL=C` by descending numeric column 3 (`score`), tie-breaking by ascending "
+            "lexicographic column 1 (`id`). Output a single JSON object with exact schema and types:\n"
+            "- `exit_code`: int (`0`)\n"
+            "- `header`: string (transformed first line of `out.csv`)\n"
+            "- `row_count`: int (number of data rows excluding header)\n"
+            "- `sum_score`: int (sum of integer column 3 `score` across all data rows)\n"
+            "- `gold_tier_count`: int (count of data rows ending with `\",gold\"`)\n"
+            "- `top3_rows`: list of 3 strings (first 3 sorted data rows verbatim)\n"
+            "- `bottom2_rows`: list of 2 strings (last 2 sorted data rows verbatim)"
         )
         rows.append(
             _build_row(
@@ -684,10 +801,18 @@ def _build_stateful_io_regime() -> list[dict[str, Any]]:
         user_p = (
             f"### ScaleBench v1 — `scale-stateful-io` | Program: `io_04_datatools_counting_sort` | Scale: `{tier}` (N={n})\n"
             f"- OSS Repo: `clarkgrubb/data-tools` (`data_tools/counting_sort.py`, license: {lic})\n\n"
-            f"#### Real OSS Script (`data_tools/counting_sort.py`)\n```python\n{cs_src}\n```\n\n"
+            f"#### Real OSS Script (`data_tools/counting_sort.py`)\n```python\n{cs_src.rstrip()}\n```\n\n"
             f"#### Input Stream (`items.txt`, {n} lines)\n```\n{inp.strip()}\n```\n\n"
-            "Run `python3 counting_sort.py items.txt > sorted.txt` and output JSON with exact keys: "
-            "`exit_code`, `output_lines`, `unique_keys`, `first_line`, `last_line`, `top3_counts`, `min_count`, `max_count`."
+            "Run `python3 counting_sort.py items.txt > sorted.txt` and output a single JSON object with exact schema and types:\n"
+            "- `exit_code`: int (`0`)\n"
+            "- `output_lines`: int (total non-empty lines in `sorted.txt`)\n"
+            "- `unique_keys`: int (number of distinct token lines)\n"
+            "- `first_line`: string (first line of `sorted.txt`, ascending lexicographic order)\n"
+            "- `last_line`: string (last line of `sorted.txt`, ascending lexicographic order)\n"
+            "- `top3_counts`: list of up to 3 `[token_str, int_count]` 2-element arrays sorted by `(-count, token)` "
+            "(descending frequency, tie-breaking ascending lexicographic token)\n"
+            "- `min_count`: int (minimum count among tokens present in `sorted.txt`)\n"
+            "- `max_count`: int (maximum count among tokens present in `sorted.txt`)"
         )
         rows.append(
             _build_row(
@@ -761,11 +886,20 @@ def _build_stateful_io_regime() -> list[dict[str, Any]]:
         user_p = (
             f"### ScaleBench v1 — `scale-stateful-io` | Program: `io_05_bpkg_json_sh` | Scale: `{tier}` (N={n})\n"
             f"- OSS Repo: `bpkg/bpkg` (`lib/json/JSON.sh`, license: {lic})\n\n"
-            f"#### Real OSS Script (`lib/json/JSON.sh` excerpt)\n```bash\n{jsh_src[:2500]}\n```\n\n"
+            f"#### Real OSS Script (`lib/json/JSON.sh` — complete verbatim script)\n```bash\n{jsh_src.rstrip()}\n```\n\n"
             f"#### Input JSON (`pkgs.json`, {n} package objects)\n```json\n{payload}\n```\n\n"
-            "Execute `bash JSON.sh -b -l < pkgs.json > leaves.tsv` (brief + leaf-only mode emitting `[idx,\"key\"]\\tval` "
-            "lines). Output JSON with exact keys: `exit_code`, `leaf_line_count`, `status_ok_count`, "
-            "`status_fail_count`, `total_deps`, `first_leaf`, `last_leaf`."
+            "Execute `bash JSON.sh -b -l < pkgs.json > leaves.tsv` (brief + leaf-only mode). Each emitted leaf line has "
+            "exact TSV format `[idx,\"key\"]\\tvalue` (single literal tab `\\t`, string values double-quoted such as "
+            "`[0,\"name\"]\\t\"pkg-000\"`, numeric values unquoted such as `[0,\"deps\"]\\t0`, emitted in input array "
+            "and object key order).\n"
+            "Output a single JSON object with exact schema and types:\n"
+            "- `exit_code`: int (`0`)\n"
+            "- `leaf_line_count`: int (number of non-empty lines in `leaves.tsv`)\n"
+            "- `status_ok_count`: int (number of lines ending with `\"ok\"`)\n"
+            "- `status_fail_count`: int (number of lines ending with `\"fail\"`)\n"
+            "- `total_deps`: int (sum of integer values on lines whose path contains `,\"deps\"]`)\n"
+            "- `first_leaf`: string (exact first line of `leaves.tsv`, with literal `\\t`)\n"
+            "- `last_leaf`: string (exact last line of `leaves.tsv`, with literal `\\t`)"
         )
         rows.append(
             _build_row(
@@ -813,7 +947,7 @@ def _build_stateful_io_regime() -> list[dict[str, Any]]:
         "  flag RESET -r --reset\n"
         "  param TAG -t --tag init:='std'\n"
         "}\n"
-        "eval \"$(getoptions parser_definition -)\"\n"
+        "eval \"$(getoptions parser_definition parse)\"\n"
         "parse \"$@\"\n"
         "printf '%s|%s|%s|%s\\n' \"$MODE\" \"$WEIGHT\" \"${RESET:-0}\" \"$TAG\" >> ledger.log\n"
     )
@@ -829,6 +963,7 @@ def _build_stateful_io_regime() -> list[dict[str, Any]]:
             reset_flag = " -r" if (i % 11 == 10) else ""
             invocations.append(f"-m {m} -w {w} -t {t}{reset_flag}")
         cmd = (
+            "set -e\n"
             ": > ledger.log\n"
             + "\n".join(f"sh driver.sh {inv}" for inv in invocations)
             + "\npython3 -c '\n"
@@ -856,16 +991,29 @@ def _build_stateful_io_regime() -> list[dict[str, Any]]:
         rc, out, err = _run_bash_cmd({"getoptions_base.sh": go_src, "driver.sh": driver_sh}, {}, cmd)
         assert rc == 0, f"getoptions {tier} failed: {err}"
         gold_obj = _strict_json_loads(out.strip())
+        assert gold_obj["invocations"] == n, (
+            f"getoptions {tier} failed to log all N={n} invocations: {gold_obj}"
+        )
+        assert sum(gold_obj["tag_counts"].values()) == n, (
+            f"getoptions {tier} tag_counts sum != N={n}: {gold_obj}"
+        )
         inv_text = "\n".join(f"{i+1}. `sh driver.sh {inv}`" for i, inv in enumerate(invocations))
         user_p = (
             f"### ScaleBench v1 — `scale-stateful-io` | Program: `io_06_getoptions_cli` | Scale: `{tier}` (N={n})\n"
             f"- OSS Repo: `ko1nksm/getoptions` (`lib/getoptions_base.sh`, license: {lic})\n\n"
-            f"#### Real OSS Parser Driver (`driver.sh` backed by `lib/getoptions_base.sh`)\n```sh\n{driver_sh}\n```\n\n"
+            f"#### Real OSS Parser Driver (`driver.sh` backed by `lib/getoptions_base.sh`)\n```sh\n{driver_sh.rstrip()}\n```\n\n"
             f"#### Stateful CLI Invocations ({n} steps)\n{inv_text}\n\n"
-            "Each invocation logs `MODE|WEIGHT|RESET|TAG`. Process `ledger.log` sequentially starting from `acc=0`: "
-            "if `RESET==1` reset `acc=0` and increment `reset_count`, then apply `add` (`acc += w`), `sub` (`acc -= w`), "
-            "or `mul2` (`acc = acc * 2 + w`). Output JSON with keys: `exit_code`, `invocations`, `final_acc`, "
-            "`reset_count`, `tag_counts`, `last_mode`."
+            "In `getoptions`, `flag RESET -r --reset` sets `RESET=1` when `-r` is passed and leaves `RESET` empty "
+            "otherwise (so `${RESET:-0}` logs `0`). Each invocation appends `MODE|WEIGHT|RESET|TAG` to `ledger.log`. "
+            "Process `ledger.log` sequentially starting from `acc = 0`: if `RESET == \"1\"`, set `acc = 0` and "
+            "increment `reset_count`, then apply `add` (`acc += w`), `sub` (`acc -= w`), or `mul2` (`acc = acc * 2 + w`).\n"
+            "Output a single JSON object with exact schema and types:\n"
+            "- `exit_code`: int (`0`)\n"
+            "- `invocations`: int (total lines written to `ledger.log`, equal to `N`)\n"
+            "- `final_acc`: int (final integer accumulator value)\n"
+            "- `reset_count`: int (number of invocations with `RESET == \"1\"`)\n"
+            "- `tag_counts`: object mapping observed tag string -> int count (keys sorted alphabetically)\n"
+            "- `last_mode`: string (`MODE` of the final invocation)"
         )
         rows.append(
             _build_row(
@@ -883,7 +1031,8 @@ def _build_stateful_io_regime() -> list[dict[str, Any]]:
                 user_prompt=user_p,
                 thinking=(
                     f"Parsing {n} `getoptions` CLI commands into `ledger.log` and folding the accumulator yields "
-                    f"final_acc={gold_obj['final_acc']}, reset_count={gold_obj['reset_count']}, last_mode={gold_obj['last_mode']}."
+                    f"invocations={gold_obj['invocations']}, final_acc={gold_obj['final_acc']}, "
+                    f"reset_count={gold_obj['reset_count']}, last_mode={gold_obj['last_mode']}."
                 ),
                 gold_text=f"```json\n{json.dumps(gold_obj, sort_keys=True)}\n```",
                 verifier={
@@ -901,6 +1050,7 @@ def _build_stateful_io_regime() -> list[dict[str, Any]]:
     # --- 7. kellyjonbrazil/jc (`jc/parsers/ini.py`) ---
     rdir, commit, lic, ssha = _repo_meta("kellyjonbrazil/jc", ["jc/parsers/ini.py"])
     ini_src = (rdir / "jc/parsers/ini.py").read_text(encoding="utf-8", errors="ignore")
+    ini_excerpt = _clean_line_slice(ini_src, 71, 194)
     for tier, n in IO_SCALES.items():
         rng = random.Random(10700 + n)
         n_sec = max(2, min(32, n // 3))
@@ -952,10 +1102,19 @@ def _build_stateful_io_regime() -> list[dict[str, Any]]:
         user_p = (
             f"### ScaleBench v1 — `scale-stateful-io` | Program: `io_07_jc_ini_parser` | Scale: `{tier}` (N={n})\n"
             f"- OSS Repo: `kellyjonbrazil/jc` (`jc/parsers/ini.py`, license: {lic})\n\n"
-            f"#### Real OSS Parser (`jc/parsers/ini.py` excerpt)\n```python\n{ini_src[:2400]}\n```\n\n"
+            f"#### Real OSS Parser (`jc/parsers/ini.py` lines 71-194 — complete implementation)\n"
+            f"```python\n{ini_excerpt}\n```\n\n"
             f"#### Input INI File (`app.ini`, {n} key/value entries)\n```ini\n{ini_text.strip()}\n```\n\n"
-            "Parse `app.ini` with `jc.parsers.ini.parse()` and output JSON with exact keys: `exit_code`, "
-            "`section_count`, `total_keys`, `true_value_count`, `numeric_value_sum`, `first_section`, `last_section`."
+            "Parse `app.ini` with `jc.parsers.ini.parse(text, quiet=True)` (all parsed values are strings; both `=` "
+            "and `:` delimiters are accepted; key case is preserved). Sort section names ascending alphabetically.\n"
+            "Output a single JSON object with exact schema and types:\n"
+            "- `exit_code`: int (`0`)\n"
+            "- `section_count`: int (number of parsed sections)\n"
+            "- `total_keys`: int (total key/value entries across all sections)\n"
+            "- `true_value_count`: int (count of entries whose parsed string value equals `\"true\"`)\n"
+            "- `numeric_value_sum`: int (sum of `int(val)` over all entries where `val.isdigit()` is true)\n"
+            "- `first_section`: string (first section name in ascending alphabetical order)\n"
+            "- `last_section`: string (last section name in ascending alphabetical order)"
         )
         rows.append(
             _build_row(
@@ -1035,12 +1194,18 @@ def _build_stateful_io_regime() -> list[dict[str, Any]]:
         user_p = (
             f"### ScaleBench v1 — `scale-stateful-io` | Program: `io_08_csvkit_filtering_reader` | Scale: `{tier}` (N={n})\n"
             f"- OSS Repo: `wireservice/csvkit` (`csvkit/grep.py`, license: {lic})\n\n"
-            f"#### Real OSS Module (`csvkit/grep.py` excerpt)\n```python\n{grep_src[:2400]}\n```\n\n"
+            f"#### Real OSS Module (`csvkit/grep.py` — complete verbatim module)\n```python\n{grep_src.rstrip()}\n```\n\n"
             f"#### Filter Specification\n"
-            "`FilteringCSVReader(reader, patterns={1: r'^prod-', 2: r'^SETTLED$'}, any_match=False)`\n\n"
+            "`FilteringCSVReader(reader, patterns={1: re.compile(r'^prod-'), 2: re.compile(r'^SETTLED$')}, any_match=False)`\n\n"
             f"#### Input CSV (`ledger.csv`, {n} data rows)\n```csv\n{csv_text.strip()}\n```\n\n"
-            "Output JSON with exact keys: `exit_code`, `input_rows`, `matched_rows`, `sum_amount_cents`, "
-            "`first_match_id`, `last_match_id`."
+            "Apply `FilteringCSVReader` preserving input row order (header row passes through untested and is excluded "
+            "from data-row counts). Output a single JSON object with exact schema and types:\n"
+            "- `exit_code`: int (`0`)\n"
+            "- `input_rows`: int (total data rows in `ledger.csv`, equal to `N`)\n"
+            "- `matched_rows`: int (number of matched data rows)\n"
+            "- `sum_amount_cents`: int (sum of integer column 3 `amount_cents` across matched data rows)\n"
+            "- `first_match_id`: string (`tx_id` of the first matched data row in input order; `\"\"` if none)\n"
+            "- `last_match_id`: string (`tx_id` of the last matched data row in input order; `\"\"` if none)"
         )
         rows.append(
             _build_row(
@@ -1076,6 +1241,7 @@ def _build_stateful_io_regime() -> list[dict[str, Any]]:
     # --- 9. docopt/docopt (`docopt.py`) ---
     rdir, commit, lic, ssha = _repo_meta("docopt/docopt", ["docopt.py"])
     docopt_src = (rdir / "docopt.py").read_text(encoding="utf-8", errors="ignore")
+    docopt_excerpt = _clean_python_excerpt(docopt_src, max_chars=3600, prefer_names=("docopt",))
     cli_doc = (
         "Fleet Controller.\n\n"
         "Usage:\n"
@@ -1144,12 +1310,24 @@ def _build_stateful_io_regime() -> list[dict[str, Any]]:
             f"### ScaleBench v1 — `scale-stateful-io` | Program: `io_09_docopt_cli_dispatch` | Scale: `{tier}` (N={n})\n"
             f"- OSS Repo: `docopt/docopt` (`docopt.py`, license: {lic})\n\n"
             f"#### Real OSS CLI Spec (parsed via `docopt.docopt`)\n```\n{cli_doc}```\n\n"
-            f"#### Real OSS Parser Excerpt (`docopt.py`)\n```python\n{docopt_src[:1800]}\n```\n\n"
+            f"#### Real OSS Entrypoint (`docopt.py` — complete `docopt()` function)\n```python\n{docopt_excerpt}\n```\n\n"
             f"#### Stateful CLI Command Stream ({n} commands)\n{cmds_text}\n\n"
-            "Parse every command via `docopt(DOC, argv)` (default `--speed=10`), applying `ship new` (starts at `(0,0)`), "
-            "`ship move` (if ship exists, adds Manhattan distance `|nx-x|+|ny-y|` and updates position & speed), and "
-            "`ship remove` (if ship exists, deletes it). Output JSON with exact keys: `exit_code`, `commands_parsed`, "
-            "`active_ships`, `moves_applied`, `removed_ships`, `manhattan_distance_sum`, `total_speed`, `first_ship`, `last_ship`."
+            "Parse every command sequentially via `docopt(DOC, argv)` (when `--speed` is omitted, `docopt` sets "
+            "`a['--speed'] = '10'`, so `spd = int(a['--speed'])`): `ship new` sets `fleet[nm] = {'x': 0, 'y': 0, 'speed': spd}`; "
+            "`ship move` (only if `nm in fleet`, otherwise no-op) adds Manhattan distance `|nx - x| + |ny - y|`, "
+            "updates `fleet[nm] = {'x': nx, 'y': ny, 'speed': spd}` (including setting `speed` to default `10` if "
+            "`--speed` was omitted), and increments `moves_applied`; `ship remove` (only if `nm in fleet`, otherwise "
+            "no-op) deletes `fleet[nm]` and increments `removed_ships`. Sort active ship names ascending alphabetically.\n"
+            "Output a single JSON object with exact schema and types:\n"
+            "- `exit_code`: int (`0`)\n"
+            "- `commands_parsed`: int (total commands processed, equal to `N`)\n"
+            "- `active_ships`: int (number of ships remaining in `fleet`)\n"
+            "- `moves_applied`: int (number of `ship move` commands applied to existing ships)\n"
+            "- `removed_ships`: int (number of `ship remove` commands applied to existing ships)\n"
+            "- `manhattan_distance_sum`: int (total Manhattan distance across applied moves)\n"
+            "- `total_speed`: int (sum of `speed` across remaining active ships)\n"
+            "- `first_ship`: string (first active ship name in ascending alphabetical order; `\"\"` if empty)\n"
+            "- `last_ship`: string (last active ship name in ascending alphabetical order; `\"\"` if empty)"
         )
         rows.append(
             _build_row(
@@ -1234,13 +1412,19 @@ def _build_stateful_io_regime() -> list[dict[str, Any]]:
         user_p = (
             f"### ScaleBench v1 — `scale-stateful-io` | Program: `io_10_pure_bash_bible_norm` | Scale: `{tier}` (N={n})\n"
             f"- OSS Repo: `dylanaraps/pure-bash-bible` (`README.md`, `test.sh`, license: {lic})\n\n"
-            f"#### Real OSS Pure-Bash Functions\n```bash\n{pbb_funcs[:2400]}\n```\n\n"
+            f"#### Real OSS Pure-Bash Functions (complete verbatim functions)\n```bash\n{pbb_funcs.rstrip()}\n```\n\n"
             f"#### Transformation Rule\n"
             "For every `c1|c2|c3` line in `raw.txt`, compute `a=lower(trim_all(c1))`, `b=trim_string(c2)`, "
-            "`c=upper(trim_all(c3))` and write `a|b|c` to `normalized.txt`.\n\n"
+            "`c=upper(trim_all(c3))` and write `a|b|c` to `normalized.txt` in input line order.\n\n"
             f"#### Input File (`raw.txt`, {n} lines)\n```\n{raw_text.strip()}\n```\n\n"
-            "Output JSON with exact keys: `exit_code`, `record_count`, `col2_sum`, `alpha_prefix_count`, "
-            "`total_output_chars`, `first_record`, `last_record`."
+            "Output a single JSON object with exact schema and types:\n"
+            "- `exit_code`: int (`0`)\n"
+            "- `record_count`: int (number of non-empty lines in `normalized.txt`)\n"
+            "- `col2_sum`: int (sum of integer column 2 values across all records)\n"
+            "- `alpha_prefix_count`: int (count of normalized lines starting with `\"alpha|\"`)\n"
+            "- `total_output_chars`: int (sum of `len(line)` across all normalized lines, excluding newlines)\n"
+            "- `first_record`: string (first normalized line in input order)\n"
+            "- `last_record`: string (last normalized line in input order)"
         )
         rows.append(
             _build_row(
@@ -2243,6 +2427,24 @@ def verify_sparse_graph_prediction(row: dict[str, Any], pred_text: str | None = 
     return {"passed": False, "score": 0.0, "reason": f"unknown_algo:{algo_key}", "kind": "scale_sparse_graph"}
 
 
+_SPARSE_EXCERPT_SYMBOLS: dict[str, tuple[str, ...]] = {
+    "sp_01_skfem_dirichlet_poisson_cg": (),
+    "sp_02_umap_fuzzy_sym_laplacian": ("_spectral_initial_block",),
+    "sp_03_implicit_bm25_cosine": ("normalize", "bm25_weight"),
+    "sp_04_karateclub_ppr_power": (
+        "_weighted_directed_degree",
+        "_unweighted_undirected_degree",
+        "_get_degree_fn",
+    ),
+    "sp_05_libpysal_spatial_lag": ("w_union",),
+    "sp_06_esda_moran_geary": ("_local_spatial_pearson_crand",),
+    "sp_07_cnngraph_chebyshev_filter": ("laplacian", "lmax", "rescale_L"),
+    "sp_08_pot_sparse_sinkhorn": ("scipy_sparse_to_spmatrix", "_to_int_array"),
+    "sp_09_cvxpy_tikhonov_gmres": ("_sparse_triu_ones", "_cumsum_axis_op"),
+    "sp_10_nilearn_fiedler_spectral": ("_make_laplacian_sparse", "_build_laplacian"),
+}
+
+
 def _build_sparse_graph_regime() -> list[dict[str, Any]]:
     base = OSS_CLONE_ROOT / "sparse_graph"
     rows: list[dict[str, Any]] = []
@@ -2252,8 +2454,13 @@ def _build_sparse_graph_regime() -> list[dict[str, Any]]:
         rdir = base / repo.replace("/", "__")
         commit = _get_git_commit(rdir)
         lic = detect_license(rdir) or "BSD-3-Clause"
-        src_excerpt = (rdir / rel_file).read_text(encoding="utf-8", errors="ignore")
-        ssha = sha256_text(src_excerpt)
+        raw_src = (rdir / rel_file).read_text(encoding="utf-8", errors="ignore")
+        ssha = sha256_text(raw_src)
+        clean_excerpt = _clean_python_excerpt(
+            raw_src,
+            max_chars=2800,
+            prefer_names=_SPARSE_EXCERPT_SYMBOLS.get(prog["program_id"], ()),
+        )
 
         for t_idx, tier in enumerate(SCALE_TIERS):
             gk = prog["graph_kind"]
@@ -2307,8 +2514,9 @@ def _build_sparse_graph_regime() -> list[dict[str, Any]]:
                 f"- OSS Repo: `{repo}` (`{rel_file}`, license: {lic})\n"
                 f"- Target Graph Scale: `N = {n_actual}`, `nnz = {nnz_actual}`, `density = {density:.6f}`, `topology = {gspec['source']}`\n"
                 f"- Strict Constraints: ZERO dense conversions (`.toarray()`, `.todense()`, `.A`, dense `np.linalg` forbidden), "
-                f"all outputs must be finite (`np.isfinite`), exact residual/invariant verification at `N = {n_actual}`.\n\n"
-                f"#### Real OSS Context Excerpt (`{rel_file}`)\n```python\n{src_excerpt[:1400]}\n```\n\n"
+                f"all outputs must be finite (`np.isfinite`), exact residual/invariant verification at `N = {n_actual}`.\n"
+                f"- Runtime Note: Runtime uses scipy >= 1.12 where cg/gmres/minres accept rtol= (not deprecated tol=).\n\n"
+                f"#### Real OSS Context Excerpt (`{rel_file}`)\n```python\n{clean_excerpt}\n```\n\n"
                 f"#### Task Specification\n{prog['spec']}\n\n"
                 f"Return a single ```python``` code block implementing `{prog['fn_name']}`."
             )
@@ -2585,7 +2793,7 @@ def _build_rtl_cycles_regime() -> list[dict[str, Any]]:
             sd = scale_data[tier]
             verifier = sd["verifier"]
             bres = sd["bug_res"]
-            diff_summary = str(bres.get("diff_summary") or "")[:1400]
+            diff_summary = _truncate_at_line(str(bres.get("diff_summary") or ""), 1400)
             user_p = (
                 f"### ScaleBench v1 — `scale-rtl-cycles` | Program: `{prog_id}` | Scale: `{tier}` ({n_cyc} cycles)\n"
                 f"- OSS Repo: `{pm.repo}` (`{pm.rel_path}`, license: {pm.license})\n"

@@ -687,7 +687,8 @@ def run_stage17b_unified_rl(
 
     bridge_pool = load_weighted_sft_pool(list(cfg.bridge_sources), seed=13)
     single_pool = load_weighted_sft_pool(list(cfg.single_turn_sources), seed=17)
-    vloop_pool = load_weighted_sft_pool(list(cfg.visual_loop_sources), seed=23)
+    raw_vloop_pool = load_weighted_sft_pool(list(cfg.visual_loop_sources), seed=23)
+    vloop_pool = [r for r in raw_vloop_pool if classify_interactive_env(r) is not None]
     replay_pool = load_weighted_sft_pool(list(cfg.replay_sources), seed=29)
     candidate_pool = tuple(SAFE_UNUSED_SPECIAL_IDS[25:42])
     if cfg.num_every_n_steps > 0:

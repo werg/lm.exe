@@ -62,6 +62,7 @@
   ],
   "visual_loop_sources": [
     { "name": "wave29b_active_inspection", "path": "runs/wave29b-active-inspection/train.jsonl", "repeat": 2 },
+    { "name": "wave29c_comp_loop", "path": "runs/wave29c-compositional-workflows/train.jsonl", "repeat": 1 },
     { "name": "wave28b_shader_loop", "path": "runs/wave28b-glsl-shaders/train.jsonl", "repeat": 1 },
     { "name": "wave28c_solver_loop", "path": "runs/wave28c-constraints-logic/train.jsonl", "repeat": 1 },
     { "name": "wave28e_rtl_loop", "path": "runs/wave28e-verilog-rtl/train.jsonl", "repeat": 1 },
