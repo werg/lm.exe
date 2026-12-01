@@ -970,8 +970,27 @@ def verify_rtl_candidate(
         signal_widths=gold.get("signal_widths"),
         max_diff_cycles=max_diff_cycles,
     )
+    fwt: dict[str, Any] | None = None
+    if not cmp_res["passed"]:
+        tot_cyc = max(1, int(cmp_res.get("total_cycles") or len(gold["samples"])))
+        first_cyc = cmp_res.get("first_mismatch_cycle")
+        first_diffs = cmp_res.get("cycle_diffs") or []
+        first_sig = None
+        if first_diffs and isinstance(first_diffs[0], dict):
+            mism = first_diffs[0].get("mismatches") or []
+            if mism and isinstance(mism[0], dict):
+                first_sig = mism[0].get("signal")
+        step_idx = int(first_cyc) + 1 if first_cyc is not None else 1
+        fwt = {
+            "kind": "clock_cycle",
+            "step": step_idx,
+            "total_steps": tot_cyc,
+            "fraction": round(float(step_idx) / float(tot_cyc), 4),
+            "signal": first_sig,
+        }
     return {
         **cmp_res,
+        "first_wrong_transition": fwt,
         "score": 1.0 if cmp_res["passed"] else 0.0,
         "compile_ok": True,
         "sim_ok": True,

@@ -167,6 +167,123 @@ def compute_group_advantages(rewards: list[float], *, min_std: float = 0.15) -> 
     return [float((r - mean) / std) for r in rewards]
 
 
+def compute_bridge_turn_deltas(
+    n_turns: int,
+    *,
+    success: bool,
+    matched_external: int = 0,
+    expected_external: int = 0,
+    failure_category: str | None = None,
+) -> list[float]:
+    """Compute intra-trajectory per-turn local credit deltas for Bridge multi-turn execution.
+
+    Inspired by StepCodeReasoner (DG-GRPO, ICML 2026): protects verified causal external-call
+    prefix turns from being punished when a later turn diverges, and localizes negative credit
+    onto the specific turn that emitted an incorrect external call, malformed action, or wrong output.
+    """
+    if n_turns <= 0:
+        return []
+    if success:
+        return [0.25] * (n_turns - 1) + [0.50]
+
+    deltas = [0.0] * n_turns
+    matched_prefix = min(max(0, int(matched_external)), max(0, n_turns - 1))
+    for i in range(matched_prefix):
+        deltas[i] = 0.20
+
+    fc = str(failure_category or "")
+    if fc == "incorrect-external-request":
+        bad_idx = min(matched_prefix, n_turns - 1)
+        deltas[bad_idx] = -0.50
+    elif fc in _BRIDGE_ALL_TRUNC_FAILURES or fc in {
+        "wrong-stdout",
+        "wrong-stderr",
+        "wrong-return",
+        "wrong-exit-code",
+        "wrong-completion-kind",
+        "outcome-mismatch",
+        "world-state-mismatch",
+        "mutated-tables-mismatch",
+        "wrong-rows",
+        "wrong-exception",
+    }:
+        deltas[n_turns - 1] = -0.50
+    else:
+        deltas[n_turns - 1] = -0.35
+    return deltas
+
+
+def compute_env_turn_deltas(
+    turn_scores: list[float],
+    turn_truncs: list[bool],
+    *,
+    final_passed: bool,
+    submitted_final: bool,
+) -> list[float]:
+    """Compute intra-trajectory per-turn score-lift deltas for multi-turn interactive environments.
+
+    Rewards productive intermediate refinements (`s_t - s_{t-1} > 0`) and localizes negative
+    credit onto overshoots (`s_t < s_{t-1}`) or truncated turns without punishing earlier progress.
+    """
+    n = len(turn_scores)
+    if n == 0:
+        return []
+    deltas: list[float] = []
+    for t in range(n):
+        sc = float(np.clip(turn_scores[t] if math.isfinite(turn_scores[t]) else 0.0, 0.0, 1.0))
+        if t == 0:
+            d = sc - 0.50
+        else:
+            prev = float(np.clip(turn_scores[t - 1] if math.isfinite(turn_scores[t - 1]) else 0.0, 0.0, 1.0))
+            d = sc - prev
+        if t < len(turn_truncs) and turn_truncs[t]:
+            d -= 0.35
+        deltas.append(d)
+    if final_passed:
+        deltas[-1] += 0.35
+    elif not submitted_final:
+        deltas[-1] -= 0.25
+    return deltas
+
+
+def compute_dual_granularity_turn_advantages(
+    group_final_rewards: list[float],
+    group_turn_deltas: list[list[float]],
+    *,
+    step_weight: float = 0.20,
+    clip_step: float = 2.0,
+    min_std: float = 0.15,
+) -> list[list[float]]:
+    """Combine inter-trajectory GRPO advantages with intra-trajectory localized turn credit (DG-GRPO).
+
+    `A_turn[g][t] = A_traj[g] / max(1, T_g) + step_weight * clip((d[g][t] - mean_d) / std_d, -clip, +clip)`.
+    """
+    traj_advs = compute_group_advantages(group_final_rewards, min_std=min_std)
+    flat = [float(d) for ds in group_turn_deltas for d in ds]
+    if len(flat) >= 2 and (max(flat) - min(flat)) > 1e-6 and step_weight > 0.0:
+        arr = np.asarray(flat, dtype=np.float64)
+        mean_d = float(arr.mean())
+        std_d = max(float(arr.std()), float(min_std))
+    else:
+        mean_d = 0.0
+        std_d = 1.0
+        step_weight = 0.0
+
+    out: list[list[float]] = []
+    for t_adv, ds in zip(traj_advs, group_turn_deltas):
+        n_t = max(1, len(ds))
+        base = float(t_adv) / float(n_t)
+        per_turn: list[float] = []
+        for d in ds:
+            if step_weight > 0.0:
+                nd = float(np.clip((float(d) - mean_d) / std_d, -clip_step, clip_step))
+                per_turn.append(base + float(step_weight) * nd)
+            else:
+                per_turn.append(base)
+        out.append(per_turn)
+    return out
+
+
 def build_multimodal_rl_datum(
     prompt_mi: Any,
     gen_tokens: list[int],
@@ -410,6 +527,105 @@ class DifficultyWeightedSampler:
         return {k: round(float(v.get("ema_pass", 0.0)), 3) for k, v in sorted(self.track_stats.items())}
 
 
+def row_pair_key(row: dict[str, Any]) -> str:
+    """Return the shared counterfactual pair identifier for `row`, or empty string if unpaired."""
+    meta = row.get("metadata") if isinstance(row.get("metadata"), dict) else {}
+    task = row.get("task") if isinstance(row.get("task"), dict) else {}
+    pid = (
+        row.get("pairId")
+        or row.get("pair_id")
+        or meta.get("pairId")
+        or meta.get("pair_id")
+        or task.get("pairId")
+        or task.get("pair_id")
+        or ""
+    )
+    return str(pid).strip()
+
+
+def sample_paired_batch(
+    pool: list[dict[str, Any]],
+    k: int,
+    rng: np.random.Generator,
+    diff_sampler: "DifficultyWeightedSampler | None" = None,
+) -> list[dict[str, Any]]:
+    """Sample up to `k` rows, co-sampling counterfactual partners (`pairId`) into the same batch."""
+    if not pool or k <= 0:
+        return []
+    by_pair: dict[str, list[dict[str, Any]]] = {}
+    for r in pool:
+        pk = row_pair_key(r)
+        if pk:
+            by_pair.setdefault(pk, []).append(r)
+
+    candidates = (
+        diff_sampler.sample_rows(pool, min(k, len(pool)), rng)
+        if diff_sampler is not None
+        else [pool[int(i)] for i in rng.choice(len(pool), size=min(k, len(pool)), replace=False)]
+    )
+    selected: list[dict[str, Any]] = []
+    seen_ids: set[str] = set()
+    for row in candidates:
+        if len(selected) >= k:
+            break
+        rid = DifficultyWeightedSampler.row_task_key(row)
+        if rid in seen_ids:
+            continue
+        selected.append(row)
+        seen_ids.add(rid)
+        pk = row_pair_key(row)
+        if pk and len(selected) < k:
+            partners = [
+                p for p in by_pair.get(pk, [])
+                if DifficultyWeightedSampler.row_task_key(p) not in seen_ids
+            ]
+            if partners:
+                partner = partners[int(rng.integers(0, len(partners)))]
+                selected.append(partner)
+                seen_ids.add(DifficultyWeightedSampler.row_task_key(partner))
+    return selected[:k]
+
+
+def apply_paired_counterfactual_bonus(
+    batch_outcomes: list[tuple[dict[str, Any], list[bool], list[float]]],
+    *,
+    bonus: float = 0.25,
+) -> list[list[float]]:
+    """Boost passing rollouts on task A by `+ bonus * partner_pass_rate` when its counterfactual partner B is co-sampled.
+
+    Directly penalizes branch-blind memorized shortcuts (which pass A at 1.0 but fail B at 0.0 -> bonus 0.0)
+    while amplifying causal fidelity when BOTH sides of a branch-flipping pair pass.
+    """
+    if bonus <= 0.0 or len(batch_outcomes) < 2:
+        return [list(rews) for _, _, rews in batch_outcomes]
+
+    # Map pair_key -> list of (task_id, pass_rate)
+    pair_stats: dict[str, list[tuple[str, float]]] = {}
+    for row, passes, _rews in batch_outcomes:
+        pk = row_pair_key(row)
+        if not pk or not passes:
+            continue
+        tid = DifficultyWeightedSampler.row_task_key(row)
+        pr = float(np.mean([1.0 if p else 0.0 for p in passes]))
+        pair_stats.setdefault(pk, []).append((tid, pr))
+
+    adjusted: list[list[float]] = []
+    for row, passes, rews in batch_outcomes:
+        pk = row_pair_key(row)
+        tid = DifficultyWeightedSampler.row_task_key(row)
+        partner_prs = [pr for otid, pr in pair_stats.get(pk, []) if otid != tid]
+        if partner_prs:
+            mean_partner_pr = float(np.mean(partner_prs))
+            adj = [
+                float(r + bonus * mean_partner_pr) if ok else float(r)
+                for ok, r in zip(passes, rews)
+            ]
+            adjusted.append(adj)
+        else:
+            adjusted.append(list(rews))
+    return adjusted
+
+
 @dataclass(frozen=True)
 class Stage17BRLConfig:
     model: str = "thinkingmachines/Inkling-2-Mini:peft:65536:free"
@@ -440,6 +656,9 @@ class Stage17BRLConfig:
     shared_candidate_ids: bool = True
     num_logit_scale: float = 1.0
     difficulty_weighted_sampling: bool = True
+    dual_granularity_grpo: bool = True
+    dg_step_weight: float = 0.20
+    paired_counterfactual_bonus: float = 0.25
     record_trajectories: bool = True
     checkpoint_every: int = 10
     concurrency: int = 6
@@ -658,13 +877,14 @@ def run_stage17b_unified_rl(
                     is_spec_to_exec_row,
                 )
 
-                if diff_sampler is not None:
-                    b_rows = diff_sampler.sample_rows(bridge_pool, cfg.bridge_tasks_per_step, rng)
-                else:
-                    b_idxs = rng.choice(len(bridge_pool), size=min(cfg.bridge_tasks_per_step, len(bridge_pool)), replace=False)
-                    b_rows = [bridge_pool[int(i)] for i in b_idxs]
+                b_rows = sample_paired_batch(
+                    bridge_pool,
+                    cfg.bridge_tasks_per_step,
+                    rng,
+                    diff_sampler=diff_sampler,
+                )
 
-                def _rollout_bridge_one(row: dict[str, Any], g_idx: int) -> tuple[list[dict[str, Any]], float, bool, bool, dict[str, Any]]:
+                def _rollout_bridge_one(row: dict[str, Any], g_idx: int) -> tuple[list[dict[str, Any]], float, bool, bool, dict[str, Any], list[float]]:
                     task_obj = dict(row["task"])
                     override = extract_spec_to_exec_prompt_prefix(row) if is_spec_to_exec_row(row) else None
                     rec = bridge_rollout(
@@ -712,10 +932,19 @@ def run_stage17b_unified_rl(
                         "handover_events": copy.deepcopy(list(rec.get("handover_events") or [])),
                         "messages": list(rec.get("messages") or []),
                     }
-                    return list(rec.get("samples") or []), rew, ok, is_tr, traj
+                    samples_out = list(rec.get("samples") or [])
+                    turn_deltas = compute_bridge_turn_deltas(
+                        len(samples_out),
+                        success=ok,
+                        matched_external=int(grade.get("matchedExternalCalls") or 0),
+                        expected_external=int(grade.get("expectedExternalCalls") or 0),
+                        failure_category=fc,
+                    )
+                    return samples_out, rew, ok, is_tr, traj, turn_deltas
 
+                b_batch_raw: list[tuple[dict[str, Any], list[tuple[list[dict[str, Any]], float, bool, bool, dict[str, Any], list[float]]]]] = []
                 for row in b_rows:
-                    b_eps: list[tuple[list[dict[str, Any]], float, bool, bool, dict[str, Any]]] = []
+                    b_eps: list[tuple[list[dict[str, Any]], float, bool, bool, dict[str, Any], list[float]]] = []
                     with ThreadPoolExecutor(max_workers=min(cfg.group_size, cfg.concurrency)) as ex:
                         futs = [ex.submit(_rollout_bridge_one, row, g) for g in range(cfg.group_size)]
                         for fut in as_completed(futs):
@@ -723,11 +952,32 @@ def run_stage17b_unified_rl(
                                 b_eps.append(fut.result())
                             except Exception as exc:
                                 print(f"[stage17b-rl] bridge ep skip {row.get('id')}: {exc}", flush=True)
-                    rews = [e[1] for e in b_eps]
+                    if b_eps:
+                        b_batch_raw.append((row, b_eps))
+
+                b_adj_rewards = apply_paired_counterfactual_bonus(
+                    [(r, [e[2] for e in eps], [e[1] for e in eps]) for r, eps in b_batch_raw],
+                    bonus=cfg.paired_counterfactual_bonus,
+                )
+                for (row, b_eps), rews in zip(b_batch_raw, b_adj_rewards):
                     if diff_sampler is not None and b_eps:
                         diff_sampler.update(row, [e[2] for e in b_eps], rews)
                     advs = compute_group_advantages(rews)
-                    for (samples, rew, ok, is_tr, traj), adv in zip(b_eps, advs):
+                    if cfg.dual_granularity_grpo:
+                        turn_advs_list = compute_dual_granularity_turn_advantages(
+                            rews,
+                            [e[5] for e in b_eps],
+                            step_weight=cfg.dg_step_weight,
+                        )
+                    else:
+                        turn_advs_list = [
+                            [adv / max(1.0, float(len(e[0])))] * len(e[0])
+                            for e, adv in zip(b_eps, advs)
+                        ]
+                    for (samples, _raw_rew, ok, is_tr, traj, _td), rew, adv, per_turn_advs in zip(
+                        b_eps, rews, advs, turn_advs_list
+                    ):
+                        traj["reward"] = round(float(rew), 5)
                         bridge_rewards.append(rew)
                         bridge_passes.append(ok)
                         if is_tr:
@@ -737,32 +987,36 @@ def run_stage17b_unified_rl(
                             step_all_trajs.append(traj)
                             if ok:
                                 step_distill_trajs.append(traj)
-                        if abs(adv) > 1e-6 and samples:
-                            per_turn_adv = adv / max(1.0, float(len(samples)))
-                            for s in samples:
+                        if samples:
+                            for s, t_adv in zip(samples, per_turn_advs):
+                                if abs(t_adv) <= 1e-6:
+                                    continue
                                 p_toks = list(s.get("prompt_tokens") or [])
                                 g_toks = list(s.get("token_ids") or [])
                                 g_lps = list(s.get("logprobs") or [])
                                 if p_toks and g_toks and len(g_toks) == len(g_lps) and all(lp is not None for lp in g_lps):
                                     pmi = types.ModelInput(chunks=[types.EncodedTextChunk(tokens=p_toks)])
-                                    d = build_multimodal_rl_datum(pmi, g_toks, [float(lp) for lp in g_lps], per_turn_adv, max_ctx=cfg.max_ctx)
+                                    d = build_multimodal_rl_datum(pmi, g_toks, [float(lp) for lp in g_lps], t_adv, max_ctx=cfg.max_ctx)
                                     if d is not None:
                                         rl_datums.append(d)
 
             # --- 1) Single-turn multimodal/3D/proof-repair GRPO rollouts ---
             if single_pool and cfg.single_tasks_per_step > 0:
-                if diff_sampler is not None:
-                    s_rows = diff_sampler.sample_rows(single_pool, cfg.single_tasks_per_step, rng)
-                else:
-                    s_idxs = rng.choice(len(single_pool), size=min(cfg.single_tasks_per_step, len(single_pool)), replace=False)
-                    s_rows = [single_pool[int(i)] for i in s_idxs]
+                s_rows = sample_paired_batch(
+                    single_pool,
+                    cfg.single_tasks_per_step,
+                    rng,
+                    diff_sampler=diff_sampler,
+                )
 
-                def _rollout_single_group(row: dict[str, Any]) -> tuple[list[Any], list[float], list[bool], int, list[dict[str, Any]], list[dict[str, Any]]]:
+                def _rollout_single_group(
+                    row: dict[str, Any],
+                ) -> tuple[Any, list[Any], list[float], list[bool], list[float], list[tuple[str | None, str, int, bool]], int]:
                     pmsgs = hydrate_multimodal_messages(row["messages"][:-1], repo_root=_REPO_ROOT, training=False)
                     pmi = renderer.build_generation_prompt(pmsgs, effort=cfg.effort)
                     avail = cfg.max_ctx - int(pmi.length) - 16
                     if avail < 512:
-                        return [], [], [], 0, [], []
+                        return pmi, [], [], [], [], [], 0
                     v_kind = str((row.get("verifier") or {}).get("kind") or "")
                     req_max = max(cfg.max_tokens, 16384) if v_kind == "multifile_web_stateful" else cfg.max_tokens
                     step_max = min(req_max, avail)
@@ -801,30 +1055,48 @@ def run_stage17b_unified_rl(
                         passes.append(passed)
                         scores.append(score)
                         parts_list.append((th, visible, len(toks), is_tr))
-                    advs = compute_group_advantages(rewards)
-                    ds: list[Any] = []
-                    g_all_trajs: list[dict[str, Any]] = []
-                    g_distill_trajs: list[dict[str, Any]] = []
-                    base_prompt_msgs = copy.deepcopy(list(row["messages"][:-1]))
+                    return pmi, seqs, rewards, passes, scores, parts_list, truncs
+
+                s_batch_raw: list[tuple[dict[str, Any], Any, list[Any], list[float], list[bool], list[float], list[tuple[str | None, str, int, bool]], int]] = []
+                with ThreadPoolExecutor(max_workers=max(1, cfg.concurrency)) as ex:
+                    fut_map = {ex.submit(_rollout_single_group, r): r for r in s_rows}
+                    for fut in as_completed(fut_map):
+                        row_r = fut_map[fut]
+                        try:
+                            pmi, seqs, rews, ps, scs, parts_l, tr = fut.result()
+                            if seqs:
+                                s_batch_raw.append((row_r, pmi, seqs, rews, ps, scs, parts_l, tr))
+                        except Exception as exc:
+                            print(f"[stage17b-rl] single group skip: {exc}", flush=True)
+
+                s_adj_rewards = apply_paired_counterfactual_bonus(
+                    [(r, ps, rews) for r, _pmi, _seqs, rews, ps, _scs, _pl, _tr in s_batch_raw],
+                    bonus=cfg.paired_counterfactual_bonus,
+                )
+                for (row_r, pmi, seqs, _raw_rews, ps, scs, parts_l, tr), rews in zip(s_batch_raw, s_adj_rewards):
+                    if diff_sampler is not None and ps:
+                        diff_sampler.update(row_r, ps, rews)
+                    advs = compute_group_advantages(rews)
+                    base_prompt_msgs = copy.deepcopy(list(row_r["messages"][:-1]))
                     for g_idx, (seq, adv, r, passed, score, (th, visible, ntok, is_tr)) in enumerate(
-                        zip(seqs, advs, rewards, passes, scores, parts_list)
+                        zip(seqs, advs, rews, ps, scs, parts_l)
                     ):
                         lps = list(seq.logprobs or [])
                         if lps and abs(adv) > 1e-6:
                             d = build_multimodal_rl_datum(pmi, list(seq.tokens), lps, adv, max_ctx=cfg.max_ctx)
                             if d is not None:
-                                ds.append(d)
+                                rl_datums.append(d)
                         if cfg.record_trajectories:
                             traj_msgs = base_prompt_msgs + [_format_assistant_distill_message(th, visible)]
                             traj = {
                                 "schema": "lm-exe-rl-trajectory/v1",
                                 "step": step,
                                 "source": "single_turn",
-                                "source_name": str(row.get("_source_name", "")),
-                                "id": f"step{step:04d}_single_{row.get('id', 'task')}_g{g_idx}",
-                                "task_id": str(row.get("id") or ""),
-                                "family": str(row.get("family") or ""),
-                                "track": str(row.get("track") or ""),
+                                "source_name": str(row_r.get("_source_name", "")),
+                                "id": f"step{step:04d}_single_{row_r.get('id', 'task')}_g{g_idx}",
+                                "task_id": str(row_r.get("id") or ""),
+                                "family": str(row_r.get("family") or ""),
+                                "track": str(row_r.get("track") or ""),
                                 "passed": passed,
                                 "score": round(float(score), 5),
                                 "reward": round(float(r), 5),
@@ -833,27 +1105,12 @@ def run_stage17b_unified_rl(
                                 "truncated": is_tr,
                                 "messages": traj_msgs,
                             }
-                            g_all_trajs.append(traj)
+                            step_all_trajs.append(traj)
                             if (passed or score >= 0.85) and not is_tr:
-                                g_distill_trajs.append(traj)
-                    return ds, rewards, passes, truncs, g_all_trajs, g_distill_trajs
-
-                with ThreadPoolExecutor(max_workers=max(1, cfg.concurrency)) as ex:
-                    fut_map = {ex.submit(_rollout_single_group, r): r for r in s_rows}
-                    for fut in as_completed(fut_map):
-                        row_r = fut_map[fut]
-                        try:
-                            ds, rews, ps, tr, g_all, g_dist = fut.result()
-                            if diff_sampler is not None and ps:
-                                diff_sampler.update(row_r, ps, rews)
-                            rl_datums.extend(ds)
-                            single_rewards.extend(rews)
-                            single_passes.extend(ps)
-                            single_truncs += tr
-                            step_all_trajs.extend(g_all)
-                            step_distill_trajs.extend(g_dist)
-                        except Exception as exc:
-                            print(f"[stage17b-rl] single group skip: {exc}", flush=True)
+                                step_distill_trajs.append(traj)
+                    single_rewards.extend(rews)
+                    single_passes.extend(ps)
+                    single_truncs += tr
 
             # --- 2) Live multi-turn interactive env GRPO rollouts (`multi_env.create_interactive_env`) ---
             if vloop_pool and cfg.vloop_tasks_per_step > 0:
@@ -865,8 +1122,10 @@ def run_stage17b_unified_rl(
 
                 def _rollout_vloop_episode(
                     row: dict[str, Any], g_idx: int
-                ) -> tuple[list[tuple[Any, list[int], list[float]]], float, bool, float, dict[str, Any], bool]:
+                ) -> tuple[list[tuple[Any, list[int], list[float]]], float, bool, float, dict[str, Any], bool, list[float]]:
                     turns_data: list[tuple[Any, list[int], list[float]]] = []
+                    turn_scores: list[float] = []
+                    turn_truncs: list[bool] = []
                     t1_score = 0.0
                     final_score = 0.0
                     final_passed = False
@@ -906,7 +1165,8 @@ def run_stage17b_unified_rl(
                                 toks = list(seq.tokens)
                                 lps = list(seq.logprobs or [])
                                 total_gen_toks += len(toks)
-                                if len(toks) >= step_max - 2:
+                                turn_tr = len(toks) >= step_max - 2
+                                if turn_tr:
                                     any_trunc = True
                                 parsed, _ok = renderer.parse_response(toks)
                                 thinking, visible = _extract_response_parts(parsed)
@@ -923,6 +1183,8 @@ def run_stage17b_unified_rl(
                                 final_passed = bool(step_res.passed) and submitted_final
                                 if lps:
                                     turns_data.append((pmi, toks, lps))
+                                    turn_scores.append(sc_here)
+                                    turn_truncs.append(turn_tr)
                             keep_for_distill = (
                                 submitted_final
                                 and (
@@ -970,10 +1232,16 @@ def run_stage17b_unified_rl(
                         "truncated": any_trunc,
                         "messages": persisted_msgs,
                     }
-                    return turns_data, rew, final_passed, lift, traj, keep_for_distill
+                    turn_deltas = compute_env_turn_deltas(
+                        turn_scores,
+                        turn_truncs,
+                        final_passed=final_passed,
+                        submitted_final=submitted_final,
+                    )
+                    return turns_data, rew, final_passed, lift, traj, keep_for_distill, turn_deltas
 
                 for row in v_rows:
-                    ep_results: list[tuple[list[tuple[Any, list[int], list[float]]], float, bool, float, dict[str, Any], bool]] = []
+                    ep_results: list[tuple[list[tuple[Any, list[int], list[float]]], float, bool, float, dict[str, Any], bool, list[float]]] = []
                     with ThreadPoolExecutor(max_workers=min(cfg.group_size, cfg.concurrency)) as ex:
                         futs = [ex.submit(_rollout_vloop_episode, row, g) for g in range(cfg.group_size)]
                         for fut in as_completed(futs):
@@ -985,7 +1253,20 @@ def run_stage17b_unified_rl(
                     if diff_sampler is not None and ep_results:
                         diff_sampler.update(row, [e[2] for e in ep_results], rews)
                     advs = compute_group_advantages(rews)
-                    for (turns_data, rew, fp, lift, traj, keep_distill), adv in zip(ep_results, advs):
+                    if cfg.dual_granularity_grpo:
+                        turn_advs_list = compute_dual_granularity_turn_advantages(
+                            rews,
+                            [e[6] for e in ep_results],
+                            step_weight=cfg.dg_step_weight,
+                        )
+                    else:
+                        turn_advs_list = [
+                            [adv / max(1.0, float(len(e[0])))] * len(e[0])
+                            for e, adv in zip(ep_results, advs)
+                        ]
+                    for (turns_data, rew, fp, lift, traj, keep_distill, _td), adv, per_turn_advs in zip(
+                        ep_results, advs, turn_advs_list
+                    ):
                         vloop_rewards.append(rew)
                         vloop_passes.append(fp)
                         vloop_lifts.append(lift)
@@ -994,12 +1275,12 @@ def run_stage17b_unified_rl(
                             step_all_trajs.append(traj)
                             if keep_distill:
                                 step_distill_trajs.append(traj)
-                        if abs(adv) > 1e-6:
-                            per_turn_adv = adv / max(1.0, float(len(turns_data)))
-                            for pmi, toks, lps in turns_data:
-                                d = build_multimodal_rl_datum(pmi, toks, lps, per_turn_adv, max_ctx=cfg.max_ctx)
-                                if d is not None:
-                                    rl_datums.append(d)
+                        for (pmi, toks, lps), t_adv in zip(turns_data, per_turn_advs):
+                            if abs(t_adv) <= 1e-6:
+                                continue
+                            d = build_multimodal_rl_datum(pmi, toks, lps, t_adv, max_ctx=cfg.max_ctx)
+                            if d is not None:
+                                rl_datums.append(d)
 
             # Persist trajectories for downstream smaller-model distillation
             if cfg.record_trajectories:
@@ -1204,6 +1485,9 @@ def main(argv: list[str] | None = None) -> int:
         shared_candidate_ids=bool(raw.get("shared_candidate_ids", True)),
         num_logit_scale=float(raw.get("num_logit_scale", 1.0)),
         difficulty_weighted_sampling=bool(raw.get("difficulty_weighted_sampling", True)),
+        dual_granularity_grpo=bool(raw.get("dual_granularity_grpo", True)),
+        dg_step_weight=float(raw.get("dg_step_weight", 0.20)),
+        paired_counterfactual_bonus=float(raw.get("paired_counterfactual_bonus", 0.25)),
         record_trajectories=bool(raw.get("record_trajectories", True)),
         checkpoint_every=int(raw.get("checkpoint_every", 10)),
         concurrency=int(raw.get("concurrency", 6)),

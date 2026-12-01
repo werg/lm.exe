@@ -638,6 +638,7 @@ def _execute_one_polyglot_task(
             "grade": grade,
         }
         rec["failure_category"] = metrics_failure_category(rec)
+        rec["first_wrong_transition"] = compute_first_wrong_transition(rec)
         return rec
     except Exception as exc:
         wall = time.monotonic() - t0
@@ -683,6 +684,39 @@ def _execute_one_polyglot_task(
             pass
 
 
+def compute_first_wrong_transition(rec: dict[str, Any]) -> dict[str, Any] | None:
+    """Identify the 1-based transition index where a failed execution first diverged."""
+    if bool(rec.get("success")):
+        return None
+    grade = rec.get("grade") or {}
+    exp_ext = max(0, int(grade.get("expectedExternalCalls") or 0))
+    matched_ext = max(0, min(exp_ext, int(grade.get("matchedExternalCalls") or 0)))
+    total_steps = exp_ext + 1  # external transitions 1..exp_ext + final outcome/world-state check
+    reason = str(grade.get("reason") or grade.get("failureCategory") or rec.get("failure_category") or "unknown")
+    if reason in {
+        "turn_budget_exhausted",
+        "generated_token_budget_exhausted",
+        "gen_budget_exhausted",
+        "context_budget_exhausted",
+        "truncation",
+    }:
+        step = min(total_steps, matched_ext + 1)
+        stage = "budget_exhausted"
+    elif exp_ext > 0 and matched_ext < exp_ext:
+        step = matched_ext + 1
+        stage = "first_step" if step == 1 else "mid_execution"
+    else:
+        step = total_steps
+        stage = "final_outcome" if exp_ext > 0 else "first_step"
+    return {
+        "step": step,
+        "total_steps": total_steps,
+        "fraction": round(float(step) / float(max(1, total_steps)), 4),
+        "stage": stage,
+        "reason": reason,
+    }
+
+
 def _summarize_slice(records: list[dict[str, Any]]) -> dict[str, Any]:
     n = len(records)
     successes = [r for r in records if bool(r.get("success"))]
@@ -722,6 +756,13 @@ def _summarize_slice(records: list[dict[str, Any]]) -> dict[str, Any]:
         for r in records
         if not bool(r.get("success"))
     )
+    fwts = [
+        r.get("first_wrong_transition") or compute_first_wrong_transition(r)
+        for r in records
+        if not bool(r.get("success"))
+    ]
+    fwts = [f for f in fwts if isinstance(f, dict)]
+    fwt_by_stage = Counter(str(f.get("stage") or "unknown") for f in fwts)
 
     return {
         "executions": n,
@@ -752,6 +793,9 @@ def _summarize_slice(records: list[dict[str, Any]]) -> dict[str, Any]:
         "mean_code_load_bytes": statistics.fmean(cl_bytes) if cl_bytes else None,
         "mean_wall_clock_seconds": statistics.fmean(walls) if walls else None,
         "failure_categories": dict(sorted(failures.items())),
+        "fwt_mean_step": round(statistics.fmean([float(f["step"]) for f in fwts]), 3) if fwts else None,
+        "fwt_mean_fraction": round(statistics.fmean([float(f["fraction"]) for f in fwts]), 4) if fwts else None,
+        "fwt_by_stage": dict(sorted(fwt_by_stage.items())),
         "independent_components": len({r.get("split_component") or r.get("family") or r.get("task_id") for r in records}),
     }
 

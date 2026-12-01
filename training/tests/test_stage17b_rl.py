@@ -8,13 +8,18 @@ import unittest
 from tinker_js.stage17b_unified_rl import (
     DifficultyWeightedSampler,
     Stage17BRLConfig,
+    apply_paired_counterfactual_bonus,
     build_multimodal_rl_datum,
     compute_bridge_reward,
+    compute_bridge_turn_deltas,
+    compute_dual_granularity_turn_advantages,
+    compute_env_turn_deltas,
     compute_group_advantages,
     compute_single_turn_reward,
     compute_visual_loop_reward,
     persist_trajectory_messages,
     run_stage17b_unified_rl,
+    sample_paired_batch,
 )
 
 
@@ -187,6 +192,143 @@ class TestStage17BUnifiedRL(unittest.TestCase):
             picked = restored.sample_rows(pool, 1, rng)[0]
             counts[picked["id"]] += 1
         self.assertGreater(counts["t_frontier"], counts["t_easy"] * 5)
+
+    def test_dg_grpo_bridge_and_env_turn_credit_localization(self) -> None:
+        # 1) Bridge: 2 matched external prefix calls, then Turn 3 emits wrong external call
+        b_ext_bad = compute_bridge_turn_deltas(
+            4,
+            success=False,
+            matched_external=2,
+            expected_external=3,
+            failure_category="incorrect-external-request",
+        )
+        self.assertEqual(b_ext_bad, [0.20, 0.20, -0.50, 0.0])
+
+        # 2) Bridge: all 3 external calls matched, only final stdout wrong
+        b_final_bad = compute_bridge_turn_deltas(
+            4,
+            success=False,
+            matched_external=3,
+            expected_external=3,
+            failure_category="wrong-stdout",
+        )
+        self.assertEqual(b_final_bad, [0.20, 0.20, 0.20, -0.50])
+
+        # 3) Bridge: full success rewards all turns with extra credit on completion turn
+        b_ok = compute_bridge_turn_deltas(3, success=True, matched_external=2, expected_external=2)
+        self.assertEqual(b_ok, [0.25, 0.25, 0.50])
+
+        # 4) Interactive env: Turn 1 -> Turn 2 improves (+0.30), Turn 3 overshoots (-0.25) and truncates
+        e_deltas = compute_env_turn_deltas(
+            [0.40, 0.70, 0.45],
+            [False, False, True],
+            final_passed=False,
+            submitted_final=False,
+        )
+        self.assertAlmostEqual(e_deltas[0], -0.10, places=5)
+        self.assertAlmostEqual(e_deltas[1], 0.30, places=5)
+        self.assertLess(e_deltas[2], -0.80)
+        self.assertGreater(e_deltas[1], e_deltas[0])
+        self.assertGreater(e_deltas[0], e_deltas[2])
+
+        # 5) DG-GRPO yields localized non-zero turn advantages even when all 4 rollouts tie on final failure
+        tied_final_rewards = [0.2, 0.2, 0.2, 0.2]
+        group_deltas = [
+            b_final_bad,  # matched 3 external calls, missed final stdout
+            b_ext_bad,    # matched 2 external calls, bad 3rd call
+            [0.20, -0.50, 0.0, 0.0],
+            [-0.50, 0.0, 0.0, 0.0],
+        ]
+        turn_advs = compute_dual_granularity_turn_advantages(
+            tied_final_rewards,
+            group_deltas,
+            step_weight=0.35,
+        )
+        # Trajectory-level advantage is 0 on exact tie, yet matched prefix turns > 0 and divergent turns < 0!
+        self.assertGreater(turn_advs[0][0], 0.0)
+        self.assertGreater(turn_advs[0][2], 0.0)
+        self.assertLess(turn_advs[0][3], 0.0)
+        self.assertGreater(turn_advs[1][1], 0.0)
+        self.assertLess(turn_advs[1][2], 0.0)
+
+        # 6) When mixed pass/fail, winning trajectory gets positive base + localized credit
+        mixed_advs = compute_dual_granularity_turn_advantages(
+            [1.05, 0.20, 0.15, -0.30],
+            [b_ok, b_final_bad, b_ext_bad, [-0.50, 0.0, 0.0]],
+            step_weight=0.35,
+        )
+        self.assertTrue(all(a > 0.0 for a in mixed_advs[0]))
+        self.assertGreater(mixed_advs[0][-1], mixed_advs[0][0])
+        self.assertGreater(mixed_advs[1][0], mixed_advs[1][-1])
+
+    def test_first_wrong_transition_diagnostic(self) -> None:
+        from tinker_js.polyglot_bench import compute_first_wrong_transition
+
+        self.assertIsNone(compute_first_wrong_transition({"success": True}))
+        mid = compute_first_wrong_transition(
+            {
+                "success": False,
+                "grade": {
+                    "expectedExternalCalls": 4,
+                    "matchedExternalCalls": 2,
+                    "failureCategory": "incorrect-external-request",
+                },
+            }
+        )
+        self.assertIsNotNone(mid)
+        self.assertEqual(mid["step"], 3)
+        self.assertEqual(mid["total_steps"], 5)
+        self.assertEqual(mid["stage"], "mid_execution")
+
+        final = compute_first_wrong_transition(
+            {
+                "success": False,
+                "grade": {
+                    "expectedExternalCalls": 4,
+                    "matchedExternalCalls": 4,
+                    "failureCategory": "wrong-stdout",
+                },
+            }
+        )
+        self.assertEqual(final["step"], 5)
+        self.assertEqual(final["stage"], "final_outcome")
+
+    def test_paired_counterfactual_grpo_cosampling_and_bonus(self) -> None:
+        import numpy as np
+
+        pool = [
+            {"id": "p1_a", "pairId": "pair_1", "track": "cf"},
+            {"id": "p1_b", "pairId": "pair_1", "track": "cf"},
+            {"id": "p2_a", "pairId": "pair_2", "track": "cf"},
+            {"id": "p2_b", "pairId": "pair_2", "track": "cf"},
+            {"id": "solo_1", "track": "solo"},
+        ]
+        rng = np.random.default_rng(7)
+        batch = sample_paired_batch(pool, 4, rng)
+        ids = {r["id"] for r in batch}
+        # Whenever a pair member is selected with room left, its partner is co-sampled!
+        self.assertEqual(len(batch), 4)
+        self.assertTrue(("p1_a" in ids and "p1_b" in ids) or ("p2_a" in ids and "p2_b" in ids))
+
+        # Coupled bonus rewards passing both sides, gives 0 bonus when partner fails!
+        row_a = pool[0]
+        row_b = pool[1]
+        row_c = pool[2]
+        row_d = pool[3]
+        adj = apply_paired_counterfactual_bonus(
+            [
+                (row_a, [True, False], [1.0, 0.0]),   # partner B has 100% pass -> +0.25 on pass
+                (row_b, [True, True], [1.0, 1.0]),    # partner A has 50% pass -> +0.125 on pass
+                (row_c, [True, True], [1.0, 1.0]),    # partner D has 0% pass -> +0.0 bonus (shortcut!)
+                (row_d, [False, False], [0.0, 0.0]),
+            ],
+            bonus=0.25,
+        )
+        self.assertAlmostEqual(adj[0][0], 1.25, places=5)
+        self.assertAlmostEqual(adj[0][1], 0.0, places=5)
+        self.assertAlmostEqual(adj[1][0], 1.125, places=5)
+        self.assertAlmostEqual(adj[2][0], 1.0, places=5)
+        self.assertAlmostEqual(adj[3][0], 0.0, places=5)
 
 
 if __name__ == "__main__":
