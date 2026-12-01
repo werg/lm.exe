@@ -17,6 +17,8 @@ from typing import Any
 
 from .formal_loop import FormalLoopEnv
 from .mesh_cad_env import MeshCadEnv
+from .rtl_loop import RtlLoopEnv
+from .solver_loop import SolverLoopEnv
 from .visual_loop import VisualLoopEnv
 from .web_repo_env import WebRepoEnv
 
@@ -27,13 +29,36 @@ _NATIVE_3D_KINDS = frozenset({
     "native_svg_shapely_extrude",
 })
 
+_SOLVER_LOOP_KINDS = frozenset({
+    "smt2_encoding_repair",
+    "clingo_asp_modeling",
+    "solver_loop_smt2_repair",
+    "solver_loop_asp_repair",
+})
+
+_RTL_LOOP_KINDS = frozenset({
+    "rtl_vcd_simulation",
+    "wave28e_verilog_rtl",
+    "verilog_rtl_bugfix",
+    "verilog_rtl_synthesize",
+    "rtl_loop_waveform_debug",
+})
+
 
 def classify_interactive_env(row: dict[str, Any]) -> str:
     """Return the canonical interactive environment key for a dataset row."""
     if row.get("schema") == "tinker-formal-repair/v1":
         return "formal_loop"
+    if row.get("schema") == "wave28e-verilog-rtl/v1":
+        return "rtl_loop"
     v = row.get("verifier") or {}
     kind = str(v.get("kind") or "")
+    if kind in ("formal_loop_repair", "wave26c_formal_multi_lemma"):
+        return "formal_loop"
+    if kind in _RTL_LOOP_KINDS:
+        return "rtl_loop"
+    if kind in _SOLVER_LOOP_KINDS or row.get("schema") == "wave28c-constraints-logic/v1":
+        return "solver_loop"
     if kind == "multifile_web_stateful":
         return "web_repo"
     if kind in _NATIVE_3D_KINDS:
@@ -53,6 +78,10 @@ def create_interactive_env(
     env_kind = classify_interactive_env(row)
     if env_kind == "formal_loop":
         return FormalLoopEnv(row, max_turns=max_turns or 4, obs_role=obs_role)
+    if env_kind == "rtl_loop":
+        return RtlLoopEnv(row, max_turns=max_turns or 4, obs_role=obs_role)
+    if env_kind == "solver_loop":
+        return SolverLoopEnv(row, max_turns=max_turns or 4, obs_role=obs_role)
     if env_kind == "web_repo":
         return WebRepoEnv(
             row,
@@ -62,7 +91,13 @@ def create_interactive_env(
             file_prefix=file_prefix,
         )
     if env_kind == "mesh_cad":
-        return MeshCadEnv(row, max_turns=max_turns or 4, obs_role=obs_role)
+        return MeshCadEnv(
+            row,
+            artifact_dir=artifact_dir,
+            max_turns=max_turns or 4,
+            obs_role=obs_role,
+            file_prefix=file_prefix,
+        )
     return VisualLoopEnv(
         row,
         artifact_dir=artifact_dir,
@@ -75,6 +110,8 @@ def create_interactive_env(
 __all__ = [
     "FormalLoopEnv",
     "MeshCadEnv",
+    "RtlLoopEnv",
+    "SolverLoopEnv",
     "VisualLoopEnv",
     "WebRepoEnv",
     "classify_interactive_env",

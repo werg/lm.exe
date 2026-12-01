@@ -196,6 +196,10 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     "wave26c_sql_exec": ("wave26c_hairy_sql_jq_formal", "verify_wave26c_prediction"),
     "wave26c_jq_transform": ("wave26c_hairy_sql_jq_formal", "verify_wave26c_prediction"),
     "wave26c_formal_multi_lemma": ("wave26c_hairy_sql_jq_formal", "verify_wave26c_prediction"),
+    # Wave 28E Verilog RTL & RtlLoopEnv
+    "verilog_rtl_bugfix": ("wave28e_verilog_rtl", "verify_wave28e_prediction"),
+    "verilog_rtl_synthesize": ("wave28e_verilog_rtl", "verify_wave28e_prediction"),
+    "rtl_loop_waveform_debug": ("wave28e_verilog_rtl", "verify_wave28e_prediction"),
 }
 
 
