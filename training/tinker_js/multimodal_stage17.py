@@ -200,6 +200,10 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     "x86_64_asm_trace": ("wave28a_asm_binary", "verify_wave28a_prediction"),
     "x86_64_decompile_equiv": ("wave28a_asm_binary", "verify_wave28a_prediction"),
     "binary_format_dissect": ("wave28a_asm_binary", "verify_wave28a_prediction"),
+    # Wave 28B GLSL / WebGL2 Fragment & Multi-Frame Shaders + ShaderLoopEnv
+    "glsl_shader_render": ("wave28b_glsl_shaders", "verify_wave28b_prediction"),
+    "glsl_sim_debug": ("wave28b_glsl_shaders", "verify_wave28b_prediction"),
+    "glsl_vloop_refine": ("wave28b_glsl_shaders", "verify_wave28b_prediction"),
     # Wave 28E Verilog RTL & RtlLoopEnv
     "verilog_rtl_bugfix": ("wave28e_verilog_rtl", "verify_wave28e_prediction"),
     "verilog_rtl_synthesize": ("wave28e_verilog_rtl", "verify_wave28e_prediction"),
