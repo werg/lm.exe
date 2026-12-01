@@ -420,6 +420,25 @@ class TestVerifierAndPromptFixes(unittest.TestCase):
         self.assertGreater(res_half["score"], res_final_only["score"])
         self.assertGreater(res_final_only["score"], res_empty["score"])
 
+    def test_extract_tml_thinking_and_text_preserves_native_tool_calls(self) -> None:
+        from tinker_js.multimodal_stage17 import extract_tml_thinking_and_text
+
+        parsed = {
+            "role": "assistant",
+            "content": [{"type": "thinking", "thinking": "Inspect config first."}],
+            "tool_calls": [
+                {
+                    "type": "function",
+                    "function": {"name": "search_files", "arguments": '{"query": "DEFAULT_TIMEOUT"}'},
+                }
+            ],
+        }
+        thinking, visible = extract_tml_thinking_and_text(parsed)
+        self.assertEqual(thinking, "Inspect config first.")
+        self.assertIn("<tool_call>", visible)
+        self.assertIn('"name": "search_files"', visible)
+        self.assertIn('"DEFAULT_TIMEOUT"', visible)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -243,21 +243,52 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
 }
 
 
+def _format_native_tool_calls(tool_calls: Any) -> str:
+    """Serialize `TmlV0Renderer` native `tool_calls` into canonical `<tool_call>` XML blocks."""
+    if not isinstance(tool_calls, list) or not tool_calls:
+        return ""
+    blocks: list[str] = []
+    for tc in tool_calls:
+        if not isinstance(tc, dict):
+            continue
+        fn = tc.get("function") if isinstance(tc.get("function"), dict) else tc
+        name = str(fn.get("name") or "").strip()
+        if not name:
+            continue
+        raw_args = fn.get("arguments", {})
+        if isinstance(raw_args, str):
+            try:
+                args_obj = json.loads(raw_args)
+            except Exception:
+                args_obj = {"raw": raw_args}
+        elif isinstance(raw_args, dict):
+            args_obj = raw_args
+        else:
+            args_obj = {"value": raw_args}
+        payload = json.dumps({"name": name, "arguments": args_obj}, ensure_ascii=False)
+        blocks.append(f"<tool_call>\n{payload}\n</tool_call>")
+    return "\n".join(blocks)
+
+
 def extract_tml_thinking_and_text(parsed_msg: dict[str, Any]) -> tuple[str | None, str]:
     """Robustly split a `TmlV0Renderer.parse_response()` message into `(thinking, visible_text)`.
 
-    Handles both structured `[{"type": "thinking"}, {"type": "text"}]` outputs AND the
-    `malformed` fallback where `TmlV0Renderer` returns raw `<|message_model|><|content_thinking|>...`
-    `<|end_message|><|message_model|><|content_text|>...<|end_message|>` strings.
+    Handles structured `[{"type": "thinking"}, {"type": "text"}]` outputs, native `tool_calls`
+    emitted by `TmlV0Renderer`, AND the `malformed` fallback where `TmlV0Renderer` returns raw
+    `<|message_model|><|content_thinking|>...<|end_message|><|message_model|><|content_text|>...` strings.
     """
     import re as _re
 
+    tc_text = _format_native_tool_calls(parsed_msg.get("tool_calls"))
     content = parsed_msg.get("content")
     if isinstance(content, list):
         thinks = [str(p.get("thinking") or "") for p in content if isinstance(p, dict) and p.get("type") == "thinking"]
         texts = [str(p.get("text") or "") for p in content if isinstance(p, dict) and p.get("type") == "text"]
         thinking = "\n".join(t for t in thinks if t.strip()) or None
-        return thinking, "\n".join(texts)
+        visible = "\n".join(texts)
+        if tc_text and "<tool_call>" not in visible:
+            visible = (visible + "\n" + tc_text).strip() if visible.strip() else tc_text
+        return thinking, visible
 
     raw = str(content or "")
     if "<|content_text|>" in raw or "<|content_thinking|>" in raw:
@@ -284,8 +315,12 @@ def extract_tml_thinking_and_text(parsed_msg: dict[str, Any]) -> tuple[str | Non
                 texts.append(seg_clean)
         thinking = "\n".join(thinks) or None
         visible = "\n".join(texts).strip()
+        if tc_text and "<tool_call>" not in visible:
+            visible = (visible + "\n" + tc_text).strip() if visible else tc_text
         if visible or thinking:
             return thinking, visible
+    if tc_text and "<tool_call>" not in raw:
+        raw = (raw + "\n" + tc_text).strip() if raw.strip() else tc_text
     return None, raw
 
 
