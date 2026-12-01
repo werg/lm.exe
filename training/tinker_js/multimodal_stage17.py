@@ -204,6 +204,10 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     "glsl_shader_render": ("wave28b_glsl_shaders", "verify_wave28b_prediction"),
     "glsl_sim_debug": ("wave28b_glsl_shaders", "verify_wave28b_prediction"),
     "glsl_vloop_refine": ("wave28b_glsl_shaders", "verify_wave28b_prediction"),
+    # Wave 28D Vectorized Tensor/Einsum, Sparse Linear Algebra, & Symbolic-Numerical SymPy
+    "vectorized_tensor_einsum": ("wave28d_tensor_sparse_symbolic", "verify_wave28d_prediction"),
+    "sparse_linalg_graph": ("wave28d_tensor_sparse_symbolic", "verify_wave28d_prediction"),
+    "symbolic_to_numerical_sympy": ("wave28d_tensor_sparse_symbolic", "verify_wave28d_prediction"),
     # Wave 28E Verilog RTL & RtlLoopEnv
     "verilog_rtl_bugfix": ("wave28e_verilog_rtl", "verify_wave28e_prediction"),
     "verilog_rtl_synthesize": ("wave28e_verilog_rtl", "verify_wave28e_prediction"),

@@ -101,9 +101,14 @@ def archive_and_upload_one(
                     "4",
                     "--retries",
                     "5",
+                    "--drive-chunk-size",
+                    "64M",
+                    "--stats",
+                    "60s",
+                    "--stats-one-line",
                 ],
                 check=True,
-                timeout=1800,
+                timeout=7200,
             )
 
         # Verify remote file exists with exact matching byte size
