@@ -1185,7 +1185,10 @@ def run_stage17b_unified_rl(
                                 if step_res.is_tool_call:
                                     used_tool = True
                                 sc_here = float(
-                                    step_res.metrics.get("score", step_res.tool_result.get("score", step_res.reward))
+                                    (step_res.metrics or {}).get(
+                                        "score",
+                                        (step_res.tool_result or {}).get("score", step_res.reward),
+                                    )
                                 )
                                 if step_res.turn == 1:
                                     t1_score = sc_here

@@ -123,7 +123,7 @@ class PolyglotStepResult:
     passed: bool
     reward: float
     tool_name: str | None = None
-    tool_result: dict[str, Any] | None = None
+    tool_result: dict[str, Any] = field(default_factory=dict)
     metrics: dict[str, Any] = field(default_factory=dict)
     observation_message: dict[str, Any] | None = None
 
