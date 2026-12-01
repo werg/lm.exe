@@ -286,8 +286,8 @@ def run_stage17b_unified_rl(
             cos_mult = 0.2 + 0.4 * (1.0 + math.cos(math.pi * prog))
             step_rec: dict[str, Any] = {"step": step}
 
-            # Refresh on-policy sampler weights every step (fast ephemeral save!)
-            sampler = tc.save_weights_and_get_sampling_client(name=f"stage17b-tmp-s{step:04d}").result()
+            # Refresh on-policy sampler weights every step (zero-storage ephemeral snapshot!)
+            sampler = tc.save_weights_and_get_sampling_client().result()
 
             rl_datums: list[Any] = []
             single_rewards: list[float] = []
