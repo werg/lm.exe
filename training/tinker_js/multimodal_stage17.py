@@ -508,6 +508,64 @@ class Stage17MixConfig:
 _NON_TRAIN_SPLITS = frozenset({"validation", "val", "eval", "test", "holdout", "dev"})
 
 
+def _row_stratification_bucket(row: dict[str, Any]) -> str:
+    """Extract a canonical language/track stratification bucket so `max_rows` never starves minority languages."""
+    task_obj = row.get("task") if isinstance(row.get("task"), dict) else {}
+    for candidate in (
+        row.get("language"),
+        row.get("lang"),
+        task_obj.get("language"),
+        task_obj.get("lang"),
+        row.get("track"),
+        task_obj.get("track"),
+        row.get("task_type"),
+        row.get("family"),
+    ):
+        val = str(candidate or "").strip().lower()
+        if val and val not in ("unknown", "none", "null"):
+            return val
+    return "default"
+
+
+def _stratified_downsample_rows(
+    loaded: list[dict[str, Any]],
+    max_rows: int,
+    rng: np.random.Generator,
+) -> list[dict[str, Any]]:
+    """Deterministically downsample `loaded` to `max_rows` via round-robin stratification across language/track buckets."""
+    if len(loaded) <= max_rows:
+        return loaded
+    buckets: dict[str, list[int]] = {}
+    for idx, row in enumerate(loaded):
+        buckets.setdefault(_row_stratification_bucket(row), []).append(idx)
+    if len(buckets) <= 1:
+        sel = sorted(rng.choice(len(loaded), size=max_rows, replace=False).tolist())
+        return [loaded[i] for i in sel]
+    # Shuffle deterministically within each bucket, then pull round-robin across sorted bucket names
+    ordered_keys = sorted(buckets.keys())
+    shuffled: dict[str, list[int]] = {}
+    for k in ordered_keys:
+        arr = list(buckets[k])
+        perm = rng.permutation(len(arr)).tolist()
+        shuffled[k] = [arr[p] for p in perm]
+    picked: list[int] = []
+    cursors = {k: 0 for k in ordered_keys}
+    while len(picked) < max_rows:
+        progressed = False
+        for k in ordered_keys:
+            c = cursors[k]
+            if c < len(shuffled[k]):
+                picked.append(shuffled[k][c])
+                cursors[k] = c + 1
+                progressed = True
+                if len(picked) >= max_rows:
+                    break
+        if not progressed:
+            break
+    picked.sort()
+    return [loaded[i] for i in picked]
+
+
 def load_weighted_sft_pool(
     sources: list[dict[str, Any]],
     *,
@@ -520,6 +578,8 @@ def load_weighted_sft_pool(
     Automatically excludes rows tagged with non-train splits (`validation`, `val`, `eval`,
     `test`, `holdout`, `dev`) unless `allow_non_train=True` or the source dict sets
     `"allow_non_train": true`, preventing accidental holdout leakage into SFT/RL pools.
+    When `max_rows` downsamples a source, selection is round-robin stratified across
+    `language`/`track` buckets so minority languages (e.g. Java, Go, Rust, Racket) are never starved.
     """
     rng = np.random.default_rng(seed)
     rows: list[dict[str, Any]] = []
@@ -543,8 +603,7 @@ def load_weighted_sft_pool(
                 filtered.append(r)
             loaded = filtered
         if max_rows is not None and len(loaded) > int(max_rows):
-            sel = sorted(rng.choice(len(loaded), size=int(max_rows), replace=False).tolist())
-            loaded = [loaded[i] for i in sel]
+            loaded = _stratified_downsample_rows(loaded, int(max_rows), rng)
         for _ in range(weight):
             for r in loaded:
                 rows.append({**r, "_source_name": src.get("name", p.stem)})

@@ -538,6 +538,29 @@ class TestVerifierAndPromptFixes(unittest.TestCase):
         unchanged = w28b.inject_preloaded_helper(full_shader, helper)
         self.assertEqual(unchanged, full_shader)
 
+    def test_load_weighted_sft_pool_stratifies_max_rows_across_languages(self) -> None:
+        import tempfile
+        from collections import Counter
+        from tinker_js.multimodal_stage17 import load_weighted_sft_pool
+
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "mixed.jsonl"
+            lines = []
+            # 200 rows of majority language + 10 each of minority languages
+            for i in range(200):
+                lines.append(json.dumps({"id": f"py-{i}", "language": "python", "split": "train"}))
+            for lang in ("java", "go", "rust", "racket"):
+                for i in range(10):
+                    lines.append(json.dumps({"id": f"{lang}-{i}", "language": lang, "split": "train"}))
+            p.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+            sampled = load_weighted_sft_pool([{"name": "mixed", "path": str(p), "max_rows": 25}], seed=17)
+            self.assertEqual(len(sampled), 25)
+            counts = Counter(r["language"] for r in sampled)
+            # Round-robin across 5 buckets -> exact 5 rows per language!
+            for lang in ("python", "java", "go", "rust", "racket"):
+                self.assertEqual(counts[lang], 5, f"Expected balanced count for {lang}, got {counts}")
+
 
 if __name__ == "__main__":
     unittest.main()
