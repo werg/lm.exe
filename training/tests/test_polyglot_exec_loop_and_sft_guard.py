@@ -94,6 +94,7 @@ class TestPolyglotExecLoopEnv(unittest.TestCase):
     def test_live_multiturn_repair_across_wave30b_and_wave31_languages(self) -> None:
         sample_rows: list[dict] = []
         for rel in (
+            "runs/wave30-mainstream-multifile/eval.jsonl",
             "runs/wave30b-ruby-php-oss/eval.jsonl",
             "runs/wave31-prolog-forth-ocaml-erlang/eval.jsonl",
         ):
@@ -111,7 +112,7 @@ class TestPolyglotExecLoopEnv(unittest.TestCase):
                     seen_langs.add(lang)
                     sample_rows.append(row)
 
-        self.assertGreaterEqual(len(sample_rows), 6, "Expected ruby, php, prolog, ocaml, erlang, forth rows")
+        self.assertGreaterEqual(len(sample_rows), 12, "Expected all 12 Wave 30/30B/31 languages")
         for row in sample_rows:
             lang = row["language"]
             with self.subTest(language=lang, row_id=row.get("id")):

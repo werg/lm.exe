@@ -81,17 +81,17 @@ def _fence_for_language(lang: str) -> str:
 
 
 def format_polyglot_tool_contract(lang: str, *, max_turns: int = 4) -> str:
-    fence = _fence_for_language(lang)
     return (
         f"Native compiler/test sandbox tool available (up to {max_turns - 1} test runs before your final answer):\n"
-        f"- `run_native_tests(code)`: Compile/execute your candidate `{lang}` fix against the real "
+        f"- `run_native_tests(code)`: Compile/execute your candidate `{lang}` fix (either repaired source "
+        'or JSON `{"edits": [...]}` patch, matching the task output format above) against the real '
         "native test harness and return `passed`, `score`, and exact compiler/runtime/test failure diagnostics.\n"
         "To test a candidate fix, emit ONLY a tool call block:\n"
         f"{TOOL_CALL_OPEN}\n"
         '{"name": "run_native_tests", "arguments": {"code": "..."}}\n'
         f"{TOOL_CALL_CLOSE}\n"
         "Inspect any compiler/runtime/test error and iterate until `passed` is `true`, "
-        f"then submit ONLY the final verified ```{fence} ... ``` code (or exact required output format) without `<tool_call>`."
+        "then submit ONLY the final verified answer in the required output format without `<tool_call>`."
     )
 
 
@@ -110,7 +110,8 @@ def _ensure_fenced(code_str: str, fence: str) -> str:
         return s
     if "```" in s:
         return s
-    # Use a 4-backtick fence if code contains triple backticks (unlikely here since checked above)
+    if s.startswith("{") and s.endswith("}"):
+        return f"```json\n{s}\n```"
     return f"```{fence}\n{s}\n```"
 
 
@@ -269,13 +270,15 @@ class PolyglotExecLoopEnv:
 
             cand_code = str(
                 call_args.get("code")
+                or call_args.get("patch")
                 or call_args.get("source")
                 or call_args.get("content")
                 or call_args.get(f"{self.language}_code")
                 or ""
             )
-            if not cand_code and isinstance(call_args.get("files"), dict):
-                # Multi-file JSON payload support
+            if not cand_code and isinstance(call_args.get("edits"), list):
+                cand_code = json.dumps({"edits": call_args["edits"]}, ensure_ascii=False)
+            elif not cand_code and isinstance(call_args.get("files"), dict):
                 cand_code = json.dumps(call_args["files"], ensure_ascii=False)
             ver = self._run_verifier(cand_code)
             passed = bool(ver.get("passed"))

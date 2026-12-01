@@ -305,6 +305,9 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     "comp_midrun_fs_cli": ("wave29c_compositional_workflows", "verify_wave29c_prediction"),
     "comp_midrun_gdb_x86": ("wave29c_compositional_workflows", "verify_wave29c_prediction"),
     "comp_midrun_iverilog_vcd": ("wave29c_compositional_workflows", "verify_wave29c_prediction"),
+    # Wave 30 Core Mainstream 6-Language Real-OSS Multi-File (Go, Java, Rust, TS, C++, Python)
+    "wave30_exec_json": ("wave30_mainstream_multifile", "verify_wave30_prediction"),
+    "wave30_native_bugfix": ("wave30_mainstream_multifile", "verify_wave30_prediction"),
     # Wave 30B Real-OSS Multi-File Ruby & PHP Execution and Bugfix
     "wave30b_exec_json": ("wave30b_ruby_php_oss", "verify_wave30b_prediction"),
     "wave30b_native_bugfix": ("wave30b_ruby_php_oss", "verify_wave30b_prediction"),
