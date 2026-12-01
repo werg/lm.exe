@@ -224,6 +224,8 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     "dsp_spectral_filter": ("wave28f_dsp_ffmpeg", "verify_wave28f_prediction"),
     "ffmpeg_filtergraph": ("wave28f_dsp_ffmpeg", "verify_wave28f_prediction"),
     "dsp_vloop_spectral": ("wave28f_dsp_ffmpeg", "verify_wave28f_prediction"),
+    # Wave 29A Counterfactual-Cue Anti-Shortcut Suite (PyINE-inspired)
+    "counterfactual_cue_exec": ("wave29a_counterfactual_cues", "verify_wave29a_prediction"),
 }
 
 
