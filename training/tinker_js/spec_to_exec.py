@@ -838,6 +838,10 @@ _HARNESS_CALL_REWRITES: tuple[tuple[str, str], ...] = (
     (r"\bkv_set\b", "kv.set"),
     (r"\bfs_read_text\b", "fs.readText"),
     (r"\bfs_write_text\b", "fs.writeText"),
+    (r"\bfs_read\b", "fs.readText"),
+    (r"\bfs_write\b", "fs.writeText"),
+    (r"\bfs_exists\b", "fs.exists"),
+    (r"\bfs_unlink\b", "fs.unlink"),
     (r"\benv_get\b", "env.get"),
 )
 

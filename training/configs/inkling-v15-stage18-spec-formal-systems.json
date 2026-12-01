@@ -29,6 +29,8 @@
   "concurrency": 6,
   "num_tracks": [],
   "bridge_sources": [
+    { "name": "wave27b_compiled_systems", "path": "runs/wave27b-compiled-systems/train.jsonl", "repeat": 3 },
+    { "name": "wave27b_compiled_spec", "path": "runs/wave27b-compiled-systems/spec-to-exec.jsonl", "repeat": 3 },
     { "name": "wave22_formal_oss", "path": "runs/wave22-formal-oss/wave22-formal-oss.jsonl", "repeat": 2 },
     { "name": "wave22b_messy_formal", "path": "runs/wave22b-formal-diversity/messy-formal.jsonl", "repeat": 2 },
     { "name": "wave22b_formal_spec", "path": "runs/wave22b-formal-diversity/formal-spec-to-exec.jsonl", "repeat": 2 },

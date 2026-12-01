@@ -1594,6 +1594,22 @@ export const WASM_HOST_TOOLS = Object.freeze({
     commutativeRead: true,
     description: 'Read environment variable value (arguments: [name]). Returns string or null.',
   },
+  'fs.readText': {
+    commutativeRead: true,
+    description: 'Read UTF-8 file text from sandbox filesystem (arguments: [path]). Returns string or null.',
+  },
+  'fs.writeText': {
+    commutativeRead: false,
+    description: 'Write UTF-8 text to sandbox filesystem path (arguments: [path, text]). Returns 0.',
+  },
+  'fs.exists': {
+    commutativeRead: true,
+    description: 'Check if path exists in sandbox filesystem (arguments: [path]). Returns 1 if present else 0.',
+  },
+  'fs.unlink': {
+    commutativeRead: false,
+    description: 'Delete path from sandbox filesystem (arguments: [path]). Returns 1 if deleted else 0.',
+  },
   'http.get': {
     commutativeRead: true,
     description: 'Perform deterministic HTTP GET (arguments: [url]). Returns UTF-8 response string or null on error.',
@@ -1629,6 +1645,10 @@ export function wasmImportToToolName(modName, fieldName) {
     'env.kv_has': 'kv.has',
     'env.kv_delete': 'kv.delete',
     'env.env_get': 'env.get',
+    'env.fs_read': 'fs.readText',
+    'env.fs_write': 'fs.writeText',
+    'env.fs_exists': 'fs.exists',
+    'env.fs_unlink': 'fs.unlink',
     'env.http_get': 'http.get',
     'env.read_u32': 'host.read',
     'env.write_u32': 'host.write',
@@ -1643,14 +1663,17 @@ export function wasmImportToToolName(modName, fieldName) {
 export function createWasmWorld(initialWorld = {}) {
   const kv = new Map();
   const env = new Map();
+  const fs = new Map();
   const u32Slots = new Map();
   const buffers = new Map();
   const http = new Map();
   const fds = new Map();
   let clockNs = BigInt(initialWorld.clockNs ?? 1700000000000000000n);
+  let hasFs = plain(initialWorld.fs);
 
   if (plain(initialWorld.kv)) for (const [k, v] of Object.entries(initialWorld.kv)) kv.set(String(k), String(v));
   if (plain(initialWorld.env)) for (const [k, v] of Object.entries(initialWorld.env)) env.set(String(k), String(v));
+  if (plain(initialWorld.fs)) for (const [k, v] of Object.entries(initialWorld.fs)) fs.set(String(k), String(v));
   if (plain(initialWorld.u32)) for (const [k, v] of Object.entries(initialWorld.u32)) u32Slots.set(Number(k), Number(v) | 0);
   if (plain(initialWorld.buffers)) for (const [k, v] of Object.entries(initialWorld.buffers)) buffers.set(Number(k), String(v));
   if (plain(initialWorld.http)) for (const [k, v] of Object.entries(initialWorld.http)) http.set(String(k), v === null ? null : String(v));
@@ -1668,6 +1691,19 @@ export function createWasmWorld(initialWorld = {}) {
         return kv.delete(String(args[0])) ? 1 : 0;
       case 'env.get':
         return env.has(String(args[0])) ? env.get(String(args[0])) : null;
+      case 'fs.readText':
+        hasFs = true;
+        return fs.has(String(args[0])) ? fs.get(String(args[0])) : null;
+      case 'fs.writeText':
+        hasFs = true;
+        fs.set(String(args[0]), String(args[1]));
+        return 0;
+      case 'fs.exists':
+        hasFs = true;
+        return fs.has(String(args[0])) ? 1 : 0;
+      case 'fs.unlink':
+        hasFs = true;
+        return fs.delete(String(args[0])) ? 1 : 0;
       case 'http.get':
         return http.has(String(args[0])) ? http.get(String(args[0])) : null;
       case 'host.read':
@@ -1702,12 +1738,16 @@ export function createWasmWorld(initialWorld = {}) {
   }
 
   function snapshot() {
-    return {
+    const out = {
       kv: Object.fromEntries([...kv.entries()].sort((a, b) => a[0].localeCompare(b[0]))),
       u32: Object.fromEntries([...u32Slots.entries()].sort((a, b) => a[0] - b[0])),
       buffers: Object.fromEntries([...buffers.entries()].sort((a, b) => a[0] - b[0])),
       fds: Object.fromEntries([...fds.entries()].sort((a, b) => a[0] - b[0])),
     };
+    if (hasFs || fs.size > 0) {
+      out.fs = Object.fromEntries([...fs.entries()].sort((a, b) => a[0].localeCompare(b[0])));
+    }
+    return out;
   }
 
   return {invoke, snapshot};
@@ -1816,6 +1856,38 @@ export function createWasmHostBridge(parsedMod, {getMemoryBytes, worldSpec = nul
           });
           if (v === null || v === undefined) return -1;
           return writeMemUtf8(outPtr, outCap, String(v));
+        };
+      case 'env.fs_read':
+        return (pathPtr, pathLen, outPtr, outCap) => {
+          const p = readMemUtf8(pathPtr, pathLen);
+          const v = dispatchTool('fs.readText', [p], {
+            readRange: [pathPtr >>> 0, (pathPtr >>> 0) + (pathLen >>> 0)],
+            writeRange: [outPtr >>> 0, (outPtr >>> 0) + (outCap >>> 0)],
+          });
+          if (v === null || v === undefined) return -1;
+          return writeMemUtf8(outPtr, outCap, String(v));
+        };
+      case 'env.fs_write':
+        return (pathPtr, pathLen, valPtr, valLen) => {
+          const p = readMemUtf8(pathPtr, pathLen);
+          const v = readMemUtf8(valPtr, valLen);
+          dispatchTool('fs.writeText', [p, v], {readRange: null, writeRange: null});
+          return 0;
+        };
+      case 'env.fs_exists':
+        return (pathPtr, pathLen) => {
+          const p = readMemUtf8(pathPtr, pathLen);
+          const v = dispatchTool('fs.exists', [p], {
+            readRange: [pathPtr >>> 0, (pathPtr >>> 0) + (pathLen >>> 0)],
+            writeRange: null,
+          });
+          return Number(v) ? 1 : 0;
+        };
+      case 'env.fs_unlink':
+        return (pathPtr, pathLen) => {
+          const p = readMemUtf8(pathPtr, pathLen);
+          const v = dispatchTool('fs.unlink', [p], {readRange: null, writeRange: null});
+          return Number(v) ? 1 : 0;
         };
       case 'env.http_get':
         return (urlPtr, urlLen, outPtr, outCap) => {

@@ -3537,9 +3537,17 @@ def _execute_rust_native(
 
         entry_path.write_text(full_entry, encoding="utf-8")
         bin_path = build_dir / "prog"
+        rustc_env = os.environ.copy()
+        rustc_env.setdefault("CARGO_PKG_NAME", "vendor_crate")
+        rustc_env.setdefault("CARGO_PKG_VERSION", "0.1.0")
+        rustc_env.setdefault("CARGO_PKG_VERSION_MAJOR", "0")
+        rustc_env.setdefault("CARGO_PKG_VERSION_MINOR", "1")
+        rustc_env.setdefault("CARGO_PKG_VERSION_PATCH", "0")
+        rustc_env.setdefault("CARGO_PKG_VERSION_PRE", "")
         comp = subprocess.run(
             ["rustc", "--edition=2021", "-C", "opt-level=0", "-C", "debuginfo=0", str(entry_path), "-o", str(bin_path)],
             cwd=str(build_dir),
+            env=rustc_env,
             capture_output=True,
             text=True,
             timeout=max(20.0, timeout_s),
@@ -4683,10 +4691,12 @@ def _execute_cpp_native(
                 p.parent.mkdir(parents=True, exist_ok=True)
                 is_cpp_unit = rel.endswith((".cpp", ".cc", ".cxx"))
                 is_cpp_hdr = rel.endswith((".hpp", ".hh", ".hxx"))
-                skip_vendor_hdr = _is_real_io_task(prepared) and is_cpp_hdr and (
-                    rel.startswith(("include/", "vendor/"))
+                skip_vendor = _skip_vendor_inst(prepared, rel)
+                out_src = (
+                    instrument_cpp_source(content)
+                    if (instrument and not skip_vendor and (is_cpp_unit or is_cpp_hdr))
+                    else content
                 )
-                out_src = instrument_cpp_source(content) if (instrument and (is_cpp_unit or (is_cpp_hdr and not skip_vendor_hdr))) else content
                 p.write_text(out_src, encoding="utf-8")
                 if is_cpp_unit:
                     cpp_files.append(p)
@@ -4718,7 +4728,7 @@ def _execute_cpp_native(
 
         bin_path = build_dir / "prog"
         cpp_inc_flags = [f"-I{build_dir}"]
-        for sub in ("include", "src"):
+        for sub in ("include", "src", "vendor", "vendor/include", "single_include", "third_party"):
             sp = build_dir / sub
             if sp.is_dir():
                 cpp_inc_flags.append(f"-I{sp}")
