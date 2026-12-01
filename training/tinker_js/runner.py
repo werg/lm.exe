@@ -631,13 +631,22 @@ class Bridge:
         self._session_backends: dict[str, str] = {}
 
     @staticmethod
+    def _py_languages() -> frozenset[str]:
+        try:
+            from tinker_multilang.execution import MULTILANG_LANGUAGES
+            return frozenset(("py", "sql", *MULTILANG_LANGUAGES))
+        except Exception:
+            return frozenset((
+                "py", "sql", "java", "rust", "go", "ruby", "php", "c", "cpp",
+                "bash", "perl", "tcl", "awk", "lua", "jq", "zig", "racket", "haskell", "lean", "dafny",
+            ))
+
+    @staticmethod
     def _is_py_task(task: Any) -> bool:
         if not isinstance(task, dict):
             return False
         inner = task.get("task") if isinstance(task.get("task"), dict) else task
-        return inner.get("language") in (
-            "py", "sql", "java", "rust", "c", "cpp", "bash", "perl", "tcl", "awk", "lua", "jq", "zig", "racket", "haskell", "lean", "dafny"
-        )
+        return inner.get("language") in Bridge._py_languages()
 
     def _drop_sessions_for(self, backend: str) -> None:
         stale = [sid for sid, b in self._session_backends.items() if b == backend]
@@ -704,9 +713,7 @@ class Bridge:
                         "causalPairs": [*js_res.get("causalPairs", []), *py_res.get("causalPairs", [])],
                     }
                 return self._worker_for("js").request(op, payload)
-            if op == "health" and payload.get("language") in (
-                "py", "sql", "java", "rust", "c", "cpp", "bash", "perl", "tcl", "awk", "lua", "jq", "zig", "racket", "haskell", "lean", "dafny"
-            ):
+            if op == "health" and payload.get("language") in self._py_languages():
                 return self._worker_for("py").request(op, payload)
             return self._worker_for("js").request(op, payload)
 

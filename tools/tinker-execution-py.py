@@ -121,15 +121,19 @@ def dispatch(request: dict[str, Any]) -> Any:
                 "sqlite": sqlite3.sqlite_version,
             }
         if is_multilang_language(lang):
+            from tinker_multilang.execution import MULTILANG_LANGUAGES
+
             return {
                 "schema": TINKER_MULTILANG_EXECUTION_SCHEMA,
                 "language": lang,
-                "languages": ["java", "rust", "c", "cpp", "bash", "perl", "tcl", "awk", "lua", "jq", "zig", "racket", "haskell", "lean", "dafny"],
+                "languages": list(MULTILANG_LANGUAGES),
                 "python": platform.python_version(),
             }
+        from tinker_multilang.execution import MULTILANG_LANGUAGES
+
         return {
             "schema": TINKER_PY_EXECUTION_SCHEMA,
-            "languages": ["py", "sql", "java", "rust", "c", "cpp", "bash", "perl", "tcl", "awk", "lua", "jq", "zig", "racket", "haskell", "lean", "dafny"],
+            "languages": ["py", "sql", *MULTILANG_LANGUAGES],
             "python": platform.python_version(),
         }
 

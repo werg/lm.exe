@@ -226,9 +226,165 @@ def _strip_lua_comments_preserve_lines(source: str) -> str:
     return "".join(out)
 
 
+def _strip_go_comments_preserve_lines(source: str) -> str:
+    """Strip Go // and /* ... */ comments and string/raw-string literals while preserving line counts."""
+    out: list[str] = []
+    i = 0
+    n = len(source)
+    while i < n:
+        ch = source[i]
+        nxt = source[i + 1] if i + 1 < n else ""
+        if ch == "/" and nxt == "/":
+            while i < n and source[i] != "\n":
+                out.append(" ")
+                i += 1
+        elif ch == "/" and nxt == "*":
+            out.append("  ")
+            i += 2
+            while i < n:
+                if source[i] == "*" and i + 1 < n and source[i + 1] == "/":
+                    out.append("  ")
+                    i += 2
+                    break
+                out.append("\n" if source[i] == "\n" else " ")
+                i += 1
+        elif ch == "`":
+            out.append('"')
+            i += 1
+            while i < n:
+                c = source[i]
+                if c == "`":
+                    out.append('"')
+                    i += 1
+                    break
+                out.append("\n" if c == "\n" else " ")
+                i += 1
+        elif ch in ('"', "'"):
+            quote = ch
+            out.append(quote)
+            i += 1
+            while i < n:
+                c = source[i]
+                if c == "\\" and i + 1 < n:
+                    out.append("  ")
+                    i += 2
+                    continue
+                if c == quote:
+                    out.append(quote)
+                    i += 1
+                    break
+                out.append("\n" if c == "\n" else " ")
+                i += 1
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
+def _strip_ruby_comments_preserve_lines(source: str) -> str:
+    """Strip Ruby # line comments, =begin/=end blocks, and quoted string contents while preserving lines."""
+    out: list[str] = []
+    i = 0
+    n = len(source)
+    while i < n:
+        at_line_start = i == 0 or source[i - 1] == "\n"
+        if at_line_start and source.startswith("=begin", i) and (i + 6 >= n or source[i + 6] in (" ", "\t", "\r", "\n")):
+            while i < n:
+                if (i == 0 or source[i - 1] == "\n") and source.startswith("=end", i) and (i + 4 >= n or source[i + 4] in (" ", "\t", "\r", "\n")):
+                    while i < n and source[i] != "\n":
+                        out.append(" ")
+                        i += 1
+                    break
+                out.append("\n" if source[i] == "\n" else " ")
+                i += 1
+            continue
+        ch = source[i]
+        if ch in ('"', "'"):
+            quote = ch
+            out.append(quote)
+            i += 1
+            while i < n:
+                c = source[i]
+                if c == "\\" and i + 1 < n:
+                    out.append("\n" if source[i + 1] == "\n" else " ")
+                    out.append(" ")
+                    i += 2
+                    continue
+                if c == quote:
+                    out.append(quote)
+                    i += 1
+                    break
+                out.append("\n" if c == "\n" else " ")
+                i += 1
+            continue
+        if ch == "#":
+            while i < n and source[i] != "\n":
+                out.append(" ")
+                i += 1
+            continue
+        out.append(ch)
+        i += 1
+    return "".join(out)
+
+
+def _strip_php_comments_preserve_lines(source: str) -> str:
+    """Strip PHP //, /* ... */, and # comments (preserving #[Attr]) and string literals."""
+    out: list[str] = []
+    i = 0
+    n = len(source)
+    while i < n:
+        ch = source[i]
+        nxt = source[i + 1] if i + 1 < n else ""
+        if ch == "/" and nxt == "/":
+            while i < n and source[i] != "\n":
+                out.append(" ")
+                i += 1
+        elif ch == "/" and nxt == "*":
+            out.append("  ")
+            i += 2
+            while i < n:
+                if source[i] == "*" and i + 1 < n and source[i + 1] == "/":
+                    out.append("  ")
+                    i += 2
+                    break
+                out.append("\n" if source[i] == "\n" else " ")
+                i += 1
+        elif ch == "#" and nxt != "[":
+            while i < n and source[i] != "\n":
+                out.append(" ")
+                i += 1
+        elif ch in ('"', "'"):
+            quote = ch
+            out.append(quote)
+            i += 1
+            while i < n:
+                c = source[i]
+                if c == "\\" and i + 1 < n:
+                    out.append("\n" if source[i + 1] == "\n" else " ")
+                    out.append(" ")
+                    i += 2
+                    continue
+                if c == quote:
+                    out.append(quote)
+                    i += 1
+                    break
+                out.append("\n" if c == "\n" else " ")
+                i += 1
+        else:
+            out.append(ch)
+            i += 1
+    return "".join(out)
+
+
 def normalized_multilang_source_digest(source: str, language: str = "") -> str:
     """Whitespace- and comment-normalized SHA-256 digest of supported multi-language source."""
-    if language in ("lua", "sql"):
+    if language == "go":
+        stripped = _strip_go_comments_preserve_lines(source)
+    elif language == "ruby":
+        stripped = _strip_ruby_comments_preserve_lines(source)
+    elif language == "php":
+        stripped = _strip_php_comments_preserve_lines(source)
+    elif language in ("lua", "sql"):
         stripped = _strip_lua_comments_preserve_lines(source)
     elif language == "racket":
         stripped = _strip_racket_comments_preserve_lines(source)
@@ -368,6 +524,25 @@ _DAFNY_DECL_RE = re.compile(
 )
 _DAFNY_INCLUDE_RE = re.compile(r'^\s*include\s+"([^"]+)"')
 _DAFNY_IMPORT_RE = re.compile(r"^\s*import\s+(?:opened\s+)?([A-Za-z_][A-Za-z0-9_.]*)(?:\s*=\s*([A-Za-z_][A-Za-z0-9_.]*))?")
+_GO_FUNC_RE = re.compile(r"^\s*func\s+(?:\(([^)]*)\)\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*(?:\[[^\]]*\])?\s*\(")
+_GO_TYPE_RE = re.compile(r"^\s*type\s+([A-Za-z_][A-Za-z0-9_]*)\s+(?:(?:\[[^\]]*\]\s+)?(struct|interface)\b|([A-Za-z_*\[<]))")
+_GO_IMPORT_STR_RE = re.compile(r'^\s*(?:[A-Za-z_.][A-Za-z0-9_.]*\s+)?"([^"]+)"')
+_RUBY_CLASS_MOD_RE = re.compile(r"^\s*(class|module)\s+([A-Za-z_][A-Za-z0-9_:]*)")
+_RUBY_DEF_RE = re.compile(r"^\s*def\s+(?:self\.)?([A-Za-z_][A-Za-z0-9_?!]*)")
+_RUBY_REQUIRE_RE = re.compile(r"""^\s*(require_relative|require)\s*(?:\(\s*)?["']([^"']+)["']""")
+_RUBY_BLOCK_OPEN_RE = re.compile(r"^\s*(?:class|module|def|begin|case|if|unless|while|until|for)\b")
+_RUBY_DO_RE = re.compile(r"\bdo\b(?:\s*\|[^|]*\|)?\s*$")
+_RUBY_END_RE = re.compile(r"^\s*end\b|\bend\s*$")
+_PHP_TYPE_RE = re.compile(
+    r"^\s*(?:(?:abstract|final|readonly)\s+)*(class|interface|trait|enum)\s+([A-Za-z_][A-Za-z0-9_]*)\b"
+)
+_PHP_FUNC_RE = re.compile(
+    r"^\s*(?:(?:public|protected|private|static|final|abstract)\s+)*function\s+&?\s*([A-Za-z_][A-Za-z0-9_]*)\s*\("
+)
+_PHP_REQUIRE_RE = re.compile(
+    r"""^\s*(?:require_once|require|include_once|include)\s*(?:\(\s*)?(?:__DIR__\s*\.\s*)?["']([^"']+)["']"""
+)
+_PHP_USE_RE = re.compile(r"^\s*use\s+(?:(?:function|const)\s+)?([A-Za-z_\\][A-Za-z0-9_\\]*)\s*(?:as\s+[A-Za-z_][A-Za-z0-9_]*)?\s*;")
 
 
 def _strip_racket_comments_preserve_lines(source: str) -> str:
@@ -650,14 +825,74 @@ def _find_jq_def_end_line(clean_lines: list[str], start_idx: int) -> int:
     return min(len(clean_lines), start_idx + 1)
 
 
+def _find_ruby_end_line(clean_lines: list[str], start_idx: int) -> int:
+    """Find the matching `end` line for a Ruby class/module/def block."""
+    first = clean_lines[start_idx].strip()
+    # Endless method definition: `def foo(x) = x + 1`
+    if re.match(r"^def\s+[^\n=]+\)\s*=", first) or re.match(r"^def\s+[A-Za-z_][A-Za-z0-9_.?!]*\s*=", first):
+        return start_idx + 1
+    if re.search(r";\s*end\s*$", first):
+        return start_idx + 1
+    depth = 0
+    seen_open = False
+    for idx in range(start_idx, len(clean_lines)):
+        line = clean_lines[idx]
+        s = line.strip()
+        if not s:
+            continue
+        if _RUBY_BLOCK_OPEN_RE.match(s):
+            if not (idx > start_idx and (re.match(r"^def\s+[^\n=]+\)\s*=", s) or re.match(r"^def\s+[A-Za-z_][A-Za-z0-9_.?!]*\s*=", s))):
+                depth += 1
+                seen_open = True
+                if re.search(r";\s*end\s*$", s):
+                    depth -= 1
+                    if seen_open and depth <= 0:
+                        return idx + 1
+                continue
+        if _RUBY_DO_RE.search(s):
+            depth += 1
+            seen_open = True
+        if _RUBY_END_RE.search(s):
+            depth -= 1
+            if seen_open and depth <= 0:
+                return idx + 1
+    return min(len(clean_lines), start_idx + 1)
+
+
 def _detect_lang_from_path(path: str, language: str | None = None) -> str:
-    if language in ("java", "rust", "c", "cpp", "bash", "perl", "tcl", "awk", "lua", "jq", "zig", "racket", "haskell", "sql", "lean", "dafny"):
+    if language in (
+        "java",
+        "rust",
+        "c",
+        "cpp",
+        "bash",
+        "perl",
+        "tcl",
+        "awk",
+        "lua",
+        "jq",
+        "zig",
+        "racket",
+        "haskell",
+        "sql",
+        "lean",
+        "dafny",
+        "go",
+        "ruby",
+        "php",
+    ):
         return language
     lower = path.lower()
     if lower.endswith(".java"):
         return "java"
     if lower.endswith(".rs"):
         return "rust"
+    if lower.endswith(".go"):
+        return "go"
+    if lower.endswith((".rb", ".rake", ".gemspec")):
+        return "ruby"
+    if lower.endswith((".php", ".phtml")):
+        return "php"
     if lower.endswith(".zig"):
         return "zig"
     if lower.endswith((".rkt", ".ss", ".scm")):
@@ -692,7 +927,13 @@ def index_multilang_file(source: str, path: str = "", language: str = "") -> MLF
     lang = _detect_lang_from_path(path, language or None)
     src_bytes = len(source.encode("utf-8"))
     raw_lines = source.splitlines()
-    if lang == "lua":
+    if lang == "go":
+        cleaner = _strip_go_comments_preserve_lines
+    elif lang == "ruby":
+        cleaner = _strip_ruby_comments_preserve_lines
+    elif lang == "php":
+        cleaner = _strip_php_comments_preserve_lines
+    elif lang == "lua":
         cleaner = _strip_lua_comments_preserve_lines
     elif lang == "racket":
         cleaner = _strip_racket_comments_preserve_lines
@@ -715,6 +956,7 @@ def index_multilang_file(source: str, path: str = "", language: str = "") -> MLF
     seen_names: set[str] = set()
     brace_depth = 0
     ns_depths: list[int] = []
+    go_in_import = False
 
     for idx, clean in enumerate(clean_lines):
         lineno = idx + 1
@@ -1006,6 +1248,73 @@ def index_multilang_file(source: str, path: str = "", language: str = "") -> MLF
                 if name not in seen_names:
                     seen_names.add(name)
                     symbols.append(MLFileSymbol(name=name, kind=kind, start_line=lineno, end_line=end_line))
+        elif lang == "go":
+            if go_in_import:
+                header_ranges.append((lineno, lineno))
+                if ")" in stripped:
+                    go_in_import = False
+            elif stripped.startswith("package "):
+                header_ranges.append((lineno, lineno))
+            elif stripped.startswith("import "):
+                header_ranges.append((lineno, lineno))
+                if "(" in stripped and ")" not in stripped:
+                    go_in_import = True
+            if brace_depth == 0:
+                m_gfn = _GO_FUNC_RE.match(clean)
+                if m_gfn:
+                    recv, name = m_gfn.group(1), m_gfn.group(2)
+                    kind = "method" if recv else "func"
+                    end_line = _find_matching_brace_line(clean_lines, idx) if "{" in clean or (idx + 1 < len(clean_lines) and "{" in clean_lines[idx + 1]) else lineno
+                    if name not in seen_names:
+                        seen_names.add(name)
+                        symbols.append(MLFileSymbol(name=name, kind=kind, start_line=lineno, end_line=end_line))
+                else:
+                    m_gty = _GO_TYPE_RE.match(clean)
+                    if m_gty:
+                        name = m_gty.group(1)
+                        kind = m_gty.group(2) or "type"
+                        end_line = _find_matching_brace_line(clean_lines, idx) if "{" in clean or (idx + 1 < len(clean_lines) and "{" in clean_lines[idx + 1]) else lineno
+                        if name not in seen_names:
+                            seen_names.add(name)
+                            symbols.append(MLFileSymbol(name=name, kind=kind, start_line=lineno, end_line=end_line))
+        elif lang == "ruby":
+            if stripped.startswith(("require ", "require_relative ", "autoload ", "include ", "extend ")):
+                header_ranges.append((lineno, lineno))
+            m_rcm = _RUBY_CLASS_MOD_RE.match(clean)
+            if m_rcm:
+                kind, name = m_rcm.group(1), m_rcm.group(2)
+                end_line = _find_ruby_end_line(clean_lines, idx)
+                if name not in seen_names:
+                    seen_names.add(name)
+                    symbols.append(MLFileSymbol(name=name, kind=kind, start_line=lineno, end_line=end_line))
+            else:
+                m_rdef = _RUBY_DEF_RE.match(clean)
+                if m_rdef:
+                    name = m_rdef.group(1)
+                    end_line = _find_ruby_end_line(clean_lines, idx)
+                    if name not in seen_names:
+                        seen_names.add(name)
+                        symbols.append(MLFileSymbol(name=name, kind="def", start_line=lineno, end_line=end_line))
+        elif lang == "php":
+            if stripped.startswith(("<?php", "declare(", "namespace ", "use ", "require", "include")):
+                header_ranges.append((lineno, lineno))
+            m_pty = _PHP_TYPE_RE.match(clean)
+            if m_pty:
+                kind, name = m_pty.group(1), m_pty.group(2)
+                end_line = _find_matching_brace_line(clean_lines, idx) if "{" in clean or (idx + 1 < len(clean_lines) and "{" in clean_lines[idx + 1]) else lineno
+                if name not in seen_names:
+                    seen_names.add(name)
+                    symbols.append(MLFileSymbol(name=name, kind=kind, start_line=lineno, end_line=end_line))
+            else:
+                m_pfn = _PHP_FUNC_RE.match(clean)
+                if m_pfn:
+                    name = m_pfn.group(1)
+                    window = "\n".join(clean_lines[idx : min(len(clean_lines), idx + 3)])
+                    end_line = _find_matching_brace_line(clean_lines, idx) if "{" in window else lineno
+                    kind = "method" if brace_depth >= 1 else "function"
+                    if name not in seen_names:
+                        seen_names.add(name)
+                        symbols.append(MLFileSymbol(name=name, kind=kind, start_line=lineno, end_line=end_line))
         else:
             if stripped.startswith("#include"):
                 header_ranges.append((lineno, lineno))
@@ -1153,6 +1462,7 @@ def build_multilang_imports(files: dict[str, str], source: str, rel_path: str, l
     imports: list[dict[str, Any]] = []
     raw_lines = source.splitlines()
 
+    in_go_import_block = False
     for lineno, line in enumerate(raw_lines, 1):
         s = line.strip()
         if not s:
@@ -1378,6 +1688,88 @@ def build_multilang_imports(files: dict[str, str], source: str, rel_path: str, l
                     tgt = m_dimp.group(2) or m_dimp.group(1)
                     if tgt not in ("TinkerTrace", "Std"):
                         imports.append({"line": lineno, "raw": s, "target": tgt})
+        elif lang == "go":
+            tgt = ""
+            if in_go_import_block:
+                if s.startswith(")"):
+                    in_go_import_block = False
+                    continue
+                m_gs = _GO_IMPORT_STR_RE.match(s)
+                if m_gs:
+                    tgt = m_gs.group(1)
+            elif s.startswith("import "):
+                rest = s[7:].strip()
+                if rest.startswith("("):
+                    if ")" not in rest:
+                        in_go_import_block = True
+                    m_gs = re.search(r'"([^"]+)"', rest)
+                    if m_gs:
+                        tgt = m_gs.group(1)
+                else:
+                    m_gs = _GO_IMPORT_STR_RE.match(rest)
+                    if m_gs:
+                        tgt = m_gs.group(1)
+            if tgt:
+                resolved = None
+                parts = [pt for pt in tgt.split("/") if pt]
+                for i in range(len(parts)):
+                    sub_dir = "/".join(parts[i:])
+                    cands = [
+                        p
+                        for p in sorted(files.keys())
+                        if p.endswith(".go") and (p.startswith(sub_dir + "/") and "/" not in p[len(sub_dir) + 1 :])
+                    ]
+                    if cands:
+                        resolved = cands[0]
+                        break
+                rec = {"line": lineno, "raw": s, "target": tgt}
+                if resolved:
+                    rec["resolved_path"] = resolved
+                imports.append(rec)
+        elif lang == "ruby":
+            m_rreq = _RUBY_REQUIRE_RE.match(s)
+            if m_rreq:
+                kind_req, tgt = m_rreq.group(1), m_rreq.group(2)
+                rb_path = tgt if tgt.endswith(".rb") else f"{tgt}.rb"
+                if kind_req == "require_relative":
+                    resolved = _resolve_repo_include(files, rel_path, rb_path)
+                else:
+                    resolved = (
+                        _resolve_repo_include(files, rel_path, rb_path)
+                        or _resolve_repo_include(files, rel_path, f"lib/{rb_path}")
+                        or _resolve_repo_include(files, rel_path, f"src/{rb_path}")
+                    )
+                rec = {"line": lineno, "raw": s, "target": tgt}
+                if resolved:
+                    rec["resolved_path"] = resolved
+                imports.append(rec)
+        elif lang == "php":
+            m_preq = _PHP_REQUIRE_RE.match(s)
+            if m_preq:
+                tgt = m_preq.group(1).lstrip("/")
+                resolved = (
+                    _resolve_repo_include(files, rel_path, tgt)
+                    or _resolve_repo_include(files, rel_path, f"src/{tgt}")
+                    or _resolve_repo_include(files, rel_path, f"lib/{tgt}")
+                )
+                rec = {"line": lineno, "raw": s, "target": tgt}
+                if resolved:
+                    rec["resolved_path"] = resolved
+                imports.append(rec)
+            else:
+                m_puse = _PHP_USE_RE.match(s)
+                if m_puse:
+                    ns_sym = m_puse.group(1).lstrip("\\")
+                    php_path = ns_sym.replace("\\", "/") + ".php"
+                    resolved = (
+                        _resolve_repo_include(files, rel_path, php_path)
+                        or _resolve_repo_include(files, rel_path, f"src/{php_path}")
+                        or _resolve_repo_include(files, rel_path, f"lib/{php_path}")
+                    )
+                    rec = {"line": lineno, "raw": s, "target": ns_sym}
+                    if resolved:
+                        rec["resolved_path"] = resolved
+                    imports.append(rec)
 
     exports = [s.name for s in idx.symbols]
     out_lines = [f"# imports: {rel_path}"]
@@ -1519,7 +1911,7 @@ def serve_multilang_code_load(
                 comment_prefix = (
                     "--"
                     if det_lang in ("lua", "haskell", "sql", "lean")
-                    else (";" if det_lang == "racket" else ("#" if det_lang in ("bash", "perl", "tcl", "awk", "jq") else "//"))
+                    else (";" if det_lang == "racket" else ("#" if det_lang in ("bash", "perl", "tcl", "awk", "jq", "ruby") else "//"))
                 )
                 for s, e in merged:
                     if prev_end is not None and s > prev_end + 1:

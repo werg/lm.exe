@@ -112,6 +112,9 @@ MULTILANG_LANGUAGES = (
     "haskell",
     "lean",
     "dafny",
+    "go",
+    "ruby",
+    "php",
 )
 TINKER_MULTILANG_EXECUTION_SCHEMA = "readable-multilang-execution/1"
 
@@ -131,6 +134,9 @@ _LANG_LABELS = {
     "haskell": "Haskell",
     "lean": "Lean 4",
     "dafny": "Dafny",
+    "go": "Go",
+    "ruby": "Ruby",
+    "php": "PHP",
 }
 _LANG_FENCES = {
     "java": "java",
@@ -148,6 +154,9 @@ _LANG_FENCES = {
     "haskell": "haskell",
     "lean": "lean",
     "dafny": "dafny",
+    "go": "go",
+    "ruby": "ruby",
+    "php": "php",
 }
 
 
@@ -285,7 +294,7 @@ _HASKELL_HOST_PATTERNS: list[tuple[re.Pattern[str], str]] = [
 
 
 def _scan_multilang_source_tools(source: str, language: str) -> list[str]:
-    if language in ("bash", "awk", "jq", "lean", "dafny"):
+    if language in ("bash", "awk", "jq", "lean", "dafny", "go", "ruby", "php"):
         return []
     patterns = {
         "java": _JAVA_HOST_PATTERNS,
@@ -325,7 +334,7 @@ def _build_multilang_system_prompt(
 ) -> str:
     label = _LANG_LABELS[language]
     if execution_kind == "cli":
-        runner_noun = "script" if language in ("bash", "perl", "tcl", "awk", "lua", "jq") else "compiled program"
+        runner_noun = "script" if language in ("bash", "perl", "tcl", "awk", "lua", "jq", "ruby", "php") else "compiled program"
         base = (
             f"Execute the supplied {label} CLI program directly and accurately.\n"
             "- Never invoke undeclared tools or attempt to run the program via an external shell or compiler.\n"
@@ -368,7 +377,19 @@ def _build_multilang_system_prompt(
                                                 else (
                                                     'Uncaught Dafny runtime errors use {"name":"DafnyError","message":"..."}.'
                                                     if language == "dafny"
-                                                    else 'Runtime aborts/signals use {"name":"SIGABRT","message":"..."}.'
+                                                    else (
+                                                        'Returned errors use {"name":"GoError","message":"..."} and panics use {"name":"GoPanic","message":"..."}.'
+                                                        if language == "go"
+                                                        else (
+                                                            'Uncaught Ruby exceptions use {"name":"RuntimeError","message":"..."}.'
+                                                            if language == "ruby"
+                                                            else (
+                                                                'Uncaught PHP exceptions/errors use {"name":"Exception","message":"..."}.'
+                                                                if language == "php"
+                                                                else 'Runtime aborts/signals use {"name":"SIGABRT","message":"..."}.'
+                                                            )
+                                                        )
+                                                    )
                                                 )
                                             )
                                         )
@@ -395,7 +416,7 @@ def _build_multilang_system_prompt(
             "for external calls made by the program; never invent observations. Independent commutative reads in the same epoch may be batched in parallel."
         )
     if world_mode == "stateful":
-        if language in ("bash", "awk", "jq") or (real_io and not uses_host_rpc):
+        if language in ("bash", "awk", "jq", "go", "ruby", "php") or (real_io and not uses_host_rpc):
             extra.append(
                 "- Stateful virtual world mode: use env.get / fs.readText to inspect initial sandbox environment variables "
                 "and workspace files, and fs.writeText / fs.unlink to record every filesystem mutation produced by the program."
@@ -404,7 +425,7 @@ def _build_multilang_system_prompt(
             extra.append(
                 "- Stateful virtual world mode: fs.*, kv.*, and env.* operations execute live against the mutable virtual world and reflect prior mutations."
             )
-    if real_io and not uses_host_rpc and any(
+    if (real_io or language in ("go", "ruby", "php")) and not uses_host_rpc and any(
         op in operations for op in ("env.get", "fs.readText", "fs.writeText", "fs.exists", "fs.unlink", "fs.readdir", "http.request")
     ):
         extra.append(
@@ -578,7 +599,7 @@ def _stateful_world_tools(prepared: dict[str, Any]) -> set[str]:
         ew = prepared.get("expectedFinalWorld") or (prepared.get("task") or {}).get("expectedFinalWorld") or {}
         if "fs" in iw or "fs" in ew:
             tools.update(("fs.exists", "fs.readText", "fs.writeText"))
-            if language in ("bash", "awk", "jq") or real_io:
+            if language in ("bash", "awk", "jq", "go", "ruby", "php") or real_io:
                 tools.add("fs.unlink")
             if real_io:
                 tools.add("fs.readdir")
@@ -641,7 +662,7 @@ def initial_messages(prepared: dict[str, Any]) -> list[dict[str, Any]]:
         if execution_kind == "cli":
             parts.append("Command argv: " + _json_compact(prepared.get("argv") or []))
             parts.append("Stdin: " + _json_compact(prepared.get("stdin") or ""))
-            if (language in ("bash", "awk", "tcl", "lua", "jq") or real_io) and world_mode == "scripted" and isinstance(prepared.get("initialWorld"), dict):
+            if (language in ("bash", "awk", "tcl", "lua", "jq", "go", "ruby", "php") or real_io) and world_mode == "scripted" and isinstance(prepared.get("initialWorld"), dict):
                 iw = prepared["initialWorld"]
                 if iw.get("env"):
                     parts.append("Environment: " + _json_compact(dict(sorted(iw["env"].items()))))
@@ -677,7 +698,7 @@ def initial_messages(prepared: dict[str, Any]) -> list[dict[str, Any]]:
                 "Command argv: " + _json_compact(prepared.get("argv") or []),
                 "Stdin: " + _json_compact(prepared.get("stdin") or ""),
             ]
-            if (language in ("bash", "awk", "tcl", "lua", "jq") or real_io) and world_mode == "scripted" and isinstance(prepared.get("initialWorld"), dict):
+            if (language in ("bash", "awk", "tcl", "lua", "jq", "go", "ruby", "php") or real_io) and world_mode == "scripted" and isinstance(prepared.get("initialWorld"), dict):
                 iw = prepared["initialWorld"]
                 if iw.get("env"):
                     parts.append("Environment: " + _json_compact(dict(sorted(iw["env"].items()))))
@@ -1611,15 +1632,23 @@ def _parse_strace_log(
     sandbox_root = os.path.realpath(str(sandbox_dir))
     sandbox_prefix = sandbox_root.rstrip("/") + "/"
     pid_cwd: dict[int, str] = {}
+    pid_fd_group: dict[int, int] = {}
+    pid_fs_group: dict[int, int] = {}
     pid_dir_fds: dict[tuple[int, int], str] = {}
     emitted_dir_fds: set[tuple[int, int]] = set()
-    # Map (pid, fd) -> shared open-file-description write capture state
+    # Map (fd_owner, fd) -> shared open-file-description write capture state
     pid_write_fds: dict[tuple[int, int], dict[str, Any]] = {}
     pending: dict[tuple[int, str], tuple[float, str]] = {}
 
     fs_events: list[tuple[float, str, str, dict[str, Any] | None]] = []
     child_execs: list[dict[str, Any]] = []
     seen_root_exec = False
+
+    def _fd_owner(pid: int) -> int:
+        return pid_fd_group.get(pid, pid)
+
+    def _fs_owner(pid: int) -> int:
+        return pid_fs_group.get(pid, pid)
 
     def _parse_fd(tok: str) -> int | None:
         fd_str = tok.split("<", 1)[0].strip()
@@ -1643,9 +1672,10 @@ def _parse_strace_log(
             fs_events.append((flush_ts, "read", rec["rel"], None))
 
     def _release_fd(pid: int, fd: int, ts: float) -> None:
-        pid_dir_fds.pop((pid, fd), None)
-        emitted_dir_fds.discard((pid, fd))
-        rec = pid_write_fds.pop((pid, fd), None)
+        owner = _fd_owner(pid)
+        pid_dir_fds.pop((owner, fd), None)
+        emitted_dir_fds.discard((owner, fd))
+        rec = pid_write_fds.pop((owner, fd), None)
         if rec is not None:
             rec["refs"] = max(0, int(rec["refs"]) - 1)
             if rec["refs"] == 0:
@@ -1671,12 +1701,12 @@ def _parse_strace_log(
             return None
         if raw_path.startswith("/"):
             return os.path.normpath(raw_path)
-        base = pid_cwd.get(pid, sandbox_root)
+        base = pid_cwd.get(_fs_owner(pid), sandbox_root)
         if dirfd_token and dirfd_token != "AT_FDCWD":
             # strace may render dirfd as `3</path/to/dir>` or `3`
             fd_num = _parse_fd(dirfd_token)
             if fd_num is not None:
-                mapped = pid_dir_fds.get((pid, fd_num))
+                mapped = pid_dir_fds.get((_fd_owner(pid), fd_num))
                 if mapped:
                     base = mapped
                 elif "<" in dirfd_token and dirfd_token.endswith(">"):
@@ -1710,17 +1740,27 @@ def _parse_strace_log(
             return
 
         args = _split_strace_args(arg_str)
+        owner = _fd_owner(pid)
+        fs_owner = _fs_owner(pid)
         if name in ("clone", "clone3", "fork", "vfork") and ret_val > 0:
             child_pid = ret_val
-            if pid in pid_cwd:
-                pid_cwd[child_pid] = pid_cwd[pid]
-            for (p, fd), dir_p in list(pid_dir_fds.items()):
-                if p == pid:
-                    pid_dir_fds[(child_pid, fd)] = dir_p
-            for (p, fd), rec in list(pid_write_fds.items()):
-                if p == pid:
-                    pid_write_fds[(child_pid, fd)] = rec
-                    rec["refs"] = int(rec["refs"]) + 1
+            if name in ("clone", "clone3") and "CLONE_FS" in arg_str:
+                pid_fs_group[child_pid] = fs_owner
+            else:
+                pid_fs_group[child_pid] = child_pid
+                if fs_owner in pid_cwd:
+                    pid_cwd[child_pid] = pid_cwd[fs_owner]
+            if name in ("clone", "clone3") and "CLONE_FILES" in arg_str:
+                pid_fd_group[child_pid] = owner
+            else:
+                pid_fd_group[child_pid] = child_pid
+                for (p, fd), dir_p in list(pid_dir_fds.items()):
+                    if p == owner:
+                        pid_dir_fds[(child_pid, fd)] = dir_p
+                for (p, fd), rec in list(pid_write_fds.items()):
+                    if p == owner:
+                        pid_write_fds[(child_pid, fd)] = rec
+                        rec["refs"] = int(rec["refs"]) + 1
             return
         if name == "close" and len(args) >= 1:
             fd = _parse_fd(args[0])
@@ -1735,27 +1775,27 @@ def _parse_strace_log(
             if old_fd == new_fd:
                 return
             _release_fd(pid, new_fd, ts)
-            if (pid, old_fd) in pid_dir_fds:
-                pid_dir_fds[(pid, new_fd)] = pid_dir_fds[(pid, old_fd)]
-            if (pid, old_fd) in pid_write_fds:
-                rec = pid_write_fds[(pid, old_fd)]
-                pid_write_fds[(pid, new_fd)] = rec
+            if (owner, old_fd) in pid_dir_fds:
+                pid_dir_fds[(owner, new_fd)] = pid_dir_fds[(owner, old_fd)]
+            if (owner, old_fd) in pid_write_fds:
+                rec = pid_write_fds[(owner, old_fd)]
+                pid_write_fds[(owner, new_fd)] = rec
                 rec["refs"] = int(rec["refs"]) + 1
             return
         if name == "fcntl" and len(args) >= 2 and ("F_DUPFD" in args[1]):
             old_fd = _parse_fd(args[0])
             new_fd = ret_val
-            if old_fd is not None and (pid, old_fd) in pid_write_fds:
+            if old_fd is not None and (owner, old_fd) in pid_write_fds:
                 _release_fd(pid, new_fd, ts)
-                rec = pid_write_fds[(pid, old_fd)]
-                pid_write_fds[(pid, new_fd)] = rec
+                rec = pid_write_fds[(owner, old_fd)]
+                pid_write_fds[(owner, new_fd)] = rec
                 rec["refs"] = int(rec["refs"]) + 1
             return
         if name in ("write", "pwrite64") and len(args) >= 2 and ret_val > 0:
             fd = _parse_fd(args[0])
             if fd is None:
                 return
-            rec = pid_write_fds.get((pid, fd))
+            rec = pid_write_fds.get((owner, fd))
             if rec is None:
                 return
             rec["dirty"] = True
@@ -1773,12 +1813,12 @@ def _parse_strace_log(
             p = _extract_strace_quoted(args[0])
             resolved = _resolve_abs(pid, "AT_FDCWD", p or "")
             if resolved:
-                pid_cwd[pid] = resolved
+                pid_cwd[fs_owner] = resolved
             return
         if name == "fchdir" and len(args) >= 1:
             fd_num = _parse_fd(args[0])
-            if fd_num is not None and (pid, fd_num) in pid_dir_fds:
-                pid_cwd[pid] = pid_dir_fds[(pid, fd_num)]
+            if fd_num is not None and (owner, fd_num) in pid_dir_fds:
+                pid_cwd[fs_owner] = pid_dir_fds[(owner, fd_num)]
             return
         if name == "execve":
             if not seen_root_exec:
@@ -1813,15 +1853,15 @@ def _parse_strace_log(
             _release_fd(pid, ret_val, ts)
             if "O_DIRECTORY" in flags_str or "O_PATH" in flags_str:
                 if abs_p:
-                    pid_dir_fds[(pid, ret_val)] = abs_p
-                    emitted_dir_fds.discard((pid, ret_val))
+                    pid_dir_fds[(owner, ret_val)] = abs_p
+                    emitted_dir_fds.discard((owner, ret_val))
                 return
             rel = _to_sandbox_rel(abs_p, allow_root=False)
             if rel is None:
                 return
             is_write = any(fl in flags_str for fl in _STRACE_WRITE_FLAGS)
             if is_write:
-                pid_write_fds[(pid, ret_val)] = {
+                pid_write_fds[(owner, ret_val)] = {
                     "rel": rel,
                     "chunks": bytearray(),
                     "append": "O_APPEND" in flags_str,
@@ -1843,7 +1883,7 @@ def _parse_strace_log(
             fd_num = _parse_fd(args[0])
             if fd_num is None:
                 return
-            key = (pid, fd_num)
+            key = (owner, fd_num)
             if key in emitted_dir_fds:
                 return
             abs_dir = pid_dir_fds.get(key)
@@ -2363,10 +2403,11 @@ def _execute_compiled_runs(
     base_extra_env: dict[str, str] | None = None,
     needs_args_file: bool = True,
     signal_as_throw: bool = False,
+    force_real_io: bool = False,
 ) -> dict[str, Any]:
     """Run compiled/interpreted native command `runs` times with either real-IO strace+proxy or Host RPC."""
     exec_kind = prepared["executionKind"]
-    real_io = _is_real_io_task(prepared)
+    real_io = force_real_io or _is_real_io_task(prepared)
     stdin_text = prepared.get("stdin", "") if exec_kind == "cli" else ""
     first_res: dict[str, Any] | None = None
 
@@ -9273,6 +9314,728 @@ def _execute_dafny_native(
         )
 
 
+# ---------------------------------------------------------------------------
+# Go, Ruby, and PHP Native Runners (with strace real-IO side-effect capture)
+# ---------------------------------------------------------------------------
+
+_GO_CACHE_ROOT = Path(tempfile.gettempdir()) / "tinker-go-cache"
+_GO_BIN_CACHE_LOCK = threading.Lock()
+_GO_MAX_CACHED_BINS = 256
+
+
+def _resolve_local_or_nix_bin(name: str, extra_candidates: tuple[Path, ...] = ()) -> str:
+    found = shutil.which(name)
+    if found:
+        return found
+    home = Path.home()
+    candidates: list[Path] = [
+        home / ".local" / "bin" / name,
+        home / ".nix-profile" / "bin" / name,
+        Path("/home/werg/.nix-profile/bin") / name,
+        *extra_candidates,
+    ]
+    for cand in candidates:
+        if cand.is_file() and os.access(str(cand), os.X_OK):
+            return str(cand)
+    raise RuntimeError(
+        f"{name} binary not found in PATH, ~/.local/bin/{name}, or ~/.nix-profile/bin/{name}"
+    )
+
+
+def _resolve_go_bin() -> str:
+    return _resolve_local_or_nix_bin(
+        "go",
+        extra_candidates=(
+            Path.home() / ".local" / "go" / "bin" / "go",
+            Path("/usr/local/go/bin/go"),
+        ),
+    )
+
+
+def _resolve_ruby_bin() -> str:
+    return _resolve_local_or_nix_bin("ruby")
+
+
+def _resolve_php_bin() -> str:
+    return _resolve_local_or_nix_bin("php")
+
+
+def _strip_temp_dir_paths(text: str, dirs: tuple[Path, ...]) -> str:
+    out = text
+    seen: list[str] = []
+    for d in dirs:
+        for raw in (str(d), os.path.realpath(str(d))):
+            norm = raw.rstrip("/")
+            if norm and norm not in seen:
+                seen.append(norm)
+    # Longest paths first so nested subdirs (e.g. work_0) strip before root_dir
+    seen.sort(key=len, reverse=True)
+    for base in seen:
+        out = out.replace(base + "/", "")
+        out = out.replace(base, ".")
+    return out
+
+
+def _prune_go_bin_cache(bins_dir: Path) -> None:
+    try:
+        entries = sorted(
+            (p for p in bins_dir.iterdir() if p.is_file()),
+            key=lambda p: p.stat().st_mtime,
+        )
+        while len(entries) > _GO_MAX_CACHED_BINS:
+            victim = entries.pop(0)
+            victim.unlink(missing_ok=True)
+    except OSError:
+        pass
+
+
+def _infer_go_module_name(files: dict[str, str]) -> str:
+    """Infer Go module name from local subpackage imports when workspace lacks go.mod."""
+    pkg_dirs: set[str] = set()
+    for rel in files:
+        norm = rel.replace("\\", "/")
+        if norm.endswith(".go") and "/" in norm:
+            pkg_dirs.add(norm.rsplit("/", 1)[0])
+    if pkg_dirs:
+        import_re = re.compile(r'"([A-Za-z0-9._-]+(?:/[A-Za-z0-9._-]+)+)"')
+        for rel, content in sorted(files.items()):
+            if not rel.endswith(".go"):
+                continue
+            for m in import_re.finditer(content):
+                imp = m.group(1)
+                for sub in sorted(pkg_dirs, key=len, reverse=True):
+                    suffix = "/" + sub
+                    if imp.endswith(suffix) and len(imp) > len(suffix):
+                        return imp[: -len(suffix)]
+    return "tinkerapp"
+
+
+def _build_go_function_driver(entry_expr: str, import_path: str | None = None) -> str:
+    extra_import = f'\t__tinker_entry "{import_path}"\n' if import_path else ""
+    return (
+        "package main\n\n"
+        "import (\n"
+        '\t"bytes"\n'
+        '\t"encoding/json"\n'
+        '\t"fmt"\n'
+        '\t"os"\n'
+        '\t"reflect"\n'
+        f"{extra_import}"
+        ")\n\n"
+        "type __tinkerOutcome struct {\n"
+        '\tKind      string `json:"kind"`\n'
+        '\tArguments []any  `json:"arguments"`\n'
+        '\tValue     any    `json:"value"`\n'
+        "}\n\n"
+        "func main() {\n"
+        '\targsFile := os.Getenv("TINKER_ARGS_FILE")\n'
+        '\tresFile := os.Getenv("TINKER_RESULT_FILE")\n'
+        "\trawBytes, err := os.ReadFile(argsFile)\n"
+        "\tif err != nil {\n"
+        '\t\tfmt.Fprintf(os.Stderr, "read args: %v\\n", err)\n'
+        "\t\tos.Exit(1)\n"
+        "\t}\n"
+        "\tvar rawArgs []json.RawMessage\n"
+        "\tif err := json.Unmarshal(rawBytes, &rawArgs); err != nil {\n"
+        '\t\tfmt.Fprintf(os.Stderr, "decode args: %v\\n", err)\n'
+        "\t\tos.Exit(1)\n"
+        "\t}\n"
+        f"\tfnVal := reflect.ValueOf({entry_expr})\n"
+        "\tfnType := fnVal.Type()\n"
+        "\tif fnType.Kind() != reflect.Func {\n"
+        '\t\tfmt.Fprintf(os.Stderr, "entry is not a function\\n")\n'
+        "\t\tos.Exit(1)\n"
+        "\t}\n"
+        "\tnumIn := fnType.NumIn()\n"
+        "\tisVariadic := fnType.IsVariadic()\n"
+        "\tif (!isVariadic && len(rawArgs) != numIn) || (isVariadic && len(rawArgs) < numIn-1) {\n"
+        '\t\tfmt.Fprintf(os.Stderr, "argument count mismatch: got %d, want %d\\n", len(rawArgs), numIn)\n'
+        "\t\tos.Exit(1)\n"
+        "\t}\n"
+        "\tinVals := make([]reflect.Value, len(rawArgs))\n"
+        "\tfor i, raw := range rawArgs {\n"
+        "\t\tvar paramType reflect.Type\n"
+        "\t\tif isVariadic && i >= numIn-1 {\n"
+        "\t\t\tparamType = fnType.In(numIn - 1).Elem()\n"
+        "\t\t} else {\n"
+        "\t\t\tparamType = fnType.In(i)\n"
+        "\t\t}\n"
+        "\t\tptr := reflect.New(paramType)\n"
+        "\t\tif err := json.Unmarshal(raw, ptr.Interface()); err != nil {\n"
+        '\t\t\tfmt.Fprintf(os.Stderr, "unmarshal arg %d: %v\\n", i, err)\n'
+        "\t\t\tos.Exit(1)\n"
+        "\t\t}\n"
+        "\t\tinVals[i] = ptr.Elem()\n"
+        "\t}\n\n"
+        "\tvar outcome __tinkerOutcome\n"
+        "\tfunc() {\n"
+        "\t\tdefer func() {\n"
+        "\t\t\tif r := recover(); r != nil {\n"
+        "\t\t\t\toutArgs := make([]any, len(inVals))\n"
+        "\t\t\t\tfor i, v := range inVals {\n"
+        "\t\t\t\t\toutArgs[i] = v.Interface()\n"
+        "\t\t\t\t}\n"
+        "\t\t\t\toutcome = __tinkerOutcome{\n"
+        '\t\t\t\t\tKind:      "throw",\n'
+        "\t\t\t\t\tArguments: outArgs,\n"
+        "\t\t\t\t\tValue: map[string]any{\n"
+        '\t\t\t\t\t\t"name":    "GoPanic",\n'
+        '\t\t\t\t\t\t"message": fmt.Sprint(r),\n'
+        "\t\t\t\t\t},\n"
+        "\t\t\t\t}\n"
+        "\t\t\t}\n"
+        "\t\t}()\n"
+        "\t\tres := fnVal.Call(inVals)\n"
+        "\t\toutArgs := make([]any, len(inVals))\n"
+        "\t\tfor i, v := range inVals {\n"
+        "\t\t\toutArgs[i] = v.Interface()\n"
+        "\t\t}\n"
+        "\t\terrType := reflect.TypeOf((*error)(nil)).Elem()\n"
+        "\t\tif len(res) == 0 {\n"
+        '\t\t\toutcome = __tinkerOutcome{Kind: "return", Arguments: outArgs, Value: nil}\n'
+        "\t\t} else if len(res) == 1 {\n"
+        "\t\t\tif fnType.Out(0).Implements(errType) && !res[0].IsNil() {\n"
+        "\t\t\t\toutcome = __tinkerOutcome{\n"
+        '\t\t\t\t\tKind:      "throw",\n'
+        "\t\t\t\t\tArguments: outArgs,\n"
+        "\t\t\t\t\tValue: map[string]any{\n"
+        '\t\t\t\t\t\t"name":    "GoError",\n'
+        '\t\t\t\t\t\t"message": res[0].Interface().(error).Error(),\n'
+        "\t\t\t\t\t},\n"
+        "\t\t\t\t}\n"
+        "\t\t\t} else {\n"
+        '\t\t\t\toutcome = __tinkerOutcome{Kind: "return", Arguments: outArgs, Value: res[0].Interface()}\n'
+        "\t\t\t}\n"
+        "\t\t} else if len(res) == 2 && fnType.Out(1).Implements(errType) {\n"
+        "\t\t\tif !res[1].IsNil() {\n"
+        "\t\t\t\toutcome = __tinkerOutcome{\n"
+        '\t\t\t\t\tKind:      "throw",\n'
+        "\t\t\t\t\tArguments: outArgs,\n"
+        "\t\t\t\t\tValue: map[string]any{\n"
+        '\t\t\t\t\t\t"name":    "GoError",\n'
+        '\t\t\t\t\t\t"message": res[1].Interface().(error).Error(),\n'
+        "\t\t\t\t\t},\n"
+        "\t\t\t\t}\n"
+        "\t\t\t} else {\n"
+        '\t\t\t\toutcome = __tinkerOutcome{Kind: "return", Arguments: outArgs, Value: res[0].Interface()}\n'
+        "\t\t\t}\n"
+        "\t\t} else {\n"
+        "\t\t\tvals := make([]any, len(res))\n"
+        "\t\t\tfor i, rv := range res {\n"
+        "\t\t\t\tvals[i] = rv.Interface()\n"
+        "\t\t\t}\n"
+        '\t\t\toutcome = __tinkerOutcome{Kind: "return", Arguments: outArgs, Value: vals}\n'
+        "\t\t}\n"
+        "\t}()\n\n"
+        "\tvar buf bytes.Buffer\n"
+        "\tenc := json.NewEncoder(&buf)\n"
+        "\tenc.SetEscapeHTML(false)\n"
+        "\tif err := enc.Encode(outcome); err != nil {\n"
+        '\t\tfmt.Fprintf(os.Stderr, "encode outcome: %v\\n", err)\n'
+        "\t\tos.Exit(1)\n"
+        "\t}\n"
+        "\tif err := os.WriteFile(resFile, bytes.TrimSpace(buf.Bytes()), 0644); err != nil {\n"
+        '\t\tfmt.Fprintf(os.Stderr, "write result: %v\\n", err)\n'
+        "\t\tos.Exit(1)\n"
+        "\t}\n"
+        "}\n"
+    )
+
+
+def _execute_go_native(
+    prepared: dict[str, Any],
+    *,
+    instrument: bool,
+    runs: int = 2,
+) -> dict[str, Any]:
+    go_bin = _resolve_go_bin()
+    timeout_s = max(10.0, prepared["timeoutMs"] / 1000.0)
+    exec_kind = prepared["executionKind"]
+    multifile = is_multifile_task(prepared)
+
+    gocache_dir = _GO_CACHE_ROOT / "gocache"
+    gopath_dir = _GO_CACHE_ROOT / "gopath"
+    bins_cache = _GO_CACHE_ROOT / "bins"
+    gocache_dir.mkdir(parents=True, exist_ok=True)
+    gopath_dir.mkdir(parents=True, exist_ok=True)
+    bins_cache.mkdir(parents=True, exist_ok=True)
+
+    with tempfile.TemporaryDirectory(prefix="tinker-go-") as td:
+        build_dir = Path(td)
+        file_map: dict[str, str] = {}
+        if multifile:
+            entry_rel = _safe_sandbox_rel_path(prepared["entryFile"])
+            for rel, content in sorted(prepared["files"].items()):
+                file_map[_safe_sandbox_rel_path(rel)] = content
+        else:
+            entry_rel = "main.go"
+            src = prepared["source"]
+            if exec_kind == "function":
+                m_pkg = re.search(r"^\s*package\s+([A-Za-z_][A-Za-z0-9_]*)\b", src, re.MULTILINE)
+                if m_pkg is None:
+                    src = "package main\n\n" + src
+                elif m_pkg.group(1) != "main":
+                    src = src[: m_pkg.start(1)] + "main" + src[m_pkg.end(1) :]
+            file_map[entry_rel] = src
+
+        if "go.mod" not in file_map:
+            mod_name = _infer_go_module_name(file_map)
+            file_map["go.mod"] = f"module {mod_name}\n\ngo 1.24\n"
+
+        m_mod = re.search(r"^\s*module\s+(\S+)", file_map["go.mod"], re.MULTILINE)
+        module_name = m_mod.group(1) if m_mod else "tinkerapp"
+
+        entry_dir_rel = entry_rel.rsplit("/", 1)[0] if "/" in entry_rel else ""
+        entry_src = file_map[entry_rel]
+        m_epkg = re.search(r"^\s*package\s+([A-Za-z_][A-Za-z0-9_]*)\b", entry_src, re.MULTILINE)
+        entry_pkg_name = m_epkg.group(1) if m_epkg else "main"
+
+        if exec_kind == "function":
+            entry_sym = str(prepared["entry"]).strip()
+            if "." in entry_sym:
+                entry_sym = entry_sym.rsplit(".", 1)[-1]
+            if entry_pkg_name == "main":
+                file_map[entry_rel] = re.sub(
+                    r"^(\s*func\s+)main(\s*\()",
+                    r"\1__tinker_orig_main\2",
+                    entry_src,
+                    count=1,
+                    flags=re.MULTILINE,
+                )
+                driver_rel = (f"{entry_dir_rel}/tinker_go_driver_gen.go") if entry_dir_rel else "tinker_go_driver_gen.go"
+                file_map[driver_rel] = _build_go_function_driver(entry_sym)
+                build_target = f"./{entry_dir_rel}" if entry_dir_rel else "."
+            else:
+                import_path = f"{module_name}/{entry_dir_rel}" if entry_dir_rel else module_name
+                file_map["tinker_driver_cmd/main.go"] = _build_go_function_driver(
+                    f"__tinker_entry.{entry_sym}",
+                    import_path=import_path,
+                )
+                build_target = "./tinker_driver_cmd"
+        else:
+            build_target = f"./{entry_dir_rel}" if entry_dir_rel else "."
+
+        cache_payload = {
+            "go_bin": go_bin,
+            "files": sorted(file_map.items()),
+            "build_target": build_target,
+            "exec_kind": exec_kind,
+            "entry": prepared["entry"],
+        }
+        bin_key = _sha256(cache_payload)
+        cached_bin = bins_cache / f"go_{bin_key[:24]}"
+
+        with _GO_BIN_CACHE_LOCK:
+            if not cached_bin.is_file():
+                for rel, content in file_map.items():
+                    p = build_dir / rel
+                    p.parent.mkdir(parents=True, exist_ok=True)
+                    p.write_text(content, encoding="utf-8")
+
+                tmp_out_bin = build_dir / "prog"
+                comp_env = dict(os.environ)
+                comp_env["GOCACHE"] = str(gocache_dir)
+                comp_env["GOPATH"] = str(gopath_dir)
+                comp_env["GOMODCACHE"] = str(gopath_dir / "pkg" / "mod")
+                comp_env["GOPROXY"] = "off"
+                comp_env["GOFLAGS"] = ""
+                comp_env["CGO_ENABLED"] = "0"
+
+                comp = subprocess.run(
+                    [go_bin, "build", "-o", str(tmp_out_bin), build_target],
+                    cwd=str(build_dir),
+                    env=comp_env,
+                    capture_output=True,
+                    text=True,
+                    timeout=max(45.0, timeout_s),
+                    check=False,
+                )
+                if comp.returncode != 0 or not tmp_out_bin.is_file():
+                    err_text = (comp.stderr or comp.stdout).strip()
+                    raise RuntimeError(f"go build failed (instrument={instrument}):\n{err_text[:2500]}")
+                tmp_cached = bins_cache / f".tmp_{bin_key[:24]}_{os.getpid()}"
+                shutil.copy2(tmp_out_bin, tmp_cached)
+                tmp_cached.replace(cached_bin)
+                _prune_go_bin_cache(bins_cache)
+
+        cmd = [str(cached_bin)]
+        if exec_kind == "cli":
+            cmd.extend(prepared.get("argv") or [])
+        return _execute_compiled_runs(
+            prepared,
+            lang_label="Go",
+            cmd=cmd,
+            build_dir=build_dir,
+            instrument=instrument,
+            runs=runs,
+            timeout_s=timeout_s,
+            needs_host=False,
+            base_extra_env={"GOMAXPROCS": "1"},
+            force_real_io=True,
+        )
+
+
+RUBY_FUNCTION_HARNESS = r"""
+require "json"
+
+entry_file = ENV.fetch("TINKER_RUBY_ENTRY_FILE")
+entry_fn = ENV.fetch("TINKER_RUBY_ENTRY_FN", "run")
+args_file = ENV.fetch("TINKER_RUBY_ARGS_FILE")
+result_file = ENV.fetch("TINKER_RUBY_RESULT_FILE")
+
+args = JSON.parse(File.read(args_file, encoding: "UTF-8"))
+raise "Decoded args must be Array" unless args.is_a?(Array)
+
+load entry_file
+
+def __tinker_resolve_const(path)
+  path.split("::").reject(&:empty?).reduce(Object) { |mod, name| mod.const_get(name) }
+end
+
+if entry_fn.include?("#")
+  cls_path, meth = entry_fn.split("#", 2)
+  callable = __tinker_resolve_const(cls_path).new.method(meth)
+elsif entry_fn.include?(".")
+  parts = entry_fn.split(".")
+  recv = __tinker_resolve_const(parts[0...-1].join("::"))
+  callable = recv.method(parts[-1])
+elsif entry_fn.include?("::")
+  parts = entry_fn.split("::")
+  recv = __tinker_resolve_const(parts[0...-1].join("::"))
+  callable = recv.method(parts[-1])
+else
+  callable = method(entry_fn)
+end
+
+begin
+  val = callable.call(*args)
+  out = { "kind" => "return", "arguments" => args, "value" => val }
+rescue StandardError => e
+  out = {
+    "kind" => "throw",
+    "arguments" => args,
+    "value" => { "name" => e.class.name, "message" => e.message.to_s },
+  }
+end
+
+File.write(result_file, JSON.generate(out), encoding: "UTF-8")
+""".strip() + "\n"
+
+
+def _execute_ruby_native(
+    prepared: dict[str, Any],
+    *,
+    instrument: bool,
+    runs: int = 2,
+) -> dict[str, Any]:
+    ruby_bin = _resolve_ruby_bin()
+    timeout_s = max(5.0, prepared["timeoutMs"] / 1000.0)
+    multifile = is_multifile_task(prepared)
+    execution_kind = prepared["executionKind"]
+    argv = list(prepared.get("argv") or [])
+    stdin_text = str(prepared.get("stdin") or "")
+
+    with tempfile.TemporaryDirectory(prefix="tinker-ruby-") as td:
+        root_dir = Path(td)
+        meta_dir = root_dir / "meta"
+        meta_dir.mkdir(parents=True, exist_ok=True)
+        harness_path = meta_dir / "__tinker_ruby_harness.rb"
+        if execution_kind == "function":
+            harness_path.write_text(RUBY_FUNCTION_HARNESS, encoding="utf-8")
+
+        first_res: dict[str, Any] | None = None
+        for run_idx in range(runs):
+            trace_file = (meta_dir / f"trace_{run_idx}.jsonl") if instrument else None
+            if trace_file is not None and trace_file.exists():
+                trace_file.unlink()
+
+            extra_env: dict[str, str] = {
+                "LC_ALL": "C",
+                "LANG": "C",
+                "TZ": "UTC",
+            }
+            if trace_file is not None:
+                extra_env["TINKER_TRACE_FILE"] = str(trace_file)
+
+            with _RealIoRunContext(
+                prepared,
+                root_dir=root_dir,
+                run_idx=run_idx,
+                extra_env=extra_env,
+                trace_file=trace_file,
+                instrument=instrument,
+            ) as io_ctx:
+                sandbox_dir = io_ctx.sandbox_dir
+                script_rel_paths: set[str] = set()
+                if multifile:
+                    for rel, content in prepared["files"].items():
+                        norm_rel = _safe_sandbox_rel_path(rel)
+                        script_rel_paths.add(norm_rel)
+                        sp = sandbox_dir / norm_rel
+                        sp.parent.mkdir(parents=True, exist_ok=True)
+                        sp.write_text(content, encoding="utf-8")
+                    entry_rel = _safe_sandbox_rel_path(prepared["entryFile"])
+                    entry_script_arg = entry_rel
+                    entry_script_abs = sandbox_dir / entry_rel
+                else:
+                    entry_script_abs = meta_dir / "solution.rb"
+                    entry_script_abs.write_text(prepared["source"], encoding="utf-8")
+                    entry_script_arg = str(entry_script_abs)
+                io_ctx.add_ignore_paths(script_rel_paths)
+
+                inc_flags = ["-EUTF-8:UTF-8", f"-I{sandbox_dir}"]
+                for sub in ("lib", "src"):
+                    if (sandbox_dir / sub).is_dir():
+                        inc_flags.append(f"-I{sandbox_dir / sub}")
+
+                run_env = dict(io_ctx.run_env)
+                res_file: Path | None = None
+                if execution_kind == "function":
+                    args_file = meta_dir / f"args_{run_idx}.json"
+                    res_file = meta_dir / f"res_{run_idx}.json"
+                    if res_file.exists():
+                        res_file.unlink()
+                    args_file.write_text(_json_compact(encode_readable(prepared["args"])), encoding="utf-8")
+                    run_env["TINKER_RUBY_ENTRY_FILE"] = str(entry_script_abs)
+                    run_env["TINKER_RUBY_ENTRY_FN"] = str(prepared["entry"])
+                    run_env["TINKER_RUBY_ARGS_FILE"] = str(args_file)
+                    run_env["TINKER_RUBY_RESULT_FILE"] = str(res_file)
+                    cmd = [ruby_bin, *inc_flags, str(harness_path)]
+                else:
+                    cmd = [ruby_bin, *inc_flags, entry_script_arg, *argv]
+
+                run_cmd = io_ctx.wrap_cmd(cmd)
+                proc = _run_binary_clean_env(
+                    run_cmd,
+                    cwd=sandbox_dir,
+                    stdin_text=stdin_text,
+                    timeout_s=timeout_s,
+                    env=run_env,
+                )
+
+                strip_dirs = (sandbox_dir, meta_dir, root_dir)
+                if execution_kind == "cli":
+                    outcome: dict[str, Any] = {
+                        "kind": "cli",
+                        "exitCode": int(proc.returncode),
+                        "stdout": _strip_temp_dir_paths(io_ctx.normalize_text(proc.stdout), strip_dirs),
+                        "stderr": _strip_temp_dir_paths(io_ctx.normalize_text(proc.stderr), strip_dirs),
+                    }
+                else:
+                    assert res_file is not None
+                    if proc.returncode != 0 or not res_file.exists():
+                        err_msg = _strip_temp_dir_paths(proc.stderr.strip() or proc.stdout.strip(), strip_dirs)
+                        raise RuntimeError(f"Ruby execution failed (rc={proc.returncode}): {err_msg[:2000]}")
+                    payload = json.loads(res_file.read_text(encoding="utf-8"))
+                    out_kind = payload.get("kind")
+                    _demand(out_kind in ("return", "throw"), f"Invalid Ruby harness outcome kind: {out_kind!r}")
+                    out_args = io_ctx.normalize_value(decode_readable(payload.get("arguments", [])))
+                    out_val = io_ctx.normalize_value(decode_readable(payload.get("value")))
+                    outcome = {
+                        "kind": out_kind,
+                        "graph": describe_graph([*out_args, out_val], allow_exceptions=True),
+                    }
+                raw_trace = trace_file.read_text(encoding="utf-8", errors="replace") if (trace_file and trace_file.exists()) else ""
+                cur = io_ctx.finalize(outcome=outcome, raw_trace=raw_trace)
+
+            if first_res is None:
+                first_res = cur
+            else:
+                _demand(cur["outcome"] == first_res["outcome"], "Non-deterministic Ruby outcome across 2x runs")
+                _demand(cur["effects"] == first_res["effects"], "Non-deterministic Ruby effects across 2x runs")
+                _demand(cur["finalWorld"] == first_res["finalWorld"], "Non-deterministic Ruby world across 2x runs")
+        assert first_res is not None
+        return first_res
+
+
+PHP_FUNCTION_HARNESS = r"""<?php
+$__entry_file = getenv('TINKER_PHP_ENTRY_FILE');
+$__entry_fn = getenv('TINKER_PHP_ENTRY_FN') ?: 'run';
+$__args_file = getenv('TINKER_PHP_ARGS_FILE');
+$__result_file = getenv('TINKER_PHP_RESULT_FILE');
+
+$__args_raw = file_get_contents($__args_file);
+$__args = json_decode($__args_raw, true, 512, JSON_THROW_ON_ERROR);
+if (!is_array($__args)) {
+    fwrite(STDERR, "Decoded args must be array\n");
+    exit(1);
+}
+
+require_once $__entry_file;
+
+$__callable = $__entry_fn;
+if (strpos($__entry_fn, '::') !== false) {
+    $__callable = explode('::', $__entry_fn, 2);
+} elseif (strpos($__entry_fn, '.') !== false) {
+    $__callable = explode('.', $__entry_fn, 2);
+}
+if (!is_callable($__callable)) {
+    fwrite(STDERR, "Entry callable not found: " . $__entry_fn . "\n");
+    exit(1);
+}
+
+$__call_args = [];
+foreach ($__args as $__k => $__v) {
+    $__call_args[$__k] = &$__args[$__k];
+}
+
+try {
+    $__val = call_user_func_array($__callable, $__call_args);
+    $__out = [
+        'kind' => 'return',
+        'arguments' => $__args,
+        'value' => $__val,
+    ];
+} catch (\Throwable $__e) {
+    $__out = [
+        'kind' => 'throw',
+        'arguments' => $__args,
+        'value' => [
+            'name' => get_class($__e),
+            'message' => $__e->getMessage(),
+        ],
+    ];
+}
+
+$__json = json_encode($__out, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+file_put_contents($__result_file, $__json);
+""".strip() + "\n"
+
+
+def _execute_php_native(
+    prepared: dict[str, Any],
+    *,
+    instrument: bool,
+    runs: int = 2,
+) -> dict[str, Any]:
+    php_bin = _resolve_php_bin()
+    timeout_s = max(5.0, prepared["timeoutMs"] / 1000.0)
+    multifile = is_multifile_task(prepared)
+    execution_kind = prepared["executionKind"]
+    argv = list(prepared.get("argv") or [])
+    stdin_text = str(prepared.get("stdin") or "")
+
+    with tempfile.TemporaryDirectory(prefix="tinker-php-") as td:
+        root_dir = Path(td)
+        meta_dir = root_dir / "meta"
+        meta_dir.mkdir(parents=True, exist_ok=True)
+        harness_path = meta_dir / "__tinker_php_harness.php"
+        if execution_kind == "function":
+            harness_path.write_text(PHP_FUNCTION_HARNESS, encoding="utf-8")
+
+        first_res: dict[str, Any] | None = None
+        for run_idx in range(runs):
+            trace_file = (meta_dir / f"trace_{run_idx}.jsonl") if instrument else None
+            if trace_file is not None and trace_file.exists():
+                trace_file.unlink()
+
+            extra_env: dict[str, str] = {
+                "LC_ALL": "C",
+                "LANG": "C",
+                "TZ": "UTC",
+            }
+            if trace_file is not None:
+                extra_env["TINKER_TRACE_FILE"] = str(trace_file)
+
+            with _RealIoRunContext(
+                prepared,
+                root_dir=root_dir,
+                run_idx=run_idx,
+                extra_env=extra_env,
+                trace_file=trace_file,
+                instrument=instrument,
+            ) as io_ctx:
+                sandbox_dir = io_ctx.sandbox_dir
+                script_rel_paths: set[str] = set()
+                if multifile:
+                    for rel, content in prepared["files"].items():
+                        norm_rel = _safe_sandbox_rel_path(rel)
+                        script_rel_paths.add(norm_rel)
+                        sp = sandbox_dir / norm_rel
+                        sp.parent.mkdir(parents=True, exist_ok=True)
+                        sp.write_text(content, encoding="utf-8")
+                    entry_rel = _safe_sandbox_rel_path(prepared["entryFile"])
+                    entry_script_arg = entry_rel
+                    entry_script_abs = sandbox_dir / entry_rel
+                else:
+                    entry_script_abs = meta_dir / "solution.php"
+                    entry_script_abs.write_text(prepared["source"], encoding="utf-8")
+                    entry_script_arg = str(entry_script_abs)
+                io_ctx.add_ignore_paths(script_rel_paths)
+
+                inc_parts = [".", str(sandbox_dir)]
+                for sub in ("src", "lib"):
+                    if (sandbox_dir / sub).is_dir():
+                        inc_parts.append(str(sandbox_dir / sub))
+                php_flags = [
+                    "-d",
+                    "display_errors=stderr",
+                    "-d",
+                    "error_reporting=E_ALL",
+                    "-d",
+                    f"include_path={':'.join(inc_parts)}",
+                ]
+
+                run_env = dict(io_ctx.run_env)
+                res_file: Path | None = None
+                if execution_kind == "function":
+                    args_file = meta_dir / f"args_{run_idx}.json"
+                    res_file = meta_dir / f"res_{run_idx}.json"
+                    if res_file.exists():
+                        res_file.unlink()
+                    args_file.write_text(_json_compact(encode_readable(prepared["args"])), encoding="utf-8")
+                    run_env["TINKER_PHP_ENTRY_FILE"] = str(entry_script_abs)
+                    run_env["TINKER_PHP_ENTRY_FN"] = str(prepared["entry"])
+                    run_env["TINKER_PHP_ARGS_FILE"] = str(args_file)
+                    run_env["TINKER_PHP_RESULT_FILE"] = str(res_file)
+                    cmd = [php_bin, *php_flags, str(harness_path)]
+                else:
+                    cmd = [php_bin, *php_flags, entry_script_arg, *argv]
+
+                run_cmd = io_ctx.wrap_cmd(cmd)
+                proc = _run_binary_clean_env(
+                    run_cmd,
+                    cwd=sandbox_dir,
+                    stdin_text=stdin_text,
+                    timeout_s=timeout_s,
+                    env=run_env,
+                )
+
+                strip_dirs = (sandbox_dir, meta_dir, root_dir)
+                if execution_kind == "cli":
+                    outcome: dict[str, Any] = {
+                        "kind": "cli",
+                        "exitCode": int(proc.returncode),
+                        "stdout": _strip_temp_dir_paths(io_ctx.normalize_text(proc.stdout), strip_dirs),
+                        "stderr": _strip_temp_dir_paths(io_ctx.normalize_text(proc.stderr), strip_dirs),
+                    }
+                else:
+                    assert res_file is not None
+                    if proc.returncode != 0 or not res_file.exists():
+                        err_msg = _strip_temp_dir_paths(proc.stderr.strip() or proc.stdout.strip(), strip_dirs)
+                        raise RuntimeError(f"PHP execution failed (rc={proc.returncode}): {err_msg[:2000]}")
+                    payload = json.loads(res_file.read_text(encoding="utf-8"))
+                    out_kind = payload.get("kind")
+                    _demand(out_kind in ("return", "throw"), f"Invalid PHP harness outcome kind: {out_kind!r}")
+                    out_args = io_ctx.normalize_value(decode_readable(payload.get("arguments", [])))
+                    out_val = io_ctx.normalize_value(decode_readable(payload.get("value")))
+                    outcome = {
+                        "kind": out_kind,
+                        "graph": describe_graph([*out_args, out_val], allow_exceptions=True),
+                    }
+                raw_trace = trace_file.read_text(encoding="utf-8", errors="replace") if (trace_file and trace_file.exists()) else ""
+                cur = io_ctx.finalize(outcome=outcome, raw_trace=raw_trace)
+
+            if first_res is None:
+                first_res = cur
+            else:
+                _demand(cur["outcome"] == first_res["outcome"], "Non-deterministic PHP outcome across 2x runs")
+                _demand(cur["effects"] == first_res["effects"], "Non-deterministic PHP effects across 2x runs")
+                _demand(cur["finalWorld"] == first_res["finalWorld"], "Non-deterministic PHP world across 2x runs")
+        assert first_res is not None
+        return first_res
+
+
 def _execute_native(prepared: dict[str, Any], *, instrument: bool, runs: int = 2) -> dict[str, Any]:
     lang = prepared["language"]
     if lang == "java":
@@ -9305,6 +10068,12 @@ def _execute_native(prepared: dict[str, Any], *, instrument: bool, runs: int = 2
         return _execute_lean_native(prepared, instrument=instrument, runs=runs)
     if lang == "dafny":
         return _execute_dafny_native(prepared, instrument=instrument, runs=runs)
+    if lang == "go":
+        return _execute_go_native(prepared, instrument=instrument, runs=runs)
+    if lang == "ruby":
+        return _execute_ruby_native(prepared, instrument=instrument, runs=runs)
+    if lang == "php":
+        return _execute_php_native(prepared, instrument=instrument, runs=runs)
     raise ValueError(f"Unsupported language: {lang!r}")
 
 
