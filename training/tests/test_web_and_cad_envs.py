@@ -7,6 +7,7 @@ from pathlib import Path
 import unittest
 
 from tinker_multimodal.mesh_cad_env import MeshCadEnv
+from tinker_multimodal.multi_env import classify_interactive_env, create_interactive_env
 from tinker_multimodal.visual_loop import format_tool_call
 from tinker_multimodal.web_repo_env import WebRepoEnv
 
@@ -78,6 +79,17 @@ class TestWebRepoAndMeshCadEnvs(unittest.TestCase):
         self.assertTrue(s4.done)
         self.assertTrue(s4.passed)
         self.assertEqual(s4.reward, 1.0)
+
+    def test_unified_multi_env_classifier_and_factory(self) -> None:
+        self.assertEqual(classify_interactive_env({"schema": "tinker-formal-repair/v1"}), "formal_loop")
+        self.assertEqual(classify_interactive_env({"verifier": {"kind": "multifile_web_stateful"}}), "web_repo")
+        self.assertEqual(classify_interactive_env({"verifier": {"kind": "native_mesh_repair_export"}}), "mesh_cad")
+        self.assertEqual(classify_interactive_env({"verifier": {"kind": "svg_render_match"}}), "visual_loop")
+        eval_path = _REPO_ROOT / "runs" / "3d-model-bench-v1" / "native-3d-eval.jsonl"
+        if eval_path.is_file():
+            row = json.loads(eval_path.read_text(encoding="utf-8").splitlines()[0])
+            env = create_interactive_env(row)
+            self.assertIsInstance(env, MeshCadEnv)
 
 
 if __name__ == "__main__":
