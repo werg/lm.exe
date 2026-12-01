@@ -2402,21 +2402,25 @@ def verify_track2_prediction(row: dict[str, Any], pred_text: str | None = None) 
     if algo_key == "scipy_minres":
         x_c = np.asarray(cand_out, dtype=np.float64)
         b = np.asarray(pos_cand[1], dtype=np.float64)
+        if x_c.shape != b.shape or not np.all(np.isfinite(x_c)):
+            return {"passed": False, "score": 0.1, "reason": "bad_minres_shape_or_nan", "kind": "sparse_linalg_graph"}
         sh = float(extra_kwargs.get("shift", 1.35))
         M = (A - sh * sp.eye(n, format="csr")).tocsr()
         res = float(np.linalg.norm(M @ x_c - b) / max(np.linalg.norm(b), 1e-12))
-        if res > 1e-6:
+        if not math.isfinite(res) or res > 1e-6:
             return {"passed": False, "score": 0.25, "reason": f"minres_residual_high:{res:.3e}", "kind": "sparse_linalg_graph"}
         return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "residual": round(res, 12), "dense_free": True}
 
     if algo_key == "sparse_ridge_lsqr":
         x_c = np.asarray(cand_out, dtype=np.float64)
         b = np.asarray(pos_cand[1], dtype=np.float64)
+        if x_c.shape != b.shape or not np.all(np.isfinite(x_c)):
+            return {"passed": False, "score": 0.1, "reason": "bad_ridge_shape_or_nan", "kind": "sparse_linalg_graph"}
         lam = float(extra_kwargs.get("lam", 0.5))
         rhs = A.T @ b
         lhs = A.T @ (A @ x_c) + lam * x_c
         res = float(np.linalg.norm(lhs - rhs) / max(np.linalg.norm(rhs), 1e-12))
-        if res > 1e-6:
+        if not math.isfinite(res) or res > 1e-6:
             return {"passed": False, "score": 0.25, "reason": f"ridge_normal_residual:{res:.3e}", "kind": "sparse_linalg_graph"}
         return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "residual": round(res, 12), "dense_free": True}
 
@@ -2448,8 +2452,8 @@ def verify_track2_prediction(row: dict[str, Any], pred_text: str | None = None) 
             return {"passed": False, "score": 0.1, "reason": "expected_eigenpair_tuple", "kind": "sparse_linalg_graph"}
         lam_c, v_c = float(cand_out[0]), np.asarray(cand_out[1], dtype=np.float64)
         lam_r, _ = float(ref_out[0]), np.asarray(ref_out[1], dtype=np.float64)
-        if v_c.shape != (n,) or not np.all(np.isfinite(v_c)):
-            return {"passed": False, "score": 0.1, "reason": "bad_eigvec", "kind": "sparse_linalg_graph"}
+        if not math.isfinite(lam_c) or v_c.shape != (n,) or not np.all(np.isfinite(v_c)):
+            return {"passed": False, "score": 0.1, "reason": "bad_eigvec_or_nan", "kind": "sparse_linalg_graph"}
         if abs(float(np.linalg.norm(v_c)) - 1.0) > 1e-5:
             return {"passed": False, "score": 0.2, "reason": "eigvec_not_unit", "kind": "sparse_linalg_graph"}
         if abs(lam_c - lam_r) > 1e-5 * max(1.0, abs(lam_r)):
@@ -2467,7 +2471,7 @@ def verify_track2_prediction(row: dict[str, Any], pred_text: str | None = None) 
             op = A
             null_dot = 0.0
         eig_res = float(np.linalg.norm(op @ v_c - lam_c * v_c))
-        if eig_res > 1e-5 or null_dot > 1e-5:
+        if not (math.isfinite(eig_res) and math.isfinite(null_dot)) or eig_res > 1e-5 or null_dot > 1e-5:
             return {"passed": False, "score": 0.3, "reason": f"eig_res={eig_res:.3e},null_dot={null_dot:.3e}", "kind": "sparse_linalg_graph"}
         return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "eig_residual": round(eig_res, 12), "dense_free": True}
 
@@ -2478,8 +2482,8 @@ def verify_track2_prediction(row: dict[str, Any], pred_text: str | None = None) 
         w_c, V_c = np.asarray(cand_out[0], dtype=np.float64), np.asarray(cand_out[1], dtype=np.float64)
         w_r, _ = np.asarray(ref_out[0], dtype=np.float64), np.asarray(ref_out[1], dtype=np.float64)
         k = w_r.shape[0]
-        if w_c.shape != (k,) or V_c.shape != (n, k):
-            return {"passed": False, "score": 0.1, "reason": "bad_spectral_shape", "kind": "sparse_linalg_graph"}
+        if w_c.shape != (k,) or V_c.shape != (n, k) or not (np.all(np.isfinite(w_c)) and np.all(np.isfinite(V_c))):
+            return {"passed": False, "score": 0.1, "reason": "bad_spectral_shape_or_nan", "kind": "sparse_linalg_graph"}
         if not np.allclose(np.sort(w_c), np.sort(w_r), atol=1e-5, rtol=1e-5):
             return {"passed": False, "score": 0.2, "reason": "spectral_eigvals_mismatch", "kind": "sparse_linalg_graph"}
         ortho_err = float(np.linalg.norm(V_c.T @ V_c - np.eye(k)))
@@ -2487,7 +2491,7 @@ def verify_track2_prediction(row: dict[str, Any], pred_text: str | None = None) 
         D = sp.diags(1.0 / np.sqrt(deg), format="csr")
         L_sym = (sp.eye(n, format="csr") - D @ A @ D).tocsr()
         res_err = float(np.linalg.norm(L_sym @ V_c - V_c * w_c[None, :]))
-        if ortho_err > 1e-5 or res_err > 1e-5:
+        if not (math.isfinite(ortho_err) and math.isfinite(res_err)) or ortho_err > 1e-5 or res_err > 1e-5:
             return {"passed": False, "score": 0.3, "reason": f"spectral_ortho={ortho_err:.3e},res={res_err:.3e}", "kind": "sparse_linalg_graph"}
         return {"passed": True, "score": 1.0, "reason": "ok", "kind": "sparse_linalg_graph", "n": n, "eig_residual": round(res_err, 12), "dense_free": True}
 

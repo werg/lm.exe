@@ -25,6 +25,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import dataclass
 import json
+import math
 from pathlib import Path
 import sys
 import tempfile
@@ -82,6 +83,14 @@ def classify_lora_module(prefix: str) -> str:
     return "other"
 
 
+def _lowrank_frob_norm(B: torch.Tensor, A: torch.Tensor) -> float:
+    """Exact Frobenius norm `||B @ A||_F` in O((d_out + d_in) * r^2) without materializing `B @ A`."""
+    gb = B.T @ B  # [r, r]
+    ga = A @ A.T  # [r, r]
+    val = float((gb * ga).sum().item())
+    return math.sqrt(max(0.0, val))
+
+
 def qr_svd_merge_lora_pair(
     a_main: torch.Tensor,
     b_main: torch.Tensor,
@@ -94,6 +103,7 @@ def qr_svd_merge_lora_pair(
     orthogonal_project_spec: bool = False,
     graft_row_ids: tuple[int, ...] | None = None,
     graft_row_boost: float = 1.0,
+    max_normal_vocab_err: float | None = 0.05,
 ) -> tuple[torch.Tensor, torch.Tensor, dict[str, float]]:
     """Compute exact Frobenius-optimal rank-r merge of `w_main*(B1@A1) + w_spec*(B2@A2)`.
 
@@ -216,12 +226,33 @@ def qr_svd_merge_lora_pair(
         "kept_energy": round(1.0 - dropped_sq / max(total_sq, 1e-18), 6),
     }
     if valid_graft:
-        # Exact verification on grafted rows (cheap: only 17 rows!)
+        # Exact verification on grafted rows (cheap: only ~17 rows!)
         target_graft = B2[valid_graft, :] @ A2
         merged_graft = B_m[valid_graft, :] @ A_m
         g_err = float((merged_graft - target_graft).norm().item())
         g_ref = float(target_graft.norm().item())
         diag["graft_rel_err"] = round(g_err / max(g_ref, 1e-12), 6)
+
+        # Exact unboosted verification on ordinary (non-grafted) rows via Gram trick (O(d_vocab * r^2))
+        norm_mask = torch.ones(B1.shape[0], dtype=torch.bool)
+        norm_mask[valid_graft] = False
+        B1_norm = B1[norm_mask, :]
+        Bm_norm = B_m[norm_mask, :]
+        ref_norm = _lowrank_frob_norm(B1_norm, A1)
+        if ref_norm > 1e-12:
+            B_diff = torch.cat([Bm_norm, -B1_norm], dim=1)
+            A_diff = torch.cat([A_m, A1], dim=0)
+            n_err = _lowrank_frob_norm(B_diff, A_diff) / ref_norm
+        else:
+            n_err = 0.0
+        diag["normal_vocab_rel_err"] = round(float(n_err), 6)
+        if max_normal_vocab_err is not None and n_err > float(max_normal_vocab_err):
+            raise ValueError(
+                f"LoRA graft rank truncation perturbed ordinary-token rows by rel_err={n_err:.4f} "
+                f"(exceeds max_normal_vocab_err={max_normal_vocab_err}; target rank={r_target}, "
+                f"grafted_rows={len(valid_graft)}, boost={boost}). "
+                "Increase target rank, lower graft_row_boost, or use trajectory distillation instead of weight grafting."
+            )
 
     am_out, bm_out = _restore_shape(A_m, B_m)
     return am_out, bm_out, diag
@@ -238,6 +269,7 @@ class MergeConfig:
     graft_unused_unembed: bool = True
     graft_row_boost: float = 8.0
     graft_row_ids: tuple[int, ...] = DEFAULT_GRAFT_ROW_IDS
+    max_normal_vocab_err: float | None = 0.05
 
 
 def _find_lora_pairs(state_dict: dict[str, torch.Tensor]) -> tuple[dict[str, tuple[str, str]], set[str]]:
@@ -279,6 +311,7 @@ def merge_lora_state_dicts(
     merged: dict[str, torch.Tensor] = {}
     by_kind_errs: dict[str, list[float]] = {}
     graft_errs: list[float] = []
+    normal_vocab_errs: list[float] = []
     counts: dict[str, int] = {}
 
     for prefix, (ak, bk) in main_pairs.items():
@@ -302,12 +335,15 @@ def merge_lora_state_dicts(
             orthogonal_project_spec=cfg.orthogonal_project_spec and not use_graft,
             graft_row_ids=cfg.graft_row_ids if use_graft else None,
             graft_row_boost=cfg.graft_row_boost if use_graft else 1.0,
+            max_normal_vocab_err=cfg.max_normal_vocab_err if use_graft else None,
         )
         merged[ak] = am
         merged[bk] = bm
         by_kind_errs.setdefault(kind, []).append(diag["rel_err"])
         if "graft_rel_err" in diag:
             graft_errs.append(diag["graft_rel_err"])
+        if "normal_vocab_rel_err" in diag:
+            normal_vocab_errs.append(diag["normal_vocab_rel_err"])
 
     # Any non-LoRA keys (if present) are preserved from `main_sd`
     for k, v in main_sd.items():
@@ -320,6 +356,9 @@ def merge_lora_state_dicts(
             k: round(sum(vs) / len(vs), 6) for k, vs in sorted(by_kind_errs.items()) if vs
         },
         "graft_rel_err": round(sum(graft_errs) / len(graft_errs), 6) if graft_errs else None,
+        "normal_vocab_rel_err": (
+            round(sum(normal_vocab_errs) / len(normal_vocab_errs), 6) if normal_vocab_errs else None
+        ),
         "config": {
             "main_weight": cfg.main_weight,
             "alpha_attn": cfg.alpha_attn,

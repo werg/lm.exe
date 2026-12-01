@@ -132,6 +132,9 @@ def curate_specialist_trajectories(
                     continue
 
                 tkey = _trajectory_key(rec)
+                ho_events = rec.get("handover_events")
+                if not isinstance(ho_events, list):
+                    ho_events = []
                 rec_out = {
                     "id": f"distill::{specialist_name}::{tkey}",
                     "source_id": tkey,
@@ -141,6 +144,7 @@ def curate_specialist_trajectories(
                     "passed": True,
                     "asst_chars": asst_chars,
                     "messages": msgs,
+                    "_handover_events": ho_events,
                     "_fp": _response_fingerprint(msgs),
                 }
                 if rec.get("oss_repo"):
@@ -150,6 +154,7 @@ def curate_specialist_trajectories(
     selected: list[dict[str, Any]] = []
     by_specialist: Counter[str] = Counter()
     by_track: Counter[str] = Counter()
+    handover_pre_segments = 0
 
     for tkey in sorted(by_task.keys()):
         cands = by_task[tkey]
@@ -159,6 +164,7 @@ def curate_specialist_trajectories(
         kept = 0
         for cand in cands:
             fp = cand.pop("_fp")
+            ho_events = cand.pop("_handover_events", [])
             if fp in seen_fp:
                 skipped_reasons["duplicate_response"] += 1
                 continue
@@ -168,6 +174,28 @@ def curate_specialist_trajectories(
                 continue
             if kept > 0:
                 cand["id"] = f"{cand['id']}#v{kept + 1}"
+            if ho_events:
+                # Preserve pre-handover segment(s) teaching the decision to hand over & the winning summary!
+                for ev_idx, ev in enumerate(ho_events):
+                    pre_msgs = ev.get("pre_handover_messages") if isinstance(ev, dict) else None
+                    if (
+                        isinstance(pre_msgs, list)
+                        and len(pre_msgs) >= 2
+                        and any(m.get("role") == "assistant" for m in pre_msgs)
+                        and _all_images_exist(pre_msgs, repo_root=repo_root)
+                    ):
+                        pre_row = {
+                            **cand,
+                            "id": f"{cand['id']}__ho_pre{ev_idx + 1}",
+                            "handover_segment": "pre_handover",
+                            "asst_chars": _extract_assistant_text_len(pre_msgs),
+                            "messages": pre_msgs,
+                        }
+                        selected.append(pre_row)
+                        by_specialist[pre_row["specialist"]] += 1
+                        by_track[pre_row["track"]] += 1
+                        handover_pre_segments += 1
+                cand["handover_segment"] = "post_handover"
             selected.append(cand)
             by_specialist[cand["specialist"]] += 1
             by_track[cand["track"]] += 1
@@ -184,6 +212,7 @@ def curate_specialist_trajectories(
         "raw_records_read": raw_count,
         "unique_solved_tasks": len(by_task),
         "selected_trajectories": len(selected),
+        "handover_pre_segments_preserved": handover_pre_segments,
         "max_per_task": max_per_task,
         "by_specialist": dict(sorted(by_specialist.items())),
         "by_track": dict(sorted(by_track.items())),

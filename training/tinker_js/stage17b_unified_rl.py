@@ -87,13 +87,22 @@ def compute_visual_loop_reward(
     used_tool: bool,
     truncation_penalty: float = 0.35,
     lift_bonus: float = 0.20,
+    direct_pass_bonus: float = 0.05,
 ) -> float:
-    """Multi-turn visual-feedback loop reward incentivizing tool use, lift, and clean stopping."""
+    """Monotonic multi-turn interactive reward: clean pass >= tool-recovered pass >> partial lift >> failure.
+
+    Guarantees that sandbagging turn 1 to create artificial lift can NEVER outscore a clean
+    turn-1 pass (`1.0 + direct_pass_bonus` vs `1.0`), while tool recovery on hard tasks still
+    receives a strong reward jump (`1.0` vs partial `<= 0.85`) and partial lift shapes non-passing rollouts.
+    """
     fs = float(np.clip(final_score if math.isfinite(final_score) else 0.0, 0.0, 1.0))
     t1 = float(np.clip(turn1_score if math.isfinite(turn1_score) else 0.0, 0.0, 1.0))
-    reward = 1.0 if final_passed else 0.5 * fs
-    if used_tool and fs > t1:
-        reward += lift_bonus * (fs - t1)
+    if final_passed:
+        reward = 1.0 + (direct_pass_bonus if not used_tool else 0.0)
+    else:
+        reward = 0.5 * fs
+        if used_tool and fs > t1:
+            reward = min(0.85, reward + lift_bonus * (fs - t1))
     if any_truncated:
         reward -= truncation_penalty
     return float(reward)
@@ -699,6 +708,8 @@ def run_stage17b_unified_rl(
                         "truncated": is_tr,
                         "failure_category": fc,
                         "failure_reason": raw_reason,
+                        "handover_count": int(rec.get("handover_count") or 0),
+                        "handover_events": copy.deepcopy(list(rec.get("handover_events") or [])),
                         "messages": list(rec.get("messages") or []),
                     }
                     return list(rec.get("samples") or []), rew, ok, is_tr, traj

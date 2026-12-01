@@ -219,6 +219,158 @@ class TestVerifierAndPromptFixes(unittest.TestCase):
         self.assertFalse(mod._remote_hash_matches(bad_hash, expected_size=100, expected_sha256="abc123", expected_md5="def456"))
         self.assertFalse(mod._remote_hash_matches(no_hash, expected_size=100, expected_sha256="abc123", expected_md5="def456"))
 
+    def test_bridge_worker_respawns_cleanly_after_timeout(self) -> None:
+        import sys
+        import tempfile
+        from tinker_js.runner import Bridge, BridgeError, _JsonlWorker
+
+        worker_code = (
+            "import json, sys, time\n"
+            "for line in sys.stdin:\n"
+            "    req = json.loads(line)\n"
+            "    if req.get('sleep'):\n"
+            "        time.sleep(float(req['sleep']))\n"
+            "    sys.stdout.write(json.dumps({'id': req['id'], 'ok': True, 'result': {'echo': req.get('val')}}) + '\\n')\n"
+            "    sys.stdout.flush()\n"
+        )
+        with tempfile.TemporaryDirectory() as td:
+            script = Path(td) / "dummy_worker.py"
+            script.write_text(worker_code, encoding="utf-8")
+
+            b = Bridge.__new__(Bridge)
+            b.repo = Path(td)
+            b.timeout = 0.25
+            b._lock = __import__("threading").Lock()
+            b._session_backends = {}
+            b._js_worker = _JsonlWorker([sys.executable, str(script)], Path(td), 0.25, "dummy")
+            b.process = b._js_worker.process
+            b._py_worker = None
+
+            def _respawn(backend: str) -> _JsonlWorker:
+                if b._js_worker is None or not b._js_worker.is_healthy():
+                    if b._js_worker is not None:
+                        b._js_worker.close()
+                        b._drop_sessions_for("js")
+                    b._js_worker = _JsonlWorker([sys.executable, str(script)], Path(td), 0.25, "dummy")
+                    b.process = b._js_worker.process
+                return b._js_worker
+
+            b._worker_for = _respawn  # type: ignore[method-assign]
+            try:
+                # 1. Slow request times out and poisons/kills the worker
+                with self.assertRaisesRegex(BridgeError, "exceeded"):
+                    b._worker_for("js").request("slow", {"sleep": 0.8, "val": "late"})
+                self.assertFalse(b._js_worker.is_healthy())
+
+                # 2. Next 3 healthy requests respawn cleanly with zero response-ID mismatch!
+                for idx in range(3):
+                    res = b._worker_for("js").request("fast", {"val": f"ok-{idx}"})
+                    self.assertEqual(res, {"echo": f"ok-{idx}"})
+            finally:
+                if b._js_worker is not None:
+                    b._js_worker.close()
+
+    def test_wave28d_sparse_verifier_rejects_nan_on_ridge_minres_fiedler_spectral(self) -> None:
+        import wave28d_tensor_sparse_symbolic as w28d
+
+        ev_path = REPO_ROOT / "runs" / "wave28d-tensor-sparse-symbolic" / "eval.jsonl"
+        tr_path = REPO_ROOT / "runs" / "wave28d-tensor-sparse-symbolic" / "train.jsonl"
+        if not (ev_path.is_file() and tr_path.is_file()):
+            self.skipTest("wave28d jsonls not present")
+        rows = [
+            json.loads(ln)
+            for p in (ev_path, tr_path)
+            for ln in p.read_text(encoding="utf-8").splitlines()
+            if ln.strip()
+        ]
+        by_algo = {}
+        for r in rows:
+            v = r.get("verifier") or {}
+            if v.get("kind") == "sparse_linalg_graph" and v.get("algo_key") not in by_algo:
+                by_algo[v["algo_key"]] = r
+
+        for algo in ("sparse_ridge_lsqr", "scipy_minres"):
+            if algo in by_algo:
+                r = by_algo[algo]
+                fn = r["verifier"]["fn_name"]
+                nan_code = f"```python\nimport numpy as np\ndef {fn}(A, b, *args, **kw):\n    return np.full(b.shape, np.nan)\n```"
+                ver = w28d.verify_wave28d_prediction(r, pred_text=nan_code)
+                self.assertFalse(ver["passed"], f"{algo} accepted NaN: {ver}")
+
+        if "fiedler_comb" in by_algo:
+            r = by_algo["fiedler_comb"]
+            fn = r["verifier"]["fn_name"]
+            nan_code = f"```python\nimport numpy as np\ndef {fn}(A, *args, **kw):\n    v = np.zeros(A.shape[0]); v[0] = 1.0\n    return float('nan'), v\n```"
+            ver = w28d.verify_wave28d_prediction(r, pred_text=nan_code)
+            self.assertFalse(ver["passed"], f"fiedler_comb accepted NaN eigenvalue: {ver}")
+
+        if "spectral_embed_k3" in by_algo:
+            r = by_algo["spectral_embed_k3"]
+            fn = r["verifier"]["fn_name"]
+            nan_code = f"```python\nimport numpy as np\ndef {fn}(A, *args, **kw):\n    return np.zeros(3), np.full((A.shape[0], 3), np.nan)\n```"
+            ver = w28d.verify_wave28d_prediction(r, pred_text=nan_code)
+            self.assertFalse(ver["passed"], f"spectral_embed_k3 accepted NaN eigenvectors: {ver}")
+
+    def test_visual_loop_reward_monotonic_no_sandbag_incentive(self) -> None:
+        from tinker_js.stage17b_unified_rl import compute_visual_loop_reward
+
+        r_direct_pass = compute_visual_loop_reward(
+            final_passed=True, final_score=1.0, turn1_score=1.0, any_truncated=False, used_tool=False
+        )
+        r_sandbag_pass = compute_visual_loop_reward(
+            final_passed=True, final_score=1.0, turn1_score=0.2, any_truncated=False, used_tool=True
+        )
+        r_partial_lift = compute_visual_loop_reward(
+            final_passed=False, final_score=0.8, turn1_score=0.2, any_truncated=False, used_tool=True
+        )
+        self.assertGreater(r_direct_pass, r_sandbag_pass)
+        self.assertGreater(r_sandbag_pass, r_partial_lift)
+
+    def test_distill_preserves_pre_and_post_handover_segments(self) -> None:
+        import importlib.util
+        import tempfile
+
+        spec = importlib.util.spec_from_file_location(
+            "distill_spec", REPO_ROOT / "tools" / "distill-specialist-trajectories.py"
+        )
+        assert spec and spec.loader
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+
+        with tempfile.TemporaryDirectory() as td:
+            tdp = Path(td)
+            inp = tdp / "distill_trajectories.jsonl"
+            out = tdp / "curated.jsonl"
+            rec = {
+                "task_id": "ho-task-1",
+                "track": "rust",
+                "passed": True,
+                "reward": 1.05,
+                "truncated": False,
+                "messages": [
+                    {"role": "system", "content": "sys"},
+                    {"role": "user", "content": "Compacted summary..."},
+                    {"role": "assistant", "content": "final answer"},
+                ],
+                "handover_events": [
+                    {
+                        "handover_count": 1,
+                        "pre_handover_messages": [
+                            {"role": "system", "content": "sys"},
+                            {"role": "user", "content": "Original long prompt"},
+                            {"role": "assistant", "content": "Calling context.handover with summary"},
+                        ],
+                    }
+                ],
+            }
+            inp.write_text(json.dumps(rec) + "\n", encoding="utf-8")
+            audit = mod.curate_specialist_trajectories([inp], output_path=out)
+            self.assertEqual(audit["handover_pre_segments_preserved"], 1)
+            self.assertEqual(audit["selected_trajectories"], 2)
+            out_rows = [json.loads(ln) for ln in out.read_text(encoding="utf-8").splitlines() if ln.strip()]
+            segs = [r.get("handover_segment") for r in out_rows]
+            self.assertEqual(segs, ["pre_handover", "post_handover"])
+
 
 if __name__ == "__main__":
     unittest.main()

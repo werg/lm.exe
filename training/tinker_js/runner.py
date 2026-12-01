@@ -521,6 +521,8 @@ class _JsonlWorker:
         self.label = label
         self._sequence = 0
         self._buffer = b""
+        self._poisoned = False
+        self._closed = False
         self._stderr = tempfile.TemporaryFile()
         self.process = subprocess.Popen(
             command, cwd=cwd,
@@ -529,55 +531,88 @@ class _JsonlWorker:
         self._selector = selectors.DefaultSelector()
         self._selector.register(self.process.stdout, selectors.EVENT_READ)
 
+    def _poison_and_close(self) -> None:
+        self._poisoned = True
+        try:
+            self.close()
+        except Exception:
+            pass
+
+    def is_healthy(self) -> bool:
+        return (not self._poisoned) and (not self._closed) and (self.process.poll() is None)
+
     def request(self, op: str, payload: dict[str, Any]) -> dict:
+        if not self.is_healthy():
+            raise BridgeError(f"{self.label} worker is closed or poisoned")
         self._sequence += 1
         request = {"id": self._sequence, "op": op, **payload}
         assert self.process.stdin is not None
         try:
             self.process.stdin.write((json_preserve_order(request) + "\n").encode())
             self.process.stdin.flush()
-        except BrokenPipeError as error:
+        except (BrokenPipeError, OSError) as error:
+            self._poison_and_close()
             raise BridgeError(f"{self.label} exited before accepting a request") from error
         deadline = time.monotonic() + self.timeout
         while b"\n" not in self._buffer:
             remaining = deadline - time.monotonic()
             if remaining <= 0 or not self._selector.select(remaining):
+                self._poison_and_close()
                 raise BridgeError(f"{self.label} exceeded {self.timeout:g}s for {op}")
             data = os.read(self.process.stdout.fileno(), 65536)
             if not data:
                 self._stderr.seek(0)
                 detail = self._stderr.read().decode(errors="replace")[-2000:]
+                self._poison_and_close()
                 raise BridgeError(f"{self.label} exited during {op}: {detail}")
             self._buffer += data
             if len(self._buffer) > 128 * 1024 * 1024:
+                self._poison_and_close()
                 raise BridgeError(f"{self.label} response exceeded 128 MiB")
         line, self._buffer = self._buffer.split(b"\n", 1)
         try:
             response = json.loads(line)
         except ValueError as error:
+            self._poison_and_close()
             raise BridgeError(f"{self.label} emitted non-JSON stdout") from error
         if response.get("id") != self._sequence:
+            self._poison_and_close()
             raise BridgeError(f"{self.label} response ID mismatch")
         if not response.get("ok"):
             raise BridgeError(f"{self.label} {op} failed: {response.get('error', 'unknown error')}")
         return response["result"]
 
     def close(self) -> None:
-        if self.process.stdin:
-            self.process.stdin.close()
+        if self._closed:
+            return
+        self._closed = True
         try:
-            self.process.wait(timeout=2)
+            if self.process.stdin:
+                self.process.stdin.close()
+        except Exception:
+            pass
+        try:
+            self.process.wait(timeout=1.5)
         except subprocess.TimeoutExpired:
             self.process.terminate()
             try:
-                self.process.wait(timeout=2)
+                self.process.wait(timeout=1.5)
             except subprocess.TimeoutExpired:
                 self.process.kill()
                 self.process.wait()
-        self._selector.close()
-        if self.process.stdout:
-            self.process.stdout.close()
-        self._stderr.close()
+        try:
+            self._selector.close()
+        except Exception:
+            pass
+        try:
+            if self.process.stdout:
+                self.process.stdout.close()
+        except Exception:
+            pass
+        try:
+            self._stderr.close()
+        except Exception:
+            pass
 
 
 class Bridge:
@@ -604,14 +639,31 @@ class Bridge:
             "py", "sql", "java", "rust", "c", "cpp", "bash", "perl", "tcl", "awk", "lua", "jq", "zig", "racket", "haskell", "lean", "dafny"
         )
 
+    def _drop_sessions_for(self, backend: str) -> None:
+        stale = [sid for sid, b in self._session_backends.items() if b == backend]
+        for sid in stale:
+            self._session_backends.pop(sid, None)
+
     def _worker_for(self, backend: str) -> _JsonlWorker:
         if backend == "py":
-            if self._py_worker is None:
+            if self._py_worker is None or not self._py_worker.is_healthy():
+                if self._py_worker is not None:
+                    self._py_worker.close()
+                    self._drop_sessions_for("py")
                 self._py_worker = _JsonlWorker(
                     [sys.executable, str(self.repo / "tools/tinker-execution-py.py")],
                     self.repo, self.timeout, "Python environment",
                 )
             return self._py_worker
+        if self._js_worker is None or not self._js_worker.is_healthy():
+            if self._js_worker is not None:
+                self._js_worker.close()
+                self._drop_sessions_for("js")
+            self._js_worker = _JsonlWorker(
+                ["node", str(self.repo / "tools/tinker-execution.mjs")],
+                self.repo, self.timeout, "JS environment",
+            )
+            self.process = self._js_worker.process
         return self._js_worker
 
     def request(self, op: str, **payload: Any) -> dict:

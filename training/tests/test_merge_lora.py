@@ -95,6 +95,36 @@ class TestMergeLoraAdapters(unittest.TestCase):
             )
         )
 
+    def test_full_rank_graft_detects_and_rejects_normal_vocab_destruction(self) -> None:
+        torch.manual_seed(0)
+        d_vocab, d_in, r = 256, 64, 16
+        graft_ids = tuple(range(230, 247))
+        normal_ids = [i for i in range(d_vocab) if i not in graft_ids]
+
+        A1 = torch.randn(r, d_in) * 0.2
+        B1 = torch.randn(d_vocab, r) * 0.2
+        A2 = torch.randn(r, d_in) * 0.5
+        B2 = torch.randn(d_vocab, r) * 0.5
+
+        # Default guard must refuse silent ordinary-token logit destruction!
+        with self.assertRaisesRegex(ValueError, "ordinary-token rows"):
+            _MOD.qr_svd_merge_lora_pair(
+                A1, B1, A2, B2, w_main=1.0, w_spec=1.0, rank=r,
+                graft_row_ids=graft_ids, graft_row_boost=8.0,
+            )
+
+        # With guard disabled, reported `normal_vocab_rel_err` matches exact dense error!
+        Am, Bm, diag = _MOD.qr_svd_merge_lora_pair(
+            A1, B1, A2, B2, w_main=1.0, w_spec=1.0, rank=r,
+            graft_row_ids=graft_ids, graft_row_boost=8.0,
+            max_normal_vocab_err=None,
+        )
+        Wm = Bm @ Am
+        W1 = B1 @ A1
+        exact_norm_err = (Wm[normal_ids] - W1[normal_ids]).norm().item() / W1[normal_ids].norm().item()
+        self.assertAlmostEqual(diag["normal_vocab_rel_err"], exact_norm_err, places=4)
+        self.assertGreater(diag["normal_vocab_rel_err"], 0.5)
+
     def test_3d_moe_shared_factor_qr_svd_exact(self) -> None:
         torch.manual_seed(23)
         E, r, d_in, d_out = 8, 4, 16, 12
