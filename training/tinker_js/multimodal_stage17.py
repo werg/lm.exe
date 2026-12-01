@@ -291,32 +291,79 @@ def extract_tml_thinking_and_text(parsed_msg: dict[str, Any]) -> tuple[str | Non
         return thinking, visible
 
     raw = str(content or "")
-    if "<|content_text|>" in raw or "<|content_thinking|>" in raw:
+    if (
+        "<|content_text|>" in raw
+        or "<|content_thinking|>" in raw
+        or "<|content_invoke_tool_json|>" in raw
+        or "<|content_invoke_tool|>" in raw
+    ):
         # Strip trailing stop markers first
         cleaned = _re.sub(r"(?:<\|end_message\|>|<\|content_model_end_sampling\|>)+\s*$", "", raw)
         thinks: list[str] = []
         texts: list[str] = []
-        # Split on `<|content_thinking|>` and `<|content_text|>` markers
-        parts = _re.split(r"(<\|content_thinking\|>|<\|content_text\|>)", cleaned)
-        mode: str | None = None
-        for seg in parts:
-            if seg == "<|content_thinking|>":
-                mode = "thinking"
+        raw_tool_blocks: list[str] = []
+
+        # Split into individual TML message blocks first so `<|end_message|><|message_model|>tool_name<|content_invoke_tool_json|>...`
+        # never leaks tool names or payloads into the preceding `<|content_thinking|>` block.
+        msg_blocks = _re.split(r"<\|end_message\|>(?:\s*<\|message_model\|>)?", cleaned)
+        for blk in msg_blocks:
+            blk = _re.sub(r"^\s*<\|message_model\|>", "", blk)
+            blk = _re.sub(r"<\|content_model_end_sampling\|>", "", blk)
+            if not blk.strip():
                 continue
-            if seg == "<|content_text|>":
-                mode = "text"
+
+            tool_marker_match = _re.search(r"<\|content_invoke_tool(?:_json)?\|>", blk)
+            if tool_marker_match:
+                prefix_name = _re.sub(r"<\|[^|]+\|>", "", blk[: tool_marker_match.start()]).strip()
+                payload_str = _re.sub(r"<\|[^|]+\|>", "", blk[tool_marker_match.end() :]).strip()
+                if payload_str:
+                    formatted_tc = ""
+                    try:
+                        obj = json.loads(payload_str)
+                        if isinstance(obj, dict):
+                            if "name" in obj and ("arguments" in obj or "args" in obj):
+                                args_val = obj.get("arguments", obj.get("args", {}))
+                                formatted_tc = _format_native_tool_calls(
+                                    [{"name": str(obj["name"]), "arguments": args_val}]
+                                )
+                            elif prefix_name:
+                                formatted_tc = _format_native_tool_calls(
+                                    [{"name": prefix_name, "arguments": obj}]
+                                )
+                            else:
+                                formatted_tc = f"<tool_call>\n{json.dumps(obj, ensure_ascii=False)}\n</tool_call>"
+                    except Exception:
+                        if prefix_name:
+                            formatted_tc = _format_native_tool_calls(
+                                [{"name": prefix_name, "arguments": payload_str}]
+                            )
+                        else:
+                            formatted_tc = f"<tool_call>\n{payload_str}\n</tool_call>"
+                    if formatted_tc:
+                        raw_tool_blocks.append(formatted_tc)
                 continue
-            # Clean inter-block `<|end_message|>` / `<|message_model|>` tags
-            seg_clean = _re.sub(r"<\|(?:end_message|message_model|content_model_end_sampling)\|>", "", seg)
-            if mode == "thinking":
-                if seg_clean.strip():
-                    thinks.append(seg_clean.strip())
-            elif mode == "text":
-                texts.append(seg_clean)
+
+            parts = _re.split(r"(<\|content_thinking\|>|<\|content_text\|>)", blk)
+            mode: str | None = None
+            for seg in parts:
+                if seg == "<|content_thinking|>":
+                    mode = "thinking"
+                    continue
+                if seg == "<|content_text|>":
+                    mode = "text"
+                    continue
+                seg_clean = _re.sub(r"<\|(?:end_message|message_model|content_model_end_sampling)\|>", "", seg)
+                if mode == "thinking":
+                    if seg_clean.strip():
+                        thinks.append(seg_clean.strip())
+                elif mode == "text":
+                    texts.append(seg_clean)
+
         thinking = "\n".join(thinks) or None
         visible = "\n".join(texts).strip()
-        if tc_text and "<tool_call>" not in visible:
-            visible = (visible + "\n" + tc_text).strip() if visible else tc_text
+        combined_tc = "\n".join(b for b in [tc_text, *raw_tool_blocks] if b)
+        if combined_tc and "<tool_call>" not in visible:
+            visible = (visible + "\n" + combined_tc).strip() if visible else combined_tc
         if visible or thinking:
             return thinking, visible
     if tc_text and "<tool_call>" not in raw:

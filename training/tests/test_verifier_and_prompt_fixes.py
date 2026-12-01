@@ -439,6 +439,36 @@ class TestVerifierAndPromptFixes(unittest.TestCase):
         self.assertIn('"name": "search_files"', visible)
         self.assertIn('"DEFAULT_TIMEOUT"', visible)
 
+    def test_extract_tml_thinking_and_text_recovers_malformed_invoke_tool_json(self) -> None:
+        from tinker_js.multimodal_stage17 import extract_tml_thinking_and_text
+
+        # Exact malformed raw output observed from Inkling-2-Mini TmlV0Renderer
+        raw_with_name = (
+            "<|message_model|><|content_thinking|>Need inspect repo first."
+            "<|end_message|><|message_model|>search_files<|content_invoke_tool_json|>"
+            '{"name": "search_files", "arguments": {"query":"class Level"}}'
+            "<|end_message|><|content_model_end_sampling|>"
+        )
+        thinking, visible = extract_tml_thinking_and_text({"role": "assistant", "content": raw_with_name})
+        self.assertEqual(thinking, "Need inspect repo first.")
+        self.assertNotIn("content_invoke_tool_json", thinking or "")
+        self.assertIn("<tool_call>", visible)
+        self.assertIn('"name": "search_files"', visible)
+        self.assertIn('"query": "class Level"', visible)
+
+        # Prefix-only tool name where JSON contains raw arguments dict
+        raw_prefix_only = (
+            "<|message_model|><|content_thinking|>Read target file."
+            "<|end_message|><|message_model|>read_lines<|content_invoke_tool_json|>"
+            '{"path": "src/app.py", "start": 10, "end": 40}'
+            "<|end_message|><|content_model_end_sampling|>"
+        )
+        thinking2, visible2 = extract_tml_thinking_and_text({"role": "assistant", "content": raw_prefix_only})
+        self.assertEqual(thinking2, "Read target file.")
+        self.assertIn("<tool_call>", visible2)
+        self.assertIn('"name": "read_lines"', visible2)
+        self.assertIn('"path": "src/app.py"', visible2)
+
 
 if __name__ == "__main__":
     unittest.main()
