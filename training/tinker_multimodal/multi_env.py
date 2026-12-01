@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 from .formal_loop import FormalLoopEnv
+from .inspect_env import InspectLoopEnv
 from .mesh_cad_env import MeshCadEnv
 from .rtl_loop import RtlLoopEnv
 from .solver_loop import SolverLoopEnv
@@ -51,8 +52,12 @@ def classify_interactive_env(row: dict[str, Any]) -> str:
         return "formal_loop"
     if row.get("schema") == "wave28e-verilog-rtl/v1":
         return "rtl_loop"
+    if row.get("schema") == "wave29b-active-inspection/v1":
+        return "inspect_loop"
     v = row.get("verifier") or {}
     kind = str(v.get("kind") or "")
+    if kind.startswith("active_inspect"):
+        return "inspect_loop"
     if kind in ("formal_loop_repair", "wave26c_formal_multi_lemma"):
         return "formal_loop"
     if kind in _RTL_LOOP_KINDS:
@@ -82,6 +87,8 @@ def create_interactive_env(
         return RtlLoopEnv(row, max_turns=max_turns or 4, obs_role=obs_role)
     if env_kind == "solver_loop":
         return SolverLoopEnv(row, max_turns=max_turns or 4, obs_role=obs_role)
+    if env_kind == "inspect_loop":
+        return InspectLoopEnv(row, max_turns=max_turns or 5, obs_role=obs_role)
     if env_kind == "web_repo":
         return WebRepoEnv(
             row,
@@ -109,6 +116,7 @@ def create_interactive_env(
 
 __all__ = [
     "FormalLoopEnv",
+    "InspectLoopEnv",
     "MeshCadEnv",
     "RtlLoopEnv",
     "SolverLoopEnv",

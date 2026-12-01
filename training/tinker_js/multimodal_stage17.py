@@ -283,6 +283,9 @@ def dispatch_unified_verifier(row: dict[str, Any], pred_text: str) -> dict[str, 
     ):
         mod = importlib.import_module("wave22c_formal_native")
         return mod.verify_formal_repair_prediction(row, pred_text)
+    if row.get("schema") == "wave29b-active-inspection/v1":
+        mod = importlib.import_module("wave29b_active_inspection")
+        return mod.verify_wave29b_prediction(row, pred_text)
     verifier = row.get("verifier") or {}
     kind = str(verifier.get("kind") or "")
     if kind.startswith("visual_loop_") and isinstance(verifier.get("inner_verifier"), dict):
