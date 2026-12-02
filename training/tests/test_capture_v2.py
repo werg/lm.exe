@@ -16,8 +16,10 @@ import json
 import os
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 from tinker_multilang.capture_v2 import (
@@ -1010,6 +1012,106 @@ int main(void) {
             any(idx_first < ti < idx_second for ti in time_indices),
             f"Expected time.now strictly between first.txt ({idx_first}) and second.txt ({idx_second}), got time_indices={time_indices} in {res.recorded_effects}",
         )
+
+    def test_sqlite_wal_snapshot_preserves_wal_and_shm_sidecars(self) -> None:
+        import sqlite3
+        from tinker_multilang.capture_v2 import _snapshot_disk_world
+
+        with tempfile.TemporaryDirectory() as td:
+            ws = Path(td)
+            db_path = ws / "data.db"
+            # Create WAL DB in a child that commits and exits via os._exit(0) so -wal/-shm stay on disk!
+            creator = (
+                "import os, sqlite3\n"
+                f"conn = sqlite3.connect({str(db_path)!r})\n"
+                "conn.execute('PRAGMA journal_mode=WAL')\n"
+                "conn.execute('CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT)')\n"
+                "conn.execute(\"INSERT INTO items (id, name) VALUES (1, 'wal_row')\")\n"
+                "conn.commit()\n"
+                "os._exit(0)\n"
+            )
+            subprocess.run([sys.executable, "-c", creator], check=True)
+            wal_path = Path(f"{db_path}-wal")
+            shm_path = Path(f"{db_path}-shm")
+            self.assertTrue(wal_path.is_file(), "Expected data.db-wal before snapshot")
+            self.assertTrue(shm_path.is_file(), "Expected data.db-shm before snapshot")
+            wal_bytes_before = wal_path.read_bytes()
+
+            snap = _snapshot_disk_world(ws, binary_hint_paths=set(), ignore_paths=set())
+            self.assertEqual(snap["db"]["items"], [{"id": 1, "name": "wal_row"}])
+            # Original WAL & SHM sidecars MUST remain intact after snapshotting!
+            self.assertTrue(wal_path.is_file(), "data.db-wal was destroyed by snapshotting!")
+            self.assertTrue(shm_path.is_file(), "data.db-shm was destroyed by snapshotting!")
+            self.assertEqual(wal_path.read_bytes(), wal_bytes_before)
+
+    @unittest.skipUnless(shutil.which("strace"), "strace required")
+    def test_timeout_kills_entire_process_group_with_and_without_strace(self) -> None:
+        for use_strace in (True, False):
+            with tempfile.TemporaryDirectory() as td:
+                pid_file = Path(td) / "pids.txt"
+                script = (
+                    "import os, subprocess, time\n"
+                    f"pf = {str(pid_file)!r}\n"
+                    "child = subprocess.Popen(['sleep', '60'])\n"
+                    "with open(pf, 'w', encoding='utf-8') as fh:\n"
+                    "    fh.write(f'{os.getpid()}\\n{child.pid}\\n')\n"
+                    "time.sleep(60)\n"
+                )
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    capture_unmodified_program(
+                        files={"hang.py": script},
+                        cmd=[sys.executable, "hang.py"],
+                        language="python",
+                        timeout_s=0.6,
+                        use_strace=use_strace,
+                        use_det_shim=False,
+                        capture_native_trace=False,
+                        verify_2x_determinism=False,
+                    )
+                time.sleep(0.15)
+                if pid_file.is_file():
+                    pids = [int(x) for x in pid_file.read_text().split() if x.strip()]
+                    for pid in pids:
+                        alive = True
+                        try:
+                            os.kill(pid, 0)
+                        except ProcessLookupError:
+                            alive = False
+                        except PermissionError:
+                            alive = True
+                        self.assertFalse(alive, f"Timed-out process {pid} survived (use_strace={use_strace})")
+
+    def test_binary_stdout_and_crlf_bare_cr_preserved_byte_exact(self) -> None:
+        # 1. Raw binary stdout must NEVER raise UnicodeDecodeError and must preserve exact base64 bytes
+        raw_bin = b"\x80\xff\x00\xfeBINARY\r\n"
+        res_bin = capture_unmodified_program(
+            files={"bin_cat.py": "import sys; sys.stdout.buffer.write(b'\\x80\\xff\\x00\\xfeBINARY\\r\\n')\n"},
+            cmd=[sys.executable, "bin_cat.py"],
+            language="python",
+            use_strace=False,
+            use_det_shim=False,
+            capture_native_trace=False,
+            verify_2x_determinism=True,
+        )
+        self.assertEqual(res_bin.exit_code, 0)
+        self.assertTrue(res_bin.deterministic_2x, res_bin.determinism_diffs)
+        self.assertEqual(res_bin.stdout_base64, base64.b64encode(raw_bin).decode("ascii"))
+        self.assertEqual(res_bin.expected_cli["stdoutBase64"], base64.b64encode(raw_bin).decode("ascii"))
+
+        # 2. CRLF and bare CR must remain byte-exact (NOT translated to LF!)
+        res_cr = capture_unmodified_program(
+            files={"cr.py": "import sys; sys.stdout.buffer.write(b'line1\\r\\nline2\\rline3\\n')\n"},
+            cmd=[sys.executable, "cr.py"],
+            language="python",
+            use_strace=False,
+            use_det_shim=False,
+            capture_native_trace=False,
+            verify_2x_determinism=True,
+        )
+        self.assertEqual(res_cr.exit_code, 0)
+        self.assertTrue(res_cr.deterministic_2x, res_cr.determinism_diffs)
+        self.assertEqual(res_cr.stdout, "line1\r\nline2\rline3\n")
+        self.assertIsNone(res_cr.stdout_base64)
 
 
 if __name__ == "__main__":

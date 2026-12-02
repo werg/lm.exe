@@ -330,6 +330,50 @@ class TestStage17BUnifiedRL(unittest.TestCase):
         self.assertAlmostEqual(adj[2][0], 1.0, places=5)
         self.assertAlmostEqual(adj[3][0], 0.0, places=5)
 
+    def test_recovery_rng_state_jsonl_pruning_and_row_max_turns(self) -> None:
+        import json
+        import tempfile
+        from pathlib import Path
+        import numpy as np
+        from tinker_js.stage17b_unified_rl import (
+            _prune_jsonl_after_step,
+            _resolve_vloop_max_turns,
+            _restore_rng_state,
+            _serialize_rng_state,
+        )
+
+        # 1. RNG state round-trips through JSON and reproduces exact draws
+        rng1 = np.random.default_rng(1701)
+        _ = rng1.integers(0, 1000, size=10)
+        saved = json.loads(json.dumps(_serialize_rng_state(rng1)))
+        expected_next = rng1.integers(0, 1000, size=15).tolist()
+
+        rng2 = np.random.default_rng(9999)
+        self.assertTrue(_restore_rng_state(rng2, saved))
+        self.assertEqual(rng2.integers(0, 1000, size=15).tolist(), expected_next)
+
+        # 2. Pruning JSONL drops uncommitted rows (> completed_step) cleanly
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "rollout_trajectories.jsonl"
+            p.write_text(
+                "\n".join(json.dumps({"step": s, "id": f"r{s}"}) for s in (1, 2, 5, 6, 7)) + "\n",
+                encoding="utf-8",
+            )
+            dropped = _prune_jsonl_after_step(p, 5)
+            self.assertEqual(dropped, 2)
+            kept_steps = [json.loads(ln)["step"] for ln in p.read_text().splitlines() if ln.strip()]
+            self.assertEqual(kept_steps, [1, 2, 5])
+
+            # When completed_step == 0, all prior uncommitted rows are cleared
+            dropped_all = _prune_jsonl_after_step(p, 0)
+            self.assertEqual(dropped_all, 3)
+            self.assertEqual(p.read_text(), "")
+
+        # 3. Per-row max_turns honors UI/LargeRepo verifier budget (bounded by hard cap)
+        self.assertEqual(_resolve_vloop_max_turns({"verifier": {}}, 5), 5)
+        self.assertEqual(_resolve_vloop_max_turns({"verifier": {"max_turns": 10}}, 5), 10)
+        self.assertEqual(_resolve_vloop_max_turns({"verifier": {"max_turns": 50}}, 5, hard_cap=16), 16)
+
 
 if __name__ == "__main__":
     unittest.main()

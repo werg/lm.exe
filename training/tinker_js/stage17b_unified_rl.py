@@ -21,6 +21,7 @@ import copy
 from dataclasses import dataclass, replace
 import json
 import math
+import os
 from pathlib import Path
 import re
 import shutil
@@ -763,6 +764,73 @@ class Stage17BRLConfig:
     replay_sources: tuple[dict[str, Any], ...] = ()
 
 
+def _resolve_vloop_max_turns(row: dict[str, Any], default_max_turns: int, *, hard_cap: int = 16) -> int:
+    """Resolve per-row interactive turn budget, honoring explicit row/verifier `max_turns`."""
+    verifier = row.get("verifier") if isinstance(row.get("verifier"), dict) else {}
+    raw = verifier.get("max_turns") if isinstance(verifier, dict) else None
+    if raw is None:
+        raw = row.get("max_turns")
+    try:
+        req = int(raw) if raw is not None else 0
+    except (TypeError, ValueError):
+        req = 0
+    return min(hard_cap, max(int(default_max_turns), req))
+
+
+def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
+    tmp = path.with_suffix(path.suffix + f".tmp.{os.getpid()}")
+    tmp.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    os.replace(tmp, path)
+
+
+def _prune_jsonl_after_step(path: Path, max_step: int) -> int:
+    """Atomically drop JSONL entries with ``step > max_step`` (or all entries if ``max_step <= 0``).
+
+    Prevents orphaned rollouts/metrics from an interrupted uncommitted attempt beyond the
+    last saved checkpoint from polluting the corpus on ``--resume``.
+    """
+    if not path.is_file():
+        return 0
+    kept: list[str] = []
+    dropped = 0
+    for raw_line in path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line:
+            continue
+        if max_step <= 0:
+            dropped += 1
+            continue
+        try:
+            obj = json.loads(line)
+            rec_step = int(obj.get("step", 0))
+        except Exception:
+            kept.append(line)
+            continue
+        if rec_step <= max_step:
+            kept.append(line)
+        else:
+            dropped += 1
+    if dropped > 0:
+        tmp = path.with_suffix(path.suffix + f".prune.{os.getpid()}")
+        tmp.write_text(("\n".join(kept) + "\n") if kept else "", encoding="utf-8")
+        os.replace(tmp, path)
+    return dropped
+
+
+def _serialize_rng_state(rng: np.random.Generator) -> dict[str, Any]:
+    return copy.deepcopy(rng.bit_generator.state)
+
+
+def _restore_rng_state(rng: np.random.Generator, saved_state: Any) -> bool:
+    if not isinstance(saved_state, dict) or not saved_state.get("bit_generator"):
+        return False
+    try:
+        rng.bit_generator.state = copy.deepcopy(saved_state)
+        return True
+    except Exception:
+        return False
+
+
 def run_stage17b_unified_rl(
     cfg: Stage17BRLConfig,
     *,
@@ -901,20 +969,37 @@ def run_stage17b_unified_rl(
     t0 = time.monotonic()
 
     start_step = 1
+    completed_step = 0
     load_ckpt = cfg.initial_checkpoint
     prev_rec_train: str | None = None
+    prev_rec_sampler: str | None = None
+    saved_rng_state: dict[str, Any] | None = None
     diff_sampler = DifficultyWeightedSampler() if cfg.difficulty_weighted_sampling else None
     if resume and state_file.is_file():
         st = json.loads(state_file.read_text(encoding="utf-8"))
         if cfg.canary_gate and st.get("initial_checkpoint") != cfg.initial_checkpoint:
             raise ValueError("Recovery state does not belong to the initial checkpoint approved by the canary")
-        start_step = int(st.get("completed_step", 0)) + 1
+        completed_step = int(st.get("completed_step", 0))
+        start_step = completed_step + 1
         if st.get("recovery_training_checkpoint"):
             load_ckpt = str(st["recovery_training_checkpoint"])
             prev_rec_train = load_ckpt
+        if st.get("recovery_sampler_checkpoint"):
+            prev_rec_sampler = str(st["recovery_sampler_checkpoint"])
         if diff_sampler is not None and isinstance(st.get("difficulty_sampler"), dict):
             diff_sampler.load_dict(st["difficulty_sampler"])
+        if isinstance(st.get("rng_bit_generator_state"), dict):
+            saved_rng_state = st["rng_bit_generator_state"]
         print(f"[stage17b-rl] resuming from step {start_step} via {load_ckpt}", flush=True)
+
+    # Prune any uncommitted rows written past `completed_step` from a prior interrupted attempt
+    for jf in (metrics_file, all_traj_file, distill_traj_file):
+        pruned = _prune_jsonl_after_step(jf, completed_step)
+        if pruned > 0:
+            print(
+                f"[stage17b-rl] pruned {pruned} uncommitted rows (> step {completed_step}) from {jf.name}",
+                flush=True,
+            )
 
     sc = tinker.ServiceClient()
     bridge: Any = None
@@ -1006,6 +1091,9 @@ def run_stage17b_unified_rl(
             for t in num_eval
         ]
         rng = np.random.default_rng(1700 + start_step)
+        if saved_rng_state is not None:
+            if _restore_rng_state(rng, saved_rng_state):
+                print(f"[stage17b-rl] restored exact sampling RNG state from step {completed_step}", flush=True)
 
         for step in range(start_step, cfg.rl_steps + 1):
             st0 = time.monotonic()
@@ -1461,11 +1549,12 @@ def run_stage17b_unified_rl(
                     total_gen_toks = 0
                     persisted_msgs: list[dict[str, Any]] = []
                     env_kind = classify_interactive_env(row)
+                    row_max_turns = _resolve_vloop_max_turns(row, cfg.vloop_max_turns)
                     with tempfile.TemporaryDirectory(prefix="st17b_vloop_") as td:
                         env_obj = create_interactive_env(
                             row,
                             artifact_dir=Path(td),
-                            max_turns=cfg.vloop_max_turns,
+                            max_turns=row_max_turns,
                             obs_role="tool",
                         )
                         env_ctx = env_obj if hasattr(env_obj, "__enter__") else contextlib.nullcontext(env_obj)
@@ -1539,7 +1628,7 @@ def run_stage17b_unified_rl(
                         any_truncated=any_trunc,
                         used_tool=used_tool,
                         total_gen_tokens=total_gen_toks,
-                        max_total_tokens=cfg.max_tokens * max(1, cfg.vloop_max_turns),
+                        max_total_tokens=cfg.max_tokens * max(1, row_max_turns),
                         truncation_penalty=cfg.truncation_penalty,
                         concise_bonus=0.6 * cfg.concise_bonus,
                         concise_floor_frac=cfg.concise_floor_frac,
@@ -1740,25 +1829,29 @@ def run_stage17b_unified_rl(
                                     [max(0.0, 1.0 + m_ll / 10.0)],
                                 )
 
-            # Persist trajectories for downstream smaller-model distillation
-            if cfg.record_trajectories:
-                if step_all_trajs:
-                    with all_traj_file.open("a", encoding="utf-8") as af:
-                        for tr in step_all_trajs:
-                            af.write(json.dumps(tr) + "\n")
-                if step_distill_trajs:
-                    with distill_traj_file.open("a", encoding="utf-8") as df:
-                        for tr in step_distill_trajs:
-                            df.write(json.dumps(tr) + "\n")
-                step_rec["traj_recorded"] = len(step_all_trajs)
-                step_rec["distill_saved"] = len(step_distill_trajs)
-
-            # Apply GRPO `importance_sampling` update
+            # Apply GRPO `importance_sampling` update FIRST, then persist trajectories so an
+            # interrupted pre-optim attempt never leaves orphaned rows in the trajectory corpus!
             if rl_datums:
                 fb_rl = tc.forward_backward(rl_datums, loss_fn="importance_sampling").result()
                 tc.optim_step(types.AdamParams(learning_rate=cfg.rl_lr * cos_mult, grad_clip_norm=0.5)).result()
                 step_rec["rl_datums"] = len(rl_datums)
                 step_rec["rl_loss"] = round(float(fb_rl.metrics.get("loss:sum", 0.0)), 5)
+
+            if cfg.record_trajectories:
+                if step_all_trajs:
+                    with all_traj_file.open("a", encoding="utf-8") as af:
+                        for tr in step_all_trajs:
+                            if isinstance(tr, dict):
+                                tr = {**tr, "step": step}
+                            af.write(json.dumps(tr) + "\n")
+                if step_distill_trajs:
+                    with distill_traj_file.open("a", encoding="utf-8") as df:
+                        for tr in step_distill_trajs:
+                            if isinstance(tr, dict):
+                                tr = {**tr, "step": step}
+                            df.write(json.dumps(tr) + "\n")
+                step_rec["traj_recorded"] = len(step_all_trajs)
+                step_rec["distill_saved"] = len(step_distill_trajs)
             if bridge_rewards:
                 step_rec["bridge_reward"] = round(float(np.mean(bridge_rewards)), 4)
                 step_rec["bridge_pass"] = round(float(np.mean(bridge_passes)), 4)
@@ -1859,13 +1952,22 @@ def run_stage17b_unified_rl(
                     "initial_checkpoint": cfg.initial_checkpoint,
                     "recovery_training_checkpoint": rec_tr.path,
                     "recovery_sampler_checkpoint": rec_sm.path,
+                    "rng_bit_generator_state": _serialize_rng_state(rng),
                 }
                 if diff_sampler is not None:
                     state_payload["difficulty_sampler"] = diff_sampler.to_dict()
-                state_file.write_text(json.dumps(state_payload, indent=2), encoding="utf-8")
+                _atomic_write_json(state_file, state_payload)
                 if prev_rec_train and prev_rec_train != cfg.initial_checkpoint:
                     _safe_delete_remote_checkpoint(prev_rec_train)
+                if (
+                    prev_rec_sampler
+                    and prev_rec_sampler != cfg.reference_checkpoint
+                    and prev_rec_sampler != rec_sm.path
+                    and not prev_rec_sampler.endswith(("000020", "000040", "000060"))
+                ):
+                    _safe_delete_remote_checkpoint(prev_rec_sampler)
                 prev_rec_train = rec_tr.path
+                prev_rec_sampler = rec_sm.path
 
         saved = tc.save_state(name=f"stage17b-rl-final-{cfg.rl_steps:06d}").result()
         sampler_saved = tc.save_weights_for_sampler(name=f"stage17b-rl-final-{cfg.rl_steps:06d}").result()
@@ -1875,12 +1977,20 @@ def run_stage17b_unified_rl(
             "initial_checkpoint": cfg.initial_checkpoint,
             "recovery_training_checkpoint": saved.path,
             "recovery_sampler_checkpoint": sampler_saved.path,
+            "rng_bit_generator_state": _serialize_rng_state(rng),
         }
         if diff_sampler is not None:
             final_state_payload["difficulty_sampler"] = diff_sampler.to_dict()
-        state_file.write_text(json.dumps(final_state_payload, indent=2), encoding="utf-8")
+        _atomic_write_json(state_file, final_state_payload)
         if prev_rec_train and prev_rec_train != cfg.initial_checkpoint and prev_rec_train != saved.path:
             _safe_delete_remote_checkpoint(prev_rec_train)
+        if (
+            prev_rec_sampler
+            and prev_rec_sampler != cfg.reference_checkpoint
+            and prev_rec_sampler != sampler_saved.path
+            and not prev_rec_sampler.endswith(("000020", "000040", "000060"))
+        ):
+            _safe_delete_remote_checkpoint(prev_rec_sampler)
 
         # Held-out 1-prefill `tinker_num` eval on final RL checkpoint (only when num tracks enabled)
         eval_num_summary: dict[str, dict[str, float]] = {}

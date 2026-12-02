@@ -57,7 +57,7 @@ import sys
 import tempfile
 import threading
 import time
-from typing import Any, Callable
+from typing import Any, Callable, Mapping
 import urllib.parse
 import urllib.request
 
@@ -112,6 +112,65 @@ ALLOWED_DESKTOP_UI_TOOLS: tuple[str, ...] = (
 
 _DISPLAY_ALLOC_LOCK = threading.Lock()
 _CLAIMED_DISPLAYS: set[int] = set()
+
+_UI_SAFE_ENV_ALLOWLIST: tuple[str, ...] = (
+    "PATH",
+    "LANG",
+    "LC_ALL",
+    "TERM",
+    "TCL_LIBRARY",
+    "TK_LIBRARY",
+    "FONTCONFIG_FILE",
+    "FONTCONFIG_PATH",
+    "LD_LIBRARY_PATH",
+    "NODE_PATH",
+)
+
+
+def _build_sanitized_ui_env(
+    *,
+    run_root: Path | None = None,
+    display: str | None = None,
+    port: int | None = None,
+    extra_env: Mapping[str, Any] | None = None,
+) -> dict[str, str]:
+    """Build a strict allowlist environment for harvested UI backends, desktop apps, and Chrome.
+
+    Prevents parent worker credentials (e.g. TINKER_API_KEY, tokens, cloud creds, unrelated
+    host variables) from ever reaching harvested UI processes.
+    """
+    env: dict[str, str] = {}
+    for key in _UI_SAFE_ENV_ALLOWLIST:
+        val = os.environ.get(key)
+        if val:
+            env[key] = val
+    env.setdefault("PATH", "/usr/local/bin:/usr/bin:/bin")
+    env.setdefault("LANG", "C.UTF-8")
+    env.setdefault("LC_ALL", "C.UTF-8")
+    env["TZ"] = "UTC"
+    env["OMP_NUM_THREADS"] = "1"
+    if run_root is not None:
+        iso_home = run_root / "sandbox_home"
+        iso_tmp = run_root / "sandbox_tmp"
+        iso_cfg = iso_home / ".config"
+        iso_cache = iso_home / ".cache"
+        iso_data = iso_home / ".local" / "share"
+        for d in (iso_home, iso_tmp, iso_cfg, iso_cache, iso_data):
+            d.mkdir(parents=True, exist_ok=True)
+        env["HOME"] = str(iso_home)
+        env["TMPDIR"] = str(iso_tmp)
+        env["XDG_CONFIG_HOME"] = str(iso_cfg)
+        env["XDG_CACHE_HOME"] = str(iso_cache)
+        env["XDG_DATA_HOME"] = str(iso_data)
+    if display:
+        env["DISPLAY"] = display
+    if port is not None:
+        env["PORT"] = str(port)
+        env["HOST"] = "127.0.0.1"
+    if isinstance(extra_env, Mapping):
+        for k, v in extra_env.items():
+            env[str(k)] = str(v)
+    return env
 
 
 # ---------------------------------------------------------------------------
@@ -1134,9 +1193,11 @@ class BrowserUiLoopEnv:
         server_cmd = self.verifier.get("server_cmd")
         if server_cmd:
             port = _find_free_tcp_port("127.0.0.1")
-            env = dict(os.environ)
-            env["PORT"] = str(port)
-            env["HOST"] = "127.0.0.1"
+            env = _build_sanitized_ui_env(
+                run_root=workspace_dir.parent,
+                port=port,
+                extra_env=self.verifier.get("env"),
+            )
             if isinstance(server_cmd, list):
                 cmd = [str(c).replace("{port}", str(port)) for c in server_cmd]
                 use_shell = False
@@ -1277,6 +1338,7 @@ class BrowserUiLoopEnv:
         try:
             self._chrome_proc = subprocess.Popen(
                 cmd,
+                env=_build_sanitized_ui_env(run_root=run_root),
                 stdout=subprocess.DEVNULL,
                 stderr=stderr_f,
                 start_new_session=True,
@@ -2308,14 +2370,12 @@ class DesktopUiLoopEnv:
         self.reset()
 
     def _x11_env(self) -> dict[str, str]:
-        env = dict(os.environ)
-        env["DISPLAY"] = self.display_str
-        env.setdefault("OMP_NUM_THREADS", "1")
-        extra = self.verifier.get("env")
-        if isinstance(extra, dict):
-            for k, val in extra.items():
-                env[str(k)] = str(val)
-        return env
+        run_root = self.workspace_dir.parent if self.workspace_dir is not None else None
+        return _build_sanitized_ui_env(
+            run_root=run_root,
+            display=self.display_str,
+            extra_env=self.verifier.get("env"),
+        )
 
     def _stop_app(self) -> None:
         _terminate_process_group(self._app_proc, timeout_s=2.5)

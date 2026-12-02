@@ -33,6 +33,7 @@ import posixpath
 import re
 import shlex
 import shutil
+import signal
 import sqlite3
 import stat
 import subprocess
@@ -1666,15 +1667,22 @@ class CaptureV2Result:
     tcp_transcript: list[dict[str, Any]] = field(default_factory=list)
     fault_rules: list[dict[str, Any]] = field(default_factory=list)
     triggered_faults: list[dict[str, Any]] = field(default_factory=list)
+    stdout_base64: str | None = None
+    stderr_base64: str | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
 
     @property
     def expected_cli(self) -> dict[str, Any]:
-        return {
+        cli: dict[str, Any] = {
             "exitCode": self.exit_code,
             "stdout": self.stdout,
             "stderr": self.stderr,
         }
+        if self.stdout_base64 is not None:
+            cli["stdoutBase64"] = self.stdout_base64
+        if self.stderr_base64 is not None:
+            cli["stderrBase64"] = self.stderr_base64
+        return cli
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -1787,6 +1795,93 @@ class CaptureV2Result:
         }
 
 
+def _snapshot_sqlite_file_nondestructive(db_path: Path) -> dict[str, Any]:
+    """Snapshot a SQLite database without opening or checkpointing the original file or WAL/SHM/journal sidecars."""
+    with tempfile.TemporaryDirectory(prefix="tinker_sqlite_snap_") as snap_td:
+        snap_dir = Path(snap_td)
+        dst = snap_dir / db_path.name
+        shutil.copy2(db_path, dst)
+        for suffix in _SQLITE_TRANSIENT_SUFFIXES:
+            sidecar = Path(f"{db_path}{suffix}")
+            if sidecar.is_file():
+                try:
+                    shutil.copy2(sidecar, Path(f"{dst}{suffix}"))
+                except OSError:
+                    pass
+        with SqliteDbHost(db_path=dst, foreign_keys=False) as db_reader:
+            return db_reader.snapshot()
+
+
+def _run_subprocess_group_bytes(
+    cmd: Sequence[str],
+    *,
+    cwd: Path,
+    env: Mapping[str, str],
+    stdin_data: str | bytes | None = None,
+    timeout_s: float = 15.0,
+) -> tuple[int, bytes, bytes]:
+    """Run a command in its own process group with binary pipes and full process-group kill on timeout."""
+    stdin_bytes: bytes | None
+    if stdin_data is None:
+        stdin_bytes = None
+    elif isinstance(stdin_data, bytes):
+        stdin_bytes = stdin_data
+    else:
+        stdin_bytes = str(stdin_data).encode("utf-8")
+
+    proc = subprocess.Popen(
+        [str(c) for c in cmd],
+        cwd=str(cwd),
+        env=dict(env),
+        stdin=subprocess.PIPE if stdin_bytes is not None else subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        start_new_session=True,
+    )
+    try:
+        out_b, err_b = proc.communicate(input=stdin_bytes, timeout=float(timeout_s))
+        return int(proc.returncode if proc.returncode is not None else -1), out_b or b"", err_b or b""
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+        except OSError:
+            try:
+                proc.kill()
+            except OSError:
+                pass
+        try:
+            proc.communicate(timeout=2.0)
+        except Exception:
+            try:
+                proc.wait(timeout=1.0)
+            except Exception:
+                pass
+        raise
+
+
+def _normalize_cli_stream_bytes(
+    raw: bytes,
+    replacements: Sequence[tuple[str, str]],
+) -> tuple[str, bytes, str | None]:
+    """Normalize temp paths on raw stream bytes without newline mangling or UnicodeDecodeError.
+
+    Returns ``(display_str, normalized_bytes, optional_base64_if_binary)``.
+    Valid UTF-8 preserves exact ``\\r\\n`` and bare ``\\r`` characters verbatim.
+    """
+    norm_b = raw
+    for old, new in replacements:
+        if old:
+            norm_b = norm_b.replace(old.encode("utf-8"), new.encode("utf-8"))
+    try:
+        return norm_b.decode("utf-8"), norm_b, None
+    except UnicodeDecodeError:
+        return (
+            norm_b.decode("utf-8", errors="replace"),
+            norm_b,
+            base64.b64encode(norm_b).decode("ascii"),
+        )
+
+
 def _snapshot_disk_world(
     workspace_dir: Path,
     *,
@@ -1823,8 +1918,7 @@ def _snapshot_disk_world(
             except PermissionError:
                 continue
             if raw.startswith(_SQLITE_MAGIC):
-                with SqliteDbHost(db_path=p, foreign_keys=False) as db_reader:
-                    db_by_path[rel] = db_reader.snapshot()
+                db_by_path[rel] = _snapshot_sqlite_file_nondestructive(p)
                 continue
             if rel not in binary_hint_paths and b"\x00" not in raw:
                 try:
@@ -1995,19 +2089,15 @@ def _execute_single_capture_run(
             }
             comp_env = dict(os.environ)
             comp_env.update({"LC_ALL": "C", "LANG": "C", "TZ": "UTC"})
-            comp_proc = subprocess.run(
+            comp_rc, comp_out_b, comp_err_b = _run_subprocess_group_bytes(
                 [str(c) for c in compile_cmd],
-                cwd=str(ws),
+                cwd=ws,
                 env=comp_env,
-                capture_output=True,
-                text=True,
-                timeout=max(15.0, timeout_s),
-                check=False,
+                timeout_s=max(15.0, timeout_s),
             )
-            if comp_proc.returncode != 0:
-                raise RuntimeError(
-                    f"compile_cmd failed (rc={comp_proc.returncode}): {comp_proc.stderr or comp_proc.stdout}"
-                )
+            if comp_rc != 0:
+                comp_msg = (comp_err_b or comp_out_b).decode("utf-8", errors="replace")
+                raise RuntimeError(f"compile_cmd failed (rc={comp_rc}): {comp_msg}")
             post_files = {
                 p.relative_to(ws).as_posix()
                 for p in ws.rglob("*")
@@ -2116,15 +2206,12 @@ def _execute_single_capture_run(
                 exec_cmd = list(target_cmd)
                 proc_env = {**run_env, **child_extra_env}
 
-            proc = subprocess.run(
+            proc_rc, proc_stdout_b, proc_stderr_b = _run_subprocess_group_bytes(
                 exec_cmd,
-                input=stdin,
-                cwd=str(ws),
+                cwd=ws,
                 env=proc_env,
-                capture_output=True,
-                text=True,
-                timeout=float(timeout_s),
-                check=False,
+                stdin_data=stdin,
+                timeout_s=float(timeout_s),
             )
 
             # Build path/origin normalizations for 2x determinism across temp directories
@@ -2143,8 +2230,8 @@ def _execute_single_capture_run(
             if tcp_proxy is not None:
                 replacements.append((f"{tcp_proxy.host}:{tcp_proxy.port}", "127.0.0.1:<tcp_port>"))
 
-            stdout_norm = _replace_nested_str(proc.stdout, replacements)
-            stderr_norm = _replace_nested_str(proc.stderr, replacements)
+            stdout_norm, stdout_bytes_norm, stdout_b64 = _normalize_cli_stream_bytes(proc_stdout_b, replacements)
+            stderr_norm, stderr_bytes_norm, stderr_b64 = _normalize_cli_stream_bytes(proc_stderr_b, replacements)
 
             # Snapshot final world BEFORE restoring chmod (or restore chmod after reading?)
             final_world = _snapshot_disk_world(
@@ -2374,9 +2461,13 @@ def _execute_single_capture_run(
                 triggered.extend(copy.deepcopy(injector.triggered_faults))
 
             return {
-                "exit_code": int(proc.returncode),
+                "exit_code": int(proc_rc),
                 "stdout": stdout_norm,
                 "stderr": stderr_norm,
+                "stdout_bytes": stdout_bytes_norm,
+                "stderr_bytes": stderr_bytes_norm,
+                "stdout_base64": stdout_b64,
+                "stderr_base64": stderr_b64,
                 "initial_world": initial_world,
                 "final_world": final_world,
                 "recorded_effects": recorded_effects,
@@ -2434,9 +2525,9 @@ def _compare_two_capture_runs(run1: dict[str, Any], run2: dict[str, Any]) -> lis
     diffs: list[str] = []
     if run1["exit_code"] != run2["exit_code"]:
         diffs.append(f"exit_code mismatch: {run1['exit_code']} != {run2['exit_code']}")
-    if run1["stdout"] != run2["stdout"]:
+    if run1["stdout"] != run2["stdout"] or run1.get("stdout_bytes") != run2.get("stdout_bytes"):
         diffs.append(f"stdout mismatch: {run1['stdout']!r} != {run2['stdout']!r}")
-    if run1["stderr"] != run2["stderr"]:
+    if run1["stderr"] != run2["stderr"] or run1.get("stderr_bytes") != run2.get("stderr_bytes"):
         diffs.append(f"stderr mismatch: {run1['stderr']!r} != {run2['stderr']!r}")
     if run1["final_world"].get("fs") != run2["final_world"].get("fs"):
         diffs.append("final_world.fs mismatch across 2x runs")
@@ -2604,6 +2695,8 @@ def capture_unmodified_program(
         tcp_transcript=run1["tcp_transcript"],
         fault_rules=validated_faults,
         triggered_faults=run1["triggered_faults"],
+        stdout_base64=run1.get("stdout_base64"),
+        stderr_base64=run1.get("stderr_base64"),
         metadata={
             "fakeEpochMs": fake_epoch_ms,
             "clockTickMs": clock_tick_ms,
@@ -2944,15 +3037,22 @@ def grade_v2_episode(
         if exp_rc is not None and act_rc != exp_rc:
             cli_diffs.append(f"exitCode {act_rc} != {exp_rc}")
 
-        if "stdout" in exp_cli:
+        if "stdoutBase64" in exp_cli:
+            if actual_cli.get("stdoutBase64") != exp_cli["stdoutBase64"]:
+                cli_diffs.append("stdoutBase64 mismatch")
+        elif "stdout" in exp_cli:
             exp_out, act_out = exp_cli["stdout"], actual_cli.get("stdout")
             if act_out != exp_out and not semantic_json_equal(act_out, exp_out):
                 cli_diffs.append(f"stdout {act_out!r} != {exp_out!r}")
 
-        if not ignore_stderr and "stderr" in exp_cli:
-            exp_err, act_err = exp_cli["stderr"], actual_cli.get("stderr")
-            if act_err != exp_err:
-                cli_diffs.append(f"stderr {act_err!r} != {exp_err!r}")
+        if not ignore_stderr:
+            if "stderrBase64" in exp_cli:
+                if actual_cli.get("stderrBase64") != exp_cli["stderrBase64"]:
+                    cli_diffs.append("stderrBase64 mismatch")
+            elif "stderr" in exp_cli:
+                exp_err, act_err = exp_cli["stderr"], actual_cli.get("stderr")
+                if act_err != exp_err:
+                    cli_diffs.append(f"stderr {act_err!r} != {exp_err!r}")
 
         checks["cli"] = len(cli_diffs) == 0
         details["cli"] = {"passed": len(cli_diffs) == 0, "diffs": cli_diffs}

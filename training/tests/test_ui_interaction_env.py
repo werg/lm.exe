@@ -783,6 +783,70 @@ class TestUiInteractionEnvironmentsLive(unittest.TestCase):
             self.assertIn("items", db_delta["app.db"])
             self.assertTrue(db_delta["app.db"]["items"]["rows_changed"])
 
+    def test_7_ui_launchers_sanitize_parent_env_credentials(self) -> None:
+        sentinel_key = "TINKER_TEST_SECRET_SENTINEL"
+        prev_val = os.environ.get(sentinel_key)
+        os.environ[sentinel_key] = "super-secret-worker-cred"
+        try:
+            # 1. DesktopUiLoopEnv must NOT pass parent secret env vars to launched app
+            desk_app = (
+                "import json, os, tkinter as tk\n"
+                "from pathlib import Path\n"
+                "Path('env_dump.json').write_text(json.dumps({\n"
+                f"    'has_sentinel': {sentinel_key!r} in os.environ,\n"
+                "    'home': os.environ.get('HOME', ''),\n"
+                "}))\n"
+                "root = tk.Tk(); root.title('EnvCheck'); root.geometry('240x160+0+0'); root.mainloop()\n"
+            )
+            desk_row = {
+                "id": "desktop_env_sanitize_test",
+                "goal": "Check sanitized env.",
+                "workspace_files": {"app.py": desk_app},
+                "verifier": {
+                    "kind": "desktop_ui_drive",
+                    "cmd": [sys.executable, "app.py"],
+                    "width": 320,
+                    "height": 240,
+                    "file_checks": [{"name": "env_clean", "path": "env_dump.json", "exists": True}],
+                },
+            }
+            with DesktopUiLoopEnv(desk_row, max_turns=2) as denv:
+                dump = json.loads((denv.workspace_dir / "env_dump.json").read_text(encoding="utf-8"))
+                self.assertFalse(dump["has_sentinel"], "DesktopUiLoopEnv leaked parent credential env var!")
+                self.assertNotEqual(dump["home"], os.environ.get("HOME", ""))
+
+            # 2. BrowserUiLoopEnv custom server_cmd must NOT inherit parent secret env vars
+            srv_py = (
+                "import http.server, json, os\n"
+                "class H(http.server.BaseHTTPRequestHandler):\n"
+                "    def do_GET(self):\n"
+                "        body = json.dumps({'has_sentinel': " + repr(sentinel_key) + " in os.environ}).encode()\n"
+                "        self.send_response(200); self.send_header('Content-Type','text/html'); self.end_headers()\n"
+                "        self.wfile.write(b'<html><body><div id=\"out\">' + body + b'</div></body></html>')\n"
+                "    def log_message(self, *a): pass\n"
+                "http.server.HTTPServer(('127.0.0.1', int(os.environ['PORT'])), H).serve_forever()\n"
+            )
+            brow_row = {
+                "id": "browser_server_env_sanitize_test",
+                "goal": "Check sanitized browser backend env.",
+                "workspace_files": {"server.py": srv_py},
+                "verifier": {
+                    "kind": "browser_ui_drive",
+                    "width": 480,
+                    "height": 320,
+                    "server_cmd": [sys.executable, "server.py"],
+                    "dom_checks": [{"name": "no_secret", "selector": "#out", "text_contains": '"has_sentinel": false'}],
+                },
+            }
+            with BrowserUiLoopEnv(brow_row, max_turns=2) as benv:
+                sf = benv.step("Verified backend env is sanitized.")
+                self.assertTrue(sf.passed, msg=f"Browser backend leaked parent env var: {sf.metrics}")
+        finally:
+            if prev_val is None:
+                os.environ.pop(sentinel_key, None)
+            else:
+                os.environ[sentinel_key] = prev_val
+
 
 if __name__ == "__main__":
     unittest.main()
