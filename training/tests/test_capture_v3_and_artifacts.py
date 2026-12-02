@@ -367,6 +367,45 @@ class TestTypedArtifactHandlesAndNativeReaders(unittest.TestCase):
                 s3 = env.step(format_tool_call("artifact.inspect", {"path": "secret.mtx"}))
                 self.assertFalse(s3.tool_result["ok"])
 
+            # 7. Hardware waveform / RF / CAN artifact readers (VCD, Touchstone .s2p, DBC)
+            (ws / "sim.vcd").write_text(
+                "$timescale 1ns $end\n"
+                "$scope module tb $end\n"
+                "$var wire 1 ! clk $end\n"
+                "$var wire 4 \" cnt $end\n"
+                "$upscope $end\n"
+                "$enddefinitions $end\n"
+                "#0\n0!\nb0000 \"\n"
+                "#5\n1!\nb0001 \"\n"
+                "#10\n0!\nb0010 \"\n",
+                encoding="utf-8",
+            )
+            vcd_info = inspect_artifact("sim.vcd", workspace_root=ws)
+            self.assertEqual(vcd_info["kind"], "vcd")
+            self.assertEqual(vcd_info["end_time"], 10)
+            self.assertEqual(vcd_info["signals"]["tb.cnt"]["final_value"], "b0010")
+
+            (ws / "filter.s2p").write_text(
+                "# GHz S DB R 50\n"
+                "1.0 -20.0 0.0 -0.5 -45.0 -0.5 -45.0 -20.0 0.0\n"
+                "2.0 -15.0 0.0 -3.0 -90.0 -3.0 -90.0 -15.0 0.0\n",
+                encoding="utf-8",
+            )
+            s2p_info = inspect_artifact("filter.s2p", workspace_root=ws)
+            self.assertEqual(s2p_info["nports"], 2)
+            self.assertAlmostEqual(s2p_info["s21_min_db"], -3.0, places=3)
+
+            (ws / "bus.dbc").write_text(
+                'VERSION ""\nNS_ :\nBS_:\nBU_: ECU1\n'
+                'BO_ 256 MOTOR_STATUS: 8 ECU1\n'
+                ' SG_ RPM : 0|16@1+ (0.25,0) [0|16383.75] "rpm" Vector__XXX\n'
+                ' SG_ TEMP : 16|8@1- (1,0) [-128|127] "C" Vector__XXX\n',
+                encoding="utf-8",
+            )
+            dbc_info = inspect_artifact("bus.dbc", workspace_root=ws)
+            self.assertEqual(dbc_info["message_count"], 1)
+            self.assertEqual(dbc_info["total_signals"], 2)
+
 
 if __name__ == "__main__":
     unittest.main()

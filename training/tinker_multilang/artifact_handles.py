@@ -53,6 +53,12 @@ def _detect_artifact_kind(path: Path) -> str:
         return "media"
     if ext == ".wasm":
         return "wasm"
+    if ext == ".vcd":
+        return "vcd"
+    if ext in (".s1p", ".s2p", ".s3p", ".s4p"):
+        return "touchstone"
+    if ext == ".dbc":
+        return "dbc"
     try:
         hdr = path.read_bytes()[:16]
     except OSError:
@@ -371,6 +377,141 @@ def _inspect_binary(path: Path, kind_override: str | None = None) -> dict[str, A
     }
 
 
+def _inspect_vcd(path: Path) -> dict[str, Any]:
+    """Summarize a Verilog Value Change Dump (.vcd) waveform file (signals, timescale, transitions, final values)."""
+    text = path.read_text(encoding="utf-8", errors="replace")
+    timescale = ""
+    signals: dict[str, dict[str, Any]] = {}
+    id_to_name: dict[str, str] = {}
+    scope_stack: list[str] = []
+    in_defs = True
+    cur_time = 0
+    max_time = 0
+    transitions: dict[str, int] = {}
+    final_vals: dict[str, str] = {}
+
+    lines = text.splitlines()
+    i = 0
+    while i < len(lines):
+        ln = lines[i].strip()
+        i += 1
+        if not ln:
+            continue
+        if in_defs:
+            if ln.startswith("$timescale"):
+                parts = ln.split()
+                if len(parts) >= 2 and parts[1] != "$end":
+                    timescale = " ".join(p for p in parts[1:] if p != "$end")
+                elif i < len(lines):
+                    timescale = lines[i].strip().replace("$end", "").strip()
+            elif ln.startswith("$scope"):
+                parts = ln.split()
+                if len(parts) >= 3:
+                    scope_stack.append(parts[2])
+            elif ln.startswith("$upscope"):
+                if scope_stack:
+                    scope_stack.pop()
+            elif ln.startswith("$var"):
+                parts = ln.split()
+                if len(parts) >= 5:
+                    vtype, width, sym, name = parts[1], int(parts[2]), parts[3], parts[4]
+                    full_name = ".".join(scope_stack + [name]) if scope_stack else name
+                    if sym not in id_to_name:
+                        id_to_name[sym] = full_name
+                        signals[full_name] = {"type": vtype, "width": width}
+                        transitions[full_name] = 0
+            elif ln.startswith("$enddefinitions"):
+                in_defs = False
+        else:
+            if ln.startswith("#"):
+                try:
+                    cur_time = int(ln[1:])
+                    max_time = max(max_time, cur_time)
+                except ValueError:
+                    pass
+            elif ln.startswith(("0", "1", "x", "X", "z", "Z")) and len(ln) >= 2:
+                val, sym = ln[0], ln[1:]
+                name = id_to_name.get(sym)
+                if name:
+                    transitions[name] = transitions.get(name, 0) + 1
+                    final_vals[name] = val
+            elif ln.startswith(("b", "B", "r", "R")):
+                parts = ln.split()
+                if len(parts) >= 2:
+                    val, sym = parts[0], parts[1]
+                    name = id_to_name.get(sym)
+                    if name:
+                        transitions[name] = transitions.get(name, 0) + 1
+                        final_vals[name] = val
+
+    return {
+        "kind": "vcd",
+        "byte_length": int(path.stat().st_size),
+        "timescale": timescale,
+        "end_time": max_time,
+        "signal_count": len(signals),
+        "signals": {
+            k: {
+                **v,
+                "transitions": transitions.get(k, 0),
+                "final_value": final_vals.get(k),
+            }
+            for k, v in list(signals.items())[:64]
+        },
+    }
+
+
+def _inspect_touchstone(path: Path) -> dict[str, Any]:
+    """Summarize an RF/VNA Touchstone (.s1p/.s2p/...) S-parameter file via `scikit-rf`."""
+    import skrf
+
+    ntwk = skrf.Network(str(path))
+    f_hz = np.asarray(ntwk.f, dtype=np.float64)
+    s11_db = np.asarray(ntwk.s_db[:, 0, 0], dtype=np.float64)
+    out: dict[str, Any] = {
+        "kind": "touchstone",
+        "byte_length": int(path.stat().st_size),
+        "nports": int(ntwk.nports),
+        "npoints": int(f_hz.size),
+        "freq_min_hz": float(f_hz[0]) if f_hz.size else None,
+        "freq_max_hz": float(f_hz[-1]) if f_hz.size else None,
+        "z0_ohm": float(np.real(ntwk.z0[0, 0])) if ntwk.z0.size else None,
+        "s11_min_db": round(float(np.min(s11_db)), 4) if s11_db.size else None,
+        "s11_max_db": round(float(np.max(s11_db)), 4) if s11_db.size else None,
+    }
+    if ntwk.nports >= 2:
+        s21_db = np.asarray(ntwk.s_db[:, 1, 0], dtype=np.float64)
+        out["s21_min_db"] = round(float(np.min(s21_db)), 4) if s21_db.size else None
+        out["s21_max_db"] = round(float(np.max(s21_db)), 4) if s21_db.size else None
+    return out
+
+
+def _inspect_dbc(path: Path) -> dict[str, Any]:
+    """Summarize a CAN bus `.dbc` database file via `cantools`."""
+    import cantools
+
+    db = cantools.database.load_file(str(path))
+    msgs = [
+        {
+            "name": m.name,
+            "frame_id": int(m.frame_id),
+            "frame_id_hex": hex(int(m.frame_id)),
+            "length": int(m.length),
+            "is_extended": bool(m.is_extended_frame),
+            "signal_count": len(m.signals),
+            "signals": [s.name for s in m.signals[:16]],
+        }
+        for m in db.messages[:64]
+    ]
+    return {
+        "kind": "dbc",
+        "byte_length": int(path.stat().st_size),
+        "message_count": len(db.messages),
+        "total_signals": sum(len(m.signals) for m in db.messages),
+        "messages": msgs,
+    }
+
+
 def inspect_artifact(
     path: str | Path,
     *,
@@ -394,6 +535,12 @@ def inspect_artifact(
         res = _inspect_geotiff(p)
     elif resolved_kind == "media":
         res = _inspect_media(p)
+    elif resolved_kind == "vcd":
+        res = _inspect_vcd(p)
+    elif resolved_kind in ("touchstone", "s1p", "s2p"):
+        res = _inspect_touchstone(p)
+    elif resolved_kind == "dbc":
+        res = _inspect_dbc(p)
     else:
         res = _inspect_binary(p, kind_override=resolved_kind)
     res["path"] = str(path)
