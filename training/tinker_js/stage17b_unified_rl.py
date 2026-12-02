@@ -18,7 +18,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import contextlib
 import copy
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 import json
 import math
 from pathlib import Path
@@ -37,6 +37,7 @@ for _p in (str(_REPO_ROOT / "training"), str(_REPO_ROOT / "tools")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+from tinker_js.canary_gate import require_passing_canary  # noqa: E402
 from tinker_js.multimodal_stage17 import (  # noqa: E402
     SAFE_UNUSED_SPECIAL_IDS,
     _safe_delete_remote_checkpoint,
@@ -661,6 +662,7 @@ def apply_paired_counterfactual_bonus(
 class Stage17BRLConfig:
     model: str = "thinkingmachines/Inkling-2-Mini:peft:65536:free"
     initial_checkpoint: str | None = None
+    canary_gate: str | None = None
     output_dir: str = "runs/inkling-v15-stage17b-rl"
     max_ctx: int = 65536
     effort: float = 0.5
@@ -732,6 +734,17 @@ def run_stage17b_unified_rl(
     dry_run: bool = False,
     resume: bool = False,
 ) -> dict[str, Any]:
+    if cfg.canary_gate and not dry_run:
+        report_path = _REPO_ROOT / cfg.canary_gate
+        training_checkpoint, sampler_checkpoint = require_passing_canary(
+            report_path, model=cfg.model, initial_checkpoint=cfg.initial_checkpoint,
+        )
+        cfg = replace(
+            cfg,
+            initial_checkpoint=training_checkpoint,
+            reference_checkpoint=cfg.reference_checkpoint or sampler_checkpoint,
+        )
+
     from tinker_cookbook import model_info, renderers
     from tinker_cookbook.renderers import TrainOnWhat, get_renderer
     from tinker_cookbook.tokenizer_utils import get_tokenizer
@@ -858,6 +871,8 @@ def run_stage17b_unified_rl(
     diff_sampler = DifficultyWeightedSampler() if cfg.difficulty_weighted_sampling else None
     if resume and state_file.is_file():
         st = json.loads(state_file.read_text(encoding="utf-8"))
+        if cfg.canary_gate and st.get("initial_checkpoint") != cfg.initial_checkpoint:
+            raise ValueError("Recovery state does not belong to the initial checkpoint approved by the canary")
         start_step = int(st.get("completed_step", 0)) + 1
         if st.get("recovery_training_checkpoint"):
             load_ckpt = str(st["recovery_training_checkpoint"])
@@ -1791,6 +1806,7 @@ def run_stage17b_unified_rl(
                 rec_sm = tc.save_weights_for_sampler(name=f"stage17b-rl-step-{step:06d}").result()
                 state_payload: dict[str, Any] = {
                     "completed_step": step,
+                    "initial_checkpoint": cfg.initial_checkpoint,
                     "recovery_training_checkpoint": rec_tr.path,
                     "recovery_sampler_checkpoint": rec_sm.path,
                 }
@@ -1806,6 +1822,7 @@ def run_stage17b_unified_rl(
         final_state_payload: dict[str, Any] = {
             "completed_step": cfg.rl_steps,
             "completed": True,
+            "initial_checkpoint": cfg.initial_checkpoint,
             "recovery_training_checkpoint": saved.path,
             "recovery_sampler_checkpoint": sampler_saved.path,
         }
@@ -1872,6 +1889,7 @@ def main(argv: list[str] | None = None) -> int:
     cfg = Stage17BRLConfig(
         model=str(raw.get("model", Stage17BRLConfig.model)),
         initial_checkpoint=raw.get("initial_checkpoint"),
+        canary_gate=raw.get("canary_gate"),
         output_dir=str(raw.get("output_dir", Stage17BRLConfig.output_dir)),
         max_ctx=int(raw.get("max_ctx", 65536)),
         effort=float(raw.get("effort", 0.5)),

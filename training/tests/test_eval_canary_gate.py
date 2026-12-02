@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -51,28 +52,101 @@ class TestEvalCanaryGate(unittest.TestCase):
             self.assertEqual(health["loop_rep_count"], 1)
             self.assertAlmostEqual(health["finished_precision"], 2 / 3, places=3)
 
-    def test_gate_verdict_blocks_empty_thinking_and_passes_healthy_checkpoint(self) -> None:
-        bad_metrics = {
-            "polyglot_acc": 0.50,
-            "base_retention_acc": 0.85,
-            "alien_pillar_b_acc": 0.52,
-            "wave31_acc": 0.42,
-            "num_subtracks_beat_zero": 16,
-            "cot_health": {"total_tasks": 72, "empty_think_pct": 0.15, "cap_trunc_pct": 0.05, "loop_rep_pct": 0.0},
+    def _passing_metrics(self) -> dict:
+        return {
+            "polyglot_passed": 9, "polyglot_total": 16,
+            "base_retention_passed": 20, "base_retention_total": 24,
+            "alien_oss_passed": 14, "alien_oss_total": 50,
+            "wave31_passed": 7, "wave31_total": 12,
+            "num_subtracks_beat_zero": 17, "num_subtracks_total": 21,
+            "cot_health": {
+                "total_tasks": 86, "telemetry_tasks": 86, "empty_think_pct": 0.0,
+                "cap_trunc_pct": 0.08, "loop_rep_pct": 0.02,
+            },
         }
-        ok_bad, _checks = self.mod.evaluate_gate_verdict(bad_metrics, phase="bootstrap")
-        self.assertFalse(ok_bad)
 
-        good_metrics = {
-            "polyglot_acc": 0.56,
-            "base_retention_acc": 0.88,
-            "alien_pillar_b_acc": 0.53,
-            "wave31_acc": 0.42,
-            "num_subtracks_beat_zero": 17,
-            "cot_health": {"total_tasks": 72, "empty_think_pct": 0.0, "cap_trunc_pct": 0.08, "loop_rep_pct": 0.02},
+    def test_gate_rejects_missing_partial_or_impossible_metrics(self) -> None:
+        good = self._passing_metrics()
+        self.assertTrue(self.mod.evaluate_gate_verdict(good, phase="rl")[0])
+        for bad in (
+            {}, {**good, "polyglot_passed": 17}, {**good, "wave31_total": 0},
+            {**good, "alien_oss_passed": 13}, {**good, "alien_oss_total": 36},
+            {**good, "num_subtracks_total": 20}, {**good, "cot_health": {}},
+            {**good, "cot_health": {**good["cot_health"], "telemetry_tasks": 85}},
+            {**good, "cot_health": {**good["cot_health"], "empty_think_pct": 0.15}},
+        ):
+            with self.subTest(bad=bad):
+                self.assertFalse(self.mod.evaluate_gate_verdict(bad)[0])
+
+    def test_summary_count_is_required(self) -> None:
+        metrics = {}
+        self.mod._record_accuracy(metrics, "wave31", passed=7, count=12, expected_count=12)
+        self.assertAlmostEqual(metrics["wave31_acc"], 7 / 12)
+        with self.assertRaises(ValueError):
+            self.mod._record_accuracy(metrics, "wave31", passed=7, count=None, expected_count=12)
+
+    def test_full_cli_uses_oss_and_current_summary_schema(self) -> None:
+        def mock_evaluator(cmd, _env, _label):
+            out = Path(cmd[cmd.index("--output-dir") + 1])
+            out.mkdir()
+            tool = Path(cmd[1]).name
+            records = 0
+            if tool == "eval-polyglot-bench.py":
+                summary = {"overall": {"successes": 8, "executions": 16}}
+            elif tool == "eval-wave26-29-suite.py":
+                summary = {"by_suite": {
+                    "wave30b": {"count": 12, "passed": 10},
+                    "wave34": {"count": 12, "passed": 10},
+                    "wave31": {"count": 12, "passed": 7},
+                }}
+                records = 36
+            elif tool == "eval-alien-lang-bench.py":
+                self.assertEqual(cmd[cmd.index("--pillars") + 1], "esoteric_oss")
+                self.assertIn("--with-lang-spec", cmd)
+                summary = {"by_pillar": {"esoteric_oss": {"count": 50, "passed": 14}}}
+                records = 50
+            else:
+                self.assertEqual(tool, "eval-tinker-num.py")
+                summary = {
+                    "eval_num_summary": {str(i): {"count": 4, "loss": 0.1} for i in range(21)},
+                    "zero_baseline_summary": {str(i): {"count": 4, "loss": 0.2} for i in range(21)},
+                }
+            (out / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+            if records:
+                row = json.dumps({"think_chars": 40, "loop_top_line_cnt": 1, "gen_tokens": 400})
+                (out / "results.jsonl").write_text((row + "\n") * records, encoding="utf-8")
+
+        with tempfile.TemporaryDirectory() as td, patch.object(self.mod, "_run_subproc", mock_evaluator), patch("builtins.print"):
+            status = self.mod.main(["--output-dir", td])
+            result = json.loads((Path(td) / "canary_gate.json").read_text(encoding="utf-8"))
+            self.assertEqual(status, 0)
+            self.assertTrue(result["passed"])
+            self.assertAlmostEqual(result["metrics"]["base_retention_acc"], 20 / 24)
+            self.assertAlmostEqual(result["metrics"]["wave31_acc"], 7 / 12)
+
+    def test_phase2_promotion_requires_passing_report_for_same_checkpoint(self) -> None:
+        from tinker_js.canary_gate import require_passing_canary
+
+        run = "tinker://canary-test:train:0"
+        training = f"{run}/weights/stage17-final-000080"
+        sampler = f"{run}/sampler_weights/stage17-final-000080"
+        report = {
+            "model": "inkling", "checkpoint": sampler, "phase": "bootstrap", "passed": True,
+            "metrics": self._passing_metrics(),
         }
-        ok_good, _checks2 = self.mod.evaluate_gate_verdict(good_metrics, phase="rl")
-        self.assertTrue(ok_good)
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "canary_gate.json"
+            with self.assertRaises(ValueError):
+                require_passing_canary(path, model="inkling", initial_checkpoint=None)
+            path.write_text(json.dumps(report), encoding="utf-8")
+            self.assertEqual(require_passing_canary(path, model="inkling", initial_checkpoint=training), (training, sampler))
+            with self.assertRaises(ValueError):
+                require_passing_canary(path, model="inkling", initial_checkpoint=f"{run}/weights/other")
+            with self.assertRaises(ValueError):
+                require_passing_canary(path, model="other", initial_checkpoint=None)
+            path.write_text(json.dumps({**report, "metrics": {}}), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                require_passing_canary(path, model="inkling", initial_checkpoint=None)
 
 
 if __name__ == "__main__":

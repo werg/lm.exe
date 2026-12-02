@@ -1,0 +1,114 @@
+"""Shared evidence requirements for producing and consuming a canary verdict."""
+
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+from typing import Any
+
+POLYGLOT_TASKS = 16
+WAVE_TASKS_PER_SUITE = 12
+ALIEN_OSS_TASKS = 50
+NUM_SUBTRACKS = 21
+COT_TASKS = 3 * WAVE_TASKS_PER_SUITE + ALIEN_OSS_TASKS
+
+PHASE_THRESHOLDS = {
+    "bootstrap": {
+        "polyglot_min_acc": 0.30,
+        "base_retention_min_acc": 0.75,
+        "alien_oss_min_acc": 14 / ALIEN_OSS_TASKS,
+        "wave31_min_acc": 0.25,
+        "num_min_subtracks_beat_zero": 10,
+        "max_empty_think_pct": 0.05,
+        "max_cap_trunc_pct": 0.25,
+        "max_loop_rep_pct": 0.10,
+    },
+    "rl": {
+        "polyglot_min_acc": 0.50,
+        "base_retention_min_acc": 0.78,
+        "alien_oss_min_acc": 14 / ALIEN_OSS_TASKS,
+        "wave31_min_acc": 0.33,
+        "num_min_subtracks_beat_zero": 12,
+        "max_empty_think_pct": 0.05,
+        "max_cap_trunc_pct": 0.22,
+        "max_loop_rep_pct": 0.08,
+    },
+}
+
+
+def _has_count(bucket: dict[str, Any], key: str, expected: int) -> bool:
+    return type(bucket.get(key)) is int and bucket[key] == expected
+
+
+def evaluate_gate_verdict(
+    metrics: dict[str, Any], *, phase: str = "bootstrap"
+) -> tuple[bool, list[dict[str, Any]]]:
+    """Evaluate every pillar and reject missing, partial, or invalid results."""
+    th = PHASE_THRESHOLDS[phase]
+    checks: list[dict[str, Any]] = []
+
+    def add(name: str, actual: float | int | None, op: str, threshold: float | int) -> None:
+        passed = actual is not None and (actual >= threshold if op == ">=" else actual <= threshold)
+        checks.append({"check": name, "actual": actual, "op": op, "threshold": threshold, "passed": passed})
+
+    for name, prefix, total, threshold in (
+        ("pillar1_polyglot_bridge_acc", "polyglot", POLYGLOT_TASKS, th["polyglot_min_acc"]),
+        ("pillar2_base_retention_acc", "base_retention", 2 * WAVE_TASKS_PER_SUITE, th["base_retention_min_acc"]),
+        ("pillar3_alien_oss_acc", "alien_oss", ALIEN_OSS_TASKS, th["alien_oss_min_acc"]),
+        ("pillar4_wave31_frontier_acc", "wave31", WAVE_TASKS_PER_SUITE, th["wave31_min_acc"]),
+    ):
+        passed = metrics.get(f"{prefix}_passed")
+        count_ok = _has_count(metrics, f"{prefix}_total", total)
+        accuracy = passed / total if count_ok and type(passed) is int and 0 <= passed <= total else None
+        add(name, accuracy, ">=", threshold)
+
+    beat_zero = metrics.get("num_subtracks_beat_zero")
+    num_complete = _has_count(metrics, "num_subtracks_total", NUM_SUBTRACKS)
+    num_valid = num_complete and type(beat_zero) is int and 0 <= beat_zero <= NUM_SUBTRACKS
+    add("pillar5_tinker_num_beat_zero", beat_zero if num_valid else None, ">=", th["num_min_subtracks_beat_zero"])
+
+    cot = metrics.get("cot_health")
+    if not isinstance(cot, dict):
+        cot = {}
+    cot_complete = _has_count(cot, "total_tasks", COT_TASKS) and _has_count(cot, "telemetry_tasks", COT_TASKS)
+    for check, threshold in (
+        ("empty_think_pct", "max_empty_think_pct"),
+        ("cap_trunc_pct", "max_cap_trunc_pct"),
+        ("loop_rep_pct", "max_loop_rep_pct"),
+    ):
+        fraction = cot.get(check)
+        valid = cot_complete and type(fraction) in (float, int) and math.isfinite(fraction) and 0 <= fraction <= 1
+        add(f"cot_{check}", fraction if valid else None, "<=", th[threshold])
+
+    return all(check["passed"] for check in checks), checks
+
+
+def require_passing_canary(
+    report_path: Path, *, model: str, initial_checkpoint: str | None
+) -> tuple[str, str]:
+    """Return the paired training state and sampler for a fully approved checkpoint."""
+    try:
+        report = json.loads(report_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise ValueError(f"Cannot read canary gate report {report_path}: {exc}") from exc
+    if not isinstance(report, dict) or report.get("model") != model:
+        raise ValueError(f"Canary report {report_path} does not match model {model}")
+    phase, metrics = report.get("phase"), report.get("metrics")
+    if (
+        report.get("passed") is not True
+        or phase not in ("bootstrap", "rl")
+        or not isinstance(metrics, dict)
+        or not evaluate_gate_verdict(metrics, phase=phase)[0]
+    ):
+        raise ValueError(f"Canary report {report_path} does not contain a complete passing verdict")
+    sampler = report.get("checkpoint")
+    if not isinstance(sampler, str):
+        raise ValueError(f"Canary report {report_path} must evaluate a sampler checkpoint")
+    run, sep, name = sampler.partition("/sampler_weights/")
+    if not sep or not run.startswith("tinker://") or not name or "/" in name:
+        raise ValueError(f"Invalid Tinker sampler checkpoint in {report_path}")
+    training = f"{run}/weights/{name}"
+    if initial_checkpoint is not None and initial_checkpoint != training:
+        raise ValueError(f"Initial checkpoint must match the gated sampler's training state {training}")
+    return training, sampler

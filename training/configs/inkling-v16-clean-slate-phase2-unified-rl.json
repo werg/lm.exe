@@ -1,6 +1,7 @@
 {
   "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
   "initial_checkpoint": "tinker://a8397025-3c52-5318-9fd3-9e6763dca7a4:train:0/weights/stage17-final-000080",
+  "canary_gate": "runs/eval-v16-phase1-final-canary-gate/canary_gate.json",
   "output_dir": "runs/inkling-v16-clean-slate-phase2-unified-rl",
   "max_ctx": 65536,
   "effort": 0.5,

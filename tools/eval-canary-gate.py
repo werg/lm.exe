@@ -8,11 +8,11 @@ plus explicit Chain-of-Thought health diagnostics:
      (`cpp`, `java`, `rust`, `c`, `jq`, `sql`, `bash`, `wasm` — 2 tasks each).
   2. Base Generalization / Zero-Regression: `Wave 30B` (Ruby/PHP, 12 tasks) +
      `Wave 34` (Network/Concurrency/Security, 12 tasks).
-  3. Unseen Language Transfer: `AlienLangBench v1` Pillar B (`novel_spec`, 36 tasks).
+  3. Unseen Language Transfer: `AlienLangBench v1` Pillar A (`esoteric_oss`, 50 real OSS tasks with language manuals).
   4. Frontier Paradigms: `Wave 31` (SWI-Prolog, Forth, OCaml, Erlang, 12 tasks).
   5. Continuous Numerical Readout: `tinker_num` 92-task 1-prefill held-out eval (21 subtracks).
 
-Plus CoT Health Diagnostics across all 72 single-turn tasks (Pillars 2+3+4):
+Plus CoT Health Diagnostics across all 86 single-turn tasks (Pillars 2+3+4):
   - `empty_think_pct` (HARD FAIL if > 5.0% — catches `effort=0.0` leakage!)
   - `cap_trunc_pct` (HARD FAIL if > 25.0% — catches GRPO CoT bloat!)
   - `loop_rep_pct` (HARD FAIL if > 10.0% — catches obsessive re-checking loops!)
@@ -23,17 +23,30 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 import json
+import math
 import os
 from pathlib import Path
 import re
 import statistics
 import subprocess
 import sys
+import tempfile
 import time
 from typing import Any
 
 _REPO_ROOT = Path(__file__).resolve().parents[1]
 _PYTHON = _REPO_ROOT / ".venv-tinker" / "bin" / "python"
+
+sys.path.insert(0, str(_REPO_ROOT / "training"))
+
+from tinker_js.canary_gate import (  # noqa: E402
+    ALIEN_OSS_TASKS,
+    COT_TASKS,
+    PHASE_THRESHOLDS,
+    POLYGLOT_TASKS,
+    WAVE_TASKS_PER_SUITE,
+    evaluate_gate_verdict,
+)
 
 CANARY_POLYGLOT_TRACKS: tuple[str, ...] = (
     "cpp-messy-io",
@@ -45,38 +58,6 @@ CANARY_POLYGLOT_TRACKS: tuple[str, ...] = (
     "bash-messy-io",
     "wasm-oss-real",
 )
-
-BASE_REFERENCE: dict[str, Any] = {
-    "wave30b_acc": 11 / 12,        # 91.7%
-    "wave34_acc": 32 / 36,         # 88.9%
-    "alien_pillar_b_acc": 20 / 36, # 55.6%
-    "wave31_acc": 4 / 12,          # 33.3%
-    "stage17b_polyglot_v2_acc": 93 / 150,  # 62.0%
-}
-
-PHASE_THRESHOLDS: dict[str, dict[str, float]] = {
-    "bootstrap": {
-        "polyglot_min_acc": 0.30,
-        "base_retention_min_acc": 0.75,
-        "alien_pillar_b_min_acc": 0.44,
-        "wave31_min_acc": 0.25,
-        "num_min_subtracks_beat_zero": 10,
-        "max_empty_think_pct": 0.05,
-        "max_cap_trunc_pct": 0.25,
-        "max_loop_rep_pct": 0.10,
-    },
-    "rl": {
-        "polyglot_min_acc": 0.50,
-        "base_retention_min_acc": 0.78,
-        "alien_pillar_b_min_acc": 0.47,
-        "wave31_min_acc": 0.33,
-        "num_min_subtracks_beat_zero": 12,
-        "max_empty_think_pct": 0.05,
-        "max_cap_trunc_pct": 0.22,
-        "max_loop_rep_pct": 0.08,
-    },
-}
-
 
 def build_stratified_polyglot_canary(
     src_benchmark: Path,
@@ -107,6 +88,7 @@ def build_stratified_polyglot_canary(
 def analyze_cot_health(prediction_files: list[Path], *, max_tokens: int = 8192) -> dict[str, Any]:
     """Compute CoT health diagnostics (`empty_think_pct`, `cap_trunc_pct`, `loop_rep_pct`, `median_tokens`)."""
     total = 0
+    telemetry_tasks = 0
     empty_think = 0
     cap_trunc = 0
     loop_rep = 0
@@ -142,7 +124,8 @@ def analyze_cot_health(prediction_files: list[Path], *, max_tokens: int = 8192) 
                     finished_pass += 1
 
             # Check explicit telemetry first (`think_chars`, `loop_top_line_cnt`), then raw `thinking` text
-            if rec.get("think_chars") is not None:
+            if type(rec.get("think_chars")) is int and type(rec.get("loop_top_line_cnt")) is int:
+                telemetry_tasks += 1
                 if int(rec["think_chars"]) == 0:
                     empty_think += 1
                 if int(rec.get("loop_top_line_cnt") or 0) >= 8:
@@ -163,6 +146,7 @@ def analyze_cot_health(prediction_files: list[Path], *, max_tokens: int = 8192) 
                         th = "\n".join(parts)
                         break
             if isinstance(th, str):
+                telemetry_tasks += 1
                 th_s = th.strip()
                 if len(th_s) == 0:
                     empty_think += 1
@@ -184,6 +168,7 @@ def analyze_cot_health(prediction_files: list[Path], *, max_tokens: int = 8192) 
 
     return {
         "total_tasks": total,
+        "telemetry_tasks": telemetry_tasks,
         "empty_think_count": empty_think,
         "empty_think_pct": round(empty_think / max(1, total), 4),
         "cap_trunc_count": cap_trunc,
@@ -198,38 +183,12 @@ def analyze_cot_health(prediction_files: list[Path], *, max_tokens: int = 8192) 
     }
 
 
-def evaluate_gate_verdict(
-    metrics: dict[str, Any],
-    *,
-    phase: str = "bootstrap",
-    skip_num: bool = False,
-) -> tuple[bool, list[dict[str, Any]]]:
-    """Evaluate all hard gates and return `(all_passed, list_of_checks)`."""
-    th = PHASE_THRESHOLDS[phase]
-    checks: list[dict[str, Any]] = []
-
-    def _add(name: str, actual: float | int, op: str, limit: float | int) -> None:
-        ok = (actual >= limit) if op == ">=" else (actual <= limit)
-        checks.append({"check": name, "actual": actual, "op": op, "threshold": limit, "passed": bool(ok)})
-
-    if "polyglot_acc" in metrics:
-        _add("pillar1_polyglot_bridge_acc", round(float(metrics["polyglot_acc"]), 4), ">=", th["polyglot_min_acc"])
-    if "base_retention_acc" in metrics:
-        _add("pillar2_base_retention_acc", round(float(metrics["base_retention_acc"]), 4), ">=", th["base_retention_min_acc"])
-    if "alien_pillar_b_acc" in metrics:
-        _add("pillar3_alien_pillar_b_acc", round(float(metrics["alien_pillar_b_acc"]), 4), ">=", th["alien_pillar_b_min_acc"])
-    if "wave31_acc" in metrics:
-        _add("pillar4_wave31_frontier_acc", round(float(metrics["wave31_acc"]), 4), ">=", th["wave31_min_acc"])
-    if (not skip_num) and ("num_subtracks_beat_zero" in metrics):
-        _add("pillar5_tinker_num_beat_zero", int(metrics["num_subtracks_beat_zero"]), ">=", int(th["num_min_subtracks_beat_zero"]))
-
-    cot = metrics.get("cot_health") or {}
-    if cot.get("total_tasks", 0) > 0:
-        _add("cot_empty_think_pct", float(cot["empty_think_pct"]), "<=", th["max_empty_think_pct"])
-        _add("cot_cap_trunc_pct", float(cot["cap_trunc_pct"]), "<=", th["max_cap_trunc_pct"])
-        _add("cot_loop_rep_pct", float(cot["loop_rep_pct"]), "<=", th["max_loop_rep_pct"])
-
-    return all(c["passed"] for c in checks), checks
+def _record_accuracy(
+    metrics: dict[str, Any], prefix: str, *, passed: Any, count: Any, expected_count: int
+) -> None:
+    if type(count) is not int or count != expected_count or type(passed) is not int or not 0 <= passed <= count:
+        raise ValueError(f"{prefix}: expected {expected_count} results and a valid pass count, got {passed}/{count}")
+    metrics.update({f"{prefix}_passed": passed, f"{prefix}_total": count, f"{prefix}_acc": passed / count})
 
 
 def _run_subproc(cmd: list[str], env: dict[str, str], label: str) -> None:
@@ -264,12 +223,12 @@ def format_canary_markdown(
         "| Pillar | Score | Accuracy | Reference |",
         "|---|---:|---:|---|",
         f"| 1. Core Bridge Polyglot (`RealPolyglotBench v2` 8-lang canary) | {metrics.get('polyglot_passed', '-')}/{metrics.get('polyglot_total', '-')} | {100.0 * float(metrics.get('polyglot_acc', 0.0)):.1f}% | Stage 17B full: 62.0% |",
-        f"| 2. Base Retention (`Wave 30B` + `Wave 34`) | {metrics.get('base_retention_passed', '-')}/{metrics.get('base_retention_total', '-')} | {100.0 * float(metrics.get('base_retention_acc', 0.0)):.1f}% | Base: ~90.3% (W30B 91.7%, W34 88.9%) |",
-        f"| 3. Unseen Transfer (`AlienLangBench v1` Pillar B) | {metrics.get('alien_pillar_b_passed', '-')}/{metrics.get('alien_pillar_b_total', '-')} | {100.0 * float(metrics.get('alien_pillar_b_acc', 0.0)):.1f}% | Base: 55.6% (20/36) |",
+        f"| 2. Base Retention (`Wave 30B` + `Wave 34`) | {metrics.get('base_retention_passed', '-')}/{metrics.get('base_retention_total', '-')} | {100.0 * float(metrics.get('base_retention_acc', 0.0)):.1f}% | Base: 87.5% (21/24 matched tasks) |",
+        f"| 3. Unseen Transfer (`AlienLangBench v1` Pillar A with language manuals) | {metrics.get('alien_oss_passed', '-')}/{metrics.get('alien_oss_total', '-')} | {100.0 * float(metrics.get('alien_oss_acc', 0.0)):.1f}% | Base: 28.0% (14/50) |",
         f"| 4. Frontier Paradigms (`Wave 31` Prolog/Forth/OCaml/Erlang) | {metrics.get('wave31_passed', '-')}/{metrics.get('wave31_total', '-')} | {100.0 * float(metrics.get('wave31_acc', 0.0)):.1f}% | Base: 33.3% (4/12) |",
         f"| 5. Continuous `tinker_num` (21 subtracks beating `z=0`) | {metrics.get('num_subtracks_beat_zero', '-')}/{metrics.get('num_subtracks_total', '-')} | - | Target >= 10/21 (bootstrap), >= 12/21 (RL) |",
         "",
-        "## CoT Health Diagnostics (72 Single-Turn Tasks)",
+        f"## CoT Health Diagnostics ({COT_TASKS} Single-Turn Tasks)",
         "",
         f"- **Empty Thinking**: `{cot.get('empty_think_count', 0)}/{cot.get('total_tasks', 0)}` (`{100.0 * float(cot.get('empty_think_pct', 0.0)):.1f}%`)",
         f"- **Cap Truncated (`>= max_tokens - 16`)**: `{cot.get('cap_trunc_count', 0)}/{cot.get('total_tasks', 0)}` (`{100.0 * float(cot.get('cap_trunc_pct', 0.0)):.1f}%`)",
@@ -289,6 +248,13 @@ def format_canary_markdown(
     return "\n".join(lines)
 
 
+def _write_gate_report(path: Path, payload: dict[str, Any]) -> None:
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as handle:
+        json.dump(payload, handle, indent=2)
+        handle.write("\n")
+    Path(handle.name).replace(path)
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--model", default="thinkingmachines/Inkling-2-Mini:peft:65536:free")
@@ -299,8 +265,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--num-config", type=Path, default=_REPO_ROOT / "training/configs/inkling-v16-clean-slate-phase1-bootstrap.json")
     ap.add_argument("--concurrency", type=int, default=4)
     ap.add_argument("--polyglot-per-track", type=int, default=2)
-    ap.add_argument("--skip-num", action="store_true")
-    ap.add_argument("--skip-polyglot", action="store_true")
+    ap.add_argument("--skip-num", action="store_true", help="Diagnostic run only, cannot pass the gate")
+    ap.add_argument("--skip-polyglot", action="store_true", help="Diagnostic run only, cannot pass the gate")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
 
@@ -321,13 +287,20 @@ def main(argv: list[str] | None = None) -> int:
             "polyglot_canary_tasks": n_poly,
             "polyglot_tracks": list(CANARY_POLYGLOT_TRACKS),
             "wave_suites": ["wave30b", "wave34", "wave31"],
-            "alien_pillar": "B",
+            "alien_pillar": "esoteric_oss",
+            "alien_with_lang_spec": True,
             "num_config_exists": args.num_config.is_file(),
             "phase": args.phase,
             "thresholds": PHASE_THRESHOLDS[args.phase],
         }
         print(json.dumps(info, indent=2))
         return 0
+
+    report_path = out_dir / "canary_gate.json"
+    _write_gate_report(report_path, {
+        "label": args.label, "model": args.model, "checkpoint": args.checkpoint,
+        "phase": args.phase, "passed": False, "status": "in_progress",
+    })
 
     t0 = time.monotonic()
     env = dict(os.environ)
@@ -373,11 +346,10 @@ def main(argv: list[str] | None = None) -> int:
         )
         p1_sum = json.loads((p1_dir / "summary.json").read_text(encoding="utf-8"))
         overall_p1 = p1_sum.get("overall") if isinstance(p1_sum.get("overall"), dict) else p1_sum
-        p1_passed = int(overall_p1.get("passed") or overall_p1.get("successes") or 0)
-        p1_total = int(overall_p1.get("total") or overall_p1.get("tasks") or n_poly)
-        metrics["polyglot_passed"] = p1_passed
-        metrics["polyglot_total"] = p1_total
-        metrics["polyglot_acc"] = p1_passed / max(1, p1_total)
+        _record_accuracy(
+            metrics, "polyglot", passed=overall_p1.get("successes"),
+            count=overall_p1.get("executions"), expected_count=POLYGLOT_TASKS,
+        )
 
     # Pillars 2 & 4: Wave 30B (12) + Wave 34 (12) + Wave 31 (12)
     p24_dir = out_dir / "pillar24_waves"
@@ -405,26 +377,19 @@ def main(argv: list[str] | None = None) -> int:
     )
     w_sum = json.loads((p24_dir / "summary.json").read_text(encoding="utf-8"))
     by_suite = w_sum.get("by_suite") or w_sum.get("suites") or {}
-    w30b = by_suite.get("wave30b") or {}
-    w34 = by_suite.get("wave34") or {}
-    w31 = by_suite.get("wave31") or {}
-    ret_passed = int(w30b.get("passed", 0)) + int(w34.get("passed", 0))
-    ret_total = int(w30b.get("count") or w30b.get("total") or 0) + int(w34.get("count") or w34.get("total") or 0)
-    metrics["wave30b_passed"] = int(w30b.get("passed", 0))
-    metrics["wave30b_total"] = int(w30b.get("count") or w30b.get("total") or 0)
-    metrics["wave34_passed"] = int(w34.get("passed", 0))
-    metrics["wave34_total"] = int(w34.get("count") or w34.get("total") or 0)
-    metrics["base_retention_passed"] = ret_passed
-    metrics["base_retention_total"] = ret_total
-    metrics["base_retention_acc"] = ret_passed / max(1, ret_total)
-    w31_p = int(w31.get("passed", 0))
-    w31_t = int(w31.get("count") or w31.get("total") or 0)
-    metrics["wave31_passed"] = w31_p
-    metrics["wave31_total"] = w31_t
-    metrics["wave31_acc"] = w31_p / max(1, w31_t)
+    for suite in ("wave30b", "wave34", "wave31"):
+        summary = by_suite.get(suite) or {}
+        _record_accuracy(
+            metrics, suite, passed=summary.get("passed"),
+            count=summary.get("count"), expected_count=WAVE_TASKS_PER_SUITE,
+        )
+    _record_accuracy(
+        metrics, "base_retention", passed=metrics["wave30b_passed"] + metrics["wave34_passed"],
+        count=metrics["wave30b_total"] + metrics["wave34_total"], expected_count=2 * WAVE_TASKS_PER_SUITE,
+    )
 
-    # Pillar 3: AlienLangBench v1 Pillar B (36 tasks)
-    p3_dir = out_dir / "pillar3_alien_b"
+    # Pillar 3: AlienLangBench v1 real OSS with language manuals.
+    p3_dir = out_dir / "pillar3_alien_oss_withspec"
     _run_subproc(
         [
             py,
@@ -433,28 +398,31 @@ def main(argv: list[str] | None = None) -> int:
             args.model,
             *ckpt_args,
             "--pillars",
-            "novel_spec",
+            "esoteric_oss",
+            "--with-lang-spec",
             "--concurrency",
             str(args.concurrency),
             "--output-dir",
             str(p3_dir),
             "--label",
-            f"{args.label}-alien-b",
+            f"{args.label}-alien-oss-withspec",
             "--resume",
         ],
         env,
-        "Pillar 3: AlienLangBench v1 Pillar B (novel_spec)",
+        "Pillar 3: AlienLangBench v1 real OSS with language manuals",
     )
     a_sum = json.loads((p3_dir / "summary.json").read_text(encoding="utf-8"))
-    a_ov = a_sum.get("overall") if isinstance(a_sum.get("overall"), dict) else a_sum
-    a_p = int(a_ov.get("passed", 0))
-    a_t = int(a_ov.get("count") or a_ov.get("total") or a_ov.get("tasks") or 0)
-    metrics["alien_pillar_b_passed"] = a_p
-    metrics["alien_pillar_b_total"] = a_t
-    metrics["alien_pillar_b_acc"] = a_p / max(1, a_t)
+    a_oss = (a_sum.get("by_pillar") or {}).get("esoteric_oss") or {}
+    _record_accuracy(
+        metrics, "alien_oss", passed=a_oss.get("passed"), count=a_oss.get("count"),
+        expected_count=ALIEN_OSS_TASKS,
+    )
 
     # Pillar 5: tinker_num 92-task 1-prefill readout
     if not args.skip_num:
+        num_cfg = json.loads(args.num_config.read_text(encoding="utf-8"))
+        if num_cfg.get("model") != args.model:
+            raise ValueError(f"{args.num_config} must use the gated model {args.model}")
         p5_dir = out_dir / "pillar5_tinker_num"
         _run_subproc(
             [
@@ -479,27 +447,26 @@ def main(argv: list[str] | None = None) -> int:
         for k, v in sub_map.items():
             if not isinstance(v, dict) or "loss" not in v:
                 continue
-            total_sub += 1
             z_loss = (zero_map.get(k) or {}).get("loss") if isinstance(zero_map.get(k), dict) else None
-            if z_loss is not None:
+            if (
+                z_loss is not None
+                and math.isfinite(float(z_loss))
+                and math.isfinite(float(v["loss"]))
+                and v.get("count") == zero_map[k].get("count")
+                and type(v.get("count")) is int
+                and v["count"] > 0
+            ):
+                total_sub += 1
                 if float(v["loss"]) < float(z_loss):
                     beat_zero += 1
-            elif float(v["loss"]) < 1.0:
-                beat_zero += 1
         metrics["num_subtracks_beat_zero"] = beat_zero
         metrics["num_subtracks_total"] = total_sub
 
-    # CoT Health Diagnostics across all 72 single-turn predictions
-    pred_files = (
-        list(p24_dir.glob("**/results.jsonl"))
-        + list(p3_dir.glob("**/results.jsonl"))
-        + list(p24_dir.glob("**/predictions.jsonl"))
-        + list(p3_dir.glob("**/predictions.jsonl"))
-    )
-    metrics["cot_health"] = analyze_cot_health(pred_files)
+    # CoT Health Diagnostics across all 86 single-turn predictions
+    metrics["cot_health"] = analyze_cot_health([p24_dir / "results.jsonl", p3_dir / "results.jsonl"])
 
     elapsed_s = round(time.monotonic() - t0, 1)
-    all_passed, checks = evaluate_gate_verdict(metrics, phase=args.phase, skip_num=args.skip_num)
+    all_passed, checks = evaluate_gate_verdict(metrics, phase=args.phase)
     report_md = format_canary_markdown(
         label=args.label,
         model=args.model,
@@ -520,7 +487,7 @@ def main(argv: list[str] | None = None) -> int:
         "metrics": metrics,
         "checks": checks,
     }
-    (out_dir / "canary_gate.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    _write_gate_report(report_path, payload)
     (out_dir / "canary_gate.md").write_text(report_md, encoding="utf-8")
     print("\n" + report_md, flush=True)
     return 0 if all_passed else 2
