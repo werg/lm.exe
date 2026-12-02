@@ -323,6 +323,9 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     # Wave 35 Real-OSS Compilers, Interpreters, Typecheckers, Parsers & Bytecode VMs
     "wave35_exec_json": ("wave35_compilers_interpreters_vms", "verify_wave35_prediction"),
     "wave35_native_bugfix": ("wave35_compilers_interpreters_vms", "verify_wave35_prediction"),
+    # Wave 36 Real-OSS Compression, Error-Correcting Codes, Spatial Geometry & Graph Optimization
+    "wave36_exec_json": ("wave36_algorithms_codecs_geometry", "verify_wave36_prediction"),
+    "wave36_native_bugfix": ("wave36_algorithms_codecs_geometry", "verify_wave36_prediction"),
 }
 
 
