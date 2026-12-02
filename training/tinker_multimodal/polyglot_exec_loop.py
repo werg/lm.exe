@@ -43,6 +43,7 @@ POLYGLOT_EXEC_LOOP_KINDS: frozenset[str] = frozenset({
     "wave36_native_bugfix",
     "wave37_native_bugfix",
     "wave38_native_bugfix",
+    "wave39_native_bugfix",
 })
 
 _LANG_FENCE: dict[str, str] = {
@@ -51,6 +52,9 @@ _LANG_FENCE: dict[str, str] = {
     "rust": "rust",
     "ts": "typescript",
     "typescript": "typescript",
+    "js": "javascript",
+    "javascript": "javascript",
+    "c": "c",
     "cpp": "cpp",
     "c++": "cpp",
     "python": "python",
@@ -73,6 +77,12 @@ _LANG_FENCE: dict[str, str] = {
     "make": "makefile",
     "verilog": "verilog",
     "haskell": "haskell",
+    "lean": "lean",
+    "lean4": "lean",
+    "dafny": "dafny",
+    "smt2": "smt2",
+    "z3": "smt2",
+    "clingo": "prolog",
 }
 
 

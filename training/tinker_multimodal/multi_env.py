@@ -79,6 +79,7 @@ _COMP_SINGLE_TURN_KINDS = frozenset({
     "wave36_exec_json",
     "wave37_exec_json",
     "wave38_exec_json",
+    "wave39_exec_json",
 })
 
 

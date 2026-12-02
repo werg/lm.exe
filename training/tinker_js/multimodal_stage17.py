@@ -332,6 +332,9 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     # Wave 38 Real-OSS Deep Logic/Functional/Stack/Hardware RTL & jq (Prolog, Forth, OCaml, Erlang, Verilog, jq, Haskell)
     "wave38_exec_json": ("wave38_prolog_functional_rtl_jq", "verify_wave38_prediction"),
     "wave38_native_bugfix": ("wave38_prolog_functional_rtl_jq", "verify_wave38_prediction"),
+    # Wave 39 Real-OSS Boundary Checkpoints, Formal Verification (Lean4/Dafny4/Z3/Clingo) & Web/DOM Security+UI
+    "wave39_exec_json": ("wave39_boundary_trace_formal_web", "verify_wave39_prediction"),
+    "wave39_native_bugfix": ("wave39_boundary_trace_formal_web", "verify_wave39_prediction"),
 }
 
 
