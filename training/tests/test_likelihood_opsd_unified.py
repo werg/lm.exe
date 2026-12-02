@@ -96,14 +96,38 @@ class TestLikelihoodOpsdUnified(unittest.TestCase):
             is_boilerplate_thinking_stub("call $hash_manifest_xxh32(p0=7)\nglob $g0 = 3840\nloop#1 x12 -> L5=48")
         )
 
-        # 2) Wave 33 Bridge gets `<side_effect_execution_plan>`
+        # 2) Wave 33 Bridge gets REAL `<mechanistic_trace>` from sidecar (and falls back to `<side_effect_execution_plan>` if no sidecar)
         row33 = json.loads(
             (_REPO_ROOT / "runs/wave33-bridge-polyglot-sideeffects/train.jsonl")
             .read_text(encoding="utf-8")
             .splitlines()[0]
         )
         hint33 = build_privileged_hint_text(row33["messages"], turn_msg_index=3, row=row33)
-        self.assertIn("<side_effect_execution_plan>", hint33)
+        self.assertIn("<mechanistic_trace>", hint33)
+        self.assertNotIn("<verified_target_reference>", hint33)
+        row33_no_id = {**row33, "id": "synthetic_no_sidecar_id"}
+        hint33_fallback = build_privileged_hint_text(row33_no_id["messages"], turn_msg_index=3, row=row33_no_id)
+        self.assertIn("<side_effect_execution_plan>", hint33_fallback)
+
+        # 2b) Wave 31 SWI-Prolog boilerplate stub is REPLACED by real SWI-Prolog native trace from sidecar!
+        row31 = json.loads(
+            (_REPO_ROOT / "runs/wave31-prolog-forth-ocaml-erlang/train.jsonl")
+            .read_text(encoding="utf-8")
+            .splitlines()[0]
+        )
+        hint31 = build_privileged_hint_text(row31["messages"], turn_msg_index=len(row31["messages"]) - 1, row=row31)
+        self.assertIn("<mechanistic_trace>", hint31)
+        self.assertNotIn("Tracing `", hint31)
+
+        # 2c) Wave 30B Ruby/PHP bugfix (`buggy_files` + `target_file` alias) gets `<root_cause_diff>` (780/780 = 100%!)
+        rows30b = [
+            json.loads(l)
+            for l in (_REPO_ROOT / "runs/wave30b-ruby-php-oss/train.jsonl").read_text(encoding="utf-8").splitlines()
+            if l.strip()
+        ]
+        bf30b = next(r for r in rows30b if "bugfix" in str((r.get("verifier") or {}).get("kind", "")))
+        hint30b = build_privileged_hint_text(bf30b["messages"], turn_msg_index=len(bf30b["messages"]) - 1, row=bf30b)
+        self.assertIn("<root_cause_diff>", hint30b)
 
         # 3) Wave 38 native_bugfix gets minimal `<root_cause_diff>` (not full file dump!)
         rows38 = [

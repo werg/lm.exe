@@ -48,6 +48,34 @@ import numpy as np
 from tinker_js.multimodal_stage17 import hydrate_multimodal_messages
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
+_DEFAULT_PRIVILEGED_TRACE_SIDECAR = _REPO_ROOT / "runs/clean-slate-v1-bootstrap/privileged_traces.jsonl"
+_PRIVILEGED_TRACE_CACHE: dict[str, dict[str, str]] = {}
+
+
+def load_privileged_trace_sidecar(path: Path | str | None = None) -> dict[str, str]:
+    """Load (and cache) non-leaky native execution traces keyed by `row['id']`."""
+    p = Path(path) if path is not None else _DEFAULT_PRIVILEGED_TRACE_SIDECAR
+    if not p.is_absolute():
+        p = _REPO_ROOT / p
+    key = str(p.resolve())
+    cached = _PRIVILEGED_TRACE_CACHE.get(key)
+    if cached is not None:
+        return cached
+    out: dict[str, str] = {}
+    if p.is_file():
+        for line in p.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            try:
+                rec = json.loads(line)
+            except Exception:
+                continue
+            rid = str(rec.get("id") or "").strip()
+            tr = str(rec.get("trace") or "").strip()
+            if rid and tr and not is_boilerplate_thinking_stub(tr):
+                out[rid] = tr
+    _PRIVILEGED_TRACE_CACHE[key] = out
+    return out
 
 # Regex patterns identifying low-value boilerplate synthetic thinking stubs from Waves 30/30B/31
 # that MUST NOT be fed to the OPSD teacher as a `<mechanistic_trace>`.
@@ -220,12 +248,14 @@ def _build_bugfix_diff_hint(
     gold_visible_text: str = "",
     max_chars: int = 3200,
 ) -> str:
-    """Build a minimal unified-diff root-cause hint from `workspace_files` vs gold fix."""
+    """Build a minimal unified-diff root-cause hint from `workspace_files`/`buggy_files` vs gold fix."""
     ws = verifier.get("workspace_files")
-    if not isinstance(ws, Mapping):
+    if not isinstance(ws, Mapping) or not ws:
+        ws = verifier.get("buggy_files")
+    if not isinstance(ws, Mapping) or not ws:
         return ""
     exp = verifier.get("expected_final_files") if isinstance(verifier.get("expected_final_files"), Mapping) else {}
-    bug_file = str(verifier.get("bug_file") or "").strip()
+    bug_file = str(verifier.get("bug_file") or verifier.get("target_file") or "").strip()
     diffs: list[str] = []
 
     if exp:
@@ -348,21 +378,10 @@ def build_privileged_hint_text(
     """
     sections: list[str] = []
 
-    # 1) Authentic native mechanistic trace (automatically rejects boilerplate Waves 30/30B/31 stubs!)
-    trace = _extract_existing_trace(messages)
-    if trace:
-        sections.append("<mechanistic_trace>\n" + _clip_text(trace, max_hint_chars) + "\n</mechanistic_trace>")
-        # When we have a real mechanistic trace, do NOT append raw tool-call/completion JSON
-        # (matching adapter.py:752 — prevents last-line shortcutting!).
-        return (
-            "\n".join(sections)
-            + "\n\nReference execution trace above (do NOT cite it; derive your reasoning naturally from the problem below).\n\n"
-        )
-
     verifier = row.get("verifier") if (isinstance(row, Mapping) and isinstance(row.get("verifier"), Mapping)) else None
     task = row.get("task") if (isinstance(row, Mapping) and isinstance(row.get("task"), Mapping)) else None
 
-    # 2) Minimal root-cause diff for native_bugfix rows (Waves 30–39)
+    # 1) Minimal root-cause diff for native_bugfix rows (Waves 30–39: 780/780 = 100%!)
     if verifier is not None and "bugfix" in str(verifier.get("kind") or ""):
         gold_vis = ""
         for m in reversed(messages):
@@ -376,11 +395,33 @@ def build_privileged_hint_text(
             max_chars=min(3200, max_hint_chars),
         )
         if diff_hint:
+            note = _extract_existing_trace(messages)
+            if note and len(note) <= 1200:
+                sections.append("<root_cause_note>\n" + note + "\n</root_cause_note>")
             sections.append(diff_hint)
             return (
                 "\n".join(sections)
                 + "\n\nPrivileged root-cause patch reference above (do NOT mention or quote it; reason step-by-step from the source files and failing behavior below).\n\n"
             )
+
+    # 2) Authentic native mechanistic trace:
+    #    (a) in-row genuine trace (Stage 16B / Wave 27B; rejects boilerplate stubs!), OR
+    #    (b) enriched real runtime execution trace sidecar (`runs/clean-slate-v1-bootstrap/privileged_traces.jsonl`)!
+    trace = _extract_existing_trace(messages)
+    if not trace and isinstance(row, Mapping):
+        rid = str(row.get("id") or "").strip()
+        if rid:
+            sidecar_tr = load_privileged_trace_sidecar().get(rid, "")
+            if sidecar_tr:
+                trace = sidecar_tr
+    if trace:
+        sections.append("<mechanistic_trace>\n" + _clip_text(trace, max_hint_chars) + "\n</mechanistic_trace>")
+        # When we have a real mechanistic trace, do NOT append raw tool-call/completion JSON
+        # (matching adapter.py:752 — prevents last-line shortcutting!).
+        return (
+            "\n".join(sections)
+            + "\n\nReference execution trace above (do NOT cite it; derive your reasoning naturally from the problem below).\n\n"
+        )
 
     # 3) Causal side-effect world transition plan for Bridge rows without line traces (e.g., Wave 33)
     if task is not None:
