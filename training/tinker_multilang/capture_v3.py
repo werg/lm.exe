@@ -466,35 +466,76 @@ def grade_visibility_predicates(
     observations: Sequence[Mapping[str, Any]],
     predicates: Sequence[Mapping[str, Any]],
 ) -> dict[str, Any]:
-    """Grade multi-actor visibility invariants ("who could see what, and when").
+    """Grade multi-actor, multi-attempt visibility invariants ("who could see what, on which attempt, and when").
 
-    Each observation is ``{"actor": str, "step": str, "value": Any, "error": str | None, ...}``.
+    Each observation is ``{
+        "actor": str,
+        "step": str,
+        "value": Any,
+        "error": str | None,
+        "attempt_id": int | str,          # optional: preserves repeated attempts at the same (actor, step)!
+        "logical_op_id": str,             # optional: stable logical operation ID across retries
+        "ack_status": str,                # optional: e.g. "acked", "lost", "unacked", "nacked"
+        "committed_evidence": Any,        # optional: independent evidence of durable commit
+    }``.
     Each predicate is ``{
         "name": str,
         "actor": str,
         "step": str,
-        "allowed_values": [...]      # optional: value must equal one of these legal outcomes
-        "forbidden_values": [...]    # optional: value must NOT equal any of these (e.g. dirty read!)
-        "expect_error_contains": str # optional: e.g. "could not serialize access" / "deadlock"
-        "must_succeed": bool         # optional: error must be None
+        "attempt_id": int | str,          # optional: grade a specific attempt (never erased by later retries!)
+        "logical_op_id": str,             # optional: filter observations by logical_op_id
+        "allowed_values": [...],          # optional: value must equal one of these legal outcomes
+        "forbidden_values": [...],        # optional: value must NOT equal any of these (e.g. dirty read!)
+        "expect_error_contains": str,     # optional: e.g. "could not serialize access" / "deadlock"
+        "must_succeed": bool,             # optional: error must be None
+        "expect_ack_status": str,         # optional: exact ack_status match
+        "expect_committed_evidence": Any, # optional: bool or dict subset match on committed_evidence
+        "min_attempts": int,              # optional: minimum recorded attempts at (actor, step)
+        "max_attempts": int,              # optional: maximum recorded attempts at (actor, step)
     }``.
     """
-    obs_by_key: dict[tuple[str, str], Mapping[str, Any]] = {}
+    obs_history_by_key: dict[tuple[str, str], list[Mapping[str, Any]]] = {}
     for obs in observations:
-        obs_by_key[(str(obs.get("actor") or ""), str(obs.get("step") or ""))] = obs
+        k = (str(obs.get("actor") or ""), str(obs.get("step") or ""))
+        obs_history_by_key.setdefault(k, []).append(obs)
 
     checks: dict[str, bool] = {}
     failures: list[str] = []
     for idx, pred in enumerate(predicates):
         name = str(pred.get("name") or f"pred_{idx}")
         key = (str(pred.get("actor") or ""), str(pred.get("step") or ""))
-        obs = obs_by_key.get(key)
-        if obs is None:
+        history = list(obs_history_by_key.get(key) or [])
+        if "logical_op_id" in pred and pred["logical_op_id"] is not None:
+            want_op = str(pred["logical_op_id"])
+            history = [o for o in history if str(o.get("logical_op_id") or "") == want_op]
+
+        if not history:
             checks[name] = False
             failures.append(f"{name}:missing_observation:{key}")
             continue
 
         ok = True
+        if "min_attempts" in pred and len(history) < int(pred["min_attempts"]):
+            ok = False
+            failures.append(f"{name}:attempts_{len(history)}_below_min_{pred['min_attempts']}")
+        if "max_attempts" in pred and len(history) > int(pred["max_attempts"]):
+            ok = False
+            failures.append(f"{name}:attempts_{len(history)}_above_max_{pred['max_attempts']}")
+
+        obs: Mapping[str, Any] | None = None
+        if "attempt_id" in pred and pred["attempt_id"] is not None:
+            want_att = str(pred["attempt_id"])
+            for o in history:
+                if str(o.get("attempt_id")) == want_att:
+                    obs = o
+                    break
+            if obs is None:
+                checks[name] = False
+                failures.append(f"{name}:missing_attempt:{key}:attempt_id={want_att}")
+                continue
+        else:
+            obs = history[-1]
+
         err_txt = obs.get("error")
         val = obs.get("value")
 
@@ -516,7 +557,159 @@ def grade_visibility_predicates(
             if val in forbidden:
                 ok = False
                 failures.append(f"{name}:forbidden_value_observed:{val!r}")
+        if "expect_ack_status" in pred:
+            if str(obs.get("ack_status") or "") != str(pred["expect_ack_status"]):
+                ok = False
+                failures.append(
+                    f"{name}:ack_status_{obs.get('ack_status')!r}_!=_{pred['expect_ack_status']!r}"
+                )
+        if "expect_committed_evidence" in pred:
+            exp_ev = pred["expect_committed_evidence"]
+            act_ev = obs.get("committed_evidence")
+            if isinstance(exp_ev, Mapping):
+                if not isinstance(act_ev, Mapping) or not all(act_ev.get(k) == v for k, v in exp_ev.items()):
+                    ok = False
+                    failures.append(f"{name}:committed_evidence_mismatch:{act_ev!r}")
+            elif act_ev != exp_ev:
+                ok = False
+                failures.append(f"{name}:committed_evidence_{act_ev!r}_!=_{exp_ev!r}")
         checks[name] = ok
+
+    total = len(checks)
+    passed_cnt = sum(1 for v in checks.values() if v)
+    return {
+        "passed": total > 0 and passed_cnt == total,
+        "score": round(passed_cnt / total, 4) if total else 0.0,
+        "checks": checks,
+        "failures": failures,
+        "attempt_counts": {f"{a}:{s}": len(h) for (a, s), h in sorted(obs_history_by_key.items())},
+    }
+
+
+class AttemptLedger:
+    """Separately tracks logical operations, individual attempts, ack status, and independent committed effects."""
+
+    def __init__(self) -> None:
+        self._attempts: list[dict[str, Any]] = []
+        self._effects: list[dict[str, Any]] = []
+
+    def record_attempt(
+        self,
+        *,
+        logical_op_id: str,
+        attempt_id: int | str,
+        actor: str = "p0",
+        status: str = "fulfilled",
+        ack_status: str = "acked",
+        committed_evidence: Any = None,
+        error: str | None = None,
+    ) -> dict[str, Any]:
+        rec: dict[str, Any] = {
+            "seq": len(self._attempts),
+            "logical_op_id": str(logical_op_id),
+            "attempt_id": attempt_id,
+            "actor": str(actor),
+            "status": str(status),
+            "ack_status": str(ack_status),
+            "committed_evidence": copy.deepcopy(committed_evidence),
+            "error": error,
+        }
+        self._attempts.append(rec)
+        return rec
+
+    def record_external_effect(
+        self,
+        *,
+        logical_op_id: str,
+        attempt_id: int | str,
+        effect_key: str,
+        payload: Mapping[str, Any] | None = None,
+    ) -> dict[str, Any]:
+        eff: dict[str, Any] = {
+            "seq": len(self._effects),
+            "logical_op_id": str(logical_op_id),
+            "attempt_id": attempt_id,
+            "effect_key": str(effect_key),
+            "payload": copy.deepcopy(dict(payload)) if payload is not None else {},
+        }
+        self._effects.append(eff)
+        return eff
+
+    @property
+    def attempts(self) -> list[dict[str, Any]]:
+        return copy.deepcopy(self._attempts)
+
+    @property
+    def external_effects(self) -> list[dict[str, Any]]:
+        return copy.deepcopy(self._effects)
+
+
+def grade_attempt_idempotency(
+    attempts: Sequence[Mapping[str, Any]],
+    external_effects: Sequence[Mapping[str, Any]],
+    expected_ops: Sequence[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Grade attempt histories separately from external effects (proving exactly-once effects across retries).
+
+    Each item in ``expected_ops`` is ``{
+        "logical_op_id": str,
+        "expected_effect_count": int,        # e.g. 1 (exactly once!) or 0 (bounded stop)
+        "min_attempts": int,                 # optional: e.g. 2 when attempt 1 timed out & attempt 2 reconciled
+        "require_failed_attempt": bool,      # optional: assert an earlier failure/unacked attempt stayed visible
+        "final_ack_status": str,             # optional: e.g. "acked" or "stopped"
+        "require_committed_evidence": bool,  # optional: assert independent committed_evidence == True on final
+    }``.
+    """
+    att_by_op: dict[str, list[Mapping[str, Any]]] = {}
+    for a in attempts:
+        att_by_op.setdefault(str(a.get("logical_op_id") or ""), []).append(a)
+    eff_by_op: dict[str, list[Mapping[str, Any]]] = {}
+    for e in external_effects:
+        eff_by_op.setdefault(str(e.get("logical_op_id") or ""), []).append(e)
+
+    checks: dict[str, bool] = {}
+    failures: list[str] = []
+    for spec in expected_ops:
+        op_id = str(spec["logical_op_id"])
+        atts = att_by_op.get(op_id) or []
+        effs = eff_by_op.get(op_id) or []
+        ok = True
+
+        exp_eff_cnt = int(spec.get("expected_effect_count", 1))
+        if len(effs) != exp_eff_cnt:
+            ok = False
+            failures.append(f"{op_id}:external_effect_count_{len(effs)}_!=_{exp_eff_cnt}")
+
+        min_att = int(spec.get("min_attempts", 1))
+        if len(atts) < min_att:
+            ok = False
+            failures.append(f"{op_id}:attempts_{len(atts)}_below_min_{min_att}")
+
+        if spec.get("require_failed_attempt"):
+            has_fail = any(
+                str(a.get("status") or "") in ("rejected", "timeout", "cancelled", "failed")
+                or str(a.get("ack_status") or "") in ("lost", "unacked", "nacked")
+                or bool(a.get("error"))
+                for a in atts
+            )
+            if not has_fail:
+                ok = False
+                failures.append(f"{op_id}:missing_preserved_failed_or_unacked_attempt")
+
+        if "final_ack_status" in spec:
+            final_ack = str(atts[-1].get("ack_status") or "") if atts else ""
+            if final_ack != str(spec["final_ack_status"]):
+                ok = False
+                failures.append(f"{op_id}:final_ack_{final_ack!r}_!=_{spec['final_ack_status']!r}")
+
+        if "require_committed_evidence" in spec:
+            want_ce = bool(spec["require_committed_evidence"])
+            final_ce = bool(atts[-1].get("committed_evidence")) if atts else False
+            if final_ce != want_ce:
+                ok = False
+                failures.append(f"{op_id}:final_committed_evidence_{final_ce}_!=_{want_ce}")
+
+        checks[op_id] = ok
 
     total = len(checks)
     passed_cnt = sum(1 for v in checks.values() if v)
@@ -625,11 +818,13 @@ def correlate_os_and_semantic_events(
 
 
 __all__ = [
+    "AttemptLedger",
     "LogicalActorMapper",
     "SemanticTelemetryChannel",
     "check_durability_barrier",
     "correlate_os_and_semantic_events",
     "correlate_tcp_transcript_into_effects",
+    "grade_attempt_idempotency",
     "grade_causal_effect_trace",
     "grade_durability_episode",
     "grade_visibility_predicates",

@@ -21,11 +21,13 @@ from tinker_multilang.artifact_handles import (
     verify_sparse_linear_solution,
 )
 from tinker_multilang.capture_v3 import (
+    AttemptLedger,
     LogicalActorMapper,
     SemanticTelemetryChannel,
     check_durability_barrier,
     correlate_os_and_semantic_events,
     correlate_tcp_transcript_into_effects,
+    grade_attempt_idempotency,
     grade_causal_effect_trace,
     grade_durability_episode,
     grade_visibility_predicates,
@@ -198,6 +200,96 @@ class TestCaptureV3AndCausalDagV2(unittest.TestCase):
             required_semantic_claims=[{"name": "cg_converged", "domain": "solver", "kind": "converged", "payload_subset": {"method": "cg"}}],
         )
         self.assertTrue(corr["passed"], corr)
+
+    def test_multi_attempt_visibility_preservation_and_exactly_once_idempotency(self) -> None:
+        # Attempt 1 committed durably, then timed out before ack (ack_status="lost").
+        # Attempt 2 inspected committed_evidence and reconciled WITHOUT duplicating the effect!
+        obs = [
+            {
+                "actor": "worker",
+                "step": "charge",
+                "attempt_id": 1,
+                "logical_op_id": "op-pay-42",
+                "value": None,
+                "error": "TimeoutError: ack lost after commit",
+                "ack_status": "lost",
+                "committed_evidence": {"ledger_row": True},
+            },
+            {
+                "actor": "worker",
+                "step": "charge",
+                "attempt_id": 2,
+                "logical_op_id": "op-pay-42",
+                "value": "reconciled",
+                "error": None,
+                "ack_status": "acked",
+                "committed_evidence": {"ledger_row": True},
+            },
+        ]
+        preds = [
+            {
+                "name": "attempt1_timeout_preserved",
+                "actor": "worker",
+                "step": "charge",
+                "attempt_id": 1,
+                "logical_op_id": "op-pay-42",
+                "expect_error_contains": "timeout",
+                "expect_ack_status": "lost",
+                "expect_committed_evidence": {"ledger_row": True},
+                "min_attempts": 2,
+            },
+            {
+                "name": "attempt2_reconciled_cleanly",
+                "actor": "worker",
+                "step": "charge",
+                "attempt_id": 2,
+                "logical_op_id": "op-pay-42",
+                "allowed_values": ["reconciled"],
+                "must_succeed": True,
+                "expect_ack_status": "acked",
+            },
+        ]
+        v_res = grade_visibility_predicates(obs, preds)
+        self.assertTrue(v_res["passed"], v_res)
+        self.assertEqual(v_res["attempt_counts"]["worker:charge"], 2)
+
+        # Ledger grading: 2 attempts, 1 external effect -> PASS!
+        ledger = AttemptLedger()
+        ledger.record_attempt(
+            logical_op_id="op-pay-42",
+            attempt_id=1,
+            actor="worker",
+            status="timeout",
+            ack_status="lost",
+            committed_evidence=True,
+            error="ack_lost",
+        )
+        ledger.record_external_effect(logical_op_id="op-pay-42", attempt_id=1, effect_key="ledger:insert:42")
+        ledger.record_attempt(
+            logical_op_id="op-pay-42",
+            attempt_id=2,
+            actor="worker",
+            status="fulfilled",
+            ack_status="acked",
+            committed_evidence=True,
+        )
+        expected = [
+            {
+                "logical_op_id": "op-pay-42",
+                "expected_effect_count": 1,
+                "min_attempts": 2,
+                "require_failed_attempt": True,
+                "final_ack_status": "acked",
+                "require_committed_evidence": True,
+            }
+        ]
+        self.assertTrue(grade_attempt_idempotency(ledger.attempts, ledger.external_effects, expected)["passed"])
+
+        # Duplicate-work retry (Attempt 2 executes external effect AGAIN) MUST FAIL!
+        ledger.record_external_effect(logical_op_id="op-pay-42", attempt_id=2, effect_key="ledger:insert:42")
+        bad_dup = grade_attempt_idempotency(ledger.attempts, ledger.external_effects, expected)
+        self.assertFalse(bad_dup["passed"])
+        self.assertTrue(any("external_effect_count_2_!=_1" in f for f in bad_dup["failures"]))
 
 
 class TestTypedArtifactHandlesAndNativeReaders(unittest.TestCase):
