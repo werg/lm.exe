@@ -965,6 +965,7 @@ def compute_likelihood_effective_scores(
     prompt_tokens: int = 0,
     target_token_count: int = 16,
     concise_bonus_nats: float = 1.5,
+    relative_concise_bonus_nats: float = 0.0,
     concise_floor_frac: float = 0.20,
     compress_only_accurate_groups: bool = True,
     compression_ll_threshold: float = -0.25,
@@ -979,7 +980,9 @@ def compute_likelihood_effective_scores(
 
     Uses per-16-token linear scaling (`max(1.0, target_token_count / 16.0)`) so multi-hundred-token
     target actions (e.g., 150-300 tokens) are evaluated on an equivalent per-token NLL scale rather
-    than leaving `compression_ll_threshold` unreachable.
+    than leaving `compression_ll_threshold` unreachable. When `relative_concise_bonus_nats > 0` and
+    every rollout in the group cleanly terminated without loops, ties near `best_ll` receive a gentle
+    conciseness tie-breaker even on harder multi-token groups so exhaustive over-tracing is bounded.
     """
     len_scale = max(1.0, float(max(1, target_token_count)) / 16.0)
     scaled_threshold = float(compression_ll_threshold) * len_scale
@@ -997,6 +1000,13 @@ def compute_likelihood_effective_scores(
     if compress_only_accurate_groups:
         if (not all_term) or (mean_valid_ll < scaled_threshold):
             allow_compression = False
+    allow_relative_compression = (
+        (not allow_compression)
+        and all_term
+        and len(valid_lls) >= 2
+        and (relative_concise_bonus_nats > 0.0)
+        and (best_ll >= max(ll_clamp_min + 20.0, -60.0 * len_scale))
+    )
 
     free_budget = compute_trace_aware_free_budget(
         prompt_tokens=prompt_tokens,
@@ -1017,6 +1027,9 @@ def compute_likelihood_effective_scores(
         elif term and allow_compression and (val >= best_ll - 0.5 * len_scale) and (val >= max(-1.0 * len_scale, scaled_threshold)):
             eff = 1.0 if float(gtok) <= free_budget else max(0.0, 1.0 - (float(gtok) - free_budget) / span)
             val += concise_bonus_nats * eff
+        elif term and allow_relative_compression and (val >= best_ll - 0.5 * len_scale):
+            eff = 1.0 if float(gtok) <= free_budget else max(0.0, 1.0 - (float(gtok) - free_budget) / span)
+            val += float(relative_concise_bonus_nats) * eff
         out.append(float(val))
     return out
 
@@ -1263,6 +1276,7 @@ def run_likelihood_opsd_turn_group(
     max_ctx: int = 65536,
     std_floor: float = 0.5,
     concise_bonus_nats: float = 1.5,
+    relative_concise_bonus_nats: float = 0.0,
     concise_floor_frac: float = 0.20,
     compress_only_accurate_groups: bool = True,
     compression_ll_threshold: float = -0.25,
@@ -1434,6 +1448,7 @@ def run_likelihood_opsd_turn_group(
         prompt_tokens=int(thinking_prompt_mi.length),
         target_token_count=len(target_tokens),
         concise_bonus_nats=concise_bonus_nats,
+        relative_concise_bonus_nats=relative_concise_bonus_nats,
         concise_floor_frac=concise_floor_frac,
         compress_only_accurate_groups=compress_only_accurate_groups,
         compression_ll_threshold=compression_ll_threshold,

@@ -770,6 +770,7 @@ class Stage17BRLConfig:
     likelihood_rl_max_thought_tokens: int = 4096
     likelihood_rl_std_floor: float = 0.5
     likelihood_rl_concise_nats: float = 1.5
+    relative_concise_bonus_nats: float = 0.0
     tool_turn_boost: float = 1.8
     temperature_spread: float = 0.1
     compress_only_accurate_groups: bool = True
@@ -2030,6 +2031,7 @@ def run_stage17b_unified_rl(
                             max_ctx=cfg.max_ctx,
                             std_floor=cfg.likelihood_rl_std_floor,
                             concise_bonus_nats=cfg.likelihood_rl_concise_nats,
+                            relative_concise_bonus_nats=cfg.relative_concise_bonus_nats,
                             concise_floor_frac=cfg.concise_floor_frac,
                             compress_only_accurate_groups=cfg.compress_only_accurate_groups,
                             compression_ll_threshold=cfg.compression_ll_threshold,
@@ -2350,6 +2352,7 @@ def main(argv: list[str] | None = None) -> int:
         likelihood_rl_max_thought_tokens=int(raw.get("likelihood_rl_max_thought_tokens", 4096)),
         likelihood_rl_std_floor=float(raw.get("likelihood_rl_std_floor", 0.5)),
         likelihood_rl_concise_nats=float(raw.get("likelihood_rl_concise_nats", 1.5)),
+        relative_concise_bonus_nats=float(raw.get("relative_concise_bonus_nats", 0.0)),
         tool_turn_boost=float(raw.get("tool_turn_boost", 1.8)),
         temperature_spread=float(raw.get("temperature_spread", 0.1)),
         compress_only_accurate_groups=bool(raw.get("compress_only_accurate_groups", True)),

@@ -450,6 +450,19 @@ class TestLikelihoodOpsdUnified(unittest.TestCase):
         self.assertIn("<mechanistic_trace>", h46)
         self.assertNotIn("<verified_target_reference>", h46)
 
+        # 4. Relative-best conciseness breaks ties in favor of shorter clean thoughts on harder terminated groups
+        scores_rel = compute_likelihood_effective_scores(
+            [-12.0, -12.1],
+            terminated_flags=[True, True],
+            gen_tokens_list=[500, 3800],
+            max_thought_tokens=4000,
+            concise_bonus_nats=1.5,
+            relative_concise_bonus_nats=0.75,
+            compress_only_accurate_groups=True,
+            compression_ll_threshold=-0.25,
+        )
+        self.assertGreater(scores_rel[0] - scores_rel[1], 0.5)
+
 
 if __name__ == "__main__":
     unittest.main()
