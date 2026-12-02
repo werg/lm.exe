@@ -228,7 +228,7 @@ def format_canary_markdown(
         f"| 4. Frontier Paradigms (`Wave 31` Prolog/Forth/OCaml/Erlang) | {metrics.get('wave31_passed', '-')}/{metrics.get('wave31_total', '-')} | {100.0 * float(metrics.get('wave31_acc', 0.0)):.1f}% | Base: 33.3% (4/12) |",
         f"| 5. Continuous `tinker_num` (21 subtracks beating `z=0`) | {metrics.get('num_subtracks_beat_zero', '-')}/{metrics.get('num_subtracks_total', '-')} | - | Target >= 10/21 (bootstrap), >= 12/21 (RL) |",
         "",
-        f"## CoT Health Diagnostics ({COT_TASKS} Single-Turn Tasks)",
+        f"## Core Computational CoT Health ({COT_TASKS} Pillar 2+4 Tasks — Gated)",
         "",
         f"- **Empty Thinking**: `{cot.get('empty_think_count', 0)}/{cot.get('total_tasks', 0)}` (`{100.0 * float(cot.get('empty_think_pct', 0.0)):.1f}%`)",
         f"- **Cap Truncated (`>= max_tokens - 16`)**: `{cot.get('cap_trunc_count', 0)}/{cot.get('total_tasks', 0)}` (`{100.0 * float(cot.get('cap_trunc_pct', 0.0)):.1f}%`)",
@@ -236,13 +236,30 @@ def format_canary_markdown(
         f"- **Finished Precision**: `{cot.get('finished_passed', 0)}/{cot.get('finished_total', 0)}` (`{100.0 * float(cot.get('finished_precision', 0.0)):.1f}%`)",
         f"- **Median Tokens**: `{cot.get('median_tokens', 0.0)}` (pass median: `{cot.get('median_pass_tokens', 0.0)}`)",
         "",
-        "## Gate Checks",
-        "",
-        "| Check | Actual | Rule | Status |",
-        "|---|---:|---:|:---:|",
     ]
+    acot = metrics.get("alien_cot_health") or {}
+    if acot:
+        lines.extend(
+            [
+                f"## OOD Control CoT Diagnostics (`AlienLangBench` {acot.get('total_tasks', 0)} Tasks — Informational)",
+                "",
+                f"- **Cap Truncated**: `{acot.get('cap_trunc_count', 0)}/{acot.get('total_tasks', 0)}` (`{100.0 * float(acot.get('cap_trunc_pct', 0.0)):.1f}%`) | **Repetition Loops**: `{acot.get('loop_rep_count', 0)}/{acot.get('total_tasks', 0)}` (`{100.0 * float(acot.get('loop_rep_pct', 0.0)):.1f}%`) | **Finished Precision**: `{acot.get('finished_passed', 0)}/{acot.get('finished_total', 0)}` (`{100.0 * float(acot.get('finished_precision', 0.0)):.1f}%`)",
+                "",
+            ]
+        )
+    lines.extend(
+        [
+            "## Gate Checks",
+            "",
+            "| Check | Actual | Rule | Status |",
+            "|---|---:|---:|:---:|",
+        ]
+    )
     for c in checks:
-        st = "PASS" if c["passed"] else "**FAIL**"
+        if c.get("diagnostic"):
+            st = "INFO (OOD control)"
+        else:
+            st = "PASS" if c["passed"] else "**FAIL**"
         lines.append(f"| `{c['check']}` | `{c['actual']}` | `{c['op']} {c['threshold']}` | {st} |")
     lines.append("")
     return "\n".join(lines)
@@ -261,7 +278,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--checkpoint", default=None, help="Tinker sampler checkpoint URI (omit for Base model)")
     ap.add_argument("--output-dir", type=Path, required=True)
     ap.add_argument("--label", default="canary-gate")
-    ap.add_argument("--phase", choices=("bootstrap", "rl"), default="bootstrap")
+    ap.add_argument("--phase", choices=("bootstrap", "tier1", "rl"), default="bootstrap")
     ap.add_argument("--num-config", type=Path, default=_REPO_ROOT / "training/configs/inkling-v16-clean-slate-phase1-bootstrap.json")
     ap.add_argument("--concurrency", type=int, default=4)
     ap.add_argument("--polyglot-per-track", type=int, default=2)
@@ -462,8 +479,9 @@ def main(argv: list[str] | None = None) -> int:
         metrics["num_subtracks_beat_zero"] = beat_zero
         metrics["num_subtracks_total"] = total_sub
 
-    # CoT Health Diagnostics across all 86 single-turn predictions
-    metrics["cot_health"] = analyze_cot_health([p24_dir / "results.jsonl", p3_dir / "results.jsonl"])
+    # Core CoT Health Diagnostics (36 Pillar 2+4 computational tasks — gated) + AlienLangBench OOD control (50 tasks — diagnostic)
+    metrics["cot_health"] = analyze_cot_health([p24_dir / "results.jsonl"])
+    metrics["alien_cot_health"] = analyze_cot_health([p3_dir / "results.jsonl"])
 
     elapsed_s = round(time.monotonic() - t0, 1)
     all_passed, checks = evaluate_gate_verdict(metrics, phase=args.phase)

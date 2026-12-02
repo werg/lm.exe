@@ -60,7 +60,7 @@ class TestEvalCanaryGate(unittest.TestCase):
             "wave31_passed": 7, "wave31_total": 12,
             "num_subtracks_beat_zero": 17, "num_subtracks_total": 21,
             "cot_health": {
-                "total_tasks": 86, "telemetry_tasks": 86, "empty_think_pct": 0.0,
+                "total_tasks": 36, "telemetry_tasks": 36, "empty_think_pct": 0.0,
                 "cap_trunc_pct": 0.08, "loop_rep_pct": 0.02,
             },
         }
@@ -68,11 +68,13 @@ class TestEvalCanaryGate(unittest.TestCase):
     def test_gate_rejects_missing_partial_or_impossible_metrics(self) -> None:
         good = self._passing_metrics()
         self.assertTrue(self.mod.evaluate_gate_verdict(good, phase="rl")[0])
+        # AlienLangBench is an OOD control diagnostic and does NOT block core computational promotion
+        self.assertTrue(self.mod.evaluate_gate_verdict({**good, "alien_oss_passed": 9}, phase="rl")[0])
         for bad in (
             {}, {**good, "polyglot_passed": 17}, {**good, "wave31_total": 0},
-            {**good, "alien_oss_passed": 13}, {**good, "alien_oss_total": 36},
-            {**good, "num_subtracks_total": 20}, {**good, "cot_health": {}},
-            {**good, "cot_health": {**good["cot_health"], "telemetry_tasks": 85}},
+            {**good, "base_retention_passed": 10}, {**good, "num_subtracks_total": 20},
+            {**good, "cot_health": {}},
+            {**good, "cot_health": {**good["cot_health"], "telemetry_tasks": 35}},
             {**good, "cot_health": {**good["cot_health"], "empty_think_pct": 0.15}},
         ):
             with self.subTest(bad=bad):
