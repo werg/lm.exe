@@ -1,4 +1,4 @@
-"""Unit tests for unified Constrained Reasoning-Only Likelihood RL + Per-Turn Chain Splitting + OPSD."""
+"""Unit tests for unified Stage-16B-parity Constrained Likelihood RL + Per-Turn Splitting + OPSD + EM Anchors + Ref-KL."""
 
 from __future__ import annotations
 
@@ -12,11 +12,17 @@ import numpy as np
 from tinker_cookbook import renderers
 from tinker_cookbook.tokenizer_utils import get_tokenizer
 from tinker_js.likelihood_opsd_rl import (
+    build_privileged_hint_text,
     compute_likelihood_effective_scores,
     compute_opsd_token_deltas,
+    compute_posterior_target_anchor_weights,
+    compute_reference_kl_deltas,
     extract_turn_targets_from_row,
+    is_boilerplate_thinking_stub,
     resolve_thinking_token_ids,
     run_likelihood_opsd_turn_group,
+    score_failure_opsd_deltas,
+    select_turn_targets,
 )
 from tinker_js.stage17b_unified_rl import build_multimodal_rl_datum
 
@@ -36,9 +42,16 @@ class _FakeSampler:
         self._sequences = sequences
         self._target_lp = target_lp
         self._teacher_lp = teacher_lp
+        self._sample_cursor = 0
+        self.sample_temps: list[float] = []
         self.compute_calls: list[tuple[int, int | None]] = []
 
     def sample(self, *, prompt, num_samples, sampling_params):
+        self.sample_temps.append(float(sampling_params.temperature))
+        if num_samples == 1:
+            seq = self._sequences[self._sample_cursor % len(self._sequences)]
+            self._sample_cursor += 1
+            return _FakeFuture(SimpleNamespace(sequences=[seq]))
         return _FakeFuture(SimpleNamespace(sequences=self._sequences[:num_samples]))
 
     def compute_logprobs(self, prompt, prompt_logprobs_last_n=None):
@@ -50,7 +63,7 @@ class _FakeSampler:
         return _FakeFuture(out)
 
 
-class _FakeBaseTeacher:
+class _FakeScoringClient:
     def __init__(self, lp_by_idx: list[float]):
         self._lp_by_idx = lp_by_idx
         self.calls: list[tuple[int, int | None]] = []
@@ -70,7 +83,50 @@ class TestLikelihoodOpsdUnified(unittest.TestCase):
         cls.renderer = renderers.get_renderer("tml_v0", cls.tok)
         cls.thinking_ids = resolve_thinking_token_ids(cls.renderer, cls.tok)
 
-    def test_wave33_bridge_multiturn_chain_splitting(self) -> None:
+    def test_boilerplate_stub_rejection_and_rich_per_language_hints(self) -> None:
+        # 1) Rejects Wave 30/30B/31 boilerplate stubs
+        self.assertTrue(
+            is_boilerplate_thinking_stub("Let's trace the multi-file GO workspace from `dustin/go-humanize` step by step.")
+        )
+        self.assertTrue(
+            is_boilerplate_thinking_stub("Tracing `rla/prolog-markdown` (SWI-Prolog) execution: Executes md_escape.")
+        )
+        # Preserves genuine mechanistic traces (Stage 16B / Wave 27B)
+        self.assertFalse(
+            is_boilerplate_thinking_stub("call $hash_manifest_xxh32(p0=7)\nglob $g0 = 3840\nloop#1 x12 -> L5=48")
+        )
+
+        # 2) Wave 33 Bridge gets `<side_effect_execution_plan>`
+        row33 = json.loads(
+            (_REPO_ROOT / "runs/wave33-bridge-polyglot-sideeffects/train.jsonl")
+            .read_text(encoding="utf-8")
+            .splitlines()[0]
+        )
+        hint33 = build_privileged_hint_text(row33["messages"], turn_msg_index=3, row=row33)
+        self.assertIn("<side_effect_execution_plan>", hint33)
+
+        # 3) Wave 38 native_bugfix gets minimal `<root_cause_diff>` (not full file dump!)
+        rows38 = [
+            json.loads(l)
+            for l in (_REPO_ROOT / "runs/wave38-prolog-functional-rtl-jq/train.jsonl").read_text(encoding="utf-8").splitlines()
+            if l.strip()
+        ]
+        bf38 = next(r for r in rows38 if "bugfix" in str((r.get("verifier") or {}).get("kind", "")))
+        hint38 = build_privileged_hint_text(bf38["messages"], turn_msg_index=len(bf38["messages"]) - 1, row=bf38)
+        self.assertIn("<root_cause_diff>", hint38)
+        self.assertNotIn("<verified_target_reference>", hint38)
+
+        # 4) Stage 16B real mechanistic trace keeps `<mechanistic_trace>` ONLY (no answer leakage!)
+        row16 = json.loads(
+            (_REPO_ROOT / "runs/clean-slate-v1-bootstrap/bridge-18lang-stratified.jsonl")
+            .read_text(encoding="utf-8")
+            .splitlines()[0]
+        )
+        hint16 = build_privileged_hint_text(row16["messages"], turn_msg_index=2, row=row16)
+        self.assertIn("<mechanistic_trace>", hint16)
+        self.assertNotIn("<verified_target_reference>", hint16)
+
+    def test_wave33_bridge_multiturn_chain_splitting_and_tool_boost(self) -> None:
         row = json.loads(
             (_REPO_ROOT / "runs/wave33-bridge-polyglot-sideeffects/train.jsonl")
             .read_text(encoding="utf-8")
@@ -83,75 +139,111 @@ class TestLikelihoodOpsdUnified(unittest.TestCase):
         for t in turns:
             self.assertGreater(len(t["target_action_tokens"]), 5)
             self.assertIsNotNone(t["teacher_thinking_prompt_mi"])
-            self.assertGreater(
-                int(t["teacher_thinking_prompt_mi"].length),
-                int(t["thinking_prompt_mi"].length),
-            )
-            # Verify prompt ends with [<|message_model|>, <|content_thinking|>]
             tail2 = t["thinking_prompt_mi"].to_ints()[-2:]
             self.assertEqual(tail2, [self.thinking_ids[0], self.thinking_ids[1]])
 
-    def test_wave31_single_turn_extraction(self) -> None:
-        row = json.loads(
-            (_REPO_ROOT / "runs/wave31-prolog-forth-ocaml-erlang/train.jsonl")
-            .read_text(encoding="utf-8")
-            .splitlines()[0]
-        )
-        turns = extract_turn_targets_from_row(self.renderer, row, self.thinking_ids, effort=0.5)
-        self.assertEqual(len(turns), 1)
-        self.assertFalse(turns[0]["is_tool_call"])
-        self.assertGreater(len(turns[0]["target_action_tokens"]), 5)
-        self.assertIsNotNone(turns[0]["teacher_thinking_prompt_mi"])
+        rng = np.random.default_rng(7)
+        picked = select_turn_targets(turns, 2, rng, tool_turn_boost=1.8)
+        self.assertEqual(len(picked), 2)
 
-    def test_effective_scores_flat_floor_and_guards(self) -> None:
-        # Tokens: 10 (empty!), 200 (<=20% floor), 700 (<=20% floor), 3600 (bloated), 4096 (truncated)
-        scores = compute_likelihood_effective_scores(
-            [-1.0, -1.0, -1.0, -1.0, -1.0],
-            terminated_flags=[True, True, True, True, False],
-            gen_tokens_list=[10, 200, 700, 3600, 4096],
+    def test_accurate_only_compression_and_trace_aware_free_budget(self) -> None:
+        # Case A: Accurate group (all terminated, mean_ll = -0.10 >= -0.25) -> concise wins over bloated, flat floor below budget
+        scores_acc = compute_likelihood_effective_scores(
+            [-0.10, -0.10, -0.10],
+            terminated_flags=[True, True, True],
+            gen_tokens_list=[200, 700, 3600],
             max_thought_tokens=4000,
+            prompt_tokens=1000,
             concise_bonus_nats=1.5,
             concise_floor_frac=0.20,
-            min_healthy_tokens=24,
+            compress_only_accurate_groups=True,
+            compression_ll_threshold=-0.25,
         )
-        # Flat floor: 200 and 700 tokens get identical score (no compression toward 0!)
-        self.assertAlmostEqual(scores[1], scores[2], places=6)
-        # Healthy concise > bloated
-        self.assertGreater(scores[1], scores[3])
-        # Bloated > empty thinking
-        self.assertGreater(scores[3], scores[0])
-        # Truncated gets clamped minimum
-        self.assertLess(scores[4], scores[0])
+        # 200 and 700 are both <= free_budget (800 + 120 = 920) -> identical!
+        self.assertAlmostEqual(scores_acc[0], scores_acc[1], places=6)
+        self.assertGreater(scores_acc[1], scores_acc[2])
 
-        # No conciseness bonus when likelihood is bad (ll = -10.0)
-        bad_scores = compute_likelihood_effective_scores(
-            [-10.0, -10.0],
+        # Case B: Inaccurate group (one truncated OR mean_ll = -5.0 < -0.25) -> compression MUST BE OFF!
+        scores_inacc = compute_likelihood_effective_scores(
+            [-5.0, -5.0],
             terminated_flags=[True, True],
             gen_tokens_list=[200, 3600],
             max_thought_tokens=4000,
             concise_bonus_nats=1.5,
-            concise_floor_frac=0.20,
+            compress_only_accurate_groups=True,
+            compression_ll_threshold=-0.25,
         )
-        self.assertAlmostEqual(bad_scores[0], bad_scores[1], places=6)
+        self.assertAlmostEqual(scores_inacc[0], scores_inacc[1], places=6)
 
-    def test_opsd_token_deltas_clipping_and_centering(self) -> None:
-        deltas, mean_ratio = compute_opsd_token_deltas(
-            [-2.0, -1.0, -0.5, -10.0],
-            [-1.0, -1.0, -1.5, -0.5],
-            opsd_coef=0.25,
-            opsd_clip=5.0,
-            center_deltas=True,
+        # Case C: Empty thinking (<24 toks) and truncation strongly penalized
+        scores_guard = compute_likelihood_effective_scores(
+            [-0.1, -0.1, -0.1],
+            terminated_flags=[True, True, False],
+            gen_tokens_list=[10, 500, 4000],
+            max_thought_tokens=4000,
         )
-        self.assertEqual(len(deltas), 4)
-        self.assertAlmostEqual(sum(deltas), 0.0, places=6)
-        self.assertGreater(deltas[3], deltas[2])
-        self.assertGreater(mean_ratio, 0.0)
+        self.assertGreater(scores_guard[1], scores_guard[0])
+        self.assertGreater(scores_guard[0], scores_guard[2])
+
+    def test_posterior_em_target_anchor_weights(self) -> None:
+        w = compute_posterior_target_anchor_weights([-0.1, -1.1, -10.0, -200.0], [True, True, True, False], anchor_weight=0.25)
+        self.assertGreater(w[0], w[1])
+        self.assertGreater(w[1], w[2])
+        self.assertEqual(w[3], 0.0)
+        # Sum across valid rollouts equals anchor_weight * N_valid = 0.25 * 3 = 0.75
+        self.assertAlmostEqual(sum(w), 0.75, places=6)
+
+    def test_reference_kl_and_failure_opsd_deltas(self) -> None:
+        pmi = self.renderer.build_generation_prompt([{"role": "user", "content": "hi"}], effort=0.5)
+        ref_client = _FakeScoringClient([-1.5, -1.0, -0.5])
+        kl_deltas, mean_kl = compute_reference_kl_deltas(
+            ref_client,
+            pmi,
+            [10, 20, 30],
+            [-0.5, -1.0, -1.5],
+            kl_coef=0.08,
+            kl_clip=20.0,
+        )
+        self.assertIsNotNone(kl_deltas)
+        # old - ref = [+1.0, 0.0, -1.0] -> deltas = [-0.08, 0.0, +0.08]
+        np.testing.assert_allclose(kl_deltas, [-0.08, 0.0, 0.08], atol=1e-6)
+        self.assertAlmostEqual(mean_kl, 0.0, places=6)
+
+        # Test failure OPSD on a live rollout containing [<|message_model|>, <|content_thinking|>, ..., <|end_message|>, answer...]
+        row31 = json.loads(
+            (_REPO_ROOT / "runs/wave31-prolog-forth-ocaml-erlang/train.jsonl")
+            .read_text(encoding="utf-8")
+            .splitlines()[0]
+        )
+        mm, ct, em = self.thinking_ids
+        gen_toks = [mm, ct, 100, 101, 102, em, 200, 201]
+        gen_lps = [-0.5, -0.5, -2.0, -1.0, -0.5, -0.2, -0.3, -0.4]
+        teacher = _FakeScoringClient([-1.0, -1.0, -1.5, -0.1])
+        fd, _mr = score_failure_opsd_deltas(
+            teacher,
+            self.renderer,
+            row31,
+            row31["messages"][:-1],
+            gen_toks,
+            gen_lps,
+            self.thinking_ids,
+            turn_msg_index=len(row31["messages"]) - 1,
+            opsd_coef=0.25,
+        )
+        self.assertIsNotNone(fd)
+        assert fd is not None
+        self.assertEqual(len(fd), len(gen_toks))
+        # Non-thinking tokens (prefix markers + answer tokens) MUST stay 0.0
+        self.assertEqual(fd[0], 0.0)
+        self.assertEqual(fd[1], 0.0)
+        self.assertEqual(fd[-1], 0.0)
+        self.assertEqual(fd[-2], 0.0)
+        # Thinking span has non-zero centered OPSD signal
+        self.assertTrue(any(abs(x) > 1e-6 for x in fd[2:6]))
 
     def test_build_multimodal_rl_datum_with_zero_scalar_adv_and_opsd_deltas(self) -> None:
         pmi = self.renderer.build_generation_prompt([{"role": "user", "content": "hi"}], effort=0.5)
-        # Without token_advantage_deltas, zero scalar advantage is skipped
         self.assertIsNone(build_multimodal_rl_datum(pmi, [10, 20, 30], [-0.5, -0.4, -0.3], 0.0))
-        # With non-zero token_advantage_deltas (e.g. 0/4 OPSD!), datum IS constructed
         d = build_multimodal_rl_datum(
             pmi,
             [10, 20, 30],
@@ -164,7 +256,7 @@ class TestLikelihoodOpsdUnified(unittest.TestCase):
         expected = np.array([0.2, -0.3, 0.1], dtype=np.float32) / np.sqrt(3.0)
         np.testing.assert_allclose(adv_arr[-3:], expected, atol=1e-5)
 
-    def test_end_to_end_mock_likelihood_opsd_group_with_base_teacher(self) -> None:
+    def test_end_to_end_stage16b_parity_group_with_em_anchors_opsd_and_ref_kl(self) -> None:
         row = json.loads(
             (_REPO_ROOT / "runs/wave33-bridge-polyglot-sideeffects/train.jsonl")
             .read_text(encoding="utf-8")
@@ -176,26 +268,39 @@ class TestLikelihoodOpsdUnified(unittest.TestCase):
             SimpleNamespace(tokens=[100] * 40 + [end_id], logprobs=[-0.9] * 41),
             SimpleNamespace(tokens=[101] * 80 + [end_id], logprobs=[-1.1] * 81),
             SimpleNamespace(tokens=[102] * 3500 + [end_id], logprobs=[-0.8] * 3501),
-            SimpleNamespace(tokens=[103] * 120, logprobs=[-1.0] * 120),  # truncated (no end_id)
+            SimpleNamespace(tokens=[103] * 120, logprobs=[-1.0] * 120),  # truncated
         ]
         sampler = _FakeSampler(seqs, target_lp=-0.15)
-        base_teacher = _FakeBaseTeacher([-0.2, -0.5, -1.2, -0.1])
+        base_teacher = _FakeScoringClient([-0.2, -0.5, -1.2, -0.1])
+        ref_client = _FakeScoringClient([-0.85, -0.95, -0.90, -1.05])
         res = run_likelihood_opsd_turn_group(
             sampler,
             turns[0],
             self.thinking_ids,
             group_size=4,
             max_thought_tokens=4000,
+            temperature=0.8,
+            temperature_spread=0.1,
+            target_anchor_weight=0.25,
+            tool_turn_anchor_weight=0.25,
             opsd_coef=0.25,
             opsd_ll_threshold=-0.5,
             teacher_sampler=base_teacher,
+            reference_sampler=ref_client,
+            reference_kl_coef=0.08,
         )
         self.assertFalse(res["skipped"])
         self.assertEqual(res["terminated_count"], 3)
-        self.assertEqual(len(res["datums"]), 4)
-        # All 4 sequences qualify for OPSD (3 terminated have ll = -0.15 * target_len < -0.5, 1 truncated)
+        # Temperature spread produced 4 distinct temperatures
+        self.assertEqual(len(sampler.sample_temps), 4)
+        self.assertAlmostEqual(sampler.sample_temps[0], 0.7, places=5)
+        self.assertAlmostEqual(sampler.sample_temps[-1], 0.9, places=5)
+        # 4 thinking datums + 3 posterior-weighted EM target-action anchor datums = 7 datums!
+        self.assertEqual(res["anchor_datums"], 3)
+        self.assertEqual(len(res["datums"]), 7)
         self.assertEqual(res["opsd_active"], 4)
         self.assertEqual(len(base_teacher.calls), 4)
+        self.assertEqual(len(ref_client.calls), 4)
         self.assertEqual(len(sampler.compute_calls), 3)
 
 

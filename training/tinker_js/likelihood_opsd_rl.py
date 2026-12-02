@@ -1,28 +1,45 @@
-"""Unified Constrained Reasoning-Only Likelihood RL + Per-Turn Chain Splitting + Privileged-Hint OPSD.
+"""Unified Constrained Reasoning-Only Likelihood RL + Per-Turn Chain Splitting + Privileged-Hint OPSD + EM Anchors + Reference KL.
 
-Brings the three core Stage 6–16B mechanisms directly into the unified multimodal Stage 17B+ RL trainer:
-  1. **Per-Turn Chain Splitting (`extract_turn_targets_from_row`)**:
+Brings FULL Stage 6–16B RL parity directly into the unified multimodal Stage 17B+ RL trainer:
+  1. **Per-Turn Chain Splitting (`extract_turn_targets_from_row` + `select_turn_targets`)**:
      Decomposes ANY multi-turn Bridge conversation (fixed native side-effect tool calls) OR
-     single-turn verified row (Waves 30–39) into independent per-turn targets
-     `(thinking_prompt_mi, target_action_tokens, teacher_thinking_prompt_mi)`.
-  2. **Constrained Reasoning-Only Likelihood RL (`run_likelihood_opsd_turn_group`)**:
-     Samples `G` free `<|content_thinking|>` chains `z_i` stopping at `<|end_message|>`,
-     then scores exact `ll_i = sum log P(fixed_target_action | prefix, z_i)` via `compute_logprobs`,
-     yielding dense, smooth, non-zero-variance advantages even on hard `0/4` tasks — with
-     flat-floor conciseness shaping and empty-thinking / truncation guards.
-  3. **Privileged-Hint On-Policy Self-Distillation (`OPSD`)**:
-     Scores the student's OWN on-policy `<thinking>` tokens `z_i` under a privileged teacher
-     prompt containing `<privileged_hint>` (gold trace / fixed action sequence / reference answer),
-     adding clipped per-token reverse-KL deltas `opsd_coef * clip(log p_teacher - log p_student)`
-     directly onto the `<thinking>` token advantages.
+     single-turn verified row (Waves 24–39) into independent per-turn targets with `tool_turn_boost`
+     weighted sampling (`1.8x` toward external tool calls).
+  2. **Rich, Non-Leaky Per-Language Privileged Hints (`build_privileged_hint_for_row`)**:
+     - `spec_to_exec`: dispatches to `build_spec_to_exec_opsd_teacher_messages` (`<hidden_source>` + `<pseudocode_plan>` + `<reference_trace>`).
+     - Native mechanistic traces (Stage 16B / Wave 27B): preserves real runtime traces while **rejecting**
+       boilerplate template stubs (`"Let's trace the multi-file..."`) from Waves 30/30B/31.
+     - `native_bugfix` (Waves 30–39): builds a compact `difflib.unified_diff(buggy, gold)` root-cause patch
+       + target passing assertion instead of dumping full rewritten files.
+     - Wave 33 Bridge side-effect repos: builds a structured `<side_effect_execution_plan>` from
+       `codeLoadPlan`, `initialWorld -> expectedFinalWorld` diff, `httpFixtures`, and `expectedCli`.
+     - Boundary-checkpoint rows (Wave 39A / Wave 29B): compact `<execution_checkpoints>` summary.
+  3. **Constrained Reasoning-Only Likelihood RL (`run_likelihood_opsd_turn_group`)**:
+     Samples `G` free `<|content_thinking|>` chains `z_i` (with per-rollout temperature spread)
+     stopping at `<|end_message|>`, scores exact `ll_i = sum log P(fixed_target | prefix, z_i)` via
+     prefix-cached `compute_logprobs`, and applies **accurate-only compression** with a
+     trace/prompt-complexity-scaled free thinking budget.
+  4. **Posterior-Weighted EM Target-Action Anchor (`target_anchor_weight`, `tool_turn_anchor_weight`)**:
+     Reuses the exact `target_lps` already computed in step 3 (ZERO extra Tinker API calls!) to
+     build an on-policy anchor Datum on `(prefix + z_i -> fixed_target_action)` weighted by
+     `eff_weight * softmax(ll_i) * len(valid)`.
+  5. **Privileged-Hint On-Policy Self-Distillation (`OPSD`) & Failure OPSD (`score_failure_opsd_deltas`)**:
+     Scores the student's OWN on-policy `<thinking>` tokens under the privileged teacher (either
+     frozen Base teacher or on-policy self-teacher), adding clipped centered reverse-KL per-token
+     deltas onto `<thinking>` token advantages — both in likelihood RL and on failing live rollouts.
+  6. **Reference-Policy KL Regularization (`compute_reference_kl_deltas`)**:
+     Computes per-token `-kl_coef * clip(old_lp - ref_lp, -kl_clip, kl_clip)` against a frozen
+     reference policy across ALL RL branches (skipping target-action anchors), preventing drift and CoT bloat.
 """
 
 from __future__ import annotations
 
 import copy
+import difflib
 import json
 import math
 from pathlib import Path
+import re
 import statistics
 from typing import Any, Mapping, Sequence
 
@@ -31,6 +48,14 @@ import numpy as np
 from tinker_js.multimodal_stage17 import hydrate_multimodal_messages
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
+
+# Regex patterns identifying low-value boilerplate synthetic thinking stubs from Waves 30/30B/31
+# that MUST NOT be fed to the OPSD teacher as a `<mechanistic_trace>`.
+_BOILERPLATE_TRACE_PATTERNS = (
+    re.compile(r"^\s*Let's trace the (?:real )?multi-file [A-Z0-9_+# -]+ (?:workspace|library|repo|repository)", re.IGNORECASE),
+    re.compile(r"^\s*Tracing `[^`]+` \([^)]+\) execution:", re.IGNORECASE),
+    re.compile(r"^\s*Step-by-step analysis of [^\n]+:\s*Files in workspace:", re.IGNORECASE),
+)
 
 
 def _append_tokens_to_model_input(mi: Any, extra_tokens: Sequence[int]) -> Any:
@@ -62,6 +87,20 @@ def resolve_thinking_token_ids(renderer: Any, tokenizer: Any) -> tuple[int, int,
     return (found["<|message_model|>"], found["<|content_thinking|>"], found["<|end_message|>"])
 
 
+def is_boilerplate_thinking_stub(text: str) -> bool:
+    """Return True if `text` is a template/boilerplate stub rather than a real mechanistic trace."""
+    s = str(text or "").strip()
+    if not s:
+        return True
+    for pat in _BOILERPLATE_TRACE_PATTERNS:
+        if pat.search(s):
+            return True
+    # Also reject ultra-short generic summaries with no runtime symbols / values
+    if len(s) < 120 and ("->" not in s and "=" not in s and "(" not in s):
+        return True
+    return False
+
+
 def _strip_thinking_from_msg(msg: Mapping[str, Any]) -> dict[str, Any]:
     """Return a copy of `msg` with assistant `<thinking>` parts removed (leaving visible text / tool_calls)."""
     if msg.get("role") != "assistant":
@@ -84,7 +123,7 @@ def _strip_thinking_from_msg(msg: Mapping[str, Any]) -> dict[str, Any]:
 
 
 def _extract_visible_action_summary(msg: Mapping[str, Any]) -> str:
-    """Summarize an assistant turn's gold tool_calls or visible text for privileged-hint construction."""
+    """Summarize an assistant turn's gold tool_calls or visible text."""
     tcs = msg.get("tool_calls") or []
     parts: list[str] = []
     for tc in tcs:
@@ -115,7 +154,10 @@ def _extract_existing_trace(messages: Sequence[Mapping[str, Any]]) -> str:
             th = "\n".join(
                 str(p.get("thinking") or "").strip()
                 for p in c
-                if isinstance(p, Mapping) and p.get("type") == "thinking" and str(p.get("thinking") or "").strip()
+                if isinstance(p, Mapping)
+                and p.get("type") == "thinking"
+                and str(p.get("thinking") or "").strip()
+                and not is_boilerplate_thinking_stub(str(p.get("thinking") or ""))
             )
             if th:
                 traces.append(th)
@@ -132,21 +174,221 @@ def _clip_text(text: str, max_chars: int) -> str:
     return (text[:h] + marker + text[-t:]) if t > 0 else text[:max_chars]
 
 
+def _extract_fenced_code(text: str) -> tuple[str, str] | None:
+    """Return `(lang, body)` of the first fenced code block in `text`, or None."""
+    m = re.search(r"```([A-Za-z0-9_+#-]*)\n(.*?)```", text, flags=re.DOTALL)
+    if not m:
+        return None
+    return m.group(1).strip().lower(), m.group(2)
+
+
+def _apply_gold_fix_to_buggy(buggy: str, bug_file: str, gold_text: str) -> str | None:
+    """Apply either a `{"edits":[...]}` JSON patch or full-file fenced replacement to `buggy`."""
+    fenced = _extract_fenced_code(gold_text)
+    raw_body = fenced[1] if fenced else gold_text
+    lang = fenced[0] if fenced else ""
+    # Try JSON edits patch first
+    if lang in ("", "json") and '"edits"' in raw_body:
+        try:
+            obj = json.loads(raw_body.strip())
+            if isinstance(obj, dict) and isinstance(obj.get("edits"), list):
+                cur = buggy
+                changed = False
+                for ed in obj["edits"]:
+                    if not isinstance(ed, Mapping):
+                        continue
+                    f_ed = str(ed.get("file") or bug_file).strip()
+                    if bug_file and f_ed and f_ed != bug_file and not bug_file.endswith("/" + f_ed):
+                        continue
+                    old_s = str(ed.get("old") or "")
+                    new_s = str(ed.get("new") or "")
+                    if old_s and old_s in cur:
+                        cur = cur.replace(old_s, new_s, 1)
+                        changed = True
+                if changed:
+                    return cur
+        except Exception:
+            pass
+    # Fallback: full-file fenced replacement
+    if fenced and raw_body.strip() and raw_body != buggy:
+        return raw_body
+    return None
+
+
+def _build_bugfix_diff_hint(
+    verifier: Mapping[str, Any],
+    gold_visible_text: str = "",
+    max_chars: int = 3200,
+) -> str:
+    """Build a minimal unified-diff root-cause hint from `workspace_files` vs gold fix."""
+    ws = verifier.get("workspace_files")
+    if not isinstance(ws, Mapping):
+        return ""
+    exp = verifier.get("expected_final_files") if isinstance(verifier.get("expected_final_files"), Mapping) else {}
+    bug_file = str(verifier.get("bug_file") or "").strip()
+    diffs: list[str] = []
+
+    if exp:
+        candidate_files = [bug_file] if (bug_file and bug_file in exp) else sorted(exp.keys())
+        for fname in candidate_files:
+            before = str(ws.get(fname, ""))
+            after = str(exp.get(fname, ""))
+            if before == after:
+                continue
+            udiff = "".join(
+                difflib.unified_diff(
+                    before.splitlines(keepends=True),
+                    after.splitlines(keepends=True),
+                    fromfile=f"buggy/{fname}",
+                    tofile=f"fixed/{fname}",
+                    n=2,
+                )
+            ).strip()
+            if udiff:
+                diffs.append(udiff)
+    elif bug_file and bug_file in ws and gold_visible_text:
+        before = str(ws.get(bug_file, ""))
+        after = _apply_gold_fix_to_buggy(before, bug_file, gold_visible_text)
+        if after is not None and after != before:
+            udiff = "".join(
+                difflib.unified_diff(
+                    before.splitlines(keepends=True),
+                    after.splitlines(keepends=True),
+                    fromfile=f"buggy/{bug_file}",
+                    tofile=f"fixed/{bug_file}",
+                    n=2,
+                )
+            ).strip()
+            if udiff:
+                diffs.append(udiff)
+
+    if not diffs:
+        return ""
+    parts = ["<root_cause_diff>\n" + _clip_text("\n\n".join(diffs), max_chars - 350) + "\n</root_cause_diff>"]
+    exp_stdout = str(verifier.get("expected_stdout") or verifier.get("pass_marker") or "").strip()
+    if exp_stdout:
+        parts.append("<expected_verification>\n" + _clip_text(exp_stdout, 300) + "\n</expected_verification>")
+    return "\n".join(parts)
+
+
+def _build_bridge_world_plan_hint(task: Mapping[str, Any], max_chars: int = 3200) -> str:
+    """Build a causal side-effect world-transition hint for Bridge tasks without native line traces (e.g. Wave 33)."""
+    lines: list[str] = []
+    lang = str(task.get("language") or "").strip()
+    entry = str(task.get("entryFile") or task.get("entry") or "").strip()
+    if lang or entry:
+        lines.append(f"Language: {lang} | Entry: {entry}")
+
+    clp = task.get("codeLoadPlan")
+    if isinstance(clp, list) and clp:
+        loaded = []
+        for item in clp[:12]:
+            if isinstance(item, Mapping):
+                loaded.append(str(item.get("path") or item.get("file") or item.get("symbol") or item))
+            else:
+                loaded.append(str(item))
+        lines.append("Files/symbols needed: " + ", ".join(loaded))
+
+    init_w = task.get("initialWorld") if isinstance(task.get("initialWorld"), Mapping) else {}
+    final_w = task.get("expectedFinalWorld") if isinstance(task.get("expectedFinalWorld"), Mapping) else {}
+    init_fs = init_w.get("files") if isinstance(init_w.get("files"), Mapping) else {}
+    final_fs = final_w.get("files") if isinstance(final_w.get("files"), Mapping) else {}
+    if init_fs or final_fs:
+        created = sorted(set(final_fs) - set(init_fs))
+        deleted = sorted(set(init_fs) - set(final_fs))
+        modified = sorted(k for k in (set(init_fs) & set(final_fs)) if init_fs[k] != final_fs[k])
+        if created:
+            lines.append(f"FS created: {created[:10]}")
+        if modified:
+            lines.append(f"FS modified: {modified[:10]}")
+        if deleted:
+            lines.append(f"FS deleted: {deleted[:10]}")
+
+    http_fx = task.get("httpFixtures")
+    if isinstance(http_fx, list) and http_fx:
+        urls = [
+            f"{fx.get('method', 'GET')} {fx.get('url') or fx.get('path', '')} -> {fx.get('status', 200)}"
+            for fx in http_fx[:8]
+            if isinstance(fx, Mapping)
+        ]
+        if urls:
+            lines.append("HTTP fixtures: " + "; ".join(urls))
+
+    exp_cli = task.get("expectedCli")
+    if isinstance(exp_cli, Mapping):
+        ec = exp_cli.get("exitCode", exp_cli.get("exit_code"))
+        out = str(exp_cli.get("stdout") or "").strip()
+        err = str(exp_cli.get("stderr") or "").strip()
+        summary = f"exit={ec}"
+        if out:
+            summary += f" | stdout={_clip_text(out, 450)!r}"
+        if err:
+            summary += f" | stderr={_clip_text(err, 250)!r}"
+        lines.append("Expected outcome: " + summary)
+
+    if len(lines) <= 1:
+        return ""
+    return "<side_effect_execution_plan>\n" + _clip_text("\n".join(lines), max_chars) + "\n</side_effect_execution_plan>"
+
+
 def build_privileged_hint_text(
     messages: Sequence[Mapping[str, Any]],
     *,
     turn_msg_index: int,
+    row: Mapping[str, Any] | None = None,
     max_hint_chars: int = 4000,
 ) -> str:
-    """Build a concise, non-leaky privileged reference hint for OPSD teacher scoring.
+    """Build a rich, non-leaky privileged reference hint for OPSD teacher scoring.
 
-    Uses the verified episode trace (if available) plus the exact remaining verified action(s) /
-    gold target answer from `turn_msg_index` onward, clipped cleanly to `max_hint_chars`.
+    Priority order (avoiding boilerplate stubs and minimizing raw answer shortcutting):
+      1. Genuine `<mechanistic_trace>` from native runtime instrumentation (Stage 16B / Wave 27B).
+      2. Minimal `<root_cause_diff>` + `<expected_verification>` for `native_bugfix` rows (Waves 30–39).
+      3. Causal `<side_effect_execution_plan>` for Bridge tasks without native line traces (Wave 33).
+      4. Compact `<verified_target_reference>` fallback (for exec_json / remaining actions), strictly clipped.
     """
     sections: list[str] = []
+
+    # 1) Authentic native mechanistic trace (automatically rejects boilerplate Waves 30/30B/31 stubs!)
     trace = _extract_existing_trace(messages)
     if trace:
-        sections.append("<mechanistic_trace>\n" + _clip_text(trace, max_hint_chars // 2) + "\n</mechanistic_trace>")
+        sections.append("<mechanistic_trace>\n" + _clip_text(trace, max_hint_chars) + "\n</mechanistic_trace>")
+        # When we have a real mechanistic trace, do NOT append raw tool-call/completion JSON
+        # (matching adapter.py:752 — prevents last-line shortcutting!).
+        return (
+            "\n".join(sections)
+            + "\n\nReference execution trace above (do NOT cite it; derive your reasoning naturally from the problem below).\n\n"
+        )
+
+    verifier = row.get("verifier") if (isinstance(row, Mapping) and isinstance(row.get("verifier"), Mapping)) else None
+    task = row.get("task") if (isinstance(row, Mapping) and isinstance(row.get("task"), Mapping)) else None
+
+    # 2) Minimal root-cause diff for native_bugfix rows (Waves 30–39)
+    if verifier is not None and "bugfix" in str(verifier.get("kind") or ""):
+        gold_vis = ""
+        for m in reversed(messages):
+            if m.get("role") == "assistant":
+                gold_vis = _extract_visible_action_summary(m)
+                if gold_vis:
+                    break
+        diff_hint = _build_bugfix_diff_hint(
+            verifier,
+            gold_visible_text=gold_vis,
+            max_chars=min(3200, max_hint_chars),
+        )
+        if diff_hint:
+            sections.append(diff_hint)
+            return (
+                "\n".join(sections)
+                + "\n\nPrivileged root-cause patch reference above (do NOT mention or quote it; reason step-by-step from the source files and failing behavior below).\n\n"
+            )
+
+    # 3) Causal side-effect world transition plan for Bridge rows without line traces (e.g., Wave 33)
+    if task is not None:
+        plan_hint = _build_bridge_world_plan_hint(task, max_chars=min(2400, max_hint_chars // 2))
+        if plan_hint:
+            sections.append(plan_hint)
+
+    # 4) Compact verified target / remaining-actions summary (for exec_json & Wave 33 step guidance)
     rem_actions: list[str] = []
     for idx in range(turn_msg_index, len(messages)):
         m = messages[idx]
@@ -156,14 +398,17 @@ def build_privileged_hint_text(
                 rem_actions.append(f"[step {len(rem_actions) + 1}] {s}")
     if rem_actions:
         rem_text = "\n".join(rem_actions)
-        rem_cap = max_hint_chars - sum(len(x) for x in sections) - 120
+        rem_cap = max_hint_chars - sum(len(x) for x in sections) - 160
         if rem_cap > 200:
-            sections.append("<verified_target_reference>\n" + _clip_text(rem_text, rem_cap) + "\n</verified_target_reference>")
+            sections.append(
+                "<verified_target_reference>\n" + _clip_text(rem_text, rem_cap) + "\n</verified_target_reference>"
+            )
+
     if not sections:
         return ""
     return (
         "\n".join(sections)
-        + "\n\nPrivileged reference above (do NOT mention, quote, or cite it; derive your reasoning naturally from the problem below).\n\n"
+        + "\n\nPrivileged reference above (do NOT mention, quote, or copy it verbatim; derive each intermediate step naturally from the code/spec below).\n\n"
     )
 
 
@@ -185,6 +430,63 @@ def _prepend_hint_to_prefix(prefix_messages: Sequence[Mapping[str, Any]], hint_h
     return teacher_msgs
 
 
+def build_teacher_thinking_prompt(
+    renderer: Any,
+    prefix_messages: Sequence[Mapping[str, Any]],
+    full_messages: Sequence[Mapping[str, Any]],
+    thinking_ids: tuple[int, int, int],
+    *,
+    turn_msg_index: int,
+    row: Mapping[str, Any] | None = None,
+    effort: float = 0.5,
+    max_ctx: int = 65536,
+    max_hint_chars: int = 4000,
+) -> Any | None:
+    """Build the privileged OPSD teacher `ModelInput` ending in `[<|message_model|>, <|content_thinking|>]`.
+
+    Automatically dispatches `spec_to_exec` rows to `build_spec_to_exec_opsd_teacher_messages`
+    (`hidden_source` + `pseudocode_plan` + `reference_trace`).
+    """
+    msg_model_id, content_thinking_id, _end_message_id = thinking_ids
+    task = row.get("task") if (isinstance(row, Mapping) and isinstance(row.get("task"), Mapping)) else None
+
+    teacher_msgs: list[dict[str, Any]] | None = None
+    if task is not None:
+        try:
+            from tinker_js.spec_to_exec import (
+                build_spec_to_exec_opsd_teacher_messages,
+                is_spec_to_exec_row,
+            )
+
+            if is_spec_to_exec_row(row) or is_spec_to_exec_row(task):
+                ref_trace = _extract_existing_trace(full_messages)
+                teacher_msgs = build_spec_to_exec_opsd_teacher_messages(
+                    prefix_messages,
+                    task,
+                    reference_trace=ref_trace or None,
+                    max_trace_chars=max_hint_chars,
+                )
+        except Exception:
+            teacher_msgs = None
+
+    if teacher_msgs is None:
+        hint_header = build_privileged_hint_text(
+            full_messages,
+            turn_msg_index=turn_msg_index,
+            row=row,
+            max_hint_chars=max_hint_chars,
+        )
+        if not hint_header:
+            return None
+        teacher_msgs = _prepend_hint_to_prefix(prefix_messages, hint_header)
+
+    t_prefix_mi = renderer.build_generation_prompt(teacher_msgs, effort=effort)
+    t_mi = _append_tokens_to_model_input(t_prefix_mi, [msg_model_id, content_thinking_id])
+    if int(t_mi.length) + 256 > max_ctx:
+        return None
+    return t_mi
+
+
 def extract_turn_targets_from_row(
     renderer: Any,
     row: Mapping[str, Any],
@@ -195,14 +497,7 @@ def extract_turn_targets_from_row(
     max_hint_chars: int = 4000,
     repo_root: Path = _REPO_ROOT,
 ) -> list[dict[str, Any]]:
-    """Decompose a multi-turn Bridge or single-turn row into per-turn constrained likelihood targets.
-
-    Each returned dict contains:
-      - `turn_index`, `message_index`, `is_tool_call`, `operation`
-      - `thinking_prompt_mi`: `ModelInput` ending with `[<|message_model|>, <|content_thinking|>]`
-      - `target_action_tokens`: exact fixed token IDs of the gold tool call or visible answer
-      - `teacher_thinking_prompt_mi`: privileged-hint `ModelInput` for OPSD (or `None` if > `max_ctx`)
-    """
+    """Decompose a multi-turn Bridge or single-turn row into per-turn constrained likelihood targets."""
     msg_model_id, content_thinking_id, _end_message_id = thinking_ids
     raw_msgs = row.get("messages")
     if not isinstance(raw_msgs, list) or len(raw_msgs) < 2:
@@ -216,17 +511,14 @@ def extract_turn_targets_from_row(
         prefix_msgs = [_strip_thinking_from_msg(m) for m in hydrated[:idx]]
         action_msg = _strip_thinking_from_msg(msg)
 
-        # Render prefix and full (prefix + fixed action) using the exact TmlV0Renderer
         prefix_mi = renderer.build_generation_prompt(prefix_msgs, effort=effort)
-        # Render action target tokens using effort=0.0 so no empty thinking block is prepended to target!
+        # Render fixed target action tokens at effort=0.0 so no empty thinking block is prepended
         sup_mi, weights = renderer.build_supervised_example(prefix_msgs + [action_msg], effort=0.0)
-        # Extract the trailing positive-weight token slice cleanly (works even if prefix has ImageChunks!)
         w_vals = weights.tolist() if hasattr(weights, "tolist") else list(weights)
         last_zero = max((i for i, wt in enumerate(w_vals) if float(wt) <= 0.0), default=-1)
         n_target = len(w_vals) - (last_zero + 1)
         if n_target <= 0:
             continue
-        # Last chunk of `sup_mi` is the text chunk carrying the final assistant turn tokens
         tail_tokens: list[int] = []
         for ch in reversed(sup_mi.chunks):
             toks = getattr(ch, "tokens", None)
@@ -244,15 +536,17 @@ def extract_turn_targets_from_row(
         if int(thinking_prompt_mi.length) + len(target_action_tokens) + 128 > max_ctx:
             continue
 
-        # Privileged-hint OPSD teacher prompt
-        hint_header = build_privileged_hint_text(hydrated, turn_msg_index=idx, max_hint_chars=max_hint_chars)
-        teacher_thinking_prompt_mi = None
-        if hint_header:
-            t_msgs = _prepend_hint_to_prefix(prefix_msgs, hint_header)
-            t_prefix_mi = renderer.build_generation_prompt(t_msgs, effort=effort)
-            t_mi = _append_tokens_to_model_input(t_prefix_mi, [msg_model_id, content_thinking_id])
-            if int(t_mi.length) + 256 <= max_ctx:
-                teacher_thinking_prompt_mi = t_mi
+        teacher_thinking_prompt_mi = build_teacher_thinking_prompt(
+            renderer,
+            prefix_msgs,
+            hydrated,
+            thinking_ids,
+            turn_msg_index=idx,
+            row=row,
+            effort=effort,
+            max_ctx=max_ctx,
+            max_hint_chars=max_hint_chars,
+        )
 
         tcs = msg.get("tool_calls") or []
         op_name = "complete"
@@ -274,37 +568,98 @@ def extract_turn_targets_from_row(
     return turns
 
 
+def select_turn_targets(
+    turns: Sequence[Mapping[str, Any]],
+    max_turns: int,
+    rng: Any,
+    *,
+    tool_turn_boost: float = 1.8,
+) -> list[dict[str, Any]]:
+    """Select up to `max_turns` split turns, biasing `tool_turn_boost` toward side-effect tool turns."""
+    n = len(turns)
+    if n == 0 or max_turns <= 0:
+        return []
+    if n <= max_turns:
+        return [dict(t) for t in turns]
+    boost = max(1.0, float(tool_turn_boost))
+    weights = np.array([boost if t.get("is_tool_call") else 1.0 for t in turns], dtype=np.float64)
+    probs = weights / float(weights.sum())
+    picks = sorted(int(i) for i in rng.choice(n, size=min(max_turns, n), replace=False, p=probs))
+    return [dict(turns[i]) for i in picks]
+
+
+def compute_trace_aware_free_budget(
+    *,
+    prompt_tokens: int,
+    max_thought_tokens: int,
+    base_floor_frac: float = 0.20,
+    min_tokens: int = 400,
+    max_frac: float = 0.50,
+) -> float:
+    """Scale the compression-free thinking budget with prompt/codebase complexity (Stage 16B parity)."""
+    base = float(max_thought_tokens) * float(np.clip(base_floor_frac, 0.05, max_frac))
+    scaled = base + 0.12 * float(max(0, prompt_tokens))
+    hi = float(max_thought_tokens) * float(max_frac)
+    lo = min(float(min_tokens), hi)
+    return float(np.clip(scaled, lo, hi))
+
+
 def compute_likelihood_effective_scores(
     ll_values: Sequence[float],
     *,
     terminated_flags: Sequence[bool],
     gen_tokens_list: Sequence[int],
     max_thought_tokens: int,
+    prompt_tokens: int = 0,
     concise_bonus_nats: float = 1.5,
     concise_floor_frac: float = 0.20,
+    compress_only_accurate_groups: bool = True,
+    compression_ll_threshold: float = -0.25,
     min_healthy_tokens: int = 24,
     empty_penalty_nats: float = 12.0,
     truncation_penalty_nats: float = 20.0,
     ll_clamp_min: float = -200.0,
 ) -> list[float]:
-    """Combine exact target log-likelihood with flat-floor conciseness & empty/truncation guards.
+    """Combine exact target log-likelihood with accurate-only trace-aware conciseness & empty/truncation guards.
 
-    - Only rewards conciseness when `terminated` AND `ll >= -4.0` AND `gen_tokens >= min_healthy_tokens`,
-      with a flat cap below `concise_floor_frac` (~800 tokens at 4K thought budget) so healthy thinking
-      is NEVER compressed toward zero.
-    - Penalizes empty/trivial thinking (`< min_healthy_tokens`) and non-terminated truncation.
+    Matches Stage 16B `learning.py:532-558` safety guarantees:
+      - If `compress_only_accurate_groups` is True, conciseness bonus activates ONLY when ALL
+        rollouts terminated cleanly AND `mean_ll >= compression_ll_threshold` AND each rollout is
+        within `0.5` nats of `best_ll` (and `>= -1.0`), so compression NEVER rewards wrong shortcuts!
+      - Below the trace-aware free budget (`compute_trace_aware_free_budget`), conciseness is flat
+        so healthy reasoning is never compressed toward zero.
+      - Empty thinking (`< min_healthy_tokens`) and non-terminated truncation are strongly penalized.
     """
+    valid_lls = [
+        max(ll_clamp_min, float(ll))
+        for ll, term in zip(ll_values, terminated_flags)
+        if term and math.isfinite(ll)
+    ]
+    all_term = bool(terminated_flags) and all(terminated_flags)
+    mean_valid_ll = float(np.mean(valid_lls)) if valid_lls else ll_clamp_min
+    best_ll = max(valid_lls) if valid_lls else ll_clamp_min
+
+    allow_compression = bool(valid_lls) and (concise_bonus_nats > 0.0)
+    if compress_only_accurate_groups:
+        if (not all_term) or (mean_valid_ll < float(compression_ll_threshold)):
+            allow_compression = False
+
+    free_budget = compute_trace_aware_free_budget(
+        prompt_tokens=prompt_tokens,
+        max_thought_tokens=max_thought_tokens,
+        base_floor_frac=concise_floor_frac,
+    )
+    span = max(1.0, float(max_thought_tokens) - free_budget)
+
     out: list[float] = []
-    fl = float(np.clip(concise_floor_frac, 0.0, 0.9))
     for ll, term, gtok in zip(ll_values, terminated_flags, gen_tokens_list):
         val = max(ll_clamp_min, float(ll)) if (term and math.isfinite(ll)) else ll_clamp_min
         if not term:
             val = max(ll_clamp_min, val - truncation_penalty_nats)
         elif gtok < min_healthy_tokens:
             val -= empty_penalty_nats
-        elif concise_bonus_nats > 0.0 and val >= -4.0:
-            frac = min(1.0, float(gtok) / float(max(1, max_thought_tokens)))
-            eff = 1.0 if frac <= fl else max(0.0, 1.0 - (frac - fl) / max(1e-6, 1.0 - fl))
+        elif allow_compression and (val >= best_ll - 0.5) and (val >= max(-1.0, float(compression_ll_threshold))):
+            eff = 1.0 if float(gtok) <= free_budget else max(0.0, 1.0 - (float(gtok) - free_budget) / span)
             val += concise_bonus_nats * eff
         out.append(float(val))
     return out
@@ -314,7 +669,7 @@ def compute_std_floored_advantages(
     scores: Sequence[float],
     *,
     std_floor: float = 0.5,
-    clip_val: float = 3.0,
+    clip_val: float = 2.5,
 ) -> list[float]:
     """Group-relative z-score advantages with a minimum std floor (prevents noise amplification)."""
     if not scores:
@@ -326,6 +681,30 @@ def compute_std_floored_advantages(
         return [0.0] * len(scores)
     denom = max(std, float(std_floor))
     return [float(np.clip((x - mean) / denom, -clip_val, clip_val)) for x in arr]
+
+
+def compute_posterior_target_anchor_weights(
+    raw_lls: Sequence[float],
+    terminated_flags: Sequence[bool],
+    *,
+    anchor_weight: float = 0.25,
+) -> list[float]:
+    """Compute Stage 16B posterior-weighted EM target-action anchor weights `eff_weight * softmax(ll_i) * N_valid`."""
+    if anchor_weight <= 0.0:
+        return [0.0] * len(raw_lls)
+    valid_idxs = [
+        i for i, (ll, term) in enumerate(zip(raw_lls, terminated_flags)) if term and math.isfinite(ll)
+    ]
+    if not valid_idxs:
+        return [0.0] * len(raw_lls)
+    valid_lls = [max(-200.0, float(raw_lls[i])) for i in valid_idxs]
+    max_ll = max(valid_lls)
+    exps = [math.exp(max(ll - max_ll, -50.0)) for ll in valid_lls]
+    tot = sum(exps) or 1.0
+    out = [0.0] * len(raw_lls)
+    for idx, ev in zip(valid_idxs, exps):
+        out[idx] = float(anchor_weight) * (ev / tot) * float(len(valid_idxs))
+    return out
 
 
 def compute_opsd_token_deltas(
@@ -352,6 +731,146 @@ def compute_opsd_token_deltas(
     return deltas, raw_sum / max(1, len(clipped))
 
 
+def compute_reference_kl_deltas(
+    ref_sampler: Any | None,
+    prompt_mi: Any,
+    gen_tokens: Sequence[int],
+    gen_logprobs: Sequence[float],
+    *,
+    kl_coef: float = 0.08,
+    kl_clip: float = 20.0,
+    max_ctx: int = 65536,
+) -> tuple[list[float] | None, float]:
+    """Compute per-token frozen reference-policy KL penalty deltas `-kl_coef * clip(old_lp - ref_lp)`.
+
+    Matches Stage 16B `adapter.py:1889-1896`, keeping the LoRA anchored against drift & CoT bloat.
+    Returns `(deltas, mean_kl)` or `(None, 0.0)` if disabled / out of context.
+    """
+    if ref_sampler is None or kl_coef <= 0.0 or not gen_tokens or len(gen_tokens) != len(gen_logprobs):
+        return None, 0.0
+    if int(prompt_mi.length) + len(gen_tokens) > max_ctx:
+        return None, 0.0
+    full_mi = _append_tokens_to_model_input(prompt_mi, gen_tokens)
+    vals = ref_sampler.compute_logprobs(full_mi, prompt_logprobs_last_n=len(gen_tokens)).result()
+    if len(vals) < len(gen_tokens):
+        return None, 0.0
+    tail = vals[-len(gen_tokens) :]
+    if not all(v is not None and math.isfinite(float(v)) for v in tail):
+        return None, 0.0
+    deltas: list[float] = []
+    kl_sum = 0.0
+    for old_lp, ref_lp in zip(gen_logprobs, tail):
+        ratio = float(old_lp) - float(ref_lp)
+        bounded = max(-float(kl_clip), min(float(kl_clip), ratio))
+        deltas.append(-float(kl_coef) * bounded)
+        kl_sum += ratio
+    return deltas, kl_sum / max(1, len(gen_tokens))
+
+
+def combine_token_deltas(
+    *delta_lists: Sequence[float] | None,
+    length: int,
+) -> list[float] | None:
+    """Element-wise sum of optional per-token advantage delta lists (e.g. OPSD + Reference KL)."""
+    active = [dl for dl in delta_lists if dl is not None and len(dl) == length]
+    if not active:
+        return None
+    out = [0.0] * length
+    for dl in active:
+        for i, v in enumerate(dl):
+            out[i] += float(v)
+    return out
+
+
+def score_failure_opsd_deltas(
+    teacher_sampler: Any | None,
+    renderer: Any,
+    row: Mapping[str, Any],
+    prefix_messages: Sequence[Mapping[str, Any]],
+    gen_tokens: Sequence[int],
+    gen_logprobs: Sequence[float],
+    thinking_ids: tuple[int, int, int],
+    *,
+    turn_msg_index: int = 0,
+    effort: float = 0.5,
+    max_ctx: int = 65536,
+    opsd_coef: float = 0.25,
+    opsd_clip: float = 5.0,
+    opsd_center_deltas: bool = True,
+) -> tuple[list[float] | None, float]:
+    """Score a failing live rollout's `<thinking>` span under the privileged OPSD teacher (Stage 16B failure OPSD).
+
+    Extracts the `[<|content_thinking|> ... <|end_message|>]` token span inside `gen_tokens`,
+    scores ONLY those thinking tokens under the privileged teacher, and returns a full-length
+    per-token delta vector (zeros outside the thinking span) + mean teacher-student log ratio.
+    """
+    if teacher_sampler is None or opsd_coef <= 0.0 or not gen_tokens or len(gen_tokens) != len(gen_logprobs):
+        return None, 0.0
+    msg_model_id, content_thinking_id, end_message_id = thinking_ids
+
+    think_start: int | None = None
+    if len(gen_tokens) >= 2 and gen_tokens[0] == msg_model_id and gen_tokens[1] == content_thinking_id:
+        think_start = 2
+    elif len(gen_tokens) >= 1 and gen_tokens[0] == content_thinking_id:
+        think_start = 1
+    if think_start is None:
+        return None, 0.0
+
+    try:
+        think_end = think_start + list(gen_tokens[think_start:]).index(end_message_id) + 1
+    except ValueError:
+        think_end = len(gen_tokens)
+    z_tokens = [int(t) for t in gen_tokens[think_start:think_end]]
+    z_s_lps = [float(x) for x in gen_logprobs[think_start:think_end]]
+    if not z_tokens or not all(math.isfinite(x) for x in z_s_lps):
+        return None, 0.0
+
+    raw_msgs = row.get("messages") if isinstance(row.get("messages"), list) else list(prefix_messages)
+    teacher_prompt_mi = build_teacher_thinking_prompt(
+        renderer,
+        prefix_messages,
+        raw_msgs,
+        thinking_ids,
+        turn_msg_index=turn_msg_index,
+        row=row,
+        effort=effort,
+        max_ctx=max_ctx,
+    )
+    if teacher_prompt_mi is None or (int(teacher_prompt_mi.length) + len(z_tokens) > max_ctx):
+        return None, 0.0
+
+    t_full_mi = _append_tokens_to_model_input(teacher_prompt_mi, z_tokens)
+    t_vals = teacher_sampler.compute_logprobs(t_full_mi, prompt_logprobs_last_n=len(z_tokens)).result()
+    if len(t_vals) < len(z_tokens):
+        return None, 0.0
+    tail_t = t_vals[-len(z_tokens) :]
+    if not all(v is not None and math.isfinite(float(v)) for v in tail_t):
+        return None, 0.0
+
+    z_deltas, mean_ratio = compute_opsd_token_deltas(
+        z_s_lps,
+        [float(v) for v in tail_t],
+        opsd_coef=opsd_coef,
+        opsd_clip=opsd_clip,
+        center_deltas=opsd_center_deltas,
+    )
+    if not z_deltas:
+        return None, 0.0
+    full_deltas = [0.0] * len(gen_tokens)
+    for off, d in enumerate(z_deltas):
+        full_deltas[think_start + off] = d
+    return full_deltas, mean_ratio
+
+
+def _group_temperatures(base_temp: float, group_size: int, spread: float) -> list[float]:
+    if group_size <= 1 or spread <= 1e-6:
+        return [float(base_temp)] * max(1, group_size)
+    return [
+        float(np.clip(base_temp + spread * (-1.0 + 2.0 * i / (group_size - 1)), 0.3, 1.3))
+        for i in range(group_size)
+    ]
+
+
 def run_likelihood_opsd_turn_group(
     sampler: Any,
     turn_target: Mapping[str, Any],
@@ -360,17 +879,25 @@ def run_likelihood_opsd_turn_group(
     group_size: int = 4,
     max_thought_tokens: int = 4096,
     temperature: float = 0.8,
+    temperature_spread: float = 0.1,
     max_ctx: int = 65536,
     std_floor: float = 0.5,
     concise_bonus_nats: float = 1.5,
     concise_floor_frac: float = 0.20,
+    compress_only_accurate_groups: bool = True,
+    compression_ll_threshold: float = -0.25,
+    target_anchor_weight: float = 0.25,
+    tool_turn_anchor_weight: float = 0.25,
     opsd_coef: float = 0.25,
     opsd_clip: float = 5.0,
     opsd_ll_threshold: float = -0.5,
     opsd_center_deltas: bool = True,
     teacher_sampler: Any | None = None,
+    reference_sampler: Any | None = None,
+    reference_kl_coef: float = 0.08,
+    reference_kl_clip: float = 20.0,
 ) -> dict[str, Any]:
-    """Execute one constrained reasoning-only likelihood RL + privileged-hint OPSD group on `turn_target`."""
+    """Execute one full Stage-16B-parity Constrained Likelihood RL + EM Anchor + OPSD + Ref-KL turn group."""
     from tinker import types
     from tinker_js.stage17b_unified_rl import build_multimodal_rl_datum
 
@@ -378,6 +905,7 @@ def run_likelihood_opsd_turn_group(
     thinking_prompt_mi = turn_target["thinking_prompt_mi"]
     target_tokens = list(turn_target["target_action_tokens"])
     teacher_prompt_mi = turn_target.get("teacher_thinking_prompt_mi")
+    is_tool_call = bool(turn_target.get("is_tool_call", False))
 
     headroom = 64
     avail = max_ctx - headroom - int(thinking_prompt_mi.length) - len(target_tokens)
@@ -385,17 +913,38 @@ def run_likelihood_opsd_turn_group(
     if budget < 64:
         return {"datums": [], "skipped": True, "reason": "context_budget_too_small"}
 
-    out = sampler.sample(
-        prompt=thinking_prompt_mi,
-        num_samples=group_size,
-        sampling_params=types.SamplingParams(
-            max_tokens=budget,
-            temperature=temperature,
-            stop=[end_message_id],
-        ),
-    ).result()
+    # Sample G thinking chains — with per-rollout temperature spread when spread > 0 (Stage 16B parity!)
+    temps = _group_temperatures(temperature, group_size, temperature_spread)
+    if temperature_spread > 1e-6 and group_size > 1:
+        sample_futs = [
+            sampler.sample(
+                prompt=thinking_prompt_mi,
+                num_samples=1,
+                sampling_params=types.SamplingParams(
+                    max_tokens=budget,
+                    temperature=t_i,
+                    stop=[end_message_id],
+                ),
+            )
+            for t_i in temps
+        ]
+        seqs = []
+        for sf in sample_futs:
+            s_out = sf.result()
+            if s_out.sequences:
+                seqs.append(s_out.sequences[0])
+    else:
+        out = sampler.sample(
+            prompt=thinking_prompt_mi,
+            num_samples=group_size,
+            sampling_params=types.SamplingParams(
+                max_tokens=budget,
+                temperature=temperature,
+                stop=[end_message_id],
+            ),
+        ).result()
+        seqs = list(out.sequences or [])
 
-    seqs = list(out.sequences or [])
     if not seqs:
         return {"datums": [], "skipped": True, "reason": "empty_sequences"}
 
@@ -417,6 +966,7 @@ def run_likelihood_opsd_turn_group(
         valid_flags.append(valid)
 
     # 1) Score exact log P(fixed_target_action | prefix, z_i) concurrently across the group
+    #    (and retain per-token target logprobs for ZERO-EXTRA-COST Posterior EM Target Anchors!)
     ll_futs: list[Any] = []
     for z_toks, term in zip(z_tokens_list, terminated_flags):
         if term:
@@ -426,18 +976,23 @@ def run_likelihood_opsd_turn_group(
             ll_futs.append(None)
 
     raw_lls: list[float] = []
+    target_lps_list: list[list[float] | None] = []
     for fut in ll_futs:
         ll_val = -200.0
+        t_tok_lps: list[float] | None = None
         if fut is not None:
             vals = fut.result()
             if len(vals) >= len(target_tokens):
                 tail = vals[-len(target_tokens) :]
                 if all(v is not None and math.isfinite(float(v)) for v in tail):
-                    ll_val = float(sum(float(v) for v in tail))
+                    t_tok_lps = [float(v) for v in tail]
+                    ll_val = float(sum(t_tok_lps))
         raw_lls.append(ll_val)
+        target_lps_list.append(t_tok_lps)
 
-    # 2) Privileged-Hint OPSD teacher scoring on student's own <thinking> tokens (concurrent)
+    # 2) Privileged-Hint OPSD teacher scoring + Frozen Reference-Policy KL scoring (concurrent!)
     opsd_futs: list[Any] = []
+    ref_futs: list[Any] = []
     for z_toks, valid, term, ll_val in zip(z_tokens_list, valid_flags, terminated_flags, raw_lls):
         needs_opsd = (
             opsd_coef > 0.0
@@ -452,6 +1007,12 @@ def run_likelihood_opsd_turn_group(
         else:
             opsd_futs.append(None)
 
+        if reference_sampler is not None and reference_kl_coef > 0.0 and valid and (int(thinking_prompt_mi.length) + len(z_toks) <= max_ctx):
+            r_full_mi = _append_tokens_to_model_input(thinking_prompt_mi, z_toks)
+            ref_futs.append(reference_sampler.compute_logprobs(r_full_mi, prompt_logprobs_last_n=len(z_toks)))
+        else:
+            ref_futs.append(None)
+
     teacher_lps_list: list[list[float] | None] = []
     for z_toks, fut in zip(z_tokens_list, opsd_futs):
         t_lps: list[float] | None = None
@@ -463,46 +1024,100 @@ def run_likelihood_opsd_turn_group(
                     t_lps = [float(v) for v in tail_t]
         teacher_lps_list.append(t_lps)
 
+    ref_lps_list: list[list[float] | None] = []
+    for z_toks, fut in zip(z_tokens_list, ref_futs):
+        r_lps: list[float] | None = None
+        if fut is not None:
+            r_vals = fut.result()
+            if len(r_vals) >= len(z_toks):
+                tail_r = r_vals[-len(z_toks) :]
+                if all(v is not None and math.isfinite(float(v)) for v in tail_r):
+                    r_lps = [float(v) for v in tail_r]
+        ref_lps_list.append(r_lps)
+
     gen_lens = [len(z) for z in z_tokens_list]
     eff_scores = compute_likelihood_effective_scores(
         raw_lls,
         terminated_flags=terminated_flags,
         gen_tokens_list=gen_lens,
         max_thought_tokens=budget,
+        prompt_tokens=int(thinking_prompt_mi.length),
         concise_bonus_nats=concise_bonus_nats,
         concise_floor_frac=concise_floor_frac,
+        compress_only_accurate_groups=compress_only_accurate_groups,
+        compression_ll_threshold=compression_ll_threshold,
     )
     advs = compute_std_floored_advantages(eff_scores, std_floor=std_floor)
+
+    # 3) Posterior-Weighted EM Target-Action Anchor weights
+    eff_anchor_w = float(tool_turn_anchor_weight if is_tool_call else target_anchor_weight)
+    anchor_weights = compute_posterior_target_anchor_weights(
+        raw_lls, terminated_flags, anchor_weight=eff_anchor_w
+    )
 
     datums: list[Any] = []
     opsd_active = 0
     opsd_ratios: list[float] = []
+    kl_means: list[float] = []
+    anchor_count = 0
 
-    for z_toks, z_lps, adv, t_lps in zip(z_tokens_list, z_lps_list, advs, teacher_lps_list):
+    for z_toks, z_lps, adv, t_lps, r_lps, tgt_lps, a_w in zip(
+        z_tokens_list, z_lps_list, advs, teacher_lps_list, ref_lps_list, target_lps_list, anchor_weights
+    ):
         if not z_toks or not z_lps:
             continue
-        tok_deltas: list[float] | None = None
+
+        opsd_deltas: list[float] | None = None
         if t_lps is not None:
-            tok_deltas, mean_ratio = compute_opsd_token_deltas(
+            od, mean_ratio = compute_opsd_token_deltas(
                 z_lps,
                 t_lps,
                 opsd_coef=opsd_coef,
                 opsd_clip=opsd_clip,
                 center_deltas=opsd_center_deltas,
             )
-            if tok_deltas:
+            if od:
+                opsd_deltas = od
                 opsd_active += 1
                 opsd_ratios.append(mean_ratio)
+
+        kl_deltas: list[float] | None = None
+        if r_lps is not None and reference_kl_coef > 0.0:
+            kd: list[float] = []
+            k_sum = 0.0
+            for old_lp, ref_lp in zip(z_lps, r_lps):
+                ratio = float(old_lp) - float(ref_lp)
+                bounded = max(-float(reference_kl_clip), min(float(reference_kl_clip), ratio))
+                kd.append(-float(reference_kl_coef) * bounded)
+                k_sum += ratio
+            kl_deltas = kd
+            kl_means.append(k_sum / max(1, len(z_lps)))
+
+        combined_deltas = combine_token_deltas(opsd_deltas, kl_deltas, length=len(z_toks))
         d = build_multimodal_rl_datum(
             thinking_prompt_mi,
             z_toks,
             z_lps,
             float(adv),
             max_ctx=max_ctx,
-            token_advantage_deltas=tok_deltas,
+            token_advantage_deltas=combined_deltas,
         )
         if d is not None:
             datums.append(d)
+
+        # Posterior-Weighted EM Target-Action Anchor Datum (NOT penalized by reference KL, matching adapter.py:1889!)
+        if a_w > 1e-6 and tgt_lps is not None and len(tgt_lps) == len(target_tokens):
+            anchor_prompt_mi = _append_tokens_to_model_input(thinking_prompt_mi, z_toks)
+            d_anc = build_multimodal_rl_datum(
+                anchor_prompt_mi,
+                target_tokens,
+                tgt_lps,
+                float(a_w),
+                max_ctx=max_ctx,
+            )
+            if d_anc is not None:
+                datums.append(d_anc)
+                anchor_count += 1
 
     term_lls = [ll for ll, t in zip(raw_lls, terminated_flags) if t]
     return {
@@ -515,15 +1130,25 @@ def run_likelihood_opsd_turn_group(
         "mean_think_tokens": float(np.mean(gen_lens)) if gen_lens else 0.0,
         "opsd_active": opsd_active,
         "opsd_mean_log_ratio": float(np.mean(opsd_ratios)) if opsd_ratios else 0.0,
+        "ref_kl_mean": float(np.mean(kl_means)) if kl_means else 0.0,
+        "anchor_datums": anchor_count,
     }
 
 
 __all__ = [
     "build_privileged_hint_text",
+    "build_teacher_thinking_prompt",
+    "combine_token_deltas",
     "compute_likelihood_effective_scores",
     "compute_opsd_token_deltas",
+    "compute_posterior_target_anchor_weights",
+    "compute_reference_kl_deltas",
     "compute_std_floored_advantages",
+    "compute_trace_aware_free_budget",
     "extract_turn_targets_from_row",
+    "is_boilerplate_thinking_stub",
     "resolve_thinking_token_ids",
     "run_likelihood_opsd_turn_group",
+    "score_failure_opsd_deltas",
+    "select_turn_targets",
 ]

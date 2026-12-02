@@ -699,11 +699,21 @@ class Stage17BRLConfig:
     likelihood_rl_max_thought_tokens: int = 4096
     likelihood_rl_std_floor: float = 0.5
     likelihood_rl_concise_nats: float = 1.5
+    tool_turn_boost: float = 1.8
+    temperature_spread: float = 0.1
+    compress_only_accurate_groups: bool = True
+    compression_ll_threshold: float = -0.25
+    target_anchor_weight: float = 0.25
+    tool_turn_anchor_weight: float = 0.25
     opsd_coef: float = 0.0
     opsd_clip: float = 5.0
     opsd_ll_threshold: float = -0.5
     opsd_center_deltas: bool = True
     opsd_use_base_teacher: bool = False
+    failure_opsd_enabled: bool = True
+    reference_kl_coef: float = 0.0
+    reference_kl_clip: float = 20.0
+    reference_checkpoint: str | None = None
     record_trajectories: bool = True
     checkpoint_every: int = 10
     concurrency: int = 6
@@ -738,7 +748,7 @@ def run_stage17b_unified_rl(
     likelihood_rl_pool = load_weighted_sft_pool(list(cfg.likelihood_rl_sources), seed=31)
     replay_pool = load_weighted_sft_pool(list(cfg.replay_sources), seed=29)
     thinking_ids: tuple[int, int, int] | None = None
-    if likelihood_rl_pool and cfg.likelihood_rl_tasks_per_step > 0:
+    if (likelihood_rl_pool and cfg.likelihood_rl_tasks_per_step > 0) or (cfg.opsd_coef > 0.0 and cfg.failure_opsd_enabled):
         from tinker_js.likelihood_opsd_rl import resolve_thinking_token_ids
         thinking_ids = resolve_thinking_token_ids(renderer, tokenizer)
     candidate_pool = tuple(SAFE_UNUSED_SPECIAL_IDS[25:42])
@@ -896,15 +906,28 @@ def run_stage17b_unified_rl(
             )
 
         base_teacher_sampler: Any = None
-        if (
-            likelihood_rl_pool
-            and cfg.likelihood_rl_tasks_per_step > 0
-            and cfg.opsd_coef > 0.0
-            and cfg.opsd_use_base_teacher
-        ):
+        if cfg.opsd_coef > 0.0 and cfg.opsd_use_base_teacher:
             base_teacher_sampler = sc.create_sampling_client(base_model=cfg.model)
             if hasattr(base_teacher_sampler, "result"):
                 base_teacher_sampler = base_teacher_sampler.result()
+
+        reference_sampler: Any = None
+        if cfg.reference_kl_coef > 0.0:
+            if cfg.reference_checkpoint:
+                reference_sampler = sc.create_sampling_client(model_path=cfg.reference_checkpoint)
+                if hasattr(reference_sampler, "result"):
+                    reference_sampler = reference_sampler.result()
+            elif cfg.initial_checkpoint:
+                reference_sampler = tc.save_weights_and_get_sampling_client().result()
+            else:
+                reference_sampler = sc.create_sampling_client(base_model=cfg.model)
+                if hasattr(reference_sampler, "result"):
+                    reference_sampler = reference_sampler.result()
+            print(
+                f"[stage17b-rl] frozen reference KL active: coef={cfg.reference_kl_coef} "
+                f"clip={cfg.reference_kl_clip} ref={cfg.reference_checkpoint or cfg.initial_checkpoint or cfg.model}",
+                flush=True,
+            )
 
         prepared_num = [
             (
@@ -962,8 +985,16 @@ def run_stage17b_unified_rl(
             ll_opsd_active = 0
             ll_opsd_ratios: list[float] = []
             ll_think_toks: list[float] = []
+            ll_anchor_cnt = 0
+            ref_kl_means: list[float] = []
+            fail_opsd_cnt = 0
             step_all_trajs: list[dict[str, Any]] = []
             step_distill_trajs: list[dict[str, Any]] = []
+            step_teacher_sampler = (
+                base_teacher_sampler
+                if (cfg.opsd_use_base_teacher and base_teacher_sampler is not None)
+                else sampler
+            )
 
             # --- 0) Live 20-language + Formal + spec_to_exec Bridge GRPO rollouts ---
             if bridge is not None and bridge_adapter is not None and bridge_pool and cfg.bridge_tasks_per_step > 0:
@@ -1087,17 +1118,81 @@ def run_stage17b_unified_rl(
                             if ok:
                                 step_distill_trajs.append(traj)
                         if samples:
-                            for s, t_adv in zip(samples, per_turn_advs):
-                                if abs(t_adv) <= 1e-6:
-                                    continue
+                            from tinker_js.likelihood_opsd_rl import (
+                                combine_token_deltas,
+                                compute_reference_kl_deltas,
+                                score_failure_opsd_deltas,
+                            )
+
+                            for turn_idx_b, (s, t_adv) in enumerate(zip(samples, per_turn_advs)):
                                 p_toks = list(s.get("prompt_tokens") or [])
                                 g_toks = list(s.get("token_ids") or [])
                                 g_lps = list(s.get("logprobs") or [])
-                                if p_toks and g_toks and len(g_toks) == len(g_lps) and all(lp is not None for lp in g_lps):
-                                    pmi = types.ModelInput(chunks=[types.EncodedTextChunk(tokens=p_toks)])
-                                    d = build_multimodal_rl_datum(pmi, g_toks, [float(lp) for lp in g_lps], t_adv, max_ctx=cfg.max_ctx)
-                                    if d is not None:
-                                        rl_datums.append(d)
+                                if not (p_toks and g_toks and len(g_toks) == len(g_lps) and all(lp is not None for lp in g_lps)):
+                                    continue
+                                g_lps_f = [float(lp) for lp in g_lps]
+                                pmi = types.ModelInput(chunks=[types.EncodedTextChunk(tokens=p_toks)])
+                                fail_deltas: list[float] | None = None
+                                # Stage 16B multiturn failure OPSD on failing Bridge turns (even on 0/4 zero-adv groups!)
+                                if (
+                                    (not ok)
+                                    and cfg.failure_opsd_enabled
+                                    and cfg.opsd_coef > 0.0
+                                    and thinking_ids is not None
+                                    and turn_idx_b == len(samples) - 1
+                                ):
+                                    try:
+                                        pref_msgs = list(s.get("prefix_messages") or row.get("messages", [])[:-1])
+                                        fd, _mr = score_failure_opsd_deltas(
+                                            step_teacher_sampler,
+                                            renderer,
+                                            row,
+                                            pref_msgs,
+                                            g_toks,
+                                            g_lps_f,
+                                            thinking_ids,
+                                            turn_msg_index=min(turn_idx_b, max(0, len(row.get("messages", [])) - 1)),
+                                            effort=cfg.effort,
+                                            max_ctx=cfg.max_ctx,
+                                            opsd_coef=cfg.opsd_coef,
+                                            opsd_clip=cfg.opsd_clip,
+                                            opsd_center_deltas=cfg.opsd_center_deltas,
+                                        )
+                                        if fd is not None:
+                                            fail_deltas = fd
+                                            fail_opsd_cnt += 1
+                                    except Exception:
+                                        pass
+                                if abs(t_adv) <= 1e-6 and fail_deltas is None:
+                                    continue
+                                kl_deltas: list[float] | None = None
+                                if reference_sampler is not None and cfg.reference_kl_coef > 0.0:
+                                    try:
+                                        kd, mkl = compute_reference_kl_deltas(
+                                            reference_sampler,
+                                            pmi,
+                                            g_toks,
+                                            g_lps_f,
+                                            kl_coef=cfg.reference_kl_coef,
+                                            kl_clip=cfg.reference_kl_clip,
+                                            max_ctx=cfg.max_ctx,
+                                        )
+                                        if kd is not None:
+                                            kl_deltas = kd
+                                            ref_kl_means.append(mkl)
+                                    except Exception:
+                                        pass
+                                comb = combine_token_deltas(fail_deltas, kl_deltas, length=len(g_toks))
+                                d = build_multimodal_rl_datum(
+                                    pmi,
+                                    g_toks,
+                                    g_lps_f,
+                                    t_adv,
+                                    max_ctx=cfg.max_ctx,
+                                    token_advantage_deltas=comb,
+                                )
+                                if d is not None:
+                                    rl_datums.append(d)
 
             # --- 1) Single-turn multimodal/3D/proof-repair GRPO rollouts ---
             if single_pool and cfg.single_tasks_per_step > 0:
@@ -1187,10 +1282,71 @@ def run_stage17b_unified_rl(
                         zip(seqs, advs, rews, ps, scs, parts_l)
                     ):
                         lps = list(seq.logprobs or [])
-                        if lps and abs(adv) > 1e-6:
-                            d = build_multimodal_rl_datum(pmi, list(seq.tokens), lps, adv, max_ctx=cfg.max_ctx)
-                            if d is not None:
-                                rl_datums.append(d)
+                        s_toks = list(seq.tokens)
+                        if lps and len(lps) == len(s_toks):
+                            from tinker_js.likelihood_opsd_rl import (
+                                combine_token_deltas,
+                                compute_reference_kl_deltas,
+                                score_failure_opsd_deltas,
+                            )
+
+                            fail_deltas: list[float] | None = None
+                            if (
+                                (not passed)
+                                and cfg.failure_opsd_enabled
+                                and cfg.opsd_coef > 0.0
+                                and thinking_ids is not None
+                            ):
+                                try:
+                                    fd, _mr = score_failure_opsd_deltas(
+                                        step_teacher_sampler,
+                                        renderer,
+                                        row_r,
+                                        base_prompt_msgs,
+                                        s_toks,
+                                        lps,
+                                        thinking_ids,
+                                        turn_msg_index=max(0, len(row_r.get("messages", [])) - 1),
+                                        effort=cfg.effort,
+                                        max_ctx=cfg.max_ctx,
+                                        opsd_coef=cfg.opsd_coef,
+                                        opsd_clip=cfg.opsd_clip,
+                                        opsd_center_deltas=cfg.opsd_center_deltas,
+                                    )
+                                    if fd is not None:
+                                        fail_deltas = fd
+                                        fail_opsd_cnt += 1
+                                except Exception:
+                                    pass
+                            if abs(adv) > 1e-6 or fail_deltas is not None:
+                                kl_deltas: list[float] | None = None
+                                if reference_sampler is not None and cfg.reference_kl_coef > 0.0:
+                                    try:
+                                        kd, mkl = compute_reference_kl_deltas(
+                                            reference_sampler,
+                                            pmi,
+                                            s_toks,
+                                            lps,
+                                            kl_coef=cfg.reference_kl_coef,
+                                            kl_clip=cfg.reference_kl_clip,
+                                            max_ctx=cfg.max_ctx,
+                                        )
+                                        if kd is not None:
+                                            kl_deltas = kd
+                                            ref_kl_means.append(mkl)
+                                    except Exception:
+                                        pass
+                                comb = combine_token_deltas(fail_deltas, kl_deltas, length=len(s_toks))
+                                d = build_multimodal_rl_datum(
+                                    pmi,
+                                    s_toks,
+                                    lps,
+                                    adv,
+                                    max_ctx=cfg.max_ctx,
+                                    token_advantage_deltas=comb,
+                                )
+                                if d is not None:
+                                    rl_datums.append(d)
                         if cfg.record_trajectories:
                             traj_msgs = base_prompt_msgs + [_format_assistant_distill_message(th, visible)]
                             traj = {
@@ -1391,15 +1547,42 @@ def run_stage17b_unified_rl(
                         for (pmi, toks, lps), t_adv in zip(turns_data, per_turn_advs):
                             if abs(t_adv) <= 1e-6:
                                 continue
-                            d = build_multimodal_rl_datum(pmi, toks, lps, t_adv, max_ctx=cfg.max_ctx)
+                            kl_deltas: list[float] | None = None
+                            if reference_sampler is not None and cfg.reference_kl_coef > 0.0:
+                                try:
+                                    from tinker_js.likelihood_opsd_rl import compute_reference_kl_deltas
+
+                                    kd, mkl = compute_reference_kl_deltas(
+                                        reference_sampler,
+                                        pmi,
+                                        toks,
+                                        lps,
+                                        kl_coef=cfg.reference_kl_coef,
+                                        kl_clip=cfg.reference_kl_clip,
+                                        max_ctx=cfg.max_ctx,
+                                    )
+                                    if kd is not None:
+                                        kl_deltas = kd
+                                        ref_kl_means.append(mkl)
+                                except Exception:
+                                    pass
+                            d = build_multimodal_rl_datum(
+                                pmi,
+                                toks,
+                                lps,
+                                t_adv,
+                                max_ctx=cfg.max_ctx,
+                                token_advantage_deltas=kl_deltas,
+                            )
                             if d is not None:
                                 rl_datums.append(d)
 
-            # --- 2d) Constrained Reasoning-Only Likelihood RL + Per-Turn Chain Splitting + Privileged-Hint OPSD ---
+            # --- 2d) Constrained Reasoning-Only Likelihood RL + Per-Turn Chain Splitting + EM Anchors + OPSD + Ref-KL ---
             if likelihood_rl_pool and thinking_ids is not None and cfg.likelihood_rl_tasks_per_step > 0:
                 from tinker_js.likelihood_opsd_rl import (
                     extract_turn_targets_from_row,
                     run_likelihood_opsd_turn_group,
+                    select_turn_targets,
                 )
 
                 l_rows = sample_paired_batch(
@@ -1423,21 +1606,16 @@ def run_stage17b_unified_rl(
                         continue
                     if not turns:
                         continue
-                    max_t = max(1, int(cfg.likelihood_rl_max_turns_per_row))
-                    if len(turns) <= max_t:
-                        chosen = turns
-                    else:
-                        # Spread across the chain: always include an intermediate turn and/or final turn cleanly
-                        picks = sorted(
-                            set(int(i) for i in rng.choice(len(turns), size=max_t, replace=False))
-                        )
-                        chosen = [turns[i] for i in picks]
+                    chosen = select_turn_targets(
+                        turns,
+                        max(1, int(cfg.likelihood_rl_max_turns_per_row)),
+                        rng,
+                        tool_turn_boost=cfg.tool_turn_boost,
+                    )
                     for tt in chosen:
                         selected_turns.append((row, tt))
 
                 if selected_turns:
-                    t_sampler = base_teacher_sampler if (cfg.opsd_use_base_teacher and base_teacher_sampler is not None) else sampler
-
                     def _run_ll_turn(item: tuple[dict[str, Any], dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any]]:
                         row_i, tt_i = item
                         res_i = run_likelihood_opsd_turn_group(
@@ -1447,15 +1625,23 @@ def run_stage17b_unified_rl(
                             group_size=cfg.group_size,
                             max_thought_tokens=cfg.likelihood_rl_max_thought_tokens,
                             temperature=cfg.temperature,
+                            temperature_spread=cfg.temperature_spread,
                             max_ctx=cfg.max_ctx,
                             std_floor=cfg.likelihood_rl_std_floor,
                             concise_bonus_nats=cfg.likelihood_rl_concise_nats,
                             concise_floor_frac=cfg.concise_floor_frac,
+                            compress_only_accurate_groups=cfg.compress_only_accurate_groups,
+                            compression_ll_threshold=cfg.compression_ll_threshold,
+                            target_anchor_weight=cfg.target_anchor_weight,
+                            tool_turn_anchor_weight=cfg.tool_turn_anchor_weight,
                             opsd_coef=cfg.opsd_coef,
                             opsd_clip=cfg.opsd_clip,
                             opsd_ll_threshold=cfg.opsd_ll_threshold,
                             opsd_center_deltas=cfg.opsd_center_deltas,
-                            teacher_sampler=t_sampler,
+                            teacher_sampler=step_teacher_sampler,
+                            reference_sampler=reference_sampler,
+                            reference_kl_coef=cfg.reference_kl_coef,
+                            reference_kl_clip=cfg.reference_kl_clip,
                         )
                         return row_i, res_i
 
@@ -1473,13 +1659,15 @@ def run_stage17b_unified_rl(
                             ll_term_cnt += int(res_i.get("terminated_count", 0))
                             ll_total_cnt += int(res_i.get("group_size", 0))
                             ll_opsd_active += int(res_i.get("opsd_active", 0))
+                            ll_anchor_cnt += int(res_i.get("anchor_datums", 0))
                             if res_i.get("terminated_count", 0) > 0:
                                 ll_means.append(float(res_i["mean_ll"]))
                             if res_i.get("opsd_active", 0) > 0:
                                 ll_opsd_ratios.append(float(res_i["opsd_mean_log_ratio"]))
+                            if res_i.get("ref_kl_mean", 0.0) != 0.0:
+                                ref_kl_means.append(float(res_i["ref_kl_mean"]))
                             ll_think_toks.append(float(res_i.get("mean_think_tokens", 0.0)))
                             if diff_sampler is not None:
-                                # Proxy pass signal for difficulty weighting: mean_ll >= -1.0
                                 m_ll = float(res_i.get("mean_ll", -200.0))
                                 diff_sampler.update(
                                     row_i,
@@ -1523,8 +1711,13 @@ def run_stage17b_unified_rl(
                 step_rec["ll_term"] = f"{ll_term_cnt}/{ll_total_cnt}"
                 step_rec["ll_think_toks"] = round(float(np.mean(ll_think_toks)), 1) if ll_think_toks else 0.0
                 step_rec["opsd_active"] = ll_opsd_active
+                step_rec["ll_anchors"] = ll_anchor_cnt
                 if ll_opsd_ratios:
                     step_rec["opsd_log_ratio"] = round(float(np.mean(ll_opsd_ratios)), 4)
+            if fail_opsd_cnt > 0:
+                step_rec["fail_opsd"] = fail_opsd_cnt
+            if ref_kl_means:
+                step_rec["ref_kl"] = round(float(np.mean(ref_kl_means)), 4)
 
             # --- 3) Core execution & formal replay anchor ---
             if replay_pool and cfg.replay_every_n_steps > 0 and step % cfg.replay_every_n_steps == 0:
@@ -1585,7 +1778,8 @@ def run_stage17b_unified_rl(
                 f"trunc={step_rec.get('single_truncs', 0) + step_rec.get('bridge_truncs', 0)} "
                 f"vl_pass={step_rec.get('vloop_pass', '-')} vl_lift={step_rec.get('vloop_lift', '-')} "
                 f"ll={step_rec.get('ll_mean', '-')}({step_rec.get('ll_term', '-')}) "
-                f"opsd={step_rec.get('opsd_active', 0)} "
+                f"anc={step_rec.get('ll_anchors', 0)} opsd={step_rec.get('opsd_active', 0)}+{step_rec.get('fail_opsd', 0)} "
+                f"kl={step_rec.get('ref_kl', '-')} "
                 f"distill={step_rec.get('distill_saved', 0)}/{step_rec.get('traj_recorded', 0)} "
                 f"datums={step_rec.get('rl_datums', 0)} t={step_rec['elapsed_s']}s",
                 flush=True,
@@ -1721,11 +1915,21 @@ def main(argv: list[str] | None = None) -> int:
         likelihood_rl_max_thought_tokens=int(raw.get("likelihood_rl_max_thought_tokens", 4096)),
         likelihood_rl_std_floor=float(raw.get("likelihood_rl_std_floor", 0.5)),
         likelihood_rl_concise_nats=float(raw.get("likelihood_rl_concise_nats", 1.5)),
+        tool_turn_boost=float(raw.get("tool_turn_boost", 1.8)),
+        temperature_spread=float(raw.get("temperature_spread", 0.1)),
+        compress_only_accurate_groups=bool(raw.get("compress_only_accurate_groups", True)),
+        compression_ll_threshold=float(raw.get("compression_ll_threshold", -0.25)),
+        target_anchor_weight=float(raw.get("target_anchor_weight", 0.25)),
+        tool_turn_anchor_weight=float(raw.get("tool_turn_anchor_weight", 0.25)),
         opsd_coef=float(raw.get("opsd_coef", 0.25)),
         opsd_clip=float(raw.get("opsd_clip", 5.0)),
         opsd_ll_threshold=raw.get("opsd_ll_threshold", -0.5),
         opsd_center_deltas=bool(raw.get("opsd_center_deltas", True)),
         opsd_use_base_teacher=bool(raw.get("opsd_use_base_teacher", False)),
+        failure_opsd_enabled=bool(raw.get("failure_opsd_enabled", True)),
+        reference_kl_coef=float(raw.get("reference_kl_coef", 0.0)),
+        reference_kl_clip=float(raw.get("reference_kl_clip", 20.0)),
+        reference_checkpoint=raw.get("reference_checkpoint"),
         bridge_sources=tuple(raw.get("bridge_sources", ())),
         single_turn_sources=tuple(raw.get("single_turn_sources", ())),
         visual_loop_sources=tuple(raw.get("visual_loop_sources", ())),
