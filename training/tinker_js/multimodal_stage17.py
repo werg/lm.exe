@@ -317,6 +317,9 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     # Wave 32 Long-Horizon Stateful Execution & Spec-Guided Real-DSL Execution
     "wave32_exec_json": ("wave32_long_horizon_dsl", "verify_wave32_prediction"),
     "wave32_native_bugfix": ("wave32_long_horizon_dsl", "verify_wave32_prediction"),
+    # Wave 34 Real-OSS Network Protocols, Concurrency/Actor Systems & Security Audit
+    "wave34_exec_json": ("wave34_systems_protocols_security", "verify_wave34_prediction"),
+    "wave34_native_bugfix": ("wave34_systems_protocols_security", "verify_wave34_prediction"),
 }
 
 

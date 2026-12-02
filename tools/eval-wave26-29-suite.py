@@ -130,12 +130,18 @@ SUITE_SPECS: tuple[SuiteSpec, ...] = (
         "single-turn",
         "Long-Horizon Stateful Execution & Spec-Guided Real-DSL Execution",
     ),
+    SuiteSpec(
+        "wave34",
+        "runs/wave34-systems-protocols-security/eval.jsonl",
+        "single-turn",
+        "Real-OSS Network Protocols, Concurrency/Actor Systems & Security Audit",
+    ),
 )
 
 SUITE_BY_NAME: dict[str, SuiteSpec] = {s.name: s for s in SUITE_SPECS}
 SUITE_ORDER: tuple[str, ...] = tuple(s.name for s in SUITE_SPECS)
 DEFAULT_WAVE26_29_SUITES: tuple[str, ...] = tuple(
-    s.name for s in SUITE_SPECS if s.name not in ("wave30", "wave30b", "wave31", "wave32")
+    s.name for s in SUITE_SPECS if s.name not in ("wave30", "wave30b", "wave31", "wave32", "wave34")
 )
 
 HYBRID_SUITES: frozenset[str] = frozenset({"wave28b", "wave28c", "wave28e", "wave28f", "wave29c_comp"})
@@ -163,6 +169,7 @@ SINGLE_TURN_ONLY_KINDS: frozenset[str] = frozenset(
         "wave30b_exec_json",
         "wave31_exec_json",
         "wave32_exec_json",
+        "wave34_exec_json",
     }
 )
 

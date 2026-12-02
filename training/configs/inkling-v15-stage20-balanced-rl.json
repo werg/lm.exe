@@ -50,6 +50,7 @@
     { "name": "wave30b_ruby_php_oss", "path": "runs/wave30b-ruby-php-oss/train.jsonl", "repeat": 2 },
     { "name": "wave31_prolog_forth_ocaml_erlang", "path": "runs/wave31-prolog-forth-ocaml-erlang/train.jsonl", "repeat": 3 },
     { "name": "wave32_long_horizon_dsl", "path": "runs/wave32-long-horizon-dsl/train.jsonl", "repeat": 2 },
+    { "name": "wave34_systems_protocols_security", "path": "runs/wave34-systems-protocols-security/train.jsonl", "repeat": 2 },
     { "name": "wave29a_counterfactual_triplets", "path": "runs/wave29a-counterfactual-triplets/train.jsonl", "repeat": 1 },
     { "name": "wave29a_counterfactual_cues", "path": "runs/wave29a-counterfactual-cues/train.jsonl", "repeat": 1 },
     { "name": "wave29b_boundary_checkpoints", "path": "runs/wave29b-boundary-checkpoints/train.jsonl", "repeat": 1 },
@@ -71,6 +72,7 @@
     { "name": "wave30b_polyglot_loop", "path": "runs/wave30b-ruby-php-oss/train.jsonl", "repeat": 2 },
     { "name": "wave31_polyglot_loop", "path": "runs/wave31-prolog-forth-ocaml-erlang/train.jsonl", "repeat": 3 },
     { "name": "wave32_polyglot_loop", "path": "runs/wave32-long-horizon-dsl/train.jsonl", "repeat": 2 },
+    { "name": "wave34_polyglot_loop", "path": "runs/wave34-systems-protocols-security/train.jsonl", "repeat": 2 },
     { "name": "wave29b_active_inspection", "path": "runs/wave29b-active-inspection/train.jsonl", "repeat": 1 },
     { "name": "wave29c_comp_loop", "path": "runs/wave29c-compositional-workflows/train.jsonl", "repeat": 1 },
     { "name": "wave28b_shader_loop", "path": "runs/wave28b-glsl-shaders/train.jsonl", "repeat": 1 },
@@ -88,6 +90,7 @@
     { "name": "wave30b_ruby_php_replay", "path": "runs/wave30b-ruby-php-oss/train.jsonl", "repeat": 1, "strip_thinking": true },
     { "name": "wave32_long_horizon_dsl_replay", "path": "runs/wave32-long-horizon-dsl/train.jsonl", "repeat": 2, "strip_thinking": true },
     { "name": "wave33_bridge_polyglot_replay", "path": "runs/wave33-bridge-polyglot-sideeffects/train.jsonl", "repeat": 1, "strip_thinking": true },
+    { "name": "wave34_systems_protocols_security_replay", "path": "runs/wave34-systems-protocols-security/train.jsonl", "repeat": 2, "strip_thinking": true },
     { "name": "stage19_rl_distill_authentic_cot", "path": "runs/stage19-rl-distill/verified_trajectories.jsonl", "repeat": 2 },
     { "name": "stage18_specialist_distill_authentic_cot", "path": "runs/stage18-specialist-distill/verified_trajectories.jsonl", "max_rows": 250, "repeat": 1 },
     { "name": "stage16a_core_stratified_replay", "path": "runs/inkling-v14-stage16a-sft/train.jsonl", "max_rows": 360, "repeat": 1 }
