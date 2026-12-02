@@ -37,6 +37,13 @@ from .runner import (
 )
 
 POLYGLOT_BENCH_VERSION = "polyglot-bench-v1"
+# NOTE: `large-repo-code-search` is a legacy synthetic code-discovery track (generated
+# distractor modules around a 2-file import path) that predates our real-OSS-only benchmark
+# policy. Use Wave 41's real 50-300+ file public OSS `LargeRepoExecLoopEnv` eval split for
+# real multi-file large-repository evaluation.
+LEGACY_SYNTHETIC_POLYGLOT_TRACKS: tuple[str, ...] = (
+    "large-repo-code-search",
+)
 POLYGLOT_BENCH_TRACKS: tuple[str, ...] = (
     "sql-planner-stateful",
     "wasm-dual-format",

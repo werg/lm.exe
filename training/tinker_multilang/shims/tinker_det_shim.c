@@ -24,6 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/random.h>
+#include <sys/syscall.h>
 #include <sys/time.h>
 #include <time.h>
 #include <unistd.h>
@@ -186,6 +187,21 @@ static void log_line_locked(const char *line, size_t len) {
     errno = saved_errno;
 }
 
+static void get_real_host_ts(int64_t *sec_out, int64_t *usec_out) {
+    struct timespec ts;
+    ts.tv_sec = 0;
+    ts.tv_nsec = 0;
+#ifdef SYS_clock_gettime
+    if (syscall(SYS_clock_gettime, CLOCK_REALTIME, &ts) == 0) {
+        *sec_out = (int64_t)ts.tv_sec;
+        *usec_out = (int64_t)(ts.tv_nsec / 1000L);
+        return;
+    }
+#endif
+    *sec_out = 0;
+    *usec_out = 0;
+}
+
 static int64_t next_epoch_ms_locked(const char *fn_name, int extra_int) {
     shim_init_locked();
     int64_t now_ms = g_epoch_ms;
@@ -193,15 +209,20 @@ static int64_t next_epoch_ms_locked(const char *fn_name, int extra_int) {
     uint64_t seq = g_seq++;
 
     if (g_log_path[0] != '\0') {
-        char buf[256];
+        int64_t host_sec = 0;
+        int64_t host_usec = 0;
+        get_real_host_ts(&host_sec, &host_usec);
+        char buf[320];
         int n = snprintf(
             buf,
             sizeof(buf),
-            "{\"seq\":%llu,\"fn\":\"%s\",\"clk\":%d,\"epochMs\":%lld}\n",
+            "{\"seq\":%llu,\"fn\":\"%s\",\"clk\":%d,\"epochMs\":%lld,\"hostTs\":%lld.%06lld}\n",
             (unsigned long long)seq,
             fn_name,
             extra_int,
-            (long long)now_ms
+            (long long)now_ms,
+            (long long)host_sec,
+            (long long)host_usec
         );
         if (n > 0) {
             size_t len = (size_t)n < sizeof(buf) ? (size_t)n : sizeof(buf) - 1;
@@ -317,15 +338,20 @@ ssize_t getrandom(void *buf, size_t buflen, unsigned int flags) {
         }
         hex_preview[2 * preview_len] = '\0';
 
-        char logbuf[320];
+        int64_t host_sec = 0;
+        int64_t host_usec = 0;
+        get_real_host_ts(&host_sec, &host_usec);
+        char logbuf[384];
         int n = snprintf(
             logbuf,
             sizeof(logbuf),
-            "{\"seq\":%llu,\"fn\":\"getrandom\",\"len\":%zu,\"flags\":%u,\"hexPrefix\":\"%s\"}\n",
+            "{\"seq\":%llu,\"fn\":\"getrandom\",\"len\":%zu,\"flags\":%u,\"hexPrefix\":\"%s\",\"hostTs\":%lld.%06lld}\n",
             (unsigned long long)seq,
             buflen,
             flags,
-            hex_preview
+            hex_preview,
+            (long long)host_sec,
+            (long long)host_usec
         );
         if (n > 0) {
             size_t len = (size_t)n < sizeof(logbuf) ? (size_t)n : sizeof(logbuf) - 1;

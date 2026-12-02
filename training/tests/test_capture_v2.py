@@ -858,5 +858,159 @@ if __name__ == "__main__":
         self.assertFalse(g_cross_db["checks"]["db"])
 
 
+class TestReviewRegressionFixes(unittest.TestCase):
+    """Regression tests for multi-DB dbByPath, SQLite schema/index, rename-recreate-unlink, clock ordering, and TCP determinism."""
+
+    @unittest.skipUnless(shutil.which("strace") and shutil.which("gcc"), "strace and gcc required")
+    def test_multi_db_by_path_and_unique_index_drop_fail_grading_and_determinism(self) -> None:
+        from tinker_multilang.capture_v2 import _compare_two_capture_runs
+
+        prog = """\
+import sqlite3
+for db_name, val in (("a.db", "alpha"), ("b.db", "beta")):
+    conn = sqlite3.connect(db_name)
+    conn.execute("CREATE TABLE kv (k TEXT PRIMARY KEY, v TEXT)")
+    conn.execute("CREATE UNIQUE INDEX idx_kv_v ON kv(v)")
+    conn.execute("INSERT INTO kv (k, v) VALUES ('x', ?)", (val,))
+    conn.commit()
+    conn.close()
+print("ok")
+"""
+        res = capture_unmodified_program(
+            files={"multi.py": prog},
+            cmd=[sys.executable, "multi.py"],
+            language="python",
+            capture_native_trace=False,
+            verify_2x_determinism=True,
+        )
+        self.assertTrue(res.deterministic_2x, res.determinism_diffs)
+        self.assertIn("dbByPath", res.final_world)
+        self.assertEqual(set(res.final_world["dbByPath"].keys()), {"a.db", "b.db"})
+        self.assertIn("idx_kv_v", res.final_world["dbByPath"]["b.db"]["__schema__"]["indexes"])
+
+        # Mutate ONLY the second DB row in dbByPath -> grade_v2_episode AND _compare_two_capture_runs MUST FAIL!
+        mutated_world = copy.deepcopy(res.final_world)
+        mutated_world["dbByPath"]["b.db"]["kv"][0]["v"] = "WRONG"
+        g_bad = grade_v2_episode(
+            res,
+            actual_effects=res.recorded_effects,
+            actual_world=mutated_world,
+            actual_cli=res.expected_cli,
+        )
+        self.assertFalse(g_bad["passed"])
+        self.assertFalse(g_bad["checks"]["dbByPath"])
+
+        run1 = {
+            "exit_code": 0,
+            "stdout": "ok\n",
+            "stderr": "",
+            "final_world": res.final_world,
+            "recorded_effects": res.recorded_effects,
+            "tcp_transcript": [],
+        }
+        run2 = copy.deepcopy(run1)
+        run2["final_world"] = mutated_world
+        diffs = _compare_two_capture_runs(run1, run2)
+        self.assertTrue(any("dbByPath" in d for d in diffs), diffs)
+
+        # Drop unique index in second DB -> MUST FAIL!
+        dropped_idx_world = copy.deepcopy(res.final_world)
+        dropped_idx_world["dbByPath"]["b.db"]["__schema__"]["indexes"].pop("idx_kv_v")
+        g_idx = grade_v2_episode(
+            res,
+            actual_effects=res.recorded_effects,
+            actual_world=dropped_idx_world,
+            actual_cli=res.expected_cli,
+        )
+        self.assertFalse(g_idx["passed"])
+        self.assertFalse(g_idx["checks"]["dbByPath"])
+
+        # Mutate ONLY tcp_transcript -> _compare_two_capture_runs MUST FAIL!
+        run_tcp = copy.deepcopy(run1)
+        run_tcp["tcp_transcript"] = [{"step": 0, "event": "exchange", "receivedBase64": "QQ==", "sentBase64": "Qg=="}]
+        diffs_tcp = _compare_two_capture_runs(run1, run_tcp)
+        self.assertTrue(any("tcp_transcript" in d for d in diffs_tcp), diffs_tcp)
+
+    @unittest.skipUnless(shutil.which("strace") and shutil.which("gcc"), "strace and gcc required")
+    def test_rename_recreate_unlink_preserves_real_delete(self) -> None:
+        prog = """\
+import os
+with open("a.txt", "w", encoding="utf-8") as fh:
+    fh.write("v1")
+os.rename("a.txt", "b.txt")
+with open("a.txt", "w", encoding="utf-8") as fh:
+    fh.write("v2")
+os.unlink("a.txt")
+print("done")
+"""
+        res = capture_unmodified_program(
+            files={"rr.py": prog},
+            cmd=[sys.executable, "rr.py"],
+            language="python",
+            capture_native_trace=False,
+            verify_2x_determinism=True,
+        )
+        self.assertTrue(res.deterministic_2x, res.determinism_diffs)
+        ops = [(e["operation"], e["arguments"][0] if e.get("arguments") else {}) for e in res.recorded_effects]
+        self.assertTrue(
+            any(op == "fs.rename" and arg.get("src") == "a.txt" and arg.get("dst") == "b.txt" for op, arg in ops),
+            f"Missing fs.rename in {ops}",
+        )
+        self.assertTrue(
+            any(op == "fs.unlink" and arg.get("path") == "a.txt" for op, arg in ops),
+            f"Real fs.unlink of recreated a.txt was wrongly dropped! ops={ops}",
+        )
+
+    @unittest.skipUnless(shutil.which("strace") and shutil.which("gcc"), "strace and gcc required")
+    def test_clock_read_between_two_writes_is_ordered_chronologically(self) -> None:
+        c_src = r"""
+#include <stdio.h>
+#include <sys/time.h>
+
+int main(void) {
+    FILE *f1 = fopen("first.txt", "w");
+    if (!f1) return 1;
+    fputs("one\n", f1);
+    fclose(f1);
+
+    struct timeval tv;
+    if (gettimeofday(&tv, NULL) != 0) return 2;
+
+    FILE *f2 = fopen("second.txt", "w");
+    if (!f2) return 3;
+    fprintf(f2, "two:%ld\n", (long)tv.tv_sec);
+    fclose(f2);
+    return 0;
+}
+"""
+        res = capture_unmodified_program(
+            files={"timed.c": c_src},
+            compile_cmd=["gcc", "-O0", "timed.c", "-o", "timed_app"],
+            cmd=["./timed_app"],
+            language="c",
+            fake_epoch_ms=1_730_000_000_000,
+            capture_native_trace=False,
+            verify_2x_determinism=True,
+        )
+        self.assertEqual(res.exit_code, 0, res.stderr)
+        self.assertTrue(res.deterministic_2x, res.determinism_diffs)
+        idx_first = next(
+            i for i, e in enumerate(res.recorded_effects)
+            if e["operation"] == "fs.writeText" and e["arguments"][0].get("path") == "first.txt"
+        )
+        idx_second = next(
+            i for i, e in enumerate(res.recorded_effects)
+            if e["operation"] == "fs.writeText" and e["arguments"][0].get("path") == "second.txt"
+        )
+        time_indices = [
+            i for i, e in enumerate(res.recorded_effects)
+            if e["operation"] == "time.now"
+        ]
+        self.assertTrue(
+            any(idx_first < ti < idx_second for ti in time_indices),
+            f"Expected time.now strictly between first.txt ({idx_first}) and second.txt ({idx_second}), got time_indices={time_indices} in {res.recorded_effects}",
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

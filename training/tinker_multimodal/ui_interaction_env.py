@@ -1208,35 +1208,43 @@ class BrowserUiLoopEnv:
         elif method == "Network.requestWillBeSent":
             req_id = str(params.get("requestId") or "")
             req = params.get("request") or {}
-            ev = {
+            req_method = str(req.get("method") or "GET")
+            req_url = str(req.get("url") or "")[:300]
+            if req_id:
+                self._net_req_by_id[req_id] = {"method": req_method, "url": req_url}
+            self.network_events.append({
+                "event": "request",
                 "request_id": req_id,
-                "method": str(req.get("method") or "GET"),
-                "url": str(req.get("url") or "")[:300],
+                "method": req_method,
+                "url": req_url,
                 "status": None,
                 "failed": False,
-            }
-            if req_id:
-                self._net_req_by_id[req_id] = ev
-            self.network_events.append(ev)
+            })
         elif method == "Network.responseReceived":
             req_id = str(params.get("requestId") or "")
             resp = params.get("response") or {}
             status = resp.get("status")
-            if req_id in self._net_req_by_id:
-                self._net_req_by_id[req_id]["status"] = int(status) if status is not None else None
-            else:
-                self.network_events.append({
-                    "request_id": req_id,
-                    "method": "GET",
-                    "url": str(resp.get("url") or "")[:300],
-                    "status": int(status) if status is not None else None,
-                    "failed": False,
-                })
+            req_meta = self._net_req_by_id.get(req_id) or {}
+            self.network_events.append({
+                "event": "response",
+                "request_id": req_id,
+                "method": str(req_meta.get("method") or "GET"),
+                "url": str(resp.get("url") or req_meta.get("url") or "")[:300],
+                "status": int(status) if status is not None else None,
+                "failed": False,
+            })
         elif method == "Network.loadingFailed":
             req_id = str(params.get("requestId") or "")
-            if req_id in self._net_req_by_id:
-                self._net_req_by_id[req_id]["failed"] = True
-                self._net_req_by_id[req_id]["error"] = str(params.get("errorText") or "failed")[:120]
+            req_meta = self._net_req_by_id.get(req_id) or {}
+            self.network_events.append({
+                "event": "failed",
+                "request_id": req_id,
+                "method": str(req_meta.get("method") or "GET"),
+                "url": str(req_meta.get("url") or "")[:300],
+                "status": None,
+                "failed": True,
+                "error": str(params.get("errorText") or "failed")[:120],
+            })
 
     def _launch_chrome_and_connect(self, run_root: Path) -> _MinimalCdpClient:
         chrome_bin = _find_chrome_binary()
@@ -1384,10 +1392,10 @@ class BrowserUiLoopEnv:
         return out_path
 
     def _capture_sqlite_delta(self) -> dict[str, Any]:
-        """Snapshot any workspace `.db`/`.sqlite`/`.sqlite3` files and return per-turn table row-count deltas."""
+        """Snapshot workspace SQLite DBs (full row digests + counts + schema DDL) and return per-turn deltas."""
         if not self.workspace_dir or not self.workspace_dir.is_dir():
             return {}
-        cur: dict[str, dict[str, int]] = {}
+        cur: dict[str, dict[str, Any]] = {}
         db_paths: list[Path] = []
         cfg_db = self.verifier.get("sqlite_db_path")
         if cfg_db:
@@ -1409,11 +1417,29 @@ class BrowserUiLoopEnv:
                             "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
                         ).fetchall()
                     ]
-                    counts = {}
+                    schema_rows = conn.execute(
+                        "SELECT type, name, sql FROM sqlite_master "
+                        "WHERE type IN ('table','index','trigger','view') AND name NOT LIKE 'sqlite_%' AND sql IS NOT NULL "
+                        "ORDER BY type, name"
+                    ).fetchall()
+                    schema_digest = hashlib.sha256(
+                        json.dumps(schema_rows, ensure_ascii=False).encode("utf-8")
+                    ).hexdigest()[:16]
+                    tbl_meta: dict[str, dict[str, Any]] = {}
                     for t in tbls:
                         q_t = '"' + str(t).replace('"', '""') + '"'
-                        counts[str(t)] = int(conn.execute(f"SELECT COUNT(*) FROM {q_t}").fetchone()[0])
-                    cur[rel] = counts
+                        all_rows = conn.execute(f"SELECT * FROM {q_t}").fetchall()
+                        row_strs = sorted(
+                            json.dumps(
+                                [v.hex() if isinstance(v, (bytes, bytearray)) else v for v in r],
+                                ensure_ascii=False,
+                                sort_keys=True,
+                            )
+                            for r in all_rows
+                        )
+                        tbl_hash = hashlib.sha256("\n".join(row_strs).encode("utf-8")).hexdigest()[:16]
+                        tbl_meta[str(t)] = {"count": len(all_rows), "digest": tbl_hash}
+                    cur[rel] = {"tables": tbl_meta, "schema_digest": schema_digest}
                 finally:
                     conn.close()
             except Exception:
@@ -1421,9 +1447,22 @@ class BrowserUiLoopEnv:
         prev = self._last_sqlite_snapshot
         self._last_sqlite_snapshot = cur
         delta: dict[str, Any] = {}
-        for rel, counts in cur.items():
-            p_counts = prev.get(rel) or {}
-            changed = {t: {"before": p_counts.get(t, 0), "after": c} for t, c in counts.items() if p_counts.get(t) != c}
+        for rel, snap in cur.items():
+            p_snap = prev.get(rel) or {}
+            p_tables = p_snap.get("tables") or {}
+            changed: dict[str, Any] = {}
+            all_t = sorted(set(snap["tables"]) | set(p_tables))
+            for t in all_t:
+                b = p_tables.get(t)
+                a = snap["tables"].get(t)
+                if b != a:
+                    changed[t] = {
+                        "before": b["count"] if b else 0,
+                        "after": a["count"] if a else 0,
+                        "rows_changed": True,
+                    }
+            if p_snap and p_snap.get("schema_digest") != snap.get("schema_digest"):
+                changed["__schema__"] = {"changed": True}
             if changed:
                 delta[rel] = changed
         return delta

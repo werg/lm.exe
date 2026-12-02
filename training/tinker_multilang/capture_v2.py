@@ -1415,43 +1415,62 @@ def _parse_strace_execve_events(
     return events
 
 
-def _convert_det_shim_entries_to_effects(
+def _convert_det_shim_entries_to_timed_effects(
     entries: list[dict[str, Any]],
     *,
     clock_tick_ms: int = 0,
-) -> list[dict[str, Any]]:
-    """Convert raw `tinker_det_shim.so` JSONL entries into canonical `time.now` & `rand.bytes` effects.
+) -> list[tuple[float | None, dict[str, Any]]]:
+    """Convert raw `tinker_det_shim.so` JSONL entries into `(host_ts, effect)` pairs.
 
     Filters out internal monotonic clock polling (`clock_gettime` with `clk != 0`)
     so Python/C/Go runtime timers do not pollute deterministic wall-clock traces.
     """
-    effects: list[dict[str, Any]] = []
+    timed: list[tuple[float | None, dict[str, Any]]] = []
     seen_wall_clock = False
     for entry in entries:
         fn = str(entry.get("fn") or "")
+        raw_ts = entry.get("hostTs")
+        host_ts: float | None = None
+        if isinstance(raw_ts, (int, float)) and float(raw_ts) > 0.0:
+            host_ts = float(raw_ts)
         if fn in ("gettimeofday", "time") or (fn == "clock_gettime" and int(entry.get("clk", 0)) == 0):
             # When tick_ms == 0, collapse duplicate consecutive startup wall-clock probes if needed,
             # while still recording wall-clock reads deterministically.
             if clock_tick_ms == 0 and seen_wall_clock and fn == "time":
                 continue
             seen_wall_clock = True
-            effects.append(
-                {
-                    "operation": "time.now",
-                    "arguments": [],
-                    "result": {"epochMs": int(entry.get("epochMs", 0))},
-                }
+            timed.append(
+                (
+                    host_ts,
+                    {
+                        "operation": "time.now",
+                        "arguments": [],
+                        "result": {"epochMs": int(entry.get("epochMs", 0))},
+                    },
+                )
             )
         elif fn == "getrandom":
             n = int(entry.get("len", 0))
-            effects.append(
-                {
-                    "operation": "rand.bytes",
-                    "arguments": [{"n": n, "encoding": "hex"}],
-                    "result": {"hexPrefix": str(entry.get("hexPrefix") or "")},
-                }
+            timed.append(
+                (
+                    host_ts,
+                    {
+                        "operation": "rand.bytes",
+                        "arguments": [{"n": n, "encoding": "hex"}],
+                        "result": {"hexPrefix": str(entry.get("hexPrefix") or "")},
+                    },
+                )
             )
-    return effects
+    return timed
+
+
+def _convert_det_shim_entries_to_effects(
+    entries: list[dict[str, Any]],
+    *,
+    clock_tick_ms: int = 0,
+) -> list[dict[str, Any]]:
+    """Convert raw `tinker_det_shim.so` JSONL entries into canonical `time.now` & `rand.bytes` effects."""
+    return [eff for _ts, eff in _convert_det_shim_entries_to_timed_effects(entries, clock_tick_ms=clock_tick_ms)]
 
 
 def _load_enrich_traces_module() -> Any:
@@ -2110,6 +2129,10 @@ def _execute_single_capture_run(
 
             # Build path/origin normalizations for 2x determinism across temp directories
             replacements: list[tuple[str, str]] = [
+                (str(meta) + "/fault_bin/", ""),
+                (str(root) + "/meta/fault_bin/", ""),
+                (str(tmp_sub) + "/", "/tmp/"),
+                (str(root) + "/tmp/", "/tmp/"),
                 (str(ws) + "/", ""),
                 (str(ws), "."),
                 (str(root) + "/ws/", ""),
@@ -2270,7 +2293,8 @@ def _execute_single_capture_run(
                         if not errno:
                             file_bytes.pop(rel, None)
                             unknown_writes.discard(rel)
-                            if rel in rename_srcs:
+                            renamed_to = meta_info.get("renamed_to")
+                            if isinstance(renamed_to, str) and (rel, renamed_to) in rename_ts_paths:
                                 continue
                     elif kind == "readdir":
                         op_name = "fs.readdir"
@@ -2314,13 +2338,15 @@ def _execute_single_capture_run(
                     seq_counter += 1
                     timed_events.append((float(hcall["ts"]), seq_counter, clean_call))
 
+            # Parse deterministic clock/RNG shim entries and interleave chronologically by hostTs
+            det_entries = parse_det_shim_log(det_log) if det_log.is_file() else []
+            det_timed_effects = _convert_det_shim_entries_to_timed_effects(det_entries, clock_tick_ms=clock_tick_ms)
+            for host_ts, det_eff in det_timed_effects:
+                seq_counter += 1
+                timed_events.append((host_ts if host_ts is not None else float("inf"), seq_counter, det_eff))
+
             timed_events.sort(key=lambda item: (item[0], item[1]))
             recorded_effects = [item[2] for item in timed_events]
-
-            # Parse deterministic clock/RNG shim entries and append canonical time.now / rand.bytes effects
-            det_entries = parse_det_shim_log(det_log) if det_log.is_file() else []
-            det_effects = _convert_det_shim_entries_to_effects(det_entries, clock_tick_ms=clock_tick_ms)
-            recorded_effects.extend(det_effects)
 
             # Capture TCP transcript (serializable)
             tcp_transcript: list[dict[str, Any]] = []
@@ -2377,6 +2403,32 @@ def _execute_single_capture_run(
                     pass
 
 
+def _compare_db_by_path_snapshots(
+    actual: dict[str, Any],
+    expected: dict[str, Any],
+    *,
+    ignore_row_order: bool = True,
+) -> dict[str, Any]:
+    """Compare multi-DB snapshots `{rel_path: db_snapshot}` across every database file."""
+    diffs: list[dict[str, Any]] = []
+    actual_paths = set(actual.keys())
+    expected_paths = set(expected.keys())
+    for missing in sorted(expected_paths - actual_paths):
+        diffs.append({"path": missing, "reason": "missing_db"})
+    for extra in sorted(actual_paths - expected_paths):
+        diffs.append({"path": extra, "reason": "unexpected_db"})
+    for path in sorted(actual_paths & expected_paths):
+        a_db = actual[path]
+        e_db = expected[path]
+        if not isinstance(a_db, dict) or not isinstance(e_db, dict):
+            diffs.append({"path": path, "reason": "invalid_db_snapshot"})
+            continue
+        cmp_res = compare_db_snapshots(a_db, e_db, ignore_row_order=ignore_row_order)
+        if not cmp_res["passed"]:
+            diffs.append({"path": path, "reason": "db_mismatch", "diffs": cmp_res["diffs"]})
+    return {"passed": len(diffs) == 0, "diffs": diffs}
+
+
 def _compare_two_capture_runs(run1: dict[str, Any], run2: dict[str, Any]) -> list[str]:
     """Compare Run #1 and Run #2 for strict 2x determinism."""
     diffs: list[str] = []
@@ -2400,8 +2452,17 @@ def _compare_two_capture_runs(run1: dict[str, Any], run2: dict[str, Any]) -> lis
     )
     if not db_cmp["passed"]:
         diffs.append(f"final_world.db mismatch: {db_cmp['diffs']}")
+    if run1["final_world"].get("dbByPath") is not None or run2["final_world"].get("dbByPath") is not None:
+        db_by_path_cmp = _compare_db_by_path_snapshots(
+            run1["final_world"].get("dbByPath") or {},
+            run2["final_world"].get("dbByPath") or {},
+        )
+        if not db_by_path_cmp["passed"]:
+            diffs.append(f"final_world.dbByPath mismatch: {db_by_path_cmp['diffs']}")
     if run1["final_world"].get("posixFs") != run2["final_world"].get("posixFs"):
         diffs.append("final_world.posixFs mismatch across 2x runs")
+    if run1.get("tcp_transcript") != run2.get("tcp_transcript"):
+        diffs.append("tcp_transcript mismatch across 2x runs")
     if run1["recorded_effects"] != run2["recorded_effects"]:
         # Also check if they are causal-DAG equivalent (e.g. concurrent threads/goroutines)
         dag_cmp = grade_causal_effect_trace(run2["recorded_effects"], run1["recorded_effects"])
@@ -2853,10 +2914,14 @@ def grade_v2_episode(
             ("binaryFs", "fsBytes", compare_binary_fs_snapshots),
             ("posixFs", "posixFs", _compare_posix_fs_snapshots),
             ("db", "sqlite", compare_db_snapshots),
+            ("dbByPath", "dbByPath", _compare_db_by_path_snapshots),
             ("mq", "mq", _compare_mq_snapshots),
             ("fullStack", "fullStack", _compare_full_stack_snapshots),
         ):
             if name not in exp_world and alias not in exp_world:
+                if name == "dbByPath" and "dbByPath" in actual_world:
+                    checks[name] = False
+                    failures.append("Unexpected dbByPath world section in actual world")
                 continue
             expected = exp_world.get(name, exp_world.get(alias))
             actual = actual_world.get(name, actual_world.get(alias))
@@ -2864,7 +2929,7 @@ def grade_v2_episode(
                 checks[name] = False
                 failures.append(f"Missing or invalid {name} world section")
                 continue
-            options = {"ignore_row_order": ignore_db_row_order} if name == "db" else {}
+            options = {"ignore_row_order": ignore_db_row_order} if name in ("db", "dbByPath") else {}
             comparison = compare(actual, expected, **options)
             checks[name] = comparison["passed"]
             details[name] = comparison

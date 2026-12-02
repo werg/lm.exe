@@ -719,6 +719,70 @@ class TestUiInteractionEnvironmentsLive(unittest.TestCase):
             self.assertFalse(sf.metrics["checks"].get("visual_ssim", True))
             self.assertTrue(any("missing_target_png" in e for e in sf.metrics.get("errors", [])))
 
+    def test_6_cross_turn_network_response_and_row_250_sqlite_update_deltas(self) -> None:
+        import sqlite3
+
+        row = {
+            "id": "ui_telemetry_cross_turn_and_row250",
+            "goal": "Verify cross-turn HTTP response events and row-250 SQLite in-place updates are never dropped.",
+            "workspace_files": {"index.html": _BUGGY_CALC_HTML, "app.js": _BUGGY_CALC_JS},
+            "verifier": {
+                "kind": "browser_ui_drive",
+                "width": 640,
+                "height": 420,
+                "dom_checks": [{"name": "has_btn", "selector": "#apply-btn", "exists": True}],
+            },
+        }
+        with BrowserUiLoopEnv(row, max_turns=4) as env:
+            # Seed a SQLite DB with 300 rows and take baseline snapshot
+            db_path = env.workspace_dir / "app.db"
+            conn = sqlite3.connect(str(db_path))
+            conn.execute("CREATE TABLE items (id INTEGER PRIMARY KEY, val TEXT)")
+            conn.executemany("INSERT INTO items (id, val) VALUES (?, ?)", [(i, f"v{i}") for i in range(1, 301)])
+            conn.commit()
+            conn.close()
+            _ = env._capture_sqlite_delta()
+
+            # Simulate Turn 1 request start
+            env._last_net_idx = len(env.network_events)
+            env._on_cdp_event({
+                "method": "Network.requestWillBeSent",
+                "params": {
+                    "requestId": "req-async-1",
+                    "request": {"method": "POST", "url": "http://127.0.0.1/api/save"},
+                },
+            })
+            turn1_net = list(env.network_events[env._last_net_idx :])
+            env._last_net_idx = len(env.network_events)
+            self.assertEqual(len(turn1_net), 1)
+            self.assertEqual(turn1_net[0]["event"], "request")
+            self.assertIsNone(turn1_net[0]["status"])
+
+            # Deliver HTTP response AFTER Turn 1 snapshot -> Turn 2 MUST observe it!
+            env._on_cdp_event({
+                "method": "Network.responseReceived",
+                "params": {
+                    "requestId": "req-async-1",
+                    "response": {"url": "http://127.0.0.1/api/save", "status": 201},
+                },
+            })
+            turn2_net = list(env.network_events[env._last_net_idx :])
+            env._last_net_idx = len(env.network_events)
+            self.assertEqual(len(turn2_net), 1)
+            self.assertEqual(turn2_net[0]["event"], "response")
+            self.assertEqual(turn2_net[0]["status"], 201)
+            self.assertEqual(turn2_net[0]["method"], "POST")
+
+            # Mutate row 250 in-place (unchanged row count = 300!) -> _capture_sqlite_delta MUST detect it!
+            conn = sqlite3.connect(str(db_path))
+            conn.execute("UPDATE items SET val = 'UPDATED_250' WHERE id = 250")
+            conn.commit()
+            conn.close()
+            db_delta = env._capture_sqlite_delta()
+            self.assertIn("app.db", db_delta)
+            self.assertIn("items", db_delta["app.db"])
+            self.assertTrue(db_delta["app.db"]["items"]["rows_changed"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1167,14 +1167,19 @@ class SqliteDbHost:
         except Exception as exc:
             return ("rejected", {"error": type(exc).__name__, "message": str(exc)})
 
-    def snapshot(self, *, sort_rows: bool = True) -> dict[str, list[dict[str, Any]]]:
-        """Return deterministic canonical table dump `{table_name: [row_dict, ...]}`."""
+    def snapshot(
+        self,
+        *,
+        sort_rows: bool = True,
+        include_schema: bool = True,
+    ) -> dict[str, Any]:
+        """Return deterministic canonical table dump `{table_name: [row_dict, ...]}` plus `__schema__` DDL."""
         with self._lock:
             cur = self._conn.execute(
                 "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name ASC;"
             )
             tables = [row[0] for row in cur.fetchall()]
-            out: dict[str, list[dict[str, Any]]] = {}
+            out: dict[str, Any] = {}
             for table in tables:
                 tcur = self._conn.execute(f'SELECT * FROM "{table}";')
                 cols = [d[0] for d in (tcur.description or [])]
@@ -1185,6 +1190,32 @@ class SqliteDbHost:
                 if sort_rows:
                     row_dicts.sort(key=_canonical_row_sort_key)
                 out[table] = row_dicts
+            if include_schema:
+                schema: dict[str, dict[str, str]] = {
+                    "tables": {},
+                    "indexes": {},
+                    "triggers": {},
+                    "views": {},
+                }
+                type_map = {
+                    "table": "tables",
+                    "index": "indexes",
+                    "trigger": "triggers",
+                    "view": "views",
+                }
+                scur = self._conn.execute(
+                    "SELECT type, name, sql FROM sqlite_master "
+                    "WHERE type IN ('table', 'index', 'trigger', 'view') "
+                    "AND name NOT LIKE 'sqlite_%' "
+                    "AND sql IS NOT NULL "
+                    "ORDER BY type ASC, name ASC;"
+                )
+                for obj_type, obj_name, obj_sql in scur.fetchall():
+                    bucket = type_map.get(str(obj_type))
+                    if bucket is not None:
+                        norm_sql = re.sub(r"\s+", " ", str(obj_sql)).strip()
+                        schema[bucket][str(obj_name)] = norm_sql
+                out["__schema__"] = schema
             return out
 
 
@@ -1292,17 +1323,33 @@ def _values_semantically_equal(a: Any, b: Any, *, float_tol: float = 0.0) -> boo
     return a == b
 
 
+def _normalize_db_schema_obj(schema: Any) -> dict[str, dict[str, str]]:
+    out: dict[str, dict[str, str]] = {"tables": {}, "indexes": {}, "triggers": {}, "views": {}}
+    if not isinstance(schema, dict):
+        return out
+    for bucket in out:
+        raw_map = schema.get(bucket)
+        if isinstance(raw_map, dict):
+            out[bucket] = {
+                str(k): re.sub(r"\s+", " ", str(v)).strip()
+                for k, v in raw_map.items()
+                if v is not None
+            }
+    return out
+
+
 def compare_db_snapshots(
-    actual: dict[str, list[Any]],
-    expected: dict[str, list[Any]],
+    actual: dict[str, Any],
+    expected: dict[str, Any],
     *,
     ignore_row_order: bool = True,
     float_tol: float = 0.0,
+    check_schema: bool = True,
 ) -> dict[str, Any]:
-    """Semantically grade an actual database table snapshot against an expected snapshot."""
+    """Semantically grade an actual database table + schema snapshot against an expected snapshot."""
     diffs: list[dict[str, Any]] = []
-    actual_tables = set(actual.keys())
-    expected_tables = set(expected.keys())
+    actual_tables = {k for k in actual.keys() if k != "__schema__"}
+    expected_tables = {k for k in expected.keys() if k != "__schema__"}
 
     for missing in sorted(expected_tables - actual_tables):
         diffs.append({"table": missing, "reason": "missing_table"})
@@ -1341,6 +1388,45 @@ def compare_db_snapshots(
                     }
                 )
                 break
+
+    if check_schema and "__schema__" in expected:
+        if "__schema__" not in actual or not isinstance(actual.get("__schema__"), dict):
+            diffs.append({"reason": "missing_schema"})
+        else:
+            act_schema = _normalize_db_schema_obj(actual.get("__schema__"))
+            exp_schema = _normalize_db_schema_obj(expected.get("__schema__"))
+            for bucket in ("tables", "indexes", "triggers", "views"):
+                a_map = act_schema[bucket]
+                e_map = exp_schema[bucket]
+                for missing_obj in sorted(set(e_map) - set(a_map)):
+                    diffs.append(
+                        {
+                            "reason": "missing_schema_object",
+                            "category": bucket,
+                            "name": missing_obj,
+                            "expected": e_map[missing_obj],
+                        }
+                    )
+                for extra_obj in sorted(set(a_map) - set(e_map)):
+                    diffs.append(
+                        {
+                            "reason": "unexpected_schema_object",
+                            "category": bucket,
+                            "name": extra_obj,
+                            "actual": a_map[extra_obj],
+                        }
+                    )
+                for common_obj in sorted(set(a_map) & set(e_map)):
+                    if a_map[common_obj] != e_map[common_obj]:
+                        diffs.append(
+                            {
+                                "reason": "schema_ddl_mismatch",
+                                "category": bucket,
+                                "name": common_obj,
+                                "actual": a_map[common_obj],
+                                "expected": e_map[common_obj],
+                            }
+                        )
 
     return {"passed": len(diffs) == 0, "diffs": diffs}
 

@@ -1942,7 +1942,7 @@ def _parse_strace_log(
             if new_rel is not None:
                 fs_events.append((ts, "write", new_rel, {"renamed_from": old_rel}))
             if old_rel is not None and old_rel != new_rel:
-                fs_events.append((ts, "unlink", old_rel, None))
+                fs_events.append((ts, "unlink", old_rel, {"renamed_to": new_rel}))
             return
         if name in ("renameat", "renameat2") and len(args) >= 4:
             old_p = _extract_strace_quoted(args[1])
@@ -1952,7 +1952,7 @@ def _parse_strace_log(
             if new_rel is not None:
                 fs_events.append((ts, "write", new_rel, {"renamed_from": old_rel}))
             if old_rel is not None and old_rel != new_rel:
-                fs_events.append((ts, "unlink", old_rel, None))
+                fs_events.append((ts, "unlink", old_rel, {"renamed_to": new_rel}))
             return
 
     last_ts = 0.0

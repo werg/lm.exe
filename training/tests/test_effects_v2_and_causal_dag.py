@@ -272,6 +272,17 @@ class TestSqliteDbHost(unittest.TestCase):
             self.assertFalse(cmp_bad["passed"])
             self.assertGreaterEqual(len(cmp_bad["diffs"]), 1)
 
+            # Dropping a UNIQUE index must change snapshot & fail compare_db_snapshots!
+            db.exec("CREATE UNIQUE INDEX idx_accounts_email ON accounts(email)")
+            snap_with_idx = db.snapshot()
+            self.assertIn("idx_accounts_email", snap_with_idx["__schema__"]["indexes"])
+            db.exec("DROP INDEX idx_accounts_email")
+            snap_no_idx = db.snapshot()
+            self.assertNotIn("idx_accounts_email", snap_no_idx["__schema__"]["indexes"])
+            cmp_idx = compare_db_snapshots(snap_no_idx, snap_with_idx)
+            self.assertFalse(cmp_idx["passed"], cmp_idx)
+            self.assertTrue(any(d.get("reason") == "missing_schema_object" and d.get("name") == "idx_accounts_email" for d in cmp_idx["diffs"]))
+
 
 # ===========================================================================
 # 3. DeterministicClockRngHost & Live Compiled C `LD_PRELOAD` Shim
