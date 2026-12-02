@@ -1,0 +1,23 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "initial_checkpoint": null,
+  "output_dir": "runs/inkling-v16-clean-slate-phase1-bootstrap",
+  "max_ctx": 65536,
+  "effort": 0.5,
+  "total_steps": 80,
+  "sft_batch_size": 8,
+  "num_batch_size": 14,
+  "num_every_n_steps": 1,
+  "calib_warmup_steps": 12,
+  "checkpoint_every": 40,
+  "lr": 8.0e-06,
+  "num_lr": 1.0e-04,
+  "num_grad_clip_norm": 0.35,
+  "shared_candidate_ids": true,
+  "num_logit_scale": 0.2,
+  "num_scaled_corpus": true,
+  "num_tracks": ["0", "a", "b", "c", "d", "e", "f"],
+  "sft_sources": [
+    { "name": "clean_slate_v1_ultra_clean_eff05_only", "path": "runs/clean-slate-v1-bootstrap/train.jsonl", "repeat": 1 }
+  ]
+}
