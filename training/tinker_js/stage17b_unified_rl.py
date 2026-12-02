@@ -57,6 +57,20 @@ from tinker_multimodal.multi_env import classify_interactive_env, create_interac
 from tinker_multimodal.visual_loop import VisualLoopEnv  # noqa: E402
 
 
+def _concise_efficiency_factor(gen_tokens: int, max_tokens: int, floor_frac: float = 0.15) -> float:
+    """Return 1.0 below `floor_frac` of `max_tokens`, decaying linearly to 0.0 at `max_tokens`.
+
+    Capping the bonus flat below `floor_frac` (~1,200 tokens at 8K max) guarantees GRPO never
+    compresses healthy CoT toward zero while still strongly preferring concise passing traces
+    over bloated near-cap rambling.
+    """
+    frac = min(1.0, float(max(0, gen_tokens)) / float(max(1, max_tokens)))
+    fl = float(np.clip(floor_frac, 0.0, 0.9))
+    if frac <= fl:
+        return 1.0
+    return max(0.0, 1.0 - (frac - fl) / max(1e-6, 1.0 - fl))
+
+
 def compute_single_turn_reward(
     *,
     passed: bool,
@@ -65,16 +79,16 @@ def compute_single_turn_reward(
     max_tokens: int,
     truncation_penalty: float = 0.35,
     concise_bonus: float = 0.08,
+    concise_floor_frac: float = 0.15,
 ) -> float:
-    """Deterministic reward combining pass, graded score, truncation penalty, and conciseness."""
+    """Deterministic reward combining pass, graded score, truncation penalty, and pass-only conciseness."""
     s = float(np.clip(score if math.isfinite(score) else 0.0, 0.0, 1.0))
     reward = 1.0 if passed else 0.5 * s
     truncated = gen_tokens >= max(1, max_tokens - 2)
     if truncated:
         reward -= truncation_penalty
-    elif passed:
-        frac = min(1.0, float(gen_tokens) / float(max(1, max_tokens)))
-        reward += concise_bonus * (1.0 - frac)
+    elif passed and concise_bonus > 0.0:
+        reward += concise_bonus * _concise_efficiency_factor(gen_tokens, max_tokens, concise_floor_frac)
     return float(reward)
 
 
@@ -85,9 +99,13 @@ def compute_visual_loop_reward(
     turn1_score: float,
     any_truncated: bool,
     used_tool: bool,
+    total_gen_tokens: int = 0,
+    max_total_tokens: int = 0,
     truncation_penalty: float = 0.35,
     lift_bonus: float = 0.20,
     direct_pass_bonus: float = 0.05,
+    concise_bonus: float = 0.0,
+    concise_floor_frac: float = 0.15,
 ) -> float:
     """Monotonic multi-turn interactive reward: clean pass >= tool-recovered pass >> partial lift >> failure.
 
@@ -99,6 +117,8 @@ def compute_visual_loop_reward(
     t1 = float(np.clip(turn1_score if math.isfinite(turn1_score) else 0.0, 0.0, 1.0))
     if final_passed:
         reward = 1.0 + (direct_pass_bonus if not used_tool else 0.0)
+        if not any_truncated and concise_bonus > 0.0 and max_total_tokens > 0:
+            reward += concise_bonus * _concise_efficiency_factor(total_gen_tokens, max_total_tokens, concise_floor_frac)
     else:
         reward = 0.5 * fs
         if used_tool and fs > t1:
@@ -134,11 +154,11 @@ def compute_bridge_reward(
     expected_external: int = 0,
     truncation_penalty: float = 0.35,
     concise_bonus: float = 0.12,
+    concise_floor_frac: float = 0.15,
 ) -> float:
     """Deterministic Bridge execution RL reward with external-prefix shaping and truncation/budget penalties."""
     if success:
-        frac = min(1.0, float(max(0, gen_tokens)) / float(max(1, max_generated_tokens)))
-        return float(1.0 + concise_bonus * (1.0 - frac))
+        return float(1.0 + concise_bonus * _concise_efficiency_factor(gen_tokens, max_generated_tokens, concise_floor_frac))
     fc = str(failure_category or "")
     if fc in _BRIDGE_HARD_TRUNC_FAILURES:
         return float(-truncation_penalty)
@@ -660,6 +680,9 @@ class Stage17BRLConfig:
     dual_granularity_grpo: bool = True
     dg_step_weight: float = 0.20
     paired_counterfactual_bonus: float = 0.25
+    concise_bonus: float = 0.08
+    concise_floor_frac: float = 0.15
+    truncation_penalty: float = 0.35
     record_trajectories: bool = True
     checkpoint_every: int = 10
     concurrency: int = 6
@@ -920,6 +943,9 @@ def run_stage17b_unified_rl(
                         failure_category=fc,
                         matched_external=int(grade.get("matchedExternalCalls") or 0),
                         expected_external=int(grade.get("expectedExternalCalls") or 0),
+                        truncation_penalty=cfg.truncation_penalty,
+                        concise_bonus=max(0.12, cfg.concise_bonus),
+                        concise_floor_frac=cfg.concise_floor_frac,
                     )
                     is_tr = fc in _BRIDGE_ALL_TRUNC_FAILURES
                     traj = {
@@ -1060,7 +1086,13 @@ def run_stage17b_unified_rl(
                         if is_tr:
                             truncs += 1
                         r = compute_single_turn_reward(
-                            passed=passed, score=score, gen_tokens=len(toks), max_tokens=step_max
+                            passed=passed,
+                            score=score,
+                            gen_tokens=len(toks),
+                            max_tokens=step_max,
+                            truncation_penalty=cfg.truncation_penalty,
+                            concise_bonus=cfg.concise_bonus,
+                            concise_floor_frac=cfg.concise_floor_frac,
                         )
                         rewards.append(r)
                         passes.append(passed)
@@ -1223,6 +1255,11 @@ def run_stage17b_unified_rl(
                         turn1_score=t1_score,
                         any_truncated=any_trunc,
                         used_tool=used_tool,
+                        total_gen_tokens=total_gen_toks,
+                        max_total_tokens=cfg.max_tokens * max(1, cfg.vloop_max_turns),
+                        truncation_penalty=cfg.truncation_penalty,
+                        concise_bonus=0.6 * cfg.concise_bonus,
+                        concise_floor_frac=cfg.concise_floor_frac,
                     )
                     lift = final_score - t1_score
                     traj = {
@@ -1508,6 +1545,9 @@ def main(argv: list[str] | None = None) -> int:
         dual_granularity_grpo=bool(raw.get("dual_granularity_grpo", True)),
         dg_step_weight=float(raw.get("dg_step_weight", 0.20)),
         paired_counterfactual_bonus=float(raw.get("paired_counterfactual_bonus", 0.25)),
+        concise_bonus=float(raw.get("concise_bonus", 0.08)),
+        concise_floor_frac=float(raw.get("concise_floor_frac", 0.15)),
+        truncation_penalty=float(raw.get("truncation_penalty", 0.35)),
         record_trajectories=bool(raw.get("record_trajectories", True)),
         checkpoint_every=int(raw.get("checkpoint_every", 10)),
         concurrency=int(raw.get("concurrency", 6)),

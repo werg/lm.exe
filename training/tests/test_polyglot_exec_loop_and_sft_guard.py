@@ -73,6 +73,40 @@ class TestSyntheticThinkingGuard(unittest.TestCase):
         res = _maybe_strip_synthetic_thinking(tool_msgs, force_strip=True, min_thinking_chars=5000)
         self.assertTrue(_row_has_thinking_or_tools(res))
 
+    def test_pass_only_conciseness_reward_floor_and_monotonicity(self) -> None:
+        from tinker_js.stage17b_unified_rl import compute_single_turn_reward, compute_bridge_reward
+
+        r_short = compute_single_turn_reward(
+            passed=True, score=1.0, gen_tokens=300, max_tokens=8192, concise_bonus=0.25, concise_floor_frac=0.15, truncation_penalty=0.55
+        )
+        r_healthy = compute_single_turn_reward(
+            passed=True, score=1.0, gen_tokens=1200, max_tokens=8192, concise_bonus=0.25, concise_floor_frac=0.15, truncation_penalty=0.55
+        )
+        r_mid = compute_single_turn_reward(
+            passed=True, score=1.0, gen_tokens=4096, max_tokens=8192, concise_bonus=0.25, concise_floor_frac=0.15, truncation_penalty=0.55
+        )
+        r_bloat = compute_single_turn_reward(
+            passed=True, score=1.0, gen_tokens=7800, max_tokens=8192, concise_bonus=0.25, concise_floor_frac=0.15, truncation_penalty=0.55
+        )
+        r_wrong = compute_single_turn_reward(
+            passed=False, score=0.0, gen_tokens=300, max_tokens=8192, concise_bonus=0.25, concise_floor_frac=0.15, truncation_penalty=0.55
+        )
+        r_trunc = compute_single_turn_reward(
+            passed=False, score=0.0, gen_tokens=8192, max_tokens=8192, concise_bonus=0.25, concise_floor_frac=0.15, truncation_penalty=0.55
+        )
+        # Flat floor below 15% (~1,228 toks): NEVER rewards compressing healthy CoT toward 0
+        self.assertAlmostEqual(r_short, 1.25, places=5)
+        self.assertAlmostEqual(r_healthy, 1.25, places=5)
+        self.assertGreater(r_healthy, r_mid)
+        self.assertGreater(r_mid, r_bloat)
+        self.assertGreater(r_bloat, 1.0)
+        self.assertEqual(r_wrong, 0.0)
+        self.assertAlmostEqual(r_trunc, -0.55, places=5)
+        b_ok = compute_bridge_reward(
+            success=True, gen_tokens=1000, max_generated_tokens=10240, concise_bonus=0.25, concise_floor_frac=0.15, truncation_penalty=0.55
+        )
+        self.assertAlmostEqual(b_ok, 1.25, places=5)
+
 
 class TestPolyglotExecLoopEnv(unittest.TestCase):
     def test_classify_interactive_env_routes_bugfix_and_skips_exec_json(self) -> None:
