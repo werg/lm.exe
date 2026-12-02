@@ -103,8 +103,28 @@ For **50–500-file real OSS repositories** (`training/tinker_multimodal/large_r
 
 ---
 
-## 7. Rollout Sequence
+## 7. Interactive Browser & Desktop UI Stack + Effect Recording (`ui_interaction_env.py`, `ui_capture.py`)
 
-1. **Core Modules & Unit Tests** (`effects_v2.py`, `causal_dag.py`, `effects_v2_ext.py`, `large_repo_env.py`, `shims/tinker_det_shim.c`) — *implementing now*.
-2. **Unified Zero-Mod Capture Engine (`capture_v2.py`) + Bridge & `multi_env.py` Wiring** — *immediately following Step 1*.
-3. **Wave 40 (Hard Bottlenecks + All 12 v2 Effects + Chaos Counterfactuals + Recursive `proc.exec` Subagents)** and **Wave 41 (Large 50–300-File Real OSS Repos in `LargeRepoExecLoopEnv`)** — harvested directly via `capture_v2.py` with always-on native traces.
+Unifies live visual interaction (native `ImageChunk` screenshots) with OS/network/storage/DB effect capture across both Browser and Desktop settings:
+
+1. **`BrowserUiLoopEnv` (13th Interactive Env — Headless Chrome CDP)**:
+   - Drives real unmodified OSS web apps (TodoMVC, Kanban, ARIA widget libraries, editors, full-stack HTTP+SQLite web apps) via Chrome DevTools Protocol (`Page.captureScreenshot`, `Input.dispatchMouseEvent/KeyEvent`, `Runtime.evaluate`, `Accessibility.getFullAXTree`).
+   - Tools: `ui.click`, `ui.type`, `ui.press`, `ui.select`, `ui.scroll`, `ui.eval_a11y`, plus `repo.edit` + `ui.reload` for visual-functional debugging.
+   - **Joint Effect Recording**: every recorded step captures `(screenshot_before, screenshot_after, dom_aria_delta, network_fetch_events, localStorage_delta, backend_db_delta)` + JS runtime trace!
+2. **`DesktopUiLoopEnv` (14th Interactive Env — `Xvfb` + `xdotool` + `ffmpeg -f x11grab`)**:
+   - Runs real unmodified OSS desktop GUI apps (Python `tkinter`/`ttk`, Tcl/Tk `wish`, X11/GTK/SDL/TUI-in-xterm) inside isolated per-rollout `Xvfb :N` virtual displays.
+   - Tools: `ui.click`, `ui.double_click`, `ui.drag`, `ui.type`, `ui.key`, `ui.wait`, plus `repo.edit` + `ui.relaunch` for desktop visual debugging.
+   - **Joint Effect Recording**: every recorded step captures `(x11grab_screenshot_before, x11grab_screenshot_after, window_geometry, strace_fs_db_effects, stdout_stderr)`!
+3. **Real Permissive OSS UI Data Harvesting**:
+   - Three verified task modes per real OSS app: **(a) Visual-Interactive Driving**, **(b) UI Execution / State Prediction**, and **(c) Visual-Functional Bugfix** (injected UI/layout/handler/API bugs proven to fail the recorded interaction on buggy and pass on gold).
+
+---
+
+## 8. Rollout Sequence
+
+1. **Core Modules & Unit Tests** (`effects_v2.py`, `causal_dag.py`, `effects_v2_ext.py`, `large_repo_env.py`, `ui_interaction_env.py`, `shims/tinker_det_shim.c`) — *implementing now*.
+2. **Unified Zero-Mod Capture Engine (`capture_v2.py` + `ui_capture.py`) + Bridge & `multi_env.py` Wiring** — *immediately following Step 1*.
+3. **Targeted Real-OSS Harvesting Waves (All with Always-On Native Traces + Chaos Counterfactuals)**:
+   - **Wave 40**: Hard bottlenecks (`Prolog/Forth/OCaml/Erlang/RTL/jq/long-horizon`) + all 12 v2 host effects + chaos counterfactuals + recursive `proc.exec` subagents.
+   - **Wave 41**: Large **50–300-file real OSS repos** in `LargeRepoExecLoopEnv`.
+   - **Wave 42**: Real-OSS **Browser & Desktop UI Interaction + Visual-Functional Repair** in `BrowserUiLoopEnv` & `DesktopUiLoopEnv` with recorded UI + OS/DB/network effects.
