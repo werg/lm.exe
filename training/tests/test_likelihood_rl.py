@@ -606,6 +606,29 @@ class LikelihoodRLTests(unittest.TestCase):
             saved_off = json.loads((Path(directory) / "state.json").read_text())
             self.assertNotIn("task_difficulty", saved_off)
 
+    def test_clean_reference_opsd_teacher_hint_for_self_healing_rows(self) -> None:
+        from tinker_js.likelihood_opsd_rl import build_privileged_hint_text
+
+        row = {
+            "id": "wave46-self-heal-001",
+            "privileged_teacher_hint": {
+                "clean_reference_implementation": {"parser.py": "def parse(s):\n    return s.strip().split(',')\n"},
+                "root_cause_diff": "- return s.split(' ')\n+ return s.strip().split(',')",
+                "clean_mechanistic_trace": "parse('a,b\\n') -> ['a', 'b']",
+            },
+            "verifier": {"kind": "wave46_self_heal_bugfix"},
+        }
+        msgs = [
+            {"role": "user", "content": "Fix parser.py which wrongly splits on spaces."},
+            {"role": "assistant", "content": "```python\ndef parse(s):\n    return s.strip().split(',')\n```"},
+        ]
+        hint = build_privileged_hint_text(msgs, turn_msg_index=1, row=row)
+        self.assertIn("<clean_reference_implementation>", hint)
+        self.assertIn("### parser.py", hint)
+        self.assertIn("<root_cause_diff>", hint)
+        self.assertIn("<clean_execution_trace>", hint)
+        self.assertIn("do not be misled by bugs", hint)
+
 
 if __name__ == "__main__":
     unittest.main()

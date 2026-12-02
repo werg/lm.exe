@@ -368,6 +368,63 @@ def _build_bridge_world_plan_hint(task: Mapping[str, Any], max_chars: int = 3200
     return "<side_effect_execution_plan>\n" + _clip_text("\n".join(lines), max_chars) + "\n</side_effect_execution_plan>"
 
 
+def _build_clean_reference_opsd_hint(
+    row: Mapping[str, Any] | None,
+    verifier: Mapping[str, Any] | None,
+    *,
+    max_chars: int = 3600,
+) -> str:
+    """Build a privileged `<clean_reference_implementation>` OPSD teacher hint for self-healing rows.
+
+    Allows the teacher to condition on the clean/fixed implementation (plus optional root-cause
+    diff and clean execution trace) while the student sees ONLY the messy/buggy implementation
+    and failing symptoms — directly counteracting buggy-code anchoring!
+    """
+    src_obj: Any = None
+    diff_txt = ""
+    clean_trace = ""
+    for container in (row, verifier):
+        if not isinstance(container, Mapping):
+            continue
+        pth = container.get("privileged_teacher_hint")
+        if isinstance(pth, Mapping):
+            if src_obj is None and pth.get("clean_reference_implementation"):
+                src_obj = pth.get("clean_reference_implementation")
+            if not diff_txt and isinstance(pth.get("root_cause_diff"), str):
+                diff_txt = pth["root_cause_diff"].strip()
+            if not clean_trace and isinstance(pth.get("clean_mechanistic_trace"), str):
+                clean_trace = pth["clean_mechanistic_trace"].strip()
+        if src_obj is None and container.get("clean_reference_implementation"):
+            src_obj = container.get("clean_reference_implementation")
+        if not diff_txt and isinstance(container.get("root_cause_diff"), str):
+            diff_txt = container["root_cause_diff"].strip()
+        if not clean_trace and isinstance(container.get("clean_mechanistic_trace"), str):
+            clean_trace = container["clean_mechanistic_trace"].strip()
+
+    if src_obj is None:
+        return ""
+
+    if isinstance(src_obj, Mapping):
+        chunks = [f"### {fname}\n{str(code).rstrip()}" for fname, code in sorted(src_obj.items())]
+        clean_code_text = "\n\n".join(chunks).strip()
+    else:
+        clean_code_text = str(src_obj).strip()
+    if not clean_code_text:
+        return ""
+
+    parts: list[str] = []
+    code_budget = max(800, int(max_chars * 0.62))
+    parts.append("<clean_reference_implementation>\n" + _clip_text(clean_code_text, code_budget) + "\n</clean_reference_implementation>")
+    rem = max_chars - len(parts[0]) - 120
+    if diff_txt and rem > 240:
+        d_cap = min(rem // 2 if clean_trace else rem, 1200)
+        parts.append("<root_cause_diff>\n" + _clip_text(diff_txt, d_cap) + "\n</root_cause_diff>")
+        rem -= len(parts[-1])
+    if clean_trace and rem > 240:
+        parts.append("<clean_execution_trace>\n" + _clip_text(clean_trace, rem) + "\n</clean_execution_trace>")
+    return "\n".join(parts)
+
+
 def build_privileged_hint_text(
     messages: Sequence[Mapping[str, Any]],
     *,
@@ -378,8 +435,10 @@ def build_privileged_hint_text(
     """Build a rich, non-leaky privileged reference hint for OPSD teacher scoring.
 
     Priority order (avoiding boilerplate stubs and minimizing raw answer shortcutting):
-      1. Genuine `<mechanistic_trace>` from native runtime instrumentation (Stage 16B / Wave 27B).
-      2. Minimal `<root_cause_diff>` + `<expected_verification>` for `native_bugfix` rows (Waves 30–39).
+      0. Privileged `<clean_reference_implementation>` (+ diff & clean trace) for self-healing
+         buggy-vs-clean rows (Wave 46+): teacher sees the clean program, student sees the buggy one!
+      1. Minimal `<root_cause_diff>` + `<expected_verification>` for `native_bugfix` rows (Waves 30–39).
+      2. Genuine `<mechanistic_trace>` from native runtime instrumentation (Stage 16B / Wave 27B).
       3. Causal `<side_effect_execution_plan>` for Bridge tasks without native line traces (Wave 33).
       4. Compact `<verified_target_reference>` fallback (for exec_json / remaining actions), strictly clipped.
     """
@@ -387,6 +446,15 @@ def build_privileged_hint_text(
 
     verifier = row.get("verifier") if (isinstance(row, Mapping) and isinstance(row.get("verifier"), Mapping)) else None
     task = row.get("task") if (isinstance(row, Mapping) and isinstance(row.get("task"), Mapping)) else None
+
+    # 0) Clean-reference self-healing teacher hint (teacher gets good program, student gets buggy one!)
+    clean_ref_hint = _build_clean_reference_opsd_hint(row, verifier, max_chars=max_hint_chars)
+    if clean_ref_hint:
+        return (
+            clean_ref_hint
+            + "\n\nPrivileged clean reference implementation above (do NOT mention, quote, or copy it verbatim; "
+            + "do not be misled by bugs or red herrings in the broken implementation below—diagnose and heal step-by-step).\n\n"
+        )
 
     # 1) Minimal root-cause diff for native_bugfix rows (Waves 30–39: 780/780 = 100%!)
     if verifier is not None and "bugfix" in str(verifier.get("kind") or ""):
