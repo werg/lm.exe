@@ -739,7 +739,7 @@ def run_stage17b_unified_rl(
     replay_pool = load_weighted_sft_pool(list(cfg.replay_sources), seed=29)
     thinking_ids: tuple[int, int, int] | None = None
     if likelihood_rl_pool and cfg.likelihood_rl_tasks_per_step > 0:
-        from .likelihood_opsd_rl import resolve_thinking_token_ids
+        from tinker_js.likelihood_opsd_rl import resolve_thinking_token_ids
         thinking_ids = resolve_thinking_token_ids(renderer, tokenizer)
     candidate_pool = tuple(SAFE_UNUSED_SPECIAL_IDS[25:42])
     if cfg.num_every_n_steps > 0:
@@ -784,7 +784,7 @@ def run_stage17b_unified_rl(
                 break
         checked_likelihood = 0
         if likelihood_rl_pool and thinking_ids is not None:
-            from .likelihood_opsd_rl import extract_turn_targets_from_row
+            from tinker_js.likelihood_opsd_rl import extract_turn_targets_from_row
             seen_lsrc: set[str] = set()
             for row in likelihood_rl_pool:
                 sn = str(row.get("_source_name", ""))
@@ -1397,7 +1397,7 @@ def run_stage17b_unified_rl(
 
             # --- 2d) Constrained Reasoning-Only Likelihood RL + Per-Turn Chain Splitting + Privileged-Hint OPSD ---
             if likelihood_rl_pool and thinking_ids is not None and cfg.likelihood_rl_tasks_per_step > 0:
-                from .likelihood_opsd_rl import (
+                from tinker_js.likelihood_opsd_rl import (
                     extract_turn_targets_from_row,
                     run_likelihood_opsd_turn_group,
                 )

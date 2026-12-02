@@ -28,7 +28,7 @@ from typing import Any, Mapping, Sequence
 
 import numpy as np
 
-from .multimodal_stage17 import hydrate_multimodal_messages
+from tinker_js.multimodal_stage17 import hydrate_multimodal_messages
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -372,7 +372,7 @@ def run_likelihood_opsd_turn_group(
 ) -> dict[str, Any]:
     """Execute one constrained reasoning-only likelihood RL + privileged-hint OPSD group on `turn_target`."""
     from tinker import types
-    from .stage17b_unified_rl import build_multimodal_rl_datum
+    from tinker_js.stage17b_unified_rl import build_multimodal_rl_datum
 
     _msg_model_id, _content_thinking_id, end_message_id = thinking_ids
     thinking_prompt_mi = turn_target["thinking_prompt_mi"]

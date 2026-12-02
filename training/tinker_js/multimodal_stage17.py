@@ -880,6 +880,11 @@ def run_stage17_unified_sft(
         prepared_calib = [
             item for item in prepared_num if num_task_track_name(item[0]).startswith("track_0/")
         ] or prepared_num
+        print(
+            f"[stage17] pre-rendered {len(prepared_num)} train ({len(prepared_calib)} calib) + "
+            f"{len(prepared_num_eval)} eval datums in {time.monotonic() - t0:.1f}s; starting step {start_step}...",
+            flush=True,
+        )
 
         sft_cursor = 0
         sft_order = list(rng.permutation(len(sft_pool))) if sft_pool else []
