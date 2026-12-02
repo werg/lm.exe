@@ -312,12 +312,18 @@ def build_multimodal_rl_datum(
     *,
     max_ctx: int = 65536,
     normalize_by_length: bool = True,
+    token_advantage_deltas: list[float] | None = None,
 ) -> Any | None:
     """Build a multimodal-safe Tinker `importance_sampling` Datum using `ImageChunk`-aware shifting."""
     from tinker import types
     from tinker_cookbook.supervised.common import create_rightshifted_model_input_and_leftshifted_targets
 
-    if not gen_tokens or len(gen_tokens) != len(gen_logprobs) or abs(advantage) < 1e-8:
+    has_deltas = bool(
+        token_advantage_deltas
+        and len(token_advantage_deltas) == len(gen_tokens)
+        and any(abs(float(x)) > 1e-8 for x in token_advantage_deltas)
+    )
+    if not gen_tokens or len(gen_tokens) != len(gen_logprobs) or (abs(advantage) < 1e-8 and not has_deltas):
         return None
     if int(prompt_mi.length) + len(gen_tokens) > max_ctx:
         return None
@@ -331,9 +337,14 @@ def build_multimodal_rl_datum(
         return None
 
     # Trajectory-level normalization keeps gradient magnitude steady across short vs long outputs.
-    per_tok_adv = float(advantage) / max(1.0, math.sqrt(float(n_gen))) if normalize_by_length else float(advantage)
+    norm = max(1.0, math.sqrt(float(n_gen))) if normalize_by_length else 1.0
+    per_tok_adv = float(advantage) / norm
     lp_vec = [0.0] * prefix_len + [float(x) for x in gen_logprobs]
-    adv_vec = [0.0] * prefix_len + [per_tok_adv] * n_gen
+    if has_deltas and token_advantage_deltas is not None:
+        gen_advs = [per_tok_adv + (float(d) / norm) for d in token_advantage_deltas]
+    else:
+        gen_advs = [per_tok_adv] * n_gen
+    adv_vec = [0.0] * prefix_len + gen_advs
 
     return types.Datum(
         model_input=input_mi,
@@ -683,6 +694,16 @@ class Stage17BRLConfig:
     concise_bonus: float = 0.08
     concise_floor_frac: float = 0.15
     truncation_penalty: float = 0.35
+    likelihood_rl_tasks_per_step: int = 0
+    likelihood_rl_max_turns_per_row: int = 2
+    likelihood_rl_max_thought_tokens: int = 4096
+    likelihood_rl_std_floor: float = 0.5
+    likelihood_rl_concise_nats: float = 1.5
+    opsd_coef: float = 0.0
+    opsd_clip: float = 5.0
+    opsd_ll_threshold: float = -0.5
+    opsd_center_deltas: bool = True
+    opsd_use_base_teacher: bool = False
     record_trajectories: bool = True
     checkpoint_every: int = 10
     concurrency: int = 6
@@ -691,6 +712,7 @@ class Stage17BRLConfig:
     bridge_sources: tuple[dict[str, Any], ...] = ()
     single_turn_sources: tuple[dict[str, Any], ...] = ()
     visual_loop_sources: tuple[dict[str, Any], ...] = ()
+    likelihood_rl_sources: tuple[dict[str, Any], ...] = ()
     replay_sources: tuple[dict[str, Any], ...] = ()
 
 
@@ -713,7 +735,12 @@ def run_stage17b_unified_rl(
     single_pool = load_weighted_sft_pool(list(cfg.single_turn_sources), seed=17)
     raw_vloop_pool = load_weighted_sft_pool(list(cfg.visual_loop_sources), seed=23)
     vloop_pool = [r for r in raw_vloop_pool if classify_interactive_env(r) is not None]
+    likelihood_rl_pool = load_weighted_sft_pool(list(cfg.likelihood_rl_sources), seed=31)
     replay_pool = load_weighted_sft_pool(list(cfg.replay_sources), seed=29)
+    thinking_ids: tuple[int, int, int] | None = None
+    if likelihood_rl_pool and cfg.likelihood_rl_tasks_per_step > 0:
+        from .likelihood_opsd_rl import resolve_thinking_token_ids
+        thinking_ids = resolve_thinking_token_ids(renderer, tokenizer)
     candidate_pool = tuple(SAFE_UNUSED_SPECIAL_IDS[25:42])
     if cfg.num_every_n_steps > 0:
         num_train, num_eval = build_num_datasets(
@@ -755,6 +782,22 @@ def run_stage17b_unified_rl(
                 checked_vloop += 1
             if checked_vloop >= 6:
                 break
+        checked_likelihood = 0
+        if likelihood_rl_pool and thinking_ids is not None:
+            from .likelihood_opsd_rl import extract_turn_targets_from_row
+            seen_lsrc: set[str] = set()
+            for row in likelihood_rl_pool:
+                sn = str(row.get("_source_name", ""))
+                if sn in seen_lsrc and checked_likelihood >= 4:
+                    continue
+                turns = extract_turn_targets_from_row(
+                    renderer, row, thinking_ids, effort=cfg.effort, max_ctx=cfg.max_ctx
+                )
+                if turns:
+                    seen_lsrc.add(sn)
+                    checked_likelihood += 1
+                if checked_likelihood >= 6:
+                    break
         checked_replay = 0
         for row in replay_pool[:2]:
             ds, ln = build_multimodal_sft_datums(
@@ -772,12 +815,14 @@ def run_stage17b_unified_rl(
             "bridge_pool": len(bridge_pool),
             "single_pool": len(single_pool),
             "vloop_pool": len(vloop_pool),
+            "likelihood_rl_pool": len(likelihood_rl_pool),
             "replay_pool": len(replay_pool),
             "num_train": len(num_train),
             "num_eval": len(num_eval),
             "checked_bridge": checked_bridge,
             "checked_single": checked_single,
             "checked_vloop": checked_vloop,
+            "checked_likelihood": checked_likelihood,
             "checked_replay": checked_replay,
             "shared_candidate_ids": cfg.shared_candidate_ids,
             "candidate_pool_size": len(candidate_pool),
@@ -850,6 +895,17 @@ def run_stage17b_unified_rl(
                 service_client=sc,
             )
 
+        base_teacher_sampler: Any = None
+        if (
+            likelihood_rl_pool
+            and cfg.likelihood_rl_tasks_per_step > 0
+            and cfg.opsd_coef > 0.0
+            and cfg.opsd_use_base_teacher
+        ):
+            base_teacher_sampler = sc.create_sampling_client(base_model=cfg.model)
+            if hasattr(base_teacher_sampler, "result"):
+                base_teacher_sampler = base_teacher_sampler.result()
+
         prepared_num = [
             (
                 t,
@@ -900,6 +956,12 @@ def run_stage17b_unified_rl(
             vloop_rewards: list[float] = []
             vloop_passes: list[bool] = []
             vloop_lifts: list[float] = []
+            ll_means: list[float] = []
+            ll_term_cnt = 0
+            ll_total_cnt = 0
+            ll_opsd_active = 0
+            ll_opsd_ratios: list[float] = []
+            ll_think_toks: list[float] = []
             step_all_trajs: list[dict[str, Any]] = []
             step_distill_trajs: list[dict[str, Any]] = []
 
@@ -1333,6 +1395,98 @@ def run_stage17b_unified_rl(
                             if d is not None:
                                 rl_datums.append(d)
 
+            # --- 2d) Constrained Reasoning-Only Likelihood RL + Per-Turn Chain Splitting + Privileged-Hint OPSD ---
+            if likelihood_rl_pool and thinking_ids is not None and cfg.likelihood_rl_tasks_per_step > 0:
+                from .likelihood_opsd_rl import (
+                    extract_turn_targets_from_row,
+                    run_likelihood_opsd_turn_group,
+                )
+
+                l_rows = sample_paired_batch(
+                    likelihood_rl_pool,
+                    cfg.likelihood_rl_tasks_per_step,
+                    rng,
+                    diff_sampler=diff_sampler,
+                )
+                selected_turns: list[tuple[dict[str, Any], dict[str, Any]]] = []
+                for row in l_rows:
+                    try:
+                        turns = extract_turn_targets_from_row(
+                            renderer,
+                            row,
+                            thinking_ids,
+                            effort=cfg.effort,
+                            max_ctx=cfg.max_ctx,
+                        )
+                    except Exception as exc:
+                        print(f"[stage17b-rl] likelihood turn extract skip {row.get('id')}: {exc}", flush=True)
+                        continue
+                    if not turns:
+                        continue
+                    max_t = max(1, int(cfg.likelihood_rl_max_turns_per_row))
+                    if len(turns) <= max_t:
+                        chosen = turns
+                    else:
+                        # Spread across the chain: always include an intermediate turn and/or final turn cleanly
+                        picks = sorted(
+                            set(int(i) for i in rng.choice(len(turns), size=max_t, replace=False))
+                        )
+                        chosen = [turns[i] for i in picks]
+                    for tt in chosen:
+                        selected_turns.append((row, tt))
+
+                if selected_turns:
+                    t_sampler = base_teacher_sampler if (cfg.opsd_use_base_teacher and base_teacher_sampler is not None) else sampler
+
+                    def _run_ll_turn(item: tuple[dict[str, Any], dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any]]:
+                        row_i, tt_i = item
+                        res_i = run_likelihood_opsd_turn_group(
+                            sampler,
+                            tt_i,
+                            thinking_ids,
+                            group_size=cfg.group_size,
+                            max_thought_tokens=cfg.likelihood_rl_max_thought_tokens,
+                            temperature=cfg.temperature,
+                            max_ctx=cfg.max_ctx,
+                            std_floor=cfg.likelihood_rl_std_floor,
+                            concise_bonus_nats=cfg.likelihood_rl_concise_nats,
+                            concise_floor_frac=cfg.concise_floor_frac,
+                            opsd_coef=cfg.opsd_coef,
+                            opsd_clip=cfg.opsd_clip,
+                            opsd_ll_threshold=cfg.opsd_ll_threshold,
+                            opsd_center_deltas=cfg.opsd_center_deltas,
+                            teacher_sampler=t_sampler,
+                        )
+                        return row_i, res_i
+
+                    with ThreadPoolExecutor(max_workers=min(len(selected_turns), cfg.concurrency)) as ex:
+                        futs = [ex.submit(_run_ll_turn, item) for item in selected_turns]
+                        for fut in as_completed(futs):
+                            try:
+                                row_i, res_i = fut.result()
+                            except Exception as exc:
+                                print(f"[stage17b-rl] likelihood group skip: {exc}", flush=True)
+                                continue
+                            if res_i.get("skipped"):
+                                continue
+                            rl_datums.extend(res_i.get("datums", []))
+                            ll_term_cnt += int(res_i.get("terminated_count", 0))
+                            ll_total_cnt += int(res_i.get("group_size", 0))
+                            ll_opsd_active += int(res_i.get("opsd_active", 0))
+                            if res_i.get("terminated_count", 0) > 0:
+                                ll_means.append(float(res_i["mean_ll"]))
+                            if res_i.get("opsd_active", 0) > 0:
+                                ll_opsd_ratios.append(float(res_i["opsd_mean_log_ratio"]))
+                            ll_think_toks.append(float(res_i.get("mean_think_tokens", 0.0)))
+                            if diff_sampler is not None:
+                                # Proxy pass signal for difficulty weighting: mean_ll >= -1.0
+                                m_ll = float(res_i.get("mean_ll", -200.0))
+                                diff_sampler.update(
+                                    row_i,
+                                    [m_ll >= -1.0],
+                                    [max(0.0, 1.0 + m_ll / 10.0)],
+                                )
+
             # Persist trajectories for downstream smaller-model distillation
             if cfg.record_trajectories:
                 if step_all_trajs:
@@ -1364,6 +1518,13 @@ def run_stage17b_unified_rl(
                 step_rec["vloop_reward"] = round(float(np.mean(vloop_rewards)), 4)
                 step_rec["vloop_pass"] = round(float(np.mean(vloop_passes)), 4)
                 step_rec["vloop_lift"] = round(float(np.mean(vloop_lifts)), 4)
+            if ll_total_cnt > 0:
+                step_rec["ll_mean"] = round(float(np.mean(ll_means)), 4) if ll_means else -200.0
+                step_rec["ll_term"] = f"{ll_term_cnt}/{ll_total_cnt}"
+                step_rec["ll_think_toks"] = round(float(np.mean(ll_think_toks)), 1) if ll_think_toks else 0.0
+                step_rec["opsd_active"] = ll_opsd_active
+                if ll_opsd_ratios:
+                    step_rec["opsd_log_ratio"] = round(float(np.mean(ll_opsd_ratios)), 4)
 
             # --- 3) Core execution & formal replay anchor ---
             if replay_pool and cfg.replay_every_n_steps > 0 and step % cfg.replay_every_n_steps == 0:
@@ -1423,6 +1584,8 @@ def run_stage17b_unified_rl(
                 f"s_pass={step_rec.get('single_pass', '-')} s_rew={step_rec.get('single_reward', '-')} "
                 f"trunc={step_rec.get('single_truncs', 0) + step_rec.get('bridge_truncs', 0)} "
                 f"vl_pass={step_rec.get('vloop_pass', '-')} vl_lift={step_rec.get('vloop_lift', '-')} "
+                f"ll={step_rec.get('ll_mean', '-')}({step_rec.get('ll_term', '-')}) "
+                f"opsd={step_rec.get('opsd_active', 0)} "
                 f"distill={step_rec.get('distill_saved', 0)}/{step_rec.get('traj_recorded', 0)} "
                 f"datums={step_rec.get('rl_datums', 0)} t={step_rec['elapsed_s']}s",
                 flush=True,
@@ -1553,9 +1716,20 @@ def main(argv: list[str] | None = None) -> int:
         concurrency=int(raw.get("concurrency", 6)),
         num_tracks=tuple(raw.get("num_tracks", ("0", "a", "b", "c", "d", "e", "f"))),
         strip_short_synthetic_thinking_chars=int(raw.get("strip_short_synthetic_thinking_chars", 0)),
+        likelihood_rl_tasks_per_step=int(raw.get("likelihood_rl_tasks_per_step", 0)),
+        likelihood_rl_max_turns_per_row=int(raw.get("likelihood_rl_max_turns_per_row", 2)),
+        likelihood_rl_max_thought_tokens=int(raw.get("likelihood_rl_max_thought_tokens", 4096)),
+        likelihood_rl_std_floor=float(raw.get("likelihood_rl_std_floor", 0.5)),
+        likelihood_rl_concise_nats=float(raw.get("likelihood_rl_concise_nats", 1.5)),
+        opsd_coef=float(raw.get("opsd_coef", 0.25)),
+        opsd_clip=float(raw.get("opsd_clip", 5.0)),
+        opsd_ll_threshold=raw.get("opsd_ll_threshold", -0.5),
+        opsd_center_deltas=bool(raw.get("opsd_center_deltas", True)),
+        opsd_use_base_teacher=bool(raw.get("opsd_use_base_teacher", False)),
         bridge_sources=tuple(raw.get("bridge_sources", ())),
         single_turn_sources=tuple(raw.get("single_turn_sources", ())),
         visual_loop_sources=tuple(raw.get("visual_loop_sources", ())),
+        likelihood_rl_sources=tuple(raw.get("likelihood_rl_sources", ())),
         replay_sources=tuple(raw.get("replay_sources", ())),
     )
     res = run_stage17b_unified_rl(cfg, dry_run=args.dry_run, resume=args.resume)
