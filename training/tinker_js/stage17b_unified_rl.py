@@ -781,6 +781,7 @@ class Stage17BRLConfig:
     opsd_ll_threshold: float = -0.5
     opsd_center_deltas: bool = False
     opsd_use_base_teacher: bool = False
+    specialist_teacher_checkpoints: tuple[tuple[str, str], ...] = ()
     failure_opsd_enabled: bool = True
     reference_kl_coef: float = 0.0
     reference_kl_clip: float = 20.0
@@ -799,6 +800,64 @@ class Stage17BRLConfig:
     visual_loop_sources: tuple[dict[str, Any], ...] = ()
     likelihood_rl_sources: tuple[dict[str, Any], ...] = ()
     replay_sources: tuple[dict[str, Any], ...] = ()
+
+
+def _normalize_specialist_teacher_map(raw: Any) -> tuple[tuple[str, str], ...]:
+    """Normalize a JSON dict or pair list of `{pattern: sampler_checkpoint_uri}` into a hashable tuple."""
+    if not raw:
+        return ()
+    items = raw.items() if isinstance(raw, dict) else raw
+    out: list[tuple[str, str]] = []
+    for k, v in items:
+        ks = str(k or "").strip()
+        vs = str(v or "").strip()
+        if ks and vs:
+            out.append((ks, vs))
+    return tuple(out)
+
+
+def resolve_specialist_teacher_sampler(
+    row: dict[str, Any] | None,
+    specialist_samplers: dict[str, Any] | None,
+    default_sampler: Any,
+) -> tuple[Any, str | None]:
+    """Select the most specific specialist OPSD teacher sampler for `row`, falling back to `default_sampler`.
+
+    Matches configured pattern keys (case-insensitive substring/prefix, longest key wins) against
+    the row's `_source_name`, `track`, `verifier.kind`, `language`, and `schema`. An optional
+    `"default"` key acts as a catch-all specialist fallback.
+    """
+    if not specialist_samplers:
+        return default_sampler, None
+    haystacks: list[str] = []
+    if isinstance(row, dict):
+        verifier = row.get("verifier") if isinstance(row.get("verifier"), dict) else {}
+        task = row.get("task") if isinstance(row.get("task"), dict) else {}
+        for val in (
+            row.get("_source_name"),
+            row.get("track"),
+            verifier.get("kind"),
+            row.get("language"),
+            task.get("language"),
+            row.get("schema"),
+        ):
+            s = str(val or "").strip().lower()
+            if s:
+                haystacks.append(s)
+    best_key: str | None = None
+    best_len = -1
+    for key in specialist_samplers:
+        kl = key.strip().lower()
+        if not kl or kl == "default":
+            continue
+        if any(kl in h for h in haystacks) and len(kl) > best_len:
+            best_key = key
+            best_len = len(kl)
+    if best_key is not None:
+        return specialist_samplers[best_key], best_key
+    if "default" in specialist_samplers:
+        return specialist_samplers["default"], "default"
+    return default_sampler, None
 
 
 def _resolve_vloop_max_turns(row: dict[str, Any], default_max_turns: int, *, hard_cap: int = 16) -> int:
@@ -1107,6 +1166,27 @@ def run_stage17b_unified_rl(
             if hasattr(base_teacher_sampler, "result"):
                 base_teacher_sampler = base_teacher_sampler.result()
 
+        specialist_teacher_samplers: dict[str, Any] = {}
+        spec_pairs = _normalize_specialist_teacher_map(cfg.specialist_teacher_checkpoints)
+        if cfg.opsd_coef > 0.0 and spec_pairs:
+            uri_cache: dict[str, Any] = {}
+            for pat, uri in spec_pairs:
+                if uri not in uri_cache:
+                    client = (
+                        sc.create_sampling_client(base_model=cfg.model)
+                        if uri.lower() == "base"
+                        else sc.create_sampling_client(model_path=uri)
+                    )
+                    if hasattr(client, "result"):
+                        client = client.result()
+                    uri_cache[uri] = client
+                specialist_teacher_samplers[pat] = uri_cache[uri]
+            print(
+                f"[stage17b-rl] specialist OPSD teachers active ({len(specialist_teacher_samplers)} routes, "
+                f"{len(uri_cache)} unique checkpoints): {sorted(specialist_teacher_samplers.keys())}",
+                flush=True,
+            )
+
         reference_sampler: Any = None
         if cfg.reference_kl_coef > 0.0:
             if cfg.reference_checkpoint and str(cfg.reference_checkpoint).lower() == "base":
@@ -1199,6 +1279,7 @@ def run_stage17b_unified_rl(
             ll_anchor_cnt = 0
             ref_kl_means: list[float] = []
             fail_opsd_cnt = 0
+            specialist_opsd_hits: dict[str, int] = {}
             step_all_trajs: list[dict[str, Any]] = []
             step_distill_trajs: list[dict[str, Any]] = []
             step_teacher_sampler = (
@@ -1384,8 +1465,11 @@ def run_stage17b_unified_rl(
                                 ):
                                     try:
                                         pref_msgs = list(s.get("prefix_messages") or row.get("messages", [])[:-1])
+                                        row_teacher, spec_key = resolve_specialist_teacher_sampler(
+                                            row, specialist_teacher_samplers, step_teacher_sampler
+                                        )
                                         fd, _mr = score_failure_opsd_deltas(
-                                            step_teacher_sampler,
+                                            row_teacher,
                                             renderer,
                                             row,
                                             pref_msgs,
@@ -1402,6 +1486,8 @@ def run_stage17b_unified_rl(
                                         if fd is not None:
                                             fail_deltas = fd
                                             fail_opsd_cnt += 1
+                                            if spec_key is not None:
+                                                specialist_opsd_hits[spec_key] = specialist_opsd_hits.get(spec_key, 0) + 1
                                     except Exception:
                                         pass
                                 if abs(t_adv) <= 1e-6 and fail_deltas is None:
@@ -1569,8 +1655,11 @@ def run_stage17b_unified_rl(
                                 and thinking_ids is not None
                             ):
                                 try:
+                                    row_teacher_s, spec_key_s = resolve_specialist_teacher_sampler(
+                                        row_r, specialist_teacher_samplers, step_teacher_sampler
+                                    )
                                     fd, _mr = score_failure_opsd_deltas(
-                                        step_teacher_sampler,
+                                        row_teacher_s,
                                         renderer,
                                         row_r,
                                         base_prompt_msgs,
@@ -1587,6 +1676,8 @@ def run_stage17b_unified_rl(
                                     if fd is not None:
                                         fail_deltas = fd
                                         fail_opsd_cnt += 1
+                                        if spec_key_s is not None:
+                                            specialist_opsd_hits[spec_key_s] = specialist_opsd_hits.get(spec_key_s, 0) + 1
                                 except Exception:
                                     pass
                             if abs(adv) > 1e-6 or fail_deltas is not None:
@@ -1923,8 +2014,11 @@ def run_stage17b_unified_rl(
                         selected_turns.append((row, tt))
 
                 if selected_turns:
-                    def _run_ll_turn(item: tuple[dict[str, Any], dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any]]:
+                    def _run_ll_turn(item: tuple[dict[str, Any], dict[str, Any]]) -> tuple[dict[str, Any], dict[str, Any], str | None]:
                         row_i, tt_i = item
+                        row_teacher_l, spec_key_l = resolve_specialist_teacher_sampler(
+                            row_i, specialist_teacher_samplers, step_teacher_sampler
+                        )
                         res_i = run_likelihood_opsd_turn_group(
                             sampler,
                             tt_i,
@@ -1945,19 +2039,19 @@ def run_stage17b_unified_rl(
                             opsd_clip=cfg.opsd_clip,
                             opsd_ll_threshold=cfg.opsd_ll_threshold,
                             opsd_center_deltas=cfg.opsd_center_deltas,
-                            teacher_sampler=step_teacher_sampler,
+                            teacher_sampler=row_teacher_l,
                             reference_sampler=reference_sampler,
                             reference_kl_coef=cfg.reference_kl_coef,
                             reference_kl_clip=cfg.reference_kl_clip,
                             datum_length_norm_power=cfg.datum_length_norm_power,
                         )
-                        return row_i, res_i
+                        return row_i, res_i, spec_key_l
 
                     with ThreadPoolExecutor(max_workers=min(len(selected_turns), cfg.concurrency)) as ex:
                         futs = [ex.submit(_run_ll_turn, item) for item in selected_turns]
                         for fut in as_completed(futs):
                             try:
-                                row_i, res_i = fut.result()
+                                row_i, res_i, spec_key_l = fut.result()
                             except Exception as exc:
                                 print(f"[stage17b-rl] likelihood group skip: {exc}", flush=True)
                                 continue
@@ -1968,6 +2062,10 @@ def run_stage17b_unified_rl(
                             ll_total_cnt += int(res_i.get("group_size", 0))
                             ll_loops += int(res_i.get("loop_count", 0))
                             ll_opsd_active += int(res_i.get("opsd_active", 0))
+                            if spec_key_l is not None and int(res_i.get("opsd_active", 0)) > 0:
+                                specialist_opsd_hits[spec_key_l] = specialist_opsd_hits.get(spec_key_l, 0) + int(
+                                    res_i.get("opsd_active", 0)
+                                )
                             ll_anchor_cnt += int(res_i.get("anchor_datums", 0))
                             if res_i.get("terminated_count", 0) > 0:
                                 ll_means.append(float(res_i["mean_ll"]))
@@ -2029,6 +2127,8 @@ def run_stage17b_unified_rl(
                     step_rec["opsd_log_ratio"] = round(float(np.mean(ll_opsd_ratios)), 4)
             if fail_opsd_cnt > 0:
                 step_rec["fail_opsd"] = fail_opsd_cnt
+            if specialist_opsd_hits:
+                step_rec["specialist_opsd_hits"] = dict(sorted(specialist_opsd_hits.items()))
             if ref_kl_means:
                 step_rec["ref_kl"] = round(float(np.mean(ref_kl_means)), 4)
             step_rec["loop_count"] = bridge_loops + single_loops + vloop_loops + ll_loops
@@ -2261,6 +2361,9 @@ def main(argv: list[str] | None = None) -> int:
         opsd_ll_threshold=raw.get("opsd_ll_threshold", -0.5),
         opsd_center_deltas=bool(raw.get("opsd_center_deltas", False)),
         opsd_use_base_teacher=bool(raw.get("opsd_use_base_teacher", False)),
+        specialist_teacher_checkpoints=_normalize_specialist_teacher_map(
+            raw.get("specialist_teacher_checkpoints")
+        ),
         failure_opsd_enabled=bool(raw.get("failure_opsd_enabled", True)),
         reference_kl_coef=float(raw.get("reference_kl_coef", 0.0)),
         reference_kl_clip=float(raw.get("reference_kl_clip", 20.0)),

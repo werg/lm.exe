@@ -406,6 +406,50 @@ class TestStage17BUnifiedRL(unittest.TestCase):
         self.assertFalse(_is_clean_replay_row(bad_loop))
         self.assertTrue(_is_clean_replay_row(good_row))
 
+    def test_specialist_teacher_routing_and_normalization(self) -> None:
+        from tinker_js.stage17b_unified_rl import (
+            _normalize_specialist_teacher_map,
+            resolve_specialist_teacher_sampler,
+        )
+
+        norm = _normalize_specialist_teacher_map(
+            {"wave45": "tinker://hw/s1", "wave45f_mujoco": "tinker://mujoco/s2", "  ": "ignored"}
+        )
+        self.assertEqual(norm, (("wave45", "tinker://hw/s1"), ("wave45f_mujoco", "tinker://mujoco/s2")))
+
+        default_s = object()
+        hw_s = object()
+        mj_s = object()
+        formal_s = object()
+        samplers = {"wave45": hw_s, "wave45f_mujoco": mj_s, "lean4": formal_s}
+
+        # Most specific (longest) matching key wins!
+        t, k = resolve_specialist_teacher_sampler(
+            {"track": "wave45f-mujoco-control", "verifier": {"kind": "wave45f_mujoco_control_live_v1"}},
+            samplers,
+            default_s,
+        )
+        self.assertIs(t, mj_s)
+        self.assertEqual(k, "wave45f_mujoco")
+
+        # Broader key matches other Wave 45 tracks
+        t2, k2 = resolve_specialist_teacher_sampler(
+            {"_source_name": "wave45_hardware_control", "verifier": {"kind": "wave45a_scpi_visa_live_v1"}},
+            samplers,
+            default_s,
+        )
+        self.assertIs(t2, hw_s)
+        self.assertEqual(k2, "wave45")
+
+        # Unmatched row falls back cleanly to on-policy self-teacher (`default_s`)
+        t3, k3 = resolve_specialist_teacher_sampler(
+            {"track": "wave30-python-bugfix", "language": "python"},
+            samplers,
+            default_s,
+        )
+        self.assertIs(t3, default_s)
+        self.assertIsNone(k3)
+
 
 if __name__ == "__main__":
     unittest.main()
