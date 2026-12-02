@@ -33,6 +33,25 @@ from tinker_multilang.effects_v2 import FaultInjector
 class TestUnifiedHostV2RouterAll12Families(unittest.TestCase):
     """Exercise all 12 host effect families, FaultInjector, and grade_v2_episode."""
 
+    def test_episode_rejects_absent_observations(self) -> None:
+        expected = {
+            "expected_effects": [{"operation": "fs.readText", "arguments": ["input.txt"]}],
+            "expected_world": {"fs": {"input.txt": "data"}},
+            "expected_cli": {"exitCode": 0, "stdout": "data"},
+        }
+        grade = grade_v2_episode(expected)
+        self.assertFalse(grade["passed"])
+        self.assertEqual(grade["score"], 0.0)
+        self.assertEqual(grade["checks"], {"effects": False, "world": False, "cli": False})
+        self.assertFalse(grade_v2_episode({})["passed"])
+        empty_world = {"expected_world": {"fs": {}}}
+        self.assertFalse(grade_v2_episode(empty_world, actual_world={})["passed"])
+        self.assertTrue(grade_v2_episode(empty_world, actual_world={"fs": {}})["passed"])
+        self.assertFalse(grade_v2_episode({"expected_cli": {"stdout": ""}}, actual_cli={})["passed"])
+        self.assertTrue(grade_v2_episode(
+            expected, actual_world=expected["expected_world"], check_effects=False, check_cli=False,
+        )["passed"])
+
     def test_all_12_effect_families_and_semantic_snapshot(self) -> None:
         raw_blob = b"\x89PNG\r\n\x1a\n\x00\x01\x02\x03\xff\xfe"
         raw_blob_b64 = base64.b64encode(raw_blob).decode("ascii")
@@ -295,6 +314,24 @@ class TestLiveZeroModOsCapture(unittest.TestCase):
     """Live OS-level capture under real `strace -f -y` + `LD_PRELOAD=tinker_det_shim.so`."""
 
     @unittest.skipUnless(shutil.which("strace") and shutil.which("gcc"), "strace and gcc required")
+    @unittest.skipUnless(shutil.which("strace"), "strace required")
+    def test_intermediate_binary_writes_and_rejected_open(self) -> None:
+        result = capture_unmodified_program(
+            {},
+            ["/bin/sh", "-c", r"printf '\0a' > f; cat f; (: < missing) 2>/dev/null || :; printf '\0b' >> f; cat f"],
+            "bash",
+            capture_native_trace=False,
+            use_det_shim=False,
+        )
+        self.assertTrue(result.strace_used)
+        self.assertTrue(result.deterministic_2x, result.determinism_diffs)
+        writes = [effect for effect in result.recorded_effects if effect["operation"] == "fs.writeBytes"]
+        self.assertEqual([base64.b64decode(w["arguments"][0]["base64"]) for w in writes], [b"\0a", b"\0a\0b"])
+        self.assertIn(
+            {"operation": "fs.readText", "arguments": [{"path": "missing"}], "status": "rejected", "result": {"code": "ENOENT"}},
+            result.recorded_effects,
+        )
+
     def test_live_unmodified_python_program_2x_deterministic(self) -> None:
         app_py = """\
 import hashlib

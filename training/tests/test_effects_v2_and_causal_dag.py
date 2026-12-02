@@ -592,6 +592,26 @@ class TestFaultInjectorAndCounterfactuals(unittest.TestCase):
 
 
 class TestCausalDagGrader(unittest.TestCase):
+    def test_settlement_and_outcome_semantics(self) -> None:
+        read = {"operation": "fs.readText", "arguments": ["a.txt"], "result": "data"}
+        self.assertTrue(effects_semantically_match({**read, "status": "fulfilled"}, read))
+        self.assertFalse(effects_semantically_match({**read, "status": "rejected"}, read))
+        self.assertFalse(effects_semantically_match({**read, "result": "different"}, read))
+        self.assertFalse(effects_semantically_match({"operation": read["operation"], "arguments": read["arguments"]}, read))
+        get = {"operation": "http.get", "arguments": ["http://x/api"]}
+        http_actual = {**get, "result": {"status": 200, "body": '{"b":2,"a":1}', "headers": {"X-Id": "1", "Content-Length": "13"}}}
+        http_expected = {**get, "result": {"status": 200, "body": '{"a":1,"b":2}', "headers": {"x-id": "1"}}}
+        self.assertTrue(effects_semantically_match(http_actual, http_expected))
+        self.assertFalse(effects_semantically_match(
+            {**http_actual, "result": {**http_actual["result"], "status": 503}}, http_expected,
+        ))
+
+    def test_reordered_long_trace_does_not_depend_on_python_recursion_limit(self) -> None:
+        expected = [{"operation": "fs.readText", "arguments": [f"{i}.txt"]} for i in range(1100)]
+        result = grade_causal_effect_trace(expected[::-1], expected)
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["mapping"], list(reversed(range(1100))))
+
     def test_accepts_commutative_concurrent_reads_and_disjoint_writes(self) -> None:
         expected = [
             {"operation": "env.get", "arguments": ["API_TOKEN"]},

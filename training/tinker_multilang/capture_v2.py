@@ -2150,11 +2150,6 @@ def _execute_single_capture_run(
                         p_check in compiled_artifacts or _is_runtime_noise_rel(p_check)
                     ):
                         continue
-                    # Drop non-existent root/import probe stats on .py/.so files unless explicitly in fault_rules
-                    if op == "fs.stat" and ev_args.get("exists") is False:
-                        fault_paths = {_norm_rel_path(str(r["path"])) for r in fault_rules if isinstance(r.get("path"), str)}
-                        if p_check not in fault_paths and p_check not in files:
-                            continue
                     posix_ext_events.append(
                         {
                             "operation": op,
@@ -2181,12 +2176,18 @@ def _execute_single_capture_run(
                         ]
                     else:
                         cargs = [ev_args]
+                    effect = {"operation": op, "arguments": cargs}
+                    if op == "fs.stat" and ev_args.get("exists") is False:
+                        effect["result"] = {
+                            "exists": False, "isFile": False, "isDir": False, "isSymlink": False,
+                            "size": 0, "modeOctal": None, "mtimeMs": None,
+                        }
                     seq_counter += 1
                     timed_events.append(
                         (
                             float(ev["timestamp"]) if ev["timestamp"] is not None else float(seq_counter),
                             seq_counter,
-                            {"operation": op, "arguments": cargs},
+                            effect,
                         )
                     )
 
@@ -2199,43 +2200,91 @@ def _execute_single_capture_run(
                     sandbox_dir=ws,
                     ignore_rel_paths=ignore_set,
                     allow_root_readdir=False,
+                    capture_failed_stats=True,
                 )
-                rename_srcs = {s for s, _ in rename_ts_paths}
-                rename_dsts = {d for _, d in rename_ts_paths}
+                rename_srcs = {src for src, _ in rename_ts_paths}
+                rename_dsts = {dst for _, dst in rename_ts_paths}
+                file_bytes = {rel: content.encode("utf-8") for rel, content in initial_world["fs"].items()}
+                file_bytes.update({
+                    rel: base64.b64decode(entry["base64"])
+                    for rel, entry in initial_world["binaryFs"].items()
+                })
+                unknown_writes: set[str] = set()
+                binary_paths = set(initial_world["binaryFs"]) | set(final_world["binaryFs"]) | binary_hint_paths
 
-                for ts, kind, rel, meta_info in fs_events:
-                    if _is_runtime_noise_rel(rel) or rel in compiled_artifacts:
+                # A path may hold binary data temporarily and end as text or be deleted.
+                for _, kind, rel, meta_info in fs_events:
+                    if kind == "write" and meta_info and "data" in meta_info:
+                        raw = meta_info["data"]
+                        try:
+                            raw.decode("utf-8")
+                        except UnicodeDecodeError:
+                            binary_paths.add(rel)
+                        if b"\x00" in raw:
+                            binary_paths.add(rel)
+
+                for ts, kind, rel, meta_info in sorted(fs_events, key=lambda event: event[0]):
+                    if _is_runtime_noise_rel(rel) or rel in compiled_artifacts or rel == db_rel_path:
                         continue
-                    # Skip synthetic write/unlink already captured natively as fs.rename
-                    if kind == "unlink" and rel in rename_srcs:
-                        continue
-                    if kind == "write" and meta_info is None and rel in rename_dsts:
-                        continue
-                    # Skip raw reads/writes on SQLite DB file (verified semantically via db snapshot)
-                    if db_rel_path is not None and rel == db_rel_path:
-                        continue
-                    is_bin = rel in final_world.get("binaryFs", {}) or rel in initial_world.get("binaryFs", {}) or rel in binary_hint_paths
-                    seq_counter += 1
+                    meta_info = meta_info or {}
+                    errno = meta_info.get("errno")
+                    args_spec = {"path": rel}
+                    is_bin = rel in binary_paths
                     if kind == "read":
                         op_name = "fs.readBytes" if is_bin else "fs.readText"
-                        eff = {"operation": op_name, "arguments": [{"path": rel}]}
                     elif kind == "write":
-                        if is_bin:
-                            b_entry = final_world.get("binaryFs", {}).get(rel)
-                            b64 = b_entry["base64"] if b_entry else ""
-                            eff = {"operation": "fs.writeBytes", "arguments": [{"path": rel, "base64": b64}]}
-                        else:
-                            if meta_info and "content" in meta_info:
-                                content_val = _replace_nested_str(str(meta_info["content"]), replacements)
+                        if "renamed_from" in meta_info:
+                            source = meta_info["renamed_from"]
+                            if source in file_bytes:
+                                file_bytes[rel] = file_bytes[source]
+                                unknown_writes.discard(rel)
                             else:
-                                content_val = final_world.get("fs", {}).get(rel, "")
-                            eff = {"operation": "fs.writeText", "arguments": [{"path": rel, "content": content_val}]}
+                                file_bytes.pop(rel, None)
+                                unknown_writes.add(rel)
+                            if rel in rename_dsts:
+                                continue
+                        elif "data" in meta_info:
+                            raw = meta_info["data"]
+                            if meta_info.get("append") and not meta_info.get("trunc"):
+                                if rel in unknown_writes:
+                                    continue
+                                raw = file_bytes.get(rel, b"") + raw
+                            file_bytes[rel] = raw
+                            unknown_writes.discard(rel)
+                        else:
+                            # A final snapshot cannot recover an unobserved intermediate write.
+                            file_bytes.pop(rel, None)
+                            unknown_writes.add(rel)
+                            continue
+                        if rel not in file_bytes:
+                            continue
+                        raw = file_bytes[rel]
+                        if is_bin:
+                            op_name = "fs.writeBytes"
+                            args_spec["base64"] = base64.b64encode(raw).decode("ascii")
+                        else:
+                            op_name = "fs.writeText"
+                            args_spec["content"] = _replace_nested_str(raw.decode("utf-8"), replacements)
                     elif kind == "unlink":
-                        eff = {"operation": "fs.unlink", "arguments": [{"path": rel}]}
+                        op_name = "fs.unlink"
+                        if not errno:
+                            file_bytes.pop(rel, None)
+                            unknown_writes.discard(rel)
+                            if rel in rename_srcs:
+                                continue
                     elif kind == "readdir":
-                        eff = {"operation": "fs.readdir", "arguments": [{"path": rel}]}
+                        op_name = "fs.readdir"
+                    elif kind == "stat" and errno != "ENOENT":
+                        op_name = "fs.stat"
+                    elif kind == "open":
+                        op_name = "fs.open"
+                        args_spec["flags"] = meta_info["flags"]
                     else:
                         continue
+                    eff = {"operation": op_name, "arguments": [args_spec]}
+                    if errno:
+                        eff.update(status="rejected", result={"code": errno})
+                    seq_counter += 1
                     timed_events.append((float(ts), seq_counter, eff))
 
                 # Parse child execve events with normalized argv
@@ -2756,12 +2805,12 @@ def grade_v2_episode(
         exp_effects = (
             expected_capture.get("recorded_effects")
             if "recorded_effects" in expected_capture
-            else expected_capture.get("expected_effects", [])
+            else expected_capture.get("expected_effects")
         )
         exp_world = (
             expected_capture.get("final_world")
             if "final_world" in expected_capture
-            else expected_capture.get("expected_world", {})
+            else expected_capture.get("expected_world")
         )
         exp_cli = expected_capture.get("expected_cli") or expected_capture.get("cli")
     else:
@@ -2771,8 +2820,20 @@ def grade_v2_episode(
     details: dict[str, Any] = {}
     failures: list[str] = []
 
+    for name, enabled, expected, actual in (
+        ("effects", check_effects, exp_effects, actual_effects),
+        ("world", check_world, exp_world, actual_world),
+        ("cli", check_cli, exp_cli, actual_cli),
+    ):
+        if enabled and expected is not None and actual is None:
+            checks[name] = False
+            failures.append(f"Missing actual {name} observation")
+        elif enabled and expected is None and actual is not None:
+            checks[name] = False
+            failures.append(f"Missing expected {name} observation")
+
     # 1. Causal-DAG Effect Trace
-    if check_effects and actual_effects is not None:
+    if check_effects and exp_effects is not None and actual_effects is not None:
         eff_res = grade_causal_effect_trace(
             actual_effects,
             list(exp_effects or []),
@@ -2787,76 +2848,44 @@ def grade_v2_episode(
 
     # 2. Semantic World State
     if check_world and actual_world is not None and isinstance(exp_world, dict):
-        # 2a. Text FS
-        if "fs" in exp_world:
-            fs_cmp = _compare_text_fs(actual_world.get("fs") or {}, exp_world.get("fs") or {})
-            checks["fs"] = fs_cmp["passed"]
-            details["fs"] = fs_cmp
-            if not fs_cmp["passed"]:
-                failures.append(f"Text FS mismatch: {fs_cmp['diffs']}")
-
-        # 2b. Binary FS (SHA-256 + byteLength)
-        exp_bin = exp_world.get("binaryFs") if "binaryFs" in exp_world else exp_world.get("fsBytes")
-        if exp_bin is not None:
-            act_bin = actual_world.get("binaryFs") if "binaryFs" in actual_world else (actual_world.get("fsBytes") or {})
-            bin_cmp = compare_binary_fs_snapshots(act_bin or {}, exp_bin or {})
-            checks["binaryFs"] = bin_cmp["passed"]
-            details["binaryFs"] = bin_cmp
-            if not bin_cmp["passed"]:
-                failures.append(f"Binary FS mismatch: {bin_cmp['diffs']}")
-
-        # 2c. POSIX extended metadata (symlinks, modes, activeLocks)
-        if "posixFs" in exp_world:
-            posix_cmp = _compare_posix_fs_snapshots(actual_world.get("posixFs") or {}, exp_world.get("posixFs") or {})
-            checks["posixFs"] = posix_cmp["passed"]
-            details["posixFs"] = posix_cmp
-            if not posix_cmp["passed"]:
-                failures.append(f"POSIX FS metadata mismatch: {posix_cmp['diffs']}")
-
-        # 2d. SQLite DB table snapshot
-        exp_db = exp_world.get("db") if "db" in exp_world else exp_world.get("sqlite")
-        if exp_db is not None:
-            act_db = actual_world.get("db") if "db" in actual_world else (actual_world.get("sqlite") or {})
-            db_cmp = compare_db_snapshots(act_db or {}, exp_db or {}, ignore_row_order=ignore_db_row_order)
-            checks["db"] = db_cmp["passed"]
-            details["db"] = db_cmp
-            if not db_cmp["passed"]:
-                failures.append(f"SQLite DB mismatch: {db_cmp['diffs']}")
-
-        # 2e. Message Queue snapshot
-        if "mq" in exp_world:
-            mq_cmp = _compare_mq_snapshots(actual_world.get("mq") or {}, exp_world.get("mq") or {})
-            checks["mq"] = mq_cmp["passed"]
-            details["mq"] = mq_cmp
-            if not mq_cmp["passed"]:
-                failures.append(f"MQ snapshot mismatch: {mq_cmp['diffs']}")
-
-        # 2f. Full-Stack DOM + localStorage snapshot
-        if "fullStack" in exp_world:
-            fstack_cmp = _compare_full_stack_snapshots(
-                actual_world.get("fullStack") or {}, exp_world.get("fullStack") or {}
-            )
-            checks["fullStack"] = fstack_cmp["passed"]
-            details["fullStack"] = fstack_cmp
-            if not fstack_cmp["passed"]:
-                failures.append(f"Full-stack DOM/storage mismatch: {fstack_cmp['diffs']}")
+        for name, alias, compare in (
+            ("fs", "fs", _compare_text_fs),
+            ("binaryFs", "fsBytes", compare_binary_fs_snapshots),
+            ("posixFs", "posixFs", _compare_posix_fs_snapshots),
+            ("db", "sqlite", compare_db_snapshots),
+            ("mq", "mq", _compare_mq_snapshots),
+            ("fullStack", "fullStack", _compare_full_stack_snapshots),
+        ):
+            if name not in exp_world and alias not in exp_world:
+                continue
+            expected = exp_world.get(name, exp_world.get(alias))
+            actual = actual_world.get(name, actual_world.get(alias))
+            if not isinstance(expected, dict) or not isinstance(actual, dict):
+                checks[name] = False
+                failures.append(f"Missing or invalid {name} world section")
+                continue
+            options = {"ignore_row_order": ignore_db_row_order} if name == "db" else {}
+            comparison = compare(actual, expected, **options)
+            checks[name] = comparison["passed"]
+            details[name] = comparison
+            if not comparison["passed"]:
+                failures.append(f"{name} mismatch: {comparison['diffs']}")
 
     # 3. CLI Exit / Stdout / Stderr
     if check_cli and exp_cli is not None and actual_cli is not None:
         cli_diffs: list[str] = []
-        exp_rc = int(exp_cli.get("exitCode", exp_cli.get("exit_code", 0)))
-        act_rc = int(actual_cli.get("exitCode", actual_cli.get("exit_code", 0)))
-        if act_rc != exp_rc:
+        exp_rc = exp_cli.get("exitCode", exp_cli.get("exit_code"))
+        act_rc = actual_cli.get("exitCode", actual_cli.get("exit_code"))
+        if exp_rc is not None and act_rc != exp_rc:
             cli_diffs.append(f"exitCode {act_rc} != {exp_rc}")
 
-        exp_out = str(exp_cli.get("stdout", ""))
-        act_out = str(actual_cli.get("stdout", ""))
-        if act_out != exp_out and not semantic_json_equal(act_out, exp_out):
-            cli_diffs.append(f"stdout {act_out!r} != {exp_out!r}")
+        if "stdout" in exp_cli:
+            exp_out, act_out = exp_cli["stdout"], actual_cli.get("stdout")
+            if act_out != exp_out and not semantic_json_equal(act_out, exp_out):
+                cli_diffs.append(f"stdout {act_out!r} != {exp_out!r}")
 
-        if not ignore_stderr:
-            exp_err = str(exp_cli.get("stderr", ""))
-            act_err = str(actual_cli.get("stderr", ""))
+        if not ignore_stderr and "stderr" in exp_cli:
+            exp_err, act_err = exp_cli["stderr"], actual_cli.get("stderr")
             if act_err != exp_err:
                 cli_diffs.append(f"stderr {act_err!r} != {exp_err!r}")
 
@@ -2867,10 +2896,11 @@ def grade_v2_episode(
 
     total = len(checks)
     passed_cnt = sum(1 for ok in checks.values() if ok)
-    passed = len(failures) == 0
+    if total == 0:
+        failures.append("No episode observations were checked")
     return {
-        "passed": passed,
-        "score": 1.0 if total == 0 else (passed_cnt / total),
+        "passed": not failures,
+        "score": passed_cnt / total if total else 0.0,
         "checks": checks,
         "failures": failures,
         "details": details,

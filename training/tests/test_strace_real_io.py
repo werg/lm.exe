@@ -61,6 +61,14 @@ def _replay_exported(exported: dict) -> dict:
     return grade
 
 
+def _is_optional_curl_probe(call: dict) -> bool:
+    return (
+        call["status"] == "rejected"
+        and call["operation"] in ("fs.readText", "fs.stat")
+        and call["arguments"] in ([".curlrc"], [".config/curlrc"], [".ssh/known_hosts"])
+    )
+
+
 class TestStraceChronologicalInterleaving(unittest.TestCase):
     """Prove exact chronological interleaving: FS read -> HTTP GET -> FS write -> HTTP POST -> FS unlink."""
 
@@ -77,7 +85,7 @@ class TestStraceChronologicalInterleaving(unittest.TestCase):
                 if c["operation"] == "http.request"
                 else c["arguments"][0],
             )
-            for c in calls
+            for c in calls if not _is_optional_curl_probe(c)
         ]
         # Exact chronological order (NOT all reads first, all writes last!)
         self.assertEqual(
@@ -312,6 +320,7 @@ rm -f locks/job.lock
 printf 'BASH_INTERLEAVED:%s\n' "$committed"
 '''
         iw, hf = self._common_world_and_http()
+        iw["fs"]["out/.keep"] = ""
         task = {
             "id": "test-strace-bash-interleaved",
             "family": "test-strace-bash",
@@ -417,7 +426,10 @@ print("LUA_OK:" .. body)
             ],
         }
         exported = export_multilang_example(task, trace_format="compact")
-        calls = [(c["operation"], c["arguments"][0] if c["operation"] != "http.request" else "GET") for c in exported["task"]["fixture"]["calls"]]
+        calls = [
+            (c["operation"], c["arguments"][0] if c["operation"] != "http.request" else "GET")
+            for c in exported["task"]["fixture"]["calls"] if not _is_optional_curl_probe(c)
+        ]
         self.assertEqual(
             calls,
             [
@@ -598,6 +610,41 @@ printf 'LIST=%s FIRST=%s\n' "$list" "$first"
             snap = _snapshot_sandbox_fs(p, set())
             self.assertNotEqual(snap["b1.bin"], snap["b2.bin"])
             self.assertTrue(snap["b1.bin"].startswith("base64:"))
+
+
+    def test_bash_append_checkpoints_and_failed_read_replay(self) -> None:
+        task = {
+            "id": "test-strace-bash-append",
+            "family": "test-strace-bash",
+            "language": "bash",
+            "executionKind": "cli",
+            "worldMode": "stateful",
+            "realIo": True,
+            "source": (
+                "exec {append_fd}>>a.txt\n"
+                'printf first >&"$append_fd"\n'
+                "cat a.txt\n"
+                "head -c 1 missing.txt 2>/dev/null || printf handled\n"
+                'printf final >&"$append_fd"\n'
+                "cat a.txt\n"
+            ),
+            "initialWorld": {"fs": {"a.txt": "start"}},
+        }
+        exported = export_multilang_example(task, trace_format="compact")
+        self.assertEqual(exported["task"]["expectedCli"]["stdout"], "startfirsthandledstartfirstfinal")
+        calls = exported["task"]["fixture"]["calls"]
+        self.assertEqual(
+            [(c["operation"], c["arguments"], c["status"]) for c in calls],
+            [
+                ("fs.writeText", ["a.txt", "startfirst"], "fulfilled"),
+                ("fs.readText", ["a.txt"], "fulfilled"),
+                ("fs.readText", ["missing.txt"], "rejected"),
+                ("fs.writeText", ["a.txt", "startfirstfinal"], "fulfilled"),
+                ("fs.readText", ["a.txt"], "fulfilled"),
+            ],
+        )
+        self.assertEqual(calls[-1]["result"], "startfirstfinal")
+        self.assertTrue(_replay_exported(exported)["success"])
 
 
 if __name__ == "__main__":

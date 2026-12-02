@@ -520,30 +520,54 @@ def _canonicalize_net_args(op: str, args: list[Any]) -> dict[str, Any] | None:
     return None
 
 
+def _effect_outcomes_match(
+    actual: dict[str, Any], expected: dict[str, Any], operation: str, *, strict_http_body_bytes: bool
+) -> bool:
+    status = expected.get("status", "fulfilled")
+    if actual.get("status", "fulfilled") != status:
+        return False
+
+    expected_key = next((key for key in ("result", "value") if key in expected), None)
+    if expected_key is None:
+        # Some native observations only capture the request and its settlement status.
+        return True
+    actual_key = next((key for key in ("result", "value") if key in actual), None)
+    if actual_key is None:
+        return False
+
+    a_result, e_result = actual[actual_key], expected[expected_key]
+    if isinstance(a_result, dict) and isinstance(e_result, dict):
+        if status == "rejected" and set(e_result) == {"code"}:
+            # Native errno and host error text can differ for the same failure.
+            return a_result.get("code") == e_result["code"]
+        if operation in ("http.get", "http.request") and "body" in e_result and "body" in a_result:
+            defaults = {"connection", "content-length", "date", "server", "transfer-encoding"}
+            a_headers = {k: v for k, v in _normalize_headers_dict(a_result.get("headers")).items() if k not in defaults}
+            e_headers = {k: v for k, v in _normalize_headers_dict(e_result.get("headers")).items() if k not in defaults}
+            a_body, e_body = a_result["body"], e_result["body"]
+            return (
+                _http_headers_match(a_headers, e_headers, has_body=bool(a_body) or bool(e_body))
+                and _http_bodies_match(a_body, e_body, strict_bytes=strict_http_body_bytes)
+                and _semantic_flat_equal(
+                    {k: v for k, v in a_result.items() if k not in {"headers", "body"}},
+                    {k: v for k, v in e_result.items() if k not in {"headers", "body"}},
+                )
+            )
+    return _semantic_flat_equal(a_result, e_result)
+
+
 def effects_semantically_match(
     actual: dict[str, Any],
     expected: dict[str, Any],
     *,
     strict_http_body_bytes: bool = False,
 ) -> bool:
-    """Compare two recorded host effects by canonical op and semantic arguments."""
+    """Compare operation, arguments, settlement and the recorded semantic result."""
     a_op, a_args = _extract_op_args(actual)
     e_op, e_args = _extract_op_args(expected)
-
-    # Treat http.get and GET http.request as semantically equivalent
-    if a_op != e_op:
-        if {a_op, e_op} == {"http.get", "http.request"}:
-            a_req = _normalize_http_request(a_op, a_args)
-            e_req = _normalize_http_request(e_op, e_args)
-            if a_req is None or e_req is None:
-                return False
-            has_body = bool(a_req["body"]) or bool(e_req["body"])
-            return (
-                a_req["method"] == e_req["method"]
-                and a_req["url"] == e_req["url"]
-                and _http_headers_match(a_req["headers"], e_req["headers"], has_body=has_body)
-                and _http_bodies_match(a_req["body"], e_req["body"], strict_bytes=strict_http_body_bytes)
-            )
+    if a_op != e_op and {a_op, e_op} != {"http.get", "http.request"}:
+        return False
+    if not _effect_outcomes_match(actual, expected, e_op, strict_http_body_bytes=strict_http_body_bytes):
         return False
 
     if a_op in ("http.request", "http.get"):
@@ -958,15 +982,18 @@ def grade_causal_effect_trace(
         pure_proc_commands=pure_proc_commands,
     )
 
-    if n_exp == 0 and n_act == 0:
+    if n_exp == n_act and all(
+        effects_semantically_match(actual, expected, strict_http_body_bytes=strict_http_body_bytes)
+        for actual, expected in zip(actual_effects, expected_effects)
+    ):
         return {
             "passed": True,
-            "matched_count": 0,
-            "expected_count": 0,
-            "actual_count": 0,
+            "matched_count": n_exp,
+            "expected_count": n_exp,
+            "actual_count": n_act,
             "first_violation": None,
             "causal_dag_edges": minimal_edges,
-            "mapping": [],
+            "mapping": list(range(n_exp)),
         }
 
     # Precompute compatibility matrix: compat[act_i] = list of matching exp_j
@@ -1011,7 +1038,7 @@ def grade_causal_effect_trace(
 
         a_op, _ = _extract_op_args(actual_effects[act_idx])
         unmatched_compatible = [j for j in compat[act_idx] if not (matched_mask & (1 << j))]
-        if unmatched_compatible:
+        if unmatched_compatible and all(pred_masks[j] & ~matched_mask for j in unmatched_compatible):
             target = unmatched_compatible[0]
             missing_preds = sorted(p for p in full_preds[target] if not (matched_mask & (1 << p)))
             first_pred = missing_preds[0]
@@ -1035,43 +1062,38 @@ def grade_causal_effect_trace(
             "message": f"Effect at actual[{act_idx}] ({a_op}) does not match any remaining expected effect",
         }
 
-    def _dfs(act_idx: int, matched_mask: int, mapping: list[int]) -> bool:
-        nonlocal best_depth, best_violation, solution_mapping
-        if act_idx == n_act:
-            if matched_mask == (1 << n_exp) - 1:
-                solution_mapping = list(mapping)
-                return True
-            if act_idx > best_depth:
-                best_depth = act_idx
-                best_violation = _describe_violation(act_idx, matched_mask)
-            return False
+    # Use an explicit backtracking stack so episode length is independent of Python's recursion limit.
+    stack = [(0, iter(compat[0] if n_act else ()))]
+    mapping: list[int] = []
+    passed = False
+    while stack:
+        act_idx = len(mapping)
+        matched_mask, candidates = stack[-1]
+        if act_idx == n_act and matched_mask == (1 << n_exp) - 1:
+            solution_mapping = list(mapping)
+            passed = True
+            break
 
-        if (act_idx, matched_mask) in failed_states:
-            return False
-
-        ready_matches = [
-            e_idx
-            for e_idx in compat[act_idx]
-            if not (matched_mask & (1 << e_idx)) and (pred_masks[e_idx] & ~matched_mask) == 0
-        ]
-
-        if not ready_matches:
+        for e_idx in candidates:
+            bit = 1 << e_idx
+            if matched_mask & bit or pred_masks[e_idx] & ~matched_mask:
+                continue
+            next_mask = matched_mask | bit
+            if (act_idx + 1, next_mask) in failed_states:
+                continue
+            mapping.append(e_idx)
+            next_idx = act_idx + 1
+            stack.append((next_mask, iter(compat[next_idx] if next_idx < n_act else ())))
+            break
+        else:
             if act_idx > best_depth:
                 best_depth = act_idx
                 best_violation = _describe_violation(act_idx, matched_mask)
             failed_states.add((act_idx, matched_mask))
-            return False
+            stack.pop()
+            if mapping:
+                mapping.pop()
 
-        for e_idx in ready_matches:
-            mapping.append(e_idx)
-            if _dfs(act_idx + 1, matched_mask | (1 << e_idx), mapping):
-                return True
-            mapping.pop()
-
-        failed_states.add((act_idx, matched_mask))
-        return False
-
-    passed = _dfs(0, 0, [])
     if passed:
         return {
             "passed": True,
