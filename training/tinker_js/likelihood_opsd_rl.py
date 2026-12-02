@@ -124,32 +124,54 @@ def resolve_thinking_token_ids(renderer: Any, tokenizer: Any) -> tuple[int, int,
 
 
 def _compact_repetitive_trace_lines(trace: str) -> str:
-    """Collapse consecutive or heavily repeated trace lines so OPSD teacher prompts never model repetition loops."""
+    """Collapse single-line and multi-line (period 1..8) cyclic repeats in OPSD teacher hints."""
     lines = trace.splitlines()
     if len(lines) < 4:
         return trace
+
+    # Pass 1: Collapse consecutive multi-line periodic blocks (period 1..8, repeating >= 2 times)
+    norms = [" ".join(ln.split()) for ln in lines]
+    collapsed: list[str] = []
+    i = 0
+    n = len(lines)
+    while i < n:
+        matched_period = 0
+        matched_reps = 0
+        for p in range(1, 9):
+            if i + 2 * p > n:
+                break
+            block = norms[i : i + p]
+            if not any(len(b) >= 6 for b in block):
+                continue
+            reps = 1
+            while i + (reps + 1) * p <= n and norms[i + reps * p : i + (reps + 1) * p] == block:
+                reps += 1
+            if (p == 1 and reps >= 3) or (p >= 2 and reps >= 2):
+                matched_period = p
+                matched_reps = reps
+                break
+        if matched_period == 1:
+            collapsed.append(f"{lines[i]}  # (repeated x{matched_reps})")
+            i += matched_reps
+        elif matched_period >= 2:
+            collapsed.extend(lines[i : i + matched_period])
+            collapsed.append(f"# ... ({matched_period}-line cycle repeated x{matched_reps})")
+            i += matched_period * matched_reps
+        else:
+            collapsed.append(lines[i])
+            i += 1
+
+    # Pass 2: Cap non-adjacent duplicate lines (>= 16 chars) at 3 occurrences
     out: list[str] = []
     seen_counts: Counter[str] = Counter()
-    i = 0
-    while i < len(lines):
-        ln = lines[i]
+    for ln in collapsed:
         norm = " ".join(ln.split())
-        j = i + 1
-        while j < len(lines) and " ".join(lines[j].split()) == norm:
-            j += 1
-        run_len = j - i
-        if run_len >= 3 and len(norm) >= 8:
-            out.append(f"{ln}  # (repeated x{run_len})")
-            seen_counts[norm] += run_len
-        else:
-            for k in range(i, j):
-                seen_counts[norm] += 1
-                if len(norm) >= 16 and seen_counts[norm] > 4:
-                    if seen_counts[norm] == 5:
-                        out.append(f"# ... (further repetitions of `{norm[:60]}` omitted)")
-                    continue
-                out.append(lines[k])
-        i = j
+        seen_counts[norm] += 1
+        if len(norm) >= 16 and seen_counts[norm] > 3:
+            if seen_counts[norm] == 4:
+                out.append(f"# ... (further repetitions of `{norm[:60]}` omitted)")
+            continue
+        out.append(ln)
     return "\n".join(out)
 
 
@@ -303,13 +325,107 @@ def _extract_existing_trace(messages: Sequence[Mapping[str, Any]]) -> str:
 
 
 def _clip_text(text: str, max_chars: int) -> str:
+    """Clip text cleanly on line boundaries so teacher hints never break mid-escape or mid-token."""
     if len(text) <= max_chars:
         return text
-    marker = "\n... [truncated] ...\n"
+    marker = "\n... [clipped for brevity] ...\n"
     keep = max(0, max_chars - len(marker))
-    h = keep // 2
+    if keep <= 80:
+        return text[:max_chars]
+    h = int(keep * 0.65)
     t = keep - h
-    return (text[:h] + marker + text[-t:]) if t > 0 else text[:max_chars]
+    head_cut = text.rfind("\n", 0, h)
+    head = text[: head_cut if head_cut > h // 2 else h]
+    tail_start = len(text) - t
+    tail_cut = text.find("\n", tail_start)
+    tail = text[(tail_cut + 1) if (0 <= tail_cut < len(text) - t // 3) else tail_start :]
+    return head + marker + tail
+
+
+def _format_structured_reference_hint(
+    raw_text: str,
+    verifier: Mapping[str, Any] | None = None,
+    max_chars: int = 2400,
+) -> tuple[str, str] | None:
+    """Parse JSON-wrapped gold targets (e.g., Waves 43/44/45/46) into clean, unescaped teacher outlines.
+
+    Avoids feeding raw escaped `\\n` JSON strings or verbose repetitive JSON command arrays to the OPSD teacher.
+    Returns `(xml_tag_name, body_text)` or `None` if `raw_text` is not a structured JSON object.
+    """
+    fenced = _extract_fenced_code(raw_text)
+    body = fenced[1].strip() if fenced else raw_text.strip()
+    if not body.startswith("{"):
+        return None
+    try:
+        obj = json.loads(body)
+    except Exception:
+        return None
+    if not isinstance(obj, dict) or not obj:
+        return None
+
+    lines: list[str] = []
+    # 1. Fault / diagnosis summary (never raw JSON syntax)
+    diag = obj.get("diagnosis")
+    if isinstance(diag, Mapping):
+        for k, v in diag.items():
+            lines.append(f"- diagnosis.{k}: {v}")
+    for key in ("fault_mechanism", "root_cause", "actual_behavior", "intended_behavior", "chosen_action", "strategy"):
+        if key in obj and obj[key] not in (None, ""):
+            lines.append(f"- {key}: {obj[key]}")
+    if "exit_code" in obj:
+        lines.append(f"- expected_exit_code: {obj['exit_code']}")
+
+    # 2. Compact shell / instrument command plans (list of argv lists or dicts -> 1 clean line each!)
+    for cmd_key in ("commands", "recovery_commands", "scpi_commands", "steps", "actions", "sequence"):
+        cmds = obj.get(cmd_key)
+        if isinstance(cmds, list) and cmds:
+            lines.append(f"{cmd_key}:")
+            for idx, item in enumerate(cmds[:16], start=1):
+                if isinstance(item, list):
+                    lines.append(f"  {idx}. {' '.join(str(x) for x in item)}")
+                elif isinstance(item, Mapping):
+                    compact = ", ".join(f"{ik}={iv}" for ik, iv in list(item.items())[:6])
+                    lines.append(f"  {idx}. {compact}")
+                else:
+                    lines.append(f"  {idx}. {item}")
+            if len(cmds) > 16:
+                lines.append(f"  ... ({len(cmds) - 16} more entries)")
+
+    # 3. Unescape embedded source code / SQL / patch strings cleanly (avoiding raw `\\n` JSON noise!)
+    code_keys = ("c_source", "source", "code", "patch", "sql", "script", "heal_script", "python_code", "verilog", "ir")
+    for ck in code_keys:
+        val = obj.get(ck)
+        if isinstance(val, str) and len(val.strip()) >= 20:
+            code_clean = val.strip()
+            # Drop boilerplate event-emitter harness helper if present so the teacher sees the real logic
+            marker = "static void emit_ev("
+            if marker in code_clean:
+                end_brace = code_clean.find("\n}\n", code_clean.find(marker))
+                if end_brace > 0:
+                    code_clean = code_clean[: code_clean.find(marker)].rstrip() + "\n/* emit_ev helper omitted */\n" + code_clean[end_brace + 3 :].lstrip()
+            lines.append(f"### {ck}\n{_clip_text(_compact_repetitive_trace_lines(code_clean), max(600, max_chars - 500))}")
+
+    # 4. Remaining compact scalar/summary fields (e.g., measurements, expected_summary)
+    if isinstance(verifier, Mapping):
+        if verifier.get("expected_diagnosis") and not any("diagnosis" in ln for ln in lines):
+            lines.append(f"- expected_diagnosis: {verifier['expected_diagnosis']}")
+        if isinstance(verifier.get("expected_summary"), Mapping):
+            lines.append(f"- expected_summary: {json.dumps(verifier['expected_summary'], ensure_ascii=False)[:300]}")
+    for k, v in obj.items():
+        if k in {"diagnosis", "fault_mechanism", "root_cause", "actual_behavior", "intended_behavior", "chosen_action", "strategy", "exit_code", "commands", "recovery_commands", "scpi_commands", "steps", "actions", "sequence", *code_keys}:
+            continue
+        if isinstance(v, (bool, int, float, str)):
+            sv = str(v)
+            if len(sv) <= 180:
+                lines.append(f"- {k}: {sv}")
+        elif isinstance(v, Mapping) and len(v) <= 8:
+            lines.append(f"- {k}: {json.dumps(v, ensure_ascii=False)[:220]}")
+
+    if not lines:
+        return None
+    body_out = _clip_text(_compact_repetitive_trace_lines("\n".join(lines)), max_chars)
+    tag = "fault_diagnosis_hint" if any(k in obj for k in ("fault_mechanism", "buggy_fails")) else "privileged_solution_outline"
+    return tag, body_out
 
 
 def _extract_fenced_code(text: str) -> tuple[str, str] | None:
@@ -551,7 +667,7 @@ def build_privileged_hint_text(
     task = row.get("task") if (isinstance(row, Mapping) and isinstance(row.get("task"), Mapping)) else None
 
     # 0) Clean-reference self-healing teacher hint (teacher gets good program, student gets buggy one!)
-    clean_ref_hint = _build_clean_reference_opsd_hint(row, verifier, max_chars=max_hint_chars)
+    clean_ref_hint = _build_clean_reference_opsd_hint(row, verifier, max_chars=max(max_hint_chars, 5600))
     if clean_ref_hint:
         return (
             clean_ref_hint
@@ -583,9 +699,13 @@ def build_privileged_hint_text(
             )
 
     # 2) Authentic native mechanistic trace:
-    #    (a) in-row genuine trace (Stage 16B / Wave 27B; rejects boilerplate stubs!), OR
+    #    (a) in-row genuine trace (Stage 16B / Wave 27B / Wave 46 `row['mechanistic_trace']`; rejects boilerplate stubs!), OR
     #    (b) enriched real runtime execution trace sidecar (`runs/clean-slate-v1-bootstrap/privileged_traces.jsonl`)!
     trace = _extract_existing_trace(messages)
+    if not trace and isinstance(row, Mapping):
+        raw_row_trace = str(row.get("mechanistic_trace") or "").strip()
+        if raw_row_trace and not is_boilerplate_thinking_stub(raw_row_trace):
+            trace = raw_row_trace
     if not trace and isinstance(row, Mapping):
         rid = str(row.get("id") or "").strip()
         if rid:
@@ -608,21 +728,33 @@ def build_privileged_hint_text(
         if plan_hint:
             sections.append(plan_hint)
 
-    # 4) Compact verified target / remaining-actions summary (for exec_json & Wave 33 step guidance)
+    # 4) Compact structured solution outline (for JSON-wrapped targets like Waves 43/44/45/46)
+    #    or clipped fallback reference for remaining actions.
     rem_actions: list[str] = []
+    raw_last_action = ""
     for idx in range(turn_msg_index, len(messages)):
         m = messages[idx]
         if m.get("role") == "assistant":
             s = _extract_visible_action_summary(m)
             if s:
+                raw_last_action = s
                 rem_actions.append(f"[step {len(rem_actions) + 1}] {s}")
     if rem_actions:
-        rem_text = "\n".join(rem_actions)
         rem_cap = max_hint_chars - sum(len(x) for x in sections) - 160
         if rem_cap > 200:
-            sections.append(
-                "<verified_target_reference>\n" + _clip_text(rem_text, rem_cap) + "\n</verified_target_reference>"
+            structured = (
+                _format_structured_reference_hint(raw_last_action, verifier=verifier, max_chars=rem_cap)
+                if len(rem_actions) == 1
+                else None
             )
+            if structured is not None:
+                stag, sbody = structured
+                sections.append(f"<{stag}>\n{sbody}\n</{stag}>")
+            else:
+                rem_text = _compact_repetitive_trace_lines("\n".join(rem_actions))
+                sections.append(
+                    "<verified_target_reference>\n" + _clip_text(rem_text, rem_cap) + "\n</verified_target_reference>"
+                )
 
     if not sections:
         return ""

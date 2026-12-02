@@ -411,6 +411,45 @@ class TestLikelihoodOpsdUnified(unittest.TestCase):
         self.assertAlmostEqual(float(d_short.loss_fn_inputs["advantages"].to_numpy().sum()), 1.0, places=5)
         self.assertAlmostEqual(float(d_long.loss_fn_inputs["advantages"].to_numpy().sum()), 1.0, places=5)
 
+    def test_opsd_hint_compaction_and_structured_json_unwrapping(self) -> None:
+        from tinker_js.likelihood_opsd_rl import _compact_repetitive_trace_lines, detect_repetition_loop
+
+        # 1. Multi-line periodic cycle (period 3 repeating 6x) collapses cleanly so hints never model loops
+        cyclic = "\n".join(["call bintob85()", "call betoul()", "call ultob85()"] * 6)
+        compacted = _compact_repetitive_trace_lines(cyclic)
+        self.assertIn("3-line cycle repeated x6", compacted)
+        self.assertFalse(detect_repetition_loop(compacted)["is_loop"])
+
+        # 2. Wave 44 JSON-wrapped escaped C source unwraps cleanly with zero escaped `\n` walls
+        row44 = {
+            "messages": [
+                {"role": "user", "content": "Write libuv test"},
+                {
+                    "role": "assistant",
+                    "content": '```json\n{"c_source": "#include <uv.h>\\nint main() {\\n  return 0;\\n}"}\n```',
+                },
+            ],
+            "verifier": {"kind": "wave44a_libuv_live_c", "expected_summary": {"ok": True}},
+        }
+        h44 = build_privileged_hint_text(row44["messages"], turn_msg_index=1, row=row44)
+        self.assertIn("<privileged_solution_outline>", h44)
+        self.assertIn("int main() {", h44)
+        self.assertNotIn('\\n', h44)
+
+        # 3. Top-level `row['mechanistic_trace']` (Wave 46A faithful_buggy_exec) beats raw JSON fallback
+        row46 = {
+            "id": "w46a_probe",
+            "mechanistic_trace": "cmd=pytest\nexit_code=1\nBUGGY_ACTUAL=False",
+            "messages": [
+                {"role": "user", "content": "Predict buggy exit"},
+                {"role": "assistant", "content": '```json\n{"exit_code": 1}\n```'},
+            ],
+            "verifier": {"kind": "wave46a_faithful_buggy_exec"},
+        }
+        h46 = build_privileged_hint_text(row46["messages"], turn_msg_index=1, row=row46)
+        self.assertIn("<mechanistic_trace>", h46)
+        self.assertNotIn("<verified_target_reference>", h46)
+
 
 if __name__ == "__main__":
     unittest.main()
