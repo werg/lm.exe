@@ -293,10 +293,10 @@ class TestLikelihoodOpsdUnified(unittest.TestCase):
         turns = extract_turn_targets_from_row(self.renderer, row, self.thinking_ids, effort=0.5)
         end_id = self.thinking_ids[2]
         seqs = [
-            SimpleNamespace(tokens=[100] * 40 + [end_id], logprobs=[-0.9] * 41),
-            SimpleNamespace(tokens=[101] * 80 + [end_id], logprobs=[-1.1] * 81),
-            SimpleNamespace(tokens=[102] * 3500 + [end_id], logprobs=[-0.8] * 3501),
-            SimpleNamespace(tokens=[103] * 120, logprobs=[-1.0] * 120),  # truncated
+            SimpleNamespace(tokens=list(range(1000, 1040)) + [end_id], logprobs=[-0.9] * 41),
+            SimpleNamespace(tokens=list(range(2000, 2080)) + [end_id], logprobs=[-1.1] * 81),
+            SimpleNamespace(tokens=list(range(3000, 6500)) + [end_id], logprobs=[-0.8] * 3501),
+            SimpleNamespace(tokens=list(range(7000, 7120)), logprobs=[-1.0] * 120),  # truncated
         ]
         sampler = _FakeSampler(seqs, target_lp=-0.15)
         base_teacher = _FakeScoringClient([-0.2, -0.5, -1.2, -0.1])
@@ -326,8 +326,8 @@ class TestLikelihoodOpsdUnified(unittest.TestCase):
         # 4 thinking datums + 3 posterior-weighted EM target-action anchor datums = 7 datums!
         self.assertEqual(res["anchor_datums"], 3)
         self.assertEqual(len(res["datums"]), 7)
-        self.assertEqual(res["opsd_active"], 4)
-        self.assertEqual(len(base_teacher.calls), 4)
+        # Truncated 4th rollout and looping rollouts are NEVER sent to OPSD!
+        self.assertLessEqual(res["opsd_active"], 3)
         self.assertEqual(len(ref_client.calls), 4)
         self.assertEqual(len(sampler.compute_calls), 3)
 
@@ -363,6 +363,53 @@ class TestLikelihoodOpsdUnified(unittest.TestCase):
             compression_ll_threshold=-0.25,
         )
         self.assertGreater(scores_long[0], scores_long[1])
+
+    def test_anti_loop_opsd_guards_and_linear_datum_norm(self) -> None:
+        from tinker_js.likelihood_opsd_rl import detect_repetition_loop, detect_token_repetition_loop
+
+        # 1. Negative mean(t_lp - s_lp) MUST NOT flip high-confidence loop tokens (t_lp ~= s_lp ~= 0) into positive deltas!
+        s_lps = [-0.5, -0.4, -0.3, -0.001, -0.001, -0.001, -0.001]
+        t_lps = [-3.5, -3.4, -3.3, -0.001, -0.001, -0.001, -0.001]
+        deltas, mean_ratio = compute_opsd_token_deltas(s_lps, t_lps, opsd_coef=0.25, center_deltas=True)
+        self.assertLess(mean_ratio, -1.0)
+        for d in deltas[3:]:
+            self.assertLessEqual(d, 0.0)
+
+        # 2. Token and text loop detectors catch degenerate loops without false-positiving on normal reasoning
+        self.assertTrue(detect_token_repetition_loop([10, 20, 30] * 20)[0])
+        self.assertFalse(detect_token_repetition_loop(list(range(200)))[0])
+        self.assertTrue(detect_repetition_loop("\n".join(["Alternative: use List.toArray_toList? No."] * 8))["is_loop"])
+        self.assertFalse(detect_repetition_loop("Step 1: parse header.\nStep 2: check CRC.\nStep 3: emit JSON.")["is_loop"])
+
+        # 3. score_failure_opsd_deltas MUST skip unclosed (truncated) AND looping thinking spans
+        row31 = json.loads(
+            (_REPO_ROOT / "runs/wave31-prolog-forth-ocaml-erlang/train.jsonl")
+            .read_text(encoding="utf-8")
+            .splitlines()[0]
+        )
+        mm, ct, em = self.thinking_ids
+        teacher = _FakeScoringClient([-0.5, -0.5])
+        # Unclosed thinking (no end_message_id)
+        fd_trunc, _ = score_failure_opsd_deltas(
+            teacher, self.renderer, row31, row31["messages"][:-1], [mm, ct, 100, 101, 102], [-0.5] * 5, self.thinking_ids
+        )
+        self.assertIsNone(fd_trunc)
+        # Looping thinking span
+        loop_toks = [mm, ct] + ([42, 43, 44, 45] * 12) + [em, 200]
+        fd_loop, _ = score_failure_opsd_deltas(
+            teacher, self.renderer, row31, row31["messages"][:-1], loop_toks, [-0.1] * len(loop_toks), self.thinking_ids
+        )
+        self.assertIsNone(fd_loop)
+        self.assertEqual(len(teacher.calls), 0)
+
+        # 4. 1/N linear datum normalization gives identical total gradient sum for short vs long sequences
+        pmi = self.renderer.build_generation_prompt([{"role": "user", "content": "hi"}], effort=0.5)
+        d_short = build_multimodal_rl_datum(pmi, [10, 20, 30, 40], [-0.5] * 4, 1.0, length_norm_power=1.0)
+        d_long = build_multimodal_rl_datum(pmi, list(range(10, 410)), [-0.5] * 400, 1.0, length_norm_power=1.0)
+        self.assertIsNotNone(d_short)
+        self.assertIsNotNone(d_long)
+        self.assertAlmostEqual(float(d_short.loss_fn_inputs["advantages"].to_numpy().sum()), 1.0, places=5)
+        self.assertAlmostEqual(float(d_long.loss_fn_inputs["advantages"].to_numpy().sum()), 1.0, places=5)
 
 
 if __name__ == "__main__":

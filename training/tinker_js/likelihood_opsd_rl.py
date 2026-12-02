@@ -34,6 +34,7 @@ Brings FULL Stage 6–16B RL parity directly into the unified multimodal Stage 1
 
 from __future__ import annotations
 
+from collections import Counter
 import copy
 import difflib
 import json
@@ -120,6 +121,108 @@ def resolve_thinking_token_ids(renderer: Any, tokenizer: Any) -> tuple[int, int,
     if missing:
         raise RuntimeError(f"Could not locate tml_v0 thinking special tokens: {missing}")
     return (found["<|message_model|>"], found["<|content_thinking|>"], found["<|end_message|>"])
+
+
+def _compact_repetitive_trace_lines(trace: str) -> str:
+    """Collapse consecutive or heavily repeated trace lines so OPSD teacher prompts never model repetition loops."""
+    lines = trace.splitlines()
+    if len(lines) < 4:
+        return trace
+    out: list[str] = []
+    seen_counts: Counter[str] = Counter()
+    i = 0
+    while i < len(lines):
+        ln = lines[i]
+        norm = " ".join(ln.split())
+        j = i + 1
+        while j < len(lines) and " ".join(lines[j].split()) == norm:
+            j += 1
+        run_len = j - i
+        if run_len >= 3 and len(norm) >= 8:
+            out.append(f"{ln}  # (repeated x{run_len})")
+            seen_counts[norm] += run_len
+        else:
+            for k in range(i, j):
+                seen_counts[norm] += 1
+                if len(norm) >= 16 and seen_counts[norm] > 4:
+                    if seen_counts[norm] == 5:
+                        out.append(f"# ... (further repetitions of `{norm[:60]}` omitted)")
+                    continue
+                out.append(lines[k])
+        i = j
+    return "\n".join(out)
+
+
+def detect_token_repetition_loop(
+    tokens: Sequence[int],
+    *,
+    window: int = 16,
+    min_repeats: int = 4,
+    stride: int = 8,
+) -> tuple[bool, int]:
+    """Fast O(N) token-level repetition-loop detector (catches cyclic CoT loops without decoding).
+
+    Checks fixed-stride n-grams of length `window` plus short periodic cycles (e.g., repeating
+    2-to-8-token patterns like `` ``` ``` ``` `` or repeated delimiter phrases).
+    Returns `(is_loop, max_repeats)`.
+    """
+    n = len(tokens)
+    if n < window * 2:
+        return False, 0
+    counts: Counter[tuple[int, ...]] = Counter()
+    step = max(1, min(int(stride), int(window)))
+    for i in range(0, n - window + 1, step):
+        gram = tuple(int(t) for t in tokens[i : i + window])
+        counts[gram] += 1
+    max_rep = counts.most_common(1)[0][1] if counts else 0
+    if max_rep >= min_repeats:
+        return True, int(max_rep)
+    # Also detect tight tail self-cycles (period p in 1..12 repeating >= 6 times consecutively at tail)
+    tail = [int(t) for t in tokens[-min(n, 256) :]]
+    tn = len(tail)
+    for p in range(1, 13):
+        if tn < p * 6:
+            continue
+        pat = tail[-p:]
+        reps = 1
+        pos = tn - 2 * p
+        while pos >= 0 and tail[pos : pos + p] == pat:
+            reps += 1
+            pos -= p
+        if reps >= 6:
+            return True, max(int(max_rep), reps)
+    return False, int(max_rep)
+
+
+def detect_repetition_loop(
+    text: str,
+    *,
+    line_threshold: int = 6,
+    min_line_chars: int = 12,
+    ngram_n: int = 12,
+    ngram_threshold: int = 4,
+) -> dict[str, Any]:
+    """Detect degenerate line or n-gram repetition loops in decoded thinking/visible text."""
+    s = str(text or "")
+    if not s.strip():
+        return {"is_loop": False, "top_line_count": 0, "top_ngram_count": 0}
+    lines = [" ".join(ln.split()) for ln in s.splitlines() if len(ln.strip()) >= min_line_chars]
+    top_line_cnt = Counter(lines).most_common(1)[0][1] if lines else 0
+    words = s.split()
+    top_ng_cnt = 0
+    if len(words) >= ngram_n * 2:
+        step = max(1, ngram_n // 2)
+        ng_counts: Counter[tuple[str, ...]] = Counter()
+        for i in range(0, len(words) - ngram_n + 1, step):
+            ng_counts[tuple(words[i : i + ngram_n])] += 1
+        if ng_counts:
+            top_ng_cnt = ng_counts.most_common(1)[0][1]
+    is_loop = (top_line_cnt >= line_threshold) or (top_ng_cnt >= ngram_threshold)
+    return {
+        "is_loop": bool(is_loop),
+        "top_line_count": int(top_line_cnt),
+        "top_ngram_count": int(top_ng_cnt),
+    }
 
 
 def is_boilerplate_thinking_stub(text: str) -> bool:
@@ -490,12 +593,13 @@ def build_privileged_hint_text(
             if sidecar_tr:
                 trace = sidecar_tr
     if trace:
-        sections.append("<mechanistic_trace>\n" + _clip_text(trace, max_hint_chars) + "\n</mechanistic_trace>")
+        compact_trace = _compact_repetitive_trace_lines(trace)
+        sections.append("<mechanistic_trace>\n" + _clip_text(compact_trace, max_hint_chars) + "\n</mechanistic_trace>")
         # When we have a real mechanistic trace, do NOT append raw tool-call/completion JSON
         # (matching adapter.py:752 — prevents last-line shortcutting!).
         return (
             "\n".join(sections)
-            + "\n\nReference execution trace above (do NOT cite it; derive your reasoning naturally from the problem below).\n\n"
+            + "\n\nReference execution trace above (do NOT cite it; derive your reasoning concisely and naturally from the problem below without repeating steps).\n\n"
         )
 
     # 3) Causal side-effect world transition plan for Bridge rows without line traces (e.g., Wave 33)
@@ -735,22 +839,25 @@ def compute_likelihood_effective_scores(
     min_healthy_tokens: int = 24,
     empty_penalty_nats: float = 12.0,
     truncation_penalty_nats: float = 20.0,
+    loop_flags: Sequence[bool] | None = None,
+    loop_penalty_nats: float = 15.0,
     ll_clamp_min: float = -200.0,
 ) -> list[float]:
-    """Combine exact target log-likelihood with accurate-only trace-aware conciseness & empty/truncation guards.
+    """Combine exact target log-likelihood with accurate-only trace-aware conciseness & empty/truncation/loop guards.
 
-    Uses length-scaled threshold gating (`ll / sqrt(max(1, target_token_count / 16))`) so longer
-    target actions (e.g., 150 tokens) are not unfairly penalized vs. short 15-token targets when
-    evaluating `compression_ll_threshold`.
+    Uses per-16-token linear scaling (`max(1.0, target_token_count / 16.0)`) so multi-hundred-token
+    target actions (e.g., 150-300 tokens) are evaluated on an equivalent per-token NLL scale rather
+    than leaving `compression_ll_threshold` unreachable.
     """
-    len_scale = max(1.0, math.sqrt(float(max(1, target_token_count)) / 16.0))
+    len_scale = max(1.0, float(max(1, target_token_count)) / 16.0)
     scaled_threshold = float(compression_ll_threshold) * len_scale
+    loops = list(loop_flags) if loop_flags is not None else [False] * len(ll_values)
     valid_lls = [
         max(ll_clamp_min, float(ll))
-        for ll, term in zip(ll_values, terminated_flags)
-        if term and math.isfinite(ll)
+        for ll, term, is_lp in zip(ll_values, terminated_flags, loops)
+        if term and (not is_lp) and math.isfinite(ll)
     ]
-    all_term = bool(terminated_flags) and all(terminated_flags)
+    all_term = bool(terminated_flags) and all(terminated_flags) and (not any(loops))
     mean_valid_ll = float(np.mean(valid_lls)) if valid_lls else ll_clamp_min
     best_ll = max(valid_lls) if valid_lls else ll_clamp_min
 
@@ -767,13 +874,15 @@ def compute_likelihood_effective_scores(
     span = max(1.0, float(max_thought_tokens) - free_budget)
 
     out: list[float] = []
-    for ll, term, gtok in zip(ll_values, terminated_flags, gen_tokens_list):
+    for ll, term, gtok, is_lp in zip(ll_values, terminated_flags, gen_tokens_list, loops):
         val = max(ll_clamp_min, float(ll)) if (term and math.isfinite(ll)) else ll_clamp_min
         if not term:
             val = max(ll_clamp_min, val - truncation_penalty_nats)
-        elif gtok < min_healthy_tokens:
+        if is_lp:
+            val = max(ll_clamp_min, val - loop_penalty_nats)
+        elif term and gtok < min_healthy_tokens:
             val -= empty_penalty_nats
-        elif allow_compression and (val >= best_ll - 0.5 * len_scale) and (val >= max(-1.0 * len_scale, scaled_threshold)):
+        elif term and allow_compression and (val >= best_ll - 0.5 * len_scale) and (val >= max(-1.0 * len_scale, scaled_threshold)):
             eff = 1.0 if float(gtok) <= free_budget else max(0.0, 1.0 - (float(gtok) - free_budget) / span)
             val += concise_bonus_nats * eff
         out.append(float(val))
@@ -803,12 +912,16 @@ def compute_posterior_target_anchor_weights(
     terminated_flags: Sequence[bool],
     *,
     anchor_weight: float = 0.25,
+    loop_flags: Sequence[bool] | None = None,
 ) -> list[float]:
     """Compute Stage 16B posterior-weighted EM target-action anchor weights `eff_weight * softmax(ll_i) * N_valid`."""
     if anchor_weight <= 0.0:
         return [0.0] * len(raw_lls)
+    loops = list(loop_flags) if loop_flags is not None else [False] * len(raw_lls)
     valid_idxs = [
-        i for i, (ll, term) in enumerate(zip(raw_lls, terminated_flags)) if term and math.isfinite(ll)
+        i
+        for i, (ll, term, is_lp) in enumerate(zip(raw_lls, terminated_flags, loops))
+        if term and (not is_lp) and math.isfinite(ll)
     ]
     if not valid_idxs:
         return [0.0] * len(raw_lls)
@@ -828,9 +941,19 @@ def compute_opsd_token_deltas(
     *,
     opsd_coef: float = 0.25,
     opsd_clip: float = 5.0,
-    center_deltas: bool = True,
+    center_deltas: bool = False,
+    suppress_confident_echo_boost: bool = True,
 ) -> tuple[list[float], float]:
-    """Compute clipped per-token reverse-KL OPSD deltas `opsd_coef * clip(t_lp - s_lp)` and mean log-ratio."""
+    """Compute clipped per-token reverse-KL OPSD deltas `opsd_coef * clip(t_lp - s_lp)` and mean log-ratio.
+
+    Guard against repetition-loop inversion:
+      1. When `center_deltas=True` and `mean(t_lp - s_lp) < 0` (common when the student explores
+         without the privileged hint), subtracting a negative mean turns tokens where `t_lp ≈ s_lp ≈ 0`
+         (e.g., deterministic repetition loops!) into POSITIVE advantages. Clamping `center >= 0.0`
+         when `suppress_confident_echo_boost=True` eliminates that inversion.
+      2. Even without centering, tokens where both student and teacher are already >95% confident
+         (`s_lp > -0.05` and `t_lp > -0.05`) are never granted positive OPSD advantage.
+    """
     if opsd_coef <= 0.0 or not student_logprobs or len(student_logprobs) != len(teacher_logprobs):
         return [], 0.0
     clipped: list[float] = []
@@ -841,8 +964,14 @@ def compute_opsd_token_deltas(
             diff = 0.0
         clipped.append(max(-opsd_clip, min(opsd_clip, diff)))
         raw_sum += diff
-    center = statistics.fmean(clipped) if (center_deltas and clipped) else 0.0
-    deltas = [opsd_coef * (c - center) for c in clipped]
+    raw_center = statistics.fmean(clipped) if (center_deltas and clipped) else 0.0
+    center = max(0.0, raw_center) if suppress_confident_echo_boost else raw_center
+    deltas: list[float] = []
+    for s_lp, t_lp, c in zip(student_logprobs, teacher_logprobs, clipped):
+        d = opsd_coef * (c - center)
+        if suppress_confident_echo_boost and d > 0.0 and float(s_lp) > -0.05 and float(t_lp) > -0.05:
+            d = 0.0
+        deltas.append(d)
     return deltas, raw_sum / max(1, len(clipped))
 
 
@@ -934,10 +1063,14 @@ def score_failure_opsd_deltas(
     try:
         think_end = think_start + list(gen_tokens[think_start:]).index(end_message_id) + 1
     except ValueError:
-        think_end = len(gen_tokens)
+        # Unclosed (truncated) thinking span: NEVER run OPSD on truncated rollouts (prevents loop reinforcement!)
+        return None, 0.0
     z_tokens = [int(t) for t in gen_tokens[think_start:think_end]]
     z_s_lps = [float(x) for x in gen_logprobs[think_start:think_end]]
     if not z_tokens or not all(math.isfinite(x) for x in z_s_lps):
+        return None, 0.0
+    is_loop, _loop_reps = detect_token_repetition_loop(z_tokens)
+    if is_loop:
         return None, 0.0
 
     raw_msgs = row.get("messages") if isinstance(row.get("messages"), list) else list(prefix_messages)
@@ -1006,11 +1139,12 @@ def run_likelihood_opsd_turn_group(
     opsd_coef: float = 0.25,
     opsd_clip: float = 5.0,
     opsd_ll_threshold: float = -0.5,
-    opsd_center_deltas: bool = True,
+    opsd_center_deltas: bool = False,
     teacher_sampler: Any | None = None,
     reference_sampler: Any | None = None,
     reference_kl_coef: float = 0.08,
     reference_kl_clip: float = 20.0,
+    datum_length_norm_power: float = 0.5,
 ) -> dict[str, Any]:
     """Execute one full Stage-16B-parity Constrained Likelihood RL + EM Anchor + OPSD + Ref-KL turn group."""
     from tinker import types
@@ -1066,6 +1200,7 @@ def run_likelihood_opsd_turn_group(
     z_tokens_list: list[list[int]] = []
     z_lps_list: list[list[float]] = []
     terminated_flags: list[bool] = []
+    loop_flags: list[bool] = []
     valid_flags: list[bool] = []
 
     t_client = teacher_sampler or sampler
@@ -1075,9 +1210,11 @@ def run_likelihood_opsd_turn_group(
         z_lps = [float(x) for x in (seq.logprobs or [])]
         valid = bool(z_toks) and len(z_lps) == len(z_toks) and all(math.isfinite(x) for x in z_lps)
         term = valid and (z_toks[-1] == end_message_id)
+        is_lp = valid and detect_token_repetition_loop(z_toks)[0]
         z_tokens_list.append(z_toks if valid else [])
         z_lps_list.append(z_lps if valid else [])
         terminated_flags.append(term)
+        loop_flags.append(is_lp)
         valid_flags.append(valid)
 
     # 1) Score exact log P(fixed_target_action | prefix, z_i) concurrently across the group
@@ -1106,18 +1243,21 @@ def run_likelihood_opsd_turn_group(
         target_lps_list.append(t_tok_lps)
 
     # 2) Privileged-Hint OPSD teacher scoring + Frozen Reference-Policy KL scoring (concurrent!)
-    #    Length-scale `opsd_ll_threshold` by `sqrt(len(target_tokens)/16)` so long targets aren't unfairly biased.
-    ll_len_scale = max(1.0, math.sqrt(float(max(1, len(target_tokens))) / 16.0))
+    #    Length-scale `opsd_ll_threshold` linearly by `len(target_tokens)/16` so long targets aren't unfairly biased.
+    #    NEVER run OPSD on truncated (`not term`) or looping (`is_lp`) thoughts (prevents loop reinforcement!).
+    ll_len_scale = max(1.0, float(max(1, len(target_tokens))) / 16.0)
     eff_opsd_thresh = (float(opsd_ll_threshold) * ll_len_scale) if opsd_ll_threshold is not None else None
     opsd_futs: list[Any] = []
     ref_futs: list[Any] = []
-    for z_toks, valid, term, ll_val in zip(z_tokens_list, valid_flags, terminated_flags, raw_lls):
+    for z_toks, valid, term, is_lp, ll_val in zip(z_tokens_list, valid_flags, terminated_flags, loop_flags, raw_lls):
         needs_opsd = (
             opsd_coef > 0.0
             and valid
+            and term
+            and (not is_lp)
             and teacher_prompt_mi is not None
             and (int(teacher_prompt_mi.length) + len(z_toks) <= max_ctx)
-            and (eff_opsd_thresh is None or (not term) or (ll_val < eff_opsd_thresh))
+            and (eff_opsd_thresh is None or (ll_val < eff_opsd_thresh))
         )
         if needs_opsd:
             t_full_mi = _append_tokens_to_model_input(teacher_prompt_mi, z_toks)
@@ -1165,13 +1305,19 @@ def run_likelihood_opsd_turn_group(
         concise_floor_frac=concise_floor_frac,
         compress_only_accurate_groups=compress_only_accurate_groups,
         compression_ll_threshold=compression_ll_threshold,
+        loop_flags=loop_flags,
     )
-    advs = compute_std_floored_advantages(eff_scores, std_floor=std_floor)
+    raw_advs = compute_std_floored_advantages(eff_scores, std_floor=std_floor)
+    # Never assign positive advantage to truncated or looping thoughts!
+    advs = [
+        min(0.0, a) if ((not term) or is_lp) else a
+        for a, term, is_lp in zip(raw_advs, terminated_flags, loop_flags)
+    ]
 
-    # 3) Posterior-Weighted EM Target-Action Anchor weights
+    # 3) Posterior-Weighted EM Target-Action Anchor weights (excluding looping thoughts)
     eff_anchor_w = float(tool_turn_anchor_weight if is_tool_call else target_anchor_weight)
     anchor_weights = compute_posterior_target_anchor_weights(
-        raw_lls, terminated_flags, anchor_weight=eff_anchor_w
+        raw_lls, terminated_flags, anchor_weight=eff_anchor_w, loop_flags=loop_flags
     )
 
     datums: list[Any] = []
@@ -1219,6 +1365,7 @@ def run_likelihood_opsd_turn_group(
             z_lps,
             float(adv),
             max_ctx=max_ctx,
+            length_norm_power=datum_length_norm_power,
             token_advantage_deltas=combined_deltas,
         )
         if d is not None:
@@ -1233,6 +1380,7 @@ def run_likelihood_opsd_turn_group(
                 tgt_lps,
                 float(a_w),
                 max_ctx=max_ctx,
+                length_norm_power=datum_length_norm_power,
             )
             if d_anc is not None:
                 datums.append(d_anc)
@@ -1244,6 +1392,7 @@ def run_likelihood_opsd_turn_group(
         "skipped": False,
         "group_size": len(seqs),
         "terminated_count": sum(1 for t in terminated_flags if t),
+        "loop_count": sum(1 for lp in loop_flags if lp),
         "mean_ll": float(np.mean(term_lls)) if term_lls else -200.0,
         "best_ll": float(max(term_lls)) if term_lls else -200.0,
         "mean_think_tokens": float(np.mean(gen_lens)) if gen_lens else 0.0,
@@ -1264,6 +1413,8 @@ __all__ = [
     "compute_reference_kl_deltas",
     "compute_std_floored_advantages",
     "compute_trace_aware_free_budget",
+    "detect_repetition_loop",
+    "detect_token_repetition_loop",
     "extract_turn_targets_from_row",
     "is_boilerplate_thinking_stub",
     "resolve_thinking_token_ids",

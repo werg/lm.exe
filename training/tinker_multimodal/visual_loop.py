@@ -942,6 +942,7 @@ class VisualLoopEnv:
         self.done: bool = False
         self.messages: list[dict[str, Any]] = []
         self.history: list[VisualStepResult] = []
+        self._seen_tool_payloads: set[str] = set()
         self.reset()
 
     def close(self) -> None:
@@ -960,6 +961,7 @@ class VisualLoopEnv:
         self.turn = 0
         self.done = False
         self.history = []
+        self._seen_tool_payloads = set()
         src_msgs = self.row.get("messages") or []
         if len(src_msgs) >= 2 and src_msgs[0].get("role") == "system" and src_msgs[1].get("role") == "user":
             self.messages = [dict(src_msgs[0]), dict(src_msgs[1])]
@@ -1049,13 +1051,23 @@ class VisualLoopEnv:
         img_path = result.get("image_path")
         if img_path:
             parts.append({"type": "image_path", "path": str(img_path)})
-        payload = {"tool": tool_name, "turn": self.turn, **{k: v for k, v in result.items() if k != "image_path"}}
+        rem = max(0, self.max_turns - self.turn)
+        payload = {
+            "tool": tool_name,
+            "turn": self.turn,
+            "remaining_turns": rem,
+            **{k: v for k, v in result.items() if k != "image_path"},
+        }
         if img_path:
             payload["comparison_layout"] = (
                 "rows=ISO,FRONT; cols=TARGET|CAND|3x_DIFF"
                 if tool_name == "render_3d"
                 else "cols=TARGET|CANDIDATE|3x_DIFF"
             )
+        if result.get("passed"):
+            payload["hint"] = "Verification SUCCEEDED! Emit your final answer now with no `<tool_call>`."
+        elif rem == 1:
+            payload["hint"] = "FINAL TURN NEXT: submit your best final answer directly with no `<tool_call>`."
         parts.append({"type": "text", "text": json.dumps(payload, ensure_ascii=False)})
         return {"role": self.obs_role, "content": parts}
 
@@ -1109,7 +1121,16 @@ class VisualLoopEnv:
 
         if parsed_call is not None:
             tool_name, arguments = parsed_call
+            sig = json.dumps({"t": tool_name, "a": arguments}, sort_keys=True, ensure_ascii=False)
+            is_dup = sig in self._seen_tool_payloads
+            self._seen_tool_payloads.add(sig)
             tool_res = self._dispatch_tool(tool_name, arguments)
+            if is_dup and not tool_res.get("passed"):
+                tool_res = {
+                    **tool_res,
+                    "duplicate_attempt": True,
+                    "warning": "Identical candidate submitted again; make a concrete change or emit your final answer.",
+                }
             obs_msg = self._build_observation_message(tool_name, tool_res)
             self.messages.append(obs_msg)
             self.done = self.turn >= self.max_turns

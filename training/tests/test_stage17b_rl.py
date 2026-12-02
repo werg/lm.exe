@@ -374,6 +374,38 @@ class TestStage17BUnifiedRL(unittest.TestCase):
         self.assertEqual(_resolve_vloop_max_turns({"verifier": {"max_turns": 10}}, 5), 10)
         self.assertEqual(_resolve_vloop_max_turns({"verifier": {"max_turns": 50}}, 5, hard_cap=16), 16)
 
+    def test_anti_loop_clamping_reward_and_clean_replay_filter(self) -> None:
+        from tinker_js.stage17b_unified_rl import (
+            _is_clean_replay_row,
+            clamp_ineligible_positive_advantages,
+        )
+
+        # 1. Failing non-truncated rollout in a 3-truncated group MUST NOT receive positive advantage
+        raw_advs = compute_group_advantages([0.0, -0.55, -0.55, -0.55])
+        self.assertGreater(raw_advs[0], 1.5)  # raw GRPO would give +1.732!
+        clamped = clamp_ineligible_positive_advantages(raw_advs, [False, False, False, False])
+        self.assertEqual(clamped[0], 0.0)
+        self.assertLess(clamped[1], 0.0)
+
+        # 2. Loop penalty strictly lowers single/bridge/vloop rewards
+        r_clean = compute_single_turn_reward(passed=False, score=0.0, gen_tokens=500, max_tokens=8192, loop_detected=False)
+        r_loop = compute_single_turn_reward(passed=False, score=0.0, gen_tokens=500, max_tokens=8192, loop_detected=True)
+        self.assertLess(r_loop, r_clean - 0.5)
+
+        # 3. Clean replay filter rejects telegraphic broken-English & looping thinking rows
+        bad_telegraphic = {
+            "messages": [{"role": "assistant", "content": [{"type": "thinking", "thinking": "We need answer by executing AWK CLI."}]}]
+        }
+        bad_loop = {
+            "messages": [{"role": "assistant", "content": [{"type": "thinking", "thinking": "\n".join(["Check state variable x=1 now."] * 8)}]}]
+        }
+        good_row = {
+            "messages": [{"role": "assistant", "content": [{"type": "thinking", "thinking": "Let's inspect the parser boundary condition and trace the off-by-one index."}]}]
+        }
+        self.assertFalse(_is_clean_replay_row(bad_telegraphic))
+        self.assertFalse(_is_clean_replay_row(bad_loop))
+        self.assertTrue(_is_clean_replay_row(good_row))
+
 
 if __name__ == "__main__":
     unittest.main()

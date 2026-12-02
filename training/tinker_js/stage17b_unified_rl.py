@@ -82,14 +82,18 @@ def compute_single_turn_reward(
     truncation_penalty: float = 0.35,
     concise_bonus: float = 0.08,
     concise_floor_frac: float = 0.15,
+    loop_detected: bool = False,
+    loop_penalty: float = 0.60,
 ) -> float:
-    """Deterministic reward combining pass, graded score, truncation penalty, and pass-only conciseness."""
+    """Deterministic reward combining pass, graded score, truncation/loop penalties, and pass-only conciseness."""
     s = float(np.clip(score if math.isfinite(score) else 0.0, 0.0, 1.0))
     reward = 1.0 if passed else 0.5 * s
     truncated = gen_tokens >= max(1, max_tokens - 2)
     if truncated:
         reward -= truncation_penalty
-    elif passed and concise_bonus > 0.0:
+    if loop_detected:
+        reward -= loop_penalty
+    if (not truncated) and (not loop_detected) and passed and concise_bonus > 0.0:
         reward += concise_bonus * _concise_efficiency_factor(gen_tokens, max_tokens, concise_floor_frac)
     return float(reward)
 
@@ -108,25 +112,30 @@ def compute_visual_loop_reward(
     direct_pass_bonus: float = 0.05,
     concise_bonus: float = 0.0,
     concise_floor_frac: float = 0.15,
+    loop_detected: bool = False,
+    loop_penalty: float = 0.60,
 ) -> float:
     """Monotonic multi-turn interactive reward: clean pass >= tool-recovered pass >> partial lift >> failure.
 
     Guarantees that sandbagging turn 1 to create artificial lift can NEVER outscore a clean
     turn-1 pass (`1.0 + direct_pass_bonus` vs `1.0`), while tool recovery on hard tasks still
-    receives a strong reward jump (`1.0` vs partial `<= 0.85`) and partial lift shapes non-passing rollouts.
+    receives a strong reward jump (`1.0` vs partial `<= 0.85`), partial lift shapes non-passing
+    rollouts, and both truncation and repetition loops are penalized.
     """
     fs = float(np.clip(final_score if math.isfinite(final_score) else 0.0, 0.0, 1.0))
     t1 = float(np.clip(turn1_score if math.isfinite(turn1_score) else 0.0, 0.0, 1.0))
     if final_passed:
         reward = 1.0 + (direct_pass_bonus if not used_tool else 0.0)
-        if not any_truncated and concise_bonus > 0.0 and max_total_tokens > 0:
+        if not any_truncated and not loop_detected and concise_bonus > 0.0 and max_total_tokens > 0:
             reward += concise_bonus * _concise_efficiency_factor(total_gen_tokens, max_total_tokens, concise_floor_frac)
     else:
         reward = 0.5 * fs
-        if used_tool and fs > t1:
+        if used_tool and fs > t1 and not loop_detected:
             reward = min(0.85, reward + lift_bonus * (fs - t1))
     if any_truncated:
         reward -= truncation_penalty
+    if loop_detected:
+        reward -= loop_penalty
     return float(reward)
 
 
@@ -157,24 +166,47 @@ def compute_bridge_reward(
     truncation_penalty: float = 0.35,
     concise_bonus: float = 0.12,
     concise_floor_frac: float = 0.15,
+    loop_detected: bool = False,
+    loop_penalty: float = 0.60,
 ) -> float:
-    """Deterministic Bridge execution RL reward with external-prefix shaping and truncation/budget penalties."""
+    """Deterministic Bridge execution RL reward with external-prefix shaping and truncation/loop penalties."""
+    lp_pen = float(loop_penalty) if loop_detected else 0.0
     if success:
-        return float(1.0 + concise_bonus * _concise_efficiency_factor(gen_tokens, max_generated_tokens, concise_floor_frac))
+        bonus = (
+            concise_bonus * _concise_efficiency_factor(gen_tokens, max_generated_tokens, concise_floor_frac)
+            if not loop_detected
+            else 0.0
+        )
+        return float(1.0 + bonus - lp_pen)
     fc = str(failure_category or "")
     if fc in _BRIDGE_HARD_TRUNC_FAILURES:
-        return float(-truncation_penalty)
+        return float(-truncation_penalty - lp_pen)
     if fc in _BRIDGE_BUDGET_FAILURES:
         shaping = (
             min(0.25, 0.25 * float(matched_external) / float(expected_external))
-            if (expected_external > 0 and matched_external > 0)
+            if (expected_external > 0 and matched_external > 0 and not loop_detected)
             else 0.0
         )
-        return float(shaping - truncation_penalty)
-    if expected_external > 0 and matched_external > 0:
+        return float(shaping - truncation_penalty - lp_pen)
+    if expected_external > 0 and matched_external > 0 and not loop_detected:
         shaping = min(0.35, 0.35 * float(matched_external) / float(expected_external))
         return float(shaping)
-    return 0.0
+    return float(-lp_pen)
+
+
+def clamp_ineligible_positive_advantages(
+    advs: list[float],
+    eligible_for_positive: list[bool],
+) -> list[float]:
+    """Ensure failing, truncated, or looping rollouts can NEVER receive positive GRPO advantage.
+
+    Prevents the classic GRPO degenerate-group bug where 3 rollouts truncate (-0.55) and a 4th
+    failing/looping rollout finishes (0.0) and receives `+1.732` maximum positive reinforcement.
+    """
+    return [
+        min(0.0, float(a)) if (not ok) else float(a)
+        for a, ok in zip(advs, eligible_for_positive)
+    ]
 
 
 def compute_group_advantages(rewards: list[float], *, min_std: float = 0.15) -> list[float]:
@@ -314,6 +346,7 @@ def build_multimodal_rl_datum(
     *,
     max_ctx: int = 65536,
     normalize_by_length: bool = True,
+    length_norm_power: float = 0.5,
     token_advantage_deltas: list[float] | None = None,
 ) -> Any | None:
     """Build a multimodal-safe Tinker `importance_sampling` Datum using `ImageChunk`-aware shifting."""
@@ -338,8 +371,8 @@ def build_multimodal_rl_datum(
     if prefix_len < 0:
         return None
 
-    # Trajectory-level normalization keeps gradient magnitude steady across short vs long outputs.
-    norm = max(1.0, math.sqrt(float(n_gen))) if normalize_by_length else 1.0
+    # Trajectory-level length normalization (`length_norm_power=1.0` gives exact 1/N sequence-level invariance!).
+    norm = max(1.0, float(n_gen) ** float(length_norm_power)) if normalize_by_length else 1.0
     per_tok_adv = float(advantage) / norm
     lp_vec = [0.0] * prefix_len + [float(x) for x in gen_logprobs]
     if has_deltas and token_advantage_deltas is not None:
@@ -746,12 +779,16 @@ class Stage17BRLConfig:
     opsd_coef: float = 0.0
     opsd_clip: float = 5.0
     opsd_ll_threshold: float = -0.5
-    opsd_center_deltas: bool = True
+    opsd_center_deltas: bool = False
     opsd_use_base_teacher: bool = False
     failure_opsd_enabled: bool = True
     reference_kl_coef: float = 0.0
     reference_kl_clip: float = 20.0
     reference_checkpoint: str | None = None
+    loop_penalty: float = 0.60
+    datum_length_norm_power: float = 1.0
+    clamp_fail_positive_adv: bool = True
+    filter_clean_replay: bool = True
     record_trajectories: bool = True
     checkpoint_every: int = 10
     concurrency: int = 6
@@ -831,6 +868,25 @@ def _restore_rng_state(rng: np.random.Generator, saved_state: Any) -> bool:
         return False
 
 
+def _is_clean_replay_row(row: dict[str, Any]) -> bool:
+    """Reject replay rows containing telegraphic broken-English thinking or internal repetition loops."""
+    from tinker_js.likelihood_opsd_rl import detect_repetition_loop
+
+    for msg in row.get("messages") or []:
+        if not isinstance(msg, dict) or msg.get("role") != "assistant":
+            continue
+        content = msg.get("content")
+        if isinstance(content, list):
+            for part in content:
+                if isinstance(part, dict) and part.get("type") == "thinking":
+                    th = str(part.get("thinking") or "").strip()
+                    if th.startswith("We need answer"):
+                        return False
+                    if detect_repetition_loop(th)["is_loop"]:
+                        return False
+    return True
+
+
 def run_stage17b_unified_rl(
     cfg: Stage17BRLConfig,
     *,
@@ -845,7 +901,7 @@ def run_stage17b_unified_rl(
         cfg = replace(
             cfg,
             initial_checkpoint=training_checkpoint,
-            reference_checkpoint=cfg.reference_checkpoint or sampler_checkpoint,
+            reference_checkpoint=cfg.reference_checkpoint if cfg.reference_checkpoint is not None else sampler_checkpoint,
         )
 
     from tinker_cookbook import model_info, renderers
@@ -862,7 +918,12 @@ def run_stage17b_unified_rl(
     raw_vloop_pool = load_weighted_sft_pool(list(cfg.visual_loop_sources), seed=23)
     vloop_pool = [r for r in raw_vloop_pool if classify_interactive_env(r) is not None]
     likelihood_rl_pool = load_weighted_sft_pool(list(cfg.likelihood_rl_sources), seed=31)
-    replay_pool = load_weighted_sft_pool(list(cfg.replay_sources), seed=29)
+    raw_replay_pool = load_weighted_sft_pool(list(cfg.replay_sources), seed=29)
+    if cfg.filter_clean_replay and raw_replay_pool:
+        clean_replay = [r for r in raw_replay_pool if _is_clean_replay_row(r)]
+        replay_pool = clean_replay if clean_replay else raw_replay_pool
+    else:
+        replay_pool = raw_replay_pool
     thinking_ids: tuple[int, int, int] | None = None
     if (likelihood_rl_pool and cfg.likelihood_rl_tasks_per_step > 0) or (cfg.opsd_coef > 0.0 and cfg.failure_opsd_enabled):
         from tinker_js.likelihood_opsd_rl import resolve_thinking_token_ids
@@ -1048,19 +1109,27 @@ def run_stage17b_unified_rl(
 
         reference_sampler: Any = None
         if cfg.reference_kl_coef > 0.0:
-            if cfg.reference_checkpoint:
+            if cfg.reference_checkpoint and str(cfg.reference_checkpoint).lower() == "base":
+                reference_sampler = sc.create_sampling_client(base_model=cfg.model)
+                if hasattr(reference_sampler, "result"):
+                    reference_sampler = reference_sampler.result()
+                ref_label = f"base:{cfg.model}"
+            elif cfg.reference_checkpoint:
                 reference_sampler = sc.create_sampling_client(model_path=cfg.reference_checkpoint)
                 if hasattr(reference_sampler, "result"):
                     reference_sampler = reference_sampler.result()
+                ref_label = str(cfg.reference_checkpoint)
             elif cfg.initial_checkpoint:
                 reference_sampler = tc.save_weights_and_get_sampling_client().result()
+                ref_label = str(cfg.initial_checkpoint)
             else:
                 reference_sampler = sc.create_sampling_client(base_model=cfg.model)
                 if hasattr(reference_sampler, "result"):
                     reference_sampler = reference_sampler.result()
+                ref_label = f"base:{cfg.model}"
             print(
                 f"[stage17b-rl] frozen reference KL active: coef={cfg.reference_kl_coef} "
-                f"clip={cfg.reference_kl_clip} ref={cfg.reference_checkpoint or cfg.initial_checkpoint or cfg.model}",
+                f"clip={cfg.reference_kl_clip} ref={ref_label}",
                 flush=True,
             )
 
@@ -1111,15 +1180,19 @@ def run_stage17b_unified_rl(
             bridge_rewards: list[float] = []
             bridge_passes: list[bool] = []
             bridge_truncs = 0
+            bridge_loops = 0
             single_rewards: list[float] = []
             single_passes: list[bool] = []
             single_truncs = 0
+            single_loops = 0
             vloop_rewards: list[float] = []
             vloop_passes: list[bool] = []
             vloop_lifts: list[float] = []
+            vloop_loops = 0
             ll_means: list[float] = []
             ll_term_cnt = 0
             ll_total_cnt = 0
+            ll_loops = 0
             ll_opsd_active = 0
             ll_opsd_ratios: list[float] = []
             ll_think_toks: list[float] = []
@@ -1149,7 +1222,9 @@ def run_stage17b_unified_rl(
                     diff_sampler=diff_sampler,
                 )
 
-                def _rollout_bridge_one(row: dict[str, Any], g_idx: int) -> tuple[list[dict[str, Any]], float, bool, bool, dict[str, Any], list[float]]:
+                def _rollout_bridge_one(row: dict[str, Any], g_idx: int) -> tuple[list[dict[str, Any]], float, bool, bool, bool, dict[str, Any], list[float]]:
+                    from tinker_js.likelihood_opsd_rl import detect_token_repetition_loop
+
                     task_obj = dict(row["task"])
                     override = extract_spec_to_exec_prompt_prefix(row) if is_spec_to_exec_row(row) else None
                     rec = bridge_rollout(
@@ -1167,6 +1242,11 @@ def run_stage17b_unified_rl(
                     raw_reason = str(grade.get("reason") or "")
                     fc = raw_fc or raw_reason
                     gtok = int(rec.get("generated_tokens") or 0)
+                    samples_out = list(rec.get("samples") or [])
+                    is_loop = any(
+                        detect_token_repetition_loop(list(s.get("token_ids") or []))[0]
+                        for s in samples_out
+                    )
                     rew = compute_bridge_reward(
                         success=ok,
                         gen_tokens=gtok,
@@ -1177,6 +1257,8 @@ def run_stage17b_unified_rl(
                         truncation_penalty=cfg.truncation_penalty,
                         concise_bonus=max(0.12, cfg.concise_bonus),
                         concise_floor_frac=cfg.concise_floor_frac,
+                        loop_detected=is_loop,
+                        loop_penalty=cfg.loop_penalty,
                     )
                     is_tr = fc in _BRIDGE_ALL_TRUNC_FAILURES
                     traj = {
@@ -1194,13 +1276,13 @@ def run_stage17b_unified_rl(
                         "reward": round(float(rew), 5),
                         "generated_tokens": gtok,
                         "truncated": is_tr,
+                        "loop_detected": is_loop,
                         "failure_category": fc,
                         "failure_reason": raw_reason,
                         "handover_count": int(rec.get("handover_count") or 0),
                         "handover_events": copy.deepcopy(list(rec.get("handover_events") or [])),
                         "messages": list(rec.get("messages") or []),
                     }
-                    samples_out = list(rec.get("samples") or [])
                     turn_deltas = compute_bridge_turn_deltas(
                         len(samples_out),
                         success=ok,
@@ -1208,11 +1290,11 @@ def run_stage17b_unified_rl(
                         expected_external=int(grade.get("expectedExternalCalls") or 0),
                         failure_category=fc,
                     )
-                    return samples_out, rew, ok, is_tr, traj, turn_deltas
+                    return samples_out, rew, ok, is_tr, is_loop, traj, turn_deltas
 
-                b_batch_raw: list[tuple[dict[str, Any], list[tuple[list[dict[str, Any]], float, bool, bool, dict[str, Any], list[float]]]]] = []
+                b_batch_raw: list[tuple[dict[str, Any], list[tuple[list[dict[str, Any]], float, bool, bool, bool, dict[str, Any], list[float]]]]] = []
                 for row in b_rows:
-                    b_eps: list[tuple[list[dict[str, Any]], float, bool, bool, dict[str, Any], list[float]]] = []
+                    b_eps: list[tuple[list[dict[str, Any]], float, bool, bool, bool, dict[str, Any], list[float]]] = []
                     with ThreadPoolExecutor(max_workers=min(cfg.group_size, cfg.concurrency)) as ex:
                         futs = [ex.submit(_rollout_bridge_one, row, g) for g in range(cfg.group_size)]
                         for fut in as_completed(futs):
@@ -1224,6 +1306,11 @@ def run_stage17b_unified_rl(
                         b_batch_raw.append((row, b_eps))
 
                 b_raw_advs = [compute_group_advantages([e[1] for e in eps]) for _r, eps in b_batch_raw]
+                if cfg.clamp_fail_positive_adv:
+                    b_raw_advs = [
+                        clamp_ineligible_positive_advantages(advs, [bool(e[2] and not e[3] and not e[4]) for e in eps])
+                        for (_r, eps), advs in zip(b_batch_raw, b_raw_advs)
+                    ]
                 b_scaled_advs = scale_paired_counterfactual_advantages(
                     [(r, [e[2] for e in eps], advs) for (r, eps), advs in zip(b_batch_raw, b_raw_advs)],
                     bonus=cfg.paired_counterfactual_bonus,
@@ -1235,23 +1322,26 @@ def run_stage17b_unified_rl(
                     if cfg.dual_granularity_grpo:
                         base_turn_advs = compute_dual_granularity_turn_advantages(
                             rews,
-                            [e[5] for e in b_eps],
+                            [e[6] for e in b_eps],
                             step_weight=cfg.dg_step_weight,
                         )
-                        # Preserve post-normalization paired counterfactual boost on positive turns
-                        turn_advs_list = [
-                            [
-                                (ta * (a_sc / a_raw)) if (ta > 0.0 and a_raw > 1e-6) else ta
-                                for ta in t_advs
-                            ]
-                            for t_advs, a_raw, a_sc in zip(base_turn_advs, compute_group_advantages(rews), advs)
-                        ]
+                        # Preserve post-normalization paired counterfactual boost on positive turns & clamp ineligible rollouts
+                        turn_advs_list = []
+                        for e_item, t_advs, a_raw, a_sc in zip(b_eps, base_turn_advs, compute_group_advantages(rews), advs):
+                            eligible_pos = bool(e_item[2] and not e_item[3] and not e_item[4])
+                            adj_turns = []
+                            for ta in t_advs:
+                                val = (ta * (a_sc / a_raw)) if (ta > 0.0 and a_raw > 1e-6) else ta
+                                if cfg.clamp_fail_positive_adv and (not eligible_pos) and val > 0.0:
+                                    val = 0.0
+                                adj_turns.append(val)
+                            turn_advs_list.append(adj_turns)
                     else:
                         turn_advs_list = [
                             [adv / max(1.0, float(len(e[0])))] * len(e[0])
                             for e, adv in zip(b_eps, advs)
                         ]
-                    for (samples, _raw_rew, ok, is_tr, traj, _td), rew, adv, per_turn_advs in zip(
+                    for (samples, _raw_rew, ok, is_tr, is_loop, traj, _td), rew, adv, per_turn_advs in zip(
                         b_eps, rews, advs, turn_advs_list
                     ):
                         traj["reward"] = round(float(rew), 5)
@@ -1259,10 +1349,12 @@ def run_stage17b_unified_rl(
                         bridge_passes.append(ok)
                         if is_tr:
                             bridge_truncs += 1
+                        if is_loop:
+                            bridge_loops += 1
                         if cfg.record_trajectories and traj.get("messages"):
                             traj["advantage"] = round(float(adv), 5)
                             step_all_trajs.append(traj)
-                            if ok:
+                            if ok and (not is_tr) and (not is_loop):
                                 step_distill_trajs.append(traj)
                         if samples:
                             from tinker_js.likelihood_opsd_rl import (
@@ -1280,9 +1372,11 @@ def run_stage17b_unified_rl(
                                 g_lps_f = [float(lp) for lp in g_lps]
                                 pmi = types.ModelInput(chunks=[types.EncodedTextChunk(tokens=p_toks)])
                                 fail_deltas: list[float] | None = None
-                                # Stage 16B multiturn failure OPSD on failing Bridge turns (even on 0/4 zero-adv groups!)
+                                # Stage 16B multiturn failure OPSD on clean failing Bridge turns (never on trunc/loop!)
                                 if (
                                     (not ok)
+                                    and (not is_tr)
+                                    and (not is_loop)
                                     and cfg.failure_opsd_enabled
                                     and cfg.opsd_coef > 0.0
                                     and thinking_ids is not None
@@ -1336,6 +1430,7 @@ def run_stage17b_unified_rl(
                                     g_lps_f,
                                     t_adv,
                                     max_ctx=cfg.max_ctx,
+                                    length_norm_power=cfg.datum_length_norm_power,
                                     token_advantage_deltas=comb,
                                 )
                                 if d is not None:
@@ -1352,12 +1447,14 @@ def run_stage17b_unified_rl(
 
                 def _rollout_single_group(
                     row: dict[str, Any],
-                ) -> tuple[Any, list[Any], list[float], list[bool], list[float], list[tuple[str | None, str, int, bool]], int]:
+                ) -> tuple[Any, list[Any], list[float], list[bool], list[float], list[tuple[str | None, str, int, bool, bool]], int, int]:
+                    from tinker_js.likelihood_opsd_rl import detect_repetition_loop, detect_token_repetition_loop
+
                     pmsgs = hydrate_multimodal_messages(row["messages"][:-1], repo_root=_REPO_ROOT, training=False)
                     pmi = renderer.build_generation_prompt(pmsgs, effort=cfg.effort)
                     avail = cfg.max_ctx - int(pmi.length) - 16
                     if avail < 512:
-                        return pmi, [], [], [], [], [], 0
+                        return pmi, [], [], [], [], [], 0, 0
                     v_kind = str((row.get("verifier") or {}).get("kind") or "")
                     req_max = max(cfg.max_tokens, 16384) if v_kind == "multifile_web_stateful" else cfg.max_tokens
                     step_max = min(req_max, avail)
@@ -1373,8 +1470,9 @@ def run_stage17b_unified_rl(
                     rewards: list[float] = []
                     passes: list[bool] = []
                     scores: list[float] = []
-                    parts_list: list[tuple[str | None, str, int, bool]] = []
+                    parts_list: list[tuple[str | None, str, int, bool, bool]] = []
                     truncs = 0
+                    loops = 0
                     seqs = list(out.sequences)
                     for seq in seqs:
                         toks = list(seq.tokens)
@@ -1383,12 +1481,20 @@ def run_stage17b_unified_rl(
                         try:
                             ver = dispatch_unified_verifier(row, visible)
                             passed = bool(ver.get("passed"))
-                            score = float(ver.get("score", 1.0 if passed else 0.0))
+                            raw_sc = ver.get("score")
+                            score = float(raw_sc) if raw_sc is not None else (1.0 if passed else 0.0)
                         except Exception:
                             passed, score = False, 0.0
                         is_tr = len(toks) >= step_max - 2
                         if is_tr:
                             truncs += 1
+                        is_lp = (
+                            detect_token_repetition_loop(toks)[0]
+                            or detect_repetition_loop(th or "")["is_loop"]
+                            or detect_repetition_loop(visible or "")["is_loop"]
+                        )
+                        if is_lp:
+                            loops += 1
                         r = compute_single_turn_reward(
                             passed=passed,
                             score=score,
@@ -1397,41 +1503,51 @@ def run_stage17b_unified_rl(
                             truncation_penalty=cfg.truncation_penalty,
                             concise_bonus=cfg.concise_bonus,
                             concise_floor_frac=cfg.concise_floor_frac,
+                            loop_detected=is_lp,
+                            loop_penalty=cfg.loop_penalty,
                         )
                         rewards.append(r)
                         passes.append(passed)
                         scores.append(score)
-                        parts_list.append((th, visible, len(toks), is_tr))
-                    return pmi, seqs, rewards, passes, scores, parts_list, truncs
+                        parts_list.append((th, visible, len(toks), is_tr, is_lp))
+                    return pmi, seqs, rewards, passes, scores, parts_list, truncs, loops
 
-                s_batch_raw: list[tuple[dict[str, Any], Any, list[Any], list[float], list[bool], list[float], list[tuple[str | None, str, int, bool]], int]] = []
+                s_batch_raw: list[tuple[dict[str, Any], Any, list[Any], list[float], list[bool], list[float], list[tuple[str | None, str, int, bool, bool]], int, int]] = []
                 with ThreadPoolExecutor(max_workers=max(1, cfg.concurrency)) as ex:
                     fut_map = {ex.submit(_rollout_single_group, r): r for r in s_rows}
                     for fut in as_completed(fut_map):
                         row_r = fut_map[fut]
                         try:
-                            pmi, seqs, rews, ps, scs, parts_l, tr = fut.result()
+                            pmi, seqs, rews, ps, scs, parts_l, tr, lp_c = fut.result()
                             if seqs:
-                                s_batch_raw.append((row_r, pmi, seqs, rews, ps, scs, parts_l, tr))
+                                s_batch_raw.append((row_r, pmi, seqs, rews, ps, scs, parts_l, tr, lp_c))
                         except Exception as exc:
                             print(f"[stage17b-rl] single group skip: {exc}", flush=True)
 
                 s_raw_advs = [
                     compute_group_advantages(rews)
-                    for _r, _pmi, _seqs, rews, _ps, _scs, _pl, _tr in s_batch_raw
+                    for _r, _pmi, _seqs, rews, _ps, _scs, _pl, _tr, _lpc in s_batch_raw
                 ]
+                if cfg.clamp_fail_positive_adv:
+                    s_raw_advs = [
+                        clamp_ineligible_positive_advantages(
+                            advs,
+                            [bool(p and (not pl[3]) and (not pl[4])) for p, pl in zip(ps, parts_l)],
+                        )
+                        for (_r, _pmi, _seqs, _rews, ps, _scs, parts_l, _tr, _lpc), advs in zip(s_batch_raw, s_raw_advs)
+                    ]
                 s_scaled_advs = scale_paired_counterfactual_advantages(
                     [
                         (r, ps, advs)
-                        for (r, _pmi, _seqs, _rews, ps, _scs, _pl, _tr), advs in zip(s_batch_raw, s_raw_advs)
+                        for (r, _pmi, _seqs, _rews, ps, _scs, _pl, _tr, _lpc), advs in zip(s_batch_raw, s_raw_advs)
                     ],
                     bonus=cfg.paired_counterfactual_bonus,
                 )
-                for (row_r, pmi, seqs, rews, ps, scs, parts_l, tr), advs in zip(s_batch_raw, s_scaled_advs):
+                for (row_r, pmi, seqs, rews, ps, scs, parts_l, tr, lp_c), advs in zip(s_batch_raw, s_scaled_advs):
                     if diff_sampler is not None and ps:
                         diff_sampler.update(row_r, ps, rews)
                     base_prompt_msgs = copy.deepcopy(list(row_r["messages"][:-1]))
-                    for g_idx, (seq, adv, r, passed, score, (th, visible, ntok, is_tr)) in enumerate(
+                    for g_idx, (seq, adv, r, passed, score, (th, visible, ntok, is_tr, is_lp)) in enumerate(
                         zip(seqs, advs, rews, ps, scs, parts_l)
                     ):
                         lps = list(seq.logprobs or [])
@@ -1446,6 +1562,8 @@ def run_stage17b_unified_rl(
                             fail_deltas: list[float] | None = None
                             if (
                                 (not passed)
+                                and (not is_tr)
+                                and (not is_lp)
                                 and cfg.failure_opsd_enabled
                                 and cfg.opsd_coef > 0.0
                                 and thinking_ids is not None
@@ -1496,6 +1614,7 @@ def run_stage17b_unified_rl(
                                     lps,
                                     adv,
                                     max_ctx=cfg.max_ctx,
+                                    length_norm_power=cfg.datum_length_norm_power,
                                     token_advantage_deltas=comb,
                                 )
                                 if d is not None:
@@ -1517,14 +1636,16 @@ def run_stage17b_unified_rl(
                                 "advantage": round(float(adv), 5),
                                 "generated_tokens": ntok,
                                 "truncated": is_tr,
+                                "loop_detected": is_lp,
                                 "messages": traj_msgs,
                             }
                             step_all_trajs.append(traj)
-                            if (passed or score >= 0.85) and not is_tr:
+                            if (passed or score >= 0.85) and (not is_tr) and (not is_lp):
                                 step_distill_trajs.append(traj)
                     single_rewards.extend(rews)
                     single_passes.extend(ps)
                     single_truncs += tr
+                    single_loops += lp_c
 
             # --- 2) Live multi-turn interactive env GRPO rollouts (`multi_env.create_interactive_env`) ---
             if vloop_pool and cfg.vloop_tasks_per_step > 0:
@@ -1536,7 +1657,9 @@ def run_stage17b_unified_rl(
 
                 def _rollout_vloop_episode(
                     row: dict[str, Any], g_idx: int
-                ) -> tuple[list[tuple[Any, list[int], list[float]]], float, bool, float, dict[str, Any], bool, list[float]]:
+                ) -> tuple[list[tuple[Any, list[int], list[float]]], float, bool, bool, bool, float, dict[str, Any], bool, list[float]]:
+                    from tinker_js.likelihood_opsd_rl import detect_repetition_loop, detect_token_repetition_loop
+
                     turns_data: list[tuple[Any, list[int], list[float]]] = []
                     turn_scores: list[float] = []
                     turn_truncs: list[bool] = []
@@ -1545,6 +1668,7 @@ def run_stage17b_unified_rl(
                     final_passed = False
                     submitted_final = False
                     any_trunc = False
+                    any_loop = False
                     used_tool = False
                     total_gen_toks = 0
                     persisted_msgs: list[dict[str, Any]] = []
@@ -1585,6 +1709,12 @@ def run_stage17b_unified_rl(
                                     any_trunc = True
                                 parsed, _ok = renderer.parse_response(toks)
                                 thinking, visible = _extract_response_parts(parsed)
+                                if (
+                                    detect_token_repetition_loop(toks)[0]
+                                    or detect_repetition_loop(thinking or "")["is_loop"]
+                                    or detect_repetition_loop(visible or "")["is_loop"]
+                                ):
+                                    any_loop = True
                                 step_res = env.step(visible, thinking=thinking)
                                 if step_res.is_tool_call:
                                     used_tool = True
@@ -1609,7 +1739,8 @@ def run_stage17b_unified_rl(
                                     final_passed
                                     or (used_tool and final_score >= 0.70 and (final_score - t1_score) > 0.05)
                                 )
-                                and not any_trunc
+                                and (not any_trunc)
+                                and (not any_loop)
                             )
                             if cfg.record_trajectories:
                                 if keep_for_distill:
@@ -1632,6 +1763,8 @@ def run_stage17b_unified_rl(
                         truncation_penalty=cfg.truncation_penalty,
                         concise_bonus=0.6 * cfg.concise_bonus,
                         concise_floor_frac=cfg.concise_floor_frac,
+                        loop_detected=any_loop,
+                        loop_penalty=cfg.loop_penalty,
                     )
                     lift = final_score - t1_score
                     traj = {
@@ -1653,6 +1786,7 @@ def run_stage17b_unified_rl(
                         "reward": round(float(rew), 5),
                         "generated_tokens": total_gen_toks,
                         "truncated": any_trunc,
+                        "loop_detected": any_loop,
                         "messages": persisted_msgs,
                     }
                     turn_deltas = compute_env_turn_deltas(
@@ -1661,10 +1795,10 @@ def run_stage17b_unified_rl(
                         final_passed=final_passed,
                         submitted_final=submitted_final,
                     )
-                    return turns_data, rew, final_passed, lift, traj, keep_for_distill, turn_deltas
+                    return turns_data, rew, final_passed, any_trunc, any_loop, lift, traj, keep_for_distill, turn_deltas
 
                 for row in v_rows:
-                    ep_results: list[tuple[list[tuple[Any, list[int], list[float]]], float, bool, float, dict[str, Any], bool, list[float]]] = []
+                    ep_results: list[tuple[list[tuple[Any, list[int], list[float]]], float, bool, bool, bool, float, dict[str, Any], bool, list[float]]] = []
                     with ThreadPoolExecutor(max_workers=min(cfg.group_size, cfg.concurrency)) as ex:
                         futs = [ex.submit(_rollout_vloop_episode, row, g) for g in range(cfg.group_size)]
                         for fut in as_completed(futs):
@@ -1675,24 +1809,42 @@ def run_stage17b_unified_rl(
                     rews = [e[1] for e in ep_results]
                     if diff_sampler is not None and ep_results:
                         diff_sampler.update(row, [e[2] for e in ep_results], rews)
-                    advs = compute_group_advantages(rews)
+                    raw_advs = compute_group_advantages(rews)
+                    eligible_pos_flags = [
+                        bool((e[2] or (e[5] > 0.10)) and (not e[3]) and (not e[4]))
+                        for e in ep_results
+                    ]
+                    advs = (
+                        clamp_ineligible_positive_advantages(raw_advs, eligible_pos_flags)
+                        if cfg.clamp_fail_positive_adv
+                        else raw_advs
+                    )
                     if cfg.dual_granularity_grpo:
-                        turn_advs_list = compute_dual_granularity_turn_advantages(
+                        base_turn_advs = compute_dual_granularity_turn_advantages(
                             rews,
-                            [e[6] for e in ep_results],
+                            [e[8] for e in ep_results],
                             step_weight=cfg.dg_step_weight,
                         )
+                        if cfg.clamp_fail_positive_adv:
+                            turn_advs_list = [
+                                [min(0.0, ta) if (not elig) else ta for ta in t_advs]
+                                for t_advs, elig in zip(base_turn_advs, eligible_pos_flags)
+                            ]
+                        else:
+                            turn_advs_list = base_turn_advs
                     else:
                         turn_advs_list = [
                             [adv / max(1.0, float(len(e[0])))] * len(e[0])
                             for e, adv in zip(ep_results, advs)
                         ]
-                    for (turns_data, rew, fp, lift, traj, keep_distill, _td), adv, per_turn_advs in zip(
+                    for (turns_data, rew, fp, is_tr_v, is_lp_v, lift, traj, keep_distill, _td), adv, per_turn_advs in zip(
                         ep_results, advs, turn_advs_list
                     ):
                         vloop_rewards.append(rew)
                         vloop_passes.append(fp)
                         vloop_lifts.append(lift)
+                        if is_lp_v:
+                            vloop_loops += 1
                         if cfg.record_trajectories and traj.get("messages"):
                             traj["advantage"] = round(float(adv), 5)
                             step_all_trajs.append(traj)
@@ -1726,6 +1878,7 @@ def run_stage17b_unified_rl(
                                 lps,
                                 t_adv,
                                 max_ctx=cfg.max_ctx,
+                                length_norm_power=cfg.datum_length_norm_power,
                                 token_advantage_deltas=kl_deltas,
                             )
                             if d is not None:
@@ -1796,6 +1949,7 @@ def run_stage17b_unified_rl(
                             reference_sampler=reference_sampler,
                             reference_kl_coef=cfg.reference_kl_coef,
                             reference_kl_clip=cfg.reference_kl_clip,
+                            datum_length_norm_power=cfg.datum_length_norm_power,
                         )
                         return row_i, res_i
 
@@ -1812,6 +1966,7 @@ def run_stage17b_unified_rl(
                             rl_datums.extend(res_i.get("datums", []))
                             ll_term_cnt += int(res_i.get("terminated_count", 0))
                             ll_total_cnt += int(res_i.get("group_size", 0))
+                            ll_loops += int(res_i.get("loop_count", 0))
                             ll_opsd_active += int(res_i.get("opsd_active", 0))
                             ll_anchor_cnt += int(res_i.get("anchor_datums", 0))
                             if res_i.get("terminated_count", 0) > 0:
@@ -1876,6 +2031,7 @@ def run_stage17b_unified_rl(
                 step_rec["fail_opsd"] = fail_opsd_cnt
             if ref_kl_means:
                 step_rec["ref_kl"] = round(float(np.mean(ref_kl_means)), 4)
+            step_rec["loop_count"] = bridge_loops + single_loops + vloop_loops + ll_loops
 
             # --- 3) Core execution & formal replay anchor ---
             if replay_pool and cfg.replay_every_n_steps > 0 and step % cfg.replay_every_n_steps == 0:
@@ -1934,6 +2090,7 @@ def run_stage17b_unified_rl(
                 f"b_pass={step_rec.get('bridge_pass', '-')} b_rew={step_rec.get('bridge_reward', '-')} "
                 f"s_pass={step_rec.get('single_pass', '-')} s_rew={step_rec.get('single_reward', '-')} "
                 f"trunc={step_rec.get('single_truncs', 0) + step_rec.get('bridge_truncs', 0)} "
+                f"loops={step_rec.get('loop_count', 0)} "
                 f"vl_pass={step_rec.get('vloop_pass', '-')} vl_lift={step_rec.get('vloop_lift', '-')} "
                 f"ll={step_rec.get('ll_mean', '-')}({step_rec.get('ll_term', '-')}) "
                 f"anc={step_rec.get('ll_anchors', 0)} opsd={step_rec.get('opsd_active', 0)}+{step_rec.get('fail_opsd', 0)} "
@@ -2102,12 +2259,16 @@ def main(argv: list[str] | None = None) -> int:
         opsd_coef=float(raw.get("opsd_coef", 0.25)),
         opsd_clip=float(raw.get("opsd_clip", 5.0)),
         opsd_ll_threshold=raw.get("opsd_ll_threshold", -0.5),
-        opsd_center_deltas=bool(raw.get("opsd_center_deltas", True)),
+        opsd_center_deltas=bool(raw.get("opsd_center_deltas", False)),
         opsd_use_base_teacher=bool(raw.get("opsd_use_base_teacher", False)),
         failure_opsd_enabled=bool(raw.get("failure_opsd_enabled", True)),
         reference_kl_coef=float(raw.get("reference_kl_coef", 0.0)),
         reference_kl_clip=float(raw.get("reference_kl_clip", 20.0)),
         reference_checkpoint=raw.get("reference_checkpoint"),
+        loop_penalty=float(raw.get("loop_penalty", 0.60)),
+        datum_length_norm_power=float(raw.get("datum_length_norm_power", 1.0)),
+        clamp_fail_positive_adv=bool(raw.get("clamp_fail_positive_adv", True)),
+        filter_clean_replay=bool(raw.get("filter_clean_replay", True)),
         bridge_sources=tuple(raw.get("bridge_sources", ())),
         single_turn_sources=tuple(raw.get("single_turn_sources", ())),
         visual_loop_sources=tuple(raw.get("visual_loop_sources", ())),

@@ -335,6 +335,44 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     # Wave 39 Real-OSS Boundary Checkpoints, Formal Verification (Lean4/Dafny4/Z3/Clingo) & Web/DOM Security+UI
     "wave39_exec_json": ("wave39_boundary_trace_formal_web", "verify_wave39_prediction"),
     "wave39_native_bugfix": ("wave39_boundary_trace_formal_web", "verify_wave39_prediction"),
+    # Wave 40 Real-OSS Capture v2 Effects, Chaos Pairs & Hard Paradigms
+    "wave40_v2_capture": ("wave40_v2_effects_chaos_hard", "verify_wave40_prediction"),
+    "wave40_exec_json": ("wave40_v2_effects_chaos_hard", "verify_wave40_prediction"),
+    "wave40_native_bugfix": ("wave40_v2_effects_chaos_hard", "verify_wave40_prediction"),
+    # Wave 43 Real-OSS Systems Resilience & Cross-Interface (Restic, Ninja, Fossil, SQLite Crash/WAL/IOERR)
+    "wave43_restic_resilience": ("wave43_systems_resilience", "verify_wave43_prediction"),
+    "wave43_ninja_incremental": ("wave43_systems_resilience", "verify_wave43_prediction"),
+    "wave43_fossil_cross_interface": ("wave43_systems_resilience", "verify_wave43_prediction"),
+    "wave43_sqlite_crash_wal_ioerr": ("wave43_systems_resilience", "verify_wave43_prediction"),
+    # Wave 44 Real-OSS Frontier Systems (libuv, SuiteSparse/HiGHS, PostgreSQL 18, Unicode/ICU, QBE/GCC/rustc, GDAL/GStreamer)
+    "wave44a_libuv_live_c": ("wave44_frontier_systems", "verify_wave44_prediction"),
+    "wave44b_suitesparse_linear": ("wave44_frontier_systems", "verify_wave44_prediction"),
+    "wave44b_miplib_milp": ("wave44_frontier_systems", "verify_wave44_prediction"),
+    "wave44c_postgres18_live": ("wave44_frontier_systems", "verify_wave44_prediction"),
+    "wave44d_unicode_ucd_conformance": ("wave44_frontier_systems", "verify_wave44_prediction"),
+    "wave44d_unicode_stateful_editing": ("wave44_frontier_systems", "verify_wave44_prediction"),
+    "wave44e_qbe_ssa_live": ("wave44_frontier_systems", "verify_wave44_prediction"),
+    "wave44e_gcc_gimple_live": ("wave44_frontier_systems", "verify_wave44_prediction"),
+    "wave44e_rustc_mir_llvm_live": ("wave44_frontier_systems", "verify_wave44_prediction"),
+    "wave44f_geospatial_live": ("wave44_frontier_systems", "verify_wave44_prediction"),
+    "wave44f_gstreamer_live": ("wave44_frontier_systems", "verify_wave44_prediction"),
+    # Wave 45 Real-OSS Simulated Hardware, Instruments & Control (SCPI/VISA, EPICS, Modbus/CAN, RTL/VCD, ngspice/RF, MuJoCo)
+    "wave45a_scpi_visa_live_v1": ("wave45_hardware_instruments_control", "verify_wave45_prediction"),
+    "wave45b_epics_caproto_live_v1": ("wave45_hardware_instruments_control", "verify_wave45_prediction"),
+    "wave45c_modbus_can_dbc_live_v1": ("wave45_hardware_instruments_control", "verify_wave45_prediction"),
+    "wave45d_rtl_iverilog_vcd_live_v1": ("wave45_hardware_instruments_control", "verify_wave45_prediction"),
+    "wave45e_ngspice_skrf_live_v1": ("wave45_hardware_instruments_control", "verify_wave45_prediction"),
+    "wave45f_mujoco_control_live_v1": ("wave45_hardware_instruments_control", "verify_wave45_prediction"),
+    # Wave 46 Real-OSS Self-Healing & Buggy-vs-Clean OPSD
+    "wave46a_faithful_buggy_exec": ("wave46_self_healing_opsd", "verify_wave46_prediction"),
+    "wave46a_self_healing_repair": ("wave46_self_healing_opsd", "verify_wave46_prediction"),
+    "wave46b_corrupted_state_self_healing": ("wave46_self_healing_opsd", "verify_wave46_prediction"),
+    "wave46c_perf_leak_self_healing": ("wave46_self_healing_opsd", "verify_wave46_prediction"),
+    # Wave 47 Real-OSS Ambiguous-Symptom Quadrads, NATS JetStream, etcd & Two-Phase Damaged-State Self-Healing
+    "wave47a_ambiguous_recovery_quadrad": ("wave47_ambiguous_recovery_idempotency", "verify_wave47_prediction"),
+    "wave47b_nats_jetstream_idempotency": ("wave47_ambiguous_recovery_idempotency", "verify_wave47_prediction"),
+    "wave47c_etcd_watch_compaction_cas": ("wave47_ambiguous_recovery_idempotency", "verify_wave47_prediction"),
+    "wave47d_two_phase_damaged_state_healing": ("wave47_ambiguous_recovery_idempotency", "verify_wave47_prediction"),
 }
 
 
