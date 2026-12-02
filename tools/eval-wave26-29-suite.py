@@ -148,12 +148,18 @@ SUITE_SPECS: tuple[SuiteSpec, ...] = (
         "single-turn",
         "Real-OSS Compression, ECC Codecs, Spatial Geometry & Graph Optimization",
     ),
+    SuiteSpec(
+        "wave37",
+        "runs/wave37-storage-databases-crdt/eval.jsonl",
+        "single-turn",
+        "Real-OSS Storage Engines, Databases, B-Trees/LSM/WAL & CRDT/Consensus/Merkle",
+    ),
 )
 
 SUITE_BY_NAME: dict[str, SuiteSpec] = {s.name: s for s in SUITE_SPECS}
 SUITE_ORDER: tuple[str, ...] = tuple(s.name for s in SUITE_SPECS)
 DEFAULT_WAVE26_29_SUITES: tuple[str, ...] = tuple(
-    s.name for s in SUITE_SPECS if s.name not in ("wave30", "wave30b", "wave31", "wave32", "wave34", "wave35", "wave36")
+    s.name for s in SUITE_SPECS if s.name not in ("wave30", "wave30b", "wave31", "wave32", "wave34", "wave35", "wave36", "wave37")
 )
 
 HYBRID_SUITES: frozenset[str] = frozenset({"wave28b", "wave28c", "wave28e", "wave28f", "wave29c_comp"})
@@ -184,6 +190,7 @@ SINGLE_TURN_ONLY_KINDS: frozenset[str] = frozenset(
         "wave34_exec_json",
         "wave35_exec_json",
         "wave36_exec_json",
+        "wave37_exec_json",
     }
 )
 

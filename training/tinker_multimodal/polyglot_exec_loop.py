@@ -41,6 +41,7 @@ POLYGLOT_EXEC_LOOP_KINDS: frozenset[str] = frozenset({
     "wave34_native_bugfix",
     "wave35_native_bugfix",
     "wave36_native_bugfix",
+    "wave37_native_bugfix",
 })
 
 _LANG_FENCE: dict[str, str] = {

@@ -326,6 +326,9 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     # Wave 36 Real-OSS Compression, Error-Correcting Codes, Spatial Geometry & Graph Optimization
     "wave36_exec_json": ("wave36_algorithms_codecs_geometry", "verify_wave36_prediction"),
     "wave36_native_bugfix": ("wave36_algorithms_codecs_geometry", "verify_wave36_prediction"),
+    # Wave 37 Real-OSS Storage Engines, Databases, B-Trees/LSM/WAL & CRDT/Consensus/Merkle
+    "wave37_exec_json": ("wave37_storage_databases_crdt", "verify_wave37_prediction"),
+    "wave37_native_bugfix": ("wave37_storage_databases_crdt", "verify_wave37_prediction"),
 }
 
 
