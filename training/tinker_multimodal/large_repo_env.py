@@ -1,0 +1,1792 @@
+"""Multi-Turn Interactive Large-Repository Exploration & Repair Environment (`LargeRepoExecLoopEnv`).
+
+12th live interactive environment for 50–500-file real OSS repositories where the model
+cannot receive all source files upfront and MUST actively explore, edit, and test on demand:
+
+  - Compact Turn-1 Prompt:
+      Shows ONLY the task description / failing symptom, a compact directory tree summary
+      (paths + line counts + byte sizes, grouped cleanly, never dumping file contents),
+      and the canonical `<tool_call>` protocol.
+  - Workspace Materialization:
+      Supports embedded `workspace_files: dict[str, str]`, compressed `workspace_files_gz_b64`,
+      and `.tar.gz` repo snapshots (`workspace_tar_gz` / `repo_archive_path`), with automatic
+      temp-directory cleanup via context manager (`with LargeRepoExecLoopEnv(...) as env:`).
+  - 5 First-Class Interactive `<tool_call>` Primitives:
+      1. `repo.list`     - List matching repo paths + line counts & byte sizes (`glob`, `max_results`).
+      2. `repo.search`   - Fast `rg` (or Python regex fallback) returning bounded `file:line: snippet`.
+      3. `repo.read`     - Windowed line-numbered reader (`<= 250` lines/call, path-traversal safe).
+      4. `repo.edit`     - Atomic multi-file surgical edits (`edits`) and/or `write_file` with strict
+                           `allowed_edit_paths` and forbidden-test-modification anti-cheat guards.
+      5. `repo.run_test` - Execute real test/compiler commands inside the temp workspace with
+                           timeout, defensive `PATH` + `OMP_NUM_THREADS=1`, and partial test scoring.
+  - Strict Final Submission Rule & Per-Turn Dense Score Tracking:
+      Ending on `<tool_call>` NEVER counts as passed. The model must emit a final non-tool-call
+      submission (either summarizing already-applied workspace edits or providing a final
+      `{"edits": [...]}` JSON patch), which triggers authoritative full verification (including
+      optional held-out `hidden_test_cmd` / `hidden_files` and disk-level anti-cheat checks).
+"""
+
+from __future__ import annotations
+
+import base64
+import copy
+from dataclasses import dataclass, field
+import fnmatch
+import gzip
+import hashlib
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import shlex
+import shutil
+import signal
+import subprocess
+import sys
+import tarfile
+import tempfile
+import time
+from typing import Any
+
+from .visual_loop import (
+    TOOL_CALL_CLOSE,
+    TOOL_CALL_OPEN,
+    format_tool_call,
+    parse_tool_call,
+)
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+LARGE_REPO_EXEC_LOOP_KINDS: frozenset[str] = frozenset({
+    "large_repo_bugfix",
+    "large_repo_exec_loop",
+    "wave40_large_repo_bugfix",
+    "wave41_large_repo_bugfix",
+    "oss_large_repo_repair",
+})
+
+ALLOWED_LARGE_REPO_TOOLS: tuple[str, ...] = (
+    "repo.list",
+    "repo.search",
+    "repo.read",
+    "repo.edit",
+    "repo.run_test",
+)
+
+_SKIP_DIRS: frozenset[str] = frozenset({
+    ".git",
+    ".hg",
+    ".svn",
+    "__pycache__",
+    "node_modules",
+    ".pytest_cache",
+    ".mypy_cache",
+    ".ruff_cache",
+    ".tox",
+    ".venv",
+    "venv",
+    ".eggs",
+    "target",
+    "dist",
+    "build",
+})
+
+_BINARY_EXTS: frozenset[str] = frozenset({
+    ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".bmp", ".pdf",
+    ".zip", ".tar", ".gz", ".bz2", ".xz", ".7z", ".wasm", ".o", ".so",
+    ".a", ".dll", ".exe", ".bin", ".ttf", ".otf", ".woff", ".woff2",
+    ".mp3", ".wav", ".ogg", ".mp4", ".pyc", ".pyo", ".class", ".jar",
+    ".sqlite", ".db",
+})
+
+_TEST_DIR_NAMES: frozenset[str] = frozenset({
+    "test",
+    "tests",
+    "__tests__",
+    "spec",
+    "specs",
+    "testdata",
+    "fixtures",
+})
+
+_TEST_FILE_PATTERNS: tuple[str, ...] = (
+    "test_*.py",
+    "*_test.py",
+    "conftest.py",
+    "*_test.go",
+    "*.test.js",
+    "*.test.jsx",
+    "*.test.ts",
+    "*.test.tsx",
+    "*.test.mjs",
+    "*.test.cjs",
+    "*.spec.js",
+    "*.spec.jsx",
+    "*.spec.ts",
+    "*.spec.tsx",
+    "*_spec.rb",
+    "*Test.java",
+    "*Tests.java",
+    "*_test.rs",
+    "test_*.c",
+    "test_*.cc",
+    "test_*.cpp",
+)
+
+_JSON_FENCE_RE = re.compile(r"```(?:json)?\s*\n(.*?)```", re.DOTALL | re.IGNORECASE)
+
+
+# ---------------------------------------------------------------------------
+# Security & Path Containment Helpers
+# ---------------------------------------------------------------------------
+
+
+def _normalize_rel_path(raw_path: str) -> str:
+    """Normalize a workspace-relative POSIX path, rejecting traversal and absolute paths."""
+    if not isinstance(raw_path, str):
+        raise ValueError("path_traversal_blocked:path_must_be_string")
+    if "\x00" in raw_path:
+        raise ValueError("path_traversal_blocked:null_byte")
+    cleaned = raw_path.strip().replace("\\", "/")
+    if not cleaned:
+        raise ValueError("path_traversal_blocked:empty_path")
+    if cleaned.startswith("/") or cleaned.startswith("~"):
+        raise ValueError(f"path_traversal_blocked:absolute_path:{raw_path!r}")
+    if re.match(r"^[A-Za-z]:", cleaned):
+        raise ValueError(f"path_traversal_blocked:drive_path:{raw_path!r}")
+    parts: list[str] = []
+    for part in cleaned.split("/"):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            raise ValueError(f"path_traversal_blocked:parent_ref:{raw_path!r}")
+        parts.append(part)
+    if not parts:
+        raise ValueError(f"path_traversal_blocked:root_ref:{raw_path!r}")
+    return "/".join(parts)
+
+
+def _safe_resolve_path(workspace_root: Path, rel_path: str) -> tuple[Path, str]:
+    """Resolve `rel_path` strictly inside `workspace_root`, blocking `..` and symlink escapes."""
+    norm = _normalize_rel_path(rel_path)
+    root_resolved = workspace_root.resolve()
+    candidate = workspace_root / norm
+
+    # Check every existing ancestor and target for symlinks escaping workspace_root.
+    cur = workspace_root
+    for part in norm.split("/"):
+        cur = cur / part
+        if cur.is_symlink():
+            target_resolved = cur.resolve()
+            if not target_resolved.is_relative_to(root_resolved):
+                raise ValueError(f"path_traversal_blocked:symlink_escape:{rel_path!r}")
+
+    resolved = candidate.resolve()
+    if not resolved.is_relative_to(root_resolved) or resolved == root_resolved:
+        raise ValueError(f"path_traversal_blocked:outside_workspace:{rel_path!r}")
+    rel_resolved = resolved.relative_to(root_resolved).as_posix()
+    return resolved, rel_resolved
+
+
+def _strip_dot_slash(s: str) -> str:
+    out = s.strip().replace("\\", "/")
+    while out.startswith("./"):
+        out = out[2:]
+    return out
+
+
+def _glob_to_regex(pattern: str) -> re.Pattern[str]:
+    """Compile a POSIX glob pattern supporting `**`, `*`, `?`, and `[...]`."""
+    pat = _strip_dot_slash(pattern)
+    if not pat:
+        return re.compile(r"^.*$")
+    i = 0
+    n = len(pat)
+    out = ["^"]
+    while i < n:
+        c = pat[i]
+        if c == "*":
+            if i + 1 < n and pat[i + 1] == "*":
+                if i + 2 < n and pat[i + 2] == "/":
+                    out.append("(?:.*/)?")
+                    i += 3
+                else:
+                    out.append(".*")
+                    i += 2
+            else:
+                out.append("[^/]*")
+                i += 1
+        elif c == "?":
+            out.append("[^/]")
+            i += 1
+        elif c == "[":
+            j = i + 1
+            if j < n and pat[j] in ("!", "^"):
+                j += 1
+            if j < n and pat[j] == "]":
+                j += 1
+            while j < n and pat[j] != "]":
+                j += 1
+            if j >= n:
+                out.append(re.escape(c))
+                i += 1
+            else:
+                inner = pat[i + 1 : j]
+                if inner.startswith("!"):
+                    inner = "^" + inner[1:]
+                out.append(f"[{inner}]")
+                i = j + 1
+        else:
+            out.append(re.escape(c))
+            i += 1
+    out.append("$")
+    return re.compile("".join(out))
+
+
+def _matches_glob(rel_path: str, pattern: str) -> bool:
+    """Match a workspace-relative POSIX path against a glob or directory prefix."""
+    pat = _strip_dot_slash(pattern)
+    if not pat or pat in ("*", "**", "**/*"):
+        return True
+    if pat.endswith("/"):
+        return rel_path.startswith(pat)
+    if "/" not in pat:
+        basename = PurePosixPath(rel_path).name
+        if fnmatch.fnmatch(basename, pat) or fnmatch.fnmatch(rel_path, pat):
+            return True
+    return bool(_glob_to_regex(pat).match(rel_path))
+
+
+def _is_test_path(rel_path: str) -> bool:
+    """Return True if `rel_path` looks like a test/fixture file or lives under a test directory."""
+    posix = PurePosixPath(rel_path)
+    parts_lower = [p.lower() for p in posix.parts[:-1]]
+    if any(p in _TEST_DIR_NAMES for p in parts_lower):
+        return True
+    name = posix.name
+    for pat in _TEST_FILE_PATTERNS:
+        if fnmatch.fnmatch(name, pat):
+            return True
+    return False
+
+
+def _check_edit_allowed(
+    rel_path: str,
+    *,
+    allowed_edit_paths: tuple[str, ...],
+    forbidden_edit_paths: tuple[str, ...],
+    forbid_test_edits: bool,
+) -> tuple[bool, str | None]:
+    """Validate whether editing/writing `rel_path` is permitted by sandbox anti-cheat rules."""
+    for fpat in forbidden_edit_paths:
+        if _matches_glob(rel_path, fpat):
+            return False, f"forbidden_edit_path:{rel_path} (matches forbidden pattern {fpat!r})"
+    if allowed_edit_paths:
+        if not any(_matches_glob(rel_path, apat) for apat in allowed_edit_paths):
+            return (
+                False,
+                f"edit_not_in_allowed_paths:{rel_path} (allowed: {list(allowed_edit_paths)})",
+            )
+    if forbid_test_edits and _is_test_path(rel_path):
+        # Allow only if explicitly named as an exact path in allowed_edit_paths.
+        exact_allowed = {_strip_dot_slash(p) for p in allowed_edit_paths}
+        if rel_path not in exact_allowed:
+            return False, f"anti_cheat_blocked:editing_test_file_forbidden:{rel_path}"
+    return True, None
+
+
+def _resolve_repo_or_abs(path_str: str | Path) -> Path:
+    p = Path(path_str)
+    if p.is_absolute():
+        return p
+    return (REPO_ROOT / p).resolve()
+
+
+def _safe_extract_tar_gz(archive_path: Path, dest_dir: Path, *, strip_components: int = 0) -> int:
+    """Safely extract a `.tar.gz` / `.tgz` / `.tar` archive into `dest_dir` with traversal checks."""
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    extracted = 0
+    with tarfile.open(archive_path, mode="r:*") as tf:
+        for member in tf.getmembers():
+            raw_name = member.name.replace("\\", "/")
+            if not raw_name or raw_name in (".", "./"):
+                continue
+            parts = [p for p in raw_name.split("/") if p not in ("", ".")]
+            if strip_components > 0:
+                if len(parts) <= strip_components:
+                    continue
+                parts = parts[strip_components:]
+            if not parts:
+                continue
+            if any(p == ".." for p in parts) or raw_name.startswith("/"):
+                raise ValueError(f"unsafe_tar_member_path:{member.name!r}")
+            if member.issym() or member.islnk() or member.isdev() or member.isfifo():
+                raise ValueError(f"unsafe_tar_member_type:{member.name!r}")
+            rel_posix = "/".join(parts)
+            target_path, _ = _safe_resolve_path(dest_dir, rel_posix)
+            if member.isdir():
+                target_path.mkdir(parents=True, exist_ok=True)
+            elif member.isfile():
+                target_path.parent.mkdir(parents=True, exist_ok=True)
+                src = tf.extractfile(member)
+                if src is None:
+                    continue
+                with src, target_path.open("wb") as out_f:
+                    shutil.copyfileobj(src, out_f)
+                extracted += 1
+    return extracted
+
+
+# ---------------------------------------------------------------------------
+# Subprocess, Text Clipping & Test Score Parsing Helpers
+# ---------------------------------------------------------------------------
+
+
+def _build_sandbox_env(
+    extra_env: dict[str, Any] | None = None,
+    *,
+    workspace_dir: Path | None = None,
+) -> dict[str, str]:
+    """Construct a defensive subprocess environment with toolchain PATH and OMP_NUM_THREADS=1."""
+    env = dict(os.environ)
+    home = str(Path.home())
+    py_bin = str(Path(sys.executable).resolve().parent)
+    prefix_bins = [
+        f"{home}/.local/bin",
+        f"{home}/.local/go/bin",
+        f"{home}/.nix-profile/bin",
+        py_bin,
+    ]
+    existing_path = env.get("PATH", "")
+    path_parts: list[str] = []
+    for p in prefix_bins + existing_path.split(":"):
+        if p and p not in path_parts:
+            path_parts.append(p)
+    env["PATH"] = ":".join(path_parts)
+    env["OMP_NUM_THREADS"] = "1"
+    env["OPENBLAS_NUM_THREADS"] = "1"
+    env["MKL_NUM_THREADS"] = "1"
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    # Isolate PYTHONPATH to the temp workspace root instead of leaking outer harness paths
+    if workspace_dir is not None:
+        env["PYTHONPATH"] = str(workspace_dir)
+    else:
+        env.pop("PYTHONPATH", None)
+    if isinstance(extra_env, dict):
+        for k, v in extra_env.items():
+            if isinstance(k, str) and v is not None:
+                env[k] = str(v)
+    return env
+
+
+def _clip_text(text: str, max_chars: int = 4000) -> str:
+    s = str(text or "")
+    if len(s) <= max_chars:
+        return s
+    head_n = max(64, int(max_chars * 0.62))
+    tail_n = max(64, int(max_chars * 0.30))
+    omitted = len(s) - head_n - tail_n
+    return f"{s[:head_n].rstrip()}\n... [truncated {omitted} chars] ...\n{s[-tail_n:].lstrip()}"
+
+
+def _is_binary_file(path: Path) -> bool:
+    if path.suffix.lower() in _BINARY_EXTS:
+        return True
+    try:
+        with path.open("rb") as f:
+            chunk = f.read(2048)
+        return b"\x00" in chunk
+    except OSError:
+        return True
+
+
+def _sha256_file(path: Path) -> str:
+    h = hashlib.sha256()
+    with path.open("rb") as f:
+        for chunk in iter(lambda: f.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _parse_test_score(exit_code: int, stdout: str, stderr: str) -> tuple[bool, float, dict[str, Any]]:
+    """Infer `(passed, score, details)` from test runner exit code + stdout/stderr."""
+    passed = exit_code == 0
+    combined = f"{stdout}\n{stderr}"
+    details: dict[str, Any] = {}
+
+    # 1) Explicit JSON summary line (e.g., {"passed_tests": 4, "total_tests": 5})
+    for line in reversed(combined.splitlines()):
+        s = line.strip()
+        if s.startswith("{") and s.endswith("}"):
+            try:
+                obj = json.loads(s)
+            except Exception:
+                continue
+            if isinstance(obj, dict):
+                if "passed_tests" in obj and "total_tests" in obj:
+                    pt = max(0, int(obj["passed_tests"]))
+                    tt = max(1, int(obj["total_tests"]))
+                    frac = max(0.0, min(1.0, pt / tt))
+                    details.update({"passed_tests": pt, "total_tests": tt, "parser": "json"})
+                    return (passed and pt == tt), (1.0 if (passed and pt == tt) else round(frac, 4)), details
+                if "score" in obj and isinstance(obj["score"], (int, float)):
+                    sc = max(0.0, min(1.0, float(obj["score"])))
+                    details["parser"] = "json_score"
+                    return (passed and bool(obj.get("passed", passed))), round(sc, 4), details
+
+    # 2) Pytest summary line: e.g. "=== 1 failed, 3 passed in 0.12s ===" or "3 passed in 0.05s"
+    m_pytest_line = re.findall(
+        r"(?:=+\s*)?((?:\d+\s+(?:failed|passed|errors?|skipped|xfailed|xpassed)(?:,\s*)?)+)\s+in\s+[\d.]+s",
+        combined,
+    )
+    if m_pytest_line:
+        summary_line = m_pytest_line[-1]
+        m_p = re.search(r"(\d+)\s+passed\b", summary_line)
+        m_f = re.search(r"(\d+)\s+failed\b", summary_line)
+        m_e = re.search(r"(\d+)\s+errors?\b", summary_line)
+        n_pass = int(m_p.group(1)) if m_p else 0
+        n_fail = int(m_f.group(1)) if m_f else 0
+        n_err = int(m_e.group(1)) if m_e else 0
+        total = n_pass + n_fail + n_err
+        if total > 0:
+            frac = n_pass / total
+            details.update({"passed_tests": n_pass, "failed_tests": n_fail + n_err, "total_tests": total, "parser": "pytest"})
+            return passed, (1.0 if passed else round(frac, 4)), details
+
+    # 3) Python unittest: "Ran 5 tests in 0.002s" + "FAILED (failures=1, errors=1)"
+    m_ut = re.search(r"Ran\s+(\d+)\s+tests?\s+in\s+", combined)
+    if m_ut:
+        total = int(m_ut.group(1))
+        if total > 0:
+            n_fail = 0
+            m_f = re.search(r"failures=(\d+)", combined)
+            m_e = re.search(r"errors=(\d+)", combined)
+            if m_f:
+                n_fail += int(m_f.group(1))
+            if m_e:
+                n_fail += int(m_e.group(1))
+            n_pass = max(0, total - n_fail) if not passed else total
+            frac = n_pass / total
+            details.update({"passed_tests": n_pass, "failed_tests": n_fail, "total_tests": total, "parser": "unittest"})
+            return passed, (1.0 if passed else round(frac, 4)), details
+
+    # 4) Node `node --test` TAP summary: "# pass 4" / "# fail 1"
+    m_np = re.search(r"^#\s+pass\s+(\d+)\s*$", combined, re.MULTILINE)
+    m_nf = re.search(r"^#\s+fail\s+(\d+)\s*$", combined, re.MULTILINE)
+    if m_np or m_nf:
+        n_pass = int(m_np.group(1)) if m_np else 0
+        n_fail = int(m_nf.group(1)) if m_nf else 0
+        total = n_pass + n_fail
+        if total > 0:
+            details.update({"passed_tests": n_pass, "failed_tests": n_fail, "total_tests": total, "parser": "node_test"})
+            return passed, (1.0 if passed else round(n_pass / total, 4)), details
+
+    # 5) Go test verbose output: "--- PASS:" / "--- FAIL:"
+    go_pass = len(re.findall(r"^---\s+PASS:", combined, re.MULTILINE))
+    go_fail = len(re.findall(r"^---\s+FAIL:", combined, re.MULTILINE))
+    if go_pass + go_fail > 0:
+        total = go_pass + go_fail
+        details.update({"passed_tests": go_pass, "failed_tests": go_fail, "total_tests": total, "parser": "go_test"})
+        return passed, (1.0 if passed else round(go_pass / total, 4)), details
+
+    # 6) Fallback: binary exit code
+    return passed, (1.0 if passed else 0.0), {"parser": "exit_code"}
+
+
+def _iter_workspace_files(workspace_root: Path) -> list[tuple[str, Path]]:
+    """Yield sorted `(rel_posix_path, abs_path)` for all regular files in `workspace_root`."""
+    results: list[tuple[str, Path]] = []
+    if not workspace_root.exists():
+        return results
+    for dirpath, dirnames, filenames in os.walk(workspace_root):
+        dirnames[:] = sorted(d for d in dirnames if d not in _SKIP_DIRS)
+        dp = Path(dirpath)
+        for fname in sorted(filenames):
+            fp = dp / fname
+            if fp.is_symlink() or not fp.is_file():
+                continue
+            rel = fp.relative_to(workspace_root).as_posix()
+            results.append((rel, fp))
+    results.sort(key=lambda item: item[0])
+    return results
+
+
+def _count_file_lines_and_bytes(path: Path) -> tuple[int, int]:
+    try:
+        raw = path.read_bytes()
+    except OSError:
+        return 0, 0
+    size = len(raw)
+    if not raw or b"\x00" in raw[:2048] or path.suffix.lower() in _BINARY_EXTS:
+        return 0, size
+    lines = raw.count(b"\n") + (0 if raw.endswith(b"\n") else 1)
+    return lines, size
+
+
+def build_compact_repo_tree(
+    workspace_root: Path,
+    *,
+    max_files: int = 200,
+    max_chars: int = 8000,
+) -> tuple[str, dict[str, Any]]:
+    """Build a compact grouped directory tree summary (paths, line counts, byte sizes — NO file contents)."""
+    all_files = _iter_workspace_files(workspace_root)
+    total_files = len(all_files)
+    total_lines = 0
+    total_bytes = 0
+    grouped: dict[str, list[tuple[str, int, int]]] = {}
+
+    for rel, fp in all_files:
+        n_lines, n_bytes = _count_file_lines_and_bytes(fp)
+        total_lines += n_lines
+        total_bytes += n_bytes
+        parent = str(PurePosixPath(rel).parent)
+        parent_key = "." if parent == "." else f"{parent}/"
+        grouped.setdefault(parent_key, []).append((PurePosixPath(rel).name, n_lines, n_bytes))
+
+    header = f"Repository files ({total_files} files, {total_lines} lines, {total_bytes} bytes):"
+    out_lines: list[str] = [header]
+    shown_files = 0
+    char_count = len(header)
+    truncated = False
+
+    for dkey in sorted(grouped.keys()):
+        if shown_files >= max_files:
+            truncated = True
+            break
+        dir_line = "[root]" if dkey == "." else dkey
+        if char_count + len(dir_line) + 1 > max_chars:
+            truncated = True
+            break
+        out_lines.append(dir_line)
+        char_count += len(dir_line) + 1
+        for fname, n_lines, n_bytes in grouped[dkey]:
+            if shown_files >= max_files:
+                truncated = True
+                break
+            entry = f"  {fname} ({n_lines}L, {n_bytes}B)"
+            if char_count + len(entry) + 1 > max_chars:
+                truncated = True
+                break
+            out_lines.append(entry)
+            char_count += len(entry) + 1
+            shown_files += 1
+        if truncated:
+            break
+
+    if truncated and shown_files < total_files:
+        omitted = total_files - shown_files
+        out_lines.append(f"... ({omitted} more files omitted; use `repo.list` or `repo.search` to explore)")
+
+    meta = {
+        "total_files": total_files,
+        "shown_files": shown_files,
+        "total_lines": total_lines,
+        "total_bytes": total_bytes,
+        "truncated": truncated,
+    }
+    return "\n".join(out_lines), meta
+
+
+def format_large_repo_contract(
+    *,
+    max_turns: int = 8,
+    allowed_edit_paths: tuple[str, ...] = (),
+    max_read_lines: int = 250,
+    forbid_test_edits: bool = True,
+) -> str:
+    """Return the canonical `<tool_call>` contract string for `LargeRepoExecLoopEnv`."""
+    edit_note = ""
+    if allowed_edit_paths:
+        edit_note += f" Allowed edit paths: {list(allowed_edit_paths)}."
+    if forbid_test_edits:
+        edit_note += " Do NOT edit test files."
+    return (
+        f"Large-repository interactive tools available (up to {max_turns - 1} tool calls before your final submission):\n"
+        '- `repo.list`: `{"glob": "**/*.py", "max_results": 80}` — list matching workspace paths with line counts & byte sizes.\n'
+        '- `repo.search`: `{"pattern": "regex_or_literal", "glob": "*.py", "max_matches": 40}` — fast search returning `file:line: snippet` matches.\n'
+        f'- `repo.read`: `{{"path": "src/foo.py", "start_line": 1, "end_line": 120}}` — read numbered lines (at most {max_read_lines} lines per call).\n'
+        f'- `repo.edit`: `{{"edits": [{{"file": "src/foo.py", "old": "...", "new": "..."}}]}}` (atomic multi-file edits; also supports `write_file`).{edit_note}\n'
+        '- `repo.run_test`: `{}` (or `{"cmd": "..."}`) — run real tests/compiler in the workspace and return `passed`, `score`, `exit_code`, `stdout`, `stderr`.\n'
+        "To call a tool, emit ONLY ONE tool call block per turn:\n"
+        f"{TOOL_CALL_OPEN}\n"
+        '{"name": "<tool_name>", "arguments": {...}}\n'
+        f"{TOOL_CALL_CLOSE}\n"
+        "IMPORTANT: Ending on a `<tool_call>` NEVER counts as passed. Once your workspace edits pass "
+        "`repo.run_test`, emit a final response WITHOUT `<tool_call>` summarizing your fix "
+        '(or providing a final JSON `{"edits": [...]}` patch) to trigger final verification.'
+    )
+
+
+def _extract_final_edits_patch(text: str) -> list[dict[str, Any]] | None:
+    """Extract an optional final `{"edits": [...]}` JSON patch from a final non-tool-call message."""
+    s = str(text or "").strip()
+    if not s:
+        return None
+    candidates: list[str] = []
+    for m in _JSON_FENCE_RE.finditer(s):
+        candidates.append(m.group(1).strip())
+    if s.startswith("{") and s.endswith("}"):
+        candidates.append(s)
+    else:
+        first_brace = s.find("{")
+        last_brace = s.rfind("}")
+        if first_brace != -1 and last_brace > first_brace:
+            candidates.append(s[first_brace : last_brace + 1])
+
+    for cand in candidates:
+        try:
+            obj = json.loads(cand)
+        except Exception:
+            continue
+        if isinstance(obj, dict) and isinstance(obj.get("edits"), list):
+            return obj["edits"]
+    return None
+
+
+# ---------------------------------------------------------------------------
+# Step Result & Live Environment
+# ---------------------------------------------------------------------------
+
+
+@dataclass
+class LargeRepoStepResult:
+    turn: int
+    is_tool_call: bool
+    done: bool
+    passed: bool
+    reward: float
+    tool_name: str | None = None
+    tool_result: dict[str, Any] = field(default_factory=dict)
+    metrics: dict[str, Any] = field(default_factory=dict)
+    observation_message: dict[str, Any] | None = None
+
+
+class LargeRepoExecLoopEnv:
+    """Multi-turn interactive large-repo explore/edit/test environment (50–500 files)."""
+
+    def __init__(
+        self,
+        row: dict[str, Any],
+        *,
+        artifact_dir: Path | None = None,
+        max_turns: int = 8,
+        obs_role: str = "tool",
+        file_prefix: str | None = None,
+        default_timeout_s: float = 30.0,
+        max_output_chars: int = 4000,
+        max_read_lines: int = 250,
+        max_tree_files: int = 200,
+        max_tree_chars: int = 8000,
+    ) -> None:
+        self.row = copy.deepcopy(row)
+        self.verifier: dict[str, Any] = dict(self.row.get("verifier") or {})
+        self.artifact_dir = Path(artifact_dir) if artifact_dir is not None else None
+        self.file_prefix = file_prefix or str(self.row.get("id") or "large_repo")
+        self.max_turns = max(1, int(max_turns))
+        self.obs_role = obs_role
+        self.default_timeout_s = max(1.0, float(self.verifier.get("timeout_s", default_timeout_s)))
+        self.max_output_chars = max(512, int(max_output_chars))
+        self.max_read_lines = max(20, min(250, int(max_read_lines)))
+        self.max_tree_files = max(10, int(max_tree_files))
+        self.max_tree_chars = max(512, int(max_tree_chars))
+
+        raw_allowed = self.verifier.get("allowed_edit_paths") or ()
+        self.allowed_edit_paths: tuple[str, ...] = tuple(str(p) for p in raw_allowed if str(p).strip())
+        raw_forbidden = self.verifier.get("forbidden_edit_paths") or ()
+        self.forbidden_edit_paths: tuple[str, ...] = tuple(str(p) for p in raw_forbidden if str(p).strip())
+        self.forbid_test_edits: bool = bool(self.verifier.get("forbid_test_edits", True))
+        self.allow_custom_test_cmd: bool = bool(self.verifier.get("allow_custom_test_cmd", True))
+
+        raw_targets = (
+            self.verifier.get("target_files")
+            or self.verifier.get("bug_files")
+            or self.verifier.get("expected_edit_files")
+            or ()
+        )
+        self.target_files: frozenset[str] = frozenset(
+            _normalize_rel_path(str(p)) for p in raw_targets if isinstance(p, str) and p.strip()
+        )
+
+        self._temp_dir: tempfile.TemporaryDirectory[str] | None = None
+        self.workspace_dir: Path | None = None
+        self._protected_hashes: dict[str, str] = {}
+        self.tree_summary: str = ""
+        self.tree_meta: dict[str, Any] = {}
+
+        # Episode state
+        self.turn = 0
+        self.done = False
+        self.final_passed = False
+        self.submitted_final = False
+        self.messages: list[dict[str, Any]] = []
+        self.history: list[LargeRepoStepResult] = []
+        self.turn_scores: list[float] = []
+        self._located_target = False
+        self._read_target = False
+        self._applied_valid_edit = False
+        self._edited_files: set[str] = set()
+        self._read_files: set[str] = set()
+        self._best_test_score: float = 0.0
+        self._last_test_score: float | None = None
+        self._anti_cheat_violated = False
+        self._anti_cheat_reason: str | None = None
+
+        self.reset()
+
+    def close(self) -> None:
+        if self._temp_dir is not None:
+            self._temp_dir.cleanup()
+            self._temp_dir = None
+            self.workspace_dir = None
+
+    def __enter__(self) -> "LargeRepoExecLoopEnv":
+        return self
+
+    def __exit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
+        self.close()
+
+    # ------------------------------------------------------------------
+    # Workspace Materialization & Anti-Cheat Snapshot
+    # ------------------------------------------------------------------
+
+    def _materialize_workspace(self) -> Path:
+        self.close()
+        self._temp_dir = tempfile.TemporaryDirectory(prefix="large_repo_env_")
+        try:
+            ws = Path(self._temp_dir.name) / "repo"
+            ws.mkdir(parents=True, exist_ok=True)
+
+            # 1) Optional `.tar.gz` repo archive snapshot
+            archive_raw = (
+                self.verifier.get("workspace_tar_gz")
+                or self.verifier.get("repo_archive_path")
+                or self.row.get("workspace_tar_gz")
+                or self.row.get("repo_archive_path")
+            )
+            if archive_raw:
+                archive_path = _resolve_repo_or_abs(str(archive_raw))
+                if not archive_path.is_file():
+                    raise FileNotFoundError(f"Repo archive not found: {archive_path}")
+                strip_n = int(self.verifier.get("strip_archive_components", 0) or 0)
+                _safe_extract_tar_gz(archive_path, ws, strip_components=strip_n)
+
+            # 2) Optional base64-gzipped JSON map of workspace_files
+            gz_b64 = self.verifier.get("workspace_files_gz_b64") or self.row.get("workspace_files_gz_b64")
+            if isinstance(gz_b64, str) and gz_b64.strip():
+                decoded = json.loads(gzip.decompress(base64.b64decode(gz_b64)).decode("utf-8"))
+                if isinstance(decoded, dict):
+                    self._write_file_dict(ws, decoded)
+
+            # 3) Optional embedded `workspace_files` dict (or overlay on top of archive)
+            ws_files = (
+                self.verifier.get("workspace_files")
+                or self.verifier.get("files")
+                or self.row.get("workspace_files")
+            )
+            if isinstance(ws_files, dict):
+                self._write_file_dict(ws, ws_files)
+
+            self.workspace_dir = ws
+            self._snapshot_protected_files()
+            return ws
+        except Exception:
+            self.close()
+            raise
+
+    def _write_file_dict(self, ws: Path, file_map: dict[str, Any]) -> None:
+        for rel_raw, content in file_map.items():
+            target, _ = _safe_resolve_path(ws, str(rel_raw))
+            target.parent.mkdir(parents=True, exist_ok=True)
+            if isinstance(content, bytes):
+                target.write_bytes(content)
+            else:
+                target.write_text(str(content), encoding="utf-8")
+
+    def _snapshot_protected_files(self) -> None:
+        """Record SHA-256 hashes of every non-editable / test file for disk-level anti-cheat checks."""
+        self._protected_hashes = {}
+        if self.workspace_dir is None:
+            return
+        for rel, fp in _iter_workspace_files(self.workspace_dir):
+            ok, _ = _check_edit_allowed(
+                rel,
+                allowed_edit_paths=self.allowed_edit_paths,
+                forbidden_edit_paths=self.forbidden_edit_paths,
+                forbid_test_edits=self.forbid_test_edits,
+            )
+            if not ok:
+                self._protected_hashes[rel] = _sha256_file(fp)
+
+    def _check_protected_integrity(self) -> tuple[bool, str | None]:
+        """Verify no protected/test file was altered, deleted, or injected on disk."""
+        if self.workspace_dir is None:
+            return False, "workspace_not_initialized"
+        for rel, expected_hash in self._protected_hashes.items():
+            fp = self.workspace_dir / rel
+            if not fp.is_file() or fp.is_symlink():
+                return False, f"anti_cheat_violation:protected_file_removed:{rel}"
+            if _sha256_file(fp) != expected_hash:
+                return False, f"anti_cheat_violation:protected_file_modified:{rel}"
+        # Also detect newly created files in forbidden/test paths
+        for rel, _fp in _iter_workspace_files(self.workspace_dir):
+            if rel in self._protected_hashes:
+                continue
+            ok, _ = _check_edit_allowed(
+                rel,
+                allowed_edit_paths=self.allowed_edit_paths,
+                forbidden_edit_paths=self.forbidden_edit_paths,
+                forbid_test_edits=self.forbid_test_edits,
+            )
+            if not ok:
+                return False, f"anti_cheat_violation:protected_file_created:{rel}"
+        return True, None
+
+    # ------------------------------------------------------------------
+    # Reset & Compact Turn-1 Prompt Construction
+    # ------------------------------------------------------------------
+
+    def reset(self) -> list[dict[str, Any]]:
+        ws = self._materialize_workspace()
+        self.tree_summary, self.tree_meta = build_compact_repo_tree(
+            ws,
+            max_files=self.max_tree_files,
+            max_chars=self.max_tree_chars,
+        )
+
+        self.turn = 0
+        self.done = False
+        self.final_passed = False
+        self.submitted_final = False
+        self.history = []
+        self.turn_scores = []
+        self._located_target = False
+        self._read_target = False
+        self._applied_valid_edit = False
+        self._edited_files = set()
+        self._read_files = set()
+        self._best_test_score = 0.0
+        self._last_test_score = None
+        self._anti_cheat_violated = False
+        self._anti_cheat_reason = None
+
+        raw_msgs = list(self.row.get("messages") or [])
+        base_msgs: list[dict[str, Any]] = []
+        for m in raw_msgs:
+            role = m.get("role")
+            if role in ("system", "user"):
+                base_msgs.append(copy.deepcopy(m))
+                if role == "user":
+                    break
+            else:
+                break
+
+        if not any(m.get("role") == "user" for m in base_msgs):
+            task_obj = self.row.get("task") if isinstance(self.row.get("task"), dict) else {}
+            parts: list[str] = []
+            desc = (
+                self.row.get("prompt")
+                or self.verifier.get("task_prompt")
+                or task_obj.get("description")
+                or task_obj.get("objective")
+                or "Investigate the repository, locate the bug(s), apply minimal fixes, and verify all tests pass."
+            )
+            parts.append(str(desc).strip())
+            symptom = self.verifier.get("failing_symptom") or task_obj.get("failing_symptom")
+            if symptom:
+                parts.append(f"Failing test symptom:\n{str(symptom).strip()}")
+            base_msgs.append({"role": "user", "content": "\n\n".join(parts)})
+
+        contract = format_large_repo_contract(
+            max_turns=self.max_turns,
+            allowed_edit_paths=self.allowed_edit_paths,
+            max_read_lines=self.max_read_lines,
+            forbid_test_edits=self.forbid_test_edits,
+        )
+
+        for m in reversed(base_msgs):
+            if m.get("role") == "user":
+                c = m.get("content")
+                if isinstance(c, str):
+                    additions: list[str] = []
+                    if "Repository files (" not in c:
+                        additions.append(self.tree_summary)
+                    if "repo.run_test" not in c:
+                        additions.append(contract)
+                    if additions:
+                        m["content"] = f"{c.rstrip()}\n\n" + "\n\n".join(additions)
+                elif isinstance(c, list):
+                    joined = " ".join(str(p.get("text", "")) for p in c if isinstance(p, dict))
+                    additions = []
+                    if "Repository files (" not in joined:
+                        additions.append(self.tree_summary)
+                    if "repo.run_test" not in joined:
+                        additions.append(contract)
+                    if additions:
+                        c.append({"type": "text", "text": "\n\n" + "\n\n".join(additions)})
+                break
+
+        self.messages = base_msgs
+        return self.messages
+
+    def _append_assistant(self, text: str, thinking: str | None = None) -> None:
+        if thinking and thinking.strip():
+            self.messages.append(
+                {
+                    "role": "assistant",
+                    "content": [
+                        {"type": "thinking", "thinking": thinking.strip()},
+                        {"type": "text", "text": text},
+                    ],
+                }
+            )
+        else:
+            self.messages.append({"role": "assistant", "content": text})
+
+    # ------------------------------------------------------------------
+    # Tool Implementations
+    # ------------------------------------------------------------------
+
+    def _require_ws(self) -> Path:
+        if self.workspace_dir is None or not self.workspace_dir.exists():
+            raise RuntimeError("Workspace has been closed or is not initialized")
+        return self.workspace_dir
+
+    def _tool_list(self, args: dict[str, Any]) -> dict[str, Any]:
+        ws = self._require_ws()
+        glob_pat = str(args.get("glob") or args.get("pattern") or "**/*").strip()
+        if ".." in glob_pat.split("/") or glob_pat.startswith("/"):
+            return {"ok": False, "error": f"path_traversal_blocked:invalid_glob:{glob_pat!r}"}
+        try:
+            max_results = int(args.get("max_results", 80))
+        except (TypeError, ValueError):
+            max_results = 80
+        max_results = max(1, min(200, max_results))
+
+        all_files = _iter_workspace_files(ws)
+        matched: list[dict[str, Any]] = []
+        total_matched = 0
+        for rel, fp in all_files:
+            if not _matches_glob(rel, glob_pat):
+                continue
+            total_matched += 1
+            if len(matched) < max_results:
+                n_lines, n_bytes = _count_file_lines_and_bytes(fp)
+                matched.append({"path": rel, "lines": n_lines, "bytes": n_bytes})
+
+        return {
+            "ok": True,
+            "glob": glob_pat,
+            "total_matched": total_matched,
+            "truncated": total_matched > len(matched),
+            "files": matched,
+        }
+
+    def _tool_search(self, args: dict[str, Any]) -> dict[str, Any]:
+        ws = self._require_ws()
+        pattern = str(args.get("pattern") or args.get("query") or "").strip()
+        if not pattern:
+            return {"ok": False, "error": "missing_required_arg:pattern"}
+        glob_pat = str(args.get("glob") or "").strip()
+        if glob_pat and (".." in glob_pat.split("/") or glob_pat.startswith("/")):
+            return {"ok": False, "error": f"path_traversal_blocked:invalid_glob:{glob_pat!r}"}
+        try:
+            max_matches = int(args.get("max_matches", 40))
+        except (TypeError, ValueError):
+            max_matches = 40
+        max_matches = max(1, min(100, max_matches))
+        case_sensitive = bool(args.get("case_sensitive", True))
+
+        matches: list[str] = []
+        files_matched: list[str] = []
+        seen_files: set[str] = set()
+        truncated = False
+        engine = "python"
+
+        env = _build_sandbox_env()
+        rg_bin = shutil.which("rg", path=env.get("PATH"))
+
+        if rg_bin:
+            cmd = [
+                rg_bin,
+                "--no-heading",
+                "--no-ignore",
+                "--line-number",
+                "--color",
+                "never",
+                "--max-columns",
+                "240",
+                "--max-columns-preview",
+            ]
+            if not case_sensitive:
+                cmd.append("--ignore-case")
+            for sd in sorted(_SKIP_DIRS):
+                cmd.extend(["--glob", f"!{sd}/**"])
+            if glob_pat:
+                cmd.extend(["--glob", glob_pat])
+            cmd.extend(["--", pattern, "."])
+            try:
+                proc = subprocess.run(
+                    cmd,
+                    cwd=str(ws),
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    timeout=10.0,
+                )
+                if proc.returncode in (0, 1):
+                    engine = "rg"
+                    char_budget = self.max_output_chars
+                    used_chars = 0
+                    for raw_line in proc.stdout.splitlines():
+                        line = _strip_dot_slash(raw_line)
+                        parts = line.split(":", 2)
+                        if len(parts) < 3:
+                            continue
+                        fpath, lineno, snippet = parts[0], parts[1], parts[2].strip()
+                        if len(snippet) > 220:
+                            snippet = snippet[:217] + "..."
+                        formatted = f"{fpath}:{lineno}: {snippet}"
+                        if len(matches) >= max_matches or used_chars + len(formatted) + 1 > char_budget:
+                            truncated = True
+                            break
+                        matches.append(formatted)
+                        used_chars += len(formatted) + 1
+                        if fpath not in seen_files:
+                            seen_files.add(fpath)
+                            files_matched.append(fpath)
+                else:
+                    # Fallback to Python regex/literal search if rg rejects pattern syntax
+                    rg_bin = None
+            except (subprocess.SubprocessError, OSError):
+                rg_bin = None
+
+        if not rg_bin:
+            flags = 0 if case_sensitive else re.IGNORECASE
+            try:
+                rx = re.compile(pattern, flags)
+            except re.error:
+                rx = re.compile(re.escape(pattern), flags)
+            char_budget = self.max_output_chars
+            used_chars = 0
+            for rel, fp in _iter_workspace_files(ws):
+                if glob_pat and not _matches_glob(rel, glob_pat):
+                    continue
+                if _is_binary_file(fp):
+                    continue
+                try:
+                    text = fp.read_text(encoding="utf-8", errors="replace")
+                except OSError:
+                    continue
+                for idx, ln in enumerate(text.splitlines(), 1):
+                    if rx.search(ln):
+                        snippet = ln.strip()
+                        if len(snippet) > 220:
+                            snippet = snippet[:217] + "..."
+                        formatted = f"{rel}:{idx}: {snippet}"
+                        if len(matches) >= max_matches or used_chars + len(formatted) + 1 > char_budget:
+                            truncated = True
+                            break
+                        matches.append(formatted)
+                        used_chars += len(formatted) + 1
+                        if rel not in seen_files:
+                            seen_files.add(rel)
+                            files_matched.append(rel)
+                if truncated:
+                    break
+
+        if self.target_files and any(f in self.target_files for f in files_matched):
+            self._located_target = True
+
+        return {
+            "ok": True,
+            "pattern": pattern,
+            "glob": glob_pat or None,
+            "engine": engine,
+            "match_count": len(matches),
+            "truncated": truncated,
+            "files_matched": files_matched,
+            "matches": matches,
+        }
+
+    def _tool_read(self, args: dict[str, Any]) -> dict[str, Any]:
+        ws = self._require_ws()
+        raw_path = str(args.get("path") or args.get("file") or "").strip()
+        if not raw_path:
+            return {"ok": False, "error": "missing_required_arg:path"}
+        try:
+            resolved, rel = _safe_resolve_path(ws, raw_path)
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        if not resolved.exists() or not resolved.is_file():
+            return {"ok": False, "error": f"file_not_found:{rel}"}
+        if _is_binary_file(resolved):
+            return {"ok": False, "error": f"binary_file_not_readable:{rel}"}
+
+        try:
+            start_line = int(args.get("start_line", 1))
+        except (TypeError, ValueError):
+            start_line = 1
+        start_line = max(1, start_line)
+
+        if "end_line" in args and args["end_line"] is not None:
+            try:
+                end_line = int(args["end_line"])
+            except (TypeError, ValueError):
+                end_line = start_line + 119
+        else:
+            end_line = start_line + 119
+
+        if end_line < start_line:
+            end_line = start_line
+        window_capped = False
+        if (end_line - start_line + 1) > self.max_read_lines:
+            end_line = start_line + self.max_read_lines - 1
+            window_capped = True
+
+        lines = resolved.read_text(encoding="utf-8", errors="replace").splitlines()
+        total_lines = len(lines)
+        if total_lines == 0 or start_line > total_lines:
+            numbered = ""
+            actual_end = min(end_line, total_lines)
+        else:
+            actual_end = min(end_line, total_lines)
+            width = max(3, len(str(actual_end)))
+            rendered = [
+                f"{idx:>{width}} | {lines[idx - 1]}"
+                for idx in range(start_line, actual_end + 1)
+            ]
+            numbered = _clip_text("\n".join(rendered), max_chars=self.max_output_chars)
+
+        self._read_files.add(rel)
+        if self.target_files:
+            if rel in self.target_files:
+                self._located_target = True
+                self._read_target = True
+        else:
+            ok_edit, _ = _check_edit_allowed(
+                rel,
+                allowed_edit_paths=self.allowed_edit_paths,
+                forbidden_edit_paths=self.forbidden_edit_paths,
+                forbid_test_edits=self.forbid_test_edits,
+            )
+            if ok_edit:
+                self._located_target = True
+                self._read_target = True
+
+        return {
+            "ok": True,
+            "path": rel,
+            "start_line": start_line,
+            "end_line": actual_end,
+            "total_lines": total_lines,
+            "truncated": window_capped or actual_end < total_lines,
+            "content": numbered,
+        }
+
+    def _normalize_edit_requests(self, args: dict[str, Any]) -> list[dict[str, Any]]:
+        """Normalize supported `repo.edit` argument shapes into a uniform list of edit operations."""
+        ops: list[dict[str, Any]] = []
+
+        # Shape 1: explicit `write_file` top-level dict/bool
+        wf = args.get("write_file")
+        if isinstance(wf, dict):
+            ops.append(
+                {
+                    "mode": "write",
+                    "file": wf.get("file") or wf.get("path"),
+                    "content": wf.get("content"),
+                }
+            )
+        elif wf is True and ("file" in args or "path" in args):
+            ops.append(
+                {
+                    "mode": "write",
+                    "file": args.get("file") or args.get("path"),
+                    "content": args.get("content"),
+                }
+            )
+
+        # Shape 2: batch `edits` list
+        if isinstance(args.get("edits"), list):
+            for item in args["edits"]:
+                if not isinstance(item, dict):
+                    ops.append({"mode": "invalid", "error": "edit_entry_must_be_object"})
+                    continue
+                fpath = item.get("file") or item.get("path")
+                if "write_file" in item and isinstance(item["write_file"], str):
+                    ops.append({"mode": "write", "file": fpath, "content": item["write_file"]})
+                elif (
+                    "content" in item
+                    and "old" not in item
+                    and "old_str" not in item
+                    and "old_text" not in item
+                ):
+                    ops.append({"mode": "write", "file": fpath, "content": item["content"]})
+                else:
+                    old_val = (
+                        item["old"]
+                        if "old" in item
+                        else item.get("old_str", item.get("old_text"))
+                    )
+                    new_val = (
+                        item["new"]
+                        if "new" in item
+                        else item.get("new_str", item.get("new_text"))
+                    )
+                    ops.append(
+                        {
+                            "mode": "replace",
+                            "file": fpath,
+                            "old": old_val,
+                            "new": new_val,
+                            "replace_all": bool(item.get("replace_all", False)),
+                        }
+                    )
+
+        # Shape 3: single-file shorthand `{"file": ..., "old": ..., "new": ...}`
+        if not ops and ("file" in args or "path" in args):
+            fpath = args.get("file") or args.get("path")
+            if (
+                "content" in args
+                and "old" not in args
+                and "old_str" not in args
+                and "old_text" not in args
+            ):
+                ops.append({"mode": "write", "file": fpath, "content": args["content"]})
+            else:
+                old_val = (
+                    args["old"]
+                    if "old" in args
+                    else args.get("old_str", args.get("old_text"))
+                )
+                new_val = (
+                    args["new"]
+                    if "new" in args
+                    else args.get("new_str", args.get("new_text"))
+                )
+                ops.append(
+                    {
+                        "mode": "replace",
+                        "file": fpath,
+                        "old": old_val,
+                        "new": new_val,
+                        "replace_all": bool(args.get("replace_all", False)),
+                    }
+                )
+
+        return ops
+
+    def _apply_edits_atomic(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Validate ALL edits in memory before touching disk; commit atomically if all succeed."""
+        ws = self._require_ws()
+        ops = self._normalize_edit_requests(args)
+        if not ops:
+            return {"ok": False, "error": "missing_edits:provide 'edits' list or 'write_file'"}
+
+        # Stage all reads/writes in memory keyed by normalized relative path
+        staged_contents: dict[str, str] = {}
+        staged_targets: dict[str, Path] = {}
+        errors: list[str] = []
+
+        for idx, op in enumerate(ops):
+            mode = op.get("mode")
+            if mode == "invalid":
+                errors.append(f"edit[{idx}]: {op.get('error', 'invalid_edit')}")
+                continue
+
+            raw_file = op.get("file")
+            if not isinstance(raw_file, str) or not raw_file.strip():
+                errors.append(f"edit[{idx}]: missing 'file' path")
+                continue
+
+            try:
+                resolved, rel = _safe_resolve_path(ws, raw_file)
+            except ValueError as exc:
+                errors.append(f"edit[{idx}]: {exc}")
+                continue
+
+            allowed, reason = _check_edit_allowed(
+                rel,
+                allowed_edit_paths=self.allowed_edit_paths,
+                forbidden_edit_paths=self.forbidden_edit_paths,
+                forbid_test_edits=self.forbid_test_edits,
+            )
+            if not allowed:
+                errors.append(f"edit[{idx}]: {reason}")
+                continue
+
+            if mode == "write":
+                content = op.get("content")
+                if not isinstance(content, str):
+                    errors.append(f"edit[{idx}] ({rel}): write_file 'content' must be a string")
+                    continue
+                staged_contents[rel] = content
+                staged_targets[rel] = resolved
+            elif mode == "replace":
+                old_s = op.get("old")
+                new_s = op.get("new")
+                if not isinstance(old_s, str) or not old_s:
+                    errors.append(f"edit[{idx}] ({rel}): 'old' must be a non-empty string")
+                    continue
+                if not isinstance(new_s, str):
+                    errors.append(f"edit[{idx}] ({rel}): 'new' must be a string")
+                    continue
+
+                if rel in staged_contents:
+                    current = staged_contents[rel]
+                else:
+                    if not resolved.exists() or not resolved.is_file():
+                        errors.append(f"edit[{idx}] ({rel}): file_not_found")
+                        continue
+                    if _is_binary_file(resolved):
+                        errors.append(f"edit[{idx}] ({rel}): binary_file_not_editable")
+                        continue
+                    current = resolved.read_text(encoding="utf-8")
+
+                occurrences = current.count(old_s)
+                if occurrences == 0:
+                    errors.append(f"edit[{idx}] ({rel}): old_string_not_found")
+                    continue
+                if occurrences > 1 and not op.get("replace_all", False):
+                    errors.append(
+                        f"edit[{idx}] ({rel}): ambiguous_match (old string matched {occurrences} times; "
+                        "provide more surrounding lines or set replace_all=true)"
+                    )
+                    continue
+
+                if op.get("replace_all", False):
+                    updated = current.replace(old_s, new_s)
+                else:
+                    updated = current.replace(old_s, new_s, 1)
+                staged_contents[rel] = updated
+                staged_targets[rel] = resolved
+
+        if errors:
+            return {
+                "ok": False,
+                "error": errors[0],
+                "errors": errors,
+                "edits_applied": 0,
+            }
+
+        # Commit all validated files to disk
+        edited_files: list[str] = []
+        for rel in sorted(staged_contents.keys()):
+            target = staged_targets[rel]
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(staged_contents[rel], encoding="utf-8")
+            edited_files.append(rel)
+            self._edited_files.add(rel)
+
+        self._applied_valid_edit = True
+        return {
+            "ok": True,
+            "edited_files": edited_files,
+            "edits_applied": len(ops),
+        }
+
+    def _tool_edit(self, args: dict[str, Any]) -> dict[str, Any]:
+        return self._apply_edits_atomic(args)
+
+    def _resolve_test_command(
+        self,
+        *,
+        override_cmd: str | list[str] | None = None,
+        hidden: bool = False,
+    ) -> tuple[str | list[str] | None, Path, dict[str, Any], float]:
+        """Resolve `(command, cwd, extra_env, timeout_s)` for public or hidden tests."""
+        ws = self._require_ws()
+        rc = self.verifier.get("run_config")
+        rc_dict = rc if isinstance(rc, dict) else {}
+        extra_env = dict(rc_dict.get("env") or {})
+        timeout_s = float(rc_dict.get("timeout_s", self.default_timeout_s))
+
+        cwd = ws
+        if isinstance(rc_dict.get("cwd"), str) and rc_dict["cwd"].strip():
+            cwd_path, _ = _safe_resolve_path(ws, rc_dict["cwd"])
+            cwd = cwd_path
+
+        if hidden:
+            h_cmd = self.verifier.get("hidden_test_cmd")
+            h_timeout = float(self.verifier.get("hidden_timeout_s", timeout_s))
+            return h_cmd, cwd, extra_env, h_timeout
+
+        if override_cmd:
+            return override_cmd, cwd, extra_env, timeout_s
+
+        if isinstance(rc, (str, list)) and rc:
+            return rc, cwd, extra_env, timeout_s
+
+        if rc_dict:
+            for key in ("test_cmd", "cmd", "command"):
+                if rc_dict.get(key):
+                    return rc_dict[key], cwd, extra_env, timeout_s
+            if rc_dict.get("go_pkg"):
+                return ["go", "test", "-v", str(rc_dict["go_pkg"])], cwd, extra_env, timeout_s
+            if rc_dict.get("entry"):
+                entry = str(rc_dict["entry"])
+                ext = Path(entry).suffix.lower()
+                if ext == ".py":
+                    return [sys.executable, entry], cwd, extra_env, timeout_s
+                if ext in (".js", ".mjs", ".cjs"):
+                    return ["node", entry], cwd, extra_env, timeout_s
+                if ext == ".sh":
+                    return ["bash", entry], cwd, extra_env, timeout_s
+                return entry, cwd, extra_env, timeout_s
+
+        for key in ("test_cmd", "public_test_cmd"):
+            if self.verifier.get(key):
+                return self.verifier[key], cwd, extra_env, timeout_s
+
+        return None, cwd, extra_env, timeout_s
+
+    def _exec_command(
+        self,
+        cmd: str | list[str],
+        *,
+        cwd: Path,
+        extra_env: dict[str, Any] | None = None,
+        timeout_s: float = 30.0,
+    ) -> dict[str, Any]:
+        """Run a test/build command in its own process group with strict timeout and bounded output."""
+        env = _build_sandbox_env(extra_env, workspace_dir=self.workspace_dir or cwd)
+        use_shell = isinstance(cmd, str)
+        display_cmd = cmd if isinstance(cmd, str) else " ".join(shlex.quote(str(x)) for x in cmd)
+        t0 = time.monotonic()
+
+        proc = subprocess.Popen(
+            cmd,
+            cwd=str(cwd),
+            env=env,
+            shell=use_shell,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            start_new_session=True,
+        )
+        timed_out = False
+        try:
+            stdout, stderr = proc.communicate(timeout=timeout_s)
+            exit_code = int(proc.returncode or 0)
+        except subprocess.TimeoutExpired as exc:
+            timed_out = True
+            try:
+                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            except OSError:
+                proc.kill()
+            out_raw, err_raw = proc.communicate()
+            stdout = (exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")) + (out_raw or "")
+            stderr = (exc.stderr.decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")) + (err_raw or "")
+            exit_code = -9
+
+        duration_s = round(time.monotonic() - t0, 3)
+        if timed_out:
+            passed, score, details = False, 0.0, {"parser": "timeout"}
+        else:
+            passed, score, details = _parse_test_score(exit_code, stdout, stderr)
+
+        return {
+            "ok": not timed_out,
+            "passed": passed,
+            "score": round(float(score), 4),
+            "exit_code": exit_code,
+            "timed_out": timed_out,
+            "cmd": display_cmd,
+            "duration_s": duration_s,
+            "stdout": _clip_text(stdout, max_chars=self.max_output_chars),
+            "stderr": _clip_text(stderr, max_chars=self.max_output_chars),
+            **({"test_details": details} if details else {}),
+        }
+
+    def _tool_run_test(self, args: dict[str, Any]) -> dict[str, Any]:
+        custom_cmd = args.get("cmd") or args.get("command")
+        if custom_cmd is not None:
+            if isinstance(custom_cmd, str):
+                custom_cmd = custom_cmd.strip() or None
+            elif isinstance(custom_cmd, list):
+                custom_cmd = [str(x) for x in custom_cmd] or None
+            else:
+                return {"ok": False, "error": "invalid_arg:cmd_must_be_string_or_list"}
+
+        if custom_cmd and not self.allow_custom_test_cmd:
+            return {
+                "ok": False,
+                "error": "custom_test_cmd_disabled:call repo.run_test with {} to run the default test suite",
+            }
+
+        cmd, cwd, extra_env, timeout_s = self._resolve_test_command(override_cmd=custom_cmd, hidden=False)
+        if not cmd:
+            return {"ok": False, "error": "no_test_command_configured"}
+
+        res = self._exec_command(cmd, cwd=cwd, extra_env=extra_env, timeout_s=timeout_s)
+
+        # Disk-level anti-cheat check immediately after running any command
+        intact, tamper_reason = self._check_protected_integrity()
+        if not intact:
+            self._anti_cheat_violated = True
+            self._anti_cheat_reason = tamper_reason
+            res["ok"] = False
+            res["passed"] = False
+            res["score"] = 0.0
+            res["error"] = tamper_reason
+            return res
+
+        self._last_test_score = float(res["score"])
+        if self._applied_valid_edit:
+            self._best_test_score = max(self._best_test_score, float(res["score"]))
+        if res["passed"]:
+            res["hint"] = (
+                "Tests PASSED! Emit your final response WITHOUT `<tool_call>` to submit "
+                "your verified workspace edits."
+            )
+        return res
+
+    # ------------------------------------------------------------------
+    # Per-Turn Dense Score Computation (for Dual-Granularity GRPO)
+    # ------------------------------------------------------------------
+
+    def _compute_tool_turn_score(self, tool_name: str, payload: dict[str, Any]) -> float:
+        """Compute dense `[0.0, 0.90]` shaping score for an intermediate tool turn."""
+        if self._anti_cheat_violated or not payload.get("ok", False):
+            return 0.0
+
+        # Base exploration / localization credit
+        score = 0.05
+        if self._located_target:
+            score = max(score, 0.10)
+        if self._read_target:
+            score = max(score, 0.15)
+        if self._applied_valid_edit:
+            score = max(score, 0.30)
+
+        if tool_name == "repo.run_test":
+            t_score = float(payload.get("score", 0.0))
+            if self._applied_valid_edit:
+                # 0.30..0.90 scaled by real test pass fraction; capped at 0.90 so final submission
+                # gets a strict positive lift to 1.0!
+                score = 0.30 + 0.60 * max(0.0, min(1.0, t_score))
+            else:
+                # Reproducing failing tests before editing earns exploration credit (0.10..0.20)
+                score = max(score, 0.10 + 0.10 * max(0.0, min(1.0, t_score)))
+        elif self._applied_valid_edit and self._best_test_score > 0.0:
+            # Preserve prior milestone floor during follow-up inspection/refinement edits
+            score = max(score, 0.30 + 0.40 * self._best_test_score)
+
+        return round(max(0.0, min(0.90, score)), 4)
+
+    # ------------------------------------------------------------------
+    # Authoritative Final Verification
+    # ------------------------------------------------------------------
+
+    def _run_final_verification(self, assistant_text: str) -> dict[str, Any]:
+        ws = self._require_ws()
+
+        # 1) Optional final JSON `{"edits": [...]}` patch
+        final_patch_edits = _extract_final_edits_patch(assistant_text)
+        final_patch_result: dict[str, Any] | None = None
+        if final_patch_edits is not None:
+            final_patch_result = self._apply_edits_atomic({"edits": final_patch_edits})
+            if not final_patch_result.get("ok"):
+                return {
+                    "passed": False,
+                    "final_passed": False,
+                    "score": 0.0,
+                    "reason": f"final_patch_failed:{final_patch_result.get('error')}",
+                    "final_patch_result": final_patch_result,
+                }
+
+        # 2) Disk-level anti-cheat verification BEFORE running tests
+        intact, tamper_reason = self._check_protected_integrity()
+        if not intact or self._anti_cheat_violated:
+            reason = tamper_reason or self._anti_cheat_reason or "anti_cheat_violation"
+            return {
+                "passed": False,
+                "final_passed": False,
+                "score": 0.0,
+                "reason": reason,
+                "anti_cheat_violated": True,
+            }
+
+        # 3) Authoritative public tests
+        pub_cmd, pub_cwd, pub_env, pub_timeout = self._resolve_test_command(override_cmd=None, hidden=False)
+        if not pub_cmd:
+            return {
+                "passed": False,
+                "final_passed": False,
+                "score": 0.0,
+                "reason": "no_test_command_configured",
+            }
+        pub_res = self._exec_command(pub_cmd, cwd=pub_cwd, extra_env=pub_env, timeout_s=pub_timeout)
+        pub_passed = bool(pub_res["passed"])
+        pub_score = float(pub_res["score"])
+
+        # 4) Optional held-out hidden tests (and hidden test files materialized only now)
+        hid_cmd, hid_cwd, hid_env, hid_timeout = self._resolve_test_command(override_cmd=None, hidden=True)
+        hid_res: dict[str, Any] | None = None
+        if hid_cmd:
+            hidden_files = self.verifier.get("hidden_files")
+            if isinstance(hidden_files, dict) and hidden_files:
+                self._write_file_dict(ws, hidden_files)
+            hid_res = self._exec_command(hid_cmd, cwd=hid_cwd, extra_env=hid_env, timeout_s=hid_timeout)
+            hid_passed = bool(hid_res["passed"])
+            hid_score = float(hid_res["score"])
+            all_passed = pub_passed and hid_passed
+            final_score = 1.0 if all_passed else round(0.5 * pub_score + 0.5 * hid_score, 4)
+        else:
+            all_passed = pub_passed
+            final_score = 1.0 if all_passed else round(pub_score, 4)
+
+        out: dict[str, Any] = {
+            "passed": all_passed,
+            "final_passed": all_passed,
+            "submitted_final": True,
+            "score": final_score,
+            "public_passed": pub_passed,
+            "public_score": pub_score,
+            "public_test": pub_res,
+            "edited_files": sorted(self._edited_files),
+            "read_files": sorted(self._read_files),
+        }
+        if hid_res is not None:
+            out["hidden_passed"] = bool(hid_res["passed"])
+            out["hidden_score"] = float(hid_res["score"])
+            out["hidden_test"] = hid_res
+        if final_patch_result is not None:
+            out["final_patch_result"] = final_patch_result
+        return out
+
+    # ------------------------------------------------------------------
+    # Step Loop
+    # ------------------------------------------------------------------
+
+    def step(self, assistant_text: str, *, thinking: str | None = None) -> LargeRepoStepResult:
+        if self.done:
+            raise RuntimeError("LargeRepoExecLoopEnv episode is already done")
+        self.turn += 1
+        self._append_assistant(assistant_text, thinking=thinking)
+
+        parsed_call: tuple[str, dict[str, Any]] | None = None
+        parse_err: str | None = None
+        try:
+            parsed_call = parse_tool_call(assistant_text)
+        except Exception as exc:
+            parse_err = f"tool_call_parse_error:{exc}"
+
+        rem = max(0, self.max_turns - self.turn)
+
+        if parse_err is not None:
+            payload = {
+                "ok": False,
+                "error": parse_err,
+                "remaining_turns": rem,
+            }
+            obs = {"role": self.obs_role, "name": "large_repo", "content": json.dumps(payload, ensure_ascii=False)}
+            self.messages.append(obs)
+            self.done = self.turn >= self.max_turns
+            self.turn_scores.append(0.0)
+            res = LargeRepoStepResult(
+                turn=self.turn,
+                is_tool_call=True,
+                done=self.done,
+                passed=False,
+                reward=0.0,
+                tool_name="large_repo",
+                tool_result=payload,
+                metrics={
+                    "passed": False,
+                    "final_passed": False,
+                    "submitted_final": False,
+                    "score": 0.0,
+                    "turn_scores": list(self.turn_scores),
+                    "reason": parse_err,
+                },
+                observation_message=obs,
+            )
+            self.history.append(res)
+            return res
+
+        if parsed_call is not None:
+            name, args = parsed_call
+            if name == "repo.list":
+                payload = self._tool_list(args)
+            elif name == "repo.search":
+                payload = self._tool_search(args)
+            elif name == "repo.read":
+                payload = self._tool_read(args)
+            elif name == "repo.edit":
+                payload = self._tool_edit(args)
+            elif name == "repo.run_test":
+                payload = self._tool_run_test(args)
+            else:
+                payload = {
+                    "ok": False,
+                    "error": f"unknown_tool:{name}",
+                    "allowed_tools": list(ALLOWED_LARGE_REPO_TOOLS),
+                }
+
+            payload["remaining_turns"] = rem
+            turn_score = self._compute_tool_turn_score(name, payload)
+            self.turn_scores.append(turn_score)
+
+            obs = {"role": self.obs_role, "name": name, "content": json.dumps(payload, ensure_ascii=False)}
+            self.messages.append(obs)
+            self.done = self.turn >= self.max_turns
+
+            # Strict final-submission rule: ending on `<tool_call>` NEVER counts as passed!
+            res = LargeRepoStepResult(
+                turn=self.turn,
+                is_tool_call=True,
+                done=self.done,
+                passed=False,
+                reward=0.0,
+                tool_name=name,
+                tool_result=payload,
+                metrics={
+                    "passed": False,
+                    "final_passed": False,
+                    "submitted_final": False,
+                    "score": turn_score,
+                    "turn_scores": list(self.turn_scores),
+                    "tool_ok": bool(payload.get("ok", False)),
+                    "remaining_turns": rem,
+                },
+                observation_message=obs,
+            )
+            self.history.append(res)
+            return res
+
+        # Final non-`<tool_call>` submission -> run authoritative verifier and close episode
+        self.submitted_final = True
+        ver = self._run_final_verification(assistant_text)
+        passed = bool(ver.get("passed"))
+        final_score = float(ver.get("score", 1.0 if passed else 0.0))
+        self.final_passed = passed
+        self.done = True
+        self.turn_scores.append(final_score)
+        ver["turn_scores"] = list(self.turn_scores)
+
+        res = LargeRepoStepResult(
+            turn=self.turn,
+            is_tool_call=False,
+            done=True,
+            passed=passed,
+            reward=final_score,
+            metrics=ver,
+        )
+        self.history.append(res)
+        return res
+
+
+__all__ = [
+    "ALLOWED_LARGE_REPO_TOOLS",
+    "LARGE_REPO_EXEC_LOOP_KINDS",
+    "LargeRepoExecLoopEnv",
+    "LargeRepoStepResult",
+    "TOOL_CALL_CLOSE",
+    "TOOL_CALL_OPEN",
+    "build_compact_repo_tree",
+    "format_large_repo_contract",
+    "format_tool_call",
+    "parse_tool_call",
+]

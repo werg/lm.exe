@@ -18,6 +18,7 @@ from typing import Any
 from .comp_env import CompositionalLoopEnv
 from .formal_loop import FormalLoopEnv
 from .inspect_env import InspectLoopEnv
+from .large_repo_env import LARGE_REPO_EXEC_LOOP_KINDS, LargeRepoExecLoopEnv
 from .mesh_cad_env import MeshCadEnv
 from .polyglot_exec_loop import POLYGLOT_EXEC_LOOP_KINDS, PolyglotExecLoopEnv
 from .rtl_loop import RtlLoopEnv
@@ -97,6 +98,8 @@ def classify_interactive_env(row: dict[str, Any]) -> str | None:
         return "comp_loop"
     if kind in _COMP_SINGLE_TURN_KINDS or row.get("schema") == "wave29c-compositional-workflows/v1":
         return None
+    if kind in LARGE_REPO_EXEC_LOOP_KINDS or row.get("schema") == "lm-exe-large-repo/v1":
+        return "large_repo_loop"
     if kind in POLYGLOT_EXEC_LOOP_KINDS:
         return "polyglot_exec_loop"
     if kind.startswith("active_inspect"):
@@ -141,6 +144,8 @@ def create_interactive_env(
             obs_role=obs_role,
             file_prefix=file_prefix,
         )
+    if env_kind == "large_repo_loop":
+        return LargeRepoExecLoopEnv(row, max_turns=max_turns or 8, obs_role=obs_role)
     if env_kind == "polyglot_exec_loop":
         return PolyglotExecLoopEnv(row, max_turns=max_turns or 4, obs_role=obs_role)
     if env_kind == "formal_loop":
