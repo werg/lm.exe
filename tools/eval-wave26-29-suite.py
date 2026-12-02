@@ -154,12 +154,18 @@ SUITE_SPECS: tuple[SuiteSpec, ...] = (
         "single-turn",
         "Real-OSS Storage Engines, Databases, B-Trees/LSM/WAL & CRDT/Consensus/Merkle",
     ),
+    SuiteSpec(
+        "wave38",
+        "runs/wave38-prolog-functional-rtl-jq/eval.jsonl",
+        "single-turn",
+        "Real-OSS Deep Logic/Functional/Stack/RTL/jq (Prolog, Forth, OCaml, Erlang, Verilog, jq, Haskell)",
+    ),
 )
 
 SUITE_BY_NAME: dict[str, SuiteSpec] = {s.name: s for s in SUITE_SPECS}
 SUITE_ORDER: tuple[str, ...] = tuple(s.name for s in SUITE_SPECS)
 DEFAULT_WAVE26_29_SUITES: tuple[str, ...] = tuple(
-    s.name for s in SUITE_SPECS if s.name not in ("wave30", "wave30b", "wave31", "wave32", "wave34", "wave35", "wave36", "wave37")
+    s.name for s in SUITE_SPECS if s.name not in ("wave30", "wave30b", "wave31", "wave32", "wave34", "wave35", "wave36", "wave37", "wave38")
 )
 
 HYBRID_SUITES: frozenset[str] = frozenset({"wave28b", "wave28c", "wave28e", "wave28f", "wave29c_comp"})
@@ -191,6 +197,7 @@ SINGLE_TURN_ONLY_KINDS: frozenset[str] = frozenset(
         "wave35_exec_json",
         "wave36_exec_json",
         "wave37_exec_json",
+        "wave38_exec_json",
     }
 )
 

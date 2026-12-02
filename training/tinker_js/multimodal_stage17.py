@@ -329,6 +329,9 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     # Wave 37 Real-OSS Storage Engines, Databases, B-Trees/LSM/WAL & CRDT/Consensus/Merkle
     "wave37_exec_json": ("wave37_storage_databases_crdt", "verify_wave37_prediction"),
     "wave37_native_bugfix": ("wave37_storage_databases_crdt", "verify_wave37_prediction"),
+    # Wave 38 Real-OSS Deep Logic/Functional/Stack/Hardware RTL & jq (Prolog, Forth, OCaml, Erlang, Verilog, jq, Haskell)
+    "wave38_exec_json": ("wave38_prolog_functional_rtl_jq", "verify_wave38_prediction"),
+    "wave38_native_bugfix": ("wave38_prolog_functional_rtl_jq", "verify_wave38_prediction"),
 }
 
 
