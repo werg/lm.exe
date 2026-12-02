@@ -126,7 +126,7 @@ def analyze_cot_health(prediction_files: list[Path], *, max_tokens: int = 8192) 
             except Exception:
                 continue
             total += 1
-            ntok = int(rec.get("generated_tokens") or rec.get("tokens") or 0)
+            ntok = int(rec.get("gen_tokens") or rec.get("generated_tokens") or rec.get("tokens") or 0)
             toks_all.append(ntok)
             passed = bool(rec.get("passed"))
             if passed:
@@ -141,7 +141,14 @@ def analyze_cot_health(prediction_files: list[Path], *, max_tokens: int = 8192) 
                 if passed:
                     finished_pass += 1
 
-            # Check thinking content (empty thinking OR repetition loops)
+            # Check explicit telemetry first (`think_chars`, `loop_top_line_cnt`), then raw `thinking` text
+            if rec.get("think_chars") is not None:
+                if int(rec["think_chars"]) == 0:
+                    empty_think += 1
+                if int(rec.get("loop_top_line_cnt") or 0) >= 8:
+                    loop_rep += 1
+                continue
+
             th = rec.get("thinking")
             if th is None and isinstance(rec.get("raw_thinking"), str):
                 th = rec.get("raw_thinking")
@@ -481,7 +488,12 @@ def main(argv: list[str] | None = None) -> int:
         metrics["num_subtracks_total"] = total_sub
 
     # CoT Health Diagnostics across all 72 single-turn predictions
-    pred_files = list(p24_dir.glob("**/predictions.jsonl")) + list(p3_dir.glob("**/predictions.jsonl"))
+    pred_files = (
+        list(p24_dir.glob("**/results.jsonl"))
+        + list(p3_dir.glob("**/results.jsonl"))
+        + list(p24_dir.glob("**/predictions.jsonl"))
+        + list(p3_dir.glob("**/predictions.jsonl"))
+    )
     metrics["cot_health"] = analyze_cot_health(pred_files)
 
     elapsed_s = round(time.monotonic() - t0, 1)

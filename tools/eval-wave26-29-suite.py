@@ -513,6 +513,8 @@ def evaluate_single_turn_row(
 
     prompt_tokens = 0
     gen_tokens = 0
+    think_chars: int | None = None
+    loop_top_line_cnt = 0
     error: str | None = None
     ver: dict[str, Any] = {"passed": False, "score": 0.0, "reason": "not_run"}
 
@@ -527,6 +529,7 @@ def evaluate_single_turn_row(
                 ver = {"passed": False, "score": 0.0, "reason": error}
             else:
                 thinking, visible = gold_turns[-1]
+                think_chars = len((thinking or "").strip())
                 gen_tokens = _synthetic_token_count(thinking, visible)
                 ver = dispatch_unified_verifier(row, visible)
         else:
@@ -554,6 +557,13 @@ def evaluate_single_turn_row(
                 gen_tokens = len(toks)
                 parsed_msg, _ok = renderer.parse_response(toks)
                 _thinking, visible = extract_tml_thinking_and_text(parsed_msg)
+                th_s = (_thinking or "").strip()
+                think_chars = len(th_s)
+                if th_s:
+                    from collections import Counter as _Ctr
+                    _lines = [" ".join(ln.split()) for ln in th_s.splitlines() if len(ln.strip()) >= 12]
+                    if _lines:
+                        loop_top_line_cnt = _Ctr(_lines).most_common(1)[0][1]
                 ver = dispatch_unified_verifier(row, visible)
     except Exception as exc:
         error = f"eval_error:{type(exc).__name__}:{exc}"
@@ -587,6 +597,8 @@ def evaluate_single_turn_row(
         "tool_calls": 0,
         "prompt_tokens": prompt_tokens,
         "gen_tokens": gen_tokens,
+        "think_chars": think_chars,
+        "loop_top_line_cnt": loop_top_line_cnt,
         "error": error,
         "extra": extra,
         "elapsed_s": round(time.monotonic() - st, 2),

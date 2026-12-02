@@ -409,6 +409,8 @@ def evaluate_alien_lang_bench(
         prompt_tokens = 0
         error: str | None = None
         pred_visible = ""
+        think_chars: int | None = None
+        loop_top_line_cnt = 0
         ver: dict[str, Any] = {"passed": False, "score": 0.0, "reason": "not_run"}
 
         if gold_smoke:
@@ -442,6 +444,13 @@ def evaluate_alien_lang_bench(
                     gen_tokens = len(toks)
                     parsed_msg, _ok = renderer.parse_response(toks)
                     _thinking, pred_visible = extract_parts(parsed_msg)
+                    th_s = (_thinking or "").strip()
+                    think_chars = len(th_s)
+                    if th_s:
+                        from collections import Counter as _Ctr
+                        _lines = [" ".join(ln.split()) for ln in th_s.splitlines() if len(ln.strip()) >= 12]
+                        if _lines:
+                            loop_top_line_cnt = _Ctr(_lines).most_common(1)[0][1]
                     ver = verify_fn(row, pred_visible)
                 except Exception as exc:
                     error = f"sample_error:{type(exc).__name__}:{exc}"
@@ -459,6 +468,8 @@ def evaluate_alien_lang_bench(
             "reason": str(ver.get("reason") or ""),
             "prompt_tokens": prompt_tokens,
             "gen_tokens": gen_tokens,
+            "think_chars": think_chars,
+            "loop_top_line_cnt": loop_top_line_cnt,
             "error": error,
             "elapsed_s": round(time.monotonic() - st, 2),
         }
