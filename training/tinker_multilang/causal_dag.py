@@ -567,6 +567,10 @@ def effects_semantically_match(
     e_op, e_args = _extract_op_args(expected)
     if a_op != e_op and {a_op, e_op} != {"http.get", "http.request"}:
         return False
+    if "actor" in expected and actual.get("actor") != expected["actor"]:
+        return False
+    if "handle" in expected and actual.get("handle") != expected["handle"]:
+        return False
     if not _effect_outcomes_match(actual, expected, e_op, strict_http_body_bytes=strict_http_body_bytes):
         return False
 
@@ -908,8 +912,14 @@ def build_causal_dag(
     expected_effects: list[dict[str, Any]],
     *,
     pure_proc_commands: Iterable[str] | None = None,
+    sync_edges: Iterable[tuple[int, int]] | None = None,
 ) -> tuple[list[set[int]], list[tuple[int, int]]]:
     """Build the causal partial-order DAG over ``expected_effects``.
+
+    Combines inferred resource-conflict edges with optional explicit synchronization
+    / visibility edges ``sync_edges`` (pairs ``(u, v)`` with ``0 <= u < v < n``, e.g.,
+    lock release -> acquire, tx commit -> reader snapshot, child exit -> parent wait,
+    HTTP response -> pending request resolution).
 
     Returns ``(full_preds, minimal_edges)`` where:
       - ``full_preds[v]`` is the set of all strict causal predecessors ``u < v``.
@@ -929,6 +939,20 @@ def build_causal_dag(
         for v in range(u + 1, n):
             if _effects_conflict(accesses[u], accesses[v]):
                 direct_adj[u].add(v)
+
+    # Explicit cross-actor synchronization / visibility edges
+    if sync_edges is not None:
+        for edge in sync_edges:
+            u, v = int(edge[0]), int(edge[1])
+            if 0 <= u < v < n:
+                direct_adj[u].add(v)
+    for v, eff in enumerate(expected_effects):
+        raw_after = eff.get("syncAfter")
+        if isinstance(raw_after, (list, tuple)):
+            for u_raw in raw_after:
+                u = int(u_raw)
+                if 0 <= u < v:
+                    direct_adj[u].add(v)
 
     # Transitive closure (reach[u] = all v reachable from u in >= 1 step)
     reach: list[set[int]] = [set() for _ in range(n)]
@@ -961,6 +985,7 @@ def grade_causal_effect_trace(
     *,
     strict_http_body_bytes: bool = False,
     pure_proc_commands: Iterable[str] | None = None,
+    sync_edges: Iterable[tuple[int, int]] | None = None,
 ) -> dict[str, Any]:
     """Verify whether ``actual_effects`` is a valid linear extension of ``expected_effects``'s causal DAG.
 
@@ -980,6 +1005,7 @@ def grade_causal_effect_trace(
     full_preds, minimal_edges = build_causal_dag(
         expected_effects,
         pure_proc_commands=pure_proc_commands,
+        sync_edges=sync_edges,
     )
 
     if n_exp == n_act and all(
@@ -1061,6 +1087,20 @@ def grade_causal_effect_trace(
             "actualOperation": a_op,
             "message": f"Effect at actual[{act_idx}] ({a_op}) does not match any remaining expected effect",
         }
+
+    # Fast necessary-condition check: if any actual effect cannot match ANY expected effect,
+    # reject immediately instead of exploring exponential permutations of earlier commutative nodes.
+    for i, cands in enumerate(compat):
+        if not cands:
+            return {
+                "passed": False,
+                "matched_count": i,
+                "expected_count": n_exp,
+                "actual_count": n_act,
+                "first_violation": _describe_violation(i, 0),
+                "causal_dag_edges": minimal_edges,
+                "mapping": None,
+            }
 
     # Use an explicit backtracking stack so episode length is independent of Python's recursion limit.
     stack = [(0, iter(compat[0] if n_act else ()))]

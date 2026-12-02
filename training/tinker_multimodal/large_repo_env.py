@@ -71,6 +71,8 @@ ALLOWED_LARGE_REPO_TOOLS: tuple[str, ...] = (
     "repo.read",
     "repo.edit",
     "repo.run_test",
+    "artifact.inspect",
+    "artifact.slice",
 )
 
 _SKIP_DIRS: frozenset[str] = frozenset({
@@ -1671,6 +1673,53 @@ class LargeRepoExecLoopEnv:
             out["final_patch_result"] = final_patch_result
         return out
 
+    def _tool_artifact_inspect(self, args: dict[str, Any]) -> dict[str, Any]:
+        from tinker_multilang.artifact_handles import inspect_artifact
+
+        ws = self._require_ws()
+        raw_path = str(args.get("path") or args.get("file") or "").strip()
+        if not raw_path:
+            return {"ok": False, "error": "missing_required_arg:path"}
+        try:
+            resolved, rel = _safe_resolve_path(ws, raw_path)
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        hidden = self.verifier.get("hidden_files") or {}
+        if rel in hidden or not resolved.is_file():
+            return {"ok": False, "error": f"access_denied_or_not_found:{rel}"}
+        kind = str(args.get("kind") or "auto")
+        try:
+            summary = inspect_artifact(rel, kind=kind, workspace_root=ws)
+            return {"ok": True, "artifact": summary}
+        except Exception as exc:
+            return {"ok": False, "error": f"{type(exc).__name__}:{exc}"}
+
+    def _tool_artifact_slice(self, args: dict[str, Any]) -> dict[str, Any]:
+        from tinker_multilang.artifact_handles import slice_artifact
+
+        ws = self._require_ws()
+        raw_path = str(args.get("path") or args.get("file") or "").strip()
+        if not raw_path:
+            return {"ok": False, "error": "missing_required_arg:path"}
+        try:
+            resolved, rel = _safe_resolve_path(ws, raw_path)
+        except ValueError as exc:
+            return {"ok": False, "error": str(exc)}
+        hidden = self.verifier.get("hidden_files") or {}
+        if rel in hidden or not resolved.is_file():
+            return {"ok": False, "error": f"access_denied_or_not_found:{rel}"}
+        try:
+            sl = slice_artifact(
+                rel,
+                offset=int(args.get("offset", 0)),
+                length=int(args.get("length", 256)),
+                encoding=str(args.get("encoding") or "hex"),
+                workspace_root=ws,
+            )
+            return {"ok": True, "slice": sl}
+        except Exception as exc:
+            return {"ok": False, "error": f"{type(exc).__name__}:{exc}"}
+
     # ------------------------------------------------------------------
     # Step Loop
     # ------------------------------------------------------------------
@@ -1733,6 +1782,10 @@ class LargeRepoExecLoopEnv:
                 payload = self._tool_edit(args)
             elif name == "repo.run_test":
                 payload = self._tool_run_test(args)
+            elif name == "artifact.inspect":
+                payload = self._tool_artifact_inspect(args)
+            elif name == "artifact.slice":
+                payload = self._tool_artifact_slice(args)
             else:
                 payload = {
                     "ok": False,
