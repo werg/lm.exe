@@ -321,9 +321,31 @@ def scan_all_external_runs(runs_root: Path | None = None) -> dict[str, Any]:
     task_hashes: set[str] = set()
     files_scanned = 0
 
+    _DERIVED_PREFIXES = (
+        "clean-slate-",
+        "inkling-",
+        "eval-",
+        "stage",
+    )
+    _DERIVED_FILENAMES = {
+        "privileged_traces.jsonl",
+        "rollout_trajectories.jsonl",
+        "distill_trajectories.jsonl",
+        "metrics.jsonl",
+        "results.jsonl",
+        "predictions.jsonl",
+        "checkpoints.jsonl",
+        "update-ledger.jsonl",
+        "recovery-checkpoints.jsonl",
+        "infrastructure-errors.jsonl",
+    }
+
     for p in sorted(root.rglob("*.jsonl")):
         rel = p.relative_to(root).as_posix().lower()
         if rel.startswith(WAVE_NAME):
+            continue
+        top_dir = rel.split("/", 1)[0]
+        if any(top_dir.startswith(pref) for pref in _DERIVED_PREFIXES) or p.name.lower() in _DERIVED_FILENAMES:
             continue
         files_scanned += 1
         is_eval = ("bench" in rel) or ("eval" in rel)

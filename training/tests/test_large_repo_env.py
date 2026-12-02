@@ -443,6 +443,7 @@ class TestLargeRepoExecLoopEnv(unittest.TestCase):
             include_hidden=False,
             allowed_edit_paths=["packages/**"],
         )
+        row["verifier"]["allow_custom_test_cmd"] = True
 
         with LargeRepoExecLoopEnv(row, max_turns=10) as env:
             assert env.workspace_dir is not None
@@ -584,6 +585,7 @@ class TestLargeRepoExecLoopEnv(unittest.TestCase):
         ws_files = _build_65_file_polyglot_workspace()
         row = _make_task_row(workspace_files=ws_files, include_hidden=False)
         row["verifier"]["run_config"]["timeout_s"] = 0.5
+        row["verifier"]["allow_custom_test_cmd"] = True
 
         with LargeRepoExecLoopEnv(row, max_turns=5) as env:
             # 1) Python regex search fallback when rg is unavailable
@@ -602,6 +604,34 @@ class TestLargeRepoExecLoopEnv(unittest.TestCase):
             self.assertFalse(r_to.tool_result["ok"])
             self.assertTrue(r_to.tool_result["timed_out"])
             self.assertFalse(r_to.tool_result["passed"])
+
+    def test_zero_tests_exit_zero_rejected_and_custom_cmd_disabled_by_default(self) -> None:
+        from tinker_multimodal.large_repo_env import _parse_test_score
+
+        # Exit-0 with zero executed tests MUST FAIL (never grant full credit!)
+        ok_ut, sc_ut, d_ut = _parse_test_score(0, "", "Ran 0 tests in 0.000s\n\nOK\n")
+        self.assertFalse(ok_ut)
+        self.assertEqual(sc_ut, 0.0)
+        self.assertEqual(d_ut.get("error"), "zero_tests_executed")
+
+        ok_pt, sc_pt, d_pt = _parse_test_score(0, "=== no tests ran in 0.01s ===", "")
+        self.assertFalse(ok_pt)
+        self.assertEqual(sc_pt, 0.0)
+        self.assertEqual(d_pt.get("error"), "zero_tests_executed")
+
+        ok_js, sc_js, d_js = _parse_test_score(0, '{"passed_tests": 0, "total_tests": 0}', "")
+        self.assertFalse(ok_js)
+        self.assertEqual(sc_js, 0.0)
+        self.assertEqual(d_js.get("error"), "zero_tests_executed")
+
+        # Default allow_custom_test_cmd MUST be False
+        ws_files = _build_65_file_polyglot_workspace()
+        row = _make_task_row(workspace_files=ws_files, include_hidden=False)
+        with LargeRepoExecLoopEnv(row, max_turns=3) as env:
+            self.assertFalse(env.allow_custom_test_cmd)
+            r = env.step(format_tool_call("repo.run_test", {"cmd": "echo pwned"}))
+            self.assertFalse(r.tool_result["ok"])
+            self.assertIn("custom_test_cmd_disabled", r.tool_result["error"])
 
 
 if __name__ == "__main__":

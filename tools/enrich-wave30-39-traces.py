@@ -3551,8 +3551,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     # 5. Merge Source A (preferred) + Source B fallback, enforce hygiene invariants
     out_records: list[dict[str, Any]] = []
-    by_wave: dict[str, dict[str, int]] = defaultdict(lambda: {"total": 0, "covered": 0, "native_exec_trace": 0, "verified_passing_cot": 0})
-    by_lang: dict[str, dict[str, int]] = defaultdict(lambda: {"total": 0, "covered": 0, "native_exec_trace": 0, "verified_passing_cot": 0})
+    by_wave: dict[str, dict[str, int]] = defaultdict(lambda: {"total": 0, "covered": 0, "native_exec_trace": 0, "verified_passing_cot": 0, "tool_call_fallback": 0})
+    by_lang: dict[str, dict[str, int]] = defaultdict(lambda: {"total": 0, "covered": 0, "native_exec_trace": 0, "verified_passing_cot": 0, "tool_call_fallback": 0})
     failures: Counter[str] = Counter()
     trace_lengths: list[int] = []
     boilerplate_count = 0
@@ -3573,7 +3573,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         ev_cnt = 0
         if res["native_trace"]:
             trace_text = res["native_trace"]
-            source = "native_exec_trace"
+            tr_lines = [ln.strip() for ln in trace_text.splitlines() if ln.strip()]
+            is_tool_only = bool(tr_lines) and all(ln.startswith("io ") for ln in tr_lines)
+            source = "tool_call_fallback" if is_tool_only else "native_exec_trace"
             ev_cnt = int(res["event_count"])
         elif rid in verified_cots:
             trace_text = verified_cots[rid]

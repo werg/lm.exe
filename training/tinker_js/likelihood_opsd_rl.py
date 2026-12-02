@@ -72,6 +72,13 @@ def load_privileged_trace_sidecar(path: Path | str | None = None) -> dict[str, s
                 continue
             rid = str(rec.get("id") or "").strip()
             tr = str(rec.get("trace") or "").strip()
+            src_kind = str(rec.get("source") or "").strip()
+            # Never load tool-call-only fallbacks as `<mechanistic_trace>` (avoids tool-call leakage!)
+            if src_kind == "tool_call_fallback":
+                continue
+            tr_lines = [ln.strip() for ln in tr.splitlines() if ln.strip()]
+            if tr_lines and all(ln.startswith("io ") for ln in tr_lines):
+                continue
             if rid and tr and not is_boilerplate_thinking_stub(tr):
                 out[rid] = tr
     _PRIVILEGED_TRACE_CACHE[key] = out
@@ -652,6 +659,7 @@ def compute_likelihood_effective_scores(
     gen_tokens_list: Sequence[int],
     max_thought_tokens: int,
     prompt_tokens: int = 0,
+    target_token_count: int = 16,
     concise_bonus_nats: float = 1.5,
     concise_floor_frac: float = 0.20,
     compress_only_accurate_groups: bool = True,
@@ -663,14 +671,12 @@ def compute_likelihood_effective_scores(
 ) -> list[float]:
     """Combine exact target log-likelihood with accurate-only trace-aware conciseness & empty/truncation guards.
 
-    Matches Stage 16B `learning.py:532-558` safety guarantees:
-      - If `compress_only_accurate_groups` is True, conciseness bonus activates ONLY when ALL
-        rollouts terminated cleanly AND `mean_ll >= compression_ll_threshold` AND each rollout is
-        within `0.5` nats of `best_ll` (and `>= -1.0`), so compression NEVER rewards wrong shortcuts!
-      - Below the trace-aware free budget (`compute_trace_aware_free_budget`), conciseness is flat
-        so healthy reasoning is never compressed toward zero.
-      - Empty thinking (`< min_healthy_tokens`) and non-terminated truncation are strongly penalized.
+    Uses length-scaled threshold gating (`ll / sqrt(max(1, target_token_count / 16))`) so longer
+    target actions (e.g., 150 tokens) are not unfairly penalized vs. short 15-token targets when
+    evaluating `compression_ll_threshold`.
     """
+    len_scale = max(1.0, math.sqrt(float(max(1, target_token_count)) / 16.0))
+    scaled_threshold = float(compression_ll_threshold) * len_scale
     valid_lls = [
         max(ll_clamp_min, float(ll))
         for ll, term in zip(ll_values, terminated_flags)
@@ -682,7 +688,7 @@ def compute_likelihood_effective_scores(
 
     allow_compression = bool(valid_lls) and (concise_bonus_nats > 0.0)
     if compress_only_accurate_groups:
-        if (not all_term) or (mean_valid_ll < float(compression_ll_threshold)):
+        if (not all_term) or (mean_valid_ll < scaled_threshold):
             allow_compression = False
 
     free_budget = compute_trace_aware_free_budget(
@@ -699,7 +705,7 @@ def compute_likelihood_effective_scores(
             val = max(ll_clamp_min, val - truncation_penalty_nats)
         elif gtok < min_healthy_tokens:
             val -= empty_penalty_nats
-        elif allow_compression and (val >= best_ll - 0.5) and (val >= max(-1.0, float(compression_ll_threshold))):
+        elif allow_compression and (val >= best_ll - 0.5 * len_scale) and (val >= max(-1.0 * len_scale, scaled_threshold)):
             eff = 1.0 if float(gtok) <= free_budget else max(0.0, 1.0 - (float(gtok) - free_budget) / span)
             val += concise_bonus_nats * eff
         out.append(float(val))
@@ -1032,6 +1038,9 @@ def run_likelihood_opsd_turn_group(
         target_lps_list.append(t_tok_lps)
 
     # 2) Privileged-Hint OPSD teacher scoring + Frozen Reference-Policy KL scoring (concurrent!)
+    #    Length-scale `opsd_ll_threshold` by `sqrt(len(target_tokens)/16)` so long targets aren't unfairly biased.
+    ll_len_scale = max(1.0, math.sqrt(float(max(1, len(target_tokens))) / 16.0))
+    eff_opsd_thresh = (float(opsd_ll_threshold) * ll_len_scale) if opsd_ll_threshold is not None else None
     opsd_futs: list[Any] = []
     ref_futs: list[Any] = []
     for z_toks, valid, term, ll_val in zip(z_tokens_list, valid_flags, terminated_flags, raw_lls):
@@ -1040,7 +1049,7 @@ def run_likelihood_opsd_turn_group(
             and valid
             and teacher_prompt_mi is not None
             and (int(teacher_prompt_mi.length) + len(z_toks) <= max_ctx)
-            and (opsd_ll_threshold is None or (not term) or (ll_val < opsd_ll_threshold))
+            and (eff_opsd_thresh is None or (not term) or (ll_val < eff_opsd_thresh))
         )
         if needs_opsd:
             t_full_mi = _append_tokens_to_model_input(teacher_prompt_mi, z_toks)
@@ -1083,6 +1092,7 @@ def run_likelihood_opsd_turn_group(
         gen_tokens_list=gen_lens,
         max_thought_tokens=budget,
         prompt_tokens=int(thinking_prompt_mi.length),
+        target_token_count=len(target_tokens),
         concise_bonus_nats=concise_bonus_nats,
         concise_floor_frac=concise_floor_frac,
         compress_only_accurate_groups=compress_only_accurate_groups,

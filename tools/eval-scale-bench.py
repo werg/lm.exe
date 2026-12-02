@@ -101,6 +101,19 @@ def _scaling_slope(records: list[dict[str, Any]]) -> dict[str, Any]:
         delta = round(xl_acc - s_acc, 4)
         if s_acc > 0.0:
             retention = round(xl_acc / s_acc, 4)
+
+    # Same-program S -> XL consistency (prevents aggregate tier accuracy from masking program churn!)
+    by_prog: dict[str, dict[str, bool]] = {}
+    for r in records:
+        pid = str(r.get("program_id") or r.get("base_id") or r.get("id") or "")
+        tier = str(r.get("scale_tier") or "")
+        if pid and tier:
+            by_prog.setdefault(pid, {})[tier] = bool(r.get("passed"))
+    s_prog_pass = sum(1 for d in by_prog.values() if d.get("S"))
+    xl_prog_pass = sum(1 for d in by_prog.values() if d.get("XL"))
+    both_s_and_xl = sum(1 for d in by_prog.values() if d.get("S") and d.get("XL"))
+    same_prog_ret = round(both_s_and_xl / s_prog_pass, 4) if s_prog_pass > 0 else None
+
     return {
         "S_accuracy": s_acc,
         "M_accuracy": by_t["M"]["accuracy"] if by_t["M"]["count"] > 0 else None,
@@ -108,6 +121,11 @@ def _scaling_slope(records: list[dict[str, Any]]) -> dict[str, Any]:
         "XL_accuracy": xl_acc,
         "xl_over_s_retention": retention,
         "xl_minus_s_delta": delta,
+        "programs_total": len(by_prog),
+        "same_program_S_passed": s_prog_pass,
+        "same_program_XL_passed": xl_prog_pass,
+        "same_program_both_S_and_XL": both_s_and_xl,
+        "same_program_S_to_XL_retention": same_prog_ret,
     }
 
 
@@ -190,7 +208,9 @@ def build_summary_and_markdown(
         f"- **Tasks**: `{overall['passed']}/{overall['count']}` verified (**{_fmt_pct(overall['accuracy'])}**) | "
         f"**Mean Tokens**: `{_fmt_num(overall['mean_tokens'])}` | "
         f"**Tokens / Verified Success**: `{_fmt_num(overall['tokens_per_verified_success'])}` | "
-        f"**XL / S Retention**: `{_fmt_ratio(overall_slope['xl_over_s_retention'])}`",
+        f"**XL / S Retention**: `{_fmt_ratio(overall_slope['xl_over_s_retention'])}` | "
+        f"**Same-Program S&XL**: `{overall_slope['same_program_both_S_and_XL']}/{overall_slope['same_program_S_passed']}` "
+        f"(`{_fmt_pct(overall_slope['same_program_S_to_XL_retention'])}`)",
         "",
         "## Breakdown by Scale Tier",
         "",

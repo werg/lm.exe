@@ -618,6 +618,41 @@ def sample_paired_batch(
     return selected[:k]
 
 
+def scale_paired_counterfactual_advantages(
+    batch_items: list[tuple[dict[str, Any], list[bool], list[float]]],
+    *,
+    bonus: float = 0.25,
+) -> list[list[float]]:
+    """Amplify positive advantages AFTER per-row z-score normalization when both counterfactual partners pass.
+
+    Why AFTER normalization: on binary rewards like `[1, 1, 0, 0]`, adding a reward bonus BEFORE
+    `compute_group_advantages()` rescales `[1+b, 1+b, 0, 0]` back to identical `[1, 1, -1, -1]`!
+    Scaling positive advantages *post-normalization* by `(1 + bonus * mean_partner_pass_rate)`
+    ensures solving both counterfactual branches genuinely amplifies the policy gradient update.
+    """
+    if bonus <= 0.0 or len(batch_items) < 2:
+        return [list(advs) for _r, _p, advs in batch_items]
+
+    pair_stats: dict[str, list[tuple[str, float]]] = {}
+    for row, passes, _advs in batch_items:
+        pk = row_pair_key(row)
+        tid = DifficultyWeightedSampler.row_task_key(row)
+        pr = float(np.mean([1.0 if p else 0.0 for p in passes])) if passes else 0.0
+        pair_stats.setdefault(pk, []).append((tid, pr))
+
+    out: list[list[float]] = []
+    for row, _passes, advs in batch_items:
+        pk = row_pair_key(row)
+        tid = DifficultyWeightedSampler.row_task_key(row)
+        partner_prs = [pr for otid, pr in pair_stats.get(pk, []) if otid != tid]
+        if partner_prs:
+            mult = 1.0 + float(bonus) * float(np.mean(partner_prs))
+            out.append([float(a * mult) if a > 0.0 else float(a) for a in advs])
+        else:
+            out.append(list(advs))
+    return out
+
+
 def apply_paired_counterfactual_bonus(
     batch_outcomes: list[tuple[dict[str, Any], list[bool], list[float]]],
     *,
@@ -1100,20 +1135,29 @@ def run_stage17b_unified_rl(
                     if b_eps:
                         b_batch_raw.append((row, b_eps))
 
-                b_adj_rewards = apply_paired_counterfactual_bonus(
-                    [(r, [e[2] for e in eps], [e[1] for e in eps]) for r, eps in b_batch_raw],
+                b_raw_advs = [compute_group_advantages([e[1] for e in eps]) for _r, eps in b_batch_raw]
+                b_scaled_advs = scale_paired_counterfactual_advantages(
+                    [(r, [e[2] for e in eps], advs) for (r, eps), advs in zip(b_batch_raw, b_raw_advs)],
                     bonus=cfg.paired_counterfactual_bonus,
                 )
-                for (row, b_eps), rews in zip(b_batch_raw, b_adj_rewards):
+                for (row, b_eps), advs in zip(b_batch_raw, b_scaled_advs):
+                    rews = [e[1] for e in b_eps]
                     if diff_sampler is not None and b_eps:
                         diff_sampler.update(row, [e[2] for e in b_eps], rews)
-                    advs = compute_group_advantages(rews)
                     if cfg.dual_granularity_grpo:
-                        turn_advs_list = compute_dual_granularity_turn_advantages(
+                        base_turn_advs = compute_dual_granularity_turn_advantages(
                             rews,
                             [e[5] for e in b_eps],
                             step_weight=cfg.dg_step_weight,
                         )
+                        # Preserve post-normalization paired counterfactual boost on positive turns
+                        turn_advs_list = [
+                            [
+                                (ta * (a_sc / a_raw)) if (ta > 0.0 and a_raw > 1e-6) else ta
+                                for ta in t_advs
+                            ]
+                            for t_advs, a_raw, a_sc in zip(base_turn_advs, compute_group_advantages(rews), advs)
+                        ]
                     else:
                         turn_advs_list = [
                             [adv / max(1.0, float(len(e[0])))] * len(e[0])
@@ -1284,14 +1328,20 @@ def run_stage17b_unified_rl(
                         except Exception as exc:
                             print(f"[stage17b-rl] single group skip: {exc}", flush=True)
 
-                s_adj_rewards = apply_paired_counterfactual_bonus(
-                    [(r, ps, rews) for r, _pmi, _seqs, rews, ps, _scs, _pl, _tr in s_batch_raw],
+                s_raw_advs = [
+                    compute_group_advantages(rews)
+                    for _r, _pmi, _seqs, rews, _ps, _scs, _pl, _tr in s_batch_raw
+                ]
+                s_scaled_advs = scale_paired_counterfactual_advantages(
+                    [
+                        (r, ps, advs)
+                        for (r, _pmi, _seqs, _rews, ps, _scs, _pl, _tr), advs in zip(s_batch_raw, s_raw_advs)
+                    ],
                     bonus=cfg.paired_counterfactual_bonus,
                 )
-                for (row_r, pmi, seqs, _raw_rews, ps, scs, parts_l, tr), rews in zip(s_batch_raw, s_adj_rewards):
+                for (row_r, pmi, seqs, rews, ps, scs, parts_l, tr), advs in zip(s_batch_raw, s_scaled_advs):
                     if diff_sampler is not None and ps:
                         diff_sampler.update(row_r, ps, rews)
-                    advs = compute_group_advantages(rews)
                     base_prompt_msgs = copy.deepcopy(list(row_r["messages"][:-1]))
                     for g_idx, (seq, adv, r, passed, score, (th, visible, ntok, is_tr)) in enumerate(
                         zip(seqs, advs, rews, ps, scs, parts_l)

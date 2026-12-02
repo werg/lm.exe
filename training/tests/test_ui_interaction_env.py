@@ -431,6 +431,8 @@ class TestUiInteractionEnvironmentsLive(unittest.TestCase):
             s7 = env.step(format_tool_call("ui.eval_a11y", {}))
             self.assertTrue(s7.tool_result["ok"], msg=s7.tool_result)
             self.assertIn("a11y", s7.tool_result)
+            self.assertIn("network_delta", s7.tool_result)
+            self.assertIn("db_delta", s7.tool_result)
             self.assertIn("notebench_v1", s7.tool_result["a11y"]["local_storage"])
 
             # Step 8: Final non-<tool_call> submission MUST pass DOM + localStorage checks!
@@ -696,6 +698,26 @@ class TestUiInteractionEnvironmentsLive(unittest.TestCase):
             self.assertTrue(sf.passed, msg=sf.metrics)
             self.assertEqual(sf.reward, 1.0)
             self.assertEqual(sf.metrics["edited_files"], ["app.py"])
+
+    def test_5_missing_target_png_fails_explicitly(self) -> None:
+        row = {
+            "id": "missing_target_png_browser_check",
+            "goal": "Check missing target_png is never silently skipped.",
+            "workspace_files": {"index.html": _BUGGY_CALC_HTML, "app.js": _BUGGY_CALC_JS},
+            "verifier": {
+                "kind": "browser_ui_drive",
+                "width": 640,
+                "height": 420,
+                "target_png": "runs/nonexistent/definitely_missing_target.png",
+                "dom_checks": [{"name": "has_btn", "selector": "#apply-btn", "exists": True}],
+            },
+        }
+        with BrowserUiLoopEnv(row, max_turns=2) as env:
+            sf = env.step("Done.")
+            self.assertFalse(sf.passed)
+            self.assertLess(sf.reward, 1.0)
+            self.assertFalse(sf.metrics["checks"].get("visual_ssim", True))
+            self.assertTrue(any("missing_target_png" in e for e in sf.metrics.get("errors", [])))
 
 
 if __name__ == "__main__":

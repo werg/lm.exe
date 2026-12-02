@@ -24,7 +24,11 @@ from tinker_js.likelihood_opsd_rl import (
     score_failure_opsd_deltas,
     select_turn_targets,
 )
-from tinker_js.stage17b_unified_rl import build_multimodal_rl_datum
+from tinker_js.stage17b_unified_rl import (
+    build_multimodal_rl_datum,
+    compute_group_advantages,
+    scale_paired_counterfactual_advantages,
+)
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -326,6 +330,39 @@ class TestLikelihoodOpsdUnified(unittest.TestCase):
         self.assertEqual(len(base_teacher.calls), 4)
         self.assertEqual(len(ref_client.calls), 4)
         self.assertEqual(len(sampler.compute_calls), 3)
+
+    def test_post_norm_paired_counterfactual_scaling_survives_binary_rewards(self) -> None:
+        r_a = {"id": "a", "pair_id": "p1"}
+        r_b = {"id": "b", "pair_id": "p1"}
+        raw_a = compute_group_advantages([1.0, 1.0, 0.0, 0.0])
+        raw_b = compute_group_advantages([1.0, 1.0, 0.0, 0.0])
+        scaled = scale_paired_counterfactual_advantages(
+            [(r_a, [True, True, False, False], raw_a), (r_b, [True, True, False, False], raw_b)],
+            bonus=0.25,
+        )
+        # Partner pass rate = 0.5 -> positive advantages scaled by 1.125, negative unchanged (-1.0)
+        np.testing.assert_allclose(scaled[0], [1.125, 1.125, -1.0, -1.0], atol=1e-6)
+        np.testing.assert_allclose(scaled[1], [1.125, 1.125, -1.0, -1.0], atol=1e-6)
+
+    def test_tool_call_fallback_excluded_from_sidecar_and_length_scaled_threshold(self) -> None:
+        from tinker_js.likelihood_opsd_rl import load_privileged_trace_sidecar
+
+        sc = load_privileged_trace_sidecar()
+        # Wave 33 tool-call-only fallbacks MUST NOT be loaded as `<mechanistic_trace>`!
+        self.assertNotIn("w33-go-godotenv-fn-a", sc)
+        # Length-scaled threshold: a 144-token target (scale=3x) with ll=-0.60 (>= -0.25 * 3 = -0.75)
+        # still qualifies as accurate for compression!
+        scores_long = compute_likelihood_effective_scores(
+            [-0.60, -0.60],
+            terminated_flags=[True, True],
+            gen_tokens_list=[300, 3600],
+            max_thought_tokens=4000,
+            target_token_count=144,
+            concise_bonus_nats=1.5,
+            compress_only_accurate_groups=True,
+            compression_ll_threshold=-0.25,
+        )
+        self.assertGreater(scores_long[0], scores_long[1])
 
 
 if __name__ == "__main__":

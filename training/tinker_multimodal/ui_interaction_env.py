@@ -1059,6 +1059,10 @@ class BrowserUiLoopEnv:
 
         self.console_logs: list[dict[str, Any]] = []
         self.console_errors: list[str] = []
+        self.network_events: list[dict[str, Any]] = []
+        self._net_req_by_id: dict[str, dict[str, Any]] = {}
+        self._last_net_idx: int = 0
+        self._last_sqlite_snapshot: dict[str, Any] = {}
         self._last_dom_snapshot: dict[str, Any] = {}
         self._last_screenshot_path: Path | None = None
         self.initial_screenshot_path: Path | None = None
@@ -1201,6 +1205,38 @@ class BrowserUiLoopEnv:
             exc_obj = details.get("exception") or {}
             text = str(exc_obj.get("description") or details.get("text") or "Uncaught exception")
             self.console_errors.append(text[:400])
+        elif method == "Network.requestWillBeSent":
+            req_id = str(params.get("requestId") or "")
+            req = params.get("request") or {}
+            ev = {
+                "request_id": req_id,
+                "method": str(req.get("method") or "GET"),
+                "url": str(req.get("url") or "")[:300],
+                "status": None,
+                "failed": False,
+            }
+            if req_id:
+                self._net_req_by_id[req_id] = ev
+            self.network_events.append(ev)
+        elif method == "Network.responseReceived":
+            req_id = str(params.get("requestId") or "")
+            resp = params.get("response") or {}
+            status = resp.get("status")
+            if req_id in self._net_req_by_id:
+                self._net_req_by_id[req_id]["status"] = int(status) if status is not None else None
+            else:
+                self.network_events.append({
+                    "request_id": req_id,
+                    "method": "GET",
+                    "url": str(resp.get("url") or "")[:300],
+                    "status": int(status) if status is not None else None,
+                    "failed": False,
+                })
+        elif method == "Network.loadingFailed":
+            req_id = str(params.get("requestId") or "")
+            if req_id in self._net_req_by_id:
+                self._net_req_by_id[req_id]["failed"] = True
+                self._net_req_by_id[req_id]["error"] = str(params.get("errorText") or "failed")[:120]
 
     def _launch_chrome_and_connect(self, run_root: Path) -> _MinimalCdpClient:
         chrome_bin = _find_chrome_binary()
@@ -1291,6 +1327,7 @@ class BrowserUiLoopEnv:
         cdp.send("Page.enable")
         cdp.send("Runtime.enable")
         cdp.send("DOM.enable")
+        cdp.send("Network.enable")
         cdp.send(
             "Emulation.setDeviceMetricsOverride",
             {
@@ -1345,6 +1382,51 @@ class BrowserUiLoopEnv:
         out_path.write_bytes(base64.b64decode(b64))
         self.screenshot_paths.append(out_path)
         return out_path
+
+    def _capture_sqlite_delta(self) -> dict[str, Any]:
+        """Snapshot any workspace `.db`/`.sqlite`/`.sqlite3` files and return per-turn table row-count deltas."""
+        if not self.workspace_dir or not self.workspace_dir.is_dir():
+            return {}
+        cur: dict[str, dict[str, int]] = {}
+        db_paths: list[Path] = []
+        cfg_db = self.verifier.get("sqlite_db_path")
+        if cfg_db:
+            p = self.workspace_dir / str(cfg_db)
+            if p.is_file():
+                db_paths.append(p)
+        for ext in ("*.db", "*.sqlite", "*.sqlite3"):
+            for p in sorted(self.workspace_dir.rglob(ext))[:4]:
+                if p not in db_paths:
+                    db_paths.append(p)
+        for dbp in db_paths:
+            rel = dbp.relative_to(self.workspace_dir).as_posix()
+            try:
+                conn = sqlite3.connect(f"file:{dbp}?mode=ro", uri=True)
+                try:
+                    tbls = [
+                        r[0]
+                        for r in conn.execute(
+                            "SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name"
+                        ).fetchall()
+                    ]
+                    counts = {}
+                    for t in tbls:
+                        q_t = '"' + str(t).replace('"', '""') + '"'
+                        counts[str(t)] = int(conn.execute(f"SELECT COUNT(*) FROM {q_t}").fetchone()[0])
+                    cur[rel] = counts
+                finally:
+                    conn.close()
+            except Exception:
+                continue
+        prev = self._last_sqlite_snapshot
+        self._last_sqlite_snapshot = cur
+        delta: dict[str, Any] = {}
+        for rel, counts in cur.items():
+            p_counts = prev.get(rel) or {}
+            changed = {t: {"before": p_counts.get(t, 0), "after": c} for t, c in counts.items() if p_counts.get(t) != c}
+            if changed:
+                delta[rel] = changed
+        return delta
 
     def _capture_dom_a11y(self) -> dict[str, Any]:
         snap = self._cdp_eval(_DOM_A11Y_SNAPSHOT_JS, await_promise=False)
@@ -1424,7 +1506,12 @@ class BrowserUiLoopEnv:
         init_obs_text = "Initial live browser state:\n" + json.dumps(init_obs, ensure_ascii=False)
 
         raw_msgs = list(self.row.get("messages") or [])
-        if raw_msgs and raw_msgs[-1].get("role") == "assistant":
+        has_recorded_turns = any(m.get("role") == "tool" for m in raw_msgs) or (
+            sum(1 for m in raw_msgs if m.get("role") == "assistant") >= 1 and len(raw_msgs) > 2
+        )
+        if has_recorded_turns:
+            raw_msgs = [copy.deepcopy(m) for m in raw_msgs if m.get("role") == "system"][:1]
+        elif raw_msgs and raw_msgs[-1].get("role") == "assistant":
             raw_msgs = raw_msgs[:-1]
         base_msgs = copy.deepcopy(raw_msgs)
 
@@ -1787,14 +1874,20 @@ class BrowserUiLoopEnv:
             if not ok_console:
                 errors.append(f"console_errors:{self.console_errors[-3:]!r}")
 
-        # 5. Optional visual target SSIM check
+        # 5. Optional visual target SSIM check (NEVER silently skip if target_png is configured!)
         ssim: float | None = None
         target_png = self.verifier.get("target_png")
-        if final and target_png and self._last_screenshot_path and self._last_screenshot_path.is_file():
+        if final and target_png:
             ref_path = Path(str(target_png))
             if not ref_path.is_absolute():
                 ref_path = REPO_ROOT / ref_path
-            if ref_path.is_file():
+            if not ref_path.is_file():
+                checks["visual_ssim"] = False
+                errors.append(f"missing_target_png:{ref_path}")
+            elif not (self._last_screenshot_path and self._last_screenshot_path.is_file()):
+                checks["visual_ssim"] = False
+                errors.append("missing_candidate_screenshot")
+            else:
                 ssim = round(_compute_ssim(self._last_screenshot_path, ref_path), 6)
                 min_ssim = float(self.verifier.get("min_ssim", 0.85))
                 ok_ssim = ssim >= min_ssim
@@ -1941,6 +2034,14 @@ class BrowserUiLoopEnv:
             dom_diff = self._diff_dom_snapshots(prev_dom, curr_dom)
             self._last_dom_snapshot = curr_dom
 
+            # Per-turn joint Network + SQLite DB deltas
+            net_delta = [
+                {k: v for k, v in ev.items() if k != "request_id"}
+                for ev in self.network_events[self._last_net_idx :]
+            ][:20]
+            self._last_net_idx = len(self.network_events)
+            db_delta = self._capture_sqlite_delta()
+
             progress = self._evaluate_checks(final=False)
             if action_res.get("ok"):
                 base_turn = float(progress.get("score", 0.0))
@@ -1958,6 +2059,8 @@ class BrowserUiLoopEnv:
                 "image_path": img_str,
                 "pixel_delta": pixel_delta,
                 "dom_diff": dom_diff,
+                "network_delta": net_delta,
+                "db_delta": db_delta,
                 "console_errors": curr_dom.get("console_errors", []),
             }
             if name in ("ui.eval_a11y", "ui.reload"):
@@ -2419,7 +2522,12 @@ class DesktopUiLoopEnv:
         init_obs_text = "Initial live desktop state:\n" + json.dumps(init_obs, ensure_ascii=False)
 
         raw_msgs = list(self.row.get("messages") or [])
-        if raw_msgs and raw_msgs[-1].get("role") == "assistant":
+        has_recorded_turns = any(m.get("role") == "tool" for m in raw_msgs) or (
+            sum(1 for m in raw_msgs if m.get("role") == "assistant") >= 1 and len(raw_msgs) > 2
+        )
+        if has_recorded_turns:
+            raw_msgs = [copy.deepcopy(m) for m in raw_msgs if m.get("role") == "system"][:1]
+        elif raw_msgs and raw_msgs[-1].get("role") == "assistant":
             raw_msgs = raw_msgs[:-1]
         base_msgs = copy.deepcopy(raw_msgs)
 
@@ -2551,11 +2659,17 @@ class DesktopUiLoopEnv:
 
         ssim: float | None = None
         target_png = self.verifier.get("target_png")
-        if final and target_png and self._last_screenshot_path and self._last_screenshot_path.is_file():
+        if final and target_png:
             ref_path = Path(str(target_png))
             if not ref_path.is_absolute():
                 ref_path = REPO_ROOT / ref_path
-            if ref_path.is_file():
+            if not ref_path.is_file():
+                checks["visual_ssim"] = False
+                errors.append(f"missing_target_png:{ref_path}")
+            elif not (self._last_screenshot_path and self._last_screenshot_path.is_file()):
+                checks["visual_ssim"] = False
+                errors.append("missing_candidate_screenshot")
+            else:
                 ssim = round(_compute_ssim(self._last_screenshot_path, ref_path), 6)
                 min_ssim = float(self.verifier.get("min_ssim", 0.85))
                 ok_ssim = ssim >= min_ssim

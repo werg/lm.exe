@@ -425,10 +425,13 @@ def _parse_test_score(exit_code: int, stdout: str, stderr: str) -> tuple[bool, f
             if isinstance(obj, dict):
                 if "passed_tests" in obj and "total_tests" in obj:
                     pt = max(0, int(obj["passed_tests"]))
-                    tt = max(1, int(obj["total_tests"]))
-                    frac = max(0.0, min(1.0, pt / tt))
-                    details.update({"passed_tests": pt, "total_tests": tt, "parser": "json"})
-                    return (passed and pt == tt), (1.0 if (passed and pt == tt) else round(frac, 4)), details
+                    tt_raw = int(obj["total_tests"])
+                    if tt_raw <= 0:
+                        details.update({"passed_tests": 0, "total_tests": 0, "parser": "json", "error": "zero_tests_executed"})
+                        return False, 0.0, details
+                    frac = max(0.0, min(1.0, pt / tt_raw))
+                    details.update({"passed_tests": pt, "total_tests": tt_raw, "parser": "json"})
+                    return (passed and pt == tt_raw), (1.0 if (passed and pt == tt_raw) else round(frac, 4)), details
                 if "score" in obj and isinstance(obj["score"], (int, float)):
                     sc = max(0.0, min(1.0, float(obj["score"])))
                     details["parser"] = "json_score"
@@ -448,27 +451,35 @@ def _parse_test_score(exit_code: int, stdout: str, stderr: str) -> tuple[bool, f
         n_fail = int(m_f.group(1)) if m_f else 0
         n_err = int(m_e.group(1)) if m_e else 0
         total = n_pass + n_fail + n_err
-        if total > 0:
-            frac = n_pass / total
-            details.update({"passed_tests": n_pass, "failed_tests": n_fail + n_err, "total_tests": total, "parser": "pytest"})
-            return passed, (1.0 if passed else round(frac, 4)), details
+        if total <= 0:
+            details.update({"passed_tests": 0, "failed_tests": 0, "total_tests": 0, "parser": "pytest", "error": "zero_tests_executed"})
+            return False, 0.0, details
+        frac = n_pass / total
+        details.update({"passed_tests": n_pass, "failed_tests": n_fail + n_err, "total_tests": total, "parser": "pytest"})
+        return passed, (1.0 if passed else round(frac, 4)), details
+
+    if re.search(r"\bno tests ran\b", combined, re.IGNORECASE):
+        details.update({"passed_tests": 0, "total_tests": 0, "parser": "pytest", "error": "zero_tests_executed"})
+        return False, 0.0, details
 
     # 3) Python unittest: "Ran 5 tests in 0.002s" + "FAILED (failures=1, errors=1)"
     m_ut = re.search(r"Ran\s+(\d+)\s+tests?\s+in\s+", combined)
     if m_ut:
         total = int(m_ut.group(1))
-        if total > 0:
-            n_fail = 0
-            m_f = re.search(r"failures=(\d+)", combined)
-            m_e = re.search(r"errors=(\d+)", combined)
-            if m_f:
-                n_fail += int(m_f.group(1))
-            if m_e:
-                n_fail += int(m_e.group(1))
-            n_pass = max(0, total - n_fail) if not passed else total
-            frac = n_pass / total
-            details.update({"passed_tests": n_pass, "failed_tests": n_fail, "total_tests": total, "parser": "unittest"})
-            return passed, (1.0 if passed else round(frac, 4)), details
+        if total <= 0:
+            details.update({"passed_tests": 0, "total_tests": 0, "parser": "unittest", "error": "zero_tests_executed"})
+            return False, 0.0, details
+        n_fail = 0
+        m_f = re.search(r"failures=(\d+)", combined)
+        m_e = re.search(r"errors=(\d+)", combined)
+        if m_f:
+            n_fail += int(m_f.group(1))
+        if m_e:
+            n_fail += int(m_e.group(1))
+        n_pass = max(0, total - n_fail) if not passed else total
+        frac = n_pass / total
+        details.update({"passed_tests": n_pass, "failed_tests": n_fail, "total_tests": total, "parser": "unittest"})
+        return passed, (1.0 if passed else round(frac, 4)), details
 
     # 4) Node `node --test` TAP summary: "# pass 4" / "# fail 1"
     m_np = re.search(r"^#\s+pass\s+(\d+)\s*$", combined, re.MULTILINE)
@@ -477,9 +488,11 @@ def _parse_test_score(exit_code: int, stdout: str, stderr: str) -> tuple[bool, f
         n_pass = int(m_np.group(1)) if m_np else 0
         n_fail = int(m_nf.group(1)) if m_nf else 0
         total = n_pass + n_fail
-        if total > 0:
-            details.update({"passed_tests": n_pass, "failed_tests": n_fail, "total_tests": total, "parser": "node_test"})
-            return passed, (1.0 if passed else round(n_pass / total, 4)), details
+        if total <= 0:
+            details.update({"passed_tests": 0, "failed_tests": 0, "total_tests": 0, "parser": "node_test", "error": "zero_tests_executed"})
+            return False, 0.0, details
+        details.update({"passed_tests": n_pass, "failed_tests": n_fail, "total_tests": total, "parser": "node_test"})
+        return passed, (1.0 if passed else round(n_pass / total, 4)), details
 
     # 5) Go test verbose output: "--- PASS:" / "--- FAIL:"
     go_pass = len(re.findall(r"^---\s+PASS:", combined, re.MULTILINE))
@@ -696,7 +709,9 @@ class LargeRepoExecLoopEnv:
         raw_forbidden = self.verifier.get("forbidden_edit_paths") or ()
         self.forbidden_edit_paths: tuple[str, ...] = tuple(str(p) for p in raw_forbidden if str(p).strip())
         self.forbid_test_edits: bool = bool(self.verifier.get("forbid_test_edits", True))
-        self.allow_custom_test_cmd: bool = bool(self.verifier.get("allow_custom_test_cmd", True))
+        # Secure-by-default: disable arbitrary model-supplied shell commands unless explicitly opted in
+        # inside an OS-isolated sandbox!
+        self.allow_custom_test_cmd: bool = bool(self.verifier.get("allow_custom_test_cmd", False))
 
         raw_targets = (
             self.verifier.get("target_files")
