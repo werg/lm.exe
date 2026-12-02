@@ -1,6 +1,6 @@
 {
   "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
-  "initial_checkpoint": null,
+  "initial_checkpoint": "tinker://a8397025-3c52-5318-9fd3-9e6763dca7a4:train:0/weights/stage17-final-000080",
   "output_dir": "runs/inkling-v16-clean-slate-phase2-unified-rl",
   "max_ctx": 65536,
   "effort": 0.5,
@@ -24,7 +24,7 @@
   "failure_opsd_enabled": true,
   "reference_kl_coef": 0.08,
   "reference_kl_clip": 20.0,
-  "reference_checkpoint": null,
+  "reference_checkpoint": "tinker://a8397025-3c52-5318-9fd3-9e6763dca7a4:train:0/sampler_weights/stage17-final-000080",
   "bridge_tasks_per_step": 2,
   "single_tasks_per_step": 2,
   "vloop_tasks_per_step": 2,
