@@ -320,6 +320,9 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     # Wave 34 Real-OSS Network Protocols, Concurrency/Actor Systems & Security Audit
     "wave34_exec_json": ("wave34_systems_protocols_security", "verify_wave34_prediction"),
     "wave34_native_bugfix": ("wave34_systems_protocols_security", "verify_wave34_prediction"),
+    # Wave 35 Real-OSS Compilers, Interpreters, Typecheckers, Parsers & Bytecode VMs
+    "wave35_exec_json": ("wave35_compilers_interpreters_vms", "verify_wave35_prediction"),
+    "wave35_native_bugfix": ("wave35_compilers_interpreters_vms", "verify_wave35_prediction"),
 }
 
 
