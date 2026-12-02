@@ -73,7 +73,11 @@
     { "name": "wave22_formal_oss_ll", "path": "runs/wave22-formal-oss/wave22-formal-oss.jsonl", "repeat": 1 },
     { "name": "wave26c_hairy_sql_jq_formal_ll", "path": "runs/wave26c-hairy-sql-jq-formal/train.jsonl", "repeat": 1 },
     { "name": "wave33_tier1_replay_ll", "path": "runs/wave33-bridge-polyglot-sideeffects/train.jsonl", "repeat": 1 },
+    { "name": "tier1_bridge_mainstream_replay_ll", "path": "runs/curriculum-v17/tier1_bridge_mainstream.jsonl", "repeat": 1 },
     { "name": "wave30_tier1_replay_ll", "path": "runs/wave30-mainstream-multifile/train.jsonl", "repeat": 1 },
+    { "name": "wave30b_tier1_replay_ll", "path": "runs/wave30b-ruby-php-oss/train.jsonl", "repeat": 1 },
+    { "name": "wave34_tier1_replay_ll", "path": "runs/wave34-systems-protocols-security/train.jsonl", "repeat": 1 },
+    { "name": "wave29a_tier1_replay_ll", "path": "runs/wave29a-counterfactual-cues/train.jsonl", "repeat": 1 },
     { "name": "wave40_tier1_replay_ll", "path": "runs/wave40-v2-effects-chaos-hard/train.jsonl", "repeat": 1 }
   ],
   "bridge_sources": [
@@ -97,8 +101,12 @@
     { "name": "wave26b_hairy_web", "path": "runs/wave26b-hairy-web/train.jsonl", "repeat": 1 },
     { "name": "wave28b_glsl_shaders", "path": "runs/wave28b-glsl-shaders/train.jsonl", "repeat": 1 },
     { "name": "wave28f_dsp_ffmpeg", "path": "runs/wave28f-dsp-ffmpeg/train.jsonl", "repeat": 1 },
+    { "name": "wave30_tier1_replay", "path": "runs/wave30-mainstream-multifile/train.jsonl", "repeat": 1 },
     { "name": "wave30b_tier1_replay", "path": "runs/wave30b-ruby-php-oss/train.jsonl", "repeat": 1 },
-    { "name": "wave34_tier1_replay", "path": "runs/wave34-systems-protocols-security/train.jsonl", "repeat": 1 }
+    { "name": "wave34_tier1_replay", "path": "runs/wave34-systems-protocols-security/train.jsonl", "repeat": 1 },
+    { "name": "wave29a_cues_tier1_replay", "path": "runs/wave29a-counterfactual-cues/train.jsonl", "repeat": 1 },
+    { "name": "wave29b_tier1_replay", "path": "runs/wave29b-boundary-checkpoints/train.jsonl", "repeat": 1 },
+    { "name": "wave40_tier1_replay", "path": "runs/wave40-v2-effects-chaos-hard/train.jsonl", "repeat": 1 }
   ],
   "visual_loop_sources": [
     { "name": "wave42_browser_desktop_ui", "path": "runs/wave42-browser-desktop-ui/train.jsonl", "repeat": 3 },
