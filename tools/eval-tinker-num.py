@@ -265,6 +265,74 @@ def evaluate_tinker_num_checkpoint(
                 f"- **Mean Rel Residual**: 1-shot `{iterative_summary['mean_one_shot_rel_residual']:.4f}` → raw `{iterative_summary['mean_raw_final_rel_residual']:.4f}` → guarded `{iterative_summary['mean_final_rel_residual']:.4f}`",
             ])
 
+        # Diagnostic Track A sub-breakdown (direct n<=16 vs multislot n=24..48 vs refine x0,r0->dx)
+        # plus local 1-step steepest-descent CPU baseline (`x_sd = (r^T r / r^T A r) r`, zero matrix inversion!)
+        track_a_breakdown: dict[str, dict[str, Any]] = {}
+        try:
+            from tinker_num.track_a_linalg_qp import TrackATask
+
+            task_by_id = {str(t.task_id): t for t in num_eval}
+            buckets: dict[str, list[dict[str, float]]] = {}
+            for r in records:
+                if not r.get("ok") or r.get("track") != "track_a/linear_system":
+                    continue
+                tid = str(r["task_id"])
+                t_obj = task_by_id.get(tid)
+                if not isinstance(t_obj, TrackATask):
+                    continue
+                if t_obj.x_init is not None:
+                    bname = "refine_x0_r0"
+                elif t_obj.dim > 16:
+                    bname = "multislot_24_48d"
+                else:
+                    bname = "direct_n_le_16"
+                # Zero baseline & 1-step steepest-descent CPU baseline on exact same task
+                z0_t = torch.zeros(t_obj.readout_spec.effective_dim, dtype=torch.float32)
+                with torch.no_grad():
+                    loss_z0, _ = compute_num_loss(z0_t, t_obj)
+                r_init = (t_obj.b - t_obj.A @ t_obj.x_init) if t_obj.x_init is not None else t_obj.b
+                A64 = t_obj.A.astype(np.float64)
+                r64 = r_init.astype(np.float64)
+                Ar = A64 @ r64
+                denom = float(np.dot(r64, Ar))
+                alpha_sd = float(np.dot(r64, r64)) / denom if denom > 1e-12 else 0.0
+                z_sd = np.zeros(t_obj.readout_spec.effective_dim, dtype=np.float32)
+                z_sd[: t_obj.dim] = (alpha_sd * r64).astype(np.float32)
+                with torch.no_grad():
+                    loss_sd, _ = compute_num_loss(torch.from_numpy(z_sd), t_obj)
+                buckets.setdefault(bname, []).append({
+                    "loss": float(r["metrics"]["loss"]),
+                    "rel_residual": float(r["metrics"].get("rel_residual", 0.0)),
+                    "zero_loss": float(loss_z0.item()),
+                    "cpu_1step_sd_loss": float(loss_sd.item()),
+                })
+            if buckets:
+                z_lines.extend([
+                    "",
+                    "## Track A Linear-System Breakdown (`direct` vs `multislot` vs `refine` + 1-Step CPU Steepest-Descent Baseline)",
+                    "",
+                    "| Slice | Count | Model Loss | `z=0` Loss | 1-Step CPU SD Loss | Mean Rel Residual |",
+                    "|---|---:|---:|---:|---:|---:|",
+                ])
+                for bname in ("direct_n_le_16", "multislot_24_48d", "refine_x0_r0"):
+                    brows = buckets.get(bname)
+                    if not brows:
+                        continue
+                    b_agg = {
+                        "count": len(brows),
+                        "loss": round(float(np.mean([x["loss"] for x in brows])), 5),
+                        "zero_loss": round(float(np.mean([x["zero_loss"] for x in brows])), 5),
+                        "cpu_1step_sd_loss": round(float(np.mean([x["cpu_1step_sd_loss"] for x in brows])), 5),
+                        "rel_residual": round(float(np.mean([x["rel_residual"] for x in brows])), 5),
+                    }
+                    track_a_breakdown[bname] = b_agg
+                    z_lines.append(
+                        f"| `{bname}` | {b_agg['count']} | {b_agg['loss']:.4f} | {b_agg['zero_loss']:.4f} | "
+                        f"{b_agg['cpu_1step_sd_loss']:.4f} | {b_agg['rel_residual']:.4f} |"
+                    )
+        except Exception:
+            pass
+
         (output_dir / "num_scoreboard_full.md").write_text(md + "\n" + "\n".join(z_lines) + "\n", encoding="utf-8")
 
         summary = {
@@ -280,6 +348,7 @@ def evaluate_tinker_num_checkpoint(
             "iterative_linear_steps": int(iterative_linear_steps),
             "residual_guard": bool(residual_guard),
             "iterative_summary": iterative_summary,
+            "track_a_breakdown": track_a_breakdown,
             "elapsed_seconds": round(time.monotonic() - t0, 2),
             "eval_num_summary": eval_num_summary,
             "zero_baseline_summary": zero_baseline_summary,

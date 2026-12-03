@@ -1440,9 +1440,11 @@ def rollout(
         else:
             grade["reward"] = external_prefix_shaping_reward(grade, config)
         grade["generatedTokens"] = total
+        failing_sample_index = (len(samples) - 1) if (not grade["success"] and samples) else None
         result_record = {"task_id": task.get("id"), "family": task.get("family"), "seed": seed,
                          "backend": getattr(adapter, "backend_name", "test-double"), "samples": samples, "messages": messages,
                          "generated_tokens": total, "complete": bool(done and not forced_failure and grade.get("complete", True)),
+                         "failing_sample_index": failing_sample_index,
                          "grade": grade}
         if handover_events:
             result_record["handover_count"] = len(handover_events)

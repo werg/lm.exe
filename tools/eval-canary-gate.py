@@ -114,8 +114,12 @@ def analyze_cot_health(prediction_files: list[Path], *, max_tokens: int = 8192) 
             if passed:
                 toks_pass.append(ntok)
 
-            # Check truncation
-            is_trunc = bool(rec.get("truncated")) or (ntok >= max_tokens - 16)
+            # Check truncation: trust explicit per-segment `truncated` flag when present
+            # (critical for multi-segment `<state_note>` rollouts where total tokens can exceed a single-segment cap!)
+            if "truncated" in rec and rec.get("truncated") is not None:
+                is_trunc = bool(rec.get("truncated"))
+            else:
+                is_trunc = ntok >= max_tokens - 16
             if is_trunc:
                 cap_trunc += 1
             else:

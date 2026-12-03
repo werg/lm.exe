@@ -29,10 +29,12 @@ class TestEvalWave26To29Suite(unittest.TestCase):
 
     def test_gold_smoke_all_15_suites_and_protocol_locked_resume(self) -> None:
         mod = self.mod
-        self.assertEqual(len(mod.SUITE_SPECS), 15)
+        n_default = len(mod.DEFAULT_WAVE26_29_SUITES)
+        self.assertEqual(n_default, 15)
+        self.assertGreaterEqual(len(mod.SUITE_SPECS), n_default)
 
         with tempfile.TemporaryDirectory(prefix="test_w2629_") as td:
-            out_dir = Path(td) / "gold_all15"
+            out_dir = Path(td) / "gold_all"
             summary = mod.evaluate_wave26_29_suite(
                 suites="all",
                 mode="auto",
@@ -43,16 +45,18 @@ class TestEvalWave26To29Suite(unittest.TestCase):
                 limit_per_suite=2,
                 concurrency=4,
                 output_dir=out_dir,
-                label="test-all15",
+                label="test-all",
                 gold_smoke=True,
+                enhance_prompts=True,
+                allow_state_note=False,
             )
 
-            self.assertEqual(summary["overall"]["count"], 30)
-            self.assertEqual(summary["overall"]["passed"], 30)
+            self.assertEqual(summary["overall"]["count"], 2 * n_default)
+            self.assertEqual(summary["overall"]["passed"], 2 * n_default)
             self.assertEqual(summary["overall"]["accuracy"], 1.0)
             self.assertEqual(summary["overall"]["errors"], 0)
-            self.assertEqual(len(summary["by_suite"]), 15)
-            for sname in mod.SUITE_ORDER:
+            self.assertEqual(len(summary["by_suite"]), n_default)
+            for sname in mod.DEFAULT_WAVE26_29_SUITES:
                 self.assertEqual(summary["by_suite"][sname]["passed"], 2, f"suite {sname}")
                 self.assertEqual(summary["by_suite"][sname]["count"], 2, f"suite {sname}")
                 self.assertEqual(summary["by_suite"][sname]["accuracy"], 1.0, f"suite {sname}")

@@ -450,6 +450,65 @@ class TestStage17BUnifiedRL(unittest.TestCase):
         self.assertIs(t3, default_s)
         self.assertIsNone(k3)
 
+    def test_bridge_truncation_normalization_fwt_sample_index_and_passed_false_replay_filter(self) -> None:
+        from tinker_js.stage17b_unified_rl import (
+            _is_clean_replay_row,
+            compute_bridge_reward,
+            compute_bridge_turn_deltas,
+            normalize_bridge_failure_category,
+        )
+
+        # 1. `truncated_sample` and `generated_token_budget_exceeded` MUST be marked truncated and receive negative reward
+        fc_t, is_tr_t = normalize_bridge_failure_category(
+            {"success": False, "reason": "truncated_sample", "matchedExternalCalls": 2, "expectedExternalCalls": 4},
+            [{"stop_reason": "length", "complete": False}],
+        )
+        self.assertEqual(fc_t, "truncated_sample")
+        self.assertTrue(is_tr_t)
+        rew_t = compute_bridge_reward(
+            success=False,
+            gen_tokens=4096,
+            max_generated_tokens=14336,
+            failure_category=fc_t,
+            matched_external=2,
+            expected_external=4,
+            truncation_penalty=0.65,
+        )
+        self.assertAlmostEqual(rew_t, -0.65, places=5)
+
+        fc_b, is_tr_b = normalize_bridge_failure_category(
+            {"success": False, "reason": "generated_token_budget_exceeded", "matchedExternalCalls": 1, "expectedExternalCalls": 2},
+            [{"stop_reason": "stop", "complete": True}],
+        )
+        self.assertEqual(fc_b, "generated_token_budget_exceeded")
+        self.assertTrue(is_tr_b)
+        rew_b = compute_bridge_reward(
+            success=False,
+            gen_tokens=14336,
+            max_generated_tokens=14336,
+            failure_category=fc_b,
+            matched_external=1,
+            expected_external=2,
+            truncation_penalty=0.65,
+        )
+        self.assertLess(rew_b, 0.0)
+
+        # 2. Exact failing sample index localizes blame onto turn 3 (not call count 1!) when 2 inspection turns precede calls
+        deltas = compute_bridge_turn_deltas(
+            4,
+            success=False,
+            matched_external=1,
+            expected_external=2,
+            failure_category="incorrect-external-request",
+            failing_sample_index=3,
+        )
+        self.assertEqual(deltas, [0.20, 0.20, 0.20, -0.50])
+
+        # 3. Clean replay filter strictly rejects `passed=False` and `truncated=True` rows
+        self.assertFalse(_is_clean_replay_row({"passed": False, "score": 0.90, "messages": []}))
+        self.assertFalse(_is_clean_replay_row({"passed": True, "truncated": True, "messages": []}))
+        self.assertTrue(_is_clean_replay_row({"passed": True, "truncated": False, "messages": []}))
+
 
 if __name__ == "__main__":
     unittest.main()

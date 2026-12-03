@@ -143,17 +143,48 @@ def compute_visual_loop_reward(
 _BRIDGE_HARD_TRUNC_FAILURES = frozenset({
     "truncation",
     "truncated",
+    "truncated_sample",
+    "sample_parse_error",
+    "sampling_provenance_error",
     "malformed-action",
     "tool_call_schema_error",
     "thinking_without_text",
 })
 _BRIDGE_BUDGET_FAILURES = frozenset({
     "turn_budget_exhausted",
-    "generated_token_budget_exhausted",
+    "generated_token_budget_exceeded",
     "gen_budget_exhausted",
     "context_budget_exhausted",
 })
 _BRIDGE_ALL_TRUNC_FAILURES = _BRIDGE_HARD_TRUNC_FAILURES | _BRIDGE_BUDGET_FAILURES
+
+
+def normalize_bridge_failure_category(
+    grade: dict[str, Any] | None,
+    samples: list[dict[str, Any]] | None = None,
+) -> tuple[str, bool]:
+    """Normalize Bridge failure category and truncation flag across runner stop/budget reasons."""
+    g = grade or {}
+    ok = bool(g.get("success"))
+    raw_fc = str(g.get("failureCategory") or "").strip()
+    raw_reason = str(g.get("reason") or "").strip()
+    fc = raw_fc or raw_reason
+    sample_trunc = any(
+        str(s.get("stop_reason") or "").strip() in ("length", "max_tokens", "max_length")
+        or (not bool(s.get("complete", True)))
+        for s in (samples or [])
+        if isinstance(s, dict)
+    )
+    if raw_reason in _BRIDGE_ALL_TRUNC_FAILURES:
+        fc = raw_reason
+    elif sample_trunc and (not ok) and fc not in _BRIDGE_ALL_TRUNC_FAILURES:
+        fc = "truncated_sample"
+    is_tr = (not ok) and (
+        (fc in _BRIDGE_ALL_TRUNC_FAILURES)
+        or (raw_reason in _BRIDGE_ALL_TRUNC_FAILURES)
+        or sample_trunc
+    )
+    return fc, is_tr
 
 
 def compute_bridge_reward(
@@ -229,12 +260,13 @@ def compute_bridge_turn_deltas(
     matched_external: int = 0,
     expected_external: int = 0,
     failure_category: str | None = None,
+    failing_sample_index: int | None = None,
 ) -> list[float]:
     """Compute intra-trajectory per-turn local credit deltas for Bridge multi-turn execution.
 
-    Inspired by StepCodeReasoner (DG-GRPO, ICML 2026): protects verified causal external-call
-    prefix turns from being punished when a later turn diverges, and localizes negative credit
-    onto the specific turn that emitted an incorrect external call, malformed action, or wrong output.
+    Inspired by StepCodeReasoner (DG-GRPO, ICML 2026): protects verified causal prefix turns
+    before the failing assistant sample from being punished when a later turn diverges, and
+    localizes negative credit directly onto `failing_sample_index` (not external call count!).
     """
     if n_turns <= 0:
         return []
@@ -242,13 +274,19 @@ def compute_bridge_turn_deltas(
         return [0.25] * (n_turns - 1) + [0.50]
 
     deltas = [0.0] * n_turns
-    matched_prefix = min(max(0, int(matched_external)), max(0, n_turns - 1))
-    for i in range(matched_prefix):
-        deltas[i] = 0.20
-
     fc = str(failure_category or "")
+    if failing_sample_index is not None:
+        bad_idx = max(0, min(int(failing_sample_index), n_turns - 1))
+        if int(matched_external) > 0:
+            for i in range(bad_idx):
+                deltas[i] = 0.20
+    else:
+        matched_prefix = min(max(0, int(matched_external)), max(0, n_turns - 1))
+        for i in range(matched_prefix):
+            deltas[i] = 0.20
+        bad_idx = min(matched_prefix, n_turns - 1) if fc == "incorrect-external-request" else (n_turns - 1)
+
     if fc == "incorrect-external-request":
-        bad_idx = min(matched_prefix, n_turns - 1)
         deltas[bad_idx] = -0.50
     elif fc in _BRIDGE_ALL_TRUNC_FAILURES or fc in {
         "wrong-stdout",
@@ -262,9 +300,9 @@ def compute_bridge_turn_deltas(
         "wrong-rows",
         "wrong-exception",
     }:
-        deltas[n_turns - 1] = -0.50
+        deltas[bad_idx] = -0.50
     else:
-        deltas[n_turns - 1] = -0.35
+        deltas[bad_idx] = -0.35
     return deltas
 
 
@@ -1004,9 +1042,13 @@ def _restore_rng_state(rng: np.random.Generator, saved_state: Any) -> bool:
 
 
 def _is_clean_replay_row(row: dict[str, Any]) -> bool:
-    """Reject replay rows containing telegraphic broken-English thinking or internal repetition loops."""
+    """Reject replay rows that failed, truncated, or contain telegraphic broken-English/repetition loops."""
     from tinker_js.likelihood_opsd_rl import detect_repetition_loop
 
+    if row.get("passed") is False:
+        return False
+    if row.get("truncated") is True or row.get("loop_detected") is True:
+        return False
     for msg in row.get("messages") or []:
         if not isinstance(msg, dict) or msg.get("role") != "assistant":
             continue
@@ -1412,11 +1454,10 @@ def run_stage17b_unified_rl(
                     )
                     grade = rec.get("grade") or {}
                     ok = bool(grade.get("success"))
-                    raw_fc = str(grade.get("failureCategory") or "")
                     raw_reason = str(grade.get("reason") or "")
-                    fc = raw_fc or raw_reason
                     gtok = int(rec.get("generated_tokens") or 0)
                     samples_out = list(rec.get("samples") or [])
+                    fc, is_tr = normalize_bridge_failure_category(grade, samples_out)
                     is_loop = any(
                         detect_token_repetition_loop(list(s.get("token_ids") or []))[0]
                         for s in samples_out
@@ -1434,7 +1475,6 @@ def run_stage17b_unified_rl(
                         loop_detected=is_loop,
                         loop_penalty=cfg.loop_penalty,
                     )
-                    is_tr = fc in _BRIDGE_ALL_TRUNC_FAILURES
                     if ok and (not is_loop) and int(rec.get("handover_count") or 0) > 0 and cfg.handover_success_bonus > 0.0:
                         rew += float(cfg.handover_success_bonus)
                     elif (not ok) and (not is_loop) and (not is_tr) and rec.get("handover_events"):
@@ -1453,10 +1493,10 @@ def run_stage17b_unified_rl(
                                     rew += 0.15 * float(np.clip(1.0 + float(cont_ll) / 6.0, 0.0, 1.0))
                         except Exception:
                             pass
-                    matched_ext = int(grade.get("matchedExternalCalls") or 0)
+                    raw_fail_idx = rec.get("failing_sample_index")
                     fwt_turn_idx = (
-                        min(matched_ext, max(0, len(samples_out) - 1))
-                        if fc == "incorrect-external-request"
+                        max(0, min(int(raw_fail_idx), max(0, len(samples_out) - 1)))
+                        if raw_fail_idx is not None
                         else max(0, len(samples_out) - 1)
                     )
                     traj = {
@@ -1488,6 +1528,7 @@ def run_stage17b_unified_rl(
                         matched_external=int(grade.get("matchedExternalCalls") or 0),
                         expected_external=int(grade.get("expectedExternalCalls") or 0),
                         failure_category=fc,
+                        failing_sample_index=(fwt_turn_idx if not ok else None),
                     )
                     return samples_out, rew, ok, is_tr, is_loop, traj, turn_deltas
 
@@ -1982,7 +2023,7 @@ def run_stage17b_unified_rl(
                                 "messages": traj_msgs,
                             }
                             step_all_trajs.append(traj)
-                            if (passed or score >= 0.85) and (not is_tr) and (not is_lp):
+                            if passed and (not is_tr) and (not is_lp):
                                 step_distill_trajs.append(traj)
                     if (not any(ps)) and cfg.failure_anchor_weight > 0.0 and thinking_ids is not None:
                         # Gentle on-policy gold-target anchor on all-fail groups (uses student's cleanest thought + gold visible output)
@@ -2120,10 +2161,7 @@ def run_stage17b_unified_rl(
                                     turn_truncs.append(turn_tr)
                             keep_for_distill = (
                                 submitted_final
-                                and (
-                                    final_passed
-                                    or (used_tool and final_score >= 0.70 and (final_score - t1_score) > 0.05)
-                                )
+                                and final_passed
                                 and (not any_trunc)
                                 and (not any_loop)
                             )

@@ -517,6 +517,8 @@ def evaluate_single_turn_row(
     gen_tokens = 0
     think_chars: int | None = None
     loop_top_line_cnt = 0
+    truncated = False
+    state_note_segments = 1
     error: str | None = None
     ver: dict[str, Any] = {"passed": False, "score": 0.0, "reason": "not_run"}
 
@@ -535,6 +537,7 @@ def evaluate_single_turn_row(
                 gen_tokens = _synthetic_token_count(thinking, visible)
                 ver = dispatch_unified_verifier(row, visible)
         else:
+            from collections import Counter as _Ctr
             from tinker import types
             from tinker_js.prompt_standards import enhance_messages_prompts
             from tinker_js.state_note import run_state_note_rollout
@@ -555,13 +558,21 @@ def evaluate_single_turn_row(
                     prompt_mode="core",
                 )
                 segs = sn_res.get("segments") or []
+                state_note_segments = max(1, len(segs))
                 prompt_tokens = int(segs[0]["prompt_mi"].length) if segs else 0
                 gen_tokens = int(sn_res.get("total_gen_tokens") or 0)
                 visible = str(sn_res.get("final_visible") or "")
                 th_s = str(sn_res.get("final_thinking") or "").strip()
                 think_chars = int(sn_res.get("total_think_chars") or len(th_s))
-                if th_s:
-                    from collections import Counter as _Ctr
+                truncated = bool(sn_res.get("truncated", False))
+                # Aggregate worst repetition across ALL segments (not just the final segment!)
+                for _seg in segs:
+                    _seg_th = str(_seg.get("thinking") or "").strip()
+                    if _seg_th:
+                        _lines = [" ".join(ln.split()) for ln in _seg_th.splitlines() if len(ln.strip()) >= 12]
+                        if _lines:
+                            loop_top_line_cnt = max(loop_top_line_cnt, _Ctr(_lines).most_common(1)[0][1])
+                if loop_top_line_cnt == 0 and th_s:
                     _lines = [" ".join(ln.split()) for ln in th_s.splitlines() if len(ln.strip()) >= 12]
                     if _lines:
                         loop_top_line_cnt = _Ctr(_lines).most_common(1)[0][1]
@@ -587,12 +598,13 @@ def evaluate_single_turn_row(
                     seq = out.sequences[0]
                     toks = list(seq.tokens)
                     gen_tokens = len(toks)
+                    stop_r = str(getattr(seq, "stop_reason", "") or "")
+                    truncated = (stop_r in ("length", "max_tokens", "max_length")) or (gen_tokens >= step_max_toks - 16)
                     parsed_msg, _ok = renderer.parse_response(toks)
                     _thinking, visible = extract_tml_thinking_and_text(parsed_msg)
                     th_s = (_thinking or "").strip()
                     think_chars = len(th_s)
                     if th_s:
-                        from collections import Counter as _Ctr
                         _lines = [" ".join(ln.split()) for ln in th_s.splitlines() if len(ln.strip()) >= 12]
                         if _lines:
                             loop_top_line_cnt = _Ctr(_lines).most_common(1)[0][1]
@@ -629,6 +641,8 @@ def evaluate_single_turn_row(
         "tool_calls": 0,
         "prompt_tokens": prompt_tokens,
         "gen_tokens": gen_tokens,
+        "truncated": truncated,
+        "state_note_segments": state_note_segments,
         "think_chars": think_chars,
         "loop_top_line_cnt": loop_top_line_cnt,
         "error": error,
@@ -651,6 +665,8 @@ def evaluate_interactive_row(
     max_tokens: int = 8192,
     max_ctx: int = 65536,
     custom_turns: list[tuple[str | None, str]] | None = None,
+    enhance_prompts: bool = True,
+    allow_state_note: bool = False,
 ) -> dict[str, Any]:
     """Run one live multi-turn interactive episode via `create_interactive_env`.
 
@@ -697,7 +713,10 @@ def evaluate_interactive_row(
                         total_gen_tokens += step_toks
                     else:
                         from tinker import types
+                        from tinker_js.prompt_standards import enhance_messages_prompts
 
+                        if enhance_prompts:
+                            hydrated = enhance_messages_prompts(hydrated, mode="core", allow_state_note=False)
                         prompt_mi = renderer.build_generation_prompt(hydrated, effort=effort)
                         prompt_len = int(prompt_mi.length)
                         prompt_tokens += prompt_len

@@ -150,6 +150,25 @@ class TestEvalCanaryGate(unittest.TestCase):
             with self.assertRaises(ValueError):
                 require_passing_canary(path, model="inkling", initial_checkpoint=None)
 
+    def test_analyze_cot_health_respects_explicit_state_note_truncated_flag(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            p = Path(td) / "results.jsonl"
+            rows = [
+                # Clean 2-segment <state_note> completion exceeding single-segment 8192 total tokens -> NOT truncated!
+                {"passed": True, "gen_tokens": 9600, "truncated": False, "think_chars": 4000, "loop_top_line_cnt": 2},
+                # Explicitly truncated segment -> IS truncated!
+                {"passed": False, "gen_tokens": 8192, "truncated": True, "think_chars": 5000, "loop_top_line_cnt": 9},
+                # Legacy record without explicit `truncated` key -> falls back to gen_tokens >= max_tokens - 16
+                {"passed": False, "gen_tokens": 8192, "think_chars": 3000, "loop_top_line_cnt": 1},
+            ]
+            p.write_text("\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8")
+            cot = self.mod.analyze_cot_health([p], max_tokens=8192)
+            self.assertEqual(cot["total_tasks"], 3)
+            self.assertEqual(cot["cap_trunc_count"], 2)
+            self.assertEqual(cot["finished_total"], 1)
+            self.assertEqual(cot["finished_passed"], 1)
+            self.assertEqual(cot["loop_rep_count"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
