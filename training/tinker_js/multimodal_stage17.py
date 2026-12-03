@@ -609,6 +609,50 @@ def prepare_num_task_datum(
     return mi, pos, safe_spec, datum
 
 
+def sample_stratified_num_batch(
+    pool_src: list[Any],
+    batch_size: int,
+    rng: np.random.Generator,
+) -> list[Any]:
+    """Sample a subtrack-stratified batch from `prepared_num` so all 21 numerical subtracks
+    receive balanced gradients without starving smaller subtracks or ping-ponging LoRA weights.
+    """
+    n = len(pool_src)
+    k = min(max(0, int(batch_size)), n)
+    if k == 0:
+        return []
+    by_subtrack: dict[str, list[int]] = {}
+    for idx, item in enumerate(pool_src):
+        sub = num_task_track_name(item[0])
+        by_subtrack.setdefault(sub, []).append(idx)
+    sub_keys = sorted(by_subtrack.keys())
+    if len(sub_keys) <= 1:
+        idxs = rng.choice(n, size=k, replace=False)
+        return [pool_src[int(i)] for i in idxs]
+
+    chosen: list[int] = []
+    # Shuffle each subtrack's indices and take round-robin across shuffled subtrack order
+    shuffled_buckets: dict[str, list[int]] = {}
+    for sk in sub_keys:
+        perm = rng.permutation(len(by_subtrack[sk]))
+        shuffled_buckets[sk] = [by_subtrack[sk][int(p)] for p in perm]
+    cursors = {sk: 0 for sk in sub_keys}
+    while len(chosen) < k:
+        order = [sub_keys[int(p)] for p in rng.permutation(len(sub_keys))]
+        progressed = False
+        for sk in order:
+            c = cursors[sk]
+            if c < len(shuffled_buckets[sk]):
+                chosen.append(shuffled_buckets[sk][c])
+                cursors[sk] = c + 1
+                progressed = True
+                if len(chosen) >= k:
+                    break
+        if not progressed:
+            break
+    return [pool_src[i] for i in chosen]
+
+
 # ---------------------------------------------------------------------------
 # 4. Unified Stage 17 Interleaved SFT + Differentiable Numerical Runner
 # ---------------------------------------------------------------------------
@@ -944,8 +988,7 @@ def run_stage17_unified_sft(
                     pool_src = prepared_calib
                 else:
                     pool_src = prepared_num
-                idxs = rng.choice(len(pool_src), size=min(cfg.num_batch_size, len(pool_src)), replace=False)
-                batch_items = [pool_src[int(i)] for i in idxs]
+                batch_items = sample_stratified_num_batch(pool_src, cfg.num_batch_size, rng)
                 datums = [item[4] for item in batch_items]
                 num_losses: list[float] = []
                 by_tr: dict[str, list[float]] = {}
@@ -968,13 +1011,13 @@ def run_stage17_unified_sft(
 
                 # Linear warmup for first 10% of steps
                 warmup_mult = min(1.0, step / max(1, cfg.total_steps // 10))
-                tc.forward_backward_custom(datums, _num_loss_fn).result()
+                tc.forward_backward_custom(datums, _num_loss_fn).result(timeout=600.0)
                 tc.optim_step(
                     types.AdamParams(
                         learning_rate=cfg.num_lr * cos_mult * warmup_mult,
                         grad_clip_norm=cfg.num_grad_clip_norm,
                     )
-                ).result()
+                ).result(timeout=600.0)
                 if num_losses:
                     step_rec["num_loss"] = round(float(np.mean(num_losses)), 5)
                     step_rec["num_tracks"] = {k: round(float(np.mean(v)), 4) for k, v in sorted(by_tr.items())}
@@ -1008,8 +1051,8 @@ def run_stage17_unified_sft(
                             print(f"[stage17] skip row {row.get('id')}: {type(exc).__name__}: {exc}", flush=True)
                 if batch_datums:
                     warmup_mult = min(1.0, step / max(1, cfg.total_steps // 10))
-                    fb = tc.forward_backward(batch_datums, loss_fn="cross_entropy").result()
-                    tc.optim_step(types.AdamParams(learning_rate=cfg.lr * cos_mult * warmup_mult, grad_clip_norm=1.0)).result()
+                    fb = tc.forward_backward(batch_datums, loss_fn="cross_entropy").result(timeout=600.0)
+                    tc.optim_step(types.AdamParams(learning_rate=cfg.lr * cos_mult * warmup_mult, grad_clip_norm=1.0)).result(timeout=600.0)
                     step_rec["sft_loss"] = round(float(fb.metrics.get("loss:sum", 0.0)), 5)
                     step_rec["sft_datums"] = len(batch_datums)
                     step_rec["sft_skipped"] = skipped

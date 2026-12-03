@@ -53,6 +53,7 @@ from tinker_js.multimodal_stage17 import (  # noqa: E402
     num_task_track_name,
     prepare_num_task_datum,
     readout_single_prefill,
+    sample_stratified_num_batch,
     format_comparison_markdown,
 )
 from tinker_multimodal.multi_env import classify_interactive_env, create_interactive_env  # noqa: E402
@@ -2189,10 +2190,9 @@ def run_stage17b_unified_rl(
                     )
                     step_rec["replay_loss"] = round(float(fb_rep.metrics.get("loss:sum", 0.0)), 5)
 
-            # --- 4) Gentle shared-unused `tinker_num` refinement ---
+            # --- 4) Gentle shared-unused `tinker_num` refinement (subtrack-stratified!) ---
             if prepared_num and cfg.num_every_n_steps > 0 and step % cfg.num_every_n_steps == 0:
-                n_idxs = rng.choice(len(prepared_num), size=min(cfg.num_batch_size, len(prepared_num)), replace=False)
-                batch_items = [prepared_num[int(i)] for i in n_idxs]
+                batch_items = sample_stratified_num_batch(prepared_num, cfg.num_batch_size, rng)
                 datums = [item[4] for item in batch_items]
                 n_vals: list[float] = []
 
