@@ -27,7 +27,10 @@ from wave50_optimality_rl import (  # noqa: E402
     AUDIT_PATH,
     EVAL_PATH,
     PERMISSIVE_LICENSES,
+    TRACK_50A,
+    TRACK_50F,
     TRACK_50G,
+    TRACK_50H,
     TRAIN_PATH,
     audit_opsd_hints,
     audit_sft_hygiene,
@@ -119,13 +122,81 @@ class TestWave50OptimalityRL(unittest.TestCase):
         opsd = audit_opsd_hints(self.all_rows)
         self.assertTrue(opsd["passed"], f"OPSD hint audit failed: {opsd}")
         self.assertEqual(opsd["mechanistic_trace_ok"], len(self.all_rows))
+        self.assertEqual(opsd.get("code_as_reasoning_ok"), len(self.all_rows))
 
-        # Spot-check direct build_privileged_hint_text output on each track
-        for trk in ALL_TRACKS:
-            row = next(r for r in self.eval_rows if r["track"] == trk)
+        # Verify ALL 120/120 rows contain real fenced code blocks AND numeric trajectory checkpoints
+        # inside `<mechanistic_trace>` returned by `build_privileged_hint_text`!
+        import re
+
+        fence_re = re.compile(r"```(?:python|sql|c|verilog)\n.+?```", re.DOTALL)
+        prog_re = re.compile(r"\d+(?:\.\d+)?[A-Za-z%]*\s*\([^)]*\)\s*->\s*[-+]?\d+(?:\.\d+)?.*->\s*[-+]?\d+(?:\.\d+)?")
+        for row in self.all_rows:
+            rid = row["id"]
             hint = build_privileged_hint_text(row["messages"], turn_msg_index=len(row["messages"]) - 1, row=row)
-            self.assertIn("<mechanistic_trace>", hint)
-            self.assertIn("</mechanistic_trace>", hint)
+            self.assertIn("<mechanistic_trace>", hint, f"Missing <mechanistic_trace> on {rid}")
+            self.assertIn("</mechanistic_trace>", hint, f"Missing </mechanistic_trace> on {rid}")
+            inner = hint.split("<mechanistic_trace>", 1)[1].split("</mechanistic_trace>", 1)[0]
+            self.assertIn("### Reference Algorithm / Solver Sketch (Code-as-Reasoning)", inner, f"Missing code heading on {rid}")
+            self.assertIn("```", inner, f"Missing fenced code block on {rid}")
+            self.assertRegex(inner, fence_re, f"Missing runnable fenced code block on {rid}")
+            self.assertIn("### Verified Improvement Trajectory & Checkpoints", inner, f"Missing trajectory heading on {rid}")
+            self.assertRegex(inner, prog_re, f"Missing 3-point numeric checkpoint progression on {rid}")
+            prog_line = next(ln for ln in inner.splitlines() if ln.startswith("- Progress ("))
+            direction = "min" if ", min):" in prog_line else "max"
+            parts = prog_line.split("): ", 1)[1].split(" -> ")
+            self.assertEqual(len(parts), 3, f"Expected 3 progression checkpoints on {rid}: {prog_line}")
+            a, b, c = [float(re.match(r"([-+]?\d+(?:\.\d+)?)", p.strip()).group(1)) for p in parts]
+            if direction == "min":
+                self.assertTrue(a >= b >= c and a > c, f"Non-monotonic min progression on {rid}: {a} -> {b} -> {c}")
+            else:
+                self.assertTrue(a <= b <= c and c > a, f"Non-monotonic max progression on {rid}: {a} -> {b} -> {c}")
+
+    def test_balanced_feasible_starter_and_from_scratch_prompts(self) -> None:
+        open_ended_tracks = (TRACK_50A, TRACK_50F, TRACK_50G, TRACK_50H)
+        eval_starter_total = 0
+        eval_scratch_total = 0
+
+        for trk in open_ended_tracks:
+            tr_rows = [r for r in self.train_rows if r["track"] == trk]
+            ev_rows = [r for r in self.eval_rows if r["track"] == trk]
+
+            tr_variants = Counter(r["metadata"].get("prompt_variant") for r in tr_rows)
+            ev_variants = Counter(r["metadata"].get("prompt_variant") for r in ev_rows)
+
+            self.assertEqual(
+                tr_variants["with_feasible_starter"], 6,
+                f"Expected 6 with_feasible_starter train rows for {trk}, got {tr_variants}",
+            )
+            self.assertEqual(
+                tr_variants["from_scratch"], 6,
+                f"Expected 6 from_scratch train rows for {trk}, got {tr_variants}",
+            )
+            self.assertGreaterEqual(ev_variants["with_feasible_starter"], 1, f"Missing eval starter on {trk}: {ev_variants}")
+            self.assertGreaterEqual(ev_variants["from_scratch"], 1, f"Missing eval from_scratch on {trk}: {ev_variants}")
+            eval_starter_total += ev_variants["with_feasible_starter"]
+            eval_scratch_total += ev_variants["from_scratch"]
+
+            for row in [*tr_rows, *ev_rows]:
+                variant = row["metadata"].get("prompt_variant")
+                self.assertIn(variant, ("with_feasible_starter", "from_scratch"), f"Bad prompt_variant on {row['id']}")
+                user_text = str(row["messages"][1]["content"])
+                if variant == "with_feasible_starter":
+                    self.assertIn("Starting feasible baseline (objective=", user_text, f"Missing starter text on {row['id']}")
+                    self.assertIn("Improve this solution as far as possible.", user_text, f"Missing improve cue on {row['id']}")
+                else:
+                    self.assertNotIn("Starting feasible baseline (objective=", user_text, f"Starter leaked into from_scratch on {row['id']}")
+
+        # Exact 50/50 balance across the 4 open-ended tracks in eval as well (6 vs 6)
+        self.assertEqual(eval_starter_total, 6)
+        self.assertEqual(eval_scratch_total, 6)
+
+        # Every single row across all 8 tracks must carry a valid prompt_variant tag
+        for row in self.all_rows:
+            self.assertIn(
+                row["metadata"].get("prompt_variant"),
+                ("with_feasible_starter", "from_scratch"),
+                f"Missing/invalid prompt_variant on {row['id']}",
+            )
 
     def test_continuous_optimality_scorer_curve_and_super_reference_bonus(self) -> None:
         # Strict feasibility gate

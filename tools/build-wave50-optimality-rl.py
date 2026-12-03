@@ -221,6 +221,12 @@ def build_and_audit(*, verify_only: bool = False, workers: int = 6) -> dict[str,
     train_repos = sorted({str(r["metadata"]["oss_repo"]).lower() for r in train_rows})
     eval_repos = sorted({str(r["metadata"]["oss_repo"]).lower() for r in eval_rows})
     license_counts = dict(sorted(Counter(str(r["metadata"]["oss_license"]) for r in all_rows).items()))
+    prompt_variants_by_track: dict[str, dict[str, dict[str, int]]] = {}
+    for trk in ALL_TRACKS:
+        prompt_variants_by_track[trk] = {
+            "train": dict(sorted(Counter(str(r["metadata"].get("prompt_variant", "from_scratch")) for r in train_rows if r["track"] == trk).items())),
+            "eval": dict(sorted(Counter(str(r["metadata"].get("prompt_variant", "from_scratch")) for r in eval_rows if r["track"] == trk).items())),
+        }
 
     coverage_ok = all(
         counts_by_track[t]["train"] == 12 and counts_by_track[t]["eval"] == 3
@@ -271,6 +277,7 @@ def build_and_audit(*, verify_only: bool = False, workers: int = 6) -> dict[str,
         "overlap_audit": overlap,
         "sft_hygiene": hygiene,
         "opsd_hints": opsd,
+        "prompt_variants_by_track": prompt_variants_by_track,
     }
 
     if stage_dir is not None:

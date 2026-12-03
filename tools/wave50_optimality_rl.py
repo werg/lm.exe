@@ -2216,11 +2216,15 @@ def audit_opsd_hints(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     )
 
     ok_count = 0
+    code_ok_count = 0
     failures: list[str] = []
+    num_prog_re = re.compile(r"\d+(?:\.\d+)?[A-Za-z%]*\s*\([^)]*\)\s*->\s*[-+]?\d+(?:\.\d+)?")
+    code_fence_re = re.compile(r"```(?:python|sql|c|verilog)\n.+?```", re.DOTALL)
+
     for r in rows:
         rid = str(r.get("id") or "")
         tr = str(r.get("mechanistic_trace") or "").strip()
-        if len(tr) < 80:
+        if len(tr) < 120:
             failures.append(f"{rid}:short_mechanistic_trace")
             continue
         if is_boilerplate_thinking_stub(tr):
@@ -2231,13 +2235,28 @@ def audit_opsd_hints(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             continue
         msgs = r.get("messages") or []
         hint = build_privileged_hint_text(msgs, turn_msg_index=len(msgs) - 1, row=r)
-        if "<mechanistic_trace>" not in hint:
+        if "<mechanistic_trace>" not in hint or "</mechanistic_trace>" not in hint:
             failures.append(f"{rid}:missing_mechanistic_trace_tag_in_hint")
             continue
+        inner = hint.split("<mechanistic_trace>", 1)[1].split("</mechanistic_trace>", 1)[0]
+        if "### Reference Algorithm / Solver Sketch (Code-as-Reasoning)" not in inner:
+            failures.append(f"{rid}:missing_code_as_reasoning_heading")
+            continue
+        if not code_fence_re.search(inner):
+            failures.append(f"{rid}:missing_runnable_code_block_in_hint")
+            continue
+        if "### Verified Improvement Trajectory & Checkpoints" not in inner:
+            failures.append(f"{rid}:missing_trajectory_heading")
+            continue
+        if not num_prog_re.search(inner):
+            failures.append(f"{rid}:missing_numeric_checkpoint_progression")
+            continue
         ok_count += 1
+        code_ok_count += 1
     return {
         "passed": len(failures) == 0 and ok_count == len(rows),
         "total": len(rows),
         "mechanistic_trace_ok": ok_count,
+        "code_as_reasoning_ok": code_ok_count,
         "failures": failures[:20],
     }

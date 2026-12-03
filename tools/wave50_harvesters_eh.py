@@ -46,6 +46,16 @@ from wave50_optimality_rl import (
     json_compact,
     verify_wave50_prediction,
 )
+from wave50_trace_utils import (
+    apply_open_ended_prompt_variants,
+    cache_partition_greedy_marginal,
+    ci_dag_greedy_list,
+    format_mechanistic_trace,
+    maxsat_greedy_lock,
+    pack_bottom_left_no_rot,
+    route_bbox_visibility,
+    vm_placement_ffd_cheapest,
+)
 
 
 # ===========================================================================
@@ -247,6 +257,72 @@ def _make_covid_horiz_delta_codec() -> str:
     )
 
 
+def _make_columnar_no_rle_codec(sep: str, max_cols: int) -> str:
+    """Intermediate lossless columnar transpose WITHOUT adjacent-repeat RLE."""
+    sep_repr = repr(sep)
+    return (
+        "import zlib\n"
+        f"SEP = {sep_repr}\n"
+        f"NCOLS = {max_cols}\n"
+        "def encode(raw: bytes) -> bytes:\n"
+        "    if not raw: return b''\n"
+        "    try: text = raw.decode('utf-8')\n"
+        "    except Exception: return b'R' + zlib.compress(raw, 9)\n"
+        "    ends, cols = [], [[] for _ in range(NCOLS)]\n"
+        "    for ln in text.splitlines(True):\n"
+        "        if ln.endswith('\\r\\n'): body, e = ln[:-2], '2'\n"
+        "        elif ln.endswith('\\n'): body, e = ln[:-1], '1'\n"
+        "        else: body, e = ln, '0'\n"
+        "        ends.append(e)\n"
+        "        parts = body.split(SEP, NCOLS - 1)\n"
+        "        if len(parts) < NCOLS: parts += ['\\x1f'] * (NCOLS - len(parts))\n"
+        "        for c in range(NCOLS): cols[c].append(parts[c])\n"
+        "    payload = '\\x1e'.join([''.join(ends)] + ['\\n'.join(c) for c in cols])\n"
+        "    comp = zlib.compress(payload.encode('utf-8'), 9)\n"
+        "    raw_c = zlib.compress(raw, 9)\n"
+        "    return (b'C' + comp) if len(comp) < len(raw_c) else (b'R' + raw_c)\n"
+        "def decode(blob: bytes) -> bytes:\n"
+        "    if not blob: return b''\n"
+        "    if blob[0:1] == b'R': return zlib.decompress(blob[1:])\n"
+        "    parts = zlib.decompress(blob[1:]).decode('utf-8').split('\\x1e')\n"
+        "    ends, cols = parts[0], [p.split('\\n') for p in parts[1:]]\n"
+        "    emap = {'0': '', '1': '\\n', '2': '\\r\\n'}\n"
+        "    return ''.join(SEP.join(cols[c][i] for c in range(NCOLS) if cols[c][i] != '\\x1f') + emap[e] for i, e in enumerate(ends)).encode('utf-8')\n"
+    )
+
+
+def _make_covid_split_only_codec() -> str:
+    """Intermediate lossless header/series split WITHOUT horizontal day-to-day delta."""
+    return (
+        "import zlib\n"
+        "def encode(raw: bytes) -> bytes:\n"
+        "    if not raw: return b''\n"
+        "    try: lines = raw.decode('utf-8').splitlines(True)\n"
+        "    except Exception: return b'R' + zlib.compress(raw, 9)\n"
+        "    ends, heads, tails = [], [], []\n"
+        "    for idx, ln in enumerate(lines):\n"
+        "        if ln.endswith('\\r\\n'): body, e = ln[:-2], '2'\n"
+        "        elif ln.endswith('\\n'): body, e = ln[:-1], '1'\n"
+        "        else: body, e = ln, '0'\n"
+        "        ends.append(e)\n"
+        "        parts = body.split(',', 4)\n"
+        "        if idx == 0 or len(parts) < 5:\n"
+        "            heads.append(body); tails.append('\\x1f')\n"
+        "        else:\n"
+        "            heads.append(','.join(parts[:4])); tails.append(parts[4])\n"
+        "    comp = zlib.compress('\\x1e'.join([''.join(ends), '\\n'.join(heads), '\\n'.join(tails)]).encode('utf-8'), 9)\n"
+        "    raw_c = zlib.compress(raw, 9)\n"
+        "    return (b'S' + comp) if len(comp) < len(raw_c) else (b'R' + raw_c)\n"
+        "def decode(blob: bytes) -> bytes:\n"
+        "    if not blob: return b''\n"
+        "    if blob[0:1] == b'R': return zlib.decompress(blob[1:])\n"
+        "    ends, hp, tp = zlib.decompress(blob[1:]).decode('utf-8').split('\\x1e')\n"
+        "    heads, tails = hp.split('\\n'), tp.split('\\n')\n"
+        "    emap = {'0': '', '1': '\\n', '2': '\\r\\n'}\n"
+        "    return ''.join((heads[i] if tails[i] == '\\x1f' else heads[i] + ',' + tails[i]) + emap[e] for i, e in enumerate(ends)).encode('utf-8')\n"
+    )
+
+
 def build_track_50e(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     train_rows: list[dict[str, Any]] = []
     eval_rows: list[dict[str, Any]] = []
@@ -326,13 +402,6 @@ def build_track_50e(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[st
         test_chunk = "".join(acc).encode("utf-8")
         adv_chunk = (lines[0] + "edge_case_line_with_symbols!@#$%^&*()\n").encode("utf-8")
 
-        if mode == "covid_delta":
-            gold_code = _make_covid_horiz_delta_codec()
-            why = "Cumulative daily case counts grow monotonically across columns, defeating LZ77 window matches. Horizontal adjacent-day delta encoding turns large multi-digit integers into tiny daily increments before zlib-9."
-        else:
-            gold_code = _make_columnar_codec(sep, ncols)
-            why = f"Transposing row-oriented records (delimiter {sep!r}, {ncols} columns) into contiguous column streams with adjacent-repeat RLE aligns repeated codes, timestamps, and prefixes inside zlib's 32KB sliding window."
-
         probe_v = {
             "kind": VKIND_50E,
             "subkind": "lossless_mdl",
@@ -344,12 +413,88 @@ def build_track_50e(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[st
             "reference_objective": 1.0,
         }
         naive_out = f"```python\n{_NAIVE_ZLIB_CODEC.strip()}\n```"
-        gold_out = f"```python\n{gold_code.strip()}\n```"
         r_naive = verify_wave50_prediction({"verifier": probe_v}, naive_out)
-        r_gold = verify_wave50_prediction({"verifier": probe_v}, gold_out)
-        assert r_naive["feasible"] and r_gold["feasible"], f"50E {rid} failed: naive={r_naive} gold={r_gold}"
+        assert r_naive["feasible"], f"50E {rid} naive failed: {r_naive}"
         naive_mdl = float(r_naive["objective"])
-        gold_mdl = float(r_gold["objective"])
+
+        if mode == "covid_delta":
+            mid_code = _make_covid_split_only_codec()
+            mid_label = "metadata/series split without horizontal delta"
+            gold_code = _make_covid_horiz_delta_codec()
+            why = "Cumulative daily case counts grow monotonically across columns, defeating LZ77 window matches. Horizontal adjacent-day delta encoding turns large multi-digit integers into tiny daily increments before zlib-9."
+            sketch_code = (
+                "import zlib\n"
+                "def encode(raw: bytes) -> bytes:\n"
+                "    lines = raw.decode('utf-8').splitlines(True)\n"
+                "    ends, heads, deltas = [], [], []\n"
+                "    for idx, ln in enumerate(lines):\n"
+                "        body, e = (ln[:-1], '1') if ln.endswith('\\n') else (ln, '0')\n"
+                "        ends.append(e); parts = body.split(',')\n"
+                "        k = len(parts) - 1\n"
+                "        while k > 0 and parts[k].isdigit(): k -= 1\n"
+                "        k += 1\n"
+                "        if idx == 0 or len(parts) - k < 5:\n"
+                "            heads.append(body); deltas.append('\\x1f'); continue\n"
+                "        nums = [int(x) for x in parts[k:]]\n"
+                "        ds = [str(nums[0])] + [str(nums[j] - nums[j-1]) for j in range(1, len(nums))]\n"
+                "        heads.append(','.join(parts[:k])); deltas.append(','.join(ds))\n"
+                "    return b'D' + zlib.compress('\\x1e'.join([''.join(ends), '\\n'.join(heads), '\\n'.join(deltas)]).encode(), 9)"
+            )
+            r_mid = verify_wave50_prediction({"verifier": probe_v}, f"```python\n{mid_code.strip()}\n```")
+            r_gold = verify_wave50_prediction({"verifier": probe_v}, f"```python\n{gold_code.strip()}\n```")
+            assert r_mid["feasible"] and r_gold["feasible"]
+            mid_mdl, gold_mdl = float(r_mid["objective"]), float(r_gold["objective"])
+        else:
+            cand_2col = _make_columnar_no_rle_codec(sep, 2)
+            cand_norle = _make_columnar_no_rle_codec(sep, ncols)
+            cand_rle = _make_columnar_codec(sep, ncols)
+            r_2col = verify_wave50_prediction({"verifier": probe_v}, f"```python\n{cand_2col.strip()}\n```")
+            r_norle = verify_wave50_prediction({"verifier": probe_v}, f"```python\n{cand_norle.strip()}\n```")
+            r_rle = verify_wave50_prediction({"verifier": probe_v}, f"```python\n{cand_rle.strip()}\n```")
+            assert r_2col["feasible"] and r_norle["feasible"] and r_rle["feasible"]
+            m_2col, m_norle, m_rle = float(r_2col["objective"]), float(r_norle["objective"]), float(r_rle["objective"])
+            if m_rle <= m_norle:
+                gold_code, gold_mdl = cand_rle, m_rle
+                mid_mdl, mid_label = (m_norle, f"columnar transpose ({ncols} cols) without repeat-RLE") if m_norle <= naive_mdl else (m_2col, "2-column head/tail split")
+                why = f"Transposing row-oriented records (delimiter {sep!r}, {ncols} columns) into contiguous column streams with adjacent-repeat RLE aligns repeated codes, timestamps, and prefixes inside zlib's 32KB sliding window."
+                sketch_code = (
+                    f"import zlib\n"
+                    f"SEP, NCOLS = {sep!r}, {ncols}\n"
+                    f"def encode(raw: bytes) -> bytes:\n"
+                    f"    ends, cols = [], [[] for _ in range(NCOLS)]\n"
+                    f"    for ln in raw.decode('utf-8').splitlines(True):\n"
+                    f"        body, e = (ln[:-1], '1') if ln.endswith('\\n') else (ln, '0')\n"
+                    f"        ends.append(e); parts = body.split(SEP, NCOLS - 1)\n"
+                    f"        parts += ['\\x1f'] * (NCOLS - len(parts))\n"
+                    f"        for c in range(NCOLS): cols[c].append(parts[c])\n"
+                    f"    enc_cols = []\n"
+                    f"    for col in cols:\n"
+                    f"        prev, out_c = None, []\n"
+                    f"        for v in col:\n"
+                    f"            out_c.append('\\x1d' if (v == prev and v != '\\x1d') else v)\n"
+                    f"            prev = v\n"
+                    f"        enc_cols.append('\\n'.join(out_c))\n"
+                    f"    return b'C' + zlib.compress('\\x1e'.join([''.join(ends)] + enc_cols).encode(), 9)"
+                )
+            else:
+                gold_code, gold_mdl = cand_norle, m_norle
+                mid_mdl, mid_label = (m_2col, "2-column head/tail split") if (gold_mdl <= m_2col <= naive_mdl) else (m_rle, f"columnar ({ncols} cols) + RLE overhead")
+                why = f"Transposing row-oriented records (delimiter {sep!r}, {ncols} columns) into contiguous homogeneous column streams aligns field domains inside zlib's 32KB sliding window without extra RLE code overhead."
+                sketch_code = (
+                    f"import zlib\n"
+                    f"SEP, NCOLS = {sep!r}, {ncols}\n"
+                    f"def encode(raw: bytes) -> bytes:\n"
+                    f"    ends, cols = [], [[] for _ in range(NCOLS)]\n"
+                    f"    for ln in raw.decode('utf-8').splitlines(True):\n"
+                    f"        body, e = (ln[:-1], '1') if ln.endswith('\\n') else (ln, '0')\n"
+                    f"        ends.append(e); parts = body.split(SEP, NCOLS - 1)\n"
+                    f"        parts += ['\\x1f'] * (NCOLS - len(parts))\n"
+                    f"        for c in range(NCOLS): cols[c].append(parts[c])\n"
+                    f"    payload = '\\x1e'.join([''.join(ends)] + ['\\n'.join(c) for c in cols])\n"
+                    f"    return b'C' + zlib.compress(payload.encode('utf-8'), 9)"
+                )
+
+        gold_out = f"```python\n{gold_code.strip()}\n```"
         # Guarantee genuine MDL improvement over raw zlib-9!
         assert gold_mdl < naive_mdl * 0.96, f"50E {rid} insufficient MDL gain: naive={naive_mdl} gold={gold_mdl}"
 
@@ -368,10 +513,15 @@ def build_track_50e(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[st
             f"Invent any reversible structural transform (columnar transpose, delta/varint, symbol interning, key/value splitting, BWT/MTF) before `zlib`.\n\n"
             f"Return ONLY a ```python ... ``` code block defining `encode` and `decode`."
         )
-        trace = (
-            f"Real OSS corpus `{repo}:{oss_file}` (held-out chunk {len(test_chunk)}B). {why} "
-            f"Total MDL drops from {int(naive_mdl)}B (raw zlib-9) to {int(gold_mdl)}B "
-            f"({100.0 * (naive_mdl - gold_mdl) / naive_mdl:.1f}% reduction) with 100% bit-exact roundtrip."
+        trace = format_mechanistic_trace(
+            f"Lossless MDL compression on `{repo}:{oss_file}` (held-out chunk {len(test_chunk)}B): {why}",
+            "python",
+            sketch_code,
+            [
+                f"Progress (mdl_bytes, min): {int(naive_mdl)}B (raw zlib-9) -> {int(mid_mdl)}B ({mid_label}) -> {int(gold_mdl)}B (full structural transform + zlib-9, {100.0 * (naive_mdl - gold_mdl) / naive_mdl:.1f}% MDL reduction).",
+                f"Bottleneck eliminated: {why}",
+                f"Verification: 100% bit-exact `decode(encode(x)) == x` on train prefix, {len(test_chunk)}B unseen held-out chunk, empty bytes, and adversarial symbols.",
+            ],
         )
         row = _make_row(
             rid=rid,
@@ -632,8 +782,12 @@ def _pack_shelf_naive(polys_spec: list[dict[str, Any]], strip_w: float) -> tuple
     return placements, float(max_y)
 
 
-def _pack_bottom_left_opt(polys_spec: list[dict[str, Any]], strip_w: float) -> tuple[list[dict[str, Any]], float]:
-    """Exact Shapely multi-orientation bottom-left nesting packer (sorts largest-first, tries 0/90/180/270 deg)."""
+def _pack_bottom_left_opt(
+    polys_spec: list[dict[str, Any]],
+    strip_w: float,
+    rotations: tuple[float, ...] = (0.0, 90.0, 180.0, 270.0),
+) -> tuple[list[dict[str, Any]], float]:
+    """Exact Shapely multi-orientation bottom-left nesting packer (sorts largest-first)."""
     # Sort descending by area / height
     order = sorted(range(len(polys_spec)), key=lambda i: (-Polygon(polys_spec[i]["coords"]).area, i))
     placed_polys: list[Polygon] = []
@@ -644,7 +798,7 @@ def _pack_bottom_left_opt(polys_spec: list[dict[str, Any]], strip_w: float) -> t
         if not base.is_valid:
             base = base.buffer(0)
         best: tuple[float, float, float, float, Polygon] | None = None  # (top_y, left_x, x_off, y_off, rot, poly)
-        for rot in (0.0, 90.0, 180.0, 270.0):
+        for rot in rotations:
             pr = affinity.rotate(base, rot, origin=(0.0, 0.0))
             minx, miny, maxx, maxy = pr.bounds
             w, h = maxx - minx, maxy - miny
@@ -802,7 +956,15 @@ def build_track_50f(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[st
             polys, first_f = _fetch_repo_svg_polygons(repo, base_url, fnames, cache_dir, count=7)
             strip_w = 24.0
             naive_pl, naive_h = _pack_shelf_naive(polys, strip_w)
-            opt_pl, opt_h = _pack_bottom_left_opt(polys, strip_w)
+            rot0_pl, rot0_h = _pack_bottom_left_opt(polys, strip_w, rotations=(0.0,))
+            rot4_pl, rot4_h = _pack_bottom_left_opt(polys, strip_w, rotations=(0.0, 90.0, 180.0, 270.0))
+            if rot4_h <= rot0_h:
+                opt_pl, opt_h = rot4_pl, rot4_h
+                mid_h, mid_lbl = (rot0_h, "rot=0 bottom-left nesting") if rot0_h <= naive_h else (naive_h, "shelf packing")
+            else:
+                opt_pl, opt_h = rot0_pl, rot0_h
+                # Measure sorted-by-height shelf packing or 4-orient greedy as intermediate
+                mid_h, mid_lbl = (rot4_h, "4-orientation greedy bottom-left") if rot4_h <= naive_h else (naive_h, "shelf packing")
             assert opt_h < naive_h * 0.92, f"50F pack {rid} insufficient gain: naive={naive_h} opt={opt_h}"
             gold_out = "```json\n" + json_compact({"placements": opt_pl}) + "\n```"
             naive_out = "```json\n" + json_compact({"placements": naive_pl}) + "\n```"
@@ -818,11 +980,33 @@ def build_track_50f(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[st
                 f"Devise your own geometric nesting approach (rotation + bottom-left skyline / NFP interlocking) to minimize strip height.\n\n"
                 f"Return ONLY a JSON code block:\n```json\n{{\"placements\": [{{\"id\": \"...\", \"x\": 0.0, \"y\": 0.0, \"rot_deg\": 0.0}}, ...]}}\n```"
             )
-            trace = (
-                f"2D polygon strip packing on {len(polys)} real SVG footprints from `{repo}` (strip width {strip_w}). "
-                f"Naive axis-aligned shelf packing ignores concave notches and rotation, leaving dead shelf gaps (height {naive_h:.2f}). "
-                f"Sorting largest footprints first and evaluating 0/90/180/270-deg orientations with exact polygon bottom-left sliding "
-                f"interlocks shapes cleanly down to strip height {opt_h:.2f} ({100.0*(naive_h-opt_h)/naive_h:.1f}% height reduction)."
+            pack_code = (
+                f"from shapely import affinity\n"
+                f"from shapely.geometry import Polygon\n"
+                f"def pack_bottom_left(polys, strip_w={strip_w}):  # {len(polys)} SVG polygons\n"
+                f"    order = sorted(range(len(polys)), key=lambda i: -Polygon(polys[i]['coords']).area)\n"
+                f"    placed, out = [], {{}}\n"
+                f"    for i in order:\n"
+                f"        base, best = Polygon(polys[i]['coords']).buffer(0), None\n"
+                f"        for rot in (0.0, 90.0, 180.0, 270.0):\n"
+                f"            pr = affinity.rotate(base, rot, origin=(0, 0))\n"
+                f"            mx, my, Mx, My = pr.bounds; w, h = Mx - mx, My - my\n"
+                f"            for tx in sorted({{0.05, strip_w - w - 0.05}} | {{pp.bounds[2] + 0.05 for pp in placed if pp.bounds[2] + 0.05 + w <= strip_w}}):\n"
+                f"                y = min_feasible_y(pr, tx - mx, my, placed)  # binary-search slide down\n"
+                f"                cand = affinity.translate(pr, tx - mx, y - my)\n"
+                f"                if best is None or cand.bounds[3] < best[0]: best = (cand.bounds[3], tx - mx, y - my, rot, cand)\n"
+                f"        placed.append(best[4]); out[polys[i]['id']] = best[1:4]\n"
+                f"    return out, max(p.bounds[3] for p in placed)"
+            )
+            trace = format_mechanistic_trace(
+                f"2D non-convex SVG polygon strip packing (`{repo}`, {len(polys)} icons, width W={strip_w}): axis-aligned shelf packing leaves dead bounding-box gaps; largest-first bottom-left nesting + orientation search interlocks concave notches.",
+                "python",
+                pack_code,
+                [
+                    f"Progress (strip_height, min): {naive_h:.2f} (shelf packing) -> {mid_h:.2f} ({mid_lbl}) -> {opt_h:.2f} (best bottom-left nesting, {100.0*(naive_h-opt_h)/naive_h:.1f}% height cut).",
+                    f"Binding constraints & bottleneck: strip bounds x in [0, {strip_w}], y >= 0 and pairwise intersection area <= 1e-4; interlocking non-convex shapes fills pocket voids.",
+                    f"Verification: exact Shapely polygon containment + zero pairwise overlap across all {len(polys)} pieces; final strip height = {opt_h:.2f}.",
+                ],
             )
             verifier = {
                 "kind": VKIND_50F,
@@ -882,12 +1066,34 @@ def build_track_50f(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[st
                 f"Devise your own motion-planning approach (Minkowski obstacle inflation + visibility graph Dijkstra / taut-string).\n\n"
                 f"Return ONLY a JSON code block:\n```json\n{{\"waypoints\": [[4.0, 30.0], ..., [96.0, 30.0]]}}\n```"
             )
-            trace = (
-                f"2D obstacle routing through 5 real SVG polygon obstacles from `{repo}` (clearance {clearance}). "
-                f"A naive perimeter detour avoids all obstacles safely at length {naive_len:.2f}. Inflating each obstacle "
-                f"polygon by Minkowski clearance {clearance} and running Dijkstra on the exact visibility graph threads "
-                f"taut tangent vertices through the central corridor, cutting path length to {opt_len:.2f} "
-                f"({100.0*(naive_len-opt_len)/naive_len:.1f}% shorter)."
+            bbox_len = route_bbox_visibility(obstacles, start, goal, clearance, bounds)
+            route_code = (
+                f"import networkx as nx\n"
+                f"from shapely.geometry import LineString, Point, Polygon\n"
+                f"def solve_visibility_route(obstacles, start={start}, goal={goal}, clearance={clearance}):\n"
+                f"    obs = [Polygon(o['coords']).buffer(0) for o in obstacles]\n"
+                f"    nodes = [tuple(start), tuple(goal)]\n"
+                f"    for op in obs:\n"
+                f"        for x, y in list(op.buffer(clearance + 0.35, join_style=2, resolution=2).exterior.coords)[:-1]:\n"
+                f"            if all(Point(x, y).distance(o) >= clearance + 0.05 for o in obs):\n"
+                f"                nodes.append((round(x, 3), round(y, 3)))\n"
+                f"    G = nx.Graph()\n"
+                f"    for i in range(len(nodes)):\n"
+                f"        for j in range(i + 1, len(nodes)):\n"
+                f"            seg = LineString([nodes[i], nodes[j]])\n"
+                f"            if all(seg.distance(o) >= clearance + 0.02 for o in obs):\n"
+                f"                G.add_edge(i, j, weight=seg.length)\n"
+                f"    return [list(nodes[k]) for k in nx.shortest_path(G, 0, 1, weight='weight')]"
+            )
+            trace = format_mechanistic_trace(
+                f"2D obstacle-avoidance shortest path (`{repo}`, {len(obstacles)} SVG obstacles, clearance {clearance}): perimeter detour avoids obstacles via workspace boundary; Minkowski-inflated visibility graph + Dijkstra threads taut tangent waypoints.",
+                "python",
+                route_code,
+                [
+                    f"Progress (path_length, min): {naive_len:.2f} (top-perimeter detour) -> {bbox_len:.2f} (inflated AABB visibility graph) -> {opt_len:.2f} (exact Minkowski polygon visibility + Dijkstra, {100.0*(naive_len-opt_len)/naive_len:.1f}% shorter).",
+                    f"Binding constraints & bottleneck: Euclidean segment clearance >= {clearance} to all {len(obstacles)} non-convex obstacles inside [0, 100] x [0, 60] (<= 32 waypoints).",
+                    f"Verification: exact Shapely segment-to-polygon clearance >= {clearance} on all {len(opt_wps)-1} segments; total length = {opt_len:.2f}.",
+                ],
             )
             verifier = {
                 "kind": VKIND_50F,
@@ -925,6 +1131,7 @@ def build_track_50f(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[st
         )
         (train_rows if split == "train" else eval_rows).append(row)
 
+    apply_open_ended_prompt_variants(train_rows, eval_rows, eval_parity_offset=1)
     return train_rows, eval_rows
 
 
@@ -938,7 +1145,7 @@ def _tune_mujoco(
     init_params: dict[str, float],
     direction: str = "min",
     maxiter: int = 120,
-) -> tuple[dict[str, float], float]:
+) -> tuple[dict[str, float], float, float, float]:
     keys = list(bounds.keys())
     lo = np.array([bounds[k][0] for k in keys], dtype=float)
     hi = np.array([bounds[k][1] for k in keys], dtype=float)
@@ -953,12 +1160,14 @@ def _tune_mujoco(
             return 1e6 + float(np.sum((x - xc) ** 2)) * 1e3
         return sgn * val + float(np.sum((x - xc) ** 2)) * 1e3
 
+    ok_seed, seed_val, _ = eval_mujoco_controller(inst, {k: float(init_params[k]) for k in keys})
     best_x = x0.copy()
     best_v = _loss(x0)
     res = optimize.minimize(_loss, x0, method="Nelder-Mead", options={"maxiter": maxiter, "xatol": 1e-3, "fatol": 1e-4})
     if res.fun < best_v:
         best_v = float(res.fun)
         best_x = np.clip(res.x, lo, hi)
+    nm_val = float(sgn * best_v)
     res2 = optimize.minimize(_loss, best_x, method="Powell", bounds=list(zip(lo, hi)), options={"maxiter": 60, "ftol": 1e-4})
     if res2.fun < best_v:
         best_v = float(res2.fun)
@@ -966,7 +1175,7 @@ def _tune_mujoco(
     best_pm = {k: round(float(best_x[i]), 4) for i, k in enumerate(keys)}
     ok, final_val, _ = eval_mujoco_controller(inst, best_pm)
     assert ok, f"Tuned MuJoCo controller infeasible: {best_pm}"
-    return best_pm, float(final_val)
+    return best_pm, float(final_val), float(seed_val if ok_seed else nm_val), float(nm_val)
 
 
 def build_track_50g(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
@@ -1163,15 +1372,68 @@ def build_track_50g(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[st
         direction = str(sp.get("direction", "min"))
         ok_n, naive_cost, _ = eval_mujoco_controller(inst, sp["naive"])
         assert ok_n, f"MuJoCo naive infeasible for {sp['rid']}"
-        opt_pm, opt_cost = _tune_mujoco(inst, sp["bounds"], sp["seed_opt"], direction=direction, maxiter=140)
+        opt_pm, opt_cost, seed_cost, nm_cost = _tune_mujoco(inst, sp["bounds"], sp["seed_opt"], direction=direction, maxiter=140)
         if direction == "min":
             assert opt_cost < naive_cost * 0.82, f"MuJoCo {sp['rid']} insufficient gain: naive={naive_cost} opt={opt_cost}"
-            obj_verb = f"Minimize deterministic MuJoCo trajectory cost. Untuned feasible baseline `{json_compact(sp['naive'])}` has cost `{naive_cost:.4f}`."
-            trace_imp = f"cost improves from {naive_cost:.4f} to {opt_cost:.4f} ({100.0*(naive_cost-opt_cost)/max(1e-6,abs(naive_cost)):.1f}% reduction)."
+            obj_verb = f"Minimize deterministic MuJoCo trajectory cost. Untuned feasible baseline achieves cost `{naive_cost:.4f}`."
+            inter_cost = seed_cost if (opt_cost < seed_cost < naive_cost) else nm_cost
+            inter_lbl = "analytical seed init" if inter_cost == seed_cost else "Nelder-Mead simplex"
+            prog_line = (
+                f"Progress (mujoco_traj_cost, min): {naive_cost:.4f} (untuned baseline) -> "
+                f"{inter_cost:.4f} ({inter_lbl}) -> {opt_cost:.4f} (Nelder-Mead + Powell tuned, "
+                f"{100.0*(naive_cost-opt_cost)/max(1e-6,abs(naive_cost)):.1f}% reduction)."
+            )
         else:
             assert opt_cost > naive_cost + 0.25, f"MuJoCo {sp['rid']} insufficient max gain: naive={naive_cost} opt={opt_cost}"
-            obj_verb = f"Maximize deterministic MuJoCo net forward progress (`forward_x - energy`). Untuned feasible baseline `{json_compact(sp['naive'])}` achieves `{naive_cost:.4f}`."
-            trace_imp = f"net forward score improves from {naive_cost:.4f} to {opt_cost:.4f}."
+            obj_verb = f"Maximize deterministic MuJoCo net forward progress (`forward_x - energy`). Untuned feasible baseline achieves `{naive_cost:.4f}`."
+            inter_cost = seed_cost if (naive_cost < seed_cost < opt_cost) else nm_cost
+            inter_lbl = "traveling-wave CPG seed" if inter_cost == seed_cost else "Nelder-Mead simplex"
+            prog_line = (
+                f"Progress (mujoco_net_progress, max): {naive_cost:.4f} (in-phase baseline) -> "
+                f"{inter_cost:.4f} ({inter_lbl}) -> {opt_cost:.4f} (Nelder-Mead + Powell tuned, "
+                f"+{opt_cost - naive_cost:.4f} gain)."
+            )
+
+        if sp["law"] == "inverted_pendulum_lqr":
+            mj_code = (
+                f"import numpy as np\n"
+                f"from scipy.optimize import minimize\n"
+                f"# Linearized LQR feedback u = clip(-(kx*x + ktheta*th + kv*v + komega*om), -1, 1)\n"
+                f"def eval_lqr(p, model, data, steps={sp['steps']}):\n"
+                f"    kx, kth, kv, kom = p; cost = 0.0\n"
+                f"    for _ in range(steps):\n"
+                f"        x, th = data.qpos[:2]; v, om = data.qvel[:2]\n"
+                f"        u = float(np.clip(-(kx*x + kth*th + kv*v + kom*om), -1.0, 1.0))\n"
+                f"        data.ctrl[0] = u; mujoco.mj_step(model, data)\n"
+                f"        cost += th*th + 0.1*x*x + 0.01*u*u\n"
+                f"    return cost / steps\n"
+                f"# Coordinate/simplex refinement from LQR seed {list(sp['seed_opt'].values())}\n"
+                f"# opt = minimize(loss_fn, x0, method='Nelder-Mead') -> Powell polish"
+            )
+        elif sp["law"] == "reacher_pd":
+            tx, ty = sp["target_xyz"][0], sp["target_xyz"][1]
+            mj_code = (
+                f"import math, numpy as np\n"
+                f"from scipy.optimize import minimize\n"
+                f"# 2-link analytical IK for target ({tx}, {ty}) with L1=L2=0.1m:\n"
+                f"r2 = ({tx})**2 + ({ty})**2\n"
+                f"q1_ik = math.acos(max(-1.0, min(1.0, (r2 - 0.02) / 0.02)))\n"
+                f"q0_ik = math.atan2({ty}, {tx}) - math.atan2(0.1*math.sin(q1_ik), 0.1 + 0.1*math.cos(q1_ik))\n"
+                f"# Critically damped joint PD: u_i = clip(kp_i*(q_ref_i - q_i) - kd_i*v_i, -1, 1)\n"
+                f"x0 = np.array([3.5, 0.3, 3.5, 0.3, q0_ik, q1_ik])\n"
+                f"# Refine 6 floats on {sp['steps']}-step MuJoCo rollout via Nelder-Mead + Powell"
+            )
+        else:
+            mj_code = (
+                f"import math, numpy as np\n"
+                f"from scipy.optimize import minimize\n"
+                f"# Rhythmic traveling-wave CPG ({sp['law']}, {len(sp['bounds'])} floats, {sp['steps']} steps):\n"
+                f"# u_i(t) = clip(bias_i + amp_i * sin(2*pi*freq*t + phase_i), -1, 1)\n"
+                f"keys = {list(sp['bounds'].keys())}\n"
+                f"x0 = np.array({[sp['seed_opt'][k] for k in sp['bounds']]})\n"
+                f"res = minimize(neg_rollout_score, x0, method='Nelder-Mead', options={{'maxiter': 140}})\n"
+                f"res = minimize(neg_rollout_score, np.clip(res.x, lo, hi), method='Powell', bounds=bounds)"
+            )
 
         gold_out = "```json\n" + json_compact({"params": opt_pm}) + "\n```"
         naive_out = "```json\n" + json_compact({"params": sp["naive"]}) + "\n```"
@@ -1185,9 +1447,15 @@ def build_track_50g(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[st
             f"Derive your own control-theoretic / IK / LQR / CPG parameters (strictly <= 12 floats).\n\n"
             f"Return ONLY a JSON code block:\n```json\n{{\"params\": {{...}}}}\n```"
         )
-        trace = (
-            f"Real MuJoCo control (`{sp['repo']}:{sp['file']}`, {len(sp['bounds'])} scalar params). {sp['why']} "
-            f"Deterministic {sp['steps']}-step MuJoCo rollout {trace_imp}"
+        trace = format_mechanistic_trace(
+            f"Compact MuJoCo control optimization (`{sp['repo']}:{sp['file']}`, {len(sp['bounds'])} floats): {sp['why']}",
+            "python",
+            mj_code,
+            [
+                prog_line,
+                f"Binding constraints & bottleneck: parameter box bounds + finite upright/stability gate over all {sp['steps']} MuJoCo physics steps; {sp['why']}",
+                f"Verification: deterministic {sp['steps']}-step MuJoCo rollout passed all safety gates with {len(opt_pm)} bounded floats.",
+            ],
         )
         row = _make_row(
             rid=sp["rid"],
@@ -1282,13 +1550,31 @@ def build_track_50g(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[st
             y = signal.sosfilt(sos, noisy_sig)
             return float(np.sqrt(np.mean((y[16:] - clean_sig[16:]) ** 2)))
 
-        x0 = np.array([b_but[0], b_but[1], b_but[2], a_but[1], a_but[2]], dtype=float)
-        res_b = optimize.minimize(_biquad_rmse, x0, method="Nelder-Mead", options={"maxiter": 400})
-        bx = res_b.x if res_b.fun < _biquad_rmse(x0) else x0
-        opt_pm = {k: round(float(bx[i]), 5) for i, k in enumerate(["b0", "b1", "b2", "a1", "a2"])}
+        x_but = np.array([b_but[0], b_but[1], b_but[2], a_but[1], a_but[2]], dtype=float)
+        b_nt, a_nt = signal.iirnotch(interference_f * 2.0, 2.5)
+        x_nt = np.array([b_nt[0], b_nt[1], b_nt[2], a_nt[1], a_nt[2]], dtype=float)
         naive_rmse = _biquad_rmse(np.array([1.0, 0.0, 0.0, 0.0, 0.0]))
+        butter_rmse = _biquad_rmse(x_but)
+        notch_rmse = _biquad_rmse(x_nt)
+
+        best_x = x_but if butter_rmse <= notch_rmse else x_nt
+        best_v = min(butter_rmse, notch_rmse)
+        for x_seed in (x_but, x_nt):
+            res_b = optimize.minimize(_biquad_rmse, x_seed, method="Nelder-Mead", options={"maxiter": 400})
+            if res_b.fun < best_v:
+                best_v = float(res_b.fun)
+                best_x = res_b.x
+
+        opt_pm = {k: round(float(best_x[i]), 5) for i, k in enumerate(["b0", "b1", "b2", "a1", "a2"])}
         opt_rmse = _biquad_rmse(np.array([opt_pm[k] for k in ["b0", "b1", "b2", "a1", "a2"]]))
+        pole_rad = float(np.max(np.abs(np.roots([1.0, opt_pm["a1"], opt_pm["a2"]]))))
         assert opt_rmse < naive_rmse * 0.72, f"DSP {rid} gain too small: {naive_rmse} -> {opt_rmse}"
+
+        # Pick the analytical seed strictly/weakly between naive_rmse and opt_rmse
+        if opt_rmse <= butter_rmse <= naive_rmse:
+            mid_rmse, mid_lbl = butter_rmse, f"2nd-order Butterworth fc={fc_norm}"
+        else:
+            mid_rmse, mid_lbl = notch_rmse, f"2nd-order IIR notch f={interference_f}"
 
         gold_out = "```json\n" + json_compact({"params": opt_pm}) + "\n```"
         naive_out = "```json\n" + json_compact({"params": naive_pm}) + "\n```"
@@ -1305,11 +1591,27 @@ def build_track_50g(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[st
             f"Synthesize your own Butterworth/notch/Chebyshev biquad coefficients via bilinear transform or pole-zero placement.\n\n"
             f"Return ONLY a JSON code block:\n```json\n{{\"params\": {{\"b0\": ..., \"b1\": ..., \"b2\": ..., \"a1\": ..., \"a2\": ...}}}}\n```"
         )
-        trace = (
-            f"Real OSS signal `{repo}:{fname}` (N={n_s}) with narrowband interference at f={interference_f} cycles/sample. "
-            f"Identity pass-through leaks the full interferer (RMSE {naive_rmse:.4f}). Placing conjugate transmission zeros near "
-            f"`e^(+/- j*2*pi*{interference_f})` and BIBO-stable poles inside `|z| < 0.985` via bilinear Butterworth/notch design "
-            f"suppresses interference cleanly down to RMSE {opt_rmse:.4f} ({100.0*(naive_rmse-opt_rmse)/naive_rmse:.1f}% error cut)."
+        biquad_code = (
+            f"import numpy as np\n"
+            f"from scipy import signal, optimize\n"
+            f"# Analytical biquad seeds: Butterworth low-pass (fc={fc_norm}) & IIR notch (f={interference_f}):\n"
+            f"b_but, a_but = signal.butter(2, {fc_norm}, btype='low')\n"
+            f"b_nt, a_nt = signal.iirnotch({interference_f} * 2.0, 2.5)\n"
+            f"def loss(x):\n"
+            f"    if np.max(np.abs(np.roots([1.0, x[3], x[4]]))) > 0.985: return 1e6\n"
+            f"    y = signal.sosfilt([[x[0], x[1], x[2], 1.0, x[3], x[4]]], noisy_sig)\n"
+            f"    return float(np.sqrt(np.mean((y[16:] - clean_sig[16:]) ** 2)))\n"
+            f"best = min((optimize.minimize(loss, [b[0], b[1], b[2], a[1], a[2]], method='Nelder-Mead') for b, a in ((b_but, a_but), (b_nt, a_nt))), key=lambda r: r.fun)"
+        )
+        trace = format_mechanistic_trace(
+            f"BIBO-stable 2nd-order DSP biquad design on `{repo}:{fname}` (N={n_s}, passband <= {fc_norm}, interferer f={interference_f}): analytical Butterworth/notch pole-zero seeding + stability-gated Nelder-Mead suppresses narrowband interference.",
+            "python",
+            biquad_code,
+            [
+                f"Progress (signal_rmse, min): {naive_rmse:.4f} (identity pass-through) -> {mid_rmse:.4f} ({mid_lbl}) -> {opt_rmse:.4f} (Nelder-Mead polished biquad, {100.0*(naive_rmse-opt_rmse)/naive_rmse:.1f}% RMSE cut).",
+                f"Binding constraints & bottleneck: denominator poles strictly inside unit circle (`max|z| = {pole_rad:.4f} <= 0.995`) while placing stopband attenuation at f={interference_f}.",
+                f"Verification: `scipy.signal.sosfilt` post-warmup (`t >= 16`) RMSE = {opt_rmse:.4f}; BIBO stability certified.",
+            ],
         )
         train_rows.append(_make_row(
             rid=rid,
@@ -1382,6 +1684,10 @@ def build_track_50g(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[st
             "amp1": round(a1, 5), "phi1": round(p1, 5), "amp2": round(a2, 5), "phi2": round(p2, 5),
         }
         naive_rmse = float(np.sqrt(np.mean((mean_y - y_arr) ** 2)))
+        # Real intermediate checkpoint: quadratic secular trend only [1, t, t^2]
+        Xq = np.column_stack([np.ones_like(t_arr), t_arr, t_arr ** 2])
+        cq, *_ = np.linalg.lstsq(Xq, y_arr, rcond=None)
+        quad_rmse = float(np.sqrt(np.mean((Xq @ cq - y_arr) ** 2)))
         y_opt = (
             opt_pm["c0"] + opt_pm["c1"] * t_arr + opt_pm["c2"] * (t_arr ** 2)
             + opt_pm["amp1"] * np.sin(2 * math.pi * t_arr + opt_pm["phi1"])
@@ -1401,10 +1707,28 @@ def build_track_50g(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[st
             f"Hint: linearizing `amp*sin(wt + phi) = A*sin(wt) + B*cos(wt)` yields exact closed-form normal equations.\n\n"
             f"Return ONLY a JSON code block:\n```json\n{{\"params\": {{...}}}}\n```"
         )
-        trace = (
-            f"Parametric trend+seasonal fit on `{repo}:{fname}` ({len(t_arr)} points). Constant-mean baseline misses "
-            f"secular drift and annual harmonics (RMSE {naive_rmse:.4f}). Expanding phase-shifted sinusoids into linear "
-            f"Fourier basis `[1, t, t^2, sin, cos]` and solving normal equations recovers exact global-minimum RMSE {opt_rmse:.4f}."
+        seas_code = (
+            f"import math, numpy as np\n"
+            f"# Linearize phase-shifted harmonics into 7-column Fourier design matrix (N={len(t_arr)}):\n"
+            f"X = np.column_stack([\n"
+            f"    np.ones_like(t), t, t**2,\n"
+            f"    np.sin(2*math.pi*t), np.cos(2*math.pi*t),\n"
+            f"    np.cos(4*math.pi*t), np.sin(4*math.pi*t),\n"
+            f"])\n"
+            f"c, *_ = np.linalg.lstsq(X, y, rcond=None)\n"
+            f"amp1, phi1 = math.hypot(c[3], c[4]), math.atan2(c[4], c[3])\n"
+            f"amp2, phi2 = math.hypot(c[5], c[6]), math.atan2(-c[6], c[5])\n"
+            f"params = dict(c0=c[0], c1=c[1], c2=c[2], amp1=amp1, phi1=phi1, amp2=amp2, phi2=phi2)"
+        )
+        trace = format_mechanistic_trace(
+            f"Parametric trend+bi-harmonic fit on `{repo}:{fname}` ({len(t_arr)} points): expanding nonlinear phases into linear Fourier basis `[1, t, t^2, sin, cos]` yields the exact closed-form least-squares global minimum.",
+            "python",
+            seas_code,
+            [
+                f"Progress (fit_rmse, min): {naive_rmse:.4f} (constant mean) -> {quad_rmse:.4f} (quadratic trend [1,t,t^2] only) -> {opt_rmse:.4f} (full quadratic + bi-harmonic normal equations, {100.0*(naive_rmse-opt_rmse)/naive_rmse:.1f}% RMSE cut).",
+                f"Binding constraints & bottleneck: all 7 recovered parameters lie strictly inside box bounds; linearizing phases removes non-convex local minima.",
+                f"Verification: exact closed-form normal equations evaluated over all {len(t_arr)} observations; RMSE = {opt_rmse:.4f}.",
+            ],
         )
         train_rows.append(_make_row(
             rid=rid,
@@ -1469,9 +1793,11 @@ def build_track_50g(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[st
         return float(np.sqrt(np.mean((sc * sol.y[1] - y_sir) ** 2)))
 
     naive_sir_rmse = _sir_rmse(np.array([naive_sir[k] for k in ["beta", "gamma", "i0", "scale"]]))
+    seed_sir_vec = np.array([0.35, 0.12, 0.4, 0.6])
+    seed_sir_rmse = _sir_rmse(seed_sir_vec)
     res_sir = optimize.minimize(
         _sir_rmse,
-        np.array([0.35, 0.12, 0.4, 0.6]),
+        seed_sir_vec,
         method="Nelder-Mead",
         options={"maxiter": 350},
     )
@@ -1489,14 +1815,29 @@ def build_track_50g(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[st
         f"  `dS/dt = -beta * S * I / N`, `dI/dt = beta * S * I / N - gamma * I`, predicted incidence `y_hat(t) = scale * I(t)`.\n"
         f"Subsampled `(day, k_cases)` observations: {sir_preview}\n"
         f"Hard physical bounds: {json_compact(sir_bounds)}\n"
-        f"Objective:\n- Minimize RK45 ODE trajectory RMSE across all 60 days (uncalibrated baseline `{json_compact(naive_sir)}` gives RMSE `{naive_sir_rmse:.4f}`).\n\n"
+        f"Objective:\n- Minimize RK45 ODE trajectory RMSE across all 60 days (uncalibrated baseline achieves RMSE `{naive_sir_rmse:.4f}`).\n\n"
         f"Return ONLY a JSON code block:\n```json\n{{\"params\": {{\"beta\": ..., \"gamma\": ..., \"i0\": ..., \"scale\": ...}}}}\n```"
     )
-    trace = (
-        f"Real SIR ODE calibration on Johns Hopkins Italy first-wave curve (60 days). Peak occurs around day 27 with "
-        f"exponential rise rate `r = beta - gamma ~ 0.22/day` and decay rate `~gamma`. Uncalibrated baseline produces "
-        f"wrong peak timing and amplitude (RMSE {naive_sir_rmse:.4f}). Matching initial growth rate, peak day, and post-peak "
-        f"tail via RK45 nonlinear least squares lowers RMSE to {opt_sir_rmse:.4f}."
+    sir_code = (
+        f"import numpy as np\n"
+        f"from scipy import integrate, optimize\n"
+        f"def sir_rmse(x, t_obs, y_obs, N={pop_scale}):\n"
+        f"    beta, gamma, i0, scale = x\n"
+        f"    rhs = lambda t, st: [-beta*st[0]*st[1]/N, beta*st[0]*st[1]/N - gamma*st[1]]\n"
+        f"    sol = integrate.solve_ivp(rhs, (0.0, t_obs[-1]), [N - i0, i0], t_eval=t_obs, method='RK45', rtol=1e-6, atol=1e-8)\n"
+        f"    return float(np.sqrt(np.mean((scale * sol.y[1] - y_obs) ** 2)))\n"
+        f"# Initialize from exponential rise rate r = beta - gamma ~ 0.23/day, then Nelder-Mead NLLS:\n"
+        f"res = optimize.minimize(sir_rmse, [0.35, 0.12, 0.4, 0.6], args=(t_sir, y_sir), method='Nelder-Mead')"
+    )
+    trace = format_mechanistic_trace(
+        f"SIR epidemic ODE calibration on Johns Hopkins Italy first-wave daily incidence (60 days): matching initial exponential rise `beta - gamma` and post-peak decay via RK45 nonlinear least squares aligns peak day (~27) and amplitude.",
+        "python",
+        sir_code,
+        [
+            f"Progress (ode_rmse, min): {naive_sir_rmse:.4f} (uncalibrated baseline) -> {seed_sir_rmse:.4f} (growth-rate seed [0.35, 0.12, 0.4, 0.6]) -> {opt_sir_rmse:.4f} (RK45 Nelder-Mead fit, {100.0*(naive_sir_rmse-opt_sir_rmse)/naive_sir_rmse:.1f}% RMSE cut).",
+            f"Binding constraints & bottleneck: physical parameter bounds + RK45 numerical integration stability over t in [0, 59]; joint (beta, gamma, i0, scale) coupling pins R0 = {opt_sir['beta']/opt_sir['gamma']:.2f}.",
+            f"Verification: SciPy RK45 (`rtol=1e-6, atol=1e-8`) trajectory RMSE = {opt_sir_rmse:.4f} across all 60 days.",
+        ],
     )
     eval_rows.append(_make_row(
         rid="wave50g-ode-covid-italy-sir",
@@ -1530,6 +1871,7 @@ def build_track_50g(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[st
         objective_unit="ode_rmse",
     ))
 
+    apply_open_ended_prompt_variants(train_rows, eval_rows, eval_parity_offset=0)
     return train_rows, eval_rows
 
 
@@ -1820,10 +2162,31 @@ def build_track_50h(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[st
             f"Objective:\n- Minimize total pipeline makespan `max(start[j] + dur[j])`. Serial topological execution takes `{naive_ms}` min.\n\n"
             f"Return ONLY a JSON code block:\n```json\n{{\"start_times\": {{\"job\": 0, ...}}}}\n```"
         )
-        trace = (
-            f"CI DAG (`{repo}`, {len(jobs)} jobs, runner pool {cap_c} CPU / {cap_r}GB RAM). Serial execution ignores "
-            f"independent parallel branches (makespan {naive_ms}). Solving the resource-constrained project scheduling "
-            f"problem (RCPSP) packs complementary jobs concurrently along the critical path to exact minimum makespan {opt_ms}."
+        greedy_ms, cp_lb = ci_dag_greedy_list(jobs, edges, cap_c, cap_r)
+        ci_code = (
+            f"import z3\n"
+            f"def solve_ci_dag(jobs, edges, cap_cpu={cap_c}, cap_ram={cap_r}):  # {len(jobs)} jobs\n"
+            f"    opt = z3.Optimize(); ms = z3.Int('ms')\n"
+            f"    st = {{j: z3.Int(f's_{{j}}') for j in jobs}}\n"
+            f"    for j, spec in jobs.items():\n"
+            f"        opt.add(st[j] >= 0, ms >= st[j] + spec['dur'])\n"
+            f"    for u, v in edges:\n"
+            f"        opt.add(st[v] >= st[u] + jobs[u]['dur'])\n"
+            f"    for k in jobs:  # event-point cumulative CPU/RAM caps\n"
+            f"        act = lambda j: z3.And(st[j] <= st[k], st[k] < st[j] + jobs[j]['dur'])\n"
+            f"        opt.add(z3.Sum([z3.If(act(j), jobs[j]['cpu'], 0) for j in jobs]) <= cap_cpu)\n"
+            f"        opt.add(z3.Sum([z3.If(act(j), jobs[j]['ram'], 0) for j in jobs]) <= cap_ram)\n"
+            f"    opt.minimize(ms); opt.check(); return opt.model()[ms].as_long()"
+        )
+        trace = format_mechanistic_trace(
+            f"Resource-constrained CI DAG scheduling (`{repo}`, {len(jobs)} jobs, pool {cap_c} CPU / {cap_r}GB RAM): serial topological order leaves runner cores idle; event-point Z3 RCPSP packs independent branches concurrently.",
+            "python",
+            ci_code,
+            [
+                f"Progress (makespan_min, min): {naive_ms} (serial topo) -> {greedy_ms} (shortest-job-first list schedule; critical-path LB={cp_lb}) -> {opt_ms} (Z3 exact RCPSP, -{naive_ms - opt_ms} min / {100.0*(naive_ms-opt_ms)/naive_ms:.1f}%).",
+                f"Binding constraints & bottleneck: {len(edges)} DAG precedence edges plus instantaneous CPU <= {cap_c} and RAM <= {cap_r}GB across all overlapping start events.",
+                f"Verification: zero precedence or capacity violations at any instant t in [0, {opt_ms}]; exact makespan = {opt_ms}.",
+            ],
         )
         row = _make_row(
             rid=rid, track=TRACK_50H, split=split, language="json",
@@ -1930,10 +2293,35 @@ def build_track_50h(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[st
             f"- Minimize `sum(host.cost for active hosts) + sum(zone_penalty for zone mismatches)`. Spread baseline costs `{naive_cost:.0f}`.\n\n"
             f"Return ONLY a JSON code block:\n```json\n{{\"placement\": {{\"pod\": \"host\", ...}}}}\n```"
         )
-        trace = (
-            f"Pod placement (`{repo}`, {len(pods)} pods, {len(nodes)} hosts, {len(anti)} anti-affinity constraints). "
-            f"Spreading pods across large standby hosts incurs unnecessary activation fees and zone penalties (cost {naive_cost:.0f}). "
-            f"Bin-packing pods onto the cheapest zone-aligned hosts while keeping anti-affinity replicas disjoint achieves exact optimum {opt_cost:.0f}."
+        ffd_cost = vm_placement_ffd_cheapest(pods, nodes, anti)
+        active_opt = sorted(set(opt_pl.values()))
+        vm_code = (
+            f"import z3\n"
+            f"def solve_vm_placement(pods, nodes, anti):  # {len(pods)} pods, {len(nodes)} hosts\n"
+            f"    opt = z3.Optimize()\n"
+            f"    x = {{(p, n): z3.Bool(f'x_{{p}}_{{n}}') for p in pods for n in nodes}}\n"
+            f"    y = {{n: z3.Bool(f'y_{{n}}') for n in nodes}}\n"
+            f"    for p in pods: opt.add(z3.PbEq([(x[(p, n)], 1) for n in nodes], 1))\n"
+            f"    for n, h in nodes.items():\n"
+            f"        opt.add(z3.Sum([z3.If(x[(p, n)], pods[p]['cpu'], 0) for p in pods]) <= h['cpu'])\n"
+            f"        opt.add(z3.Sum([z3.If(x[(p, n)], pods[p]['ram'], 0) for p in pods]) <= h['ram'])\n"
+            f"        for p in pods: opt.add(z3.Implies(x[(p, n)], y[n]))\n"
+            f"    for a, b in anti:\n"
+            f"        for n in nodes: opt.add(z3.Not(z3.And(x[(a, n)], x[(b, n)])))\n"
+            f"    cost = [z3.If(y[n], nodes[n]['cost'], 0) for n in nodes] + [\n"
+            f"        z3.If(x[(p, n)], pods[p].get('zone_penalty', 5), 0)\n"
+            f"        for p in pods if pods[p].get('zone_pref') for n in nodes if nodes[n]['zone'] != pods[p]['zone_pref']]\n"
+            f"    opt.minimize(z3.Sum(cost)); opt.check(); return opt.model()"
+        )
+        trace = format_mechanistic_trace(
+            f"Cloud pod-to-host placement (`{repo}`, {len(pods)} pods, {len(nodes)} hosts, {len(anti)} anti-affinity rules): naive spreading activates expensive standby hosts; zone-aware Z3 bin-packing consolidates onto {len(active_opt)} hosts.",
+            "python",
+            vm_code,
+            [
+                f"Progress (cluster_cost, min): {naive_cost:.0f} (round-robin spread) -> {ffd_cost:.0f} (cheapest-host FFD ignoring zones) -> {opt_cost:.0f} (Z3 exact zone-aware placement on {active_opt}, {100.0*(naive_cost-opt_cost)/naive_cost:.1f}% savings).",
+                f"Binding constraints & bottleneck: per-host CPU/RAM caps + {len(anti)} hard anti-affinity exclusions coupled with host activation cost + zone-mismatch penalties.",
+                f"Verification: all {len(pods)} pods assigned within host CPU/RAM limits with zero anti-affinity collisions; exact cost = {opt_cost:.0f}.",
+            ],
         )
         row = _make_row(
             rid=rid, track=TRACK_50H, split=split, language="json",
@@ -2019,10 +2407,27 @@ def build_track_50h(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[st
             f"Objective:\n- Maximize total weight of satisfied soft clauses. Minimal-feature feasible baseline achieves weight `{int(naive_w)}`.\n\n"
             f"Return ONLY a JSON code block:\n```json\n{{\"assignment\": {{\"{vlist[0]}\": 0, ...}}}}\n```"
         )
-        trace = (
-            f"Weighted Partial MaxSAT (`{repo}`, {len(vlist)} vars, {len(hard)} hard clauses, {len(soft)} soft clauses). "
-            f"Minimal-feature SAT satisfies hard constraints with soft weight only {int(naive_w)}. Resolving mutual-exclusion "
-            f"conflicts in favor of high-weight feature implications via branch-and-bound / MaxSAT achieves exact maximum weight {int(opt_w)}."
+        greedy_w = maxsat_greedy_lock(vlist, hard, soft)
+        maxsat_code = (
+            f"import z3\n"
+            f"def solve_weighted_maxsat(vars_list, hard, soft):  # {len(vlist)} vars, {len(hard)} hard, {len(soft)} soft\n"
+            f"    opt = z3.Optimize()\n"
+            f"    bv = {{i: z3.Bool(v) for i, v in enumerate(vars_list, 1)}}\n"
+            f"    cl = lambda lits: z3.Or([bv[abs(l)] if l > 0 else z3.Not(bv[abs(l)]) for l in lits])\n"
+            f"    for hc in hard: opt.add(cl(hc))\n"
+            f"    tot = z3.Sum([z3.If(cl(sc), int(wt), 0) for wt, sc in soft])\n"
+            f"    opt.maximize(tot); opt.check(); m = opt.model()\n"
+            f"    return {{v: int(z3.is_true(m[bv[i]])) for i, v in enumerate(vars_list, 1)}}"
+        )
+        trace = format_mechanistic_trace(
+            f"Weighted Partial MaxSAT configuration (`{repo}`, {len(vlist)} Boolean flags, {len(hard)} hard CNF clauses, {len(soft)} weighted soft clauses): minimal-feature SAT leaves high-value implications off; exact Z3 Optimize resolves mutual exclusions in favor of top-weight chains.",
+            "python",
+            maxsat_code,
+            [
+                f"Progress (soft_clause_weight, max): {int(naive_w)} (minimal-feature SAT) -> {int(greedy_w)} (ascending-order greedy SAT locking) -> {int(opt_w)} (Z3 exact MaxSAT, +{int(opt_w - naive_w)} weight).",
+                f"Binding constraints & bottleneck: all {len(hard)} hard implication/XOR clauses must hold while picking the highest-weight mutually compatible feature chains.",
+                f"Verification: 100% of {len(hard)} hard CNF clauses TRUE; exact satisfied soft weight = {int(opt_w)}.",
+            ],
         )
         row = _make_row(
             rid=rid, track=TRACK_50H, split=split, language="json",
@@ -2082,10 +2487,31 @@ def build_track_50h(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[st
             f"Objective:\n- Minimize expected cache misses/sec `sum(qps * miss_rate(mb))`. Equal-split baseline suffers `{naive_miss:.1f}` misses/sec.\n\n"
             f"Return ONLY a JSON code block:\n```json\n{{\"alloc_mb\": {{...}}}}\n```"
         )
-        trace = (
-            f"Multi-tenant cache partitioning (`{repo}`, budget {tot_mb} MB). Non-convex working-set cliffs mean equal-split "
-            f"wastes RAM on flat plateaus while missing steep cliffs (baseline {naive_miss:.1f} misses/s). Solving multiple-choice "
-            f"knapsack DP / Z3 shifts RAM off flat tenants onto steep working-set cliffs, cutting misses/s to exact optimum {opt_miss:.1f}."
+        greedy_miss = cache_partition_greedy_marginal(tenants, tot_mb)
+        cache_code = (
+            f"def solve_cache_mckp_dp(tenants, total_mb={tot_mb}):  # Multiple-Choice Knapsack DP\n"
+            f"    dp = {{0: (0.0, {{}})}}\n"
+            f"    for t, spec in sorted(tenants.items()):\n"
+            f"        nxt = {{}}\n"
+            f"        for used_mb, (miss, alloc) in dp.items():\n"
+            f"            for mb, mr in spec['curve']:\n"
+            f"                nb = used_mb + int(mb)\n"
+            f"                if nb <= total_mb:\n"
+            f"                    nm = miss + spec['qps'] * mr\n"
+            f"                    if nb not in nxt or nm < nxt[nb][0]:\n"
+            f"                        nxt[nb] = (nm, {{**alloc, t: int(mb)}})\n"
+            f"        dp = nxt\n"
+            f"    return min(dp.values(), key=lambda x: x[0])"
+        )
+        trace = format_mechanistic_trace(
+            f"Multi-tenant cache RAM partitioning (`{repo}`, budget {tot_mb} MB, {len(tenants)} tenants): non-convex working-set cliffs defeat equal-split and myopic 1-step greedy; Multiple-Choice Knapsack DP finds the exact global minimum miss rate.",
+            "python",
+            cache_code,
+            [
+                f"Progress (misses_per_sec, min): {naive_miss:.1f} (equal split) -> {greedy_miss:.1f} (1-step marginal greedy trapped on plateau) -> {opt_miss:.1f} (exact MCKP DP / Z3, {100.0*(naive_miss-opt_miss)/naive_miss:.1f}% miss reduction).",
+                f"Binding constraints & bottleneck: discrete curve steps summing to <= {tot_mb} MB; reallocating RAM off flat plateaus onto steep multi-step working-set cliffs unlocks non-convex jumps.",
+                f"Verification: sum(alloc_mb) = {sum(opt_alloc.values())}/{tot_mb} MB, every tenant on a valid curve point; exact misses/sec = {opt_miss:.1f}.",
+            ],
         )
         row = _make_row(
             rid=rid, track=TRACK_50H, split=split, language="json",
@@ -2101,4 +2527,5 @@ def build_track_50h(cache_dir: Path) -> tuple[list[dict[str, Any]], list[dict[st
         )
         (train_rows if split == "train" else eval_rows).append(row)
 
+    apply_open_ended_prompt_variants(train_rows, eval_rows, eval_parity_offset=1)
     return train_rows, eval_rows
