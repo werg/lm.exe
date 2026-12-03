@@ -78,6 +78,7 @@
   "likelihood_rl_sources": [
     { "name": "wave48_c_bash_wasm_ll", "path": "runs/wave48-c-bash-wasm-bridge-exec/train.jsonl", "repeat": 3 },
     { "name": "wave49_dwim_self_healing_ll", "path": "runs/wave49-dwim-self-healing-bridge/train.jsonl", "repeat": 3 },
+    { "name": "wave50_optimality_rl_ll", "path": "runs/wave50-end-to-end-optimality-rl/train.jsonl", "repeat": 3 },
     { "name": "wave51_code_as_reasoning_ll", "path": "runs/wave51-code-as-reasoning-step/train.jsonl", "repeat": 3 },
     { "name": "wave27b_spec_to_exec_ll", "path": "runs/wave27b-compiled-systems/spec-to-exec.jsonl", "repeat": 2 },
     { "name": "wave20a_spec_to_exec_ll", "path": "runs/wave21-targeted-oss/spec-to-exec/wave20a-wave19-spec-to-exec.jsonl", "repeat": 2 },
@@ -115,6 +116,7 @@
   ],
   "single_turn_sources": [
     { "name": "wave49_dwim_self_healing", "path": "runs/wave49-dwim-self-healing-bridge/train.jsonl", "repeat": 3 },
+    { "name": "wave50_optimality_rl", "path": "runs/wave50-end-to-end-optimality-rl/train.jsonl", "repeat": 4 },
     { "name": "wave51_code_as_reasoning", "path": "runs/wave51-code-as-reasoning-step/train.jsonl", "repeat": 3 },
     { "name": "wave26a_hairy_3d", "path": "runs/wave26a-hairy-3d/train.jsonl", "repeat": 2 },
     { "name": "wave28a_asm_binary", "path": "runs/wave28a-asm-binary/train.jsonl", "repeat": 2 },

@@ -379,6 +379,15 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     # Wave 51 Real-OSS Code-as-Reasoning-Step (Self-Synthesized Computation & Problem-to-Answer)
     "wave51_code_as_reasoning_semantic": ("wave51_code_as_reasoning", "verify_wave51_prediction"),
     "wave51_bridge_spec_to_exec": ("wave51_code_as_reasoning", "verify_wave51_prediction"),
+    # Wave 50 Real-OSS End-to-End Optimality RL Suite (8 compact-output outcome-driven domains)
+    "wave50a_combinatorial_or": ("wave50_optimality_rl", "verify_wave50_prediction"),
+    "wave50b_sqlite_query_plan_opt": ("wave50_optimality_rl", "verify_wave50_prediction"),
+    "wave50c_algo_code_perf_opt": ("wave50_optimality_rl", "verify_wave50_prediction"),
+    "wave50d_expr_cse_rtl_opt": ("wave50_optimality_rl", "verify_wave50_prediction"),
+    "wave50e_lossless_mdl_compression": ("wave50_optimality_rl", "verify_wave50_prediction"),
+    "wave50f_2d_geom_packing_routing": ("wave50_optimality_rl", "verify_wave50_prediction"),
+    "wave50g_compact_control_dsp_opt": ("wave50_optimality_rl", "verify_wave50_prediction"),
+    "wave50h_maxsmt_resource_scheduling": ("wave50_optimality_rl", "verify_wave50_prediction"),
 }
 
 
