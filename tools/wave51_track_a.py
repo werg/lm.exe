@@ -463,9 +463,13 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp7,
         algo_code=(
-            "pivot[yr][src] = gen\n"
-            "ren_share[yr] = round(pivot[yr]['Renewables'] / sum(pivot[yr].values()), 4)\n"
-            "best = max((pivot[yrs[i]][s] - pivot[yrs[i-1]][s], yrs[i], s) ...)"
+            "pivot = defaultdict(dict)\n"
+            "for yr, src, gen in rows:\n"
+            "    pivot[yr][src] = gen\n"
+            "yrs = sorted(pivot)\n"
+            "ren_share = {yr: round(pivot[yr]['Renewables'] / sum(pivot[yr].values()), 4) for yr in yrs}\n"
+            "gains = [(pivot[yrs[i]][s] - pivot[yrs[i - 1]][s], yrs[i], s) for i in range(1, len(yrs)) for s in pivot[yrs[i]]]\n"
+            "best = max(gains, key=lambda t: (t[0], t[1], t[2]))"
         ),
         checkpoints=[
             f"years={yrs[0]}..{yrs[-1]}, total_2017={exp7['total_2017_mwh']}",
@@ -614,9 +618,18 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp10,
         algo_code=(
-            "tr[0] = h0 - l0; tr[t] = max(h-l, abs(h-prev_c), abs(l-prev_c))\n"
-            "streak = max consecutive (close > open)\n"
-            "dd = max(100*(running_peak - c)/running_peak)"
+            "trs = [rows[0][2] - rows[0][3]] + [\n"
+            "    max(r[2] - r[3], abs(r[2] - rows[i - 1][4]), abs(r[3] - rows[i - 1][4]))\n"
+            "    for i, r in enumerate(rows[1:], 1)\n"
+            "]\n"
+            "best_streak = cur = 0\n"
+            "for _, o, _, _, c in rows:\n"
+            "    cur = cur + 1 if c > o else 0\n"
+            "    best_streak = max(best_streak, cur)\n"
+            "peak, max_dd = rows[0][4], 0.0\n"
+            "for _, _, _, _, c in rows:\n"
+            "    peak = max(peak, c)\n"
+            "    max_dd = max(max_dd, 100.0 * (peak - c) / peak)"
         ),
         checkpoints=[
             f"first_5_TR={[round(x, 3) for x in trs[:5]]}, mean_TR={exp10['mean_true_range']}",
@@ -1044,8 +1057,10 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp19,
         algo_code=(
-            "hi[s] = pct * total for group=='200000+'; lo[s] = pct * total for group=='<10000'\n"
-            "ratio[s] = round(hi[s] / lo[s], 4); tot_hi = round(sum(hi.values()), 2)"
+            "hi = {st: pct * total for st, _, grp, pct, total in rows if grp == '200000+'}\n"
+            "lo = {st: pct * total for st, _, grp, pct, total in rows if grp == '<10000'}\n"
+            "ratio = {st: round(hi[st] / lo[st], 4) for st in sorted(hi)}\n"
+            "tot_hi = round(sum(hi.values()), 2)"
         ),
         checkpoints=[
             f"ratios={ratios_in}",
@@ -1092,8 +1107,10 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp20,
         algo_code=(
-            "share(job, yr) = cnt[job, yr, 'women'] / (cnt[job, yr, 'women'] + cnt[job, yr, 'men'])\n"
-            "shift[job] = round(share(job, 2000) - share(job, 1950), 4)"
+            "def share(job, yr):\n"
+            "    w = cnt[(job, yr)]['women']\n"
+            "    return w / (w + cnt[(job, yr)]['men'])\n"
+            "shift = {job: round(share(job, 2000) - share(job, 1950), 4) for job in sorted(jobs)}"
         ),
         checkpoints=[f"shifts={shifts}", f"top={top_shift}"],
     )
@@ -1187,8 +1204,10 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp22,
         algo_code=(
-            "bucket(d) = 'early' if d<0 else 'ontime' if d<=15 else 'moderate' if d<=60 else 'severe'\n"
-            "mean_delay = round(sum(delays)/len(delays), 4)"
+            "def bucket(d):\n"
+            "    return 'early' if d < 0 else 'ontime' if d <= 15 else 'moderate' if d <= 60 else 'severe'\n"
+            "buckets = {k: sum(1 for d in delays if bucket(d) == k) for k in ('early', 'ontime', 'moderate', 'severe')}\n"
+            "mean_delay = round(sum(delays) / len(delays), 4)"
         ),
         checkpoints=[
             f"buckets={buckets}, mean_delay={exp22['mean_delay_all']}",
@@ -1520,9 +1539,12 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_e1,
         algo_code=(
-            "streak = max consecutive (precip > 0)\n"
-            "diurnal = mean(tmax - tmin)\n"
-            "precip_by_weather[w] = {'days': len(v), 'total_precip': round(sum(v), 4)}"
+            "best_wet = cur_wet = 0\n"
+            "for _, precip, _, _, _ in rows:\n"
+            "    cur_wet = cur_wet + 1 if precip > 0 else 0\n"
+            "    best_wet = max(best_wet, cur_wet)\n"
+            "diurnal = round(sum(tmax - tmin for _, _, tmax, tmin, _ in rows) / len(rows), 4)\n"
+            "precip_by_weather = {w: {'days': len(v), 'total_precip': round(sum(v), 4)} for w, v in sorted(by_w.items())}"
         ),
         checkpoints=[
             f"total_precip={exp_e1['total_precipitation']}, max_wet_streak={best_wet}, mean_diurnal={exp_e1['mean_diurnal_range']}",

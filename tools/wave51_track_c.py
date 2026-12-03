@@ -231,8 +231,20 @@ def _build_all_specs() -> list[dict[str, Any]]:
             ),
             expected=exp_g,
             algo_code=(
+                "from shapely.geometry import Polygon\n"
+                "from shapely.ops import unary_union\n"
+                "\n"
                 "pa, pb = Polygon(va), Polygon(vb)\n"
-                "inter = pa.intersection(pb).area; union = pa.area + pb.area - inter; sym = union - inter"
+                "inter = pa.intersection(pb)\n"
+                "union = unary_union([pa, pb])\n"
+                "symd = pa.symmetric_difference(pb)\n"
+                "res = {\n"
+                "    'area_a': round(pa.area, 4),\n"
+                "    'area_b': round(pb.area, 4),\n"
+                "    'intersection_area': round(inter.area, 4),\n"
+                "    'union_area': round(union.area, 4),\n"
+                "    'sym_diff_area': round(symd.area, 4),\n"
+                "}"
             ),
             checkpoints=[
                 f"area_a={exp_g['area_a']}, area_b={exp_g['area_b']}",
@@ -281,7 +293,20 @@ def _build_all_specs() -> list[dict[str, Any]]:
             ),
             expected=exp_m,
             algo_code=(
-                "Andrew's monotone chain convex hull -> shoelace area, sum Euclidean edge lengths, divide by AABB area."
+                "import math\n"
+                "from shapely.geometry import MultiPoint\n"
+                "\n"
+                "hull = MultiPoint(pts).convex_hull\n"
+                "verts = list(hull.exterior.coords)[:-1]\n"
+                "minx, miny, maxx, maxy = hull.bounds\n"
+                "bbox_area = (maxx - minx) * (maxy - miny)\n"
+                "res = {\n"
+                "    'point_count': len(pts),\n"
+                "    'hull_vertex_count': len(verts),\n"
+                "    'hull_area': round(hull.area, 4),\n"
+                "    'hull_perimeter': round(hull.length, 4),\n"
+                "    'bbox_fill_ratio': round(hull.area / bbox_area, 4) if bbox_area > 0 else 0.0,\n"
+                "}"
             ),
             checkpoints=[
                 f"mesh={mslug}, hull_verts={exp_m['hull_vertex_count']}, area={exp_m['hull_area']}, perim={exp_m['hull_perimeter']}, fill={exp_m['bbox_fill_ratio']}",
@@ -340,7 +365,21 @@ def _build_all_specs() -> list[dict[str, Any]]:
             ),
             expected=exp_la,
             algo_code=(
-                "Cholesky/Gaussian elimination for Ax=b; characteristic cubic for eigenvalues; q = 0.5*x^T A x - b^T x."
+                "import numpy as np\n"
+                "\n"
+                "A = np.asarray(A_mat, dtype=float)\n"
+                "b = np.asarray(b_vec, dtype=float)\n"
+                "x = np.linalg.solve(A, b)\n"
+                "eigs = np.linalg.eigvalsh(A)\n"
+                "q_val = 0.5 * float(x @ A @ x) - float(b @ x)\n"
+                "res = {\n"
+                "    'trace': round(float(np.trace(A)), 4),\n"
+                "    'determinant': round(float(np.linalg.det(A)), 4),\n"
+                "    'min_eigenvalue': round(float(eigs[0]), 4),\n"
+                "    'max_eigenvalue': round(float(eigs[-1]), 4),\n"
+                "    'x_solution': [round(float(v), 4) for v in x],\n"
+                "    'quadratic_min_value': round(q_val, 4),\n"
+                "}"
             ),
             checkpoints=[
                 f"ds={ds_name}, trace={exp_la['trace']}, det={exp_la['determinant']}",
@@ -388,7 +427,21 @@ def _build_all_specs() -> list[dict[str, Any]]:
             ),
             expected=exp_mk,
             algo_code=(
-                "pi4 = pi0 @ P^4; solve (P^T - I)pi = 0 with sum(pi)=1; H = -sum(p*log2(p))."
+                "import math\n"
+                "import numpy as np\n"
+                "\n"
+                "P = np.asarray(P_mat, dtype=float)\n"
+                "pi0 = np.array([1.0, 0.0, 0.0])\n"
+                "pi4 = pi0 @ np.linalg.matrix_power(P, 4)\n"
+                "M = np.vstack([P.T - np.eye(3), np.ones((1, 3))])\n"
+                "rhs = np.array([0.0, 0.0, 0.0, 1.0])\n"
+                "pi_stat, *_ = np.linalg.lstsq(M, rhs, rcond=None)\n"
+                "entropy = -sum(float(p) * math.log2(float(p)) for p in pi_stat if p > 0)\n"
+                "res = {\n"
+                "    'dist_step_4': [round(float(v), 4) for v in pi4],\n"
+                "    'stationary_dist': [round(float(v), 4) for v in pi_stat],\n"
+                "    'stationary_entropy_bits': round(entropy, 4),\n"
+                "}"
             ),
             checkpoints=[
                 f"pi4={exp_mk['dist_step_4']}, stationary={exp_mk['stationary_dist']}, H={exp_mk['stationary_entropy_bits']}",
@@ -405,6 +458,7 @@ def _build_all_specs() -> list[dict[str, Any]]:
             "tinker-num:odebench_train_sys1",
             "Harmonic oscillator without damping: `dx/dt = y`, `dy/dt = -x`",
             lambda u: [u[1], -u[0]],
+            "np.array([u[1], -u[0]])",
             [1.0, 0.5],
             0.25,
             4,
@@ -414,6 +468,7 @@ def _build_all_specs() -> list[dict[str, Any]]:
             "tinker-num:odebench_train_sys2",
             "Damped linear oscillator: `dx/dt = y`, `dy/dt = -0.4 * y - 1.5 * x`",
             lambda u: [u[1], -0.4 * u[1] - 1.5 * u[0]],
+            "np.array([u[1], -0.4 * u[1] - 1.5 * u[0]])",
             [2.0, 0.0],
             0.2,
             4,
@@ -423,6 +478,7 @@ def _build_all_specs() -> list[dict[str, Any]]:
             "tinker-num:odebench_train_sys3",
             "Lotka-Volterra predator-prey: `dx/dt = 1.1 * x - 0.4 * x * y`, `dy/dt = 0.1 * x * y - 0.4 * y`",
             lambda u: [1.1 * u[0] - 0.4 * u[0] * u[1], 0.1 * u[0] * u[1] - 0.4 * u[1]],
+            "np.array([1.1 * u[0] - 0.4 * u[0] * u[1], 0.1 * u[0] * u[1] - 0.4 * u[1]])",
             [3.0, 1.5],
             0.2,
             4,
@@ -432,6 +488,7 @@ def _build_all_specs() -> list[dict[str, Any]]:
             "tinker-num:odebench_train_sys4",
             "Van der Pol oscillator (`mu = 0.5`): `dx/dt = y`, `dy/dt = 0.5 * (1 - x^2) * y - x`",
             lambda u: [u[1], 0.5 * (1.0 - u[0] ** 2) * u[1] - u[0]],
+            "np.array([u[1], 0.5 * (1.0 - u[0] ** 2) * u[1] - u[0]])",
             [1.2, -0.4],
             0.2,
             4,
@@ -441,12 +498,13 @@ def _build_all_specs() -> list[dict[str, Any]]:
             "tinker-num:odebench_train_sys5",
             "Duffing oscillator: `dx/dt = y`, `dy/dt = x - x^3 - 0.2 * y`",
             lambda u: [u[1], u[0] - u[0] ** 3 - 0.2 * u[1]],
+            "np.array([u[1], u[0] - u[0] ** 3 - 0.2 * u[1]])",
             [0.8, 0.6],
             0.2,
             4,
         ),
     ]
-    for oslug, okey, desc, fn, u0, dt, nsteps in ode_train_specs:
+    for oslug, okey, desc, fn, rhs_expr, u0, dt, nsteps in ode_train_specs:
         traj = _rk4_2d(fn, u0, dt, nsteps)
         # Also compute 4-step Forward Euler for comparison
         u_eu = np.asarray(u0, dtype=float)
@@ -479,7 +537,21 @@ def _build_all_specs() -> list[dict[str, Any]]:
             ),
             expected=exp_ode,
             algo_code=(
-                "For step in 1..4: k1=f(u); k2=f(u+dt/2*k1); k3=f(u+dt/2*k2); k4=f(u+dt*k3); u += dt/6*(k1+2*k2+2*k3+k4)"
+                "import math\n"
+                "import numpy as np\n"
+                "\n"
+                f"def f(u): return {rhs_expr}\n"
+                f"u_rk4, u_eu = np.array({u0!r}, dtype=float), np.array({u0!r}, dtype=float)\n"
+                f"dt = {dt}\n"
+                f"for _ in range({nsteps}):\n"
+                "    k1 = f(u_rk4)\n"
+                "    k2 = f(u_rk4 + 0.5 * dt * k1)\n"
+                "    k3 = f(u_rk4 + 0.5 * dt * k2)\n"
+                "    k4 = f(u_rk4 + dt * k3)\n"
+                "    u_rk4 = u_rk4 + (dt / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)\n"
+                "    u_eu = u_eu + dt * f(u_eu)\n"
+                "rk4_norm = round(math.hypot(u_rk4[0], u_rk4[1]), 4)\n"
+                "gap = round(math.hypot(u_rk4[0] - u_eu[0], u_rk4[1] - u_eu[1]), 4)"
             ),
             checkpoints=[
                 f"u0={u0}, dt={dt}, steps={nsteps}",
@@ -517,7 +589,21 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_sun,
         algo_code=(
-            "X = fft(x); dom_k = argmax(|X[1:9]|)+1; E = sum(x^2); r1 = cov1/var0; ma3 = max((x[i]+x[i+1]+x[i+2])/3)"
+            "import numpy as np\n"
+            "\n"
+            "arr = np.asarray(x, dtype=float)\n"
+            "X = np.fft.fft(arr)\n"
+            "mags = np.abs(X)\n"
+            "dom_k = int(np.argmax(mags[1 : len(arr) // 2 + 1]) + 1)\n"
+            "xc = arr - np.mean(arr)\n"
+            "r1 = float(np.sum(xc[:-1] * xc[1:]) / np.sum(xc ** 2))\n"
+            "ma3 = [(arr[i] + arr[i + 1] + arr[i + 2]) / 3.0 for i in range(len(arr) - 2)]\n"
+            "res = {\n"
+            "    'n': len(arr), 'dc_component': round(float(np.real(X[0])), 4),\n"
+            "    'dominant_ac_bin': dom_k, 'dominant_ac_mag': round(float(mags[dom_k]), 4),\n"
+            "    'parseval_energy': round(float(np.sum(arr ** 2)), 4),\n"
+            "    'lag1_autocorr': round(r1, 4), 'max_3tap_ma': round(float(max(ma3)), 4),\n"
+            "}"
         ),
         checkpoints=[f"dc={exp_sun['dc_component']}, dom_k={exp_sun['dominant_ac_bin']}, dom_mag={exp_sun['dominant_ac_mag']}, r1={exp_sun['lag1_autocorr']}"],
         atol=5e-3,
@@ -555,7 +641,19 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_co2,
         algo_code=(
-            "Fit y = intercept + slope*t via OLS; compute R^2 = 1 - SSE/SST; 16-pt DFT dominant AC bin and lag-1 autocorr."
+            "import numpy as np\n"
+            "\n"
+            "arr = np.asarray(y, dtype=float)\n"
+            "t = np.arange(len(arr), dtype=float)\n"
+            "slope, intercept = np.polyfit(t, arr, 1)\n"
+            "y_hat = intercept + slope * t\n"
+            "r2 = 1.0 - float(np.sum((arr - y_hat) ** 2) / np.sum((arr - np.mean(arr)) ** 2))\n"
+            "mags = np.abs(np.fft.fft(arr))\n"
+            "dom_k = int(np.argmax(mags[1 : len(arr) // 2 + 1]) + 1)\n"
+            "xc = arr - np.mean(arr)\n"
+            "r1 = float(np.sum(xc[:-1] * xc[1:]) / np.sum(xc ** 2))\n"
+            "res = {'ols_slope': round(float(slope), 4), 'ols_intercept': round(float(intercept), 4),\n"
+            "       'r_squared': round(r2, 4), 'dominant_ac_bin': dom_k, 'lag1_autocorr': round(r1, 4)}"
         ),
         checkpoints=[f"slope={exp_co2['ols_slope']}, intercept={exp_co2['ols_intercept']}, R2={exp_co2['r_squared']}, dom_bin={exp_co2['dominant_ac_bin']}"],
         atol=5e-3,
@@ -590,7 +688,19 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_tm,
         algo_code=(
-            "y[i] = 0.25*x[i] + 0.5*x[i+1] + 0.25*x[i+2]; argmax(y), mean(y); 16-pt FFT on x."
+            "import numpy as np\n"
+            "\n"
+            "arr = np.asarray(x, dtype=float)\n"
+            "fir = [0.25 * x[i] + 0.5 * x[i + 1] + 0.25 * x[i + 2] for i in range(len(x) - 2)]\n"
+            "mags = np.abs(np.fft.fft(arr))\n"
+            "dom_k = int(np.argmax(mags[1 : len(arr) // 2 + 1]) + 1)\n"
+            "res = {\n"
+            "    'fir_peak_value': round(float(max(fir)), 4),\n"
+            "    'fir_peak_index': int(np.argmax(fir)),\n"
+            "    'fir_mean': round(float(np.mean(fir)), 4),\n"
+            "    'dominant_ac_bin': dom_k,\n"
+            "    'dominant_ac_mag': round(float(mags[dom_k]), 4),\n"
+            "}"
         ),
         checkpoints=[f"fir_peak={exp_tm['fir_peak_value']}@{exp_tm['fir_peak_index']}, dom_bin={exp_tm['dominant_ac_bin']}"],
         atol=5e-3,
@@ -639,7 +749,20 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_v,
         algo_code=(
-            "Loop r=1..4, c=1..4: L = N+S+E+W - 4*C; G = hypot(0.5*(E-W), 0.5*(S-N))."
+            "import math\n"
+            "import numpy as np\n"
+            "\n"
+            "Z = np.asarray(patch, dtype=float)\n"
+            "laps, grads = [], []\n"
+            "for r in range(1, 5):\n"
+            "    for c in range(1, 5):\n"
+            "        laps.append(float(Z[r - 1, c] + Z[r + 1, c] + Z[r, c - 1] + Z[r, c + 1] - 4.0 * Z[r, c]))\n"
+            "        gx = 0.5 * float(Z[r, c + 1] - Z[r, c - 1])\n"
+            "        gy = 0.5 * float(Z[r + 1, c] - Z[r - 1, c])\n"
+            "        grads.append(math.hypot(gx, gy))\n"
+            "res = {'patch_min': round(float(Z.min()), 4), 'patch_max': round(float(Z.max()), 4),\n"
+            "       'max_abs_laplacian': round(max(abs(v) for v in laps), 4),\n"
+            "       'mean_laplacian': round(float(np.mean(laps)), 4), 'max_central_grad_mag': round(max(grads), 4)}"
         ),
         checkpoints=[f"min={exp_v['patch_min']}, max={exp_v['patch_max']}, max|L|={exp_v['max_abs_laplacian']}, maxG={exp_v['max_central_grad_mag']}"],
         atol=5e-3,
@@ -678,7 +801,20 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_ch,
         algo_code=(
-            "xc = x - mean(x); denom = sum(xc^2); r(k) = sum(xc[:-k]*xc[k:])/denom for k in (1,6,12)"
+            "import numpy as np\n"
+            "\n"
+            "arr = np.asarray(x, dtype=float)\n"
+            "xc = arr - np.mean(arr)\n"
+            "denom = float(np.sum(xc ** 2))\n"
+            "ac = {k: float(np.sum(xc[:-k] * xc[k:]) / denom) for k in (1, 6, 12)}\n"
+            "best_lag = max((ac[k], k) for k in (1, 6, 12))[1]\n"
+            "res = {\n"
+            "    'n': len(arr),\n"
+            "    'lag1_autocorr': round(ac[1], 4),\n"
+            "    'lag6_autocorr': round(ac[6], 4),\n"
+            "    'lag12_autocorr': round(ac[12], 4),\n"
+            "    'strongest_positive_lag': best_lag,\n"
+            "}"
         ),
         checkpoints=[f"r1={exp_ch['lag1_autocorr']}, r6={exp_ch['lag6_autocorr']}, r12={exp_ch['lag12_autocorr']}"],
         atol=5e-3,
@@ -715,7 +851,19 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_ema,
         algo_code=(
-            "ema[0]=x[0]; ema[t]=0.3*x[t]+0.7*ema[t-1]; rmse=sqrt(mean((x-ema)^2))"
+            "import math\n"
+            "\n"
+            "alpha = 0.3\n"
+            "ema = [x[0]]\n"
+            "for v in x[1:]:\n"
+            "    ema.append(alpha * v + (1.0 - alpha) * ema[-1])\n"
+            "rmse = math.sqrt(sum((a - b) ** 2 for a, b in zip(x, ema)) / len(x))\n"
+            "res = {\n"
+            "    'ema_final': round(ema[-1], 4),\n"
+            "    'ema_max': round(max(ema), 4),\n"
+            "    'ema_min': round(min(ema), 4),\n"
+            "    'rmse_vs_raw': round(rmse, 4),\n"
+            "}"
         ),
         checkpoints=[f"ema_final={exp_ema['ema_final']}, min={exp_ema['ema_min']}, max={exp_ema['ema_max']}, rmse={exp_ema['rmse_vs_raw']}"],
         atol=5e-3,
@@ -754,7 +902,22 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_fm,
         algo_code=(
-            "trapz = 0.5*(x[0]+x[-1]) + sum(x[1:-1]); rms = sqrt(mean(x^2)); 16-pt FFT; count sign flips."
+            "import math\n"
+            "import numpy as np\n"
+            "\n"
+            "arr = np.asarray(x, dtype=float)\n"
+            "trapz = 0.5 * (x[0] + x[-1]) + sum(x[1:-1])\n"
+            "rms = math.sqrt(sum(v * v for v in x) / len(x))\n"
+            "mags = np.abs(np.fft.fft(arr))\n"
+            "dom_k = int(np.argmax(mags[1 : len(arr) // 2 + 1]) + 1)\n"
+            "zc = sum(1 for i in range(len(x) - 1) if x[i] * x[i + 1] < 0)\n"
+            "res = {\n"
+            "    'trapezoidal_integral': round(trapz, 4),\n"
+            "    'rms_amplitude': round(rms, 4),\n"
+            "    'dominant_ac_bin': dom_k,\n"
+            "    'dominant_ac_mag': round(float(mags[dom_k]), 4),\n"
+            "    'zero_crossings': zc,\n"
+            "}"
         ),
         checkpoints=[f"trapz={exp_fm['trapezoidal_integral']}, rms={exp_fm['rms_amplitude']}, dom_bin={exp_fm['dominant_ac_bin']}, zc={exp_fm['zero_crossings']}"],
         atol=5e-3,
@@ -793,7 +956,17 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_e1,
         algo_code=(
-            "Monotone chain convex hull -> shoelace area, Euclidean perimeter, polygon centroid via signed-area formula."
+            "from shapely.geometry import MultiPoint\n"
+            "\n"
+            "hull = MultiPoint(pts).convex_hull\n"
+            "verts = list(hull.exterior.coords)[:-1]\n"
+            "res = {\n"
+            "    'point_count': len(pts),\n"
+            "    'hull_vertex_count': len(verts),\n"
+            "    'hull_area': round(hull.area, 4),\n"
+            "    'hull_perimeter': round(hull.length, 4),\n"
+            "    'centroid': [round(hull.centroid.x, 4), round(hull.centroid.y, 4)],\n"
+            "}"
         ),
         checkpoints=[f"hull_verts={exp_e1['hull_vertex_count']}, area={exp_e1['hull_area']}, perim={exp_e1['hull_perimeter']}, centroid={exp_e1['centroid']}"],
         atol=5e-3,
@@ -849,7 +1022,20 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_e2,
         algo_code=(
-            "Polygon intersection/union areas + ray-casting point-in-polygon check for each probe."
+            "from shapely.geometry import Point, Polygon\n"
+            "from shapely.ops import unary_union\n"
+            "\n"
+            "pa, pb = Polygon(va), Polygon(vb)\n"
+            "inter = pa.intersection(pb)\n"
+            "union = unary_union([pa, pb])\n"
+            "probes_in = sum(1 for px, py in probes if union.contains(Point(px, py)))\n"
+            "res = {\n"
+            "    'area_a': round(pa.area, 4),\n"
+            "    'area_b': round(pb.area, 4),\n"
+            "    'intersection_area': round(inter.area, 4),\n"
+            "    'union_area': round(union.area, 4),\n"
+            "    'probes_inside_union': probes_in,\n"
+            "}"
         ),
         checkpoints=[f"area_a={exp_e2['area_a']}, area_b={exp_e2['area_b']}, inter={exp_e2['intersection_area']}, union={exp_e2['union_area']}, probes_in={in_union}"],
         atol=5e-3,
@@ -888,7 +1074,20 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_e3,
         algo_code=(
-            "Solve Ax=b; eigenvalues lambda_min, lambda_max -> cond = lambda_max/lambda_min; q = 0.5*x^T A x - b^T x."
+            "import numpy as np\n"
+            "\n"
+            "A = np.asarray(A_mat, dtype=float)\n"
+            "b = np.asarray(b_vec, dtype=float)\n"
+            "x = np.linalg.solve(A, b)\n"
+            "eigs = np.linalg.eigvalsh(A)\n"
+            "q_val = 0.5 * float(x @ A @ x) - float(b @ x)\n"
+            "res = {\n"
+            "    'trace': round(float(np.trace(A)), 4),\n"
+            "    'determinant': round(float(np.linalg.det(A)), 4),\n"
+            "    'condition_number': round(float(eigs[-1] / eigs[0]), 4),\n"
+            "    'x_solution': [round(float(v), 4) for v in x],\n"
+            "    'quadratic_min_value': round(q_val, 4),\n"
+            "}"
         ),
         checkpoints=[f"det={exp_e3['determinant']}, cond={exp_e3['condition_number']}, x={exp_e3['x_solution']}, q={exp_e3['quadratic_min_value']}"],
         atol=5e-3,
@@ -926,7 +1125,23 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_e4,
         algo_code=(
-            "4-step classical RK4 and Forward Euler on Sel'kov system from [0.5, 1.2] with dt=0.25."
+            "import math\n"
+            "import numpy as np\n"
+            "\n"
+            "def f(u):\n"
+            "    x, y = u[0], u[1]\n"
+            "    return np.array([-x + 0.08 * y + (x ** 2) * y, 0.6 - 0.08 * y - (x ** 2) * y])\n"
+            "u_rk4, u_eu = np.array([0.5, 1.2]), np.array([0.5, 1.2])\n"
+            "dt = 0.25\n"
+            "for _ in range(4):\n"
+            "    k1 = f(u_rk4)\n"
+            "    k2 = f(u_rk4 + 0.5 * dt * k1)\n"
+            "    k3 = f(u_rk4 + 0.5 * dt * k2)\n"
+            "    k4 = f(u_rk4 + dt * k3)\n"
+            "    u_rk4 = u_rk4 + (dt / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)\n"
+            "    u_eu = u_eu + dt * f(u_eu)\n"
+            "rk4_norm = round(math.hypot(u_rk4[0], u_rk4[1]), 4)\n"
+            "gap = round(math.hypot(u_rk4[0] - u_eu[0], u_rk4[1] - u_eu[1]), 4)"
         ),
         checkpoints=[f"rk4_mid={[round(v, 4) for v in traj_ev[2]]}, rk4_final={exp_e4['rk4_final_state']}, euler_final={exp_e4['euler_final_state']}"],
         atol=5e-3,
@@ -954,7 +1169,21 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_e5,
         algo_code=(
-            "16-point FFT + Parseval energy + lag-1 sample autocorrelation + 3-tap moving average max."
+            "import numpy as np\n"
+            "\n"
+            "arr = np.asarray(x, dtype=float)\n"
+            "X = np.fft.fft(arr)\n"
+            "mags = np.abs(X)\n"
+            "dom_k = int(np.argmax(mags[1 : len(arr) // 2 + 1]) + 1)\n"
+            "xc = arr - np.mean(arr)\n"
+            "r1 = float(np.sum(xc[:-1] * xc[1:]) / np.sum(xc ** 2))\n"
+            "ma3 = [(arr[i] + arr[i + 1] + arr[i + 2]) / 3.0 for i in range(len(arr) - 2)]\n"
+            "res = {\n"
+            "    'n': len(arr), 'dc_component': round(float(np.real(X[0])), 4),\n"
+            "    'dominant_ac_bin': dom_k, 'dominant_ac_mag': round(float(mags[dom_k]), 4),\n"
+            "    'parseval_energy': round(float(np.sum(arr ** 2)), 4),\n"
+            "    'lag1_autocorr': round(r1, 4), 'max_3tap_ma': round(float(max(ma3)), 4),\n"
+            "}"
         ),
         checkpoints=[f"dc={exp_e5['dc_component']}, dom_k={exp_e5['dominant_ac_bin']}, dom_mag={exp_e5['dominant_ac_mag']}, r1={exp_e5['lag1_autocorr']}"],
         atol=5e-3,
@@ -992,7 +1221,21 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_e6,
         algo_code=(
-            "OLS fit on t=0..15 -> slope, intercept, R^2; 3-tap binomial FIR -> peak value and index."
+            "import numpy as np\n"
+            "\n"
+            "arr = np.asarray(y, dtype=float)\n"
+            "t = np.arange(len(arr), dtype=float)\n"
+            "slope, intercept = np.polyfit(t, arr, 1)\n"
+            "y_hat = intercept + slope * t\n"
+            "r2 = 1.0 - float(np.sum((arr - y_hat) ** 2) / np.sum((arr - np.mean(arr)) ** 2))\n"
+            "fir = [0.25 * y[i] + 0.5 * y[i + 1] + 0.25 * y[i + 2] for i in range(len(y) - 2)]\n"
+            "res = {\n"
+            "    'ols_slope': round(float(slope), 4),\n"
+            "    'ols_intercept': round(float(intercept), 4),\n"
+            "    'r_squared': round(r2, 4),\n"
+            "    'fir_peak_value': round(float(max(fir)), 4),\n"
+            "    'fir_peak_index': int(np.argmax(fir)),\n"
+            "}"
         ),
         checkpoints=[f"slope={exp_e6['ols_slope']}, R2={exp_e6['r_squared']}, fir_peak={exp_e6['fir_peak_value']}@{exp_e6['fir_peak_index']}"],
         atol=5e-3,

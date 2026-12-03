@@ -451,7 +451,20 @@ def _build_all_specs() -> list[dict[str, Any]]:
             ),
             expected=exp_p,
             algo_code=(
-                "Check raw[:8]==b'\\x89PNG\\r\\n\\x1a\\n'; unpack '>I4sIIBBBBB4s' -> length, ctype, w, h, bd, ct, ..., crc."
+                "import struct, zlib\n"
+                "\n"
+                "raw = bytes.fromhex(ihdr_hex)\n"
+                "sig_ok = raw[:8] == b'\\x89PNG\\r\\n\\x1a\\n'\n"
+                "length, ctype_b = struct.unpack('>I4s', raw[8:16])\n"
+                "w, h, bd, ct, comp, filt, inter = struct.unpack('>IIBBBBB', raw[16:29])\n"
+                "crc_got = struct.unpack('>I', raw[29:33])[0]\n"
+                "crc_calc = zlib.crc32(raw[12:29]) & 0xFFFFFFFF\n"
+                "res = {\n"
+                "    'signature_valid': sig_ok and (crc_got == crc_calc),\n"
+                "    'chunk_type': ctype_b.decode('ascii'), 'chunk_length': length,\n"
+                "    'width': w, 'height': h, 'bit_depth': bd, 'color_type': ct,\n"
+                "    'crc32_hex': f'{crc_got:08x}',\n"
+                "}"
             ),
             checkpoints=[
                 f"file={png_name}, len={exp_p['chunk_length']}, dims={exp_p['width']}x{exp_p['height']}, bd={exp_p['bit_depth']}, ct={exp_p['color_type']}, crc={exp_p['crc32_hex']}",
@@ -480,7 +493,18 @@ def _build_all_specs() -> list[dict[str, Any]]:
             ),
             expected=exp_e,
             algo_code=(
-                "Check magic 7f454c46; read bits=64, little-endian; struct.unpack('<HHIQQQIHHHHHH', hdr[16:64])."
+                "import struct\n"
+                "\n"
+                "hdr = bytes.fromhex(hdr_hex)\n"
+                "assert hdr[:4] == b'\\x7fELF'\n"
+                "bits = 64 if hdr[4] == 2 else 32\n"
+                "endian = 'little' if hdr[5] == 1 else 'big'\n"
+                "fmt = ('<' if hdr[5] == 1 else '>') + 'HHIQQQIHHHHHH'\n"
+                "et, em, _ev, entry, phoff, _shoff, _fl, _eh, _phe, phnum, _she, shnum, _idx = struct.unpack(fmt, hdr[16:64])\n"
+                "res = {\n"
+                "    'bits': bits, 'endian': endian, 'e_type': et, 'e_machine': em,\n"
+                "    'e_entry_hex': f'0x{entry:x}', 'e_phoff': phoff, 'e_phnum': phnum, 'e_shnum': shnum,\n"
+                "}"
             ),
             checkpoints=[
                 f"elf={elf_path}, type={exp_e['e_type']}, mach={exp_e['e_machine']}, entry={exp_e['e_entry_hex']}, phnum={exp_e['e_phnum']}, shnum={exp_e['e_shnum']}",
@@ -506,7 +530,17 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected={"values": uleb_vals, "sum_values": sum(uleb_vals)},
         algo_code=(
-            "Loop bytes: acc |= (b & 0x7f) << shift; shift += 7; if not (b & 0x80): emit acc, reset."
+            "data = bytes.fromhex(hex_str)\n"
+            "values = []\n"
+            "acc, shift = 0, 0\n"
+            "for b in data:\n"
+            "    acc |= (b & 0x7F) << shift\n"
+            "    if b & 0x80:\n"
+            "        shift += 7\n"
+            "    else:\n"
+            "        values.append(acc)\n"
+            "        acc, shift = 0, 0\n"
+            "res = {'values': values, 'sum_values': sum(values)}"
         ),
         checkpoints=[f"bytes_len={len(uleb_bytes)}, decoded={uleb_vals}, sum={sum(uleb_vals)}"],
     )
@@ -534,7 +568,24 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected={"zigzag_values": zz_signed, "sleb128_values": sleb_vals, "combined_sum": sum(zz_signed) + sum(sleb_vals)},
         algo_code=(
-            "Decode ULEB128 then (u>>1)^-(u&1) for ZigZag; decode SLEB128 sign-extending bit 6 of last byte."
+            "def decode_uleb(buf):\n"
+            "    out, acc, sh = [], 0, 0\n"
+            "    for b in buf:\n"
+            "        acc |= (b & 0x7F) << sh\n"
+            "        if b & 0x80: sh += 7\n"
+            "        else: out.append(acc); acc, sh = 0, 0\n"
+            "    return out\n"
+            "def decode_sleb(buf):\n"
+            "    out, acc, sh = [], 0, 0\n"
+            "    for b in buf:\n"
+            "        acc |= (b & 0x7F) << sh; sh += 7\n"
+            "        if not (b & 0x80):\n"
+            "            if b & 0x40: acc -= (1 << sh)\n"
+            "            out.append(acc); acc, sh = 0, 0\n"
+            "    return out\n"
+            "zz = [(u >> 1) ^ -(u & 1) for u in decode_uleb(bytes.fromhex(zz_hex))]\n"
+            "sl = decode_sleb(bytes.fromhex(sleb_hex))\n"
+            "res = {'zigzag_values': zz, 'sleb128_values': sl, 'combined_sum': sum(zz) + sum(sl)}"
         ),
         checkpoints=[f"zz={zz_signed}, sleb={sleb_vals}, sum={sum(zz_signed)+sum(sleb_vals)}"],
     )
@@ -574,7 +625,21 @@ def _build_all_specs() -> list[dict[str, Any]]:
             ),
             expected=exp_pb,
             algo_code=(
-                "Read ULEB128 tag -> fnum=tag>>3, wt=tag&7; switch wt: 0=uleb128, 2=len+utf8, 5=le32."
+                "import struct\n"
+                "\n"
+                "def read_varint(buf, i):\n"
+                "    acc, sh = 0, 0\n"
+                "    while True:\n"
+                "        b = buf[i]; i += 1; acc |= (b & 0x7F) << sh\n"
+                "        if not (b & 0x80): return acc, i\n"
+                "        sh += 7\n"
+                "buf, i, out = bytes.fromhex(pb_hex), 0, {}\n"
+                "while i < len(buf):\n"
+                "    tag, i = read_varint(buf, i)\n"
+                "    fn, wt = tag >> 3, tag & 7\n"
+                "    if wt == 0: out[f'field_{fn}_varint'], i = read_varint(buf, i)\n"
+                "    elif wt == 2: n, i = read_varint(buf, i); out[f'field_{fn}_str'] = buf[i:i+n].decode('utf-8'); i += n\n"
+                "    elif wt == 5: out[f'field_{fn}_fixed32'] = struct.unpack('<I', buf[i:i+4])[0]; i += 4"
             ),
             checkpoints=[f"wire_bytes={len(bytes.fromhex(pb_hex))}, decoded={exp_pb}"],
         )
@@ -612,7 +677,25 @@ def _build_all_specs() -> list[dict[str, Any]]:
             ),
             expected=cobj,
             algo_code=(
-                "Recursive CBOR reader parsing major=b>>5, ai=b&31 and reading 0/1/2/4-byte argument."
+                "import struct\n"
+                "\n"
+                "def decode_cbor(buf, i=0):\n"
+                "    b = buf[i]; i += 1; maj, ai = b >> 5, b & 31\n"
+                "    if ai < 24: val = ai\n"
+                "    elif ai == 24: val, i = buf[i], i + 1\n"
+                "    elif ai == 25: val, i = struct.unpack('>H', buf[i:i+2])[0], i + 2\n"
+                "    else: val, i = struct.unpack('>I', buf[i:i+4])[0], i + 4\n"
+                "    if maj in (0, 1): return (val if maj == 0 else -1 - val), i\n"
+                "    if maj == 3: return buf[i:i+val].decode('utf-8'), i + val\n"
+                "    if maj == 4:\n"
+                "        arr = []\n"
+                "        for _ in range(val): item, i = decode_cbor(buf, i); arr.append(item)\n"
+                "        return arr, i\n"
+                "    if maj == 5:\n"
+                "        mp = {}\n"
+                "        for _ in range(val): k, i = decode_cbor(buf, i); v, i = decode_cbor(buf, i); mp[k] = v\n"
+                "        return mp, i\n"
+                "    return {20: False, 21: True, 22: None}[ai], i"
             ),
             checkpoints=[f"cbor_len={len(bytes.fromhex(chex))}, decoded={cobj}"],
         )
@@ -648,7 +731,24 @@ def _build_all_specs() -> list[dict[str, Any]]:
             ),
             expected=mobj,
             algo_code=(
-                "Recursive MessagePack reader dispatching on leading format byte."
+                "import struct\n"
+                "\n"
+                "def decode_mp(buf, i=0):\n"
+                "    b = buf[i]; i += 1\n"
+                "    if b <= 0x7F: return b, i\n"
+                "    if b >= 0xE0: return b - 256, i\n"
+                "    if 0xA0 <= b <= 0xBF: n = b & 0x1F; return buf[i:i+n].decode('utf-8'), i + n\n"
+                "    if 0x90 <= b <= 0x9F:\n"
+                "        arr = []\n"
+                "        for _ in range(b & 0x0F): v, i = decode_mp(buf, i); arr.append(v)\n"
+                "        return arr, i\n"
+                "    if 0x80 <= b <= 0x8F:\n"
+                "        mp = {}\n"
+                "        for _ in range(b & 0x0F): k, i = decode_mp(buf, i); v, i = decode_mp(buf, i); mp[k] = v\n"
+                "        return mp, i\n"
+                "    if b in (0xC0, 0xC2, 0xC3): return {0xC0: None, 0xC2: False, 0xC3: True}[b], i\n"
+                "    fmt, sz = {0xCC: ('B', 1), 0xCD: ('>H', 2), 0xD0: ('b', 1), 0xD1: ('>h', 2)}[b]\n"
+                "    return struct.unpack(fmt, buf[i:i+sz])[0], i + sz"
             ),
             checkpoints=[f"mp_len={len(bytes.fromhex(mhex))}, decoded={mobj}"],
         )
@@ -679,7 +779,25 @@ def _build_all_specs() -> list[dict[str, Any]]:
             ),
             expected=exp_d,
             algo_code=(
-                "Parse 12B header; implement read_name(buf, off) following 0xC0 pointers; parse question & RRs."
+                "import struct\n"
+                "\n"
+                "def read_name(buf, off):\n"
+                "    labs, jumped, next_off = [], False, off\n"
+                "    while buf[off] != 0:\n"
+                "        if (buf[off] & 0xC0) == 0xC0:\n"
+                "            if not jumped: next_off = off + 2; jumped = True\n"
+                "            off = ((buf[off] & 0x3F) << 8) | buf[off + 1]\n"
+                "        else:\n"
+                "            n = buf[off]; labs.append(buf[off+1:off+1+n].decode('ascii')); off += 1 + n\n"
+                "    return '.'.join(labs), (next_off if jumped else off + 1)\n"
+                "buf = bytes.fromhex(pkt_hex)\n"
+                "txid, flags, qd, an, _ns, _ar = struct.unpack('>HHHHHH', buf[:12])\n"
+                "qname, off = read_name(buf, 12); qtype, _qcls = struct.unpack('>HH', buf[off:off+4]); off += 4\n"
+                "answers = []\n"
+                "for _ in range(an):\n"
+                "    nm, off = read_name(buf, off); rtype, _rcls, ttl, rdlen = struct.unpack('>HHIH', buf[off:off+10]); off += 10\n"
+                "    rdata = '.'.join(str(x) for x in buf[off:off+4]) if rtype == 1 else read_name(buf, off)[0]\n"
+                "    answers.append({'name': nm, 'type': {1: 'A', 5: 'CNAME'}[rtype], 'ttl': ttl, 'data': rdata}); off += rdlen"
             ),
             checkpoints=[f"pkt_len={len(pkt)}, txid={exp_d['txid_hex']}, qname={qn}, answers={exp_d['answers']}"],
         )
@@ -717,7 +835,23 @@ def _build_all_specs() -> list[dict[str, Any]]:
             ),
             expected=exp_h,
             algo_code=(
-                "Loop: read size line before ';', parse hex size; if 0 break; slice size bytes + skip CRLF; parse trailer lines."
+                "i, body_parts, sizes, trailers = 0, [], [], {}\n"
+                "while True:\n"
+                "    eol = raw_stream.index('\\r\\n', i)\n"
+                "    size_hex = raw_stream[i:eol].split(';', 1)[0].strip()\n"
+                "    sz = int(size_hex, 16)\n"
+                "    i = eol + 2\n"
+                "    if sz == 0:\n"
+                "        break\n"
+                "    sizes.append(sz)\n"
+                "    body_parts.append(raw_stream[i : i + sz])\n"
+                "    i += sz + 2\n"
+                "for line in raw_stream[i:].split('\\r\\n'):\n"
+                "    if not line: break\n"
+                "    k, v = line.split(':', 1)\n"
+                "    trailers[k.strip()] = v.strip()\n"
+                "body = ''.join(body_parts)\n"
+                "res = {'body': body, 'body_bytes': len(body), 'chunk_sizes': sizes, 'trailers': trailers}"
             ),
             checkpoints=[f"sizes={exp_h['chunk_sizes']}, body={exp_h['body']!r}, trailers={exp_h['trailers']}"],
         )
@@ -747,7 +881,25 @@ def _build_all_specs() -> list[dict[str, Any]]:
             ),
             expected=exp_cr,
             algo_code=(
-                "Expand 5 cron fields into valid sets; advance minute-by-minute from start+1m collecting 5 matches."
+                "from datetime import datetime, timedelta, timezone\n"
+                "\n"
+                "def expand(spec, lo, hi, is_dow=False):\n"
+                "    vals = set()\n"
+                "    for part in spec.split(','):\n"
+                "        base, step = (part.split('/', 1)[0], int(part.split('/', 1)[1])) if '/' in part else (part, 1)\n"
+                "        a, b = (lo, hi) if base == '*' else (tuple(map(int, base.split('-'))) if '-' in base else (int(base), int(base)))\n"
+                "        for v in range(a, b + 1, step): vals.add(0 if (is_dow and v == 7) else v)\n"
+                "    return vals\n"
+                "f_min, f_hr, f_dom, f_mon, f_dow = expr.split()\n"
+                "mins, hrs, doms, mons, dows = expand(f_min,0,59), expand(f_hr,0,23), expand(f_dom,1,31), expand(f_mon,1,12), expand(f_dow,0,7,True)\n"
+                "cur = datetime.strptime(start_iso, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc) + timedelta(minutes=1)\n"
+                "hits = []\n"
+                "while len(hits) < 5:\n"
+                "    dom_ok, dow_ok = cur.day in doms, ((cur.weekday() + 1) % 7) in dows\n"
+                "    day_ok = (dom_ok and dow_ok) if (f_dom == '*' or f_dow == '*') else (dom_ok or dow_ok)\n"
+                "    if cur.month in mons and day_ok and cur.hour in hrs and cur.minute in mins:\n"
+                "        hits.append(cur.strftime('%Y-%m-%dT%H:%M:%SZ'))\n"
+                "    cur += timedelta(minutes=1)"
             ),
             checkpoints=[f"expr={expr!r}, first={hits[0]}, last={hits[-1]}"],
         )
@@ -791,7 +943,22 @@ def _build_all_specs() -> list[dict[str, Any]]:
             ),
             expected=exp_sv,
             algo_code=(
-                "Exclude versions with '-'; test every comparator (^, ~, >=, <, !=) on (maj, min, pat) tuples."
+                "def parse_sv(v):\n"
+                "    main, *pre = v.split('-', 1)\n"
+                "    return tuple(int(x) for x in main.split('.')), bool(pre)\n"
+                "def match_one(tup, c):\n"
+                "    if c.startswith('^'):\n"
+                "        a, b, p = parse_sv(c[1:])[0]\n"
+                "        hi = (a + 1, 0, 0) if a > 0 else ((0, b + 1, 0) if b > 0 else (0, 0, p + 1))\n"
+                "        return (a, b, p) <= tup < hi\n"
+                "    if c.startswith('~'):\n"
+                "        a, b, p = parse_sv(c[1:])[0]\n"
+                "        return (a, b, p) <= tup < (a, b + 1, 0)\n"
+                "    for op, fn in (('>=', lambda x, y: x >= y), ('<=', lambda x, y: x <= y), ('!=', lambda x, y: x != y), ('>', lambda x, y: x > y), ('<', lambda x, y: x < y)):\n"
+                "        if c.startswith(op): return fn(tup, parse_sv(c[len(op):])[0])\n"
+                "    return True\n"
+                "matched = sorted([v for v in vers if not parse_sv(v)[1] and all(match_one(parse_sv(v)[0], c) for c in cons)], key=lambda s: parse_sv(s)[0])\n"
+                "res = {'matching_versions': matched, 'highest_match': matched[-1] if matched else None, 'match_count': len(matched)}"
             ),
             checkpoints=[f"cons={cons}, matched={matched}, highest={exp_sv['highest_match']}"],
         )
@@ -823,7 +990,19 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_c1,
         algo_code=(
-            "mask = (0xffffffff << (32-26)) & 0xffffffff; size = 64 -> [64..127], usable [65..126] (62 hosts)."
+            "import ipaddress\n"
+            "\n"
+            "net = ipaddress.IPv4Network('198.51.100.64/26')\n"
+            "res = {\n"
+            "    'network_address': str(net.network_address),\n"
+            "    'broadcast_address': str(net.broadcast_address),\n"
+            "    'netmask': str(net.netmask),\n"
+            "    'usable_host_count': net.num_addresses - 2,\n"
+            "    'first_usable': str(net.network_address + 1),\n"
+            "    'last_usable': str(net.broadcast_address - 1),\n"
+            "    'contains_198_51_100_126': ipaddress.IPv4Address('198.51.100.126') in net,\n"
+            "    'contains_198_51_100_128': ipaddress.IPv4Address('198.51.100.128') in net,\n"
+            "}"
         ),
         checkpoints=[f"net={exp_c1['network_address']}..{exp_c1['broadcast_address']}, usable={exp_c1['usable_host_count']}"],
     )
@@ -862,7 +1041,18 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_c2,
         algo_code=(
-            "For each IP find all matching CIDR prefixes and pick the one with largest prefixlen."
+            "import ipaddress\n"
+            "\n"
+            "parsed = [(ipaddress.IPv4Network(cidr), gw) for cidr, gw in routes]\n"
+            "next_hops = {}\n"
+            "for qip in queries_ip:\n"
+            "    addr = ipaddress.IPv4Address(qip)\n"
+            "    best_gw = max(\n"
+            "        ((net.prefixlen, gw) for net, gw in parsed if addr in net),\n"
+            "        key=lambda item: item[0],\n"
+            "    )[1]\n"
+            "    next_hops[qip] = best_gw\n"
+            "res = {'next_hops': next_hops}"
         ),
         checkpoints=[f"next_hops={lpm_out}"],
     )
@@ -897,7 +1087,18 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_jwt,
         algo_code=(
-            "Split on '.'; pad each of parts[0], parts[1] to multiple of 4 with '='; base64url decode & JSON parse."
+            "import base64, json\n"
+            "\n"
+            "def b64url_json(seg):\n"
+            "    pad = '=' * ((4 - len(seg) % 4) % 4)\n"
+            "    return json.loads(base64.urlsafe_b64decode(seg + pad).decode('utf-8'))\n"
+            "parts = token.split('.')\n"
+            "hdr = b64url_json(parts[0])\n"
+            "pay = b64url_json(parts[1])\n"
+            "res = {\n"
+            "    'alg': hdr['alg'], 'kid': hdr['kid'], 'sub': pay['sub'],\n"
+            "    'ttl_seconds': pay['exp'] - pay['iat'], 'roles': pay['roles'],\n"
+            "}"
         ),
         checkpoints=[f"header={jwt_hdr}, payload={jwt_pay}, ttl={exp_jwt['ttl_seconds']}"],
     )
@@ -936,7 +1137,25 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_der,
         algo_code=(
-            "Parse tag+len+val recursively for 0x30 -> [0x02, 0x0c, 0x01]; unpack 5-bit Base32 alphabet to 8-bit bytes."
+            "import base64\n"
+            "\n"
+            "def read_tlv(buf, off):\n"
+            "    tag, ln = buf[off], buf[off + 1]; off += 2\n"
+            "    if ln & 0x80:\n"
+            "        nb = ln & 0x7F; ln = int.from_bytes(buf[off:off+nb], 'big'); off += nb\n"
+            "    return tag, buf[off:off+ln], off + ln\n"
+            "raw = bytes.fromhex(der_hex)\n"
+            "tag0, seq_body, _ = read_tlv(raw, 0)\n"
+            "_, v_int, off = read_tlv(seq_body, 0)\n"
+            "_, v_str, off = read_tlv(seq_body, off)\n"
+            "_, v_bool, _ = read_tlv(seq_body, off)\n"
+            "res = {\n"
+            "    'sequence_length': len(seq_body),\n"
+            "    'integer_value': int.from_bytes(v_int, 'big', signed=True),\n"
+            "    'utf8_string': v_str.decode('utf-8'),\n"
+            "    'boolean_value': v_bool != b'\\x00',\n"
+            "    'base32_decoded_ascii': base64.b32decode(b32_str).decode('ascii'),\n"
+            "}"
         ),
         checkpoints=[f"der_hex={der_seq.hex()}, b32={b32_str} -> TINKER51"],
     )
@@ -974,7 +1193,20 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_e1,
         algo_code=(
-            "Verify PNG magic; unpack IHDR '>I4sIIBBBBB4s' -> width, height, bit_depth, color_type, crc32."
+            "import struct, zlib\n"
+            "\n"
+            "raw = bytes.fromhex(ihdr_hex)\n"
+            "sig_ok = raw[:8] == b'\\x89PNG\\r\\n\\x1a\\n'\n"
+            "length, ctype_b = struct.unpack('>I4s', raw[8:16])\n"
+            "w, h, bd, ct, comp, filt, inter = struct.unpack('>IIBBBBB', raw[16:29])\n"
+            "crc_got = struct.unpack('>I', raw[29:33])[0]\n"
+            "crc_calc = zlib.crc32(raw[12:29]) & 0xFFFFFFFF\n"
+            "res = {\n"
+            "    'signature_valid': sig_ok and (crc_got == crc_calc),\n"
+            "    'chunk_type': ctype_b.decode('ascii'), 'chunk_length': length,\n"
+            "    'width': w, 'height': h, 'bit_depth': bd, 'color_type': ct,\n"
+            "    'crc32_hex': f'{crc_got:08x}',\n"
+            "}"
         ),
         checkpoints=[f"ffox dims={exp_e1['width']}x{exp_e1['height']}, bd={exp_e1['bit_depth']}, ct={exp_e1['color_type']}, crc={exp_e1['crc32_hex']}"],
     )
@@ -998,7 +1230,18 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_e2,
         algo_code=(
-            "Check ELF magic; unpack little-endian ELF64 fields from bytes 16..64."
+            "import struct\n"
+            "\n"
+            "hdr = bytes.fromhex(hdr_hex)\n"
+            "assert hdr[:4] == b'\\x7fELF'\n"
+            "bits = 64 if hdr[4] == 2 else 32\n"
+            "endian = 'little' if hdr[5] == 1 else 'big'\n"
+            "fmt = ('<' if hdr[5] == 1 else '>') + 'HHIQQQIHHHHHH'\n"
+            "et, em, _ev, entry, phoff, _shoff, _fl, _eh, _phe, phnum, _she, shnum, _idx = struct.unpack(fmt, hdr[16:64])\n"
+            "res = {\n"
+            "    'bits': bits, 'endian': endian, 'e_type': et, 'e_machine': em,\n"
+            "    'e_entry_hex': f'0x{entry:x}', 'e_phoff': phoff, 'e_phnum': phnum, 'e_shnum': shnum,\n"
+            "}"
         ),
         checkpoints=[f"uname type={exp_e2['e_type']}, mach={exp_e2['e_machine']}, entry={exp_e2['e_entry_hex']}, phnum={exp_e2['e_phnum']}, shnum={exp_e2['e_shnum']}"],
     )
@@ -1021,7 +1264,25 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_e3,
         algo_code=(
-            "Parse 12B header; resolve recursive 0xC0 pointers for Question, CNAME RR, and A RR."
+            "import struct\n"
+            "\n"
+            "def read_name(buf, off):\n"
+            "    labs, jumped, next_off = [], False, off\n"
+            "    while buf[off] != 0:\n"
+            "        if (buf[off] & 0xC0) == 0xC0:\n"
+            "            if not jumped: next_off = off + 2; jumped = True\n"
+            "            off = ((buf[off] & 0x3F) << 8) | buf[off + 1]\n"
+            "        else:\n"
+            "            n = buf[off]; labs.append(buf[off+1:off+1+n].decode('ascii')); off += 1 + n\n"
+            "    return '.'.join(labs), (next_off if jumped else off + 1)\n"
+            "buf = bytes.fromhex(pkt_hex)\n"
+            "txid, flags, qd, an, _ns, _ar = struct.unpack('>HHHHHH', buf[:12])\n"
+            "qname, off = read_name(buf, 12); qtype, _qcls = struct.unpack('>HH', buf[off:off+4]); off += 4\n"
+            "answers = []\n"
+            "for _ in range(an):\n"
+            "    nm, off = read_name(buf, off); rtype, _rcls, ttl, rdlen = struct.unpack('>HHIH', buf[off:off+10]); off += 10\n"
+            "    rdata = '.'.join(str(x) for x in buf[off:off+4]) if rtype == 1 else read_name(buf, off)[0]\n"
+            "    answers.append({'name': nm, 'type': {1: 'A', 5: 'CNAME'}[rtype], 'ttl': ttl, 'data': rdata}); off += rdlen"
         ),
         checkpoints=[f"txid={exp_e3['txid_hex']}, answers={exp_e3['answers']}"],
     )
@@ -1050,7 +1311,25 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_e4,
         algo_code=(
-            "Decode RFC 8949 CBOR object + ULEB128 ZigZag stream and sum decoded signed deltas."
+            "import struct\n"
+            "\n"
+            "def decode_cbor(buf, i=0):\n"
+            "    b = buf[i]; i += 1; maj, ai = b >> 5, b & 31\n"
+            "    val = ai if ai < 24 else (buf[i] if ai == 24 else struct.unpack('>H', buf[i:i+2])[0])\n"
+            "    i += 0 if ai < 24 else (1 if ai == 24 else 2)\n"
+            "    if maj in (0, 1): return (val if maj == 0 else -1 - val), i\n"
+            "    if maj == 3: return buf[i:i+val].decode('utf-8'), i + val\n"
+            "    if maj in (4, 5):\n"
+            "        items = []\n"
+            "        for _ in range(val * (2 if maj == 5 else 1)): it, i = decode_cbor(buf, i); items.append(it)\n"
+            "        return (dict(zip(items[::2], items[1::2])) if maj == 5 else items), i\n"
+            "    return {20: False, 21: True, 22: None}[ai], i\n"
+            "cbor_obj, _ = decode_cbor(bytes.fromhex(cbor_hex))\n"
+            "zz, acc, sh = [], 0, 0\n"
+            "for b in bytes.fromhex(zz_hex):\n"
+            "    acc |= (b & 0x7F) << sh\n"
+            "    if b & 0x80: sh += 7\n"
+            "    else: zz.append((acc >> 1) ^ -(acc & 1)); acc, sh = 0, 0"
         ),
         checkpoints=[f"cbor={ev_cbor_obj}, zz={ev_zz_vals}, sum={sum(ev_zz_vals)}"],
     )
@@ -1077,7 +1356,19 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_e5,
         algo_code=(
-            "Filter out prereleases; enforce ^1.11.0 (<2.0.0), >=1.11.4, <1.14.0, !=1.13.0."
+            "def parse_sv(v):\n"
+            "    main, *pre = v.split('-', 1)\n"
+            "    return tuple(int(x) for x in main.split('.')), bool(pre)\n"
+            "def match_one(tup, c):\n"
+            "    if c.startswith('^'):\n"
+            "        a, b, p = parse_sv(c[1:])[0]\n"
+            "        hi = (a + 1, 0, 0) if a > 0 else ((0, b + 1, 0) if b > 0 else (0, 0, p + 1))\n"
+            "        return (a, b, p) <= tup < hi\n"
+            "    for op, fn in (('>=', lambda x, y: x >= y), ('<=', lambda x, y: x <= y), ('!=', lambda x, y: x != y), ('>', lambda x, y: x > y), ('<', lambda x, y: x < y)):\n"
+            "        if c.startswith(op): return fn(tup, parse_sv(c[len(op):])[0])\n"
+            "    return True\n"
+            "matched = sorted([v for v in vers if not parse_sv(v)[1] and all(match_one(parse_sv(v)[0], c) for c in cons)], key=lambda s: parse_sv(s)[0])\n"
+            "res = {'matching_versions': matched, 'highest_match': matched[-1], 'match_count': len(matched)}"
         ),
         checkpoints=[f"matched={ev_m}, highest={ev_m[-1]}"],
     )
@@ -1104,7 +1395,22 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_e6,
         algo_code=(
-            "2024 is a leap year (Feb has 29 days); match 23:30 on days 28-31 of Feb & Mar: Feb 28, Feb 29, Mar 28, Mar 29, Mar 30."
+            "from datetime import datetime, timedelta, timezone\n"
+            "\n"
+            "def expand(spec, lo, hi):\n"
+            "    vals = set()\n"
+            "    for part in spec.split(','):\n"
+            "        a, b = (lo, hi) if part == '*' else (tuple(map(int, part.split('-'))) if '-' in part else (int(part), int(part)))\n"
+            "        vals.update(range(a, b + 1))\n"
+            "    return vals\n"
+            "f_min, f_hr, f_dom, f_mon, _f_dow = expr.split()\n"
+            "mins, hrs, doms, mons = expand(f_min, 0, 59), expand(f_hr, 0, 23), expand(f_dom, 1, 31), expand(f_mon, 1, 12)\n"
+            "cur = datetime.strptime(start_iso, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc) + timedelta(minutes=1)\n"
+            "hits = []\n"
+            "while len(hits) < 5:\n"
+            "    if cur.month in mons and cur.day in doms and cur.hour in hrs and cur.minute in mins:\n"
+            "        hits.append(cur.strftime('%Y-%m-%dT%H:%M:%SZ'))\n"
+            "    cur += timedelta(minutes=1)"
         ),
         checkpoints=[f"hits={ev_cron_hits}"],
     )

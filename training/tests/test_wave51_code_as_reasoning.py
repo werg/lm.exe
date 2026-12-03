@@ -5,9 +5,11 @@ Comprehensive Code-as-Reasoning-Step (Self-Synthesized Computation & Problem-to-
 
 from __future__ import annotations
 
+import ast
 from collections import Counter
 import json
 from pathlib import Path
+import re
 import sys
 import unittest
 from typing import Any
@@ -185,6 +187,37 @@ class TestWave51CodeAsReasoning(unittest.TestCase):
                 t_user = next(str(m.get("content") or "") for m in t_msgs if m.get("role") == "user")
                 self.assertIn("<source_oracle>", t_user)
                 self.assertIn("<hidden_source", t_user)
+
+    def test_all_single_turn_mechanistic_trace_python_blocks_ast_parse(self) -> None:
+        single_rows = [r for r in self.all_rows if r["track"] != TRACK_51E]
+        self.assertEqual(len(single_rows), 130)
+        py_fence_re = re.compile(r"```python\s*\n(.*?)\n```", re.DOTALL)
+        trace_tag_re = re.compile(r"<mechanistic_trace>\s*(.*?)\s*</mechanistic_trace>", re.DOTALL)
+
+        checked_rows = 0
+        checked_blocks = 0
+        for r in single_rows:
+            msgs = r["messages"]
+            hint = build_privileged_hint_text(msgs, turn_msg_index=len(msgs) - 1, row=r)
+            tag_match = trace_tag_re.search(hint)
+            self.assertIsNotNone(tag_match, f"Missing <mechanistic_trace> block in hint for {r['id']}")
+            trace_body = tag_match.group(1)
+            blocks = [m.group(1).strip() for m in py_fence_re.finditer(trace_body) if m.group(1).strip()]
+            self.assertGreaterEqual(len(blocks), 1, f"No ```python block inside <mechanistic_trace> on {r['id']}")
+            for idx, blk in enumerate(blocks):
+                try:
+                    tree = ast.parse(blk)
+                except SyntaxError as exc:
+                    self.fail(
+                        f"Invalid Python syntax in <mechanistic_trace> block #{idx} on {r['id']} "
+                        f"({r['track']}): {exc.msg} at line {exc.lineno}\n{blk}"
+                    )
+                self.assertGreater(len(tree.body), 0, f"Empty AST body in block #{idx} on {r['id']}")
+                checked_blocks += 1
+            checked_rows += 1
+
+        self.assertEqual(checked_rows, 130)
+        self.assertGreaterEqual(checked_blocks, 130)
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ live Bridge replay verifier (Track 51E), and TmlV0Renderer 65K tokenization dry-
 
 from __future__ import annotations
 
+import ast
 from collections import Counter
 import concurrent.futures
 import copy
@@ -823,9 +824,13 @@ def audit_opsd_hints(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     )
 
     mechanistic_ok = 0
+    python_code_ast_ok = 0
+    python_code_ast_total = 0
     spec_to_exec_oracle_ok = 0
     spec_to_exec_total = 0
     failures: list[str] = []
+
+    py_fence_re = re.compile(r"```python\s*\n(.*?)\n```", re.DOTALL)
 
     for r in rows:
         rid = str(r.get("id") or "")
@@ -856,6 +861,27 @@ def audit_opsd_hints(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
             failures.append(f"{rid}:hint_leaked_into_student_prompt")
             continue
 
+        if r.get("track") != TRACK_51E:
+            python_code_ast_total += 1
+            py_blocks = [m.group(1).strip() for m in py_fence_re.finditer(tr) if m.group(1).strip()]
+            if not py_blocks:
+                failures.append(f"{rid}:missing_python_code_block_in_mechanistic_trace")
+                continue
+            ast_err = None
+            for blk in py_blocks:
+                try:
+                    tree = ast.parse(blk)
+                    if not tree.body:
+                        ast_err = "empty_ast_body"
+                        break
+                except SyntaxError as exc:
+                    ast_err = f"{exc.msg}@line{exc.lineno}"
+                    break
+            if ast_err is not None:
+                failures.append(f"{rid}:invalid_python_code_block({ast_err})")
+                continue
+            python_code_ast_ok += 1
+
         mechanistic_ok += 1
 
         if r.get("track") == TRACK_51E:
@@ -881,12 +907,15 @@ def audit_opsd_hints(rows: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     passed = (
         len(failures) == 0
         and mechanistic_ok == len(rows)
+        and python_code_ast_ok == python_code_ast_total
         and spec_to_exec_oracle_ok == spec_to_exec_total
     )
     return {
         "passed": passed,
         "total_rows": len(rows),
         "mechanistic_trace_ok": mechanistic_ok,
+        "python_code_ast_total": python_code_ast_total,
+        "python_code_ast_ok": python_code_ast_ok,
         "spec_to_exec_total": spec_to_exec_total,
         "spec_to_exec_oracle_ok": spec_to_exec_oracle_ok,
         "failures": failures[:20],

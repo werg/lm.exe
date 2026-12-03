@@ -304,8 +304,19 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp1,
         algo_code=(
-            "hq = min_heap([u for u in nodes if indeg[u]==0]); depth = {u:0}\n"
-            "while hq: u=heappop(hq); order.append(u); relax depth[v]=max(depth[v], depth[u]+1)"
+            "import heapq\n"
+            "\n"
+            "hq = [u for u in nodes if indeg[u] == 0]\n"
+            "heapq.heapify(hq)\n"
+            "order, depth = [], {u: 0 for u in nodes}\n"
+            "while hq:\n"
+            "    u = heapq.heappop(hq)\n"
+            "    order.append(u)\n"
+            "    for v in sorted(adj[u]):\n"
+            "        depth[v] = max(depth[v], depth[u] + 1)\n"
+            "        indeg[v] -= 1\n"
+            "        if indeg[v] == 0:\n"
+            "            heapq.heappush(hq, v)"
         ),
         checkpoints=[
             f"nodes={len(dag_node_names)}, edges={len(raw_dag_edges)}, sources={exp1['zero_indegree_count']}",
@@ -359,7 +370,23 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp2,
         algo_code=(
-            "Run Tarjan DFS maintaining disc[u], low[u], on_stack; pop component whenever low[u]==disc[u]."
+            "disc, low, stack, on_stk, comps, timer = {}, {}, [], set(), [], [0]\n"
+            "def dfs(u):\n"
+            "    disc[u] = low[u] = timer[0]; timer[0] += 1\n"
+            "    stack.append(u); on_stk.add(u)\n"
+            "    for v in adj[u]:\n"
+            "        if v not in disc:\n"
+            "            dfs(v); low[u] = min(low[u], low[v])\n"
+            "        elif v in on_stk:\n"
+            "            low[u] = min(low[u], disc[v])\n"
+            "    if low[u] == disc[u]:\n"
+            "        comp = []\n"
+            "        while True:\n"
+            "            w = stack.pop(); on_stk.remove(w); comp.append(w)\n"
+            "            if w == u: break\n"
+            "        comps.append(sorted(comp))\n"
+            "for u in nodes:\n"
+            "    if u not in disc: dfs(u)"
         ),
         checkpoints=[
             f"nodes={len(scc_nodes)}, edges={len(scc_edges)}, scc_count={len(comps)}",
@@ -407,8 +434,18 @@ def _build_all_specs() -> list[dict[str, Any]]:
             "sink_nodes": sinks,
         },
         algo_code=(
-            "for u in nodes: desc[u] = bfs_reachable(u) - {u}\n"
-            "total_pairs = sum(len(desc[u])); sinks = [u for u if outdeg[u]==0]"
+            "from collections import deque\n"
+            "\n"
+            "desc = {}\n"
+            "for u in nodes:\n"
+            "    seen, q = set(), deque(adj[u])\n"
+            "    while q:\n"
+            "        cur = q.popleft()\n"
+            "        if cur not in seen:\n"
+            "            seen.add(cur); q.extend(adj[cur])\n"
+            "    desc[u] = seen - {u}\n"
+            "total_pairs = sum(len(v) for v in desc.values())\n"
+            "sinks = sorted(u for u in nodes if not adj[u])"
         ),
         checkpoints=[
             f"total_pairs={sum(reach_counts.values())}, sinks={sinks}",
@@ -566,7 +603,22 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp6,
         algo_code=(
-            "diameter = double-BFS longest path; lca(u,v) = walk ancestors to root; dist(u,v) = depth[u]+depth[v]-2*depth[lca]"
+            "from collections import deque\n"
+            "\n"
+            "def bfs_dist(start):\n"
+            "    d, q = {start: 0}, deque([start])\n"
+            "    while q:\n"
+            "        u = q.popleft()\n"
+            "        for v in und_adj[u]:\n"
+            "            if v not in d: d[v] = d[u] + 1; q.append(v)\n"
+            "    return d\n"
+            "far1 = max(bfs_dist(root).items(), key=lambda kv: kv[1])[0]\n"
+            "diam = max(bfs_dist(far1).values())\n"
+            "def lca(u, v):\n"
+            "    anc = set()\n"
+            "    while u is not None: anc.add(u); u = parent.get(u)\n"
+            "    while v not in anc: v = parent[v]\n"
+            "    return v"
         ),
         checkpoints=[
             f"diameter={diam}, queries={lca_pairs}",
@@ -640,7 +692,18 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp8,
         algo_code=(
-            "dp[i][c] = max(dp[i-1][c], dp[i-1][c-w] + v if w<=c else 0); backtrack chosen items"
+            "n = len(items)\n"
+            "dp = [[0] * (cap + 1) for _ in range(n + 1)]\n"
+            "for i in range(1, n + 1):\n"
+            "    nm, wt, val = items[i - 1]\n"
+            "    for c in range(cap + 1):\n"
+            "        dp[i][c] = dp[i - 1][c]\n"
+            "        if wt <= c:\n"
+            "            dp[i][c] = max(dp[i][c], dp[i - 1][c - wt] + val)\n"
+            "chosen, c = [], cap\n"
+            "for i in range(n, 0, -1):\n"
+            "    if dp[i][c] != dp[i - 1][c]:\n"
+            "        chosen.append(items[i - 1][0]); c -= items[i - 1][1]"
         ),
         checkpoints=[
             f"n_items={len(ks_items)}, cap={ks_cap}, max_val={ks_val}",
@@ -701,8 +764,18 @@ def _build_all_specs() -> list[dict[str, Any]]:
             "sum_all_distances": int(sum(all_dists.values())),
         },
         algo_code=(
-            "dist = {src: 0}; pq = [(0, src)]\n"
-            "while pq: d, u = heappop(pq); relax neighbors v with d + w(u, v)"
+            "import heapq\n"
+            "\n"
+            "dist = {src: 0}\n"
+            "pq = [(0, src)]\n"
+            "while pq:\n"
+            "    d, u = heapq.heappop(pq)\n"
+            "    if d > dist[u]:\n"
+            "        continue\n"
+            "    for v, w in adj[u]:\n"
+            "        if d + w < dist.get(v, 10**9):\n"
+            "            dist[v] = d + w\n"
+            "            heapq.heappush(pq, (d + w, v))"
         ),
         checkpoints=[
             f"src={src_m}, dst={dst_m}, shortest_cost={sp_cost}",
@@ -735,7 +808,16 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp10,
         algo_code=(
-            "Sort edges by weight; union-find merge endpoints if distinct components; sum weights."
+            "parent = {u: u for u in nodes}\n"
+            "def find(x):\n"
+            "    while parent[x] != x:\n"
+            "        parent[x] = parent[parent[x]]; x = parent[x]\n"
+            "    return x\n"
+            "total, chosen = 0, []\n"
+            "for u, v, w in sorted(edges, key=lambda e: (e[2], e[0], e[1])):\n"
+            "    ru, rv = find(u), find(v)\n"
+            "    if ru != rv:\n"
+            "        parent[ru] = rv; total += w; chosen.append((u, v, w))"
         ),
         checkpoints=[
             f"mst_edges={len(mst_edges)}, total_weight={mst_w}",
@@ -778,8 +860,20 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp11,
         algo_code=(
-            "G = graph with edges where val >= 4\n"
-            "components via BFS/Union-Find; triangles = sum_{u<v<w} [all 3 edges present]"
+            "adj = {u: set() for u in nodes}\n"
+            "for u, v, val in edges:\n"
+            "    if val >= 4:\n"
+            "        adj[u].add(v); adj[v].add(u)\n"
+            "seen, cc_sizes = set(), []\n"
+            "for u in nodes:\n"
+            "    if u in seen: continue\n"
+            "    stk, comp = [u], 0; seen.add(u)\n"
+            "    while stk:\n"
+            "        x = stk.pop(); comp += 1\n"
+            "        for nb in adj[x]:\n"
+            "            if nb not in seen: seen.add(nb); stk.append(nb)\n"
+            "    cc_sizes.append(comp)\n"
+            "tri = sum(1 for i, u in enumerate(nodes) for j, v in enumerate(nodes[i+1:], i+1) if v in adj[u] for w in nodes[j+1:] if w in adj[u] and w in adj[v])"
         ),
         checkpoints=[
             f"retained_edges={exp11['retained_edges']}, cc_sizes={cc_sizes}, triangles={tri_count}",
@@ -1026,7 +1120,15 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp17,
         algo_code=(
-            "Build pi[i] = longest proper prefix == suffix of needle[:i+1]; scan haystack collecting match indices."
+            "pi = [0] * len(needle)\n"
+            "k = 0\n"
+            "for i in range(1, len(needle)):\n"
+            "    while k > 0 and needle[k] != needle[i]:\n"
+            "        k = pi[k - 1]\n"
+            "    if needle[k] == needle[i]:\n"
+            "        k += 1\n"
+            "    pi[i] = k\n"
+            "matches = [i for i in range(len(haystack) - len(needle) + 1) if haystack[i : i + len(needle)] == needle]"
         ),
         checkpoints=[
             f"needle={needle!r}, pi={pi}, matches={matches}",
@@ -1123,7 +1225,17 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp19,
         algo_code=(
-            "dp[i] = 1 + max((dp[j] for j<i if a[j]<a[i]), default=0); track count of ways achieving dp[i]."
+            "n = len(a)\n"
+            "dp, cnt = [1] * n, [1] * n\n"
+            "for i in range(n):\n"
+            "    for j in range(i):\n"
+            "        if a[j] < a[i]:\n"
+            "            if dp[j] + 1 > dp[i]:\n"
+            "                dp[i], cnt[i] = dp[j] + 1, cnt[j]\n"
+            "            elif dp[j] + 1 == dp[i]:\n"
+            "                cnt[i] += cnt[j]\n"
+            "max_len = max(dp)\n"
+            "ways = sum(cnt[i] for i in range(n) if dp[i] == max_len)"
         ),
         checkpoints=[
             f"seq={seq_lis}",
@@ -1219,7 +1331,14 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp21,
         algo_code=(
-            "Sort by end time; p(i) = last j < i with end[j] <= start[i]; dp[i] = max(dp[i-1], w[i] + dp[p(i)])"
+            "jobs = sorted(intervals, key=lambda x: (x[1], x[0]))\n"
+            "n = len(jobs)\n"
+            "dp = [0] * (n + 1)\n"
+            "for i in range(1, n + 1):\n"
+            "    st, en, wt = jobs[i - 1][:3]\n"
+            "    p = next((j for j in range(i - 1, 0, -1) if jobs[j - 1][1] <= st), 0)\n"
+            "    dp[i] = max(dp[i - 1], wt + dp[p])\n"
+            "ans = dp[n]"
         ),
         checkpoints=[
             f"n={n_iv}, dp_trace={dp_iv}",
@@ -1275,7 +1394,16 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp22,
         algo_code=(
-            "Sort intervals -> merge if s <= prev_end; sweep events (s,+1),(e,-1) sorted by (t, delta)"
+            "ivs = sorted(intervals)\n"
+            "merged = []\n"
+            "for s, e in ivs:\n"
+            "    if not merged or s > merged[-1][1]: merged.append([s, e])\n"
+            "    else: merged[-1][1] = max(merged[-1][1], e)\n"
+            "events = sorted([(s, 1) for s, _ in ivs] + [(e, -1) for _, e in ivs])\n"
+            "cur = best = 0\n"
+            "for _, delta in events:\n"
+            "    cur += delta\n"
+            "    best = max(best, cur)"
         ),
         checkpoints=[
             f"merged={merged_gh}",
@@ -1366,7 +1494,16 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp24,
         algo_code=(
-            "For all pairs i<j compute trigram sets A, B; pick max |A&B|/|A|B| and compute Levenshtein(s_i, s_j)."
+            "def trigrams(s):\n"
+            "    return {s[i : i + 3] for i in range(len(s) - 2)} if len(s) >= 3 else {s}\n"
+            "best = (-1.0, None)\n"
+            "for i in range(len(labels)):\n"
+            "    for j in range(i + 1, len(labels)):\n"
+            "        a, b = trigrams(labels[i]), trigrams(labels[j])\n"
+            "        jac = len(a & b) / len(a | b)\n"
+            "        if jac > best[0]:\n"
+            "            best = (jac, (labels[i], labels[j], len(a & b), len(a | b)))\n"
+            "edit_dist = levenshtein(best[1][0], best[1][1])"
         ),
         checkpoints=[
             f"best_pair={exp24['best_pair']}, inter={best_pair[2]}, union={best_pair[3]}, lev={exp24['edit_distance']}",
@@ -1451,7 +1588,16 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp26,
         algo_code=(
-            "for L in 2..n: dp[i][j] = min_{i<=k<j}(dp[i][k] + dp[k+1][j] + d[i]*d[k+1]*d[j+1])"
+            "n = len(dims) - 1\n"
+            "dp = [[0] * n for _ in range(n)]\n"
+            "for L in range(2, n + 1):\n"
+            "    for i in range(n - L + 1):\n"
+            "        j = i + L - 1\n"
+            "        dp[i][j] = min(\n"
+            "            dp[i][k] + dp[k + 1][j] + dims[i] * dims[k + 1] * dims[j + 1]\n"
+            "            for k in range(i, j)\n"
+            "        )\n"
+            "ltr = sum(dims[0] * dims[i + 1] * dims[i + 2] for i in range(n - 1))"
         ),
         checkpoints=[
             f"dims={dims}, optimal={m_dp[0][nm-1]}, ltr={naive_ltr}, saved={exp26['operations_saved']}",
@@ -1503,7 +1649,18 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp27,
         algo_code=(
-            "Kadane scan tracking cur_sum, cur_l -> update best_sum, (best_l, best_r); symmetric min scan."
+            "best_sum = cur_sum = arr[0]\n"
+            "best_l = best_r = cur_l = 0\n"
+            "for i in range(1, len(arr)):\n"
+            "    if arr[i] > cur_sum + arr[i]:\n"
+            "        cur_sum, cur_l = arr[i], i\n"
+            "    else:\n"
+            "        cur_sum += arr[i]\n"
+            "    if cur_sum > best_sum:\n"
+            "        best_sum, best_l, best_r = cur_sum, cur_l, i\n"
+            "min_sum = cur_min = arr[0]\n"
+            "for v in arr[1:]:\n"
+            "    cur_min = min(v, cur_min + v); min_sum = min(min_sum, cur_min)"
         ),
         checkpoints=[
             f"len={len(b_seq)}, max_sum={best_sum} at [{best_l}, {best_r}], min_sum={min_sum}",
@@ -1546,7 +1703,19 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp28,
         algo_code=(
-            "gcd_all = gcd(*nums); lcm3 = lcm(n0,n1,n2); phi(n) = n * prod(1 - 1/p for distinct prime p|n)"
+            "import math\n"
+            "\n"
+            "def phi(n):\n"
+            "    res, x, p = n, n, 2\n"
+            "    while p * p <= x:\n"
+            "        if x % p == 0:\n"
+            "            while x % p == 0: x //= p\n"
+            "            res -= res // p\n"
+            "        p += 1\n"
+            "    return res - res // x if x > 1 else res\n"
+            "gcd_all = math.gcd(*nums)\n"
+            "lcm3 = math.lcm(nums[0], nums[1], nums[2])\n"
+            "totients = [phi(x) for x in nums]"
         ),
         checkpoints=[
             f"nums={prolines}, gcd={g_all}, lcm3={l_first3}",
@@ -1626,7 +1795,21 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_e1,
         algo_code=(
-            "Dijkstra for weighted shortest dist; BFS for min hops; Kruskal Union-Find for MST total weight."
+            "import heapq\n"
+            "from collections import deque\n"
+            "\n"
+            "dist, pq = {src: 0}, [(0, src)]\n"
+            "while pq:\n"
+            "    d, u = heapq.heappop(pq)\n"
+            "    if d <= dist[u]:\n"
+            "        for v, w in adj[u]:\n"
+            "            if d + w < dist.get(v, 10**9): dist[v] = d + w; heapq.heappush(pq, (d + w, v))\n"
+            "hops, q = {src: 0}, deque([src])\n"
+            "while q:\n"
+            "    u = q.popleft()\n"
+            "    for v, _ in adj[u]:\n"
+            "        if v not in hops: hops[v] = hops[u] + 1; q.append(v)\n"
+            "mst_w = kruskal_mst(nodes, edges)"
         ),
         checkpoints=[
             f"src={t_src}, dst={t_dst}, sp={t_sp}, hops={t_hops}, mst={t_mst_w}",
@@ -1685,7 +1868,23 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_e2,
         algo_code=(
-            "Edmonds-Karp: repeatedly BFS augmenting path in residual graph from src to sink and push bottleneck flow."
+            "from collections import defaultdict, deque\n"
+            "\n"
+            "cap = defaultdict(lambda: defaultdict(int))\n"
+            "for u, v, c in edges: cap[u][v] += c\n"
+            "flow = 0\n"
+            "while True:\n"
+            "    parent, q = {src: None}, deque([src])\n"
+            "    while q and sink not in parent:\n"
+            "        u = q.popleft()\n"
+            "        for v, rem in cap[u].items():\n"
+            "            if rem > 0 and v not in parent: parent[v] = u; q.append(v)\n"
+            "    if sink not in parent: break\n"
+            "    aug, v = 10**9, sink\n"
+            "    while v != src: u = parent[v]; aug = min(aug, cap[u][v]); v = u\n"
+            "    v = sink\n"
+            "    while v != src: u = parent[v]; cap[u][v] -= aug; cap[v][u] += aug; v = u\n"
+            "    flow += aug"
         ),
         checkpoints=[
             f"src={f_src} -> sink={f_dst}, max_flow={f_val}, min_hops={sp_hops_f}",
@@ -1737,7 +1936,19 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_e3,
         algo_code=(
-            "Held-Karp DP: dp[mask][u] = min cost to visit set `mask` ending at `u`; ans = min_u(dp[(1<<n)-1][u] + d[u][0])"
+            "n, INF = len(pts), 10**9\n"
+            "d = [[abs(pts[i][1] - pts[j][1]) + abs(pts[i][2] - pts[j][2]) for j in range(n)] for i in range(n)]\n"
+            "dp = [[INF] * n for _ in range(1 << n)]\n"
+            "dp[1][0] = 0\n"
+            "for mask in range(1, 1 << n):\n"
+            "    if not (mask & 1): continue\n"
+            "    for u in range(n):\n"
+            "        if dp[mask][u] >= INF: continue\n"
+            "        for v in range(1, n):\n"
+            "            if not (mask & (1 << v)):\n"
+            "                nm = mask | (1 << v)\n"
+            "                dp[nm][v] = min(dp[nm][v], dp[mask][u] + d[u][v])\n"
+            "best_tour = min(dp[(1 << n) - 1][u] + d[u][0] for u in range(1, n))"
         ),
         checkpoints=[
             f"cities={[c[0] for c in c_pts]}",
@@ -1809,7 +2020,22 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_e5,
         algo_code=(
-            "For each (a, b): compute edit distance DP and LCS DP."
+            "def lev(a, b):\n"
+            "    dp = list(range(len(b) + 1))\n"
+            "    for i, ca in enumerate(a, 1):\n"
+            "        prev, dp[0] = dp[0], i\n"
+            "        for j, cb in enumerate(b, 1):\n"
+            "            cur = dp[j]\n"
+            "            dp[j] = min(dp[j] + 1, dp[j - 1] + 1, prev + (ca != cb)); prev = cur\n"
+            "    return dp[-1]\n"
+            "def lcs(a, b):\n"
+            "    dp = [0] * (len(b) + 1)\n"
+            "    for ca in a:\n"
+            "        prev = 0\n"
+            "        for j, cb in enumerate(b, 1):\n"
+            "            cur = dp[j]; dp[j] = prev + 1 if ca == cb else max(dp[j], dp[j - 1]); prev = cur\n"
+            "    return dp[-1]\n"
+            "levs, lcss = [lev(a, b) for a, b in pairs], [lcs(a, b) for a, b in pairs]"
         ),
         checkpoints=[
             f"pairs={bc_pairs}",
@@ -1844,7 +2070,19 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_e6,
         algo_code=(
-            "Standard 0/1 Knapsack DP over word budget + backtracking."
+            "n = len(items)\n"
+            "dp = [[0] * (cap + 1) for _ in range(n + 1)]\n"
+            "for i in range(1, n + 1):\n"
+            "    sid, wt, val = items[i - 1]\n"
+            "    for c in range(cap + 1):\n"
+            "        dp[i][c] = dp[i - 1][c]\n"
+            "        if wt <= c:\n"
+            "            dp[i][c] = max(dp[i][c], dp[i - 1][c - wt] + val)\n"
+            "chosen, c = [], cap\n"
+            "for i in range(n, 0, -1):\n"
+            "    if dp[i][c] != dp[i - 1][c]:\n"
+            "        chosen.append(items[i - 1][0]); c -= items[i - 1][1]\n"
+            "chosen.sort()"
         ),
         checkpoints=[
             f"cap={cc_cap}, max_chars={cc_val}, chosen={cc_chosen}",
@@ -1906,7 +2144,18 @@ def _build_all_specs() -> list[dict[str, Any]]:
         ),
         expected=exp_e7,
         algo_code=(
-            "Sweep-line on [t, t+360) for max overlap; build DAG u->v if t[u]<t[v] and mag[u]<mag[v]; DP longest path."
+            "events = sorted([(t, 1) for _, t, _ in eqs] + [(t + 360, -1) for _, t, _ in eqs])\n"
+            "cur = max_c = 0\n"
+            "for _, d in events:\n"
+            "    cur += d; max_c = max(max_c, cur)\n"
+            "n = len(eqs)\n"
+            "edges = [(i, j) for i in range(n) for j in range(n) if eqs[i][1] < eqs[j][1] and eqs[i][2] < eqs[j][2]]\n"
+            "order = sorted(range(n), key=lambda i: eqs[i][1])\n"
+            "dp = [1] * n\n"
+            "for u in order:\n"
+            "    for i, j in edges:\n"
+            "        if i == u: dp[j] = max(dp[j], dp[u] + 1)\n"
+            "longest_chain = max(dp)"
         ),
         checkpoints=[
             f"n={len(eq_rel)}, max_6hr={max_c}, dag_edges={exp_e7['escalating_dag_edges']}, longest_chain={longest_chain_nodes}",
