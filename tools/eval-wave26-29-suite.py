@@ -519,6 +519,7 @@ def evaluate_single_turn_row(
     loop_top_line_cnt = 0
     truncated = False
     state_note_segments = 1
+    budget_checkpoints = 0
     error: str | None = None
     ver: dict[str, Any] = {"passed": False, "score": 0.0, "reason": "not_run"}
 
@@ -559,6 +560,7 @@ def evaluate_single_turn_row(
                 )
                 segs = sn_res.get("segments") or []
                 state_note_segments = max(1, len(segs))
+                budget_checkpoints = int(sn_res.get("budget_checkpoints") or 0)
                 prompt_tokens = int(segs[0]["prompt_mi"].length) if segs else 0
                 gen_tokens = int(sn_res.get("total_gen_tokens") or 0)
                 visible = str(sn_res.get("final_visible") or "")
@@ -643,6 +645,7 @@ def evaluate_single_turn_row(
         "gen_tokens": gen_tokens,
         "truncated": truncated,
         "state_note_segments": state_note_segments,
+        "budget_checkpoints": budget_checkpoints,
         "think_chars": think_chars,
         "loop_top_line_cnt": loop_top_line_cnt,
         "error": error,

@@ -78,6 +78,67 @@ def build_state_note_continuation_messages(
     return msgs
 
 
+def _trim_partial_reasoning(thinking: str | None, visible: str | None, *, max_chars: int = 24000) -> str:
+    """Assemble partial reasoning/output from a budget-capped segment while keeping context compact."""
+    parts: list[str] = []
+    th_s = str(thinking or "").strip()
+    vis_s = str(visible or "").strip()
+    if th_s:
+        parts.append(th_s)
+    if vis_s:
+        parts.append(f"[Partial Output]\n{vis_s}")
+    combined = "\n\n".join(parts).strip()
+    if len(combined) <= max_chars:
+        return combined
+    head_len = min(4000, max_chars // 5)
+    tail_len = max_chars - head_len - 64
+    return combined[:head_len] + "\n\n... [earlier trace elided] ...\n\n" + combined[-tail_len:]
+
+
+def build_budget_checkpoint_messages(
+    base_messages: Sequence[Mapping[str, Any]],
+    partial_thinking: str | None,
+    partial_visible: str | None,
+    *,
+    segment_idx: int,
+    max_segments: int,
+) -> list[dict[str, Any]]:
+    """Build a checkpoint-compression prompt when a non-looping segment hits its token budget."""
+    msgs = [copy.deepcopy(dict(m)) for m in base_messages]
+    partial = _trim_partial_reasoning(partial_thinking, partial_visible)
+    msgs.append(
+        {
+            "role": "user",
+            "content": (
+                f"[Reasoning Budget Checkpoint — Segment {segment_idx + 1}/{max_segments}]\n"
+                "You reached the per-segment reasoning budget before finishing. Below is your partial "
+                "progress so far:\n"
+                "<partial_reasoning>\n"
+                f"{partial}\n"
+                "</partial_reasoning>\n\n"
+                "Do NOT restart from scratch. Write ONLY a concise <state_note>...</state_note> block "
+                "capturing your exact verified intermediate state (live variables/stacks/tables/files, "
+                "completed steps, and the exact next step to finish cleanly in the next segment). "
+                "If the computation is already completely finished, you may emit the exact final answer directly."
+            ),
+        }
+    )
+    return msgs
+
+
+def _looks_like_final_payload(visible_text: str) -> bool:
+    """Return True if visible text contains a direct final answer payload (fenced block or JSON object)."""
+    s = str(visible_text or "").strip()
+    if not s:
+        return False
+    outside = _STATE_NOTE_RE.sub("", s).strip()
+    if _CODE_FENCE_RE.search(outside):
+        return True
+    if outside.startswith("{") and outside.endswith("}") and len(outside) >= 10:
+        return True
+    return False
+
+
 def run_state_note_rollout(
     sampler: Any,
     renderer: Any,
@@ -90,11 +151,15 @@ def run_state_note_rollout(
     max_segments: int = 3,
     max_ctx: int = 65536,
     prompt_mode: str = "core",
+    budget_checkpoint_fallback: bool = True,
+    budget_checkpoint_max_tokens: int = 1536,
 ) -> dict[str, Any]:
-    """Run an interactive multi-segment rollout supporting optional `<state_note>` self-interrupts.
+    """Run an interactive multi-segment rollout supporting spontaneous AND budget-triggered `<state_note>` checkpoints.
 
-    Easy tasks finish in 1 segment with zero extra turns. Hard long-horizon tasks can pause with
-    `<state_note>...</state_note>`, clear prior `<thinking>` drift, and resume cleanly.
+    Easy tasks finish in 1 segment with zero extra turns. Hard long-horizon tasks can either:
+    1. Spontaneously pause with `<state_note>...</state_note>`, clear prior `<thinking>`, and continue; OR
+    2. When a non-looping segment reaches `max_tokens` without finishing (`budget_checkpoint_fallback=True`),
+       compress its partial reasoning into a compact `<state_note>` checkpoint and continue cleanly in the next segment.
     """
     from tinker import types
     from tinker_js.likelihood_opsd_rl import detect_repetition_loop, detect_token_repetition_loop
@@ -110,6 +175,8 @@ def run_state_note_rollout(
     total_think_chars = 0
     any_loop = False
     any_trunc = False
+    final_truncated = False
+    budget_checkpoints = 0
     final_visible = ""
     final_thinking = ""
     final_tokens: list[int] = []
@@ -119,6 +186,7 @@ def run_state_note_rollout(
         avail = int(max_ctx) - int(pmi.length) - 16
         if avail < 256:
             any_trunc = True
+            final_truncated = True
             break
         step_max = min(int(max_tokens), avail)
         out = sampler.sample(
@@ -140,9 +208,11 @@ def run_state_note_rollout(
         th, vis = extract_tml_thinking_and_text(parsed)
         txt_loop = bool(detect_repetition_loop(th or "")["is_loop"] or detect_repetition_loop(vis or "")["is_loop"])
         seg_loop = bool(tok_loop or txt_loop)
-        seg_trunc = bool(len(toks) >= step_max - 16)
+        stop_r = str(getattr(seq, "stop_reason", "") or "")
+        seg_trunc = bool(stop_r in ("length", "max_tokens", "max_length") or len(toks) >= step_max - 16)
         any_loop = any_loop or seg_loop
         any_trunc = any_trunc or seg_trunc
+        final_truncated = seg_trunc
         total_think_chars += len(th or "")
         segments.append(
             {
@@ -160,26 +230,104 @@ def run_state_note_rollout(
         final_thinking = th
         final_tokens = toks
 
+        # Path 1: Spontaneous mid-reasoning `<state_note>` self-interrupt
         if seg < max_segments - 1 and (not seg_loop) and is_state_note_interrupt(vis):
             note = extract_state_note(vis)
             if note:
                 state_notes.append(note)
                 msgs = build_state_note_continuation_messages(
-                    msgs, note, segment_idx=seg, max_segments=max_segments
+                    msgs, note, segment_idx=seg + 1, max_segments=max_segments
                 )
                 continue
+
+        # Path 2: Budget-triggered `<state_note>` compression when a non-looping segment hits `max_tokens`
+        if (
+            budget_checkpoint_fallback
+            and seg < max_segments - 1
+            and seg_trunc
+            and (not seg_loop)
+            and (not _looks_like_final_payload(vis))
+            and (th or vis)
+        ):
+            ck_msgs = build_budget_checkpoint_messages(
+                msgs, th, vis, segment_idx=seg, max_segments=max_segments
+            )
+            ck_pmi = renderer.build_generation_prompt(ck_msgs, effort=0.0)
+            ck_avail = int(max_ctx) - int(ck_pmi.length) - 16
+            if ck_avail >= 256:
+                ck_max = min(int(budget_checkpoint_max_tokens), ck_avail)
+                ck_out = sampler.sample(
+                    prompt=ck_pmi,
+                    num_samples=1,
+                    sampling_params=types.SamplingParams(
+                        max_tokens=ck_max,
+                        temperature=float(temperature),
+                        stop=stop_seqs,
+                    ),
+                ).result()
+                ck_seq = ck_out.sequences[0]
+                ck_toks = [int(t) for t in ck_seq.tokens]
+                ck_lps = [float(lp) for lp in (ck_seq.logprobs or [])]
+                total_gen_tokens += len(ck_toks)
+                ck_tok_loop, _ = detect_token_repetition_loop(ck_toks)
+                ck_parsed_raw = renderer.parse_response(ck_toks)
+                ck_parsed = ck_parsed_raw[0] if isinstance(ck_parsed_raw, tuple) else ck_parsed_raw
+                ck_th, ck_vis = extract_tml_thinking_and_text(ck_parsed)
+                ck_txt_loop = bool(
+                    detect_repetition_loop(ck_th or "")["is_loop"]
+                    or detect_repetition_loop(ck_vis or "")["is_loop"]
+                )
+                ck_loop = bool(ck_tok_loop or ck_txt_loop)
+                ck_stop_r = str(getattr(ck_seq, "stop_reason", "") or "")
+                ck_trunc = bool(ck_stop_r in ("length", "max_tokens", "max_length") or len(ck_toks) >= ck_max - 16)
+                any_loop = any_loop or ck_loop
+                total_think_chars += len(ck_th or "")
+                segments.append(
+                    {
+                        "segment_index": seg,
+                        "is_checkpoint_turn": True,
+                        "prompt_mi": ck_pmi,
+                        "token_ids": ck_toks,
+                        "logprobs": ck_lps,
+                        "thinking": ck_th,
+                        "visible": ck_vis,
+                        "truncated": ck_trunc,
+                        "loop_detected": ck_loop,
+                    }
+                )
+                if not ck_loop:
+                    # If the model was already done and emitted the final JSON/code directly, accept it!
+                    if (not ck_trunc) and _looks_like_final_payload(ck_vis) and (not is_state_note_interrupt(ck_vis)):
+                        final_visible = ck_vis
+                        final_thinking = ck_th or th
+                        final_tokens = ck_toks
+                        final_truncated = False
+                        budget_checkpoints += 1
+                        break
+                    note = extract_state_note(ck_vis)
+                    if not note and ck_vis and len(ck_vis.strip()) >= 24:
+                        note = ck_vis.strip()[:4000]
+                    if note:
+                        budget_checkpoints += 1
+                        state_notes.append(note)
+                        msgs = build_state_note_continuation_messages(
+                            msgs, note, segment_idx=seg + 1, max_segments=max_segments
+                        )
+                        continue
         break
 
     return {
         "segments": segments,
         "state_notes": state_notes,
         "state_note_count": len(state_notes),
+        "budget_checkpoints": budget_checkpoints,
         "final_visible": final_visible,
         "final_thinking": final_thinking,
         "final_tokens": final_tokens,
         "total_gen_tokens": total_gen_tokens,
         "total_think_chars": total_think_chars,
-        "truncated": any_trunc,
+        "truncated": final_truncated,
+        "any_segment_truncated": any_trunc,
         "loop_detected": any_loop,
         "messages": msgs,
     }
