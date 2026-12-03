@@ -376,6 +376,9 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     # Wave 49 Real-OSS Multi-Turn Bridge Strict-vs-DWIM & Fail-Closed Self-Healing Suite
     "wave49b_three_way_boundary": ("wave49_dwim_bridge", "verify_wave49_prediction"),
     "wave49c_dwim_invariant_exec": ("wave49_dwim_bridge", "verify_wave49_prediction"),
+    # Wave 51 Real-OSS Code-as-Reasoning-Step (Self-Synthesized Computation & Problem-to-Answer)
+    "wave51_code_as_reasoning_semantic": ("wave51_code_as_reasoning", "verify_wave51_prediction"),
+    "wave51_bridge_spec_to_exec": ("wave51_code_as_reasoning", "verify_wave51_prediction"),
 }
 
 
