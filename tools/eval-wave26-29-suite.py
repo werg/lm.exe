@@ -166,12 +166,32 @@ SUITE_SPECS: tuple[SuiteSpec, ...] = (
         "single-turn",
         "Real-OSS Boundary Checkpoints, Formal Verification (Lean4/Dafny4/Z3/Clingo) & Web/DOM Security+UI",
     ),
+    SuiteSpec(
+        "wave49",
+        "runs/wave49-dwim-self-healing-bridge/eval.jsonl",
+        "single-turn",
+        "Real-OSS 3-Way Strict/Safe-DWIM/Fail-Closed & API-Drift Recovery (single-turn rows)",
+    ),
+    SuiteSpec(
+        "wave50",
+        "runs/wave50-end-to-end-optimality-rl/eval.jsonl",
+        "single-turn",
+        "Real-OSS 8-Track Compact-Output End-to-End Outcome Optimality RL",
+    ),
+    SuiteSpec(
+        "wave51",
+        "runs/wave51-code-as-reasoning-step/eval.jsonl",
+        "single-turn",
+        "Real-OSS Code-as-a-Reasoning-Step (Analytics, Algo, Sci/Signal, Protocol/Binary single-turn rows)",
+    ),
 )
 
 SUITE_BY_NAME: dict[str, SuiteSpec] = {s.name: s for s in SUITE_SPECS}
 SUITE_ORDER: tuple[str, ...] = tuple(s.name for s in SUITE_SPECS)
 DEFAULT_WAVE26_29_SUITES: tuple[str, ...] = tuple(
-    s.name for s in SUITE_SPECS if s.name not in ("wave30", "wave30b", "wave31", "wave32", "wave34", "wave35", "wave36", "wave37", "wave38", "wave39")
+    s.name
+    for s in SUITE_SPECS
+    if s.name not in ("wave30", "wave30b", "wave31", "wave32", "wave34", "wave35", "wave36", "wave37", "wave38", "wave39", "wave49", "wave50", "wave51")
 )
 
 HYBRID_SUITES: frozenset[str] = frozenset({"wave28b", "wave28c", "wave28e", "wave28f", "wave29c_comp"})
@@ -1463,6 +1483,8 @@ def evaluate_wave26_29_suite(
         suite_sha256s[sname] = hashlib.sha256(raw_bytes).hexdigest()
         suite_paths[sname] = str(spec.path)
         rows = [json.loads(ln) for ln in raw_bytes.decode("utf-8").splitlines() if ln.strip()]
+        if sname in ("wave49", "wave51"):
+            rows = [r for r in rows if not isinstance(r.get("task"), dict)]
         if limit_per_suite > 0:
             rows = select_stratified_rows(
                 rows,
