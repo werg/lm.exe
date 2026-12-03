@@ -312,6 +312,8 @@ def evaluate_alien_lang_bench(
     resume: bool = False,
     gold_smoke: bool = False,
     with_lang_spec: bool = False,
+    enhance_prompts: bool = True,
+    allow_state_note: bool = False,
 ) -> dict[str, Any]:
     ab = _load_alien_bench_module()
     verify_fn = ab.verify_alien_lang_prediction
@@ -346,6 +348,8 @@ def evaluate_alien_lang_bench(
         "limit": int(limit),
         "gold_smoke": bool(gold_smoke),
         "with_lang_spec": bool(with_lang_spec),
+        "enhance_prompts": bool(enhance_prompts),
+        "allow_state_note": bool(allow_state_note),
     }
 
     existing: dict[str, dict[str, Any]] = {}
@@ -419,33 +423,32 @@ def evaluate_alien_lang_bench(
             ver = verify_fn(row, pred_visible)
         else:
             from tinker import types
+            from tinker_js.prompt_standards import enhance_messages_prompts
+            from tinker_js.state_note import run_state_note_rollout
 
             msgs = _prompt_messages_for_row(row, with_lang_spec=with_lang_spec)
-            prompt_mi = renderer.build_generation_prompt(msgs, effort=effort)
-            prompt_tokens = int(prompt_mi.length)
-            avail = max_ctx - prompt_tokens - 16
-            if avail < 256:
-                error = f"context_exhausted:{prompt_tokens}"
-                ver = {"passed": False, "score": 0.0, "reason": error}
-            else:
-                step_max_toks = min(max_tokens, avail)
+            if enhance_prompts:
+                msgs = enhance_messages_prompts(msgs, mode="spec", allow_state_note=allow_state_note)
+            if allow_state_note:
                 try:
-                    out = sampler.sample(
-                        prompt=prompt_mi,
-                        num_samples=1,
-                        sampling_params=types.SamplingParams(
-                            max_tokens=step_max_toks,
-                            temperature=temperature,
-                            stop=stop_seqs,
-                        ),
-                    ).result()
-                    seq = out.sequences[0]
-                    toks = list(seq.tokens)
-                    gen_tokens = len(toks)
-                    parsed_msg, _ok = renderer.parse_response(toks)
-                    _thinking, pred_visible = extract_parts(parsed_msg)
-                    th_s = (_thinking or "").strip()
-                    think_chars = len(th_s)
+                    sn_res = run_state_note_rollout(
+                        sampler,
+                        renderer,
+                        msgs,
+                        effort=effort,
+                        max_tokens=max_tokens,
+                        temperature=temperature,
+                        stop_seqs=stop_seqs,
+                        max_segments=3,
+                        max_ctx=max_ctx,
+                        prompt_mode="spec",
+                    )
+                    segs = sn_res.get("segments") or []
+                    prompt_tokens = int(segs[0]["prompt_mi"].length) if segs else 0
+                    gen_tokens = int(sn_res.get("total_gen_tokens") or 0)
+                    pred_visible = str(sn_res.get("final_visible") or "")
+                    th_s = str(sn_res.get("final_thinking") or "").strip()
+                    think_chars = int(sn_res.get("total_think_chars") or len(th_s))
                     if th_s:
                         from collections import Counter as _Ctr
                         _lines = [" ".join(ln.split()) for ln in th_s.splitlines() if len(ln.strip()) >= 12]
@@ -455,6 +458,41 @@ def evaluate_alien_lang_bench(
                 except Exception as exc:
                     error = f"sample_error:{type(exc).__name__}:{exc}"
                     ver = {"passed": False, "score": 0.0, "reason": error}
+            else:
+                prompt_mi = renderer.build_generation_prompt(msgs, effort=effort)
+                prompt_tokens = int(prompt_mi.length)
+                avail = max_ctx - prompt_tokens - 16
+                if avail < 256:
+                    error = f"context_exhausted:{prompt_tokens}"
+                    ver = {"passed": False, "score": 0.0, "reason": error}
+                else:
+                    step_max_toks = min(max_tokens, avail)
+                    try:
+                        out = sampler.sample(
+                            prompt=prompt_mi,
+                            num_samples=1,
+                            sampling_params=types.SamplingParams(
+                                max_tokens=step_max_toks,
+                                temperature=temperature,
+                                stop=stop_seqs,
+                            ),
+                        ).result()
+                        seq = out.sequences[0]
+                        toks = list(seq.tokens)
+                        gen_tokens = len(toks)
+                        parsed_msg, _ok = renderer.parse_response(toks)
+                        _thinking, pred_visible = extract_parts(parsed_msg)
+                        th_s = (_thinking or "").strip()
+                        think_chars = len(th_s)
+                        if th_s:
+                            from collections import Counter as _Ctr
+                            _lines = [" ".join(ln.split()) for ln in th_s.splitlines() if len(ln.strip()) >= 12]
+                            if _lines:
+                                loop_top_line_cnt = _Ctr(_lines).most_common(1)[0][1]
+                        ver = verify_fn(row, pred_visible)
+                    except Exception as exc:
+                        error = f"sample_error:{type(exc).__name__}:{exc}"
+                        ver = {"passed": False, "score": 0.0, "reason": error}
 
         rec = {
             "id": tid,
@@ -546,6 +584,16 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Prepend a concise, task-agnostic language reference manual to Pillar A (esoteric_oss) prompts",
     )
+    ap.add_argument(
+        "--no-enhance-prompts",
+        action="store_true",
+        help="Disable upgraded execution-discipline system prompt guidance (legacy bare prompt)",
+    )
+    ap.add_argument(
+        "--allow-state-note",
+        action="store_true",
+        help="Enable optional multi-segment <state_note> self-interrupt reasoning checkpoints (up to 3 segments)",
+    )
     args = ap.parse_args(argv)
 
     evaluate_alien_lang_bench(
@@ -565,6 +613,8 @@ def main(argv: list[str] | None = None) -> int:
         resume=args.resume,
         gold_smoke=args.gold_smoke,
         with_lang_spec=args.with_lang_spec,
+        enhance_prompts=not args.no_enhance_prompts,
+        allow_state_note=args.allow_state_note,
     )
     return 0
 

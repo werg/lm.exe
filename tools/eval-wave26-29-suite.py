@@ -504,6 +504,8 @@ def evaluate_single_turn_row(
     temperature: float = 0.0,
     max_tokens: int = 8192,
     max_ctx: int = 65536,
+    enhance_prompts: bool = True,
+    allow_state_note: bool = False,
 ) -> dict[str, Any]:
     """Run one single-turn task through `hydrate_multimodal_messages` + `dispatch_unified_verifier`."""
     tid = str(row.get("id", "unknown"))
@@ -534,37 +536,67 @@ def evaluate_single_turn_row(
                 ver = dispatch_unified_verifier(row, visible)
         else:
             from tinker import types
+            from tinker_js.prompt_standards import enhance_messages_prompts
+            from tinker_js.state_note import run_state_note_rollout
 
-            prompt_mi = renderer.build_generation_prompt(hydrated, effort=effort)
-            prompt_tokens = int(prompt_mi.length)
-            avail = max_ctx - prompt_tokens - 16
-            if avail < 256:
-                error = f"context_exhausted:{prompt_tokens}"
-                ver = {"passed": False, "score": 0.0, "reason": error}
-            else:
-                step_max_toks = min(max_tokens, avail)
-                out = sampler.sample(
-                    prompt=prompt_mi,
-                    num_samples=1,
-                    sampling_params=types.SamplingParams(
-                        max_tokens=step_max_toks,
-                        temperature=temperature,
-                        stop=stop_seqs or [],
-                    ),
-                ).result()
-                seq = out.sequences[0]
-                toks = list(seq.tokens)
-                gen_tokens = len(toks)
-                parsed_msg, _ok = renderer.parse_response(toks)
-                _thinking, visible = extract_tml_thinking_and_text(parsed_msg)
-                th_s = (_thinking or "").strip()
-                think_chars = len(th_s)
+            if enhance_prompts:
+                hydrated = enhance_messages_prompts(hydrated, mode="core", allow_state_note=allow_state_note)
+            if allow_state_note:
+                sn_res = run_state_note_rollout(
+                    sampler,
+                    renderer,
+                    hydrated,
+                    effort=effort,
+                    max_tokens=max_tokens,
+                    temperature=temperature,
+                    stop_seqs=stop_seqs or [],
+                    max_segments=3,
+                    max_ctx=max_ctx,
+                    prompt_mode="core",
+                )
+                segs = sn_res.get("segments") or []
+                prompt_tokens = int(segs[0]["prompt_mi"].length) if segs else 0
+                gen_tokens = int(sn_res.get("total_gen_tokens") or 0)
+                visible = str(sn_res.get("final_visible") or "")
+                th_s = str(sn_res.get("final_thinking") or "").strip()
+                think_chars = int(sn_res.get("total_think_chars") or len(th_s))
                 if th_s:
                     from collections import Counter as _Ctr
                     _lines = [" ".join(ln.split()) for ln in th_s.splitlines() if len(ln.strip()) >= 12]
                     if _lines:
                         loop_top_line_cnt = _Ctr(_lines).most_common(1)[0][1]
                 ver = dispatch_unified_verifier(row, visible)
+            else:
+                prompt_mi = renderer.build_generation_prompt(hydrated, effort=effort)
+                prompt_tokens = int(prompt_mi.length)
+                avail = max_ctx - prompt_tokens - 16
+                if avail < 256:
+                    error = f"context_exhausted:{prompt_tokens}"
+                    ver = {"passed": False, "score": 0.0, "reason": error}
+                else:
+                    step_max_toks = min(max_tokens, avail)
+                    out = sampler.sample(
+                        prompt=prompt_mi,
+                        num_samples=1,
+                        sampling_params=types.SamplingParams(
+                            max_tokens=step_max_toks,
+                            temperature=temperature,
+                            stop=stop_seqs or [],
+                        ),
+                    ).result()
+                    seq = out.sequences[0]
+                    toks = list(seq.tokens)
+                    gen_tokens = len(toks)
+                    parsed_msg, _ok = renderer.parse_response(toks)
+                    _thinking, visible = extract_tml_thinking_and_text(parsed_msg)
+                    th_s = (_thinking or "").strip()
+                    think_chars = len(th_s)
+                    if th_s:
+                        from collections import Counter as _Ctr
+                        _lines = [" ".join(ln.split()) for ln in th_s.splitlines() if len(ln.strip()) >= 12]
+                        if _lines:
+                            loop_top_line_cnt = _Ctr(_lines).most_common(1)[0][1]
+                    ver = dispatch_unified_verifier(row, visible)
     except Exception as exc:
         error = f"eval_error:{type(exc).__name__}:{exc}"
         ver = {"passed": False, "score": 0.0, "reason": error}
@@ -1389,6 +1421,8 @@ def evaluate_wave26_29_suite(
     label: str = "wave26-29-suite",
     resume: bool = False,
     gold_smoke: bool = False,
+    enhance_prompts: bool = True,
+    allow_state_note: bool = False,
 ) -> dict[str, Any]:
     selected_suites = parse_suites_arg(suites)
     norm_mode = normalize_mode(mode)
@@ -1435,6 +1469,8 @@ def evaluate_wave26_29_suite(
         "limit_per_suite": int(limit_per_suite),
         "limit_stratification": "track_round_robin_v1",
         "gold_smoke": bool(gold_smoke),
+        "enhance_prompts": bool(enhance_prompts),
+        "allow_state_note": bool(allow_state_note),
     }
 
     existing: dict[str, dict[str, Any]] = {}
@@ -1514,6 +1550,8 @@ def evaluate_wave26_29_suite(
                 temperature=temperature,
                 max_tokens=eff_max_tokens,
                 max_ctx=max_ctx,
+                enhance_prompts=enhance_prompts,
+                allow_state_note=allow_state_note,
             )
         else:
             rec = evaluate_single_turn_row(
@@ -1527,6 +1565,8 @@ def evaluate_wave26_29_suite(
                 temperature=temperature,
                 max_tokens=eff_max_tokens,
                 max_ctx=max_ctx,
+                enhance_prompts=enhance_prompts,
+                allow_state_note=allow_state_note,
             )
 
         with write_lock:
@@ -1616,6 +1656,16 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Zero-API-call local smoke verification using gold answers / trajectories",
     )
+    ap.add_argument(
+        "--no-enhance-prompts",
+        action="store_true",
+        help="Disable upgraded execution-discipline system prompt guidance (legacy bare prompt)",
+    )
+    ap.add_argument(
+        "--allow-state-note",
+        action="store_true",
+        help="Enable optional multi-segment <state_note> self-interrupt reasoning checkpoints (up to 3 segments)",
+    )
     args = ap.parse_args(argv)
 
     evaluate_wave26_29_suite(
@@ -1634,6 +1684,8 @@ def main(argv: list[str] | None = None) -> int:
         label=args.label,
         resume=args.resume,
         gold_smoke=args.gold_smoke,
+        enhance_prompts=not args.no_enhance_prompts,
+        allow_state_note=args.allow_state_note,
     )
     return 0
 

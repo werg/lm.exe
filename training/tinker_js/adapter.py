@@ -1373,10 +1373,11 @@ class TinkerAdapter:
         clipped_diffs: list[float] = []
         log_ratio_sum = 0.0
         for s_lp, t_lp in zip(raw_logprobs, t_lps):
-            diff = float(t_lp) - float(s_lp)
+            sf, tf = float(s_lp), float(t_lp)
+            diff = 0.0 if (sf > -0.05 and tf > -0.05) else (tf - sf)
             clipped_diffs.append(max(-opsd_clip, min(opsd_clip, diff)))
             log_ratio_sum += diff
-        center = statistics.fmean(clipped_diffs) if (opsd_center_deltas and clipped_diffs) else 0.0
+        center = max(0.0, statistics.fmean(clipped_diffs)) if (opsd_center_deltas and clipped_diffs) else 0.0
         opsd_token_deltas = [opsd_coef * (c - center) for c in clipped_diffs]
         return {
             "opsd_token_deltas": opsd_token_deltas,

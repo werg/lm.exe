@@ -729,11 +729,11 @@ def build_privileged_hint_text(
             sections.append(plan_hint)
 
     # 4) Compact structured solution outline (for JSON-wrapped targets like Waves 43/44/45/46)
-    #    or clipped fallback reference for remaining actions.
+    #    or globally prefix-invariant full-trajectory action outline (independent of `turn_msg_index`
+    #    so the prepended teacher hint stays 100% KV-cache-reusable across all turns of a trajectory!).
     rem_actions: list[str] = []
     raw_last_action = ""
-    for idx in range(turn_msg_index, len(messages)):
-        m = messages[idx]
+    for m in messages:
         if m.get("role") == "assistant":
             s = _extract_visible_action_summary(m)
             if s:

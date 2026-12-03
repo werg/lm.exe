@@ -284,6 +284,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--polyglot-per-track", type=int, default=2)
     ap.add_argument("--skip-num", action="store_true", help="Diagnostic run only, cannot pass the gate")
     ap.add_argument("--skip-polyglot", action="store_true", help="Diagnostic run only, cannot pass the gate")
+    ap.add_argument("--no-enhance-prompts", action="store_true", help="Use legacy bare prompts on Wave/Alien evals")
+    ap.add_argument("--allow-state-note", action="store_true", help="Enable optional <state_note> self-interrupt segments")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
 
@@ -331,6 +333,11 @@ def main(argv: list[str] | None = None) -> int:
             env["TINKER_API_KEY"] = key_file.read_text(encoding="utf-8").strip()
 
     ckpt_args = ["--checkpoint", args.checkpoint] if args.checkpoint else []
+    prompt_args: list[str] = []
+    if args.no_enhance_prompts:
+        prompt_args.append("--no-enhance-prompts")
+    if args.allow_state_note:
+        prompt_args.append("--allow-state-note")
     py = str(_PYTHON if _PYTHON.is_file() else sys.executable)
 
     metrics: dict[str, Any] = {}
@@ -387,6 +394,7 @@ def main(argv: list[str] | None = None) -> int:
             str(p24_dir),
             "--label",
             f"{args.label}-waves",
+            *prompt_args,
             "--resume",
         ],
         env,
@@ -423,6 +431,7 @@ def main(argv: list[str] | None = None) -> int:
             str(p3_dir),
             "--label",
             f"{args.label}-alien-oss-withspec",
+            *prompt_args,
             "--resume",
         ],
         env,

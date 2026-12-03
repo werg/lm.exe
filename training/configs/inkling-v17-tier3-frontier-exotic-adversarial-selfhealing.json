@@ -31,6 +31,15 @@
   "datum_length_norm_power": 1.0,
   "clamp_fail_positive_adv": true,
   "filter_clean_replay": true,
+  "handover_pressure_tokens": 4096,
+  "auto_enable_handover_on_long_tasks": true,
+  "handover_long_task_min_prompt_tokens": 3500,
+  "handover_opsd_enabled": true,
+  "handover_success_bonus": 0.15,
+  "state_note_tasks_per_step": 2,
+  "state_note_max_tokens": 2048,
+  "enhance_prompts": true,
+  "single_allow_state_note": true,
   "bridge_tasks_per_step": 3,
   "single_tasks_per_step": 3,
   "vloop_tasks_per_step": 2,
@@ -68,6 +77,7 @@
   "likelihood_rl_sources": [
     { "name": "wave46_self_healing_opsd_ll", "path": "runs/wave46-self-healing-opsd/train.jsonl", "repeat": 3 },
     { "name": "wave47_ambiguous_recovery_ll", "path": "runs/wave47-ambiguous-recovery-idempotency/train.jsonl", "repeat": 3 },
+    { "name": "tier3_long_horizon_handover_ll", "path": "runs/curriculum-v17/tier3_long_horizon_handover.jsonl", "repeat": 2 },
     { "name": "wave31_prolog_forth_ocaml_erlang_ll", "path": "runs/wave31-prolog-forth-ocaml-erlang/train.jsonl", "repeat": 3 },
     { "name": "wave38_prolog_functional_rtl_jq_ll", "path": "runs/wave38-prolog-functional-rtl-jq/train.jsonl", "repeat": 3 },
     { "name": "wave32_long_horizon_dsl_ll", "path": "runs/wave32-long-horizon-dsl/train.jsonl", "repeat": 3 },
@@ -94,6 +104,7 @@
     { "name": "wave39_tier2_replay_ll", "path": "runs/wave39-boundary-trace-formal-web/train.jsonl", "repeat": 1 }
   ],
   "bridge_sources": [
+    { "name": "tier3_long_horizon_handover", "path": "runs/curriculum-v17/tier3_long_horizon_handover.jsonl", "repeat": 3 },
     { "name": "wave27b_spec_to_exec", "path": "runs/wave27b-compiled-systems/spec-to-exec.jsonl", "repeat": 3 },
     { "name": "wave22b_formal_spec", "path": "runs/wave22b-formal-diversity/formal-spec-to-exec.jsonl", "repeat": 2 },
     { "name": "wave27b_compiled_systems", "path": "runs/wave27b-compiled-systems/train.jsonl", "repeat": 2 },

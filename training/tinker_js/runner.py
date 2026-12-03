@@ -1316,8 +1316,8 @@ def rollout(
                         "content": (
                             f"[Context Budget Notice] Active context (~{active_tokens} tokens) has reached "
                             f"the compaction threshold ({effective_threshold} tokens). Call context.handover "
-                            "with a complete structured state summary (active call stack, live mutated variables, "
-                            "completed external effects, exact next step), optional aliases notes ($ref paths), "
+                            "with a complete structured semantic state summary (active call stack, live mutated variables, "
+                            "completed external effects, exact next step), "
                             "and only the code slices needed for the next phase before continuing."
                         ),
                     })

@@ -1,0 +1,445 @@
+"""Free-form Computational State Note: mid-reasoning self-interrupt & continuation-scored OPSD.
+
+Cleanly distinct from multi-turn `context.handover`:
+- `context.handover` compacts *external* multi-turn tool/observation history across Bridge calls.
+- `<state_note>...</state_note>` checkpoints *internal* long-horizon reasoning mid-computation,
+  resetting thinking-buffer drift while preserving exact live computational state, invariants,
+  and next-step plan in free-form notes-to-self.
+
+Provides:
+1. `extract_state_note` / `has_final_answer_payload` / `build_state_note_continuation_messages`
+2. `run_state_note_rollout`: multi-segment inference & RL rollout loop (up to `max_segments`)
+3. `run_state_note_opsd_group`: continuation-likelihood + privileged OPSD training on real OSS rows
+"""
+from __future__ import annotations
+
+import copy
+import re
+from typing import Any, Mapping, Sequence
+
+import numpy as np
+
+from tinker_js.prompt_standards import enhance_messages_prompts
+
+_STATE_NOTE_RE = re.compile(r"<state_note>\s*(.*?)\s*</state_note>", re.DOTALL | re.IGNORECASE)
+_CODE_FENCE_RE = re.compile(r"```(?:json|python|rust|c|cpp|go|java|js|ts|sql|sh|bash|prolog|ocaml|erlang|forth|lean|dafny|verilog|diff)?\s*\n.+?```", re.DOTALL)
+
+
+def extract_state_note(visible_text: str) -> str | None:
+    """Extract the last `<state_note>...</state_note>` block from visible assistant text."""
+    s = str(visible_text or "")
+    matches = _STATE_NOTE_RE.findall(s)
+    if not matches:
+        return None
+    note = matches[-1].strip()
+    return note if len(note) >= 12 else None
+
+
+def is_state_note_interrupt(visible_text: str) -> bool:
+    """Return True iff the visible output is a mid-reasoning `<state_note>` checkpoint (not a final answer)."""
+    s = str(visible_text or "").strip()
+    note = extract_state_note(s)
+    if not note:
+        return False
+    # Strip the `<state_note>...</state_note>` block(s); if a fenced JSON/code final answer also
+    # appears outside the note, treat the turn as a final completion rather than an interrupt.
+    outside = _STATE_NOTE_RE.sub("", s).strip()
+    if _CODE_FENCE_RE.search(outside):
+        return False
+    if outside.startswith("{") and outside.endswith("}") and len(outside) >= 10:
+        return False
+    return True
+
+
+def build_state_note_continuation_messages(
+    base_messages: Sequence[Mapping[str, Any]],
+    state_note: str,
+    *,
+    segment_idx: int,
+    max_segments: int,
+) -> list[dict[str, Any]]:
+    """Append a clean `<state_note>` checkpoint turn (with prior thinking completely stripped)."""
+    msgs = [copy.deepcopy(dict(m)) for m in base_messages]
+    msgs.append({"role": "assistant", "content": f"<state_note>\n{state_note.strip()}\n</state_note>"})
+    if segment_idx >= max_segments - 1:
+        user_nudge = (
+            f"[Computational State Note Recorded — Final Segment {segment_idx + 1}/{max_segments}] "
+            "Continue directly from your state note above without re-deriving completed steps, "
+            "and emit the exact final output now."
+        )
+    else:
+        user_nudge = (
+            f"[Computational State Note Recorded — Segment {segment_idx + 1}/{max_segments}] "
+            "Continue directly from your state note above without re-deriving completed steps. "
+            "Emit the final output as soon as computation terminates (or another <state_note> "
+            "only if another major phase finishes)."
+        )
+    msgs.append({"role": "user", "content": user_nudge})
+    return msgs
+
+
+def run_state_note_rollout(
+    sampler: Any,
+    renderer: Any,
+    base_messages: Sequence[Mapping[str, Any]],
+    *,
+    effort: float = 0.5,
+    max_tokens: int = 8192,
+    temperature: float = 0.0,
+    stop_seqs: Any = None,
+    max_segments: int = 3,
+    max_ctx: int = 65536,
+    prompt_mode: str = "core",
+) -> dict[str, Any]:
+    """Run an interactive multi-segment rollout supporting optional `<state_note>` self-interrupts.
+
+    Easy tasks finish in 1 segment with zero extra turns. Hard long-horizon tasks can pause with
+    `<state_note>...</state_note>`, clear prior `<thinking>` drift, and resume cleanly.
+    """
+    from tinker import types
+    from tinker_js.likelihood_opsd_rl import detect_repetition_loop, detect_token_repetition_loop
+    from tinker_js.multimodal_stage17 import extract_tml_thinking_and_text
+
+    msgs = enhance_messages_prompts(base_messages, mode=prompt_mode, allow_state_note=True)
+    if stop_seqs is None:
+        stop_seqs = renderer.get_stop_sequences()
+
+    segments: list[dict[str, Any]] = []
+    state_notes: list[str] = []
+    total_gen_tokens = 0
+    total_think_chars = 0
+    any_loop = False
+    any_trunc = False
+    final_visible = ""
+    final_thinking = ""
+    final_tokens: list[int] = []
+
+    for seg in range(max(1, int(max_segments))):
+        pmi = renderer.build_generation_prompt(msgs, effort=effort)
+        avail = int(max_ctx) - int(pmi.length) - 16
+        if avail < 256:
+            any_trunc = True
+            break
+        step_max = min(int(max_tokens), avail)
+        out = sampler.sample(
+            prompt=pmi,
+            num_samples=1,
+            sampling_params=types.SamplingParams(
+                max_tokens=step_max,
+                temperature=float(temperature),
+                stop=stop_seqs,
+            ),
+        ).result()
+        seq = out.sequences[0]
+        toks = [int(t) for t in seq.tokens]
+        lps = [float(lp) for lp in (seq.logprobs or [])]
+        total_gen_tokens += len(toks)
+        tok_loop, _ = detect_token_repetition_loop(toks)
+        parsed_raw = renderer.parse_response(toks)
+        parsed = parsed_raw[0] if isinstance(parsed_raw, tuple) else parsed_raw
+        th, vis = extract_tml_thinking_and_text(parsed)
+        txt_loop = bool(detect_repetition_loop(th or "")["is_loop"] or detect_repetition_loop(vis or "")["is_loop"])
+        seg_loop = bool(tok_loop or txt_loop)
+        seg_trunc = bool(len(toks) >= step_max - 16)
+        any_loop = any_loop or seg_loop
+        any_trunc = any_trunc or seg_trunc
+        total_think_chars += len(th or "")
+        segments.append(
+            {
+                "segment_index": seg,
+                "prompt_mi": pmi,
+                "token_ids": toks,
+                "logprobs": lps,
+                "thinking": th,
+                "visible": vis,
+                "truncated": seg_trunc,
+                "loop_detected": seg_loop,
+            }
+        )
+        final_visible = vis
+        final_thinking = th
+        final_tokens = toks
+
+        if seg < max_segments - 1 and (not seg_loop) and is_state_note_interrupt(vis):
+            note = extract_state_note(vis)
+            if note:
+                state_notes.append(note)
+                msgs = build_state_note_continuation_messages(
+                    msgs, note, segment_idx=seg, max_segments=max_segments
+                )
+                continue
+        break
+
+    return {
+        "segments": segments,
+        "state_notes": state_notes,
+        "state_note_count": len(state_notes),
+        "final_visible": final_visible,
+        "final_thinking": final_thinking,
+        "final_tokens": final_tokens,
+        "total_gen_tokens": total_gen_tokens,
+        "total_think_chars": total_think_chars,
+        "truncated": any_trunc,
+        "loop_detected": any_loop,
+        "messages": msgs,
+    }
+
+
+def _build_state_note_request_messages(
+    prefix_messages: Sequence[Mapping[str, Any]],
+) -> list[dict[str, Any]]:
+    """Ask the student to emit a compact mid-computation `<state_note>...</state_note>` checkpoint."""
+    msgs = enhance_messages_prompts(prefix_messages, mode="core", allow_state_note=True)
+    msgs.append(
+        {
+            "role": "user",
+            "content": (
+                "[Mid-Computation Checkpoint] Before producing the final answer, pause and write ONLY a "
+                "concise <state_note>...</state_note> block recording the exact intermediate state, "
+                "key variables/data structures/invariants, and the exact remaining steps needed to finish "
+                "this computation cleanly in the next segment. Do NOT emit the final JSON/code yet."
+            ),
+        }
+    )
+    return msgs
+
+
+def run_state_note_opsd_group(
+    sampler: Any,
+    teacher_sampler: Any | None,
+    renderer: Any,
+    row: Mapping[str, Any],
+    thinking_ids: tuple[int, int, int],
+    *,
+    effort: float = 0.5,
+    group_size: int = 4,
+    max_ctx: int = 65536,
+    max_note_tokens: int = 2048,
+    temperature: float = 0.85,
+    opsd_coef: float = 0.20,
+    opsd_clip: float = 5.0,
+    opsd_center_deltas: bool = False,
+    reference_sampler: Any | None = None,
+    reference_kl_coef: float = 0.0,
+    reference_kl_clip: float = 20.0,
+    std_floor: float = 0.5,
+    length_norm_power: float = 1.0,
+    clamp_fail_positive_adv: bool = True,
+) -> dict[str, Any]:
+    """Train free-form `<state_note>` generation via continuation log-likelihood + privileged OPSD.
+
+    For a hard/long real-OSS row:
+    1. Student generates `group_size` candidate `<state_note>...</state_note>` checkpoints.
+    2. For each clean non-looping note, strip the pre-note `<thinking>` and measure exact
+       continuation log-likelihood `log P(gold_target | problem, <state_note>)` using `sampler`.
+    3. Compute GRPO group advantages from continuation log-likelihood (penalizing malformed,
+       truncated, or looping notes, and never assigning positive advantage to invalid notes).
+    4. Optionally apply privileged OPSD token deltas from `teacher_sampler` (conditioned on the
+       globally-prepended `<mechanistic_trace>` / `<clean_reference_implementation>` / `<root_cause_diff>`)
+       plus Base Reference-KL onto the state-note tokens.
+    """
+    from tinker import types
+    from tinker_js.likelihood_opsd_rl import (
+        _append_tokens_to_model_input,
+        _prepend_hint_to_prefix,
+        build_privileged_hint_text,
+        combine_token_deltas,
+        compute_opsd_token_deltas,
+        compute_reference_kl_deltas,
+        detect_repetition_loop,
+        detect_token_repetition_loop,
+        extract_turn_targets_from_row,
+    )
+    from tinker_js.multimodal_stage17 import (
+        build_multimodal_rl_datum,
+        extract_tml_thinking_and_text,
+        hydrate_multimodal_messages,
+    )
+
+    turns = extract_turn_targets_from_row(renderer, row, thinking_ids, effort=effort, max_ctx=max_ctx)
+    if not turns:
+        return {"skipped": True, "datums": []}
+    # Focus on the final target action (the hard synthesis/execution outcome)
+    target_turn = turns[-1]
+    target_tokens = list(target_turn["target_action_tokens"])
+    if not target_tokens:
+        return {"skipped": True, "datums": []}
+
+    raw_msgs = row.get("messages") or []
+    t_msg_idx = int(target_turn["message_index"])
+    prefix_msgs = hydrate_multimodal_messages(raw_msgs[:t_msg_idx], training=False)
+    note_req_msgs = _build_state_note_request_messages(prefix_msgs)
+    note_prompt_mi = renderer.build_generation_prompt(note_req_msgs, effort=effort)
+    avail = int(max_ctx) - int(note_prompt_mi.length) - 32
+    if avail < 512:
+        return {"skipped": True, "datums": []}
+
+    step_max = min(int(max_note_tokens), avail)
+    stop_seqs = renderer.get_stop_sequences()
+    out = sampler.sample(
+        prompt=note_prompt_mi,
+        num_samples=int(group_size),
+        sampling_params=types.SamplingParams(
+            max_tokens=step_max,
+            temperature=float(temperature),
+            stop=stop_seqs,
+        ),
+    ).result()
+
+    # Build globally-prepended teacher prompt for OPSD on the state note tokens
+    teacher_note_mi: Any = None
+    if teacher_sampler is not None and opsd_coef > 0.0:
+        hint = build_privileged_hint_text(
+            raw_msgs, turn_msg_index=t_msg_idx, row=row, max_hint_chars=4000
+        )
+        if hint:
+            t_msgs = _prepend_hint_to_prefix(note_req_msgs, hint)
+            cand_t_mi = renderer.build_generation_prompt(t_msgs, effort=effort)
+            if int(cand_t_mi.length) + step_max + 32 <= int(max_ctx):
+                teacher_note_mi = cand_t_mi
+
+    msg_model_id, content_thinking_id, _end_id = thinking_ids
+    cont_lls: list[float] = []
+    valid_flags: list[bool] = []
+    loop_count = 0
+    note_lens: list[int] = []
+    cand_records: list[dict[str, Any]] = []
+
+    for seq in out.sequences:
+        toks = [int(t) for t in seq.tokens]
+        lps = [float(lp) for lp in (seq.logprobs or [])]
+        if not toks or len(toks) != len(lps):
+            continue
+        tok_loop, _ = detect_token_repetition_loop(toks)
+        parsed_raw = renderer.parse_response(toks)
+        parsed = parsed_raw[0] if isinstance(parsed_raw, tuple) else parsed_raw
+        th, vis = extract_tml_thinking_and_text(parsed)
+        txt_loop = bool(detect_repetition_loop(th or "")["is_loop"] or detect_repetition_loop(vis or "")["is_loop"])
+        is_loop = bool(tok_loop or txt_loop)
+        is_trunc = bool(len(toks) >= step_max - 16)
+        note = extract_state_note(vis)
+        is_valid = bool(note is not None and (not is_loop) and (not is_trunc) and is_state_note_interrupt(vis))
+        if is_loop:
+            loop_count += 1
+
+        cont_ll = -12.0
+        if is_valid and note is not None:
+            note_lens.append(len(note))
+            cont_msgs = build_state_note_continuation_messages(
+                prefix_msgs, note, segment_idx=0, max_segments=2
+            )
+            cont_prompt_mi = renderer.build_generation_prompt(cont_msgs, effort=0.0)
+            if int(cont_prompt_mi.length) + len(target_tokens) + 16 <= int(max_ctx):
+                full_cont_mi = _append_tokens_to_model_input(cont_prompt_mi, target_tokens)
+                lp_vals = sampler.compute_logprobs(full_cont_mi).result()
+                if lp_vals is not None and len(lp_vals) >= len(target_tokens):
+                    t_lps = [float(v) for v in lp_vals[-len(target_tokens) :] if v is not None]
+                    if t_lps:
+                        cont_ll = float(np.mean(t_lps))
+        elif is_loop:
+            cont_ll = -18.0
+        elif is_trunc:
+            cont_ll = -15.0
+
+        cont_lls.append(cont_ll)
+        valid_flags.append(is_valid)
+        cand_records.append(
+            {
+                "toks": toks,
+                "lps": lps,
+                "note": note,
+                "is_valid": is_valid,
+                "is_loop": is_loop,
+                "is_trunc": is_trunc,
+                "cont_ll": cont_ll,
+            }
+        )
+
+    if len(cand_records) < 2:
+        return {"skipped": True, "datums": [], "loop_count": loop_count}
+
+    arr = np.asarray(cont_lls, dtype=np.float64)
+    mean_v = float(np.mean(arr))
+    std_v = max(float(std_floor), float(np.std(arr)))
+    advs = [float(np.clip((v - mean_v) / std_v, -3.0, 3.0)) for v in cont_lls]
+    if clamp_fail_positive_adv:
+        advs = [min(0.0, a) if not ok else a for a, ok in zip(advs, valid_flags)]
+
+    datums: list[Any] = []
+    opsd_active = 0
+    ref_kls: list[float] = []
+    for rec, adv in zip(cand_records, advs):
+        toks = rec["toks"]
+        lps = rec["lps"]
+        opsd_deltas: list[float] | None = None
+        if (
+            teacher_note_mi is not None
+            and teacher_sampler is not None
+            and rec["is_valid"]
+            and opsd_coef > 0.0
+            and int(teacher_note_mi.length) + len(toks) <= int(max_ctx)
+        ):
+            try:
+                t_full_mi = _append_tokens_to_model_input(teacher_note_mi, toks)
+                t_vals = teacher_sampler.compute_logprobs(t_full_mi).result()
+                if t_vals is not None and len(t_vals) >= len(toks):
+                    t_lps = [float(v) for v in t_vals[-len(toks) :] if v is not None]
+                    if len(t_lps) == len(toks):
+                        od, _mr = compute_opsd_token_deltas(
+                            lps,
+                            t_lps,
+                            opsd_coef=opsd_coef,
+                            opsd_clip=opsd_clip,
+                            center_deltas=opsd_center_deltas,
+                        )
+                        opsd_deltas = od
+                        opsd_active += 1
+            except Exception:
+                pass
+
+        if abs(adv) <= 1e-6 and opsd_deltas is None:
+            continue
+
+        kl_deltas: list[float] | None = None
+        if reference_sampler is not None and reference_kl_coef > 0.0:
+            try:
+                kd, mkl = compute_reference_kl_deltas(
+                    reference_sampler,
+                    note_prompt_mi,
+                    toks,
+                    lps,
+                    kl_coef=reference_kl_coef,
+                    kl_clip=reference_kl_clip,
+                    max_ctx=max_ctx,
+                )
+                if kd is not None:
+                    kl_deltas = kd
+                    ref_kls.append(mkl)
+            except Exception:
+                pass
+
+        comb = combine_token_deltas(opsd_deltas, kl_deltas, length=len(toks))
+        d = build_multimodal_rl_datum(
+            note_prompt_mi,
+            toks,
+            lps,
+            adv,
+            max_ctx=max_ctx,
+            length_norm_power=length_norm_power,
+            token_advantage_deltas=comb,
+        )
+        if d is not None:
+            datums.append(d)
+
+    valid_lls = [r["cont_ll"] for r in cand_records if r["is_valid"]]
+    return {
+        "skipped": False,
+        "datums": datums,
+        "valid_count": sum(1 for v in valid_flags if v),
+        "group_size": len(cand_records),
+        "mean_cont_ll": float(np.mean(valid_lls)) if valid_lls else -12.0,
+        "mean_note_chars": float(np.mean(note_lens)) if note_lens else 0.0,
+        "opsd_active": opsd_active,
+        "loop_count": loop_count,
+        "ref_kl_mean": float(np.mean(ref_kls)) if ref_kls else 0.0,
+    }

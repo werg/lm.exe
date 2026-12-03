@@ -792,6 +792,15 @@ class Stage17BRLConfig:
     datum_length_norm_power: float = 1.0
     clamp_fail_positive_adv: bool = True
     filter_clean_replay: bool = True
+    handover_pressure_tokens: int | None = None
+    auto_enable_handover_on_long_tasks: bool = True
+    handover_long_task_min_prompt_tokens: int = 3500
+    handover_opsd_enabled: bool = True
+    handover_success_bonus: float = 0.15
+    state_note_tasks_per_step: int = 0
+    state_note_max_tokens: int = 2048
+    enhance_prompts: bool = True
+    single_allow_state_note: bool = False
     record_trajectories: bool = True
     checkpoint_every: int = 10
     rpc_timeout_s: float = 600.0
@@ -1152,17 +1161,20 @@ def run_stage17b_unified_rl(
             from tinker_js.runner import Bridge, load_config as load_bridge_config
 
             bridge = Bridge(_REPO_ROOT, timeout=cfg.bridge_timeout_seconds)
-            bridge_cfg = load_bridge_config(
-                overrides={
-                    "model": cfg.model,
-                    "effort": cfg.effort,
-                    "max_context_tokens": cfg.max_ctx,
-                    "max_tokens": cfg.bridge_max_tokens,
-                    "max_generated_tokens": cfg.bridge_max_generated_tokens,
-                    "max_turns": cfg.bridge_max_turns,
-                    "temperature": cfg.temperature,
-                }
-            )
+            bridge_overrides: dict[str, Any] = {
+                "model": cfg.model,
+                "effort": cfg.effort,
+                "max_context_tokens": cfg.max_ctx,
+                "max_tokens": cfg.bridge_max_tokens,
+                "max_generated_tokens": cfg.bridge_max_generated_tokens,
+                "max_turns": cfg.bridge_max_turns,
+                "temperature": cfg.temperature,
+                "auto_enable_handover_on_long_tasks": bool(cfg.auto_enable_handover_on_long_tasks),
+                "handover_long_task_min_prompt_tokens": int(cfg.handover_long_task_min_prompt_tokens),
+            }
+            if cfg.handover_pressure_tokens is not None and int(cfg.handover_pressure_tokens) > 0:
+                bridge_overrides["handover_pressure_tokens"] = int(cfg.handover_pressure_tokens)
+            bridge_cfg = load_bridge_config(overrides=bridge_overrides)
             bridge_adapter = TinkerAdapter(
                 {
                     "model": cfg.model,
@@ -1297,6 +1309,12 @@ def run_stage17b_unified_rl(
             ll_anchor_cnt = 0
             ref_kl_means: list[float] = []
             fail_opsd_cnt = 0
+            ho_used_cnt = 0
+            ho_opsd_cnt = 0
+            sn_valid_cnt = 0
+            sn_total_cnt = 0
+            sn_lls: list[float] = []
+            sn_loops = 0
             specialist_opsd_hits: dict[str, int] = {}
             step_all_trajs: list[dict[str, Any]] = []
             step_distill_trajs: list[dict[str, Any]] = []
@@ -1359,6 +1377,8 @@ def run_stage17b_unified_rl(
                         loop_detected=is_loop,
                         loop_penalty=cfg.loop_penalty,
                     )
+                    if ok and (not is_loop) and int(rec.get("handover_count") or 0) > 0 and cfg.handover_success_bonus > 0.0:
+                        rew += float(cfg.handover_success_bonus)
                     is_tr = fc in _BRIDGE_ALL_TRUNC_FAILURES
                     traj = {
                         "schema": "lm-exe-rl-trajectory/v1",
@@ -1461,6 +1481,23 @@ def run_stage17b_unified_rl(
                                 compute_reference_kl_deltas,
                                 score_failure_opsd_deltas,
                             )
+                            from tinker_js.runner import _extract_post_handover_gold
+
+                            ho_events_ep = list(traj.get("handover_events") or [])
+                            if int(traj.get("handover_count") or 0) > 0:
+                                ho_used_cnt += 1
+                            ho_ev_by_idx = {
+                                int(ev["sample_index"]): ev
+                                for ev in ho_events_ep
+                                if isinstance(ev, dict) and "sample_index" in ev
+                            }
+                            rem_gold_ho: list[Any] = []
+                            gold_pre_trace_ho: str | None = None
+                            if ho_ev_by_idx and cfg.handover_opsd_enabled and cfg.opsd_coef > 0.0 and (not ok) and (not is_tr) and (not is_loop):
+                                try:
+                                    rem_gold_ho, gold_pre_trace_ho = _extract_post_handover_gold(row)
+                                except Exception:
+                                    rem_gold_ho, gold_pre_trace_ho = [], None
 
                             for turn_idx_b, (s, t_adv) in enumerate(zip(samples, per_turn_advs)):
                                 p_toks = list(s.get("prompt_tokens") or [])
@@ -1471,9 +1508,40 @@ def run_stage17b_unified_rl(
                                 g_lps_f = [float(lp) for lp in g_lps]
                                 pmi = types.ModelInput(chunks=[types.EncodedTextChunk(tokens=p_toks)])
                                 fail_deltas: list[float] | None = None
+                                # Privileged continuation-oracle OPSD on `context.handover` turns
+                                if (
+                                    turn_idx_b in ho_ev_by_idx
+                                    and rem_gold_ho
+                                    and cfg.handover_opsd_enabled
+                                    and cfg.opsd_coef > 0.0
+                                    and (not ok)
+                                    and (not is_tr)
+                                    and (not is_loop)
+                                ):
+                                    try:
+                                        ev_h = ho_ev_by_idx[turn_idx_b]
+                                        pre_m = list(ev_h.get("pre_handover_messages") or [])
+                                        pre_pref = pre_m[:-1] if (pre_m and pre_m[-1].get("role") == "assistant") else pre_m
+                                        if pre_pref:
+                                            ho_cred = bridge_adapter.score_handover_opsd(
+                                                s,
+                                                pre_pref,
+                                                rem_gold_ho,
+                                                opsd_coef=cfg.opsd_coef,
+                                                opsd_clip=cfg.opsd_clip,
+                                                full_trace_text=gold_pre_trace_ho,
+                                                opsd_center_deltas=cfg.opsd_center_deltas,
+                                            )
+                                            ho_d = ho_cred.get("opsd_token_deltas")
+                                            if ho_d is not None and len(ho_d) == len(g_toks):
+                                                fail_deltas = [float(x) for x in ho_d]
+                                                ho_opsd_cnt += 1
+                                    except Exception:
+                                        pass
                                 # Stage 16B multiturn failure OPSD on clean failing Bridge turns (never on trunc/loop!)
                                 if (
-                                    (not ok)
+                                    fail_deltas is None
+                                    and (not ok)
                                     and (not is_tr)
                                     and (not is_loop)
                                     and cfg.failure_opsd_enabled
@@ -1553,8 +1621,13 @@ def run_stage17b_unified_rl(
                     row: dict[str, Any],
                 ) -> tuple[Any, list[Any], list[float], list[bool], list[float], list[tuple[str | None, str, int, bool, bool]], int, int]:
                     from tinker_js.likelihood_opsd_rl import detect_repetition_loop, detect_token_repetition_loop
+                    from tinker_js.prompt_standards import enhance_messages_prompts
 
                     pmsgs = hydrate_multimodal_messages(row["messages"][:-1], repo_root=_REPO_ROOT, training=False)
+                    if cfg.enhance_prompts:
+                        pmsgs = enhance_messages_prompts(
+                            pmsgs, mode="core", allow_state_note=bool(cfg.single_allow_state_note)
+                        )
                     pmi = renderer.build_generation_prompt(pmsgs, effort=cfg.effort)
                     avail = cfg.max_ctx - int(pmi.length) - 16
                     if avail < 512:
@@ -2101,6 +2174,63 @@ def run_stage17b_unified_rl(
                                     [max(0.0, 1.0 + m_ll / 10.0)],
                                 )
 
+            # --- 2B) Free-form Computational State Note Continuation-Scored OPSD ---
+            if cfg.state_note_tasks_per_step > 0 and thinking_ids is not None:
+                from tinker_js.state_note import run_state_note_opsd_group
+
+                sn_pool = likelihood_rl_pool if likelihood_rl_pool else single_pool
+                if sn_pool:
+                    sn_rows = sample_paired_batch(
+                        sn_pool,
+                        cfg.state_note_tasks_per_step,
+                        rng,
+                        diff_sampler=diff_sampler,
+                    )
+
+                    def _run_sn_row(row_sn: dict[str, Any]) -> dict[str, Any]:
+                        row_t_sn, _sk_sn = resolve_specialist_teacher_sampler(
+                            row_sn, specialist_teacher_samplers, step_teacher_sampler
+                        )
+                        return run_state_note_opsd_group(
+                            sampler,
+                            row_t_sn,
+                            renderer,
+                            row_sn,
+                            thinking_ids,
+                            effort=cfg.effort,
+                            group_size=cfg.group_size,
+                            max_ctx=cfg.max_ctx,
+                            max_note_tokens=cfg.state_note_max_tokens,
+                            temperature=cfg.temperature,
+                            opsd_coef=cfg.opsd_coef,
+                            opsd_clip=cfg.opsd_clip,
+                            opsd_center_deltas=cfg.opsd_center_deltas,
+                            reference_sampler=reference_sampler,
+                            reference_kl_coef=cfg.reference_kl_coef,
+                            reference_kl_clip=cfg.reference_kl_clip,
+                            length_norm_power=cfg.datum_length_norm_power,
+                            clamp_fail_positive_adv=cfg.clamp_fail_positive_adv,
+                        )
+
+                    with ThreadPoolExecutor(max_workers=min(len(sn_rows), cfg.concurrency)) as ex:
+                        futs_sn = [ex.submit(_run_sn_row, r_sn) for r_sn in sn_rows]
+                        for fut_sn in as_completed(futs_sn):
+                            try:
+                                res_sn = fut_sn.result()
+                            except Exception as exc:
+                                print(f"[stage17b-rl] state_note group skip: {exc}", flush=True)
+                                continue
+                            if res_sn.get("skipped"):
+                                continue
+                            rl_datums.extend(res_sn.get("datums", []))
+                            sn_valid_cnt += int(res_sn.get("valid_count", 0))
+                            sn_total_cnt += int(res_sn.get("group_size", 0))
+                            sn_loops += int(res_sn.get("loop_count", 0))
+                            if int(res_sn.get("valid_count", 0)) > 0:
+                                sn_lls.append(float(res_sn.get("mean_cont_ll", -12.0)))
+                            if float(res_sn.get("ref_kl_mean", 0.0)) != 0.0:
+                                ref_kl_means.append(float(res_sn["ref_kl_mean"]))
+
             # Apply GRPO `importance_sampling` update FIRST, then persist trajectories so an
             # interrupted pre-optim attempt never leaves orphaned rows in the trajectory corpus!
             if rl_datums:
@@ -2154,11 +2284,17 @@ def run_stage17b_unified_rl(
                     step_rec["opsd_log_ratio"] = round(float(np.mean(ll_opsd_ratios)), 4)
             if fail_opsd_cnt > 0:
                 step_rec["fail_opsd"] = fail_opsd_cnt
+            if ho_used_cnt > 0 or ho_opsd_cnt > 0:
+                step_rec["ho_used"] = ho_used_cnt
+                step_rec["ho_opsd"] = ho_opsd_cnt
+            if sn_total_cnt > 0:
+                step_rec["sn_valid"] = f"{sn_valid_cnt}/{sn_total_cnt}"
+                step_rec["sn_ll"] = round(float(np.mean(sn_lls)), 4) if sn_lls else -12.0
             if specialist_opsd_hits:
                 step_rec["specialist_opsd_hits"] = dict(sorted(specialist_opsd_hits.items()))
             if ref_kl_means:
                 step_rec["ref_kl"] = round(float(np.mean(ref_kl_means)), 4)
-            step_rec["loop_count"] = bridge_loops + single_loops + vloop_loops + ll_loops
+            step_rec["loop_count"] = bridge_loops + single_loops + vloop_loops + ll_loops + sn_loops
 
             # --- 3) Core execution & formal replay anchor ---
             if replay_pool and cfg.replay_every_n_steps > 0 and step % cfg.replay_every_n_steps == 0:
@@ -2432,6 +2568,19 @@ def main(argv: list[str] | None = None) -> int:
         datum_length_norm_power=float(raw.get("datum_length_norm_power", 1.0)),
         clamp_fail_positive_adv=bool(raw.get("clamp_fail_positive_adv", True)),
         filter_clean_replay=bool(raw.get("filter_clean_replay", True)),
+        handover_pressure_tokens=(
+            int(raw["handover_pressure_tokens"])
+            if raw.get("handover_pressure_tokens") is not None
+            else None
+        ),
+        auto_enable_handover_on_long_tasks=bool(raw.get("auto_enable_handover_on_long_tasks", True)),
+        handover_long_task_min_prompt_tokens=int(raw.get("handover_long_task_min_prompt_tokens", 3500)),
+        handover_opsd_enabled=bool(raw.get("handover_opsd_enabled", True)),
+        handover_success_bonus=float(raw.get("handover_success_bonus", 0.15)),
+        state_note_tasks_per_step=int(raw.get("state_note_tasks_per_step", 0)),
+        state_note_max_tokens=int(raw.get("state_note_max_tokens", 2048)),
+        enhance_prompts=bool(raw.get("enhance_prompts", True)),
+        single_allow_state_note=bool(raw.get("single_allow_state_note", False)),
         bridge_sources=tuple(raw.get("bridge_sources", ())),
         single_turn_sources=tuple(raw.get("single_turn_sources", ())),
         visual_loop_sources=tuple(raw.get("visual_loop_sources", ())),
