@@ -210,6 +210,68 @@ def generate_track_a_tasks(
     return tasks
 
 
+def evaluate_linear_system_residual(task: TrackATask, x: np.ndarray) -> float:
+    """Return exact observable relative physics residual `||A x - b||_2 / ||b||_2` (zero peeking at x_star)."""
+    if task.kind != "linear_system":
+        raise ValueError(f"evaluate_linear_system_residual expects kind='linear_system', got {task.kind!r}")
+    x_arr = np.asarray(x, dtype=np.float64)[: task.dim]
+    A_arr = np.asarray(task.A, dtype=np.float64)
+    b_arr = np.asarray(task.b, dtype=np.float64)
+    b_norm = max(float(np.linalg.norm(b_arr)), 1e-6)
+    return float(np.linalg.norm(A_arr @ x_arr - b_arr) / b_norm)
+
+
+def build_linear_system_refine_task(
+    base_task: TrackATask,
+    x_init: np.ndarray,
+    *,
+    suffix: str = "refine",
+) -> TrackATask:
+    """Construct a residual-feedback refinement task (`r0 = b - A x0 -> Δx`) from any linear-system TrackATask.
+
+    Shared verbatim between training (`generate_track_a_scaled_and_refine_tasks`) and inference
+    (`readout_linear_system_iterative`) so train/test prompts and visual tensor sheets match 100%.
+    """
+    if base_task.kind != "linear_system":
+        raise ValueError(f"build_linear_system_refine_task expects kind='linear_system', got {base_task.kind!r}")
+    x0 = np.asarray(x_init, dtype=np.float32)[: base_task.dim].copy()
+    r0 = (base_task.b - base_task.A @ x0).astype(np.float32)
+    # True solution in full x-space (handles chaining even if base_task itself was a refine task)
+    x_true = (
+        (base_task.x_init + base_task.x_star).astype(np.float32)
+        if base_task.x_init is not None
+        else base_task.x_star
+    )
+    dx_star = (x_true - x0).astype(np.float32)
+    sheet_img, sheet_meta = encode_named_tensors_to_sheet(
+        [("A", base_task.A), ("x0", x0[:, None]), ("r0", r0[:, None])],
+        sheet_size=128,
+    )
+    vis_hdr = format_tensor_sheet_header(sheet_meta)
+    prompt = (
+        f"Iterative Residual Refinement for {base_task.dim}x{base_task.dim} real SPD system A x = b (dataset '{base_task.source_dataset}'):\n"
+        f"Given current approximate iterate x0 and residual r0 = b - A x0, predict the continuous correction Δx "
+        f"such that x1 = x0 + Δx satisfies A x1 = b.\n"
+        f"{vis_hdr}\n"
+        f"{encode_vector_q10_inline(x0, name='x0')}\n"
+        f"{encode_vector_q10_inline(r0, name='r0')}\n"
+        f"Output continuous refinement vector Δx in R^{base_task.dim} via {base_task.readout_spec.num_slots} numerical readout token(s)."
+    )
+    return TrackATask(
+        task_id=f"{base_task.task_id}-{suffix}",
+        kind="linear_system",
+        family=f"{base_task.family}_refine" if not base_task.family.endswith("_refine") else base_task.family,
+        dim=base_task.dim,
+        prompt=prompt,
+        A=base_task.A,
+        b=base_task.b,
+        x_star=dx_star,
+        source_dataset=base_task.source_dataset,
+        input_image=sheet_img,
+        x_init=x0,
+    )
+
+
 def generate_track_a_scaled_and_refine_tasks(
     *,
     num_multislot: int = 8,
@@ -302,37 +364,31 @@ def generate_track_a_scaled_and_refine_tasks(
         lin_tasks = [t for t in base_tasks if t.kind == "linear_system"]
         for idx in range(num_refine):
             bt = lin_tasks[idx % len(lin_tasks)]
-            noise = rng.normal(0.0, 0.25 * max(float(np.std(bt.x_star)), 0.2), size=bt.dim).astype(np.float32)
-            x0 = (bt.x_star + noise).astype(np.float32)
-            r0 = (bt.b - bt.A @ x0).astype(np.float32)
-            dx_star = (bt.x_star - x0).astype(np.float32)
-            sheet_img, sheet_meta = encode_named_tensors_to_sheet(
-                [("A", bt.A), ("x0", x0[:, None]), ("r0", r0[:, None])],
-                sheet_size=128,
-            )
-            vis_hdr = format_tensor_sheet_header(sheet_meta)
-            prompt = (
-                f"Iterative Residual Refinement for {bt.dim}x{bt.dim} real SPD system A x = b (dataset '{bt.source_dataset}'):\n"
-                f"Given current approximate iterate x0 and residual r0 = b - A x0, predict the continuous correction Δx "
-                f"such that x1 = x0 + Δx satisfies A x1 = b.\n"
-                f"{vis_hdr}\n"
-                f"{encode_vector_q10_inline(x0, name='x0')}\n"
-                f"{encode_vector_q10_inline(r0, name='r0')}\n"
-                f"Output continuous refinement vector Δx in R^{bt.dim} via {bt.readout_spec.num_slots} numerical readout token(s)."
-            )
-            tasks.append(TrackATask(
-                task_id=f"{bt.task_id}-refine-{idx:02d}",
-                kind="linear_system",
-                family=f"{bt.family}_refine",
-                dim=bt.dim,
-                prompt=prompt,
-                A=bt.A,
-                b=bt.b,
-                x_star=dx_star,
-                source_dataset=bt.source_dataset,
-                input_image=sheet_img,
-                x_init=x0,
-            ))
+            std_scale = max(float(np.std(bt.x_star)), 0.2)
+            if split == "train":
+                # Diversify initial iterate error regimes during training so the refinement head
+                # handles fine polish (0.15x), standard residual (0.25x), coarse 1-shot predictions (0.65x),
+                # and near-zero guesses cleanly at inference time.
+                regime = idx % 4
+                if regime == 0:
+                    noise = rng.normal(0.0, 0.25 * std_scale, size=bt.dim).astype(np.float32)
+                    x0 = (bt.x_star + noise).astype(np.float32)
+                elif regime == 1:
+                    noise = rng.normal(0.0, 0.65 * std_scale, size=bt.dim).astype(np.float32)
+                    x0 = (bt.x_star + noise).astype(np.float32)
+                elif regime == 2:
+                    noise = rng.normal(0.0, 0.15 * std_scale, size=bt.dim).astype(np.float32)
+                    x0 = (bt.x_star + noise).astype(np.float32)
+                else:
+                    # Near-zero / damped iterate (simulates conservative 1-shot readout on ill-conditioned A)
+                    alpha = float(rng.uniform(0.0, 0.35))
+                    noise = rng.normal(0.0, 0.10 * std_scale, size=bt.dim).astype(np.float32)
+                    x0 = (alpha * bt.x_star + noise).astype(np.float32)
+            else:
+                # Keep held-out eval split 100% deterministic & backward-compatible with prior benchmarks!
+                noise = rng.normal(0.0, 0.25 * std_scale, size=bt.dim).astype(np.float32)
+                x0 = (bt.x_star + noise).astype(np.float32)
+            tasks.append(build_linear_system_refine_task(bt, x0, suffix=f"refine-{idx:02d}"))
 
     return tasks
 

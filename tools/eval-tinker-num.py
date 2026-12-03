@@ -32,6 +32,7 @@ from tinker_js.multimodal_stage17 import (  # noqa: E402
     format_comparison_markdown,
     num_task_track_name,
     prepare_num_task_datum,
+    readout_linear_system_iterative,
     readout_single_prefill,
     select_safe_candidate_pool,
 )
@@ -45,6 +46,8 @@ def evaluate_tinker_num_checkpoint(
     label: str,
     concurrency: int = 4,
     limit: int = 0,
+    iterative_linear_steps: int = 1,
+    residual_guard: bool = True,
 ) -> dict[str, Any]:
     import tinker
     from tinker_cookbook import model_info, renderers, tokenizer_utils
@@ -123,12 +126,33 @@ def evaluate_tinker_num_checkpoint(
             st = time.monotonic()
             track = num_task_track_name(task)
             try:
-                z_infer = readout_single_prefill(sampler, mi, pos, safe_spec)
+                if int(iterative_linear_steps) > 1 and track == "track_a/linear_system":
+                    z_infer, iter_info = readout_linear_system_iterative(
+                        sampler,
+                        renderer,
+                        task,
+                        mi,
+                        pos,
+                        safe_spec,
+                        candidate_pool,
+                        iterative_steps=int(iterative_linear_steps),
+                        residual_guard=bool(residual_guard),
+                        shared_candidate_ids=cfg.shared_candidate_ids,
+                        logit_scale=cfg.num_logit_scale,
+                    )
+                else:
+                    z_infer = readout_single_prefill(sampler, mi, pos, safe_spec)
+                    iter_info = {
+                        "iterative_used": False,
+                        "steps_run": 1,
+                        "accepted_steps": 0,
+                        "total_readout_tokens": int(safe_spec.num_slots),
+                    }
                 with torch.no_grad():
                     loss_e, m_e = compute_num_loss(z_infer, task)
                 metrics = {k: float(v) for k, v in m_e.items()}
                 metrics["loss"] = float(loss_e.item())
-                metrics["readout_tokens"] = float(safe_spec.num_slots)
+                metrics["readout_tokens"] = float(iter_info.get("total_readout_tokens", safe_spec.num_slots))
                 metrics["continuous_floats"] = float(safe_spec.effective_dim)
                 return {
                     "idx": idx,
@@ -137,6 +161,7 @@ def evaluate_tinker_num_checkpoint(
                     "ok": True,
                     "error": None,
                     "metrics": metrics,
+                    "iterative_info": iter_info,
                     "elapsed_s": round(time.monotonic() - st, 2),
                 }
             except Exception as exc:
@@ -147,6 +172,7 @@ def evaluate_tinker_num_checkpoint(
                     "ok": False,
                     "error": f"{type(exc).__name__}: {exc}",
                     "metrics": {},
+                    "iterative_info": {},
                     "elapsed_s": round(time.monotonic() - st, 2),
                 }
 
@@ -211,6 +237,34 @@ def evaluate_tinker_num_checkpoint(
                 f"| `{k}` | {entry['loss']:.4f} | {entry.get('zero_baseline_loss', float('nan')):.4f} | "
                 f"{'YES' if entry.get('beats_zero') else 'NO'} |"
             )
+        iter_recs = [
+            r["iterative_info"]
+            for r in records
+            if r.get("ok") and isinstance(r.get("iterative_info"), dict) and r["iterative_info"].get("iterative_used")
+        ]
+        iterative_summary: dict[str, Any] = {}
+        if iter_recs:
+            iterative_summary = {
+                "count": len(iter_recs),
+                "iterative_linear_steps": int(iterative_linear_steps),
+                "residual_guard": bool(residual_guard),
+                "accepted_any_rate": round(float(np.mean([1.0 if r.get("accepted_steps", 0) > 0 else 0.0 for r in iter_recs])), 4),
+                "mean_one_shot_loss": round(float(np.mean([r["one_shot_loss"] for r in iter_recs])), 5),
+                "mean_raw_final_loss": round(float(np.mean([r["raw_final_loss"] for r in iter_recs])), 5),
+                "mean_final_loss": round(float(np.mean([r["final_loss"] for r in iter_recs])), 5),
+                "mean_one_shot_rel_residual": round(float(np.mean([r["one_shot_rel_residual"] for r in iter_recs])), 5),
+                "mean_raw_final_rel_residual": round(float(np.mean([r["raw_final_rel_residual"] for r in iter_recs])), 5),
+                "mean_final_rel_residual": round(float(np.mean([r["final_rel_residual"] for r in iter_recs])), 5),
+            }
+            z_lines.extend([
+                "",
+                f"## Iterative Residual-Feedback Readout (`track_a/linear_system`, steps={iterative_linear_steps}, guard={residual_guard})",
+                "",
+                f"- **Tasks Refined**: `{iterative_summary['count']}` | **Accepted Improvement Rate**: `{iterative_summary['accepted_any_rate']*100:.1f}%`",
+                f"- **Mean Loss**: 1-shot `{iterative_summary['mean_one_shot_loss']:.4f}` → raw {iterative_linear_steps}-step `{iterative_summary['mean_raw_final_loss']:.4f}` → guarded `{iterative_summary['mean_final_loss']:.4f}`",
+                f"- **Mean Rel Residual**: 1-shot `{iterative_summary['mean_one_shot_rel_residual']:.4f}` → raw `{iterative_summary['mean_raw_final_rel_residual']:.4f}` → guarded `{iterative_summary['mean_final_rel_residual']:.4f}`",
+            ])
+
         (output_dir / "num_scoreboard_full.md").write_text(md + "\n" + "\n".join(z_lines) + "\n", encoding="utf-8")
 
         summary = {
@@ -223,6 +277,9 @@ def evaluate_tinker_num_checkpoint(
             "errors": len(records) - ok_count,
             "subtracks_beating_zero": beats_zero_count,
             "subtracks_total": len(eval_num_summary),
+            "iterative_linear_steps": int(iterative_linear_steps),
+            "residual_guard": bool(residual_guard),
+            "iterative_summary": iterative_summary,
             "elapsed_seconds": round(time.monotonic() - t0, 2),
             "eval_num_summary": eval_num_summary,
             "zero_baseline_summary": zero_baseline_summary,
@@ -248,6 +305,17 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--label", type=str, default="eval-num")
     ap.add_argument("--concurrency", type=int, default=4)
     ap.add_argument("--limit", type=int, default=0)
+    ap.add_argument(
+        "--iterative-linear-steps",
+        type=int,
+        default=1,
+        help="Number of iterative residual-feedback readout steps for track_a/linear_system (1=single-prefill, 2=x0 -> r0=b-Ax0 -> dx).",
+    )
+    ap.add_argument(
+        "--no-residual-guard",
+        action="store_true",
+        help="Disable observable physics-residual accept/reject guard during iterative refinement.",
+    )
     args = ap.parse_args(argv)
     evaluate_tinker_num_checkpoint(
         config_path=args.config,
@@ -256,6 +324,8 @@ def main(argv: list[str] | None = None) -> int:
         label=args.label,
         concurrency=args.concurrency,
         limit=args.limit,
+        iterative_linear_steps=args.iterative_linear_steps,
+        residual_guard=not args.no_residual_guard,
     )
     return 0
 

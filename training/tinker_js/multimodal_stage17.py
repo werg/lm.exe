@@ -609,6 +609,119 @@ def prepare_num_task_datum(
     return mi, pos, safe_spec, datum
 
 
+def readout_linear_system_iterative(
+    sampler: Any,
+    renderer: Any,
+    task: Any,
+    mi: Any,
+    pos: list[int],
+    safe_spec: LogOddsReadoutSpec,
+    candidate_pool: tuple[int, ...],
+    *,
+    iterative_steps: int = 2,
+    residual_guard: bool = True,
+    shared_candidate_ids: bool = False,
+    logit_scale: float = 1.0,
+    include_autonomous_trigger_prefix: bool = True,
+    effort: float = 0.0,
+    readout_fn: Any | None = None,
+) -> tuple[torch.Tensor, dict[str, Any]]:
+    """Run 1-shot or multi-step iterative residual-feedback readout (`x_0 -> r_0 = b - A x_0 -> dx`).
+
+    - For non-`linear_system` tasks or `iterative_steps <= 1`, performs standard 1-prefill readout.
+    - For `TrackATask(kind="linear_system")` with `iterative_steps >= 2`:
+        1. Runs initial readout `z_0`. Full iterate is `x_0 = (x_init + z_0)` if `x_init is not None` else `z_0`.
+        2. For each refinement step `s = 1 .. iterative_steps - 1`:
+           Computes exact observable residual `r = b - A x_cur` (uses ONLY problem `(A, b)`, zero peeking at `x_star`),
+           builds the shared-template refinement prompt via `build_linear_system_refine_task`,
+           and runs a second prefill to predict continuous correction `dx`.
+        3. Tracks BOTH raw neural iterate (`x_raw = x_cur + dx`) and residual-guarded iterate
+           (`x_best = x_next` iff `||A x_next - b||_2 < ||A x_cur - b||_2`, else `x_cur`).
+    - Returns `(z_final, info)` where `z_final` lives in `task`'s native output space
+      (`x` if `task.x_init is None`, else `x - task.x_init`), ready for `compute_num_loss(z_final, task)`.
+    """
+    from tinker_num.track_a_linalg_qp import (
+        TrackATask,
+        build_linear_system_refine_task,
+        evaluate_linear_system_residual,
+    )
+
+    _readout = readout_fn or readout_single_prefill
+    z0 = _readout(sampler, mi, pos, safe_spec)
+    total_tokens = int(safe_spec.num_slots)
+
+    if not isinstance(task, TrackATask) or task.kind != "linear_system" or int(iterative_steps) <= 1:
+        return z0, {
+            "iterative_used": False,
+            "steps_run": 1,
+            "accepted_steps": 0,
+            "total_readout_tokens": total_tokens,
+        }
+
+    dim = int(task.dim)
+    x_init_np = task.x_init.astype(np.float32) if task.x_init is not None else None
+    z0_vec = z0[:dim].detach().cpu().numpy().astype(np.float32)
+    x0_np = (x_init_np + z0_vec) if x_init_np is not None else z0_vec.copy()
+    res0 = evaluate_linear_system_residual(task, x0_np)
+
+    x_cur = x0_np.copy()
+    res_cur = res0
+    x_raw_cur = x0_np.copy()
+    accepted = 0
+    step_residuals: list[float] = [res0]
+
+    for step_idx in range(1, int(iterative_steps)):
+        ref_task = build_linear_system_refine_task(task, x_cur, suffix=f"iter{step_idx}")
+        mi_r, pos_r, spec_r, _ = prepare_num_task_datum(
+            renderer,
+            ref_task,
+            candidate_pool,
+            effort=effort,
+            include_autonomous_trigger_prefix=include_autonomous_trigger_prefix,
+            shared_candidate_ids=shared_candidate_ids,
+            logit_scale=logit_scale,
+        )
+        dz = _readout(sampler, mi_r, pos_r, spec_r)
+        total_tokens += int(spec_r.num_slots)
+        dx_np = dz[:dim].detach().cpu().numpy().astype(np.float32)
+        x_cand = (x_cur + dx_np).astype(np.float32)
+        res_cand = evaluate_linear_system_residual(task, x_cand)
+        x_raw_cur = (x_raw_cur + dx_np).astype(np.float32)
+        step_residuals.append(res_cand)
+        if not residual_guard or res_cand < res_cur:
+            x_cur = x_cand
+            res_cur = res_cand
+            accepted += 1
+
+    res_raw = evaluate_linear_system_residual(task, x_raw_cur)
+    z_out_np = (x_cur - x_init_np) if x_init_np is not None else x_cur
+    z_raw_np = (x_raw_cur - x_init_np) if x_init_np is not None else x_raw_cur
+    z_final = z0.clone()
+    z_final[:dim] = torch.from_numpy(z_out_np.astype(np.float32)).to(dtype=z0.dtype, device=z0.device)
+    z_raw = z0.clone()
+    z_raw[:dim] = torch.from_numpy(z_raw_np.astype(np.float32)).to(dtype=z0.dtype, device=z0.device)
+
+    with torch.no_grad():
+        loss_1shot, _ = compute_num_loss(z0, task)
+        loss_raw, _ = compute_num_loss(z_raw, task)
+        loss_final, _ = compute_num_loss(z_final, task)
+
+    return z_final, {
+        "iterative_used": True,
+        "steps_run": int(iterative_steps),
+        "accepted_steps": accepted,
+        "residual_guard": bool(residual_guard),
+        "total_readout_tokens": total_tokens,
+        "one_shot_rel_residual": round(res0, 5),
+        "raw_final_rel_residual": round(res_raw, 5),
+        "final_rel_residual": round(res_cur, 5),
+        "one_shot_loss": round(float(loss_1shot.item()), 5),
+        "raw_final_loss": round(float(loss_raw.item()), 5),
+        "final_loss": round(float(loss_final.item()), 5),
+        "step_residuals": [round(r, 5) for r in step_residuals],
+    }
+
+
 def sample_stratified_num_batch(
     pool_src: list[Any],
     batch_size: int,

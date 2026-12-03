@@ -2214,6 +2214,30 @@ def _merge_leading_user_messages(segment_msgs: list[dict]) -> list[dict]:
     return out
 
 
+def _extract_post_handover_gold(row_item: dict) -> tuple[list[dict], str | None]:
+    """Extract remaining post-handover gold assistant/tool actions plus optional pre-handover thinking traces."""
+    meta = row_item.get("metadata") or {}
+    segs = meta.get("handoverSegments") if isinstance(meta, dict) else None
+    if isinstance(segs, dict) and isinstance(segs.get("segment1"), list):
+        seg1 = segs["segment1"]
+        first_asst = next((i for i, m in enumerate(seg1) if isinstance(m, dict) and m.get("role") == "assistant"), 0)
+        pre_traces = []
+        for m in (segs.get("segment0") or []):
+            if isinstance(m, dict) and m.get("role") == "assistant" and isinstance(m.get("content"), list):
+                for part in m["content"]:
+                    if isinstance(part, dict) and part.get("type") == "thinking" and part.get("thinking"):
+                        pre_traces.append(str(part["thinking"]).strip())
+        return list(seg1[first_asst:]), ("\n---\n".join(pre_traces) if pre_traces else None)
+    msgs = row_item.get("messages") or []
+    for idx, m in enumerate(msgs):
+        if isinstance(m, dict) and m.get("role") == "tool" and m.get("name") == "context.handover":
+            rest = msgs[idx + 1 :]
+            first_asst = next((i for i, rm in enumerate(rest) if isinstance(rm, dict) and rm.get("role") == "assistant"), 0)
+            return list(rest[first_asst:]), None
+    first_asst = next((i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "assistant"), len(msgs))
+    return list(msgs[first_asst:]), None
+
+
 def expand_handover_sft_examples(row: dict) -> list[dict]:
     """Expand handover rows into true fresh-window Segment 0 + Segment 1..K SFT examples.
 
@@ -2637,28 +2661,6 @@ def train_rl(bridge: Any, adapter: Any, rows: list[dict], config: dict, output_d
             and float(config.get("opsd_coef", 0.0)) > 0.0
             and hasattr(adapter, "score_handover_opsd")
         )
-
-        def _extract_post_handover_gold(row_item: dict) -> tuple[list[dict], str | None]:
-            meta = row_item.get("metadata") or {}
-            segs = meta.get("handoverSegments") if isinstance(meta, dict) else None
-            if isinstance(segs, dict) and isinstance(segs.get("segment1"), list):
-                seg1 = segs["segment1"]
-                first_asst = next((i for i, m in enumerate(seg1) if isinstance(m, dict) and m.get("role") == "assistant"), 0)
-                pre_traces = []
-                for m in (segs.get("segment0") or []):
-                    if isinstance(m, dict) and m.get("role") == "assistant" and isinstance(m.get("content"), list):
-                        for part in m["content"]:
-                            if isinstance(part, dict) and part.get("type") == "thinking" and part.get("thinking"):
-                                pre_traces.append(str(part["thinking"]).strip())
-                return list(seg1[first_asst:]), ("\n---\n".join(pre_traces) if pre_traces else None)
-            msgs = row_item.get("messages") or []
-            for idx, m in enumerate(msgs):
-                if isinstance(m, dict) and m.get("role") == "tool" and m.get("name") == "context.handover":
-                    rest = msgs[idx + 1 :]
-                    first_asst = next((i for i, rm in enumerate(rest) if isinstance(rm, dict) and rm.get("role") == "assistant"), 0)
-                    return list(rest[first_asst:]), None
-            first_asst = next((i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "assistant"), len(msgs))
-            return list(msgs[first_asst:]), None
 
         for group_idx, (row, curriculum_selection, _seeds, turn_target, group_mode) in enumerate(batch_groups):
             group_records = records[group_idx * group_size:(group_idx + 1) * group_size]
