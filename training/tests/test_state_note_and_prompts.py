@@ -5,6 +5,7 @@ import unittest
 
 from tinker_js.likelihood_opsd_rl import build_privileged_hint_text
 from tinker_js.prompt_standards import enhance_messages_prompts, enhance_system_prompt
+from tinker_js.stage17b_unified_rl import _expand_handover_pool, _group_temperature
 from tinker_js.state_note import (
     build_state_note_continuation_messages,
     extract_state_note,
@@ -76,6 +77,30 @@ class TestStateNoteAndPrompts(unittest.TestCase):
         self.assertIn("[step 1]", h_turn0)
         self.assertIn("[step 3]", h_turn0)
         self.assertIn("do NOT mention, quote, or copy it verbatim", h_turn0)
+
+    def test_group_temperature_spread_and_handover_pool_expansion(self) -> None:
+        temps = [_group_temperature(0.8, 0.1, i, 4) for i in range(4)]
+        self.assertAlmostEqual(temps[0], 0.7, places=5)
+        self.assertAlmostEqual(temps[-1], 0.9, places=5)
+        self.assertEqual(_group_temperature(0.8, 0.0, 2, 4), 0.8)
+
+        ho_row = {
+            "id": "ho_test_1",
+            "_source_name": "tier3_long_horizon_handover_ll",
+            "messages": [
+                {"role": "system", "content": "Exec."},
+                {"role": "user", "content": "Run big repo."},
+                {"role": "assistant", "content": "", "tool_calls": [{"id": "c1", "type": "function", "function": {"name": "context.handover", "arguments": "{\"state\":{\"step\":1}}"}}]},
+                {"role": "tool", "name": "context.handover", "content": "{\"ok\":true}"},
+                {"role": "user", "content": "[Context Handover #1] step=1"},
+                {"role": "assistant", "content": "```json\n{\"exitCode\":0}\n```"},
+            ],
+        }
+        expanded = _expand_handover_pool([ho_row])
+        self.assertEqual(len(expanded), 2)
+        self.assertEqual(expanded[0]["id"], "ho_test_1::ho_seg0")
+        self.assertEqual(expanded[1]["id"], "ho_test_1::ho_seg1")
+        self.assertTrue(all(r.get("_source_name") == "tier3_long_horizon_handover_ll" for r in expanded))
 
 
 if __name__ == "__main__":

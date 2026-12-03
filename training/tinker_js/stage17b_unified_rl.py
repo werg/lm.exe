@@ -801,6 +801,8 @@ class Stage17BRLConfig:
     state_note_max_tokens: int = 2048
     enhance_prompts: bool = True
     single_allow_state_note: bool = False
+    failure_anchor_weight: float = 0.08
+    lr_warmup_fraction: float = 0.08
     record_trajectories: bool = True
     checkpoint_every: int = 10
     rpc_timeout_s: float = 600.0
@@ -812,6 +814,57 @@ class Stage17BRLConfig:
     visual_loop_sources: tuple[dict[str, Any], ...] = ()
     likelihood_rl_sources: tuple[dict[str, Any], ...] = ()
     replay_sources: tuple[dict[str, Any], ...] = ()
+
+
+def _group_temperature(base_temp: float, spread: float, g_idx: int, group_size: int) -> float:
+    """Spread sampling temperatures cleanly across rollouts in a group for better exploration."""
+    if spread <= 0.0 or group_size <= 1:
+        return float(base_temp)
+    frac = (2.0 * float(g_idx) / float(group_size - 1)) - 1.0  # -1.0 .. +1.0
+    return float(max(0.1, min(1.3, float(base_temp) + frac * float(spread))))
+
+
+def _expand_handover_pool(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Split multi-segment handover rows into true fresh-window Segment 0 + Segment 1..K examples."""
+    if not rows:
+        return []
+    from tinker_js.runner import expand_handover_sft_examples
+
+    expanded: list[dict[str, Any]] = []
+    for row in rows:
+        msgs = row.get("messages")
+        meta = row.get("metadata") if isinstance(row.get("metadata"), dict) else {}
+        has_ho = bool(isinstance(meta.get("handoverSegments"), dict)) or (
+            isinstance(msgs, list)
+            and any(
+                isinstance(m, dict)
+                and (
+                    (m.get("role") == "tool" and m.get("name") == "context.handover")
+                    or (m.get("role") == "user" and "[Context Handover #" in str(m.get("content") or ""))
+                )
+                for m in msgs
+            )
+        )
+        if has_ho:
+            try:
+                segs = expand_handover_sft_examples(row)
+                if segs and len(segs) > 1:
+                    base_id = str(row.get("id") or "ho")
+                    for s_idx, seg in enumerate(segs):
+                        merged = {
+                            k: v
+                            for k, v in row.items()
+                            if k not in ("messages", "metadata")
+                        }
+                        merged["id"] = f"{base_id}::ho_seg{s_idx}"
+                        merged["messages"] = seg["messages"]
+                        merged["metadata"] = seg.get("metadata", {})
+                        expanded.append(merged)
+                    continue
+            except Exception:
+                pass
+        expanded.append(row)
+    return expanded
 
 
 def _await_rpc(fut: Any, timeout_s: float, label: str) -> Any:
@@ -999,8 +1052,8 @@ def run_stage17b_unified_rl(
     single_pool = load_weighted_sft_pool(list(cfg.single_turn_sources), seed=17)
     raw_vloop_pool = load_weighted_sft_pool(list(cfg.visual_loop_sources), seed=23)
     vloop_pool = [r for r in raw_vloop_pool if classify_interactive_env(r) is not None]
-    likelihood_rl_pool = load_weighted_sft_pool(list(cfg.likelihood_rl_sources), seed=31)
-    raw_replay_pool = load_weighted_sft_pool(list(cfg.replay_sources), seed=29)
+    likelihood_rl_pool = _expand_handover_pool(load_weighted_sft_pool(list(cfg.likelihood_rl_sources), seed=31))
+    raw_replay_pool = _expand_handover_pool(load_weighted_sft_pool(list(cfg.replay_sources), seed=29))
     if cfg.filter_clean_replay and raw_replay_pool:
         clean_replay = [r for r in raw_replay_pool if _is_clean_replay_row(r)]
         replay_pool = clean_replay if clean_replay else raw_replay_pool
@@ -1169,7 +1222,7 @@ def run_stage17b_unified_rl(
                 "max_generated_tokens": cfg.bridge_max_generated_tokens,
                 "max_turns": cfg.bridge_max_turns,
                 "temperature": cfg.temperature,
-                "auto_enable_handover_on_long_tasks": bool(cfg.auto_enable_handover_on_long_tasks),
+                "enable_handover_on_long_tasks": bool(cfg.auto_enable_handover_on_long_tasks),
                 "handover_long_task_min_prompt_tokens": int(cfg.handover_long_task_min_prompt_tokens),
             }
             if cfg.handover_pressure_tokens is not None and int(cfg.handover_pressure_tokens) > 0:
@@ -1274,6 +1327,9 @@ def run_stage17b_unified_rl(
             st0 = time.monotonic()
             prog = (step - 1) / max(1, cfg.rl_steps - 1)
             cos_mult = 0.2 + 0.4 * (1.0 + math.cos(math.pi * prog))
+            warmup_steps = max(1, int(round(cfg.rl_steps * max(0.0, cfg.lr_warmup_fraction)))) if cfg.lr_warmup_fraction > 0 else 0
+            warmup_mult = min(1.0, float(step) / float(warmup_steps)) if warmup_steps > 0 else 1.0
+            cos_mult = cos_mult * warmup_mult
             step_rec: dict[str, Any] = {"step": step}
 
             # Refresh on-policy sampler weights every step (zero-storage ephemeral snapshot!)
@@ -1344,13 +1400,14 @@ def run_stage17b_unified_rl(
 
                     task_obj = dict(row["task"])
                     override = extract_spec_to_exec_prompt_prefix(row) if is_spec_to_exec_row(row) else None
+                    g_temp = _group_temperature(cfg.temperature, cfg.temperature_spread, g_idx, cfg.group_size)
                     rec = bridge_rollout(
                         bridge,
                         bridge_adapter,
                         task_obj,
                         bridge_cfg,
                         seed=int(17000 + step * 100 + g_idx * 7),
-                        temperature=cfg.temperature,
+                        temperature=g_temp,
                         prompt_override=override,
                     )
                     grade = rec.get("grade") or {}
@@ -1379,7 +1436,29 @@ def run_stage17b_unified_rl(
                     )
                     if ok and (not is_loop) and int(rec.get("handover_count") or 0) > 0 and cfg.handover_success_bonus > 0.0:
                         rew += float(cfg.handover_success_bonus)
+                    elif (not ok) and (not is_loop) and (not is_tr) and rec.get("handover_events"):
+                        # Dense continuation-quality reward for clean handover summaries even before full pass
+                        try:
+                            from tinker_js.adapter import score_handover_continuation
+                            from tinker_js.runner import _extract_post_handover_gold
+
+                            rem_g, _gpre = _extract_post_handover_gold(row)
+                            last_ho = rec["handover_events"][-1]
+                            comp_msgs = last_ho.get("compacted_messages")
+                            if rem_g and isinstance(comp_msgs, list) and comp_msgs:
+                                cont_s = score_handover_continuation(bridge_adapter, comp_msgs, rem_g)
+                                cont_ll = cont_s.get("mean_logprob") if isinstance(cont_s, dict) else None
+                                if cont_ll is not None and math.isfinite(float(cont_ll)):
+                                    rew += 0.15 * float(np.clip(1.0 + float(cont_ll) / 6.0, 0.0, 1.0))
+                        except Exception:
+                            pass
                     is_tr = fc in _BRIDGE_ALL_TRUNC_FAILURES
+                    matched_ext = int(grade.get("matchedExternalCalls") or 0)
+                    fwt_turn_idx = (
+                        min(matched_ext, max(0, len(samples_out) - 1))
+                        if fc in _BRIDGE_EXTERNAL_FWT_FAILURES
+                        else max(0, len(samples_out) - 1)
+                    )
                     traj = {
                         "schema": "lm-exe-rl-trajectory/v1",
                         "step": step,
@@ -1398,6 +1477,7 @@ def run_stage17b_unified_rl(
                         "loop_detected": is_loop,
                         "failure_category": fc,
                         "failure_reason": raw_reason,
+                        "fwt_turn_idx": fwt_turn_idx,
                         "handover_count": int(rec.get("handover_count") or 0),
                         "handover_events": copy.deepcopy(list(rec.get("handover_events") or [])),
                         "messages": list(rec.get("messages") or []),
@@ -1538,7 +1618,8 @@ def run_stage17b_unified_rl(
                                                 ho_opsd_cnt += 1
                                     except Exception:
                                         pass
-                                # Stage 16B multiturn failure OPSD on clean failing Bridge turns (never on trunc/loop!)
+                                # Stage 16B multiturn failure OPSD localized onto the first wrong transition (never on trunc/loop!)
+                                target_fwt_b = int(traj.get("fwt_turn_idx", len(samples) - 1))
                                 if (
                                     fail_deltas is None
                                     and (not ok)
@@ -1547,7 +1628,7 @@ def run_stage17b_unified_rl(
                                     and cfg.failure_opsd_enabled
                                     and cfg.opsd_coef > 0.0
                                     and thinking_ids is not None
-                                    and turn_idx_b == len(samples) - 1
+                                    and turn_idx_b == target_fwt_b
                                 ):
                                     try:
                                         pref_msgs = list(s.get("prefix_messages") or row.get("messages", [])[:-1])
@@ -1619,9 +1700,10 @@ def run_stage17b_unified_rl(
 
                 def _rollout_single_group(
                     row: dict[str, Any],
-                ) -> tuple[Any, list[Any], list[float], list[bool], list[float], list[tuple[str | None, str, int, bool, bool]], int, int]:
+                ) -> tuple[Any, list[list[tuple[Any, list[int], list[float]]]], list[float], list[bool], list[float], list[tuple[str | None, str, int, bool, bool]], int, int]:
                     from tinker_js.likelihood_opsd_rl import detect_repetition_loop, detect_token_repetition_loop
                     from tinker_js.prompt_standards import enhance_messages_prompts
+                    from tinker_js.state_note import run_state_note_rollout
 
                     pmsgs = hydrate_multimodal_messages(row["messages"][:-1], repo_root=_REPO_ROOT, training=False)
                     if cfg.enhance_prompts:
@@ -1635,59 +1717,135 @@ def run_stage17b_unified_rl(
                     v_kind = str((row.get("verifier") or {}).get("kind") or "")
                     req_max = max(cfg.max_tokens, 16384) if v_kind == "multifile_web_stateful" else cfg.max_tokens
                     step_max = min(req_max, avail)
-                    out = sampler.sample(
-                        prompt=pmi,
-                        num_samples=cfg.group_size,
-                        sampling_params=types.SamplingParams(
-                            max_tokens=step_max,
-                            temperature=cfg.temperature,
-                            stop=stop_seqs,
-                        ),
-                    ).result()
+
                     rewards: list[float] = []
                     passes: list[bool] = []
                     scores: list[float] = []
                     parts_list: list[tuple[str | None, str, int, bool, bool]] = []
+                    seg_groups: list[list[tuple[Any, list[int], list[float]]]] = []
                     truncs = 0
                     loops = 0
-                    seqs = list(out.sequences)
-                    for seq in seqs:
-                        toks = list(seq.tokens)
-                        parsed, _ok = renderer.parse_response(toks)
-                        th, visible = _extract_response_parts(parsed)
-                        try:
-                            ver = dispatch_unified_verifier(row, visible)
-                            passed = bool(ver.get("passed"))
-                            raw_sc = ver.get("score")
-                            score = float(raw_sc) if raw_sc is not None else (1.0 if passed else 0.0)
-                        except Exception:
-                            passed, score = False, 0.0
-                        is_tr = len(toks) >= step_max - 2
-                        if is_tr:
-                            truncs += 1
-                        is_lp = (
-                            detect_token_repetition_loop(toks)[0]
-                            or detect_repetition_loop(th or "")["is_loop"]
-                            or detect_repetition_loop(visible or "")["is_loop"]
-                        )
-                        if is_lp:
-                            loops += 1
-                        r = compute_single_turn_reward(
-                            passed=passed,
-                            score=score,
-                            gen_tokens=len(toks),
-                            max_tokens=step_max,
-                            truncation_penalty=cfg.truncation_penalty,
-                            concise_bonus=cfg.concise_bonus,
-                            concise_floor_frac=cfg.concise_floor_frac,
-                            loop_detected=is_lp,
-                            loop_penalty=cfg.loop_penalty,
-                        )
-                        rewards.append(r)
-                        passes.append(passed)
-                        scores.append(score)
-                        parts_list.append((th, visible, len(toks), is_tr, is_lp))
-                    return pmi, seqs, rewards, passes, scores, parts_list, truncs, loops
+
+                    if cfg.single_allow_state_note:
+                        # End-to-end multi-segment rollout with optional <state_note> self-interrupt + group temp spread
+                        for g_i in range(cfg.group_size):
+                            g_temp = _group_temperature(cfg.temperature, cfg.temperature_spread, g_i, cfg.group_size)
+                            sn_res = run_state_note_rollout(
+                                sampler,
+                                renderer,
+                                pmsgs,
+                                effort=cfg.effort,
+                                max_tokens=step_max,
+                                temperature=g_temp,
+                                stop_seqs=stop_seqs,
+                                max_segments=3,
+                                max_ctx=cfg.max_ctx,
+                                prompt_mode="core",
+                            )
+                            segs = sn_res.get("segments") or []
+                            if not segs:
+                                continue
+                            seg_tuples = [
+                                (sg["prompt_mi"], list(sg["token_ids"]), list(sg["logprobs"]))
+                                for sg in segs
+                            ]
+                            th = sn_res.get("final_thinking")
+                            visible = str(sn_res.get("final_visible") or "")
+                            tot_toks = int(sn_res.get("total_gen_tokens") or 0)
+                            is_tr = bool(sn_res.get("truncated"))
+                            is_lp = bool(sn_res.get("loop_detected"))
+                            try:
+                                ver = dispatch_unified_verifier(row, visible)
+                                passed = bool(ver.get("passed"))
+                                raw_sc = ver.get("score")
+                                score = float(raw_sc) if raw_sc is not None else (1.0 if passed else 0.0)
+                            except Exception:
+                                passed, score = False, 0.0
+                            if is_tr:
+                                truncs += 1
+                            if is_lp:
+                                loops += 1
+                            r = compute_single_turn_reward(
+                                passed=passed,
+                                score=score,
+                                gen_tokens=tot_toks,
+                                max_tokens=step_max * max(1, len(segs)),
+                                truncation_penalty=cfg.truncation_penalty,
+                                concise_bonus=cfg.concise_bonus,
+                                concise_floor_frac=cfg.concise_floor_frac,
+                                loop_detected=is_lp,
+                                loop_penalty=cfg.loop_penalty,
+                            )
+                            seg_groups.append(seg_tuples)
+                            rewards.append(r)
+                            passes.append(passed)
+                            scores.append(score)
+                            parts_list.append((th, visible, tot_toks, is_tr, is_lp))
+                    else:
+                        if cfg.temperature_spread > 0.0 and cfg.group_size > 1:
+                            seqs = []
+                            for g_i in range(cfg.group_size):
+                                g_temp = _group_temperature(cfg.temperature, cfg.temperature_spread, g_i, cfg.group_size)
+                                out_i = sampler.sample(
+                                    prompt=pmi,
+                                    num_samples=1,
+                                    sampling_params=types.SamplingParams(
+                                        max_tokens=step_max,
+                                        temperature=g_temp,
+                                        stop=stop_seqs,
+                                    ),
+                                ).result()
+                                seqs.extend(list(out_i.sequences))
+                        else:
+                            out = sampler.sample(
+                                prompt=pmi,
+                                num_samples=cfg.group_size,
+                                sampling_params=types.SamplingParams(
+                                    max_tokens=step_max,
+                                    temperature=cfg.temperature,
+                                    stop=stop_seqs,
+                                ),
+                            ).result()
+                            seqs = list(out.sequences)
+                        for seq in seqs:
+                            toks = list(seq.tokens)
+                            lps = list(seq.logprobs or [])
+                            parsed, _ok = renderer.parse_response(toks)
+                            th, visible = _extract_response_parts(parsed)
+                            try:
+                                ver = dispatch_unified_verifier(row, visible)
+                                passed = bool(ver.get("passed"))
+                                raw_sc = ver.get("score")
+                                score = float(raw_sc) if raw_sc is not None else (1.0 if passed else 0.0)
+                            except Exception:
+                                passed, score = False, 0.0
+                            is_tr = len(toks) >= step_max - 2
+                            if is_tr:
+                                truncs += 1
+                            is_lp = (
+                                detect_token_repetition_loop(toks)[0]
+                                or detect_repetition_loop(th or "")["is_loop"]
+                                or detect_repetition_loop(visible or "")["is_loop"]
+                            )
+                            if is_lp:
+                                loops += 1
+                            r = compute_single_turn_reward(
+                                passed=passed,
+                                score=score,
+                                gen_tokens=len(toks),
+                                max_tokens=step_max,
+                                truncation_penalty=cfg.truncation_penalty,
+                                concise_bonus=cfg.concise_bonus,
+                                concise_floor_frac=cfg.concise_floor_frac,
+                                loop_detected=is_lp,
+                                loop_penalty=cfg.loop_penalty,
+                            )
+                            seg_groups.append([(pmi, toks, lps)])
+                            rewards.append(r)
+                            passes.append(passed)
+                            scores.append(score)
+                            parts_list.append((th, visible, len(toks), is_tr, is_lp))
+                    return pmi, seg_groups, rewards, passes, scores, parts_list, truncs, loops
 
                 s_batch_raw: list[tuple[dict[str, Any], Any, list[Any], list[float], list[bool], list[float], list[tuple[str | None, str, int, bool, bool]], int, int]] = []
                 with ThreadPoolExecutor(max_workers=max(1, cfg.concurrency)) as ex:
@@ -1724,83 +1882,85 @@ def run_stage17b_unified_rl(
                     if diff_sampler is not None and ps:
                         diff_sampler.update(row_r, ps, rews)
                     base_prompt_msgs = copy.deepcopy(list(row_r["messages"][:-1]))
-                    for g_idx, (seq, adv, r, passed, score, (th, visible, ntok, is_tr, is_lp)) in enumerate(
+                    for g_idx, (seg_tuples, adv, r, passed, score, (th, visible, ntok, is_tr, is_lp)) in enumerate(
                         zip(seqs, advs, rews, ps, scs, parts_l)
                     ):
-                        lps = list(seq.logprobs or [])
-                        s_toks = list(seq.tokens)
-                        if lps and len(lps) == len(s_toks):
-                            from tinker_js.likelihood_opsd_rl import (
-                                combine_token_deltas,
-                                compute_reference_kl_deltas,
-                                score_failure_opsd_deltas,
-                            )
+                        n_segs = max(1, len(seg_tuples))
+                        seg_adv = adv / float(n_segs)
+                        for seg_i, (seg_pmi, s_toks, lps) in enumerate(seg_tuples):
+                            if lps and len(lps) == len(s_toks):
+                                from tinker_js.likelihood_opsd_rl import (
+                                    combine_token_deltas,
+                                    compute_reference_kl_deltas,
+                                    score_failure_opsd_deltas,
+                                )
 
-                            fail_deltas: list[float] | None = None
-                            if (
-                                (not passed)
-                                and (not is_tr)
-                                and (not is_lp)
-                                and cfg.failure_opsd_enabled
-                                and cfg.opsd_coef > 0.0
-                                and thinking_ids is not None
-                            ):
-                                try:
-                                    row_teacher_s, spec_key_s = resolve_specialist_teacher_sampler(
-                                        row_r, specialist_teacher_samplers, step_teacher_sampler
-                                    )
-                                    fd, _mr = score_failure_opsd_deltas(
-                                        row_teacher_s,
-                                        renderer,
-                                        row_r,
-                                        base_prompt_msgs,
-                                        s_toks,
-                                        lps,
-                                        thinking_ids,
-                                        turn_msg_index=max(0, len(row_r.get("messages", [])) - 1),
-                                        effort=cfg.effort,
-                                        max_ctx=cfg.max_ctx,
-                                        opsd_coef=cfg.opsd_coef,
-                                        opsd_clip=cfg.opsd_clip,
-                                        opsd_center_deltas=cfg.opsd_center_deltas,
-                                    )
-                                    if fd is not None:
-                                        fail_deltas = fd
-                                        fail_opsd_cnt += 1
-                                        if spec_key_s is not None:
-                                            specialist_opsd_hits[spec_key_s] = specialist_opsd_hits.get(spec_key_s, 0) + 1
-                                except Exception:
-                                    pass
-                            if abs(adv) > 1e-6 or fail_deltas is not None:
-                                kl_deltas: list[float] | None = None
-                                if reference_sampler is not None and cfg.reference_kl_coef > 0.0:
+                                fail_deltas: list[float] | None = None
+                                if (
+                                    seg_i == n_segs - 1
+                                    and (not passed)
+                                    and (not is_tr)
+                                    and (not is_lp)
+                                    and cfg.failure_opsd_enabled
+                                    and cfg.opsd_coef > 0.0
+                                    and thinking_ids is not None
+                                ):
                                     try:
-                                        kd, mkl = compute_reference_kl_deltas(
-                                            reference_sampler,
-                                            pmi,
+                                        row_teacher_s, spec_key_s = resolve_specialist_teacher_sampler(
+                                            row_r, specialist_teacher_samplers, step_teacher_sampler
+                                        )
+                                        fd, _mr = score_failure_opsd_deltas(
+                                            row_teacher_s,
+                                            renderer,
+                                            row_r,
+                                            base_prompt_msgs,
                                             s_toks,
                                             lps,
-                                            kl_coef=cfg.reference_kl_coef,
-                                            kl_clip=cfg.reference_kl_clip,
+                                            thinking_ids,
+                                            turn_msg_index=max(0, len(row_r.get("messages", [])) - 1),
+                                            effort=cfg.effort,
                                             max_ctx=cfg.max_ctx,
+                                            opsd_coef=cfg.opsd_coef,
+                                            opsd_clip=cfg.opsd_clip,
+                                            opsd_center_deltas=cfg.opsd_center_deltas,
                                         )
-                                        if kd is not None:
-                                            kl_deltas = kd
-                                            ref_kl_means.append(mkl)
+                                        if fd is not None:
+                                            fail_deltas = fd
+                                            fail_opsd_cnt += 1
+                                            if spec_key_s is not None:
+                                                specialist_opsd_hits[spec_key_s] = specialist_opsd_hits.get(spec_key_s, 0) + 1
                                     except Exception:
                                         pass
-                                comb = combine_token_deltas(fail_deltas, kl_deltas, length=len(s_toks))
-                                d = build_multimodal_rl_datum(
-                                    pmi,
-                                    s_toks,
-                                    lps,
-                                    adv,
-                                    max_ctx=cfg.max_ctx,
-                                    length_norm_power=cfg.datum_length_norm_power,
-                                    token_advantage_deltas=comb,
-                                )
-                                if d is not None:
-                                    rl_datums.append(d)
+                                if abs(seg_adv) > 1e-6 or fail_deltas is not None:
+                                    kl_deltas: list[float] | None = None
+                                    if reference_sampler is not None and cfg.reference_kl_coef > 0.0:
+                                        try:
+                                            kd, mkl = compute_reference_kl_deltas(
+                                                reference_sampler,
+                                                seg_pmi,
+                                                s_toks,
+                                                lps,
+                                                kl_coef=cfg.reference_kl_coef,
+                                                kl_clip=cfg.reference_kl_clip,
+                                                max_ctx=cfg.max_ctx,
+                                            )
+                                            if kd is not None:
+                                                kl_deltas = kd
+                                                ref_kl_means.append(mkl)
+                                        except Exception:
+                                            pass
+                                    comb = combine_token_deltas(fail_deltas, kl_deltas, length=len(s_toks))
+                                    d = build_multimodal_rl_datum(
+                                        seg_pmi,
+                                        s_toks,
+                                        lps,
+                                        seg_adv,
+                                        max_ctx=cfg.max_ctx,
+                                        length_norm_power=cfg.datum_length_norm_power,
+                                        token_advantage_deltas=comb,
+                                    )
+                                    if d is not None:
+                                        rl_datums.append(d)
                         if cfg.record_trajectories:
                             traj_msgs = base_prompt_msgs + [_format_assistant_distill_message(th, visible)]
                             traj = {
@@ -1824,6 +1984,49 @@ def run_stage17b_unified_rl(
                             step_all_trajs.append(traj)
                             if (passed or score >= 0.85) and (not is_tr) and (not is_lp):
                                 step_distill_trajs.append(traj)
+                    if (not any(ps)) and cfg.failure_anchor_weight > 0.0 and thinking_ids is not None:
+                        # Gentle on-policy gold-target anchor on all-fail groups (uses student's cleanest thought + gold visible output)
+                        try:
+                            from tinker_js.likelihood_opsd_rl import (
+                                _append_tokens_to_model_input,
+                                extract_turn_targets_from_row,
+                            )
+
+                            turns_a = extract_turn_targets_from_row(
+                                renderer, row_r, thinking_ids, effort=cfg.effort, max_ctx=cfg.max_ctx
+                            )
+                            if turns_a:
+                                t_toks = list(turns_a[-1]["target_action_tokens"])
+                                best_cand = None
+                                for seg_tuples, (th_c, _vis_c, _nt_c, tr_c, lp_c_i) in zip(seqs, parts_l):
+                                    if (not tr_c) and (not lp_c_i) and th_c and seg_tuples:
+                                        best_cand = (seg_tuples[-1][0], th_c)
+                                        break
+                                if t_toks and best_cand is not None:
+                                    cand_pmi, cand_th = best_cand
+                                    th_toks = renderer.tokenizer.encode(cand_th, add_special_tokens=False)
+                                    msg_m_id, ct_id, end_id = thinking_ids
+                                    anchor_pmi = _append_tokens_to_model_input(
+                                        cand_pmi, [msg_m_id, ct_id] + list(th_toks) + [end_id]
+                                    )
+                                    if int(anchor_pmi.length) + len(t_toks) + 16 <= cfg.max_ctx:
+                                        full_a_mi = _append_tokens_to_model_input(anchor_pmi, t_toks)
+                                        a_vals = sampler.compute_logprobs(full_a_mi).result()
+                                        if a_vals is not None and len(a_vals) >= len(t_toks):
+                                            a_lps = [float(v) for v in a_vals[-len(t_toks) :] if v is not None]
+                                            if len(a_lps) == len(t_toks):
+                                                ad = build_multimodal_rl_datum(
+                                                    anchor_pmi,
+                                                    t_toks,
+                                                    a_lps,
+                                                    float(cfg.failure_anchor_weight),
+                                                    max_ctx=cfg.max_ctx,
+                                                    length_norm_power=cfg.datum_length_norm_power,
+                                                )
+                                                if ad is not None:
+                                                    rl_datums.append(ad)
+                        except Exception:
+                            pass
                     single_rewards.extend(rews)
                     single_passes.extend(ps)
                     single_truncs += tr
@@ -1878,7 +2081,7 @@ def run_stage17b_unified_rl(
                                     num_samples=1,
                                     sampling_params=types.SamplingParams(
                                         max_tokens=step_max,
-                                        temperature=cfg.temperature,
+                                        temperature=_group_temperature(cfg.temperature, cfg.temperature_spread, g_idx, cfg.group_size),
                                         stop=stop_seqs,
                                     ),
                                 ).result()
@@ -2581,6 +2784,8 @@ def main(argv: list[str] | None = None) -> int:
         state_note_max_tokens=int(raw.get("state_note_max_tokens", 2048)),
         enhance_prompts=bool(raw.get("enhance_prompts", True)),
         single_allow_state_note=bool(raw.get("single_allow_state_note", False)),
+        failure_anchor_weight=float(raw.get("failure_anchor_weight", 0.08)),
+        lr_warmup_fraction=float(raw.get("lr_warmup_fraction", 0.08)),
         bridge_sources=tuple(raw.get("bridge_sources", ())),
         single_turn_sources=tuple(raw.get("single_turn_sources", ())),
         visual_loop_sources=tuple(raw.get("visual_loop_sources", ())),
