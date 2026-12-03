@@ -1,0 +1,24 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "initial_checkpoint": "tinker://2ad43707-128c-5614-8779-6837eb89bce2:train:0/weights/stage17b-rl-final-000050",
+  "output_dir": "runs/inkling-v17-tier3b-consolidate-num-distill",
+  "max_ctx": 65536,
+  "effort": 0.5,
+  "total_steps": 40,
+  "sft_batch_size": 6,
+  "num_batch_size": 21,
+  "num_every_n_steps": 1,
+  "calib_warmup_steps": 0,
+  "checkpoint_every": 20,
+  "lr": 1.8e-06,
+  "num_lr": 3.5e-05,
+  "num_grad_clip_norm": 0.25,
+  "shared_candidate_ids": true,
+  "num_logit_scale": 0.2,
+  "num_scaled_corpus": true,
+  "num_tracks": ["0", "a", "b", "c", "d", "e", "f"],
+  "sft_sources": [
+    { "name": "tier3_clean_distill", "path": "runs/curriculum-v17/tier3_clean_distill.jsonl", "repeat": 2 },
+    { "name": "tier12_clean_bridge_distill", "path": "runs/curriculum-v17/tier12_clean_bridge_distill.jsonl", "repeat": 3 }
+  ]
+}
