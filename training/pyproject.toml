@@ -20,7 +20,7 @@ tinker-study = "tinker_js.experiments:main"
 
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["tinker_js*", "tinker_py*", "tinker_multilang*", "tinker_sql*"]
+include = ["tinker_js*", "tinker_py*", "tinker_multilang*", "tinker_sql*", "tinker_num*", "tinker_multimodal*"]
 
 [tool.uv.sources]
 torch = { index = "pytorch-cpu" }

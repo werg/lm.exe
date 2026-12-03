@@ -594,6 +594,33 @@ class TestStage17BUnifiedRL(unittest.TestCase):
             self.assertEqual(sp.num_slots, n_slots)
             self.assertEqual(len(sp.slot_candidate_ids(n_slots - 1)), 17)
 
+        # 9. load_weighted_sft_pool honors per-source `languages` filter for specialist quotas
+        import json as _json
+        import tempfile as _tempfile
+        from pathlib import Path as _Path
+        from tinker_js.multimodal_stage17 import load_weighted_sft_pool
+
+        with _tempfile.TemporaryDirectory() as td:
+            src_path = _Path(td) / "mix.jsonl"
+            src_path.write_text(
+                "\n".join(
+                    _json.dumps(r)
+                    for r in [
+                        {"id": "c1", "language": "c", "split": "train"},
+                        {"id": "b1", "task": {"language": "bash"}, "split": "train"},
+                        {"id": "p1", "language": "python", "split": "train"},
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            filtered_rows = load_weighted_sft_pool(
+                [{"name": "cbw", "path": str(src_path), "languages": ["c", "bash"], "repeat": 2}],
+                seed=7,
+            )
+            self.assertEqual(len(filtered_rows), 4)
+            self.assertEqual({r["id"] for r in filtered_rows}, {"c1", "b1"})
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -901,7 +901,13 @@ def load_weighted_sft_pool(
         with p.open("r", encoding="utf-8") as fh:
             loaded = [json.loads(ln) for ln in fh if ln.strip()]
         src_allow_failed = bool(src.get("allow_failed", False))
-        if not src_allow_non_train or not src_allow_failed:
+        raw_langs = src.get("languages")
+        allowed_langs = (
+            {str(x).strip().lower() for x in raw_langs if str(x).strip()}
+            if isinstance(raw_langs, (list, tuple, set)) and raw_langs
+            else None
+        )
+        if not src_allow_non_train or not src_allow_failed or allowed_langs is not None:
             filtered: list[dict[str, Any]] = []
             for r in loaded:
                 if not src_allow_non_train:
@@ -910,6 +916,10 @@ def load_weighted_sft_pool(
                         continue
                 if not src_allow_failed and r.get("passed") is False:
                     continue
+                if allowed_langs is not None:
+                    lang_val = str(r.get("language") or (r.get("task") or {}).get("language") or "").strip().lower()
+                    if lang_val not in allowed_langs:
+                        continue
                 filtered.append(r)
             loaded = filtered
         if max_rows is not None and len(loaded) > int(max_rows):

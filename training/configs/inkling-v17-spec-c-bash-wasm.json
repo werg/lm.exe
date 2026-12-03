@@ -69,16 +69,17 @@
   "concurrency": 6,
   "likelihood_rl_sources": [
     { "name": "wave48_c_bash_wasm_ll", "path": "runs/wave48-c-bash-wasm-bridge-exec/train.jsonl", "repeat": 4 },
-    { "name": "wave28a_asm_binary_ll", "path": "runs/wave28a-asm-binary/train.jsonl", "repeat": 2 },
-    { "name": "wave27b_compiled_systems_ll", "path": "runs/wave27b-compiled-systems/train.jsonl", "repeat": 2 },
-    { "name": "wave33_bridge_polyglot_ll", "path": "runs/wave33-bridge-polyglot-sideeffects/train.jsonl", "repeat": 2 },
-    { "name": "tier3_long_horizon_handover_ll", "path": "runs/curriculum-v17/tier3_long_horizon_handover.jsonl", "repeat": 1 }
+    { "name": "tier1_c_bash_ll", "path": "runs/curriculum-v17/tier1_bridge_mainstream.jsonl", "languages": ["c", "bash"], "repeat": 2 },
+    { "name": "wave27b_wasm_ll", "path": "runs/wave27b-compiled-systems/train.jsonl", "languages": ["wasm", "wat"], "repeat": 2 },
+    { "name": "wave28a_asm_binary_ll", "path": "runs/wave28a-asm-binary/train.jsonl", "repeat": 1 },
+    { "name": "tier3_handover_c_bash_ll", "path": "runs/curriculum-v17/tier3_long_horizon_handover.jsonl", "languages": ["c", "bash"], "repeat": 2 }
   ],
   "bridge_sources": [
     { "name": "wave48_c_bash_wasm_bridge", "path": "runs/wave48-c-bash-wasm-bridge-exec/train.jsonl", "repeat": 5 },
-    { "name": "wave27b_compiled_systems_bridge", "path": "runs/wave27b-compiled-systems/train.jsonl", "repeat": 2 },
-    { "name": "wave33_bridge_polyglot", "path": "runs/wave33-bridge-polyglot-sideeffects/train.jsonl", "repeat": 2 },
-    { "name": "tier3_long_horizon_handover", "path": "runs/curriculum-v17/tier3_long_horizon_handover.jsonl", "repeat": 1 }
+    { "name": "tier1_c_bash_bridge", "path": "runs/curriculum-v17/tier1_bridge_mainstream.jsonl", "languages": ["c", "bash"], "repeat": 3 },
+    { "name": "wave27b_wasm_bridge", "path": "runs/wave27b-compiled-systems/train.jsonl", "languages": ["wasm", "wat"], "repeat": 2 },
+    { "name": "tier3_handover_c_bash_bridge", "path": "runs/curriculum-v17/tier3_long_horizon_handover.jsonl", "languages": ["c", "bash"], "repeat": 2 },
+    { "name": "tier3_exotic_bash_wasm_bridge", "path": "runs/curriculum-v17/tier3_bridge_exotic_extra.jsonl", "languages": ["bash", "wasm", "wat"], "max_rows": 60, "repeat": 1 }
   ],
   "single_turn_sources": [
     { "name": "wave28a_asm_binary", "path": "runs/wave28a-asm-binary/train.jsonl", "repeat": 2 },
