@@ -1434,6 +1434,7 @@ def run_stage17b_unified_rl(
                         loop_detected=is_loop,
                         loop_penalty=cfg.loop_penalty,
                     )
+                    is_tr = fc in _BRIDGE_ALL_TRUNC_FAILURES
                     if ok and (not is_loop) and int(rec.get("handover_count") or 0) > 0 and cfg.handover_success_bonus > 0.0:
                         rew += float(cfg.handover_success_bonus)
                     elif (not ok) and (not is_loop) and (not is_tr) and rec.get("handover_events"):
@@ -1452,11 +1453,10 @@ def run_stage17b_unified_rl(
                                     rew += 0.15 * float(np.clip(1.0 + float(cont_ll) / 6.0, 0.0, 1.0))
                         except Exception:
                             pass
-                    is_tr = fc in _BRIDGE_ALL_TRUNC_FAILURES
                     matched_ext = int(grade.get("matchedExternalCalls") or 0)
                     fwt_turn_idx = (
                         min(matched_ext, max(0, len(samples_out) - 1))
-                        if fc in _BRIDGE_EXTERNAL_FWT_FAILURES
+                        if fc == "incorrect-external-request"
                         else max(0, len(samples_out) - 1)
                     )
                     traj = {
@@ -2115,7 +2115,7 @@ def run_stage17b_unified_rl(
                                 submitted_final = not bool(step_res.is_tool_call)
                                 final_passed = bool(step_res.passed) and submitted_final
                                 if lps:
-                                    turns_data.append((pmi, toks, lps))
+                                    turns_data.append((pmi, toks, lps, copy.deepcopy(hmsgs)))
                                     turn_scores.append(sc_here)
                                     turn_truncs.append(turn_tr)
                             keep_for_distill = (
@@ -2235,14 +2235,54 @@ def run_stage17b_unified_rl(
                             step_all_trajs.append(traj)
                             if keep_distill:
                                 step_distill_trajs.append(traj)
-                        for (pmi, toks, lps), t_adv in zip(turns_data, per_turn_advs):
-                            if abs(t_adv) <= 1e-6:
+                        for v_turn_i, ((pmi, toks, lps, v_prefix_msgs), t_adv) in enumerate(zip(turns_data, per_turn_advs)):
+                            from tinker_js.likelihood_opsd_rl import (
+                                combine_token_deltas,
+                                compute_reference_kl_deltas,
+                                score_failure_opsd_deltas,
+                            )
+
+                            v_fail_deltas: list[float] | None = None
+                            if (
+                                v_turn_i == len(turns_data) - 1
+                                and (not fp)
+                                and (not is_tr_v)
+                                and (not is_lp_v)
+                                and cfg.failure_opsd_enabled
+                                and cfg.opsd_coef > 0.0
+                                and thinking_ids is not None
+                            ):
+                                try:
+                                    row_teacher_v, spec_key_v = resolve_specialist_teacher_sampler(
+                                        row, specialist_teacher_samplers, step_teacher_sampler
+                                    )
+                                    fd_v, _mr_v = score_failure_opsd_deltas(
+                                        row_teacher_v,
+                                        renderer,
+                                        row,
+                                        v_prefix_msgs,
+                                        toks,
+                                        lps,
+                                        thinking_ids,
+                                        turn_msg_index=max(0, len(row.get("messages", [])) - 1),
+                                        effort=cfg.effort,
+                                        max_ctx=cfg.max_ctx,
+                                        opsd_coef=cfg.opsd_coef,
+                                        opsd_clip=cfg.opsd_clip,
+                                        opsd_center_deltas=cfg.opsd_center_deltas,
+                                    )
+                                    if fd_v is not None:
+                                        v_fail_deltas = fd_v
+                                        fail_opsd_cnt += 1
+                                        if spec_key_v is not None:
+                                            specialist_opsd_hits[spec_key_v] = specialist_opsd_hits.get(spec_key_v, 0) + 1
+                                except Exception:
+                                    pass
+                            if abs(t_adv) <= 1e-6 and v_fail_deltas is None:
                                 continue
                             kl_deltas: list[float] | None = None
                             if reference_sampler is not None and cfg.reference_kl_coef > 0.0:
                                 try:
-                                    from tinker_js.likelihood_opsd_rl import compute_reference_kl_deltas
-
                                     kd, mkl = compute_reference_kl_deltas(
                                         reference_sampler,
                                         pmi,
@@ -2257,6 +2297,7 @@ def run_stage17b_unified_rl(
                                         ref_kl_means.append(mkl)
                                 except Exception:
                                     pass
+                            v_comb = combine_token_deltas(v_fail_deltas, kl_deltas, length=len(toks))
                             d = build_multimodal_rl_datum(
                                 pmi,
                                 toks,
@@ -2264,7 +2305,7 @@ def run_stage17b_unified_rl(
                                 t_adv,
                                 max_ctx=cfg.max_ctx,
                                 length_norm_power=cfg.datum_length_norm_power,
-                                token_advantage_deltas=kl_deltas,
+                                token_advantage_deltas=v_comb,
                             )
                             if d is not None:
                                 rl_datums.append(d)

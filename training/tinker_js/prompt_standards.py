@@ -26,8 +26,8 @@ CORE_EXECUTION_DISCIPLINE = (
 
 SPEC_LANGUAGE_DISCIPLINE = (
     "\n\n[Execution Discipline]\n"
-    "- First map the language manual's exact operator, stack, control-flow, and pattern semantics "
-    "before stepping through the program.\n"
+    "- Start stepping through the program immediately, consulting the language manual inline only "
+    "for the exact operator or rule you need — do NOT summarize or restate the manual upfront.\n"
     "- Trace each state transition once in order, recording live registers/stack/stores concisely.\n"
     "- Do not re-derive already-verified steps or loop over syntax uncertainty; once execution "
     "halts, stop reasoning and emit the exact requested JSON output immediately."
