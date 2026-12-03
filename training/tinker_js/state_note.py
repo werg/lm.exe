@@ -152,7 +152,7 @@ def run_state_note_rollout(
     max_ctx: int = 65536,
     prompt_mode: str = "core",
     budget_checkpoint_fallback: bool = True,
-    budget_checkpoint_max_tokens: int = 1536,
+    budget_checkpoint_max_tokens: int = 2048,
 ) -> dict[str, Any]:
     """Run an interactive multi-segment rollout supporting spontaneous AND budget-triggered `<state_note>` checkpoints.
 
@@ -252,7 +252,8 @@ def run_state_note_rollout(
             ck_msgs = build_budget_checkpoint_messages(
                 msgs, th, vis, segment_idx=seg, max_segments=max_segments
             )
-            ck_pmi = renderer.build_generation_prompt(ck_msgs, effort=0.0)
+            # Match Lane 2B training effort so the model cleanly closes `<state_note>...</state_note>`
+            ck_pmi = renderer.build_generation_prompt(ck_msgs, effort=effort)
             ck_avail = int(max_ctx) - int(ck_pmi.length) - 16
             if ck_avail >= 256:
                 ck_max = min(int(budget_checkpoint_max_tokens), ck_avail)
@@ -305,8 +306,13 @@ def run_state_note_rollout(
                         budget_checkpoints += 1
                         break
                     note = extract_state_note(ck_vis)
-                    if not note and ck_vis and len(ck_vis.strip()) >= 24:
-                        note = ck_vis.strip()[:4000]
+                    if not note and ck_vis:
+                        # Recover unclosed `<state_note>` body or clean visible summary if cap clipped closing tag
+                        _open_m = re.search(r"<state_note>\s*(.+)", ck_vis, re.DOTALL | re.IGNORECASE)
+                        if _open_m and len(_open_m.group(1).strip()) >= 24:
+                            note = _open_m.group(1).strip()[:4000]
+                        elif len(ck_vis.strip()) >= 24:
+                            note = ck_vis.strip()[:4000]
                     if note:
                         budget_checkpoints += 1
                         state_notes.append(note)
