@@ -509,6 +509,16 @@ class TestStage17BUnifiedRL(unittest.TestCase):
         self.assertFalse(_is_clean_replay_row({"passed": True, "truncated": True, "messages": []}))
         self.assertTrue(_is_clean_replay_row({"passed": True, "truncated": False, "messages": []}))
 
+        # 4. End-to-end optimality RL continuous reward ranking among feasible passing rollouts
+        r_bin = compute_single_turn_reward(passed=True, score=1.0, gen_tokens=500, max_tokens=8192, concise_bonus=0.0)
+        r_sub = compute_single_turn_reward(passed=True, score=0.75, gen_tokens=500, max_tokens=8192, concise_bonus=0.0)
+        r_sup = compute_single_turn_reward(passed=True, score=1.15, gen_tokens=500, max_tokens=8192, concise_bonus=0.0)
+        r_infeas = compute_single_turn_reward(passed=False, score=0.0, gen_tokens=500, max_tokens=8192, concise_bonus=0.0)
+        self.assertAlmostEqual(r_bin, 1.0, places=5)
+        self.assertGreater(r_sup, r_bin)
+        self.assertGreater(r_bin, r_sub)
+        self.assertGreater(r_sub, r_infeas + 0.8)
+
 
 if __name__ == "__main__":
     unittest.main()

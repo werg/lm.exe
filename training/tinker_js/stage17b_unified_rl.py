@@ -86,9 +86,19 @@ def compute_single_turn_reward(
     loop_detected: bool = False,
     loop_penalty: float = 0.60,
 ) -> float:
-    """Deterministic reward combining pass, graded score, truncation/loop penalties, and pass-only conciseness."""
-    s = float(np.clip(score if math.isfinite(score) else 0.0, 0.0, 1.0))
-    reward = 1.0 if passed else 0.5 * s
+    """Deterministic reward combining pass, continuous optimality score, truncation/loop penalties, and pass-only conciseness.
+
+    For binary tasks (`passed=True, score=1.0`), `0.70 + 0.30 * s == 1.00` (exact backward compatibility).
+    For optimization tasks (`passed=True` = feasible + meets baseline bar, `score` in `[0.5, 1.25]` =
+    normalized optimality including super-reference bonus), higher optimality strictly increases GRPO reward!
+    """
+    raw_s = float(score) if math.isfinite(score) else 0.0
+    if passed:
+        s_opt = float(np.clip(raw_s, 0.0, 1.5))
+        reward = 0.70 + 0.30 * s_opt
+    else:
+        s_fail = float(np.clip(raw_s, 0.0, 1.0))
+        reward = 0.5 * s_fail
     truncated = gen_tokens >= max(1, max_tokens - 2)
     if truncated:
         reward -= truncation_penalty
@@ -116,17 +126,18 @@ def compute_visual_loop_reward(
     loop_detected: bool = False,
     loop_penalty: float = 0.60,
 ) -> float:
-    """Monotonic multi-turn interactive reward: clean pass >= tool-recovered pass >> partial lift >> failure.
+    """Monotonic multi-turn interactive reward: higher-optimality pass > lower-optimality pass >> partial lift >> failure.
 
     Guarantees that sandbagging turn 1 to create artificial lift can NEVER outscore a clean
-    turn-1 pass (`1.0 + direct_pass_bonus` vs `1.0`), while tool recovery on hard tasks still
-    receives a strong reward jump (`1.0` vs partial `<= 0.85`), partial lift shapes non-passing
-    rollouts, and both truncation and repetition loops are penalized.
+    turn-1 pass of equal optimality (`1.0 + direct_pass_bonus` vs `1.0`), while tool-driven
+    optimization lifts on hard tasks receive strong continuous reward gradient (`0.70 + 0.30 * s_opt`).
     """
-    fs = float(np.clip(final_score if math.isfinite(final_score) else 0.0, 0.0, 1.0))
+    raw_fs = float(final_score) if math.isfinite(final_score) else 0.0
+    fs = float(np.clip(raw_fs, 0.0, 1.0))
     t1 = float(np.clip(turn1_score if math.isfinite(turn1_score) else 0.0, 0.0, 1.0))
     if final_passed:
-        reward = 1.0 + (direct_pass_bonus if not used_tool else 0.0)
+        s_opt = float(np.clip(raw_fs, 0.0, 1.5))
+        reward = (0.70 + 0.30 * s_opt) + (direct_pass_bonus if not used_tool else 0.0)
         if not any_truncated and not loop_detected and concise_bonus > 0.0 and max_total_tokens > 0:
             reward += concise_bonus * _concise_efficiency_factor(total_gen_tokens, max_total_tokens, concise_floor_frac)
     else:
