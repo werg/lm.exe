@@ -95,7 +95,7 @@ def compute_single_turn_reward(
     raw_s = float(score) if math.isfinite(score) else 0.0
     if passed:
         s_opt = float(np.clip(raw_s, 0.0, 1.5))
-        reward = 0.70 + 0.30 * s_opt
+        reward = 0.50 + 0.50 * s_opt
     else:
         s_fail = float(np.clip(raw_s, 0.0, 1.0))
         reward = 0.5 * s_fail
@@ -137,7 +137,7 @@ def compute_visual_loop_reward(
     t1 = float(np.clip(turn1_score if math.isfinite(turn1_score) else 0.0, 0.0, 1.0))
     if final_passed:
         s_opt = float(np.clip(raw_fs, 0.0, 1.5))
-        reward = (0.70 + 0.30 * s_opt) + (direct_pass_bonus if not used_tool else 0.0)
+        reward = (0.50 + 0.50 * s_opt) + (direct_pass_bonus if not used_tool else 0.0)
         if not any_truncated and not loop_detected and concise_bonus > 0.0 and max_total_tokens > 0:
             reward += concise_bonus * _concise_efficiency_factor(total_gen_tokens, max_total_tokens, concise_floor_frac)
     else:
@@ -164,6 +164,7 @@ _BRIDGE_HARD_TRUNC_FAILURES = frozenset({
 _BRIDGE_BUDGET_FAILURES = frozenset({
     "turn_budget_exhausted",
     "generated_token_budget_exceeded",
+    "generated_token_budget_exhausted",
     "gen_budget_exhausted",
     "context_budget_exhausted",
 })
@@ -833,6 +834,7 @@ class Stage17BRLConfig:
     opsd_center_deltas: bool = False
     opsd_use_base_teacher: bool = False
     specialist_teacher_checkpoints: tuple[tuple[str, str], ...] = ()
+    require_specialist_teachers: bool = False
     failure_opsd_enabled: bool = True
     reference_kl_coef: float = 0.0
     reference_kl_clip: float = 20.0
@@ -948,36 +950,65 @@ def resolve_specialist_teacher_sampler(
 ) -> tuple[Any, str | None]:
     """Select the most specific specialist OPSD teacher sampler for `row`, falling back to `default_sampler`.
 
-    Matches configured pattern keys (case-insensitive substring/prefix, longest key wins) against
-    the row's `_source_name`, `track`, `verifier.kind`, `language`, and `schema`. An optional
-    `"default"` key acts as a catch-all specialist fallback.
+    Supports explicit typed selectors (`lang:<x>`, `track:<x>`, `source:<x>`, `verifier:<x>`)
+    and general keys (case-insensitive, longest key wins). Short bare keys (`len <= 3`, e.g. `"c"`,
+    `"go"`, `"py"`) require exact language equality so `"c"` never accidentally matches a Bash row
+    whose `_source_name` contains `"c_bash"`. An optional `"default"` key acts as a catch-all.
     """
     if not specialist_samplers:
         return default_sampler, None
+    source_s = ""
+    track_s = ""
+    vkind_s = ""
+    schema_s = ""
+    lang_set: set[str] = set()
     haystacks: list[str] = []
     if isinstance(row, dict):
         verifier = row.get("verifier") if isinstance(row.get("verifier"), dict) else {}
         task = row.get("task") if isinstance(row.get("task"), dict) else {}
-        for val in (
-            row.get("_source_name"),
-            row.get("track"),
-            verifier.get("kind"),
-            row.get("language"),
-            task.get("language"),
-            row.get("schema"),
-        ):
-            s = str(val or "").strip().lower()
+        source_s = str(row.get("_source_name") or "").strip().lower()
+        track_s = str(row.get("track") or "").strip().lower()
+        vkind_s = str(verifier.get("kind") or "").strip().lower()
+        schema_s = str(row.get("schema") or "").strip().lower()
+        for lv in (row.get("language"), task.get("language")):
+            ls = str(lv or "").strip().lower()
+            if ls:
+                lang_set.add(ls)
+        for s in (source_s, track_s, vkind_s, *sorted(lang_set), schema_s):
             if s:
                 haystacks.append(s)
     best_key: str | None = None
-    best_len = -1
+    best_score = -1
     for key in specialist_samplers:
         kl = key.strip().lower()
         if not kl or kl == "default":
             continue
-        if any(kl in h for h in haystacks) and len(kl) > best_len:
+        matched = False
+        score = len(kl)
+        if kl.startswith("lang:"):
+            target = kl[5:].strip()
+            matched = bool(target) and (target in lang_set)
+            score = 1000 + len(target)
+        elif kl.startswith("track:"):
+            target = kl[6:].strip()
+            matched = bool(target) and (target == track_s or target in track_s)
+            score = 500 + len(target)
+        elif kl.startswith("source:"):
+            target = kl[7:].strip()
+            matched = bool(target) and (target == source_s or target in source_s)
+            score = 400 + len(target)
+        elif kl.startswith("verifier:"):
+            target = kl[9:].strip()
+            matched = bool(target) and (target == vkind_s or target in vkind_s)
+            score = 600 + len(target)
+        elif len(kl) <= 3:
+            # Short bare keys (e.g. "c", "go", "py") require exact language equality!
+            matched = kl in lang_set
+        else:
+            matched = any(kl in h for h in haystacks)
+        if matched and score > best_score:
             best_key = key
-            best_len = len(kl)
+            best_score = score
     if best_key is not None:
         return specialist_samplers[best_key], best_key
     if "default" in specialist_samplers:
@@ -1115,8 +1146,7 @@ def run_stage17b_unified_rl(
     likelihood_rl_pool = _expand_handover_pool(load_weighted_sft_pool(list(cfg.likelihood_rl_sources), seed=31))
     raw_replay_pool = _expand_handover_pool(load_weighted_sft_pool(list(cfg.replay_sources), seed=29))
     if cfg.filter_clean_replay and raw_replay_pool:
-        clean_replay = [r for r in raw_replay_pool if _is_clean_replay_row(r)]
-        replay_pool = clean_replay if clean_replay else raw_replay_pool
+        replay_pool = [r for r in raw_replay_pool if _is_clean_replay_row(r)]
     else:
         replay_pool = raw_replay_pool
     thinking_ids: tuple[int, int, int] | None = None
@@ -1227,6 +1257,7 @@ def run_stage17b_unified_rl(
     start_step = 1
     completed_step = 0
     load_ckpt = cfg.initial_checkpoint
+    resuming_same_run = False
     prev_rec_train: str | None = None
     prev_rec_sampler: str | None = None
     saved_rng_state: dict[str, Any] | None = None
@@ -1240,13 +1271,20 @@ def run_stage17b_unified_rl(
         if st.get("recovery_training_checkpoint"):
             load_ckpt = str(st["recovery_training_checkpoint"])
             prev_rec_train = load_ckpt
+            resuming_same_run = True
         if st.get("recovery_sampler_checkpoint"):
             prev_rec_sampler = str(st["recovery_sampler_checkpoint"])
         if diff_sampler is not None and isinstance(st.get("difficulty_sampler"), dict):
             diff_sampler.load_dict(st["difficulty_sampler"])
         if isinstance(st.get("rng_bit_generator_state"), dict):
             saved_rng_state = st["rng_bit_generator_state"]
-        print(f"[stage17b-rl] resuming from step {start_step} via {load_ckpt}", flush=True)
+        print(f"[stage17b-rl] resuming from step {start_step} via {load_ckpt} (restore_optimizer={resuming_same_run})", flush=True)
+
+    if cfg.require_specialist_teachers and not _normalize_specialist_teacher_map(cfg.specialist_teacher_checkpoints):
+        raise ValueError(
+            "require_specialist_teachers=True but specialist_teacher_checkpoints is empty; "
+            "populate trained specialist sampler URIs before running specialist consolidation."
+        )
 
     # Prune any uncommitted rows written past `completed_step` from a prior interrupted attempt
     for jf in (metrics_file, all_traj_file, distill_traj_file):
@@ -1263,7 +1301,10 @@ def run_stage17b_unified_rl(
     bridge_cfg: dict[str, Any] = {}
     try:
         if load_ckpt:
-            tc = sc.create_training_client_from_state(load_ckpt).result()
+            if resuming_same_run and hasattr(sc, "create_training_client_from_state_with_optimizer"):
+                tc = sc.create_training_client_from_state_with_optimizer(load_ckpt).result()
+            else:
+                tc = sc.create_training_client_from_state(load_ckpt).result()
         else:
             tc = sc.create_lora_training_client(
                 base_model=cfg.model, rank=32, seed=42, train_mlp=True, train_attn=True, train_unembed=True
@@ -2860,6 +2901,7 @@ def main(argv: list[str] | None = None) -> int:
         specialist_teacher_checkpoints=_normalize_specialist_teacher_map(
             raw.get("specialist_teacher_checkpoints")
         ),
+        require_specialist_teachers=bool(raw.get("require_specialist_teachers", False)),
         failure_opsd_enabled=bool(raw.get("failure_opsd_enabled", True)),
         reference_kl_coef=float(raw.get("reference_kl_coef", 0.0)),
         reference_kl_clip=float(raw.get("reference_kl_clip", 20.0)),

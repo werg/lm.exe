@@ -1344,6 +1344,7 @@ def rollout(
                 raise ValueError("sampling adapter must preserve all generated token IDs")
             sample_copy = copy.deepcopy(sample)
             sample_copy["segment_index"] = segment_index
+            sample_copy["prefix_messages"] = copy.deepcopy(messages)
             samples.append(sample_copy)
             total += len(token_ids)
             if total > config["max_generated_tokens"]:
@@ -2236,8 +2237,8 @@ def _extract_post_handover_gold(row_item: dict) -> tuple[list[dict], str | None]
             rest = msgs[idx + 1 :]
             first_asst = next((i for i, rm in enumerate(rest) if isinstance(rm, dict) and rm.get("role") == "assistant"), 0)
             return list(rest[first_asst:]), None
-    first_asst = next((i for i, m in enumerate(msgs) if isinstance(m, dict) and m.get("role") == "assistant"), len(msgs))
-    return list(msgs[first_asst:]), None
+    # No reference handover boundary present in this row: do NOT fall back to turn 0.
+    return [], None
 
 
 def expand_handover_sft_examples(row: dict) -> list[dict]:

@@ -51,12 +51,20 @@ class NumReadoutTrigger:
     raw_tag: str
     prefix_text: str
 
-    def to_readout_spec(self, *, candidate_pool: tuple[int, ...] | None = None) -> LogOddsReadoutSpec:
+    def to_readout_spec(
+        self,
+        *,
+        candidate_pool: tuple[int, ...] | None = None,
+        shared_candidate_ids: bool = False,
+        logit_scale: float = 1.0,
+    ) -> LogOddsReadoutSpec:
         return LogOddsReadoutSpec(
             num_slots=self.slots,
             floats_per_slot=DEFAULT_FLOATS_PER_SLOT,
             output_dim=self.dim,
             candidate_pool=candidate_pool,
+            shared_candidate_ids=bool(shared_candidate_ids),
+            logit_scale=float(logit_scale),
         )
 
 
@@ -116,6 +124,8 @@ class AutonomousNumController:
 
     handlers: dict[str, HandlerFn] = field(default_factory=dict)
     candidate_pool: tuple[int, ...] | None = None
+    shared_candidate_ids: bool = False
+    logit_scale: float = 1.0
     max_readout_turns: int = 4
 
     def register(self, kind: str, fn: HandlerFn) -> None:
@@ -138,7 +148,11 @@ class AutonomousNumController:
         trig = parse_num_readout_trigger(generated_text)
         if trig is None:
             return False, None, None, None
-        spec = trig.to_readout_spec(candidate_pool=self.candidate_pool)
+        spec = trig.to_readout_spec(
+            candidate_pool=self.candidate_pool,
+            shared_candidate_ids=self.shared_candidate_ids,
+            logit_scale=self.logit_scale,
+        )
 
         if mock_vector_fn is not None:
             z_vec = mock_vector_fn(trig).to(dtype=torch.float32)[: spec.effective_dim]

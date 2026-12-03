@@ -518,6 +518,81 @@ class TestStage17BUnifiedRL(unittest.TestCase):
         self.assertGreater(r_sup, r_bin)
         self.assertGreater(r_bin, r_sub)
         self.assertGreater(r_sub, r_infeas + 0.8)
+        # Quality-over-conciseness ordering in Phase B optimality config (concise_bonus=0.02):
+        r_opt_long = compute_single_turn_reward(passed=True, score=1.25, gen_tokens=6000, max_tokens=8192, concise_bonus=0.02)
+        r_ref_short = compute_single_turn_reward(passed=True, score=1.00, gen_tokens=1000, max_tokens=8192, concise_bonus=0.02)
+        self.assertGreater(r_opt_long, r_ref_short)
+
+        # 5. Exact generated_token_budget_exhausted is normalized as truncated and negatively penalized
+        fc_ex, is_tr_ex = normalize_bridge_failure_category(
+            {"success": False, "reason": "generated_token_budget_exhausted", "matchedExternalCalls": 1, "expectedExternalCalls": 2},
+            [{"stop_reason": "stop", "complete": True}],
+        )
+        self.assertEqual(fc_ex, "generated_token_budget_exhausted")
+        self.assertTrue(is_tr_ex)
+        self.assertLess(
+            compute_bridge_reward(
+                success=False, gen_tokens=14336, max_generated_tokens=14336,
+                failure_category=fc_ex, matched_external=1, expected_external=2, truncation_penalty=0.65,
+            ),
+            0.0,
+        )
+
+        # 6. Short specialist route key `"c"` does NOT match a Bash row from `wave48_c_bash_wasm`!
+        from tinker_js.stage17b_unified_rl import resolve_specialist_teacher_sampler
+        c_spec, bash_spec, def_spec = object(), object(), object()
+        t_bash, k_bash = resolve_specialist_teacher_sampler(
+            {"_source_name": "wave48_c_bash_wasm", "language": "bash", "track": "bash-messy-io"},
+            {"c": c_spec, "lang:bash": bash_spec},
+            def_spec,
+        )
+        self.assertIs(t_bash, bash_spec)
+        self.assertEqual(k_bash, "lang:bash")
+        t_bash2, k_bash2 = resolve_specialist_teacher_sampler(
+            {"_source_name": "wave48_c_bash_wasm", "language": "bash", "track": "bash-messy-io"},
+            {"c": c_spec},
+            def_spec,
+        )
+        self.assertIs(t_bash2, def_spec)
+        self.assertIsNone(k_bash2)
+        t_c, k_c = resolve_specialist_teacher_sampler(
+            {"_source_name": "wave48_c_bash_wasm", "language": "c", "track": "c-messy-io"},
+            {"c": c_spec},
+            def_spec,
+        )
+        self.assertIs(t_c, c_spec)
+        self.assertEqual(k_c, "c")
+
+        # 7. Handover post-gold extraction returns empty when row has no reference handover boundary
+        from tinker_js.runner import _extract_post_handover_gold
+        rem_no_ho, pre_no_ho = _extract_post_handover_gold(
+            {"messages": [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "done"}]}
+        )
+        self.assertEqual(rem_no_ho, [])
+        self.assertIsNone(pre_no_ho)
+
+        # 8. AutonomousNumController propagates shared_candidate_ids & logit_scale for 2-slot and 20-slot readouts
+        from tinker_num.autonomous_protocol import AutonomousNumController, format_num_readout_trigger
+        from tinker_num.log_odds_head import SAFE_UNUSED_SPECIAL_IDS
+        ctrl = AutonomousNumController(
+            candidate_pool=tuple(SAFE_UNUSED_SPECIAL_IDS[25:42]),
+            shared_candidate_ids=True,
+            logit_scale=0.2,
+        )
+        for n_dim, n_slots in ((32, 2), (320, 20)):
+            trig_txt = format_num_readout_trigger("track_f_3dgs", n_dim, n_slots)
+            from tinker_num.autonomous_protocol import parse_num_readout_trigger
+            tr = parse_num_readout_trigger(trig_txt)
+            assert tr is not None
+            sp = tr.to_readout_spec(
+                candidate_pool=ctrl.candidate_pool,
+                shared_candidate_ids=ctrl.shared_candidate_ids,
+                logit_scale=ctrl.logit_scale,
+            )
+            self.assertTrue(sp.shared_candidate_ids)
+            self.assertAlmostEqual(sp.logit_scale, 0.2)
+            self.assertEqual(sp.num_slots, n_slots)
+            self.assertEqual(len(sp.slot_candidate_ids(n_slots - 1)), 17)
 
 
 if __name__ == "__main__":

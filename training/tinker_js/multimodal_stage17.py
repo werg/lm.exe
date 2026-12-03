@@ -900,11 +900,15 @@ def load_weighted_sft_pool(
         src_allow_non_train = bool(allow_non_train or src.get("allow_non_train", False))
         with p.open("r", encoding="utf-8") as fh:
             loaded = [json.loads(ln) for ln in fh if ln.strip()]
-        if not src_allow_non_train:
+        src_allow_failed = bool(src.get("allow_failed", False))
+        if not src_allow_non_train or not src_allow_failed:
             filtered: list[dict[str, Any]] = []
             for r in loaded:
-                split_val = str(r.get("split") or (r.get("task") or {}).get("split") or "").strip().lower()
-                if split_val in _NON_TRAIN_SPLITS:
+                if not src_allow_non_train:
+                    split_val = str(r.get("split") or (r.get("task") or {}).get("split") or "").strip().lower()
+                    if split_val in _NON_TRAIN_SPLITS:
+                        continue
+                if not src_allow_failed and r.get("passed") is False:
                     continue
                 filtered.append(r)
             loaded = filtered
@@ -1032,6 +1036,7 @@ def run_stage17_unified_sft(
     prev_rec_sampler: str | None = None
     history: list[dict[str, Any]] = []
 
+    resuming_same_run = False
     if resume and state_file.is_file():
         st = json.loads(state_file.read_text(encoding="utf-8"))
         start_step = int(st.get("completed_step", 0)) + 1
@@ -1039,7 +1044,8 @@ def run_stage17_unified_sft(
             load_ckpt = str(st["recovery_training_checkpoint"])
             prev_rec_train = load_ckpt
             prev_rec_sampler = st.get("recovery_sampler_checkpoint")
-        print(f"[stage17] resuming from step {start_step} via {load_ckpt}", flush=True)
+            resuming_same_run = True
+        print(f"[stage17] resuming from step {start_step} via {load_ckpt} (restore_optimizer={resuming_same_run})", flush=True)
 
     print(
         f"[stage17] starting unified SFT+Num: steps={start_step}..{cfg.total_steps}, "
@@ -1051,7 +1057,10 @@ def run_stage17_unified_sft(
     sc = tinker.ServiceClient()
     try:
         if load_ckpt:
-            tc = sc.create_training_client_from_state(load_ckpt).result()
+            if resuming_same_run and hasattr(sc, "create_training_client_from_state_with_optimizer"):
+                tc = sc.create_training_client_from_state_with_optimizer(load_ckpt).result()
+            else:
+                tc = sc.create_training_client_from_state(load_ckpt).result()
         else:
             tc = sc.create_lora_training_client(
                 base_model=cfg.model,
@@ -1216,13 +1225,11 @@ def run_stage17_unified_sft(
                 prev_rec_train = rec_tr.path
                 prev_rec_sampler = rec_sm.path
 
-        # Final save & prune last recovery training checkpoint
+        # Final save: atomically publish state pointer BEFORE pruning previous recovery checkpoint!
         saved = tc.save_state(name=f"stage17-final-{cfg.total_steps:06d}").result()
         sampler_saved = tc.save_weights_for_sampler(name=f"stage17-final-{cfg.total_steps:06d}").result()
-        if prev_rec_train and prev_rec_train != cfg.initial_checkpoint and prev_rec_train != saved.path:
-            _safe_delete_remote_checkpoint(prev_rec_train)
-
-        state_file.write_text(
+        final_state_tmp = state_file.with_suffix(".json.tmp")
+        final_state_tmp.write_text(
             json.dumps(
                 {
                     "completed_step": cfg.total_steps,
@@ -1234,6 +1241,9 @@ def run_stage17_unified_sft(
             ),
             encoding="utf-8",
         )
+        final_state_tmp.replace(state_file)
+        if prev_rec_train and prev_rec_train != cfg.initial_checkpoint and prev_rec_train != saved.path:
+            _safe_delete_remote_checkpoint(prev_rec_train)
 
         # Held-out single-prefill `tinker_num` evaluation (Tracks 0 & A-F)
         print(f"[stage17] evaluating held-out tinker_num ({len(prepared_num_eval)} tasks)...", flush=True)
