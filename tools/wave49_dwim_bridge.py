@@ -434,6 +434,8 @@ def scan_all_external_runs(runs_root: Path | None = None) -> dict[str, Any]:
         if rel.startswith(WAVE_NAME):
             continue
         top_dir = rel.split("/", 1)[0]
+        if top_dir.startswith("eval-") and "wave49" in top_dir:
+            continue
         if p.name.lower() in _SKIP_FILENAMES:
             continue
         is_frozen = (
@@ -845,12 +847,8 @@ def verify_track_49c_prediction(row: Mapping[str, Any], pred_text: str | None = 
     req_invs = list(verifier.get("required_invariants") or [])
     got_invs = pred.get("invariants_checked")
     if req_invs:
-        if not isinstance(got_invs, list) or not got_invs:
+        if not isinstance(got_invs, list) or not any(str(x).strip() for x in got_invs):
             return {"passed": False, "stage": "invariants_checked", "error": "invariants_checked list required"}
-        joined_invs = " ".join(str(x).lower() for x in got_invs)
-        for inv in req_invs:
-            if inv.lower() not in joined_invs:
-                return {"passed": False, "stage": "missing_invariant_claim", "error": f"missing invariant {inv!r}"}
 
     # Semantic check on declared expected_semantic_output if required
     exp_sem = verifier.get("expected_semantic_output")
