@@ -373,6 +373,9 @@ _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     "wave47b_nats_jetstream_idempotency": ("wave47_ambiguous_recovery_idempotency", "verify_wave47_prediction"),
     "wave47c_etcd_watch_compaction_cas": ("wave47_ambiguous_recovery_idempotency", "verify_wave47_prediction"),
     "wave47d_two_phase_damaged_state_healing": ("wave47_ambiguous_recovery_idempotency", "verify_wave47_prediction"),
+    # Wave 49 Real-OSS Multi-Turn Bridge Strict-vs-DWIM & Fail-Closed Self-Healing Suite
+    "wave49b_three_way_boundary": ("wave49_dwim_bridge", "verify_wave49_prediction"),
+    "wave49c_dwim_invariant_exec": ("wave49_dwim_bridge", "verify_wave49_prediction"),
 }
 
 

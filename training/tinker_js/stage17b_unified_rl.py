@@ -1101,8 +1101,15 @@ def run_stage17b_unified_rl(
     renderer = get_renderer(rname, tokenizer)
     stop_seqs = renderer.get_stop_sequences()
 
-    bridge_pool = load_weighted_sft_pool(list(cfg.bridge_sources), seed=13)
-    single_pool = load_weighted_sft_pool(list(cfg.single_turn_sources), seed=17)
+    raw_bridge_pool = load_weighted_sft_pool(list(cfg.bridge_sources), seed=13)
+    bridge_pool = [r for r in raw_bridge_pool if isinstance(r.get("task"), dict)]
+    raw_single_pool = load_weighted_sft_pool(list(cfg.single_turn_sources), seed=17)
+    single_pool = [
+        r for r in raw_single_pool
+        if isinstance(r.get("verifier"), dict)
+        or r.get("schema") in ("tinker-formal-repair/v1", "wave29b-active-inspection/v1")
+        or r.get("track") in ("lean4-proof-repair", "dafny-verify-repair")
+    ]
     raw_vloop_pool = load_weighted_sft_pool(list(cfg.visual_loop_sources), seed=23)
     vloop_pool = [r for r in raw_vloop_pool if classify_interactive_env(r) is not None]
     likelihood_rl_pool = _expand_handover_pool(load_weighted_sft_pool(list(cfg.likelihood_rl_sources), seed=31))

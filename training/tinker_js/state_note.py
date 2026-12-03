@@ -251,10 +251,10 @@ def run_state_note_opsd_group(
         extract_turn_targets_from_row,
     )
     from tinker_js.multimodal_stage17 import (
-        build_multimodal_rl_datum,
         extract_tml_thinking_and_text,
         hydrate_multimodal_messages,
     )
+    from tinker_js.stage17b_unified_rl import build_multimodal_rl_datum
 
     turns = extract_turn_targets_from_row(renderer, row, thinking_ids, effort=effort, max_ctx=max_ctx)
     if not turns:
