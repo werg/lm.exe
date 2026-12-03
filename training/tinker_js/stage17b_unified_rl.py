@@ -793,6 +793,7 @@ class Stage17BRLConfig:
     filter_clean_replay: bool = True
     record_trajectories: bool = True
     checkpoint_every: int = 10
+    rpc_timeout_s: float = 600.0
     concurrency: int = 6
     num_tracks: tuple[str, ...] = ("0", "a", "b", "c", "d", "e", "f")
     strip_short_synthetic_thinking_chars: int = 0
@@ -801,6 +802,17 @@ class Stage17BRLConfig:
     visual_loop_sources: tuple[dict[str, Any], ...] = ()
     likelihood_rl_sources: tuple[dict[str, Any], ...] = ()
     replay_sources: tuple[dict[str, Any], ...] = ()
+
+
+def _await_rpc(fut: Any, timeout_s: float, label: str) -> Any:
+    """Await a Tinker APIFuture with an explicit timeout so a dropped remote RPC fails fast."""
+    timeout = float(timeout_s) if timeout_s and timeout_s > 0 else None
+    try:
+        return fut.result(timeout=timeout)
+    except TimeoutError as exc:
+        raise TimeoutError(
+            f"[stage17b-rl] Tinker RPC timed out after {timeout_s:.0f}s: {label}"
+        ) from exc
 
 
 def _normalize_specialist_teacher_map(raw: Any) -> tuple[tuple[str, str], ...]:
@@ -1252,7 +1264,11 @@ def run_stage17b_unified_rl(
             step_rec: dict[str, Any] = {"step": step}
 
             # Refresh on-policy sampler weights every step (zero-storage ephemeral snapshot!)
-            sampler = tc.save_weights_and_get_sampling_client().result()
+            sampler = _await_rpc(
+                tc.save_weights_and_get_sampling_client(),
+                cfg.rpc_timeout_s,
+                f"step {step} save_weights_and_get_sampling_client",
+            )
             if bridge_adapter is not None:
                 bridge_adapter.sampling_client = sampler
                 bridge_adapter.sampling_revision = f"stage17b-step-{step}"
@@ -2087,8 +2103,16 @@ def run_stage17b_unified_rl(
             # Apply GRPO `importance_sampling` update FIRST, then persist trajectories so an
             # interrupted pre-optim attempt never leaves orphaned rows in the trajectory corpus!
             if rl_datums:
-                fb_rl = tc.forward_backward(rl_datums, loss_fn="importance_sampling").result()
-                tc.optim_step(types.AdamParams(learning_rate=cfg.rl_lr * cos_mult, grad_clip_norm=0.5)).result()
+                fb_rl = _await_rpc(
+                    tc.forward_backward(rl_datums, loss_fn="importance_sampling"),
+                    cfg.rpc_timeout_s,
+                    f"step {step} rl forward_backward ({len(rl_datums)} datums)",
+                )
+                _await_rpc(
+                    tc.optim_step(types.AdamParams(learning_rate=cfg.rl_lr * cos_mult, grad_clip_norm=0.5)),
+                    cfg.rpc_timeout_s,
+                    f"step {step} rl optim_step",
+                )
                 step_rec["rl_datums"] = len(rl_datums)
                 step_rec["rl_loss"] = round(float(fb_rl.metrics.get("loss:sum", 0.0)), 5)
 
@@ -2153,8 +2177,16 @@ def run_stage17b_unified_rl(
                     except Exception:
                         pass
                 if r_datums:
-                    fb_rep = tc.forward_backward(r_datums, loss_fn="cross_entropy").result()
-                    tc.optim_step(types.AdamParams(learning_rate=cfg.replay_lr * cos_mult, grad_clip_norm=0.5)).result()
+                    fb_rep = _await_rpc(
+                        tc.forward_backward(r_datums, loss_fn="cross_entropy"),
+                        cfg.rpc_timeout_s,
+                        f"step {step} replay forward_backward ({len(r_datums)} datums)",
+                    )
+                    _await_rpc(
+                        tc.optim_step(types.AdamParams(learning_rate=cfg.replay_lr * cos_mult, grad_clip_norm=0.5)),
+                        cfg.rpc_timeout_s,
+                        f"step {step} replay optim_step",
+                    )
                     step_rec["replay_loss"] = round(float(fb_rep.metrics.get("loss:sum", 0.0)), 5)
 
             # --- 4) Gentle shared-unused `tinker_num` refinement ---
@@ -2175,10 +2207,18 @@ def run_stage17b_unified_rl(
                     tot = torch.stack(losses).mean() if losses else torch.tensor(0.0, requires_grad=True)
                     return tot, {"num_loss": float(tot.detach().item())}
 
-                tc.forward_backward_custom(datums, _num_loss_fn).result()
-                tc.optim_step(
-                    types.AdamParams(learning_rate=cfg.num_lr * cos_mult, grad_clip_norm=cfg.num_grad_clip_norm)
-                ).result()
+                _await_rpc(
+                    tc.forward_backward_custom(datums, _num_loss_fn),
+                    cfg.rpc_timeout_s,
+                    f"step {step} num forward_backward_custom",
+                )
+                _await_rpc(
+                    tc.optim_step(
+                        types.AdamParams(learning_rate=cfg.num_lr * cos_mult, grad_clip_norm=cfg.num_grad_clip_norm)
+                    ),
+                    cfg.rpc_timeout_s,
+                    f"step {step} num optim_step",
+                )
                 if n_vals:
                     step_rec["num_loss"] = round(float(np.mean(n_vals)), 5)
 
@@ -2204,8 +2244,16 @@ def run_stage17b_unified_rl(
 
             # Periodic recovery checkpoint + auto-prune previous recovery checkpoint
             if cfg.checkpoint_every > 0 and step < cfg.rl_steps and step % cfg.checkpoint_every == 0:
-                rec_tr = tc.save_state(name=f"stage17b-rl-rec-{step:06d}").result()
-                rec_sm = tc.save_weights_for_sampler(name=f"stage17b-rl-step-{step:06d}").result()
+                rec_tr = _await_rpc(
+                    tc.save_state(name=f"stage17b-rl-rec-{step:06d}"),
+                    cfg.rpc_timeout_s,
+                    f"step {step} save_state",
+                )
+                rec_sm = _await_rpc(
+                    tc.save_weights_for_sampler(name=f"stage17b-rl-step-{step:06d}"),
+                    cfg.rpc_timeout_s,
+                    f"step {step} save_weights_for_sampler",
+                )
                 state_payload: dict[str, Any] = {
                     "completed_step": step,
                     "initial_checkpoint": cfg.initial_checkpoint,
@@ -2228,8 +2276,16 @@ def run_stage17b_unified_rl(
                 prev_rec_train = rec_tr.path
                 prev_rec_sampler = rec_sm.path
 
-        saved = tc.save_state(name=f"stage17b-rl-final-{cfg.rl_steps:06d}").result()
-        sampler_saved = tc.save_weights_for_sampler(name=f"stage17b-rl-final-{cfg.rl_steps:06d}").result()
+        saved = _await_rpc(
+            tc.save_state(name=f"stage17b-rl-final-{cfg.rl_steps:06d}"),
+            cfg.rpc_timeout_s,
+            "final save_state",
+        )
+        sampler_saved = _await_rpc(
+            tc.save_weights_for_sampler(name=f"stage17b-rl-final-{cfg.rl_steps:06d}"),
+            cfg.rpc_timeout_s,
+            "final save_weights_for_sampler",
+        )
         final_state_payload: dict[str, Any] = {
             "completed_step": cfg.rl_steps,
             "completed": True,
@@ -2344,6 +2400,7 @@ def main(argv: list[str] | None = None) -> int:
         truncation_penalty=float(raw.get("truncation_penalty", 0.35)),
         record_trajectories=bool(raw.get("record_trajectories", True)),
         checkpoint_every=int(raw.get("checkpoint_every", 10)),
+        rpc_timeout_s=float(raw.get("rpc_timeout_s", 600.0)),
         concurrency=int(raw.get("concurrency", 6)),
         num_tracks=tuple(raw.get("num_tracks", ("0", "a", "b", "c", "d", "e", "f"))),
         strip_short_synthetic_thinking_chars=int(raw.get("strip_short_synthetic_thinking_chars", 0)),
