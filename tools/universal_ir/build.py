@@ -59,16 +59,19 @@ def make_row(row, split, route, source, target, cases):
                         "public_cases":cases[:1], "private_cases":cases[1:]}}
 
 
-def submit(row, text, store):
+def submit(row, text, store, *, read_workspace=False):
     source = row["verifier"]["workspace_files"][row["source_entry"]]
+    sources = (row["verifier"]["workspace_files"] if read_workspace
+               else {row["source_entry"]: source})
     with tempfile.TemporaryDirectory() as tmp, create_interactive_env(row, artifact_dir=Path(tmp), repo_store=store,
-                                                                      max_turns=source_read_budget([source]) + 4) as env:
+                                                                      max_turns=source_read_budget(sources.values()) + 4) as env:
         def tool(name, args):
             reply = env.step(format_tool_call(name, args)).tool_result
             if not reply["ok"]:
                 raise ValueError(reply["error"])
             return reply
-        read_source(env, row["source_entry"], source)
+        for filename, body in sources.items():
+            read_source(env, filename, body)
         entry = row["verifier"]["target_contract"]["entry"]
         tool("repo.edit", {"edits":[{"file":"dst://"+entry, "content":text}]})
         result = tool("repo.run_test", {})
