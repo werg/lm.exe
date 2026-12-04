@@ -1,0 +1,44 @@
+[
+  {
+    "role": "generator",
+    "expected": "positive",
+    "passed": true,
+    "cases": 60,
+    "sha256": "1c21f900ebf8de773f855f1171347eb04e4d929ac5220fdff1d4c37f9c372d8c"
+  },
+  {
+    "role": "compiler",
+    "expected": "positive",
+    "passed": true,
+    "cases": 60,
+    "sha256": "4d350a40f471c74f804713307f4607ee42cf3767b0f24521a10f147df23616c2"
+  },
+  {
+    "role": "target",
+    "expected": "positive",
+    "passed": true,
+    "cases": 15,
+    "sha256": "1ec55fb9c7d74e8eadfd21bfb4a2a95d20905f27e8dd4247fbba9b70583d44d3"
+  },
+  {
+    "role": "generator",
+    "expected": "negative",
+    "passed": true,
+    "cases": 15,
+    "sha256": "f9a9309a4db47a8deaa1cd25149a8a902c931f598a96b7c3d925e3f82083d0c8"
+  },
+  {
+    "role": "compiler",
+    "expected": "negative",
+    "passed": true,
+    "cases": 15,
+    "sha256": "ebe29f6837026c4535b84f0649530bba910977586afb25d910c085cd34409406"
+  },
+  {
+    "role": "target",
+    "expected": "negative",
+    "passed": true,
+    "cases": 15,
+    "sha256": "de24c4f61e83a248dfd434666f18683e7cd8e5ebaa7f8ada23d368acd94640df"
+  }
+]

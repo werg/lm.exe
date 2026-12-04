@@ -112,6 +112,5 @@ function checkArity(arguments, expected) {
     return boundary(arguments, 0);
 }
 function output(value) {
-    if (typeof value === "boolean") return value;
-    return integer(value);
+    return boundary(value, 0);
 }

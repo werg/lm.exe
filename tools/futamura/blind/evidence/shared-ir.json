@@ -1,0 +1,18 @@
+{
+  "reference_sha256": "beb6470d123894985c9c84d547929b5fb45e85bd4aee8dfcd50326d719ac1ca4",
+  "max_calls": 65536,
+  "matrix": {
+    "takl/f3": {
+      "passed": 12,
+      "total": 15,
+      "runner_errors": 3,
+      "failed_indices": [
+        4,
+        10,
+        11
+      ],
+      "residual_sha256": "05805fa3bf8b8101d70a83df7412f870b3712b7afcb783b293ec14620d07638f",
+      "ir_sha256": "4f20ed0797d969956e1cf2167300773ba2c72a7fff1e185876566e35234358c9"
+    }
+  }
+}

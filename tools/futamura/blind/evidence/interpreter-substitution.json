@@ -1,0 +1,64 @@
+{
+  "pinned_sources": {
+    "Similix": "44ac2d70fbb1367bb6029d1267a7adc282b5415a",
+    "cogen": "8aef5822bb49b22b840a8f7ac0f9b27d7112e1cf",
+    "larcenists/larceny": "b3dd3b78cc2d55dc4a4b7087044b5538f4d57ab7"
+  },
+  "racket": "Welcome to Racket v8.15 [cs].",
+  "stages": {
+    "generate-cogen": {
+      "mounted_inputs": [],
+      "runtime": "full",
+      "sha256": "b459ffc3483ec35b1d3c318a5e7cac676b73d67f70609ae4d5307f1f704f0fcf",
+      "bytes": 101979,
+      "seconds": 4.311
+    },
+    "annotate-interpreter": {
+      "mounted_inputs": [
+        "extra.adt",
+        "terp.sim"
+      ],
+      "runtime": "residual",
+      "sha256": "bb2dd184f4f9186c0d69dc9f33a6906f6f081f66e9ced2bd31a423b54bdab5dd",
+      "bytes": 58397,
+      "seconds": 3.92
+    },
+    "derived-compiler": {
+      "mounted_inputs": [
+        "annotated.scm",
+        "cogen-derived.sim"
+      ],
+      "runtime": "residual",
+      "sha256": "3f47560fed00bfb9a98a8c957b3454d0347dafa4d0a69300b99fdd054869f3ad",
+      "bytes": 36270,
+      "seconds": 6.79
+    }
+  },
+  "submitted_sha256": "52d740e3951ad702f411e1fd1224eaf62a013572bb49e2aa6f0db8d26d60f084",
+  "route": "interpreter",
+  "subjects": {
+    "takl": {
+      "guest_path": "test/Benchmarking/R7RS/src/takl.scm",
+      "stages": {
+        "compile-f3": {
+          "mounted_inputs": [
+            "entry.scm",
+            "extra.adt",
+            "f3-compiler.sim",
+            "program.scm"
+          ],
+          "runtime": "residual",
+          "sha256": "05805fa3bf8b8101d70a83df7412f870b3712b7afcb783b293ec14620d07638f",
+          "bytes": 1067,
+          "seconds": 5.111
+        }
+      },
+      "upstream_sha256": "72784fc609c32c7fced839de224ff133e595429528b4bb776c17f0b51a1463b9",
+      "guest_sha256": "7a5a7c9240f4cec703bce787f78fec2952a830acea1516f7c136203a7b6548ab",
+      "cases": 15,
+      "input_sha256": "194b2fb096a92291cf41199fe7cf01d4004f32d4521f33fddab6a700b1a032ce",
+      "native_sha256": "b305b3266ad5bf2160289fde8ac6c8adde7f136bd0e5c3036b331e898640820c",
+      "status": "verified"
+    }
+  }
+}

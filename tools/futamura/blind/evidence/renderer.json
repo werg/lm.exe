@@ -1,0 +1,25 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "rows": [
+    {
+      "id": "larceny-similix/ack/f1",
+      "tokens": 592,
+      "supervised_tokens": 431
+    },
+    {
+      "id": "larceny-similix/fib/f1",
+      "tokens": 417,
+      "supervised_tokens": 281
+    },
+    {
+      "id": "larceny-similix/tak/f1",
+      "tokens": 649,
+      "supervised_tokens": 494
+    },
+    {
+      "id": "larceny-similix/takl/f1",
+      "tokens": 812,
+      "supervised_tokens": 614
+    }
+  ]
+}

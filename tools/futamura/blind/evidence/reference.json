@@ -1,0 +1,245 @@
+{
+  "pinned_sources": {
+    "Similix": "44ac2d70fbb1367bb6029d1267a7adc282b5415a",
+    "cogen": "8aef5822bb49b22b840a8f7ac0f9b27d7112e1cf",
+    "larcenists/larceny": "b3dd3b78cc2d55dc4a4b7087044b5538f4d57ab7"
+  },
+  "racket": "Welcome to Racket v8.15 [cs].",
+  "stages": {
+    "generate-cogen": {
+      "mounted_inputs": [],
+      "runtime": "full",
+      "sha256": "b459ffc3483ec35b1d3c318a5e7cac676b73d67f70609ae4d5307f1f704f0fcf",
+      "bytes": 101979,
+      "seconds": 4.139
+    },
+    "annotate-interpreter": {
+      "mounted_inputs": [
+        "extra.adt",
+        "terp.sim"
+      ],
+      "runtime": "residual",
+      "sha256": "bb2dd184f4f9186c0d69dc9f33a6906f6f081f66e9ced2bd31a423b54bdab5dd",
+      "bytes": 58397,
+      "seconds": 3.925
+    },
+    "direct-compiler": {
+      "mounted_inputs": [
+        "annotated.scm"
+      ],
+      "runtime": "full",
+      "sha256": "3f47560fed00bfb9a98a8c957b3454d0347dafa4d0a69300b99fdd054869f3ad",
+      "bytes": 36270,
+      "seconds": 4.842
+    },
+    "derived-compiler": {
+      "mounted_inputs": [
+        "annotated.scm",
+        "cogen-derived.sim"
+      ],
+      "runtime": "residual",
+      "sha256": "3f47560fed00bfb9a98a8c957b3454d0347dafa4d0a69300b99fdd054869f3ad",
+      "bytes": 36270,
+      "seconds": 5.787
+    }
+  },
+  "route": "reference",
+  "subjects": {
+    "ack": {
+      "guest_path": "test/Benchmarking/R7RS/src/ack.scm",
+      "stages": {
+        "direct-target": {
+          "mounted_inputs": [
+            "entry.scm",
+            "extra.adt",
+            "program.scm",
+            "terp.sim"
+          ],
+          "runtime": "full",
+          "sha256": "9af604b50829d85e98b992dd8033ec3677c4351ed25a23f340084bb797825625",
+          "bytes": 725,
+          "seconds": 4.596
+        },
+        "compile-f2": {
+          "mounted_inputs": [
+            "entry.scm",
+            "extra.adt",
+            "f2-compiler.sim",
+            "program.scm"
+          ],
+          "runtime": "residual",
+          "sha256": "9af604b50829d85e98b992dd8033ec3677c4351ed25a23f340084bb797825625",
+          "bytes": 725,
+          "seconds": 5.85
+        },
+        "compile-f3": {
+          "mounted_inputs": [
+            "entry.scm",
+            "extra.adt",
+            "f3-compiler.sim",
+            "program.scm"
+          ],
+          "runtime": "residual",
+          "sha256": "9af604b50829d85e98b992dd8033ec3677c4351ed25a23f340084bb797825625",
+          "bytes": 725,
+          "seconds": 5.962
+        }
+      },
+      "upstream_sha256": "1ea49e106def2c5dfdb120020662afe680054fcc162106d3c5ab0c87d0c807c5",
+      "guest_sha256": "49b822e8ed672154b37712af1c47a29ec03c75e2b59a3c2f528d84628bcc9d25",
+      "cases": 15,
+      "input_sha256": "1f5179acf0d3f91223ca517b16847f18bd880fd7d1e7d066fdef668e8661125c",
+      "native_sha256": "bf921c28792a58de23fb8dab3f07a33accee954cf80e196c888919adfbb1d75c",
+      "valid_wrong_target_rejected": true,
+      "all_routes_byte_identical": true,
+      "status": "verified"
+    },
+    "fib": {
+      "guest_path": "test/Benchmarking/R7RS/src/fib.scm",
+      "stages": {
+        "direct-target": {
+          "mounted_inputs": [
+            "entry.scm",
+            "extra.adt",
+            "program.scm",
+            "terp.sim"
+          ],
+          "runtime": "full",
+          "sha256": "e70817e5360643d1d3601f15dfbaf6795da9c49197eab25362564a62882af7a9",
+          "bytes": 472,
+          "seconds": 4.597
+        },
+        "compile-f2": {
+          "mounted_inputs": [
+            "entry.scm",
+            "extra.adt",
+            "f2-compiler.sim",
+            "program.scm"
+          ],
+          "runtime": "residual",
+          "sha256": "e70817e5360643d1d3601f15dfbaf6795da9c49197eab25362564a62882af7a9",
+          "bytes": 472,
+          "seconds": 6.055
+        },
+        "compile-f3": {
+          "mounted_inputs": [
+            "entry.scm",
+            "extra.adt",
+            "f3-compiler.sim",
+            "program.scm"
+          ],
+          "runtime": "residual",
+          "sha256": "e70817e5360643d1d3601f15dfbaf6795da9c49197eab25362564a62882af7a9",
+          "bytes": 472,
+          "seconds": 6.435
+        }
+      },
+      "upstream_sha256": "fcc6578f171a6601e1843c0643e5733b4f5fc8b15ec742de60b309cb3d039641",
+      "guest_sha256": "0cf452ea01934038d70d4931eb8ac27f5f0721f0f163ff6298d8818b0c06afa6",
+      "cases": 15,
+      "input_sha256": "3c6134edfc87bab70e6ce996982b0020e769e46da987e033ab9f519eacab362b",
+      "native_sha256": "0b5eecdc8847c895a25f469584db26268a788718a47c3f2b9c43ea94a9533a0a",
+      "valid_wrong_target_rejected": true,
+      "all_routes_byte_identical": true,
+      "status": "verified"
+    },
+    "tak": {
+      "guest_path": "test/Benchmarking/R7RS/src/tak.scm",
+      "stages": {
+        "direct-target": {
+          "mounted_inputs": [
+            "entry.scm",
+            "extra.adt",
+            "program.scm",
+            "terp.sim"
+          ],
+          "runtime": "full",
+          "sha256": "5824b9737ed014518052161285f1aef3ecc7122211a7040feffc94f70a74543d",
+          "bytes": 839,
+          "seconds": 4.636
+        },
+        "compile-f2": {
+          "mounted_inputs": [
+            "entry.scm",
+            "extra.adt",
+            "f2-compiler.sim",
+            "program.scm"
+          ],
+          "runtime": "residual",
+          "sha256": "5824b9737ed014518052161285f1aef3ecc7122211a7040feffc94f70a74543d",
+          "bytes": 839,
+          "seconds": 5.898
+        },
+        "compile-f3": {
+          "mounted_inputs": [
+            "entry.scm",
+            "extra.adt",
+            "f3-compiler.sim",
+            "program.scm"
+          ],
+          "runtime": "residual",
+          "sha256": "5824b9737ed014518052161285f1aef3ecc7122211a7040feffc94f70a74543d",
+          "bytes": 839,
+          "seconds": 5.428
+        }
+      },
+      "upstream_sha256": "0d3209307a0d4ed6f75c10c7fbb2c9ec7dc79b25de8e75705e64c3fb4534037d",
+      "guest_sha256": "da2f3b4a0bcd98f0a19aa7b94c760560ebf34b81ea6541e4af9ae863f2a48b0a",
+      "cases": 15,
+      "input_sha256": "395ba0a6d9ac405a357d57c28a800cc88b7cf4a88fea125e6ce5821d9a5359b1",
+      "native_sha256": "cbc3c3cfc95cabf9ed3cf0df1fc31674230640abbc7d56273e847d1baf31321c",
+      "valid_wrong_target_rejected": true,
+      "all_routes_byte_identical": true,
+      "status": "verified"
+    },
+    "takl": {
+      "guest_path": "test/Benchmarking/R7RS/src/takl.scm",
+      "stages": {
+        "direct-target": {
+          "mounted_inputs": [
+            "entry.scm",
+            "extra.adt",
+            "program.scm",
+            "terp.sim"
+          ],
+          "runtime": "full",
+          "sha256": "05805fa3bf8b8101d70a83df7412f870b3712b7afcb783b293ec14620d07638f",
+          "bytes": 1067,
+          "seconds": 5.196
+        },
+        "compile-f2": {
+          "mounted_inputs": [
+            "entry.scm",
+            "extra.adt",
+            "f2-compiler.sim",
+            "program.scm"
+          ],
+          "runtime": "residual",
+          "sha256": "05805fa3bf8b8101d70a83df7412f870b3712b7afcb783b293ec14620d07638f",
+          "bytes": 1067,
+          "seconds": 5.535
+        },
+        "compile-f3": {
+          "mounted_inputs": [
+            "entry.scm",
+            "extra.adt",
+            "f3-compiler.sim",
+            "program.scm"
+          ],
+          "runtime": "residual",
+          "sha256": "05805fa3bf8b8101d70a83df7412f870b3712b7afcb783b293ec14620d07638f",
+          "bytes": 1067,
+          "seconds": 6.388
+        }
+      },
+      "upstream_sha256": "72784fc609c32c7fced839de224ff133e595429528b4bb776c17f0b51a1463b9",
+      "guest_sha256": "7a5a7c9240f4cec703bce787f78fec2952a830acea1516f7c136203a7b6548ab",
+      "cases": 15,
+      "input_sha256": "cd7aec053f2419ab7fa4dd3f4780848b0ea42adaf7f880e06068365f55018b34",
+      "native_sha256": "0cd89f62f36d31b18386237edf86c4ba117f27fed42884a883bd435ea956a69c",
+      "valid_wrong_target_rejected": true,
+      "all_routes_byte_identical": true,
+      "status": "verified"
+    }
+  }
+}

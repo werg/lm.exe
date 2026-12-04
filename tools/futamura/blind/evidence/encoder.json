@@ -1,0 +1,36 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+  "effort": 0.1,
+  "temperature": 0.0,
+  "job": "encode/futamura-scheme",
+  "visible_prefix": [
+    200001,
+    200004
+  ],
+  "prompt_sha256": "e1cf2aa932ced61f979a4904169f5806adf5a45a57864b0b8ef92a7968dfd902",
+  "max_tokens": 6144,
+  "prompt_tokens": 393,
+  "tokens": 3784,
+  "stop_reason": "stop",
+  "projection": {
+    "pinned_sources": {
+      "Similix": "44ac2d70fbb1367bb6029d1267a7adc282b5415a",
+      "cogen": "8aef5822bb49b22b840a8f7ac0f9b27d7112e1cf",
+      "larcenists/larceny": "b3dd3b78cc2d55dc4a4b7087044b5538f4d57ab7"
+    },
+    "racket": "Welcome to Racket v8.15 [cs].",
+    "stages": {
+      "generate-cogen": {
+        "mounted_inputs": [],
+        "runtime": "full",
+        "sha256": "b459ffc3483ec35b1d3c318a5e7cac676b73d67f70609ae4d5307f1f704f0fcf",
+        "bytes": 101979,
+        "seconds": 6.097
+      }
+    },
+    "submitted_sha256": "dfc736c64ff4ca0e219cec94bf8cce7c65ed364304d93eec7982fdad5d30b15e",
+    "route": "interpreter",
+    "error": "-I exited 1: terp.sim::310: read: illegal use of `.`\n  context...:\n   body of top-level\n   /home/werg/.local/share/racket/8.15/pkgs/r5rs-lib/r5rs/main.rkt:139:4: mread\n   /runtime/util.scm:11:4: loop\n   [repeats 43 more times]\n   /runtime/langext.scm:95:0: _sim-compile-casematch\n   /runtime/front.scm:7:0: _sim-front-end\n   /runtime/runtime.scm:50:2: preprocess!\n   body of top-level\n"
+  }
+}
