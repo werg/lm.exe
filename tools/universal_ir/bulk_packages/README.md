@@ -47,3 +47,16 @@ List the original split assignment first. The merger preserves the split of
 already admitted repositories and excludes a newer task whose dependency
 closure would bridge frozen train and development projects. It validates
 artifact handles and merges by project and canonical IR closure.
+
+For the recorded installed and combined checkpoints:
+
+```bash
+.venv-tinker/bin/python tools/universal_ir/bulk_packages/merge.py \
+  --snapshot runs/ir-bulk-packages/installed-checkpoint \
+  --snapshot runs/ir-bulk-packages/combined-checkpoint
+```
+
+The merged snapshot checks GitHub fork ancestry and canonical repository names.
+Its ancestry receipt includes metadata digests and diagnoses lookup failures.
+For example, the confirmed bytes-iec fork and its upstream bytes.js project
+contribute one repository family.

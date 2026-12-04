@@ -231,14 +231,20 @@ def qualify(args, candidate, identity):
     return receipt_data
 
 
-def export(args, accepted, failures, screening, seen_historical, frozen_splits=None):
+def export(args, accepted, failures, screening, seen_historical, frozen_splits=None, families=None):
     """Split dependency-connected components together and discard forks and repeated Git releases."""
     selected, root_repos, source_digests, row_ids = [], set(), set(), set()
     exclusions = Counter()
+    families = families or {}
+
+    def lineage(url):
+        original = url.lower().removesuffix(".git")
+        return families.get(original, original)
+
     for result in sorted(accepted.values(), key=lambda value: value["row"]["id"]):
         row = result["row"]
-        project = row["oss_repo"].lower().removesuffix(".git")
-        repos = {pin["repository"].lower().removesuffix(".git") for pin in row["provenance"].values()}
+        project = lineage(row["oss_repo"])
+        repos = {lineage(pin["repository"]) for pin in row["provenance"].values()}
         if repos & seen_historical:
             exclusions["historical_repository"] += 1
         elif project in root_repos or result["ir_digest"] in source_digests or row["id"] in row_ids:
