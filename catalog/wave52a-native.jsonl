@@ -1,3 +1,4 @@
+{"repo": "atuinsh/atuin", "commit": "36cf115b8b89660e46ca34aa1fd1344bb0b25d59", "split": "eval", "license": "MIT", "track": "busy_migration", "language": "sql", "entry": "crates/atuin-client/migrations/20220505083406_create-events.sql"}
 {"repo": "atuinsh/atuin", "commit": "36cf115b8b89660e46ca34aa1fd1344bb0b25d59", "split": "eval", "license": "MIT", "track": "sqlite_migration", "language": "sql", "glob": "crates/atuin-client/migrations/*.sql"}
 {"repo": "matrix-org/matrix-rust-sdk", "commit": "14cdca33b148d6a7d60a1defeed4263a3ebcca1c", "split": "train", "license": "Apache-2.0", "track": "sqlite_migration", "language": "sql", "glob": "crates/matrix-sdk-sqlite/migrations/crypto_store/*.sql"}
 {"repo": "matrix-org/matrix-rust-sdk", "commit": "14cdca33b148d6a7d60a1defeed4263a3ebcca1c", "split": "train", "license": "Apache-2.0", "track": "sqlite_migration", "language": "sql", "glob": "crates/matrix-sdk-sqlite/migrations/event_cache_store/*.sql"}

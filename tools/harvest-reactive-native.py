@@ -908,14 +908,20 @@ def nats_requests(repo, paths, spec):
 
 def busy_migration(repo, paths, spec):
     entry = spec["entry"]
-    sql = git(repo, "show", spec["commit"] + ":" + entry).decode().strip()
+    source = git(repo, "show", spec["commit"] + ":" + entry).decode().strip()
+    commands = list(statements(source))
+    table = re.search(
+        r"create\s+table\s+(?:if\s+not\s+exists\s+)?(\w+)", commands[0], re.IGNORECASE
+    )
+    if not table:
+        raise ValueError("migration must begin with CREATE TABLE")
     with tempfile.TemporaryDirectory() as temp:
         path = Path(temp) / "state.sqlite"
         seed = "PRAGMA journal_mode=WAL; PRAGMA busy_timeout=0;"
         con = sqlite3.connect(path, timeout=0, isolation_level=None)
         try:
             con.executescript(seed)
-            query = "SELECT name FROM sqlite_schema WHERE name='room_settings'"
+            query = f"SELECT name FROM sqlite_schema WHERE name='{table[1]}'"
             cursor = con.execute(query)
             result = {
                 "columns": [field[0] for field in cursor.description],
@@ -939,7 +945,7 @@ def busy_migration(repo, paths, spec):
                 ):
                     raise RuntimeError("SQLite peer failed to reserve writer")
                 try:
-                    con.execute(sql)
+                    con.execute(commands[0])
                 except sqlite3.OperationalError as exc:
                     if exc.sqlite_errorname != "SQLITE_BUSY":
                         raise
@@ -947,7 +953,7 @@ def busy_migration(repo, paths, spec):
                         {
                             **call(
                                 "db.exec",
-                                {"sql": sql},
+                                {"sql": commands[0]},
                                 {
                                     "error": "OperationalError",
                                     "code": exc.sqlite_errorname,
@@ -967,17 +973,18 @@ def busy_migration(repo, paths, spec):
                     peer.kill()
                     peer.wait()
                 peer.stdout.close()
-            cur = con.execute(sql)
-            trace.append(
-                call(
-                    "db.exec",
-                    {"sql": sql},
-                    {
-                        "changes": con.total_changes,
-                        "lastInsertRowid": cur.lastrowid or 0,
-                    },
+            for sql in commands:
+                cur = con.execute(sql)
+                trace.append(
+                    call(
+                        "db.exec",
+                        {"sql": sql},
+                        {
+                            "changes": con.total_changes,
+                            "lastInsertRowid": cur.lastrowid or 0,
+                        },
+                    )
                 )
-            )
         finally:
             con.close()
         db = SqliteDbHost(db_path=path)
@@ -998,7 +1005,7 @@ def busy_migration(repo, paths, spec):
         yield make_row(
             spec,
             entry,
-            {entry: sql},
+            {entry: source},
             trace,
             {"db": {"seed_sql": seed}, "peerMutations": hooks},
             {
@@ -1008,7 +1015,7 @@ def busy_migration(repo, paths, spec):
                 "db": final,
                 "peerMutations": hooks,
             },
-            "Check for the room_settings table with the supplied inspection query, then apply the upstream migration. Retry once on SQLITE_BUSY. Return null after installation.",
+            f"Check for the {table[1]} table with the supplied inspection query, then apply the upstream migration. Retry once on SQLITE_BUSY. Return null after installation.",
             {"inspection": query},
         )
 
