@@ -1,0 +1,85 @@
+{
+  "exports": {
+    "apply-dev": "0ad294f932cfb6989f734282e999fd88f530de1bab2ecc3a45fc493814ab149d",
+    "apply-train": "21f74f3746d2d1405bba49039be2df9402d92d10d50e80efa4a66f6e0b7d5507",
+    "dev": "692e53431a1e84d2770e461c18efae7be8325b63e37f18b6e7bbf8a58c7433e6",
+    "train": "9bd67cee120039ea0642d2319db13a2e35859f528d10c979695dc7e7f61722b3"
+  },
+  "max_glyphs": 17936,
+  "native": {
+    "candidate_fonts": 785,
+    "exhaustive_glyph_comparisons": 5575349,
+    "fonttools": "4.61.1",
+    "harfbuzz": "12.1.0",
+    "instances": 4680,
+    "language_sample_revision": "4b64a18f91a921287147d7dca95671f00a59e9ca",
+    "nonempty_fonts": 719,
+    "protocol": "3f6c9aefb7f5c0deb759734103b1baa557bf2d3b53419e1cbedb74acbbc29606",
+    "revision": "3e6a55cf5c3a745ae5a90fef4229e9bcb8f1352a",
+    "unique_residual_behaviors": 4588
+  },
+  "rows": {
+    "apply-dev": 786,
+    "apply-train": 7758,
+    "dev": 401,
+    "train": 4187
+  },
+  "unique_families": {
+    "dev": 46,
+    "train": 490
+  },
+  "fresh_world_submissions": [
+    {
+      "id": "hvar/0030f1dd105b/44307149840bda30",
+      "glyphs": 65,
+      "matching": {
+        "public_passed": true,
+        "submission_passed": true,
+        "reason": "ok",
+        "candidate": "b42ec30c2d6d7445d8443263380c0c009ac6e6ac7f885d340521df3bb206b8c5"
+      },
+      "wrong_binding": {
+        "public_passed": false,
+        "submission_passed": false,
+        "reason": "advance_mismatch",
+        "candidate": "325cefa2247c00e6673523768303f5018fbeb8b61f01aa5ba9b4fd7e9631972c"
+      }
+    },
+    {
+      "id": "hvar/f22450bf8d90/9b7be23290149c39",
+      "glyphs": 895,
+      "matching": {
+        "public_passed": true,
+        "submission_passed": true,
+        "reason": "ok",
+        "candidate": "75348c20a90037e396fe5a18acb72ab9e4f94b3d8256e41a9c54b02c27dc7624"
+      },
+      "wrong_binding": {
+        "public_passed": false,
+        "submission_passed": false,
+        "reason": "advance_mismatch",
+        "candidate": "4e62e66d46e752e33e6c1ed8d78cb903bb1b201fc9fed77f637cb0c3277fd3a5"
+      }
+    },
+    {
+      "id": "hvar/cdd8f083c1f5/452d4ec77853bb9c",
+      "glyphs": 17936,
+      "matching": {
+        "public_passed": true,
+        "submission_passed": true,
+        "reason": "ok",
+        "candidate": "f2eca33341e46bf4ec70928aeda8494a22d03f190bdedf0772626a24f30b65ab"
+      },
+      "wrong_binding": {
+        "public_passed": false,
+        "submission_passed": false,
+        "reason": "advance_mismatch",
+        "candidate": "a6984da857b04cb798221a1ff60730c5a0f07163eaafab8ca2a824fc35727a5e"
+      }
+    }
+  ],
+  "cost_receipt_sha256": "3be3b521f3402e058fdd6a0bb447bebaf12247d226c726652d9db6b448962fe3",
+  "positive_median_savings": 146,
+  "smaller_serialized_residual": 529,
+  "acquisition_failures": {}
+}

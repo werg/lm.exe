@@ -40,6 +40,9 @@ def apply_arguments(ir, arguments):
 
 def verify_apply(target, root, cases, *, public_feedback):
     abi = target["run_interface"]["exports"]
+    if abi == ["advance(glyphs)"]:
+        from .pseudo_metrics import verify_advances
+        return verify_advances(target, root, cases, public_feedback=public_feedback)
     if abi == ["commonjs"]:
         from .pseudo_package import verify_package
         return verify_package(target, root, cases, public_feedback=public_feedback)
