@@ -80,6 +80,9 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             "progress across windows. Submit a final text response to publish and trigger private verification, "
             "or submit one final JSON edits object."
         )
+        if self.target_contract["language"] == "lm.pseudo/1" or self.row.get("source_entry", "").endswith(".ir.json"):
+            from .pseudo_notation import module_reference
+            prompt += "\n" + module_reference()
         self.messages = [{"role": "user", "content": prompt}]
         self._initial_messages = copy.deepcopy(self.messages)
         return self.messages

@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 
+from .pseudo_notation import restore_module
 from .transform_cli import VerificationError, invoke
 
 
@@ -30,7 +31,7 @@ def verify_apply(target, root, cases, *, public_feedback):
         return verify_package(target, root, cases, public_feedback=public_feedback)
     if target["build_cmd"] or abi not in (["index(count)"], ["parse(hex)"]):
         raise VerificationError("unknown pseudo Apply ABI")
-    ir = json.loads((root / target["entry"]).read_text())
+    ir = restore_module(json.loads((root / target["entry"]).read_text()))
     for i, case in enumerate(cases):
         if abi == ["index(count)"]:
             outputs = run("apply", ir=ir, counts=case["counts"])

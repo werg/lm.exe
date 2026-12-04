@@ -10,11 +10,14 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT/"training"), str(ROOT/"tools/interpreter_encoder")]
+from receipts import REPO_PROTOCOL, key, protocol, read, write, validate_handles
 from corpus import SOURCES, open_catalog
+from tinker_multimodal.pseudo_notation import module_document, restore_module
 from tinker_multimodal.large_repo_env import format_tool_call
 from tinker_multimodal.multi_env import create_interactive_env
 from tinker_multimodal.pseudo_runner import run
 from tinker_multimodal.repo_artifact import checkout
+from tinker_multimodal.repo_source_pages import read_source, source_read_budget
 from tinker_multimodal.repo_snapshot import snapshot
 
 
@@ -57,14 +60,15 @@ def make_row(row, split, route, source, target, cases):
 
 
 def submit(row, text, store):
+    source = row["verifier"]["workspace_files"][row["source_entry"]]
     with tempfile.TemporaryDirectory() as tmp, create_interactive_env(row, artifact_dir=Path(tmp), repo_store=store,
-                                                                      max_turns=6) as env:
+                                                                      max_turns=source_read_budget([source]) + 4) as env:
         def tool(name, args):
             reply = env.step(format_tool_call(name, args)).tool_result
             if not reply["ok"]:
                 raise ValueError(reply["error"])
             return reply
-        tool("repo.read", {"path":"src://"+row["source_entry"], "mode":"file", "maxBytes":16000})
+        read_source(env, row["source_entry"], source)
         entry = row["verifier"]["target_contract"]["entry"]
         tool("repo.edit", {"edits":[{"file":"dst://"+entry, "content":text}]})
         result = tool("repo.run_test", {})
@@ -95,10 +99,10 @@ def chain(row, split, empty_world, store):
             # Consumer obtains only the published IR checkout. No catalog source is mounted.
             with checkout(store, artifacts["catalog-to-ir"]["artifact_id"]) as (meta, tree):
                 restored = (tree/meta["entry"]).read_text()
-                emitted_c = run("emit", ir=json.loads(restored))
+                emitted_c = run("emit", ir=restore_module(json.loads(restored)))
         episode = make_row(row, split, route, restored if route == "ir-to-c" else source,
                            target, samples if target == IR else native)
-        solution = json.dumps(ir, separators=(",",":")) if target == IR else emitted_c
+        solution = json.dumps(module_document(ir), separators=(",",":")) if target == IR else emitted_c
         handle, messages = submit(episode, solution, store)
         artifacts[route] = handle
         episodes.append(episode)
@@ -130,6 +134,8 @@ def main():
     libc.dngettext.restype = ctypes.c_char_p
     episodes = {"train": [], "dev":[]}
     replays, evidence, failures = [], {}, {}
+    fingerprint = protocol((*REPO_PROTOCOL, "tools/interpreter_encoder/corpus.py"),
+                           ((args.msgfmt,"--version"), ("cc","--version"), ("node","--version"), ("bwrap","--version")))
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
         empty = snapshot(root)
@@ -140,14 +146,22 @@ def main():
             for line in (args.data/(label+".jsonl")).read_text().splitlines():
                 row = json.loads(line)
                 try:
-                    original = open_catalog(path/row["provenance"]["path"], path, project, root, args.msgfmt, libc)
-                    if original["provenance"] != row["provenance"] or original["expression"] != row["expression"]:
-                        raise ValueError("Pinned catalog differs from interpreter corpus")
-                    if [original["observed"][n] for n in row["counts"]] != row["expected"]:
-                        raise ValueError("Native libintl observations have changed")
-                    rows, traces, handles = chain(row, split, empty, args.out/"artifacts")
-                    result = {"lineage":row["id"], "split":split, "counts":len(row["counts"]), "handles":handles}
-                    save(args.out/"rows"/(rows[0]["id"]+".json"), json.dumps({"episodes":rows,"replay":traces,"result":result}))
+                    upstream = path/row["provenance"]["path"]
+                    identity = key([fingerprint, split, row, hashlib.sha256(upstream.read_bytes()).hexdigest()])
+                    receipt = args.out/"receipts"/(key(row["id"])+".json")
+                    cached = read(receipt,identity,lambda r: validate_handles(args.out/"artifacts",r["result"]["handles"].values()))
+                    if cached is not None:
+                        rows, traces, result = cached["episodes"], cached["replay"], cached["result"]
+                    else:
+                        original = open_catalog(path/row["provenance"]["path"], path, project, root, args.msgfmt, libc)
+                        if original["provenance"] != row["provenance"] or original["expression"] != row["expression"]:
+                            raise ValueError("Pinned catalog differs from interpreter corpus")
+                        if [original["observed"][n] for n in row["counts"]] != row["expected"]:
+                            raise ValueError("Native libintl observations have changed")
+                        rows, traces, handles = chain(row, split, empty, args.out/"artifacts")
+                        result = {"lineage":row["id"], "split":split, "counts":len(row["counts"]), "handles":handles}
+                        save(args.out/"rows"/(rows[0]["id"]+".json"), json.dumps({"episodes":rows,"replay":traces,"result":result}))
+                        write(receipt,identity,{"episodes":rows,"replay":traces,"result":result})
                     episodes[split].extend(rows)
                     replays.extend(traces)
                     evidence[row["id"]] = result

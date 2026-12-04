@@ -14,7 +14,8 @@ FIELDS = {
     "define": ("name", "arrow", "params", "body"), "regex": ("pattern", "flags"),
     "object": ("properties",), "template": ("strings", "values"),
     "for": ("init", "test", "update", "body"), "try": ("body", "handler", "finalizer"),
-    "break": (), "continue": (),
+    "array": ("elements",), "forOf": ("kind", "binding", "iterable", "body"),
+    "while": ("test", "body"), "break": (), "continue": (),
 }
 
 
@@ -46,3 +47,36 @@ def unpack(value):
                 return {"op":op, **{key:unpack(item) for key, item in zip(FIELDS[op], value[1:])}}
         return [unpack(item) for item in value]
     return value
+
+def module_document(ir):
+    """Mark compact repository artifacts so literal arrays retain unambiguous semantics."""
+    if set(ir) != {"format", "body"} or ir["format"] != "lm.pseudo/1" or not isinstance(ir["body"], list):
+        raise ValueError("expected an lm.pseudo/1 module")
+    return {"format": ir["format"], "notation": "positional", "body": pack(ir["body"])}
+
+
+def restore_module(document):
+    if not isinstance(document, dict) or document.get("format") != "lm.pseudo/1" or not isinstance(document.get("body"), list):
+        raise ValueError("invalid lm.pseudo/1 module envelope")
+    if "notation" not in document:
+        return document
+    if set(document) != {"format", "notation", "body"} or document["notation"] != "positional":
+        raise ValueError("unknown module notation")
+    return {"format": document["format"], "body": unpack(document["body"])}
+
+
+def module_reference():
+    forms = " ".join(f"{op}({','.join(args)})" for op, args in FIELDS.items())
+    return (
+        'IR reference. A module is {"format":"lm.pseudo/1","notation":"positional","body":[STATEMENT,...]}. '
+        'In the forms below, op(a,b) means the JSON array ["op",a,b]. Arrays of instructions or arguments '
+        'are plain arrays. Escape an ordinary array starting with an opcode or "list" with a leading "list". '
+        'Bindings use {"name":"identifier"} and an optional default expression. Declare takes a list of '
+        '{"binding":BINDING,"value":EXPR_OR_NULL}. Object properties use {"key":EXPR,"value":EXPR} or {"spread":EXPR}. '
+        'Function params are binding objects, arrow is a boolean, name can be null, and body is a block. '
+        'Export by assigning to member(get("module"),literal("exports")) in an expression statement, with '
+        'operator "=" and prefix false. Assign and return the values specified by the task contract. '
+        'Use conditional for lazy branch selection. Numeric comparisons return booleans. '
+        'Expanded modules omit notation and use {"op":"opcode",...} with the named fields below. '
+        'Opcode fields in order: ' + forms
+    )

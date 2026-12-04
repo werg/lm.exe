@@ -1,7 +1,7 @@
 import hashlib
 import unittest
 
-from tinker_multimodal.pseudo_notation import pack, unpack
+from tinker_multimodal.pseudo_notation import pack, unpack, module_document, restore_module
 from tinker_js.likelihood_opsd_rl import build_privileged_hint_text
 
 
@@ -10,6 +10,13 @@ class ReferenceIR(unittest.TestCase):
         for value in (["list", "literal"], ["get", "x"], {"op":"literal", "value":["get", 2]},
                       {"op":"return", "value":None}, {"op":"return", "value":None,"extra":False}):
             self.assertEqual(value, unpack(pack(value)))
+
+    def test_compact_module_is_distinct_from_expanded_literal_arrays(self):
+        ir = {"format":"lm.pseudo/1","body":[{"op":"literal","value":["get","k"]}]}
+        self.assertEqual(restore_module(ir),ir)
+        self.assertEqual(restore_module(module_document(ir)),ir)
+        with self.assertRaises(ValueError):
+            restore_module({"format":"lm.pseudo/1","notation":"positional","body":[["member",0]]})
 
     def test_teacher_only_and_entire(self):
         text = '{"body":[["return",["literal",5]]],"format":"lm.pseudo/1"}'

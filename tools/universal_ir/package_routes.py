@@ -5,10 +5,13 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from receipts import REPO_PROTOCOL, key, protocol, read, write, validate_handles
 from build import ROOT, save, lines
+from tinker_multimodal.pseudo_notation import module_document
 from tinker_multimodal.large_repo_env import format_tool_call
 from tinker_multimodal.multi_env import create_interactive_env
 from tinker_multimodal.pseudo_package import execute
+from tinker_multimodal.repo_source_pages import read_source, source_read_budget
 
 
 def package(value, store):
@@ -34,15 +37,15 @@ def package(value, store):
            "verifier":{"kind":"repo_transform_cli","workspace_files":{**sources,**value["notices"]},"target_contract":target,
                        "public_cases":cases[:1], "private_cases":cases[1:]}}
     with tempfile.TemporaryDirectory() as tmp, create_interactive_env(row,artifact_dir=Path(tmp),repo_store=store,
-                                                                      max_turns=3*len(sources)+8) as env:
+                                                                      max_turns=source_read_budget(sources.values())+len(sources)+4) as env:
         def tool(name, args):
             reply = env.step(format_tool_call(name,args)).tool_result
             if not reply["ok"]:
                 raise ValueError(reply["error"])
             return reply
         for path in sources:
-            tool("repo.read",{"path":"src://"+path,"mode":"file","maxBytes":20000})
-            tool("repo.edit",{"edits":[{"file":"dst://"+path+".ir.json","content":json.dumps(value["modules"][path],separators=(",",":"))}]})
+            read_source(env, path, sources[path])
+            tool("repo.edit",{"edits":[{"file":"dst://"+path+".ir.json","content":json.dumps(module_document(value["modules"][path]),separators=(",",":"))}]})
         tool("repo.edit",{"edits":[{"file":"dst://"+name,"copy_from":"src://"+name} for name in value["notices"]]})
         public = tool("repo.run_test",{})
         if not public["passed"]:
@@ -63,9 +66,17 @@ def main():
     args = parser.parse_args()
     packages = json.loads(subprocess.check_output(["node",str(Path(__file__).with_name("export-packages.mjs"))]))
     rows, replays, receipts, failures = {"train":[],"dev":[]}, [], {}, {}
+    fingerprint = protocol((*REPO_PROTOCOL, "tools/universal_ir/package_routes.py", "tools/universal_ir/export-packages.mjs"),
+                           (("node","--version"), ("bwrap","--version")))
     for value in packages:
         try:
-            row, handle, replay = package(value,args.out/"artifacts")
+            identity = key([fingerprint, value])
+            receipt = args.out/"receipts"/(value["id"]+".json")
+            result = read(receipt,identity,lambda r: validate_handles(args.out/"artifacts",[r[1]]))
+            if result is None:
+                result = package(value,args.out/"artifacts")
+                write(receipt,identity,result)
+            row, handle, replay = result
             split = row["split"]
             rows[split].append(row)
             if split=="train":
@@ -73,7 +84,7 @@ def main():
             receipts[row["id"]] = {"modules":len(row["source_files"]),"cases":len(value["cases"]),"artifact":handle,"split":split}
             save(args.out/"rows"/(row["id"]+".json"),json.dumps(row))
             print(row["id"],"verified",flush=True)
-        except (ValueError, KeyError, RuntimeError, OSError, subprocess.SubprocessError) as error:
+        except (ValueError, TypeError, KeyError, RuntimeError, OSError, subprocess.SubprocessError) as error:
             failures[value["id"]] = str(error)
     for split,data in [*rows.items(),("reference-train",replays)]:
         save(args.out/(split+".jsonl"),lines(data))

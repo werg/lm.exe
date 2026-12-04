@@ -6,10 +6,13 @@ import hashlib
 import json
 from pathlib import Path
 import tempfile
+import subprocess
+from receipts import REPO_PROTOCOL, key, protocol, read, write, validate_handles
 
 from build import ROOT, save, lines, submit
 from header_go import emit
 from schema_corpus import object_bytes, FORMAT_REPO, SCHEMA_REV
+from tinker_multimodal.pseudo_notation import module_document, restore_module
 from tinker_multimodal.repo_artifact import checkout
 from tinker_multimodal.repo_snapshot import snapshot
 
@@ -39,7 +42,7 @@ def qualified(data, out, empty):
             prompt = (f"Translate the {source_path} fixed header projection to a shared lm.pseudo/1 module. "
                       "Export a function taking the header bytes as a hexadecimal string. Return a JSON record. "
                       "Represent raw byte fields as lowercase hex. The contract covers valid files.")
-            solution = json.dumps(program["ir"],separators=(",",":"))
+            solution = json.dumps(module_document(program["ir"]),separators=(",",":"))
         else:
             target, inputs, entry = GO_TARGET,binary_inputs,"index.ir.json"
             with checkout(out/"artifacts",handles["schema-to-ir"]["artifact_id"]) as (descriptor,root):
@@ -47,7 +50,7 @@ def qualified(data, out, empty):
             files = {entry:ir_text}
             prompt = ("Translate the complete shared IR module to an offline Go CLI. Read one line of hexadecimal "
                       "input and print the resulting JSON object on stdout. All cases are valid headers.")
-            solution = emit(json.loads(ir_text))
+            solution = emit(restore_module(json.loads(ir_text)))
         prompt += " Required fields: "+", ".join(program["fields"])+"."
         row = {"id":f"{name}-{route}","schema":"repo-transform-cli/v1","track":route,"split":"train","language":target["language"],
                "oss_repo":FORMAT_REPO,"oss_commit":SCHEMA_REV,"oss_license":program["license"],"source_entry":entry,"source_files":[entry],
@@ -72,12 +75,21 @@ def main():
     audit = json.loads((args.data/"audit.json").read_text())
     with tempfile.TemporaryDirectory() as tmp:
         empty = snapshot(Path(tmp))
+    fingerprint = protocol((*REPO_PROTOCOL, "tools/universal_ir/schema_routes.py", "tools/universal_ir/header_go.py",
+                            "tools/transform_curriculum/native_sources.py"),
+                           (("go","version"), ("node","--version"), ("bwrap","--version")))
     def process(name):
         try:
-            result = qualified(args.data/"programs"/(name+".json"),args.out,empty)
+            data = args.data/"programs"/(name+".json")
+            identity = key([fingerprint, hashlib.sha256(data.read_bytes()).hexdigest(), SCHEMA_REV, empty])
+            receipt = args.out/"receipts"/(name+".json")
+            result = read(receipt, identity, lambda record: validate_handles(args.out/"artifacts", record["artifacts"].values()))
+            if result is None:
+                result = qualified(data,args.out,empty)
+                write(receipt,identity,result)
             save(args.out/"rows"/(name+".json"),json.dumps(result))
             return result,None
-        except (ValueError,RuntimeError,KeyError,TypeError,OSError) as exc:
+        except (ValueError,RuntimeError,KeyError,TypeError,OSError,subprocess.SubprocessError) as exc:
             return {},str(exc)
     rows, replays, receipts, failures = [], [], {}, {}
     with ThreadPoolExecutor(max_workers=args.workers) as pool:

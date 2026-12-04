@@ -5,6 +5,7 @@ from pathlib import Path
 import stat
 import tempfile
 
+from .pseudo_notation import restore_module
 from .pseudo_runner import ROOT
 from .semantic_json import observation
 from .transform_cli import VerificationError, invoke
@@ -15,7 +16,7 @@ def snapshot(root):
     def visit(directory):
         for path in sorted(directory.iterdir(), key=lambda p:p.name):
             mode = path.lstat().st_mode
-            item = {"path":path.relative_to(root).as_posix(), "mode":stat.S_IMODE(mode) & 0o777}
+            item = {"path":path.relative_to(root).as_posix(), "mode":stat.S_IMODE(mode)}
             if stat.S_ISDIR(mode):
                 entries.append({**item,"type":"dir"})
                 visit(path)
@@ -51,8 +52,15 @@ def execute(engine, modules, entry, fixture):
         if code:
             raise VerificationError("package execution failed: "+stderr.decode(errors="replace")[-800:])
         report = json.loads(stdout)
-        observed = report["observable"]
-        observed["world"] = snapshot(world)
+        observed = report.get("observable") if isinstance(report, dict) else None
+        if not isinstance(observed, dict) or not isinstance(observed.get("calls"), list):
+            raise VerificationError("package worker returned an invalid observation")
+        calls = observed["calls"]
+        if len(calls) != len(fixture["calls"]) or any(
+            not isinstance(call, dict) or set(call) not in ({"return"}, {"error"}) for call in calls
+        ):
+            raise VerificationError("package worker returned an invalid call sequence")
+        observed = {"calls": calls, "world": snapshot(world), "root_mode": stat.S_IMODE(world.stat().st_mode)}
         return observed,elapsed
 
 
@@ -62,7 +70,7 @@ def verify_package(target,root,cases,*,public_feedback):
     modules = {}
     for file in sorted(root.rglob("*.ir.json")):
         name = file.relative_to(root).as_posix().removesuffix(".ir.json")
-        modules[name] = json.loads(file.read_text())
+        modules[name] = restore_module(json.loads(file.read_text()))
     entry = target["entry"].removesuffix(".ir.json")
     elapsed = []
     for index, case in enumerate(cases):
