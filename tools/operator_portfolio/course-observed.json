@@ -3,14 +3,15 @@
     "transpile": {
       "visual_loop_sources": {
         "seed": 23,
-        "rows": 30,
+        "rows": 57,
         "source_rows": {
           "wave53-native-closures/train.jsonl": 8,
           "translation-toml-ladder/train.jsonl": 6,
           "operational-course/effectful.jsonl": 2,
           "operational-course/performance.jsonl": 3,
           "bulk-ports/curriculum/train.jsonl": 7,
-          "markup-ports-release-1/train.jsonl": 4
+          "markup-ports-release-1/train.jsonl": 4,
+          "directed-native-ports/additional-train.jsonl": 27
         },
         "source_composition": {
           "wave53-native-closures/train.jsonl": {
@@ -140,8 +141,8 @@
           },
           "bulk-ports/curriculum/train.jsonl": {
             "pinned_repo": {
-              "stefankoegl/python-json-patch": 1,
               "evanphx/json-patch": 3,
+              "stefankoegl/python-json-patch": 1,
               "stefankoegl/python-json-pointer": 1,
               "starcounter-jack/json-patch": 1,
               "tenderlove/hana": 1,
@@ -214,17 +215,81 @@
             "complexity": {
               "medium": 4
             }
+          },
+          "directed-native-ports/additional-train.jsonl": {
+            "pinned_repo": {
+              "adaltas/node-csv": 3,
+              "max-mapper/csv-spectrum": 4,
+              "golang/go": 2,
+              "ruby/csv": 3,
+              "json-patch/json-patch-tests": 9,
+              "evanphx/json-patch": 3,
+              "starcounter-jack/json-patch": 5,
+              "stefankoegl/python-json-patch": 5,
+              "stefankoegl/python-json-pointer": 5,
+              "tenderlove/hana": 5,
+              "squirrelchat/smol-toml": 6,
+              "toml-lang/toml-test": 10,
+              "burntsushi/toml": 4,
+              "hukkin/tomli": 6,
+              "pelletier/go-toml": 4,
+              "go-yaml/yaml": 2,
+              "eemeli/yaml": 3,
+              "yaml/yaml-test-suite": 4,
+              "yaml/pyyaml": 3
+            },
+            "language": {
+              "javascript": 10,
+              "ruby": 5,
+              "python": 8,
+              "go": 4
+            },
+            "track": {
+              "whole_workload_translation": 27
+            },
+            "domain": {
+              "whole_workload_translation": 27
+            },
+            "feature": {
+              "whole_workload_translation": 27
+            },
+            "family": {
+              "golang/go": 2,
+              "adaltas/node-csv": 1,
+              "ruby/csv": 1,
+              "evanphx/json-patch": 3,
+              "Starcounter-Jack/JSON-Patch": 2,
+              "stefankoegl/python-json-patch": 2,
+              "tenderlove/hana": 2,
+              "BurntSushi/toml": 2,
+              "pelletier/go-toml": 2,
+              "squirrelchat/smol-toml": 3,
+              "hukkin/tomli": 3,
+              "go-yaml/yaml": 2,
+              "eemeli/yaml": 1,
+              "yaml/pyyaml": 1
+            },
+            "workspace_scale": {
+              "files_2_8": 12,
+              "files_9_32": 14,
+              "files_ge_33": 1
+            },
+            "complexity": {
+              "medium": 8,
+              "small": 19
+            }
           }
         },
         "distinct_dedup_identities": {},
-        "selection_sha256": "ef87c76541d5bb5f6584b16dad5a9d8ea418512cd59abdce9e2db3fc5693a088"
+        "selection_sha256": "ff7e21c7589338d957cdd80f82f5fe4abdceb3990d8e4269ea32be2520e9391b"
       },
       "likelihood_rl_sources": {
         "seed": 31,
-        "rows": 8,
+        "rows": 27,
         "source_rows": {
           "bulk-ports/curriculum/bounded-reference-train.jsonl": 7,
-          "shell-teacher-csv/train.jsonl": 1
+          "shell-teacher-csv/train.jsonl": 1,
+          "multifile-window-teacher/train.jsonl": 19
         },
         "source_composition": {
           "bulk-ports/curriculum/bounded-reference-train.jsonl": {
@@ -232,8 +297,8 @@
               "adaltas/node-csv": 1,
               "golang/go": 2,
               "ruby/csv": 1,
-              "starcounter-jack/json-patch": 1,
               "evanphx/json-patch": 3,
+              "starcounter-jack/json-patch": 1,
               "stefankoegl/python-json-patch": 1,
               "tenderlove/hana": 1,
               "go-yaml/yaml": 2,
@@ -294,12 +359,40 @@
             "complexity": {
               "large": 1
             }
+          },
+          "multifile-window-teacher/train.jsonl": {
+            "pinned_repo": {
+              "yaml/yaml-test-suite": 19,
+              "eemeli/yaml": 19,
+              "yaml/pyyaml": 19
+            },
+            "language": {
+              "javascript": 19
+            },
+            "track": {
+              "unknown": 19
+            },
+            "domain": {
+              "unknown": 19
+            },
+            "feature": {
+              "qualified_upstream_reference_window": 19
+            },
+            "family": {
+              "yaml/pyyaml": 19
+            },
+            "workspace_scale": {
+              "inline": 19
+            },
+            "complexity": {
+              "large": 19
+            }
           }
         },
         "distinct_dedup_identities": {
           "shell-writing-view": 1
         },
-        "selection_sha256": "b0fbee047945376296994caea6fc45d13f3a2659d31d46cf8ffedc3ca46b00b4"
+        "selection_sha256": "c45b8d3492b2793b3575f2bed856d4a4efa4b23fd4eeb4ed81b54adc1c4b47e7"
       }
     },
     "pseudo": {
@@ -324,8 +417,8 @@
               "ryanzim/universalify": 1,
               "jprichardson/node-jsonfile": 1,
               "sindresorhus/strip-json-comments": 1,
-              "jonschlinkert/isobject": 1,
-              "jonschlinkert/is-plain-object": 1
+              "jonschlinkert/is-plain-object": 1,
+              "jonschlinkert/isobject": 1
             },
             "language": {
               "lm.pseudo/1": 4
@@ -444,9 +537,9 @@
           },
           "lm-pseudo-parsers-routes/train.jsonl": {
             "pinned_repo": {
-              "motdotla/dotenv": 1,
+              "vitejs/vite": 1,
               "motdotla/dotenv-expand": 1,
-              "vitejs/vite": 1
+              "motdotla/dotenv": 1
             },
             "language": {
               "lm.pseudo/1": 1
@@ -474,8 +567,8 @@
             "pinned_repo": {
               "mcollina/fastq": 1,
               "mcollina/reusify": 1,
-              "micromatch/is-glob": 1,
-              "jonschlinkert/is-extglob": 1
+              "jonschlinkert/is-extglob": 1,
+              "micromatch/is-glob": 1
             },
             "language": {
               "lm.pseudo/1": 2
@@ -572,10 +665,10 @@
               "epoberezkin/fast-json-stable-stringify": 1,
               "sindresorhus/indent-string": 1,
               "jonschlinkert/is-unc-path": 3,
-              "jonschlinkert/is-windows": 1,
               "jonschlinkert/is-relative": 2,
               "jonschlinkert/is-absolute": 1,
               "regexhq/unc-path-regex": 3,
+              "jonschlinkert/is-windows": 1,
               "jshttp/media-typer": 1,
               "browserify/path-browserify": 1,
               "darsain/remove-trailing-separator": 1,
@@ -633,19 +726,20 @@
       },
       "likelihood_rl_sources": {
         "seed": 31,
-        "rows": 96,
+        "rows": 100,
         "source_rows": {
           "universal-ir-package-expansion/reference-train.jsonl": 2,
           "shared-vocabulary/encoder.jsonl": 47,
-          "shared-vocabulary/executor.jsonl": 47
+          "shared-vocabulary/executor.jsonl": 47,
+          "multifile-window-teacher-fastq/train.jsonl": 4
         },
         "source_composition": {
           "universal-ir-package-expansion/reference-train.jsonl": {
             "pinned_repo": {
               "mcollina/fastq": 1,
               "mcollina/reusify": 1,
-              "micromatch/is-glob": 1,
-              "jonschlinkert/is-extglob": 1
+              "jonschlinkert/is-extglob": 1,
+              "micromatch/is-glob": 1
             },
             "language": {
               "unknown": 2
@@ -677,15 +771,15 @@
               "ryanzim/universalify": 3,
               "jprichardson/node-jsonfile": 3,
               "sindresorhus/strip-json-comments": 1,
-              "jonschlinkert/isobject": 1,
               "jonschlinkert/is-plain-object": 1,
-              "motdotla/dotenv": 1,
-              "motdotla/dotenv-expand": 1,
+              "jonschlinkert/isobject": 1,
               "vitejs/vite": 1,
+              "motdotla/dotenv-expand": 1,
+              "motdotla/dotenv": 1,
               "mcollina/fastq": 1,
               "mcollina/reusify": 1,
-              "micromatch/is-glob": 1,
               "jonschlinkert/is-extglob": 1,
+              "micromatch/is-glob": 1,
               "jonschlinkert/array-slice": 1,
               "visionmedia/bytes.js": 1,
               "pvorb/node-clone": 1,
@@ -715,10 +809,10 @@
               "epoberezkin/fast-json-stable-stringify": 1,
               "sindresorhus/indent-string": 1,
               "jonschlinkert/is-unc-path": 3,
-              "jonschlinkert/is-windows": 1,
               "jonschlinkert/is-relative": 2,
               "jonschlinkert/is-absolute": 1,
               "regexhq/unc-path-regex": 3,
+              "jonschlinkert/is-windows": 1,
               "jshttp/media-typer": 1,
               "browserify/path-browserify": 1,
               "darsain/remove-trailing-separator": 1,
@@ -801,15 +895,15 @@
               "ryanzim/universalify": 3,
               "jprichardson/node-jsonfile": 3,
               "sindresorhus/strip-json-comments": 1,
-              "jonschlinkert/isobject": 1,
               "jonschlinkert/is-plain-object": 1,
-              "motdotla/dotenv": 1,
-              "motdotla/dotenv-expand": 1,
+              "jonschlinkert/isobject": 1,
               "vitejs/vite": 1,
+              "motdotla/dotenv-expand": 1,
+              "motdotla/dotenv": 1,
               "mcollina/fastq": 1,
               "mcollina/reusify": 1,
-              "micromatch/is-glob": 1,
               "jonschlinkert/is-extglob": 1,
+              "micromatch/is-glob": 1,
               "jonschlinkert/array-slice": 1,
               "visionmedia/bytes.js": 1,
               "pvorb/node-clone": 1,
@@ -839,10 +933,10 @@
               "epoberezkin/fast-json-stable-stringify": 1,
               "sindresorhus/indent-string": 1,
               "jonschlinkert/is-unc-path": 3,
-              "jonschlinkert/is-windows": 1,
               "jonschlinkert/is-relative": 2,
               "jonschlinkert/is-absolute": 1,
               "regexhq/unc-path-regex": 3,
+              "jonschlinkert/is-windows": 1,
               "jshttp/media-typer": 1,
               "browserify/path-browserify": 1,
               "darsain/remove-trailing-separator": 1,
@@ -918,10 +1012,37 @@
               "large": 15,
               "extra_large": 7
             }
+          },
+          "multifile-window-teacher-fastq/train.jsonl": {
+            "pinned_repo": {
+              "mcollina/fastq": 4,
+              "mcollina/reusify": 4
+            },
+            "language": {
+              "lm.pseudo/1": 4
+            },
+            "track": {
+              "unknown": 4
+            },
+            "domain": {
+              "unknown": 4
+            },
+            "feature": {
+              "qualified_upstream_reference_window": 4
+            },
+            "family": {
+              "https://github.com/mcollina/fastq.git": 4
+            },
+            "workspace_scale": {
+              "inline": 4
+            },
+            "complexity": {
+              "large": 4
+            }
           }
         },
         "distinct_dedup_identities": {},
-        "selection_sha256": "d413e12089de6e754a370273ea540c34070754e171e5a6b846c75043d8948754"
+        "selection_sha256": "f82a951defee7192be2168c0b2c9cc10e5457d70e793ae6a47627b15c37c6e3a"
       },
       "single_turn_sources": {
         "seed": 17,
@@ -933,8 +1054,8 @@
         "source_composition": {
           "font-specialization/apply-train.jsonl": {
             "pinned_repo": {
-              "google/fonts": 192,
-              "googlefonts/lang": 192
+              "googlefonts/lang": 192,
+              "google/fonts": 192
             },
             "language": {
               "opentype hvar": 192
@@ -2021,7 +2142,7 @@
       },
       "single_turn_sources": {
         "seed": 17,
-        "rows": 949,
+        "rows": 1013,
         "source_rows": {
           "dialect-artifact-apply/train.jsonl": 14,
           "neural-ir-apply-pilot/course-train.jsonl": 30,
@@ -2029,9 +2150,13 @@
           "ecma-conformance/train.jsonl": 128,
           "ecma-conformance/ir-train.jsonl": 128,
           "polyglot-bulk/releases/wave56-portable-php/train.jsonl": 128,
-          "polyglot-bulk/releases/wave56-portable-ple/train.jsonl": 37,
+          "polyglot-breadth/portable-ple/train.jsonl": 36,
           "markup-semantics/train.jsonl": 128,
-          "braille-semantics/train.jsonl": 128
+          "braille-semantics/train.jsonl": 128,
+          "polyglot-breadth/cue/train.jsonl": 18,
+          "polyglot-breadth/futhark/train.jsonl": 32,
+          "thue-guest-apply/train.jsonl": 10,
+          "polyglot-breadth/koka/train.jsonl": 5
         },
         "source_composition": {
           "dialect-artifact-apply/train.jsonl": {
@@ -2798,9 +2923,9 @@
               "extra_large": 1
             }
           },
-          "polyglot-bulk/releases/wave56-portable-ple/train.jsonl": {
+          "polyglot-breadth/portable-ple/train.jsonl": {
             "pinned_repo": {
-              "rtoal/ple": 37
+              "rtoal/ple": 36
             },
             "language": {
               "ada": 1,
@@ -2820,14 +2945,13 @@
               "neko": 1,
               "pascal": 1,
               "standard ml": 1,
-              "uiua": 1,
               "v": 1,
               "vala": 1,
               "zsh": 1,
               "squirrel": 3
             },
             "track": {
-              "neural_interpreter_apply": 37
+              "neural_interpreter_apply": 36
             },
             "domain": {
               "ada": 1,
@@ -2847,7 +2971,6 @@
               "neko": 1,
               "pascal": 1,
               "sml": 1,
-              "uiua": 1,
               "v": 1,
               "vala": 1,
               "zsh": 1,
@@ -2855,7 +2978,7 @@
             },
             "feature": {
               "antiparallel_clock_hands": 1,
-              "clockhands": 17,
+              "clockhands": 16,
               "anagrams": 3,
               "permutations": 2,
               "top_ten_scorers": 3,
@@ -2869,14 +2992,14 @@
               "clockhands_time": 1
             },
             "family": {
-              "https://github.com/rtoal/ple": 37
+              "https://github.com/rtoal/ple": 36
             },
             "workspace_scale": {
-              "inline": 37
+              "inline": 36
             },
             "complexity": {
               "medium": 23,
-              "small": 13,
+              "small": 12,
               "large": 1
             }
           },
@@ -3083,23 +3206,193 @@
               "small": 57,
               "medium": 71
             }
+          },
+          "polyglot-breadth/cue/train.jsonl": {
+            "pinned_repo": {
+              "cue-lang/cue": 18
+            },
+            "language": {
+              "cue": 18
+            },
+            "track": {
+              "source_execution": 18
+            },
+            "domain": {
+              "cmd/cue": 18
+            },
+            "feature": {
+              "export_out": 1,
+              "encoding_toml": 1,
+              "issue986": 1,
+              "eval_rec": 1,
+              "issue4201": 1,
+              "eval_tool": 1,
+              "eval_issue4449": 1,
+              "eval_import": 1,
+              "vet_issue2704": 1,
+              "issue4131": 1,
+              "export_let_nested": 1,
+              "eval_tags": 1,
+              "eval_newline": 1,
+              "issue304": 1,
+              "export_issue2354": 1,
+              "eval_issue1745": 1,
+              "eval_issue2944": 1,
+              "def_issue3476": 1
+            },
+            "family": {
+              "cue-lang/cue": 18
+            },
+            "workspace_scale": {
+              "inline": 18
+            },
+            "complexity": {
+              "small": 13,
+              "medium": 5
+            }
+          },
+          "polyglot-breadth/futhark/train.jsonl": {
+            "pinned_repo": {
+              "diku-dk/futhark": 32
+            },
+            "language": {
+              "futhark": 32
+            },
+            "track": {
+              "source_execution": 32
+            },
+            "domain": {
+              "tests": 6,
+              "tests/types": 7,
+              "tests/modules": 7,
+              "tests/fusion": 1,
+              "tests/operator": 2,
+              "tests/higher-order-functions": 3,
+              "tests/shapes": 4,
+              "tests/update": 1,
+              "tests/flattening": 1
+            },
+            "feature": {
+              "backtick": 1,
+              "ascription2": 1,
+              "typeparams2": 1,
+              "multinv16": 1,
+              "issue437": 1,
+              "functor31": 1,
+              "tabulate2": 1,
+              "section1": 1,
+              "function-argument3": 1,
+              "ascription3": 1,
+              "localfunction4": 1,
+              "concatmap": 1,
+              "binop0": 1,
+              "inference27": 1,
+              "section3": 1,
+              "polymorphic4": 1,
+              "functor18": 1,
+              "lambda2": 1,
+              "binop1": 1,
+              "loop5": 1,
+              "record4": 1,
+              "letshape13": 1,
+              "reshape4": 1,
+              "sizeparams4": 1,
+              "functor17": 1,
+              "sizeparams7": 1,
+              "existential-apply": 1,
+              "recursion-match": 1,
+              "inference29": 1,
+              "lambda1": 1,
+              "inference23": 1,
+              "function1": 1
+            },
+            "family": {
+              "diku-dk/futhark": 32
+            },
+            "workspace_scale": {
+              "inline": 32
+            },
+            "complexity": {
+              "small": 22,
+              "medium": 10
+            }
+          },
+          "thue-guest-apply/train.jsonl": {
+            "pinned_repo": {
+              "bangyen/esolangs": 10
+            },
+            "language": {
+              "thue": 10
+            },
+            "track": {
+              "neural_guest_apply": 10
+            },
+            "domain": {
+              "src/esolangs": 10
+            },
+            "feature": {
+              "cases": 10
+            },
+            "family": {
+              "https://github.com/bangyen/esolangs": 10
+            },
+            "workspace_scale": {
+              "inline": 10
+            },
+            "complexity": {
+              "large": 10
+            }
+          },
+          "polyglot-breadth/koka/train.jsonl": {
+            "pinned_repo": {
+              "koka-lang/koka": 5
+            },
+            "language": {
+              "koka": 5
+            },
+            "track": {
+              "source_execution": 5
+            },
+            "domain": {
+              "test/algeff": 2,
+              "test/cgen/specialize": 2,
+              "test/finally": 1
+            },
+            "feature": {
+              "effs1b": 1,
+              "twostep-large2": 1,
+              "finally3a": 1,
+              "map-alias": 1,
+              "open1": 1
+            },
+            "family": {
+              "koka-lang/koka": 5
+            },
+            "workspace_scale": {
+              "inline": 5
+            },
+            "complexity": {
+              "medium": 3,
+              "small": 2
+            }
           }
         },
         "distinct_dedup_identities": {
           "test262-source-ir": 256
         },
-        "selection_sha256": "f4df785f5193e5b3ad53fde51498a8e9e5af20b79f6f6445cbd6f0e4b19aaa00"
+        "selection_sha256": "007d3e7ab5488eff30705f338a11587f0d2eee1295f1b1e31ff78c9da2510b7a"
       }
     },
     "specialize": {
       "likelihood_rl_sources": {
         "seed": 31,
-        "rows": 87,
+        "rows": 91,
         "source_rows": {
           "futamura-supervision-verified/train.jsonl": 4,
           "futamura-cross-ir/train.jsonl": 13,
           "fcl-pe-gen/train.jsonl": 6,
-          "standalone-schema/train.jsonl": 64
+          "standalone-schema/train.jsonl": 64,
+          "futamura-blind-f1/train.jsonl": 4
         },
         "source_composition": {
           "futamura-supervision-verified/train.jsonl": {
@@ -3190,8 +3483,8 @@
           },
           "standalone-schema/train.jsonl": {
             "pinned_repo": {
-              "json-schema-org/json-schema-test-suite": 64,
-              "ajv-validator/ajv": 64
+              "ajv-validator/ajv": 64,
+              "json-schema-org/json-schema-test-suite": 64
             },
             "language": {
               "json schema": 64
@@ -3257,10 +3550,41 @@
               "small": 59,
               "medium": 5
             }
+          },
+          "futamura-blind-f1/train.jsonl": {
+            "pinned_repo": {
+              "shih-liang/similix": 4,
+              "larcenists/larceny": 4
+            },
+            "language": {
+              "scheme": 4
+            },
+            "track": {
+              "unknown": 4
+            },
+            "domain": {
+              "test/Benchmarking/R7RS": 4
+            },
+            "feature": {
+              "ack": 1,
+              "fib": 1,
+              "tak": 1,
+              "takl": 1
+            },
+            "family": {
+              "https://github.com/larcenists/larceny": 4
+            },
+            "workspace_scale": {
+              "inline": 4
+            },
+            "complexity": {
+              "small": 3,
+              "medium": 1
+            }
           }
         },
         "distinct_dedup_identities": {},
-        "selection_sha256": "f0713fa96d44dcae02b9afa1e5ca3be3102bba45e8c2ad1abeccf51077da3b20"
+        "selection_sha256": "448fadb6b94ec098b6f8aedba84cf9b96b53f12f14b7950b2b99bcdd97249193"
       },
       "visual_loop_sources": {
         "seed": 23,
@@ -3271,8 +3595,8 @@
         "source_composition": {
           "font-specialization/train.jsonl": {
             "pinned_repo": {
-              "google/fonts": 192,
-              "googlefonts/lang": 192
+              "googlefonts/lang": 192,
+              "google/fonts": 192
             },
             "language": {
               "opentype hvar": 192
@@ -3878,7 +4202,7 @@
       }
     }
   },
-  "policy_sha256": "814fbcc8404ca895d37091e458818dbfdbc3549460fe7fe7870cde09c6e049c6",
+  "policy_sha256": "8411eb928255860e40036316e8c237a4a00e75ac3559fb6d8902d9e01319959b",
   "model_renderer": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
   "sources": {
     "wave53-native-closures/train.jsonl": {
@@ -4010,6 +4334,50 @@
       "maximum_rendered_tokens": 4734,
       "privileged_likelihood_turns": 6,
       "maximum_privileged_tokens": 4837
+    },
+    "directed-native-ports/additional-train.jsonl": {
+      "specialist": "transpile",
+      "pool": "visual_loop_sources",
+      "inventory": "directed-native-ports",
+      "rows": 27,
+      "sampled_rows": 27,
+      "sha256": "e84a7cf9c39240cc86f991579f93ae33aae14b132d079e69d8f1b63b750f9ee2",
+      "upstream": [
+        "adaltas/node-csv",
+        "burntsushi/toml",
+        "eemeli/yaml",
+        "evanphx/json-patch",
+        "go-yaml/yaml",
+        "golang/go",
+        "hukkin/tomli",
+        "json-patch/json-patch-tests",
+        "max-mapper/csv-spectrum",
+        "pelletier/go-toml",
+        "ruby/csv",
+        "squirrelchat/smol-toml",
+        "starcounter-jack/json-patch",
+        "stefankoegl/python-json-patch",
+        "stefankoegl/python-json-pointer",
+        "tenderlove/hana",
+        "toml-lang/toml-test",
+        "yaml/pyyaml",
+        "yaml/yaml-test-suite"
+      ],
+      "maximum_rendered_tokens": 2057
+    },
+    "multifile-window-teacher/train.jsonl": {
+      "specialist": "transpile",
+      "pool": "likelihood_rl_sources",
+      "inventory": "yaml-multiwindow-reference",
+      "rows": 19,
+      "sampled_rows": 19,
+      "sha256": "fa4e100e02a2d78e335987cbb5a6512374eaf500ade668d4f1a89d510bea6456",
+      "upstream": [
+        "eemeli/yaml",
+        "yaml/pyyaml",
+        "yaml/yaml-test-suite"
+      ],
+      "maximum_rendered_tokens": 13847
     },
     "universal-ir-package-routes-v2/train.jsonl": {
       "specialist": "pseudo",
@@ -4331,6 +4699,19 @@
       "privileged_likelihood_turns": 47,
       "maximum_privileged_tokens": 21702
     },
+    "multifile-window-teacher-fastq/train.jsonl": {
+      "specialist": "pseudo",
+      "pool": "likelihood_rl_sources",
+      "inventory": "fastq-multiwindow-reference",
+      "rows": 4,
+      "sampled_rows": 4,
+      "sha256": "12080b3fac48bc934a92ec0ef79d1875dbabe3d517b2360cc899ff9ac09640d1",
+      "upstream": [
+        "mcollina/fastq",
+        "mcollina/reusify"
+      ],
+      "maximum_rendered_tokens": 13141
+    },
     "interpreter-encoder-languages/train.jsonl": {
       "specialist": "interpreter",
       "pool": "likelihood_rl_sources",
@@ -4569,13 +4950,13 @@
       ],
       "maximum_rendered_tokens": 8247
     },
-    "polyglot-bulk/releases/wave56-portable-ple/train.jsonl": {
+    "polyglot-breadth/portable-ple/train.jsonl": {
       "specialist": "interpreter",
       "pool": "single_turn_sources",
       "inventory": "ple-native-portable",
-      "rows": 37,
-      "sampled_rows": 37,
-      "sha256": "2df019d2bd93b43c79647098fe207d4bcc85d8d04da93d23b6d6909225d10571",
+      "rows": 36,
+      "sampled_rows": 36,
+      "sha256": "9d43e244bb7fc1b948d775e6dbf153c82e17c2a9301d1781d729c69d498d2d96",
       "upstream": [
         "rtoal/ple"
       ],
@@ -4620,6 +5001,54 @@
         "jqlang/jq"
       ],
       "maximum_rendered_tokens": 3499
+    },
+    "polyglot-breadth/cue/train.jsonl": {
+      "specialist": "interpreter",
+      "pool": "single_turn_sources",
+      "inventory": "native-breadth-cue",
+      "rows": 18,
+      "sampled_rows": 18,
+      "sha256": "65bb9798290757b479fda481743c4834c34c89c62418c8f4621c565488a5f8d9",
+      "upstream": [
+        "cue-lang/cue"
+      ],
+      "maximum_rendered_tokens": 554
+    },
+    "polyglot-breadth/futhark/train.jsonl": {
+      "specialist": "interpreter",
+      "pool": "single_turn_sources",
+      "inventory": "native-breadth-futhark",
+      "rows": 72,
+      "sampled_rows": 32,
+      "sha256": "ac1a2702ad930835913c0b6012609a5d27900acd1cd8c5302c77eac7d02227cd",
+      "upstream": [
+        "diku-dk/futhark"
+      ],
+      "maximum_rendered_tokens": 461
+    },
+    "thue-guest-apply/train.jsonl": {
+      "specialist": "interpreter",
+      "pool": "single_turn_sources",
+      "inventory": "native-thue-rewrite",
+      "rows": 10,
+      "sampled_rows": 10,
+      "sha256": "a63b655f383db4a673075d2061a02349441258dd81c504c07b326dc81fa86f5a",
+      "upstream": [
+        "bangyen/esolangs"
+      ],
+      "maximum_rendered_tokens": 2090
+    },
+    "polyglot-breadth/koka/train.jsonl": {
+      "specialist": "interpreter",
+      "pool": "single_turn_sources",
+      "inventory": "native-breadth-koka",
+      "rows": 5,
+      "sampled_rows": 5,
+      "sha256": "bdf279bccef8b68247a8c31a8efed290bfb4bb5490042767175530b87fa5d94e",
+      "upstream": [
+        "koka-lang/koka"
+      ],
+      "maximum_rendered_tokens": 355
     },
     "futamura-supervision-verified/train.jsonl": {
       "specialist": "specialize",
@@ -4683,17 +5112,30 @@
         "json-schema-org/json-schema-test-suite"
       ],
       "maximum_rendered_tokens": 2825
+    },
+    "futamura-blind-f1/train.jsonl": {
+      "specialist": "specialize",
+      "pool": "likelihood_rl_sources",
+      "inventory": "blind-futamura-f1-reference",
+      "rows": 4,
+      "sampled_rows": 4,
+      "sha256": "126baa9e0410eafe4c3b1f34e32dd9332688208f7756022afbbc1a018f7515ec",
+      "upstream": [
+        "larcenists/larceny",
+        "shih-liang/similix"
+      ],
+      "maximum_rendered_tokens": 812
     }
   },
   "rows_per_specialist": {
-    "transpile": 39,
-    "pseudo": 7938,
-    "interpreter": 19696,
-    "specialize": 4449
+    "transpile": 85,
+    "pseudo": 7942,
+    "interpreter": 19800,
+    "specialize": 4453
   },
-  "total_rows": 32122,
-  "sampled_rows": 2179,
-  "distinct_upstream_repositories": 108,
+  "total_rows": 32280,
+  "sampled_rows": 2297,
+  "distinct_upstream_repositories": 118,
   "failures": [],
   "scope": "Training data admission and local loader checks. Does not assess promotion or learning."
 }

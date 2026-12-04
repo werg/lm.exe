@@ -1,5 +1,5 @@
 {
-  "bundle_id": "sha256:47607cfd64b824e55cb6b60658751cc0d640e3e44596481be294599ec5c2a858",
+  "bundle_id": "sha256:397ee7debdb5fc9b313e9d1cbeb7482d256377b952bf60fbd64821cd9e0fa764",
   "clean_restore": {
     "excluded_development_shards": [
       "sql-logic-collection/dev.jsonl",
@@ -16,12 +16,15 @@
       "braille-semantics/dev.jsonl",
       "braille-semantics/private-dev.jsonl",
       "shared-vocabulary-holdout/cases.private.jsonl",
-      "polyglot-bulk/releases/wave55-first/pear/dev.jsonl"
+      "polyglot-bulk/releases/wave55-first/pear/dev.jsonl",
+      "thue-guest-apply/dev.jsonl",
+      "thue-guest-apply/dev.private.jsonl",
+      "free-pseudo/train.jsonl"
     ],
     "independent_pack_byte_identical": true,
     "refused_conflicting_destination_before_writing": true,
     "refused_corrupt_gzip": true,
-    "restored_files": 745,
+    "restored_files": 762,
     "second_restore_changed": 0
   },
   "external_runtime_requirements_unavailable": {},
@@ -35,9 +38,10 @@
     "schema_train_dev_fixture_repositories": 0,
     "signed_distribution_train_dev_repository_intersection": 0
   },
+  "language_audit": "tools/polyglot_farm/breadth/evidence/coverage.json",
   "notices": {
-    "pins": 119,
-    "verified": 119,
+    "pins": 127,
+    "verified": 127,
     "verified_braille_fixture_notices": 46,
     "verified_workspace_members": 646
   },
@@ -95,6 +99,12 @@
       "pool": "single_turn_sources",
       "sampled_rows": 14
     },
+    "directed-native-ports/additional-train.jsonl": {
+      "loaded": 27,
+      "materialized": 27,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 27
+    },
     "ecma-conformance/ir-train.jsonl": {
       "loaded": 5320,
       "materialized": 0,
@@ -136,6 +146,12 @@
       "materialized": 4187,
       "pool": "visual_loop_sources",
       "sampled_rows": 192
+    },
+    "futamura-blind-f1/train.jsonl": {
+      "loaded": 4,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 4
     },
     "futamura-cross-ir/train.jsonl": {
       "loaded": 13,
@@ -203,6 +219,18 @@
       "pool": "single_turn_sources",
       "sampled_rows": 128
     },
+    "multifile-window-teacher-fastq/train.jsonl": {
+      "loaded": 4,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 4
+    },
+    "multifile-window-teacher/train.jsonl": {
+      "loaded": 19,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 19
+    },
     "neural-interpreter-apply/train.jsonl": {
       "loaded": 37,
       "materialized": 0,
@@ -263,17 +291,35 @@
       "pool": "likelihood_rl_sources",
       "sampled_rows": 2
     },
+    "polyglot-breadth/cue/train.jsonl": {
+      "loaded": 18,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 18
+    },
+    "polyglot-breadth/futhark/train.jsonl": {
+      "loaded": 72,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 32
+    },
+    "polyglot-breadth/koka/train.jsonl": {
+      "loaded": 5,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 5
+    },
+    "polyglot-breadth/portable-ple/train.jsonl": {
+      "loaded": 36,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 36
+    },
     "polyglot-bulk/releases/wave56-portable-php/train.jsonl": {
       "loaded": 3299,
       "materialized": 0,
       "pool": "single_turn_sources",
       "sampled_rows": 128
-    },
-    "polyglot-bulk/releases/wave56-portable-ple/train.jsonl": {
-      "loaded": 37,
-      "materialized": 0,
-      "pool": "single_turn_sources",
-      "sampled_rows": 37
     },
     "repo-ir-repair/train.jsonl": {
       "loaded": 1,
@@ -316,6 +362,12 @@
       "materialized": 0,
       "pool": "likelihood_rl_sources",
       "sampled_rows": 1
+    },
+    "thue-guest-apply/train.jsonl": {
+      "loaded": 10,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 10
     },
     "translation-toml-ladder/train.jsonl": {
       "loaded": 6,

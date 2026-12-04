@@ -454,6 +454,23 @@ def qualified_teacher(name, directory, stage4, plan, plan_sha, lineages, frozen_
             "phase_summary_sha256": [a_sha, b_sha], "phase_config_sha256": [config_a_sha, config_b_sha]}
 
 
+QUARANTINED_LANGUAGES = frozenset({"uxntal", "uiua", "icon", "rexx", "snobol4"})
+
+
+def require_train_language(row):
+    task = row.get("task")
+    objects = [row, row.get("metadata"), task]
+    if isinstance(task, dict):
+        objects.append(task.get("metadata"))
+    for obj in objects:
+        if not isinstance(obj, dict):
+            continue
+        for field in ("language", "lang", "guest", "guest_language", "source_language", "target_language"):
+            name = obj.get(field)
+            if isinstance(name, str) and name.strip().casefold() in QUARANTINED_LANGUAGES:
+                raise ValueError(f"{row['id']}: AlienLangBench language is reserved")
+
+
 def admitted_pool(spec, manifest_root, frozen_lineages, *, verified):
     path = (manifest_root / spec["path"]).resolve()
     rows, evidence_hash = read_rows(path)
@@ -462,6 +479,7 @@ def admitted_pool(spec, manifest_root, frozen_lineages, *, verified):
     restricted = {repo_slug(item["repo"]) for item in frozen_lineages.values() if item["partition"] != "train"}
     restricted_revisions = {item["revision"] for item in frozen_lineages.values() if item["partition"] != "train"}
     for row in rows:
+        require_train_language(row)
         pins = lineages(row)
         if (row.get("split") != "train" or (verified and row.get("passed") is not True)
                 or not pins or any(repo in restricted or revision in restricted_revisions or not license_id

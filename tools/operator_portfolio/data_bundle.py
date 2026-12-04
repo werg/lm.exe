@@ -37,6 +37,7 @@ CACHE_DIRS = (
     "universal-ir-package-expansion-cache", "sql-logic-collection/cache",
     "bulk-ports/sources", "collection-deps/test262", "polyglot-bulk/cache",
     "collection-deps/cmark", "collection-deps/markdown-it-py", "collection-deps/mdurl",
+    "polyglot-breadth/sources",
 )
 
 
@@ -214,7 +215,9 @@ def scoped_inventory(policy, selected, runs, add):
     specs = {spec["id"]: spec for spec in policy["inventory"]}
     projection = {**policy, "inventory": []}
     audit = {}
-    for key, paths in sorted(selected.items()):
+    scoped_sources = {key: [] for key, spec in specs.items() if spec.get("portable_reference")}
+    scoped_sources.update(selected)
+    for key, paths in sorted(scoped_sources.items()):
         spec = specs[key]
         original_path = path_relative(spec["path"])
         original_root = ROOT if spec.get("repository_relative") else runs
@@ -434,7 +437,7 @@ def previous_notices(bundle):
 
 
 def pack(args):
-    from ledger import lineages, repo_slug
+    from ledger import lineages, repo_slug, require_train_language
 
     policy_raw = read(args.policy)
     policy = json.loads(policy_raw)
@@ -463,6 +466,7 @@ def pack(args):
         add(name, raw, "training_source")
         notice_spec = inventory_index[selected[name]["inventory"]].get("workspace_notice")
         for record in parsed:
+            require_train_language(record)
             pins = lineages(record)
             if not pins or any(not license for _, _, license in pins):
                 raise ValueError(f"{name}: missing pinned, licensed provenance for {record['id']}")
@@ -529,10 +533,11 @@ def pack(args):
                     raise ValueError(f"{path}: missing upstream fixture notice")
                 matched.append((path, text, "repository_vendored_fixture_notice"))
         if not matched:
-            copies = supplement.get("checkout_copies", [supplement] if "checkout_copy" in supplement else [])
+            copies = supplement.get("checkout_copies", [supplement] if "checkout_copy" in supplement or "runs_copy" in supplement else [])
             for copy in copies:
-                local = path_relative(copy["checkout_copy"])
-                raw = read(safe(ROOT, local))
+                scope, local = (ROOT, copy["checkout_copy"]) if "checkout_copy" in copy else (args.runs, copy["runs_copy"])
+                local = path_relative(local)
+                raw = read(safe(scope, local))
                 if sha(raw) != copy["sha256"]:
                     raise ValueError(f"{local}: pinned notice digest changed")
                 matched.append((copy["path"], raw, "repository_vendored_notice"))

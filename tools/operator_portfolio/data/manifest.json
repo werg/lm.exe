@@ -1,18 +1,24 @@
 {
-  "bundle_id": "sha256:47607cfd64b824e55cb6b60658751cc0d640e3e44596481be294599ec5c2a858",
+  "bundle_id": "sha256:397ee7debdb5fc9b313e9d1cbeb7482d256377b952bf60fbd64821cd9e0fa764",
   "checkout_dependencies": {},
   "entries": {
     ".stage5-bundle/portfolio.train.json": {
-      "bytes": 28099,
-      "gzip_sha256": "7b8908bf7c5136c3e63b03975cdab27c8308655614e7304c892a0cc4042cf466",
+      "bytes": 33599,
+      "gzip_sha256": "3cdf1411cbccc595c57d77115ce990dc201303762b5c95135436946679e5c6c7",
       "kind": "inventory_policy",
-      "sha256": "126728b9909ef9dd74a32c709432b217c258640fe89e430345e551e08b294574"
+      "sha256": "b9d1746c4773772beb17acb61b0e4ed47b4ad6a8f8b8317840bf0f891cc8f616"
     },
     ".stage5-bundle/receipts/balanced-course-ir.json": {
       "bytes": 202,
       "gzip_sha256": "af0ca61da6453f5234b64c820e14e67496a0ee5f258055b160c9b1e0ec75d4f6",
       "kind": "inventory_receipt",
       "sha256": "83946cd1132291882542cca8a79d38c3f78589b2e4fb12832150ef7cb8006b58"
+    },
+    ".stage5-bundle/receipts/blind-futamura-f1-reference.json": {
+      "bytes": 493,
+      "gzip_sha256": "9edbf6d53b0b7fb68019aa300c5fae5321f18c249db0cb7838a288b029dc4bd5",
+      "kind": "inventory_receipt",
+      "sha256": "6f357b52e80f65fd1bbce066b04527990c43d861e97c1865017ea7e38a5587f7"
     },
     ".stage5-bundle/receipts/bulk-npm-merged.json": {
       "bytes": 196,
@@ -74,6 +80,12 @@
       "kind": "inventory_receipt",
       "sha256": "e358dc83e3424c20f50a9586ae3db796e2c4f8e4b40c4552b6d0850d24f65247"
     },
+    ".stage5-bundle/receipts/directed-native-ports.json": {
+      "bytes": 659,
+      "gzip_sha256": "fb0c01b4e494408b5065184373c262ea43cd5f14b6ad3a167a272fdef96af5ce",
+      "kind": "inventory_receipt",
+      "sha256": "8318cc13b642e7a697cbab2c5a2c8788f8d83e775dd09e3e12bb77698edc602c"
+    },
     ".stage5-bundle/receipts/dotenv-preload.json": {
       "bytes": 328,
       "gzip_sha256": "296d4d06fa48c1dcf6d2ce73cc1269debef3a9387939279318017c803cb51a72",
@@ -85,6 +97,18 @@
       "gzip_sha256": "1862a7e36c78d0c705bf7e61af84279249415a9f9ba0894bb50f7a1030701bf3",
       "kind": "inventory_receipt",
       "sha256": "604677dccc9f8bb04ee69a9b30f50da68f19ce413498b267b17ec216239486ea"
+    },
+    ".stage5-bundle/receipts/fastq-multiwindow-reference.json": {
+      "bytes": 1091,
+      "gzip_sha256": "3267b7971c9582a7ab5ab3933dc5f42db2bce047f1e3383686d7e0b1f3ac91ad",
+      "kind": "inventory_receipt",
+      "sha256": "fcd060ff215e26008ee4e115b067e04bf0b512028549dd3b6a82c27b99a2e513"
+    },
+    ".stage5-bundle/receipts/free-pseudo-opt-in.json": {
+      "bytes": 164,
+      "gzip_sha256": "12154abb0ed6d7c4664af88b86319b0296e1b22e1e708be9f30da8c41fcc2970",
+      "kind": "inventory_receipt",
+      "sha256": "3338960a086e7e0063aa9c8897aedfe5d13006e1813e4d05a152164773f61fc5"
     },
     ".stage5-bundle/receipts/futamura-residual-ir.json": {
       "bytes": 4326,
@@ -122,6 +146,24 @@
       "kind": "inventory_receipt",
       "sha256": "31b69218d91b7ee645a8b2dbe3299a9582a69a16158118e19ec1abacb6415224"
     },
+    ".stage5-bundle/receipts/native-breadth-cue.json": {
+      "bytes": 254,
+      "gzip_sha256": "50dd80a9c3f55a4938469392a723056601240db4761b51cc1e1aa9f9ce16e9f0",
+      "kind": "inventory_receipt",
+      "sha256": "fa9a571abbd692bb9e728301cf1eae758053d118b75fc417d8fcb4086429e0a3"
+    },
+    ".stage5-bundle/receipts/native-breadth-futhark.json": {
+      "bytes": 261,
+      "gzip_sha256": "cca1d8ca7f60f5264b4bee86151cc24e48e3c0dd4041d6affdc38eaf8621f6c5",
+      "kind": "inventory_receipt",
+      "sha256": "3b4ec143d8e2208a931bd2a6f9a8c4c28ae4373a4c2ffdca2a661bd1792eb80f"
+    },
+    ".stage5-bundle/receipts/native-breadth-koka.json": {
+      "bytes": 254,
+      "gzip_sha256": "09c5693f23e09d3e026376b268d9bb9a5d9c6509821d08f2385c05f843701ddf",
+      "kind": "inventory_receipt",
+      "sha256": "17d8f71e1dc6b433c497466a474304af2b6929d80cebb3eca04eae1ada4964d6"
+    },
     ".stage5-bundle/receipts/native-debian-package-closures.json": {
       "bytes": 196,
       "gzip_sha256": "f89dbfc990d0640f0816f97757163dbb2429b2e06c0a2c25df034240e1859ad0",
@@ -158,6 +200,12 @@
       "kind": "inventory_receipt",
       "sha256": "3de4669a941316f44f523c7ab728eea6af000f4fcfe692d37e3cc9b2b3b109a2"
     },
+    ".stage5-bundle/receipts/native-thue-rewrite.json": {
+      "bytes": 2443,
+      "gzip_sha256": "e7eae789a53e372cd9dea03b1c07284b268d4b0048ecaf362abeaaffb0f59131",
+      "kind": "inventory_receipt",
+      "sha256": "28c8258a0d69dd0b84d9bde18be3635201f72a5bd16de48e3925cd0b0c752302"
+    },
     ".stage5-bundle/receipts/neural-ir-apply.json": {
       "bytes": 822,
       "gzip_sha256": "03b3756801e1233eeb031dd2019388c69fcf762a94fb1b7de338cb6aa722cdf6",
@@ -183,10 +231,10 @@
       "sha256": "51136e5ab55d4cf5fb16f10b7ccdc0b995fa7de4036a1592c3cd876b6564629c"
     },
     ".stage5-bundle/receipts/ple-native-portable.json": {
-      "bytes": 353,
-      "gzip_sha256": "3a8fec4db272163b153acd5423006d6d0a59469530948c2f1f8f3e51fa0f0967",
+      "bytes": 504,
+      "gzip_sha256": "90dcb302116f8b560f1ea662d5039e01f49a0216d30ffada2084af4555fcdfbd",
       "kind": "inventory_receipt",
-      "sha256": "54af69255213f1bb547fbd85c22675ad65612f92cec4c2c1f9b642c9bd1fe290"
+      "sha256": "4a96c925426d704e1db493fd90f83342d2cf73c217c4810bc02a31a9403d2627"
     },
     ".stage5-bundle/receipts/repo-ir-repair.json": {
       "bytes": 527,
@@ -284,6 +332,12 @@
       "kind": "inventory_receipt",
       "sha256": "ee96b3192003efe7c8273c9c0c567b413a68b7086a35d1cbed188e33f7575f58"
     },
+    ".stage5-bundle/receipts/yaml-multiwindow-reference.json": {
+      "bytes": 4776,
+      "gzip_sha256": "a84b2a098ce3b6a744ae329e6e476b752de8a1cfd02438567b1a20b5fdd6bf9e",
+      "kind": "inventory_receipt",
+      "sha256": "1fcb1192d49d2b7a7790deb541da92fb93b4ede12d6552df11531d3303660e06"
+    },
     "braille-semantics/train.jsonl": {
       "bytes": 3047258,
       "gzip_sha256": "67f35c67a5ad20e5d31381f577f4f2c1a81df12bdc408e25024f327ddac68f53",
@@ -307,6 +361,12 @@
       "gzip_sha256": "c75d0efb51833670ecb089e7951111cfbf792fe899a24b1ad321f0d48cc1de30",
       "kind": "training_source",
       "sha256": "af552e701b1894becfd7ed7960f43aafc44cc9abe2c14e779be9fcfa668b060d"
+    },
+    "directed-native-ports/additional-train.jsonl": {
+      "bytes": 7457918,
+      "gzip_sha256": "35dad2bfafd223b005f5ab88fc04ca0572f147c41b24b7db40157069855717d0",
+      "kind": "training_source",
+      "sha256": "e84a7cf9c39240cc86f991579f93ae33aae14b132d079e69d8f1b63b750f9ee2"
     },
     "ecma-conformance/ir-train.jsonl": {
       "bytes": 9853165,
@@ -4226,6 +4286,12 @@
       "kind": "training_source",
       "sha256": "9bd67cee120039ea0642d2319db13a2e35859f528d10c979695dc7e7f61722b3"
     },
+    "futamura-blind-f1/train.jsonl": {
+      "bytes": 7401,
+      "gzip_sha256": "831ccec700d643f237c638b32c640081a6fd404e79711780a8a3828ae135bdd6",
+      "kind": "training_source",
+      "sha256": "126baa9e0410eafe4c3b1f34e32dd9332688208f7756022afbbc1a018f7515ec"
+    },
     "futamura-cross-ir/train.jsonl": {
       "bytes": 96860,
       "gzip_sha256": "d6989dcb97205d8887fd38696e4ffe9aac8729151164095bbdf6851eea8ed341",
@@ -4292,6 +4358,18 @@
       "kind": "training_source",
       "sha256": "ab406d187de093a72070c48ba2cb07adb15ba055b5fe5a20ab726a5e593101de"
     },
+    "multifile-window-teacher-fastq/train.jsonl": {
+      "bytes": 60879,
+      "gzip_sha256": "fc06add271ccc6a23380888bdc234ed826bfc6508c0d110637f46a2002922713",
+      "kind": "training_source",
+      "sha256": "12080b3fac48bc934a92ec0ef79d1875dbabe3d517b2360cc899ff9ac09640d1"
+    },
+    "multifile-window-teacher/train.jsonl": {
+      "bytes": 521957,
+      "gzip_sha256": "a464f1dc6978baaf2f1aee0eb1dc1e086f09d2711cf44e874a1d7961b2be7db9",
+      "kind": "training_source",
+      "sha256": "fa4e100e02a2d78e335987cbb5a6512374eaf500ade668d4f1a89d510bea6456"
+    },
     "neural-interpreter-apply/train.jsonl": {
       "bytes": 553744,
       "gzip_sha256": "97f6b8c05ed6b2240317b44b91ad4e5d942fe55b1a380d309ed2a52429d94e84",
@@ -4352,17 +4430,35 @@
       "kind": "training_source",
       "sha256": "e6a66df54f719251c74afd7c7cfe28691d09f66402610209bdaa49a2a2537e64"
     },
+    "polyglot-breadth/cue/train.jsonl": {
+      "bytes": 22023,
+      "gzip_sha256": "d6ec9bf38e1b34a1b3c5677d06fef58a4547b1925fddb66ba70295dfdec46eef",
+      "kind": "training_source",
+      "sha256": "65bb9798290757b479fda481743c4834c34c89c62418c8f4621c565488a5f8d9"
+    },
+    "polyglot-breadth/futhark/train.jsonl": {
+      "bytes": 79618,
+      "gzip_sha256": "3719999c06e214fc727c74de41cc5e14b84b5179a4d316427c4d0faeec7c9d26",
+      "kind": "training_source",
+      "sha256": "ac1a2702ad930835913c0b6012609a5d27900acd1cd8c5302c77eac7d02227cd"
+    },
+    "polyglot-breadth/koka/train.jsonl": {
+      "bytes": 6001,
+      "gzip_sha256": "062b8180ac895fd13399564bcb11b93318bca09ce62a05ddd2b638f251973883",
+      "kind": "training_source",
+      "sha256": "bdf279bccef8b68247a8c31a8efed290bfb4bb5490042767175530b87fa5d94e"
+    },
+    "polyglot-breadth/portable-ple/train.jsonl": {
+      "bytes": 57244,
+      "gzip_sha256": "c61839af9c02a85dd10039ca001c5b87061b0a40aa6695883d13a7e7f7949aad",
+      "kind": "training_source",
+      "sha256": "9d43e244bb7fc1b948d775e6dbf153c82e17c2a9301d1781d729c69d498d2d96"
+    },
     "polyglot-bulk/releases/wave56-portable-php/train.jsonl": {
       "bytes": 5927800,
       "gzip_sha256": "4869887b9501106d62e01dba4ced423d67cdcaf964f51182278e6f4b97efcc43",
       "kind": "training_source",
       "sha256": "6466b148a7f54789277c4c1adb1b894376972b831acd8e3414166a96c82c6abd"
-    },
-    "polyglot-bulk/releases/wave56-portable-ple/train.jsonl": {
-      "bytes": 58329,
-      "gzip_sha256": "0b0fa73990438114b2c5904afe1cb22e6debb1cbd10d207209ff01cb9524d40a",
-      "kind": "training_source",
-      "sha256": "2df019d2bd93b43c79647098fe207d4bcc85d8d04da93d23b6d6909225d10571"
     },
     "repo-ir-repair/train.jsonl": {
       "bytes": 20328,
@@ -4405,6 +4501,12 @@
       "gzip_sha256": "2dd27da4fa22ca5485653ced2276d358f2e488ffd32a87e50f0c2d0db22de354",
       "kind": "training_source",
       "sha256": "3854143ba31edb27df91ce84c060eb12a4db687ed55deef903ed9f2ed7a9d483"
+    },
+    "thue-guest-apply/train.jsonl": {
+      "bytes": 84675,
+      "gzip_sha256": "921448a1374140ff4dad9cf6340378ef3c259c103628a9dfe588a85d5a037aed",
+      "kind": "training_source",
+      "sha256": "a63b655f383db4a673075d2061a02349441258dd81c504c07b326dc81fa86f5a"
     },
     "translation-toml-ladder/train.jsonl": {
       "bytes": 1451636,
@@ -4479,6 +4581,11 @@
       "original": "tools/operational_semantics/neural_pilot/course-receipt.json",
       "original_sha256": "b3bb47909469eee84e83f2642ff3402f18bfb55d45b6fc2cf48bfcf9af999737"
     },
+    "blind-futamura-f1-reference": {
+      "bundled": ".stage5-bundle/receipts/blind-futamura-f1-reference.json",
+      "original": "futamura-blind-f1/report.json",
+      "original_sha256": "220846fdbd2ece6aa9500bd58340940f15ede74a09757877b1d1c564de2132e8"
+    },
     "bulk-npm-merged": {
       "bundled": ".stage5-bundle/receipts/bulk-npm-merged.json",
       "original": "ir-bulk-packages/merged/report.json",
@@ -4529,6 +4636,11 @@
       "original": "typed-ir-edits/report.json",
       "original_sha256": "f76956a5cd700478424115ec32c5485bf1182dca8555085a5700bca409345d24"
     },
+    "directed-native-ports": {
+      "bundled": ".stage5-bundle/receipts/directed-native-ports.json",
+      "original": "tools/transform_curriculum/bulk_ports/directed-observed.json",
+      "original_sha256": "b5df33c110e04b016ecaf48b4395b42ba30634abdf1e8ebcb1a555a9f3716958"
+    },
     "dotenv-preload": {
       "bundled": ".stage5-bundle/receipts/dotenv-preload.json",
       "original": "lm-pseudo-parsers-routes/audit.json",
@@ -4538,6 +4650,16 @@
       "bundled": ".stage5-bundle/receipts/ecmascript-native-and-ir.json",
       "original": "ecma-conformance/report.json",
       "original_sha256": "af11dc234e13a5cf3f7b484bc6e92d18a4cf56a61046d22b7c91b7c9cbe7953c"
+    },
+    "fastq-multiwindow-reference": {
+      "bundled": ".stage5-bundle/receipts/fastq-multiwindow-reference.json",
+      "original": "multifile-window-teacher-fastq/report.json",
+      "original_sha256": "597525ee259f73c3ff4fa0ae8cc6f2688a43d37da12c503f4eb56fdcb821d474"
+    },
+    "free-pseudo-opt-in": {
+      "bundled": ".stage5-bundle/receipts/free-pseudo-opt-in.json",
+      "original": "tools/operational_semantics/downstream_rl/free-observed.json",
+      "original_sha256": "560f932b78b37a1f56f48ace98e26578cdb5099eca6d44475f49dc79fd27670a"
     },
     "futamura-residual-ir": {
       "bundled": ".stage5-bundle/receipts/futamura-residual-ir.json",
@@ -4569,6 +4691,21 @@
       "original": "braille-semantics/report.json",
       "original_sha256": "13ddbe61cbdc61246ff2613e24ee8b6d525cbd364494e1cf7c1abcd07fc7e2e3"
     },
+    "native-breadth-cue": {
+      "bundled": ".stage5-bundle/receipts/native-breadth-cue.json",
+      "original": "polyglot-breadth/cue/report.json",
+      "original_sha256": "189f727fc35aad6faf1f58b5466f8e1bedcfe3b133eaa004ba6634d16e414dd6"
+    },
+    "native-breadth-futhark": {
+      "bundled": ".stage5-bundle/receipts/native-breadth-futhark.json",
+      "original": "polyglot-breadth/futhark/report.json",
+      "original_sha256": "68d9c8f8db508537685560f0840eab8a8795000095b76781920f935a85a461d5"
+    },
+    "native-breadth-koka": {
+      "bundled": ".stage5-bundle/receipts/native-breadth-koka.json",
+      "original": "polyglot-breadth/koka/report.json",
+      "original_sha256": "10237b2c3a483b93add6b54ab129700960690447ea1c37f4501bab602b31cd7f"
+    },
     "native-debian-package-closures": {
       "bundled": ".stage5-bundle/receipts/native-debian-package-closures.json",
       "original": "ir-bulk-packages/debian/merged/report.json",
@@ -4599,6 +4736,11 @@
       "original": "markup-semantics/report.json",
       "original_sha256": "041dd0895be28753a50ab6cad7ec37d3d8f00d9376a59aace2d222cad216a41b"
     },
+    "native-thue-rewrite": {
+      "bundled": ".stage5-bundle/receipts/native-thue-rewrite.json",
+      "original": "thue-guest-apply/report.json",
+      "original_sha256": "98abdf4a1c49c56477a6f3d1e257c989217641fe32dd4717badfe605f53ad34f"
+    },
     "neural-ir-apply": {
       "bundled": ".stage5-bundle/receipts/neural-ir-apply.json",
       "original": "neural-interpreter-apply/gated/report.json",
@@ -4621,8 +4763,8 @@
     },
     "ple-native-portable": {
       "bundled": ".stage5-bundle/receipts/ple-native-portable.json",
-      "original": "polyglot-bulk/releases/wave56-portable-ple/release.json",
-      "original_sha256": "37caa496fa497de89ab5b1f16a484f56e1813d4b03288b89af21c73a2f6ddb64"
+      "original": "polyglot-breadth/portable-ple/report.json",
+      "original_sha256": "5429a6ae2a17f48d48ced64716e0e92b6b0a6c005cb507537e1843eac4b71fa3"
     },
     "repo-ir-repair": {
       "bundled": ".stage5-bundle/receipts/repo-ir-repair.json",
@@ -4703,6 +4845,11 @@
       "bundled": ".stage5-bundle/receipts/witnessed-four-families.json",
       "original": "tools/operational_semantics/farm/observed-2026-12-04.json",
       "original_sha256": "8ddcb453e8317b1fcaf006601200bef53b0c7cb9f26c2278c332f483c4ba74c9"
+    },
+    "yaml-multiwindow-reference": {
+      "bundled": ".stage5-bundle/receipts/yaml-multiwindow-reference.json",
+      "original": "multifile-window-teacher/report.json",
+      "original_sha256": "c9fd93f45eca722fb19a54f56d980267a75ceacd4665821447f2e59be7974d57"
     }
   },
   "notices": [
@@ -4770,6 +4917,20 @@
         {
           "bytes": 35149,
           "origin": "pinned_git_object",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "bangyen/esolangs",
+      "revision": "203bf6fcd8f1bea0f73b2fba61d17aee0086aae6",
+      "status": "copied"
+    },
+    {
+      "license": "GPL-3.0-or-later",
+      "notices": [
+        {
+          "bytes": 35149,
+          "origin": "repository_vendored_notice",
           "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
           "upstream_path": "LICENSE"
         }
@@ -4880,6 +5041,20 @@
       "status": "copied"
     },
     {
+      "license": "Apache-2.0",
+      "notices": [
+        {
+          "bytes": 11358,
+          "origin": "pinned_git_object",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "cue-lang/cue",
+      "revision": "81b90d2963ed1d60b99306e45507fe6d73f37bb5",
+      "status": "copied"
+    },
+    {
       "license": "curl",
       "notices": [
         {
@@ -4934,6 +5109,20 @@
       ],
       "repo": "darsain/remove-trailing-separator",
       "revision": "f4e8acca09106efeef5a5164f1ad2192fe97fd69",
+      "status": "copied"
+    },
+    {
+      "license": "ISC",
+      "notices": [
+        {
+          "bytes": 767,
+          "origin": "pinned_git_object",
+          "sha256": "d029ffa271dcee84cc883fb9e83744f703401e2abb097b8ef084fff0674d935b",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "diku-dk/futhark",
+      "revision": "f547a39abb1f3773f7cdb324ec8ea7cb8cf13ea0",
       "status": "copied"
     },
     {
@@ -10792,6 +10981,34 @@
       "status": "copied"
     },
     {
+      "license": "Apache-2.0",
+      "notices": [
+        {
+          "bytes": 10459,
+          "origin": "pinned_git_object",
+          "sha256": "79a88404457537217deca61082681cc87510bb890621b9b840f83c6b4866c5a5",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "koka-lang/koka",
+      "revision": "facb7932ce6871fdb063f762a304bd8238f35fba",
+      "status": "copied"
+    },
+    {
+      "license": "LicenseRef-Larceny",
+      "notices": [
+        {
+          "bytes": 23174,
+          "origin": "pinned_git_object",
+          "sha256": "8836ee4668db930402afedc128806bef5a075dff012a512555b0192ad66b4a8c",
+          "upstream_path": "COPYRIGHT"
+        }
+      ],
+      "repo": "larcenists/larceny",
+      "revision": "b3dd3b78cc2d55dc4a4b7087044b5538f4d57ab7",
+      "status": "copied"
+    },
+    {
       "license": "MIT",
       "notices": [
         {
@@ -11393,6 +11610,20 @@
       "status": "copied"
     },
     {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1101,
+          "origin": "pinned_git_object",
+          "sha256": "26844e4b53c5adec04e557fd7dfef281cc0205a7d355626b1c68b778b99e9e7b",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "pelletier/go-toml",
+      "revision": "686c980c47581bf19b6119b60e9a59f2aed04170",
+      "status": "copied"
+    },
+    {
       "license": "PHP-3.01",
       "notices": [
         {
@@ -11678,6 +11909,20 @@
       "status": "copied"
     },
     {
+      "license": "0BSD",
+      "notices": [
+        {
+          "bytes": 1499,
+          "origin": "pinned_git_object",
+          "sha256": "fa5659948374d4f555594f47f6da073b40dc503e921aeeece30df4362b3051a5",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "squirrelchat/smol-toml",
+      "revision": "bba6a4bbd29ece3230c1755090b197049e2075ea",
+      "status": "copied"
+    },
+    {
       "license": "MIT",
       "notices": [
         {
@@ -11807,6 +12052,20 @@
       "status": "copied"
     },
     {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1079,
+          "origin": "pinned_git_object",
+          "sha256": "01ef58ee6449fa01a284c10808e27800d66bfea271bc29281125ff8e5642b86f",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "toml-lang/toml-test",
+      "revision": "96fd088448ec0f4d9f061c730ed7854399c46faf",
+      "status": "copied"
+    },
+    {
       "license": "Vim",
       "notices": [
         {
@@ -11922,7 +12181,7 @@
       "status": "copied"
     }
   ],
-  "policy_sha256": "814fbcc8404ca895d37091e458818dbfdbc3549460fe7fe7870cde09c6e049c6",
+  "policy_sha256": "8411eb928255860e40036316e8c237a4a00e75ac3559fb6d8902d9e01319959b",
   "schema": "lm.exe/stage5-train-sources/1",
   "sources": {
     "braille-semantics/train.jsonl": {
@@ -11953,6 +12212,12 @@
       "pool": "single_turn_sources",
       "rows": 14,
       "specialist": "interpreter"
+    },
+    "directed-native-ports/additional-train.jsonl": {
+      "inventory": "directed-native-ports",
+      "pool": "visual_loop_sources",
+      "rows": 27,
+      "specialist": "transpile"
     },
     "ecma-conformance/ir-train.jsonl": {
       "balance_by": [
@@ -12028,6 +12293,12 @@
       "rows": 4187,
       "specialist": "specialize"
     },
+    "futamura-blind-f1/train.jsonl": {
+      "inventory": "blind-futamura-f1-reference",
+      "pool": "likelihood_rl_sources",
+      "rows": 4,
+      "specialist": "specialize"
+    },
     "futamura-cross-ir/train.jsonl": {
       "inventory": "futamura-residual-ir",
       "pool": "likelihood_rl_sources",
@@ -12099,6 +12370,18 @@
       "rows": 960,
       "specialist": "interpreter"
     },
+    "multifile-window-teacher-fastq/train.jsonl": {
+      "inventory": "fastq-multiwindow-reference",
+      "pool": "likelihood_rl_sources",
+      "rows": 4,
+      "specialist": "pseudo"
+    },
+    "multifile-window-teacher/train.jsonl": {
+      "inventory": "yaml-multiwindow-reference",
+      "pool": "likelihood_rl_sources",
+      "rows": 19,
+      "specialist": "transpile"
+    },
     "neural-interpreter-apply/train.jsonl": {
       "inventory": "neural-ir-apply",
       "pool": "likelihood_rl_sources",
@@ -12159,6 +12442,35 @@
       "rows": 2,
       "specialist": "interpreter"
     },
+    "polyglot-breadth/cue/train.jsonl": {
+      "inventory": "native-breadth-cue",
+      "pool": "single_turn_sources",
+      "rows": 18,
+      "specialist": "interpreter"
+    },
+    "polyglot-breadth/futhark/train.jsonl": {
+      "balance_by": [
+        "feature",
+        "complexity"
+      ],
+      "inventory": "native-breadth-futhark",
+      "max_rows": 32,
+      "pool": "single_turn_sources",
+      "rows": 72,
+      "specialist": "interpreter"
+    },
+    "polyglot-breadth/koka/train.jsonl": {
+      "inventory": "native-breadth-koka",
+      "pool": "single_turn_sources",
+      "rows": 5,
+      "specialist": "interpreter"
+    },
+    "polyglot-breadth/portable-ple/train.jsonl": {
+      "inventory": "ple-native-portable",
+      "pool": "single_turn_sources",
+      "rows": 36,
+      "specialist": "interpreter"
+    },
     "polyglot-bulk/releases/wave56-portable-php/train.jsonl": {
       "balance_by": [
         "domain",
@@ -12168,12 +12480,6 @@
       "max_rows": 128,
       "pool": "single_turn_sources",
       "rows": 3299,
-      "specialist": "interpreter"
-    },
-    "polyglot-bulk/releases/wave56-portable-ple/train.jsonl": {
-      "inventory": "ple-native-portable",
-      "pool": "single_turn_sources",
-      "rows": 37,
       "specialist": "interpreter"
     },
     "repo-ir-repair/train.jsonl": {
@@ -12226,6 +12532,12 @@
       "inventory": "teacher-jq-component",
       "pool": "likelihood_rl_sources",
       "rows": 1,
+      "specialist": "interpreter"
+    },
+    "thue-guest-apply/train.jsonl": {
+      "inventory": "native-thue-rewrite",
+      "pool": "single_turn_sources",
+      "rows": 10,
       "specialist": "interpreter"
     },
     "translation-toml-ladder/train.jsonl": {
