@@ -390,6 +390,12 @@ def world_matches(actual, expected):
         reqs = browser.pop("requests", [])
         requests.append([{"operation": "http.request", "arguments": [r]} for r in reqs])
         worlds.append({**world, "browser": browser})
+    if worlds[0]["browser"].get("dom") != worlds[1]["browser"].get("dom"):
+        from .browser_world import normalized_dom
+
+        for world in worlds:
+            if "dom" in world["browser"]:
+                world["browser"]["dom"] = normalized_dom(world["browser"]["dom"])
     return grade_causal_effect_trace(*requests)[
         "passed"
     ] and effects_semantically_match(

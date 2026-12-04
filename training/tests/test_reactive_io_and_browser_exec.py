@@ -58,6 +58,20 @@ class ReactiveTests(unittest.TestCase):
             grade_causal_effect_trace([first, first], [first, delta])["passed"]
         )
 
+    def test_layout_whitespace_and_preformatted_text(self):
+        def commit(tag, text):
+            return event(
+                "dom.commit", {"state": {"body": {"tag": tag, "children": [text]}}}
+            )
+
+        for tag, passed in (("span", True), ("pre", False), ("textarea", False)):
+            self.assertEqual(
+                grade_causal_effect_trace(
+                    [commit(tag, "one  two")], [commit(tag, "one two")]
+                )["passed"],
+                passed,
+            )
+
     def test_final_http_log_uses_semantic_requests(self):
         from tinker_multilang.reactive import world_matches
 
@@ -219,6 +233,12 @@ class ReactiveTests(unittest.TestCase):
             }
         )
         self.assertEqual(host.call("io.readLine", {}), {"data": "", "eof": False})
+        flush = event("io.write", write, {"bytes": len(write["data"].encode())})
+        read = event("io.readLine", {}, {"data": "é\n", "eof": False})
+        self.assertFalse(grade_causal_effect_trace([read], [flush, read])["passed"])
+        self.assertFalse(
+            grade_causal_effect_trace([read, flush], [flush, read])["passed"]
+        )
         host.call("io.write", write)
         self.assertEqual(host.call("io.readLine", {}), {"data": "é\n", "eof": False})
         self.assertEqual(host.call("io.read", {})["data"], "second\n")

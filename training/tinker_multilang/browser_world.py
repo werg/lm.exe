@@ -6,6 +6,7 @@ import base64
 import copy
 from hashlib import sha256
 import json
+import re
 from urllib.parse import urljoin
 
 from .causal_dag import effects_semantically_match
@@ -368,6 +369,30 @@ def apply_dom_patch(state, patch):
             parent = parent[key]
         parent[path[-1]] = copy.deepcopy(change["value"])
     return state
+
+
+def normalized_dom(snapshot):
+    """Collapse layout whitespace in HTML text while retaining preformatted and form values."""
+    if not isinstance(snapshot, dict) or "body" not in snapshot:
+        return snapshot
+
+    def node(value, inherited=False):
+        if isinstance(value, str):
+            return value if inherited else re.sub(r"[ \t\n\r\f]+", " ", value)
+        if not isinstance(value, dict):
+            return value
+        keep = (
+            inherited
+            or value.get("tag") in ("pre", "textarea")
+            or value.get("preserveWhitespace", False)
+        )
+        result = dict(value)
+        for group in ("children", "shadow"):
+            if group in value:
+                result[group] = [node(child, keep) for child in value[group]]
+        return result
+
+    return {**snapshot, "body": node(snapshot["body"])}
 
 
 def semantic_dom_effect(effect, previous):

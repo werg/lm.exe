@@ -7,6 +7,7 @@ import time
 from contextlib import contextmanager
 import datetime
 import functools
+import http.client
 from hashlib import sha256
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -290,14 +291,50 @@ def capture(chrome, folder, spec):
         page.clock.install(time=epoch)
         page.clock.pause_at(epoch + datetime.timedelta(seconds=1))
         ctx.add_init_script(INIT)
-        ctx.route(
-            "**/*",
-            lambda route: (
+        beacon_routes = spec.get("beaconRoutes", {})
+        if any(
+            not path.startswith("/beacons/") or "?" in path
+            for path in beacon_routes.values()
+        ):
+            raise ValueError("invalid loopback beacon endpoint")
+        if len(set(beacon_routes.values())) != len(beacon_routes):
+            raise ValueError("beacon fixture paths must be unique")
+        delivered_beacons = []
+
+        def route_request(route):
+            if route.request.url.startswith(origin + "/"):
                 route.continue_()
-                if route.request.url.startswith(origin + "/")
-                else route.abort()
-            ),
-        )
+            elif (
+                route.request.url in beacon_routes
+                and route.request.method == "POST"
+                and route.request.resource_type == "ping"
+            ):
+                # Keep the application URL intact and deliver the actual Chromium POST locally.
+                path = beacon_routes[route.request.url]
+                data = route.request.post_data_buffer or b""
+                conn = http.client.HTTPConnection(urlsplit(origin).netloc, timeout=3)
+                try:
+                    conn.request(
+                        "POST",
+                        path,
+                        data,
+                        {
+                            "Content-Type": route.request.headers.get(
+                                "content-type", "application/octet-stream"
+                            )
+                        },
+                    )
+                    reply = conn.getresponse()
+                    route.fulfill(status=reply.status, body=reply.read())
+                finally:
+                    conn.close()
+                delivered_beacons.append(
+                    {"url": route.request.url, "body": data.decode()}
+                )
+            else:
+                route.abort()
+
+        ctx.route("**/*", route_request)
         ctx.route_web_socket(
             "**/*",
             lambda route: (
@@ -353,6 +390,7 @@ def capture(chrome, folder, spec):
         ]
         prior_storage = {"local": {}, "session": {}}
         for i, action in enumerate(actions):
+            beacon_start = len(delivered_beacons)
             event = playwright_event(
                 {"eventId": f"e{i}", "kind": "playwright_action", **action}
             )
@@ -477,6 +515,18 @@ def capture(chrome, folder, spec):
                     captured.extend(
                         worker.evaluate("self.__takeWorkerEffects?.() || []")
                     )
+            # A navigation discards the old realm's hook queue. Native POSTs survive that boundary.
+            mapped = delivered_beacons[beacon_start:]
+            if mapped:
+                captured = [
+                    e
+                    for e in captured
+                    if not (
+                        e.get("operation") == "net.sendBeacon"
+                        and e["arguments"][0]["url"] in beacon_routes
+                    )
+                ]
+                captured.extend(effect("net.sendBeacon", item) for item in mapped)
             for change in captured:
                 if "inbound" in change:
                     pushed = {"eventId": f"i{len(events)}", **change["inbound"]}
@@ -685,6 +735,16 @@ def capture(chrome, folder, spec):
             "() => ({local:{...localStorage},session:{...sessionStorage}})"
         )
         final.update(page.evaluate("window.__reactiveChannelState()"))
+        if beacon_routes:
+            native = [
+                {"url": url, "body": r["body"].decode()}
+                for r in server.requests
+                for url, path in beacon_routes.items()
+                if r.get("method") == "POST" and r["path"] == path
+            ]
+            if not native or native != delivered_beacons:
+                raise ValueError("beacon delivery disagrees with loopback capture")
+            final["net.sendBeacon"] = native
         if worker_requests:
             final["requests"] = worker_requests + final.get("requests", [])
         if spec.get("serviceWorker"):

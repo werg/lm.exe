@@ -591,6 +591,13 @@ def effects_semantically_match(
                 and _http_bodies_match(a_req["body"], e_req["body"], strict_bytes=strict_http_body_bytes)
             )
 
+    if a_op == "dom.commit" and len(a_args) == len(e_args) == 1:
+        from .browser_world import normalized_dom
+        a, e = a_args[0], e_args[0]
+        if isinstance(a, dict) and isinstance(e, dict) and set(a) == set(e) == {"state"}:
+            return (_semantic_flat_equal(a, e) or
+                    _semantic_flat_equal(normalized_dom(a["state"]), normalized_dom(e["state"])))
+
     if a_op == "event.reply" and len(a_args) == len(e_args) == 1 and all(isinstance(v,dict) for v in (a_args[0],e_args[0])):
         a, e = a_args[0], e_args[0]
         if any(k in e for k in ("body", "headers")):
@@ -818,6 +825,16 @@ def _classify_effect(
             target = acc.reads if op in reads else acc.writes
             target.add((domain, spec[key]))
             return acc
+    if op in ("storage.cacheMatch", "storage.cachePut", "storage.cacheDelete") and "cache" in spec:
+        target = acc.reads if op == "storage.cacheMatch" else acc.writes
+        target.add(("cache", json.dumps([spec["cache"], spec.get("url")])))
+        return acc
+    if op == "storage.cookieSet":
+        acc.writes.add(("cookie", json.dumps([spec.get("domain", ""), spec.get("path", "/"), spec.get("name")])))
+        return acc
+    if op in ("storage.opfsWrite", "storage.opfsDelete"):
+        acc.writes.add(("opfs", str(spec.get("path"))))
+        return acc
     if op == "storage.idbTx" and isinstance(spec.get("db"), str):
         stores = spec.get("stores")
         if isinstance(stores, list) and stores and all(isinstance(s, str) for s in stores):

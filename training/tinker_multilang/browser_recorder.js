@@ -46,6 +46,7 @@
       if (node.nodeType === Node.TEXT_NODE) return node.textContent;
       if (!(node instanceof Element) || ['SCRIPT','STYLE','LINK','META'].includes(node.tagName)) return null;
       const item = {tag: node.localName};
+      if (['pre','pre-wrap','pre-line','break-spaces'].includes(getComputedStyle(node).whiteSpace)) item.preserveWhitespace = true;
       if (node.attributes.length) item.attrs = Object.fromEntries([...node.attributes].map(a => [a.name, a.value]));
       if (['INPUT','TEXTAREA','SELECT'].includes(node.tagName)) item.value = node.value;
       if (['checkbox','radio'].includes(node.type)) item.checked = node.checked;
@@ -61,6 +62,7 @@
       if (children.length) item.children = children;
       return item;
     }
-    return {title: document.title, body: visit(document.body)};
+    return {title:document.title,url:location.pathname+location.search+location.hash,
+      viewport:{width:innerWidth,height:innerHeight},body:visit(document.body)};
   };
 })();
