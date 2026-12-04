@@ -1,9 +1,9 @@
 {
-  "bundle_id": "sha256:1a94d03d2419863cfd15996f99b9c48a82bb521df7c7fe1f873e3ec571aef307",
+  "bundle_id": "sha256:78b8464309f20d351859eb94df92c8513dad569c5a3814773dbf78e2d9a5a9de",
   "clean_restore": {
-    "files": 945,
-    "new_files": 945,
-    "notice_pins": 281,
+    "files": 959,
+    "new_files": 959,
+    "notice_pins": 287,
     "preserved_files": 0
   },
   "external_runtime_requirements_unavailable": {},
@@ -254,6 +254,18 @@
       "pool": "likelihood_rl_sources",
       "sampled_rows": 4
     },
+    "guest-encoder-worlds/teacher.jsonl": {
+      "loaded": 3,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 3
+    },
+    "guest-encoder-worlds/train.jsonl": {
+      "loaded": 3,
+      "materialized": 3,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 3
+    },
     "independent-native-runtimes-gap/train.jsonl": {
       "loaded": 9,
       "materialized": 0,
@@ -265,6 +277,24 @@
       "materialized": 0,
       "pool": "single_turn_sources",
       "sampled_rows": 124
+    },
+    "inkling-v17-stage5-attrs-navigation/interactive.jsonl": {
+      "loaded": 1,
+      "materialized": 1,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 1
+    },
+    "inkling-v17-stage5-attrs-navigation/teacher.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
+    },
+    "inkling-v17-stage5-flowchart-f3/train.jsonl": {
+      "loaded": 6,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 6
     },
     "inkling-v17-stage5-m4-filesystem/train.jsonl": {
       "loaded": 4,
@@ -637,6 +667,30 @@
       "materialized": 0,
       "pool": "likelihood_rl_sources",
       "sampled_rows": 160
+    },
+    "pathspec-ir/windowed/encoder.jsonl": {
+      "loaded": 2,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 2
+    },
+    "pathspec-ir/windowed/executor.jsonl": {
+      "loaded": 6,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 6
+    },
+    "pathspec-ir/windowed/interactive.jsonl": {
+      "loaded": 3,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 3
+    },
+    "pathspec-ir/windowed/train.jsonl": {
+      "loaded": 1,
+      "materialized": 1,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 1
     },
     "polyglot-breadth/cue/train.jsonl": {
       "loaded": 18,

@@ -66,6 +66,8 @@ def main():
            lambda d: [lang for lang, count in d["rows_per_language"].items() if count and d["native_candidates"]])
     record(farm + "breadth/cellular/observed.json",
            lambda d: [lang for lang, count in d["rows_per_language"].items() if count and d["distinct_programs"]["train"]])
+    record("runs/inkling-v17-stage5-flowchart-f3/receipt.json",
+           lambda d: ["Flowchart"] if d["assembled_generator_produced_verified_compiler"] else [])
     record("tools/transform_curriculum/mustache/observed.json",
            lambda d: ["Mustache"] if any(d["native_stable"].values()) else [])
 

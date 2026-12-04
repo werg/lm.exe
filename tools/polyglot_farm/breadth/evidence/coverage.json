@@ -15,6 +15,12 @@
       ],
       "sha256": "05a7c05c543edcc7277fa125972c1f4aa5e12d23cf1d625a8971f42ca724bf6a"
     },
+    "runs/inkling-v17-stage5-flowchart-f3/receipt.json": {
+      "languages": [
+        "flowchart"
+      ],
+      "sha256": "e09885b0ee913d80c614a15a494f33e2298f03fe8154fb680fdc0bc3644d98e6"
+    },
     "runs/polyglot-breadth/cue/report.json": {
       "languages": [
         "cue"
@@ -318,8 +324,8 @@
       "sha256": "1e9a6b96f0e10cda76ed1e40f94d71da790a3e60bab8b72c350d4d11bf78cf74"
     }
   },
-  "native_labels": 203,
-  "native_non_reserved_labels": 200,
+  "native_labels": 204,
+  "native_non_reserved_labels": 201,
   "normalization": {
     "cpp": "c++",
     "gnu awk": "awk",
@@ -329,8 +335,8 @@
     "sqlite sql": "sql",
     "swi-prolog": "prolog"
   },
-  "registered_rows_checked": 37031,
-  "registered_shards_checked": 166,
+  "registered_rows_checked": 37057,
+  "registered_shards_checked": 175,
   "registry_ecosystems": [
     "emacs-lisp",
     "haskell",
@@ -417,6 +423,7 @@
     "finite-state mach... wait, what!?",
     "fish",
     "flobnar",
+    "flowchart",
     "forbin",
     "forest",
     "forth",

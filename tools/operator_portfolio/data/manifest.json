@@ -1,5 +1,5 @@
 {
-  "bundle_id": "sha256:1a94d03d2419863cfd15996f99b9c48a82bb521df7c7fe1f873e3ec571aef307",
+  "bundle_id": "sha256:78b8464309f20d351859eb94df92c8513dad569c5a3814773dbf78e2d9a5a9de",
   "checkout_dependencies": {
     "tools/operator_portfolio/hyperpolyglot/project-holdouts.json": {
       "bytes": 902,
@@ -12,10 +12,10 @@
   },
   "entries": {
     ".stage5-bundle/portfolio.train.json": {
-      "bytes": 137522,
-      "gzip_sha256": "b8eec3b3c4168285076d57181a3647b3755c618bf5fb0dfe3456905487798a46",
+      "bytes": 143077,
+      "gzip_sha256": "e352ada81345b026913600cf8ec87665e842c61c55702ecf3e9c7fd305983ab7",
       "kind": "inventory_policy",
-      "sha256": "480578e49d5645fa608dec76b6b7449a63d1f5e4743836e19b31c8ab8e55f050"
+      "sha256": "1de7623f70605ce3fb2858c7c7f1d31b7141edce718a3f881159694a1b66a374"
     },
     ".stage5-bundle/receipts/balanced-course-ir.json": {
       "bytes": 202,
@@ -191,6 +191,12 @@
       "kind": "inventory_receipt",
       "sha256": "fc8386050988e695b78511e9b89e6b1a5832d4a95d4f3def3128abb7115a83b4"
     },
+    ".stage5-bundle/receipts/native-attrs-large-repository-navigation.json": {
+      "bytes": 2530,
+      "gzip_sha256": "c30371a5b537e4a465fbf7c9d872ee8aae04c18f0288498d64adb7ccd3235bf6",
+      "kind": "inventory_receipt",
+      "sha256": "39bc8f8fa061538c0a075f6f0843a8c4fde784ebc5339e992c3cddee46acacec"
+    },
     ".stage5-bundle/receipts/native-augeas-systemd-lens.json": {
       "bytes": 438,
       "gzip_sha256": "567e3ad3a133e750e612be9f0136d04ba4ccbe728a6b3f62163aa392dbb920f1",
@@ -268,6 +274,18 @@
       "gzip_sha256": "d98e145909d2ec2c573966b6893c8b6bda5fece5f3d7df856927ed86f42ed7a7",
       "kind": "inventory_receipt",
       "sha256": "f351c13a83e7bf176786c576dcda5f19f7ab0391c5b3971bfae6eafb2cda7689"
+    },
+    ".stage5-bundle/receipts/native-flowchart-futamura-projection.json": {
+      "bytes": 2703,
+      "gzip_sha256": "0e794b401b281e01fc366a0443a7ee8174d59579a6beeaa2a73ef8dbd5fcb978",
+      "kind": "inventory_receipt",
+      "sha256": "6004c2cab176607d86f5419475fe6a8824c8da8124cf175fcea4abc7d3ee6355"
+    },
+    ".stage5-bundle/receipts/native-generated-guest-interpreter-worlds.json": {
+      "bytes": 1091,
+      "gzip_sha256": "9eb54af75a5a94dab30854197869155ede4165f29ee275334b21ace65a8bdf97",
+      "kind": "inventory_receipt",
+      "sha256": "44c36bc2372b1f6009f4614b5bba44492e04afd57dc359e85a853960b21afc5f"
     },
     ".stage5-bundle/receipts/native-hogan-runtime-only-specialization.json": {
       "bytes": 201,
@@ -520,6 +538,12 @@
       "gzip_sha256": "8c404c6d66d822a9e828d23bfd09aada2adf489e8fb1a5fd38a9c6e7c5164d00",
       "kind": "inventory_receipt",
       "sha256": "a3efe36854f4c8928a50072bad7bd7b574decd6ecf60efd3efd140232db68739"
+    },
+    ".stage5-bundle/receipts/native-python-pathspec-portable-runtime.json": {
+      "bytes": 2846,
+      "gzip_sha256": "f38cf2b755fddc40acb0ae464ba00d172328919418e046d6ec41efb4ddf210be",
+      "kind": "inventory_receipt",
+      "sha256": "3eaaa9cb78a451e642b656b3a5175707721ef223f58556e2baf0d307a8a09077"
     },
     ".stage5-bundle/receipts/native-r6rs-operational.json": {
       "bytes": 906,
@@ -4901,6 +4925,18 @@
       "kind": "inventory_parent",
       "sha256": "87be08294c00b4e7c41a0d004dd75347a75fbb639ce81d7cf76c2e20576e8eb4"
     },
+    "guest-encoder-worlds/teacher.jsonl": {
+      "bytes": 125560,
+      "gzip_sha256": "fb3fe5a7ebff9550fe9d4f86bf3c799f949b355f2a14925c1bedada0b7b800ae",
+      "kind": "training_source",
+      "sha256": "35315e485074043bfeba98d39e16431e7ec9aad21a5a85e8cba591031c7bb4b9"
+    },
+    "guest-encoder-worlds/train.jsonl": {
+      "bytes": 28381,
+      "gzip_sha256": "c02a5a1b5799135f33260d355c88213175a1d04a675c612cf186cb3266d61abc",
+      "kind": "training_source",
+      "sha256": "e03624197c538b2147cdf6bc37ab7309d597f2acd97d73dd1c25b7db267170d0"
+    },
     "independent-native-runtimes-gap/train.jsonl": {
       "bytes": 28077,
       "gzip_sha256": "9da78c3b521f558fd6dc5609a8dadfcca569e8a4e79296997833d19a142b7739",
@@ -4912,6 +4948,30 @@
       "gzip_sha256": "21ca948446e1368793896c1aff4657e05c64a54c729db0faa807b4894595d68e",
       "kind": "training_source",
       "sha256": "fe1116275b48230e9125683ab7100b4664ed16ba952cc2a56164fecf7306b838"
+    },
+    "inkling-v17-stage5-attrs-navigation/attrs.tar.gz": {
+      "bytes": 972624,
+      "gzip_sha256": "744b86e7955d469157345aecbaceb81a4071f1eb62e9850ae95b413dc047bcc5",
+      "kind": "workspace_dependency",
+      "sha256": "1ced6a60010b29750ce1978d13f2fcd04aedc88499454834a6d795aa1655e0af"
+    },
+    "inkling-v17-stage5-attrs-navigation/interactive.jsonl": {
+      "bytes": 8317,
+      "gzip_sha256": "6d4b8feb07d63e32164ebbb55c85d08de53cda01f983f853552b618466740f0f",
+      "kind": "training_source",
+      "sha256": "32ffff45dbc543606e500fe2fe26130b1af01973c0975c2b39d9b9e3a2110663"
+    },
+    "inkling-v17-stage5-attrs-navigation/teacher.jsonl": {
+      "bytes": 22537,
+      "gzip_sha256": "b7c642dc016f0020885b3c6658b598566aee0fcd8d4ecd4c6ca3b7441187255a",
+      "kind": "training_source",
+      "sha256": "b664a67b892a014c54d40c6f1eaeb91eb08426fd3ed418259fa3a7dedc9597f9"
+    },
+    "inkling-v17-stage5-flowchart-f3/train.jsonl": {
+      "bytes": 233546,
+      "gzip_sha256": "055d93ee3cff24385ff26e607de4bc3e44dc71105aff6c3862fb5496c2809d92",
+      "kind": "training_source",
+      "sha256": "76c4582a29bd4837ae7918885a057d474ccb57df32a4bdbddfb83d87236d8ff8"
     },
     "inkling-v17-stage5-m4-filesystem/train.jsonl": {
       "bytes": 86785,
@@ -5290,6 +5350,30 @@
       "gzip_sha256": "1a36d4793c4f0f71a3b4aa899e0b8faea24b28bdeb947edf5a5a0c92517bbae4",
       "kind": "training_source",
       "sha256": "41f4cef457e798e833663a9d1785812d5a21f0d15a423b9067f3c5cd86f85bbe"
+    },
+    "pathspec-ir/windowed/encoder.jsonl": {
+      "bytes": 268595,
+      "gzip_sha256": "44752af290fd88b25ee06bbb0cb180fd78a9a62f6f4163ffaf343c4210f381f3",
+      "kind": "training_source",
+      "sha256": "4f3d01d5110966aeef39e4bdf45ca22e346d9176769ca241c8effaeadd870d00"
+    },
+    "pathspec-ir/windowed/executor.jsonl": {
+      "bytes": 214330,
+      "gzip_sha256": "6942ec511ec1aee43e42e196f719a2dd9af188fe20822da5ae4308559e3f7383",
+      "kind": "training_source",
+      "sha256": "2c3361808a6281ffe16d6be139b68d0698212024effd3bab3eeb55219ae4031f"
+    },
+    "pathspec-ir/windowed/interactive.jsonl": {
+      "bytes": 287069,
+      "gzip_sha256": "11738f2e67e09cddb521d1ac7fc0892bfab7423f5baff64441ead7b930712fe9",
+      "kind": "training_source",
+      "sha256": "7fbd14a226e3759009dc9953ad1ef522a5c30065d78972f1c8061a0c56ab92da"
+    },
+    "pathspec-ir/windowed/train.jsonl": {
+      "bytes": 208668,
+      "gzip_sha256": "3893c60951117fe1dfc7f44ae11779c3128b4095636110b62ac0b68e1dec890d",
+      "kind": "training_source",
+      "sha256": "59fac43fbac5183da7b67d6dbbbca946f2cd31f03f35502236e057c62dac43ca"
     },
     "polyglot-breadth/cue/train.jsonl": {
       "bytes": 22023,
@@ -5828,6 +5912,11 @@
       "original": "mustache-course/release/report.json",
       "original_sha256": "1e9a6b96f0e10cda76ed1e40f94d71da790a3e60bab8b72c350d4d11bf78cf74"
     },
+    "native-attrs-large-repository-navigation": {
+      "bundled": ".stage5-bundle/receipts/native-attrs-large-repository-navigation.json",
+      "original": "inkling-v17-stage5-attrs-navigation/report.json",
+      "original_sha256": "1f0a60b0ae9e18d1c5a29d0cadd66c8686e881d56e72e14feacc7e3ff280cba0"
+    },
     "native-augeas-systemd-lens": {
       "bundled": ".stage5-bundle/receipts/native-augeas-systemd-lens.json",
       "original": "tools/operational_semantics/config_lenses/observed.json",
@@ -5892,6 +5981,16 @@
       "bundled": ".stage5-bundle/receipts/native-fcl.json",
       "original": "tools/futamura/fcl/evidence/proof.json",
       "original_sha256": "949aaf481e73103c515a3a965e0a6cb61a6e16caded74b0a24aeacb541dc61fd"
+    },
+    "native-flowchart-futamura-projection": {
+      "bundled": ".stage5-bundle/receipts/native-flowchart-futamura-projection.json",
+      "original": "inkling-v17-stage5-flowchart-f3/receipt.json",
+      "original_sha256": "e09885b0ee913d80c614a15a494f33e2298f03fe8154fb680fdc0bc3644d98e6"
+    },
+    "native-generated-guest-interpreter-worlds": {
+      "bundled": ".stage5-bundle/receipts/native-generated-guest-interpreter-worlds.json",
+      "original": "guest-encoder-worlds/report.json",
+      "original_sha256": "79a083cbd5cadb945ae520bf6692ed917bb20d702d50288ded55c4e7376084db"
     },
     "native-hogan-runtime-only-specialization": {
       "bundled": ".stage5-bundle/receipts/native-hogan-runtime-only-specialization.json",
@@ -6102,6 +6201,11 @@
       "bundled": ".stage5-bundle/receipts/native-python-multifile-pseudo.json",
       "original": "python-package-ir/release/report.json",
       "original_sha256": "c105cf7672fdcfb161e162fed7c9c14cd6ebf5d155a56e6f2785f47a7fff80d0"
+    },
+    "native-python-pathspec-portable-runtime": {
+      "bundled": ".stage5-bundle/receipts/native-python-pathspec-portable-runtime.json",
+      "original": "pathspec-ir/windowed/report.json",
+      "original_sha256": "94ea40c0724535d31dc51395c646e5632096875269018868dad9957b24cc5b1d"
     },
     "native-r6rs-operational": {
       "bundled": ".stage5-bundle/receipts/native-r6rs-operational.json",
@@ -6906,6 +7010,20 @@
       "license": "MIT",
       "notices": [
         {
+          "bytes": 1067,
+          "origin": "repository_vendored_notice",
+          "sha256": "d242056285735cde7a0ed4513a50138f67feb6cacc002189f8f8b0ff0c2fb84c",
+          "upstream_path": "LICENSE-MIT"
+        }
+      ],
+      "repo": "cpburnz/python-pathspec",
+      "revision": "a7c783059e9bfaf89cc10583c205762fb44c6bf2",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
           "bytes": 1138,
           "origin": "repository_vendored_notice",
           "sha256": "a192bdfbed999ea06e52a3f5a85dd27dfed6ff3ad5a55050b345baba31afb0de",
@@ -7245,6 +7363,20 @@
       ],
       "repo": "emctague/brainfuck-code",
       "revision": "908553704f6fef8a23a6f1017005927946d491fe",
+      "status": "copied"
+    },
+    {
+      "license": "BSD-3-Clause",
+      "notices": [
+        {
+          "bytes": 1484,
+          "origin": "repository_vendored_notice",
+          "sha256": "63e858ff58c533fb2d0d9114a11c87599b1dab45e4cbbcfc3ecc608df33575f6",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "enotvtapke/partial-evaluator",
+      "revision": "6eace521a7f6542c6718225547857a485bb42e8d",
       "status": "copied"
     },
     {
@@ -14665,6 +14797,20 @@
       "status": "copied"
     },
     {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1071,
+          "origin": "repository_vendored_notice",
+          "sha256": "54d02936e26876bb26672c2f123b688271dcb46ea0fa409b964669da06f13ca6",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "nst/wireworld",
+      "revision": "4cf75abe2c412e724351a0fa5073595ec4262d71",
+      "status": "copied"
+    },
+    {
       "license": "Apache-2.0",
       "notices": [
         {
@@ -14852,6 +14998,48 @@
       ],
       "repo": "pytest-dev/iniconfig",
       "revision": "93f5930e668c0d1ddf4597e38dd0dea4e2665e7a",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1109,
+          "origin": "repository_vendored_notice",
+          "sha256": "882115c95dfc2af1eeb6714f8ec6d5cbcabf667caff8729f42420da63f714e9f",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "python-attrs/attrs",
+      "revision": "4b5b295bb815bf845fa3570bf63781a88212db40",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1109,
+          "origin": "repository_vendored_notice",
+          "sha256": "882115c95dfc2af1eeb6714f8ec6d5cbcabf667caff8729f42420da63f714e9f",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "python-attrs/attrs",
+      "revision": "d3a98cf05ab15769003dcca3eae91cdd6504b83b",
+      "status": "copied"
+    },
+    {
+      "license": "Apache-2.0",
+      "notices": [
+        {
+          "bytes": 11358,
+          "origin": "repository_vendored_notice",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "upstream_path": "LICENSE.APACHE"
+        }
+      ],
+      "repo": "python-hyper/uritemplate",
+      "revision": "8e46228e5a1ad3f688b21c6b3917d15dd0f7c581",
       "status": "copied"
     },
     {
@@ -15906,7 +16094,7 @@
       "status": "copied"
     }
   ],
-  "policy_sha256": "ebb77ad86680a56aa252406e9d50b0e40e2174353f0918a68011fecce478df51",
+  "policy_sha256": "8f704deacbdf3c5ade204c6f69c06fcf27879554f0e6938a84df4a517155423b",
   "schema": "lm.exe/stage5-train-sources/1",
   "sources": {
     "augeas-workloads/train.jsonl": {
@@ -16216,6 +16404,18 @@
       "rows": 4,
       "specialist": "interpreter"
     },
+    "guest-encoder-worlds/teacher.jsonl": {
+      "inventory": "native-generated-guest-interpreter-worlds",
+      "pool": "likelihood_rl_sources",
+      "rows": 3,
+      "specialist": "interpreter"
+    },
+    "guest-encoder-worlds/train.jsonl": {
+      "inventory": "native-generated-guest-interpreter-worlds",
+      "pool": "visual_loop_sources",
+      "rows": 3,
+      "specialist": "interpreter"
+    },
     "independent-native-runtimes-gap/train.jsonl": {
       "balance_by": [
         "family",
@@ -16236,6 +16436,24 @@
       "pool": "single_turn_sources",
       "rows": 124,
       "specialist": "interpreter"
+    },
+    "inkling-v17-stage5-attrs-navigation/interactive.jsonl": {
+      "inventory": "native-attrs-large-repository-navigation",
+      "pool": "visual_loop_sources",
+      "rows": 1,
+      "specialist": "transpile"
+    },
+    "inkling-v17-stage5-attrs-navigation/teacher.jsonl": {
+      "inventory": "native-attrs-large-repository-navigation",
+      "pool": "likelihood_rl_sources",
+      "rows": 1,
+      "specialist": "transpile"
+    },
+    "inkling-v17-stage5-flowchart-f3/train.jsonl": {
+      "inventory": "native-flowchart-futamura-projection",
+      "pool": "likelihood_rl_sources",
+      "rows": 6,
+      "specialist": "specialize"
     },
     "inkling-v17-stage5-m4-filesystem/train.jsonl": {
       "inventory": "native-m4-frozen-filesystem-specialization",
@@ -16640,6 +16858,35 @@
       "max_rows": 160,
       "pool": "likelihood_rl_sources",
       "rows": 376,
+      "specialist": "pseudo"
+    },
+    "pathspec-ir/windowed/encoder.jsonl": {
+      "dedup_fields": [
+        "artifact_sha256",
+        "target_module_group"
+      ],
+      "dedup_group": "shared-vocabulary-encoder-module-group",
+      "inventory": "native-python-pathspec-portable-runtime",
+      "pool": "likelihood_rl_sources",
+      "rows": 2,
+      "specialist": "pseudo"
+    },
+    "pathspec-ir/windowed/executor.jsonl": {
+      "inventory": "native-python-pathspec-portable-runtime",
+      "pool": "likelihood_rl_sources",
+      "rows": 6,
+      "specialist": "pseudo"
+    },
+    "pathspec-ir/windowed/interactive.jsonl": {
+      "inventory": "native-python-pathspec-portable-runtime",
+      "pool": "likelihood_rl_sources",
+      "rows": 3,
+      "specialist": "pseudo"
+    },
+    "pathspec-ir/windowed/train.jsonl": {
+      "inventory": "native-python-pathspec-portable-runtime",
+      "pool": "visual_loop_sources",
+      "rows": 1,
       "specialist": "pseudo"
     },
     "polyglot-breadth/cue/train.jsonl": {

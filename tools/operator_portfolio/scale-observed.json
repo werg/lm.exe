@@ -1,5 +1,5 @@
 {
-  "bundle_id": "sha256:1a94d03d2419863cfd15996f99b9c48a82bb521df7c7fe1f873e3ec571aef307",
+  "bundle_id": "sha256:78b8464309f20d351859eb94df92c8513dad569c5a3814773dbf78e2d9a5a9de",
   "catseye_guest_course": {
     "languages_by_split": {
       "dev": 5,
@@ -173,8 +173,8 @@
     "wrong_residual_controls": 10
   },
   "language_farm": {
-    "native_labels": 203,
-    "native_non_reserved_labels": 200,
+    "native_labels": 204,
+    "native_non_reserved_labels": 201,
     "registry_ecosystems": [
       "emacs-lisp",
       "haskell",
@@ -364,17 +364,17 @@
     "native_implementations": 3
   },
   "train": {
-    "distinct_upstream_repositories": 261,
-    "interactive_environment_resets": 4547,
-    "raw_rows": 37031,
-    "recipe_rows": 4476,
+    "distinct_upstream_repositories": 266,
+    "interactive_environment_resets": 4552,
+    "raw_rows": 37057,
+    "recipe_rows": 4502,
     "rows_by_specialist": {
-      "interpreter": 23595,
-      "pseudo": 8517,
-      "specialize": 4579,
-      "transpile": 340
+      "interpreter": 23601,
+      "pseudo": 8529,
+      "specialize": 4585,
+      "transpile": 342
     },
-    "shards": 166,
+    "shards": 175,
     "trainer_modes": {
       "interpreter": "dry_run",
       "pseudo": "dry_run",
@@ -395,21 +395,22 @@
       "ir-sibling-routing-final/train.jsonl": 7,
       "large-ir-train/release-typed/train.jsonl": 2,
       "lm-pseudo-parsers-routes/train.jsonl": 1,
+      "pathspec-ir/windowed/train.jsonl": 1,
       "python-package-ir/release/train.jsonl": 1,
       "stage17-native-non-js/release/train.jsonl": 1,
       "stage17-native-non-js/tomli-w/train.jsonl": 1,
       "universal-ir-package-expansion/train.jsonl": 2,
       "universal-ir-package-routes-v2/train.jsonl": 4
     },
-    "root_projects": 93,
-    "root_revisions": 93,
+    "root_projects": 94,
+    "root_revisions": 94,
     "source_module_counts": {
       "2-8": 34,
       "33+": 2,
-      "9-32": 4,
+      "9-32": 5,
       "one": 61
     },
-    "train_rows": 101,
-    "unique_project_revision_entry_fixtures": 1005
+    "train_rows": 102,
+    "unique_project_revision_entry_fixtures": 1027
   }
 }

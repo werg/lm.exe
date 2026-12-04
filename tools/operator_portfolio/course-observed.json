@@ -3,9 +3,9 @@
     "interpreter": {
       "likelihood_rl_sources": {
         "distinct_dedup_identities": {},
-        "rows": 601,
+        "rows": 604,
         "seed": 31,
-        "selection_sha256": "9221b05774e5b72166e52092ed3278aef6a24269b4c7fa29041f8d5971662d45",
+        "selection_sha256": "b45d35663bb59e5a165b8a9f9ecaa951132e69f651c271ec26ef910e8b907f82",
         "source_composition": {
           "catseye-breadth/host-course/train-apply.jsonl": {
             "complexity": {
@@ -337,6 +337,46 @@
             },
             "workspace_scale": {
               "inline": 4
+            }
+          },
+          "guest-encoder-worlds/teacher.jsonl": {
+            "complexity": {
+              "large": 3
+            },
+            "domain": {
+              "interpreter_encode_world_repair": 3
+            },
+            "family": {
+              "https://github.com/catseye/ALPACA": 1,
+              "https://github.com/catseye/Circute": 1,
+              "https://github.com/std-uritemplate/std-uritemplate": 1
+            },
+            "feature": {
+              "interpreter_encode_world_repair": 3
+            },
+            "form": {
+              "unknown": 3
+            },
+            "language": {
+              "lm.pseudo/1": 3
+            },
+            "operation": {
+              "unknown": 3
+            },
+            "pinned_repo": {
+              "catseye/alpaca": 2,
+              "catseye/circute": 1,
+              "nst/wireworld": 2,
+              "python-hyper/uritemplate": 1,
+              "std-uritemplate/std-uritemplate": 1,
+              "uri-templates/uritemplate-test": 1,
+              "yackx/wireworld": 2
+            },
+            "track": {
+              "interpreter_encode_world_repair": 3
+            },
+            "workspace_scale": {
+              "inline": 3
             }
           },
           "interpreter-encoder-languages/train.jsonl": {
@@ -851,6 +891,7 @@
           "expansion-declarative/train.jsonl": 20,
           "guest-encoder-campaign-batched/course-views/encode.jsonl": 10,
           "guest-encoder-campaign-registers/course-views/encode.jsonl": 4,
+          "guest-encoder-worlds/teacher.jsonl": 3,
           "interpreter-encoder-languages/train.jsonl": 78,
           "interpreter-encoder/train.jsonl": 12,
           "jsonlogic-paired/course-views/encode.jsonl": 4,
@@ -3474,9 +3515,9 @@
       },
       "visual_loop_sources": {
         "distinct_dedup_identities": {},
-        "rows": 44,
+        "rows": 47,
         "seed": 23,
-        "selection_sha256": "98ff3fc8475cbc89bc87befe1609f8e190afb7386afcfbc250b4a81dfecd8f09",
+        "selection_sha256": "54579eba691028723d57250e7b0ea41b334def3111dc5b199569cc2947d1f2ac",
         "source_composition": {
           "catseye-breadth/host-course/train-write.jsonl": {
             "complexity": {
@@ -3545,6 +3586,47 @@
               "files_2_8": 28
             }
           },
+          "guest-encoder-worlds/train.jsonl": {
+            "complexity": {
+              "small": 3
+            },
+            "domain": {
+              "interpreter_encode_world": 3
+            },
+            "family": {
+              "https://github.com/catseye/ALPACA": 1,
+              "https://github.com/catseye/Circute": 1,
+              "https://github.com/std-uritemplate/std-uritemplate": 1
+            },
+            "feature": {
+              "interpreter_encode_world": 3
+            },
+            "form": {
+              "unknown": 3
+            },
+            "language": {
+              "lm.pseudo/1": 3
+            },
+            "operation": {
+              "unknown": 3
+            },
+            "pinned_repo": {
+              "catseye/alpaca": 2,
+              "catseye/circute": 1,
+              "nst/wireworld": 2,
+              "python-hyper/uritemplate": 1,
+              "std-uritemplate/std-uritemplate": 1,
+              "uri-templates/uritemplate-test": 1,
+              "yackx/wireworld": 2
+            },
+            "track": {
+              "interpreter_encode_world": 3
+            },
+            "workspace_scale": {
+              "files_1": 1,
+              "files_2_8": 2
+            }
+          },
           "jq-interpreter-ladder-final/train.jsonl": {
             "complexity": {
               "medium": 12,
@@ -3582,6 +3664,7 @@
         "source_rows": {
           "catseye-breadth/host-course/train-write.jsonl": 2,
           "esolang-native-units/release/train-write.jsonl": 28,
+          "guest-encoder-worlds/train.jsonl": 3,
           "jq-interpreter-ladder-final/train.jsonl": 14
         }
       }
@@ -3589,11 +3672,12 @@
     "pseudo": {
       "likelihood_rl_sources": {
         "distinct_dedup_identities": {
-          "shared-vocabulary-encoder-artifact": 92
+          "shared-vocabulary-encoder-artifact": 92,
+          "shared-vocabulary-encoder-module-group": 2
         },
-        "rows": 400,
+        "rows": 411,
         "seed": 31,
-        "selection_sha256": "dab69ce3ee878b20ceab7b219549495b0a9df1dc3df8b12bdb4769711a36b1b4",
+        "selection_sha256": "e491a5a4b3b146bf5c1a6543dbb9fb76bc18ada3cd0c4b80ea40ed8f5221658d",
         "source_composition": {
           "ir-cross-file-course/encoder.jsonl": {
             "complexity": {
@@ -4012,6 +4096,103 @@
             },
             "workspace_scale": {
               "inline": 160
+            }
+          },
+          "pathspec-ir/windowed/encoder.jsonl": {
+            "complexity": {
+              "extra_large": 2
+            },
+            "domain": {
+              "encoder_sft_opsd": 2
+            },
+            "family": {
+              "https://github.com/cpburnz/python-pathspec": 2
+            },
+            "feature": {
+              "encoder_sft_opsd": 2
+            },
+            "form": {
+              "unknown": 2
+            },
+            "language": {
+              "lm.pseudo/1": 2
+            },
+            "operation": {
+              "unknown": 2
+            },
+            "pinned_repo": {
+              "cpburnz/python-pathspec": 2
+            },
+            "track": {
+              "encoder_sft_opsd": 2
+            },
+            "workspace_scale": {
+              "inline": 2
+            }
+          },
+          "pathspec-ir/windowed/executor.jsonl": {
+            "complexity": {
+              "extra_large": 6
+            },
+            "domain": {
+              "executor_sft_opsd": 6
+            },
+            "family": {
+              "https://github.com/cpburnz/python-pathspec": 6
+            },
+            "feature": {
+              "executor_sft_opsd": 6
+            },
+            "form": {
+              "unknown": 6
+            },
+            "language": {
+              "lm.pseudo/1": 6
+            },
+            "operation": {
+              "unknown": 6
+            },
+            "pinned_repo": {
+              "cpburnz/python-pathspec": 6
+            },
+            "track": {
+              "executor_sft_opsd": 6
+            },
+            "workspace_scale": {
+              "inline": 6
+            }
+          },
+          "pathspec-ir/windowed/interactive.jsonl": {
+            "complexity": {
+              "extra_large": 1,
+              "large": 2
+            },
+            "domain": {
+              "unknown": 3
+            },
+            "family": {
+              "https://github.com/cpburnz/python-pathspec": 3
+            },
+            "feature": {
+              "unknown": 3
+            },
+            "form": {
+              "unknown": 3
+            },
+            "language": {
+              "unknown": 3
+            },
+            "operation": {
+              "unknown": 3
+            },
+            "pinned_repo": {
+              "cpburnz/python-pathspec": 3
+            },
+            "track": {
+              "unknown": 3
+            },
+            "workspace_scale": {
+              "inline": 3
             }
           },
           "python-package-ir/release/encoder.jsonl": {
@@ -4919,6 +5100,9 @@
           "operational-model-handoff/is-plain-object-guards/encoder.jsonl": 1,
           "operational-model-handoff/is-plain-object-guards/executor.jsonl": 1,
           "paged-apply-warmup/train.jsonl": 160,
+          "pathspec-ir/windowed/encoder.jsonl": 2,
+          "pathspec-ir/windowed/executor.jsonl": 6,
+          "pathspec-ir/windowed/interactive.jsonl": 3,
           "python-package-ir/release/encoder.jsonl": 1,
           "python-package-ir/release/executor.jsonl": 1,
           "python-package-ir/release/interactive.jsonl": 1,
@@ -5595,9 +5779,9 @@
       },
       "visual_loop_sources": {
         "distinct_dedup_identities": {},
-        "rows": 139,
+        "rows": 140,
         "seed": 23,
-        "selection_sha256": "771c6b114d1ac0d6de6354b25c30c01ec3c58aeb95234ff83663ab5e10cf77c3",
+        "selection_sha256": "0bb6ed79295219eae61b1c80fa48febd2d8f3f2a392e8541f5658e3273dc6f1f",
         "source_composition": {
           "ir-bulk-packages/consumer-dynamic/train.jsonl": {
             "complexity": {
@@ -6130,6 +6314,38 @@
               "files_2_8": 1
             }
           },
+          "pathspec-ir/windowed/train.jsonl": {
+            "complexity": {
+              "medium": 1
+            },
+            "domain": {
+              "whole_package_to_ir": 1
+            },
+            "family": {
+              "https://github.com/cpburnz/python-pathspec": 1
+            },
+            "feature": {
+              "whole_package_to_ir": 1
+            },
+            "form": {
+              "unknown": 1
+            },
+            "language": {
+              "lm.pseudo/1": 1
+            },
+            "operation": {
+              "unknown": 1
+            },
+            "pinned_repo": {
+              "cpburnz/python-pathspec": 1
+            },
+            "track": {
+              "whole_package_to_ir": 1
+            },
+            "workspace_scale": {
+              "files_9_32": 1
+            }
+          },
           "python-package-ir/release/train.jsonl": {
             "complexity": {
               "small": 1
@@ -6424,6 +6640,7 @@
           "ir-sibling-routing-final/train.jsonl": 7,
           "large-ir-train/release-typed/train.jsonl": 2,
           "lm-pseudo-parsers-routes/train.jsonl": 1,
+          "pathspec-ir/windowed/train.jsonl": 1,
           "python-package-ir/release/train.jsonl": 1,
           "repo-ir-repair/train.jsonl": 1,
           "stage17-native-non-js/release/train.jsonl": 1,
@@ -6438,9 +6655,9 @@
     "specialize": {
       "likelihood_rl_sources": {
         "distinct_dedup_identities": {},
-        "rows": 204,
+        "rows": 210,
         "seed": 31,
-        "selection_sha256": "f855e73502d4e6b1beab4b96d6cbc061e089dba13523053add828e94f04585cb",
+        "selection_sha256": "a162a8b1aae83faf49a6aee48c5b7d2cfa07710f3047de3b17b17cb31c104a72",
         "source_composition": {
           "fcl-pe-gen/train.jsonl": {
             "complexity": {
@@ -6682,6 +6899,39 @@
             },
             "workspace_scale": {
               "inline": 4
+            }
+          },
+          "inkling-v17-stage5-flowchart-f3/train.jsonl": {
+            "complexity": {
+              "extra_large": 5,
+              "medium": 1
+            },
+            "domain": {
+              "futamura": 6
+            },
+            "family": {
+              "https://github.com/enotvtapke/partial-evaluator": 6
+            },
+            "feature": {
+              "futamura": 6
+            },
+            "form": {
+              "unknown": 6
+            },
+            "language": {
+              "haskell": 6
+            },
+            "operation": {
+              "unknown": 6
+            },
+            "pinned_repo": {
+              "enotvtapke/partial-evaluator": 6
+            },
+            "track": {
+              "futamura": 6
+            },
+            "workspace_scale": {
+              "inline": 6
             }
           },
           "inkling-v17-stage5-m4-filesystem/train.jsonl": {
@@ -6972,6 +7222,7 @@
           "futamura-effect-course/scaffold/train.jsonl": 50,
           "futamura-m4-course/train.jsonl": 9,
           "futamura-supervision-verified/train.jsonl": 4,
+          "inkling-v17-stage5-flowchart-f3/train.jsonl": 6,
           "inkling-v17-stage5-m4-filesystem/train.jsonl": 4,
           "inkling-v17-stage5-projection-diversity/train.jsonl": 3,
           "lm-mix-gettext/teacher.jsonl": 5,
@@ -7675,9 +7926,9 @@
         "distinct_dedup_identities": {
           "shell-writing-view": 1
         },
-        "rows": 153,
+        "rows": 154,
         "seed": 31,
-        "selection_sha256": "aa22a3cdd3499b3d3404c4b9dc2fde7daa29af0dadb5a6982c28a11a1259a0b0",
+        "selection_sha256": "d979cfb829138d50369f0a8754f2f15682493e3d84c1dfb2e023d45ba23841b7",
         "source_composition": {
           "bulk-ports/curriculum/bounded-reference-train.jsonl": {
             "complexity": {
@@ -7890,6 +8141,38 @@
             },
             "workspace_scale": {
               "inline": 14
+            }
+          },
+          "inkling-v17-stage5-attrs-navigation/teacher.jsonl": {
+            "complexity": {
+              "large": 1
+            },
+            "domain": {
+              "repository_navigation_repair": 1
+            },
+            "family": {
+              "https://github.com/python-attrs/attrs": 1
+            },
+            "feature": {
+              "repository_navigation_repair": 1
+            },
+            "form": {
+              "unknown": 1
+            },
+            "language": {
+              "python": 1
+            },
+            "operation": {
+              "unknown": 1
+            },
+            "pinned_repo": {
+              "python-attrs/attrs": 1
+            },
+            "track": {
+              "repository_navigation_repair": 1
+            },
+            "workspace_scale": {
+              "inline": 1
             }
           },
           "location-code-ports/bounded/teacher.jsonl": {
@@ -8457,6 +8740,7 @@
           "dotenv-workload/release/teacher.jsonl": 4,
           "editorconfig-blind-sol/train.jsonl": 2,
           "editorconfig-ports/paired-train.jsonl": 14,
+          "inkling-v17-stage5-attrs-navigation/teacher.jsonl": 1,
           "location-code-ports/bounded/teacher.jsonl": 20,
           "location-code-ports/release/teacher.jsonl": 42,
           "multifile-window-teacher/train.jsonl": 19,
@@ -8523,9 +8807,9 @@
       },
       "visual_loop_sources": {
         "distinct_dedup_identities": {},
-        "rows": 164,
+        "rows": 165,
         "seed": 23,
-        "selection_sha256": "dec7267b21d8403ca3e99c23871a267809017489112aa182292e0d2051f57b4c",
+        "selection_sha256": "667383f139724953761aa26a886fcea054a24c2471c58147106af08b470210d6",
         "source_composition": {
           "bulk-ports/curriculum/train.jsonl": {
             "complexity": {
@@ -8762,6 +9046,38 @@
             "workspace_scale": {
               "files_2_8": 3,
               "files_9_32": 4
+            }
+          },
+          "inkling-v17-stage5-attrs-navigation/interactive.jsonl": {
+            "complexity": {
+              "medium": 1
+            },
+            "domain": {
+              "repository_navigation_repair": 1
+            },
+            "family": {
+              "https://github.com/python-attrs/attrs": 1
+            },
+            "feature": {
+              "repository_navigation_repair": 1
+            },
+            "form": {
+              "unknown": 1
+            },
+            "language": {
+              "python": 1
+            },
+            "operation": {
+              "unknown": 1
+            },
+            "pinned_repo": {
+              "python-attrs/attrs": 1
+            },
+            "track": {
+              "repository_navigation_repair": 1
+            },
+            "workspace_scale": {
+              "files_1": 1
             }
           },
           "location-code-ports/release/interactive.jsonl": {
@@ -9407,6 +9723,7 @@
           "directed-native-ports/additional-train.jsonl": 27,
           "dotenv-workload/release/interactive.jsonl": 3,
           "editorconfig-ports/train.jsonl": 7,
+          "inkling-v17-stage5-attrs-navigation/interactive.jsonl": 1,
           "location-code-ports/release/interactive.jsonl": 36,
           "markup-ports-release-1/train.jsonl": 4,
           "mustache-course/blind-interactive/train.jsonl": 2,
@@ -9429,31 +9746,21 @@
     }
   },
   "digest_verified_reuse": {
-    "commit": "ede6159",
+    "commit": "0835a39",
     "native_course_delta": [
-      "cellular-guests/course-views/apply.jsonl",
-      "cellular-guests/course-views/encode.jsonl",
-      "cellular-guests/crossplay/train.jsonl",
-      "cpython-stateful/release/interactive.jsonl",
-      "cpython-stateful/release/teacher.jsonl",
-      "inkling-v17-stage5-m4-filesystem/train.jsonl",
-      "inkling-v17-stage5-projection-diversity/train.jsonl",
-      "rake-build/release/interactive.jsonl",
-      "rake-build/release/teacher.jsonl",
-      "stage17-native-non-js/release/encoder.jsonl",
-      "stage17-native-non-js/release/executor.jsonl",
-      "stage17-native-non-js/release/interactive.jsonl",
-      "stage17-native-non-js/release/train.jsonl",
-      "stage17-native-non-js/tomli-w/encoder.jsonl",
-      "stage17-native-non-js/tomli-w/executor.jsonl",
-      "stage17-native-non-js/tomli-w/interactive.jsonl",
-      "stage17-native-non-js/tomli-w/train.jsonl",
-      "uri-guest/course-views/apply.jsonl",
-      "uri-guest/course-views/encode.jsonl"
+      "guest-encoder-worlds/teacher.jsonl",
+      "guest-encoder-worlds/train.jsonl",
+      "inkling-v17-stage5-attrs-navigation/interactive.jsonl",
+      "inkling-v17-stage5-attrs-navigation/teacher.jsonl",
+      "inkling-v17-stage5-flowchart-f3/train.jsonl",
+      "pathspec-ir/windowed/encoder.jsonl",
+      "pathspec-ir/windowed/executor.jsonl",
+      "pathspec-ir/windowed/interactive.jsonl",
+      "pathspec-ir/windowed/train.jsonl"
     ],
-    "sources": 147
+    "sources": 166
   },
-  "distinct_upstream_repositories": 261,
+  "distinct_upstream_repositories": 266,
   "failures": [],
   "host_starter_boundary": {
     "distinct_substrates": 1,
@@ -9464,14 +9771,14 @@
     "protected_edit_files_absent": 86
   },
   "model_renderer": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
-  "policy_sha256": "ebb77ad86680a56aa252406e9d50b0e40e2174353f0918a68011fecce478df51",
+  "policy_sha256": "8f704deacbdf3c5ade204c6f69c06fcf27879554f0e6938a84df4a517155423b",
   "rows_per_specialist": {
-    "interpreter": 23595,
-    "pseudo": 8517,
-    "specialize": 4579,
-    "transpile": 340
+    "interpreter": 23601,
+    "pseudo": 8529,
+    "specialize": 4585,
+    "transpile": 342
   },
-  "sampled_rows": 4476,
+  "sampled_rows": 4502,
   "scope": "Training data admission and local loader checks. Does not assess promotion or learning.",
   "sources": {
     "augeas-workloads/train.jsonl": {
@@ -10103,6 +10410,42 @@
         "bangyen/esolangs"
       ]
     },
+    "guest-encoder-worlds/teacher.jsonl": {
+      "inventory": "native-generated-guest-interpreter-worlds",
+      "maximum_rendered_tokens": 24463,
+      "pool": "likelihood_rl_sources",
+      "rows": 3,
+      "sampled_rows": 3,
+      "sha256": "35315e485074043bfeba98d39e16431e7ec9aad21a5a85e8cba591031c7bb4b9",
+      "specialist": "interpreter",
+      "upstream": [
+        "catseye/alpaca",
+        "catseye/circute",
+        "nst/wireworld",
+        "python-hyper/uritemplate",
+        "std-uritemplate/std-uritemplate",
+        "uri-templates/uritemplate-test",
+        "yackx/wireworld"
+      ]
+    },
+    "guest-encoder-worlds/train.jsonl": {
+      "inventory": "native-generated-guest-interpreter-worlds",
+      "maximum_rendered_tokens": 1290,
+      "pool": "visual_loop_sources",
+      "rows": 3,
+      "sampled_rows": 3,
+      "sha256": "e03624197c538b2147cdf6bc37ab7309d597f2acd97d73dd1c25b7db267170d0",
+      "specialist": "interpreter",
+      "upstream": [
+        "catseye/alpaca",
+        "catseye/circute",
+        "nst/wireworld",
+        "python-hyper/uritemplate",
+        "std-uritemplate/std-uritemplate",
+        "uri-templates/uritemplate-test",
+        "yackx/wireworld"
+      ]
+    },
     "independent-native-runtimes-gap/train.jsonl": {
       "inventory": "independent-native-gap-transcripts",
       "maximum_rendered_tokens": 2585,
@@ -10127,6 +10470,44 @@
         "elves/elvish",
         "pari.math.u-bordeaux.fr/git/pari",
         "teal-language/tl"
+      ]
+    },
+    "inkling-v17-stage5-attrs-navigation/interactive.jsonl": {
+      "inventory": "native-attrs-large-repository-navigation",
+      "maximum_rendered_tokens": 2941,
+      "pool": "visual_loop_sources",
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "32ffff45dbc543606e500fe2fe26130b1af01973c0975c2b39d9b9e3a2110663",
+      "specialist": "transpile",
+      "upstream": [
+        "python-attrs/attrs"
+      ]
+    },
+    "inkling-v17-stage5-attrs-navigation/teacher.jsonl": {
+      "inventory": "native-attrs-large-repository-navigation",
+      "maximum_rendered_tokens": 8357,
+      "pool": "likelihood_rl_sources",
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "b664a67b892a014c54d40c6f1eaeb91eb08426fd3ed418259fa3a7dedc9597f9",
+      "specialist": "transpile",
+      "upstream": [
+        "python-attrs/attrs"
+      ]
+    },
+    "inkling-v17-stage5-flowchart-f3/train.jsonl": {
+      "inventory": "native-flowchart-futamura-projection",
+      "maximum_privileged_tokens": 17921,
+      "maximum_rendered_tokens": 17818,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 6,
+      "rows": 6,
+      "sampled_rows": 6,
+      "sha256": "76c4582a29bd4837ae7918885a057d474ccb57df32a4bdbddfb83d87236d8ff8",
+      "specialist": "specialize",
+      "upstream": [
+        "enotvtapke/partial-evaluator"
       ]
     },
     "inkling-v17-stage5-m4-filesystem/train.jsonl": {
@@ -11089,6 +11470,58 @@
       "upstream": [
         "date-fns/date-fns",
         "remeda/remeda"
+      ]
+    },
+    "pathspec-ir/windowed/encoder.jsonl": {
+      "inventory": "native-python-pathspec-portable-runtime",
+      "maximum_privileged_tokens": 49416,
+      "maximum_rendered_tokens": 48094,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 2,
+      "rows": 2,
+      "sampled_rows": 2,
+      "sha256": "4f3d01d5110966aeef39e4bdf45ca22e346d9176769ca241c8effaeadd870d00",
+      "specialist": "pseudo",
+      "upstream": [
+        "cpburnz/python-pathspec"
+      ]
+    },
+    "pathspec-ir/windowed/executor.jsonl": {
+      "inventory": "native-python-pathspec-portable-runtime",
+      "maximum_privileged_tokens": 15398,
+      "maximum_rendered_tokens": 14116,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 6,
+      "rows": 6,
+      "sampled_rows": 6,
+      "sha256": "2c3361808a6281ffe16d6be139b68d0698212024effd3bab3eeb55219ae4031f",
+      "specialist": "pseudo",
+      "upstream": [
+        "cpburnz/python-pathspec"
+      ]
+    },
+    "pathspec-ir/windowed/interactive.jsonl": {
+      "inventory": "native-python-pathspec-portable-runtime",
+      "maximum_rendered_tokens": 47257,
+      "pool": "likelihood_rl_sources",
+      "rows": 3,
+      "sampled_rows": 3,
+      "sha256": "7fbd14a226e3759009dc9953ad1ef522a5c30065d78972f1c8061a0c56ab92da",
+      "specialist": "pseudo",
+      "upstream": [
+        "cpburnz/python-pathspec"
+      ]
+    },
+    "pathspec-ir/windowed/train.jsonl": {
+      "inventory": "native-python-pathspec-portable-runtime",
+      "maximum_rendered_tokens": 4081,
+      "pool": "visual_loop_sources",
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "59fac43fbac5183da7b67d6dbbbca946f2cd31f03f35502236e057c62dac43ca",
+      "specialist": "pseudo",
+      "upstream": [
+        "cpburnz/python-pathspec"
       ]
     },
     "polyglot-breadth/cue/train.jsonl": {
@@ -12112,5 +12545,5 @@
       ]
     }
   },
-  "total_rows": 37031
+  "total_rows": 37057
 }

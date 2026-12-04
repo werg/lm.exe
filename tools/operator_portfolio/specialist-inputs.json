@@ -1,11 +1,17 @@
 {
-  "policy_sha256": "ebb77ad86680a56aa252406e9d50b0e40e2174353f0918a68011fecce478df51",
+  "policy_sha256": "8f704deacbdf3c5ade204c6f69c06fcf27879554f0e6938a84df4a517155423b",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
         {
           "path": "runs/wave53-native-closures/train.jsonl",
           "sha256": "e283d95b5c98a0237aff3bc4a22b08fd99f446e252bdff95ecdabbf18ad05dc8",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/inkling-v17-stage5-attrs-navigation/interactive.jsonl",
+          "sha256": "32ffff45dbc543606e500fe2fe26130b1af01973c0975c2b39d9b9e3a2110663",
           "required": true,
           "name": "stage5_transpile"
         },
@@ -137,6 +143,12 @@
         }
       ],
       "likelihood_rl_sources": [
+        {
+          "path": "runs/inkling-v17-stage5-attrs-navigation/teacher.jsonl",
+          "sha256": "b664a67b892a014c54d40c6f1eaeb91eb08426fd3ed418259fa3a7dedc9597f9",
+          "required": true,
+          "name": "stage5_transpile"
+        },
         {
           "path": "runs/rake-build/release/teacher.jsonl",
           "sha256": "047e7b84ad5b798cde506a256ba73e622f076e7953687fd3b59169c4020ca263",
@@ -287,6 +299,12 @@
           "name": "stage5_pseudo"
         },
         {
+          "path": "runs/pathspec-ir/windowed/train.jsonl",
+          "sha256": "59fac43fbac5183da7b67d6dbbbca946f2cd31f03f35502236e057c62dac43ca",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
           "path": "runs/stage17-native-non-js/tomli-w/train.jsonl",
           "sha256": "8c9feaa619ae4ca232e3a90730a995c160537997642e6aa270940e19a09849af",
           "required": true,
@@ -396,6 +414,29 @@
         }
       ],
       "likelihood_rl_sources": [
+        {
+          "path": "runs/pathspec-ir/windowed/encoder.jsonl",
+          "sha256": "4f3d01d5110966aeef39e4bdf45ca22e346d9176769ca241c8effaeadd870d00",
+          "required": true,
+          "dedup_group": "shared-vocabulary-encoder-module-group",
+          "dedup_fields": [
+            "artifact_sha256",
+            "target_module_group"
+          ],
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/pathspec-ir/windowed/executor.jsonl",
+          "sha256": "2c3361808a6281ffe16d6be139b68d0698212024effd3bab3eeb55219ae4031f",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/pathspec-ir/windowed/interactive.jsonl",
+          "sha256": "7fbd14a226e3759009dc9953ad1ef522a5c30065d78972f1c8061a0c56ab92da",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
         {
           "path": "runs/stage17-native-non-js/tomli-w/encoder.jsonl",
           "sha256": "9178939416a537530e9b9709e43d45aa50af87f31f8a1460e7ef8926bb7b9339",
@@ -633,6 +674,12 @@
           "name": "stage5_interpreter"
         },
         {
+          "path": "runs/guest-encoder-worlds/teacher.jsonl",
+          "sha256": "35315e485074043bfeba98d39e16431e7ec9aad21a5a85e8cba591031c7bb4b9",
+          "required": true,
+          "name": "stage5_interpreter"
+        },
+        {
           "path": "runs/cellular-guests/crossplay/train.jsonl",
           "sha256": "217c75d79650260bbc6e8b68e8119e360e2dea716e521d8a2a757dc3784c24cd",
           "required": true,
@@ -781,6 +828,32 @@
         {
           "path": "runs/teacher-jq-component/train.jsonl",
           "sha256": "3854143ba31edb27df91ce84c060eb12a4db687ed55deef903ed9f2ed7a9d483",
+          "required": true,
+          "name": "stage5_interpreter"
+        }
+      ],
+      "visual_loop_sources": [
+        {
+          "path": "runs/guest-encoder-worlds/train.jsonl",
+          "sha256": "e03624197c538b2147cdf6bc37ab7309d597f2acd97d73dd1c25b7db267170d0",
+          "required": true,
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/catseye-breadth/host-course/train-write.jsonl",
+          "sha256": "526c82000716a1a24057009355e0849610058d21809b927396ab165ff59d2257",
+          "required": true,
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/esolang-native-units/release/train-write.jsonl",
+          "sha256": "94a64042b373ee34a624e474494d41176bd3106b999e8223d8882d922799ad7d",
+          "required": true,
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/jq-interpreter-ladder-final/train.jsonl",
+          "sha256": "b1c6730423e9be571cc5c6543308caaee42904172cefe8cc58d403e1240336b1",
           "required": true,
           "name": "stage5_interpreter"
         }
@@ -1047,26 +1120,6 @@
           "required": true,
           "name": "stage5_interpreter"
         }
-      ],
-      "visual_loop_sources": [
-        {
-          "path": "runs/catseye-breadth/host-course/train-write.jsonl",
-          "sha256": "526c82000716a1a24057009355e0849610058d21809b927396ab165ff59d2257",
-          "required": true,
-          "name": "stage5_interpreter"
-        },
-        {
-          "path": "runs/esolang-native-units/release/train-write.jsonl",
-          "sha256": "94a64042b373ee34a624e474494d41176bd3106b999e8223d8882d922799ad7d",
-          "required": true,
-          "name": "stage5_interpreter"
-        },
-        {
-          "path": "runs/jq-interpreter-ladder-final/train.jsonl",
-          "sha256": "b1c6730423e9be571cc5c6543308caaee42904172cefe8cc58d403e1240336b1",
-          "required": true,
-          "name": "stage5_interpreter"
-        }
       ]
     },
     "specialize": {
@@ -1074,6 +1127,12 @@
         {
           "path": "runs/futamura-supervision-verified/train.jsonl",
           "sha256": "d44006ed48bb6aa3ca08b351d86f0a23179cf9b67f8ccb3fedc256b4000ee8a8",
+          "required": true,
+          "name": "stage5_specialize"
+        },
+        {
+          "path": "runs/inkling-v17-stage5-flowchart-f3/train.jsonl",
+          "sha256": "76c4582a29bd4837ae7918885a057d474ccb57df32a4bdbddfb83d87236d8ff8",
           "required": true,
           "name": "stage5_specialize"
         },

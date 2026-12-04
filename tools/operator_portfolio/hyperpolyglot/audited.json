@@ -25,11 +25,11 @@
   "target_languages": 50,
   "training_scope": {
     "collisions": [],
-    "policy_sha256": "ebb77ad86680a56aa252406e9d50b0e40e2174353f0918a68011fecce478df51",
-    "rows_checked": 37031,
-    "rows_with_pinned_repository_attribution": 37031,
-    "rows_without_declared_language_field": 316,
-    "selected_stage5_sources": 166,
+    "policy_sha256": "8f704deacbdf3c5ade204c6f69c06fcf27879554f0e6938a84df4a517155423b",
+    "rows_checked": 37057,
+    "rows_with_pinned_repository_attribution": 37057,
+    "rows_without_declared_language_field": 319,
+    "selected_stage5_sources": 175,
     "source_records": {
       "augeas-workloads/train.jsonl": {
         "rows": 11,
@@ -195,6 +195,14 @@
         "rows": 4,
         "sha256": "ed3667d82e1f89f1c017f499c28e3da6824576faa429f7ee4e77fc0a32338f50"
       },
+      "guest-encoder-worlds/teacher.jsonl": {
+        "rows": 3,
+        "sha256": "35315e485074043bfeba98d39e16431e7ec9aad21a5a85e8cba591031c7bb4b9"
+      },
+      "guest-encoder-worlds/train.jsonl": {
+        "rows": 3,
+        "sha256": "e03624197c538b2147cdf6bc37ab7309d597f2acd97d73dd1c25b7db267170d0"
+      },
       "independent-native-runtimes-gap/train.jsonl": {
         "rows": 9,
         "sha256": "8530e636f3407e00720cdf583421072d76e34c8b9c6a8de1185cffc3b103f2c7"
@@ -202,6 +210,18 @@
       "independent-native-runtimes/train.jsonl": {
         "rows": 124,
         "sha256": "fe1116275b48230e9125683ab7100b4664ed16ba952cc2a56164fecf7306b838"
+      },
+      "inkling-v17-stage5-attrs-navigation/interactive.jsonl": {
+        "rows": 1,
+        "sha256": "32ffff45dbc543606e500fe2fe26130b1af01973c0975c2b39d9b9e3a2110663"
+      },
+      "inkling-v17-stage5-attrs-navigation/teacher.jsonl": {
+        "rows": 1,
+        "sha256": "b664a67b892a014c54d40c6f1eaeb91eb08426fd3ed418259fa3a7dedc9597f9"
+      },
+      "inkling-v17-stage5-flowchart-f3/train.jsonl": {
+        "rows": 6,
+        "sha256": "76c4582a29bd4837ae7918885a057d474ccb57df32a4bdbddfb83d87236d8ff8"
       },
       "inkling-v17-stage5-m4-filesystem/train.jsonl": {
         "rows": 4,
@@ -450,6 +470,22 @@
       "paged-apply-warmup/train.jsonl": {
         "rows": 376,
         "sha256": "41f4cef457e798e833663a9d1785812d5a21f0d15a423b9067f3c5cd86f85bbe"
+      },
+      "pathspec-ir/windowed/encoder.jsonl": {
+        "rows": 2,
+        "sha256": "4f3d01d5110966aeef39e4bdf45ca22e346d9176769ca241c8effaeadd870d00"
+      },
+      "pathspec-ir/windowed/executor.jsonl": {
+        "rows": 6,
+        "sha256": "2c3361808a6281ffe16d6be139b68d0698212024effd3bab3eeb55219ae4031f"
+      },
+      "pathspec-ir/windowed/interactive.jsonl": {
+        "rows": 3,
+        "sha256": "7fbd14a226e3759009dc9953ad1ef522a5c30065d78972f1c8061a0c56ab92da"
+      },
+      "pathspec-ir/windowed/train.jsonl": {
+        "rows": 1,
+        "sha256": "59fac43fbac5183da7b67d6dbbbca946f2cd31f03f35502236e057c62dac43ca"
       },
       "polyglot-breadth/cue/train.jsonl": {
         "rows": 18,
