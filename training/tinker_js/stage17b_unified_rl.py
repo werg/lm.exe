@@ -868,6 +868,8 @@ class Stage17BRLConfig:
     downstream_executor_checkpoint: str | None = None
     downstream_executor_model: str | None = None
     downstream_executor_max_tokens: int = 2048
+    downstream_anchor_checkpoint: str | None = None
+    downstream_anchor_model: str | None = None
     likelihood_rl_sources: tuple[dict[str, Any], ...] = ()
     replay_sources: tuple[dict[str, Any], ...] = ()
 
@@ -1159,6 +1161,10 @@ def run_stage17b_unified_rl(
     raw_vloop_pool = load_weighted_sft_pool(list(cfg.visual_loop_sources), seed=23)
     vloop_pool = [r for r in raw_vloop_pool if classify_interactive_env(r) is not None]
     encoder_sources = frozenset(cfg.downstream_encoder_sources)
+    from tinker_multimodal import free_pseudo
+    free_rows = [r for r in vloop_pool if r.get("verifier", {}).get("target_contract", {}).get("language") == free_pseudo.LANGUAGE]
+    if any(r.get("_source_name") not in encoder_sources for r in free_rows):
+        raise ValueError("free pseudocode rows require configured downstream encoder sources")
     if encoder_sources:
         from tinker_multimodal.encoder_downstream import validate_encoder_row
 
@@ -1171,8 +1177,21 @@ def run_stage17b_unified_rl(
         selected = [row for row in vloop_pool if row.get("_source_name") in encoder_sources]
         if {row["_source_name"] for row in selected} != encoder_sources:
             raise ValueError("Downstream encoder sources must identify existing visual-loop task pools")
+        if free_rows:
+            anchor = cfg.downstream_anchor_checkpoint
+            if anchor != "base" and (not anchor or not anchor.startswith("tinker://") or "/sampler_weights/" not in anchor):
+                raise ValueError("free pseudocode requires a second frozen executor")
+            def identity(cp, model):
+                return ("base:" + (model or cfg.model)) if cp == "base" else cp
+            if identity(anchor, cfg.downstream_anchor_model) == identity(checkpoint, cfg.downstream_executor_model):
+                raise ValueError("free pseudocode executor and anchor coincide")
         for row in selected:
-            validate_encoder_row(row)
+            if row["verifier"]["target_contract"]["language"] == free_pseudo.LANGUAGE:
+                if row.get("split") != "train":
+                    raise ValueError("free pseudocode optimizer requires train-only rows")
+                free_pseudo.validate(row)
+            else:
+                validate_encoder_row(row)
     likelihood_rl_pool = _expand_handover_pool(load_weighted_sft_pool(list(cfg.likelihood_rl_sources), seed=31))
     raw_replay_pool = _expand_handover_pool(load_weighted_sft_pool(list(cfg.replay_sources), seed=29))
     if cfg.filter_clean_replay and raw_replay_pool:
@@ -1337,40 +1356,49 @@ def run_stage17b_unified_rl(
         if encoder_sources:
             from tinker_multimodal.encoder_downstream import ExecutorReply, evaluate_encoder
 
-            executor_model = cfg.downstream_executor_model or cfg.model
-            executor_renderer = renderer if executor_model == cfg.model else get_renderer(
-                model_info.get_recommended_renderer_name(executor_model), get_tokenizer(executor_model)
-            )
-            executor_stop = executor_renderer.get_stop_sequences()
-            executor_options = ({"base_model": executor_model} if cfg.downstream_executor_checkpoint == "base"
-                                else {"model_path": cfg.downstream_executor_checkpoint})
-            executor_client = _await_rpc(sc.create_sampling_client(**executor_options), cfg.rpc_timeout_s,
-                                         "load frozen downstream executor")
+            def make_executor(executor_model, checkpoint):
+                executor_renderer = renderer if executor_model == cfg.model else get_renderer(
+                    model_info.get_recommended_renderer_name(executor_model), get_tokenizer(executor_model)
+                )
+                executor_stop = executor_renderer.get_stop_sequences()
+                executor_options = ({"base_model": executor_model} if checkpoint == "base"
+                                    else {"model_path": checkpoint})
+                executor_client = _await_rpc(sc.create_sampling_client(**executor_options), cfg.rpc_timeout_s,
+                                             "load frozen downstream executor")
 
-            def sample_executor(text: str) -> ExecutorReply:
-                prompt = executor_renderer.build_generation_prompt([{"role": "user", "content": text}], effort=0.0)
-                prompt_tokens = int(prompt.length)
-                cap = cfg.downstream_executor_max_tokens
-                if prompt_tokens + cap > cfg.max_ctx:
-                    return ExecutorReply("", prompt_tokens, status="context_limit")
-                try:
-                    sampled = _await_rpc(executor_client.sample(
-                        prompt=prompt, num_samples=1, sampling_params=types.SamplingParams(
-                            max_tokens=cap, temperature=0.0, stop=executor_stop,
-                        ),
-                    ), cfg.rpc_timeout_s, "frozen downstream executor")
-                    sequence = sampled.sequences[0]
-                except Exception:
-                    return ExecutorReply("", prompt_tokens, status="unavailable")
-                tokens = list(sequence.tokens)
-                if str(sequence.stop_reason) in {"length", "max_tokens", "max_length"} or len(tokens) >= cap:
-                    return ExecutorReply("", prompt_tokens, len(tokens), "truncated")
-                try:
-                    parsed, _ = executor_renderer.parse_response(tokens)
-                    _, visible = _extract_response_parts(parsed)
-                except (ValueError, KeyError, TypeError):
-                    return ExecutorReply("", prompt_tokens, len(tokens), "invalid_response")
-                return ExecutorReply(visible, prompt_tokens, len(tokens))
+                def sample(text: str) -> ExecutorReply:
+                    prompt = executor_renderer.build_generation_prompt([{"role": "user", "content": text}], effort=0.0)
+                    prompt_tokens = int(prompt.length)
+                    cap = cfg.downstream_executor_max_tokens
+                    if prompt_tokens + cap > cfg.max_ctx:
+                        return ExecutorReply("", prompt_tokens, status="context_limit")
+                    try:
+                        sampled = _await_rpc(executor_client.sample(
+                            prompt=prompt, num_samples=1, sampling_params=types.SamplingParams(
+                                max_tokens=cap, temperature=0.0, stop=executor_stop,
+                            ),
+                        ), cfg.rpc_timeout_s, "frozen downstream executor")
+                        sequence = sampled.sequences[0]
+                    except Exception:
+                        return ExecutorReply("", prompt_tokens, status="unavailable")
+                    tokens = list(sequence.tokens)
+                    if str(sequence.stop_reason) in {"length", "max_tokens", "max_length"} or len(tokens) >= cap:
+                        return ExecutorReply("", prompt_tokens, len(tokens), "truncated")
+                    try:
+                        parsed, _ = executor_renderer.parse_response(tokens)
+                        _, visible = _extract_response_parts(parsed)
+                    except (ValueError, KeyError, TypeError):
+                        return ExecutorReply("", prompt_tokens, len(tokens), "invalid_response")
+                    return ExecutorReply(visible, prompt_tokens, len(tokens))
+                return sample
+
+            executor_model = cfg.downstream_executor_model or cfg.model
+            sample_executor = make_executor(executor_model, cfg.downstream_executor_checkpoint)
+            if free_rows:
+                anchor_model = cfg.downstream_anchor_model or cfg.model
+                sample_anchor = make_executor(anchor_model, cfg.downstream_anchor_checkpoint)
+                free_executor = (identity(cfg.downstream_executor_checkpoint, executor_model), sample_executor)
+                free_anchor = (identity(cfg.downstream_anchor_checkpoint, anchor_model), sample_anchor)
 
         if load_ckpt:
             if resuming_same_run and hasattr(sc, "create_training_client_from_state_with_optimizer"):
@@ -2250,6 +2278,10 @@ def run_stage17b_unified_rl(
                         )
                         env_ctx = env_obj if hasattr(env_obj, "__enter__") else contextlib.nullcontext(env_obj)
                         with env_ctx as env:
+                            free_form = row.get("verifier", {}).get("target_contract", {}).get("language") == free_pseudo.LANGUAGE
+                            if free_form:
+                                env.free_evaluator = free_pseudo.FreeEvaluator(row, free_executor, free_anchor,
+                                                                               lambda text: len(tokenizer.encode(text)))
                             while not env.done:
                                 hmsgs = hydrate_multimodal_messages(env.messages, repo_root=_REPO_ROOT, training=False)
                                 pmi = renderer.build_generation_prompt(hmsgs, effort=cfg.effort)
@@ -2297,12 +2329,21 @@ def run_stage17b_unified_rl(
                                 final_passed = bool(step_res.passed) and submitted_final
                                 if composed:
                                     sc_here = 0.0
-                                    if final_passed and not any_trunc and not any_loop:
+                                    if free_form and submitted_final:
+                                        if any_trunc or any_loop:
+                                            final_passed = False
+                                        elif step_res.metrics.get("reason") == "sampler_unavailable":
+                                            downstream = {"status": "sampler_unavailable", "cases": []}
+                                        else:
+                                            downstream = {"status": step_res.metrics.get("reason", "encoder_rejected"),
+                                                          "cases": step_res.metrics.get("cases", [])}
+                                            sc_here = float(step_res.metrics["score"]) if final_passed else 0.0
+                                    elif final_passed and not any_trunc and not any_loop:
                                         handle = (step_res.metrics or {}).get("artifact")
                                         if handle:
                                             downstream = evaluate_encoder(row, env.store, handle, sample_executor)
                                             sc_here = downstream["score"]
-                                    final_passed = sc_here == 1.0
+                                    final_passed = sc_here > 0.0
                                 if step_res.turn == 1:
                                     t1_score = sc_here
                                 final_score = sc_here
@@ -3092,6 +3133,8 @@ def main(argv: list[str] | None = None) -> int:
         downstream_executor_checkpoint=raw.get("downstream_executor_checkpoint"),
         downstream_executor_model=raw.get("downstream_executor_model"),
         downstream_executor_max_tokens=int(raw.get("downstream_executor_max_tokens", 2048)),
+        downstream_anchor_checkpoint=raw.get("downstream_anchor_checkpoint"),
+        downstream_anchor_model=raw.get("downstream_anchor_model"),
         likelihood_rl_sources=tuple(raw.get("likelihood_rl_sources", ())),
         replay_sources=tuple(raw.get("replay_sources", ())),
     )

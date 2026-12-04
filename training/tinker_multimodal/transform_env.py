@@ -195,7 +195,12 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             handle = publish(root / "dst", self.store, **self.target_contract)
             specification = self.verifier.get("performance") if measure_performance else None
             performance = None if specification is None else (root / "src", self.row["source_cmd"], specification)
-            result = verify(self.store, handle, cases, public_feedback=public_feedback, performance=performance)
+            if self.target_contract["language"] == "lm.pseudo/free":
+                evaluator = getattr(self, "free_evaluator", None)
+                result = (evaluator.grade(self.store, handle, cases) if evaluator is not None
+                          else {"passed": False, "reason": "requires_frozen_neural_executors"})
+            else:
+                result = verify(self.store, handle, cases, public_feedback=public_feedback, performance=performance)
         except (OSError, ValueError, RuntimeError) as exc:
             return {"passed": False, "reason": str(exc)[:2400]}
         return {**result, "artifact": handle, "candidate_sha256": handle["tree_sha256"]}

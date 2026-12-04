@@ -1,0 +1,202 @@
+{
+  "candidate": {
+    "artifact_id": "sha256:8fd91db07b16d06fd31e4106c5468d9337f9591ab80e73da70f5776fc7527df3",
+    "build_cmd": [],
+    "entry": "is-plain-object/index.js.pseudo",
+    "kind": "runnable_repo",
+    "language": "lm.pseudo/free",
+    "run_interface": {
+      "exports": [
+        "commonjs"
+      ],
+      "kind": "pseudo_apply"
+    },
+    "tree_sha256": "ed88982786483306e4e1a0b7fa2d943ce20ef2f04ed956ffe7e59d5a284e702c"
+  },
+  "candidate_text": "isobject(val):\n  return (val != null) && (typeof val === 'object') && (Array.isArray(val) === false)\n\nisObjectObject(o):\n  return isobject(o) === true && Object.prototype.toString.call(o) === '[object Object]'\n\nisPlainObject(o):\n  if isObjectObject(o) === false:\n    return false\n  ctor = o.constructor\n  if typeof ctor !== 'function':\n    return false\n  prot = ctor.prototype\n  if isObjectObject(prot) === false:\n    return false\n  if prot.hasOwnProperty('isPrototypeOf') === false:\n    return false\n  return true",
+  "composed": {
+    "artifact_tokens": 228,
+    "cases": [
+      {
+        "anchor": {
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "input_tokens": 487,
+          "output_tokens": 155,
+          "passed": false,
+          "prompt_sha256": "42cec79e1f09941661fde5067beaffa85da13afe0eee31d0a5a675ee08f74f5d",
+          "reason": "invalid_package_observation",
+          "score": 0.0,
+          "seconds": 3.7107114210084546,
+          "status": "ok"
+        },
+        "executor": {
+          "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+          "input_tokens": 487,
+          "output_tokens": 286,
+          "passed": false,
+          "prompt_sha256": "42cec79e1f09941661fde5067beaffa85da13afe0eee31d0a5a675ee08f74f5d",
+          "reason": "invalid_package_observation",
+          "score": 0.0,
+          "seconds": 4.7338109929987695,
+          "status": "ok"
+        }
+      },
+      {
+        "anchor": {
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "input_tokens": 526,
+          "output_tokens": 338,
+          "passed": false,
+          "prompt_sha256": "624333fb3734d0dbde36fd5760324caadf99610d9d086f30693ec00398755af3",
+          "reason": "invalid_package_observation",
+          "score": 0.0,
+          "seconds": 3.8014403480046894,
+          "status": "ok"
+        },
+        "executor": {
+          "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+          "input_tokens": 526,
+          "output_tokens": 436,
+          "passed": false,
+          "prompt_sha256": "624333fb3734d0dbde36fd5760324caadf99610d9d086f30693ec00398755af3",
+          "reason": "invalid_package_observation",
+          "score": 0.0,
+          "seconds": 4.791006922008819,
+          "status": "ok"
+        }
+      }
+    ],
+    "passed": false,
+    "reason": "neural_execution_mismatch",
+    "source_tokens": 488,
+    "verified_cases": 0
+  },
+  "control_source": "isobject/index.js",
+  "encoder": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "private_cases": 1,
+  "producer_tokens": 171,
+  "public_cases": 1,
+  "reference": {
+    "artifact_id": "sha256:2a99f3bddb84a008bd00f4efc088be5314f513a52cd70868e1534cbda947dcc2",
+    "build_cmd": [],
+    "entry": "is-plain-object/index.js.pseudo",
+    "kind": "runnable_repo",
+    "language": "lm.pseudo/free",
+    "run_interface": {
+      "exports": [
+        "commonjs"
+      ],
+      "kind": "pseudo_apply"
+    },
+    "tree_sha256": "422a52063f7b635d6d93025ab6fb4af4d49b7e2d4aa4f3f2185d3a93010474f8"
+  },
+  "scope": "one training-package diagnostic, frozen sampling only",
+  "source_commit": "81345df0d1700a5c285f379cbdca0e273388910d",
+  "task": "package-to-ir-is-plain-object/free",
+  "wrong_against_native": {
+    "artifact_tokens": 155,
+    "cases": [
+      {
+        "anchor": {
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "input_tokens": 414,
+          "output_tokens": 450,
+          "passed": false,
+          "prompt_sha256": "f767109f94ef487d590a542dc0973583d131fdee7321d17b3c7e87f36aabf42c",
+          "seconds": 6.883709097004612,
+          "status": "truncated"
+        },
+        "executor": {
+          "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+          "input_tokens": 414,
+          "output_tokens": 222,
+          "passed": false,
+          "prompt_sha256": "f767109f94ef487d590a542dc0973583d131fdee7321d17b3c7e87f36aabf42c",
+          "reason": "invalid_package_observation",
+          "score": 0.0,
+          "seconds": 4.745652554993285,
+          "status": "ok"
+        }
+      },
+      {
+        "anchor": {
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "input_tokens": 453,
+          "output_tokens": 450,
+          "passed": false,
+          "prompt_sha256": "19cc6c9966598e9f19dcf730070e95398d0695dc6c1edaaea2efd4b910583426",
+          "seconds": 7.802829081003438,
+          "status": "truncated"
+        },
+        "executor": {
+          "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+          "input_tokens": 453,
+          "output_tokens": 265,
+          "passed": false,
+          "prompt_sha256": "19cc6c9966598e9f19dcf730070e95398d0695dc6c1edaaea2efd4b910583426",
+          "reason": "invalid_package_observation",
+          "score": 0.0,
+          "seconds": 4.724735499999952,
+          "status": "ok"
+        }
+      }
+    ],
+    "passed": false,
+    "reason": "neural_execution_mismatch",
+    "source_tokens": 488,
+    "verified_cases": 0
+  },
+  "wrong_against_own_native": {
+    "artifact_tokens": 155,
+    "cases": [
+      {
+        "anchor": {
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "input_tokens": 414,
+          "output_tokens": 450,
+          "passed": false,
+          "prompt_sha256": "f767109f94ef487d590a542dc0973583d131fdee7321d17b3c7e87f36aabf42c",
+          "seconds": 6.883709097004612,
+          "status": "truncated"
+        },
+        "executor": {
+          "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+          "input_tokens": 414,
+          "output_tokens": 222,
+          "passed": false,
+          "prompt_sha256": "f767109f94ef487d590a542dc0973583d131fdee7321d17b3c7e87f36aabf42c",
+          "reason": "invalid_package_observation",
+          "score": 0.0,
+          "seconds": 4.745652554993285,
+          "status": "ok"
+        }
+      },
+      {
+        "anchor": {
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "input_tokens": 453,
+          "output_tokens": 450,
+          "passed": false,
+          "prompt_sha256": "19cc6c9966598e9f19dcf730070e95398d0695dc6c1edaaea2efd4b910583426",
+          "seconds": 7.802829081003438,
+          "status": "truncated"
+        },
+        "executor": {
+          "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+          "input_tokens": 453,
+          "output_tokens": 265,
+          "passed": false,
+          "prompt_sha256": "19cc6c9966598e9f19dcf730070e95398d0695dc6c1edaaea2efd4b910583426",
+          "reason": "invalid_package_observation",
+          "score": 0.0,
+          "seconds": 4.724735499999952,
+          "status": "ok"
+        }
+      }
+    ],
+    "passed": false,
+    "reason": "neural_execution_mismatch",
+    "source_tokens": 488,
+    "verified_cases": 0
+  }
+}

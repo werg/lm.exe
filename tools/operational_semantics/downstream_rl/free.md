@@ -1,0 +1,16 @@
+# Free-form pseudocode encoder and Apply
+
+The opt-in Stage17 phase accepts a directory of plain-text modules, an entry and the CommonJS call interface. The encoder writes the repository through the ordinary filesystem tools. Each frozen executor receives the exact submitted text plus the initial world and calls. Source code, fixture names and native expected outputs are withheld from both pseudocode executions. The grader independently compares ordered call outcomes, errors, file contents, modes and symlink targets with the native observations.
+
+A full prompt is used when it fits. For larger packages the executor receives an entry page and a file index and can request more pages using revision-bound cursors, or hand over a bounded state note. Retrieval, repeated prefixes and handovers are charged to the inference record. The raw-source comparison uses the same retrieval protocol.
+
+Both separately identified frozen models must match every scored world. The compression term uses the encoder tokenizer and counts the serialized candidate files including paths and text assets. The execution-cost term compares generated tokens against a matched, correctly executed raw-source run on every case. The scorer records downstream time separately. An unavailable sampler is recorded as a transport failure. A structurally valid artifact alone earns zero.
+
+The portable native pool contains 45 real packages and 418 concealed native worlds. The source programs and notices are included in the hash-checked archive. All rows can be restored and opened by the normal trainer. This phase stays separate from the default deterministic-IR course while cross-play mastery is unestablished. [Native evidence](free-observed.json) · [Trainer dry run](free-dry-run.json)
+
+```bash
+PYTHONPATH=training .venv-tinker/bin/python tools/operational_semantics/downstream_rl/free_course.py --restore
+PYTHONPATH=training .venv-tinker/bin/python -m tinker_js.stage17b_unified_rl --dry-run --config runs/free-pseudo/stage17.json
+```
+
+A base-model writer encoded the two-module is-plain-object package using only the source. Its first application under each frozen model failed the output contract. With the same artifact and a prompt specifying the filesystem array, both executors passed the public batch. Both matched the filesystem but missed a concealed return value. When given the upstream isobject dependency as a control, both reproduced that dependency's native outputs and disagreed with the original package on the discriminating input. These are repeated measurements on one training package. The hidden observations were withheld from all model prompts. [Original pilot](free-pilot-observed.json) · [Same-artifact schema comparison](free-schema-pilot-observed.json)
