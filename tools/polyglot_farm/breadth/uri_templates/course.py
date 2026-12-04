@@ -186,6 +186,41 @@ print(json.dumps(results))
         return json.loads(stdout)
 
 
+def qualify_batch(root, variants, batch, fingerprint):
+    """Retry a failed batch in smaller pieces and preserve every qualified input."""
+    saved = (
+        OUT / "checkpoints" / (digest(wire([fingerprint, batch]).encode()) + ".json")
+    )
+    if saved.is_file():
+        return json.loads(saved.read_bytes())
+    try:
+        native_values = native(root, batch)
+        repeat = native(root, batch)
+        routes = [route(variant, batch) for variant in variants]
+        results = []
+        for value, repeated, host, ir, alternate in zip(
+            native_values, repeat, *routes, strict=True
+        ):
+            if value != repeated:
+                results.append({"failure": "native repeats disagree"})
+            else:
+                results.append(
+                    {"value": value, "host": host, "ir": ir, "alternate": alternate}
+                )
+        if len(results) != len(batch):
+            raise ValueError("observer returned a different number of cases")
+    except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
+        if len(batch) == 1:
+            return [{"failure": str(error)[:350]}]
+        mid = len(batch) // 2
+        return qualify_batch(root, variants, batch[:mid], fingerprint) + qualify_batch(
+            root, variants, batch[mid:], fingerprint
+        )
+    if not any("failure" in result for result in results):
+        write(saved, results)
+    return results
+
+
 def main():
     OUT.mkdir(exist_ok=True, parents=True)
     roots = {key: checkout(key) for key in PINS}
@@ -208,8 +243,25 @@ def main():
     }
     write(OUT / "artifacts.json", {"host": host, "pseudo": artifact})
     items = corpus(roots)
-    first, repeat = native(roots["strict"], items), native(roots["strict"], items)
-    assert first == repeat and len(first) == len(items)
+    variants = [host, positional, alternate]
+    fingerprint = digest(
+        wire(
+            [
+                PINS,
+                variants,
+                *[
+                    digest(path.read_bytes())
+                    for path in (
+                        Path(__file__),
+                        HERE.parent / "encoder_campaign/observe.mjs",
+                        ROOT / "tools/lm_pseudo/core.mjs",
+                        Path("/usr/bin/node"),
+                        Path("/usr/bin/python3"),
+                    )
+                ],
+            ]
+        ).encode()
+    )
     admissions, held, oracles, audit, contrasts, omissions = (
         [],
         [],
@@ -221,11 +273,17 @@ def main():
     witnesses = []
     for start in range(0, len(items), 28):
         batch = items[start : start + 28]
-        positive, ir, wrong = [route(a, batch) for a in (host, positional, alternate)]
-        for idx, (r, h, p, n) in enumerate(
-            zip(batch, positive, ir, wrong, strict=True), start
-        ):
-            expected = first[idx]
+        results = qualify_batch(roots["strict"], variants, batch, fingerprint)
+        for r, result in zip(batch, results, strict=True):
+            if "failure" in result:
+                audit.append(
+                    {**r, "decision": "worker failed", "failure": result["failure"]}
+                )
+                omissions["worker failed"] += 1
+                continue
+            expected, h, p, n = (
+                result[k] for k in ("value", "host", "ir", "alternate")
+            )
             allowed = (
                 r["authored"] if isinstance(r["authored"], list) else [r["authored"]]
             )
