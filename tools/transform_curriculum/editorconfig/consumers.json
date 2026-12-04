@@ -1,0 +1,135 @@
+{
+  "Chart.js": {
+    "license": "MIT",
+    "notice": "LICENSE.md",
+    "repo": "https://github.com/chartjs/Chart.js",
+    "revision": "a896869e8a29e47f187fd099eb27a34051c1cc8b",
+    "split": "train"
+  },
+  "PHP-Parser": {
+    "license": "BSD-3-Clause",
+    "notice": "LICENSE",
+    "repo": "https://github.com/nikic/PHP-Parser",
+    "revision": "377f3b96a04cfd9fc0a787daf34be7eddda0fdc0",
+    "split": "train"
+  },
+  "StyLua": {
+    "license": "MPL-2.0",
+    "notice": "LICENSE.md",
+    "repo": "https://github.com/JohnnyMorganz/StyLua",
+    "revision": "d6562caedd4a45c2bd0e734574dd8ff200a44d63",
+    "split": "dev"
+  },
+  "async": {
+    "license": "MIT",
+    "notice": "LICENSE",
+    "repo": "https://github.com/caolan/async",
+    "revision": "3921e54bd0704157dbea238fdfcc0c3619abde1a",
+    "split": "train"
+  },
+  "chalk": {
+    "license": "MIT",
+    "notice": "license",
+    "repo": "https://github.com/chalk/chalk",
+    "revision": "72110019e147683f60e13fa0ff5c14a0c27cd9fe",
+    "split": "train"
+  },
+  "composer": {
+    "license": "MIT",
+    "notice": "LICENSE",
+    "repo": "https://github.com/composer/composer",
+    "revision": "ef70e6e96114e749dee31dd6b91a80f005f48ab8",
+    "split": "train"
+  },
+  "cucumber-js": {
+    "license": "MIT",
+    "notice": "LICENSE",
+    "repo": "https://github.com/cucumber/cucumber-js",
+    "revision": "e3a408758a213dcb6167b4c9fbd10cdf6e06c34c",
+    "split": "dev"
+  },
+  "eslint": {
+    "license": "MIT",
+    "notice": "LICENSE",
+    "repo": "https://github.com/eslint/eslint",
+    "revision": "7c37fd625763ad25ec550e009a0515a287623624",
+    "split": "train"
+  },
+  "fastify": {
+    "license": "MIT",
+    "notice": "LICENSE",
+    "repo": "https://github.com/fastify/fastify",
+    "revision": "34402707b7743e11e58de0c05f03b455ae7cee41",
+    "split": "train"
+  },
+  "framework": {
+    "license": "MIT",
+    "notice": "LICENSE.md",
+    "repo": "https://github.com/laravel/framework",
+    "revision": "1b57d01aa866b042a75683bd9ef3517008c632fc",
+    "split": "train"
+  },
+  "fzf": {
+    "license": "MIT",
+    "notice": "LICENSE",
+    "repo": "https://github.com/junegunn/fzf",
+    "revision": "4ed1e6e8ce1d92845c2639cd7a6c7d8246f46238",
+    "split": "train"
+  },
+  "isort": {
+    "license": "MIT",
+    "notice": "LICENSE",
+    "repo": "https://github.com/PyCQA/isort",
+    "revision": "e45081c143d000978be92d086e47d770a876b994",
+    "split": "train"
+  },
+  "moment": {
+    "license": "MIT",
+    "notice": "LICENSE",
+    "repo": "https://github.com/moment/moment",
+    "revision": "c2a703a4d84aa57ee2722ff8fb4a8016279fb3c4",
+    "split": "train"
+  },
+  "neovim": {
+    "license": "Apache-2.0 AND Vim",
+    "notice": "LICENSE.txt",
+    "repo": "https://github.com/neovim/neovim",
+    "revision": "9ac77ca7017c81c54ef9107e55445da912d210ff",
+    "split": "train"
+  },
+  "prettier-cli": {
+    "license": "MIT",
+    "notice": "license",
+    "repo": "https://github.com/prettier/prettier-cli",
+    "revision": "4149dce6ea46455e4cf85c9ea05d80d4a7abb1b3",
+    "split": "train"
+  },
+  "rubocop": {
+    "license": "MIT",
+    "notice": "LICENSE.txt",
+    "repo": "https://github.com/rubocop/rubocop",
+    "revision": "0ce487bfe945f9e54e9db7556cad720b59e30f96",
+    "split": "dev"
+  },
+  "slugify": {
+    "license": "MIT",
+    "notice": "license",
+    "repo": "https://github.com/sindresorhus/slugify",
+    "revision": "99b35c2b0d6ccfad2b96ba9ce6997c6365b9a4b7",
+    "split": "train"
+  },
+  "stylelint": {
+    "license": "MIT",
+    "notice": "LICENSE",
+    "repo": "https://github.com/Stylelint/stylelint",
+    "revision": "e60149251e9cc353eda4ddf840b3ed6020cba80b",
+    "split": "train"
+  },
+  "webpack": {
+    "license": "MIT",
+    "notice": "LICENSE",
+    "repo": "https://github.com/webpack/webpack",
+    "revision": "d01d3f85925bd2ae2fc22ca78472affa6bd1c5b6",
+    "split": "train"
+  }
+}

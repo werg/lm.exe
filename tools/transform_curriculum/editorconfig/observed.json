@@ -1,0 +1,389 @@
+{
+  "blind_teacher_held": {
+    "archive_sha256": "acf837aeaabc551fc41bc1fa0b2ef3acaf5078783f144e54929a89404f921dbd",
+    "artifact": {
+      "artifact_id": "sha256:cf495eff7e212362deb2555d1cf4c54e7af9a18bd839d3266c9a84579c5de722",
+      "build_cmd": [],
+      "entry": "main.rb",
+      "kind": "runnable_repo",
+      "language": "ruby",
+      "run_interface": {
+        "exports": [
+          "program"
+        ],
+        "kind": "cli"
+      },
+      "tree_sha256": "4a7220ad2bad481c8fdc7db21a4ed710094f5cfcb938caa34412e23755c85e7b"
+    },
+    "held_worlds_sha256": "d1b5ab4904583d653a2cae031f8c60bb79c3ebfe6799aa323942fba6834989cd",
+    "implementation_bytes": {
+      "source": 23098,
+      "target": 7623
+    },
+    "median_fresh_process_seconds": {
+      "source": 0.09183517750352621,
+      "target": 0.1189908735032077
+    },
+    "native_held": [
+      {
+        "id": "StyLua/0",
+        "queries": 32,
+        "source_match": true,
+        "target_match": true
+      },
+      {
+        "id": "StyLua/32",
+        "queries": 32,
+        "source_match": true,
+        "target_match": true
+      },
+      {
+        "id": "StyLua/64",
+        "queries": 16,
+        "source_match": true,
+        "target_match": true
+      },
+      {
+        "id": "cucumber-js/0",
+        "queries": 32,
+        "source_match": true,
+        "target_match": true
+      },
+      {
+        "id": "cucumber-js/32",
+        "queries": 28,
+        "source_match": true,
+        "target_match": true
+      },
+      {
+        "id": "rubocop/0",
+        "queries": 32,
+        "source_match": true,
+        "target_match": true
+      },
+      {
+        "id": "rubocop/32",
+        "queries": 23,
+        "source_match": true,
+        "target_match": true
+      }
+    ],
+    "removed_module_controls": [
+      {
+        "rejected": true,
+        "removed": "editorconfig.rb"
+      },
+      {
+        "rejected": true,
+        "removed": "editorconfig_glob.rb"
+      },
+      {
+        "rejected": true,
+        "removed": "main.rb"
+      }
+    ],
+    "source_tree": "7778113cbdfddf62c5276dfb6a271c079a763c58ad2a0a8cebd0beebed6936e4",
+    "task": "editorconfig/python-to-ruby/whole/train",
+    "teacher": "blind ordinary-shell Sol agent",
+    "timings": [
+      {
+        "case": "StyLua/0",
+        "order": [
+          "target",
+          "source"
+        ],
+        "source": 0.07859202800318599,
+        "target": 0.10360292601399124
+      },
+      {
+        "case": "StyLua/0",
+        "order": [
+          "target",
+          "source"
+        ],
+        "source": 0.09736981299647596,
+        "target": 0.11734230100410059
+      },
+      {
+        "case": "StyLua/0",
+        "order": [
+          "source",
+          "target"
+        ],
+        "source": 0.09433400101261213,
+        "target": 0.13909893899108283
+      },
+      {
+        "case": "StyLua/0",
+        "order": [
+          "source",
+          "target"
+        ],
+        "source": 0.09935023800062481,
+        "target": 0.12647755800571758
+      },
+      {
+        "case": "StyLua/0",
+        "order": [
+          "source",
+          "target"
+        ],
+        "source": 0.08857149200048298,
+        "target": 0.11343125499843154
+      },
+      {
+        "case": "StyLua/0",
+        "order": [
+          "target",
+          "source"
+        ],
+        "source": 0.08717835499555804,
+        "target": 0.12160897499416023
+      },
+      {
+        "case": "rubocop/32",
+        "order": [
+          "target",
+          "source"
+        ],
+        "source": 0.08933635399444029,
+        "target": 0.11180336499819532
+      },
+      {
+        "case": "rubocop/32",
+        "order": [
+          "source",
+          "target"
+        ],
+        "source": 0.08477456899709068,
+        "target": 0.1206394460023148
+      },
+      {
+        "case": "rubocop/32",
+        "order": [
+          "source",
+          "target"
+        ],
+        "source": 0.1007798780046869,
+        "target": 0.11566405100165866
+      },
+      {
+        "case": "rubocop/32",
+        "order": [
+          "source",
+          "target"
+        ],
+        "source": 0.08291126698895823,
+        "target": 0.10979118500836194
+      },
+      {
+        "case": "rubocop/32",
+        "order": [
+          "target",
+          "source"
+        ],
+        "source": 0.094686623007874,
+        "target": 0.12601459100551438
+      },
+      {
+        "case": "rubocop/32",
+        "order": [
+          "target",
+          "source"
+        ],
+        "source": 0.11496101299417205,
+        "target": 0.15481260600790847
+      }
+    ]
+  },
+  "gated_sample": [
+    {
+      "changed_tree": true,
+      "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+      "concealed_semantics_only": {
+        "StyLua/32": {
+          "mismatch": [
+            "exit",
+            "stderr",
+            "stdout"
+          ],
+          "passed": false,
+          "reason": "semantic_mismatch"
+        },
+        "StyLua/64": {
+          "mismatch": [
+            "exit",
+            "stderr",
+            "stdout"
+          ],
+          "passed": false,
+          "reason": "semantic_mismatch"
+        },
+        "cucumber-js/0": {
+          "mismatch": [
+            "exit",
+            "stderr",
+            "stdout"
+          ],
+          "passed": false,
+          "reason": "semantic_mismatch"
+        },
+        "cucumber-js/32": {
+          "mismatch": [
+            "exit",
+            "stderr",
+            "stdout"
+          ],
+          "passed": false,
+          "reason": "semantic_mismatch"
+        },
+        "rubocop/0": {
+          "mismatch": [
+            "exit",
+            "stderr",
+            "stdout"
+          ],
+          "passed": false,
+          "reason": "semantic_mismatch"
+        },
+        "rubocop/32": {
+          "mismatch": [
+            "exit",
+            "stderr",
+            "stdout"
+          ],
+          "passed": false,
+          "reason": "semantic_mismatch"
+        }
+      },
+      "mode": "one_shot",
+      "passed": false,
+      "source_packet_sha256": "8d23a55945cf4a83057d7bd5a5a88a1cb41dd6b3d209d256882d492883126858",
+      "spent_tokens": 249,
+      "submitted": true,
+      "task": "editorconfig/python-to-ruby/entry/dev"
+    },
+    {
+      "changed_tree": false,
+      "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+      "concealed_semantics_only": {
+        "unrunnable": "entry must identify a file in the submitted tree"
+      },
+      "mode": "incremental",
+      "passed": false,
+      "source_packet_sha256": "8d23a55945cf4a83057d7bd5a5a88a1cb41dd6b3d209d256882d492883126858",
+      "spent_tokens": 885,
+      "submitted": false,
+      "task": "editorconfig/python-to-ruby/entry/dev"
+    },
+    {
+      "changed_tree": false,
+      "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+      "concealed_semantics_only": {
+        "unrunnable": "entry must identify a file in the submitted tree"
+      },
+      "mode": "one_shot",
+      "passed": false,
+      "source_packet_sha256": "a80a30eaa6bf72b63cee074a57a4de91cf2d774029e0ae1688c003742d56449e",
+      "spent_tokens": 3072,
+      "submitted": false,
+      "task": "editorconfig/python-to-ruby/whole/dev"
+    },
+    {
+      "changed_tree": false,
+      "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+      "concealed_semantics_only": {
+        "unrunnable": "entry must identify a file in the submitted tree"
+      },
+      "mode": "incremental",
+      "passed": false,
+      "source_packet_sha256": "a80a30eaa6bf72b63cee074a57a4de91cf2d774029e0ae1688c003742d56449e",
+      "spent_tokens": 656,
+      "submitted": false,
+      "task": "editorconfig/python-to-ruby/whole/dev"
+    }
+  ],
+  "native_consumers": {
+    "Chart.js": {
+      "tracked_queries": 78,
+      "upstream_disagreements": 23
+    },
+    "PHP-Parser": {
+      "tracked_queries": 43,
+      "upstream_disagreements": 0
+    },
+    "StyLua": {
+      "tracked_queries": 80,
+      "upstream_disagreements": 26
+    },
+    "async": {
+      "tracked_queries": 77,
+      "upstream_disagreements": 10
+    },
+    "chalk": {
+      "tracked_queries": 26,
+      "upstream_disagreements": 7
+    },
+    "composer": {
+      "tracked_queries": 73,
+      "upstream_disagreements": 16
+    },
+    "cucumber-js": {
+      "tracked_queries": 60,
+      "upstream_disagreements": 13
+    },
+    "eslint": {
+      "tracked_queries": 123,
+      "upstream_disagreements": 24
+    },
+    "fastify": {
+      "tracked_queries": 55,
+      "upstream_disagreements": 15
+    },
+    "framework": {
+      "tracked_queries": 77,
+      "upstream_disagreements": 23
+    },
+    "fzf": {
+      "tracked_queries": 62,
+      "upstream_disagreements": 0
+    },
+    "isort": {
+      "tracked_queries": 58,
+      "upstream_disagreements": 7
+    },
+    "moment": {
+      "tracked_queries": 39,
+      "upstream_disagreements": 10
+    },
+    "neovim": {
+      "tracked_queries": 180,
+      "upstream_disagreements": 23
+    },
+    "prettier-cli": {
+      "tracked_queries": 63,
+      "upstream_disagreements": 17
+    },
+    "rubocop": {
+      "tracked_queries": 55,
+      "upstream_disagreements": 16
+    },
+    "slugify": {
+      "tracked_queries": 13,
+      "upstream_disagreements": 6
+    },
+    "stylelint": {
+      "tracked_queries": 86,
+      "upstream_disagreements": 22
+    },
+    "webpack": {
+      "tracked_queries": 196,
+      "upstream_disagreements": 27
+    }
+  },
+  "verified_exports": {
+    "dev": "dc713a5ab76c372971a3b3bb3a7f3675068a5bd1fd7540cc87a05d6e162c590b",
+    "paired-train": "db8aa3c64ebc646a40a9883f1c5f0e559444e4f87030aa741ed7d8e0faa963ed",
+    "train": "42051d77708ef4f1ae23cccefbf56f792b7bac5cc306430b43d150b916f30f42"
+  }
+}

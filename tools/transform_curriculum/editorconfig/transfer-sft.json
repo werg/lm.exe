@@ -1,0 +1,36 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "initial_checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/weights/stage17b-rl-final-000010",
+  "output_dir": "runs/shell-writing-transfer-pilot",
+  "total_steps": 2,
+  "sft_batch_size": 2,
+  "lr": 1.5e-05,
+  "effort": 0.0,
+  "max_ctx": 65536,
+  "num_tracks": [],
+  "num_train_tasks": 0,
+  "num_eval_tasks": 0,
+  "num_batch_size": 0,
+  "checkpoint_every": 0,
+  "shared_candidate_ids": true,
+  "sft_sources": [
+    {
+      "path": "runs/shell-teacher-csv/train.jsonl",
+      "name": "shell-teacher-csv",
+      "sha256": "3fc38fe19eac5a3f8705040c8c14fb32aa456a1e5a93b4c92866465f348599d5",
+      "required": true
+    },
+    {
+      "path": "runs/shell-from-sampled-csv-verified/train.jsonl",
+      "name": "shell-from-sampled-csv-verified",
+      "sha256": "f1c14bf5bfdb2e323e9f046481c6b67f92a544bab207385dde5b3c4dac79f1a1",
+      "required": true
+    },
+    {
+      "path": "runs/shell-libyaml-student-continuation/train.jsonl",
+      "name": "shell-libyaml-student-continuation",
+      "sha256": "09e755e303e50ee393e6af7d22919c07eb2ea332bade383a355965ad1c3e6991",
+      "required": true
+    }
+  ]
+}
