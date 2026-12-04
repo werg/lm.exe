@@ -217,3 +217,32 @@ published result again after the export was redirected to the sibling
 implementation, whose native result differed. The diagnostic evaluates one
 held call and records both requests. Reproduce the two sampler calls with
 `PYTHONPATH=training .venv-tinker/bin/python tools/universal_ir/bulk_packages/held_dispatch_probe.py --out runs/held-dispatch-probe`.
+
+## Sibling export routing
+
+Build the train-only routing interventions from the existing frozen package
+shards.
+
+```bash
+.venv-tinker/bin/python tools/universal_ir/bulk_packages/sibling_routes.py \
+  --out runs/ir-sibling-routing-final
+```
+
+Each intervention forwards one callable export to another implementation
+already present in the pinned package. The public method name, arguments,
+initial world, and submitted module names stay the same between the two
+Apply examples. Upstream source code supplies the sibling implementations
+and the native probes. The altered source is labeled as an intervention on
+the pinned revision. Native execution and the shared IR must agree on each
+arm. Every paired observation fails the opposite native oracle. The source
+transformation task must publish the full changed artifact through the
+ordinary Stage17 environment and reject the unchanged artifact.
+
+Where the upstream panel has multiple discriminating fixtures, the
+transformation verifier keeps a changed input separate from the Apply
+examples. Single-input routes still carry distinct private checks on
+preserved behaviors. The paired corpus has no String Convert or other held
+examples. The registry export carries the training shards and their verified
+license notices.
+
+[Routing qualification and Stage17 preflight](sibling-routing-observed.json)

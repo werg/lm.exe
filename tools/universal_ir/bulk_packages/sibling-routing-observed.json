@@ -1,0 +1,370 @@
+{
+  "apply_pairs": 11,
+  "apply_rows": 22,
+  "exports": {
+    "apply.jsonl": "97cac9b30ee5dfbe679aa1de390d25527d7e895d57c97372ada8d9f5caa35f1a",
+    "train.jsonl": "ec24387d2223b89e28bf42f49f67d1f7c68749a1a011c858254ddb0f914dcc1c"
+  },
+  "omitted": {},
+  "private_changed_inputs": 4,
+  "projects": [
+    "https://github.com/gozala/querystring",
+    "https://github.com/huynhsamha/js-convert-case",
+    "https://github.com/jonschlinkert/is-absolute",
+    "https://github.com/jprichardson/node-jsonfile",
+    "https://github.com/mattdesl/simplify-path"
+  ],
+  "qualified": {
+    "sibling-route/is-absolute/win32-to-posix": {
+      "artifact": {
+        "artifact_id": "sha256:ffc1156c2021e244840c6c64092cddb2a2e15b8b945e8a2e340128d25c411d4f",
+        "build_cmd": [],
+        "entry": "is-absolute/index.js.ir.json",
+        "kind": "runnable_repo",
+        "language": "lm.pseudo/1",
+        "run_interface": {
+          "exports": [
+            "commonjs"
+          ],
+          "kind": "pseudo_apply"
+        },
+        "tree_sha256": "40f2448b6a9146d5e9b2f0175b7f883b01e3d279630b40e2e68cf55323ee9276"
+      },
+      "changed_file": "is-absolute/index.js",
+      "changed_fixtures": 1,
+      "cross_play_rejected_both_directions": true,
+      "modules": 5,
+      "observations": [
+        {
+          "input_sha256": "d7218a933ce17a5d6dcdb10d2cde433a316900e05274c0bb740e80dff57c07b2",
+          "pair_id": "sibling-route/is-absolute/win32-to-posix/d7218a933ce17a5d",
+          "published": "38793319b2f8efa3cd8199769fade805a78499c003358f2597dacb3fd2b80c52",
+          "rerouted": "9c3b143d72a195be0e36561810e3d34a31314a61e0ca88582ca6553cc97c7a1a",
+          "world_changed": false
+        }
+      ],
+      "ordinary_transform_rejected_original": true,
+      "preserved_fixtures": 6,
+      "private_changed_fixtures": 0,
+      "source_manifest_sha256": "5787c79b6aaa4d3ddf16340eba94ba048c8a0d018d8c86a07763d3b02f39a2dd"
+    },
+    "sibling-route/js-convert-case/toCamelCase-to-toSnakeCase": {
+      "artifact": {
+        "artifact_id": "sha256:c781ba181620c41bc8b2d121dd2cc77225e51a73d47a2c0ab8f6467cc28b9e60",
+        "build_cmd": [],
+        "entry": "js-convert-case/index.js.ir.json",
+        "kind": "runnable_repo",
+        "language": "lm.pseudo/1",
+        "run_interface": {
+          "exports": [
+            "commonjs"
+          ],
+          "kind": "pseudo_apply"
+        },
+        "tree_sha256": "e69a4557deca661600f1d523e936129247348b887794afba008e930b42a7da54"
+      },
+      "changed_file": "js-convert-case/lib/index.js",
+      "changed_fixtures": 3,
+      "cross_play_rejected_both_directions": true,
+      "modules": 18,
+      "observations": [
+        {
+          "input_sha256": "8aab9d56e816222b15a38e85edb8f35bc67edfe68e9c9846fa27011f6f9e58f5",
+          "pair_id": "sibling-route/js-convert-case/toCamelCase-to-toSnakeCase/8aab9d56e816222b",
+          "published": "785778496ff03901c4a12b04bd39ef0b84926404d767daf19f4f2ca0c641ec2f",
+          "rerouted": "4152a6ef78cbc1806698526dc3d7396b5c54f9d17f6871f5abf6625e20c2368a",
+          "world_changed": false
+        },
+        {
+          "input_sha256": "bbc3c9ae649880dafc5eb85573788f250a826362b8cfb29116bb98274f9bb0e1",
+          "pair_id": "sibling-route/js-convert-case/toCamelCase-to-toSnakeCase/bbc3c9ae649880da",
+          "published": "d44a48970970d02f201cf50cb2d0da23afee30f10ee589d91503b8285e764e9d",
+          "rerouted": "02e91f93389316161a0e31379d553866b9aecb4a68d7586dd2000153b5fda36a",
+          "world_changed": false
+        }
+      ],
+      "ordinary_transform_rejected_original": true,
+      "preserved_fixtures": 2,
+      "private_changed_fixtures": 1,
+      "source_manifest_sha256": "a98e0d9338debeef016a89a3a93432989c0b4dd545bd1f0ad2f7378831adbc57"
+    },
+    "sibling-route/js-convert-case/toDotCase-to-toPathCase": {
+      "artifact": {
+        "artifact_id": "sha256:a98f809d219e9f97b0468d64ed6c7ed04048f983fa5dddd44be26493d61f3cc1",
+        "build_cmd": [],
+        "entry": "js-convert-case/index.js.ir.json",
+        "kind": "runnable_repo",
+        "language": "lm.pseudo/1",
+        "run_interface": {
+          "exports": [
+            "commonjs"
+          ],
+          "kind": "pseudo_apply"
+        },
+        "tree_sha256": "6d7caf0d9f4c4a7374e347bcf99ca6c9b625562485abc77de89ab4561af99bb1"
+      },
+      "changed_file": "js-convert-case/lib/index.js",
+      "changed_fixtures": 3,
+      "cross_play_rejected_both_directions": true,
+      "modules": 18,
+      "observations": [
+        {
+          "input_sha256": "8f55d9b802e9c292c1579a50542d115478f88f92ff1c9c409affe2b0011ed499",
+          "pair_id": "sibling-route/js-convert-case/toDotCase-to-toPathCase/8f55d9b802e9c292",
+          "published": "65db84c2f82249e33a438733d7a80935cc73835e6c1080dfefd377a9448c3b76",
+          "rerouted": "c51a982bd83cddf42c33c2c92e3c3f28d4cbf3905dbb08bdb2997f7f3fea346a",
+          "world_changed": false
+        },
+        {
+          "input_sha256": "11c2bd733be29a6677b50569aba0984b76c01e5a427b5c420cbae4c74eb78000",
+          "pair_id": "sibling-route/js-convert-case/toDotCase-to-toPathCase/11c2bd733be29a66",
+          "published": "8444d1b233b52eb2dadcaa45de6fcb7b8344b0c0d7ff36a0d919481726080fd6",
+          "rerouted": "19b69fa29c5a2c9ca16ad6809b9a4b2f326bac6f13988563c715a28433755dfa",
+          "world_changed": false
+        }
+      ],
+      "ordinary_transform_rejected_original": true,
+      "preserved_fixtures": 2,
+      "private_changed_fixtures": 1,
+      "source_manifest_sha256": "a98e0d9338debeef016a89a3a93432989c0b4dd545bd1f0ad2f7378831adbc57"
+    },
+    "sibling-route/js-convert-case/toSnakeCase-to-toHeaderCase": {
+      "artifact": {
+        "artifact_id": "sha256:c3a843e9e1bd92c3c80db29dc0934b4e9792bde01c3504cbf52f68bb559ff378",
+        "build_cmd": [],
+        "entry": "js-convert-case/index.js.ir.json",
+        "kind": "runnable_repo",
+        "language": "lm.pseudo/1",
+        "run_interface": {
+          "exports": [
+            "commonjs"
+          ],
+          "kind": "pseudo_apply"
+        },
+        "tree_sha256": "46f088a14beecede18e7c724821e9b21adbaef54a3757bea6e051f0c25922945"
+      },
+      "changed_file": "js-convert-case/lib/index.js",
+      "changed_fixtures": 3,
+      "cross_play_rejected_both_directions": true,
+      "modules": 18,
+      "observations": [
+        {
+          "input_sha256": "aba0680338cfdeedd2724dd50826101d024f37070d36a6cadd02bc4644b86fd6",
+          "pair_id": "sibling-route/js-convert-case/toSnakeCase-to-toHeaderCase/aba0680338cfdeed",
+          "published": "4152a6ef78cbc1806698526dc3d7396b5c54f9d17f6871f5abf6625e20c2368a",
+          "rerouted": "c55dee4f96e1dcb60251545ec861deb11db01095ab1cd4a53ca5ce910e5db0ad",
+          "world_changed": false
+        },
+        {
+          "input_sha256": "3b10c02b5c905da1f846574bb978ec80b55c2b9c7b0db898bf7deadc1aecb5f7",
+          "pair_id": "sibling-route/js-convert-case/toSnakeCase-to-toHeaderCase/3b10c02b5c905da1",
+          "published": "02e91f93389316161a0e31379d553866b9aecb4a68d7586dd2000153b5fda36a",
+          "rerouted": "a6527056c8f00ed5630bd0a455c7535a551455adcf26b66d9df922c8545dd87f",
+          "world_changed": false
+        }
+      ],
+      "ordinary_transform_rejected_original": true,
+      "preserved_fixtures": 2,
+      "private_changed_fixtures": 1,
+      "source_manifest_sha256": "a98e0d9338debeef016a89a3a93432989c0b4dd545bd1f0ad2f7378831adbc57"
+    },
+    "sibling-route/package-to-ir-jsonfile/writeFileSync-to-readFileSync": {
+      "artifact": {
+        "artifact_id": "sha256:ac91f57f129c8966edc235312145a563599164c9c89a6d0dd2a1b68ff9657a25",
+        "build_cmd": [],
+        "entry": "jsonfile/index.js.ir.json",
+        "kind": "runnable_repo",
+        "language": "lm.pseudo/1",
+        "run_interface": {
+          "exports": [
+            "commonjs"
+          ],
+          "kind": "pseudo_apply"
+        },
+        "tree_sha256": "1ccff66212b27be8e6766c667547a21bbe8ab8d4877fc84b83bcfa2e6bd3b1af"
+      },
+      "changed_file": "jsonfile/index.js",
+      "changed_fixtures": 3,
+      "cross_play_rejected_both_directions": true,
+      "modules": 2,
+      "observations": [
+        {
+          "input_sha256": "4925acfdb2fae76d5da05bda7b419acb0ce2ab4bdb1900ae35e54ba63c7b166b",
+          "pair_id": "sibling-route/package-to-ir-jsonfile/writeFileSync-to-readFileSync/4925acfdb2fae76d",
+          "published": "4115e2816c38bca709dafffbe59ac43e31a103c41b92ecfaff4ca784f8751454",
+          "rerouted": "9124b8157910efb650869b1296eca646c5d426de5506b76f0cff8ef64dce9437",
+          "world_changed": true
+        },
+        {
+          "input_sha256": "4fc7d2801120564a3370125b1547772dadcd1c9130b2fe95e318def5cdf4e821",
+          "pair_id": "sibling-route/package-to-ir-jsonfile/writeFileSync-to-readFileSync/4fc7d2801120564a",
+          "published": "8ee67087365fd3d94b8d761992e5b96ab78d2992ca5383a35e2df9810f31ea59",
+          "rerouted": "7b3a4e07f9424145d8c03fc2f6315118282eb73012de9d29b6a481aeb06e74eb",
+          "world_changed": false
+        }
+      ],
+      "ordinary_transform_rejected_original": true,
+      "preserved_fixtures": 2,
+      "private_changed_fixtures": 1,
+      "source_manifest_sha256": "534396ab22d9723de43afcd445d293a0809f9ab3d9e7b551a028c6702dd4ae1d"
+    },
+    "sibling-route/querystring/stringify-to-parse": {
+      "artifact": {
+        "artifact_id": "sha256:26b4856bb4a6b1492f79ae00fc99c884c8ed9e8bdfca1046cf74316dc2ac259a",
+        "build_cmd": [],
+        "entry": "querystring/index.js.ir.json",
+        "kind": "runnable_repo",
+        "language": "lm.pseudo/1",
+        "run_interface": {
+          "exports": [
+            "commonjs"
+          ],
+          "kind": "pseudo_apply"
+        },
+        "tree_sha256": "e067432c0db23ba728c9de2ea56f8cab8902c7d652b2e6355d835f4312fa7688"
+      },
+      "changed_file": "querystring/index.js",
+      "changed_fixtures": 1,
+      "cross_play_rejected_both_directions": true,
+      "modules": 3,
+      "observations": [
+        {
+          "input_sha256": "7e51c3938adf14017dfaa6c1b14879bbb23a7bd521286563bf25cad42f4508bf",
+          "pair_id": "sibling-route/querystring/stringify-to-parse/7e51c3938adf1401",
+          "published": "a065a375a3875c04b862fc49792b0a46fa718cc95af6691d6415a16b9f6a740e",
+          "rerouted": "46eedf9ae30dfeb8b4195c80389d455afecaeaeeeb74d3b3b70163486af38602",
+          "world_changed": false
+        }
+      ],
+      "ordinary_transform_rejected_original": true,
+      "preserved_fixtures": 1,
+      "private_changed_fixtures": 0,
+      "source_manifest_sha256": "e55c1373e43c98ce3b8aa3a9da93fc05eea2a036adba9f36ad5242d446fecb73"
+    },
+    "sibling-route/simplify-path/radialDistance-to-douglasPeucker": {
+      "artifact": {
+        "artifact_id": "sha256:1cabcf571b6c840a1811aaa8b01107d795b545c79307497b22006f313c18f7a1",
+        "build_cmd": [],
+        "entry": "simplify-path/index.js.ir.json",
+        "kind": "runnable_repo",
+        "language": "lm.pseudo/1",
+        "run_interface": {
+          "exports": [
+            "commonjs"
+          ],
+          "kind": "pseudo_apply"
+        },
+        "tree_sha256": "37dc300b7040fb3ef9a594eb720abb7e3f656c7c71c9e2046946f253c8890ead"
+      },
+      "changed_file": "simplify-path/index.js",
+      "changed_fixtures": 1,
+      "cross_play_rejected_both_directions": true,
+      "modules": 3,
+      "observations": [
+        {
+          "input_sha256": "0581abb0876e53aec631044e2345695f200e6cc8e1b28e2214dce6147eec31fe",
+          "pair_id": "sibling-route/simplify-path/radialDistance-to-douglasPeucker/0581abb0876e53ae",
+          "published": "00fa34c7361c32cd5e9564650ba14bd2e30d8f11f9debeeb77ad5171f487b1a1",
+          "rerouted": "9b7ce94ae9c3768eb071bc644348a8ce9b814defc4fefcd6ff2c3dcbba2ed9f0",
+          "world_changed": false
+        }
+      ],
+      "ordinary_transform_rejected_original": true,
+      "preserved_fixtures": 2,
+      "private_changed_fixtures": 0,
+      "source_manifest_sha256": "4a048735f83d7d95e25bcdd05acf13a379ad392afdf9b40ef1ddf1d7c5b1e80e"
+    }
+  },
+  "stage17": {
+    "apply_pairs": 11,
+    "max_apply_prompt_tokens": 16640,
+    "notices_verified": 10,
+    "private_inputs_exposed_in_apply": 0,
+    "train_only": true,
+    "train_transform_rows": 7
+  },
+  "supporting_notices": [
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "RyanZim/universalify",
+      "revision": "ab4b5cd7e962c4915da68bdf0e5b8f9aa677f8f6",
+      "runs_copy": "ir-sibling-routing-final/notices/3fda5977c0904e226190b4e21d64340c1731e2142d6fe5f3dee0090a216b8b63",
+      "sha256": "3fda5977c0904e226190b4e21d64340c1731e2142d6fe5f3dee0090a216b8b63"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "gozala/querystring",
+      "revision": "2875f763cc23add72c7c848e0c5779fa3a08516e",
+      "runs_copy": "ir-sibling-routing-final/notices/0e46887a2bda65f076865875685424359794da3b4367ed0c9807a38d315ca69a",
+      "sha256": "0e46887a2bda65f076865875685424359794da3b4367ed0c9807a38d315ca69a"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "huynhsamha/js-convert-case",
+      "revision": "ae9c9ffc0c1d73d05500dd214e683b95f516f1b0",
+      "runs_copy": "ir-sibling-routing-final/notices/3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "jonschlinkert/is-absolute",
+      "revision": "7291e9c5f0960a7d80ffe8101163d4b996856641",
+      "runs_copy": "ir-sibling-routing-final/notices/d8057d0f3e353da15ea3b6c336d7b4d576eff4e40e7ecddc8650adfcafcb1e5d",
+      "sha256": "d8057d0f3e353da15ea3b6c336d7b4d576eff4e40e7ecddc8650adfcafcb1e5d"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "jonschlinkert/is-relative",
+      "revision": "6669a85224dbab415bc9c9585e7d54bb9f14853e",
+      "runs_copy": "ir-sibling-routing-final/notices/4cd903859549d4b20b571041f96dfae1136ed079c476126268f9d7cc1b611150",
+      "sha256": "4cd903859549d4b20b571041f96dfae1136ed079c476126268f9d7cc1b611150"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "jonschlinkert/is-unc-path",
+      "revision": "106eaee0636cd2cb65e9688b01e177b98aa158ce",
+      "runs_copy": "ir-sibling-routing-final/notices/4922620a5741e9d1bb43dde132021a982ae7c545eed1c6e00b555d6fe978005f",
+      "sha256": "4922620a5741e9d1bb43dde132021a982ae7c545eed1c6e00b555d6fe978005f"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "jonschlinkert/is-windows",
+      "revision": "4dcfff4ed9e36ad761a1a24d3899c832382d7254",
+      "runs_copy": "ir-sibling-routing-final/notices/6b8eac57398e657431675649c722902adbbd3058e3af382f6bc4fd1c05325df6",
+      "sha256": "6b8eac57398e657431675649c722902adbbd3058e3af382f6bc4fd1c05325df6"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "jprichardson/node-jsonfile",
+      "revision": "5f647af41a77b8283927bb5872ab99dbf8e35dbc",
+      "runs_copy": "ir-sibling-routing-final/notices/a9801fb52ba22ef808682a094da8a7a480584b7ed0dfd0d888ab543616335031",
+      "sha256": "a9801fb52ba22ef808682a094da8a7a480584b7ed0dfd0d888ab543616335031"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE.md",
+      "repo": "mattdesl/simplify-path",
+      "revision": "daabbaedf8456afd84948e123cc56c408d8017d6",
+      "runs_copy": "ir-sibling-routing-final/notices/e497587385527bf60013bc0620230621fe1df716023e200e537c3a52cc83b4b5",
+      "sha256": "e497587385527bf60013bc0620230621fe1df716023e200e537c3a52cc83b4b5"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "regexhq/unc-path-regex",
+      "revision": "8962715152d8438fac975f90ac218017b41fea20",
+      "runs_copy": "ir-sibling-routing-final/notices/0798f37cff4a3f438c071316e41f94ffe110116a313ab0fc4f8caa07218f1f0f",
+      "sha256": "0798f37cff4a3f438c071316e41f94ffe110116a313ab0fc4f8caa07218f1f0f"
+    }
+  ],
+  "transform_rows": 7,
+  "world_changing_apply_pairs": 1
+}
