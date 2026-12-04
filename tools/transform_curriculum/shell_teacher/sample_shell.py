@@ -10,6 +10,7 @@ import subprocess
 import sys
 
 from record import ROOT, save
+from paged_prompt import DEFAULT_CONTEXT, DEFAULT_PROMPT_BUDGET, PagedPrompt, limits
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 RECORDER = Path(__file__).with_name("record.py")
@@ -119,6 +120,7 @@ def learn(args, session):
         protocol["step_tokens"] = step_tokens
     if args.paged_writing_context:
         protocol["source_context"] = "paged"
+        protocol["paged_prompt"] = limits(args)
     from turn_extension import bind_protocol, continuation_caps
     boundary = bind_protocol(session, protocol, allow=getattr(args, "extend_turns", False))
     caps = continuation_caps(session, boundary, protocol["tokens"])
@@ -128,8 +130,11 @@ def learn(args, session):
                       "--instruction", args.instruction, *(["--expose-public-worlds"] if args.expose_public_worlds else []))
         if init.returncode:
             raise ValueError(init.stderr.decode()[-1500:])
-    if bool(json.loads((session / "state.json").read_bytes()).get("paged_writing_context")) != args.paged_writing_context:
+    initial_state = json.loads((session / "state.json").read_bytes())
+    if bool(initial_state.get("paged_writing_context")) != args.paged_writing_context:
         raise ValueError("the recorder was initialized with a different context mode")
+    if args.paged_writing_context and initial_state["events"] and not (session / "model-00.private.json").exists():
+        raise ValueError("paged sampling requires a fresh recorder or its own saved conversation")
     summary = session / "teacher-result.json"
     if summary.exists() and json.loads(summary.read_bytes()).get("turns") == protocol["turns"]:
         return json.loads(summary.read_bytes())
@@ -140,21 +145,34 @@ def learn(args, session):
     renderer = renderers.get_renderer(model_info.get_recommended_renderer_name(model), tokenizer_utils.get_tokenizer(model))
     prefix = visible_prefix(renderer, 0)
     messages = [{"role": "user", "content": guide + "\n" + (session / "task.txt").read_text()}]
+
+    def render(history):
+        prompt = renderer.build_generation_prompt(history, effort=0)
+        return tinker.ModelInput.from_ints(prompt.to_ints() + prefix) if prefix else prompt
+
+    paged = PagedPrompt(session, messages[0], protocol["paged_prompt"], render) if args.paged_writing_context else None
     actions = []
     tokens = 0
     for i in range(args.turns):
+        continuation = None
         if i in boundary:
-            message = boundary[i]
+            continuation = boundary[i]
             if i in caps:
                 step_tokens = caps[i]
-                message += f" Each response has a {step_tokens}-token cap. Use small complete writes."
-            messages.append({"role": "user", "content": message})
-        prompt = renderer.build_generation_prompt(messages, effort=0)
-        if prefix:
-            prompt = tinker.ModelInput.from_ints(prompt.to_ints() + prefix)
-        budget = min(65536 - int(prompt.length) - 16, args.tokens - tokens)
-        if step_tokens is not None:
-            budget = min(budget, step_tokens)
+                continuation += f" Each response has a {step_tokens}-token cap. Use small complete writes."
+        if paged:
+            remaining = args.tokens - tokens
+            if remaining <= 0:
+                paged.stop = "generated_budget"
+                break
+            prompt, budget = paged.prepare(min(remaining, step_tokens or remaining), continuation)
+        else:
+            if continuation:
+                messages.append({"role": "user", "content": continuation})
+            prompt = render(messages)
+            budget = min(65536 - int(prompt.length) - 16, args.tokens - tokens)
+            if step_tokens is not None:
+                budget = min(budget, step_tokens)
         if budget <= 0:
             break
         saved = session / f"model-{i:02d}.private.json"
@@ -167,11 +185,19 @@ def learn(args, session):
             if issued.exists():
                 raise ValueError(f"unreconciled remote call for turn {i} (up to {budget} tokens); "
                                  "recover its response before reissuing")
-            save(issued, {"prompt_sha256": sha(prompt.to_ints()), "reserved_tokens": budget})
+            reservation = {"prompt_sha256": sha(prompt.to_ints()), "reserved_tokens": budget}
+            if paged:
+                reservation["prompt_tokens"] = int(prompt.length)
+            save(issued, reservation)
             sample = sample_turn(sampler, renderer, prompt, budget, prefix, 31 + i)
             save(saved, sample)
         tokens += sample["tokens"]
         turn = {"tokens": sample["tokens"], "stop": sample["stop_reason"], "prompt_sha256": sample["prompt_sha256"]}
+        if paged:
+            if sample["prompt_tokens"] != int(prompt.length):
+                raise ValueError(f"saved turn {i} differs from its metered public prompt length")
+            paged.charge(prompt)
+            turn.update(prompt_tokens=int(prompt.length), window=paged.handoffs)
         actions.append(turn)
         if sample["stop_reason"] in {"length", "max_tokens", "max_length"}:
             warning = chunk_feedback(step_tokens, budget, args.tokens - tokens)
@@ -181,8 +207,11 @@ def learn(args, session):
                      "visible_feedback": json.dumps(warning, ensure_ascii=False)}
             save(session / f"action-{i:02d}.json", reply)
             turn["action"] = reply["kind"]
-            messages.extend([{"role": "assistant", "content": sample["visible"]},
-                             {"role": "user", "content": visible_feedback(reply)}])
+            if paged:
+                paged.exchange(sample["visible"], visible_feedback(reply), paged.events)
+            else:
+                messages.extend([{"role": "assistant", "content": sample["visible"]},
+                                 {"role": "user", "content": visible_feedback(reply)}])
             continue
         request = shell_action(sample["visible"], paged=args.paged_writing_context)
         receipt = session / f"action-{i:02d}.json"
@@ -196,6 +225,8 @@ def learn(args, session):
                 before = json.loads(before_path.read_bytes())["events"]
             else:
                 save(before_path, {"events": before})
+            if paged and before != paged.events:
+                raise ValueError("paged recorder advanced outside the sampled conversation")
             if len(state["events"]) not in {before, before + 1}:
                 raise ValueError("concurrent changes to sampled shell session")
             if isinstance(request, dict) and set(request) == {"shell"} and isinstance(request["shell"], str):
@@ -253,10 +284,15 @@ def learn(args, session):
                 feedback = {"error": f"Expected {choices}."}
             reply = {"kind": kind, "feedback": feedback}
             reply["visible_feedback"] = json.dumps(feedback, ensure_ascii=False)
+            if paged:
+                reply["event_count"] = len(state["events"])
             save(receipt, reply)
         turn["action"] = reply["kind"]
-        messages.extend([{"role": "assistant", "content": sample["visible"]},
-                         {"role": "user", "content": visible_feedback(reply)}])
+        if paged:
+            paged.exchange(sample["visible"], visible_feedback(reply), reply["event_count"])
+        else:
+            messages.extend([{"role": "assistant", "content": sample["visible"]},
+                             {"role": "user", "content": visible_feedback(reply)}])
         if reply["feedback"].get("sealed"):
             break
     result = json.loads((session / "result.json").read_bytes()) if (session / "result.json").exists() else {}
@@ -264,6 +300,8 @@ def learn(args, session):
               "passed": bool(result.get("passed")), "native": result}
     if caps:
         output["continuation_response_caps"] = caps
+    if paged:
+        output.update(prompt_tokens_used=paged.prompt_tokens, handoffs=paged.handoffs, budget_stop=paged.stop)
     save(summary, output)
     return output
 
@@ -281,6 +319,8 @@ if __name__ == "__main__":
     cli.add_argument("--instruction", default="")
     cli.add_argument("--expose-public-worlds", action="store_true")
     cli.add_argument("--paged-writing-context", action="store_true")
+    cli.add_argument("--paged-context-tokens", type=int, default=DEFAULT_CONTEXT)
+    cli.add_argument("--paged-prompt-tokens", type=int, default=DEFAULT_PROMPT_BUDGET)
     args = cli.parse_args()
     args.session.mkdir(exist_ok=True, parents=True)
     with (args.session / "sampler.lock").open("a") as lock:
