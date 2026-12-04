@@ -1,0 +1,72 @@
+{
+  "archive_sha256": "be21025bedc0e67e4ff00adce8977634c228b60b33b4c058aa6a8c6fea164879",
+  "artifact": {
+    "artifact_id": "sha256:352fc1d74e16b63f40f6fdb3e1b6345578b976a7cc8afb1c98df921b20115f2d",
+    "build_cmd": [],
+    "entry": "main.js",
+    "kind": "runnable_repo",
+    "language": "javascript",
+    "run_interface": {
+      "exports": [
+        "program"
+      ],
+      "kind": "cli"
+    },
+    "tree_sha256": "4cef6a2a0c5e076730b09d664780535361ef173fa829eeb3afe7a94d8295d9dd"
+  },
+  "exports": {
+    "interactive": "eeebc6704d80f2e290033e8425cd22e1cdbbc868a62b56ea59322cec38e53b7d",
+    "teacher": "7eea741dccaa78daf9848b712c6e050a82a8d201fd83b5e9ba44628bef4f58b5"
+  },
+  "held": {
+    "RSQLite/datasets/array": {
+      "passed": true,
+      "reason": "ok"
+    },
+    "RSQLite/datasets/dump": {
+      "passed": true,
+      "reason": "ok"
+    },
+    "RSQLite/datasets/exclude": {
+      "passed": true,
+      "reason": "ok"
+    },
+    "RSQLite/datasets/exists": {
+      "passed": true,
+      "reason": "ok"
+    },
+    "RSQLite/datasets/load": {
+      "passed": true,
+      "reason": "ok"
+    },
+    "RSQLite/datasets/ndjson-file": {
+      "passed": true,
+      "reason": "ok"
+    },
+    "RSQLite/datasets/replace": {
+      "passed": true,
+      "reason": "ok"
+    },
+    "node-sqlite3/prepare/dump": {
+      "passed": true,
+      "reason": "ok"
+    }
+  },
+  "removed_module_controls": {
+    "dump.js": true,
+    "json.js": true,
+    "load.js": true,
+    "main.js": true,
+    "objects.js": true
+  },
+  "teacher": {
+    "private_fixture_count": 41,
+    "public_fixture_count": 5,
+    "shell_steps": 2,
+    "views": 2
+  },
+  "training": {
+    "interactive": 4,
+    "teacher": 2
+  }
+}

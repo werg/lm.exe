@@ -1,0 +1,125 @@
+[
+  {
+    "repo": "https://github.com/xerial/sqlite-jdbc",
+    "revision": "6c0d4a2aef273257d3d15d4ab06a36393702f64b",
+    "license": "Apache-2.0",
+    "notices": [
+      "LICENSE",
+      "LICENSE.zentus"
+    ],
+    "files": [
+      {
+        "path": "src/test/resources/org/sqlite/attach_test.db",
+        "sha": "6206f5e9f2d99220f8d157e7bbc4d9be27501cf6",
+        "size": 10240
+      },
+      {
+        "path": "src/test/resources/org/sqlite/sample.db",
+        "sha": "6206f5e9f2d99220f8d157e7bbc4d9be27501cf6",
+        "size": 10240
+      }
+    ],
+    "split": "train"
+  },
+  {
+    "repo": "https://github.com/sql-js/sql.js",
+    "revision": "848ebd0a420191143abb45feba5cae2f8043d96a",
+    "license": "MIT",
+    "notices": [
+      "LICENSE"
+    ],
+    "files": [
+      {
+        "path": "test/test.sqlite",
+        "sha": "6ea96554ccedab8bcb1e2e99675a0b524385e10d",
+        "size": 3072
+      }
+    ],
+    "split": "train"
+  },
+  {
+    "repo": "https://github.com/apollographql/apollo-kotlin",
+    "revision": "ce7030fd385fda06d9f74d9f914ffbc728d89668",
+    "license": "MIT",
+    "notices": [
+      "LICENSE"
+    ],
+    "files": [
+      {
+        "path": "libraries/apollo-normalized-cache-sqlite/sqldelight/json/schema/1.db",
+        "sha": "f31271f52cd133eb5814aa063e7d86ed4f672c00",
+        "size": 16384
+      }
+    ],
+    "split": "train"
+  },
+  {
+    "repo": "https://github.com/sqlitebrowser/dbhub.io",
+    "revision": "8772d81304a4c08fb704392bc2c8afd8cb96da37",
+    "license": "AGPL-3.0",
+    "notices": [
+      "LICENSE"
+    ],
+    "files": [
+      {
+        "path": "cypress/test_data/Join Testing with index.sqlite",
+        "sha": "0e7d698ff8b0726cb386af1c64e953ce7f1e5c86",
+        "size": 16384
+      }
+    ],
+    "split": "train"
+  },
+  {
+    "repo": "https://github.com/mapbox/node-sqlite3",
+    "revision": "b0e3ed20eb31e2295aec66553fbe0501106addf0",
+    "license": "BSD-3-Clause",
+    "notices": [
+      "LICENSE"
+    ],
+    "files": [
+      {
+        "path": "test/support/prepare.db",
+        "sha": "660234cc0968ad2e2bd701e0abe862deab898d8f",
+        "size": 161792
+      }
+    ],
+    "split": "dev"
+  },
+  {
+    "repo": "https://github.com/r-dbi/RSQLite",
+    "revision": "56104f203258648a45e841d48c8540e8563619bd",
+    "license": "LGPL-2.1",
+    "notices": [
+      "LICENSE.md"
+    ],
+    "files": [
+      {
+        "path": "inst/db/datasets.sqlite",
+        "sha": "a63cb4a7ce50c5924d22cfb47cb92ab40c5e0c70",
+        "size": 193536
+      }
+    ],
+    "split": "dev"
+  },
+  {
+    "repo": "https://github.com/tursodatabase/libsql",
+    "revision": "a1d031cb602fedefbcf55c568e98e998a2274400",
+    "license": "MIT",
+    "notices": [
+      "LICENSE.md"
+    ],
+    "files": [
+      {
+        "path": "libsql/tests/template.db",
+        "sha": "c88900f44b08833bdc0dc131942a4003e8820ff8",
+        "size": 8192
+      },
+      {
+        "path": "libsql/tests/test.db",
+        "sha": "2f7025a6d29b913278ac159ddc37a526af91faa9",
+        "size": 12288
+      }
+    ],
+    "split": "train"
+  }
+]
