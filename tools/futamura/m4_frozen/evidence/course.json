@@ -1,0 +1,71 @@
+{
+  "exports": {
+    "dev": "e7c026b01bd98dfcf7a406bc8dd5513c27a870861691655f53bc80871a21f392",
+    "train": "177b75e04730b7bb6c17561103e120b9134ac58a6c07ede1925e849a917e3ff5"
+  },
+  "native_macros": 10,
+  "native_receipt_sha256": "798c8a85762f6c17b19a042e8482d0b00a63cbad0cd42ee85134e3783917dbc5",
+  "notice_sha256": {
+    "COPYING.EXCEPTION": "1f1cde9fb68b9b3cff18c420894bec5bd4defacd700b7d13df54a887301e5350",
+    "COPYINGv3": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+  },
+  "reference_grade": {
+    "candidate_sha256": "fdaeab0d8dcf3dff6985ac84cf9d38cf6829b74a1acf310df87be5ebf3d83c6c",
+    "cases": [
+      {
+        "passed": true,
+        "status_matches": true,
+        "tree_matches": true
+      },
+      {
+        "passed": true,
+        "status_matches": true,
+        "tree_matches": true
+      },
+      {
+        "passed": true,
+        "status_matches": true,
+        "tree_matches": true
+      }
+    ],
+    "passed": true
+  },
+  "rows": {
+    "dev": 6,
+    "train": 9
+  },
+  "shell_worlds": 8,
+  "snapshot_bytes": {
+    "shell": 74858,
+    "sugar": 30939,
+    "wrong-empty": 966
+  },
+  "wrong_grade": {
+    "candidate_sha256": "72d5ff60041a656940bcb5c0245031863b8362d99b04a6882bca12ca2e307e66",
+    "cases": [
+      {
+        "passed": false,
+        "status_matches": true,
+        "tree_matches": false
+      },
+      {
+        "passed": false,
+        "status_matches": false,
+        "tree_matches": false
+      },
+      {
+        "passed": false,
+        "status_matches": true,
+        "tree_matches": false
+      }
+    ],
+    "passed": false
+  },
+  "wrong_guest_control": {
+    "reference": "shell/mkdir",
+    "return_matches": true,
+    "substitution": "shell/catfile",
+    "tree_matches": false
+  },
+  "wrong_snapshot_rejections": 10
+}

@@ -121,3 +121,7 @@ The separate weval substrate implements F1 over three Lua bitwise kernels from P
 `lm.mix` executes as a shared IR module and accepts that same executable representation as its subject. One archived shared-IR compiler generator produced compilers for the original cogen Scheme interpreter port, the independent Mixwell interpreter port, and the previously sampled Stage58 JSON Pointer interpreter. Across 46 native observations, the three projection routes produced 138 matching target executions. The Pointer continuation uses two Twilio references and three complete upstream documents. [Shared IR replay, exact artifacts, and coverage boundary](../tools/futamura/lm_mix/README.md)
 
 Memoized shared-IR lowering reproduces the same 180 native observations at a 4,096-call budget. The imported cogen List Takeuchi residual reaches all 15 native results, up from 12 at the same higher budget. [Shared-IR replay and budgets](../tools/futamura/blind/README.md#bounded-memoization-in-the-shared-ir)
+
+## Frozen macro libraries and native shell worlds
+
+GNU M4 freezes the pinned Autoconf M4sugar and M4sh library closures. The five authored M4sugar cases preserve stdout and diagnostics, and the five M4sh guests emit the identical shell bytes. Running those scripts preserves eight native filesystem worlds. The wrong runnable shell control returns success while omitting the required directories. [Macro expansion, size, timing, and course receipts](../tools/futamura/m4_frozen/README.md)
