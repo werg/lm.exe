@@ -1,0 +1,21 @@
+{
+  "exports": {
+    "dev": "b948f901a3944d2b9405bd8b0dc969582376a0941398edadebe29e2136f22e0d",
+    "dev.private": "7bf1356281b0e9d4de91b1d356ea9a7ee340ea159d53dbfa65cfba73ea901083",
+    "train": "217c75d79650260bbc6e8b68e8119e360e2dea716e521d8a2a757dc3784c24cd"
+  },
+  "held_boards": 2,
+  "held_prompts": 4,
+  "native_routes": [
+    "ALPACA",
+    "yoob Circute JavaScript",
+    "yackx Wireworld Python"
+  ],
+  "rows": 6,
+  "train_boards": 3,
+  "trainer": {
+    "datums": 6,
+    "max_context_tokens": 3370,
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+  }
+}

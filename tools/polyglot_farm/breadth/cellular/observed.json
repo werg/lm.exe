@@ -1,0 +1,77 @@
+{
+  "dev_prompts": 28,
+  "distinct_programs": {
+    "dev": 7,
+    "train": 25
+  },
+  "excluded": [],
+  "exports": {
+    "artifacts": "ee71cb8c23f7eacb8ff069617535477c3ee211cf9a6bc44349759d32062f41c2",
+    "dev": "19f4cd54cab4e2c0dcac462e173d46ce6ee683c0420e688b4f69785bfb66b07c",
+    "dev_private": "f9eb91fad3313a6ff90081045c607a587824d82a4676ccba0201dfbf66b4937b",
+    "train": "766039f521232ae39ecee3109da63347424d7c5882106dfd41fccf3600ed0b4b"
+  },
+  "families": [
+    "Circute",
+    "REDGREEN",
+    "Conway Life",
+    "Wireworld"
+  ],
+  "pins": {
+    "ALPACA": {
+      "license": "upstream BSD-compatible licenses",
+      "repo": "catseye/ALPACA",
+      "revision": "4a2fd5ff09df1c0160f212da9223f8cfe97bcbdb",
+      "sha256": "791717b9bca378c928e185d782fcc1b066a86196e5cf205f1a132cb00b4fc903"
+    },
+    "Circute": {
+      "license": "BSD-3-Clause",
+      "repo": "catseye/Circute",
+      "revision": "162adcd67e220626d3a37d1bdade92103577db31",
+      "sha256": "46f564e76b441d9e27d34039a620e62db090bed75ba0d0f03b0c43ae7927cd28"
+    },
+    "REDGREEN": {
+      "license": "BSD-3-Clause",
+      "repo": "catseye/REDGREEN",
+      "revision": "1b9a6f29d94d413fb598ccea67cf851613f22e0a",
+      "sha256": "f32fc19b9100ffa45c457ffc315395433c6ac7bc3e38aa28cc8aedacb12c4c8a"
+    },
+    "exercism": {
+      "license": "MIT",
+      "repo": "exercism/problem-specifications",
+      "revision": "81954f93026566a011560c8ae3a9a58f18c6b0fd",
+      "sha256": "564d81b4e8fa0a816529287256d25d477106e540682003a718140eb7cf913601"
+    },
+    "wire": {
+      "license": "GPL-3.0",
+      "repo": "yackx/wireworld",
+      "revision": "308df4af1b7f33f6a1bef9f704361a0b356e18ed",
+      "sha256": "7c50cd9b85e2b7eebaea2b5618b402862b01d5a66befff8e41401ef3f14e471a"
+    }
+  },
+  "rows_per_form": {
+    "host": 54,
+    "pseudo": 54
+  },
+  "rows_per_language": {
+    "Circute": 30,
+    "Conway Life": 34,
+    "REDGREEN": 18,
+    "Wireworld": 26
+  },
+  "rows_per_mode": {
+    "interpreter_encode": 8,
+    "neural_guest_apply": 50,
+    "neural_interpreter_apply": 50
+  },
+  "train_rows": 108,
+  "trainer": {
+    "datums": 108,
+    "max_context_tokens": 11811,
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+  },
+  "wrong_grid_changes": {
+    "dev": 14,
+    "train": 42
+  }
+}
