@@ -72,3 +72,36 @@ python tools/repo-artifact.py --store runs/futamura-artifacts publish \
 
 From a restored checkout, `python3 run.py replay .` takes the same stage,
 subject and output arguments.
+
+## Stage17 supervision and held-out projection
+
+Use the training Python environment to export complete artifacts. The exporter
+checks artifact digests and measures the exact Inkling renderer context and
+trainable token counts. It rejects over-budget rows before writing the dataset.
+
+```bash
+python tools/futamura/export_supervision.py runs/futamura-similix \
+  runs/futamura-supervision
+```
+
+Add the resulting `train.jsonl` as a Stage17 SFT source. It contains four
+full-file completions covering the Mixwell and lazy-combinator F1 targets and
+F2 compilers. The byte-identical F3 compilers remain available in the evidence
+bundle. The separate `eval.jsonl` contains user prompts for MP F1, MP F2
+and construction of the F3 generator. It omits target text, runtime cases
+and observations. This split measures transfer between interpreters from
+the same upstream repository. The Similix implementation is shared context
+across the splits.
+
+The learned F1 comparison samples a gated checkpoint on the held-out MP
+prompt and runs its emitted file alongside the exact Similix F1 artifact.
+The sandboxed candidate receives the support runtime and primitive declarations.
+The trusted comparison matches the observed return values and complete MP store
+against the locally recorded interpreted reference across all four inputs.
+With `TINKER_API_KEY` set in the training environment, run:
+
+```bash
+python tools/futamura/sample_mp.py runs/futamura-supervision/eval.jsonl \
+  runs/eval-v17-tier3c-final-canary-gate/canary_gate.json runs/futamura-mp-sample
+python tools/futamura/grade_mp.py runs/futamura-similix runs/futamura-mp-sample
+```
