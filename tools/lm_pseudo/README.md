@@ -1,0 +1,14 @@
+# lm.pseudo executable subset
+
+This experiment lowers JavaScript source to a JSON-serializable `lm.pseudo/1` tree and interprets that tree without `eval` or source execution. `compile(source)` returns the IR; `instantiate(moduleMap, entry)` resolves CommonJS module names within the supplied map, caches initialized modules, and returns `{exports, stats}`. The interpreter supplies a fixed set of host values (`Math`, `Number`, `isFinite`, `Error`, and `TypeError`). The map is explicit; it does not resolve files or access Node's `require`. It is not a security sandbox: IR can invoke supplied host objects and mutate their properties.
+
+The supported scope is the synchronous, numeric CommonJS pattern used by the pinned modules below: literals, names, member access and assignment, calls, construction, function expressions with identifier parameters, basic arithmetic and comparisons, unary and short-circuit operators, conditionals, variable declarations, blocks, return, if, and throw. Unsupported AST nodes and operators fail during compilation. This is not a general JavaScript implementation: in particular, lexical block scope, declaration hoisting, temporal dead zones, full strict-mode semantics, `this`/`arguments` inside interpreted functions, loops, exceptions handlers, asynchronous execution, ES modules, and OS effects are not implemented. Acceptance by the compiler alone does not establish semantic equivalence for arbitrary programs using the supported nodes. The existing text-only `tools/ast-to-pseudocode.mjs` is independent of this executable format.
+
+The `%` operator has a guarded number/number specialization, counted in `stats.numericRemainder`; other operand types use JavaScript's normal coercing remainder operation. This is an operator specialization demonstration, not a measured speedup.
+
+## Reproduction and evidence
+
+Run `node --test tools/lm_pseudo/core.test.mjs` and `node tools/lm_pseudo/compare.mjs` from the repository root. The comparison loads the exact vendored upstream sources in Node's CommonJS loader and separately compiles both to IR, JSON-round-trips the IR, and runs its interpreter. It checks flat returns or error name and message for 21 selected numeric, string, and coercion inputs. On 2026-12-04 all 21 matched and 13 numeric remainder specializations ran. This is a narrow differential check, not a claim about all JavaScript inputs or side effects. No training data or benchmark corpus is generated.
+
+- [is-odd index.js, a80ee0d831a8ee69f1fad5b4673491847975eb26](https://github.com/jonschlinkert/is-odd/blob/a80ee0d831a8ee69f1fad5b4673491847975eb26/index.js), MIT license in `fixtures/is-odd/LICENSE`.
+- [is-number index.js, 98e8ff1da1a89f93d1397a24d7413ed15421c139](https://github.com/jonschlinkert/is-number/blob/98e8ff1da1a89f93d1397a24d7413ed15421c139/index.js), MIT license in `fixtures/is-number/LICENSE`.
