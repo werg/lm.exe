@@ -2172,6 +2172,8 @@ def run_stage17b_unified_rl(
                                 hmsgs = hydrate_multimodal_messages(env.messages, repo_root=_REPO_ROOT, training=False)
                                 pmi = renderer.build_generation_prompt(hmsgs, effort=cfg.effort)
                                 avail = cfg.max_ctx - int(pmi.length) - 16
+                                if avail < cfg.max_tokens and env_kind == "large_repo_loop" and env.compact_for_budget():
+                                    continue
                                 if avail < 512:
                                     any_trunc = True
                                     break

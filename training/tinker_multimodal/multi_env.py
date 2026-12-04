@@ -138,6 +138,7 @@ def create_interactive_env(
     max_turns: int | None = None,
     obs_role: str = "tool",
     file_prefix: str | None = None,
+    repo_context: str = "stored",
 ) -> Any:
     """Instantiate the matching live multi-turn environment for `row`."""
     env_kind = classify_interactive_env(row)
@@ -155,7 +156,7 @@ def create_interactive_env(
             file_prefix=file_prefix,
         )
     if env_kind == "large_repo_loop":
-        return LargeRepoExecLoopEnv(row, max_turns=max_turns or 8, obs_role=obs_role)
+        return LargeRepoExecLoopEnv(row, artifact_dir=artifact_dir, max_turns=max_turns or 8, obs_role=obs_role, repo_context=repo_context)
     if env_kind == "browser_ui_loop":
         return BrowserUiLoopEnv(
             row,

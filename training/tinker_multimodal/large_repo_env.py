@@ -30,7 +30,7 @@ from __future__ import annotations
 
 import base64
 import copy
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 import fnmatch
 import gzip
 import hashlib
@@ -48,6 +48,7 @@ import tempfile
 import time
 from typing import Any
 
+from . import repo_snapshot
 from .visual_loop import (
     TOOL_CALL_CLOSE,
     TOOL_CALL_OPEN,
@@ -71,9 +72,26 @@ ALLOWED_LARGE_REPO_TOOLS: tuple[str, ...] = (
     "repo.read",
     "repo.edit",
     "repo.run_test",
+    "context.handover",
     "artifact.inspect",
     "artifact.slice",
 )
+
+REPO_NAVIGATION = (
+    "Use repo.list with offset=next_offset to page. For large sources use repo.read with mode "
+    "imports or outline, then read the indicated lines. For exact text use mode=file with "
+    "maxBytes and repeat the same request with cursor=nextCursor. For binary files use "
+    "artifact.slice with encoding=base64 and repeat with its nextCursor. "
+    "Use context.handover with {state: ...} to start a fresh conversation window on the same "
+    "workspace. Save unresolved interfaces, exact paths, cursors and next actions in state. "
+    "Batch up to 12 related views with repo.read {requests:[{path,mode},...]}."
+)
+
+_BUILD_FILES = frozenset({
+    "Makefile", "CMakeLists.txt", "Cargo.toml", "go.mod", "package.json", "pyproject.toml",
+    "setup.py", "setup.cfg", "Gemfile", "pom.xml", "build.gradle", "composer.json",
+    "meson.build", "BUILD.bazel", "dune-project", "mix.exs", "flake.nix",
+})
 
 _SKIP_DIRS: frozenset[str] = frozenset({
     ".git",
@@ -308,6 +326,8 @@ def _safe_extract_tar_gz(archive_path: Path, dest_dir: Path, *, strip_components
     """Safely extract a `.tar.gz` / `.tgz` / `.tar` archive into `dest_dir` with traversal checks."""
     dest_dir.mkdir(parents=True, exist_ok=True)
     extracted = 0
+    links = []
+    directory_modes = []
     with tarfile.open(archive_path, mode="r:*") as tf:
         for member in tf.getmembers():
             raw_name = member.name.replace("\\", "/")
@@ -322,11 +342,14 @@ def _safe_extract_tar_gz(archive_path: Path, dest_dir: Path, *, strip_components
                 continue
             if any(p == ".." for p in parts) or raw_name.startswith("/"):
                 raise ValueError(f"unsafe_tar_member_path:{member.name!r}")
-            if member.issym() or member.islnk() or member.isdev() or member.isfifo():
+            if not (member.isdir() or member.isfile() or member.issym() or member.islnk()):
                 raise ValueError(f"unsafe_tar_member_type:{member.name!r}")
             rel_posix = "/".join(parts)
             target_path, _ = _safe_resolve_path(dest_dir, rel_posix)
-            if member.isdir():
+            if member.issym() or member.islnk():
+                links.append((target_path, member))
+            elif member.isdir():
+                directory_modes.append((target_path, member.mode & 0o777))
                 target_path.mkdir(parents=True, exist_ok=True)
             elif member.isfile():
                 target_path.parent.mkdir(parents=True, exist_ok=True)
@@ -335,7 +358,36 @@ def _safe_extract_tar_gz(archive_path: Path, dest_dir: Path, *, strip_components
                     continue
                 with src, target_path.open("wb") as out_f:
                     shutil.copyfileobj(src, out_f)
+                target_path.chmod(member.mode & 0o777)
                 extracted += 1
+    # Extract regular files before links so no member writes through an alias.
+    link_paths = {path for path, _ in links}
+    if any(link_paths.intersection(path.parents) for path in link_paths):
+        raise ValueError("archive link nested under another link")
+    for target, member in links:
+        link = PurePosixPath(member.linkname)
+        if link.is_absolute() or not link.parts:
+            raise ValueError(f"unsafe_tar_link:{member.name!r}")
+        if member.islnk():
+            rel = "/".join(link.parts[strip_components:])
+            source, _ = _safe_resolve_path(dest_dir, rel)
+            if not source.is_file():
+                raise ValueError(f"missing_tar_hardlink_target:{rel}")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if member.issym():
+            target.symlink_to(member.linkname)
+        else:
+            os.link(source, target)
+        extracted += 1
+    # Validate completed chains, including indirect links and cycles.
+    for target, _ in links:
+        try:
+            if not target.resolve().is_relative_to(dest_dir.resolve()):
+                raise ValueError(f"unsafe_tar_link:{target.name}")
+        except RuntimeError as exc:
+            raise ValueError(f"cyclic_tar_link:{target.name}") from exc
+    for target, mode in sorted(directory_modes, key=lambda pair: len(pair[0].parts), reverse=True):
+        target.chmod(mode)
     return extracted
 
 
@@ -600,6 +652,7 @@ def build_compact_repo_tree(
         "total_bytes": total_bytes,
         "truncated": truncated,
     }
+    meta["build_files"] = [rel for rel, _ in all_files if PurePosixPath(rel).name in _BUILD_FILES][:24]
     return "\n".join(out_lines), meta
 
 
@@ -693,7 +746,11 @@ class LargeRepoExecLoopEnv:
         max_read_lines: int = 250,
         max_tree_files: int = 200,
         max_tree_chars: int = 8000,
+        repo_context: str = "stored",
     ) -> None:
+        if repo_context not in {"stored", "expanded", "inline"}:
+            raise ValueError(f"unknown repo_context: {repo_context}")
+        self.repo_context = repo_context
         self.row = copy.deepcopy(row)
         self.verifier: dict[str, Any] = dict(self.row.get("verifier") or {})
         self.artifact_dir = Path(artifact_dir) if artifact_dir is not None else None
@@ -713,6 +770,8 @@ class LargeRepoExecLoopEnv:
         self.forbid_test_edits: bool = bool(self.verifier.get("forbid_test_edits", True))
         # Secure-by-default: disable arbitrary model-supplied shell commands unless explicitly opted in
         # inside an OS-isolated sandbox!
+        self.isolate_tests = bool(self.verifier.get("isolate_test_commands",
+                                  sys.platform == "linux" and self.verifier.get("kind") == "wave41_large_repo_bugfix"))
         self.allow_custom_test_cmd: bool = bool(self.verifier.get("allow_custom_test_cmd", False))
 
         raw_targets = (
@@ -921,6 +980,8 @@ class LargeRepoExecLoopEnv:
             forbid_test_edits=self.forbid_test_edits,
         )
 
+        stored_contract = any("Large-repository interactive tools available" in str(m.get("content", ""))
+                              for m in base_msgs if m.get("role") == "user")
         for m in reversed(base_msgs):
             if m.get("role") == "user":
                 c = m.get("content")
@@ -943,6 +1004,30 @@ class LargeRepoExecLoopEnv:
                         c.append({"type": "text", "text": "\n\n" + "\n\n".join(additions)})
                 break
 
+        cmd, cwd, _, _ = self._resolve_test_command(hidden=False, override_cmd=None)
+        navigation = REPO_NAVIGATION
+        if self.tree_meta["build_files"]:
+            navigation += "\nBuild manifests: " + ", ".join(self.tree_meta["build_files"])
+        if cmd:
+            navigation += f"\nPublic test command in {cwd.relative_to(ws)}: {_clip_text(str(cmd), 500)}"
+        user = next(m for m in reversed(base_msgs) if m["role"] == "user")
+        if self.repo_context == "inline":
+            blocks = [rel + "\n" + path.read_text(errors="replace") for rel, path in _iter_workspace_files(ws)
+                      if not _is_binary_file(path)]
+            navigation += "\nComplete source files:\n" + "\n".join(blocks)
+        if not stored_contract or self.repo_context != "stored":
+            if isinstance(user["content"], list):
+                user["content"].append({"type": "text", "text": navigation})
+            else:
+                user["content"] += "\n\n" + navigation
+        self._initial_digest = self._workspace_digest() if self.artifact_dir is not None else None
+        self._initial_messages = copy.deepcopy(base_msgs)
+        self._saved_state = ""
+        self._compacted_turn = -1
+        self._context_resets = 0
+        self._last_test = None
+        self._read_calls = 0
+        self._read_bytes = 0
         self.messages = base_msgs
         return self.messages
 
@@ -980,6 +1065,9 @@ class LargeRepoExecLoopEnv:
             max_results = 80
         max_results = max(1, min(200, max_results))
 
+        offset = args.get("offset", 0)
+        if type(offset) is not int or offset < 0:
+            return {"ok": False, "error": "offset must be a nonnegative integer"}
         all_files = _iter_workspace_files(ws)
         matched: list[dict[str, Any]] = []
         total_matched = 0
@@ -987,7 +1075,7 @@ class LargeRepoExecLoopEnv:
             if not _matches_glob(rel, glob_pat):
                 continue
             total_matched += 1
-            if len(matched) < max_results:
+            if total_matched > offset and len(matched) < max_results:
                 n_lines, n_bytes = _count_file_lines_and_bytes(fp)
                 matched.append({"path": rel, "lines": n_lines, "bytes": n_bytes})
 
@@ -995,7 +1083,8 @@ class LargeRepoExecLoopEnv:
             "ok": True,
             "glob": glob_pat,
             "total_matched": total_matched,
-            "truncated": total_matched > len(matched),
+            "truncated": total_matched > offset + len(matched),
+            "next_offset": offset + len(matched) if total_matched > offset + len(matched) else None,
             "files": matched,
         }
 
@@ -1127,6 +1216,31 @@ class LargeRepoExecLoopEnv:
         }
 
     def _tool_read(self, args: dict[str, Any]) -> dict[str, Any]:
+        if "requests" not in args:
+            return self._read_one(args, self.max_output_chars)
+        requests = args["requests"]
+        if not isinstance(requests, list) or not requests or not all(isinstance(req, dict) for req in requests):
+            return {"ok": False, "error": "requests must be a nonempty array of file views"}
+        # Share the turn's byte allowance. Do not mark later requests as read
+        # until their observations can actually be delivered.
+        results = []
+        remaining = self.max_output_chars - 80
+        for req in requests[:12]:
+            if remaining < 256:
+                break
+            default_mode = "symbol" if req.get("symbol") else "file"
+            if any(k in req for k in ("startLine", "start_line", "endLine", "end_line")):
+                default_mode = "range"
+            page = self._read_one({"mode": default_mode, **req}, remaining - 64)
+            size = len(json.dumps(page, separators=(",", ":"), ensure_ascii=False).encode()) + 1
+            if size > remaining:
+                page = {"ok": False, "error": "request this view separately"}
+                size = len(json.dumps(page))
+            results.append(page)
+            remaining -= size
+        return {"ok": True, "results": results, "retryFrom": len(results) if len(results) < len(requests) else None}
+
+    def _read_one(self, args, budget):
         ws = self._require_ws()
         raw_path = str(args.get("path") or args.get("file") or "").strip()
         if not raw_path:
@@ -1138,7 +1252,50 @@ class LargeRepoExecLoopEnv:
         if not resolved.exists() or not resolved.is_file():
             return {"ok": False, "error": f"file_not_found:{rel}"}
         if _is_binary_file(resolved):
-            return {"ok": False, "error": f"binary_file_not_readable:{rel}"}
+            return {"ok": False, "error": f"binary_file_not_readable:{rel}", "use": "artifact.slice"}
+        mode = args.get("mode")
+        if mode is not None:
+            if mode not in ("file", "range", "symbol", "imports", "outline"):
+                return {"ok": False, "error": "supported modes: file, range, symbol, imports, outline"}
+            try:
+                source = resolved.read_bytes().decode("utf-8")
+            except UnicodeDecodeError:
+                return {"ok": False, "error": "non_utf8_file", "use": "artifact.slice"}
+            from tinker_py.codebase import serve_code_load
+            from tinker_multilang.codebase import serve_multilang_code_load
+
+            files = {rel: source}
+            if mode == "imports":
+                files = dict.fromkeys((path for path, _ in _iter_workspace_files(ws)), "")
+                files[rel] = source
+            suffix = resolved.suffix.lower()
+            request = {**args, "path": rel}
+            if mode != "file" and suffix in {".js", ".cjs", ".mjs", ".jsx", ".ts", ".cts", ".mts", ".tsx"}:
+                try:
+                    node = subprocess.run(
+                        ["node", str(REPO_ROOT / "tools/read-repo-js-view.mjs")],
+                        input=json.dumps({"files": files, "request": request, "maxResponseBytes": budget}),
+                        capture_output=True, text=True, timeout=15, check=True,
+                    )
+                    page = json.loads(node.stdout)
+                except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                    return {"ok": False, "error": f"JS index unavailable: {type(exc).__name__}", "use": "repo.search"}
+            elif mode in ("file", "range") or suffix == ".py":
+                page = serve_code_load(files, request, max_response_bytes=budget)[0]
+            elif suffix in {
+                ".c", ".h", ".cpp", ".cc", ".cxx", ".hpp", ".go", ".rs", ".sh", ".awk",
+                ".lua", ".java", ".pl", ".rb", ".php", ".sql", ".tcl", ".jq", ".zig",
+                ".rkt", ".hs", ".lean", ".dfy",
+            }:
+                page = serve_multilang_code_load(files, request, max_response_bytes=budget)[0]
+            else:
+                return {"ok": False, "error": "no structural index for this file", "use": "repo.search"}
+            if "error" in page:
+                return {"ok": False, **page}
+            self._read_files.add(rel)
+            if rel in self.target_files:
+                self._located_target = self._read_target = True
+            return {"ok": True, **page}
 
         try:
             start_line = int(args.get("start_line", 1))
@@ -1173,7 +1330,10 @@ class LargeRepoExecLoopEnv:
                 f"{idx:>{width}} | {lines[idx - 1]}"
                 for idx in range(start_line, actual_end + 1)
             ]
-            numbered = _clip_text("\n".join(rendered), max_chars=self.max_output_chars)
+            full = "\n".join(rendered)
+            numbered = _clip_text(full, max_chars=budget)
+            if numbered != full:
+                window_capped = True
 
         self._read_files.add(rel)
         if self.target_files:
@@ -1199,6 +1359,7 @@ class LargeRepoExecLoopEnv:
             "total_lines": total_lines,
             "truncated": window_capped or actual_end < total_lines,
             "content": numbered,
+            **({"hint": "Use mode=file for exact paged text."} if window_capped else {}),
         }
 
     def _normalize_edit_requests(self, args: dict[str, Any]) -> list[dict[str, Any]]:
@@ -1458,6 +1619,71 @@ class LargeRepoExecLoopEnv:
 
         return None, cwd, extra_env, timeout_s
 
+    def _go_test_cache(self, go):
+        # Warm only compiler-owned stdlib artifacts before the task timer starts.
+        # A fresh writable overlay per invocation keeps candidate cache writes private.
+        root = Path.home() / ".cache/lm-exe/go-test" / _sha256_file(go)
+        if root.is_dir():
+            return root
+        root.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=root.parent) as tmp:
+            cache = Path(tmp) / "cache"
+            env = {"HOME": tmp, "PATH": "/usr/bin:/bin", "GOCACHE": str(cache),
+                   "GOENV": "off", "GO111MODULE": "off", "GOWORK": "off", "GOPROXY": "off"}
+            subprocess.run([go, "build", "testing/internal/testdeps"], cwd=tmp, env=env,
+                           check=True, capture_output=True, timeout=120)
+            try:
+                cache.rename(root)
+            except OSError:
+                if not root.is_dir():
+                    raise
+        return root
+
+    def _isolated_command(self, cmd, cwd, extra_env, readonly_files):
+        """Mount only the toolchain, private scratch and this episode's checkout."""
+        ws = self._require_ws()
+        runner = shutil.which("bwrap")
+        if not runner:
+            raise FileNotFoundError("bubblewrap is required for the Linux isolated test runner")
+        args = [runner, "--unshare-all", "--die-with-parent", "--new-session",
+                "--ro-bind", "/usr", "/usr", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp"]
+        for name in ("bin", "sbin", "lib", "lib64"):
+            path = Path("/") / name
+            if path.is_symlink():
+                args.extend(["--symlink", os.readlink(path), str(path)])
+            elif path.exists():
+                args.extend(["--ro-bind", str(path), str(path)])
+        for root in ("/etc/alternatives", "/etc/ld.so.cache", "/nix/store"):
+            if Path(root).exists():
+                args.extend(["--ro-bind", root, root])
+        bins = ["/usr/bin", "/bin"]
+        seed = None
+        for tool in ("go", "ruby", "php", "node", "rustc", "cargo"):
+            exe = shutil.which(tool)
+            if not exe:
+                continue
+            binary = Path(exe).resolve()
+            if binary.is_relative_to("/nix/store"):
+                bins.insert(0, str(binary.parent))
+            elif tool == "go" and (binary.parent.parent / "src/runtime").is_dir():
+                goroot = str(binary.parent.parent)
+                args.extend(["--ro-bind", goroot, goroot])
+                bins.insert(0, str(binary.parent))
+            if tool == "go" and self.row.get("language") == "go":
+                seed = self._go_test_cache(binary)
+        args.extend(["--bind", str(ws), str(ws), "--chdir", str(cwd), "--clearenv"])
+        if seed:
+            args.extend(["--overlay-src", str(seed), "--tmp-overlay", "/tmp/go-build"])
+        for src, dst in readonly_files:
+            args.extend(["--ro-bind", str(src), str(dst)])
+        env = {"PATH": ":".join(bins), "HOME": "/tmp", "LC_ALL": "C.UTF-8",
+               "PYTHONPATH": str(ws), "PYTHONDONTWRITEBYTECODE": "1", **(extra_env or {})}
+        if seed:
+            env["GOCACHE"] = "/tmp/go-build"
+        for key, value in env.items():
+            args.extend(["--setenv", key, str(value)])
+        return [*args, "--", *(["/bin/sh", "-c", cmd] if isinstance(cmd, str) else cmd)]
+
     def _exec_command(
         self,
         cmd: str | list[str],
@@ -1465,11 +1691,16 @@ class LargeRepoExecLoopEnv:
         cwd: Path,
         extra_env: dict[str, Any] | None = None,
         timeout_s: float = 30.0,
+        readonly_files: tuple = (),
     ) -> dict[str, Any]:
         """Run a test/build command in its own process group with strict timeout and bounded output."""
         env = _build_sandbox_env(extra_env, workspace_dir=self.workspace_dir or cwd)
         use_shell = isinstance(cmd, str)
         display_cmd = cmd if isinstance(cmd, str) else " ".join(shlex.quote(str(x)) for x in cmd)
+        if self.isolate_tests:
+            cmd = self._isolated_command(cmd, cwd, extra_env, readonly_files)
+            use_shell = False
+            env = {"PATH": "/usr/bin:/bin"}
         t0 = time.monotonic()
 
         proc = subprocess.Popen(
@@ -1549,6 +1780,10 @@ class LargeRepoExecLoopEnv:
             res["error"] = tamper_reason
             return res
 
+        self._last_test = {k: res.get(k) for k in ("passed", "exit_code", "timed_out")}
+        self._last_test["turn"] = self.turn
+        if not res["passed"]:
+            self._last_test["diagnostic"] = (res["stderr"] or res["stdout"])[-640:]
         self._last_test_score = float(res["score"])
         if self._applied_valid_edit:
             self._best_test_score = max(self._best_test_score, float(res["score"]))
@@ -1625,6 +1860,8 @@ class LargeRepoExecLoopEnv:
                 "anti_cheat_violated": True,
             }
 
+        candidate_digest = self._workspace_digest()
+
         # 3) Authoritative public tests
         pub_cmd, pub_cwd, pub_env, pub_timeout = self._resolve_test_command(override_cmd=None, hidden=False)
         if not pub_cmd:
@@ -1643,9 +1880,17 @@ class LargeRepoExecLoopEnv:
         hid_res: dict[str, Any] | None = None
         if hid_cmd:
             hidden_files = self.verifier.get("hidden_files")
-            if isinstance(hidden_files, dict) and hidden_files:
-                self._write_file_dict(ws, hidden_files)
-            hid_res = self._exec_command(hid_cmd, cwd=hid_cwd, extra_env=hid_env, timeout_s=hid_timeout)
+            with tempfile.TemporaryDirectory(prefix="large_repo_hidden_") as tmp:
+                mounts = []
+                if isinstance(hidden_files, dict) and hidden_files:
+                    test_root = Path(tmp) if self.isolate_tests else ws
+                    self._write_file_dict(test_root, hidden_files)
+                    if self.isolate_tests:
+                        for rel in hidden_files:
+                            dst, _ = _safe_resolve_path(ws, rel)
+                            mounts.append((test_root / rel, dst))
+                hid_res = self._exec_command(hid_cmd, cwd=hid_cwd, extra_env=hid_env,
+                                             timeout_s=hid_timeout, readonly_files=tuple(mounts))
             hid_passed = bool(hid_res["passed"])
             hid_score = float(hid_res["score"])
             all_passed = pub_passed and hid_passed
@@ -1659,6 +1904,10 @@ class LargeRepoExecLoopEnv:
             "final_passed": all_passed,
             "submitted_final": True,
             "score": final_score,
+            "candidate_sha256": candidate_digest,
+            "context_resets": self._context_resets,
+            "read_calls": self._read_calls,
+            "read_observation_bytes": self._read_bytes,
             "public_passed": pub_passed,
             "public_score": pub_score,
             "public_test": pub_res,
@@ -1672,6 +1921,90 @@ class LargeRepoExecLoopEnv:
         if final_patch_result is not None:
             out["final_patch_result"] = final_patch_result
         return out
+
+    def _handover(self, args: dict) -> dict:
+        state = args.get("state")
+        if not isinstance(state, str) or not state.strip() or len(state) > 4000:
+            return {"ok": False, "error": "provide a work note of 1–4000 characters"}
+        self._saved_state = state
+        self._compacted_turn = self.turn
+        self._context_resets += 1
+        self.messages = [*copy.deepcopy(self._initial_messages), self.messages[-1]]
+        return {"ok": True, **self._workspace_state()}
+
+    def _workspace_digest(self):
+        return repo_snapshot.snapshot(self._require_ws())
+
+    def _checkpoint_identity(self):
+        def binary(value):
+            if isinstance(value, bytes):
+                return {"binary_sha256": hashlib.sha256(value).hexdigest()}
+            raise TypeError(type(value).__name__)
+        row = json.dumps(self.row, sort_keys=True, default=binary).encode()
+        return [hashlib.sha256(row).hexdigest(), self._initial_digest,
+                self.max_turns, self.obs_role, self.repo_context, self.max_output_chars, self.max_read_lines]
+
+    _CHECKPOINT_FIELDS = (
+        "turn", "turn_scores", "_located_target", "_read_target", "_applied_valid_edit",
+        "_best_test_score", "_last_test_score", "_last_test", "_anti_cheat_violated",
+        "_anti_cheat_reason", "_saved_state", "_compacted_turn", "_context_resets", "_read_calls", "_read_bytes",
+    )
+
+    def save_checkpoint(self):
+        if self.artifact_dir is None or self.done:
+            raise ValueError("a live episode and artifact_dir are required")
+        store = self.artifact_dir / "repo-checkpoints"
+        data = {"identity": self._checkpoint_identity(),
+                "tree": repo_snapshot.snapshot(self._require_ws(), store),
+                "state": {key: getattr(self, key) for key in self._CHECKPOINT_FIELDS},
+                "read": sorted(self._read_files), "edited": sorted(self._edited_files),
+                "messages": self.messages, "history": [asdict(step) for step in self.history]}
+        return repo_snapshot.store_json(store, data)
+
+    def restore_checkpoint(self, key):
+        if self.artifact_dir is None or self.turn or self.done:
+            raise ValueError("restore requires a fresh episode and artifact_dir")
+        store = self.artifact_dir / "repo-checkpoints"
+        data = repo_snapshot.load_json(store, key)
+        if data["identity"] != self._checkpoint_identity():
+            raise ValueError("checkpoint task, checkout or episode settings differ")
+        staged = self._require_ws().parent / "restored"
+        try:
+            repo_snapshot.restore(staged, store, data["tree"])
+        except Exception:
+            shutil.rmtree(staged, ignore_errors=True)
+            raise
+        self.workspace_dir = staged
+        for field in self._CHECKPOINT_FIELDS:
+            setattr(self, field, data["state"][field])
+        self._read_files = set(data["read"])
+        self._edited_files = set(data["edited"])
+        self.messages = data["messages"]
+        self.history = [LargeRepoStepResult(**step) for step in data["history"]]
+        return self.messages
+
+    def _workspace_state(self):
+        return {
+            "state": self._saved_state,
+            "workspace_sha256": self._workspace_digest(),
+            "read_files": sorted(self._read_files)[:64],
+            "read_count": len(self._read_files),
+            "edited_files": sorted(self._edited_files)[:64],
+            "edited_count": len(self._edited_files),
+            "last_public_test": self._last_test,
+        }
+
+    def compact_for_budget(self):
+        """Keep the original objective, durable work note and most recent tool exchange."""
+        if self.turn == self._compacted_turn or len(self.messages) <= len(self._initial_messages) + 2:
+            return False
+        self._compacted_turn = self.turn
+        self._context_resets += 1
+        state = self._workspace_state()
+        state["remaining_turns"] = self.max_turns - self.turn
+        checkpoint = {"role": "user", "content": "Workspace checkpoint: " + json.dumps(state, ensure_ascii=False)}
+        self.messages = [*copy.deepcopy(self._initial_messages), checkpoint, *self.messages[-2:]]
+        return True
 
     def _tool_artifact_inspect(self, args: dict[str, Any]) -> dict[str, Any]:
         from tinker_multilang.artifact_handles import inspect_artifact
@@ -1709,13 +2042,25 @@ class LargeRepoExecLoopEnv:
         if rel in hidden or not resolved.is_file():
             return {"ok": False, "error": f"access_denied_or_not_found:{rel}"}
         try:
+            revision = _sha256_file(resolved)
+            offset = int(args.get("offset", 0))
+            cursor = args.get("cursor")
+            if cursor is not None:
+                if not isinstance(cursor, dict) or cursor.get("revision") != revision:
+                    return {"ok": False, "error": "stale artifact cursor"}
+                offset = cursor.get("offset")
+                if type(offset) is not int or not 0 <= offset < resolved.stat().st_size:
+                    return {"ok": False, "error": "invalid artifact cursor offset"}
             sl = slice_artifact(
                 rel,
-                offset=int(args.get("offset", 0)),
+                offset=offset,
                 length=int(args.get("length", 256)),
                 encoding=str(args.get("encoding") or "hex"),
                 workspace_root=ws,
             )
+            sl["revision"] = revision
+            if not sl["eof"]:
+                sl["nextCursor"] = {"revision": revision, "offset": offset + sl["length"]}
             return {"ok": True, "slice": sl}
         except Exception as exc:
             return {"ok": False, "error": f"{type(exc).__name__}:{exc}"}
@@ -1782,6 +2127,8 @@ class LargeRepoExecLoopEnv:
                 payload = self._tool_edit(args)
             elif name == "repo.run_test":
                 payload = self._tool_run_test(args)
+            elif name == "context.handover":
+                payload = self._handover(args)
             elif name == "artifact.inspect":
                 payload = self._tool_artifact_inspect(args)
             elif name == "artifact.slice":
@@ -1793,6 +2140,9 @@ class LargeRepoExecLoopEnv:
                     "allowed_tools": list(ALLOWED_LARGE_REPO_TOOLS),
                 }
 
+            if name in ("repo.read", "artifact.slice") and payload.get("ok"):
+                self._read_calls += 1
+                self._read_bytes += len(json.dumps(payload, ensure_ascii=False).encode())
             payload["remaining_turns"] = rem
             turn_score = self._compute_tool_turn_score(name, payload)
             self.turn_scores.append(turn_score)
@@ -1822,6 +2172,12 @@ class LargeRepoExecLoopEnv:
                 observation_message=obs,
             )
             self.history.append(res)
+            if name == "context.handover" and payload["ok"] and self.artifact_dir is not None and not self.done:
+                try:
+                    payload["checkpoint"] = self.save_checkpoint()
+                except (OSError, ValueError) as exc:
+                    payload["checkpoint_error"] = str(exc)
+                obs["content"] = json.dumps(payload, ensure_ascii=False)
             return res
 
         # Final non-`<tool_call>` submission -> run authoritative verifier and close episode
