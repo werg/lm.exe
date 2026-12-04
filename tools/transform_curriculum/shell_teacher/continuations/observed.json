@@ -1,0 +1,48 @@
+{
+  "archive_sha256": "dfd26b5fb225b6b3eaf39e24833d72c3cbbbb0b2b1a0c7281956f57bf49d4502",
+  "arms": {
+    "csv": {
+      "artifact": "sha256:220b4a2e632493270ad8e0c769f87456a7f4eb58d813674af29968d1aa537d4a",
+      "cases_submitted": 3,
+      "export": "f1c14bf5bfdb2e323e9f046481c6b67f92a544bab207385dde5b3c4dac79f1a1",
+      "final_target": "b212b54b816b1272e28cf894c5e264aba1ff587ad8d479274fe56d248667f70e",
+      "initial_target": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "passed": true,
+      "replay_passed": true,
+      "revision": "6ec77254a8cbd429185a3777d751f48c76031e57",
+      "shell_commands": 10,
+      "student_checkpoint": "572854586d2f73f8b467c253a9edb66cfee05eaede77c5b1b78365cf21e0a785",
+      "student_target_files": 0,
+      "upstream": "ruby/csv"
+    },
+    "libyaml-pinned-library": {
+      "artifact": "sha256:a4543c02e6a818467c1b59ca53e41088cada0ee1e36abf6e2b671a214319f619",
+      "cases_submitted": 6,
+      "export": "09e755e303e50ee393e6af7d22919c07eb2ea332bade383a355965ad1c3e6991",
+      "final_target": "863112ba3354107d1800986f16137f8df82fd4e6b393571032398e3191dddc8a",
+      "initial_target": "603a2fc44dd96744377d3a6395b3271c3793a8b65394ce6527ee2581f78215c1",
+      "passed": true,
+      "replay_passed": true,
+      "revision": "1ebd83d894d4fc476a23977e85a2164c28aadf6b",
+      "shell_commands": 14,
+      "student_checkpoint": "87a814c007241518200639627651de91e0ffca0db491d22aeb55ec2bdd624707",
+      "student_target_files": 3,
+      "upstream": "yaml/libyaml"
+    },
+    "libyaml-stdlib": {
+      "artifact": "sha256:bac8d2cd0fdb0d469ec38d1c7b42ddbe359a912430252410d911fdbdf95c9d42",
+      "cases_submitted": 2,
+      "export": null,
+      "final_target": "1aaacb6e46916d965a232b0af69f536a55deb6e991dc846e687e43dcb11a3312",
+      "initial_target": "603a2fc44dd96744377d3a6395b3271c3793a8b65394ce6527ee2581f78215c1",
+      "passed": false,
+      "replay_passed": false,
+      "revision": "1ebd83d894d4fc476a23977e85a2164c28aadf6b",
+      "shell_commands": 1,
+      "student_checkpoint": "87a814c007241518200639627651de91e0ffca0db491d22aeb55ec2bdd624707",
+      "student_target_files": 3,
+      "upstream": "yaml/libyaml"
+    }
+  },
+  "scope": "Native replay from observed shell trees and original sampled student targets."
+}

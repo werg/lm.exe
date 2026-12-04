@@ -94,3 +94,23 @@ verified Git file bytes at the continuation boundary. The shell reads
 `/deps`, and the repository student reads `src://_teacher_deps/NAME/`.
 The new task instruction explicitly permits that library and the suffix
 keeps distinct provenance and an identifier for the amended contract.
+
+The libyaml pilot restored the same three student-written files in both arms.
+The standard-library-only teacher built a flow-sequence parser, then failed
+the first public example on nested maps, anchors and aliases. The
+dependency-supplied teacher used go-yaml v3.0.1 and wrote the event renderer.
+After one public-feedback repair, the 19-file static Go artifact passed two
+public and four concealed cases. This upstream Go parser derives some files
+from libyaml. Both licenses are preserved. Fourteen files were copied from
+the source-visible dependency through ordinary student copy actions.
+The two arms have distinct training dispositions. Only the successful
+dependency-supplied suffix enters training.
+
+```sh
+PYTHONPATH=training .venv-tinker/bin/python tools/transform_curriculum/shell_teacher/suffix_archive.py
+```
+
+The [portable shell evidence](continuations/observed.json) includes the
+starting and final target trees, intermediate shell effects and transcripts,
+and the native case packets used for independent replay. The standard-library
+arm contains its public cases only.
