@@ -1,0 +1,177 @@
+{
+  "controls": {
+    "lm-mix-transfer/generate-f3": {
+      "native_observations": 2106,
+      "substituted": {
+        "passed": false,
+        "reason": "\nnode:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\nunexpected static binding\n(Use `node --trace-uncaught ...` to show where the exception was thrown)\n\nNode.js v22.22.1\n"
+      }
+    },
+    "lm-mix-transfer/jed/apply-f2-0": {
+      "native_observations": 207,
+      "substituted": {
+        "matched": 4,
+        "passed": false,
+        "total": 207
+      }
+    },
+    "lm-mix-transfer/jed/apply-f2-1": {
+      "native_observations": 207,
+      "substituted": {
+        "matched": 3,
+        "passed": false,
+        "total": 207
+      }
+    },
+    "lm-mix-transfer/jed/apply-f3-generator": {
+      "native_observations": 2070,
+      "substituted": {
+        "passed": false,
+        "reason": "\nnode:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\nunexpected static binding\n(Use `node --trace-uncaught ...` to show where the exception was thrown)\n\nNode.js v22.22.1\n"
+      }
+    },
+    "lm-mix-transfer/jed/generate-f2": {
+      "native_observations": 2070,
+      "substituted": {
+        "passed": false,
+        "reason": "\nnode:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\nunexpected static binding\n(Use `node --trace-uncaught ...` to show where the exception was thrown)\n\nNode.js v22.22.1\n"
+      }
+    },
+    "lm-mix-transfer/jsonlogic/apply-f2-0": {
+      "native_observations": 9,
+      "substituted": {
+        "matched": 0,
+        "passed": false,
+        "total": 9
+      }
+    },
+    "lm-mix-transfer/jsonlogic/apply-f2-1": {
+      "native_observations": 9,
+      "substituted": {
+        "matched": 0,
+        "passed": false,
+        "total": 9
+      }
+    },
+    "lm-mix-transfer/jsonlogic/apply-f2-2": {
+      "native_observations": 9,
+      "substituted": {
+        "matched": 0,
+        "passed": false,
+        "total": 9
+      }
+    },
+    "lm-mix-transfer/jsonlogic/apply-f2-3": {
+      "native_observations": 9,
+      "substituted": {
+        "matched": 0,
+        "passed": false,
+        "total": 9
+      }
+    },
+    "lm-mix-transfer/jsonlogic/apply-f3-generator": {
+      "native_observations": 36,
+      "substituted": {
+        "passed": false,
+        "reason": "\nnode:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\nunexpected static binding\n(Use `node --trace-uncaught ...` to show where the exception was thrown)\n\nNode.js v22.22.1\n"
+      }
+    },
+    "lm-mix-transfer/jsonlogic/generate-f2": {
+      "native_observations": 36,
+      "substituted": {
+        "passed": false,
+        "reason": "\nnode:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\nunexpected static binding\n(Use `node --trace-uncaught ...` to show where the exception was thrown)\n\nNode.js v22.22.1\n"
+      }
+    }
+  },
+  "native_receipt_sha256": "9fe6536b645a1e8f88a50524ed74c2af7a69a771711ab0d06becf8b6b6a07c3f",
+  "projection_tasks": {
+    "lm-mix-transfer/generate-f3": {
+      "reference": "generator",
+      "stage": "generator",
+      "substituted": "jsonlogic-f2-compiler"
+    },
+    "lm-mix-transfer/jed/apply-f2-0": {
+      "lineage": "jed",
+      "reference": "jed-target-0",
+      "stage": "target",
+      "subject": "django/django/conf/locale/cs/LC_MESSAGES/django.po",
+      "substituted": "jed-target-2"
+    },
+    "lm-mix-transfer/jed/apply-f2-1": {
+      "lineage": "jed",
+      "reference": "jed-target-1",
+      "stage": "target",
+      "subject": "django/django/conf/locale/dsb/LC_MESSAGES/django.po",
+      "substituted": "jed-target-4"
+    },
+    "lm-mix-transfer/jed/apply-f3-generator": {
+      "lineage": "jed",
+      "reference": "jed-f3-compiler",
+      "stage": "compiler",
+      "substituted": "jsonlogic-f2-compiler"
+    },
+    "lm-mix-transfer/jed/generate-f2": {
+      "lineage": "jed",
+      "reference": "jed-f2-compiler",
+      "stage": "compiler",
+      "substituted": "jsonlogic-f2-compiler"
+    },
+    "lm-mix-transfer/jsonlogic/apply-f2-0": {
+      "lineage": "jsonlogic",
+      "reference": "jsonlogic-target-0",
+      "stage": "target",
+      "subject": "rule-200",
+      "substituted": "jsonlogic-target-1"
+    },
+    "lm-mix-transfer/jsonlogic/apply-f2-1": {
+      "lineage": "jsonlogic",
+      "reference": "jsonlogic-target-1",
+      "stage": "target",
+      "subject": "rule-215",
+      "substituted": "jsonlogic-target-0"
+    },
+    "lm-mix-transfer/jsonlogic/apply-f2-2": {
+      "lineage": "jsonlogic",
+      "reference": "jsonlogic-target-2",
+      "stage": "target",
+      "subject": "rule-216",
+      "substituted": "jsonlogic-target-0"
+    },
+    "lm-mix-transfer/jsonlogic/apply-f2-3": {
+      "lineage": "jsonlogic",
+      "reference": "jsonlogic-target-3",
+      "stage": "target",
+      "subject": "rule-222",
+      "substituted": "jsonlogic-target-0"
+    },
+    "lm-mix-transfer/jsonlogic/apply-f3-generator": {
+      "lineage": "jsonlogic",
+      "reference": "jsonlogic-f3-compiler",
+      "stage": "compiler",
+      "substituted": "jed-f2-compiler"
+    },
+    "lm-mix-transfer/jsonlogic/generate-f2": {
+      "lineage": "jsonlogic",
+      "reference": "jsonlogic-f2-compiler",
+      "stage": "compiler",
+      "substituted": "jed-f2-compiler"
+    }
+  },
+  "rejected": {},
+  "rendered_tokens": {
+    "lm-mix-transfer/generate-f3": 57782,
+    "lm-mix-transfer/jed/apply-f2-0": 26471,
+    "lm-mix-transfer/jed/apply-f2-1": 25949,
+    "lm-mix-transfer/jed/apply-f3-generator": 60870,
+    "lm-mix-transfer/jed/generate-f2": 46482,
+    "lm-mix-transfer/jsonlogic/apply-f2-0": 24553,
+    "lm-mix-transfer/jsonlogic/apply-f2-1": 23735,
+    "lm-mix-transfer/jsonlogic/apply-f2-2": 23942,
+    "lm-mix-transfer/jsonlogic/apply-f2-3": 24992,
+    "lm-mix-transfer/jsonlogic/apply-f3-generator": 60476,
+    "lm-mix-transfer/jsonlogic/generate-f2": 46088
+  },
+  "rows": 11,
+  "train_sha256": "8796494bbd3fbc6cef0beee5c3ba0e176f358966eda2207ca16144cff7c32c83"
+}
