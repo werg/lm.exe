@@ -1,0 +1,231 @@
+{
+  "attempted": 15,
+  "dev_scope": "No independent public project in this runtime's dialect was qualified",
+  "distinct_outcomes": 13,
+  "examples": [
+    {
+      "expected": "tests/examples/ancestor.txt",
+      "golden_sha256": "a931bcd6c920f8d1c2bd15227e4ea27468e47dfa6578d931e656509c95bbd76a",
+      "id": "datalog-ancestor",
+      "outcome_sha256": "9b9bbff5b07df7b8d44bd7335e48414f324c3370867b0e357c240186e7b9aee9",
+      "passed": true,
+      "recovered_literals": 6,
+      "source": "tests/examples/ancestor.rkt",
+      "source_sha256": "4cbc74100a88dae8a5034dc0a6541aed17261247d01c067c6ee8c5ea686338f8",
+      "stdout_sha256": [
+        "a931bcd6c920f8d1c2bd15227e4ea27468e47dfa6578d931e656509c95bbd76a",
+        "a931bcd6c920f8d1c2bd15227e4ea27468e47dfa6578d931e656509c95bbd76a"
+      ]
+    },
+    {
+      "expected": "tests/examples/bidipath.txt",
+      "golden_sha256": "94ca793fc8694ba0a52826bfb365104efe3dbf97d9776f1985d98d3904fc7a1a",
+      "id": "datalog-bidipath",
+      "outcome_sha256": "b5f84956e3c775326b7db1315998ceab15813deb3126141d8fb6374c0a52c6f3",
+      "passed": true,
+      "recovered_literals": 16,
+      "source": "tests/examples/bidipath.rkt",
+      "source_sha256": "e021cb58187431011389cd9bd7bbb36b822ec39ba9df2736116785c1e1142819",
+      "stdout_sha256": [
+        "94ca793fc8694ba0a52826bfb365104efe3dbf97d9776f1985d98d3904fc7a1a",
+        "94ca793fc8694ba0a52826bfb365104efe3dbf97d9776f1985d98d3904fc7a1a"
+      ]
+    },
+    {
+      "expected": "tests/examples/fac.txt",
+      "golden_sha256": "b00f9ce8991e2759995682d0708e62ce19b7d673b2c352fc13cdf4c7155410bb",
+      "id": "datalog-fac",
+      "outcome_sha256": "39b58063a4b2c95ca0de2afb80da3be439d061ba2e1815cc12644d1e3d3ebdfe",
+      "passed": true,
+      "recovered_literals": 1,
+      "source": "tests/examples/fac.rkt",
+      "source_sha256": "4db738a6ef6d5fd9881236c6374baa71c6c2c3f15b3f8b645e75a6189082927a",
+      "stdout_sha256": [
+        "b00f9ce8991e2759995682d0708e62ce19b7d673b2c352fc13cdf4c7155410bb",
+        "b00f9ce8991e2759995682d0708e62ce19b7d673b2c352fc13cdf4c7155410bb"
+      ]
+    },
+    {
+      "expected": "tests/examples/hello.txt",
+      "golden_sha256": "671d4b23a0b54a0d4a473c7e3a44a23214d49d721482facbc8ea3321e6ddd020",
+      "id": "datalog-hello",
+      "outcome_sha256": "170198dc68e62f4567611597aee06b72ca54ab84e8cb284c135e7d91a11f08b9",
+      "passed": true,
+      "recovered_literals": 1,
+      "source": "tests/examples/hello.rkt",
+      "source_sha256": "3a940f047b92c824bf4da61c471ab8e5e061730e68feb82e0a7f7bb29f170d39",
+      "stdout_sha256": [
+        "671d4b23a0b54a0d4a473c7e3a44a23214d49d721482facbc8ea3321e6ddd020",
+        "671d4b23a0b54a0d4a473c7e3a44a23214d49d721482facbc8ea3321e6ddd020"
+      ]
+    },
+    {
+      "expected": "tests/examples/idpath.txt",
+      "golden_sha256": "ec9f46267e3f2eb95dd8b36e5285807d29cd824b321f083d73311b9b3da0cb9c",
+      "id": "datalog-idpath",
+      "outcome_sha256": "97994bb0b0fb0ddc74f5e9889361697f33f3885ae7af5c8af6d90e8cd57a6df6",
+      "passed": true,
+      "recovered_literals": 28,
+      "source": "tests/examples/idpath.rkt",
+      "source_sha256": "7b869599d2628696cb6aaac7feb537748b44aa7c04c193ce20e0f034b03f9bb3",
+      "stdout_sha256": [
+        "8aaa9363e7e2476b80bd9cf697967193252f1fda5f77055e0f76aacb01d66da4",
+        "8aaa9363e7e2476b80bd9cf697967193252f1fda5f77055e0f76aacb01d66da4"
+      ]
+    },
+    {
+      "expected": "tests/examples/laps.txt",
+      "golden_sha256": "67466ce02f8b212a40ef0c596ea363ae9e9f39bfa795de1f24cb2eed159c0ec8",
+      "id": "datalog-laps",
+      "outcome_sha256": "276e93c91b1cbcd8049a96746c45a87344123c93e1d680b4bc7435d87522fe90",
+      "passed": true,
+      "recovered_literals": 2,
+      "source": "tests/examples/laps.rkt",
+      "source_sha256": "e7841c6a27f1157f41198eab80ee620b8a5fafdee6efaf7628e52c2048f3b4dc",
+      "stdout_sha256": [
+        "67466ce02f8b212a40ef0c596ea363ae9e9f39bfa795de1f24cb2eed159c0ec8",
+        "67466ce02f8b212a40ef0c596ea363ae9e9f39bfa795de1f24cb2eed159c0ec8"
+      ]
+    },
+    {
+      "expected": "tests/examples/long.txt",
+      "golden_sha256": "97cb805636338e8d1bbc3bd727cb8f6f178f87bed161f0abc6c3d31f79ce869d",
+      "id": "datalog-long",
+      "outcome_sha256": "f43e440b86d999d6ab68508fef7c30581c36d3586fafa6454d3546a6aa0de70c",
+      "passed": true,
+      "recovered_literals": 1,
+      "source": "tests/examples/long.rkt",
+      "source_sha256": "78c4a6787ff154991acbb9c011033547f2a701d0a6577f4c90d38dcf460e2265",
+      "stdout_sha256": [
+        "97cb805636338e8d1bbc3bd727cb8f6f178f87bed161f0abc6c3d31f79ce869d",
+        "97cb805636338e8d1bbc3bd727cb8f6f178f87bed161f0abc6c3d31f79ce869d"
+      ]
+    },
+    {
+      "expected": "tests/examples/path.txt",
+      "golden_sha256": "256e87ee6d85dd7c0358b2cb00a820bcc309feb2936d0b72277e0dcf9579add5",
+      "id": "datalog-path",
+      "outcome_sha256": "b5f84956e3c775326b7db1315998ceab15813deb3126141d8fb6374c0a52c6f3",
+      "passed": true,
+      "recovered_literals": 16,
+      "source": "tests/examples/path.rkt",
+      "source_sha256": "98c1d7dd692c2c85289a2d9ba54bdf7107e1ee897dc101b9d68d85c737812393",
+      "stdout_sha256": [
+        "256e87ee6d85dd7c0358b2cb00a820bcc309feb2936d0b72277e0dcf9579add5",
+        "256e87ee6d85dd7c0358b2cb00a820bcc309feb2936d0b72277e0dcf9579add5"
+      ]
+    },
+    {
+      "expected": "tests/examples/pq.txt",
+      "golden_sha256": "a69ce1fd93f0b2e40107031d8b4754a735b11563bc1cc67136c8e38c20d96e12",
+      "id": "datalog-pq",
+      "outcome_sha256": "624659275aa309fc15e6f7acb008b23d03ab4ddb8d9ee3d5b8dd4b1d511b3aa7",
+      "passed": true,
+      "recovered_literals": 1,
+      "source": "tests/examples/pq.rkt",
+      "source_sha256": "dbc8890924fd97fb5dba570868c000841e2ee826ae8a7b6768285a72b957e94c",
+      "stdout_sha256": [
+        "a69ce1fd93f0b2e40107031d8b4754a735b11563bc1cc67136c8e38c20d96e12",
+        "a69ce1fd93f0b2e40107031d8b4754a735b11563bc1cc67136c8e38c20d96e12"
+      ]
+    },
+    {
+      "expected": "tests/examples/revpath.txt",
+      "golden_sha256": "94ca793fc8694ba0a52826bfb365104efe3dbf97d9776f1985d98d3904fc7a1a",
+      "id": "datalog-revpath",
+      "outcome_sha256": "b5f84956e3c775326b7db1315998ceab15813deb3126141d8fb6374c0a52c6f3",
+      "passed": true,
+      "recovered_literals": 16,
+      "source": "tests/examples/revpath.rkt",
+      "source_sha256": "2001e98d3ee272203ae028e329b8001a088a0d635594de02b5f399483a0cf9c3",
+      "stdout_sha256": [
+        "94ca793fc8694ba0a52826bfb365104efe3dbf97d9776f1985d98d3904fc7a1a",
+        "94ca793fc8694ba0a52826bfb365104efe3dbf97d9776f1985d98d3904fc7a1a"
+      ]
+    },
+    {
+      "expected": "tests/examples/says.txt",
+      "golden_sha256": "8c5ffa941848dc38172ff17a8bdef7dcf62a2e4ea331b89fb794cd7012783d46",
+      "id": "datalog-says",
+      "outcome_sha256": "27150c85902e755aea4c4b3e7500520ef43672b0216fe638fd9269ed1a3832ae",
+      "passed": true,
+      "recovered_literals": 1,
+      "source": "tests/examples/says.rkt",
+      "source_sha256": "f140f1ab8367122e544ef429b3ce2aa5d24995931de1198a4c719b9c244920d9",
+      "stdout_sha256": [
+        "8c5ffa941848dc38172ff17a8bdef7dcf62a2e4ea331b89fb794cd7012783d46",
+        "8c5ffa941848dc38172ff17a8bdef7dcf62a2e4ea331b89fb794cd7012783d46"
+      ]
+    },
+    {
+      "expected": "tests/examples/student.txt",
+      "golden_sha256": "bd9786ca265680b03c04f0f0461f752a6ae8aecf9b8dfa6ba19936336d9a4d2d",
+      "id": "datalog-student",
+      "outcome_sha256": "093150b91d8dc90ebada799078ded5f41a6149edafaae476449f801067bcf19f",
+      "passed": true,
+      "recovered_literals": 1,
+      "source": "tests/examples/student.rkt",
+      "source_sha256": "fb261a766f2de76d8c6b5b543a6df7c70190e08c95504eb91692e2b93e597169",
+      "stdout_sha256": [
+        "bd9786ca265680b03c04f0f0461f752a6ae8aecf9b8dfa6ba19936336d9a4d2d",
+        "bd9786ca265680b03c04f0f0461f752a6ae8aecf9b8dfa6ba19936336d9a4d2d"
+      ]
+    },
+    {
+      "expected": "tests/examples/sym.txt",
+      "golden_sha256": "650e986305361854bbd6526a17cde731b4afa6fb49c10a89fd8403c6978b25f6",
+      "id": "datalog-sym",
+      "outcome_sha256": "b2f746e88ba844762a4970f6c7f37c9631b8214bd4a54066812706ff396031bf",
+      "passed": true,
+      "recovered_literals": 6,
+      "source": "tests/examples/sym.rkt",
+      "source_sha256": "2bb1d26422f627108a17fc8e255936c0f676b38b666c1481a39b663b57fb3caa",
+      "stdout_sha256": [
+        "650e986305361854bbd6526a17cde731b4afa6fb49c10a89fd8403c6978b25f6",
+        "650e986305361854bbd6526a17cde731b4afa6fb49c10a89fd8403c6978b25f6"
+      ]
+    },
+    {
+      "expected": "tests/examples/true.txt",
+      "golden_sha256": "d4d689c141ddda5c0be784c58b7f432870ea5e9f9a43242bafa086e1a5590a32",
+      "id": "datalog-true",
+      "outcome_sha256": "522ff61bbc2e33db7dccab3a53045bc6dc142010c903c5ccf36e181828ae8d68",
+      "passed": true,
+      "recovered_literals": 1,
+      "source": "tests/examples/true.rkt",
+      "source_sha256": "79ad6161df9c11c0f5af1a2eb037cf9742112e5913050d24de207dc8adaa3972",
+      "stdout_sha256": [
+        "d4d689c141ddda5c0be784c58b7f432870ea5e9f9a43242bafa086e1a5590a32",
+        "d4d689c141ddda5c0be784c58b7f432870ea5e9f9a43242bafa086e1a5590a32"
+      ]
+    },
+    {
+      "expected": "tests/examples/tutorial.txt",
+      "golden_sha256": "148cb8a00d8352492ed844c9d98b612c20b2062708f33a7288cfd5e4358713b2",
+      "id": "datalog-tutorial",
+      "outcome_sha256": "5cd98c013af4cbeae6ae0c851b1524604793f802ca54582e151efb872f3be478",
+      "passed": true,
+      "recovered_literals": 17,
+      "source": "tests/examples/tutorial.rkt",
+      "source_sha256": "5b31bc2168c6b651331760cc11670e357a167aa58c5b1d06d1c2cc2f5764f0e8",
+      "stdout_sha256": [
+        "148cb8a00d8352492ed844c9d98b612c20b2062708f33a7288cfd5e4358713b2",
+        "148cb8a00d8352492ed844c9d98b612c20b2062708f33a7288cfd5e4358713b2"
+      ]
+    }
+  ],
+  "license_sha256": "82b9c2896115a90d58ff9f23bafc05d55158d1403d5d6a30147befd48964721a",
+  "native_executable_sha256": "afae382d375c8798bcb02045953ceb23774584e90d457067641cd625f041e1ba",
+  "native_verified_dev_rows": 0,
+  "native_verified_train_rows": 15,
+  "racket_revision_for_testing_support": "34ef1af7ec740f471274781ccb57adf399563cf2",
+  "racket_testing_module_sha256": "81aa751e434ad9977eaa72212d56a0879e7f1b9555ba3faa55546e59b2710b78",
+  "runtime_sources": {
+    "datalog": "3a30258c7a11f6f1836f52590e26542c11865714",
+    "option-contract": "50d72f706ef944689e21b65a6c94b3c819989c59",
+    "parser-tools": "1fe9d2d3f30302a744914d14f33683d9f8fd41bc",
+    "rackunit": "8bfb68b303bfca60af37583c5c4a703923cdea5a",
+    "syntax-color": "ed90fe2eaa64f2bb761b9463094c139aaabad832"
+  },
+  "source_scope": "racket/datalog tests/examples"
+}

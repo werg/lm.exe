@@ -1,0 +1,24 @@
+{
+  "context_cap": 24576,
+  "lengths": {
+    "datalog-ancestor": 219,
+    "datalog-bidipath": 322,
+    "datalog-fac": 184,
+    "datalog-hello": 94,
+    "datalog-idpath": 504,
+    "datalog-laps": 209,
+    "datalog-long": 224,
+    "datalog-path": 299,
+    "datalog-pq": 108,
+    "datalog-revpath": 299,
+    "datalog-says": 138,
+    "datalog-student": 104,
+    "datalog-sym": 163,
+    "datalog-true": 65,
+    "datalog-tutorial": 563
+  },
+  "maximum_rendered_tokens": 563,
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "rendered_rows": 15,
+  "sum_rendered_tokens": 3495
+}

@@ -52,3 +52,15 @@ SMT decision streams agree between two installed Z3 versions and the original so
 ```
 
 [Training rows](declarative-corpus/train.jsonl), [dev prompts](declarative-corpus/dev.jsonl), [verification receipt](declarative-corpus/verification.json)
+
+## Native textual Datalog
+
+The installed Racket 8.15 process ran 15 programs in the separate `#lang datalog` guest language. The pinned release collection includes its parser and logic engine. Every program ran twice in independent namespaces and reproduced the upstream expected relation literals, compared as sorted lines with multiplicity retained. The examples produced 13 distinct outcomes across recursive reachability, ancestry, constraints, retraction and external arithmetic queries. The Stage17 renderer accepted all 15 training rows and used at most 563 tokens per row.
+
+These examples share the Racket Datalog upstream distribution. The pack remains train-only because an independently licensed, disjoint project using the same textual dialect did not qualify. Across the two corpus packs, 35 train and 35 sealed dev rows are available. SMT-LIB 2 and textual Datalog add two independently executed guest languages to the previous native inventory, bringing its deduplicated total to 53.
+
+```bash
+.venv-tinker/bin/python tools/polyglot_farm/expansion/datalog.py
+```
+
+[Datalog training rows](datalog-corpus/train.jsonl), [Datalog execution receipt](datalog-corpus/verification.json), [upstream Datalog license](datalog-corpus/DATALOG-LICENSE)
