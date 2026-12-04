@@ -1,0 +1,1914 @@
+{
+  "revision": "f1aacd88bcf434e3b218d7dcc955f843c652ad6d",
+  "native_liblouis": "3.36.0",
+  "rows": {
+    "train": 2334,
+    "dev": 3614
+  },
+  "represented_table_families": {
+    "ancient": 132,
+    "cuneiform": 5,
+    "de": 1,
+    "el": 48,
+    "en": 6,
+    "en_gb": 19,
+    "eo": 3,
+    "fr": 14,
+    "gez": 5,
+    "braille": 1,
+    "hbo": 32,
+    "he": 7,
+    "hu": 734,
+    "lv": 11,
+    "nl": 11,
+    "no": 108,
+    "pl": 42,
+    "sk": 10,
+    "tr": 2,
+    "uk": 1,
+    "yi": 6,
+    "zhcn": 2,
+    "afr": 121,
+    "cop": 11,
+    "ga": 1,
+    "ht": 8,
+    "ka": 5,
+    "kmr": 38,
+    "ky": 4,
+    "mao": 2,
+    "mk": 3,
+    "nso": 152,
+    "th": 221,
+    "ur": 68,
+    "ve": 88,
+    "zu": 412,
+    "ar": 3495,
+    "es": 112,
+    "sl": 7
+  },
+  "tables": [
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "ancient-languages-us.utb"
+      ],
+      "dictionary": "94b4507810adffa6271366f550af527a57b76fb63c9cf676c3a7d5e801334548",
+      "rule_files": [
+        "akk.utb",
+        "ancient-languages-us.utb",
+        "cuneiform-transliterated.utb",
+        "digits6Dots.uti",
+        "en-ueb-chardefs.uti",
+        "grc-international-common.uti",
+        "grc-international-composed.uti",
+        "hbo-cantillated-rules.uti",
+        "hbo-common-rules.uti",
+        "he-common-consonants.uti",
+        "he-common-vowels-ihbc.uti",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "litdigits6Dots.uti",
+        "spaces.uti",
+        "syc.utb",
+        "text_nabcc.dis",
+        "uga.utb",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 1933,
+      "frozen_entries": 1851,
+      "upstream_eligible_queries": 193,
+      "qualified_queries": 104
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "ar-ar-g2.ctb"
+      ],
+      "dictionary": "1a3869190555462c0d5823af73491fbe345ee5788bb7c565fd1068edb61aff63",
+      "rule_files": [
+        "ar-ar-g1-core.uti",
+        "ar-ar-g2.ctb",
+        "braille-patterns.cti",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "loweredDigits6Dots.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 369,
+      "frozen_entries": 369,
+      "upstream_eligible_queries": 79,
+      "qualified_queries": 4
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "ar.tbl"
+      ],
+      "dictionary": "72d17e0e46e658ffb949427ded4430f6dfe35e63e0567dfcf0a8264c7363c182",
+      "rule_files": [
+        "ar-ar-g1-core.uti",
+        "ar-ar-g1.utb",
+        "ar-ar-math.uti",
+        "ar.tbl",
+        "braille-patterns.cti",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "loweredDigits6Dots.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 450,
+      "frozen_entries": 374,
+      "upstream_eligible_queries": 4270,
+      "qualified_queries": 3472
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "cuneiform-transliterated-compact.utb"
+      ],
+      "dictionary": "2fa82d4ecf424566734a099e2cde5e8a455a69b6cf59f3d20f86807d9b11cecd",
+      "rule_files": [
+        "cuneiform-transliterated-compact.utb",
+        "en-ueb-chardefs.uti",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 480,
+      "frozen_entries": 480,
+      "upstream_eligible_queries": 30,
+      "qualified_queries": 5
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "de-g0.utb"
+      ],
+      "dictionary": "fa48dabcc2a50b5f56e5c93ff4ba0f3710ee10df8a0634f0b12eaa8697073f52",
+      "rule_files": [
+        "countries.cti",
+        "de-accents.cti",
+        "de-chardefs6.cti",
+        "de-eurobrl6.dis",
+        "de-g0-core.uti",
+        "de-g0.utb",
+        "digits6DotsPlusDot6.uti",
+        "latinLetterDef6Dots.uti",
+        "latinLowercase.uti",
+        "litdigits6Dots.uti",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 327,
+      "frozen_entries": 322,
+      "upstream_eligible_queries": 48,
+      "qualified_queries": 1
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "de-g1.ctb"
+      ],
+      "dictionary": "fa48dabcc2a50b5f56e5c93ff4ba0f3710ee10df8a0634f0b12eaa8697073f52",
+      "rule_files": [
+        "countries.cti",
+        "de-accents.cti",
+        "de-chardefs6.cti",
+        "de-eurobrl6.dis",
+        "de-g0-core.uti",
+        "de-g0.utb",
+        "de-g1-core.cti",
+        "de-g1.ctb",
+        "digits6DotsPlusDot6.uti",
+        "latinLetterDef6Dots.uti",
+        "latinLowercase.uti",
+        "litdigits6Dots.uti",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 327,
+      "frozen_entries": 322,
+      "upstream_eligible_queries": 30,
+      "qualified_queries": 1
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "de-g2.ctb"
+      ],
+      "dictionary": "645439bcbecc6d165bda18bfa8ce4f8e7dccf0735a3e0331235cfb8d8defed59",
+      "rule_files": [
+        "braille-patterns.cti",
+        "countries.cti",
+        "de-accents.cti",
+        "de-chardefs6.cti",
+        "de-eurobrl6.dis",
+        "de-g0-core.uti",
+        "de-g0.utb",
+        "de-g2-core.cti",
+        "de-g2.ctb",
+        "digits6DotsPlusDot6.uti",
+        "latinLetterDef6Dots.uti",
+        "latinLowercase.uti",
+        "litdigits6Dots.uti",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 474,
+      "frozen_entries": 471,
+      "upstream_eligible_queries": 30,
+      "qualified_queries": 0
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "el.ctb"
+      ],
+      "dictionary": "35243ca6becc19e44a09bba83c3d3458311729759d041d67ee362ed56f517e5d",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits6Dots.uti",
+        "el.ctb",
+        "litdigits6Dots.uti",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 296,
+      "frozen_entries": 296,
+      "upstream_eligible_queries": 93,
+      "qualified_queries": 48
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "en-ueb-g1.ctb"
+      ],
+      "dictionary": "2be57ba54a56500123d76e86e8e579bbfc67dbfbf77545fe1c201cdc952c8286",
+      "rule_files": [
+        "braille-patterns.cti",
+        "en-ueb-chardefs.uti",
+        "en-ueb-g1.ctb",
+        "en-ueb-math.ctb",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 430,
+      "frozen_entries": 430,
+      "upstream_eligible_queries": 44,
+      "qualified_queries": 5
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "en_GB.tbl"
+      ],
+      "dictionary": "bb74ac69ba1c6b8d65a901541e4579867f17ee4b02ee57456a506e734ce5c701",
+      "rule_files": [
+        "braille-patterns.cti",
+        "en-GB-g2.ctb",
+        "en-gb-g1.utb",
+        "en_GB.tbl",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "loweredDigits6Dots.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "ukchardefs.cti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 488,
+      "frozen_entries": 488,
+      "upstream_eligible_queries": 286,
+      "qualified_queries": 19
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "eo.tbl"
+      ],
+      "dictionary": "486b034bbe9f439e29e17465188be1eabb08d809c35d81d702301d4ba720ed1b",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits6Dots.uti",
+        "eo-g1.ctb",
+        "eo.tbl",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 81,
+      "frozen_entries": 81,
+      "upstream_eligible_queries": 22,
+      "qualified_queries": 3
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "es-chem-8dots.utb"
+      ],
+      "dictionary": "e57e00addd6bf0119bc21f78f52ce9b6302f4b86ada2854b62d3006344e7172d",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits6DotsPlusDot6.uti",
+        "es-chem-8dots.utb",
+        "es-math-8dots.utb",
+        "latinLetterDef8Dots.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 349,
+      "frozen_entries": 349,
+      "upstream_eligible_queries": 8,
+      "qualified_queries": 7
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "es-chess.utb"
+      ],
+      "dictionary": "cf996859e10dc56c26d364a1a2a5d1c6d6c867d9ed2c817a94696f1b5d90c795",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits6Dots.uti",
+        "es-chardefs.cti",
+        "es-chess.utb",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 209,
+      "frozen_entries": 209,
+      "upstream_eligible_queries": 36,
+      "qualified_queries": 4
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "es-g2.ctb"
+      ],
+      "dictionary": "2fb4833f875e4c1cc5531e9e03494c4ede3b6bfd25ecb414b5805f969e6a6d4b",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits6Dots.uti",
+        "es-chardefs.cti",
+        "es-g1.ctb",
+        "es-g2.ctb",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 590,
+      "frozen_entries": 590,
+      "upstream_eligible_queries": 773,
+      "qualified_queries": 81
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "es-math-8dots.utb"
+      ],
+      "dictionary": "2cf44a6d0f37afe5ba204a7c91c47ad367e736b09cc2b81c29390f4959569a93",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits6DotsPlusDot6.uti",
+        "es-math-8dots.utb",
+        "latinLetterDef8Dots.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 322,
+      "frozen_entries": 322,
+      "upstream_eligible_queries": 21,
+      "qualified_queries": 20
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "fil-g2.ctb"
+      ],
+      "dictionary": "949c9055f4c68419385b2a041666738bd42e29cb01f87fdcc9cfe9165b2f2b79",
+      "rule_files": [
+        "braille-patterns.cti",
+        "en-ueb-chardefs.uti",
+        "en-ueb-g1.ctb",
+        "en-ueb-math.ctb",
+        "fil-g2.ctb",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 493,
+      "frozen_entries": 493,
+      "upstream_eligible_queries": 27,
+      "qualified_queries": 0
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "fr-bfu-comp6.utb",
+        "fr-bfu-comp6.utb"
+      ],
+      "dictionary": "7bd53ca6e5186fdea33be463380694d4ca5fce6d146fe5ba8a1aa36246ef4365",
+      "rule_files": [
+        "IPA-unicode-range.uti",
+        "braille-patterns.cti",
+        "digits6DotsPlusDot6.uti",
+        "fr-bfu-comp6-puncs-math.uti",
+        "fr-bfu-comp6.utb",
+        "fr-bfu-comp68.cti",
+        "latinLetterDef6Dots.uti",
+        "litdigits6DotsPlusDot6.uti",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 184,
+      "frozen_entries": 184,
+      "upstream_eligible_queries": 30,
+      "qualified_queries": 3
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "fr-bfu-comp8.utb"
+      ],
+      "dictionary": "81752e44a59f4d998c7f495435a098a0be74ab925810b86acb7fa0c4a3b5d3e3",
+      "rule_files": [
+        "IPA-unicode-range.uti",
+        "braille-patterns.cti",
+        "fr-bfu-comp68.cti",
+        "fr-bfu-comp8.utb",
+        "latinLetterDef8Dots.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 215,
+      "frozen_entries": 215,
+      "upstream_eligible_queries": 8,
+      "qualified_queries": 7
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "fr-bfu-g2.ctb",
+        "fr-bfu-g2.ctb"
+      ],
+      "dictionary": "256bb8378c57d7068b7066edf4fa1ac286b0c44cd86fd95c88f4c58e512d9026",
+      "rule_files": [
+        "IPA-unicode-range.uti",
+        "braille-patterns.cti",
+        "digits6DotsPlusDot6.uti",
+        "fr-bfu-comp6-puncs-math.uti",
+        "fr-bfu-comp6.utb",
+        "fr-bfu-comp68.cti",
+        "fr-bfu-g2.ctb",
+        "latinLetterDef6Dots.uti",
+        "litdigits6DotsPlusDot6.uti",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 1162,
+      "frozen_entries": 1162,
+      "upstream_eligible_queries": 1036,
+      "qualified_queries": 4
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "gez.tbl"
+      ],
+      "dictionary": "d321cb0cac9f60c356ca0588d19039ba2024742974430f335187299a545022fa",
+      "rule_files": [
+        "braille-patterns.cti",
+        "en-chardefs.cti",
+        "ethio-g1.ctb",
+        "gez.tbl",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "litdigits6Dots.uti",
+        "loweredDigits6Dots.uti",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 453,
+      "frozen_entries": 452,
+      "upstream_eligible_queries": 7,
+      "qualified_queries": 5
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "hbo-ihbc-rules.uti",
+        "digits6DotsPlusDot6.uti",
+        "braille-patterns.cti"
+      ],
+      "dictionary": "6d1c9211c966b9d69565b7567adf39384c0b81de66cea30cf745e105a214c713",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits6DotsPlusDot6.uti",
+        "hbo-common-rules.uti",
+        "hbo-ihbc-rules.uti",
+        "he-common-consonants.uti",
+        "he-common-vowels-ihbc.uti",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 98,
+      "frozen_entries": 68,
+      "upstream_eligible_queries": 1,
+      "qualified_queries": 1
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "hbo-slim.utb"
+      ],
+      "dictionary": "f2084fe8785f82f710e2b1705a3e893c529cee0588f6423582a6b955d6bd17df",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits6Dots.uti",
+        "en-ueb-chardefs.uti",
+        "hbo-common-rules.uti",
+        "hbo-slim-rules.uti",
+        "hbo-slim.utb",
+        "he-common-consonants.uti",
+        "he-common-vowels-ihbc.uti",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "litdigits6Dots.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 516,
+      "frozen_entries": 484,
+      "upstream_eligible_queries": 48,
+      "qualified_queries": 1
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "hbo.utb"
+      ],
+      "dictionary": "a407c25c24be8053f12a70fd8f9e06e5ce749cf324ba72fef4f60bd5c718615e",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits6Dots.uti",
+        "en-ueb-chardefs.uti",
+        "hbo-common-rules.uti",
+        "hbo-ihbc-rules.uti",
+        "hbo.utb",
+        "he-common-consonants.uti",
+        "he-common-vowels-ihbc.uti",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "litdigits6Dots.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 516,
+      "frozen_entries": 486,
+      "upstream_eligible_queries": 182,
+      "qualified_queries": 32
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "he-IL-comp8.utb"
+      ],
+      "dictionary": "0376ea950aa2fe5d3b527b550926d2477c3b9e66ec43950b7f98068e92392d9f",
+      "rule_files": [
+        "braille-patterns.cti",
+        "he-IL-comp8.utb",
+        "text_nabcc.dis",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 328,
+      "frozen_entries": 262,
+      "upstream_eligible_queries": 3,
+      "qualified_queries": 3
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "he-IL.utb"
+      ],
+      "dictionary": "454ad477063083cbc8b3016780784eb6c025d9077301565dd470c518af49996a",
+      "rule_files": [
+        "braille-patterns.cti",
+        "en-chardefs.cti",
+        "he-IL.utb",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "litdigits6Dots.uti",
+        "loweredDigits6Dots.uti",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 448,
+      "frozen_entries": 447,
+      "upstream_eligible_queries": 10,
+      "qualified_queries": 4
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "hu-hu-comp8.ctb"
+      ],
+      "dictionary": "8e5d17e3c0337f88ffd35f461a5b2a533f200fbedfba9c81f6e56b0db0759c9f",
+      "rule_files": [
+        "boxes.ctb",
+        "braille-patterns.cti",
+        "digits6DotsPlusDot6.uti",
+        "hu-hu-comp8.ctb",
+        "latinLetterDef8Dots.uti",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 305,
+      "frozen_entries": 305,
+      "upstream_eligible_queries": 19,
+      "qualified_queries": 19
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "hu-hu-g1.ctb"
+      ],
+      "dictionary": "02defb3775b0de0db35e1919eec9b5ad0f797655b3b0b41c73e27496244611a4",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits6DotsPlusDot6.uti",
+        "hu-backtranslate-correction.dis",
+        "hu-backtranslate-word-corrections.cti",
+        "hu-chardefs.cti",
+        "hu-exceptionwords.cti",
+        "hu-hu-g1.ctb",
+        "hu-hu-g1_braille_input.cti",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 876,
+      "frozen_entries": 876,
+      "upstream_eligible_queries": 17123,
+      "qualified_queries": 626
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "lv.tbl"
+      ],
+      "dictionary": "0431186d9f222d5a44b3b5103d74917632d81175af3bbd8909e7790e2c7a4e3f",
+      "rule_files": [
+        "Lv-Lv-g1.utb",
+        "braille-patterns.cti",
+        "digits6Dots.uti",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "lv.tbl",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 329,
+      "frozen_entries": 329,
+      "upstream_eligible_queries": 14,
+      "qualified_queries": 11
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "nl-comp8.utb"
+      ],
+      "dictionary": "86d223ac1e809e988dbb7564c9f0276668e2c02d2bc2d6d67ecbf59de7263464",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits6DotsPlusDot6.uti",
+        "latinLetterDef8Dots.uti",
+        "nl-comp8.utb",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 216,
+      "frozen_entries": 216,
+      "upstream_eligible_queries": 11,
+      "qualified_queries": 11
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "no-no-g0.utb",
+        "no-no-g0.utb"
+      ],
+      "dictionary": "2d58451eb364a717de6926bc7ccd830c4091e85e6cf57d458cbf956b83c2a91b",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits8Dots.uti",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "no-no-chardefs6.uti",
+        "no-no-cyrillic6dot.uti",
+        "no-no-g0.utb",
+        "no-no-latinLetterDef6Dots_diacritics.uti",
+        "no-no.dis",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 270,
+      "frozen_entries": 270,
+      "upstream_eligible_queries": 324,
+      "qualified_queries": 89
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "no-no-g0.utb",
+        "no-no-g1.ctb"
+      ],
+      "dictionary": "a492081857b47e81e834f636d6f40cfe797fa9c365fbdd55456cb77079772b39",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits8Dots.uti",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "no-no-chardefs6.uti",
+        "no-no-cyrillic6dot.uti",
+        "no-no-g0.utb",
+        "no-no-g1.ctb",
+        "no-no-latinLetterDef6Dots_diacritics.uti",
+        "no-no.dis",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 314,
+      "frozen_entries": 314,
+      "upstream_eligible_queries": 55,
+      "qualified_queries": 7
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "no-no-g0.utb",
+        "no-no-g2.ctb"
+      ],
+      "dictionary": "265863fef4b7dc077e55d10d4f1ff180dc8a902a9f0c5a38b1cc27c714de8cc2",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits8Dots.uti",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "no-no-chardefs6.uti",
+        "no-no-cyrillic6dot.uti",
+        "no-no-g0.utb",
+        "no-no-g1.ctb",
+        "no-no-g2.ctb",
+        "no-no-latinLetterDef6Dots_diacritics.uti",
+        "no-no.dis",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 474,
+      "frozen_entries": 474,
+      "upstream_eligible_queries": 109,
+      "qualified_queries": 8
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "no-no-g0.utb",
+        "no-no-g3.ctb"
+      ],
+      "dictionary": "b43f5b72be7a6d38fc5a216cd9fbf444a6278a377e78f5605d94c880bb3f9a5e",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits8Dots.uti",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "no-no-chardefs6.uti",
+        "no-no-cyrillic6dot.uti",
+        "no-no-g0.utb",
+        "no-no-g1.ctb",
+        "no-no-g2.ctb",
+        "no-no-g3.ctb",
+        "no-no-latinLetterDef6Dots_diacritics.uti",
+        "no-no.dis",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 514,
+      "frozen_entries": 514,
+      "upstream_eligible_queries": 196,
+      "qualified_queries": 7
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "pl-pl-comp8.ctb"
+      ],
+      "dictionary": "4ea0bdd1453d5abd8139b3e88cc11ae13f011453ee5e8e87d677aadcc43dbd27",
+      "rule_files": [
+        "digits8Dots.uti",
+        "latinLetterDef8Dots.uti",
+        "pl-pl-comp8.ctb",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 113,
+      "frozen_entries": 113,
+      "upstream_eligible_queries": 11,
+      "qualified_queries": 9
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "pl.tbl"
+      ],
+      "dictionary": "2395ab8e686bca79b05f045a7b1ed44f1fe909fd34a9d016ef2d96f32d82cffd",
+      "rule_files": [
+        "Pl-Pl-g1.utb",
+        "braille-patterns.cti",
+        "digits6Dots.uti",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "pl.tbl",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 129,
+      "frozen_entries": 129,
+      "upstream_eligible_queries": 68,
+      "qualified_queries": 33
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "ru-unicode.dis",
+        "ba.utb"
+      ],
+      "dictionary": "a2e59e0d0c6f3047d9255c0894f2e760afac8a11872505a0e9786603c4abeff2",
+      "rule_files": [
+        "IPA-unicode-range.uti",
+        "ba.utb",
+        "braille-patterns.cti",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "loweredDigits6Dots.uti",
+        "ru-litbrl.ctb",
+        "ru-math.uti",
+        "ru-unicode.dis",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 144,
+      "frozen_entries": 144,
+      "upstream_eligible_queries": 4,
+      "qualified_queries": 0
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "ru-unicode.dis",
+        "bel.utb"
+      ],
+      "dictionary": "2d9c6372a42057bd65b2cf872a5544345c555fb2d5ff2f4f790a2e4b886dff60",
+      "rule_files": [
+        "IPA-unicode-range.uti",
+        "bel.utb",
+        "braille-patterns.cti",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "loweredDigits6Dots.uti",
+        "ru-litbrl.ctb",
+        "ru-math.uti",
+        "ru-unicode.dis",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 128,
+      "frozen_entries": 128,
+      "upstream_eligible_queries": 3,
+      "qualified_queries": 0
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "ru-unicode.dis",
+        "kk.utb"
+      ],
+      "dictionary": "b24aa03f16dd808b4e0652275f63cd90658edb306cc7025ec398f324ba4c53d3",
+      "rule_files": [
+        "IPA-unicode-range.uti",
+        "braille-patterns.cti",
+        "kk.utb",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "loweredDigits6Dots.uti",
+        "ru-litbrl.ctb",
+        "ru-math.uti",
+        "ru-unicode.dis",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 135,
+      "frozen_entries": 135,
+      "upstream_eligible_queries": 4,
+      "qualified_queries": 0
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "ru-unicode.dis",
+        "sah.utb"
+      ],
+      "dictionary": "c0b7d200bbc73abc99e31e6463d674d2ef07a86d3eb9da8bd50e767b2dac9e28",
+      "rule_files": [
+        "IPA-unicode-range.uti",
+        "braille-patterns.cti",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "loweredDigits6Dots.uti",
+        "ru-litbrl.ctb",
+        "ru-math.uti",
+        "ru-unicode.dis",
+        "sah.utb",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 131,
+      "frozen_entries": 131,
+      "upstream_eligible_queries": 4,
+      "qualified_queries": 0
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "ru-unicode.dis",
+        "tt.utb"
+      ],
+      "dictionary": "023b94a24f54ca57850801935528639d72cac6fcc1452484fbe4e2fe2e50477b",
+      "rule_files": [
+        "IPA-unicode-range.uti",
+        "braille-patterns.cti",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "loweredDigits6Dots.uti",
+        "ru-litbrl.ctb",
+        "ru-math.uti",
+        "ru-unicode.dis",
+        "spaces.uti",
+        "tt.utb",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 132,
+      "frozen_entries": 132,
+      "upstream_eligible_queries": 4,
+      "qualified_queries": 0
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "sk-g1.ctb"
+      ],
+      "dictionary": "aed7f0bfbebd4084b67744bdf44426c357e72fbe85cd363f5bf01ffc25d2c467",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits6Dots.uti",
+        "litdigits6Dots.uti",
+        "sk-g1.ctb",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 113,
+      "frozen_entries": 113,
+      "upstream_eligible_queries": 56,
+      "qualified_queries": 10
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "sl.tbl"
+      ],
+      "dictionary": "f29d0ad2c84f6d116ebe16f537efe5d9e3930720b5865d9e08f8d9dd948689e7",
+      "rule_files": [
+        "braille-patterns.cti",
+        "countries.cti",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "loweredDigits6Dots.uti",
+        "sl-si-g1.utb",
+        "sl.tbl",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 218,
+      "frozen_entries": 218,
+      "upstream_eligible_queries": 25,
+      "qualified_queries": 7
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "tr-g1.ctb"
+      ],
+      "dictionary": "2c6a8bdc4d5093bcb5cf3547294956dbf15aaaeddc3ba441ac77270223fcd790",
+      "rule_files": [
+        "braille-patterns.cti",
+        "en-ueb-chardefs.uti",
+        "en-ueb-g1.ctb",
+        "en-ueb-math.ctb",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "tr-g1.ctb",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 451,
+      "frozen_entries": 451,
+      "upstream_eligible_queries": 3,
+      "qualified_queries": 0
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "tr-g2.tbl"
+      ],
+      "dictionary": "e1d9534bcd12490f85828fc96eadd4de77b4b467c6e4977d9d86d5fd78c7e490",
+      "rule_files": [
+        "braille-patterns.cti",
+        "litdigits6Dots.uti",
+        "tr-g2.ctb",
+        "tr-g2.tbl",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 259,
+      "frozen_entries": 259,
+      "upstream_eligible_queries": 13,
+      "qualified_queries": 0
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "tr.tbl"
+      ],
+      "dictionary": "f51af4fe86f7669e1062c1fb842e4a49d6d5ee4ec4235ae9272394b3730cc730",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits8Dots.uti",
+        "tr.ctb",
+        "tr.tbl",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 181,
+      "frozen_entries": 181,
+      "upstream_eligible_queries": 2,
+      "qualified_queries": 2
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "uk-eu.utb"
+      ],
+      "dictionary": "e93ac86ac497698fa43a782a27334afda0cd8b00fbcd520a097ebe52397b624e",
+      "rule_files": [
+        "IPA-unicode-range.uti",
+        "braille-patterns.cti",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "spaces.uti",
+        "uk-eu.utb",
+        "unicode-without-blank.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 107,
+      "frozen_entries": 107,
+      "upstream_eligible_queries": 56,
+      "qualified_queries": 1
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "vi-saigon-g1.ctb"
+      ],
+      "dictionary": "2d3514d50f9fc6c4b14f3ced565936433d3c8f73ed8fbadaac99b5bab2562c0e",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits6Dots.uti",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis",
+        "vi-charsdef.uti",
+        "vi-lettersdef.uti",
+        "vi-puncsdef.uti",
+        "vi-saigon-g1.ctb"
+      ],
+      "source_probe_count": 416,
+      "frozen_entries": 416,
+      "upstream_eligible_queries": 15,
+      "qualified_queries": 0
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "vi-vn-g1.ctb"
+      ],
+      "dictionary": "430c774f76988874f09eeb8d641c9eb8a22a7addece97f78d76c3f8492cdcaa3",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits6Dots.uti",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis",
+        "vi-charsdef.uti",
+        "vi-lettersdef.uti",
+        "vi-puncsdef.uti",
+        "vi-vn-g1.ctb"
+      ],
+      "source_probe_count": 452,
+      "frozen_entries": 452,
+      "upstream_eligible_queries": 14,
+      "qualified_queries": 0
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "yi.utb"
+      ],
+      "dictionary": "13401c471ecc0a1046a51f502f13f38d5266d2554168e459e967a1436456cc6b",
+      "rule_files": [
+        "braille-patterns.cti",
+        "en-chardefs.cti",
+        "he-IL.utb",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "litdigits6Dots.uti",
+        "loweredDigits6Dots.uti",
+        "spaces.uti",
+        "unicode-without-blank.dis",
+        "unicode.dis",
+        "yi.utb"
+      ],
+      "source_probe_count": 453,
+      "frozen_entries": 452,
+      "upstream_eligible_queries": 16,
+      "qualified_queries": 6
+    },
+    {
+      "tables": [
+        "unicode-without-blank.dis",
+        "zhcn-cbs.ctb"
+      ],
+      "dictionary": "78010a313ec24b85d67433875c28960c540339d82e178e1774204e78c4744217",
+      "rule_files": [
+        "braille-patterns.cti",
+        "en-ueb-chardefs.uti",
+        "en-ueb-g1.ctb",
+        "en-ueb-math.ctb",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode-without-blank.dis",
+        "unicode.dis",
+        "zhcn-cbs.ctb"
+      ],
+      "source_probe_count": 3200,
+      "frozen_entries": 3200,
+      "upstream_eligible_queries": 32,
+      "qualified_queries": 2
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "IPA.utb"
+      ],
+      "dictionary": "0cc07e14e4bb974be3469b81bf229f0e8eb63afe8dd0f93c682acbc047de1081",
+      "rule_files": [
+        "IPA-unicode-range.uti",
+        "IPA.utb",
+        "spaces.uti",
+        "unicode.dis"
+      ],
+      "source_probe_count": 55,
+      "frozen_entries": 55,
+      "upstream_eligible_queries": 34,
+      "qualified_queries": 0
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "afr-za-g2.ctb"
+      ],
+      "dictionary": "d34ffa6343e89b24330b3a2dbb2250d688bbd402afdd54890dd77adbfd275332",
+      "rule_files": [
+        "IPA-unicode-range.uti",
+        "afr-za-g1.ctb",
+        "afr-za-g2.ctb",
+        "braille-patterns.cti",
+        "en-ueb-chardefs.uti",
+        "en-ueb-g1.ctb",
+        "en-ueb-math.ctb",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 800,
+      "frozen_entries": 800,
+      "upstream_eligible_queries": 25908,
+      "qualified_queries": 121
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "ancient-languages-borger.utb"
+      ],
+      "dictionary": "f03d6f0ff6a8d3da7f8951b34b048bed1fcd980121f76ac1500649174dc8b352",
+      "rule_files": [
+        "akk-borger.utb",
+        "ancient-languages-borger.utb",
+        "cuneiform-transliterated.utb",
+        "digits6Dots.uti",
+        "en-ueb-chardefs.uti",
+        "grc-international-common.uti",
+        "grc-international-composed.uti",
+        "hbo-cantillated-rules.uti",
+        "hbo-common-rules.uti",
+        "he-common-consonants.uti",
+        "he-common-vowels-ihbc.uti",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "litdigits6Dots.uti",
+        "spaces.uti",
+        "syc.utb",
+        "text_nabcc.dis",
+        "uga.utb",
+        "unicode.dis"
+      ],
+      "source_probe_count": 1931,
+      "frozen_entries": 1870,
+      "upstream_eligible_queries": 9,
+      "qualified_queries": 9
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "ancient-languages-us.utb"
+      ],
+      "dictionary": "eca56959d9a14f0274f81e0545d9e4e2fb9441e003f29f4fa3e6b7f46c512df1",
+      "rule_files": [
+        "akk.utb",
+        "ancient-languages-us.utb",
+        "cuneiform-transliterated.utb",
+        "digits6Dots.uti",
+        "en-ueb-chardefs.uti",
+        "grc-international-common.uti",
+        "grc-international-composed.uti",
+        "hbo-cantillated-rules.uti",
+        "hbo-common-rules.uti",
+        "he-common-consonants.uti",
+        "he-common-vowels-ihbc.uti",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "litdigits6Dots.uti",
+        "spaces.uti",
+        "syc.utb",
+        "text_nabcc.dis",
+        "uga.utb",
+        "unicode.dis"
+      ],
+      "source_probe_count": 1933,
+      "frozen_entries": 1851,
+      "upstream_eligible_queries": 20,
+      "qualified_queries": 19
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "ar-ar-comp8.utb"
+      ],
+      "dictionary": "a4ed3664f0df23b13ea467daecbadc42b2770d47534a5a83ae6979a86789cfcc",
+      "rule_files": [
+        "ar-ar-comp8.utb",
+        "braille-patterns.cti",
+        "countries.cti",
+        "latinLetterDef8Dots.uti",
+        "text_nabcc.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 177,
+      "frozen_entries": 177,
+      "upstream_eligible_queries": 9,
+      "qualified_queries": 9
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "ar.tbl"
+      ],
+      "dictionary": "92bb96ec7f52084799ab7b1b0b8cd1878ea551cab45b077dcd2192a25eebeac1",
+      "rule_files": [
+        "ar-ar-g1-core.uti",
+        "ar-ar-g1.utb",
+        "ar-ar-math.uti",
+        "ar.tbl",
+        "braille-patterns.cti",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "loweredDigits6Dots.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 450,
+      "frozen_entries": 374,
+      "upstream_eligible_queries": 32,
+      "qualified_queries": 10
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "cop-eg-comp8.utb"
+      ],
+      "dictionary": "c9da074ee505f6243207d754264d2d3337c84a9252d4431b3cc2635c5188349d",
+      "rule_files": [
+        "braille-patterns.cti",
+        "compress.cti",
+        "cop-eg-comp8.utb",
+        "digits8Dots.uti",
+        "latinLetterDef8Dots.uti",
+        "spaces.uti",
+        "unicode.dis"
+      ],
+      "source_probe_count": 212,
+      "frozen_entries": 212,
+      "upstream_eligible_queries": 9,
+      "qualified_queries": 7
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "cop.utb"
+      ],
+      "dictionary": "e099c769ac888d5dcdc22e5cc636aa65e1b4f7c8089087e901fa1fa70051034d",
+      "rule_files": [
+        "braille-patterns.cti",
+        "cop.utb",
+        "en-ueb-chardefs.uti",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "litdigits6Dots.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 503,
+      "frozen_entries": 503,
+      "upstream_eligible_queries": 10,
+      "qualified_queries": 6
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "de-g2.ctb"
+      ],
+      "dictionary": "4618d9c0f122a5e4f27616a34b9a28640bd20240fe8265fead29d96aa0c8c130",
+      "rule_files": [
+        "braille-patterns.cti",
+        "countries.cti",
+        "de-accents.cti",
+        "de-chardefs6.cti",
+        "de-eurobrl6.dis",
+        "de-g0-core.uti",
+        "de-g0.utb",
+        "de-g2-core.cti",
+        "de-g2.ctb",
+        "digits6DotsPlusDot6.uti",
+        "latinLetterDef6Dots.uti",
+        "latinLowercase.uti",
+        "litdigits6Dots.uti",
+        "spaces.uti",
+        "unicode.dis"
+      ],
+      "source_probe_count": 474,
+      "frozen_entries": 471,
+      "upstream_eligible_queries": 37,
+      "qualified_queries": 0
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "en-nz-g2.ctb"
+      ],
+      "dictionary": "042e067978f199edbdde220d9787dc355762c04dc377cd0d0553edc295e6bf89",
+      "rule_files": [
+        "braille-patterns.cti",
+        "en-nz-g1.utb",
+        "en-nz-g2.ctb",
+        "en-ueb-chardefs.uti",
+        "en-ueb-g1.ctb",
+        "en-ueb-g2.ctb",
+        "en-ueb-math.ctb",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 768,
+      "frozen_entries": 768,
+      "upstream_eligible_queries": 6,
+      "qualified_queries": 0
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "en-us-comp6.ctb"
+      ],
+      "dictionary": "9ada6c68505ece1441db2f55369a59d118e2f0f1d03f49cc08145f5de5062110",
+      "rule_files": [
+        "en-us-comp6.ctb",
+        "latinLetterDef6Dots.uti",
+        "loweredDigits6Dots.uti",
+        "spaces.uti",
+        "unicode.dis"
+      ],
+      "source_probe_count": 71,
+      "frozen_entries": 71,
+      "upstream_eligible_queries": 6,
+      "qualified_queries": 1
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "ga-g1.utb"
+      ],
+      "dictionary": "bd9f56af75f967b8470297184f0675c1be5e9310bfde591683e238fbabefbb64",
+      "rule_files": [
+        "braille-patterns.cti",
+        "en-ueb-chardefs.uti",
+        "en-ueb-g1.ctb",
+        "en-ueb-math.ctb",
+        "ga-g1.utb",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 430,
+      "frozen_entries": 430,
+      "upstream_eligible_queries": 42,
+      "qualified_queries": 1
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "ga-g2.ctb"
+      ],
+      "dictionary": "13f78e656e2584a080c31d292469b97faeb72a3fa07e15d0b9ece9b94ffcdfdc",
+      "rule_files": [
+        "braille-patterns.cti",
+        "en-ueb-chardefs.uti",
+        "en-ueb-g1.ctb",
+        "en-ueb-math.ctb",
+        "ga-g1.utb",
+        "ga-g2.ctb",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 488,
+      "frozen_entries": 488,
+      "upstream_eligible_queries": 31,
+      "qualified_queries": 1
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "ht-g1.utb"
+      ],
+      "dictionary": "3f99483640a412aa82b99fcc50fd9a8f6539b6f1f14772caf258e1289cd38022",
+      "rule_files": [
+        "IPA-unicode-range.uti",
+        "braille-patterns.cti",
+        "digits6DotsPlusDot6.uti",
+        "fr-bfu-comp6-puncs-math.uti",
+        "fr-bfu-comp68.cti",
+        "ht-frenchcompatibility.uti",
+        "ht-g1.utb",
+        "latinLetterDef6Dots.uti",
+        "litdigits6DotsPlusDot6.uti",
+        "spaces.uti",
+        "unicode.dis"
+      ],
+      "source_probe_count": 145,
+      "frozen_entries": 145,
+      "upstream_eligible_queries": 30,
+      "qualified_queries": 8
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "hu-hu-g1.ctb"
+      ],
+      "dictionary": "dc3ebb9e317e75acd84f7bb05d31e33c528eccc1e77a7273d9b8e091b4100958",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits6DotsPlusDot6.uti",
+        "hu-backtranslate-correction.dis",
+        "hu-backtranslate-word-corrections.cti",
+        "hu-chardefs.cti",
+        "hu-exceptionwords.cti",
+        "hu-hu-g1.ctb",
+        "hu-hu-g1_braille_input.cti",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "spaces.uti",
+        "unicode.dis"
+      ],
+      "source_probe_count": 876,
+      "frozen_entries": 876,
+      "upstream_eligible_queries": 165,
+      "qualified_queries": 85
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "hu-hu-g2.ctb"
+      ],
+      "dictionary": "94278e42d0b8d360b8ba3d4483a60f6c51362c0149ea46491c6879a3d6eeac26",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits6DotsPlusDot6.uti",
+        "hu-backtranslate-correction.dis",
+        "hu-backtranslate-word-corrections.cti",
+        "hu-chardefs.cti",
+        "hu-exceptionwords.cti",
+        "hu-hu-g1_braille_input.cti",
+        "hu-hu-g2.ctb",
+        "hu-hu-g2_exceptions.cti",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "spaces.uti",
+        "unicode.dis"
+      ],
+      "source_probe_count": 1055,
+      "frozen_entries": 1055,
+      "upstream_eligible_queries": 272,
+      "qualified_queries": 4
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "ka.utb"
+      ],
+      "dictionary": "131a8339e4e91fa0550695613a84e9f454c6168437c61879d8f81258557babe0",
+      "rule_files": [
+        "digits6Dots.uti",
+        "ka.utb",
+        "litdigits6Dots.uti",
+        "unicode.dis"
+      ],
+      "source_probe_count": 73,
+      "frozen_entries": 73,
+      "upstream_eligible_queries": 6,
+      "qualified_queries": 5
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "kmr.tbl"
+      ],
+      "dictionary": "08454bd9c24ff08260703732277306f201a89b4d897af4051f02725195d1fcff",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits6Dots.uti",
+        "en-ueb-chardefs.uti",
+        "en-ueb-g1.ctb",
+        "en-ueb-math.ctb",
+        "kmr.tbl",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 434,
+      "frozen_entries": 434,
+      "upstream_eligible_queries": 38,
+      "qualified_queries": 38
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "ky-g1.utb"
+      ],
+      "dictionary": "b2b3f03eda39aae67111e1b88d01c91ce9f8055b63e7a08fdc998e51388824d9",
+      "rule_files": [
+        "braille-patterns.cti",
+        "cyrillicLetterDef6Dots.uti",
+        "cyrillicTableLatinCompatibility.uti",
+        "digits6Dots.uti",
+        "ky-g1.utb",
+        "latinLetterDef6Dots.uti",
+        "litdigits6Dots.uti",
+        "ru-math.uti",
+        "spaces.uti",
+        "unicode.dis"
+      ],
+      "source_probe_count": 119,
+      "frozen_entries": 119,
+      "upstream_eligible_queries": 14,
+      "qualified_queries": 4
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "mao-nz-g1.ctb"
+      ],
+      "dictionary": "319e2610c3600e48597e9771c9f5ffd1895c5c80a0d53682620faa75cf42f1f5",
+      "rule_files": [
+        "braille-patterns.cti",
+        "en-ueb-chardefs.uti",
+        "en-ueb-g1.ctb",
+        "en-ueb-math.ctb",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "mao-nz-g1.ctb",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 431,
+      "frozen_entries": 431,
+      "upstream_eligible_queries": 6,
+      "qualified_queries": 2
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "mk-g1.utb"
+      ],
+      "dictionary": "feafc0c41ad0cdaf7288d5dbcd955a2567469f046f3598c1ca94554756867966",
+      "rule_files": [
+        "digits6Dots.uti",
+        "latinLetterDef6Dots.uti",
+        "mk-g1.utb",
+        "spaces.uti",
+        "unicode.dis"
+      ],
+      "source_probe_count": 117,
+      "frozen_entries": 117,
+      "upstream_eligible_queries": 9,
+      "qualified_queries": 3
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "nso-za-g2.ctb"
+      ],
+      "dictionary": "116842f07a64dc1061fbbdda2730d268941a3ff931ea74c9048e7c4b1ece71a8",
+      "rule_files": [
+        "IPA-unicode-range.uti",
+        "braille-patterns.cti",
+        "en-ueb-chardefs.uti",
+        "en-ueb-g1.ctb",
+        "en-ueb-math.ctb",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "nso-za-g2.ctb",
+        "sot-za-g1.ctb",
+        "sot-za-g2.ctb",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode.dis"
+      ],
+      "source_probe_count": 504,
+      "frozen_entries": 504,
+      "upstream_eligible_queries": 619,
+      "qualified_queries": 152
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "th-g0.utb"
+      ],
+      "dictionary": "62a3cd78a73225ef3d7924f1374ca4dc4e4add3022b1c6173c43fac6d335e9b5",
+      "rule_files": [
+        "braille-patterns.cti",
+        "en-ueb-chardefs.uti",
+        "en-ueb-g1.ctb",
+        "en-ueb-math.ctb",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "th-comp8-backward.utb",
+        "th-g0.utb",
+        "unicode.dis"
+      ],
+      "source_probe_count": 517,
+      "frozen_entries": 517,
+      "upstream_eligible_queries": 81,
+      "qualified_queries": 74
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "th-g1.utb"
+      ],
+      "dictionary": "62a3cd78a73225ef3d7924f1374ca4dc4e4add3022b1c6173c43fac6d335e9b5",
+      "rule_files": [
+        "braille-patterns.cti",
+        "en-ueb-chardefs.uti",
+        "en-ueb-g1.ctb",
+        "en-ueb-math.ctb",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "th-g1.utb",
+        "th-g1.uti",
+        "unicode.dis"
+      ],
+      "source_probe_count": 517,
+      "frozen_entries": 517,
+      "upstream_eligible_queries": 216,
+      "qualified_queries": 109
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "th-g2.ctb"
+      ],
+      "dictionary": "44f478b8003dc3801d9ceb2f79e82325726b082bb6a48bb529152d9395be09c7",
+      "rule_files": [
+        "braille-patterns.cti",
+        "en-ueb-chardefs.uti",
+        "en-ueb-g1.ctb",
+        "en-ueb-g2.ctb",
+        "en-ueb-math.ctb",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "th-g1.uti",
+        "th-g2.ctb",
+        "unicode.dis"
+      ],
+      "source_probe_count": 855,
+      "frozen_entries": 855,
+      "upstream_eligible_queries": 452,
+      "qualified_queries": 40
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "ur-pk-g2.ctb"
+      ],
+      "dictionary": "7c4eda05e96827699f3cfc31d09504d73808880651bf17cb18b51191672040d9",
+      "rule_files": [
+        "braille-patterns.cti",
+        "digits6Dots.uti",
+        "litdigits6Dots.uti",
+        "spaces.uti",
+        "unicode.dis",
+        "ur-pk-g1.utb",
+        "ur-pk-g2.ctb"
+      ],
+      "source_probe_count": 95,
+      "frozen_entries": 95,
+      "upstream_eligible_queries": 215,
+      "qualified_queries": 69
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "ve-za-g2.ctb"
+      ],
+      "dictionary": "30450abbe5f269b08a610b11a7a6038fe84f1277f723053e6598bcf86cbbcda0",
+      "rule_files": [
+        "IPA-unicode-range.uti",
+        "braille-patterns.cti",
+        "en-ueb-chardefs.uti",
+        "en-ueb-g1.ctb",
+        "en-ueb-math.ctb",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode.dis",
+        "ve-za-g1.utb",
+        "ve-za-g2.ctb"
+      ],
+      "source_probe_count": 501,
+      "frozen_entries": 501,
+      "upstream_eligible_queries": 996,
+      "qualified_queries": 89
+    },
+    {
+      "tables": [
+        "unicode.dis",
+        "zu-za-g2.ctb"
+      ],
+      "dictionary": "3e697ed2ce24d19b605a1b16b1462dba57a2e1327962ff97709b50166742f649",
+      "rule_files": [
+        "braille-patterns.cti",
+        "en-ueb-chardefs.uti",
+        "en-ueb-g1.ctb",
+        "en-ueb-math.ctb",
+        "latinLetterDef6Dots.uti",
+        "latinUppercaseComp6.uti",
+        "spaces.uti",
+        "text_nabcc.dis",
+        "unicode.dis",
+        "xh-za-g1.utb",
+        "xh-za-g2.ctb",
+        "zu-za-g2.ctb"
+      ],
+      "source_probe_count": 469,
+      "frozen_entries": 469,
+      "upstream_eligible_queries": 1010,
+      "qualified_queries": 412
+    }
+  ],
+  "exclusions": {
+    "ScannerError": 3,
+    "composition cannot reproduce contextual rules": 48940,
+    "query is a static probe": 876,
+    "constant or oversized projection": 2,
+    "overlap with reserved observation or dictionary": 3
+  },
+  "exports": {
+    "train": "2c1c1d7356d05342c72b0cabb2f3fbfb97cf97f9682f8a3fc78b29e93d8ddc6c",
+    "dev": "f21ebb0ca669c6ee1db7b8f032bca1329ac91547d266c60ad57d16af47d4ad83",
+    "private-dev": "abc09ba54eb262b03e5d9fb7aa079299e255aca4b6f54e33f396e77a0b7eae74"
+  }
+}

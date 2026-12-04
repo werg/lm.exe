@@ -1,0 +1,729 @@
+tests/braille-specs/afr-za-g2.yaml
+# Afrikaans braille
+# <http://liblouis.io/braille-specs/south-african-languages/#afrikaans>
+#
+# Copyright © 2019-2021 by South African Braille Authority <http://www.sabrailleauthority.org.za>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/akk-borger.yaml
+# Test for Akkadian according to Borger system
+
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/akk.yaml
+# Test for Akkadian
+
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/ar-ar-comp8.yaml
+# Copyright © 2018, 2021 by Ikrami Ahmad <ikrami.ahmad@gmail.com>
+# Copyright © 2020 by Mada, Qatar Assistive Technology Center <Braille@mada.org.qa>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+# ----------------------------------------------------------------------------------------------
+
+
+tests/braille-specs/ar-ar-g1.yaml
+# Based on the official Unified Arabic Braille Project website
+# <https://mip.qa/braille>: a comprehensive resource containing all
+# details about Arabic braille, including complete references,
+# tutorials and awareness articles. It also provides a platform for
+# suggestions and comments to improve Arabic braille further.
+#
+# Copyright © 2018, 2020 Ikrami Ahmad
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/ar-ar-g1_harness.yaml
+# Copyright © 2014 Mesar Hameed
+# Copyright © 2018, 2020 Ikrami Ahmad
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/ar-ar-g2.yaml
+# Copyright © 2018, 2020 Ikrami Ahmad
+# Copyright © 2020 Bert Frees
+# Copyright © 2026 by Ammar Rahhal
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/cop.yaml
+# Tests for Coptic
+
+# Copyright (C) 2020 By Ibraam Nasif, St. Didimous Group  Coptic Bishopric of Youth - Egypt
+# Copyright (C) 2025 by Eric J. Harvey <eric@blindscholar.com>
+
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/cuneiform-transliterated.yaml
+# Test for transliterated Cuneiform
+
+# Copyright © 2024 Matt Yeater and Paul Geoghegan
+# Copyright © 2025 by Eric J. Harvey <eric@blindscholar.com>
+
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+# Variant with UEB diacritics
+# ---------------------------
+
+
+tests/braille-specs/de-g0.yaml
+# Deutsche Basisschrift
+#
+# Copyright © 2020 by Bue Vester-Andersen <bue@vester-andersen.dk>
+# Copyright © 2020,2021 by Deutsche Blindenstudienanstalt e.V. (blista)
+# Copyright © 2020,2021 by Bert Frees
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+# ----------------------------------------------------------------------------------------------
+
+
+tests/braille-specs/el-forward.yaml
+# Copyright © 2017, 2019 by Dave Mielke <dave@mielke.cc>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/en-GB-g2.yaml
+# Tests for U.K. English contracted braille
+#
+# Copyright © 2011 Christian Egli
+# Copyright © 2012 Michael Whapples
+# Copyright © 2012-2014 Mesar Hameed
+# Copyright © 2019 Anthony Tibbs <anthony@tibbs.ca>
+# Copyright © 2020 by James Bowden <james.bowden@rnib.org.uk>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+# ----------------------------------------------------------------------------------------------
+
+
+tests/braille-specs/en-ueb-g1_harness.yaml
+# Copyright © 2015 Torch Trust <www.torchtrust.org>
+# Copyright © 2015 Bert Frees
+# Copyright © 2018-2019 Mike Gray
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/en-us-comp6.yaml
+# U.S. English Computer Braille Code
+# <http://liblouis.io/braille-specs/english/#computer-braille-code-cbc>
+#
+# Copyright © 2019 by Timothy Wynn
+# Copyright © 2021 by BAUM Engineering
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+# ----------------------------------------------------------------------------------------------
+
+
+tests/braille-specs/eo-g1_harness.yaml
+# Copyright (C) 2014 by Aaron Cannon <cannona@fireantproductions.com>
+# Copyright (C) 2023 by Bue Vester-Andersen <bue@vester-andersen.dk>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+# ----------------------------------------------------------------------------------------------
+
+
+tests/braille-specs/es-chess.yaml
+# Copyright © 2026 by guiador <https://github.com/guiador>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+# Spanish 6-dot Braille for Chess Notation (CBE / ONCE Documento técnico B 8 V2,
+# septiembre de 2016, rev. 2026-08-05)
+
+
+tests/braille-specs/es-g2.yaml
+# Copyright © 2018, 2026 Juan Pablo Bello
+# Copyright © 2024 Bert Frees
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/es-math-8dots.yaml
+# Copyright © 2026 by guiador <https://github.com/guiador>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+# Spanish 8-dot Scientific Codes:
+# 1) CBE Documento técnico B 14-1 V3 (marzo de 2019): Código matemático de ocho puntos
+# 2) CBE Documento técnico B 14-2 V1 (octubre de 2018): Código químico de ocho puntos
+
+
+tests/braille-specs/ethio-g1_harness.yaml
+# Copyright © 2018 Bert Frees
+# Copyright © 2012 Mesar Hameed
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/fr-bfu-comp6.yaml
+# Copyright © 2018, 2021 by André-Abush Clause <dev@andreabc.net>
+# Copyright © 2019 by Ludovic Oger <oger.ludovic@gmail.com>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+# The display tables have been separated from the translation tables. But in
+# the case of this test some display relevant stuff is still defined in the
+# translation table. That is why we have to include it here.
+
+tests/braille-specs/fr-bfu-comp8.yaml
+# Copyright © 2018 by André-Abush Clause <dev@andreabc.net>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/fr-bfu-g2.yaml
+# Copyright © 2018, 2020 by André-Abush Clause <dev@andreabc.net>
+# Copyright © 2018, 2020 by Michel Such <michel.such@free.fr>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+# The display tables have been separated from the translation tables. But in
+# the case of this test some display relevant stuff is still defined in the
+# translation table. That is why we have to include it here.
+
+tests/braille-specs/ga-g1_harness.yaml
+# Updated Irish braille (UIB): http://liblouis.io/braille-specs/irish/#updated-irish-braille-2019
+#
+# Copyright © 2019 by Ronan McGuirk, <ronan.p.mcguirk@gmail.com>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+# ----------------------------------------------------------------------------------------------
+
+
+tests/braille-specs/grc-international-composed.yaml
+# Copyright © 2019 by Dave Mielke <dave@mielke.cc>
+# Copyright © 2024 by Leonard de Ruijter <alderuijter@gmail.com>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/hbo.yaml
+# Test for Classical / Biblical Hebrew
+
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/he-IL.yaml
+# Copyright © 2020 by BAUM Engineering <liblouis@baum.ro>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+# ----------------------------------------------------------------------------------------------
+
+# The 4 most used languages in Israel are Hebrew, Arabic, Russian and
+# English. This table supports 3 of them: Hebrew, Arabic and
+# English. The native braille codes of these languages differ in how
+# they treat certain punctuation marks etc. The library for the blind
+# and the ministry of education sat together in 2016 and decided how
+# to combine the 3 languages in a single braille code. This table is
+# the result of their decision.
+
+# Refer to World Braille Usage (3rd edition), page 74
+# <http://liblouis.io/braille-specs/world-braille-usage-third-edition.pdf>
+# and <http://liblouis.io/braille-specs/hebrew>.
+
+
+tests/braille-specs/ht.yaml
+# Tests for Haitian Creole uncontracted braille
+#
+# Copyright (C) 2024-2025 Seeing Hands <haitianbraille@seeinghands.org>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/hu-hu-comp8_harness.yaml
+# Hungarian 8-dots computer Braille tests
+#
+# Copyright (C) 2012-2023 Attila Hammer from IT Foundation for the Visually Impaired - Hungary. www.infoalap.hu
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+# This file contains basic words, mathematical greek letters, and mathematical simbols.
+#
+# The purpose of the test file is to test the 8-point forward and
+# backward translation in the event that a code-level change is made
+# in the Liblouis source code, or a change is made in the Hungarian
+# eight-point table.
+
+tests/braille-specs/hu-hu-g1_braille_input_forward.yaml
+# Special extra dot patterns can be typed by the user to help back-translation. This is tested in
+# hu-hu-g1_braille_input_backward.yaml. This file (hu-hu-g1_braille_input_forward.yaml) contains the
+# corresponding forward translations. By comparing you can see the special extra dot patterns that
+# are recognized by the table.
+#
+# Copyright (C) 2019-2023 Attila Hammer from IT Foundation for the Visually Impaired - Hungary. www.infoalap.hu
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+
+tests/braille-specs/hu-hu-g1_dictionary_numbers.yaml
+# words containing letters and numbers (Hungarian suffixes following a number)
+#
+# Typical examples of this are suffixed words after numbers.
+# This testcase file always auto generated from a word dictionary
+# file if happening test case file extending after a translation
+# table update.
+#
+# Copyright (C) 2021-2023 Attila Hammer from IT Foundation for the Visually Impaired - Hungary. www.infoalap.hu
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+
+tests/braille-specs/hu-hu-g2_dictionary_numbers.yaml
+# words containing letters and numbers (Hungarian suffixes following a number)
+#
+# Typical examples of this are suffixed words after numbers in
+# hungarian grade 2 Braille.
+# This testcase file always auto generated from a word dictionary
+# file if happening test case file extending after a translation
+# table update.
+#
+# Copyright (C) 2021-2023 Attila Hammer from IT Foundation for the Visually Impaired - Hungary. www.infoalap.hu
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+
+tests/braille-specs/ka.yaml
+# Copyright © 2022 by Harris Mowbray <harrismowbray@yahoo.com>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+# ----------------------------------------------------------------------------------------------
+
+# This is for the Georgian language, national language of the
+# Caucasian republic of Georgia. Until there is a Georgian Braille
+# Authority, the leader of the Braille teachers Miriam Mikiashvili
+# shall be considered the de facto regulator of the Georgian Braille
+# system. Georgian Braille has existed over a century, but not all
+# punctuation marks exist or are standardized.
+
+
+tests/braille-specs/kmr.yaml
+# Copyright © 2021 by Imam Kahraman <imam.kahraman@gmail.com>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+# See https://github.com/liblouis/liblouis/pull/720 for more details
+# as to how these tests were created.
+
+
+tests/braille-specs/ky.yaml
+# Tests for Kyrgyz uncontracted braille
+#
+# Copyright (C) 2026 Seeing Hands <kyrgyzbraille@seeinghands.org>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/lv_harness.yaml
+# Based on the Latvian braille specifications <http://liblouis.io/braille-specs/latvian>
+#
+# Copyright © 2017-2018 Rimas Kudelis
+# Copyright © 2018 Gatis Grintals
+# Copyright © 2018 Artis Raugulis
+# Copyright © 2018-2019 Bert Frees
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved.  This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/mi.yaml
+# Tests for translation of New Zealand Māori into UEB grade 1.
+# Clive Lansink <clive@aicomms.co.nz>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+# See documentation in mi-nz-g1.ctb for specification.
+
+tests/braille-specs/mk.yaml
+# Basic round-trip tests for Macedonian uncontracted Braille
+#
+# Copyright © 2025 by Kristijan Lazarev <lazarev@nssrm.org.mk>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/nl-comp8_harness.yaml
+# Dutch computer braille as used in Belgium and the Netherlands
+# Based on the 2020 standard, see «Achtpunts braillestandaard voor het
+# Nederlandse taalgebied, versie 2020» by Braille Autoriteit
+# <http://liblouis.io/braille-specs/dutch/>
+#
+# Copyright (C) 2019, 2020, 2023 by the Dutch Braille Authority <http://braille-autoriteit.org>
+# Copyright (C) 2019, 2020 by Dedicon <http://www.dedicon.nl>
+# Copyright (C) 2019 by Babbage B.V. <http://www.babbage.com>
+# Copyright (C) 2020, 2023 by Leonard de Ruijter <alderuijter@gmail.com>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+# ----------------------------------------------------------------------------------------------
+
+
+tests/braille-specs/no.yaml
+# Tests for Norwegian braille
+#
+# Copyright © 2009-2010, 2012-2013, 2017, 2019, 2021-2022, 2025-2026 Lars Bjørndal <lars@lamasti.net>
+# Copyright © 2015,2021 NLB Norwegian library of talking books and braille, http://www.nlb.no/
+# Copyright © 2020 by Bert Frees
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+# The display tables have been separated from the translation tables. But in
+# the case of this test some display relevant stuff is still defined in the
+# translation table. That is why we have to include it here.
+
+tests/braille-specs/pl-g1.yaml
+# Based on http://liblouis.io/braille-specs/polish
+#
+# Copyright © 2019-2021 by Łukasz Golonka <lukasz.golonka@mailbox.org>
+# Copyright © 2026 by paoscripts <https://github.com/paoscripts>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+# ----------------------------------------------------------------------------------------------
+
+
+tests/braille-specs/pl-pl-comp8_harness.yaml
+# Copyright © 2019-2021 by Łukasz Golonka <lukasz.golonka@mailbox.org>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+
+tests/braille-specs/sk-g1_harness.yaml
+﻿# Tests for Slovak braille
+#
+# Copyright © 2017,2021-2022,2025 by the Braille Authority of Slovakia <https://www.skn.sk/en/slovak-authority-for-the-braille-code>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/sl.yaml
+# Slovenian braille based on the standard of 2016:
+# http://liblouis.io/braille-specs/slovenian
+#
+# Copyright © 2019 by Robert Merič <info@slepslaboviden.si>
+# Copyright © 2019 by Bert Frees
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/st-g2.yaml
+# Sesotho, Setswana and Sepedi contracted braille
+#
+# The rule book for the code is still to be developed, though the code
+# itself was created over 30 years ago by a Mr Du Plessis and since
+# then has been maintained by the Authority's Committee for African
+# Languages. The only documentation we have is a braille booklet
+# containing lists of contractions of our ten local languages. The
+# code is so simple that it actually does not really require any rules
+# in addition to UEB rules:
+# <https://liblouis.io/braille-specs/english/ueb/>.
+#
+# Copyright © 2021 by South African Braille Authority <http://www.sabrailleauthority.org.za>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/syc.yaml
+# Test for Syriac
+
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/th.yaml
+# encoding: utf-8
+#
+# Tests for Thai braille Grade 2
+# Written by Chatupol Nootatong, Itsawat Banlawanich and proofread by Dr. Wiraman Niyomphol
+# Copyright 2023-2025, Thai braille fund and FOUNDATION FOR THE BLIND IN THAILAND UNDER THE ROYAL PATRONAGE OF H.M. THE QUEEN.
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/tr.yaml
+# Test file for Turkish 8 dots table, Turkish grade 1 table and Turkish grade 2 table
+#
+# Note that there is no up-to-date official standard. The table and
+# tests somewhat diverge from the latest standard specified by the
+# official authorities. When a more up-to-date standard is published,
+# the table and tests will be aligned with the standard.
+#
+# Written by Attila Hammer and proofread by Oğuz Uğur
+#
+# Copyright (C) 2024 Attila Hammer from IT Foundation for the Visually Impaired - Hungary <www.infoalap.hu>
+# Copyright (C) 2024-2025 Oğuz Uğur <oguzugur2834@gmail.com>
+# Copyright (C) 2025 Ozancan Karataş <ozancankaratas96@outlook.com>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/uga.yaml
+# Test for Ugaritic
+
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/uk.yaml
+# Tests for Ukrainian literary and computer braille
+#
+# Initial version of this test was adapted from ru.yaml
+#
+# Copyright © 2018, 2026 by Sergiy Moskalets <www.trosti.com.ua>
+# Copyright © 2020, 2022, 2024 by Andrey Yakuboy <braille@yakuboy.ru>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+# ----------------------------------------------------------------------------------------------
+
+
+tests/braille-specs/ur-pk-g2.yaml
+﻿# Urdu 6 Dot Braille Grade 2
+# Copyright (C) 2018, 2020, 2021, 2023 by Compass Braille <http://www.compassbraille.org>
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+# ----------------------------------------------------------------------------------------------
+# GENERAL COMMENT REGARDING TESTS BELOW
+# You will see many cases where there is expected failure in backwards
+# direction. This is usually because in Urdu vowel signs are often optional
+# so the word may exist in print in alternative spellings but the Braille
+# reader expects it to be rendered the same in Grade 2 Braille.
+
+
+tests/braille-specs/ve-g2.yaml
+# Tshivenda contracted braille
+#
+# The rule book for the code is still to be developed, though the code
+# itself was revised about a decade ago by the Committee for African
+# Languages of the SA Braille Authority and has since been maintained
+# by that Committee. The only documentation we have is a braille
+# booklet containing lists of contractions of our ten local
+# languages. The code is so simple that it actually does not really
+# require any rules in addition to UEB rules:
+# <https://liblouis.io/braille-specs/english/ueb/>.
+#
+# Copyright © 2021 by South African Braille Authority
+# <http://www.sabrailleauthority.org.za>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/xh-g2.yaml
+# isiXhosa and isiZulu contracted braille
+#
+# The rule book for the code is still to be developed, though the code
+# itself was created over 30 years ago by a Mr Du Plessis and since
+# then has been maintained by the Authority's Committee for African
+# Languages. The only documentation we have is a braille booklet
+# containing lists of contractions of our ten local languages. The
+# code is so simple that it actually does not really require any rules
+# in addition to UEB rules:
+# <https://liblouis.io/braille-specs/english/ueb/>.
+#
+# Copyright © 2021 by South African Braille Authority
+# <http://www.sabrailleauthority.org.za>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+
+tests/braille-specs/yi.yaml
+# Copyright © 2024 by Abby Howell <abby.g.howell@gmail.com>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+# ----------------------------------------------------------------------------------------------
+
+# Yiddish is a Jewish language written in the Hebrew alphabet. Not all
+# Unicode characters used in Yiddish are represented in the Hebrew
+# Braille tables. This table is based on the Hebrew Braille table.
+# It defines braille representations for Yiddish-specific combination letters.
+
+
+tests/braille-specs/zhcn-cbs.yaml
+# encoding: utf-8 
+#
+# Chinese Common Braille Scheme
+#
+# according to Ministry of Education of the People's Republic of
+# China's website
+# <http://www.moe.gov.cn/jyb_sjzl/ziliao/A19/201807/W020180725666187054299.pdf>
+#
+# Copyright © 2022 by Cary-rowen <manchen_0528@outlook.com>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+# ----------------------------------------------------------------------------------------------
+

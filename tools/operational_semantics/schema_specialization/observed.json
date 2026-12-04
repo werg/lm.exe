@@ -1,0 +1,47 @@
+{
+  "rows": {
+    "train": 239,
+    "dev": 79
+  },
+  "registered_static_candidates": 1038,
+  "compilation_candidates": 367,
+  "verified_dynamic_inputs": 1388,
+  "exclusions": {
+    "unsupported upstream dialect": 78,
+    "external schemas or assertion-format semantics": 93,
+    "no diverse asserted native answers": 454,
+    "unsupported schema boundary": 155,
+    "upstream vs Python semantics": 42,
+    "python oracle unavailable: PatternError": 13,
+    "python oracle unavailable: AttributeError": 4,
+    "duplicate static program": 3,
+    "compiled program mismatch": 12,
+    "duplicate residual bytes": 10,
+    "upstream or independent oracle disagrees": 11,
+    "can't resolve reference # from id #": 2,
+    "residual size bound": 14
+  },
+  "protocol": "ea6063b5aee94cc2556c192b0773103ecbcaa84a7ed88237581a15cd0afff54c",
+  "pins": {
+    "suite": [
+      "json-schema-org/JSON-Schema-Test-Suite",
+      "e2a68a15cd490750fd6b95e604e4054d7d978d1f",
+      "MIT",
+      "json-schema-suite"
+    ],
+    "store": [
+      "SchemaStore/schemastore",
+      "58bedbf12e62e6fadb51a27a7b8ba335364653eb",
+      "Apache-2.0",
+      "schemastore"
+    ]
+  },
+  "ajv_commit": "9050ba1359fb87cd7c143f3c79513ea7624ea443",
+  "qualified_positive_paired_savings": 26,
+  "oracle_sha256": "5b9aee18dc8ef5b9ad240133d13ac73236763b61e0d1d6b1da28827d165eeb83",
+  "timing_sha256": "55478fac34784b884e9ba6820c487c5259085ba2cdc5d10856dd730e70a2f76a",
+  "exports": {
+    "train": "ec6afb452a98cf63963493393d3eae176bdb851da97cd05299b382180d006e47",
+    "dev": "bc7dc73edd52d9551f0bc4290dad42d95c70836883153af9e8b757b5fd20a9db"
+  }
+}
