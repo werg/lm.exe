@@ -160,7 +160,8 @@ def lineage(row):
             keys.update(
                 ("file", sha256(value.encode()).hexdigest())
                 for value in files.values()
-                if isinstance(value, str)
+                # An empty placeholder carries no reusable program source.
+                if isinstance(value, str) and value
             )
     return keys
 

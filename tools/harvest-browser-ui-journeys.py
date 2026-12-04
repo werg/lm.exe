@@ -80,7 +80,12 @@ def record(job):
         for url, path in spec.get("assetAliases", {}).items():
             if url.startswith("/") and not url.startswith("//") and path in files:
                 alias = url.removeprefix("/")
-                if ".." in Path(alias).parts or ("?" in alias or "#" in alias):
+                if (
+                    not alias
+                    or ".." in Path(alias).parts
+                    or "?" in alias
+                    or "#" in alias
+                ):
                     continue
                 files.setdefault(alias, files[path])
         if mode == "drive":
@@ -178,7 +183,9 @@ def main():
                     "formattedJson",
                 }.intersection(spec):
                     continue
-                if any(a["name"] not in ACTIONS for a in spec["actions"]):
+                ui_actions = spec.get("ui", {}).get("actions", spec["actions"])
+                spec = {**spec, "actions": ui_actions}
+                if any(a["name"] not in ACTIONS for a in ui_actions):
                     continue
                 for mode in ("drive", "debug"):
                     if spec["id"] + "-" + mode not in seen:

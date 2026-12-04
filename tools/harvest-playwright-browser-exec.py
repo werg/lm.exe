@@ -131,6 +131,16 @@ def drive(page, action):
                 "p=>{const c=new BroadcastChannel(p.name);c.postMessage(p.data);c.close()}",
                 p,
             )
+    elif op == "peer_actions":
+        steps = p["actions"]
+        if not 1 <= len(steps) <= 6 or any(
+            step["name"] not in {"click", "fill", "press"} for step in steps
+        ):
+            raise ValueError("invalid peer tab actions")
+        with page.context.new_page() as peer:
+            peer.goto(page.url, wait_until="load")
+            for step in steps:
+                drive(peer, step)
     elif op == "visibility":
         page.evaluate(
             "v=>{Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>v});document.dispatchEvent(new Event('visibilitychange'))}",
@@ -301,6 +311,15 @@ def capture(chrome, folder, spec):
         ctx.add_init_script(
             "window.__fixtureEndpointAliases = " + json.dumps(aliases) + ";\n" + INIT
         )
+        if "randomSeed" in spec:
+            seed = spec["randomSeed"]
+            if not isinstance(seed, int) or not 1 <= seed <= 0xFFFFFFFF:
+                raise ValueError("invalid browser random seed")
+            ctx.add_init_script(
+                f"(() => {{ let state = {seed}; Math.random = () => {{ "
+                "state = (Math.imul(1664525, state) + 1013904223) >>> 0; "
+                "return state / 4294967296; }; })();"
+            )
         beacon_routes = spec.get("beaconRoutes", {})
         if any(
             not path.startswith("/beacons/") or "?" in path
@@ -458,11 +477,16 @@ def capture(chrome, folder, spec):
                 if action.get("download"):
                     with page.expect_download(timeout=6000):
                         drive(page, action)
+                        page.clock.run_for(50)
                 else:
                     drive(page, action)
             else:
                 page.goto(origin + "/" + entry_path, wait_until="load", timeout=10000)
-            if spec.get("serviceWorker") and action["name"] == "navigate":
+            if (
+                spec.get("serviceWorker")
+                and action["name"] == "navigate"
+                and not spec.get("conformance")
+            ):
                 page.wait_for_function(
                     "() => !!navigator.serviceWorker.controller || window.__reactiveEffects.some(e=>e.operation==='sw.register')",
                     polling=20,
@@ -472,6 +496,12 @@ def capture(chrome, folder, spec):
                     "() => navigator.serviceWorker.ready.then(()=>true)",
                     timeout=6000,
                 )
+                if spec.get("waitForWorkerControl"):
+                    page.wait_for_function(
+                        "() => !!navigator.serviceWorker.controller",
+                        polling=20,
+                        timeout=6000,
+                    )
             if not i and spec.get("conformance"):
                 if milliseconds := spec.get("conformanceAdvanceMs"):
                     if (
@@ -938,7 +968,9 @@ def capture(chrome, folder, spec):
         trace.append(effect("event.recv", {"timeoutMs": 5000}, eof))
     # Chromium includes its bound ephemeral origin in accessibility and navigation records.
     events, trace, final = json.loads(
-        json.dumps([events, trace, final]).replace(origin, "http://app.local")
+        json.dumps([events, trace, final])
+        .replace(origin, "http://app.local")
+        .replace("ws://" + urlsplit(origin).netloc, "ws://app.local")
     )
     return files, events, trace, final
 
@@ -1184,6 +1216,18 @@ def checkout(spec, cache):
             subprocess.run(
                 command, cwd=directory, check=True, timeout=60, capture_output=True
             )
+        if fixture := spec.get("fixtureEntry"):
+            entry = (directory / spec["entry"]).resolve()
+            if (
+                not entry.is_relative_to(directory)
+                or entry.exists()
+                or entry.suffix != ".html"
+                or not isinstance(fixture, str)
+                or len(fixture.encode()) > 8192
+            ):
+                raise ValueError("invalid browser fixture entry")
+            entry.parent.mkdir(parents=True, exist_ok=True)
+            entry.write_text(fixture)
         if test := spec.get("conformanceScript"):
             import html
 

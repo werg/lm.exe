@@ -141,6 +141,17 @@
     return removed;
   };
   const nativeMatch=Cache.prototype.match;
+  const nativeAddAll=Cache.prototype.addAll;
+  Cache.prototype.addAll=async function(requests) {
+    const list=Array.from(requests);
+    const result=await nativeAddAll.call(this,list);
+    const cache=cacheNames.get(this);
+    for(const request of list) {
+      const entry=await nativeMatch.call(this,request);
+      if(entry) emit('storage.cachePut',{cache,url:href(request),response:await response(entry)});
+    }
+    return result;
+  };
   for(const name of ['put','match','delete']){
     const orig=Cache.prototype[name];
     Cache.prototype[name]=function(...args){
@@ -158,6 +169,7 @@
   // Observe only origin-private handles. User-selected file handles have no OPFS path.
   const getRoot = navigator.storage.getDirectory?.bind(navigator.storage);
   let opfsRoot, opfsTouched = false;
+  let isCommittedOpfsFile = () => true;
   function emitOpfs(op, args) {
     opfsTouched = true;
     emit(op, args);
@@ -183,18 +195,42 @@
     const fileProto = FileSystemFileHandle.prototype;
     const dirProto = FileSystemDirectoryHandle.prototype;
     const writable = fileProto.createWritable;
+    const activeSwapFiles = new Set();
+    function committedFile(path) {
+      return !activeSwapFiles.has(path.join('/'));
+    }
     fileProto.createWritable = async function(...args) {
-      const stream = await writable.apply(this, args);
       const path = opfsRoot && await opfsRoot.resolve(this);
-      if (path) {
-        const handle = this, close = stream.close.bind(stream);
-        stream.close = async () => {
-          await close();
-          emitOpfs('storage.opfsWrite', {path:path.join('/'),base64:await fileBytes(handle)});
-        };
+      if (!path) return writable.apply(this, args);
+      let directory = opfsRoot;
+      for (const part of path.slice(0, -1)) directory = await directory.getDirectoryHandle(part);
+      const base = path.at(-1), before = new Set();
+      for await (const name of directory.keys()) before.add(name);
+      const stream = await writable.apply(this, args);
+      // Chromium exposes temporary swap entries until the writer settles.
+      // Keep any preexisting entries, including files an app named *.crswap.
+      const swaps = [];
+      for await (const name of directory.keys()) {
+        const suffix = name.startsWith(base) ? name.slice(base.length) : '';
+        if (!before.has(name) && /^(?:\.\d+)?\.crswap$/.test(suffix)) {
+          const key = [...path.slice(0, -1), name].join('/');
+          activeSwapFiles.add(key);
+          swaps.push(key);
+        }
       }
+      const handle = this, close = stream.close.bind(stream), abort = stream.abort.bind(stream);
+      stream.close = async () => {
+        await close();
+        for (const key of swaps) activeSwapFiles.delete(key);
+        emitOpfs('storage.opfsWrite', {path:path.join('/'),base64:await fileBytes(handle)});
+      };
+      stream.abort = async (...args) => {
+        await abort(...args);
+        for (const key of swaps) activeSwapFiles.delete(key);
+      };
       return stream;
     };
+    isCommittedOpfsFile = committedFile;
     const getFileHandle = dirProto.getFileHandle;
     dirProto.getFileHandle = async function(name, options) {
       const path = options?.create && opfsRoot && await opfsRoot.resolve(this);
@@ -212,7 +248,7 @@
       const path = opfsRoot && await opfsRoot.resolve(this), removed=[];
       if (path) {
         for await (const [key,handle] of this.entries()) {
-          if (key === name) await walkFiles(handle,[...path,key],(_,p)=>removed.push(p.join('/')));
+          if (key === name) await walkFiles(handle,[...path,key],(_,p)=>{ if (isCommittedOpfsFile(p)) removed.push(p.join('/')); });
         }
       }
       await removeEntry.call(this,name,options);
@@ -253,7 +289,9 @@
       }
       if (opfsRoot) {
         const files = {};
-        await walkFiles(opfsRoot,[],async (handle,path) => { files[path.join('/')] = await fileBytes(handle); });
+        await walkFiles(opfsRoot,[],async (handle,path) => {
+          if (isCommittedOpfsFile(path)) files[path.join('/')] = await fileBytes(handle);
+        });
         if (Object.keys(files).length || opfsTouched) state.opfs = files;
       }
       return state;
