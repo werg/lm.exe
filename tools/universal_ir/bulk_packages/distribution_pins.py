@@ -75,7 +75,8 @@ def distribution_pins(candidate, cache, distribution_root):
             raise ValueError(f"{name}: staged license notice changed")
         pins[name] = {**pin, "license_path": notice_name, "notice_sha256": digest(notice),
                       "distribution_source": {key: archive[key] for key in ("source_package", "distribution_version",
-                                                                           "tar_url", "tar_sha256", "archive_index_sha256")}}
+                                                                           "tar_url", "tar_sha256", "archive_index_sha256", "component")
+                                              if key in archive}}
         tests = {name: (package_path / name).read_bytes() for name in archive["test_files"]}
         if any(digest(raw) != archive["test_files"][name] for name, raw in tests.items()):
             raise ValueError("staged distribution fixtures changed")

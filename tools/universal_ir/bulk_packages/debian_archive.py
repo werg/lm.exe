@@ -58,27 +58,37 @@ def signed_index(out, cache):
 
 def discover(out, cache):
     text, receipt = signed_index(out, cache)
-    records = []
+    primary, components = [], []
     for package in paragraphs(text):
         name = package.get("Package", "")
         if not re.fullmatch(r"node-[a-z0-9._-]+", name):
             continue
         file_info = [line.split() for line in package.get("Checksums-Sha256", "").strip().splitlines() if line]
-        archives = [file for file in file_info if re.search(r"\.orig\.tar\.(gz|xz|bz2)$", file[2])]
-        if len(archives) != 1 or int(archives[0][1]) > MAX_PACKAGE:
-            continue
-        sha, size, archive = archives[0]
-        if not re.fullmatch(r"pool/[a-zA-Z0-9._/+~-]+", package["Directory"]) or Path(archive).name != archive:
-            continue
-        records.append({
-            "source_package": name, "distribution_version": package["Version"], "homepage": package.get("Homepage"),
-            "tar_url": f"{ARCHIVE}/{package['Directory']}/{archive}", "tar_sha256": sha,
-            "tar_bytes": int(size), "archive_index_sha256": receipt["index_sha256"],
-        })
-    records.sort(key=lambda row: row["source_package"])
-    (out / "catalog.jsonl").write_text("".join(json.dumps(row) + "\n" for row in records))
-    (out / "source-index.json").write_text(json.dumps({**receipt, "candidate_sources": len(records)}, indent=2) + "\n")
-    print(f"Verified signed source index and froze {len(records)} independently mirrored source packages", flush=True)
+        for sha, size, archive in file_info:
+            archive_match = re.search(r"\.orig(?:-([a-z0-9._-]+))?\.tar\.(gz|xz|bz2)$", archive)
+            if not archive_match or int(size) > MAX_PACKAGE or Path(archive).name != archive:
+                continue
+            if not re.fullmatch(r"pool/[a-zA-Z0-9._/+~-]+", package["Directory"]):
+                continue
+            row = {
+                "source_package": name, "distribution_version": package["Version"], "homepage": package.get("Homepage"),
+                "tar_url": f"{ARCHIVE}/{package['Directory']}/{archive}", "tar_sha256": sha,
+                "tar_bytes": int(size), "archive_index_sha256": receipt["index_sha256"],
+            }
+            component = archive_match[1]
+            if component:
+                if not component.startswith("types-"):
+                    components.append({**row, "component": component})
+            else:
+                primary.append(row)
+    for filename, rows in (("catalog.jsonl", primary), ("components.jsonl", components)):
+        rows.sort(key=lambda row: (row["source_package"], row.get("component", "")))
+        (out / filename).write_text("".join(json.dumps(row) + "\n" for row in rows))
+    (out / "source-index.json").write_text(json.dumps({**receipt, "candidate_sources": len(primary),
+                                                       "component_archives": len(components)}, indent=2) + "\n")
+    print(f"Verified signed source index and froze {len(primary)} sources and {len(components)} component archives",
+          flush=True)
+
 
 
 def safe_members(data):
@@ -106,10 +116,11 @@ def safe_members(data):
     return files
 
 
-def materialize(out, cache, workers, offset, limit, mirror):
+def materialize(out, cache, workers, offset, limit, mirror, components):
     package_root = out / "sources"
     package_root.mkdir(exist_ok=True)
-    records = [json.loads(line) for line in (out / "catalog.jsonl").read_text().splitlines()]
+    catalog = "components.jsonl" if components else "catalog.jsonl"
+    records = [json.loads(line) for line in (out / catalog).read_text().splitlines()]
     staged = {}
     for path in package_root.glob("*/.distribution-pin"):
         info = json.loads(path.read_text())
@@ -165,7 +176,8 @@ def materialize(out, cache, workers, offset, limit, mirror):
             return {**row, "status": str(err)[:200]}
 
     counts = Counter()
-    filename = "materialized.jsonl" if not offset else f"materialized-{offset}.jsonl"
+    kind = "components-materialized" if components else "materialized"
+    filename = f"{kind}.jsonl" if not offset else f"{kind}-{offset}.jsonl"
     selected = records[offset:offset + limit if limit else None]
     with ThreadPoolExecutor(max_workers=workers) as pool, (out / filename).open("a") as audit:
         jobs = [pool.submit(get, row) for row in selected]
@@ -183,6 +195,7 @@ def main():
     parser.add_argument("--out", type=Path, default=Path("runs/ir-bulk-packages/debian"))
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--components", action="store_true")
     parser.add_argument("--offset", type=int, default=0)
     parser.add_argument("--mirror", choices=(ARCHIVE, MIRROR), default=ARCHIVE)
     args = parser.parse_args()
@@ -191,7 +204,7 @@ def main():
     if args.stage == "discover":
         discover(args.out, cache)
     else:
-        materialize(args.out, cache, args.workers, args.offset, args.limit, args.mirror)
+        materialize(args.out, cache, args.workers, args.offset, args.limit, args.mirror, args.components)
 
 
 if __name__ == "__main__":
