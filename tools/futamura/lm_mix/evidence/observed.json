@@ -8,40 +8,40 @@
       "definitions": 19
     },
     "mix": {
-      "bytes": 70800,
-      "sha256": "54ae25b8cfbbceb167576ea70adbc75e9dc752a3aa25f428f2f8f23642ab342c",
-      "definitions": 19
+      "bytes": 84709,
+      "sha256": "50eadb9f21f1ad9e005142a3b7300df04186f5a1f93613b00d769172efebe7c6",
+      "definitions": 20
     }
   },
   "stages": {
     "f2-compiler": {
-      "bytes": 188452,
-      "sha256": "073339ca6f4fa5768a9724309ee483b88571f8c2c9b7254990c46fb86485c9b1",
-      "definitions": 19,
-      "elapsed_ms": 808.3860249999999,
-      "calls": 12569,
+      "bytes": 202326,
+      "sha256": "0d65aace5c938daa11cc69415b8d0bb7e6cb6ebf4ace90c3dcfd4aef02942f52",
+      "definitions": 20,
+      "elapsed_ms": 312.174976,
+      "calls": 14821,
       "exports": [
         "bindings"
       ],
       "largest_data_literal_bytes": 96462
     },
     "f3-generator": {
-      "bytes": 157455,
-      "sha256": "2c109a791d23a01e5964a2bb1cf615fe1810965bc6e985cda870e3f11858838b",
-      "definitions": 19,
-      "elapsed_ms": 623.4011929999999,
-      "calls": 12569,
+      "bytes": 188706,
+      "sha256": "b73d6c50b69356454ac295e074671c442c7a24eedaa2e95ceaac9d8617a85b95",
+      "definitions": 20,
+      "elapsed_ms": 410.54332700000003,
+      "calls": 15015,
       "exports": [
         "bindings"
       ],
-      "largest_data_literal_bytes": 70747
+      "largest_data_literal_bytes": 84670
     },
     "f3-compiler": {
-      "bytes": 188452,
-      "sha256": "073339ca6f4fa5768a9724309ee483b88571f8c2c9b7254990c46fb86485c9b1",
-      "definitions": 19,
-      "elapsed_ms": 742.709782,
-      "calls": 12546,
+      "bytes": 202326,
+      "sha256": "0d65aace5c938daa11cc69415b8d0bb7e6cb6ebf4ace90c3dcfd4aef02942f52",
+      "definitions": 20,
+      "elapsed_ms": 320.644642,
+      "calls": 14797,
       "exports": [
         "bindings"
       ],
@@ -51,8 +51,8 @@
       "bytes": 20956,
       "sha256": "183ba0c70a397c1234aff0fc00b51755d4f3a1953121908581ad0ae1d8ca4fc9",
       "definitions": 74,
-      "elapsed_ms": 1433.519747,
-      "calls": 249288,
+      "elapsed_ms": 724.32794,
+      "calls": 252318,
       "exports": [
         "args"
       ],
@@ -62,8 +62,8 @@
       "bytes": 20956,
       "sha256": "183ba0c70a397c1234aff0fc00b51755d4f3a1953121908581ad0ae1d8ca4fc9",
       "definitions": 74,
-      "elapsed_ms": 1693.542028,
-      "calls": 249265,
+      "elapsed_ms": 665.1717659999999,
+      "calls": 252295,
       "exports": [
         "args"
       ],
@@ -73,8 +73,8 @@
       "bytes": 20956,
       "sha256": "183ba0c70a397c1234aff0fc00b51755d4f3a1953121908581ad0ae1d8ca4fc9",
       "definitions": 74,
-      "elapsed_ms": 1551.0657019999999,
-      "calls": 249265,
+      "elapsed_ms": 678.690519,
+      "calls": 252295,
       "exports": [
         "args"
       ],
@@ -84,8 +84,8 @@
       "bytes": 17424,
       "sha256": "b666fcab442a090a24eadc0ea787461a94bcb67b1fdabc8ba815c9173cb530a5",
       "definitions": 60,
-      "elapsed_ms": 1183.111852,
-      "calls": 212963,
+      "elapsed_ms": 585.257857,
+      "calls": 215501,
       "exports": [
         "args"
       ],
@@ -95,8 +95,8 @@
       "bytes": 17424,
       "sha256": "b666fcab442a090a24eadc0ea787461a94bcb67b1fdabc8ba815c9173cb530a5",
       "definitions": 60,
-      "elapsed_ms": 1443.0915,
-      "calls": 212940,
+      "elapsed_ms": 653.004437,
+      "calls": 215478,
       "exports": [
         "args"
       ],
@@ -106,8 +106,8 @@
       "bytes": 17424,
       "sha256": "b666fcab442a090a24eadc0ea787461a94bcb67b1fdabc8ba815c9173cb530a5",
       "definitions": 60,
-      "elapsed_ms": 1409.9113849999999,
-      "calls": 212940,
+      "elapsed_ms": 632.74693,
+      "calls": 215478,
       "exports": [
         "args"
       ],
@@ -117,8 +117,8 @@
       "bytes": 3149,
       "sha256": "728b35b90f34662645414fcccb1c9cb48783af5a5e748e8f8348d82784e57841",
       "definitions": 11,
-      "elapsed_ms": 355.41973500000006,
-      "calls": 46125,
+      "elapsed_ms": 134.81809700000002,
+      "calls": 46686,
       "exports": [
         "args"
       ],
@@ -128,8 +128,8 @@
       "bytes": 58351,
       "sha256": "e703bbf3c168e53ae76e4c7333754bb07cea168ed41b2bd238ebd2962f9d7ec4",
       "definitions": 195,
-      "elapsed_ms": 1761.723042,
-      "calls": 307874,
+      "elapsed_ms": 985.9607480000001,
+      "calls": 312044,
       "exports": [
         "args"
       ],
@@ -139,8 +139,8 @@
       "bytes": 58351,
       "sha256": "e703bbf3c168e53ae76e4c7333754bb07cea168ed41b2bd238ebd2962f9d7ec4",
       "definitions": 195,
-      "elapsed_ms": 1696.890551,
-      "calls": 307851,
+      "elapsed_ms": 870.780615,
+      "calls": 312021,
       "exports": [
         "args"
       ],
@@ -150,8 +150,8 @@
       "bytes": 58351,
       "sha256": "e703bbf3c168e53ae76e4c7333754bb07cea168ed41b2bd238ebd2962f9d7ec4",
       "definitions": 195,
-      "elapsed_ms": 1318.5259350000001,
-      "calls": 307851,
+      "elapsed_ms": 758.6108879999999,
+      "calls": 312021,
       "exports": [
         "args"
       ],

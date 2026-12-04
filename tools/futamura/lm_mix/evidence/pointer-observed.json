@@ -1,0 +1,176 @@
+{
+  "source": "https://github.com/twilio/twilio-oai",
+  "sampled_ir_sha256": "ee5ef7efcb7419fe3fd131003f8d03801f846ae7ab7a9249fe81a050e3163291",
+  "stages": {
+    "pointer-lifted": {
+      "sha256": "95a84dd39de8156555fcb06dda33e7946d12b5056642452b278ff05dfa7b2586",
+      "bytes": 4496
+    },
+    "f2-compiler": {
+      "sha256": "c8240a86e51665eb972d350874490774f31962238c7b741a0f09ac35497724ed",
+      "bytes": 88225,
+      "calls": 11853
+    },
+    "f3-compiler": {
+      "sha256": "c8240a86e51665eb972d350874490774f31962238c7b741a0f09ac35497724ed",
+      "bytes": 88225,
+      "calls": 11829
+    },
+    "recording-f1": {
+      "sha256": "8385ebb6c90d36d40f19ba9ee749aefe8c2162011cb75d242282f67c8d568b6c",
+      "bytes": 4833,
+      "calls": 1313
+    },
+    "recording-f2": {
+      "sha256": "8385ebb6c90d36d40f19ba9ee749aefe8c2162011cb75d242282f67c8d568b6c",
+      "bytes": 4833,
+      "calls": 1306
+    },
+    "recording-f3": {
+      "sha256": "8385ebb6c90d36d40f19ba9ee749aefe8c2162011cb75d242282f67c8d568b6c",
+      "bytes": 4833,
+      "calls": 1306
+    },
+    "message-f1": {
+      "sha256": "ded1f3e81789e0620c7116e7a716c0963f9e8a620a9ea31c57d4bf9cfa4ce6e0",
+      "bytes": 4835,
+      "calls": 1313
+    },
+    "message-f2": {
+      "sha256": "ded1f3e81789e0620c7116e7a716c0963f9e8a620a9ea31c57d4bf9cfa4ce6e0",
+      "bytes": 4835,
+      "calls": 1306
+    },
+    "message-f3": {
+      "sha256": "ded1f3e81789e0620c7116e7a716c0963f9e8a620a9ea31c57d4bf9cfa4ce6e0",
+      "bytes": 4835,
+      "calls": 1306
+    }
+  },
+  "subjects": {
+    "recording": {
+      "reference": "#/components/schemas/recording_enum_source",
+      "input_documents": 3,
+      "observations": {
+        "original": {
+          "passed": 3,
+          "calls": [
+            8,
+            8,
+            7
+          ]
+        },
+        "converted": {
+          "passed": 3,
+          "calls": [
+            8,
+            8,
+            7
+          ]
+        },
+        "f1": {
+          "passed": 3,
+          "calls": [
+            5,
+            5,
+            4
+          ]
+        },
+        "f2": {
+          "passed": 3,
+          "calls": [
+            5,
+            5,
+            4
+          ]
+        },
+        "f3": {
+          "passed": 3,
+          "calls": [
+            5,
+            5,
+            4
+          ]
+        }
+      },
+      "targets_byte_identical": true
+    },
+    "message": {
+      "reference": "#/components/schemas/message_enum_direction",
+      "input_documents": 3,
+      "observations": {
+        "original": {
+          "passed": 3,
+          "calls": [
+            8,
+            8,
+            7
+          ]
+        },
+        "converted": {
+          "passed": 3,
+          "calls": [
+            8,
+            8,
+            7
+          ]
+        },
+        "f1": {
+          "passed": 3,
+          "calls": [
+            5,
+            5,
+            4
+          ]
+        },
+        "f2": {
+          "passed": 3,
+          "calls": [
+            5,
+            5,
+            4
+          ]
+        },
+        "f3": {
+          "passed": 3,
+          "calls": [
+            5,
+            5,
+            4
+          ]
+        }
+      },
+      "targets_byte_identical": true
+    }
+  },
+  "frozen_generator_sha256": "b73d6c50b69356454ac295e074671c442c7a24eedaa2e95ceaac9d8617a85b95",
+  "sampler": {
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+    "prompt_sha256": "2b32c5ce503dd8babaaf888452a2a4a80265bb7c8d6392b8cd6ffcfd74adfea2"
+  },
+  "documents": [
+    {
+      "revision": "67eef840d6932e4cb5f6f43db59cda2bbfcd82bf",
+      "path": "spec/json/twilio_api_v2010.json",
+      "sha256": "8f8e40c6f0e3c9bda98cacb0610316ac2f86ceb5ef4cb68486bb2f6c99e37f3b"
+    },
+    {
+      "revision": "1e8e397de6ca2e7ac3a8340a28bf66e80283c603",
+      "path": "spec/json/twilio_api_v2010.json",
+      "sha256": "2e781b68befdf4b01986dd6ba73243dfcbe017919d7ad0a1e2134b29047e42e0"
+    },
+    {
+      "revision": "67eef840d6932e4cb5f6f43db59cda2bbfcd82bf",
+      "path": "spec/json/twilio_video_v1.json",
+      "sha256": "93c3ab1fe4fe3dbdb5152207b0b62be2a0f3163e61378bbd0e303e1de1217fd4"
+    }
+  ],
+  "compilers_byte_identical": true,
+  "wrong_static_reference": {
+    "compiled": "recording",
+    "requested": "message",
+    "mismatches": 2,
+    "total": 3
+  }
+}

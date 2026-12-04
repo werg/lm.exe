@@ -4,7 +4,7 @@
   "guest": "examples/app.mw",
   "source_sha256": "d58a03dcc991f87001d2febc8f00a3dcd4e0800d83754d50b8cc7c46c2e21829",
   "guest_sha256": "0b5489fb6643e1d1ad7b7109536fe4185b97b2458db14eefc466dacfad790f63",
-  "frozen_generator_sha256": "2c109a791d23a01e5964a2bb1cf615fe1810965bc6e985cda870e3f11858838b",
+  "frozen_generator_sha256": "b73d6c50b69356454ac295e074671c442c7a24eedaa2e95ceaac9d8617a85b95",
   "cases": 8,
   "compilers_byte_identical": true,
   "targets_byte_identical": true,
@@ -14,29 +14,29 @@
       "bytes": 15902
     },
     "mixwell-f2-compiler": {
-      "sha256": "860aa3d7cb618f832b00c07aee2ee915473d8bb3599c02cd1b84fd934df99df6",
-      "bytes": 88688,
-      "calls": 11053
+      "sha256": "1d8cd379d92fd5c095be9d557d49d3ea8cdb6e4c63b99bd88a5ffacc7535e580",
+      "bytes": 102562,
+      "calls": 13305
     },
     "mixwell-f3-compiler": {
-      "sha256": "860aa3d7cb618f832b00c07aee2ee915473d8bb3599c02cd1b84fd934df99df6",
-      "bytes": 88688,
-      "calls": 11030
+      "sha256": "1d8cd379d92fd5c095be9d557d49d3ea8cdb6e4c63b99bd88a5ffacc7535e580",
+      "bytes": 102562,
+      "calls": 13281
     },
     "mixwell-f1": {
       "sha256": "47c955de6a95920b26c65ad15bb93dc2d1a63c6de16b79cf73f26316431f1d3a",
       "bytes": 13224,
-      "calls": 7945
+      "calls": 8054
     },
     "mixwell-f2": {
       "sha256": "47c955de6a95920b26c65ad15bb93dc2d1a63c6de16b79cf73f26316431f1d3a",
       "bytes": 13224,
-      "calls": 7930
+      "calls": 8039
     },
     "mixwell-f3": {
       "sha256": "47c955de6a95920b26c65ad15bb93dc2d1a63c6de16b79cf73f26316431f1d3a",
       "bytes": 13224,
-      "calls": 7930
+      "calls": 8039
     }
   },
   "stats": {

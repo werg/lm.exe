@@ -71,7 +71,7 @@ function admissible(value) {
 function project(ctx, expr, env, unfold) {
   budget(ctx);
   if (expr === null) return null;
-  if (known(expr)) return expr;
+  if (known(expr) || expr.op === 'regex') return expr;
   if (expr.op === 'get') return own(env, expr.name) ? env[expr.name] : expr;
   if (expr.op === 'member') {
     const object = project(ctx, expr.object, env, unfold);
@@ -123,6 +123,34 @@ function project(ctx, expr, env, unfold) {
       const variant = build(ctx, fn, args);
       return makeCall(get(variant.name), variant.args);
     }
+    if (callee.op === 'member' && known(callee.object) && known(callee.property)) {
+      const receiver = value(callee.object);
+      const method = value(callee.property);
+      if (typeof receiver === 'string') {
+        if (method === 'slice' && args.length === 1 && known(args[0])) {
+          return constant(receiver.slice(value(args[0])));
+        }
+        if (method === 'split' && args.length === 1 && known(args[0]) && typeof value(args[0]) === 'string') {
+          return constant(receiver.split(value(args[0])));
+        }
+        if (method === 'replace' && args.length === 2 && args[0].op === 'regex' &&
+            args[0].flags === 'g' && (args[0].pattern === '~0' || args[0].pattern === '~1') &&
+            known(args[1]) && (value(args[1]) === '~' || value(args[1]) === '/')) {
+          return constant(receiver.split(args[0].pattern).join(value(args[1])));
+        }
+      }
+      if (Array.isArray(receiver) && method === 'map' && args.length === 1 &&
+          args[0].op === 'get' && own(ctx.functions, args[0].name) &&
+          ctx.functions[args[0].name].params.length === 1) {
+        const values = [];
+        for (const element of receiver) {
+          const item = project(ctx, makeCall(args[0], [constant(element)]), env, unfold);
+          if (!known(item)) return makeCall(callee, args);
+          values.push(value(item));
+        }
+        return constant(values);
+      }
+    }
     if (closedArguments(args) && callee.op === 'member' && known(callee.property)) {
       const name = value(callee.property);
       const receiver = callee.object;
@@ -139,6 +167,10 @@ function project(ctx, expr, env, unfold) {
         const array = value(receiver);
         if (name === 'slice') return constant(array.slice(value(args[0])));
         if (name === 'concat' && args.length === 1) return constant(array.concat(value(args[0])));
+      }
+      if (receiver.op === 'regex' && receiver.pattern === '^(0|[1-9][0-9]*)$' &&
+          receiver.flags === '' && name === 'test' && args.length === 1 && typeof value(args[0]) === 'string') {
+        return constant(/^(0|[1-9][0-9]*)$/.test(value(args[0])));
       }
     }
     return makeCall(callee, args);
@@ -191,6 +223,13 @@ function project(ctx, expr, env, unfold) {
   throw 'unsupported lm.mix expression: ' + expr.op;
 }
 
+function alwaysStops(node) {
+  if (node === null) return false;
+  if (node.op === 'return' || node.op === 'throw') return true;
+  if (node.op === 'block' && node.body.length > 0) return alwaysStops(node.body[node.body.length - 1]);
+  return node.op === 'if' && alwaysStops(node.yes) && alwaysStops(node.no);
+}
+
 function statement(ctx, node, env) {
   budget(ctx);
   if (node === null) return null;
@@ -203,7 +242,7 @@ function statement(ctx, node, env) {
     for (const child of node.body) {
       const next = statement(ctx, child, scope);
       if (next !== null) body.push(next);
-      if (next !== null && (next.op === 'return' || next.op === 'throw')) break;
+      if (alwaysStops(next)) break;
     }
     return block(body);
   }
@@ -219,7 +258,7 @@ function statement(ctx, node, env) {
       const symbol = decl.binding.name;
       if (node.kind === 'const' && next !== null && known(next) &&
           // Keep mutable objects/arrays and their allocation identity.
-          next.op === 'literal') {
+          (next.op === 'literal' || decl.binding.immutable === true)) {
         env[symbol] = next;
       } else {
         env[symbol] = get(symbol);

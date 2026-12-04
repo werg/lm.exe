@@ -26,4 +26,3 @@ export function isolated(module, cases) {
   if (child.status !== 0) throw new Error(child.stderr || String(child.error ?? 'isolated stage failed'));
   return JSON.parse(child.stdout);
 }
-

@@ -116,4 +116,8 @@ The Larceny guest panel adds Ackermann, Fibonacci, and Takeuchi with integer and
 
 The separate weval substrate implements F1 over three Lua bitwise kernels from PUC-Rio's source tree. Standalone specialized WebAssembly modules reproduced 384 native Lua results. The verifier checks actual dispatch to each emitted VM function and rejects a runnable module generated for the wrong guest. Warmed V8 runs were 1.26–1.43× faster than generic snapshots in the recorded run. [WebAssembly replay and evidence](../tools/futamura/weval/README.md)
 
+## Shared IR self-application
+
+`lm.mix` executes as a shared IR module and accepts that same executable representation as its subject. One archived shared-IR compiler generator produced compilers for the original cogen Scheme interpreter port, the independent Mixwell interpreter port, and the previously sampled Stage58 JSON Pointer interpreter. Across 46 native observations, the three projection routes produced 138 matching target executions. The Pointer continuation uses two Twilio references and three complete upstream documents. [Shared IR replay, exact artifacts, and coverage boundary](../tools/futamura/lm_mix/README.md)
+
 Memoized shared-IR lowering reproduces the same 180 native observations at a 4,096-call budget. The imported cogen List Takeuchi residual reaches all 15 native results, up from 12 at the same higher budget. [Shared-IR replay and budgets](../tools/futamura/blind/README.md#bounded-memoization-in-the-shared-ir)
