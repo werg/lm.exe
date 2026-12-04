@@ -1,93 +1,400 @@
-// A deliberately small executable IR for synchronous CommonJS numeric modules.
-// This is an interpreter, not a sandbox for untrusted input.
+// Executable subset of CommonJS. Run guest IR only inside OS isolation.
 import {parse} from 'acorn';
+import {posix} from 'node:path';
 
-const exprTypes = new Set(['Literal', 'Identifier', 'MemberExpression', 'CallExpression', 'FunctionExpression', 'UnaryExpression', 'BinaryExpression', 'LogicalExpression', 'ConditionalExpression', 'AssignmentExpression', 'NewExpression']);
-const stmtTypes = new Set(['ExpressionStatement', 'VariableDeclaration', 'ReturnStatement', 'IfStatement', 'ThrowStatement', 'BlockStatement']);
-const binaryOps = new Set(['+', '-', '*', '/', '%', '===', '!==', '<', '>', '<=', '>=']);
+const binaryOps = new Set(['+', '-', '*', '/', '%', '===', '!==', '==', '!=', '<', '>', '<=', '>=', 'in']);
 const unaryOps = new Set(['!', '+', '-', 'typeof']);
+
+function unsupported(node) {
+  throw new SyntaxError(`unsupported ${node.type} at ${node.start}`);
+}
+
+function binding(node) {
+  if (node.type === 'Identifier') return {name: node.name};
+  if (node.type === 'AssignmentPattern') return {...binding(node.left), default: lower(node.right)};
+  if (node.type === 'ObjectPattern') return {properties: node.properties.map(property => {
+    if (property.type !== 'Property' || property.computed) unsupported(property);
+    return {key: property.key.name ?? property.key.value, binding: binding(property.value)};
+  })};
+  return unsupported(node);
+}
 
 function lower(node) {
   if (!node) return null;
-  if (!exprTypes.has(node.type) && !stmtTypes.has(node.type)) throw new SyntaxError(`unsupported ${node.type} at ${node.start}`);
-  const L = lower;
   switch (node.type) {
-    case 'Literal': if (node.regex || typeof node.value === 'bigint') throw new SyntaxError('unsupported literal'); return {op:'literal', value:node.value};
-    case 'Identifier': return {op:'get', name:node.name};
-    case 'MemberExpression': if (node.optional) throw new SyntaxError('optional member'); return {op:'member', object:L(node.object), property:node.computed ? L(node.property) : {op:'literal',value:node.property.name}};
-    case 'CallExpression': case 'NewExpression': if (node.optional || node.arguments.some(x => x.type === 'SpreadElement')) throw new SyntaxError('optional/spread call'); return {op:node.type === 'CallExpression' ? 'call':'new', callee:L(node.callee), args:node.arguments.map(L)};
-    case 'FunctionExpression': if (node.async || node.generator || node.params.some(x => x.type !== 'Identifier')) throw new SyntaxError('unsupported function'); return {op:'function', name:node.id?.name ?? null, params:node.params.map(x=>x.name), body:L(node.body)};
-    case 'UnaryExpression': if (!unaryOps.has(node.operator)) throw new SyntaxError(`unsupported unary ${node.operator}`); return {op:'unary', operator:node.operator, arg:L(node.argument)};
-    case 'BinaryExpression': if (!binaryOps.has(node.operator)) throw new SyntaxError(`unsupported binary ${node.operator}`); return {op:'binary', operator:node.operator, left:L(node.left), right:L(node.right)};
-    case 'LogicalExpression': if (!['&&','||'].includes(node.operator)) throw new SyntaxError(`unsupported logical ${node.operator}`); return {op:'logical', operator:node.operator, left:L(node.left), right:L(node.right)};
-    case 'ConditionalExpression': return {op:'conditional', test:L(node.test), yes:L(node.consequent), no:L(node.alternate)};
-    case 'AssignmentExpression': if (node.operator !== '=' || node.left.type !== 'MemberExpression') throw new SyntaxError('unsupported assignment'); return {op:'assign', target:L(node.left), value:L(node.right)};
-    case 'ExpressionStatement': return {op:'expression', value:L(node.expression)};
-    case 'VariableDeclaration': if (node.declarations.some(d=>d.id.type !== 'Identifier' || !d.init)) throw new SyntaxError('unsupported declaration'); return {op:'declare', bindings:node.declarations.map(d=>({name:d.id.name, value:L(d.init)}))};
-    case 'ReturnStatement': return {op:'return', value:L(node.argument)};
-    case 'IfStatement': return {op:'if', test:L(node.test), yes:L(node.consequent), no:L(node.alternate)};
-    case 'ThrowStatement': return {op:'throw', value:L(node.argument)};
-    case 'BlockStatement': return {op:'block', body:node.body.map(L)};
+    case 'Literal':
+      if (node.regex) return {op: 'regex', ...node.regex};
+      if (typeof node.value === 'bigint' || (typeof node.value === 'number' && !Number.isFinite(node.value))) unsupported(node);
+      return {op: 'literal', value: node.value};
+    case 'Identifier': return {op: 'get', name: node.name};
+    case 'ThisExpression': return {op: 'get', name: 'this'};
+    case 'MemberExpression':
+      if (node.optional) unsupported(node);
+      return {op: 'member', object: lower(node.object), property: node.computed ? lower(node.property) : {op: 'literal', value: node.property.name}};
+    case 'CallExpression':
+    case 'NewExpression':
+      if (node.optional || node.arguments.some(arg => arg.type === 'SpreadElement')) unsupported(node);
+      return {op: node.type === 'CallExpression' ? 'call' : 'new', callee: lower(node.callee), args: node.arguments.map(lower)};
+    case 'ArrowFunctionExpression':
+    case 'FunctionExpression':
+    case 'FunctionDeclaration':
+      if (node.async || node.generator) unsupported(node);
+      return {
+        op: node.type === 'FunctionDeclaration' ? 'define' : 'function',
+        name: node.id?.name ?? null,
+        arrow: node.type === 'ArrowFunctionExpression',
+        params: node.params.map(binding),
+        body: node.expression ? {op: 'block', body: [{op: 'return', value: lower(node.body)}]} : lower(node.body),
+      };
+    case 'UnaryExpression':
+      if (!unaryOps.has(node.operator)) unsupported(node);
+      return {op: 'unary', operator: node.operator, arg: lower(node.argument)};
+    case 'BinaryExpression':
+      if (!binaryOps.has(node.operator)) unsupported(node);
+      return {op: 'binary', operator: node.operator, left: lower(node.left), right: lower(node.right)};
+    case 'LogicalExpression':
+      if (!['&&', '||', '??'].includes(node.operator)) unsupported(node);
+      return {op: 'logical', operator: node.operator, left: lower(node.left), right: lower(node.right)};
+    case 'ConditionalExpression': return {op: 'conditional', test: lower(node.test), yes: lower(node.consequent), no: lower(node.alternate)};
+    case 'AssignmentExpression':
+    case 'UpdateExpression': {
+      const target = node.left ?? node.argument;
+      if (!['Identifier', 'MemberExpression'].includes(target.type) || !['=', '+=', '++'].includes(node.operator)) unsupported(node);
+      return {op: 'assign', operator: node.operator, target: lower(target), value: lower(node.right), prefix: node.prefix ?? false};
+    }
+    case 'TemplateLiteral':
+      return {op: 'template', strings: node.quasis.map(part => part.value.cooked), values: node.expressions.map(lower)};
+    case 'ObjectExpression':
+      return {op: 'object', properties: node.properties.map(property => {
+        if (property.type === 'SpreadElement') return {spread: lower(property.argument)};
+        if (property.kind !== 'init' || property.method || (!property.computed && (property.key.name ?? property.key.value) === '__proto__')) unsupported(property);
+        return {key: property.computed ? lower(property.key) : {op: 'literal', value: property.key.name ?? property.key.value}, value: lower(property.value)};
+      })};
+    case 'ExpressionStatement': return {op: 'expression', value: lower(node.expression)};
+    case 'VariableDeclaration':
+      return {op: 'declare', kind: node.kind, bindings: node.declarations.map(declaration => ({binding: binding(declaration.id), value: lower(declaration.init)}))};
+    case 'ReturnStatement': return {op: 'return', value: lower(node.argument)};
+    case 'IfStatement': return {op: 'if', test: lower(node.test), yes: lower(node.consequent), no: lower(node.alternate)};
+    case 'TryStatement':
+      return {op: 'try', body: lower(node.block), handler: node.handler && {binding: node.handler.param && binding(node.handler.param), body: lower(node.handler.body)}, finalizer: lower(node.finalizer)};
+    case 'ThrowStatement': return {op: 'throw', value: lower(node.argument)};
+    case 'BlockStatement': return {op: 'block', body: node.body.map(lower)};
+    case 'ForStatement':
+      // This subset uses var in for loops. Per-iteration lexical bindings are distinct.
+      if (node.init?.type === 'VariableDeclaration' && node.init.kind !== 'var') unsupported(node.init);
+      return {op: 'for', init: node.init?.type === 'VariableDeclaration' ? lower(node.init) : {op: 'expression', value: lower(node.init)}, test: lower(node.test), update: lower(node.update), body: lower(node.body)};
+    case 'ContinueStatement':
+    case 'BreakStatement':
+      if (node.label) unsupported(node);
+      return {op: node.type === 'ContinueStatement' ? 'continue' : 'break'};
+    default: return unsupported(node);
   }
 }
+
 export function compile(source) {
-  const ast = parse(source, {ecmaVersion:2022, sourceType:'script'});
-  return {format:'lm.pseudo/1', body:ast.body.map(lower)};
+  const ast = parse(source, {ecmaVersion: 2022, sourceType: 'script'});
+  return {format: 'lm.pseudo/1', body: ast.body.map(lower)};
 }
 
+const uninitialized = Symbol('uninitialized binding');
+
 class Env {
-  constructor(parent=null) { this.parent=parent; this.values=new Map(); }
-  get(name) { if (this.values.has(name)) return this.values.get(name); if (this.parent) return this.parent.get(name); throw new ReferenceError(`${name} is not defined`); }
-  set(name,value) { this.values.set(name,value); }
+  constructor(parent = null) {
+    this.parent = parent;
+    this.values = new Map();
+    this.functionScope = parent?.functionScope ?? this;
+  }
+
+  resolve(name) {
+    return this.values.has(name) ? this : this.parent?.resolve(name);
+  }
+
+  get(name) {
+    const owner = this.resolve(name);
+    if (!owner) throw new ReferenceError(`${name} is not defined`);
+    const value = owner.values.get(name);
+    if (value === uninitialized) throw new ReferenceError(`Cannot access '${name}' before initialization`);
+    return value;
+  }
+
+  assign(name, value) {
+    const owner = this.resolve(name);
+    this.get(name);
+    if (owner.constants?.has(name)) throw new TypeError('Assignment to constant variable.');
+    owner.values.set(name, value);
+  }
 }
-function binary(op,a,b,stats) {
-  // Guarded specialization: number remainder; retain JavaScript coercion otherwise.
-  if (op === '%' && typeof a === 'number' && typeof b === 'number') { stats.numericRemainder++; return a % b; }
-  switch(op) {
-    case '+': return a+b; case '-': return a-b; case '*': return a*b; case '/': return a/b; case '%': return a%b;
-    case '===': return a===b; case '!==': return a!==b; case '<': return a<b; case '>': return a>b; case '<=': return a<=b; case '>=': return a>=b;
+
+function names(pattern) {
+  return pattern.name === undefined ? pattern.properties.flatMap(property => names(property.binding)) : [pattern.name];
+}
+
+function reserveVars(node, env) {
+  if (!node) return;
+  if (node.op === 'declare' && node.kind === 'var') {
+    for (const {binding} of node.bindings) {
+      for (const name of names(binding)) if (!env.values.has(name)) env.values.set(name, undefined);
+    }
+    return;
+  }
+  if (node.op === 'block') node.body.forEach(child => reserveVars(child, env));
+  else if (node.op === 'if') {
+    reserveVars(node.yes, env);
+    reserveVars(node.no, env);
+  } else if (node.op === 'for') {
+    reserveVars(node.init, env);
+    reserveVars(node.body, env);
+  } else if (node.op === 'try') {
+    reserveVars(node.body, env);
+    reserveVars(node.handler?.body, env);
+    reserveVars(node.finalizer, env);
+  }
+}
+
+function bind(pattern, value, target, env, state) {
+  if (value === undefined && pattern.default) value = evaluate(pattern.default, env, state);
+  if (pattern.name !== undefined) target.values.set(pattern.name, value);
+  else {
+    if (value === null || value === undefined) throw new TypeError('Cannot destructure null or undefined');
+    for (const {key, binding} of pattern.properties) bind(binding, value[key], target, env, state);
+  }
+}
+
+function binary(op, a, b, state) {
+  if (op === '%' && state.specialize && typeof a === 'number' && typeof b === 'number') {
+    state.stats.numericRemainder++;
+    return a % b;
+  }
+  switch (op) {
+    case '+': return a + b;
+    case '-': return a - b;
+    case '*': return a * b;
+    case '/': return a / b;
+    case '%': return a % b;
+    case '===': return a === b;
+    case '!==': return a !== b;
+    case '==': return a == b;
+    case '!=': return a != b;
+    case '<': return a < b;
+    case '>': return a > b;
+    case '<=': return a <= b;
+    case '>=': return a >= b;
+    case 'in': return a in b;
     default: throw new Error(`unknown operator ${op}`);
   }
 }
-function member(node,env,stats) { const object=evaluate(node.object,env,stats); const key=evaluate(node.property,env,stats); return [object,key]; }
-function evaluate(n,e,s) {
-  if (!n) return undefined;
-  switch(n.op) {
-    case 'literal': return n.value;
-    case 'get': return e.get(n.name);
-    case 'member': { const [o,k]=member(n,e,s); return o[k]; }
-    case 'function': { const f=function(...args) { const inner=new Env(e); if(n.name) inner.set(n.name,f); n.params.forEach((p,i)=>inner.set(p,args[i])); const r=execute(n.body,inner,s); return r?.value; }; return f; }
-    case 'call': case 'new': { let fn, receiver; if(n.callee.op === 'member') { const [o,k]=member(n.callee,e,s); receiver=o; fn=o[k]; } else fn=evaluate(n.callee,e,s); const args=n.args.map(x=>evaluate(x,e,s)); return n.op === 'new' ? Reflect.construct(fn,args) : Reflect.apply(fn,receiver,args); }
-    case 'unary': { const a=evaluate(n.arg,e,s); switch(n.operator) { case '!':return !a; case '+':return +a; case '-':return -a; case 'typeof':return typeof a; } break; }
-    case 'binary': return binary(n.operator,evaluate(n.left,e,s),evaluate(n.right,e,s),s);
-    case 'logical': { const a=evaluate(n.left,e,s); return n.operator==='&&' ? a && evaluate(n.right,e,s) : a || evaluate(n.right,e,s); }
-    case 'conditional': return evaluate(n.test,e,s) ? evaluate(n.yes,e,s) : evaluate(n.no,e,s);
-    case 'assign': { const [o,k]=member(n.target,e,s); return o[k]=evaluate(n.value,e,s); }
-  }
-  throw new Error(`unknown expression ${n.op}`);
+
+function member(node, env, state) {
+  const object = evaluate(node.object, env, state);
+  const key = evaluate(node.property, env, state);
+  return [object, key];
 }
-function execute(n,e,s) {
-  if (!n) return;
-  switch(n.op) {
-    case 'block': for(const stmt of n.body) { const r=execute(stmt,e,s); if(r) return r; } return;
-    case 'expression': evaluate(n.value,e,s); return;
-    case 'declare': for(const b of n.bindings) e.set(b.name,evaluate(b.value,e,s)); return;
-    case 'return': return {value:evaluate(n.value,e,s)};
-    case 'if': return execute(evaluate(n.test,e,s) ? n.yes : n.no,e,s);
-    case 'throw': throw evaluate(n.value,e,s);
-    default: throw new Error(`unknown statement ${n.op}`);
+
+function makeFunction(node, env, state) {
+  const closure = node.name && node.op === 'function' ? new Env(env) : env;
+  function invoke(receiver, args) {
+    const local = new Env(closure);
+    local.functionScope = local;
+    if (!node.arrow) {
+      local.values.set('this', receiver);
+      local.values.set('arguments', args);
+    }
+    for (const pattern of node.params) for (const name of names(pattern)) local.values.set(name, uninitialized);
+    node.params.forEach((pattern, index) => bind(pattern, args[index], local, local, state));
+    reserveVars(node.body, local);
+    state.stats.calls++;
+    return executeBlock(node.body.body, local, state)?.value;
+  }
+  const fn = node.arrow ? (...args) => invoke(undefined, args) : function () {
+    return invoke(this, arguments);
+  };
+  Object.defineProperty(fn, 'name', {value: node.name ?? ''});
+  const firstDefault = node.params.findIndex(parameter => parameter.default);
+  Object.defineProperty(fn, 'length', {value: firstDefault === -1 ? node.params.length : firstDefault});
+  if (closure !== env) closure.values.set(node.name, fn);
+  return fn;
+}
+
+function condition(node, env, state) {
+  const value = Boolean(evaluate(node, env, state));
+  state.stats.branches[value ? 'taken' : 'skipped']++;
+  return value;
+}
+
+function evaluate(node, env, state) {
+  if (!node) return undefined;
+  switch (node.op) {
+    case 'literal': return node.value;
+    case 'regex': return new RegExp(node.pattern, node.flags);
+    case 'get': return env.get(node.name);
+    case 'member': {
+      const [object, key] = member(node, env, state);
+      return object[key];
+    }
+    case 'function': return makeFunction(node, env, state);
+    case 'call':
+    case 'new': {
+      const [receiver, key] = node.callee.op === 'member' ? member(node.callee, env, state) : [];
+      const fn = node.callee.op === 'member' ? receiver[key] : evaluate(node.callee, env, state);
+      const args = node.args.map(arg => evaluate(arg, env, state));
+      return node.op === 'new' ? Reflect.construct(fn, args) : Reflect.apply(fn, receiver, args);
+    }
+    case 'unary': {
+      if (node.operator === 'typeof' && node.arg.op === 'get' && !env.resolve(node.arg.name)) return 'undefined';
+      const value = evaluate(node.arg, env, state);
+      switch (node.operator) {
+        case '!': return !value;
+        case '+': return +value;
+        case '-': return -value;
+        case 'typeof': return typeof value;
+        default: throw new Error(`unknown unary operator ${node.operator}`);
+      }
+    }
+    case 'binary': return binary(node.operator, evaluate(node.left, env, state), evaluate(node.right, env, state), state);
+    case 'logical': {
+      const left = evaluate(node.left, env, state);
+      switch (node.operator) {
+        case '&&': return left && evaluate(node.right, env, state);
+        case '||': return left || evaluate(node.right, env, state);
+        case '??': return left ?? evaluate(node.right, env, state);
+        default: throw new Error(`unknown logical operator ${node.operator}`);
+      }
+    }
+    case 'conditional': return evaluate(condition(node.test, env, state) ? node.yes : node.no, env, state);
+    case 'template': return node.values.reduce((text, value, index) =>
+      `${text}${evaluate(value, env, state)}${node.strings[index + 1]}`, node.strings[0]);
+    case 'object': {
+      const object = {};
+      for (const entry of node.properties) {
+        if (entry.spread) {
+          Object.defineProperties(object, Object.getOwnPropertyDescriptors({...evaluate(entry.spread, env, state)}));
+        } else {
+          const key = evaluate(entry.key, env, state);
+          Object.defineProperty(object, key, {
+            value: evaluate(entry.value, env, state), enumerable: true, configurable: true, writable: true,
+          });
+        }
+      }
+      return object;
+    }
+    case 'assign': {
+      const target = node.target;
+      const isMember = target.op === 'member';
+      const [object, key] = isMember ? member(target, env, state) : [undefined, target.name];
+      let previous;
+      if (node.operator !== '=') previous = isMember ? object[key] : env.get(key);
+      if (node.operator === '++') previous = +previous;
+      let value;
+      switch (node.operator) {
+        case '=': value = evaluate(node.value, env, state); break;
+        case '+=': value = previous + evaluate(node.value, env, state); break;
+        case '++': value = previous + 1; break;
+        default: throw new Error(`unknown assignment operator ${node.operator}`);
+      }
+      if (isMember) object[key] = value;
+      else env.assign(key, value);
+      return node.operator === '++' && !node.prefix ? previous : value;
+    }
+    default: throw new Error(`unknown expression ${node.op}`);
   }
 }
-export function instantiate(modules, entry) {
-  const cache=new Map(), stats={numericRemainder:0};
-  function requireModule(name) {
-    if(cache.has(name)) return cache.get(name).exports;
-    if(!Object.hasOwn(modules,name)) throw new Error(`unknown module ${name}`);
-    const ir=modules[name]; if(ir.format !== 'lm.pseudo/1' || !Array.isArray(ir.body)) throw new Error('invalid lm.pseudo module');
-    const module={exports:{}}; cache.set(name,module);
-    const e=new Env(); for (const [k,v] of Object.entries({module, exports:module.exports, require:requireModule, Math, Number, isFinite, Error, TypeError})) e.set(k,v);
-    try { execute({op:'block',body:ir.body},e,stats); } catch(error) { cache.delete(name); throw error; }
+
+function executeBlock(body, env, state) {
+  for (const statement of body) {
+    if (statement.op === 'declare' && statement.kind !== 'var') {
+      for (const {binding} of statement.bindings) for (const name of names(binding)) {
+        env.values.set(name, uninitialized);
+        if (statement.kind === 'const') (env.constants ??= new Set()).add(name);
+      }
+    } else if (statement.op === 'define') {
+      env.values.set(statement.name, makeFunction(statement, env, state));
+    }
+  }
+  for (const statement of body) {
+    const result = execute(statement, env, state);
+    if (result) return result;
+  }
+}
+
+function execute(node, env, state) {
+  if (!node) return;
+  switch (node.op) {
+    case 'block': return executeBlock(node.body, new Env(env), state);
+    case 'define': return;
+    case 'expression': evaluate(node.value, env, state); return;
+    case 'declare':
+      for (const entry of node.bindings) {
+        if (node.kind === 'var' && !entry.value) continue;
+        bind(entry.binding, evaluate(entry.value, env, state), node.kind === 'var' ? env.functionScope : env, env, state);
+      }
+      return;
+    case 'return': return {op: 'return', value: evaluate(node.value, env, state)};
+    case 'if': return execute(condition(node.test, env, state) ? node.yes : node.no, env, state);
+    case 'throw': throw evaluate(node.value, env, state);
+    case 'break':
+    case 'continue': return {op: node.op};
+    case 'for':
+      execute(node.init, env, state);
+      while (!node.test || condition(node.test, env, state)) {
+        const result = execute(node.body, env, state);
+        if (result?.op === 'break') return;
+        if (result?.op === 'return') return result;
+        evaluate(node.update, env, state);
+      }
+      return;
+    case 'try': {
+      let result;
+      let final;
+      try {
+        try {
+          result = execute(node.body, env, state);
+        } catch (error) {
+          if (!node.handler) throw error;
+          state.stats.caught++;
+          const scope = new Env(env);
+          if (node.handler.binding) bind(node.handler.binding, error, scope, scope, state);
+          result = execute(node.handler.body, scope, state);
+        }
+      } finally {
+        final = execute(node.finalizer, env, state);
+        if (final) return final;
+      }
+      return result;
+    }
+    default: throw new Error(`unknown statement ${node.op}`);
+  }
+}
+
+export function instantiate(modules, entry, {imports = {}, globals = {}, specialize = true} = {}) {
+  const cache = new Map();
+  const stats = {numericRemainder: 0, calls: 0, branches: {taken: 0, skipped: 0}, caught: 0, modules: []};
+  const state = {specialize, stats};
+
+  function requireModule(name, from) {
+    const key = name.startsWith('.') ? posix.normalize(posix.join(posix.dirname(from), name)) : name;
+    if (Object.hasOwn(imports, key)) return imports[key];
+    const id = [key, `${key}.js`, `${key}/index.js`].find(candidate => Object.hasOwn(modules, candidate));
+    if (!id) throw new Error(`unknown module ${name}`);
+    if (cache.has(id)) return cache.get(id).exports;
+    const ir = modules[id];
+    if (ir.format !== 'lm.pseudo/1' || !Array.isArray(ir.body)) throw new Error('invalid lm.pseudo module');
+    const module = {exports: {}};
+    cache.set(id, module);
+    stats.modules.push(id);
+    const env = new Env();
+    for (const [key, value] of Object.entries({
+      Math, Number, isFinite, Error, TypeError, Object, JSON, Promise, Buffer, parseInt,
+      undefined, NaN, Infinity, ...globals,
+      module, exports: module.exports, require: request => requireModule(request, id), this: module.exports,
+    })) env.values.set(key, value);
+    try {
+      reserveVars({op: 'block', body: ir.body}, env);
+      executeBlock(ir.body, env, state);
+    } catch (error) {
+      cache.delete(id);
+      throw error;
+    }
     return module.exports;
   }
-  return {exports:requireModule(entry), stats};
+  return {exports: requireModule(entry, ''), stats};
 }

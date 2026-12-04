@@ -1,14 +1,32 @@
-# lm.pseudo executable subset
+# Executable CommonJS pseudocode
 
-This experiment lowers JavaScript source to a JSON-serializable `lm.pseudo/1` tree and interprets that tree without `eval` or source execution. `compile(source)` returns the IR; `instantiate(moduleMap, entry)` resolves CommonJS module names within the supplied map, caches initialized modules, and returns `{exports, stats}`. The interpreter supplies a fixed set of host values (`Math`, `Number`, `isFinite`, `Error`, and `TypeError`). The map is explicit; it does not resolve files or access Node's `require`. It is not a security sandbox: IR can invoke supplied host objects and mutate their properties.
+`lm.pseudo/1` is a JSON instruction tree for a bounded JavaScript subset. The compiler lowers CommonJS source with Acorn. The runtime interprets the tree, resolves dependencies from an explicit module map and caches CommonJS initialization. Native packages execute through Node's ordinary CommonJS loader as an independent oracle. The corpus launches both engines in separate Bubblewrap namespaces with fresh temporary filesystems, a cleared environment, disabled networking, runtime and output limits, and read-only mounts for the Node runtime and trusted worker. The interpreter alone does not provide a security boundary.
 
-The supported scope is the synchronous, numeric CommonJS pattern used by the pinned modules below: literals, names, member access and assignment, calls, construction, function expressions with identifier parameters, basic arithmetic and comparisons, unary and short-circuit operators, conditionals, variable declarations, blocks, return, if, and throw. Unsupported AST nodes and operators fail during compilation. This is not a general JavaScript implementation: in particular, lexical block scope, declaration hoisting, temporal dead zones, full strict-mode semantics, `this`/`arguments` inside interpreted functions, loops, exceptions handlers, asynchronous execution, ES modules, and OS effects are not implemented. Acceptance by the compiler alone does not establish semantic equivalence for arbitrary programs using the supported nodes. The existing text-only `tools/ast-to-pseudocode.mjs` is independent of this executable format.
+The subset covers closures, hoisted function and var declarations, block-scoped let and const, destructuring, default parameters, object spread, regular expressions, synchronous calls, callback and Promise APIs, try/catch and for loops with var. Unsupported syntax fails during lowering. The checked cases do not establish JavaScript-wide equivalence. The native oracle and interpreted worker use the installed Linux Node version, recorded in the verification report. The interpreter supplies selected Node builtins directly to the IR. The existing text-only `tools/ast-to-pseudocode.mjs` uses a different representation.
 
-The `%` operator has a guarded number/number specialization, counted in `stats.numericRemainder`; other operand types use JavaScript's normal coercing remainder operation. This is an operator specialization demonstration, not a measured speedup.
+## Verified workloads
 
-## Reproduction and evidence
+| Workload | Split | Modules | Scenarios | Observations |
+| --- | --- | ---: | ---: | --- |
+| is-odd with is-number | Train | 2 | 21 | Coercion, numeric bounds, booleans and error names/messages |
+| jsonfile with universalify | Train | 2 | 6 | JSON returns, errors, byte-exact file contents and final modes through sync, callback and Promise APIs |
+| strip-json-comments | Train | 1 | 4 | Comment stripping, escaped quotes, line endings and whitespace handling |
+| mkdirp | Dev | 7 | 9 | Repeated and recursive directory creation, modes, non-directory collisions, async paths, environment-selected dispatch and invalid inputs |
 
-Run `node --test tools/lm_pseudo/core.test.mjs` and `node tools/lm_pseudo/compare.mjs` from the repository root. The comparison loads the exact vendored upstream sources in Node's CommonJS loader and separately compiles both to IR, JSON-round-trips the IR, and runs its interpreter. It checks flat returns or error name and message for 21 selected numeric, string, and coercion inputs. On 2026-12-04 all 21 matched and 13 numeric remainder specializations ran. This is a narrow differential check, not a claim about all JavaScript inputs or side effects. No training data or benchmark corpus is generated.
+[Provenance](provenance.json) identifies immutable upstream revisions. Each vendored package includes its license. The `jsonfile` scenarios adapt upstream cases for line endings, bad JSON and sync error handling. The `mkdirp` scenarios adapt upstream repeat, native/manual and version-gate checks, and observe full filesystem trees across downstream calls.
 
-- [is-odd index.js, a80ee0d831a8ee69f1fad5b4673491847975eb26](https://github.com/jonschlinkert/is-odd/blob/a80ee0d831a8ee69f1fad5b4673491847975eb26/index.js), MIT license in `fixtures/is-odd/LICENSE`.
-- [is-number index.js, 98e8ff1da1a89f93d1397a24d7413ed15421c139](https://github.com/jonschlinkert/is-number/blob/98e8ff1da1a89f93d1397a24d7413ed15421c139/index.js), MIT license in `fixtures/is-number/LICENSE`.
+## Reproduce the corpus and grade candidates
+
+```bash
+node --test tools/lm_pseudo/core.test.mjs
+node tools/lm_pseudo/corpus.mjs export runs/lm-pseudo
+node tools/lm_pseudo/corpus.mjs grade mkdirp:lower:mkdirp/lib/use-native.js candidate.json
+```
+
+The exporter checks each scenario against untouched vendored sources and checks both the generic VM and the VM with its guarded numeric remainder route enabled. It logs workload failures and keeps independently verified workloads. It writes conversational JSONL with assistant targets only in the training split, together with a verification report containing source and output digests, branch and call counts, and rejected controls. Fresh isolated Node runs regenerate the oracle for grading. A model-produced module replaces that module alone in its native caller's verified IR graph. A candidate passes only if its replacement is reached and all reached scenarios match. Apply grading requires all flat returns, errors and final filesystem entries, including mode and content.
+
+The specializer folds pure immutable initializers inside the original `mkdirp` dispatch module under an explicit static Node version and leaves filesystem bindings dynamic. It reads IR and does not instantiate guest code during specialization. The native oracle matched both specialization profiles. The compact JSON representation of this module dropped from 3,645 bytes to 2,166 bytes for the current version and 1,715 bytes for the legacy version. The current module run covered seven scenarios and the legacy module run covered two. The grader rejects the generic module for size and the wrong-profile residual for observed behavior. These byte measurements are specific to this residualized module. The full IR is larger than the original source. Runtime speedup and self-application were not measured.
+
+## Tier3C control samples
+
+Both live samples used the passing Tier3C checkpoint and one sealed held-out source-to-pseudo row for `mkdirp/lib/use-native.js`. The two requests hit their generation caps at 4,096 and 8,192 tokens. The first emitted a truncated JSON answer and the second emitted no visible answer. Both failed strict JSON grading. Request metadata, candidates and grades are under `runs/lm-pseudo/tier3c/`.

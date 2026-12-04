@@ -1,0 +1,99 @@
+// Runs only inside the launcher namespace. stdin is supplied by the harness.
+import fs from 'node:fs';
+import path from 'node:path';
+import util from 'node:util';
+import {createRequire} from 'node:module';
+import {instantiate} from './core.mjs';
+
+const request = JSON.parse(fs.readFileSync(0, 'utf8'));
+const {entry, modules, fixture, engine, specialize} = request;
+const world = '/tmp/world';
+const packages = '/tmp/node_modules';
+
+function relativePath(value) {
+  if (typeof value !== 'string' || value.split('/').some(part => !part || part === '..' || part === '.')) {
+    throw new Error('Expected safe relative fixture path');
+  }
+  return value;
+}
+
+function installSources(sources) {
+  for (const [file, contents] of Object.entries(sources)) {
+    const target = path.join(packages, relativePath(file));
+    fs.mkdirSync(path.dirname(target), {recursive: true});
+    fs.writeFileSync(target, contents, {flag: 'wx'});
+  }
+}
+
+function snapshot(root, prefix = '') {
+  return fs.readdirSync(root).sort().flatMap(name => {
+    const full = path.join(root, name);
+    const rel = prefix + name;
+    const stat = fs.lstatSync(full);
+    const mode = stat.mode & 0o777;
+    if (stat.isDirectory()) return [{path: rel, type: 'dir', mode}, ...snapshot(full, rel + '/')];
+    if (stat.isSymbolicLink()) return [{path: rel, type: 'symlink', target: fs.readlinkSync(full)}];
+    if (!stat.isFile()) return [{path: rel, type: 'other', mode}];
+    const bytes = fs.readFileSync(full);
+    const text = bytes.toString('utf8');
+    return [{path: rel, type: 'file', mode, ...(Buffer.from(text).equals(bytes) ? {text} : {base64: bytes.toString('base64')})}];
+  });
+}
+
+function flatValue(value) {
+  if (value === undefined) return {$undefined: true};
+  if (typeof value === 'number' && (!Number.isFinite(value) || Object.is(value, -0))) {
+    return {$number: Object.is(value, -0) ? '-0' : String(value)};
+  }
+  if (Array.isArray(value)) return value.map(flatValue);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, flatValue(v)]));
+  return value;
+}
+
+function fromInput(value) {
+  if (value?.$undefined === true && Object.keys(value).length === 1) return undefined;
+  if (typeof value?.$number === 'string' && Object.keys(value).length === 1) return Number(value.$number);
+  if (typeof value?.$fs === 'string' && Object.keys(value).length === 1) {
+    if (!['mkdir', 'mkdirSync', 'stat', 'statSync'].includes(value.$fs)) throw new Error('Unknown fixture filesystem function');
+    return fs[value.$fs];
+  }
+  if (Array.isArray(value)) return value.map(fromInput);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fromInput(v)]));
+  return value;
+}
+
+async function observe(pkg, step) {
+  try {
+    const fn = step.method === null ? pkg : pkg[step.method];
+    const receiver = step.method === null ? undefined : pkg;
+    const args = step.args.map(fromInput);
+    const value = step.callback ? await new Promise((resolve, reject) => {
+      args.push((error, result) => error ? reject(error) : resolve(result));
+      Reflect.apply(fn, receiver, args);
+    }) : await Reflect.apply(fn, receiver, args);
+    return {return: flatValue(value)};
+  } catch (error) {
+    return {error: {name: error.name, message: error.message, ...(error.code && {code: error.code})}};
+  }
+}
+
+process.umask(0o022);
+fs.mkdirSync(world);
+process.chdir(world);
+for (const [key, value] of Object.entries(fixture.env ?? {})) process.env[key] = value;
+for (const dir of fixture.dirs ?? []) fs.mkdirSync(relativePath(dir), {recursive: true});
+for (const {path: name, text} of fixture.files ?? []) fs.writeFileSync(relativePath(name), text, {flag: 'wx'});
+
+let loaded;
+if (engine === 'native') {
+  installSources(modules);
+  loaded = {exports: createRequire('/tmp/entry.cjs')(entry)};
+} else if (engine === 'pseudo') {
+  loaded = instantiate(modules, entry, {imports: {fs, path, util}, globals: {process: {env: process.env, platform: process.platform, version: process.version}}, specialize});
+} else {
+  throw new Error('Unknown engine');
+}
+const calls = [];
+for (const step of fixture.calls) calls.push(await observe(loaded.exports, step));
+const worldState = snapshot(world);
+process.stdout.write(JSON.stringify({observable: {calls, world: worldState}, profile: loaded.stats}) + '\n');

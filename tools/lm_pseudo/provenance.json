@@ -1,0 +1,38 @@
+{
+  "is-odd": {
+    "repository": "https://github.com/jonschlinkert/is-odd",
+    "revision": "a80ee0d831a8ee69f1fad5b4673491847975eb26",
+    "version": "3.0.1",
+    "license": "MIT"
+  },
+  "is-number": {
+    "repository": "https://github.com/jonschlinkert/is-number",
+    "revision": "b0953635829711e7dceec0eaa92bc56521a546eb",
+    "version": "6.0.0",
+    "license": "MIT"
+  },
+  "jsonfile": {
+    "repository": "https://github.com/jprichardson/node-jsonfile",
+    "revision": "5f647af41a77b8283927bb5872ab99dbf8e35dbc",
+    "version": "5.0.0",
+    "license": "MIT"
+  },
+  "universalify": {
+    "repository": "https://github.com/RyanZim/universalify",
+    "revision": "ab4b5cd7e962c4915da68bdf0e5b8f9aa677f8f6",
+    "version": "0.1.2",
+    "license": "MIT"
+  },
+  "strip-json-comments": {
+    "repository": "https://github.com/sindresorhus/strip-json-comments",
+    "revision": "1aef99eaa70d07981156e8aaa722e750c3b4eaf9",
+    "version": "2.0.1",
+    "license": "MIT"
+  },
+  "mkdirp": {
+    "repository": "https://github.com/isaacs/node-mkdirp",
+    "revision": "b694079b54a0a59ef150c54b29c7c24e90d642f5",
+    "version": "1.0.4",
+    "license": "MIT"
+  }
+}
