@@ -94,7 +94,7 @@ def discover(out, cache):
 def safe_members(data):
     files = {}
     total = 0
-    with tarfile.open(fileobj=io.BytesIO(data), mode="r|*") as archive:
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:*") as archive:
         for index, item in enumerate(archive):
             if index >= 12000:
                 raise ValueError("source archive contains too many entries")
