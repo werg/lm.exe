@@ -291,6 +291,7 @@ function member(node, env, state) {
 function makeFunction(node, env, state) {
   const closure = node.name && node.op === 'function' ? new Env(env) : env;
   function invoke(receiver, args) {
+    state.calledModules?.add(state.moduleId);
     const local = new Env(closure);
     local.functionScope = local;
     if (!node.arrow) {
@@ -584,10 +585,9 @@ function execute(node, env, state) {
   }
 }
 
-export function instantiate(modules, entry, {imports = {}, globals = {}, specialize = true} = {}) {
+export function instantiate(modules, entry, {imports = {}, globals = {}, specialize = true, calledModules} = {}) {
   const cache = new Map();
   const stats = {numericRemainder: 0, calls: 0, branches: {taken: 0, skipped: 0}, caught: 0, modules: []};
-  const state = {specialize, stats};
 
   function requireModule(name, from) {
     const key = name.startsWith('.') ? posix.normalize(posix.join(posix.dirname(from), name)) : name;
@@ -609,7 +609,7 @@ export function instantiate(modules, entry, {imports = {}, globals = {}, special
     })) env.values.set(key, value);
     try {
       reserveVars({op: 'block', body: ir.body}, env);
-      executeBlock(ir.body, env, state);
+      executeBlock(ir.body, env, {specialize, stats, calledModules, moduleId: id});
     } catch (error) {
       cache.delete(id);
       throw error;

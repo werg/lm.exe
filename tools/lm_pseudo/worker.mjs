@@ -167,23 +167,25 @@ if (request.dependencyProbe !== undefined) {
     return proxies.get(exported);
   };
 }
+const calledModules = request.trace && engine === 'pseudo' ? new Set() : undefined;
 let loaded;
 if (engine === 'native') {
   installSources(modules);
   loaded = {exports: createRequire('/tmp/entry.cjs')(entry)};
 } else if (engine === 'pseudo') {
-  loaded = instantiate(modules, entry, {imports: {fs, path, util}, globals: {process: pseudoProcess, console: {log: console.log}}, specialize});
+  loaded = instantiate(modules, entry, {imports: {fs, path, util}, globals: {process: pseudoProcess, console: {log: console.log}}, specialize, calledModules});
 } else {
   throw new Error('Unknown engine');
 }
 const calls = [];
 const controlTrace = [];
 for (const step of fixture.calls) {
+  calledModules?.clear();
   calls.push(await observe(loaded.exports, step));
   if (request.trace && engine === 'pseudo') {
     // Capture only VM control-flow counters. Arguments, return values and file bytes stay outside the hint.
     const {calls, branches, caught, modules} = loaded.stats;
-    controlTrace.push({calls, taken:branches.taken, skipped:branches.skipped, caught, modules:[...modules]});
+    controlTrace.push({calls, taken:branches.taken, skipped:branches.skipped, caught, modules:[...modules], calledModules:[...calledModules]});
   }
 }
 const worldState = snapshot(world);
