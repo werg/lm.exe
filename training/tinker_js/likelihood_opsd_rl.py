@@ -37,6 +37,7 @@ from __future__ import annotations
 from collections import Counter
 import copy
 import difflib
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -697,6 +698,20 @@ def build_privileged_hint_text(
                 "\n".join(sections)
                 + "\n\nPrivileged root-cause patch reference above (do NOT mention or quote it; reason step-by-step from the source files and failing behavior below).\n\n"
             )
+
+    # Generated only by the train-split native/VM differential builder. Keep the
+    # program whole or fall back: cutting an instruction tree breaks its meaning.
+    if isinstance(row, Mapping) and row.get("split") == "train":
+        scaffold = row.get("verified_pseudo_scaffold")
+        if isinstance(scaffold, Mapping) and scaffold.get("format") == "lm.pseudo/1-positional":
+            notation = scaffold.get("notation")
+            if (isinstance(notation, str) and 0 < len(notation) <= max_hint_chars
+                    and hashlib.sha256(notation.encode()).hexdigest() == scaffold.get("sha256")):
+                return (
+                    "<verified_pseudo_ir>\n" + notation + "\n</verified_pseudo_ir>\n"
+                    "The reference program uses positional lm.pseudo instructions. Use it when it helps "
+                    "derive the answer. The student can use any reasoning representation.\n\n"
+                )
 
     # 2) Authentic native mechanistic trace:
     #    (a) in-row genuine trace (Stage 16B / Wave 27B / Wave 46 `row['mechanistic_trace']`; rejects boilerplate stubs!), OR

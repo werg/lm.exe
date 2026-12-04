@@ -88,7 +88,12 @@ int main(void) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = JSON.parse(readFileSync(0, 'utf8'));
-  if (args.action === 'lower') {
+  if (args.action === 'compile') {
+    console.log(JSON.stringify(compile(args.source)));
+  } else if (args.action === 'apply-one') {
+    const fn = instantiate({entry: args.ir}, 'entry').exports;
+    console.log(JSON.stringify(fn(...args.args)));
+  } else if (args.action === 'lower') {
     console.log(JSON.stringify(lowerPlural(args.expression)));
   } else if (args.action === 'emit') {
     console.log(JSON.stringify(emitC(args.ir)));
