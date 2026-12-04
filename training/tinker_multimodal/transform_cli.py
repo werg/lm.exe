@@ -18,6 +18,7 @@ import time
 
 from . import repo_snapshot
 from .repo_artifact import checkout
+from . import transform_script
 
 OUTPUT_LIMIT = 1024 * 1024
 
@@ -151,7 +152,10 @@ def observe(case, program, *, runtime=None, cpu=None):
         if "expected" not in case:
             case["initial_world_sha256"] = repo_snapshot.snapshot(world)
         mounts = ["--bind", str(world), "/world", "--dev", "/dev", "--tmpfs", "/tmp"]
-        if runtime is None:
+        if isinstance(program, transform_script.ScriptTarget):
+            mounts.extend(program.mounts)
+            cmd = list(program.argv)
+        elif runtime is None:
             exe = root / "program"
             exe.write_bytes(program)
             exe.chmod(0o555)
@@ -171,7 +175,8 @@ def observe(case, program, *, runtime=None, cpu=None):
             raise VerificationError("invalid argv")
         status, stdout, stderr, elapsed = invoke(
             mounts, [*cmd, *case.get("argv", [])], cwd="/world",
-            stdin=base64.b64decode(case.get("stdin", ""), validate=True), env=case.get("env"), cpu=cpu)
+            stdin=base64.b64decode(case.get("stdin", ""), validate=True), env=case.get("env"), cpu=cpu,
+            memory_mb=1792 if isinstance(program, transform_script.ScriptTarget) else 1024)
         # Special files require a separate declared observer. Never flatten their semantics.
         for directory, dirs, names in os.walk(world):
             for name in [*dirs, *names]:
@@ -187,12 +192,12 @@ def mismatches(case, actual):
     """Match the trusted observation, using exact JSON types when declared."""
     expected = case["expected"]
     diff = {k for k in actual if actual[k] != expected.get(k)}
-    if case.get("stdout_codec") == "json":
+    if case.get("stdout_codec") in ("json", "decoder-batch", "toml-test-batch"):
         from .semantic_json import observation
 
-        value = observation(base64.b64decode(expected["stdout"], validate=True))
+        value = observation(base64.b64decode(expected["stdout"], validate=True), case["stdout_codec"])
         try:
-            same = value == observation(base64.b64decode(actual["stdout"], validate=True))
+            same = value == observation(base64.b64decode(actual["stdout"], validate=True), case["stdout_codec"])
         except (ValueError, RecursionError):
             same = False
         if same:
@@ -211,10 +216,20 @@ def verify(store, handle, cases, *, public_feedback=False, performance=None):
             return verify_apply(target, root, cases, public_feedback=public_feedback)
         if target["run_interface"]["kind"] != "cli":
             raise VerificationError("this runner requires the CLI interface")
-        exe = build_native(root, target)
+        if target["language"] in ("python", "javascript", "ruby"):
+            candidate = transform_script.prepare(root, target)
+            size = sum(p.stat().st_size for p in root.rglob("*") if p.is_file())
+            identity = {"target_tree_sha256": target["tree_sha256"], "target_bytes": size}
+        else:
+            candidate = build_native(root, target)
+            identity = {"binary_bytes": len(candidate), "binary_sha256": hashlib.sha256(candidate).hexdigest()}
+        return verify_cases(candidate, cases, public_feedback, performance, identity)
+
+
+def verify_cases(candidate, cases, public_feedback, performance, identity):
     durations = []
     for index, case in enumerate(cases):
-        actual, elapsed = observe(case, exe)
+        actual, elapsed = observe(case, candidate)
         durations.append(elapsed)
         diff = mismatches(case, actual)
         if diff:
@@ -232,11 +247,10 @@ def verify(store, handle, cases, *, public_feedback=False, performance=None):
                         details[key] = {"actual": a, "expected": b}
                 report["public_diff"] = details
             return report
-    result = {"passed": True, "reason": "ok", "verified_cases": len(cases), "binary_bytes": len(exe),
-              "binary_sha256": hashlib.sha256(exe).hexdigest(), "run_seconds": durations}
+    result = {"passed": True, "reason": "ok", "verified_cases": len(cases), **identity, "run_seconds": durations}
     if performance is not None:
         try:
-            timings = compare_performance(cases, exe, *performance)
+            timings = compare_performance(cases, candidate, *performance)
         except (OSError, ValueError, RuntimeError, TypeError, KeyError) as exc:
             timings = {"status": "unavailable", "reason": str(exc)[:300], "bonus": 0.0}
         if timings["status"] == "candidate_mismatch":
