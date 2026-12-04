@@ -1,0 +1,127 @@
+{
+  "dev_prompts": 26,
+  "exports": {
+    "artifacts": "8b1d8a898da14a295032ae5fb9d7eabf3de59905f4e7915082396ca952ace535",
+    "dev": "d529ed13dbab5e9785141fb4e521fedff7bdabebf038d3f55b2793ec7dd6d7d7",
+    "dev_private": "80e314594687d51382278ec31ca1084dac5c1c63cb40be73dc1f7de38770fba9",
+    "train": "1776b9c6c7d18d61bf30d304cfd06f2d9596ccaa02221e2eff7a2059403fffc4"
+  },
+  "families": {
+    "befunge": {
+      "held_guests": 3,
+      "omissions": 3,
+      "qualified": true,
+      "substitutions": [
+        "befunge/cat",
+        "befunge/calculator-2",
+        "befunge/98-hello",
+        "befunge/torus-bridge"
+      ],
+      "train_guests": 14
+    },
+    "brainfuck": {
+      "held_guests": 1,
+      "omissions": 4,
+      "qualified": true,
+      "substitutions": [
+        "brainfuck/ksab-hello",
+        "brainfuck/cell-size"
+      ],
+      "train_guests": 7
+    },
+    "deadfish": {
+      "held_guests": 3,
+      "omissions": 0,
+      "qualified": true,
+      "substitutions": [
+        "deadfish/past-trap",
+        "deadfish/complexity-p0",
+        "deadfish/complexity-p2-repaired"
+      ],
+      "train_guests": 5
+    },
+    "slashes": {
+      "held_guests": 5,
+      "omissions": 2,
+      "qualified": true,
+      "substitutions": [
+        "slashes/hello-escaped-slash",
+        "slashes/bottles",
+        "slashes/binary-to-unary",
+        "slashes/unary-to-binary",
+        "slashes/decimal-to-unary",
+        "slashes/unary-to-decimal",
+        "slashes/roman-to-unary",
+        "slashes/unary-to-roman",
+        "slashes/roman-calculator",
+        "slashes/thue-morse",
+        "slashes/python-usage",
+        "slashes/fibonacci"
+      ],
+      "train_guests": 10
+    },
+    "underload": {
+      "held_guests": 1,
+      "omissions": 9,
+      "qualified": true,
+      "substitutions": [
+        "underload/factorial",
+        "underload/numeral-1024",
+        "underload/quine"
+      ],
+      "train_guests": 7
+    }
+  },
+  "independent_native_receipt_sha256": "81460fee6c9f372dc940825b665d59b411b641c369b37ca8d833c3f8a2c14472",
+  "native_protocol": "c1043117624a5688078aa9246b4d704cda457c479191241b129dd106cfc843ad",
+  "pins": {
+    "bangyen--esolangs": {
+      "license": "GPL-3.0-or-later",
+      "repo": "bangyen/esolangs",
+      "revision": "203bf6fcd8f1bea0f73b2fba61d17aee0086aae6",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    },
+    "catseye--Befunge-93": {
+      "license": "CC0-1.0",
+      "repo": "catseye/Befunge-93",
+      "revision": "8fe4065c0415b6f6fa6f699798fa9b64737aadc1",
+      "sha256": "e358fdee1a027014a0d103efd34ec4c9d7f60545204410beec3107a91c37a2d1"
+    },
+    "skx--bfcc": {
+      "license": "GPL-2.0-or-later",
+      "repo": "skx/bfcc",
+      "revision": "1d2e4a06084a9d54b646a6a04b361e57ccb173af",
+      "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+    }
+  },
+  "python_sha256": "efb29ce53d36ebaeee80e3aa44fd6c7f9d71bbded5fe1665240b2ed8ecaeee0e",
+  "qualification_sha256": {
+    "befunge": "85a56cb9d3f61d4258a4862714ce7e344012d9f46de5c014505b6fe0d054fa29",
+    "brainfuck": "9f800bde64f08577e86cfa11053a6c51b685ed499cc3c0cfa23f02c055e7af46",
+    "deadfish": "79bbdc5bc3b05e5583da25438fb8e0626a586808a87b9de70518d0337db3fa13",
+    "slashes": "4ca5534d0edae4cb1e8837ecf77a45ba139ae765bb79e269abc5b14c23df3c2b",
+    "underload": "500007e7a14469b0e7591f6a0850b66638ec591175434d3c28567cb560139814"
+  },
+  "rows_per_form": {
+    "host": 48,
+    "pseudo": 48
+  },
+  "rows_per_language": {
+    "///": 22,
+    "Befunge": 30,
+    "Deadfish": 12,
+    "Underload": 16,
+    "brainfuck": 16
+  },
+  "rows_per_mode": {
+    "interpreter_encode": 10,
+    "neural_guest_apply": 43,
+    "neural_interpreter_apply": 43
+  },
+  "train_rows": 96,
+  "trainer": {
+    "datums": 96,
+    "max_context_tokens": 4041,
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+  }
+}

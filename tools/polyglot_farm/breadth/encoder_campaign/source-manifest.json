@@ -1,0 +1,78 @@
+{
+  "held_development": {
+    "answer_free": true,
+    "path": "guest-encoder-campaign-batched/dev.jsonl",
+    "rows": 26,
+    "sha256": "d529ed13dbab5e9785141fb4e521fedff7bdabebf038d3f55b2793ec7dd6d7d7"
+  },
+  "inventory_entry": {
+    "evidence": "native_reference",
+    "id": "native-paired-guest-encoder-batched",
+    "operator": "semantic_apply",
+    "path": "guest-encoder-campaign-batched/report.json",
+    "row_sha256": {
+      "guest-encoder-campaign-batched/train.jsonl": [
+        "exports",
+        "train"
+      ]
+    },
+    "rows": [
+      "guest-encoder-campaign-batched/train.jsonl"
+    ],
+    "select": [
+      "exports",
+      "train_rows",
+      "dev_prompts",
+      "rows_per_language",
+      "rows_per_mode",
+      "rows_per_form",
+      "families",
+      "trainer"
+    ],
+    "supporting_notices": [
+      {
+        "license": "GPL-3.0-or-later",
+        "path": "LICENSE",
+        "repo": "bangyen/esolangs",
+        "revision": "203bf6fcd8f1bea0f73b2fba61d17aee0086aae6",
+        "runs_copy": "guest-encoder-campaign-batched/notices/bangyen--esolangs",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      },
+      {
+        "license": "CC0-1.0",
+        "path": "LICENSE",
+        "repo": "catseye/Befunge-93",
+        "revision": "8fe4065c0415b6f6fa6f699798fa9b64737aadc1",
+        "runs_copy": "guest-encoder-campaign-batched/notices/catseye--Befunge-93",
+        "sha256": "e358fdee1a027014a0d103efd34ec4c9d7f60545204410beec3107a91c37a2d1"
+      },
+      {
+        "license": "GPL-2.0-or-later",
+        "path": "LICENSE",
+        "repo": "skx/bfcc",
+        "revision": "1d2e4a06084a9d54b646a6a04b361e57ccb173af",
+        "runs_copy": "guest-encoder-campaign-batched/notices/skx--bfcc",
+        "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+      }
+    ],
+    "workload": "paired_native_guest_encoding_and_application"
+  },
+  "source": {
+    "balance_by": [
+      "family",
+      "task_mode",
+      "form"
+    ],
+    "inventory": "native-paired-guest-encoder-batched",
+    "path": "guest-encoder-campaign-batched/train.jsonl",
+    "pool": "single_turn_sources"
+  },
+  "train_counts": {
+    "///": 22,
+    "Befunge": 30,
+    "Deadfish": 12,
+    "Underload": 16,
+    "brainfuck": 16
+  },
+  "train_sha256": "1776b9c6c7d18d61bf30d304cfd06f2d9596ccaa02221e2eff7a2059403fffc4"
+}
