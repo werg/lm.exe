@@ -1,0 +1,391 @@
+{
+  "dev_packages": 1,
+  "exports": {
+    "encoder": "2150e26ad84efdda0298eda62f1fc622228c6009cb28265bf71926148a2842d7",
+    "executor": "df4ef0a4b763fff891497b8d8b809df7822e3c7c395b755f4aeddc04496ddfdf"
+  },
+  "omitted": {
+    "bulk-package/parse-author": "the public training call does not cross implementation files"
+  },
+  "packages": {
+    "bulk-package/combos": {
+      "artifact_id": "sha256:a197858c74593fa9bcd508912985bf9c94cbc0d494e93eed7ccd9242e57e89d4",
+      "modules": [
+        "combos/lib/index.js",
+        "combos/lib/utils.js"
+      ],
+      "oss_commit": "c453679a163e418f1e9d326ae3b26000a20dbdea",
+      "oss_repo": "https://github.com/jfairbank/combos",
+      "private": [
+        {
+          "input_sha256": "13397ba3c9eeff9e1fa913ba38319f43b809e9d44de3b388f2e44e216deeaab3",
+          "invoked_files": [
+            "combos/lib/index.js",
+            "combos/lib/utils.js"
+          ],
+          "output_sha256": "903037afe635bee062c4e5bf81e4216a9b639c463a95ae9ace255ff406280d41"
+        }
+      ],
+      "public": {
+        "input_sha256": "a733c28e653df049a7baf0dbf1752f37342091cc81d5c45f9367a6ed1be442f6",
+        "invoked_files": [
+          "combos/lib/index.js",
+          "combos/lib/utils.js"
+        ],
+        "output_sha256": "9709564bc5bcb6ab6c12bb5d09fc05d610ca84be28e9a01e09a933891322f8d6"
+      },
+      "split": "train"
+    },
+    "bulk-package/parse-data-url": {
+      "artifact_id": "sha256:560dae60f47d22b488dbdccec433d1b4beb7b952c77e0e1cb0b7e10ab4bc209d",
+      "modules": [
+        "parse-data-url/index.js",
+        "valid-data-url/index.js"
+      ],
+      "oss_commit": "6f02282e5077882e995d09c6c64c42b7bd650d6c",
+      "oss_repo": "https://github.com/killmenot/parse-data-url",
+      "private": [
+        {
+          "input_sha256": "eb9178d159261f268f711cb0bb30a3e1346463d7d9ef0f4f58a42c90042dee3f",
+          "invoked_files": [
+            "parse-data-url/index.js",
+            "valid-data-url/index.js"
+          ],
+          "output_sha256": "9c3b143d72a195be0e36561810e3d34a31314a61e0ca88582ca6553cc97c7a1a"
+        },
+        {
+          "input_sha256": "fec884f76e1c67884542e7f7bc81c75ac32d469187b6c7c98feb7efbf7acd45e",
+          "invoked_files": [
+            "parse-data-url/index.js",
+            "valid-data-url/index.js"
+          ],
+          "output_sha256": "25816b8e50b4af59acb7adaf96ec09677df06fd56e36649d025b451b5d49a5ce"
+        },
+        {
+          "input_sha256": "b5b844180661599d0188bca640a72fdab75935fee96d2f95e4f17063d48c10fa",
+          "invoked_files": [
+            "parse-data-url/index.js",
+            "valid-data-url/index.js"
+          ],
+          "output_sha256": "25816b8e50b4af59acb7adaf96ec09677df06fd56e36649d025b451b5d49a5ce"
+        },
+        {
+          "input_sha256": "43bcdc1878b8de650730db839cd7b88026ca5c9f507dacf2236c18dec238ed43",
+          "invoked_files": [
+            "parse-data-url/index.js",
+            "valid-data-url/index.js"
+          ],
+          "output_sha256": "d5608ee8b20c80c2649a6dda823fa51839a9d8b431e82491e94eb979d339874a"
+        },
+        {
+          "input_sha256": "f02545a967d006506715bf02f1356de07e3da55e6d10f901e48634a4283ce87f",
+          "invoked_files": [
+            "parse-data-url/index.js",
+            "valid-data-url/index.js"
+          ],
+          "output_sha256": "f4720a052d8ac0d763183b5eea857ebd5cfff39e6743de5ecfc1937f693ff3af"
+        },
+        {
+          "input_sha256": "550a7f7e976f9a1e6cab73164b2b4925c1931dff5c257a31d553cb3f091a2896",
+          "invoked_files": [
+            "parse-data-url/index.js",
+            "valid-data-url/index.js"
+          ],
+          "output_sha256": "1011f986e0174cb4d2f94d6cc1f6b708704c3f49039b0bc04d96d6f5532b7343"
+        },
+        {
+          "input_sha256": "1ae9a78f6c8d688e92f006c93a99f6874c54cd03aadd7a78453d54250f3b6069",
+          "invoked_files": [
+            "parse-data-url/index.js",
+            "valid-data-url/index.js"
+          ],
+          "output_sha256": "dd9be699669014405ec9a275651d66e085c5b468967e79fae173aeba980d6eef"
+        },
+        {
+          "input_sha256": "4da713c004d711c4c4f3cfe997beab7397eb92800124dfc3c3d9adf904986cf4",
+          "invoked_files": [
+            "parse-data-url/index.js",
+            "valid-data-url/index.js"
+          ],
+          "output_sha256": "20b900b29601823a741047d4d2912b93499a70f83288b66495abc70c0f04f0a4"
+        },
+        {
+          "input_sha256": "f8ff03e2442970324ebd02c9784f771c8fdf8ef4cbc5af2285c4ee37da2e3c5f",
+          "invoked_files": [
+            "parse-data-url/index.js",
+            "valid-data-url/index.js"
+          ],
+          "output_sha256": "b68b2683c307a77c093489bfaabc7657aee6fe72f79086312b3154fabb412b8e"
+        },
+        {
+          "input_sha256": "566b269201e14032ba6609a52f521d0fcc320a7ca2cad2f90ab2ef1ab3595a38",
+          "invoked_files": [
+            "parse-data-url/index.js",
+            "valid-data-url/index.js"
+          ],
+          "output_sha256": "c97a04ff3fc2a2c2ae610db8094670193922d784df7c492d94d55e7a967aa727"
+        }
+      ],
+      "public": {
+        "input_sha256": "220baf20c9adee343254167f4369b317b29c40b18a3c6d4af62cbade317259b2",
+        "invoked_files": [
+          "parse-data-url/index.js",
+          "valid-data-url/index.js"
+        ],
+        "output_sha256": "9c3b143d72a195be0e36561810e3d34a31314a61e0ca88582ca6553cc97c7a1a"
+      },
+      "split": "train"
+    },
+    "bulk-package/simplify-path": {
+      "artifact_id": "sha256:36c6a762e9d602db704240193d581ad193645014b7adcb2aea37c7d668a08efd",
+      "modules": [
+        "simplify-path/douglas-peucker.js",
+        "simplify-path/index.js",
+        "simplify-path/radial-distance.js"
+      ],
+      "oss_commit": "daabbaedf8456afd84948e123cc56c408d8017d6",
+      "oss_repo": "https://github.com/mattdesl/simplify-path",
+      "private": [
+        {
+          "input_sha256": "21aa8f5fc350ca38c18f0a38dc593f971baddb2f71039bead068231113fd12ed",
+          "invoked_files": [
+            "simplify-path/douglas-peucker.js",
+            "simplify-path/index.js",
+            "simplify-path/radial-distance.js"
+          ],
+          "output_sha256": "1a180e244ad981ee1610644f8009c54d86cb6bb7ba2ac9dd8c5f832a18c6b7c5"
+        },
+        {
+          "input_sha256": "88099c242648e9e9ac705e5cc3770aec5134e0e25815cd72143dcdd16dfc867a",
+          "invoked_files": [
+            "simplify-path/douglas-peucker.js",
+            "simplify-path/index.js",
+            "simplify-path/radial-distance.js"
+          ],
+          "output_sha256": "00fa34c7361c32cd5e9564650ba14bd2e30d8f11f9debeeb77ad5171f487b1a1"
+        },
+        {
+          "input_sha256": "0581abb0876e53aec631044e2345695f200e6cc8e1b28e2214dce6147eec31fe",
+          "invoked_files": [
+            "simplify-path/radial-distance.js"
+          ],
+          "output_sha256": "00fa34c7361c32cd5e9564650ba14bd2e30d8f11f9debeeb77ad5171f487b1a1"
+        },
+        {
+          "input_sha256": "1d4211d6478df3eca49e41d1f5e1084643a3ce208c3e1d60246292c41b2ccc1a",
+          "invoked_files": [
+            "simplify-path/douglas-peucker.js"
+          ],
+          "output_sha256": "9b7ce94ae9c3768eb071bc644348a8ce9b814defc4fefcd6ff2c3dcbba2ed9f0"
+        }
+      ],
+      "public": {
+        "input_sha256": "e41230a37e3e3d3e5e3cce0ed4b603d5ff5e09393f996fa8bf7bb44ce00ec283",
+        "invoked_files": [
+          "simplify-path/douglas-peucker.js",
+          "simplify-path/index.js",
+          "simplify-path/radial-distance.js"
+        ],
+        "output_sha256": "bf23bc42a8ce225932fab5b77933bcb9aea40a45ec057b3a7d863c3289c30d09"
+      },
+      "split": "train"
+    },
+    "bulk-package/string-convert": {
+      "artifact_id": "sha256:30d9d4d1d4af12196aff5e189ffcbf87e95d0579e78a0359d461885b5948cc45",
+      "modules": [
+        "string-convert/camel2hyphen.js",
+        "string-convert/hyphen2camel.js",
+        "string-convert/index.js"
+      ],
+      "oss_commit": "34450766e9da1e45aff16aae6da75b99f6d8c1a2",
+      "oss_repo": "https://github.com/akiran/string-convert",
+      "private": [
+        {
+          "input_sha256": "ddfda9b23d79fcff4628ed4593e07603a3916e8cdb3fa4a02be06722649b4a0d",
+          "invoked_files": [
+            "string-convert/camel2hyphen.js"
+          ],
+          "output_sha256": "cbf9b269dd41cc72d35b21f73d1cc4169643c595c3aae11a1de5c7e856c66f7a"
+        }
+      ],
+      "public": {
+        "input_sha256": "9aca3809c8da71d9b413377d6e9ef665f2fc4311f911a4bb6739559770d9d5c5",
+        "invoked_files": [
+          "string-convert/hyphen2camel.js"
+        ],
+        "output_sha256": "52024f3fdc0f4d57f579c4a79d516a7b6e40c4f2ee42d8f441af19f4b222d051"
+      },
+      "split": "dev"
+    },
+    "bulk-package/text-treeview": {
+      "artifact_id": "sha256:f3c5679127c98d52f1d46a610ebba1fbc43d263c34080285bcd8ee1ee9abca5f",
+      "modules": [
+        "text-treeview/extend.js",
+        "text-treeview/index.js"
+      ],
+      "oss_commit": "5e1a5f65f9db649e141727e78d055b3b826a25cc",
+      "oss_repo": "https://github.com/dlid/text-treeview",
+      "private": [
+        {
+          "input_sha256": "41afe8cff96bada8a7729caf8c509ec6a96c35aafb373199d3f0de96bb686c0c",
+          "invoked_files": [
+            "text-treeview/extend.js",
+            "text-treeview/index.js"
+          ],
+          "output_sha256": "066ab57cf20cdf924dd68c917e24fc31936fd549418e11c993d80534c80c34d8"
+        },
+        {
+          "input_sha256": "6744d6d9f7ddf71832eb799f248ac531a8e0564a747a9a70837b1a38de93550e",
+          "invoked_files": [
+            "text-treeview/extend.js",
+            "text-treeview/index.js"
+          ],
+          "output_sha256": "009ddf62fcf8b91933bb8c8f3303edb8180b3973f18471620d04665855a20c3b"
+        },
+        {
+          "input_sha256": "26f5bad82ddba0baa1bea65759639d82e6d8ad753f972d351779e80da73cfc84",
+          "invoked_files": [
+            "text-treeview/extend.js",
+            "text-treeview/index.js"
+          ],
+          "output_sha256": "009ddf62fcf8b91933bb8c8f3303edb8180b3973f18471620d04665855a20c3b"
+        },
+        {
+          "input_sha256": "fe0b8548aa4135e24dcaf40f349fa4a60b1fbfd587ec1ef02e03081fa3693c7a",
+          "invoked_files": [
+            "text-treeview/extend.js",
+            "text-treeview/index.js"
+          ],
+          "output_sha256": "f8f5d4fe33b0b8f50c4c330214ef0064c784234c987985f6896d72866b4ac246"
+        },
+        {
+          "input_sha256": "cfeec9260e03eaa932d6042ef3b1549706c81acb9602ca79cd3cc7d0c55f2757",
+          "invoked_files": [
+            "text-treeview/extend.js",
+            "text-treeview/index.js"
+          ],
+          "output_sha256": "4014afc9b92ed40efacb7e2a6ebf853e114fecf1f67e1c92745c8532d092d14c"
+        },
+        {
+          "input_sha256": "763cf17f1297936f7a82977e6dec9f6250ee5be696972bd7fc9ee5261230918b",
+          "invoked_files": [
+            "text-treeview/extend.js",
+            "text-treeview/index.js"
+          ],
+          "output_sha256": "e3d6f14d0d2c7a10e8338ad8f9e95ec65ed8b8fac83a55a07cd94324ce3ae939"
+        }
+      ],
+      "public": {
+        "input_sha256": "2bc834a1923e64f2e5de4d0b4b3de33a518e8983a36232ad7798d6d9d3f6b2e4",
+        "invoked_files": [
+          "text-treeview/extend.js",
+          "text-treeview/index.js"
+        ],
+        "output_sha256": "7bd896f837d4e4f8081ec4a234c037510b6f47ca1b39324b63ea15c7b0418394"
+      },
+      "split": "train"
+    },
+    "bulk-package/url-parse": {
+      "artifact_id": "sha256:78446cb047e82badd365a4de49b7b80cc974d77d576682e994e901acfb0ef355",
+      "modules": [
+        "querystringify/index.js",
+        "requires-port/index.js",
+        "url-parse/index.js"
+      ],
+      "oss_commit": "8cd4c6c6435c1ea32243ec20c9cfe535251ec524",
+      "oss_repo": "https://github.com/unshiftio/url-parse",
+      "private": [
+        {
+          "input_sha256": "1b24ef7df238fec91d4da08fab59d5fbcb786129ca6d9df58ff6da26c9a5247a",
+          "invoked_files": [
+            "requires-port/index.js",
+            "url-parse/index.js"
+          ],
+          "output_sha256": "9d3d555523d4651788c3e76dee993360581ffc692fb7e2dd1cd6c1d398016294"
+        }
+      ],
+      "public": {
+        "input_sha256": "15846bfa45e3d28cf955ff1a42f76a273681c299a24bfc60c2ce1cf1c75a48c8",
+        "invoked_files": [
+          "querystringify/index.js",
+          "requires-port/index.js",
+          "url-parse/index.js"
+        ],
+        "output_sha256": "9db8ee4e7bbc80bd03d7e4027b9b69f0daf9be035236be0c21d3ff44e2d0a7bb"
+      },
+      "split": "train"
+    }
+  },
+  "private_worlds": 23,
+  "sources": {
+    "runs/ir-npm-example-expansion/deep-frozen-final/dev.jsonl": "ebba08acd2ec6276466f2bda53e4e52697bdd73eae26895d8149cbb291a5919e",
+    "runs/ir-npm-example-expansion/deep-frozen-final/train.jsonl": "4a048735f83d7d95e25bcdd05acf13a379ad392afdf9b40ef1ddf1d7c5b1e80e"
+  },
+  "supporting_notices": [
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "dlid/text-treeview",
+      "revision": "5e1a5f65f9db649e141727e78d055b3b826a25cc",
+      "runs_copy": "ir-npm-example-expansion/deep-frozen-final/train-notices/3204691f33a22ede7b6e364074ce9f31753e03ee71bdc7f523c41ec845b8dae9",
+      "sha256": "3204691f33a22ede7b6e364074ce9f31753e03ee71bdc7f523c41ec845b8dae9"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "jfairbank/combos",
+      "revision": "c453679a163e418f1e9d326ae3b26000a20dbdea",
+      "runs_copy": "ir-npm-example-expansion/deep-frozen-final/train-notices/3b7afcc4b11f9f8a0f0aca037590c826158d940b012730b239343d5f173646f5",
+      "sha256": "3b7afcc4b11f9f8a0f0aca037590c826158d940b012730b239343d5f173646f5"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "killmenot/parse-data-url",
+      "revision": "6f02282e5077882e995d09c6c64c42b7bd650d6c",
+      "runs_copy": "ir-npm-example-expansion/deep-frozen-final/train-notices/73c3b55ff55886351143599118ee223c66d7900c368dda68ee3cabdb7877e4e1",
+      "sha256": "73c3b55ff55886351143599118ee223c66d7900c368dda68ee3cabdb7877e4e1"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "killmenot/valid-data-url",
+      "revision": "6074aab32cfd074963a1a0ecebf86bddc0bd395b",
+      "runs_copy": "ir-npm-example-expansion/deep-frozen-final/train-notices/73c3b55ff55886351143599118ee223c66d7900c368dda68ee3cabdb7877e4e1",
+      "sha256": "73c3b55ff55886351143599118ee223c66d7900c368dda68ee3cabdb7877e4e1"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE.md",
+      "repo": "mattdesl/simplify-path",
+      "revision": "daabbaedf8456afd84948e123cc56c408d8017d6",
+      "runs_copy": "ir-npm-example-expansion/deep-frozen-final/train-notices/e497587385527bf60013bc0620230621fe1df716023e200e537c3a52cc83b4b5",
+      "sha256": "e497587385527bf60013bc0620230621fe1df716023e200e537c3a52cc83b4b5"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "unshiftio/querystringify",
+      "revision": "73db95a504f988dce3f790e174e298ceb2b46a8e",
+      "runs_copy": "ir-npm-example-expansion/deep-frozen-final/train-notices/3b2a6a268aa815dec121d614245e03b5c68db1f044d5b525e36db7d5dc7fb9c3",
+      "sha256": "3b2a6a268aa815dec121d614245e03b5c68db1f044d5b525e36db7d5dc7fb9c3"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "unshiftio/requires-port",
+      "revision": "3a552b935dd2ddba8f2ddf9096932f0f2024edfd",
+      "runs_copy": "ir-npm-example-expansion/deep-frozen-final/train-notices/3b2a6a268aa815dec121d614245e03b5c68db1f044d5b525e36db7d5dc7fb9c3",
+      "sha256": "3b2a6a268aa815dec121d614245e03b5c68db1f044d5b525e36db7d5dc7fb9c3"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "unshiftio/url-parse",
+      "revision": "8cd4c6c6435c1ea32243ec20c9cfe535251ec524",
+      "runs_copy": "ir-npm-example-expansion/deep-frozen-final/train-notices/3b2a6a268aa815dec121d614245e03b5c68db1f044d5b525e36db7d5dc7fb9c3",
+      "sha256": "3b2a6a268aa815dec121d614245e03b5c68db1f044d5b525e36db7d5dc7fb9c3"
+    }
+  ],
+  "train_pairs": 5
+}
