@@ -3,3 +3,4 @@
 {"repo": "fish-shell/fish-shell", "commit": "ddd2b6658eebd56a6b140566a8c3a952a6c5841c", "split": "train", "license": "GPL-2.0", "track": "git_attributes", "language": "gitattributes"}
 {"repo":"gitpython-developers/GitPython","commit":"1672a16a5516f99abbf583d24a3541538d0d3921","split":"train","license":"BSD-3-Clause","track":"git_object_header","language":"python"}
 {"repo": "wolph/portalocker", "commit": "0a99ab4627d2450d6e8e37433c49ab226c5ccb59", "split": "train", "track": "filelock_contention", "license": "BSD-3-Clause", "language": "python"}
+{"repo": "nats-io/nats-server", "commit": "1d6f7eaf0bd966dd02c95b8d5f624868f1a62544", "license": "Apache-2.0", "track": "nats_requests", "split": "train", "language": "go"}

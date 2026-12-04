@@ -72,6 +72,7 @@ def make_row(
             "oss_commit": spec["commit"],
             "oss_license": spec["license"],
             "oss_files": list(files),
+            **({"peerVerified": True} if final.get("peerMutations") else {}),
         },
         messages=verified_messages(task, entry),
     )
@@ -715,6 +716,399 @@ print(json.dumps([u.bytes.hex(), str(u), samples]))
         )
 
 
+def nats_requests(repo, paths, spec):
+    """Observe routed publishes, request/reply delivery and a live config reload."""
+    import shutil
+    import signal
+    import socket
+    import time
+    from contextlib import ExitStack
+
+    rev = spec["commit"]
+    entry = "server/parser.go"
+    files = {
+        path: git(repo, "show", rev + ":" + path).decode()
+        for path in (entry, "server/client.go", "server/signal.go", "server/reload.go")
+    }
+    with tempfile.TemporaryDirectory() as temp, ExitStack() as stack:
+        root = Path(temp)
+        binary = shutil.which("nats-server")
+        info = (
+            subprocess.check_output(["go", "version", "-m", binary], text=True)
+            if binary
+            else ""
+        )
+        if f"vcs.revision={rev}" not in info or "vcs.modified=false" not in info:
+            checkout = root / "source"
+            subprocess.run(
+                ["git", "clone", "-q", "--no-checkout", repo, checkout], check=True
+            )
+            git(checkout, "checkout", "-q", "--detach", rev)
+            binary = str(root / "nats-server")
+            subprocess.run(
+                ["go", "build", "-p=1", "-o", binary, "."],
+                cwd=checkout,
+                env={**os.environ, "GOMAXPROCS": "1", "GOMEMLIMIT": "192MiB"},
+                check=True,
+                timeout=600,
+            )
+        config = root / "nats.conf"
+        old = 'listen: "127.0.0.1:-1"\nmax_payload: 4096\n'
+        new = old.replace("4096", "8192")
+        config.write_text(old)
+        log = stack.enter_context((root / "server.log").open("w+"))
+        proc = subprocess.Popen(
+            [binary, "-c", config],
+            stdout=log,
+            stderr=log,
+            start_new_session=True,
+            env={**os.environ, "GOMAXPROCS": "1"},
+        )
+
+        def stop():
+            if proc.poll() is None:
+                os.killpg(proc.pid, signal.SIGKILL)
+            proc.wait(timeout=5)
+
+        stack.callback(stop)
+        deadline = time.monotonic() + 10
+        while not (
+            m := re.search(
+                r"Listening for client connections on 127\.0\.0\.1:(\d+)",
+                (root / "server.log").read_text(),
+            )
+        ):
+            if proc.poll() is not None or time.monotonic() > deadline:
+                raise RuntimeError("NATS startup failed")
+            time.sleep(0.025)
+
+        def client():
+            sock = stack.enter_context(
+                socket.create_connection(("127.0.0.1", int(m[1])), timeout=2)
+            )
+            stream = stack.enter_context(sock.makefile("rwb", buffering=0))
+            line = stream.readline()
+            if not line.startswith(b"INFO "):
+                raise ValueError("missing NATS INFO")
+            stream.write(b'CONNECT {"verbose":false,"pedantic":true}\r\n')
+            return stream, json.loads(line[5:])
+
+        def sync(stream):
+            stream.write(b"PING\r\n")
+            if stream.readline() != b"PONG\r\n":
+                raise ValueError("NATS command failed")
+
+        service, info = client()
+        caller, _ = client()
+        service.write(b"SUB orders 1\r\n")
+        caller.write(b"SUB inbox 2\r\n")
+        sync(service)
+        sync(caller)
+        trace, events = [], []
+
+        def push(kind, **params):
+            event = {"eventId": f"e{len(events)}", "kind": kind, **params}
+            events.append(event)
+            trace.append(call("event.recv", {"timeoutMs": 5000}, event))
+            return event["eventId"]
+
+        def route(sender, receiver, subject, body, kind, reply=None):
+            eid = push(
+                kind, subject=subject, body=body, **({"reply": reply} if reply else {})
+            )
+            frame = (
+                f"PUB {subject} "
+                + (reply + " " if reply else "")
+                + str(len(body.encode()))
+                + "\r\n"
+                + body
+                + "\r\n"
+            )
+            sender.write(frame.encode())
+            header = receiver.readline().decode().strip().split()
+            if not header or header[0] != "MSG":
+                raise ValueError("missing NATS delivery")
+            data = receiver.read(int(header[-1]))
+            if (
+                receiver.read(2) != b"\r\n"
+                or data.decode() != body
+                or header[1] != subject
+            ):
+                raise ValueError("invalid delivery")
+            delivery = {
+                "eventId": eid,
+                "subject": header[1],
+                "sid": header[2],
+                "body": data.decode(),
+            }
+            if len(header) == 5:
+                delivery["reply"] = header[3]
+            trace.append(call("event.reply", delivery, {"ack": True}))
+
+        route(caller, service, "orders", '{"order":17}', "rpc_req", "inbox")
+        subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "import sys,pathlib;pathlib.Path(sys.argv[1]).write_text(sys.stdin.read())",
+                config,
+            ],
+            input=new,
+            text=True,
+            check=True,
+        )
+        push("signal", signal="SIGHUP")
+        os.kill(proc.pid, signal.SIGHUP)
+        deadline = time.monotonic() + 4
+        while "Reloaded server configuration" not in (root / "server.log").read_text():
+            if time.monotonic() > deadline:
+                raise TimeoutError("NATS config reload")
+            time.sleep(0.02)
+        _, current = client()
+        if info["max_payload"] != 4096 or current["max_payload"] != 8192:
+            raise ValueError("payload limit did not reload")
+        trace.append(
+            call("fs.readText", {"path": config.name}, {"content": config.read_text()})
+        )
+        route(service, caller, "inbox", '{"accepted":17}', "mq_msg")
+        push("signal", signal="SIGTERM")
+        proc.terminate()
+        exit_code = proc.wait(timeout=5)
+        if exit_code != 1 or "Server Exiting" not in (root / "server.log").read_text():
+            raise ValueError("NATS did not complete its SIGTERM shutdown")
+        push("eof")
+        hooks = [
+            {
+                "afterCall": "event.reply",
+                "mutation": {
+                    "operation": "fs.writeText",
+                    "path": config.name,
+                    "data": new,
+                },
+            }
+        ]
+        yield make_row(
+            spec,
+            entry,
+            files,
+            trace,
+            {"events": events, "fs": {config.name: old}, "peerMutations": hooks},
+            {
+                "stdout": "",
+                "stderr": "",
+                "browser": {},
+                "fs": {config.name: base64.b64encode(config.read_bytes()).decode()},
+                "peerMutations": hooks,
+            },
+            "Route each NATS publish to the subscribed client via event.reply with the actual subject, subscription ID, body, and optional reply subject. On SIGHUP reload nats.conf via fs.readText. Drain on SIGTERM and return an object with max_payload and exitCode at EOF.",
+            {"subscriptions": {"orders": "1", "inbox": "2"}, "config": old},
+            {"max_payload": current["max_payload"], "exitCode": exit_code},
+        )
+
+
+def busy_migration(repo, paths, spec):
+    entry = spec["entry"]
+    sql = git(repo, "show", spec["commit"] + ":" + entry).decode().strip()
+    with tempfile.TemporaryDirectory() as temp:
+        path = Path(temp) / "state.sqlite"
+        seed = "PRAGMA journal_mode=WAL; PRAGMA busy_timeout=0;"
+        con = sqlite3.connect(path, timeout=0, isolation_level=None)
+        try:
+            con.executescript(seed)
+            query = "SELECT name FROM sqlite_schema WHERE name='room_settings'"
+            cursor = con.execute(query)
+            result = {
+                "columns": [field[0] for field in cursor.description],
+                "rows": cursor.fetchall(),
+            }
+            trace = [call("db.query", {"sql": query}, result)]
+            peer = subprocess.Popen(
+                [
+                    sys.executable,
+                    "-c",
+                    "import sqlite3,sys; c=sqlite3.connect(sys.argv[1]); c.execute('BEGIN IMMEDIATE'); print('ready',flush=True); sys.stdin.buffer.read(1); c.rollback()",
+                    path,
+                ],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+            )
+            try:
+                if (
+                    not select.select([peer.stdout], [], [], 3)[0]
+                    or peer.stdout.readline() != b"ready\n"
+                ):
+                    raise RuntimeError("SQLite peer failed to reserve writer")
+                try:
+                    con.execute(sql)
+                except sqlite3.OperationalError as exc:
+                    if exc.sqlite_errorname != "SQLITE_BUSY":
+                        raise
+                    trace.append(
+                        {
+                            **call(
+                                "db.exec",
+                                {"sql": sql},
+                                {
+                                    "error": "OperationalError",
+                                    "code": exc.sqlite_errorname,
+                                    "message": str(exc),
+                                },
+                            ),
+                            "status": "rejected",
+                        }
+                    )
+                else:
+                    raise ValueError("migration unexpectedly ignored the WAL writer")
+            finally:
+                peer.stdin.close()
+                try:
+                    peer.wait(timeout=3)
+                except subprocess.TimeoutExpired:
+                    peer.kill()
+                    peer.wait()
+                peer.stdout.close()
+            cur = con.execute(sql)
+            trace.append(
+                call(
+                    "db.exec",
+                    {"sql": sql},
+                    {
+                        "changes": con.total_changes,
+                        "lastInsertRowid": cur.lastrowid or 0,
+                    },
+                )
+            )
+        finally:
+            con.close()
+        db = SqliteDbHost(db_path=path)
+        try:
+            final = db.snapshot()
+        finally:
+            db.close()
+        hooks = [
+            {
+                "afterCall": "db.query",
+                "mutation": {"operation": "db.lock", "lockId": "writer"},
+            },
+            {
+                "afterCall": "db.exec",
+                "mutation": {"operation": "db.unlock", "lockId": "writer"},
+            },
+        ]
+        yield make_row(
+            spec,
+            entry,
+            {entry: sql},
+            trace,
+            {"db": {"seed_sql": seed}, "peerMutations": hooks},
+            {
+                "browser": {},
+                "stderr": "",
+                "stdout": "",
+                "db": final,
+                "peerMutations": hooks,
+            },
+            "Check for the room_settings table with the supplied inspection query, then apply the upstream migration. Retry once on SQLITE_BUSY. Return null after installation.",
+            {"inspection": query},
+        )
+
+
+def posix_links(repo, paths, spec):
+    entry = spec["entry"]
+    source = git(repo, "show", spec["commit"] + ":" + entry).decode()
+    data = git(repo, "show", spec["commit"] + ":" + spec["input"]).decode()
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        program = root / Path(entry).name
+        program.write_text(source)
+        work = root / "work"
+        work.mkdir()
+        (work / "notice").write_text(data)
+        if spec["language"] == "ruby":
+            argv = [
+                "ruby",
+                "-e",
+                'load ARGV.fetch(0); FileUtils.chmod(0600,"notice"); FileUtils.ln_s("notice","alias"); FileUtils.mv("alias","current")',
+                program,
+            ]
+        else:
+            argv = [
+                "php",
+                "-r",
+                r'require $argv[1]; $fs=new Symfony\Component\Filesystem\Filesystem(); $fs->chmod("notice",0600); $fs->symlink("notice","alias"); $fs->rename("alias","current");',
+                program,
+            ]
+        syscalls = root / "native.log"
+        subprocess.run(
+            [
+                "strace",
+                "-qq",
+                "-o",
+                syscalls,
+                "-e",
+                "chmod,fchmodat,symlink,symlinkat,rename,renameat,renameat2",
+                *argv,
+            ],
+            cwd=work,
+            check=True,
+            timeout=10,
+        )
+        ops = syscalls.read_text().replace(str(work) + "/", "")
+        if not all(
+            re.search(pattern, ops)
+            for pattern in [
+                r'chmod\("notice", 0600\)\s+= 0',
+                r'symlink\("notice", "alias"\)\s+= 0',
+                r'rename\("alias", "current"\)\s+= 0',
+            ]
+        ):
+            raise ValueError(f"unverified filesystem operations: {ops[:500]}")
+        mode = f"{(work/'notice').stat().st_mode & 0o777:04o}"
+        target = os.readlink(work / "current")
+        trace = [
+            call(
+                "fs.chmod",
+                {"path": "notice", "modeOctal": "0600"},
+                {"ok": True, "modeOctal": mode},
+            ),
+            call("fs.symlink", {"target": "notice", "linkPath": "alias"}, {"ok": True}),
+            call("fs.rename", {"src": "alias", "dst": "current"}, {"ok": True}),
+        ]
+        final_data = (work / "notice").read_bytes()
+        final = {
+            "fs": {"notice": base64.b64encode(final_data).decode()},
+            "browser": {},
+            "stderr": "",
+            "stdout": "",
+            "posixFs": {
+                "entries": {
+                    "notice": {
+                        "type": "file",
+                        "size": len(final_data),
+                        "modeOctal": mode,
+                        "content": final_data.decode(),
+                    },
+                    "current": {
+                        "type": "symlink",
+                        "target": target,
+                        "modeOctal": f"{(work/'current').lstat().st_mode & 0o777:04o}",
+                    },
+                },
+                "activeLocks": [],
+            },
+        }
+        yield make_row(
+            spec,
+            entry,
+            {entry: source},
+            trace,
+            {"fs": {"notice": data}, "posixFs": True},
+            final,
+            "Use the supplied filesystem library to chmod notice to 0600, create the relative symbolic link alias targeting notice, then rename alias to current. Return null.",
+            {},
+        )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("catalog", type=Path)
@@ -750,12 +1144,27 @@ def main():
                 "install_file": install_file,
                 "filelock_contention": filelock_contention,
                 "ulid_native": ulid_native,
+                "nats_requests": nats_requests,
+                "busy_migration": busy_migration,
+                "posix_links": posix_links,
             }[spec["track"]]
             for row in collect(repo, paths, spec):
                 if "error" in row:
                     with (args.out / "errors.jsonl").open("a") as out:
                         print(json.dumps(row), file=out)
-                elif row["id"] not in done and not lineage(row) & excluded:
+                elif lineage(row) & excluded:
+                    with (args.out / "errors.jsonl").open("a") as out:
+                        print(
+                            json.dumps(
+                                {
+                                    "id": row["id"],
+                                    "error": "excluded lineage",
+                                    "overlap": sorted(lineage(row) & excluded),
+                                }
+                            ),
+                            file=out,
+                        )
+                elif row["id"] not in done:
                     with path.open("a") as out:
                         print(json.dumps(row, separators=(",", ":")), file=out)
                     done.add(row["id"])
