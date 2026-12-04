@@ -1,0 +1,128 @@
+{
+  "counts": {
+    "encoder": 2,
+    "executor": 6,
+    "interactive": 3,
+    "train": 1
+  },
+  "exports": {
+    "encoder": "4f3d01d5110966aeef39e4bdf45ca22e346d9176769ca241c8effaeadd870d00",
+    "executor": "2c3361808a6281ffe16d6be139b68d0698212024effd3bab3eeb55219ae4031f",
+    "interactive": "7fbd14a226e3759009dc9953ad1ef522a5c30065d78972f1c8061a0c56ab92da",
+    "train": "59fac43fbac5183da7b67d6dbbbca946f2cd31f03f35502236e057c62dac43ca"
+  },
+  "failures": {},
+  "held": {
+    "artifact": {
+      "artifact_id": "sha256:1dd428fe37520d5fe51633e25dedd6e305959ad90678c14bf11f21f6d1ee9f3e",
+      "build_cmd": [],
+      "entry": "pathspec/__init__.py.ir.json",
+      "kind": "runnable_repo",
+      "language": "lm.pseudo/1",
+      "run_interface": {
+        "exports": [
+          "commonjs"
+        ],
+        "kind": "pseudo_apply"
+      },
+      "tree_sha256": "9abd159fd296b242d2b5778b27f4dc3c11ebe0d6db3ee7e6d69a003759ec42ae"
+    },
+    "calls": 4,
+    "cases": 2,
+    "consumer": {
+      "license": "MIT",
+      "repo": "https://github.com/psf/black",
+      "revision": "8a737e727ac5ab2f1d4cf5876720ed276dc8dc4b"
+    },
+    "source": "Black test_black.py"
+  },
+  "projects": {
+    "pathspec": {
+      "ancestor_control_rejected": true,
+      "artifact": {
+        "artifact_id": "sha256:1dd428fe37520d5fe51633e25dedd6e305959ad90678c14bf11f21f6d1ee9f3e",
+        "build_cmd": [],
+        "entry": "pathspec/__init__.py.ir.json",
+        "kind": "runnable_repo",
+        "language": "lm.pseudo/1",
+        "run_interface": {
+          "exports": [
+            "commonjs"
+          ],
+          "kind": "pseudo_apply"
+        },
+        "tree_sha256": "9abd159fd296b242d2b5778b27f4dc3c11ebe0d6db3ee7e6d69a003759ec42ae"
+      },
+      "case_count": 22,
+      "concealed_cases": 16,
+      "encoder_windows": {
+        "python-pathspec-to-ir/portable-runtime/encoder/grammar": {
+          "actions": 1,
+          "context": 41314,
+          "max_action": 14025
+        },
+        "python-pathspec-to-ir/portable-runtime/encoder/runtime": {
+          "actions": 1,
+          "context": 48094,
+          "max_action": 10290
+        }
+      },
+      "modules": [
+        "pathspec/__init__.py",
+        "pathspec/_backends/_utils.py",
+        "pathspec/_backends/agg.py",
+        "pathspec/_backends/simple/gitignore.py",
+        "pathspec/_backends/simple/pathspec.py",
+        "pathspec/gitignore.py",
+        "pathspec/pathspec.py",
+        "pathspec/pattern.py",
+        "pathspec/patterns/gitignore/base.py",
+        "pathspec/patterns/gitignore/basic.py",
+        "pathspec/patterns/gitignore/spec.py",
+        "pathspec/util.py"
+      ],
+      "native_calls": 91,
+      "omissions": {
+        "pathspec/__init__.py": "test_excluded_ancestor",
+        "pathspec/_backends/_utils.py": "test_excluded_ancestor",
+        "pathspec/_backends/agg.py": "test_excluded_ancestor",
+        "pathspec/_backends/simple/gitignore.py": "test_excluded_ancestor",
+        "pathspec/_backends/simple/pathspec.py": "test_excluded_ancestor",
+        "pathspec/gitignore.py": "test_excluded_ancestor",
+        "pathspec/pathspec.py": "test_excluded_ancestor",
+        "pathspec/pattern.py": "test_excluded_ancestor",
+        "pathspec/patterns/gitignore/base.py": "test_excluded_ancestor",
+        "pathspec/patterns/gitignore/basic.py": "test_excluded_ancestor",
+        "pathspec/patterns/gitignore/spec.py": "test_excluded_ancestor",
+        "pathspec/util.py": "test_excluded_ancestor"
+      },
+      "pin": {
+        "license": "MIT",
+        "license_path": "LICENSE-MIT",
+        "notice_sha256": "d242056285735cde7a0ed4513a50138f67feb6cacc002189f8f8b0ff0c2fb84c",
+        "repository": "https://github.com/cpburnz/python-pathspec",
+        "revision": "a7c783059e9bfaf89cc10583c205762fb44c6bf2"
+      },
+      "portable_runtime_all_modules_called": true,
+      "public_cases": 6,
+      "repo_windows": {
+        "python-pathspec-to-ir/portable-runtime/interactive-reference/0": {
+          "actions": 29,
+          "context": 47257,
+          "max_action": 132
+        },
+        "python-pathspec-to-ir/portable-runtime/interactive-reference/1": {
+          "actions": 25,
+          "context": 44638,
+          "max_action": 3248
+        },
+        "python-pathspec-to-ir/portable-runtime/interactive-reference/2": {
+          "actions": 11,
+          "context": 24505,
+          "max_action": 3313
+        }
+      },
+      "source_runtime_modules": 31
+    }
+  }
+}
