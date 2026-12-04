@@ -1,0 +1,41 @@
+{
+  "mode": "dry_run",
+  "interaction_surface": {
+    "browser_inverted_execution": 2040,
+    "closed_loop_ui_and_physical": 328,
+    "concurrent_external_mutations": 14,
+    "interactive_streams_and_pipes": 704,
+    "outbound_v2_effects": 317,
+    "reactive_push_and_signals": 1873,
+    "static_pull": 152
+  },
+  "polyglot_canary_tasks": 16,
+  "polyglot_tracks": [
+    "cpp-messy-io",
+    "java-messy-io",
+    "rust-messy-io",
+    "c-messy-io",
+    "jq-messy-io",
+    "sql-oss-schema",
+    "bash-messy-io",
+    "wasm-oss-real"
+  ],
+  "wave_suites": [
+    "wave30b",
+    "wave34",
+    "wave31"
+  ],
+  "alien_pillar": "esoteric_oss",
+  "alien_with_lang_spec": true,
+  "num_config_exists": true,
+  "phase": "bootstrap",
+  "thresholds": {
+    "polyglot_min_acc": 0.3,
+    "base_retention_min_acc": 0.75,
+    "wave31_min_acc": 0.25,
+    "num_min_subtracks_beat_zero": 10,
+    "max_empty_think_pct": 0.05,
+    "max_cap_trunc_pct": 0.25,
+    "max_loop_rep_pct": 0.12
+  }
+}
