@@ -31,6 +31,13 @@ def write(path, value):
     pending.replace(path)
 
 
+def verified_training_bytes(source, verified_rows):
+    raw = source.read_bytes()
+    if [json.loads(line) for line in raw.splitlines() if line.strip()] != verified_rows:
+        raise ValueError("Training source changed during verification")
+    return raw
+
+
 def encoder_data(data):
     from corpus import apply_prompt, encode_prompt
     from evaluate import ARTIFACTS, SYSTEM, apply, scores, training_rows
@@ -131,7 +138,7 @@ def projection_data(data, bundle, renderer):
     return train, {heldout["id"]: heldout["messages"]}, grade
 
 
-def measure(sampler, checkpoint, jobs, grade, out, renderer, cap):
+def measure(service, checkpoint, jobs, grade, out, renderer, cap):
     import tinker
     from tinker_js.multimodal_stage17 import extract_tml_thinking_and_text
     from evaluate import strip_fence
@@ -139,7 +146,7 @@ def measure(sampler, checkpoint, jobs, grade, out, renderer, cap):
     out.mkdir(parents=True, exist_ok=True)
     records_file = out / "samples.private.json"
     records = read(records_file) if records_file.exists() else {}
-    def request(prompt, protocol):
+    def request(sampler, prompt, protocol):
         failures = []
         for attempt in range(3):
             try:
@@ -159,22 +166,25 @@ def measure(sampler, checkpoint, jobs, grade, out, renderer, cap):
                     time.sleep(2 ** attempt)
         return {"protocol": protocol, "failed_attempts": failures}
 
-    with ThreadPoolExecutor(max_workers=4) as executor:
-        pending = {}
-        for job, messages in jobs.items():
-            prompt = renderer.build_generation_prompt(messages, effort=0.0)
-            protocol = {"checkpoint": checkpoint, "completion_cap": cap, "effort": 0.0,
-                        "prompt_sha256": hashlib.sha256(json.dumps(messages).encode()).hexdigest(),
-                        "prompt_tokens": int(prompt.length)}
-            previous = records.get(job, {})
-            if previous.get("protocol") != protocol or "text" not in previous:
-                pending[executor.submit(request, prompt, protocol)] = job
-        for future in as_completed(pending):
-            job = pending[future]
-            record = future.result()
-            records[job] = record
-            write(records_file, records)
-            print(f"{out.name} {job}: {record.get('tokens', record['failed_attempts'])}", flush=True)
+    pending = {}
+    for job, messages in jobs.items():
+        prompt = renderer.build_generation_prompt(messages, effort=0.0)
+        protocol = {"checkpoint": checkpoint, "completion_cap": cap, "effort": 0.0,
+                    "prompt_sha256": hashlib.sha256(json.dumps(messages).encode()).hexdigest(),
+                    "prompt_tokens": int(prompt.length)}
+        previous = records.get(job, {})
+        if previous.get("protocol") != protocol or "text" not in previous:
+            pending[job] = (prompt, protocol)
+    if pending:
+        sampler = service.create_sampling_client(model_path=checkpoint).result(timeout=90)
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            futures = {executor.submit(request, sampler, *inputs): job for job, inputs in pending.items()}
+            for future in as_completed(futures):
+                job = futures[future]
+                record = future.result()
+                records[job] = record
+                write(records_file, records)
+                print(f"{out.name} {job}: {record.get('tokens', record['failed_attempts'])}", flush=True)
     if any("text" not in records[job] for job in jobs):
         raise RuntimeError(f"Sampling exhausted retries in {out}")
     usage = {"prompt_tokens": sum(records[job]["protocol"]["prompt_tokens"] for job in jobs),
@@ -212,9 +222,10 @@ def pilot(args, cfg, out):
         renderer, renderers.TrainOnWhat.CUSTOMIZED, row,
         effort=0.0, max_ctx=cfg["max_context"],
     )[1] for row in train}
+    train_bytes = verified_training_bytes(data / "train.jsonl", train)
     protocol = {"config": cfg, "model": model, "baseline_sampler": gate["checkpoint"],
                 "initial_training_checkpoint": base["training_checkpoint"], "rendered_rows": sizes,
-                "train_sha256": hashlib.sha256((data / "train.jsonl").read_bytes()).hexdigest(),
+                "train_sha256": hashlib.sha256(train_bytes).hexdigest(),
                 "scope": "specialist-only"}
     inputs = out / "protocol.json"
     if inputs.exists() and read(inputs) != protocol:
@@ -224,11 +235,14 @@ def pilot(args, cfg, out):
     if args.check:
         return
 
+    frozen_data = out / "verified-train.jsonl"
+    pending = frozen_data.with_suffix(".tmp")
+    pending.write_bytes(train_bytes)
+    pending.replace(frozen_data)
     service = tinker.ServiceClient()
 
     def assess(checkpoint, phase):
-        sampler = service.create_sampling_client(model_path=checkpoint).result(timeout=90)
-        result = measure(sampler, checkpoint, jobs, grade, out / phase, renderer, cfg["completion_cap"])
+        result = measure(service, checkpoint, jobs, grade, out / phase, renderer, cfg["completion_cap"])
         write(out / phase / "report.json", result)
         return result
 
@@ -237,7 +251,7 @@ def pilot(args, cfg, out):
         model=model, initial_checkpoint=base["training_checkpoint"], output_dir=str(out),
         max_ctx=cfg["max_context"], effort=0.0, total_steps=cfg["steps"],
         sft_batch_size=len(train), num_tracks=(), num_train_tasks=0, num_eval_tasks=0,
-        checkpoint_every=1, lr=cfg["learning_rate"], sft_sources=({"path": str(data / "train.jsonl")},),
+        checkpoint_every=1, lr=cfg["learning_rate"], sft_sources=({"path": str(frozen_data)},),
     )
     state_path = out / "state.json"
     state = read(state_path) if state_path.exists() else {}
