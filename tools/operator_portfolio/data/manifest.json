@@ -1,5 +1,5 @@
 {
-  "bundle_id": "sha256:4a28ded21b51fdf22b722700f38f0478d0bedfd05f0f07a6c3bd99e49130d8a2",
+  "bundle_id": "sha256:96ef74448a892ec78a802176c37d6f8f1e42bbf63d0c787d32a9ea9d54bffd0c",
   "checkout_dependencies": {},
   "entries": {
     ".stage5-bundle/portfolio.train.json": {
@@ -747,6 +747,12 @@
           "origin": "pinned_git_object",
           "sha256": "ad2b4a266b2268939c1446979759706077421cf906a203aa188c6f396e8cfd74",
           "upstream_path": "COPYING"
+        },
+        {
+          "bytes": 788,
+          "origin": "pinned_git_object",
+          "sha256": "768a74b4e1deefde73cff469a3a2e05b45c9935c300b0b3e9fe8a69013971447",
+          "upstream_path": "docs/templates/shared/_footer.html.j2"
         }
       ],
       "repo": "jqlang/jq",

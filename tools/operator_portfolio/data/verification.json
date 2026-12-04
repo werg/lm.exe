@@ -1,6 +1,7 @@
 {
-  "bundle_id": "sha256:4a28ded21b51fdf22b722700f38f0478d0bedfd05f0f07a6c3bd99e49130d8a2",
+  "bundle_id": "sha256:96ef74448a892ec78a802176c37d6f8f1e42bbf63d0c787d32a9ea9d54bffd0c",
   "clean_restore": {
+    "git_worktree_smoke": true,
     "independent_pack_byte_identical": true,
     "refused_conflicting_destination_before_writing": true,
     "refused_corrupt_gzip": true,

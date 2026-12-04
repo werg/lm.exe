@@ -389,6 +389,8 @@ def pack(args):
     for repo, revision, license in lineages_seen:
         pin = (repo, revision)
         explicit = [farm_notices[pin]] if pin in farm_notices else []
+        if repo == "jqlang/jq" and license == "CC-BY-3.0":
+            explicit.append("docs/templates/shared/_footer.html.j2")
         known = notice_paths([*repositories.get(repo, []), *repositories.get(None, [])], revision, explicit=explicit)
         matched = [(path, raw, "pinned_git_object") for path, raw in known]
         if not matched:
