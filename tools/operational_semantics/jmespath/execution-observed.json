@@ -1,0 +1,85 @@
+{
+  "training": {
+    "artifact": "5e3de94eeafd263b57c5881e4ea1521eaeb9307272f8a06399cbecda6a56aee8",
+    "native_receipt": "95fb8ada211b5764c6d32420750a50a5d4338483de7fbb1f2963ae61d3004859",
+    "selected_public": 25,
+    "qualified_public": 25,
+    "trace_rejections": {},
+    "rows": {
+      "full": 25,
+      "continuation": 14,
+      "one-call": 15
+    },
+    "subcall_operations": {
+      "project": 11,
+      "field": 3,
+      "index_expression": 2,
+      "flatten": 3,
+      "multi_select_list": 1,
+      "value_projection": 2,
+      "multi_select_dict": 1,
+      "filter": 3,
+      "and_expression": 1,
+      "comparator": 2
+    },
+    "renderer": {
+      "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "datums": 54,
+      "max_context_tokens": 3867,
+      "trainable_tokens": {
+        "full": 585,
+        "continuation": 458,
+        "one-call": 321
+      }
+    },
+    "train_jsonl_sha256": "26979d5bada6a932b5381bdc0ea9e8f638139dd0033348c66891a5351f6435f7",
+    "trace_worker_sha256": "6552b9e1a45a3e53c4afc5b5bd3492ecdc7bb3325b93f5b1a67217d64f04f030",
+    "worked_example": {
+      "id": "compliance/wildcard/5/2",
+      "sha256": "930e6530dbcf3992224fdfab78d6520b1478a21321ae2e9525efbe03236d458e",
+      "bytes": 421
+    }
+  },
+  "protocol": {
+    "identity": "1b592ddd99ac97d5402920af5f1940d2f2fc715f652d1df7e07aa5dd8a0d3250",
+    "artifact": "5e3de94eeafd263b57c5881e4ea1521eaeb9307272f8a06399cbecda6a56aee8",
+    "worked": "930e6530dbcf3992224fdfab78d6520b1478a21321ae2e9525efbe03236d458e",
+    "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+    "generation_cap": 2048,
+    "effort": 0.1,
+    "temperature": 0
+  },
+  "consumer_panel_reuse": "Matched reused Botocore and AWS CLI dev page queries. Public worked example chosen without opening consumer data or outcomes.",
+  "matrix": {
+    "same-ir": {
+      "passed": 0,
+      "valid": 3,
+      "total": 15,
+      "prompt_tokens": 18429,
+      "generated_tokens": 134
+    },
+    "worked": {
+      "passed": 3,
+      "valid": 3,
+      "total": 15,
+      "prompt_tokens": 19689,
+      "generated_tokens": 191
+    }
+  },
+  "common_valid": {
+    "rows": 3,
+    "same-ir": 0,
+    "worked": 3
+  },
+  "admission": {
+    "source": "operational-jmespath/execution-supervision/train.jsonl",
+    "sha256": "26979d5bada6a932b5381bdc0ea9e8f638139dd0033348c66891a5351f6435f7",
+    "rows": 54,
+    "tool": "tools/operator_portfolio/ledger.py admitted_pool(verified=True)",
+    "excluded_dev_repositories": [
+      "boto/botocore",
+      "aws/aws-cli"
+    ]
+  },
+  "independent_trace_replay": "byte-identical including the chosen worked example"
+}
