@@ -100,6 +100,15 @@ so the promotion, sealed and consolidation decisions are all blocked.
 
 The regular Stage17B trainer accepts the configuration field `operator_course_specialist`. Its values are `transpile`, `pseudo`, `interpreter` and `specialize`. It loads that specialist's public datasets into the corresponding interactive, single-turn and likelihood pools alongside the other sources in the chosen configuration. Each reference carries a required file digest. The trainer checks it before reading rows. The Stage 5 consolidation builder also attaches the digests after checking the frozen evaluation lineages and teacher evidence. A permitted pilot, a proposed specialist recipe and a promoted main checkpoint therefore have separate records. [Trainer source map](specialist-inputs.json) · [Local input verification](course-observed.json)
 
+The [portable data bundle](data/README.md) contains the 27 source files, their recovery dependencies and upstream notices. From a clean checkout, restore the corpus before loading a recipe.
+
+```bash
+python3 tools/operator_portfolio/data_bundle.py verify --policy tools/operator_portfolio/portfolio.json
+python3 tools/operator_portfolio/data_bundle.py restore --runs runs
+```
+
+The 19 translation rows contain 10 distinct source workspaces when compared by exact relative filenames and file contents. Their sizes range from 2 to 41 files, including notices and assets. The 43 pseudocode rows contain 38 source workspaces of 1–7 files. Five are whole-package-to-IR tasks. The remaining rows cover catalog and binary schema translation, native lowering and interpreter repair. These distributions identify two collection priorities: larger projects and independently sourced target implementations.
+
 Run the local audit from the repository root with the usual training environment. It checks the required rows and upstream pins, opens every repository episode, checks each single-answer oracle against positive and negative controls and renders the supervised examples with the production loss mask. It also records the number of source repositories represented across the four specialists. Model sampling and weight updates are separate operations.
 
 ```bash
