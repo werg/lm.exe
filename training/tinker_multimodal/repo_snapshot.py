@@ -38,7 +38,9 @@ def load_json(store: Path, key: str):
     return json.loads(raw)
 
 
-def snapshot(root: Path, store: Path | None = None) -> str:
+def snapshot(root: Path, store: Path | None = None, *, semantic_digests=None) -> str:
+    if store and semantic_digests:
+        raise ValueError("restorable snapshots require exact file bytes")
     manifest = []
     if store:
         store.mkdir(parents=True, exist_ok=True)
@@ -58,7 +60,7 @@ def snapshot(root: Path, store: Path | None = None) -> str:
                 if info.st_nlink > 1:
                     inodes[inode] = rel
                 with path.open("rb") as src:
-                    value = hashlib.file_digest(src, "sha256").hexdigest()
+                    value = (semantic_digests or {}).get(rel) or hashlib.file_digest(src, "sha256").hexdigest()
                     if store and not (store / value).exists():
                         src.seek(0)
                         with tempfile.NamedTemporaryFile(dir=store, delete=False) as out:

@@ -142,6 +142,35 @@ def build_native(root, target):
         return program.read_bytes()
 
 
+def final_world_digest(world, case):
+    databases = case.get("sqlite_databases", [])
+    if not databases:
+        return repo_snapshot.snapshot(world)
+    if not isinstance(databases, list) or not all(isinstance(name, str) for name in databases):
+        raise VerificationError("invalid SQLite observation paths")
+    names = []
+    for supplied in databases:
+        name = guest_path(supplied)
+        path = world / name
+        if path.resolve() != path or not path.is_file() or path.stat().st_nlink != 1:
+            raise VerificationError(f"missing regular database: {name}")
+        names.append(name)
+    import json
+    from . import sqlite_world
+
+    mounts, argv = transform_script.runtime("python")
+    code = Path(sqlite_world.__file__)
+    status, stdout, stderr, _ = invoke(
+        [*mounts, "--ro-bind", str(world), "/world", "--ro-bind", str(code), "/observer.py",
+         "--tmpfs", "/tmp", "--dev", "/dev"],
+        [*argv, "-I", "/observer.py", *names], cwd="/world",
+    )
+    if status or stderr:
+        raise VerificationError("independent SQLite observer failed")
+    digests = json.loads(stdout)
+    return repo_snapshot.snapshot(world, semantic_digests={n: "sqlite:" + digests[n] for n in names})
+
+
 def observe(case, program, *, runtime=None, cpu=None):
     """Observe the CLI streams and the complete final fixture tree on this invocation."""
     with tempfile.TemporaryDirectory() as tmp:
@@ -189,7 +218,7 @@ def observe(case, program, *, runtime=None, cpu=None):
                 if not any(test(mode) for test in (stat.S_ISDIR, stat.S_ISREG, stat.S_ISLNK)):
                     raise VerificationError("unsupported final filesystem node")
         observation = {"exit": status, "stdout": base64.b64encode(stdout).decode(),
-                       "stderr": base64.b64encode(stderr).decode(), "world_sha256": repo_snapshot.snapshot(world)}
+                       "stderr": base64.b64encode(stderr).decode(), "world_sha256": final_world_digest(world, case)}
         return observation, elapsed
 
 
