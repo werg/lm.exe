@@ -26,18 +26,7 @@ def byte_preview(encoded, limit=320):
     return preview
 
 
-def public_example(row):
-    verifier = row["verifier"]
-    cases = verifier.get("public_cases", [])
-    if not cases or not verifier.get("expose_public_cli_worlds"):
-        return ""
-    # Prefer a small successful case with something to inspect.
-    def rank(case):
-        expected = case["expected"]
-        length = sum(len(data) for data in (case.get("stdin", ""), expected["stdout"], expected["stderr"]))
-        return expected["exit"] != 0, not (case.get("stdin") or case.get("files")), length
-
-    index, case = min(enumerate(cases), key=lambda pair: rank(pair[1]))
+def describe_case(index, case):
     expected = case["expected"]
     mount = f"/public/{index}"
     packet = {"fixture": mount, "stdin": byte_preview(case.get("stdin", "")),
@@ -67,3 +56,20 @@ def public_example(row):
     return ("Worked public example. Program paths are relative to the fixture's world/ directory. "
             f"The complete streams, input files and invocation are in {mount}.\n"
             + json.dumps(packet, ensure_ascii=False))
+
+
+def public_example(row):
+    verifier = row["verifier"]
+    if not verifier.get("expose_public_cli_worlds"):
+        return ""
+    # Show the normal and error contracts when the public fixtures demonstrate both.
+    best = {}
+    for index, case in enumerate(verifier.get("public_cases", [])):
+        expected = case["expected"]
+        error = expected["exit"] != 0
+        streams = case.get("stdin", ""), expected["stdout"], expected["stderr"]
+        rank = (not (case.get("stdin") or case.get("files")), sum(map(len, streams)), index)
+        if error not in best or rank < best[error][0]:
+            best[error] = (rank, index, case)
+    return "\n".join(describe_case(index, case) for _, index, case in
+                     (best[error] for error in sorted(best)))

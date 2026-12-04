@@ -37,3 +37,14 @@ class PublicExample(unittest.TestCase):
         self.assertEqual(example["expected_removed_files"]["examples"], ["input"])
         expected["world_sha256"] = "stale"
         self.assertNotIn("expected_created_files", public_example(row))
+
+    def test_normal_and_error_cases_both_visible_at_original_mounts(self):
+        def case(stdin, code):
+            return {"stdin": encoded(stdin), "expected": {"exit": code, "stdout": "", "stderr": ""}}
+
+        verifier = {"expose_public_cli_worlds": True, "public_cases": [
+            case(b"not valid", 2), case(b"?", 2), case(b"abc", 0), case(b"", 0)]}
+        packets = [json.loads(line) for line in public_example({"verifier": verifier}).splitlines()
+                   if line.startswith("{")]
+        self.assertEqual([(p["fixture"], p["exit"], p["stdin"]["text"]) for p in packets],
+                         [("/public/2", 0, "abc"), ("/public/1", 2, "?")])
