@@ -1,0 +1,362 @@
+{
+  "counts": {
+    "dataset_records": 63,
+    "gzip_negative_checks": 18,
+    "gzip_producer_decoder_checks": 9,
+    "gzip_tasks": 1,
+    "json_gold_rows": 23,
+    "json_tasks": 3,
+    "negative_query_checks": 9
+  },
+  "limitations": [
+    "gojq and jaq are built from pinned source revisions; jq uses the host binary, which must report the pinned jq 1.8.1 version (release commit recorded), with the executed binary hash recorded.",
+    "Parallelism is workload-level across independent shards and implementation processes; jq-family filters themselves are not internally parallel.",
+    "Gzip implementations are host GNU gzip 1.x, CPython stdlib, and the recorded Go stdlib; compressed bytes need not match because headers differ."
+  ],
+  "provenance": {
+    "data_file": "odeformer/odebench/strogatz_extended.json",
+    "data_license_basis": "ODEFormer repository LICENSE.txt (MIT); source repository revision is pinned",
+    "data_revision": "c9193012ad07a97186290b98d8290d1a177f4609",
+    "data_sha256": "b11f8bda01ceee5c5c9445521ac74c8819361af4251bb90c0be398aaeb1a1136",
+    "implementations": {
+      "gojq": {
+        "license": "MIT",
+        "license_path": "LICENSE",
+        "repo": "https://github.com/itchyny/gojq.git",
+        "rev": "3cd8942ffc971b0f1392fbb891f83126922bf271"
+      },
+      "jaq": {
+        "license": "MIT",
+        "license_path": "LICENSE-MIT",
+        "repo": "https://github.com/01mf02/jaq.git",
+        "rev": "6b2abf3e833c9fc224a431d8999a16499f6d8b08"
+      },
+      "jq": {
+        "license": "MIT",
+        "license_path": "COPYING",
+        "release": "jq-1.8.1",
+        "repo": "https://github.com/jqlang/jq.git",
+        "rev": "4467af7068b1bcd7f882defff6e7ea674c5357f4"
+      }
+    },
+    "toolchain": {
+      "gnu_gzip": "gzip 1.14",
+      "go": "go version go1.24.2 linux/amd64",
+      "jq_binary_sha256": "fcc50f65bfc1f1a2bfec08147ebd4203198477e4832b74856d8e72d4eedcd5a8",
+      "python": "3.14.4",
+      "rust": "rustc 1.93.1 (01f6ddf75 2026-02-11) (built from a source tarball)"
+    }
+  },
+  "schema": "lm.exe/wave52-natural-parallel/v1",
+  "tasks": [
+    {
+      "contract": {
+        "expected_output_sha256_sorted_lines": "7b892f72791d633fea2035d42634ab21cde582bfe1b0fd617dd3fcc9a51f7025",
+        "expected_record_count": 8,
+        "query": ".[] | select(.dim == 1) | {id, eq, dim, source, solution_count: (.solutions | length)}",
+        "query_origin": "local workload adapter for the pinned upstream records",
+        "stdout": "one compact JSON object per matching record; row order ignored across shards"
+      },
+      "family": "jq-compatible-independent-record-filter",
+      "fixture": {
+        "file": "json-shard-0.json",
+        "record_count": 21,
+        "sha256": "a1c0d5b245f53b112852b6bda7f7ecedb1b5bd34e92b33d45fcaaea59b61201f"
+      },
+      "id": "w52-json-shard-0",
+      "implementations": {
+        "gojq": {
+          "license": "MIT",
+          "license_path": "LICENSE",
+          "output_sha256_sorted_lines": "7b892f72791d633fea2035d42634ab21cde582bfe1b0fd617dd3fcc9a51f7025",
+          "repo": "https://github.com/itchyny/gojq.git",
+          "rev": "3cd8942ffc971b0f1392fbb891f83126922bf271",
+          "version": "gojq 0.12.20 (rev: HEAD/go1.24.2)"
+        },
+        "jaq": {
+          "license": "MIT",
+          "license_path": "LICENSE-MIT",
+          "output_sha256_sorted_lines": "7b892f72791d633fea2035d42634ab21cde582bfe1b0fd617dd3fcc9a51f7025",
+          "repo": "https://github.com/01mf02/jaq.git",
+          "rev": "6b2abf3e833c9fc224a431d8999a16499f6d8b08",
+          "version": "jaq 3.2.0"
+        },
+        "jq": {
+          "license": "MIT",
+          "license_path": "COPYING",
+          "output_sha256_sorted_lines": "7b892f72791d633fea2035d42634ab21cde582bfe1b0fd617dd3fcc9a51f7025",
+          "release": "jq-1.8.1",
+          "repo": "https://github.com/jqlang/jq.git",
+          "rev": "4467af7068b1bcd7f882defff6e7ea674c5357f4",
+          "version": "jq-1.8.1"
+        }
+      },
+      "negative": {
+        "implementations": {
+          "gojq": {
+            "exit_code": 0,
+            "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "rejected_by_gold": true
+          },
+          "jaq": {
+            "exit_code": 0,
+            "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "rejected_by_gold": true
+          },
+          "jq": {
+            "exit_code": 0,
+            "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "rejected_by_gold": true
+          }
+        },
+        "query": ".[] | select(.dim == 999) | {id, eq, dim, source, solution_count: (.solutions | length)}"
+      },
+      "parallel_unit": "independent JSON shards; each implementation invocation runs concurrently across the three shards",
+      "source": {
+        "file": "odeformer/odebench/strogatz_extended.json",
+        "license": "MIT",
+        "repo": "sdascoli/ODEFormer",
+        "revision": "c9193012ad07a97186290b98d8290d1a177f4609",
+        "source_file_sha256": "b11f8bda01ceee5c5c9445521ac74c8819361af4251bb90c0be398aaeb1a1136",
+        "url": "https://github.com/sdascoli/ODEFormer/blob/c9193012ad07a97186290b98d8290d1a177f4609/odeformer/odebench/strogatz_extended.json"
+      }
+    },
+    {
+      "contract": {
+        "expected_output_sha256_sorted_lines": "f450e5db308fd374368a67172c4241d1973d9abd1052401fe71ab1c536a4fa03",
+        "expected_record_count": 8,
+        "query": ".[] | select(.dim == 1) | {id, eq, dim, source, solution_count: (.solutions | length)}",
+        "query_origin": "local workload adapter for the pinned upstream records",
+        "stdout": "one compact JSON object per matching record; row order ignored across shards"
+      },
+      "family": "jq-compatible-independent-record-filter",
+      "fixture": {
+        "file": "json-shard-1.json",
+        "record_count": 21,
+        "sha256": "bc350b094baa873bad4e6394c50ad597eed25d3196936dfb2be3000627e5d79c"
+      },
+      "id": "w52-json-shard-1",
+      "implementations": {
+        "gojq": {
+          "license": "MIT",
+          "license_path": "LICENSE",
+          "output_sha256_sorted_lines": "f450e5db308fd374368a67172c4241d1973d9abd1052401fe71ab1c536a4fa03",
+          "repo": "https://github.com/itchyny/gojq.git",
+          "rev": "3cd8942ffc971b0f1392fbb891f83126922bf271",
+          "version": "gojq 0.12.20 (rev: HEAD/go1.24.2)"
+        },
+        "jaq": {
+          "license": "MIT",
+          "license_path": "LICENSE-MIT",
+          "output_sha256_sorted_lines": "f450e5db308fd374368a67172c4241d1973d9abd1052401fe71ab1c536a4fa03",
+          "repo": "https://github.com/01mf02/jaq.git",
+          "rev": "6b2abf3e833c9fc224a431d8999a16499f6d8b08",
+          "version": "jaq 3.2.0"
+        },
+        "jq": {
+          "license": "MIT",
+          "license_path": "COPYING",
+          "output_sha256_sorted_lines": "f450e5db308fd374368a67172c4241d1973d9abd1052401fe71ab1c536a4fa03",
+          "release": "jq-1.8.1",
+          "repo": "https://github.com/jqlang/jq.git",
+          "rev": "4467af7068b1bcd7f882defff6e7ea674c5357f4",
+          "version": "jq-1.8.1"
+        }
+      },
+      "negative": {
+        "implementations": {
+          "gojq": {
+            "exit_code": 0,
+            "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "rejected_by_gold": true
+          },
+          "jaq": {
+            "exit_code": 0,
+            "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "rejected_by_gold": true
+          },
+          "jq": {
+            "exit_code": 0,
+            "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "rejected_by_gold": true
+          }
+        },
+        "query": ".[] | select(.dim == 999) | {id, eq, dim, source, solution_count: (.solutions | length)}"
+      },
+      "parallel_unit": "independent JSON shards; each implementation invocation runs concurrently across the three shards",
+      "source": {
+        "file": "odeformer/odebench/strogatz_extended.json",
+        "license": "MIT",
+        "repo": "sdascoli/ODEFormer",
+        "revision": "c9193012ad07a97186290b98d8290d1a177f4609",
+        "source_file_sha256": "b11f8bda01ceee5c5c9445521ac74c8819361af4251bb90c0be398aaeb1a1136",
+        "url": "https://github.com/sdascoli/ODEFormer/blob/c9193012ad07a97186290b98d8290d1a177f4609/odeformer/odebench/strogatz_extended.json"
+      }
+    },
+    {
+      "contract": {
+        "expected_output_sha256_sorted_lines": "5696ef77f52cef17159e3d0897d887af242fa02b5b5b1ff4e3fa9e39cc62b385",
+        "expected_record_count": 7,
+        "query": ".[] | select(.dim == 1) | {id, eq, dim, source, solution_count: (.solutions | length)}",
+        "query_origin": "local workload adapter for the pinned upstream records",
+        "stdout": "one compact JSON object per matching record; row order ignored across shards"
+      },
+      "family": "jq-compatible-independent-record-filter",
+      "fixture": {
+        "file": "json-shard-2.json",
+        "record_count": 21,
+        "sha256": "d67cceda8bbb0fdf75271617f8ac411390045ec7e3bd7ef4a11bb218302c87c0"
+      },
+      "id": "w52-json-shard-2",
+      "implementations": {
+        "gojq": {
+          "license": "MIT",
+          "license_path": "LICENSE",
+          "output_sha256_sorted_lines": "5696ef77f52cef17159e3d0897d887af242fa02b5b5b1ff4e3fa9e39cc62b385",
+          "repo": "https://github.com/itchyny/gojq.git",
+          "rev": "3cd8942ffc971b0f1392fbb891f83126922bf271",
+          "version": "gojq 0.12.20 (rev: HEAD/go1.24.2)"
+        },
+        "jaq": {
+          "license": "MIT",
+          "license_path": "LICENSE-MIT",
+          "output_sha256_sorted_lines": "5696ef77f52cef17159e3d0897d887af242fa02b5b5b1ff4e3fa9e39cc62b385",
+          "repo": "https://github.com/01mf02/jaq.git",
+          "rev": "6b2abf3e833c9fc224a431d8999a16499f6d8b08",
+          "version": "jaq 3.2.0"
+        },
+        "jq": {
+          "license": "MIT",
+          "license_path": "COPYING",
+          "output_sha256_sorted_lines": "5696ef77f52cef17159e3d0897d887af242fa02b5b5b1ff4e3fa9e39cc62b385",
+          "release": "jq-1.8.1",
+          "repo": "https://github.com/jqlang/jq.git",
+          "rev": "4467af7068b1bcd7f882defff6e7ea674c5357f4",
+          "version": "jq-1.8.1"
+        }
+      },
+      "negative": {
+        "implementations": {
+          "gojq": {
+            "exit_code": 0,
+            "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "rejected_by_gold": true
+          },
+          "jaq": {
+            "exit_code": 0,
+            "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "rejected_by_gold": true
+          },
+          "jq": {
+            "exit_code": 0,
+            "output_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+            "rejected_by_gold": true
+          }
+        },
+        "query": ".[] | select(.dim == 999) | {id, eq, dim, source, solution_count: (.solutions | length)}"
+      },
+      "parallel_unit": "independent JSON shards; each implementation invocation runs concurrently across the three shards",
+      "source": {
+        "file": "odeformer/odebench/strogatz_extended.json",
+        "license": "MIT",
+        "repo": "sdascoli/ODEFormer",
+        "revision": "c9193012ad07a97186290b98d8290d1a177f4609",
+        "source_file_sha256": "b11f8bda01ceee5c5c9445521ac74c8819361af4251bb90c0be398aaeb1a1136",
+        "url": "https://github.com/sdascoli/ODEFormer/blob/c9193012ad07a97186290b98d8290d1a177f4609/odeformer/odebench/strogatz_extended.json"
+      }
+    },
+    {
+      "contract": {
+        "compress_then_decompress": "restored bytes must exactly equal source",
+        "negative": "reject a missing trailer or an incorrect CRC in every decoder"
+      },
+      "family": "gzip-cross-implementation-roundtrip",
+      "fixture": {
+        "bytes": 3721466,
+        "file": "gzip-input.json",
+        "sha256": "b11f8bda01ceee5c5c9445521ac74c8819361af4251bb90c0be398aaeb1a1136"
+      },
+      "id": "w52-gzip-source-roundtrip",
+      "implementations": {
+        "gnu-gzip": {
+          "bytes": 1217936,
+          "compressed_sha256": "e229e69c8117f2c7d6a3af79fad31dc7c2ec5f539add306192dfc9075e62a4c0",
+          "decoded_sha256": {
+            "gnu-gzip": "b11f8bda01ceee5c5c9445521ac74c8819361af4251bb90c0be398aaeb1a1136",
+            "go-stdlib-gzip": "b11f8bda01ceee5c5c9445521ac74c8819361af4251bb90c0be398aaeb1a1136",
+            "python-gzip": "b11f8bda01ceee5c5c9445521ac74c8819361af4251bb90c0be398aaeb1a1136"
+          },
+          "rejected_mutations": {
+            "gnu-gzip": [
+              "truncated",
+              "crc_mismatch"
+            ],
+            "go-stdlib-gzip": [
+              "truncated",
+              "crc_mismatch"
+            ],
+            "python-gzip": [
+              "truncated",
+              "crc_mismatch"
+            ]
+          }
+        },
+        "go-stdlib-gzip": {
+          "bytes": 1171516,
+          "compressed_sha256": "bdefae35e60852c01705cf17b2b0c2b259f7909d030d81fe219bb83c6ea422b8",
+          "decoded_sha256": {
+            "gnu-gzip": "b11f8bda01ceee5c5c9445521ac74c8819361af4251bb90c0be398aaeb1a1136",
+            "go-stdlib-gzip": "b11f8bda01ceee5c5c9445521ac74c8819361af4251bb90c0be398aaeb1a1136",
+            "python-gzip": "b11f8bda01ceee5c5c9445521ac74c8819361af4251bb90c0be398aaeb1a1136"
+          },
+          "rejected_mutations": {
+            "gnu-gzip": [
+              "truncated",
+              "crc_mismatch"
+            ],
+            "go-stdlib-gzip": [
+              "truncated",
+              "crc_mismatch"
+            ],
+            "python-gzip": [
+              "truncated",
+              "crc_mismatch"
+            ]
+          }
+        },
+        "python-gzip": {
+          "bytes": 1217409,
+          "compressed_sha256": "e1c1961ca085f52fc3824524bf0f98e84e9ad3fb313341bcff79c51f32c92958",
+          "decoded_sha256": {
+            "gnu-gzip": "b11f8bda01ceee5c5c9445521ac74c8819361af4251bb90c0be398aaeb1a1136",
+            "go-stdlib-gzip": "b11f8bda01ceee5c5c9445521ac74c8819361af4251bb90c0be398aaeb1a1136",
+            "python-gzip": "b11f8bda01ceee5c5c9445521ac74c8819361af4251bb90c0be398aaeb1a1136"
+          },
+          "rejected_mutations": {
+            "gnu-gzip": [
+              "truncated",
+              "crc_mismatch"
+            ],
+            "go-stdlib-gzip": [
+              "truncated",
+              "crc_mismatch"
+            ],
+            "python-gzip": [
+              "truncated",
+              "crc_mismatch"
+            ]
+          }
+        }
+      },
+      "source": {
+        "file": "odeformer/odebench/strogatz_extended.json",
+        "license": "MIT",
+        "repo": "sdascoli/ODEFormer",
+        "revision": "c9193012ad07a97186290b98d8290d1a177f4609",
+        "source_file_sha256": "b11f8bda01ceee5c5c9445521ac74c8819361af4251bb90c0be398aaeb1a1136",
+        "url": "https://github.com/sdascoli/ODEFormer/blob/c9193012ad07a97186290b98d8290d1a177f4609/odeformer/odebench/strogatz_extended.json"
+      }
+    }
+  ],
+  "wave": "wave52-natural-parallel"
+}
