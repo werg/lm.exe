@@ -34,8 +34,7 @@ def guest_path(value):
     return value
 
 
-def invoke(mounts, argv, *, cwd, stdin=b"", env=None, seconds=5, memory_mb=1024, cpu=None):
-    """Bound CPU, process count, output, address space and per-file size. Kill the group on failure."""
+def native_process_limit():
     # RLIMIT_NPROC is charged to the host UID (including unrelated threads).
     # Leave room for the namespace and compiler workers relative to actual usage.
     tasks = 0
@@ -46,8 +45,14 @@ def invoke(mounts, argv, *, cwd, stdin=b"", env=None, seconds=5, memory_mb=1024,
                 tasks += int(status["Threads"])
         except (OSError, KeyError, ValueError):
             continue
+    return tasks + 1024
+
+
+def invoke(mounts, argv, *, cwd, stdin=b"", env=None, seconds=5, memory_mb=1024, cpu=None, process_limit=None):
+    """Bound CPU, process count, output, address space and per-file size. Kill the group on failure."""
+    limit = native_process_limit() if process_limit is None else process_limit
     cmd = ["prlimit", "--cpu=" + str(seconds + 1), f"--as={memory_mb*1024*1024}", "--fsize=67108864",
-           "--nofile=128", f"--nproc={tasks+1024}", "--", "bwrap", "--unshare-all", "--die-with-parent",
+           "--nofile=128", f"--nproc={limit}", "--", "bwrap", "--unshare-all", "--die-with-parent",
            "--cap-drop", "ALL", "--clearenv", "--setenv", "PATH", "/usr/bin:/bin",
            "--setenv", "LANG", "C", "--setenv", "TZ", "UTC", *mounts, "--chdir", cwd]
     if cpu is not None:
