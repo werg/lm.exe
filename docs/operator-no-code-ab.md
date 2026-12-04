@@ -24,13 +24,28 @@ sampling.
 Before sampling, the original Wave 50 graders must accept the reference
 solutions and reject known infeasible mutations. The Wave 51 graders must
 accept independently recomputed native outputs and reject semantically
-different values. A shared-runtime round trip verifies the argument ABI
-and confirms that returning the input itself fails each task.
+different values. A real gettext catalog expression confirms the shared
+runtime's argument binding against native outputs. The original task input
+also fails each answer check when submitted unchanged.
 
 The output includes prompt and frozen-file digests, controls, private sample
 texts, stop reasons, generated and total token counts, per-pair results,
 Wave 50 feasibility and objective metrics, and the spot-check totals.
 Append `--check` to run the preflight without sampling. Runs reuse cached
-responses for matching protocols. These four pairs measure performance on
-their frozen inputs. They provide no independent generalization test of the
-emitted modules. The assessment emits no training rows.
+responses for matching protocols. Scores apply to these four frozen input
+instances. Outputs stay in the evaluation-only run directory.
+
+## Tier3C results
+
+| Held-out case | Direct result | Explicit shared-IR result | Total tokens, direct / IR |
+| --- | --- | --- | ---: |
+| JSPLIB `ft06` | Reached token cap without valid JSON | Feasible makespan 74, with reference 55 and serial baseline 152 | 8,192 / 7,869 |
+| Jooken knapsack | Matched reference profit of 5,400,786 | Execution reached the sandbox time limit | 2,453 / 3,697 |
+| Shampoo rolling window | Passed | Passed | 3,050 / 2,776 |
+| PNG IHDR | Passed | Runtime rejected an unavailable `String` binding | 820 / 2,622 |
+
+Direct passed 3 of 4 and explicit shared IR passed 2 of 4. Across the four
+inputs, direct used 14,515 total prompt and generation tokens and explicit
+IR used 16,964. The explicit arm improved the result on `ft06` and reduced
+token use on the shampoo task. Detailed evidence is in
+`runs/operator-no-code-ab/report.json`.

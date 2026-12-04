@@ -139,12 +139,20 @@ def preflight(runs):
                                 "oss_repo": metadata["oss_repo"], "oss_license": metadata["oss_license"],
                                 "positive_control": positive, "negative_control": negative}
 
-    control = run_pseudo("compile", source="module.exports = function(input) { return input; };")
+    catalog_path = runs / "interpreter-encoder/public.jsonl"
+    with catalog_path.open() as stream:
+        catalog = json.loads(next(stream))
+    control = run_pseudo("lower", expression=catalog["expression"])
+    outputs = [run_pseudo("apply-one", ir=control, args=[count]) for count in catalog["counts"]]
+    if any(type(value) is not int for value in outputs) or outputs != catalog["expected"]:
+        raise ValueError("Shared runtime failed the native gettext ABI control")
+    abi = {"source_id": catalog["id"], "source_sha256": catalog["provenance"]["source_sha256"],
+           "checked_counts": len(outputs)}
     for row_id, (wave, row, data, _, _) in cohort.items():
-        echoed = run_pseudo("apply-one", ir=control, args=[data])
-        if echoed != data or grade(wave, row, json.dumps(echoed))["passed"]:
-            raise ValueError(f"Shared runtime data/ABI control failed for {row_id}")
-        evidence[row_id]["shared_runtime_input_roundtrip_and_wrong_answer_rejection"] = True
+        if grade(wave, row, json.dumps(data))["passed"]:
+            raise ValueError(f"Original input passed as the answer for {row_id}")
+        evidence[row_id]["shared_runtime_abi_control"] = abi
+        evidence[row_id]["original_input_rejected_as_answer"] = True
     return cohort, evidence
 
 
