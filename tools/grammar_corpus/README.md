@@ -1,0 +1,5 @@
+# Upstream grammar acquisition
+
+Run `.venv-tinker/bin/python tools/grammar_corpus/acquire.py`. The two registries are pinned Helix and Neovim Treesitter snapshots. The collector groups aliases by upstream repository and grammar subdirectory, follows exact revisions, verifies the structure of the retrieved grammar, and preserves a source notice. Each receipt records source pins, original paths and SHA-256 blob identities. Repeated runs validate the persisted blobs before reuse. Broken, unlicensed-in-the-checked-paths and unavailable candidates are recorded in the audit.
+
+The December 4 acquisition indexed 468 repository/subdirectory pairs. It retrieved 426 specifications with notices, representing 414 distinct grammar contents and 39,169 named rules across the JSON grammars. This collection supplies syntax input for language discovery, structural navigation and interpreter encoding. Native language execution is measured separately in the polyglot farm. Grammar counts include data formats, domain-specific languages and dialects.
