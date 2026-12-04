@@ -14,7 +14,7 @@ This document replaces the earlier conservative draft with an ambitious, high-vo
 Every capability in this curriculum shares **one unified computational primitive** inside `lm.exe`:
 
 1. **A *Runnable Repository* (`RepoArtifact`) is a first-class computational value.**
-   - Just as existing `lm.exe` tasks emit filesystem/HTTP/DB side effects and return a semantic value, a **transformation episode** operates on an immutable source tree `src://` and mutates a target workspace `dst://` through standard `lm.exe` host effects (`repo.write`, `repo.edit`, `repo.mkdir`, `repo.delete`, `repo.build`, `repo.exec`), terminating with a typed artifact handle:
+   - Just as existing `lm.exe` tasks emit filesystem/HTTP/DB side effects and return a semantic value, a **transformation episode** operates on an immutable source tree `src://` and mutates a target workspace `dst://` through `repo.edit` writes and `repo.run_test` public checks, terminating with a typed artifact handle:
      ```json
      {
        "kind": "runnable_repo",
@@ -32,7 +32,7 @@ Every capability in this curriculum shares **one unified computational primitive
    and in parallel through our **Learned Semantic IR (`lm.pseudo`)**:
    $$\text{SourceRepo}_{L_1} \xrightarrow{\text{EncodePseudo}} \text{PseudoRepo} \xrightarrow{\text{ApplyPseudo}(D) \text{ or } \text{Emit}_{L_2}} \text{Verified Execution or TargetRepo}_{L_2}.$$
 
-**Implementation checkpoint.** The artifact producer now binds the submitted tree, source entry, language, build argument vector and run interface into a single content-addressed descriptor. A consumer can reopen it in an isolated checkout with the original file modes, bytes and internal links. From the training environment, run `.venv-tinker/bin/python tools/repo-artifact.py --store STORE publish TARGET CONTRACT.json` and use `verify ARTIFACT_ID` in a separate process. On upstream Ninja revision `2d5f93382a99e061313b91a47b9fb14ceeee81be`, a fresh checkout built offline and the resulting binary reproduced the reference build graph query byte for byte. This exercises the artifact handoff. The next integration connects model-authored edits in a writable target tree to this producer and grades the emitted repository against source execution. [Producer and consumer](../training/tinker_multimodal/repo_artifact.py)
+**Implementation checkpoint.** A transformation episode writes real files under `dst://`. The final `runnable_repo` descriptor binds the tree, target entry, language, build arguments and run interface. Public and concealed verifiers build fresh checkouts. In the Ruby CSV to Go pilot an ordinary-shell teacher produced two required Go files, a module manifest and the exact upstream license. Both incremental student edits and a one-response edit object restored the same tree and passed the independent fixtures. The model's ability to produce either independently is measured separately. [Writing evidence](../tools/transform_curriculum/shell_teacher/README.md) · [Audit of the four operators and collection priorities](operator-training-course-review.md)
 
 ---
 
