@@ -966,7 +966,7 @@ def initial_sql_messages(prepared: dict[str, Any]) -> list[dict[str, Any]]:
     if multifile:
         files = prepared["files"]
         entry_file = prepared["entryFile"]
-        loaded_files = prepared.get("initialLoadedFiles") or [entry_file]
+        loaded_files = prepared.get("initialLoadedFiles", [entry_file])
         if sql_mode == "ondemand":
             user_parts.append("Plan and execute this multi-file SQLite repository against the on-demand database:")
         elif world_mode == "stateful":
@@ -974,12 +974,11 @@ def initial_sql_messages(prepared: dict[str, Any]) -> list[dict[str, Any]]:
         else:
             user_parts.append("Execute this multi-file SQLite repository:")
         user_parts.append(_render_sql_manifest(files, entry_file, loaded_files, language="sql"))
-        user_parts.append(f"Loaded entry file ({entry_file}):")
-        user_parts.append("```sql\n" + files[entry_file].strip() + "\n```")
-        for extra_path in loaded_files:
-            if extra_path != entry_file and extra_path in files:
-                user_parts.append(f"Loaded file ({extra_path}):")
-                user_parts.append("```sql\n" + files[extra_path].strip() + "\n```")
+        if entry_file not in loaded_files:
+            user_parts.append(f"Entry file: {entry_file} (use code.load on demand).")
+        for path in loaded_files:
+            label = "Loaded entry file" if path == entry_file else "Loaded file"
+            user_parts.extend([f"{label} ({path}):", "```sql\n" + files[path] + "\n```"])
         if sql_mode == "ondemand":
             user_parts.append(_render_table_catalog(prepared["catalog"]))
         else:

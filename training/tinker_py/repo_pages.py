@@ -11,6 +11,14 @@ def wire_bytes(value: Any) -> int:
     return len(json.dumps(value, ensure_ascii=False, separators=(",", ":")).encode())
 
 
+def view_revision(path: str, mode: str, source: str, content: str) -> str:
+    digest = hashlib.sha256()
+    for part in (path, mode, source, content):
+        digest.update(part.encode())
+        digest.update(b"\0")
+    return digest.hexdigest()
+
+
 def page_view(item: dict, request: dict, source: str, budget: int) -> dict | None:
     content = item.get("content")
     if not isinstance(content, str):
@@ -27,11 +35,7 @@ def page_view(item: dict, request: dict, source: str, budget: int) -> dict | Non
     # can resolve differently even when the importing file itself is unchanged.
     path = item["path"]
     mode = item.get("mode", "file")
-    digest = hashlib.sha256()
-    for part in (path, mode, source, content):
-        digest.update(part.encode())
-        digest.update(b"\0")
-    revision = digest.hexdigest()
+    revision = view_revision(path, mode, source, content)
     offset = 0
     if cursor is not None:
         if not isinstance(cursor, dict) or cursor.get("revision") != revision:

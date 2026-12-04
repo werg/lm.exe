@@ -133,6 +133,13 @@ export function normalizeCodebaseSpec(input) {
     }
     if (!seen.has(entryFile)) initialLoadedFiles.unshift(entryFile);
   }
+  let remaining = 16_384;
+  initialLoadedFiles = initialLoadedFiles.filter(relPath => {
+    const cost = Buffer.byteLength(files[relPath]) + Buffer.byteLength(relPath) + 64;
+    if (cost > remaining) return false;
+    remaining -= cost;
+    return true;
+  });
   return {files, entryFile, initialLoadedFiles};
 }
 
@@ -1221,6 +1228,12 @@ export function buildCodeImports(files, code, relPath) {
 
 /** Serve one or a batch of flexible `code.load` requests without throwing on
  * missing files or missing symbols. Supports modes: file, range, symbol, outline, imports. */
+function viewRevision(path, mode, source, content) {
+  const hash = createHash('sha256');
+  for (const part of [path, mode, source, content]) hash.update(part).update('\0');
+  return hash.digest('hex');
+}
+
 function pageCodeView(item, request, source, budget) {
   const size = value => Buffer.byteLength(JSON.stringify(value));
   if (typeof item.content !== 'string') return size(item) <= budget ? item : null;
@@ -1228,9 +1241,7 @@ function pageCodeView(item, request, source, budget) {
   if (!Number.isSafeInteger(limit) || limit < 4) return {error: 'maxBytes must be an integer >= 4'};
   const data = Buffer.from(item.content);
   if (request.cursor == null && data.length <= limit && size(item) <= budget) return item;
-  const hash = createHash('sha256');
-  for (const part of [item.path, item.mode, source, item.content]) hash.update(part).update('\0');
-  const revision = hash.digest('hex');
+  const revision = viewRevision(item.path, item.mode, source, item.content);
   let offset = 0;
   if (request.cursor != null) {
     if (request.cursor.revision !== revision) return {error: 'stale cursor; repeat original request without cursor'};
@@ -1292,7 +1303,6 @@ export function serveCodeLoad(files, requests, {maxResponseBytes = MAX_CODE_LOAD
       return {path: normPath, error: 'File not found: ' + normPath, availableSymbols: []};
     }
     const content = files[normPath];
-
 
     const rawMode = req.mode === undefined || req.mode === null ? null : String(req.mode).trim().toLowerCase();
     const wantsFile = rawMode === 'file' || (rawMode === null &&
@@ -1619,10 +1629,9 @@ export function serveCodeSearch(files, request, {maxResponseBytes = MAX_CODE_SEA
     const lines = content.split(/\r?\n/);
     for (let i = 0; i < lines.length; i++) {
       const lineText = lines[i];
-      const matched = isRegex
-        ? lineRegex.test(lineText)
-        : (caseSensitive ? lineText.includes(needle) : lineText.toLowerCase().includes(needle));
-      if (!matched) continue;
+      const column = isRegex ? lineText.search(lineRegex)
+        : (caseSensitive ? lineText : lineText.toLowerCase()).indexOf(needle);
+      if (column < 0) continue;
 
       totalMatches += 1;
       if (byteCapped || matches.length >= maxResults) {
@@ -1635,6 +1644,16 @@ export function serveCodeSearch(files, request, {maxResponseBytes = MAX_CODE_SEA
         line: i + 1,
         text: truncateSearchLine(lineText),
       };
+      if (column >= 350) {
+        let start = column - 80;
+        if (lineText.charCodeAt(start) >= 0xdc00 && lineText.charCodeAt(start) <= 0xdfff) start--;
+        item.text = truncateSearchLine(lineText.slice(start));
+        item.loadRequest = {
+          path: relPath, mode: 'range', startLine: i + 1, endLine: i + 1, maxBytes: 2048,
+          cursor: {revision: viewRevision(relPath, 'range', content, lineText),
+            offset: Buffer.byteLength(lineText.slice(0, start))},
+        };
+      }
       if (contextLines > 0) {
         item.contextBefore = lines.slice(Math.max(0, i - contextLines), i).map(l => truncateSearchLine(l));
         item.contextAfter = lines.slice(i + 1, Math.min(lines.length, i + 1 + contextLines)).map(l => truncateSearchLine(l));

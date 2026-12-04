@@ -1085,7 +1085,11 @@ def _is_handover_enabled(prepared: dict[str, Any]) -> bool:
         pressure = task.get("handoverPressureTokens")
     declared = prepared.get("declaredTools") or task.get("declaredTools") or []
     return bool(
-        prepared.get("enableHandover")
+        (is_multifile_task(prepared) and (
+            len(prepared["files"]) > ADAPTIVE_MANIFEST_FILE_THRESHOLD
+            or prepared.get("entryFile") not in prepared.get("initialLoadedFiles", [prepared.get("entryFile")])
+        ))
+        or prepared.get("enableHandover")
         or task.get("enableHandover")
         or (isinstance(pressure, int) and not isinstance(pressure, bool) and pressure > 0)
         or (isinstance(declared, list) and CONTEXT_HANDOVER_OPERATION in declared)
@@ -1188,7 +1192,7 @@ def initial_messages(prepared: dict[str, Any]) -> list[dict[str, Any]]:
     if is_multifile_task(prepared):
         files = prepared["files"]
         entry_file = prepared["entryFile"]
-        loaded_files = prepared.get("initialLoadedFiles") or [entry_file]
+        loaded_files = prepared.get("initialLoadedFiles", [entry_file])
         op_set: set[str] = {CODE_LOAD_OPERATION} | extra_tools
         if len(files) > ADAPTIVE_MANIFEST_FILE_THRESHOLD or (prepared.get("task") or {}).get("enableCodeSearch"):
             op_set.update({CODE_SEARCH_OPERATION, CODE_LIST_OPERATION})
@@ -1209,13 +1213,12 @@ def initial_messages(prepared: dict[str, Any]) -> list[dict[str, Any]]:
         parts = [
             "Execute this multi-file Python CLI repository:" if execution_kind == "cli" else "Execute this multi-file Python repository:",
             manifest,
-            f"Loaded entry file ({entry_file}):",
-            "```python\n" + files[entry_file] + "\n```",
         ]
-        for extra_path in loaded_files:
-            if extra_path != entry_file and extra_path in files:
-                parts.append(f"Loaded file ({extra_path}):")
-                parts.append("```python\n" + files[extra_path] + "\n```")
+        if entry_file not in loaded_files:
+            parts.append(f"Entry file: {entry_file} (use code.load on demand).")
+        for path in loaded_files:
+            load_label = "Loaded entry file" if path == entry_file else "Loaded file"
+            parts.extend([f"{load_label} ({path}):", f"```python\n{files[path]}\n```"])
         if execution_kind == "cli":
             parts.append("Command argv: " + _json_compact(prepared.get("argv") or []))
             parts.append("Stdin: " + _json_compact(prepared.get("stdin") or ""))

@@ -1129,6 +1129,8 @@ function publicScanUnits(prepared) {
 
 function isHandoverEnabled(prepared) {
   return Boolean(
+    (prepared.files && (Object.keys(prepared.files).length > ADAPTIVE_MANIFEST_FILE_THRESHOLD ||
+      !prepared.initialLoadedFiles?.includes(prepared.entryFile))) ||
     prepared.enableHandover ||
     prepared.task?.enableHandover ||
     (Number.isSafeInteger(prepared.handoverPressureTokens) && prepared.handoverPressureTokens > 0) ||
@@ -1260,6 +1262,7 @@ function initialMessages(prepared) {
         : 'Execute this multi-file JavaScript/TypeScript program. Use code.load to inspect unloaded files or symbols on demand.',
       renderRepoManifest(prepared.files, prepared.entryFile, prepared.initialLoadedFiles),
     ];
+    if (!prepared.initialLoadedFiles.includes(prepared.entryFile)) parts.push("Entry file: " + prepared.entryFile + " (use code.load on demand).");
     for (const relPath of prepared.initialLoadedFiles) {
       const fenceLang = /\.(?:ts|tsx|mts|cts)$/i.test(relPath) ? 'typescript' : 'javascript';
       parts.push('File: ' + relPath + '\n```' + fenceLang + '\n' + prepared.files[relPath] + '\n```');

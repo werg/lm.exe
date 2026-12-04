@@ -54,6 +54,7 @@ from .codebase import (
     CODE_SEARCH_OPERATION,
     CODE_SEARCH_TOOL_SPEC,
     MULTILANG_CODE_LOAD_TOOL_DESCRIPTION,
+    build_multilang_imports,
     is_multifile_task,
     normalize_codebase_files,
     normalized_multilang_multifile_hash,
@@ -518,7 +519,11 @@ def _is_handover_enabled(prepared: dict[str, Any]) -> bool:
     task = prepared.get("task") if isinstance(prepared.get("task"), dict) else {}
     declared = prepared.get("declaredTools") or task.get("declaredTools")
     return bool(
-        prepared.get("enableHandover")
+        (is_multifile_task(prepared) and (
+            len(prepared["files"]) > ADAPTIVE_MANIFEST_FILE_THRESHOLD
+            or prepared.get("entryFile") not in prepared.get("initialLoadedFiles", [prepared.get("entryFile")])
+        ))
+        or prepared.get("enableHandover")
         or task.get("enableHandover")
         or (isinstance(declared, list) and CONTEXT_HANDOVER_OPERATION in declared)
     )
@@ -636,7 +641,7 @@ def initial_messages(prepared: dict[str, Any]) -> list[dict[str, Any]]:
     if is_multifile_task(prepared):
         files = prepared["files"]
         entry_file = prepared["entryFile"]
-        loaded_files = prepared.get("initialLoadedFiles") or [entry_file]
+        loaded_files = prepared.get("initialLoadedFiles", [entry_file])
         op_set: set[str] = {CODE_LOAD_OPERATION} | extra_tools
         if len(files) > ADAPTIVE_MANIFEST_FILE_THRESHOLD or (prepared.get("task") or {}).get("enableCodeSearch"):
             op_set.update({CODE_SEARCH_OPERATION, CODE_LIST_OPERATION})
@@ -652,13 +657,12 @@ def initial_messages(prepared: dict[str, Any]) -> list[dict[str, Any]]:
             if execution_kind == "cli"
             else f"Execute this multi-file {label} repository:",
             manifest,
-            f"Loaded entry file ({entry_file}):",
-            f"```{fence}\n{files[entry_file]}\n```",
         ]
-        for extra_path in loaded_files:
-            if extra_path != entry_file and extra_path in files:
-                parts.append(f"Loaded file ({extra_path}):")
-                parts.append(f"```{fence}\n{files[extra_path]}\n```")
+        if entry_file not in loaded_files:
+            parts.append(f"Entry file: {entry_file} (use code.load on demand).")
+        for path in loaded_files:
+            load_label = "Loaded entry file" if path == entry_file else "Loaded file"
+            parts.extend([f"{load_label} ({path}):", f"```{fence}\n{files[path]}\n```"])
         if execution_kind == "cli":
             parts.append("Command argv: " + _json_compact(prepared.get("argv") or []))
             parts.append("Stdin: " + _json_compact(prepared.get("stdin") or ""))
@@ -924,6 +928,8 @@ def normalize_multilang_task(input_task: dict[str, Any]) -> dict[str, Any]:
     if multifile:
         assert norm_files is not None and norm_entry_file is not None and norm_initial_loaded is not None
         canonical_task["files"] = norm_files
+        if code_load_plan is not None:
+            canonical_task["codeLoadPlan"] = copy.deepcopy(code_load_plan)
         canonical_task["entryFile"] = norm_entry_file
         if "initialLoadedFiles" in input_task or norm_initial_loaded != [norm_entry_file]:
             canonical_task["initialLoadedFiles"] = norm_initial_loaded
@@ -10156,8 +10162,21 @@ def _derive_code_load_requests(prepared: dict[str, Any]) -> list[dict[str, Any]]
     if isinstance(prepared.get("codeLoadPlan"), list):
         return copy.deepcopy(prepared["codeLoadPlan"])
     files = prepared["files"]
-    loaded = set(prepared.get("initialLoadedFiles") or [prepared["entryFile"]])
-    unloaded = [p for p in sorted(files.keys()) if p not in loaded]
+    loaded = set(prepared.get("initialLoadedFiles", [prepared["entryFile"]]))
+    paths = sorted(files)
+    if len(files) > ADAPTIVE_MANIFEST_FILE_THRESHOLD:
+        # Teach inspection of the entry's statically resolved dependencies. Projects
+        # with dynamic loading can supply codeLoadPlan from their capture adapter.
+        paths = list(dict.fromkeys([prepared["entryFile"], *sorted(loaded)]))
+        seen = set(paths)
+        for path in paths:
+            view = build_multilang_imports(files, files[path], path, prepared["language"])
+            for edge in view["imports"]:
+                target = edge.get("resolved_path")
+                if target in files and target not in seen:
+                    paths.append(target)
+                    seen.add(target)
+    unloaded = [p for p in paths if p not in loaded]
     return [{"path": p} for p in unloaded]
 
 
@@ -10410,12 +10429,25 @@ def readable_messages_from_multilang(
     # Multi-file causal code.load turn before execution proceeds into unloaded files
     code_load_reqs = _derive_code_load_requests(prepared)
     if code_load_reqs:
-        call_counter += 1
-        cid = f"call_{call_counter}"
-        load_trace = [f"load {len(code_load_reqs)} dependency file(s) before tracing entry"] if fmt != "actions-only" else []
-        messages.append(_assistant_tool_calls_message([(CODE_LOAD_OPERATION, code_load_reqs, cid)], load_trace, channel))
-        loaded_items = serve_multilang_code_load(prepared["files"], code_load_reqs, language=prepared["language"])
-        messages.append(_observation(CODE_LOAD_OPERATION, "fulfilled", loaded_items, cid))
+        batches = code_load_reqs if all(isinstance(req, list) for req in code_load_reqs) else [code_load_reqs]
+        for batch in batches:
+            pending = list(batch)
+            while pending:
+                items = serve_multilang_code_load(prepared["files"], pending, language=prepared["language"])
+                if len(pending) > 1 and any("nextCursor" in item or "retryFrom" in item for item in items):
+                    # A page belongs to a particular view, even when several views
+                    # share a path. Issue the first request separately before paging.
+                    requests, rest = pending[:1], pending[1:]
+                    items = serve_multilang_code_load(prepared["files"], requests, language=prepared["language"])
+                else:
+                    requests, rest = pending, []
+                call_counter += 1
+                cid = f"call_{call_counter}"
+                load_trace = [f"inspect {len(requests)} repository view(s)"] if fmt != "actions-only" else []
+                messages.append(_assistant_tool_calls_message([(CODE_LOAD_OPERATION, requests, cid)], load_trace, channel))
+                messages.append(_observation(CODE_LOAD_OPERATION, "fulfilled", items, cid))
+                cursor = items[0].get("nextCursor") if len(items) == 1 else None
+                pending = [{**requests[0], "cursor": cursor}, *rest] if cursor else rest
 
     groups = _group_dispatches_into_turns(
         dispatches,

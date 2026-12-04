@@ -7,8 +7,6 @@ are shown initially, and additional files/symbols/line ranges are loaded on dema
 
 from __future__ import annotations
 
-from tinker_py.repo_pages import bounded_load
-
 import ast
 from dataclasses import dataclass
 from functools import lru_cache
@@ -21,6 +19,7 @@ import sys
 import types
 from typing import Any, Callable
 
+from .repo_pages import bounded_load, view_revision
 from .tracer import (
     CompactPythonTracer,
     TraceLimitError,
@@ -205,7 +204,16 @@ def normalize_codebase_files(
         if norm_entry not in seen_init:
             norm_initial.insert(0, norm_entry)
 
-    return norm_files, norm_entry, norm_initial
+    # A large entry point or an eager preload list must still leave room for
+    # navigation and execution. Only mark entire files as already observed.
+    remaining = 16_384
+    visible = []
+    for path in norm_initial:
+        cost = len(norm_files[path].encode()) + len(path.encode()) + 64
+        if cost <= remaining:
+            visible.append(path)
+            remaining -= cost
+    return norm_files, norm_entry, visible
 
 
 @lru_cache(maxsize=4096)
@@ -1460,13 +1468,13 @@ def serve_code_search(
         num_lines = len(lines)
         for i, line_text in enumerate(lines):
             if is_regex:
-                assert line_regex is not None
-                matched = line_regex.search(line_text) is not None
+                match = line_regex.search(line_text)
+                column = match.start() if match else -1
             elif case_sensitive:
-                matched = needle in line_text
+                column = line_text.find(needle)
             else:
-                matched = needle in line_text.lower()
-            if not matched:
+                column = line_text.lower().find(needle)
+            if column < 0:
                 continue
 
             total_matches += 1
@@ -1479,6 +1487,17 @@ def serve_code_search(
                 "line": i + 1,
                 "text": _truncate_search_line(line_text),
             }
+            if column >= 350:
+                # The tool must show the matching part of a minified line and
+                # give the model a direct seek into that exact range view.
+                start = max(0, column - 80)
+                item["text"] = _truncate_search_line(line_text[start:])
+                item["loadRequest"] = {
+                    "path": rel_path, "mode": "range", "startLine": i + 1, "endLine": i + 1,
+                    "maxBytes": 2048,
+                    "cursor": {"revision": view_revision(rel_path, "range", content, line_text),
+                               "offset": len(line_text[:start].encode())},
+                }
             if context_lines > 0:
                 item["contextBefore"] = [_truncate_search_line(l) for l in lines[max(0, i - context_lines) : i]]
                 item["contextAfter"] = [
@@ -1851,7 +1870,7 @@ class MultiFilePythonTracer(CompactPythonTracer):
         self._branches_by_file: dict[str, dict[int, _BranchMeta]] = (
             {guest_filename_for(p): _extract_branch_map(src) for p, src in files.items()} if record_trace else {}
         )
-        self._loaded_files: set[str] = set(initial_loaded_files or [entry_file])
+        self._loaded_files: set[str] = set([entry_file] if initial_loaded_files is None else initial_loaded_files)
         self._loaded_symbols: set[tuple[str, str]] = set()
 
     def _maybe_emit_code_load(self, rel_path: str, firstlineno: int) -> None:
