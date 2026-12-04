@@ -55,3 +55,17 @@ The bare-source polyglot lane adds 37 checked input cases from 36 files in 22 gu
 ```
 
 [Wave57 release manifest](evidence/wave57-sweep.json) · [SQL provenance and exclusions](evidence/sqllogic-report.json) · [SQLLogicTest notice](evidence/SQLLOGICTEST-NOTICE.md) · [Portable polyglot manifest](evidence/wave56-portable-ple.json) · [Portable PHP manifest](evidence/wave56-portable-php.json)
+
+## Wave58 independent guest suites
+
+The guest-suite collector uses a separate pinned source project for each language. It compares with original upstream conformance observations. Jsonnet uses its C++ and Go implementations against the same upstream golden values. WebAssembly uses WABT and Wasmtime against the original spec assertions. Dhall compares normal forms against the companion files, MiniZinc matches declared solver values, Nickel reproduces CLI snapshots, Raku requires complete TAP passes, Rego matches typed expected policy results, and Nu compares scalar types and values with its Rust harness assertions. Each case runs in a bounded Bubblewrap workspace without network access.
+
+```sh
+.venv-tinker/bin/python tools/polyglot_farm/bulk/acquire_toolchains.py \
+  --package jsonnet --package go-jsonnet --package dhall --package open-policy-agent \
+  --package wabt --package wasmtime --package nickel --package rakudo --package minizinc --package nushell
+.venv-tinker/bin/python tools/polyglot_farm/bulk/guest_suites.py \
+  --out runs/polyglot-bulk/releases/wave58-native-guests
+```
+
+The observation JSONL records original paths and case locators, source hashes and exact verified values. The native receipt records per-case exclusions, binary hashes and wall times. These source-context receipts use the upstream archives to resolve imports and project resources. They provide native census evidence and are outside the self-contained Stage17 training shards. This panel has no lineage-disjoint held-out split.
