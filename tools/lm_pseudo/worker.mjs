@@ -78,7 +78,7 @@ async function observe(pkg, step) {
 }
 
 process.umask(0o022);
-fs.mkdirSync(world);
+fs.mkdirSync(world, {recursive: true});
 process.chdir(world);
 for (const [key, value] of Object.entries(fixture.env ?? {})) process.env[key] = value;
 for (const dir of fixture.dirs ?? []) fs.mkdirSync(relativePath(dir), {recursive: true});

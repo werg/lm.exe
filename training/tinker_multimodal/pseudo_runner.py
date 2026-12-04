@@ -25,6 +25,9 @@ def run(action, **payload):
 
 def verify_apply(target, root, cases, *, public_feedback):
     abi = target["run_interface"]["exports"]
+    if abi == ["commonjs"]:
+        from .pseudo_package import verify_package
+        return verify_package(target, root, cases, public_feedback=public_feedback)
     if target["build_cmd"] or abi not in (["index(count)"], ["parse(hex)"]):
         raise VerificationError("unknown pseudo Apply ABI")
     ir = json.loads((root / target["entry"]).read_text())
