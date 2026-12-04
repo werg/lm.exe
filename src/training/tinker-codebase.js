@@ -1221,10 +1221,51 @@ export function buildCodeImports(files, code, relPath) {
 
 /** Serve one or a batch of flexible `code.load` requests without throwing on
  * missing files or missing symbols. Supports modes: file, range, symbol, outline, imports. */
-export function serveCodeLoad(files, requests) {
+function pageCodeView(item, request, source, budget) {
+  const size = value => Buffer.byteLength(JSON.stringify(value));
+  if (typeof item.content !== 'string') return size(item) <= budget ? item : null;
+  const limit = request.maxBytes ?? MAX_CODE_LOAD_RESPONSE_BYTES;
+  if (!Number.isSafeInteger(limit) || limit < 4) return {error: 'maxBytes must be an integer >= 4'};
+  const data = Buffer.from(item.content);
+  if (request.cursor == null && data.length <= limit && size(item) <= budget) return item;
+  const hash = createHash('sha256');
+  for (const part of [item.path, item.mode, source, item.content]) hash.update(part).update('\0');
+  const revision = hash.digest('hex');
+  let offset = 0;
+  if (request.cursor != null) {
+    if (request.cursor.revision !== revision) return {error: 'stale cursor; repeat original request without cursor'};
+    offset = request.cursor.offset;
+    if (!Number.isSafeInteger(offset) || offset < 0 || offset >= data.length || (data[offset] & 0xc0) === 0x80) {
+      return {error: 'invalid UTF-8 byte offset'};
+    }
+  }
+
+  function chunk(length) {
+    let end = offset + length;
+    while (end > offset && end < data.length && (data[end] & 0xc0) === 0x80) end--;
+    const page = {path: item.path, mode: item.mode, bytes: end - offset, content: data.toString('utf8', offset, end)};
+    if (end < data.length) Object.assign(page, {truncated: true, nextCursor: {revision, offset: end}});
+    return page;
+  }
+  let high = Math.min(data.length - offset, limit, budget);
+  let page = chunk(high);
+  if (size(page) <= budget) return page.bytes || !data.length ? page : null;
+  let low = 0;
+  while (low < high) {
+    const mid = Math.ceil((low + high) / 2);
+    if (size(chunk(mid)) <= budget) low = mid;
+    else high = mid - 1;
+  }
+  page = chunk(low);
+  return page.bytes ? page : null;
+}
+
+export function serveCodeLoad(files, requests, {maxResponseBytes = MAX_CODE_LOAD_RESPONSE_BYTES} = {}) {
+  if (!Number.isSafeInteger(maxResponseBytes) || maxResponseBytes < 2) throw new RangeError("Invalid response budget");
   const list = Array.isArray(requests) ? requests : (plain(requests) ? [requests] : null);
   if (!list || list.length === 0) {
-    return [{path: '', error: 'Expected a non-empty array of code.load request objects', availableSymbols: []}];
+    const error = [{error: 'Expected a non-empty array of code.load request objects'}];
+    return Buffer.byteLength(JSON.stringify(error)) <= maxResponseBytes ? error : [];
   }
   const capped = list.slice(0, MAX_CODE_LOAD_BATCH);
   const analysisCache = new Map();
@@ -1237,7 +1278,7 @@ export function serveCodeLoad(files, requests) {
     return info;
   };
 
-  return capped.map(req => {
+  function loadItem(req) {
     if (!plain(req) || typeof req.path !== 'string' || !req.path.trim()) {
       return {path: String(req?.path ?? ''), error: 'Invalid code.load request: path is required', availableSymbols: []};
     }
@@ -1251,9 +1292,16 @@ export function serveCodeLoad(files, requests) {
       return {path: normPath, error: 'File not found: ' + normPath, availableSymbols: []};
     }
     const content = files[normPath];
-    const info = getAnalysis(normPath);
+
 
     const rawMode = req.mode === undefined || req.mode === null ? null : String(req.mode).trim().toLowerCase();
+    const wantsFile = rawMode === 'file' || (rawMode === null &&
+      !req.symbol && req.startLine == null && req.start_line == null && req.endLine == null && req.end_line == null);
+    if (wantsFile) {
+      return {path: normPath, mode: 'file', lines: content ? content.split(/\r?\n/).length : 0,
+        bytes: Buffer.byteLength(content), content};
+    }
+    const info = getAnalysis(normPath);
     if (rawMode !== null && !['file', 'range', 'symbol', 'outline', 'imports'].includes(rawMode)) {
       return {
         path: normPath,
@@ -1349,7 +1397,26 @@ export function serveCodeLoad(files, requests) {
       bytes: info.bytes,
       content,
     };
-  });
+  }
+
+  const result = [];
+  let remaining = maxResponseBytes - 2;
+  for (let i = 0; i < capped.length; i++) {
+    const item = loadItem(capped[i]);
+    const reserve = i + 1 < list.length ? Buffer.byteLength(JSON.stringify({retryFrom: i + 1})) + 1 : 0;
+    const available = remaining - Number(result.length > 0) - reserve;
+    const page = available > 0 ? pageCodeView(item, capped[i], files[item.path], available) : null;
+    const used = page ? Buffer.byteLength(JSON.stringify(page)) : Infinity;
+    if (used > available) {
+      const marker = result.length ? {retryFrom: i} : {error: 'response budget too small'};
+      if (Buffer.byteLength(JSON.stringify(marker)) + Number(result.length > 0) <= remaining) result.push(marker);
+      return result;
+    }
+    remaining -= used + Number(result.length > 0);
+    result.push(page);
+  }
+  if (list.length > capped.length) result.push({retryFrom: capped.length});
+  return result;
 }
 
 export function codeLoadResultBytes(items) {

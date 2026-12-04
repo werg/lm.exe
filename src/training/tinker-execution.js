@@ -1150,7 +1150,7 @@ function toolDeclaration(operation, prepared) {
           'Load source code on demand from repository files. Pass {"arguments":[req1, ...]} where each request supports optional "mode": "file" | "range" | "outline" | "imports": ' +
           '{"path":"rel/path.js"} (whole file), {"path":"rel/path.js","mode":"outline"} (compact structural outline of functions, classes, methods, exports, constants with exact line ranges), ' +
           '{"path":"rel/path.js","mode":"imports"} (imports & exports with resolved repo-relative paths), ' +
-          '{"path":"rel/path.js","symbol":"name"} (symbol snippet with imports and top-level consts), or {"path":"rel/path.js","startLine":1,"endLine":50} (1-based inclusive line range). Batch multiple requests when helpful.',
+          '{"path":"rel/path.js","symbol":"name"} (symbol snippet with imports and top-level consts), or {"path":"rel/path.js","startLine":1,"endLine":50} (1-based inclusive line range). Set maxBytes for a smaller text page. Repeat the same request with cursor set to nextCursor to continue. retryFrom indexes the first unserved batch request.',
         parameters: {
           type: 'object',
           properties: {

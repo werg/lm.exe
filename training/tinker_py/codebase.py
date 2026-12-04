@@ -7,6 +7,8 @@ are shown initially, and additional files/symbols/line ranges are loaded on dema
 
 from __future__ import annotations
 
+from tinker_py.repo_pages import bounded_load
+
 import ast
 from dataclasses import dataclass
 from functools import lru_cache
@@ -53,7 +55,7 @@ CODE_LOAD_TOOL_DESCRIPTION = (
     '{"path": "pkg/parser.py", "mode": "imports"} (imports & exports with resolved repo-relative paths for dependency mapping), '
     '{"path": "pkg/parser.py", "symbol": "parse_expr"} (AST symbol snippet with imports & constants), '
     'or {"path": "pkg/parser.py", "startLine": 40, "endLine": 95} (bounded 1-based line range; start_line/end_line also accepted). '
-    "Multiple requests may be batched in one call."
+    "Batch requests or set maxBytes for a smaller text page. Repeat the same request with cursor set to nextCursor to continue; retryFrom indexes the first unserved batch request."
 )
 
 CODE_SEARCH_TOOL_DESCRIPTION = (
@@ -471,13 +473,14 @@ def _format_manifest_file_line(
     return f"- {path} ({size_kb:.1f} KB, {idx.lines} lines){loaded_tag}"
 
 
-def _render_adaptive_directory_manifest(
+def render_adaptive_directory_manifest(
     files: dict[str, str],
     norm_entry: str,
     loaded_set: set[str],
     *,
     sym_limit: int,
     char_limit: int,
+    format_row: Callable = _format_manifest_file_line,
 ) -> str:
     max_neighborhood_files = 30
     max_summary_dirs = 60
@@ -539,7 +542,7 @@ def _render_adaptive_directory_manifest(
     ]
     for p in neighborhood:
         lines.append(
-            _format_manifest_file_line(
+            format_row(
                 p,
                 files[p],
                 loaded_set,
@@ -635,7 +638,7 @@ def render_repo_manifest(
         char_limit = max(0, max_symbol_chars_per_file)
 
     if file_count > ADAPTIVE_MANIFEST_FILE_THRESHOLD:
-        return _render_adaptive_directory_manifest(
+        return render_adaptive_directory_manifest(
             files,
             norm_entry,
             loaded_set,
@@ -1054,9 +1057,11 @@ def serve_code_load(
     """
     req_list = _normalize_code_load_requests(requests)
     if not req_list:
-        return [{"error": "empty code.load request list"}]
-    req_list = req_list[:MAX_CODE_LOAD_BATCH]
+        return bounded_load(files, [(0, {}, {"error": "empty code.load request list"})], 1, max_response_bytes)
+    return bounded_load(files, _load_items(files, req_list), len(req_list), max_response_bytes)
 
+
+def _load_items(files, req_list):
     index_cache: dict[str, FileIndex] = {}
 
     def _get_index(path: str) -> FileIndex:
@@ -1066,38 +1071,36 @@ def serve_code_load(
             index_cache[path] = idx
         return idx
 
-    results: list[dict[str, Any]] = []
     seen_keys: set[str] = set()
-    used_bytes = 0
 
-    for raw_req in req_list:
+    for index, raw_req in enumerate(req_list[:MAX_CODE_LOAD_BATCH]):
         if not isinstance(raw_req, dict):
-            results.append({"error": "invalid request: expected object with 'path'"})
+            yield index, raw_req, {"error": "invalid request: expected object with 'path'"}
             continue
 
         raw_path = raw_req.get("path")
         if not isinstance(raw_path, str) or not raw_path.strip():
-            results.append({"error": "missing or invalid 'path'", "available_files": sorted(files.keys())[:32]})
+            yield index, raw_req, {"error": "missing or invalid 'path'", "available_files": sorted(files.keys())[:32]}
             continue
 
         try:
             norm_path = normalize_rel_path(raw_path)
         except TypeError:
-            results.append({"path": raw_path, "error": "file not found", "available_files": sorted(files.keys())[:32]})
+            yield index, raw_req, {"path": raw_path, "error": "file not found", "available_files": sorted(files.keys())[:32]}
             continue
 
         if norm_path not in files:
-            results.append({"path": norm_path, "error": "file not found", "available_files": sorted(files.keys())[:32]})
+            yield index, raw_req, {"path": norm_path, "error": "file not found", "available_files": sorted(files.keys())[:32]}
             continue
 
         raw_mode = raw_req.get("mode")
         mode: str | None = None
         if raw_mode is not None:
             if not isinstance(raw_mode, str) or raw_mode.strip().lower() not in ("file", "range", "symbol", "outline", "imports"):
-                results.append({
+                yield index, raw_req, {
                     "path": norm_path,
                     "error": f"invalid mode {raw_mode!r}; expected 'file', 'range', 'symbol', 'outline', or 'imports'",
-                })
+                }
                 continue
             mode = raw_mode.strip().lower()
 
@@ -1117,6 +1120,7 @@ def serve_code_load(
             dedup_key = _json_compact(["range", norm_path, raw_start, raw_end])
         else:
             dedup_key = _json_compact(["file", norm_path])
+        dedup_key += _json_compact([raw_req.get("cursor"), raw_req.get("maxBytes")])
         if dedup_key in seen_keys:
             continue
         seen_keys.add(dedup_key)
@@ -1172,12 +1176,12 @@ def serve_code_load(
                         break
 
             if target_start is None or target_end is None:
-                results.append({
+                yield index, raw_req, {
                     "path": norm_path,
                     "symbol": sym_name,
                     "error": "symbol not found",
                     "available_symbols": [s.name for s in idx.symbols],
-                })
+                }
                 continue
 
             snippet = _build_symbol_snippet(src_lines, idx, target_start, target_end)
@@ -1194,10 +1198,10 @@ def serve_code_load(
         elif mode == "range" or (mode is None and has_range):
             start_val = 1 if raw_start is None else raw_start
             if isinstance(start_val, bool) or not isinstance(start_val, int):
-                results.append({"path": norm_path, "error": "invalid start_line"})
+                yield index, raw_req, {"path": norm_path, "error": "invalid start_line"}
                 continue
             if raw_end is not None and (isinstance(raw_end, bool) or not isinstance(raw_end, int)):
-                results.append({"path": norm_path, "error": "invalid end_line"})
+                yield index, raw_req, {"path": norm_path, "error": "invalid end_line"}
                 continue
             if total_lines == 0:
                 start_line = 1
@@ -1227,27 +1231,9 @@ def serve_code_load(
                 "content": src,
             }
 
-        # Enforce cumulative response size cap cleanly without crashing.
-        content_text = item.get("content", "")
-        content_bytes = content_text.encode("utf-8")
-        remaining = max_response_bytes - used_bytes
-        if remaining <= 0:
-            results.append({
-                "path": norm_path,
-                "mode": item["mode"],
-                "error": "response size cap reached; request remaining files in a separate code.load call",
-            })
-            continue
-        if len(content_bytes) > remaining:
-            truncated_text = content_bytes[: max(0, remaining - 48)].decode("utf-8", errors="ignore")
-            truncated_text += "\n# ... (truncated due to response size cap)"
-            item["content"] = truncated_text
-            item["bytes"] = len(truncated_text.encode("utf-8"))
-            item["truncated"] = True
-        used_bytes += item["bytes"]
-        results.append(item)
-
-    return results
+        yield index, raw_req, item
+    if len(req_list) > MAX_CODE_LOAD_BATCH:
+        yield MAX_CODE_LOAD_BATCH, {}, {"retryFrom": MAX_CODE_LOAD_BATCH}
 
 
 def _normalize_filter_prefix(raw_prefix: Any) -> str | None:
@@ -1520,6 +1506,7 @@ def serve_code_list(
     request: Any = None,
     *,
     max_response_bytes: int = MAX_CODE_LIST_RESPONSE_BYTES,
+    symbol_names: Callable | None = None,
 ) -> dict[str, Any]:
     """Deterministically list and paginate repository files and directory summaries."""
     req = _unwrap_single_tool_request(request, allow_empty=True)
@@ -1619,7 +1606,9 @@ def serve_code_list(
         b = file_bytes_map[rel_path]
         line_count = len(content.splitlines())
         item: dict[str, Any] = {"path": rel_path, "bytes": b, "lines": line_count}
-        if include_symbols:
+        if include_symbols and symbol_names is not None:
+            item["symbols"] = symbol_names(content, rel_path)[:12]
+        elif include_symbols:
             idx = index_file_symbols(content, rel_path)
             syms = [
                 s.name

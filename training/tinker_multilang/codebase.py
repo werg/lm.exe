@@ -9,6 +9,8 @@ language-aware declaration symbol indexing for `.java`, `.rs`, `.c`, `.h`, `.cpp
 
 from __future__ import annotations
 
+from tinker_py.repo_pages import bounded_load
+
 from dataclasses import dataclass
 from functools import lru_cache
 import hashlib
@@ -30,7 +32,8 @@ from tinker_py.codebase import (
     is_multifile_task,
     normalize_codebase_files,
     normalize_rel_path,
-    serve_code_list,
+    serve_code_list as _serve_code_list,
+    render_adaptive_directory_manifest,
     serve_code_search,
 )
 
@@ -42,7 +45,7 @@ MULTILANG_CODE_LOAD_TOOL_DESCRIPTION = (
     '{"path": "src/main.cpp", "mode": "imports"} (includes/imports/sourced scripts with resolved repo-relative paths), '
     '{"path": "src/parser.rs", "symbol": "parse_expr"} (symbol snippet with headers/imports; prefer for large files), '
     'or {"path": "scripts/lib.sh", "start_line": 10, "end_line": 60} (bounded 1-based line range; startLine/endLine also accepted). '
-    "Multiple requests may be batched in one call."
+    "Batch requests or set maxBytes for a smaller text page. Repeat the same request with cursor set to nextCursor to continue; retryFrom indexes the first unserved batch request."
 )
 
 
@@ -860,28 +863,6 @@ def _find_ruby_end_line(clean_lines: list[str], start_idx: int) -> int:
 
 
 def _detect_lang_from_path(path: str, language: str | None = None) -> str:
-    if language in (
-        "java",
-        "rust",
-        "c",
-        "cpp",
-        "bash",
-        "perl",
-        "tcl",
-        "awk",
-        "lua",
-        "jq",
-        "zig",
-        "racket",
-        "haskell",
-        "sql",
-        "lean",
-        "dafny",
-        "go",
-        "ruby",
-        "php",
-    ):
-        return language
     lower = path.lower()
     if lower.endswith(".java"):
         return "java"
@@ -919,7 +900,9 @@ def _detect_lang_from_path(path: str, language: str | None = None) -> str:
         return "bash"
     if lower.endswith((".pl", ".pm", ".t")):
         return "perl"
-    return "c"
+    if lower.endswith(".c"):
+        return "c"
+    return language or "c"
 
 
 @lru_cache(maxsize=4096)
@@ -1358,6 +1341,12 @@ def index_multilang_file(source: str, path: str = "", language: str = "") -> MLF
     )
 
 
+def serve_code_list(files, request=None, *, language="", **kwargs):
+    def symbols(src, path):
+        return [s.name for s in index_multilang_file(src, path, language).symbols]
+    return _serve_code_list(files, request, symbol_names=symbols, **kwargs)
+
+
 def render_multilang_manifest(
     files: dict[str, str],
     entry_file: str,
@@ -1367,22 +1356,21 @@ def render_multilang_manifest(
 ) -> str:
     norm_entry = normalize_rel_path(entry_file)
     loaded_set = set(initial_loaded_files) if initial_loaded_files is not None else {norm_entry}
-    ordered_paths = [norm_entry] + sorted(p for p in files.keys() if p != norm_entry)
-    lines = [
-        "Repository files (call `code.load` on demand; load small files whole to save round-trips, "
-        "or specific symbols from large files to save tokens):"
-    ]
-    for path in ordered_paths:
-        idx = index_multilang_file(files[path], path, language)
-        size_kb = idx.bytes / 1024.0
-        loaded_tag = " [loaded]" if path in loaded_set else ""
-        syms = [s.name for s in idx.symbols[:12]]
-        if len(idx.symbols) > 12:
-            syms.append("...")
-        if syms:
-            lines.append(f"- {path} ({size_kb:.1f} KB, {idx.lines} lines){loaded_tag}: {', '.join(syms)}")
-        else:
-            lines.append(f"- {path} ({size_kb:.1f} KB, {idx.lines} lines){loaded_tag}")
+    def format_row(path, src, loaded, *, sym_limit, char_limit, **kwargs):
+        idx = index_multilang_file(src, path, language)
+        names = ", ".join(s.name for s in idx.symbols[:sym_limit])
+        if char_limit and len(names) > char_limit:
+            names = names[:char_limit] + "…"
+        tag = " [loaded]" if path in loaded else ""
+        return f"- {path} ({idx.bytes / 1024:.1f} KB, {idx.lines} lines){tag}" + (f": {names}" if names else "")
+
+    if len(files) > ADAPTIVE_MANIFEST_FILE_THRESHOLD:
+        return render_adaptive_directory_manifest(
+            files, norm_entry, loaded_set, sym_limit=6, char_limit=96, format_row=format_row
+        )
+    paths = [norm_entry] + sorted(files.keys() - {norm_entry})
+    lines = ["Repository files (use code.load for files, imports, outlines and symbols):"]
+    lines.extend(format_row(p, files[p], loaded_set, sym_limit=12, char_limit=140) for p in paths)
     return "\n".join(lines)
 
 
@@ -1805,38 +1793,38 @@ def serve_multilang_code_load(
         req_list = [requests]
 
     if not req_list:
-        return [{"error": "empty code.load request list"}]
-    req_list = req_list[:MAX_CODE_LOAD_BATCH]
+        return bounded_load(files, [(0, {}, {"error": "empty code.load request list"})], 1, max_response_bytes)
+    return bounded_load(files, _load_items(files, req_list, language), len(req_list), max_response_bytes)
 
-    results: list[dict[str, Any]] = []
+
+def _load_items(files, req_list, language):
     seen_keys: set[str] = set()
-    used_bytes = 0
 
-    for raw_req in req_list:
+    for index, raw_req in enumerate(req_list[:MAX_CODE_LOAD_BATCH]):
         if not isinstance(raw_req, dict):
-            results.append({"error": "invalid request: expected object with 'path'"})
+            yield index, raw_req, {"error": "invalid request: expected object with 'path'"}
             continue
         raw_path = raw_req.get("path")
         if not isinstance(raw_path, str) or not raw_path.strip():
-            results.append({"error": "missing or invalid 'path'", "available_files": sorted(files.keys())[:32]})
+            yield index, raw_req, {"error": "missing or invalid 'path'", "available_files": sorted(files.keys())[:32]}
             continue
         try:
             norm_path = normalize_rel_path(raw_path)
         except TypeError:
-            results.append({"path": raw_path, "error": "file not found", "available_files": sorted(files.keys())[:32]})
+            yield index, raw_req, {"path": raw_path, "error": "file not found", "available_files": sorted(files.keys())[:32]}
             continue
         if norm_path not in files:
-            results.append({"path": norm_path, "error": "file not found", "available_files": sorted(files.keys())[:32]})
+            yield index, raw_req, {"path": norm_path, "error": "file not found", "available_files": sorted(files.keys())[:32]}
             continue
 
         raw_mode = raw_req.get("mode")
         mode: str | None = None
         if raw_mode is not None:
             if not isinstance(raw_mode, str) or raw_mode.strip().lower() not in ("file", "range", "symbol", "outline", "imports"):
-                results.append({
+                yield index, raw_req, {
                     "path": norm_path,
                     "error": f"invalid mode {raw_mode!r}; expected 'file', 'range', 'symbol', 'outline', or 'imports'",
-                })
+                }
                 continue
             mode = raw_mode.strip().lower()
 
@@ -1855,6 +1843,7 @@ def serve_multilang_code_load(
             dedup_key = _json_compact(["range", norm_path, raw_start, raw_end])
         else:
             dedup_key = _json_compact(["file", norm_path])
+        dedup_key += _json_compact([raw_req.get("cursor"), raw_req.get("maxBytes")])
         if dedup_key in seen_keys:
             continue
         seen_keys.add(dedup_key)
@@ -1862,7 +1851,6 @@ def serve_multilang_code_load(
         src = files[norm_path]
         src_lines = src.splitlines()
         total_lines = len(src_lines)
-        idx = index_multilang_file(src, norm_path, language)
 
         item: dict[str, Any]
         if mode == "outline":
@@ -1890,6 +1878,7 @@ def serve_multilang_code_load(
                 "content": imp_info["content"],
             }
         elif (mode is None or mode == "symbol") and has_symbol:
+            idx = index_multilang_file(src, norm_path, language)
             sym_name = str(raw_req["symbol"]).strip()
             match = next((s for s in idx.symbols if s.name == sym_name), None)
             if match is None and ("." in sym_name or "::" in sym_name):
@@ -1951,14 +1940,9 @@ def serve_multilang_code_load(
                 "content": src,
             }
 
-        item_bytes = len(_json_compact(item).encode("utf-8"))
-        if results and used_bytes + item_bytes > max_response_bytes:
-            results.append({"path": norm_path, "truncated": True, "error": "response size limit reached"})
-            break
-        results.append(item)
-        used_bytes += item_bytes
-
-    return results
+        yield index, raw_req, item
+    if len(req_list) > MAX_CODE_LOAD_BATCH:
+        yield MAX_CODE_LOAD_BATCH, {}, {"retryFrom": MAX_CODE_LOAD_BATCH}
 
 
 __all__ = [
