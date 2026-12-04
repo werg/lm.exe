@@ -1,6 +1,6 @@
 {
   "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
-  "initial_checkpoint": null,
+  "initial_checkpoint": "tinker://d982e135-27cf-5632-abc3-35a4d76c22f1:train:0/weights/stage17b-rl-final-000012",
   "canary_gate": null,
   "output_dir": "runs/inkling-v17-spec-optimality-phase-b-pure-grpo",
   "max_ctx": 65536,
