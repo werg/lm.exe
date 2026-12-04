@@ -1,0 +1,97 @@
+{
+  "repositories": 11,
+  "qualified_upstream_assertions": 120,
+  "rows": {
+    "train": 8,
+    "dev": 3
+  },
+  "bands": {
+    "single_module": 10,
+    "multimodule": 1
+  },
+  "static_screen": {
+    "lowerable_single_module": 238,
+    "unsupported source file or size": 85,
+    "unsupported ClassExpression": 11,
+    "unsupported SwitchStatement": 82,
+    "unsupported Property": 47,
+    "dependency version outside declared CommonJS package range": 21,
+    "unsupported VariableDeclaration": 21,
+    "unsupported SequenceExpression": 50,
+    "unsupported ClassDeclaration": 52,
+    "unsupported ArrayPattern": 12,
+    "lowerable_multimodule": 25,
+    "not CommonJS": 71,
+    "dependency unavailable in the pinned catalog": 54,
+    "unsupported ArrayExpression": 9,
+    "'import' and 'export' may appear only with 'sourceType": 1,
+    "unsupported RestElement": 16,
+    "unsupported FunctionDeclaration": 10,
+    "unsupported DoWhileStatement": 17,
+    "unsupported or missing CommonJS module": 19,
+    "unsupported AssignmentExpression": 53,
+    "unsupported CallExpression": 3,
+    "unsupported EmptyStatement": 10,
+    "source escapes npm package": 9,
+    "closure exceeds size limits": 1,
+    "nested bare dependency main unsupported": 9,
+    "unsupported ArrowFunctionExpression": 14,
+    "unsupported FunctionExpression": 2,
+    "unsupported ChainExpression": 3,
+    "Unexpected character '!' (1": 1
+  },
+  "dedup_exclusions": {
+    "historical_repository": 2
+  },
+  "registry_discovery": {
+    "versions": 1653,
+    "materialized": 906,
+    "candidate_manifest_sha256": "9f39484e20f2926733952e105a2767e860332fa28482581c0c88290a13eeb2b3",
+    "status": "qualification_pending_in_combined_pass"
+  },
+  "exports": {
+    "train.jsonl": {
+      "sha256": "a545054b9d2bda0d56b6a436cefd8053f4d8943f3ea48f9e3228cde6a5c579c1",
+      "rows": 8
+    },
+    "dev-multimodule.jsonl": {
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "rows": 0
+    },
+    "train-multimodule.jsonl": {
+      "sha256": "46d59c6658c486ae55033ed10fa293e1ab1878a5d0cd9845f01e4fe89ae2fcaf",
+      "rows": 1
+    },
+    "train-single_module.jsonl": {
+      "sha256": "36bc57d6e5f1b61d5821bb96fcaffc3a4453ee602ba165d4644357a69ba8ac7b",
+      "rows": 7
+    },
+    "dev-single_module.jsonl": {
+      "sha256": "ca1afa4d76a40cb9c19e7fbf26eef05fb0beb9508fe2926362ca2cdde4491cc4",
+      "rows": 3
+    },
+    "dev.jsonl": {
+      "sha256": "ca1afa4d76a40cb9c19e7fbf26eef05fb0beb9508fe2926362ca2cdde4491cc4",
+      "rows": 3
+    }
+  },
+  "project_disjoint_splits": {
+    "train": [
+      "https://github.com/inspect-js/defined",
+      "https://github.com/isaacs/own-or",
+      "https://github.com/isaacs/own-or-env",
+      "https://github.com/jonschlinkert/pascalcase",
+      "https://github.com/juliangruber/isarray",
+      "https://github.com/mattdesl/require-package-name",
+      "https://github.com/pvorb/node-clone",
+      "https://github.com/thlorenz/convert-source-map"
+    ],
+    "dev": [
+      "https://github.com/iarna/console-control-strings",
+      "https://github.com/jonschlinkert/is-primitive",
+      "https://github.com/minimistjs/minimist"
+    ]
+  },
+  "deferred_candidate": "shell-quote",
+  "installed_report_sha256": "9b4e13aaa6012988112ccfb90328c20b39e36dbdff786647acdf079894e45feb"
+}
