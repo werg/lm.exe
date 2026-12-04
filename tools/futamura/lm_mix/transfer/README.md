@@ -26,3 +26,16 @@ node tools/futamura/lm_mix/transfer/replay.mjs
 ```
 
 The exporter writes its train shard, registry and public course receipt under `runs/lm-mix-transfer`. The native report and private case file stay with the evaluator. Candidate artifacts export the recorded `entry` with `bindings` for generator and compiler stages, `n` for a Jed residual or `scope` for a JSON Logic residual. The grader expands the compact module and evaluates dependent stages against native observations.
+
+## Bounded generator construction
+
+The canonical Stage17 loader retained the full F3 generation row at 57,782 context tokens. SFT assigned positive weight to the complete 35,732-token response through its closing brace. OPSD extracted the same 35,732 token IDs as its fixed action and retained a 4,096-token thought budget in the 65,536-token unified configuration. The 8,192-token free-response limit and the specialist pilot's 24,576-token context make full single-response construction unsuitable for that pilot budget.
+
+The supplemental shard provides 18 construction windows. Each prompt contains the exact historical mixer source and an assembly layout with the designated values omitted. The largest window uses 10,201 context tokens and 3,633 response tokens. The canonical loader, SFT final-token checks and OPSD extraction passed for every window. The assembler reproduced the full generator byte for byte, failed closed on a missing window, and the assembled generator passed all 2,106 native dependent observations.
+
+```sh
+.venv-tinker/bin/python tools/futamura/lm_mix/transfer/windows.py
+.venv-tinker/bin/python tools/futamura/lm_mix/transfer/windows.py assemble responses.json generator.json
+```
+
+The exporter saves the alternate shard, registry and assembler layout under `runs/lm-mix-transfer`. For assembly, `responses.json` contains one answer array per window in window order. The windows are for the Stage17 portfolio specialist source. The historical standalone pilot retains its original Similix input contract.
