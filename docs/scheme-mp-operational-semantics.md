@@ -15,3 +15,5 @@ The exported train split has 24 conversations over six dynamic inputs. The dev s
 The commands require Racket with `r5rs-lib` and the verified Similix projection bundle. The sample command uses the recorded Tier3C control checkpoint and sends one answer-free dev prompt.
 
 [Train JSONL](../runs/operational-scheme-mp/train.jsonl), [dev JSONL](../runs/operational-scheme-mp/dev.jsonl), [verification receipt](../runs/operational-scheme-mp/verification.json), [upstream license](../runs/operational-scheme-mp/SIMILIX-COPYING)
+
+The live control returned valid JSON in 173 completion tokens. It identified the correct event kind and store location but predicted an incorrect assigned value and resulting store. [Tier3C control receipt](../runs/operational-scheme-mp/tier3c/sample.json)

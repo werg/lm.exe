@@ -62,9 +62,14 @@ def main():
     (args.output / "candidate.json").write_text(prediction)
     gold = json.loads((args.data / "dev-gold.private.json").read_text())[job]
     verdict = "mismatch"
+    field_matches = {}
     try:
-        if canonical(json.loads(prediction)) == canonical(gold):
+        actual = json.loads(prediction)
+        if canonical(actual) == canonical(gold):
             verdict = "matched"
+        if isinstance(actual, dict):
+            field_matches = {key: key in actual and canonical(actual[key]) == canonical(value)
+                             for key, value in gold.items()}
     except (ValueError, TypeError):
         verdict = "invalid_json"
     report = {
@@ -74,7 +79,7 @@ def main():
         "prompt_sha256": hashlib.sha256(canonical(row["messages"]).encode()).hexdigest(),
         "candidate_sha256": hashlib.sha256(prediction.encode()).hexdigest(),
         "stop_reason": str(sequence.stop_reason), "parsed": bool(parsed),
-        "verdict": verdict, "elapsed_seconds": round(time.monotonic() - start, 3),
+        "verdict": verdict, "field_matches": field_matches, "elapsed_seconds": round(time.monotonic() - start, 3),
     }
     write(args.output / "sample.json", report)
     print(canonical(report), flush=True)
