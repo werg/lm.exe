@@ -1,0 +1,21 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "initial_checkpoint": "tinker://a25e460f-2dce-5c68-9623-67cf98615a80:train:0/weights/stage17b-rl-final-000015",
+  "output_dir": "runs/inkling-v17-spec1c-wasm-lift-sft",
+  "max_ctx": 65536,
+  "effort": 0.5,
+  "total_steps": 24,
+  "sft_batch_size": 6,
+  "num_batch_size": 0,
+  "num_every_n_steps": 0,
+  "calib_warmup_steps": 0,
+  "checkpoint_every": 24,
+  "lr": 1.0e-05,
+  "num_lr": 0.0,
+  "shared_candidate_ids": true,
+  "num_tracks": [],
+  "sft_sources": [
+    { "name": "wasm_lift_then_exec_sft", "path": "runs/curriculum-v17/wasm_lift_then_exec_sft.jsonl", "repeat": 2 },
+    { "name": "spec1b_best_cbw_distill", "path": "runs/curriculum-v17/spec1b_best_cbw_distill.jsonl", "repeat": 1 }
+  ]
+}
