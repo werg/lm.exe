@@ -21,6 +21,13 @@ class Atlas(unittest.TestCase):
             (root/"lib.js").write_text("module.exports = function(x) { return x; };")
             (root/"index.ir.json").write_text(json.dumps({"format":"lm.pseudo/1","body":[
                 {"op":"function","name":"read","params":[{"name":"bytes"}],"body":{"op":"block","body":[]}}]}))
+            (root/"wrapped.js.ir.json").write_text(json.dumps({
+                "format": "lm.pseudo/1", "notation": "positional", "body": [
+                    ["expression", ["call", ["get", "require"], [["literal", "pack"]]]],
+                ],
+            }))
+            (root/"pack").mkdir()
+            (root/"pack/index.js.ir.json").write_text(json.dumps({"format": "lm.pseudo/1", "body": []}))
             data = build(_iter_workspace_files(root), ["include"])
             cards = data["cards"]
             self.assertEqual(cards["a.py"]["component"], cards["b.py"]["component"])
@@ -28,3 +35,6 @@ class Atlas(unittest.TestCase):
             self.assertIn("include/installed.h", cards["out.c"]["imports"])
             self.assertEqual(cards["app.js"]["imports"], ["lib.js"])
             self.assertIn("read(bytes)", cards["index.ir.json"]["signatures"])
+            self.assertEqual(cards["wrapped.js.ir.json"]["imports"], ["pack/index.js.ir.json"])
+            self.assertLess(cards["pack/index.js.ir.json"]["component"],
+                            cards["wrapped.js.ir.json"]["component"])

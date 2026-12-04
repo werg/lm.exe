@@ -8,6 +8,8 @@ import subprocess
 
 import networkx as nx
 
+from .pseudo_notation import restore_module
+
 from tinker_multilang.codebase import build_multilang_imports, build_multilang_outline
 from tinker_py.codebase import build_python_imports, build_python_outline
 
@@ -21,6 +23,7 @@ def ir_view(source, rel, paths):
     module = json.loads(source)
     if not isinstance(module, dict) or module.get("format") != "lm.pseudo/1":
         return {}
+    module = restore_module(module)
     imports, signatures = [], []
     def walk(node):
         if isinstance(node, dict):
@@ -30,7 +33,7 @@ def ir_view(source, rel, paths):
                     name = args[0].get("value")
                     if isinstance(name, str):
                         key = posixpath.normpath(posixpath.join(posixpath.dirname(rel), name)) if name.startswith(".") else name
-                        candidates = [key+".ir.json",key+"/index.ir.json",key.removesuffix(".js")+".ir.json",key]
+                        candidates = [module + ".ir.json" for module in (key, key + ".js", key + "/index.js")]
                         imports.append({"target":name, "resolved_path":next((k for k in candidates if k in paths), None)})
             if node.get("op") in ("define", "function"):
                 params = [p.get("name", "{…}") for p in node.get("params", [])]
