@@ -149,7 +149,7 @@ def qualify(row, source, modules, store):
     if set(modules) != set(source) or contract["entry"] != entry + ".ir.json":
         raise ValueError("sampled artifact violates the original complete package contract")
     cases = verifier["public_cases"] + verifier["private_cases"]
-    evidence, public_traces = [], {}
+    evidence, public_traces, initialized = [], {}, set()
     for case in cases:
         fixture = case["fixture"]
         native, _ = execute("native", source, entry, fixture)
@@ -160,10 +160,13 @@ def qualify(row, source, modules, store):
                 and observation_verdict(native, wire(repeat))["passed"]
                 and observation_verdict(native, wire(machine))["passed"]):
             raise ValueError(f"{fixture['id']}: candidate failed complete native public/concealed replay")
+        initialized.update(path for step in trace for path in step["modules"])
         evidence.append({"input_sha256": digest(package_inputs(fixture)), "native_sha256": digest(native),
                          "vm_sha256": digest(machine)})
         if case in verifier["public_cases"]:
             public_traces[fixture["id"]] = trace
+    if initialized != set(modules):
+        raise ValueError("the sampled public and concealed paths do not initialize the complete package")
     with tempfile.TemporaryDirectory() as work:
         root = Path(work)
         for name, content in {**{f"{path}.ir.json": wire(module_document(ir)) for path, ir in modules.items()},
@@ -197,7 +200,7 @@ def paired_rows(row, source, modules, artifact, provenance, traces):
             "Execute this complete lm.pseudo/1 CommonJS package in the supplied filesystem. "
             "Await callbacks and promises. Return one JSON object with ordered calls, world and root_mode. "
             'Use {"$undefined":true} for undefined. Preserve all final files and permissions.'
-            + addition + "\nEntry: " + entry + "\n" + module_text +
+            + addition + "\nEntry: " + fixture.get("entry", entry) + "\n" + module_text +
             "\nInitial world and calls: " + wire(package_inputs(fixture))
         )
         common = {**{key: row[key] for key in ("oss_repo", "oss_commit", "oss_license", "provenance", "split", "language")},

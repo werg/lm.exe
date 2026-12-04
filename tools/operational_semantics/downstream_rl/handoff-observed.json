@@ -347,6 +347,12 @@
     },
     "public_rows_per_role": 1
   },
+  "offline_resume": {
+    "artifact_and_export_digests_preserved": true,
+    "complete_package_initialization": true,
+    "crossplay_unit_tests_passed": 2,
+    "new_sampler_requests": 0
+  },
   "production_context_preflight": {
     "max_ctx": 65536,
     "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
