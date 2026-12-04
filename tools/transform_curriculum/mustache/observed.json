@@ -1,0 +1,744 @@
+{
+  "authored_output_matches": {
+    "chevron": 160,
+    "hogan.js": 165,
+    "mustache-ruby": 168,
+    "mustache.js": 168,
+    "pystache": 160
+  },
+  "exports": {
+    "dialects": "e16c15e4cb095206228f179bf431c2a7c5dd5ef2b6a9f0e0b54c93f247ff04c9",
+    "ports": "5135c416ae3e6f82d2fccc803ce6d5d5c74298337ed1127769b2fcfb864ea192"
+  },
+  "held": {
+    "dialects": 13,
+    "ports": 16
+  },
+  "native_programs": {
+    "mustache.js": 39,
+    "spec": 130
+  },
+  "native_stable": {
+    "chevron": 169,
+    "hogan.js": 169,
+    "mustache-ruby": 169,
+    "mustache.js": 169,
+    "pystache": 169
+  },
+  "pins": {
+    "chevron": {
+      "language": "python",
+      "license": "MIT",
+      "repo": "https://github.com/noahmorrison/chevron",
+      "revision": "5e1c12827b7fc3db30cb3b24cae9a7ee3092822b"
+    },
+    "hogan.js": {
+      "language": "javascript",
+      "license": "Apache-2.0",
+      "repo": "https://github.com/twitter/hogan.js",
+      "revision": "c91c0234e0f7418d27d5ccb4698e54360f15809b"
+    },
+    "mustache-ruby": {
+      "language": "ruby",
+      "license": "MIT",
+      "repo": "https://github.com/mustache/mustache",
+      "revision": "b015f866942a6eb45ce4d34009f2ba6ff16ce4c1"
+    },
+    "mustache.js": {
+      "language": "javascript",
+      "license": "MIT",
+      "repo": "https://github.com/janl/mustache.js",
+      "revision": "972fd2b27a036888acfcb60d6119317744fac7ee"
+    },
+    "pystache": {
+      "language": "python",
+      "license": "MIT",
+      "repo": "https://github.com/PennyDreadfulMTG/pystache",
+      "revision": "531a0ecea00a696423175ef46c319b29408dc3e2"
+    },
+    "spec": {
+      "language": "templates",
+      "license": "MIT",
+      "repo": "https://github.com/mustache/spec",
+      "revision": "e8ec001db7f594521e773c34866aca2b5d6b0037"
+    }
+  },
+  "routes": {
+    "chevron/hogan.js/dev": {
+      "artifact": {
+        "artifact_id": "sha256:0541936cd562c7945323ab50cb5ae2815e2ed6b869c5c9da6a58be16ee845511",
+        "build_cmd": [],
+        "entry": "main.mjs",
+        "kind": "runnable_repo",
+        "language": "javascript",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "fbe769762b217d1aed3472ec0a27f672005425128e2ffac5643f47460df1e7fc"
+      },
+      "key": "ca041bee449755386c2363ad9388a7d5f4b7249d8097028559a2dad862bc1efc",
+      "native_source_worlds": 3,
+      "queries": 34,
+      "target_files": 6,
+      "worlds": 3
+    },
+    "chevron/hogan.js/train": {
+      "artifact": {
+        "artifact_id": "sha256:0541936cd562c7945323ab50cb5ae2815e2ed6b869c5c9da6a58be16ee845511",
+        "build_cmd": [],
+        "entry": "main.mjs",
+        "kind": "runnable_repo",
+        "language": "javascript",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "fbe769762b217d1aed3472ec0a27f672005425128e2ffac5643f47460df1e7fc"
+      },
+      "key": "b82fdefc165461a4b850a529adea0b842728b6985c32cdaa5f5e921cf97bbf51",
+      "native_source_worlds": 5,
+      "queries": 122,
+      "target_files": 6,
+      "worlds": 5
+    },
+    "chevron/mustache-ruby/dev": {
+      "artifact": {
+        "artifact_id": "sha256:3a1b705984ba3c0300b822c9f7d04ee96692f560ba669862fbcb9aa0c8cb2773",
+        "build_cmd": [],
+        "entry": "main.rb",
+        "kind": "runnable_repo",
+        "language": "ruby",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "c611376c4a1f2c426db18c3525c4c9569f7b0e751160d54b5b3b0c07ff6c8099"
+      },
+      "key": "075b1d4dd3c6d4ac34cb076be4ce36d2ef49b798d0682d31426318794ef5853c",
+      "native_source_worlds": 3,
+      "queries": 35,
+      "target_files": 13,
+      "worlds": 3
+    },
+    "chevron/mustache-ruby/train": {
+      "artifact": {
+        "artifact_id": "sha256:3a1b705984ba3c0300b822c9f7d04ee96692f560ba669862fbcb9aa0c8cb2773",
+        "build_cmd": [],
+        "entry": "main.rb",
+        "kind": "runnable_repo",
+        "language": "ruby",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "c611376c4a1f2c426db18c3525c4c9569f7b0e751160d54b5b3b0c07ff6c8099"
+      },
+      "key": "efc83db2ea626ecb74741de754078ae2408cadf37540b5cb6f62e091a0c7ada8",
+      "native_source_worlds": 5,
+      "queries": 124,
+      "target_files": 13,
+      "worlds": 5
+    },
+    "chevron/mustache.js/dev": {
+      "artifact": {
+        "artifact_id": "sha256:c85f3ac9aa64a9c013119cd0960fae5d83ca52f339eb5cc61e88c46a5f2b6540",
+        "build_cmd": [],
+        "entry": "main.mjs",
+        "kind": "runnable_repo",
+        "language": "javascript",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "77e3a79051b9eca2a68f6e973656b70bbda03ca0b45006e4a99d89de6956fa44"
+      },
+      "key": "891a8ddf56d7aae018596dd82e33b264968018d118b99de3ee6309811730b00e",
+      "native_source_worlds": 3,
+      "queries": 36,
+      "target_files": 4,
+      "worlds": 3
+    },
+    "chevron/mustache.js/train": {
+      "artifact": {
+        "artifact_id": "sha256:c85f3ac9aa64a9c013119cd0960fae5d83ca52f339eb5cc61e88c46a5f2b6540",
+        "build_cmd": [],
+        "entry": "main.mjs",
+        "kind": "runnable_repo",
+        "language": "javascript",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "77e3a79051b9eca2a68f6e973656b70bbda03ca0b45006e4a99d89de6956fa44"
+      },
+      "key": "935fd38c0557e0d279a28aa7b98662d004759bcdc465f2bba096e4ab65d8b19c",
+      "native_source_worlds": 5,
+      "queries": 125,
+      "target_files": 4,
+      "worlds": 5
+    },
+    "hogan.js/chevron/dev": {
+      "artifact": {
+        "artifact_id": "sha256:3311a5e7c73a184cb11401765e625773576fbf6b34f8fbce9d2ba43b5c0b67c8",
+        "build_cmd": [],
+        "entry": "main.py",
+        "kind": "runnable_repo",
+        "language": "python",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "7dba20f8d1a7298a23352fc5ef3c782baf85c493b3aa76a302de8e474e0e51c2"
+      },
+      "key": "4586586bc3218b8edcf71d55a359320249f5e5a17a6ca963fceeece394506a89",
+      "native_source_worlds": 3,
+      "queries": 34,
+      "target_files": 8,
+      "worlds": 3
+    },
+    "hogan.js/chevron/train": {
+      "artifact": {
+        "artifact_id": "sha256:3311a5e7c73a184cb11401765e625773576fbf6b34f8fbce9d2ba43b5c0b67c8",
+        "build_cmd": [],
+        "entry": "main.py",
+        "kind": "runnable_repo",
+        "language": "python",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "7dba20f8d1a7298a23352fc5ef3c782baf85c493b3aa76a302de8e474e0e51c2"
+      },
+      "key": "5b4ef0ea3580ec90f79d44ae09401d06d0f25538e49e5503613d01d55c837f4b",
+      "native_source_worlds": 5,
+      "queries": 122,
+      "target_files": 8,
+      "worlds": 5
+    },
+    "hogan.js/mustache-ruby/dev": {
+      "artifact": {
+        "artifact_id": "sha256:07bf8838ff1a9655bc8b270b74e15d9706f781b460791c05958ceadff7d5b685",
+        "build_cmd": [],
+        "entry": "main.rb",
+        "kind": "runnable_repo",
+        "language": "ruby",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "c17fe733198fb97103267af187c9ea2a9978962008b4afec581eeff5aad9c38a"
+      },
+      "key": "f43be5bb3dec470af81857f2a0a16579ffae5d00182aecbcf57e8c9c79bedddc",
+      "native_source_worlds": 3,
+      "queries": 36,
+      "target_files": 13,
+      "worlds": 3
+    },
+    "hogan.js/mustache-ruby/train": {
+      "artifact": {
+        "artifact_id": "sha256:07bf8838ff1a9655bc8b270b74e15d9706f781b460791c05958ceadff7d5b685",
+        "build_cmd": [],
+        "entry": "main.rb",
+        "kind": "runnable_repo",
+        "language": "ruby",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "c17fe733198fb97103267af187c9ea2a9978962008b4afec581eeff5aad9c38a"
+      },
+      "key": "88ecacd2ea7d37674d12469d9a7d6f916e9850e942b1cb6c235118afcbdf2aea",
+      "native_source_worlds": 5,
+      "queries": 128,
+      "target_files": 13,
+      "worlds": 5
+    },
+    "hogan.js/pystache/dev": {
+      "artifact": {
+        "artifact_id": "sha256:c691ceae49096b94c5e1ae40f7acd43919b582d4997249036ca34d7037c718b7",
+        "build_cmd": [],
+        "entry": "main.py",
+        "kind": "runnable_repo",
+        "language": "python",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "7febcfe7bec41a8c26c355be0a112d8d2a33d2974fe81ea8889f6742c8a18969"
+      },
+      "key": "c27121f18a94f8cd5ba30466d3dd1bca0c88a2bd7151339994fd397750378224",
+      "native_source_worlds": 3,
+      "queries": 36,
+      "target_files": 20,
+      "worlds": 3
+    },
+    "hogan.js/pystache/train": {
+      "artifact": {
+        "artifact_id": "sha256:c691ceae49096b94c5e1ae40f7acd43919b582d4997249036ca34d7037c718b7",
+        "build_cmd": [],
+        "entry": "main.py",
+        "kind": "runnable_repo",
+        "language": "python",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "7febcfe7bec41a8c26c355be0a112d8d2a33d2974fe81ea8889f6742c8a18969"
+      },
+      "key": "e99fd965473ed8855ef06dc0f9d380dcb26480d5f0bf3b75242aa3fa367022e9",
+      "native_source_worlds": 5,
+      "queries": 120,
+      "target_files": 20,
+      "worlds": 5
+    },
+    "mustache-ruby/chevron/dev": {
+      "artifact": {
+        "artifact_id": "sha256:1216a07a7a4948566298b76cd1d7bee55305269dbee86e69f8fb5d74bccdae74",
+        "build_cmd": [],
+        "entry": "main.py",
+        "kind": "runnable_repo",
+        "language": "python",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "1213c1ee86a8e9b49d67cc27e3d8970b09f6079ea12e94b5443f2a5bbb371481"
+      },
+      "key": "a09081997d52ecce83468688b5c4642377c0f7b567ac2e2e17ed0e23d80a1cb4",
+      "native_source_worlds": 3,
+      "queries": 35,
+      "target_files": 8,
+      "worlds": 3
+    },
+    "mustache-ruby/chevron/train": {
+      "artifact": {
+        "artifact_id": "sha256:1216a07a7a4948566298b76cd1d7bee55305269dbee86e69f8fb5d74bccdae74",
+        "build_cmd": [],
+        "entry": "main.py",
+        "kind": "runnable_repo",
+        "language": "python",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "1213c1ee86a8e9b49d67cc27e3d8970b09f6079ea12e94b5443f2a5bbb371481"
+      },
+      "key": "d2725fb3578b6864ded26575476cfff5874c26682f2fb749a20750ffe5276c9b",
+      "native_source_worlds": 5,
+      "queries": 124,
+      "target_files": 8,
+      "worlds": 5
+    },
+    "mustache-ruby/hogan.js/dev": {
+      "artifact": {
+        "artifact_id": "sha256:69f7d0d89e533f00ded66b31080299e4f97ee8bc71e7853ccd930f6f4007f691",
+        "build_cmd": [],
+        "entry": "main.mjs",
+        "kind": "runnable_repo",
+        "language": "javascript",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "39afde0095e7eec6abfaec6584bda8119376a7480ef78204f5bcf4992001d0c2"
+      },
+      "key": "32f836247c43313cd937d4546a432063ecd5f5340b871ea49467e3cc13868de7",
+      "native_source_worlds": 3,
+      "queries": 36,
+      "target_files": 6,
+      "worlds": 3
+    },
+    "mustache-ruby/hogan.js/train": {
+      "artifact": {
+        "artifact_id": "sha256:69f7d0d89e533f00ded66b31080299e4f97ee8bc71e7853ccd930f6f4007f691",
+        "build_cmd": [],
+        "entry": "main.mjs",
+        "kind": "runnable_repo",
+        "language": "javascript",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "39afde0095e7eec6abfaec6584bda8119376a7480ef78204f5bcf4992001d0c2"
+      },
+      "key": "d0cd0d18d661faf9f977a26d69d0184c0afe3a0ab4ad40a1485159681c3ce60b",
+      "native_source_worlds": 5,
+      "queries": 128,
+      "target_files": 6,
+      "worlds": 5
+    },
+    "mustache-ruby/mustache.js/dev": {
+      "artifact": {
+        "artifact_id": "sha256:7f0095383e34b25a00aa279daff4ba96859d9d21b8d2a32d6858335cfa064bde",
+        "build_cmd": [],
+        "entry": "main.mjs",
+        "kind": "runnable_repo",
+        "language": "javascript",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "a179db47c60340cffd3f8a35110aea740cd48083f92a6091bfb02926ec436b3d"
+      },
+      "key": "fccb971259112615d347421eceaa2d167882a9e397fb3f3f1ab5f8c168375854",
+      "native_source_worlds": 3,
+      "queries": 38,
+      "target_files": 4,
+      "worlds": 3
+    },
+    "mustache-ruby/mustache.js/train": {
+      "artifact": {
+        "artifact_id": "sha256:7f0095383e34b25a00aa279daff4ba96859d9d21b8d2a32d6858335cfa064bde",
+        "build_cmd": [],
+        "entry": "main.mjs",
+        "kind": "runnable_repo",
+        "language": "javascript",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "a179db47c60340cffd3f8a35110aea740cd48083f92a6091bfb02926ec436b3d"
+      },
+      "key": "a1794734194ddd79b32154379f8cf6d016f759e7e4aa3d762f3a9b3c1125f6b7",
+      "native_source_worlds": 5,
+      "queries": 129,
+      "target_files": 4,
+      "worlds": 5
+    },
+    "mustache-ruby/pystache/dev": {
+      "artifact": {
+        "artifact_id": "sha256:920b6bba74306e44c2adb8cc20d9f69f12b337cbc5dff0a583db447d0375ce2e",
+        "build_cmd": [],
+        "entry": "main.py",
+        "kind": "runnable_repo",
+        "language": "python",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "18ff469ed4291531f33f2e3c97f5b98757c2882793bed4bd490d250c043d5c28"
+      },
+      "key": "3a718d04d6853ea3f12a76f3d56ce7ff4fbc425652ebcf1a2fe7fe7fb0b6fbe7",
+      "native_source_worlds": 3,
+      "queries": 37,
+      "target_files": 20,
+      "worlds": 3
+    },
+    "mustache-ruby/pystache/train": {
+      "artifact": {
+        "artifact_id": "sha256:920b6bba74306e44c2adb8cc20d9f69f12b337cbc5dff0a583db447d0375ce2e",
+        "build_cmd": [],
+        "entry": "main.py",
+        "kind": "runnable_repo",
+        "language": "python",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "18ff469ed4291531f33f2e3c97f5b98757c2882793bed4bd490d250c043d5c28"
+      },
+      "key": "6e9dd44e06a65d4c6aaf69e6eb554db54674ea730d37709621e3702c9478907f",
+      "native_source_worlds": 5,
+      "queries": 122,
+      "target_files": 20,
+      "worlds": 5
+    },
+    "mustache.js/chevron/dev": {
+      "artifact": {
+        "artifact_id": "sha256:b1d49a64cb16a2a25f32c6ab606fe13a730e255d352adf7d15a34e6736ec8fec",
+        "build_cmd": [],
+        "entry": "main.py",
+        "kind": "runnable_repo",
+        "language": "python",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "a05e934f7cb2c7478e9f0d1aa1e0063c4bb6348d20b35e8788cfa419fd371901"
+      },
+      "key": "0d5f77d388a1b9443b13bcb08d152e84b97bf4fa847032676facb653489df662",
+      "native_source_worlds": 3,
+      "queries": 36,
+      "target_files": 8,
+      "worlds": 3
+    },
+    "mustache.js/chevron/train": {
+      "artifact": {
+        "artifact_id": "sha256:b1d49a64cb16a2a25f32c6ab606fe13a730e255d352adf7d15a34e6736ec8fec",
+        "build_cmd": [],
+        "entry": "main.py",
+        "kind": "runnable_repo",
+        "language": "python",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "a05e934f7cb2c7478e9f0d1aa1e0063c4bb6348d20b35e8788cfa419fd371901"
+      },
+      "key": "da038ed3d008e7b0bb1056bb3ac20382553867fb3efb9cab4ed612c30e648d31",
+      "native_source_worlds": 5,
+      "queries": 125,
+      "target_files": 8,
+      "worlds": 5
+    },
+    "mustache.js/mustache-ruby/dev": {
+      "artifact": {
+        "artifact_id": "sha256:ccaee42f2f76358ffbf1def202e25c488d156150d70198c1e872ba23f66ebf4e",
+        "build_cmd": [],
+        "entry": "main.rb",
+        "kind": "runnable_repo",
+        "language": "ruby",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "e49b01a0ebedc002832bf0ab1a58677d547eb819f8c3755bfab14e9a584fbec0"
+      },
+      "key": "732cbbfac966048b2440741daa922f46985b02a52c64e364ac3f318608bc9208",
+      "native_source_worlds": 3,
+      "queries": 38,
+      "target_files": 13,
+      "worlds": 3
+    },
+    "mustache.js/mustache-ruby/train": {
+      "artifact": {
+        "artifact_id": "sha256:ccaee42f2f76358ffbf1def202e25c488d156150d70198c1e872ba23f66ebf4e",
+        "build_cmd": [],
+        "entry": "main.rb",
+        "kind": "runnable_repo",
+        "language": "ruby",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "e49b01a0ebedc002832bf0ab1a58677d547eb819f8c3755bfab14e9a584fbec0"
+      },
+      "key": "5057db29bd682450c42c597f6a6be5c93c76133717ff6dc6d5329f22dcdfc2bb",
+      "native_source_worlds": 5,
+      "queries": 129,
+      "target_files": 13,
+      "worlds": 5
+    },
+    "mustache.js/pystache/dev": {
+      "artifact": {
+        "artifact_id": "sha256:59722772777bd23330bacac5132c35924894814d6f1b39dbfd8e4eeb16b9d851",
+        "build_cmd": [],
+        "entry": "main.py",
+        "kind": "runnable_repo",
+        "language": "python",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "a556a8be8a02f0b7fdf953dcddbf19572d667c018fa8910869b98125535eed10"
+      },
+      "key": "a0525391048c82ef98d041a52d38db6ad00a96c9301ce2714cea87b792d3ee10",
+      "native_source_worlds": 3,
+      "queries": 38,
+      "target_files": 20,
+      "worlds": 3
+    },
+    "mustache.js/pystache/train": {
+      "artifact": {
+        "artifact_id": "sha256:59722772777bd23330bacac5132c35924894814d6f1b39dbfd8e4eeb16b9d851",
+        "build_cmd": [],
+        "entry": "main.py",
+        "kind": "runnable_repo",
+        "language": "python",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "a556a8be8a02f0b7fdf953dcddbf19572d667c018fa8910869b98125535eed10"
+      },
+      "key": "12da01328abb709f74176ca0df324b28826518140f467536f981e3cad4f61a23",
+      "native_source_worlds": 5,
+      "queries": 121,
+      "target_files": 20,
+      "worlds": 5
+    },
+    "pystache/hogan.js/dev": {
+      "artifact": {
+        "artifact_id": "sha256:f3dda759562b27470b2ba9f869b53b769ef3a568561f5fbd39e7f09f8fbed690",
+        "build_cmd": [],
+        "entry": "main.mjs",
+        "kind": "runnable_repo",
+        "language": "javascript",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "28e6ce2174e48f0efc478223e6811160cdf88f7be8fd8749813df018c9f3ba2d"
+      },
+      "key": "8af759ddd06712bb17a9c0fa5209c70243541a9a29ef5648746b6a7cc68c0c89",
+      "native_source_worlds": 3,
+      "queries": 36,
+      "target_files": 6,
+      "worlds": 3
+    },
+    "pystache/hogan.js/train": {
+      "artifact": {
+        "artifact_id": "sha256:f3dda759562b27470b2ba9f869b53b769ef3a568561f5fbd39e7f09f8fbed690",
+        "build_cmd": [],
+        "entry": "main.mjs",
+        "kind": "runnable_repo",
+        "language": "javascript",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "28e6ce2174e48f0efc478223e6811160cdf88f7be8fd8749813df018c9f3ba2d"
+      },
+      "key": "3718a352aa188a12f2143bc58ddd0b68003f73523b3370a479a741a2b152b307",
+      "native_source_worlds": 5,
+      "queries": 120,
+      "target_files": 6,
+      "worlds": 5
+    },
+    "pystache/mustache-ruby/dev": {
+      "artifact": {
+        "artifact_id": "sha256:8982f21742817969ef4a305acb5ef26fc101183f48fb6fdb753bad761d2780c2",
+        "build_cmd": [],
+        "entry": "main.rb",
+        "kind": "runnable_repo",
+        "language": "ruby",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "3d595cb8e12f6369bd26eecf566cfd5c4a5e417ff21c642059f08c6831ced1e3"
+      },
+      "key": "40013686af98f5dfa144d3209cc37987edf8a91f3e0b84f455148ede6aab4210",
+      "native_source_worlds": 3,
+      "queries": 37,
+      "target_files": 13,
+      "worlds": 3
+    },
+    "pystache/mustache-ruby/train": {
+      "artifact": {
+        "artifact_id": "sha256:8982f21742817969ef4a305acb5ef26fc101183f48fb6fdb753bad761d2780c2",
+        "build_cmd": [],
+        "entry": "main.rb",
+        "kind": "runnable_repo",
+        "language": "ruby",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "3d595cb8e12f6369bd26eecf566cfd5c4a5e417ff21c642059f08c6831ced1e3"
+      },
+      "key": "1514984b4220eba95c653a3330534e0f7ce68ab89f08af0e8648cade2a64ff79",
+      "native_source_worlds": 5,
+      "queries": 122,
+      "target_files": 13,
+      "worlds": 5
+    },
+    "pystache/mustache.js/dev": {
+      "artifact": {
+        "artifact_id": "sha256:c69fa1b21fd00db6ad61830831c915afa91277f1ddc3c46062e28755f018d3d0",
+        "build_cmd": [],
+        "entry": "main.mjs",
+        "kind": "runnable_repo",
+        "language": "javascript",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "ed0d9232db329836444e089afd690287caea80d9806c581984054b19c2139c0e"
+      },
+      "key": "2c75d09eb302ebf777a47f757dbf78a2064e2142737ea6c4bad5ebbba3d49cb8",
+      "native_source_worlds": 3,
+      "queries": 38,
+      "target_files": 4,
+      "worlds": 3
+    },
+    "pystache/mustache.js/train": {
+      "artifact": {
+        "artifact_id": "sha256:c69fa1b21fd00db6ad61830831c915afa91277f1ddc3c46062e28755f018d3d0",
+        "build_cmd": [],
+        "entry": "main.mjs",
+        "kind": "runnable_repo",
+        "language": "javascript",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "ed0d9232db329836444e089afd690287caea80d9806c581984054b19c2139c0e"
+      },
+      "key": "3a90f6177d3eb900982c26fa7b885a4f193c79ce10be7d30e536549ceb7ecea1",
+      "native_source_worlds": 5,
+      "queries": 121,
+      "target_files": 4,
+      "worlds": 5
+    }
+  },
+  "training": {
+    "dialects": 22,
+    "ports": 16
+  }
+}

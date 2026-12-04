@@ -58,3 +58,27 @@ class TransformPerformanceTest(unittest.TestCase):
             grade.return_value = {"passed": True, "performance": {"bonus": 0.5}}
             self.assertEqual(env._run_final_verification("Submit.")["score"], 1.5)
             grade.assert_called_with(self.cases, measure_performance=True)
+
+
+def test_script_size_reward_counts_dependencies_and_respects_semantic_gate(tmp_path):
+    source_dir = tmp_path / "source"
+    target_dir = tmp_path / "target"
+    for folder in (source_dir, target_dir):
+        folder.mkdir()
+        (folder / "main.py").write_text("print(1)\n")
+    (source_dir / "runtime.py").write_text("pass\n" * 10)
+    recipe = {"language": "python", "entry": "main.py", "build_cmd": []}
+    identity, source, _ = transform_cli.fingerprint_source(source_dir, recipe)
+    assert len(identity["runtime_sha256"]) == 64
+    target = transform_cli.transform_script.prepare(target_dir, recipe)
+    result = transform_cli.specialization_bonus(source, target, 0)
+    assert result == {"bonus": 0.25, "speed_bonus": 0, "size_bonus": 0.5,
+                      "source_deployed_bytes": 59, "target_deployed_bytes": 9}
+    (target_dir / "unneeded").write_bytes(b"x" * 60)
+    assert transform_cli.specialization_bonus(source, target, 0)["bonus"] == 0
+    source_case = {"expected": output(b"source")}
+    spec = {"source": identity, "case_indices": [0], "pairs": 6, "seed": 24163, "reward_artifact_size": True}
+    with patch.object(transform_cli, "observe", side_effect=lambda case, program, **kw: (
+            source_case["expected"] if program.tree == source_dir else output(b"wrong"), 0.01)):
+        failed = transform_cli.compare_performance([source_case], target, source_dir, recipe, spec)
+    assert failed["status"] == "candidate_mismatch" and failed["bonus"] == 0

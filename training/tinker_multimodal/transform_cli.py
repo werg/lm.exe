@@ -334,6 +334,11 @@ def verify_cases(candidate, cases, public_feedback, performance, identity):
 def fingerprint_source(root, recipe):
     """Prepare a pinned oracle and return its checkout and execution identities."""
     head = {"tree_sha256": repo_snapshot.snapshot(root), "recipe": recipe}
+    if isinstance(recipe, dict) and recipe.get("language") in {"python", "javascript", "ruby"}:
+        program = transform_script.prepare(root, recipe)
+        with Path(program.argv[0]).open("rb") as interpreter:
+            head["runtime_sha256"] = hashlib.file_digest(interpreter, "sha256").hexdigest()
+        return head, program, None
     if isinstance(recipe, dict):
         program = build_native(root, recipe)
         head["binary_sha256"] = hashlib.sha256(program).hexdigest()
@@ -343,6 +348,30 @@ def fingerprint_source(root, recipe):
     with Path(recipe[0]).open("rb") as interpreter:
         head["runtime_sha256"] = hashlib.file_digest(interpreter, "sha256").hexdigest()
     return head, root, recipe
+
+
+def deployed_bytes(program):
+    if isinstance(program, bytes):
+        return len(program)
+    root = program.tree if isinstance(program, transform_script.ScriptTarget) else program
+    total = 0
+    for directory, dirs, names in os.walk(root, followlinks=False):
+        for name in [*dirs, *names]:
+            info = (Path(directory) / name).lstat()
+            if stat.S_ISREG(info.st_mode) or stat.S_ISLNK(info.st_mode):
+                total += info.st_size
+    return total
+
+
+def specialization_bonus(program, candidate, speed_bonus):
+    # Compare like units: the shipped executable, or the whole deployed script project.
+    # Shared system runtimes are outside both archives. Tree size includes the starter.
+    source_bytes, target_bytes = deployed_bytes(program), deployed_bytes(candidate)
+    if not source_bytes:
+        raise VerificationError("empty source deployment")
+    size_bonus = min(0.5, max(0.0, 1.0 - target_bytes / source_bytes))
+    return {"bonus": (speed_bonus + size_bonus) / 2, "speed_bonus": speed_bonus,
+            "size_bonus": size_bonus, "source_deployed_bytes": source_bytes, "target_deployed_bytes": target_bytes}
 
 
 def compare_performance(cases, candidate, root, recipe, specification):
@@ -400,7 +429,10 @@ def compare_performance(cases, candidate, root, recipe, specification):
         summary["median_seconds_saved"] >= 0.001 and summary["faster_pairs"] >= repeats - 1
         for summary in summaries
     )
+    speed_bonus = min(0.5, 1.0 - conservative) if earns_bonus else 0.0
+    reward = (specialization_bonus(program, candidate, speed_bonus) if specification.get("reward_artifact_size")
+              else {"bonus": speed_bonus})
     return {"status": "measured", "measurement": "sandboxed_fresh_process_wall_seconds",
             "cpu": cpu, "host": platform.machine(), "kernel": platform.release(),
-            "bonus": min(0.5, 1.0 - conservative) if earns_bonus else 0.0,
+            **reward,
             "summaries": summaries, "paired_trials": records}
