@@ -24,3 +24,26 @@ Use GNU M4 1.4.21, autom4te 2.72, Bubblewrap, and the repository training enviro
 ```
 
 Compile prompts use real M4sh source and supervise complete portable shell scripts. Apply prompts use the emitted shell residual or pinned M4sugar guest and grade the resulting streams and selected filesystem observations. The Compile grader accepts a standalone shell script and compares it against the native world receipts. Development examples use distinct upstream programs from the same Autoconf release. [Exact snapshots and output artifacts](evidence/artifacts.tar.xz) · [Course receipt](evidence/course.json).
+
+## Stage 5 filesystem extension
+
+The Stage 5 shard adds the upstream generated-child, directory-cleanup, and
+executable-file tests. Native source and frozen-state expansion produce the
+same shell scripts. The first two tests provide four Compile and Apply training
+rows. The executable-file test provides a held Compile prompt and two native
+grading worlds. The wrong-mode control preserves both exits and both streams
+in each world while removing the executable mode from the final file. The
+positive reference passes both worlds and the control passes neither.
+
+The receipt gives the exact snapshot and script sizes, freeze cost, and five
+interleaved native/frozen expansion timings for each fixture. The timings
+include autom4te startup and expansion. Shell execution runs separately.
+The frozen library is smaller than the original static sources. Expansion
+speed varies by fixture and run.
+
+```sh
+PYTHONPATH=training .venv-tinker/bin/python tools/futamura/m4_frozen/stage5.py
+PYTHONPATH=training .venv-tinker/bin/python tools/futamura/m4_frozen/stage5.py --grade candidate.sh
+```
+
+[Stage 5 fragment](../../../runs/inkling-v17-stage5-m4-filesystem/fragment.json) · [Native receipt](../../../runs/inkling-v17-stage5-m4-filesystem/receipt.json)

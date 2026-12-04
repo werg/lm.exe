@@ -1,0 +1,1 @@
+{"eval": "eval.jsonl", "eval_rows": 1, "eval_scope": "AS_EXECUTABLE_P workload held out within the shared M4sh lineage", "lane": "autoconf-m4-frozen-filesystem", "projection_routes": ["F1"], "receipt": "receipt.json", "supervised_projections": ["F1"], "train": "train.jsonl", "train_rows": 4}
