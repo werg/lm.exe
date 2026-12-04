@@ -15,3 +15,15 @@ PYTHONPATH=training .venv-tinker/bin/python tools/transform_curriculum/bulk_port
 ```
 
 The Wave53 export uses the shared valid-result cases for Go-target tasks. It batches private fixture inputs to exercise complete executable boundaries through the normal `TransformRepoEnv`. The reference replay publishes the pinned upstream implementations with only adapters and offline module path adjustments. The default reference set contains one source–target example per qualifying family. `--replay-all` exercises all exported rows. No model or optimizer runs from this collector.
+
+## Native results
+
+| Workload | Programs | Repository pairs | Distinct inputs in panel | Inputs qualified by a pair | Qualified pair–case observations |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| RFC 6902 JSON Patch | 4 | 6 | 108 | 108 | 620 |
+| CSV | 3 | 3 | 8 | 7 | 21 |
+| YAML | 3 | 3 | 373 | 320 | 860 |
+| TOML 1.0 | 4 | 6 | 699 | 699 | 4,077 |
+| Total | 14 | 18 | 1,188 | 1,134 | 5,578 |
+
+Seventeen pairs cross languages and one compares two distinct Go TOML repositories. The suites exercise shared, format-level behavior. Coverage excludes prototype-mutation requests, non-UTF-8 TOML inputs, ambiguous CSV fixtures, and non-JSON YAML results. Fixture conformance does not certify complete specification coverage. The Wave53 tasks cover valid cases only and have no held-out project evaluation. The Go TOML adapters use native typed-value spellings and the Wave52 comparison canonicalizes those spellings, so TOML is currently native evidence only.
