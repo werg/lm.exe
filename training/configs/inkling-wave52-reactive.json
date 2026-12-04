@@ -9,57 +9,27 @@
   "num_every_n_steps": 0,
   "bridge_sources": [
     {
-      "name": "wave52a",
-      "path": "runs/wave52a-reactive/train.jsonl",
-      "required": true
-    },
-    {
-      "name": "wave52b",
-      "path": "runs/wave52b-reactive/train.jsonl",
-      "required": true
-    },
-    {
-      "name": "wave52c",
-      "path": "runs/wave52c-browser-assembled/sft.jsonl",
-      "required": true
-    },
-    {
-      "name": "wave52c_control",
-      "path": "runs/wave52c-control/train.jsonl",
+      "name": "wave52d_balanced_bridge",
+      "path": "runs/curriculum-v17/wave52_balanced_bridge_train.jsonl",
       "required": true
     }
   ],
   "visual_loop_sources": [
     {
-      "name": "wave52c_ui",
-      "path": "runs/wave52c-ui/train.jsonl",
+      "name": "wave52d_balanced_visual",
+      "path": "runs/curriculum-v17/wave52_balanced_vloop_train.jsonl",
       "required": true
     }
   ],
   "sft_sources": [
     {
-      "name": "wave52a",
-      "path": "runs/wave52a-reactive/train.jsonl",
+      "name": "wave52d_balanced_bridge",
+      "path": "runs/curriculum-v17/wave52_balanced_bridge_train.jsonl",
       "required": true
     },
     {
-      "name": "wave52b",
-      "path": "runs/wave52b-reactive/train.jsonl",
-      "required": true
-    },
-    {
-      "name": "wave52c",
-      "path": "runs/wave52c-browser-assembled/sft.jsonl",
-      "required": true
-    },
-    {
-      "name": "wave52c_control",
-      "path": "runs/wave52c-control/train.jsonl",
-      "required": true
-    },
-    {
-      "name": "wave52c_ui",
-      "path": "runs/wave52c-ui/train.jsonl",
+      "name": "wave52d_balanced_visual",
+      "path": "runs/curriculum-v17/wave52_balanced_vloop_train.jsonl",
       "required": true
     }
   ],

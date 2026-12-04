@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render every assembled browser teacher and keep whole trajectories that fit Inkling."""
+"""Keep whole rendered trajectories that fit the Inkling context budget."""
 
 import argparse
 import hashlib
@@ -22,6 +22,8 @@ def main():
         "--model", default="thinkingmachines/Inkling-2-Mini:peft:65536:free"
     )
     parser.add_argument("--max-context", type=int, default=65536)
+    parser.add_argument("--input", default="train.jsonl")
+    parser.add_argument("--output", default="sft.jsonl")
     args = parser.parse_args()
     renderer = get_renderer(
         model_info.get_recommended_renderer_name(args.model), get_tokenizer(args.model)
@@ -38,8 +40,8 @@ def main():
     with lengths.open("a") as log, tempfile.TemporaryDirectory(
         dir=args.directory
     ) as tmp:
-        target = Path(tmp) / "sft.jsonl"
-        with target.open("w") as out, (args.directory / "train.jsonl").open() as rows:
+        target = Path(tmp) / args.output
+        with target.open("w") as out, (args.directory / args.input).open() as rows:
             for line in rows:
                 row = json.loads(line)
                 digest = hashlib.sha256(line.encode()).hexdigest()
