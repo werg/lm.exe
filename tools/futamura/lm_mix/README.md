@@ -1,6 +1,6 @@
 # Self-application in shared lm.pseudo IR
 
-`lm.mix` is an online partial evaluator for a first-order, effect-free subject subset of `lm.pseudo/1`. Its source notation is compiled once with the normal shared IR compiler. Generation and execution then use the shared IR evaluator in separate Bubblewrap workers. All workers receive just one executable module and its explicit arguments. The specialization and execution stages do not load external Scheme interpreters, Similix, the host implementation of the mixer, or other projection artifacts.
+`lm.mix` is an online partial evaluator for a first-order subject subset of `lm.pseudo/1`. Its source notation is compiled once with the normal shared IR compiler. Generation and execution then use the shared IR evaluator in separate Bubblewrap workers. All workers receive just one executable module and its explicit arguments. The specialization and execution stages do not load external Scheme interpreters, Similix, the host implementation of the mixer, or other projection artifacts.
 
 The mixer propagates immutable static JSON data, specializes conditionals, folds a bounded set of primitive operations, and memoizes first-order variants by procedure and static arguments. It emits ordinary shared IR functions and a CommonJS entry. Generated modules carry an `entry` metadata field identifying that entry. A variant removes the bound formals from its signature. An active variant is allocated before its body is processed, so recursive calls refer to the emitted function. The unfolding counter is marked dynamic when the mixer specializes itself to avoid generating a variant for every counter value.
 
@@ -12,7 +12,7 @@ The mixer propagates immutable static JSON data, specializes conditionals, folds
 | F3 continuation | `G` | The interpreter as the inner program | Standalone compiler `C(bindings)` |
 | Compiler application | `C` | Guest definitions and entry | Standalone target `T(args)` |
 
-The verifier reads the pinned upstream cogen Scheme interpreter and guest programs as datums, then mechanically lowers the interpreter's first-order definitions to shared IR. Racket runs the original interpreter independently. The executable port covers the proper-list, symbol, Boolean, and exact bounded integer operations exercised by these guests. Unsupported Scheme primitives surface as errors if reached. The mixer supports local bookkeeping mutations in its own IR and takes immutable bindings. Claims about static data exclude mutable aliases, object identity, foreign effects, arbitrary JS and unsupported Scheme forms.
+The verifier reads the pinned upstream cogen Scheme interpreter and guest programs as datums, then mechanically lowers the interpreter's first-order definitions to shared IR. Racket runs the original interpreter independently. The executable port covers the proper-list, symbol, Boolean, and exact bounded integer operations exercised by these guests. Unsupported Scheme primitives surface as errors if reached. The mixer supports local bookkeeping mutations in its own IR and takes immutable bindings. Static data is immutable JSON. The separate effectful replay exercises mutable dynamic identity and deferred filesystem effects. Arbitrary JS and unsupported Scheme forms remain outside the verified subset.
 
 | Upstream guest | Dynamic inputs | Verified F1/F2/F3 executions | Original IR → target IR | Generic / target IR procedure calls |
 | --- | ---: | ---: | ---: | ---: |
@@ -57,3 +57,7 @@ The reference coverage is two pinned local percent-free fragments and the observ
 [Frozen model interpreter](evidence/pointer-sampled.ir.json) · [Twilio execution receipt](evidence/pointer-observed.json) · [Generated Pointer modules](evidence/pointer-artifacts.tar.xz) · [Original encoder and native observations](../../../docs/grand-pointer-composition.md)
 
 The held GitHub panel restores the same model interpreter and generator on 15 new response references across three complete upstream documents. It checks all 45 resolved schemas and runs the actual documented payloads through an independent native OpenAPI schema validator. The panel and exact stages are published as development-only artifacts. [Held GitHub consumer replay](held/README.md)
+
+## Imperative programs with dynamic filesystem and tape effects
+
+The Brainfuck panel uses the self-applied mixer to bind real OSS guest source and bracket tables while retaining a caller-owned mutable tape and actual filesystem I/O. All three projections agree with the native interpreter across 24 target executions. Staging controls reject a static tape and distinguish an unchanged return value from a missing output file. [Effectful replay, receipts, and artifact limits](effect/README.md)

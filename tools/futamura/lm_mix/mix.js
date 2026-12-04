@@ -24,9 +24,9 @@ function nameTable(body, index) {
       : nameTable(body, index + 1);
 }
 
-function closedArguments(args) {
-  for (const arg of args) {
-    if (!known(arg)) return false;
+function closedArguments(args, params) {
+  for (let i = 0; i < args.length; i++) {
+    if (!known(args[i]) || (i < params.length && params[i].dynamic === true)) return false;
   }
   return true;
 }
@@ -116,7 +116,7 @@ function project(ctx, expr, env, unfold) {
     if (callee.op === 'get' && own(ctx.functions, callee.name)) {
       const fn = ctx.functions[callee.name];
       if (args.length !== fn.params.length) throw 'unsupported procedure arity: ' + callee.name;
-      if (unfold > 0 && closedArguments(args) && fn.body.body.length === 1 && fn.body.body[0].op === 'return') {
+      if (unfold > 0 && closedArguments(args, fn.params) && fn.body.body.length === 1 && fn.body.body[0].op === 'return') {
         const folded = project(ctx, fn.body.body[0].value, argumentEnvironment(fn.params, args), unfold - 1);
         if (known(folded)) return folded;
       }
@@ -151,7 +151,7 @@ function project(ctx, expr, env, unfold) {
         return constant(values);
       }
     }
-    if (closedArguments(args) && callee.op === 'member' && known(callee.property)) {
+    if (closedArguments(args, []) && callee.op === 'member' && known(callee.property)) {
       const name = value(callee.property);
       const receiver = callee.object;
       if (receiver.op === 'get' && receiver.name === 'Array' && name === 'isArray') {
@@ -267,6 +267,22 @@ function statement(ctx, node, env) {
     }
     return bindings.length ? {...node, bindings} : null;
   }
+  if (node.op === 'switch') {
+    const next = {...env};
+    const discriminant = project(ctx, node.discriminant, env, 200);
+    const cases = [];
+    for (const clause of node.cases) {
+      const test = project(ctx, clause.test, next, 200);
+      const body = [];
+      for (const child of clause.body) {
+        if (child.op === 'declare') throw 'unsupported declaration directly inside switch clause';
+        const residual = statement(ctx, child, next);
+        if (residual !== null) body.push(residual);
+      }
+      cases.push({test, body});
+    }
+    return {...node, discriminant, cases};
+  }
   if (node.op === 'for') {
     const next = {...env};
     const init = statement(ctx, node.init, next);
@@ -317,6 +333,7 @@ function fromBindings(params, bindings) {
   let bound = 0;
   for (const param of params) {
     if (own(bindings, param.name)) {
+      if (param.dynamic === true) throw 'cannot statically bind runtime parameter: ' + param.name;
       args.push(constant(bindings[param.name]));
       bound++;
     } else args.push(get(param.name));

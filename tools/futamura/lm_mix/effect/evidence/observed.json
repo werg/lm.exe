@@ -1,0 +1,383 @@
+{
+  "upstream": {
+    "emctague": {
+      "url": "https://github.com/emctague/brainfuck-code",
+      "commit": "908553704f6fef8a23a6f1017005927946d491fe",
+      "notice": "LICENSE"
+    },
+    "pablojorge": {
+      "url": "https://github.com/pablojorge/brainfuck",
+      "commit": "153924714ae5e569ec39dcf0c0a5b5ae33600cc6",
+      "notice": "LICENSE.md"
+    }
+  },
+  "interpreter": {
+    "path": "brainfuck.js",
+    "sha256": "ebd5604eb230e4f150aa5366de02c2cb09552ca1a823567e408e35f1db9cb31e"
+  },
+  "runtime": "v22.22.1",
+  "modules": {
+    "f2-compiler": {
+      "bytes": 96715,
+      "sha256": "e63408797a3c24d6c3b2cf40fcb35af5891d10c877898d48a6bdf3f15f59db27",
+      "elapsed_ms": 334.571457,
+      "calls": 12725
+    },
+    "f3-generator": {
+      "bytes": 200242,
+      "sha256": "658bffd1411e036498758f98d88603b73f26a45fe369e5d7dbf922b4523ff2fb",
+      "elapsed_ms": 1048.298043,
+      "calls": 15709
+    },
+    "f3-compiler": {
+      "bytes": 96715,
+      "sha256": "e63408797a3c24d6c3b2cf40fcb35af5891d10c877898d48a6bdf3f15f59db27",
+      "elapsed_ms": 410.159394,
+      "calls": 12701
+    },
+    "666-f1": {
+      "bytes": 6622,
+      "sha256": "0a54f5fd7fca201644494a5804719601846dc3492982488b34af81d9072c983f",
+      "elapsed_ms": 52.14369899999997,
+      "calls": 779
+    },
+    "666-f2": {
+      "bytes": 6622,
+      "sha256": "0a54f5fd7fca201644494a5804719601846dc3492982488b34af81d9072c983f",
+      "elapsed_ms": 58.07159300000001,
+      "calls": 771
+    },
+    "666-f3": {
+      "bytes": 6622,
+      "sha256": "0a54f5fd7fca201644494a5804719601846dc3492982488b34af81d9072c983f",
+      "elapsed_ms": 66.47197299999999,
+      "calls": 771
+    },
+    "cat-f1": {
+      "bytes": 6677,
+      "sha256": "8383cfbe68b840f960a8e6db34ea74798682ceb8179c5accfe9533916eccb8f3",
+      "elapsed_ms": 45.58675899999997,
+      "calls": 779
+    },
+    "cat-f2": {
+      "bytes": 6677,
+      "sha256": "8383cfbe68b840f960a8e6db34ea74798682ceb8179c5accfe9533916eccb8f3",
+      "elapsed_ms": 57.255402000000004,
+      "calls": 771
+    },
+    "cat-f3": {
+      "bytes": 6677,
+      "sha256": "8383cfbe68b840f960a8e6db34ea74798682ceb8179c5accfe9533916eccb8f3",
+      "elapsed_ms": 65.69609699999998,
+      "calls": 771
+    }
+  },
+  "subjects": {
+    "666": {
+      "repo": "pablojorge",
+      "guest": "programs/666.bf",
+      "source_sha256": "f129c8bea2645a81302cb09f352dba284bb08e7cebe327bef5e8cacf5a25646e",
+      "generic": [
+        {
+          "elapsed_ms": 16.174938999999995,
+          "calls": 180
+        },
+        {
+          "elapsed_ms": 3.880753000000027,
+          "calls": 195
+        },
+        {
+          "elapsed_ms": 5.167036999999993,
+          "calls": 180
+        },
+        {
+          "elapsed_ms": 5.219691999999952,
+          "calls": 225
+        }
+      ],
+      "routes": {
+        "f1": [
+          {
+            "elapsed_ms": 14.280504999999977,
+            "calls": 180
+          },
+          {
+            "elapsed_ms": 3.609183999999999,
+            "calls": 195
+          },
+          {
+            "elapsed_ms": 4.572938000000022,
+            "calls": 180
+          },
+          {
+            "elapsed_ms": 3.3773680000000468,
+            "calls": 225
+          }
+        ],
+        "f2": [
+          {
+            "elapsed_ms": 18.494256000000007,
+            "calls": 180
+          },
+          {
+            "elapsed_ms": 6.495226000000002,
+            "calls": 195
+          },
+          {
+            "elapsed_ms": 6.75634100000002,
+            "calls": 180
+          },
+          {
+            "elapsed_ms": 5.083100999999999,
+            "calls": 225
+          }
+        ],
+        "f3": [
+          {
+            "elapsed_ms": 22.069804999999974,
+            "calls": 180
+          },
+          {
+            "elapsed_ms": 9.910376999999983,
+            "calls": 195
+          },
+          {
+            "elapsed_ms": 6.192183,
+            "calls": 180
+          },
+          {
+            "elapsed_ms": 14.426640999999961,
+            "calls": 225
+          }
+        ]
+      },
+      "inputs": [
+        [
+          "",
+          {}
+        ],
+        [
+          "unused",
+          {
+            "1": 1
+          }
+        ],
+        [
+          "ignored",
+          {
+            "0": 2
+          }
+        ],
+        [
+          "\n",
+          {
+            "0": 1,
+            "1": 3,
+            "5": 31
+          }
+        ]
+      ],
+      "expected": [
+        {
+          "result": "666\n",
+          "tape": {
+            "0": 54,
+            "1": 10
+          },
+          "files": {
+            "stdin.txt": "",
+            "stdout.txt": "NjY2Cg=="
+          }
+        },
+        {
+          "result": "<<<\n",
+          "tape": {
+            "0": 60,
+            "1": 10
+          },
+          "files": {
+            "stdin.txt": "dW51c2Vk",
+            "stdout.txt": "PDw8Cg=="
+          }
+        },
+        {
+          "result": "888\n",
+          "tape": {
+            "0": 56,
+            "1": 10
+          },
+          "files": {
+            "stdin.txt": "aWdub3JlZA==",
+            "stdout.txt": "ODg4Cg=="
+          }
+        },
+        {
+          "result": "III\n",
+          "tape": {
+            "0": 73,
+            "1": 10,
+            "5": 31
+          },
+          "files": {
+            "stdin.txt": "Cg==",
+            "stdout.txt": "SUlJCg=="
+          }
+        }
+      ],
+      "targets_byte_identical": true,
+      "omitted_write_rejected": 4,
+      "early_io_rejected": true,
+      "static_tape_rejected_routes": 3
+    },
+    "cat": {
+      "repo": "emctague",
+      "guest": "cat.bf",
+      "source_sha256": "6ba85b4f8144edba2cd05360b0af2523f8f4376ea1cb8bd28aaefeffd44a33c9",
+      "generic": [
+        {
+          "elapsed_ms": 13.946701999999988,
+          "calls": 74
+        },
+        {
+          "elapsed_ms": 1.6532259999999894,
+          "calls": 8
+        },
+        {
+          "elapsed_ms": 1.650574000000006,
+          "calls": 11
+        },
+        {
+          "elapsed_ms": 2.513750000000016,
+          "calls": 23
+        }
+      ],
+      "routes": {
+        "f1": [
+          {
+            "elapsed_ms": 13.722267999999985,
+            "calls": 74
+          },
+          {
+            "elapsed_ms": 1.488808000000006,
+            "calls": 8
+          },
+          {
+            "elapsed_ms": 1.4970180000000255,
+            "calls": 11
+          },
+          {
+            "elapsed_ms": 3.518509999999992,
+            "calls": 23
+          }
+        ],
+        "f2": [
+          {
+            "elapsed_ms": 17.037847,
+            "calls": 74
+          },
+          {
+            "elapsed_ms": 3.908848999999975,
+            "calls": 8
+          },
+          {
+            "elapsed_ms": 2.3113559999999893,
+            "calls": 11
+          },
+          {
+            "elapsed_ms": 8.464892999999961,
+            "calls": 23
+          }
+        ],
+        "f3": [
+          {
+            "elapsed_ms": 15.837992999999983,
+            "calls": 74
+          },
+          {
+            "elapsed_ms": 2.4886660000000234,
+            "calls": 8
+          },
+          {
+            "elapsed_ms": 2.3890949999999975,
+            "calls": 11
+          },
+          {
+            "elapsed_ms": 3.30865799999998,
+            "calls": 23
+          }
+        ]
+      },
+      "inputs": [
+        [
+          "The initial log entry\n",
+          {}
+        ],
+        [
+          "",
+          {}
+        ],
+        [
+          "A\u0000B",
+          {
+            "7": 42
+          }
+        ],
+        [
+          "café\n",
+          {
+            "1": 19
+          }
+        ]
+      ],
+      "expected": [
+        {
+          "result": "The initial log entry\n\u0000",
+          "tape": {
+            "0": 0
+          },
+          "files": {
+            "stdin.txt": "VGhlIGluaXRpYWwgbG9nIGVudHJ5Cg==",
+            "stdout.txt": "VGhlIGluaXRpYWwgbG9nIGVudHJ5CgA="
+          }
+        },
+        {
+          "result": "\u0000",
+          "tape": {
+            "0": 0
+          },
+          "files": {
+            "stdin.txt": "",
+            "stdout.txt": "AA=="
+          }
+        },
+        {
+          "result": "A\u0000",
+          "tape": {
+            "0": 0,
+            "7": 42
+          },
+          "files": {
+            "stdin.txt": "QQBC",
+            "stdout.txt": "QQA="
+          }
+        },
+        {
+          "result": "café\n\u0000",
+          "tape": {
+            "0": 0,
+            "1": 19
+          },
+          "files": {
+            "stdin.txt": "Y2Fmw6kK",
+            "stdout.txt": "Y2Fmw6kKAA=="
+          }
+        }
+      ],
+      "targets_byte_identical": true,
+      "omitted_write_rejected": 4,
+      "early_io_rejected": true,
+      "static_tape_rejected_routes": 3
+    }
+  },
+  "compilers_byte_identical": true
+}
