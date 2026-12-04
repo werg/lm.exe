@@ -102,8 +102,8 @@ finally:
         )
 
 
-def child_pipes(repo, spec):
-    entry = "pexpect/popen_spawn.py"
+def child_pipes(repo, spec, *, package=None):
+    entry = "plumbum/machines/local.py" if package else "pexpect/popen_spawn.py"
     source = git(repo, "show", spec["commit"] + ":" + entry).decode()
     driver = r"""
 from pexpect.popen_spawn import PopenSpawn
@@ -130,6 +130,28 @@ finally:
         child.proc.kill()
         child.proc.wait()
 """
+    if package:
+        if (package / entry).read_text() != source:
+            raise ValueError("the Plumbum build does not match the pinned source")
+        driver = r"""
+import json, sys
+from plumbum import local
+from subprocess import PIPE
+
+argv, values = json.loads(sys.argv[1])
+replies = []
+with local[argv[0]].popen(argv[1:], stdin=PIPE, stdout=PIPE, stderr=PIPE) as child:
+    for value in values:
+        child.stdin.write((value + '\n').encode())
+        child.stdin.flush()
+        replies.append(child.stdout.readline().decode())
+    child.stdin.close()
+    status = child.wait(timeout=4)
+    if child.stderr.read():
+        raise ValueError("unexpected child stderr")
+print(json.dumps([replies, status]))
+"""
+    opener = "Plumbum local command's popen" if package else "PopenSpawn"
     for plan in spec["inputs"]:
         argv = [shutil.which(plan["cmd"][0]), *plan["cmd"][1:]]
         if argv[0] is None:
@@ -138,7 +160,7 @@ finally:
         got, status = json.loads(
             subprocess.check_output(
                 [sys.executable, "-c", driver, json.dumps([argv, lines])],
-                cwd=repo,
+                cwd=package or repo,
                 timeout=10,
             )
         )
@@ -171,7 +193,7 @@ finally:
             trace,
             {"allowedProcesses": [command]},
             EMPTY,
-            "Use PopenSpawn to send one line at a time to the supplied child, reading its transformed line after every write. Close input and reap the child after the last line. Return the observed lines.",
+            f"Use {opener} to send one line at a time to the supplied child, reading its transformed line after every write. Close input and reap the child after the last line. Return the observed lines.",
             {"argv": argv, "lines": lines},
             got,
         )
@@ -266,6 +288,53 @@ else:
                 {"path": path.name, "attempts": len(results)},
                 results,
             )
+
+
+def command_wrapper(repo, spec):
+    entry = "src/sh/__init__.py"
+    source = git(repo, "show", spec["commit"] + ":" + entry).decode()
+    driver = r"""
+import json, sys
+from sh import Command
+
+name, args, data = json.loads(sys.argv[1])
+result = Command(name)(
+    *args, _in=data.encode(), _return_cmd=True, _tty_out=False,
+    _ok_code=(0, 1, 2), _env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"},
+)
+print(json.dumps([result.exit_code, result.stdout.decode(), result.stderr.decode()]))
+"""
+    for command, args, data, expected in spec["inputs"]:
+        value = json.loads(
+            subprocess.check_output(
+                [sys.executable, "-c", driver, json.dumps([command, args, data])],
+                cwd=repo,
+                env={**native.os.environ, "PYTHONPATH": str(repo / "src")},
+                timeout=20,
+            )
+        )
+        if value[:2] != expected or value[2]:
+            raise ValueError(
+                f"{command}: native command output differs from the documented transform"
+            )
+        params = {
+            "cmd": command,
+            "argv": args,
+            "stdin": data,
+            "env": {"LC_ALL": "C"},
+        }
+        result = dict(zip(("exitCode", "stdout", "stderr"), value, strict=True))
+        yield make_row(
+            spec,
+            entry,
+            {entry: source},
+            [call("proc.exec", params, {**result, "handledBy": "host"})],
+            {"allowedProcesses": [params]},
+            EMPTY,
+            "Execute this invocation through sh.Command. Feed the supplied stdin and return the exit code, stdout, and stderr.",
+            params,
+            result,
+        )
 
 
 def retry_clock(repo, spec):
@@ -397,6 +466,7 @@ def main():
     parser.add_argument(
         "--out", type=Path, default=Path("runs/wave52d-native-reactive")
     )
+    parser.add_argument("--plumbum-package", type=Path)
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     root = args.out.parent
@@ -416,6 +486,7 @@ def main():
     collectors = {
         "cache_client": cache_client,
         "child_pipes": child_pipes,
+        "command_wrapper": command_wrapper,
         "lock_file": lock_file,
         "retry_clock": retry_clock,
     }
@@ -452,6 +523,12 @@ def main():
                         .splitlines()
                     )
                     candidates = native.attributes(repo, paths, spec)
+                elif spec["track"] == "local_command_pipes":
+                    if args.plumbum_package is None:
+                        raise ValueError(
+                            "provide the pinned Plumbum build with --plumbum-package"
+                        )
+                    candidates = child_pipes(repo, spec, package=args.plumbum_package)
                 else:
                     candidates = collectors[spec["track"]](repo, spec)
                 for row in candidates:

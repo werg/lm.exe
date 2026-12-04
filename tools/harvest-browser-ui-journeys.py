@@ -76,11 +76,17 @@ def record(job):
             screenshots_dir=outdir / "screenshots",
             verify_replay=True,
         )
+        files = dict(source["files"])
+        for url, path in spec.get("assetAliases", {}).items():
+            if url.startswith("/") and not url.startswith("//") and path in files:
+                alias = url.removeprefix("/")
+                if ".." in Path(alias).parts or ("?" in alias or "#" in alias):
+                    continue
+                files.setdefault(alias, files[path])
         if mode == "drive":
             return record_browser_ui_episode(
-                workspace_files=source["files"], actions=actions, **kwargs
+                workspace_files=files, actions=actions, **kwargs
             )
-        files = source["files"]
         action = spec.get("ui", {}).get("brokenAction")
         if action is None:
             action_names = (
@@ -92,7 +98,7 @@ def record(job):
         blocked = {
             "fill": ["input"],
             "press": ["keydown", "keypress", "keyup", "change", "submit"],
-            "click": ["click", "submit"],
+            "click": ["pointerup", "mouseup", "click", "submit"],
         }[action["name"]]
         selector = action["arguments"]["selector"]
         html = files[spec["entry"]]

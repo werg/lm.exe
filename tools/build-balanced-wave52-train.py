@@ -33,16 +33,6 @@ LEGACY = (
     "wave52c-ui",
 )
 NEW = ("wave52d-browser-rich", "wave52d-native-reactive", "wave52d-ui-control")
-FAMILY_CAPS = {
-    "protobuf": 12,
-    "kconfig": 12,
-    "sqlite_migration": 12,
-    "calculator": 8,
-    "tic_tac_toe": 8,
-    "todo": 18,
-    "scpi": 12,
-    "mujoco": 18,
-}
 PROTECTED = {"protobuf", "kconfig", "calculator", "tic_tac_toe", "scpi"}
 
 
@@ -88,29 +78,33 @@ class Candidate:
             dest.write(stream.readline())
 
 
-def choose(candidates, max_per_repo):
-    counts = Counter()
-    for item in candidates:
-        counts.update(item.signatures)
-    groups = defaultdict(list)
-    for item in candidates:
-        score = sum(1 / counts[key] for key in item.signatures)
-        groups[item.family].append((-score, item.rank, item))
-    pending = {group: iter(sorted(items)) for group, items in groups.items()}
-    repos = Counter()
+def choose(candidates):
+    counts = Counter(key for item in candidates for key in item.signatures)
     selected = defaultdict(list)
-    while pending:
-        for group in list(sorted(pending)):
-            for _, _, item in pending[group]:
-                if repos[item.repo] < max_per_repo and len(
-                    selected[group]
-                ) < FAMILY_CAPS.get(group, max_per_repo):
-                    selected[group].append(item)
-                    repos[item.repo] += 1
-                    break
-            else:
-                del pending[group]
-    # Enforce the share after lineage filtering and caps, even on a small input.
+    protected = defaultdict(list)
+    for item in candidates:
+        if item.family in PROTECTED:
+            score = sum(1 / counts[key] for key in item.signatures)
+            protected[item.family].append((-score, item.rank, item))
+        else:
+            selected[item.family].append(item)
+
+    # Keep the qualified long tail. Add a share of the repetitive legacy groups
+    # that grows with it, so they cannot occupy a majority of the pool.
+    remaining = sum(map(len, selected.values()))
+    ranked = {group: iter(sorted(items)) for group, items in protected.items()}
+    while ranked and remaining:
+        for group in sorted(ranked):
+            if not remaining:
+                break
+            item = next(ranked[group], None)
+            if item is None:
+                del ranked[group]
+                continue
+            selected[group].append(item[2])
+            remaining -= 1
+
+    # Apply the brief's per-family limit after selection, even on a small input.
     total = sum(map(len, selected.values()))
     while total:
         group = max(PROTECTED, key=lambda group: (len(selected[group]), group))
@@ -210,9 +204,7 @@ def build(runs, out):
             "invalid": errors,
         }
         for target in ("bridge", "vloop"):
-            selected = choose(
-                candidates[target], max_per_repo=12 if target == "bridge" else 8
-            )
+            selected = choose(candidates[target])
             if not selected:
                 raise ValueError(f"empty {target} training mix")
             with (staging / f"{target}_train.jsonl").open("wb") as dest:
