@@ -29,4 +29,4 @@ The 12 train rows passed the normal Stage17 JSON verifier with their own impleme
 PYTHONPATH=training .venv-tinker/bin/python tools/transform_curriculum/mustache/sampled_component_apply.py
 ```
 
-The Apply exporter uses the aggregate audit receipt in its output directory and the byte-for-byte archived sampled file. It writes the train shard, receipt and interpreter registry fragment alongside the audit.
+The Apply exporter uses the aggregate audit receipt and the byte-for-byte archived sampled file. It reads the pinned Hogan and workload objects from the local Mustache course checkouts and writes the train shard, receipt and interpreter registry fragment alongside the audit.

@@ -9,6 +9,7 @@ from suite import ROOT, blob, dump, ref, samples, save, sha
 
 
 ARCHIVE = Path(__file__).with_name("sampled_component.hogan.py.gz")
+AUDIT = Path(__file__).with_name("sampled_component.observed.json")
 GROUPS = ("comments", "delimiters", "interpolation", "inverted", "partials", "sections")
 BASE = "mustache-course/sampled-component/"
 INVENTORY = "native-sampled-hogan-artifact-apply"
@@ -77,7 +78,8 @@ def export(directory, origin):
     from tinker_cookbook import model_info, renderers, tokenizer_utils
     from tinker_js.multimodal_stage17 import build_multimodal_sft_datums, dispatch_unified_verifier
 
-    audit = json.loads((directory / "observed.json").read_bytes())
+    local_audit = directory / "observed.json"
+    audit = json.loads((local_audit if local_audit.exists() else AUDIT).read_bytes())
     original = blob("hogan.js", "lib/compiler.js")
     sampled = gzip.decompress(origin.read_bytes()) if origin.suffix == ".gz" else origin.read_bytes()
     if sha(sampled) != MODULE_SHA or sha(original) != audit["source"]["sha256"]:
