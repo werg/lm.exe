@@ -182,7 +182,7 @@ def final_world_digest(world, case, *, manifest_out=None):
     return repo_snapshot.snapshot(world, semantic_digests=semantic, manifest_out=manifest_out)
 
 
-def observe(case, program, *, runtime=None, cpu=None, manifest_out=None):
+def observe(case, program, *, runtime=None, cpu=None, manifest_out=None, world_observer=None):
     """Observe the CLI streams and the complete final fixture tree on this invocation."""
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -230,6 +230,8 @@ def observe(case, program, *, runtime=None, cpu=None, manifest_out=None):
                     raise VerificationError("unsupported final filesystem node")
         observation = {"exit": status, "stdout": base64.b64encode(stdout).decode(),
                        "stderr": base64.b64encode(stderr).decode(), "world_sha256": final_world_digest(world, case, manifest_out=manifest_out)}
+        if world_observer is not None:
+            world_observer(world)
         return observation, elapsed
 
 

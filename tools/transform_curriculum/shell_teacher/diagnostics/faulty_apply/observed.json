@@ -1,0 +1,273 @@
+{
+  "archive_sha256": "ee0e18463fa96a72a6af75d0a78d3228c6315cfe31223d85175b50fb1a39e0c5",
+  "context_window": 24576,
+  "evidence": {
+    "mawk": {
+      "campaign": {
+        "corrected_artifact_id": "sha256:edde65cb1dee22693d08514cc780362a1391dd7ecfee0d5ed52e2578d5602517",
+        "corrected_passed": true,
+        "sample_checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+        "sample_model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+        "sample_passed": false,
+        "sample_submitted": false
+      },
+      "historical_row_sha256": "651ab7f33661a3fd0d4e23f72bb98c8a6b788ad196fe8bcde54ef4174ec7ed30",
+      "launch_identity": {
+        "corrected": {
+          "binary_sha256": "22103ff2986f749020ef1a8d1628bb25a1741a55230f51662b5132776b5e2212"
+        },
+        "faulty": {
+          "binary_sha256": "aa2d168d264136330c79333ed0848d1f81156e65074a3588eea191b4522487a6"
+        }
+      },
+      "provenance": [
+        {
+          "license": "GPL-2.0-or-later",
+          "repo": "ThomasDickey/mawk-snapshots",
+          "revision": "cbefe06ea693a204ebf73f5fe0e1259326339265"
+        }
+      ],
+      "session": "753add47c6343963b779",
+      "source": {
+        "license": "GPL-2.0-or-later",
+        "repo": "ThomasDickey/mawk-snapshots",
+        "revision": "cbefe06ea693a204ebf73f5fe0e1259326339265"
+      },
+      "target_contract": {
+        "build_cmd": [
+          "/usr/bin/cc",
+          "-O2",
+          "-static",
+          "main.c",
+          "-o",
+          "/out/program"
+        ],
+        "entry": "main.c",
+        "language": "c",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        }
+      },
+      "target_tree_sha256": {
+        "corrected": "74d5469647963362208a064bc3d428e2826afa2b5df974c62caf15ae032996a6",
+        "faulty": "5cfda1a43f32feef4c93172fca36d5d1f9a5e33c27db846d549a1a1293147150"
+      }
+    },
+    "mustache": {
+      "campaign": {
+        "corrected_artifact_id": "sha256:eb62eefdd38ae04bd6f192945789026f07d08ca5e9fcd4e89f25b9b8604bd5f7",
+        "corrected_passed": true,
+        "sample_checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+        "sample_model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+        "sample_passed": false,
+        "sample_submitted": false
+      },
+      "historical_row_sha256": "44844705dfc85f547a7b907d4ba1b132ab191c4dd1c4f102e077263c462f6058",
+      "launch_identity": {
+        "corrected": {
+          "runtime_sha256": "52d6795c7ca5fb04103a66017cf9fb0cfc211911794165ab56b22f6a999a6cf9",
+          "runtime_version": "ruby 3.4.13 (2026-11-19 revision 48857d6f2e) +PRISM [x86_64-linux]"
+        },
+        "faulty": {
+          "runtime_sha256": "52d6795c7ca5fb04103a66017cf9fb0cfc211911794165ab56b22f6a999a6cf9",
+          "runtime_version": "ruby 3.4.13 (2026-11-19 revision 48857d6f2e) +PRISM [x86_64-linux]"
+        }
+      },
+      "provenance": [
+        {
+          "license": "MIT",
+          "repo": "https://github.com/janl/mustache.js",
+          "revision": "972fd2b27a036888acfcb60d6119317744fac7ee"
+        },
+        {
+          "license": "MIT",
+          "repo": "https://github.com/mustache/spec",
+          "revision": "e8ec001db7f594521e773c34866aca2b5d6b0037"
+        },
+        {
+          "license": "MIT",
+          "repo": "https://github.com/mustache/mustache",
+          "revision": "b015f866942a6eb45ce4d34009f2ba6ff16ce4c1"
+        }
+      ],
+      "session": "f834b2e4237cd3df4aa6",
+      "source": {
+        "license": "MIT",
+        "repo": "https://github.com/janl/mustache.js",
+        "revision": "972fd2b27a036888acfcb60d6119317744fac7ee"
+      },
+      "target_contract": {
+        "build_cmd": [],
+        "entry": "main.rb",
+        "language": "ruby",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        }
+      },
+      "target_tree_sha256": {
+        "corrected": "0daac1a2d72a89e817c0858e77490ab615218578e24f97dc36609df16095beaa",
+        "faulty": "320807c42071e762e36694b873b5daef9208369fda0436cfcfd4b1c8045033d0"
+      }
+    }
+  },
+  "normalization": "Use UTF-8 strings and exact file bytes, stdout and stderr including all whitespace. Report permission bits in four octal digits, omitting only the filesystem type bits already represented by kind. The sandbox paths /target and /world are literal. Ignore inode numbers, timestamps, owners, elapsed time, and host paths outside the sandbox.",
+  "paired_queries": 3,
+  "pairs": {
+    "faulty-port-native-apply/mawk/0": {
+      "corrected_oracle_mismatch": [],
+      "faulty_oracle_mismatch": [
+        "stdout"
+      ],
+      "outcome_relation": "disagreement",
+      "rows": {
+        "corrected": {
+          "answer_sha256": "7c8a613c34ec1d11149013b04e75a73f7e4f955c7217821d76568260bc32ed53",
+          "changed_exit_passed": false,
+          "changed_world_file_rejected": false,
+          "context_tokens": 1372,
+          "exception": null,
+          "exit": 0,
+          "input_sha256": "86ce245d68ee06ed95df2d323dcf5e1e9939bc3cbb0372a3f478063113f171e8",
+          "own_passed": true,
+          "raw_observation_sha256": "8dd88ca9d26aa69607f297267f8bccbcc83d83aa7b006356ed60fd3cffccec85",
+          "row_id": "faulty-port-native-apply/mawk/0/corrected",
+          "swapped_passed": false,
+          "world_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "faulty": {
+          "answer_sha256": "457322c66f150a7377d6f3801b2c7b1a0758fee010c7ecd49ba2c39872c5fed8",
+          "changed_exit_passed": false,
+          "changed_world_file_rejected": false,
+          "context_tokens": 1689,
+          "exception": null,
+          "exit": 0,
+          "input_sha256": "86ce245d68ee06ed95df2d323dcf5e1e9939bc3cbb0372a3f478063113f171e8",
+          "own_passed": true,
+          "raw_observation_sha256": "180efb2cd0e7533b676c292de0cd2fdacd6952ba4de0667912d4b212de34b1d6",
+          "row_id": "faulty-port-native-apply/mawk/0/faulty",
+          "swapped_passed": false,
+          "world_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      }
+    },
+    "faulty-port-native-apply/mawk/1": {
+      "corrected_oracle_mismatch": [],
+      "faulty_oracle_mismatch": [],
+      "outcome_relation": "agreement",
+      "rows": {
+        "corrected": {
+          "answer_sha256": "f432c2a23c72c91c1b9b366bff58314a3a38d8e1abb46456bd3dbeb21aa3d4c6",
+          "changed_exit_passed": false,
+          "changed_world_file_rejected": false,
+          "context_tokens": 1512,
+          "exception": null,
+          "exit": 0,
+          "input_sha256": "eecbb70fc285e4c98d441b28c32fdb02ba21e425849698baa630095cc9f74776",
+          "own_passed": true,
+          "raw_observation_sha256": "7a8b937d94da5cd7c62b0ef453578c5c2aaefd32c3376e1165227eb896c611ac",
+          "row_id": "faulty-port-native-apply/mawk/1/corrected",
+          "swapped_passed": true,
+          "world_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        },
+        "faulty": {
+          "answer_sha256": "f432c2a23c72c91c1b9b366bff58314a3a38d8e1abb46456bd3dbeb21aa3d4c6",
+          "changed_exit_passed": false,
+          "changed_world_file_rejected": false,
+          "context_tokens": 1809,
+          "exception": null,
+          "exit": 0,
+          "input_sha256": "eecbb70fc285e4c98d441b28c32fdb02ba21e425849698baa630095cc9f74776",
+          "own_passed": true,
+          "raw_observation_sha256": "7a8b937d94da5cd7c62b0ef453578c5c2aaefd32c3376e1165227eb896c611ac",
+          "row_id": "faulty-port-native-apply/mawk/1/faulty",
+          "swapped_passed": true,
+          "world_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+        }
+      }
+    },
+    "faulty-port-native-apply/mustache/0": {
+      "corrected_oracle_mismatch": [],
+      "faulty_oracle_mismatch": [
+        "exit",
+        "stderr",
+        "world_sha256"
+      ],
+      "outcome_relation": "disagreement",
+      "rows": {
+        "corrected": {
+          "answer_sha256": "c66c5f0b45dcb6ddfecebdae9d5747d527271e23e71e497a6ea17520e7ae741c",
+          "changed_exit_passed": false,
+          "changed_world_file_rejected": true,
+          "context_tokens": 4764,
+          "exception": null,
+          "exit": 0,
+          "input_sha256": "dfcd80da883052727b0e138da7fb88d52eef80d98c7bea74e803397e3bd2c462",
+          "own_passed": true,
+          "raw_observation_sha256": "92ea5b901618732d0da9a1a0ba0c44402cc75dd339ca1a0c0434254af305eba2",
+          "row_id": "faulty-port-native-apply/mustache/0/corrected",
+          "swapped_passed": false,
+          "world_sha256": "9a51bc96e19e5c7e710bb88c0c6b2bfb26892244ae04817672e3ecf9621163a8"
+        },
+        "faulty": {
+          "answer_sha256": "328c979c81bbbeefb0d41bafac2db4dd98f632069d74cace1b59062c635e5623",
+          "changed_exit_passed": false,
+          "changed_world_file_rejected": true,
+          "context_tokens": 5075,
+          "exception": "NameError",
+          "exit": 1,
+          "input_sha256": "dfcd80da883052727b0e138da7fb88d52eef80d98c7bea74e803397e3bd2c462",
+          "own_passed": true,
+          "raw_observation_sha256": "de6f124755b5a087e44fc698d3b00b2c35d625ed5f2fca2a508c1aa2a9a9abbb",
+          "row_id": "faulty-port-native-apply/mustache/0/faulty",
+          "swapped_passed": false,
+          "world_sha256": "54883dfa690115fcd0d6575e9430233d7c8dccfcf84b250b468e6c4b4be4784a"
+        }
+      }
+    }
+  },
+  "renderer_model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "replays_per_artifact_fixture": 2,
+  "rows": 6,
+  "split": "train",
+  "supporting_notices": [
+    {
+      "license": "GPL-2.0-or-later",
+      "path": "COPYING",
+      "repo": "ThomasDickey/mawk-snapshots",
+      "revision": "cbefe06ea693a204ebf73f5fe0e1259326339265",
+      "runs_copy": "faulty-apply/notices/edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6",
+      "sha256": "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "https://github.com/janl/mustache.js",
+      "revision": "972fd2b27a036888acfcb60d6119317744fac7ee",
+      "runs_copy": "faulty-apply/notices/e60b280838180a70cbb4b934f825c8119cdcf8912259ff4c6da20b284231c832",
+      "sha256": "e60b280838180a70cbb4b934f825c8119cdcf8912259ff4c6da20b284231c832"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "https://github.com/mustache/spec",
+      "revision": "e8ec001db7f594521e773c34866aca2b5d6b0037",
+      "runs_copy": "faulty-apply/notices/c88803846063bced3d18099a88a5896c2e4279e65a879655367d58f6836e7617",
+      "sha256": "c88803846063bced3d18099a88a5896c2e4279e65a879655367d58f6836e7617"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "https://github.com/mustache/mustache",
+      "revision": "b015f866942a6eb45ce4d34009f2ba6ff16ce4c1",
+      "runs_copy": "faulty-apply/notices/95cc7738561546e511631983f4d4d8e6fccad9350e0bbc6cf48859d025f23b89",
+      "sha256": "95cc7738561546e511631983f4d4d8e6fccad9350e0bbc6cf48859d025f23b89"
+    }
+  ],
+  "train_sha256": "55fa68f3f875354729cb1a3237090d9e74c5ec422975941689902b33386f7195"
+}
