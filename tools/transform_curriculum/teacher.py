@@ -13,8 +13,28 @@ import tempfile
 from build import ROOT, atomic
 from tinker_multimodal.large_repo_env import format_tool_call
 from tinker_multimodal.multi_env import create_interactive_env
+from tinker_multimodal.repo_source_pages import read_source, source_read_budget
 from tinker_js.multimodal_stage17 import extract_tml_thinking_and_text
 from tinker_js.likelihood_opsd_rl import detect_repetition_loop, detect_token_repetition_loop
+
+
+def visible_prefix(renderer, effort):
+    # Derive the role/channel header from this installed renderer. The two
+    # completions must diverge exactly at the start of visible text.
+    from os.path import commonprefix
+    messages = [{"role":"user","content":"Translate."}]
+    before = renderer.build_generation_prompt(messages, effort=effort).to_ints()
+    candidates = []
+    for sentinel in ("hello", "zero"):
+        rendered, _ = renderer.build_supervised_example(messages + [{"role":"assistant","content":sentinel}], effort=effort)
+        tokens = rendered.to_ints()
+        if tokens[:len(before)] != before:
+            raise ValueError("renderer generation and supervised prefixes differ")
+        candidates.append(tokens[len(before):])
+    prefix = commonprefix(candidates)
+    if not prefix or renderer.tokenizer.decode(prefix) != "<|message_model|><|content_text|>":
+        raise ValueError("unsupported visible channel framing")
+    return prefix
 
 
 def generate(row, args, sampler, renderer, protocol):
@@ -28,11 +48,11 @@ def generate(row, args, sampler, renderer, protocol):
     final_path = task_dir/"result.json"
     if final_path.exists():
         return json.loads(final_path.read_text())
+    files = row["verifier"]["workspace_files"]
+    sources = row.get("source_files", [row["source_entry"]])
     with tempfile.TemporaryDirectory() as tmp, create_interactive_env(
-        row, artifact_dir=Path(tmp), repo_store=args.output/"artifacts", max_turns=3*args.rounds+5
+        row, artifact_dir=Path(tmp), repo_store=args.output/"artifacts", max_turns=source_read_budget(files[path] for path in sources)+3*args.rounds+2
     ) as env:
-        files = row["verifier"]["workspace_files"]
-        sources = row.get("source_files", [row["source_entry"]])
         contract = row["verifier"]["target_contract"]
         entry = contract["entry"]
         source_view = "\n".join(f"File {path}\n{files[path]}" for path in sources)
@@ -40,15 +60,8 @@ def generate(row, args, sampler, renderer, protocol):
                      "\nTrusted build command: " + json.dumps(contract["build_cmd"]) +
                      f"\nRespond with complete source for {entry}. Use only the offline standard library."}]
         # A replay can only teach a source view that the student actually received.
-        replayable = True
         for path in sources:
-            read = env.step(format_tool_call("repo.read", {"path": "src://"+path, "mode":"file", "maxBytes":32000}))
-            if not read.tool_result["ok"]:
-                raise ValueError("source read failed")
-            if read.tool_result.get("truncated") or len(files[path].encode()) > 32000:
-                replayable = False
-            if env.done:
-                raise ValueError("source closure exceeded teacher tool budget; use interactive evaluation")
+            read_source(env, path, files[path])
         attempts = []
         import tinker
         for n in range(args.rounds):
@@ -57,13 +70,16 @@ def generate(row, args, sampler, renderer, protocol):
                 generation=json.loads(path.read_text())
             else:
                 prompt=renderer.build_generation_prompt(messages,effort=args.effort)
+                prefix = protocol["visible_prefix"]
+                if prefix:
+                    prompt = tinker.ModelInput.from_ints(prompt.to_ints() + prefix)
                 if int(prompt.length)+args.tokens+16 > 65536:
                     raise ValueError(f"source and generation do not fit: {int(prompt.length)}")
                 sample=sampler.sample(prompt=prompt,num_samples=1,sampling_params=tinker.SamplingParams(
                     max_tokens=args.tokens,temperature=0,stop=renderer.get_stop_sequences())).result()
                 seq=sample.sequences[0]
                 tokens=list(seq.tokens)
-                msg,parsed=renderer.parse_response(tokens)
+                msg,parsed=renderer.parse_response(prefix + tokens)
                 thinking,visible=extract_tml_thinking_and_text(msg)
                 generation={"visible":visible,"stop":str(seq.stop_reason),"parsed":bool(parsed),"tokens":len(tokens),
                             "prompt_tokens":int(prompt.length), "loop":bool(detect_repetition_loop(thinking or "")["is_loop"] or
@@ -91,7 +107,7 @@ def generate(row, args, sampler, renderer, protocol):
         if public["passed"]:
             final=env.step("Submit the verified target repository.")
             result.update(passed=final.passed,reason=final.metrics["reason"],artifact=final.metrics.get("artifact"))
-            if final.passed and row["split"]=="train" and replayable:
+            if final.passed and row["split"]=="train":
                 replay={"id":row["id"]+"-verified-port","task_id":row["id"],"split":"train","passed":True,
                         "source":"native_verified_teacher_port","language":row["language"],"oss_repo":row["oss_repo"],
                         "oss_commit":row["oss_commit"],"oss_license":row["oss_license"],"artifact":result["artifact"],
@@ -109,6 +125,7 @@ def main():
     parser.add_argument("--checkpoint",help="explicit sampler for a separately labeled specialist comparison")
     parser.add_argument("--tokens",type=int,default=8192)
     parser.add_argument("--effort",type=float,default=0.0)
+    parser.add_argument("--visible-channel",action="store_true",help="start the separately labeled teacher in the rendered visible assistant channel")
     parser.add_argument("--rounds",type=int,default=2)
     parser.add_argument("--workers",type=int,default=4)
     args=parser.parse_args()
@@ -124,6 +141,7 @@ def main():
     sampler=(client.create_sampling_client(base_model=model) if args.base else
              client.create_sampling_client(model_path=ck)).result()
     protocol={"checkpoint":model if args.base else ck,"rounds":args.rounds,"tokens":args.tokens,"effort":args.effort,
+              "visible_prefix":visible_prefix(renderer,args.effort) if args.visible_channel else [],
               "teacher_sha256":hashlib.sha256(Path(__file__).read_bytes()).hexdigest()}
     rows=[json.loads(line) for line in args.rows.read_text().splitlines() if line.strip()]
     def run(row):
