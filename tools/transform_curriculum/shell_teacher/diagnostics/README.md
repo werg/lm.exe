@@ -24,3 +24,17 @@ From the repository root, with the archived campaign under
 
 Zero of three notice-only replays passed public grading. The replay did not
 run concealed cases, export training examples, or edit the archive.
+
+## Where the original eight attempts spent their turns
+
+The original recorder rejected 30 tool responses and passed another 39 JSON tool envelopes literally to Bash. The current decoder recovers the inner script in all 69 recorded cases. Among the six tasks with a write, the first filesystem change landed between turns 14 and 26. Each teacher had spent 853 to 1,094 generated tokens before starting that first write. The two remaining tasks never changed the target. All eight final replies reached the token limit without a committed action. Seven of those replies contained unfinished source writes. Across the batch the teachers made zero explicit native public check or submission requests. A teacher could still run its own shell tests. [Per-task measurements](eight-task-writes-observed.json)
+
+Run `.venv-tinker/bin/python tools/transform_curriculum/shell_teacher/diagnostics/eight_task_writes.py` from the repository root to reproduce the measurements from the frozen campaign.
+
+## Fresh JavaScript to Go authoring trial
+
+A Codex Sol teacher ported the pinned Starcounter-Jack JSON Patch workload in a fresh ordinary shell. It received the public task, source, public fixtures and feedback on its own writes. Initial source inspection also used the public source checkout before recording. The target started empty. The teacher used two read-only recorded commands and one command that created two Go files and the upstream notice. That command built and exercised the target. The recorder returned a pass on the four public fixtures, and independent qualification passed 36 concealed fixtures across eight batches. The one-shot and incremental student views reproduced the same artifact. [Qualification receipt](json-patch-pilot.json)
+
+The original Inkling attempt on this workload ended during its first large write. The fresh teacher used a different model and budget, and its first recorded write already passed. This trial establishes that the authoring and distillation path works on this workload. Measuring the change in Inkling completion rate needs matched runs. [Matched campaign procedure](../campaign.md#public-feedback-during-authoring)
+
+After restoring the Stage 5 training bundle, run `.venv-tinker/bin/python tools/transform_curriculum/shell_teacher/diagnostics/replay_json_patch.py`. The replay reconstructs the target from its archived shell transitions, reruns the original verifiers, compares the student views byte for byte and checks that removing either Go module breaks the build. [Public shell archive](json-patch-shell.json.gz)

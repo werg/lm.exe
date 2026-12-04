@@ -1,0 +1,137 @@
+[
+  {
+    "calls": 9,
+    "current_decoder": {},
+    "final_action_recorded": false,
+    "final_response_tokens": 7462,
+    "final_stop": "length",
+    "first_write": null,
+    "generated": 8000,
+    "public_requests": 0,
+    "submit_requests": 0,
+    "task": "bulk-ports/patch/js-json-patch-to-go-json-patch"
+  },
+  {
+    "calls": 26,
+    "current_decoder": {
+      "parsed_by_current_decoder": 10,
+      "rejected": 10
+    },
+    "final_action_recorded": false,
+    "final_response_tokens": 1541,
+    "final_stop": "length",
+    "first_write": {
+      "tokens_before": 1081,
+      "turn": 25
+    },
+    "generated": 8000,
+    "public_requests": 0,
+    "submit_requests": 0,
+    "task": "mustache/hogan.js-to-chevron/shared/train"
+  },
+  {
+    "calls": 18,
+    "current_decoder": {
+      "parsed_by_current_decoder": 10,
+      "rejected": 10
+    },
+    "final_action_recorded": false,
+    "final_response_tokens": 7044,
+    "final_stop": "length",
+    "first_write": null,
+    "generated": 8000,
+    "public_requests": 0,
+    "submit_requests": 0,
+    "task": "w53-mawk-snapshots-0"
+  },
+  {
+    "calls": 25,
+    "current_decoder": {
+      "parsed_by_current_decoder": 10,
+      "rejected": 10
+    },
+    "final_action_recorded": false,
+    "final_response_tokens": 6856,
+    "final_stop": "length",
+    "first_write": {
+      "tokens_before": 1094,
+      "turn": 24
+    },
+    "generated": 8000,
+    "public_requests": 0,
+    "submit_requests": 0,
+    "task": "upstream-toml-python-to-go"
+  },
+  {
+    "calls": 22,
+    "current_decoder": {
+      "literal_envelope": 10,
+      "parsed_by_current_decoder": 10
+    },
+    "final_action_recorded": false,
+    "final_response_tokens": 3347,
+    "final_stop": "length",
+    "first_write": {
+      "tokens_before": 950,
+      "turn": 21
+    },
+    "generated": 8000,
+    "public_requests": 0,
+    "submit_requests": 0,
+    "task": "mustache/mustache-ruby-to-hogan.js/shared/train"
+  },
+  {
+    "calls": 21,
+    "current_decoder": {
+      "literal_envelope": 10,
+      "parsed_by_current_decoder": 10
+    },
+    "final_action_recorded": false,
+    "final_response_tokens": 880,
+    "final_stop": "length",
+    "first_write": {
+      "tokens_before": 944,
+      "turn": 19
+    },
+    "generated": 8000,
+    "public_requests": 0,
+    "submit_requests": 0,
+    "task": "w53-zlib-0"
+  },
+  {
+    "calls": 16,
+    "current_decoder": {
+      "literal_envelope": 9,
+      "parsed_by_current_decoder": 9
+    },
+    "final_action_recorded": false,
+    "final_response_tokens": 2237,
+    "final_stop": "length",
+    "first_write": {
+      "tokens_before": 853,
+      "turn": 14
+    },
+    "generated": 8000,
+    "public_requests": 0,
+    "submit_requests": 0,
+    "task": "bulk-ports/patch/ruby-hana-to-go-json-patch"
+  },
+  {
+    "calls": 37,
+    "current_decoder": {
+      "literal_envelope": 10,
+      "parsed_by_current_decoder": 10
+    },
+    "final_action_recorded": false,
+    "final_response_tokens": 1,
+    "final_stop": "length",
+    "first_write": {
+      "tokens_before": 1004,
+      "turn": 26
+    },
+    "generated": 8000,
+    "public_requests": 0,
+    "submit_requests": 0,
+    "task": "mustache/mustache.js-to-mustache-ruby/shared/train"
+  }
+]

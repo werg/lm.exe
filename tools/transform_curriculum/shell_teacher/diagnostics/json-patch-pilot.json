@@ -1,0 +1,53 @@
+{
+  "artifact": {
+    "artifact_id": "sha256:5cfc19d7e5903a0c37b885f320e3ec8f6afb292e7f9ea1133d5561f89a489c0d",
+    "build_cmd": [
+      "/tool/go/bin/go",
+      "build",
+      "-o",
+      "/out/program",
+      "."
+    ],
+    "entry": "main.go",
+    "kind": "runnable_repo",
+    "language": "go",
+    "run_interface": {
+      "exports": [
+        "program"
+      ],
+      "kind": "cli"
+    },
+    "tree_sha256": "cf41e8ff83cd2f59b64e85847ab5c571d8da6ccca9923ffdb159f620a63c8390"
+  },
+  "changed_shell_steps": 1,
+  "exports": {
+    "train": "edc7c4b88a8b0293081bcdfe4db2dd724a84f06f29cdbb10812ffea081324a6b"
+  },
+  "files": [
+    "LICENSE",
+    "main.go",
+    "patch.go"
+  ],
+  "history_sha256": "ce62e5f50365aed1e9383f34659701df45cb1c6754dc548de7b381e3f65755db",
+  "passed": true,
+  "private_batches": 8,
+  "private_fixture_count": 36,
+  "public_batches": 4,
+  "public_fixture_count": 4,
+  "revision": "6a5e87e2d855a7b99807ac16c91e1d3d3d4d851c",
+  "shell_steps": 3,
+  "source": "Starcounter-Jack/JSON-Patch",
+  "task": "bulk-ports/patch/js-json-patch-to-go-json-patch/public-fixtures",
+  "teacher": {
+    "concealed_feedback_before_seal": false,
+    "harness": "Codex agent using recorded Bash with native public feedback after writes",
+    "matched_model_or_token_budget": false,
+    "model": "gpt-6.2-sol",
+    "public_checks_triggered_by_write": 1,
+    "source_access": "Public task and pinned source could be inspected before recording. All target changes used the recorder.",
+    "starting_workspace": "empty"
+  },
+  "train_sha256": "edc7c4b88a8b0293081bcdfe4db2dd724a84f06f29cdbb10812ffea081324a6b",
+  "tree_sha256": "cf41e8ff83cd2f59b64e85847ab5c571d8da6ccca9923ffdb159f620a63c8390",
+  "views": 2
+}
