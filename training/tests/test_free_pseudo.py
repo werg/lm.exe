@@ -72,6 +72,7 @@ class FreePseudocode(unittest.TestCase):
         sources = {p: row["verifier"]["workspace_files"][p] for p in row["source_files"]}
         package = package_text(sources, row["source_entry"])
         actions = [
+            format_tool_call("repo.search", {"query": "module.exports", "glob": "*index.js"}),
             format_tool_call("repo.read", {"path": "isobject/index.js", "mode": "file"}),
             format_tool_call("context.handover", {"state": "Inspected the imported predicate."}),
             json.dumps(case["observable"]),
@@ -85,6 +86,7 @@ class FreePseudocode(unittest.TestCase):
         meter = FreeEvaluator(row, ("one", bounded), ("two", bounded), len)
         reply, metrics = meter.apply("executor", package, case["fixture"], "source-language")
         self.assertEqual(json.loads(reply.text), case["observable"])
-        self.assertEqual((metrics["read_pages"], metrics["context_resets"], metrics["turns"]), (2,1,3))
-        self.assertEqual((reply.input_tokens, reply.output_tokens), (300, 75))
+        self.assertEqual((metrics["read_pages"], metrics["context_resets"], metrics["turns"]), (2,1,4))
+        self.assertEqual((reply.input_tokens, reply.output_tokens), (400, 100))
+        self.assertIn("totalMatches", queries[2])
         self.assertIn("Inspected the imported predicate", queries[-1])

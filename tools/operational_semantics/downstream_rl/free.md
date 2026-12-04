@@ -40,3 +40,9 @@ objectives across 79 roots and 754 concealed native worlds. Restore it with
 `free_course.py --restore-control --out runs/free-pseudo-control-restored`.
 The canonical course records only its inventory receipt.
 [Native receipt](free-control-observed.json) · [Trainer dry run](free-control-dry-run.json).
+
+Live free-form producer optimization requires held-out Round 1 predictions from
+its configured frozen downstream executor. Supply those predictions when generating
+the recipe with `--round1-predictions`. Dry runs and frozen diagnostic sampling
+can exercise this interface before the executor reaches the roadmap threshold.
+[Panel and scoring protocol](round1/README.md).

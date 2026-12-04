@@ -70,17 +70,10 @@ def read_artifact(root, entry):
     return package_text(files, entry)
 
 
-class FreeEvaluator:
-    """One encoder episode; keep only frozen, identity-bound downstream observations."""
-    def __init__(self, row, executor, anchor, count_tokens):
-        validate(row)
-        if executor[0] == anchor[0]:
-            raise ValueError("independent frozen executor identities required")
-        self.row = row
-        self.arms = {"executor": executor, "anchor": anchor}
-        self.count_tokens = count_tokens
-        files = row["verifier"]["workspace_files"]
-        self.source = package_text({k: files[k] for k in row["source_files"]}, row["source_entry"])
+class PagedPackageExecutor:
+    """Apply a frozen sampler to a read-only package, paging through large trees as needed."""
+    def __init__(self, arms):
+        self.arms = arms
         self.cache = {}
 
     def sample(self, role, text):
@@ -97,12 +90,15 @@ class FreeEvaluator:
             self.cache[key] = item
         return self.cache[key]
 
-    def apply(self, role, package, fixture, form):
+    def apply(self, role, package, fixture, form, *, guide="", max_turns=24):
         from .encoder_downstream import ExecutorReply
         from .large_repo_env import parse_tool_call
-        from tinker_py.codebase import serve_code_load
+        from tinker_py.codebase import serve_code_load, serve_code_search
 
-        reply, metrics = self.sample(role, prompt(package, fixture, form))
+        if not 1 <= max_turns <= 24:
+            raise ValueError("paged Apply allows 1 through 24 turns")
+        preface = guide + "\n" if guide else ""
+        reply, metrics = self.sample(role, preface + prompt(package, fixture, form))
         if reply.status != "context_limit":
             return reply, metrics
         tree = json.loads(package)
@@ -114,16 +110,17 @@ class FreeEvaluator:
         def fetch(requests):
             return serve_code_load(files, requests, max_response_bytes=4200)
 
-        header = (prompt("available through repo.read", fixture, form) +
+        header = (preface + prompt("available through repo.read", fixture, form) +
                   "\nUse <tool_call> on its own line, then a JSON object with name and arguments, then "
                   "</tool_call>. repo.read accepts requests with path, mode=file, maxBytes and nextCursor "
-                  "continuation in cursor. repo.list accepts offset. context.handover accepts a state note. "
+                  "continuation in cursor. repo.list accepts offset. repo.search takes query, optional glob and maxResults. "
+                  "Each long-line search hit has a loadRequest for its matching byte range. context.handover accepts a state note. "
                   "The read-only files persist across handovers. Submit the final observation as JSON.\n" +
                   json.dumps({"entry": entry, "directory": listing(0)}))
         history = [json.dumps(fetch([{"path": entry, "mode": "file", "maxBytes": 2400}]))]
         total_in = total_out = pages = resets = 0
         elapsed = 0.0
-        for turn in range(24):
+        for turn in range(max_turns):
             answer, meter = self.sample(role, header + "\n" + "\n".join(history))
             if answer.status != "context_limit":
                 total_in += answer.input_tokens
@@ -145,6 +142,8 @@ class FreeEvaluator:
             if name == "repo.read":
                 response = fetch(args.get("requests", [args]))
                 pages += len(response)
+            elif name == "repo.search":
+                response = serve_code_search(files, args, max_response_bytes=4200)
             elif name == "repo.list" and type(args.get("offset", 0)) is int:
                 response = listing(max(0, args.get("offset", 0)))
             elif name == "context.handover" and isinstance(args.get("state"), str):
@@ -152,7 +151,7 @@ class FreeEvaluator:
                 resets += 1
                 continue
             else:
-                response = {"error": "expected repo.read, repo.list, context.handover, or final JSON"}
+                response = {"error": "expected repo.read, repo.search, repo.list, context.handover, or final JSON"}
             history.extend([answer.text, json.dumps(response, ensure_ascii=True)])
         else:
             answer = ExecutorReply("", status="turn_limit")
@@ -160,6 +159,19 @@ class FreeEvaluator:
         return result, {**meter, "status": result.status, "input_tokens": total_in,
                         "output_tokens": total_out, "seconds": elapsed, "paged": True,
                         "turns": turn + 1, "read_pages": pages + 1, "context_resets": resets}
+
+
+class FreeEvaluator(PagedPackageExecutor):
+    """One encoder episode; keep only frozen, identity-bound downstream observations."""
+    def __init__(self, row, executor, anchor, count_tokens):
+        validate(row)
+        if executor[0] == anchor[0]:
+            raise ValueError("independent frozen executor identities required")
+        self.row = row
+        super().__init__({"executor": executor, "anchor": anchor})
+        self.count_tokens = count_tokens
+        files = row["verifier"]["workspace_files"]
+        self.source = package_text({k: files[k] for k in row["source_files"]}, row["source_entry"])
 
     def grade(self, store, handle, cases):
         with checkout(store, handle["artifact_id"]) as (descriptor, root):

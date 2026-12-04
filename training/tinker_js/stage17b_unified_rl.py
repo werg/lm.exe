@@ -870,6 +870,7 @@ class Stage17BRLConfig:
     downstream_executor_max_tokens: int = 2048
     downstream_anchor_checkpoint: str | None = None
     downstream_anchor_model: str | None = None
+    round1_predictions: str | None = None
     likelihood_rl_sources: tuple[dict[str, Any], ...] = ()
     replay_sources: tuple[dict[str, Any], ...] = ()
 
@@ -1185,6 +1186,9 @@ def run_stage17b_unified_rl(
                 return ("base:" + (model or cfg.model)) if cp == "base" else cp
             if identity(anchor, cfg.downstream_anchor_model) == identity(checkpoint, cfg.downstream_executor_model):
                 raise ValueError("free pseudocode executor and anchor coincide")
+            if not dry_run:
+                from tinker_multimodal.round1_mastery import require_mastery
+                require_mastery(cfg.round1_predictions, identity(checkpoint, cfg.downstream_executor_model))
         for row in selected:
             if row["verifier"]["target_contract"]["language"] == free_pseudo.LANGUAGE:
                 if row.get("split") != "train":
@@ -3135,6 +3139,7 @@ def main(argv: list[str] | None = None) -> int:
         downstream_executor_max_tokens=int(raw.get("downstream_executor_max_tokens", 2048)),
         downstream_anchor_checkpoint=raw.get("downstream_anchor_checkpoint"),
         downstream_anchor_model=raw.get("downstream_anchor_model"),
+        round1_predictions=raw.get("round1_predictions"),
         likelihood_rl_sources=tuple(raw.get("likelihood_rl_sources", ())),
         replay_sources=tuple(raw.get("replay_sources", ())),
     )

@@ -126,7 +126,7 @@ def extend(out, paths, holdout, base_prefix):
     return report
 
 
-def config(out, baseline, executor, anchor):
+def config(out, baseline, executor, anchor, predictions=None):
     path = out / "train.jsonl"
     name = "free_pseudocode_producer"
     cfg = json.loads(baseline.read_text())
@@ -138,6 +138,8 @@ def config(out, baseline, executor, anchor):
                likelihood_rl_tasks_per_step=0, likelihood_rl_sources=[], replay_sources=[],
                replay_every_n_steps=0, opsd_coef=0, require_specialist_teachers=False,
                specialist_teacher_checkpoints={})
+    if predictions:
+        cfg["round1_predictions"] = str(predictions.resolve())
     (out / "stage17.json").write_text(json.dumps(cfg, indent=2) + "\n")
 
 
@@ -145,6 +147,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT / "runs/free-pseudo")
     parser.add_argument("--baseline", type=Path, default=HERE / "free-phase-defaults.json")
+    parser.add_argument("--round1-predictions", type=Path, help="frozen executor predictions used for live training")
     parser.add_argument("--executor")
     parser.add_argument("--anchor", default="base")
     parser.add_argument("--restore", action="store_true", help="restore the frozen checked-in native task pool")
@@ -174,7 +177,7 @@ def main():
     else:
         print(json.dumps(build(args.out)), flush=True)
     executor = args.executor or json.loads(args.baseline.read_text())["downstream_executor_checkpoint"]
-    config(args.out, args.baseline, executor, args.anchor)
+    config(args.out, args.baseline, executor, args.anchor, args.round1_predictions)
 
 
 if __name__ == "__main__":

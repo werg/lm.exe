@@ -1,0 +1,45 @@
+{
+  "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+  "panel_sha256": "493be6309e8027853551260de4a2729dfd41150d508d84a5332d29dbc6811a96",
+  "predictions": {
+    "eb5279a48610004ad5d3b2b97b4469d5905e633a2b2dcd0fb4aff5da72995de5": {
+      "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+      "input_tokens": 961,
+      "output_tokens": 40,
+      "prompt_sha256": "1ba839e279519a66de22ac692ac1a33a744856be34f9348d9c31da7cb9bd88b9",
+      "seconds": 3.6927874829998473,
+      "status": "ok",
+      "text": "{\"calls\":[{\"return\":\"/foo/bar/baz.js\"}],\"world\":[],\"root_mode\":448}"
+    },
+    "f4f00b1cf4485dd4d901ac2f0f35b89f2282cd91a4b889661666e01ef87946b5": {
+      "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+      "input_tokens": 2664,
+      "output_tokens": 31,
+      "prompt_sha256": "533b8c5bd29f4c8fca3009400f079f53d7b101e20cd83aa454147a736a4a20b2",
+      "seconds": 4.976490105007542,
+      "status": "ok",
+      "text": "{\"calls\":[{\"return\":30}],\"world\":[],\"root_mode\":448}"
+    },
+    "ffc66352a894031fb2fd63f2b9d1d3ed5550d6d1fb16c47da5a40718d68fe844": {
+      "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+      "context_resets": 0,
+      "input_tokens": 5855,
+      "output_tokens": 148,
+      "paged": true,
+      "prompt_sha256": "417e90ddfb2e746283b442f4fb6d5cfa9dd3f763463cbe9d4fa7e28750ca4816",
+      "read_pages": 2,
+      "seconds": 6.995429688991862,
+      "status": "ok",
+      "text": "{\"calls\":[{\"return\":-2}],\"world\":[],\"root_mode\":448}",
+      "turns": 2
+    }
+  },
+  "sampling": {
+    "max_context": 65536,
+    "max_output": 450,
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "paged_turns": 3,
+    "reading_protocol": "paged-package-lm.pseudo/1",
+    "seed": 19
+  }
+}
