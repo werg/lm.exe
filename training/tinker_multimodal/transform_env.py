@@ -48,7 +48,10 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         public = []
         for case in self.public_cases[:4]:
             if self.target_contract["run_interface"]["kind"] == "pseudo_apply":
-                public.append({"counts": case["counts"][:12], "indices": case["indices"][:12]})
+                if "counts" in case:
+                    public.append({"counts": case["counts"][:12], "indices": case["indices"][:12]})
+                else:
+                    public.append({"hex":case["hex"][:256], "value":case["value"]})
                 continue
             expected = case["expected"]
             files = case.get("files", {})

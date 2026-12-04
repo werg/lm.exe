@@ -171,8 +171,8 @@ def verify(store, handle, cases, *, public_feedback=False):
         raise VerificationError("no independent cases supplied")
     with checkout(store, handle["artifact_id"]) as (target, root):
         if target["run_interface"]["kind"] == "pseudo_apply":
-            from .pseudo_runner import verify_unary
-            return verify_unary(target, root, cases, public_feedback=public_feedback)
+            from .pseudo_runner import verify_apply
+            return verify_apply(target, root, cases, public_feedback=public_feedback)
         if target["run_interface"]["kind"] != "cli":
             raise VerificationError("this runner requires the CLI interface")
         exe = build_native(root, target)
@@ -180,8 +180,23 @@ def verify(store, handle, cases, *, public_feedback=False):
     for index, case in enumerate(cases):
         actual, elapsed = observe(case, exe)
         durations.append(elapsed)
-        if actual != case["expected"]:
-            diff = sorted(k for k in actual if actual[k] != case["expected"].get(k))
+        expected = case["expected"]
+        diff = {k for k in actual if actual[k] != expected.get(k)}
+        if case.get("stdout_codec") == "json":
+            from .semantic_json import observation
+            # Validate the oracle even on byte-identical output. Invalid reference
+            # JSON is a broken episode, never a successful comparison.
+            value = observation(base64.b64decode(expected["stdout"], validate=True))
+            try:
+                same = value == observation(base64.b64decode(actual["stdout"], validate=True))
+            except (ValueError, RecursionError):
+                same = False
+            if same:
+                diff.discard("stdout")
+            else:
+                diff.add("stdout")
+        if diff:
+            diff = sorted(diff)
             report = {"passed": False, "reason": "semantic_mismatch", "case_index": index, "mismatch": diff}
             if public_feedback:
                 details = {}

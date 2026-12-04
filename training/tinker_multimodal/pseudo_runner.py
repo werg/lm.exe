@@ -23,15 +23,23 @@ def run(action, **payload):
     return json.loads(stdout)
 
 
-def verify_unary(target, root, cases, *, public_feedback):
-    if target["build_cmd"] or target["run_interface"]["exports"] != ["index(count)"]:
+def verify_apply(target, root, cases, *, public_feedback):
+    abi = target["run_interface"]["exports"]
+    if target["build_cmd"] or abi not in (["index(count)"], ["parse(hex)"]):
         raise VerificationError("unknown pseudo Apply ABI")
     ir = json.loads((root / target["entry"]).read_text())
     for i, case in enumerate(cases):
-        outputs = run("apply", ir=ir, counts=case["counts"])
-        expected = case["indices"]
-        # JSON true/false must never pass as integer 1/0.
-        if not isinstance(outputs, list) or not all(type(v) is int for v in outputs) or outputs != expected:
+        if abi == ["index(count)"]:
+            outputs = run("apply", ir=ir, counts=case["counts"])
+            expected = case["indices"]
+            # Python's plain bool/int equality is insufficient for this ABI.
+            passed = isinstance(outputs, list) and all(type(v) is int for v in outputs) and outputs == expected
+        else:
+            from .semantic_json import observation
+            outputs = run("apply-one", ir=ir, args=[case["hex"]])
+            expected = case["value"]
+            passed = observation(json.dumps(outputs).encode()) == observation(json.dumps(expected).encode())
+        if not passed:
             result = {"passed": False, "reason": "apply_mismatch", "case_index": i}
             if public_feedback:
                 result["public_diff"] = {"actual": outputs, "expected": expected}
