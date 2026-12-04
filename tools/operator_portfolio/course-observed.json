@@ -1,5 +1,3046 @@
 {
-  "policy_sha256": "26c684f8038f36813db98e02426556b1f239e6d816bd6e8c9587efeceb25f412",
+  "composition": {
+    "transpile": {
+      "visual_loop_sources": {
+        "seed": 23,
+        "rows": 26,
+        "source_rows": {
+          "wave53-native-closures/train.jsonl": 8,
+          "translation-toml-ladder/train.jsonl": 6,
+          "operational-course/effectful.jsonl": 2,
+          "operational-course/performance.jsonl": 3,
+          "bulk-ports/curriculum/train.jsonl": 7
+        },
+        "source_composition": {
+          "wave53-native-closures/train.jsonl": {
+            "language": {
+              "c": 6,
+              "go": 2
+            },
+            "track": {
+              "whole_workload_translation": 8
+            },
+            "domain": {
+              "whole_workload_translation": 8
+            },
+            "feature": {
+              "whole_workload_translation": 8
+            },
+            "family": {
+              "ThomasDickey/mawk-snapshots": 3,
+              "libexpat/libexpat": 1,
+              "eggert/tz": 2,
+              "yaml/libyaml": 1,
+              "madler/zlib": 1
+            },
+            "workspace_scale": {
+              "files_2_8": 7,
+              "files_9_32": 1
+            },
+            "complexity": {
+              "small": 8
+            }
+          },
+          "translation-toml-ladder/train.jsonl": {
+            "language": {
+              "go": 6
+            },
+            "track": {
+              "graduated_repo_translation": 6
+            },
+            "domain": {
+              "graduated_repo_translation": 6
+            },
+            "feature": {
+              "graduated_repo_translation": 6
+            },
+            "family": {
+              "hukkin/tomli": 6
+            },
+            "workspace_scale": {
+              "files_2_8": 6
+            },
+            "complexity": {
+              "medium": 6
+            }
+          },
+          "operational-course/effectful.jsonl": {
+            "language": {
+              "go": 2
+            },
+            "track": {
+              "unknown": 2
+            },
+            "domain": {
+              "unknown": 2
+            },
+            "feature": {
+              "unknown": 2
+            },
+            "family": {
+              "urllib3/urllib3": 1,
+              "piskvorky/sqlitedict": 1
+            },
+            "workspace_scale": {
+              "files_ge_33": 1,
+              "files_2_8": 1
+            },
+            "complexity": {
+              "medium": 2
+            }
+          },
+          "operational-course/performance.jsonl": {
+            "language": {
+              "c": 1,
+              "go": 2
+            },
+            "track": {
+              "whole_workload_translation": 3
+            },
+            "domain": {
+              "whole_workload_translation": 3
+            },
+            "feature": {
+              "whole_workload_translation": 3
+            },
+            "family": {
+              "ThomasDickey/mawk-snapshots": 1,
+              "madler/zlib": 1,
+              "hukkin/tomli": 1
+            },
+            "workspace_scale": {
+              "files_2_8": 3
+            },
+            "complexity": {
+              "small": 2,
+              "medium": 1
+            }
+          },
+          "bulk-ports/curriculum/train.jsonl": {
+            "language": {
+              "go": 7
+            },
+            "track": {
+              "whole_workload_translation": 7
+            },
+            "domain": {
+              "whole_workload_translation": 7
+            },
+            "feature": {
+              "whole_workload_translation": 7
+            },
+            "family": {
+              "stefankoegl/python-json-patch": 1,
+              "Starcounter-Jack/JSON-Patch": 1,
+              "tenderlove/hana": 1,
+              "ruby/csv": 1,
+              "adaltas/node-csv": 1,
+              "yaml/pyyaml": 1,
+              "eemeli/yaml": 1
+            },
+            "workspace_scale": {
+              "files_2_8": 4,
+              "files_9_32": 2,
+              "files_ge_33": 1
+            },
+            "complexity": {
+              "small": 7
+            }
+          }
+        },
+        "distinct_dedup_identities": {},
+        "selection_sha256": "224624ac2bb0fe7458f8cc6bbca976b494cca002b8fe11608944c369c67e26e7"
+      },
+      "likelihood_rl_sources": {
+        "seed": 31,
+        "rows": 7,
+        "source_rows": {
+          "bulk-ports/curriculum/bounded-reference-train.jsonl": 7
+        },
+        "source_composition": {
+          "bulk-ports/curriculum/bounded-reference-train.jsonl": {
+            "language": {
+              "unknown": 7
+            },
+            "track": {
+              "unknown": 7
+            },
+            "domain": {
+              "unknown": 7
+            },
+            "feature": {
+              "qualified_upstream_go_port_reference": 7
+            },
+            "family": {
+              "adaltas/node-csv": 1,
+              "ruby/csv": 1,
+              "Starcounter-Jack/JSON-Patch": 1,
+              "stefankoegl/python-json-patch": 1,
+              "tenderlove/hana": 1,
+              "eemeli/yaml": 1,
+              "yaml/pyyaml": 1
+            },
+            "workspace_scale": {
+              "inline": 7
+            },
+            "complexity": {
+              "large": 7
+            }
+          }
+        },
+        "distinct_dedup_identities": {},
+        "selection_sha256": "e7e563747a9b62d0a97f02b3cb43b57e6103ca604691aa0c8388ed09a227dc3d"
+      }
+    },
+    "pseudo": {
+      "visual_loop_sources": {
+        "seed": 23,
+        "rows": 62,
+        "source_rows": {
+          "universal-ir-package-routes-v2/train.jsonl": 4,
+          "universal-ir-positional/train.jsonl": 15,
+          "universal-ir-kaitai-routes-v2/train.jsonl": 22,
+          "repo-ir-repair/train.jsonl": 1,
+          "lm-pseudo-parsers-routes/train.jsonl": 1,
+          "universal-ir-package-expansion/train.jsonl": 2,
+          "ir-bulk-packages/merged/train.jsonl": 17
+        },
+        "source_composition": {
+          "universal-ir-package-routes-v2/train.jsonl": {
+            "language": {
+              "lm.pseudo/1": 4
+            },
+            "track": {
+              "whole_package_to_ir": 4
+            },
+            "domain": {
+              "whole_package_to_ir": 4
+            },
+            "feature": {
+              "whole_package_to_ir": 4
+            },
+            "family": {
+              "https://github.com/jonschlinkert/is-odd": 1,
+              "https://github.com/jprichardson/node-jsonfile": 1,
+              "https://github.com/sindresorhus/strip-json-comments": 1,
+              "https://github.com/jonschlinkert/is-plain-object": 1
+            },
+            "workspace_scale": {
+              "files_2_8": 4
+            },
+            "complexity": {
+              "small": 4
+            }
+          },
+          "universal-ir-positional/train.jsonl": {
+            "language": {
+              "lm.pseudo/1": 5,
+              "c": 10
+            },
+            "track": {
+              "catalog-to-ir": 5,
+              "ir-to-c": 5,
+              "catalog-to-c": 5
+            },
+            "domain": {
+              "catalog-to-ir": 5,
+              "ir-to-c": 5,
+              "catalog-to-c": 5
+            },
+            "feature": {
+              "catalog-to-ir": 5,
+              "ir-to-c": 5,
+              "catalog-to-c": 5
+            },
+            "family": {
+              "https://github.com/django/django": 15
+            },
+            "workspace_scale": {
+              "files_1": 15
+            },
+            "complexity": {
+              "small": 15
+            }
+          },
+          "universal-ir-kaitai-routes-v2/train.jsonl": {
+            "language": {
+              "lm.pseudo/1": 11,
+              "go": 11
+            },
+            "track": {
+              "schema-to-ir": 11,
+              "ir-to-go": 11
+            },
+            "domain": {
+              "schema-to-ir": 11,
+              "ir-to-go": 11
+            },
+            "feature": {
+              "schema-to-ir": 11,
+              "ir-to-go": 11
+            },
+            "family": {
+              "kaitai-io/kaitai_struct_formats": 22
+            },
+            "workspace_scale": {
+              "files_1": 22
+            },
+            "complexity": {
+              "small": 18,
+              "medium": 4
+            }
+          },
+          "repo-ir-repair/train.jsonl": {
+            "language": {
+              "lm.pseudo/1": 1
+            },
+            "track": {
+              "transform_shared_ir": 1
+            },
+            "domain": {
+              "transform_shared_ir": 1
+            },
+            "feature": {
+              "transform_shared_ir": 1
+            },
+            "family": {
+              "jqlang/jq": 1
+            },
+            "workspace_scale": {
+              "files_1": 1
+            },
+            "complexity": {
+              "small": 1
+            }
+          },
+          "lm-pseudo-parsers-routes/train.jsonl": {
+            "language": {
+              "lm.pseudo/1": 1
+            },
+            "track": {
+              "whole_package_to_ir": 1
+            },
+            "domain": {
+              "whole_package_to_ir": 1
+            },
+            "feature": {
+              "whole_package_to_ir": 1
+            },
+            "family": {
+              "https://github.com/motdotla/dotenv": 1
+            },
+            "workspace_scale": {
+              "files_2_8": 1
+            },
+            "complexity": {
+              "small": 1
+            }
+          },
+          "universal-ir-package-expansion/train.jsonl": {
+            "language": {
+              "lm.pseudo/1": 2
+            },
+            "track": {
+              "whole_package_to_ir": 2
+            },
+            "domain": {
+              "whole_package_to_ir": 2
+            },
+            "feature": {
+              "whole_package_to_ir": 2
+            },
+            "family": {
+              "https://github.com/mcollina/fastq.git": 1,
+              "https://github.com/micromatch/is-glob.git": 1
+            },
+            "workspace_scale": {
+              "files_2_8": 2
+            },
+            "complexity": {
+              "small": 2
+            }
+          },
+          "ir-bulk-packages/merged/train.jsonl": {
+            "language": {
+              "lm.pseudo/1": 17
+            },
+            "track": {
+              "whole_package_to_ir": 17
+            },
+            "domain": {
+              "whole_package_to_ir": 17
+            },
+            "feature": {
+              "whole_package_to_ir": 17
+            },
+            "family": {
+              "https://github.com/jonschlinkert/array-slice": 1,
+              "https://github.com/visionmedia/bytes.js": 1,
+              "https://github.com/pvorb/node-clone": 1,
+              "https://github.com/timoxley/colornames": 1,
+              "https://github.com/thlorenz/convert-source-map": 1,
+              "https://github.com/mathiasbynens/cssesc": 1,
+              "https://github.com/inspect-js/defined": 1,
+              "https://github.com/lpinca/forwarded-parse": 1,
+              "https://github.com/jonschlinkert/is-valid-glob": 1,
+              "https://github.com/juliangruber/isarray": 1,
+              "https://github.com/mathiasbynens/jsesc": 1,
+              "https://github.com/isaacs/own-or": 1,
+              "https://github.com/isaacs/own-or-env": 1,
+              "https://github.com/jonschlinkert/pascalcase": 1,
+              "https://github.com/mattdesl/require-package-name": 1,
+              "https://github.com/fastify/secure-json-parse": 1,
+              "https://github.com/goto-bus-stop/wrap-comment": 1
+            },
+            "workspace_scale": {
+              "files_2_8": 17
+            },
+            "complexity": {
+              "small": 17
+            }
+          }
+        },
+        "distinct_dedup_identities": {},
+        "selection_sha256": "db3a6e55678f253fdecd0fab54b701b11118bdc2d54af97e02e7cdc502abd5e7"
+      },
+      "likelihood_rl_sources": {
+        "seed": 31,
+        "rows": 2,
+        "source_rows": {
+          "universal-ir-package-expansion/reference-train.jsonl": 2
+        },
+        "source_composition": {
+          "universal-ir-package-expansion/reference-train.jsonl": {
+            "language": {
+              "unknown": 2
+            },
+            "track": {
+              "unknown": 2
+            },
+            "domain": {
+              "unknown": 2
+            },
+            "feature": {
+              "verified_package_translation": 2
+            },
+            "family": {
+              "https://github.com/mcollina/fastq.git": 1,
+              "https://github.com/micromatch/is-glob.git": 1
+            },
+            "workspace_scale": {
+              "inline": 2
+            },
+            "complexity": {
+              "large": 2
+            }
+          }
+        },
+        "distinct_dedup_identities": {},
+        "selection_sha256": "893ca8f26e0291bad85dd5238e2652c3a6b702641da9a90f08e1460dc0e928c0"
+      },
+      "single_turn_sources": {
+        "seed": 17,
+        "rows": 192,
+        "source_rows": {
+          "font-specialization/apply-train.jsonl": 192
+        },
+        "source_composition": {
+          "font-specialization/apply-train.jsonl": {
+            "language": {
+              "opentype hvar": 192
+            },
+            "track": {
+              "native_hvar_residual_apply": 192
+            },
+            "domain": {
+              "ofl/librebodoni": 1,
+              "ofl/menbere": 1,
+              "ofl/miriamlibre": 1,
+              "ofl/bigshouldersinlinetext": 1,
+              "ofl/plusjakartasans": 1,
+              "ofl/notonaskharabicui": 1,
+              "ofl/notokufiarabic": 1,
+              "ofl/balootammudu2": 1,
+              "ofl/notoserifdisplay": 1,
+              "ofl/darkergrotesque": 1,
+              "ofl/alumnisanssc": 1,
+              "ofl/notosansdevanagari": 1,
+              "ofl/playwritebewal": 1,
+              "ofl/anekbangla": 1,
+              "ofl/baloobhai2": 1,
+              "ofl/karla": 1,
+              "ofl/anuphan": 1,
+              "ofl/victormono": 1,
+              "ofl/elmessiri": 1,
+              "ofl/grenze": 1,
+              "ofl/edutasbeginner": 1,
+              "ofl/playwriteza": 1,
+              "ofl/anybody": 1,
+              "ofl/tasaorbiter": 1,
+              "ofl/notosanskhmer": 1,
+              "ofl/nevermind": 1,
+              "ofl/notosanstelugu": 1,
+              "ofl/eduauvicwantguides": 1,
+              "ofl/notosansbalinese": 1,
+              "ofl/notoseriftamil": 1,
+              "ofl/cormorantgaramond": 1,
+              "ofl/chivo": 1,
+              "ofl/wavefont": 1,
+              "ofl/playfairdisplay": 1,
+              "ofl/castoro": 1,
+              "ofl/radiocanada": 1,
+              "ofl/baloopaaji2": 1,
+              "ofl/playwritedkuloopet": 1,
+              "ofl/bigshouldersinlinedisplaysc": 1,
+              "ofl/kalniaglaze": 1,
+              "ofl/edusabeginner": 1,
+              "ofl/parkinsans": 1,
+              "ofl/playwritecu": 1,
+              "ofl/balooda2": 1,
+              "ofl/playwritetz": 1,
+              "ofl/ysabeauoffice": 1,
+              "ofl/playwritenz": 1,
+              "ofl/madhuban": 1,
+              "ofl/playwritedesas": 1,
+              "ofl/anekdevanagari": 1,
+              "ofl/notoserifnphmong": 1,
+              "ofl/playwritebr": 1,
+              "ofl/comfortaa": 1,
+              "ofl/nationalpark": 1,
+              "ofl/notosanslaolooped": 1,
+              "ofl/anekkannada": 1,
+              "ofl/sourcesans3": 1,
+              "ofl/playwriteat": 1,
+              "ofl/eduauvicwantarrows": 1,
+              "ofl/alumnisans": 1,
+              "ofl/anekodia": 1,
+              "ofl/playwriteesdeco": 1,
+              "ofl/bitcountpropdoubleink": 1,
+              "ofl/grenzegotisch": 1,
+              "ofl/notosansarabicui": 1,
+              "ofl/epilogue": 1,
+              "ofl/notosanshebrew": 1,
+              "ofl/baloothambi2": 1,
+              "ofl/bricolagegrotesque": 1,
+              "ofl/exo": 1,
+              "ofl/notosansarmenian": 1,
+              "ofl/ibarrarealnova": 1,
+              "ofl/saira": 1,
+              "ofl/sofiasanssemicondensed": 1,
+              "ofl/zalandosanssemiexpanded": 1,
+              "ofl/hanuman": 1,
+              "ofl/marhey": 1,
+              "ofl/edunswactfoundation": 1,
+              "ofl/natasans": 1,
+              "ofl/playfair": 1,
+              "ofl/lexendgiga": 1,
+              "ofl/playwritedkloopet": 1,
+              "ofl/truculenta": 1,
+              "ofl/baloobhaina2": 1,
+              "ofl/alegreya": 1,
+              "ofl/inclusivesans": 1,
+              "ofl/playwriteaunsw": 1,
+              "ofl/notosanslaoui": 1,
+              "ofl/ruda": 1,
+              "ofl/notosansthailooped": 1,
+              "ofl/geomini": 1,
+              "ofl/eduauvicwanthand": 1,
+              "ofl/rasa": 1,
+              "ofl/manrope": 1,
+              "ofl/lexendtera": 1,
+              "ofl/notosanskawi": 1,
+              "ofl/notoserifgurmukhi": 1,
+              "ofl/notoserifkhojki": 1,
+              "ofl/notosanstaitham": 1,
+              "ofl/playwritenzbasic": 1,
+              "ofl/anektelugu": 1,
+              "ofl/montserrat": 1,
+              "ofl/kreon": 1,
+              "ofl/notosanssinhala": 1,
+              "ofl/caveat": 1,
+              "ofl/familjengrotesk": 1,
+              "ofl/playwritengmodern": 1,
+              "ofl/playwritedela": 1,
+              "ofl/gemunulibre": 1,
+              "ofl/notosanscanadianaboriginal": 1,
+              "ofl/crimsonpro": 1,
+              "ofl/domine": 1,
+              "ofl/notosanssorasompeng": 1,
+              "ofl/zalandosans": 1,
+              "ofl/cairoplay": 1,
+              "ofl/playwriteid": 1,
+              "ofl/comme": 1,
+              "ofl/museomoderno": 1,
+              "ofl/hubotsans": 1,
+              "ofl/playwritebevlg": 1,
+              "ofl/hostgrotesk": 1,
+              "ofl/rubik": 1,
+              "ofl/calsans": 1,
+              "ofl/funnelsans": 1,
+              "ofl/buenard": 1,
+              "ofl/bigshouldersdisplay": 1,
+              "ofl/notosansthai": 1,
+              "ofl/cormorant": 1,
+              "ofl/radiocanadabig": 1,
+              "ofl/opensans": 1,
+              "ofl/outfit": 1,
+              "ofl/notosansnagmundari": 1,
+              "ofl/cormorantinfant": 1,
+              "ofl/playwritero": 1,
+              "ofl/bitcountgriddoubleink": 1,
+              "ofl/monasans": 1,
+              "ofl/merienda": 1,
+              "ofl/heebo": 1,
+              "ofl/azeretmono": 1,
+              "ofl/cinzel": 1,
+              "ofl/suse": 1,
+              "ofl/notosansnkounjoined": 1,
+              "ofl/syne": 1,
+              "ofl/playwriteustrad": 1,
+              "ofl/eduqldbeginner": 1,
+              "ofl/teachers": 1,
+              "ofl/notoserifbengali": 1,
+              "ofl/notosansmyanmar": 1,
+              "ofl/xmind": 1,
+              "ofl/notoserifgujarati": 1,
+              "ofl/josefinsans": 1,
+              "ofl/stacksansnotch": 1,
+              "ofl/vazirmatn": 1,
+              "ofl/josefinslab": 1,
+              "ofl/catamaran": 1,
+              "ofl/commissioner": 1,
+              "ofl/schibstedgrotesk": 1,
+              "ofl/elmssans": 1,
+              "ofl/oxanium": 1,
+              "ofl/stacksansheadline": 1,
+              "ofl/mavenpro": 1,
+              "ofl/rethinksans": 1,
+              "ofl/kantumruypro": 1,
+              "ofl/finlandicaheadline": 1,
+              "ofl/tourney": 1,
+              "ofl/piazzolla": 1,
+              "ofl/librecaslontext": 1,
+              "ofl/signikasc": 1,
+              "ofl/notosansadlamunjoined": 1,
+              "ofl/geist": 1,
+              "ofl/fredoka": 1,
+              "ofl/notosansoriya": 1,
+              "ofl/notosansmeeteimayek": 1,
+              "ofl/nokora": 1,
+              "ofl/shantellsans": 1,
+              "ofl/playwriteauqld": 1,
+              "ofl/gabarito": 1,
+              "ofl/oswald": 1,
+              "ofl/notosansbassavah": 1,
+              "ofl/notoseriftibetan": 1,
+              "ofl/encodesanssc": 1,
+              "ofl/aneklatin": 1,
+              "ofl/balootamma2": 1,
+              "ofl/playwritecl": 1,
+              "ofl/notosansgurmukhiui": 1,
+              "ofl/dosis": 1,
+              "ofl/phudu": 1,
+              "ofl/pathwayextreme": 1,
+              "ofl/playwritedegrund": 1,
+              "ofl/imbue": 1,
+              "ofl/savate": 1,
+              "ofl/anektamil": 1
+            },
+            "feature": {
+              "LibreBodoni[wght]": 1,
+              "Menbere[wght]": 1,
+              "MiriamLibre[wght]": 1,
+              "BigShouldersInlineText[wght]": 1,
+              "PlusJakartaSans[wght]": 1,
+              "NotoNaskhArabicUI[wght]": 1,
+              "NotoKufiArabic[wght]": 1,
+              "BalooTammudu2[wght]": 1,
+              "NotoSerifDisplay[wdth,wght]": 1,
+              "DarkerGrotesque[wght]": 1,
+              "AlumniSansSC[wght]": 1,
+              "NotoSansDevanagari[wdth,wght]": 1,
+              "PlaywriteBEWAL[wght]": 1,
+              "AnekBangla[wdth,wght]": 1,
+              "BalooBhai2[wght]": 1,
+              "Karla[wght]": 1,
+              "Anuphan[wght]": 1,
+              "VictorMono[wght]": 1,
+              "ElMessiri[wght]": 1,
+              "Grenze[wght]": 1,
+              "EduTASBeginner[wght]": 1,
+              "PlaywriteZA[wght]": 1,
+              "Anybody-Italic[wdth,wght]": 1,
+              "TASAOrbiter[wght]": 1,
+              "NotoSansKhmer[wdth,wght]": 1,
+              "Nevermind[wght]": 1,
+              "NotoSansTelugu[wdth,wght]": 1,
+              "EduAUVICWANTGuides[wght]": 1,
+              "NotoSansBalinese[wght]": 1,
+              "NotoSerifTamil-Italic[wdth,wght]": 1,
+              "CormorantGaramond-Italic[wght]": 1,
+              "Chivo-Italic[wght]": 1,
+              "Wavefont[ROND,YELA,wght]": 1,
+              "PlayfairDisplay-Italic[wght]": 1,
+              "Castoro[wght]": 1,
+              "RadioCanada[wdth,wght]": 1,
+              "BalooPaaji2[wght]": 1,
+              "PlaywriteDKUloopet[wght]": 1,
+              "BigShouldersInlineDisplaySC[wght]": 1,
+              "KalniaGlaze[wdth,wght]": 1,
+              "EduSABeginner[wght]": 1,
+              "Parkinsans[wght]": 1,
+              "PlaywriteCU[wght]": 1,
+              "BalooDa2[wght]": 1,
+              "PlaywriteTZ[wght]": 1,
+              "YsabeauOffice[wght]": 1,
+              "PlaywriteNZ[wght]": 1,
+              "Madhuban[wght]": 1,
+              "PlaywriteDESAS[wght]": 1,
+              "AnekDevanagari[wdth,wght]": 1,
+              "NotoSerifNPHmong[wght]": 1,
+              "PlaywriteBR[wght]": 1,
+              "Comfortaa[wght]": 1,
+              "NationalPark[wght]": 1,
+              "NotoSansLaoLooped[wdth,wght]": 1,
+              "AnekKannada[wdth,wght]": 1,
+              "SourceSans3-Italic[wght]": 1,
+              "PlaywriteAT[wght]": 1,
+              "EduAUVICWANTArrows[wght]": 1,
+              "AlumniSans[wght]": 1,
+              "AnekOdia[wdth,wght]": 1,
+              "PlaywriteESDeco[wght]": 1,
+              "BitcountPropDoubleInk[CRSV,ELSH,ELXP,SZP1,SZP2,XPN1,XPN2,YPN1,YPN2,slnt,wght]": 1,
+              "GrenzeGotisch[wght]": 1,
+              "NotoSansArabicUI[wdth,wght]": 1,
+              "Epilogue[wght]": 1,
+              "NotoSansHebrew[wdth,wght]": 1,
+              "BalooThambi2[wght]": 1,
+              "BricolageGrotesque[opsz,wdth,wght]": 1,
+              "Exo[wght]": 1,
+              "NotoSansArmenian[wdth,wght]": 1,
+              "IbarraRealNova[wght]": 1,
+              "Saira-Italic[wdth,wght]": 1,
+              "SofiaSansSemiCondensed[wght]": 1,
+              "ZalandoSansSemiExpanded-Italic[wght]": 1,
+              "Hanuman[wght]": 1,
+              "Marhey[wght]": 1,
+              "EduNSWACTFoundation[wght]": 1,
+              "NataSans[wght]": 1,
+              "Playfair-Italic[opsz,wdth,wght]": 1,
+              "LexendGiga[wght]": 1,
+              "PlaywriteDKLoopet[wght]": 1,
+              "Truculenta[opsz,wdth,wght]": 1,
+              "BalooBhaina2[wght]": 1,
+              "Alegreya[wght]": 1,
+              "InclusiveSans-Italic[wght]": 1,
+              "PlaywriteAUNSW[wght]": 1,
+              "NotoSansLaoUI[wdth,wght]": 1,
+              "Ruda[wght]": 1,
+              "NotoSansThaiLooped[wdth,wght]": 1,
+              "Geomini[wght]": 1,
+              "EduAUVICWANTHand[wght]": 1,
+              "Rasa-Italic[wght]": 1,
+              "Manrope[wght]": 1,
+              "LexendTera[wght]": 1,
+              "NotoSansKawi[wght]": 1,
+              "NotoSerifGurmukhi[wght]": 1,
+              "NotoSerifKhojki[wght]": 1,
+              "NotoSansTaiTham[wght]": 1,
+              "PlaywriteNZBasic[wght]": 1,
+              "AnekTelugu[wdth,wght]": 1,
+              "Montserrat[wght]": 1,
+              "Kreon[wght]": 1,
+              "NotoSansSinhala[wdth,wght]": 1,
+              "Caveat[wght]": 1,
+              "FamiljenGrotesk[wght]": 1,
+              "PlaywriteNGModern[wght]": 1,
+              "PlaywriteDELA[wght]": 1,
+              "GemunuLibre[wght]": 1,
+              "NotoSansCanadianAboriginal[wght]": 1,
+              "CrimsonPro-Italic[wght]": 1,
+              "Domine[wght]": 1,
+              "NotoSansSoraSompeng[wght]": 1,
+              "ZalandoSans[wdth,wght]": 1,
+              "CairoPlay[slnt,wght]": 1,
+              "PlaywriteID[wght]": 1,
+              "Comme[wght]": 1,
+              "MuseoModerno[wght]": 1,
+              "HubotSans[wdth,wght]": 1,
+              "PlaywriteBEVLG[wght]": 1,
+              "HostGrotesk[wght]": 1,
+              "Rubik-Italic[wght]": 1,
+              "CalSans-Italic[GEOM,SHRP,opsz,wght]": 1,
+              "FunnelSans-Italic[wght]": 1,
+              "Buenard[wght]": 1,
+              "BigShouldersDisplay[wght]": 1,
+              "NotoSansThai[wdth,wght]": 1,
+              "Cormorant-Italic[wght]": 1,
+              "RadioCanadaBig[wght]": 1,
+              "OpenSans[wdth,wght]": 1,
+              "Outfit[wght]": 1,
+              "NotoSansNagMundari[wght]": 1,
+              "CormorantInfant[wght]": 1,
+              "PlaywriteRO[wght]": 1,
+              "BitcountGridDoubleInk[CRSV,ELSH,ELXP,SZP1,SZP2,XPN1,XPN2,YPN1,YPN2,slnt,wght]": 1,
+              "MonaSans-Italic[wdth,wght]": 1,
+              "Merienda[wght]": 1,
+              "Heebo[wght]": 1,
+              "AzeretMono-Italic[wght]": 1,
+              "Cinzel[wght]": 1,
+              "SUSE-Italic[wght]": 1,
+              "NotoSansNKoUnjoined[wght]": 1,
+              "Syne[wght]": 1,
+              "PlaywriteUSTrad[wght]": 1,
+              "EduQLDBeginner[wght]": 1,
+              "Teachers-Italic[wght]": 1,
+              "NotoSerifBengali[wdth,wght]": 1,
+              "NotoSansMyanmar[wdth,wght]": 1,
+              "Xmind-Italic[wght]": 1,
+              "NotoSerifGujarati[wght]": 1,
+              "JosefinSans-Italic[wght]": 1,
+              "StackSansNotch[wght]": 1,
+              "Vazirmatn[wght]": 1,
+              "JosefinSlab-Italic[wght]": 1,
+              "Catamaran[wght]": 1,
+              "Commissioner[FLAR,VOLM,slnt,wght]": 1,
+              "SchibstedGrotesk-Italic[wght]": 1,
+              "ElmsSans[wght]": 1,
+              "Oxanium[wght]": 1,
+              "StackSansHeadline[wght]": 1,
+              "MavenPro[wght]": 1,
+              "RethinkSans-Italic[wght]": 1,
+              "KantumruyPro[wght]": 1,
+              "FinlandicaHeadline[wght]": 1,
+              "Tourney-Italic[wdth,wght]": 1,
+              "Piazzolla-Italic[opsz,wght]": 1,
+              "LibreCaslonText[wght]": 1,
+              "SignikaSC[wght]": 1,
+              "NotoSansAdlamUnjoined[wght]": 1,
+              "Geist-Italic[wght]": 1,
+              "Fredoka[wdth,wght]": 1,
+              "NotoSansOriya[wdth,wght]": 1,
+              "NotoSansMeeteiMayek[wght]": 1,
+              "Nokora[wght]": 1,
+              "ShantellSans[BNCE,INFM,SPAC,wght]": 1,
+              "PlaywriteAUQLD[wght]": 1,
+              "Gabarito[wght]": 1,
+              "Oswald[wght]": 1,
+              "NotoSansBassaVah[wght]": 1,
+              "NotoSerifTibetan[wght]": 1,
+              "EncodeSansSC[wdth,wght]": 1,
+              "AnekLatin[wdth,wght]": 1,
+              "BalooTamma2[wght]": 1,
+              "PlaywriteCL[wght]": 1,
+              "NotoSansGurmukhiUI[wdth,wght]": 1,
+              "Dosis[wght]": 1,
+              "Phudu[wght]": 1,
+              "PathwayExtreme[opsz,wdth,wght]": 1,
+              "PlaywriteDEGrund[wght]": 1,
+              "Imbue[opsz,wght]": 1,
+              "Savate-Italic[wght]": 1,
+              "AnekTamil[wdth,wght]": 1
+            },
+            "family": {
+              "librebodoni": 1,
+              "menbere": 1,
+              "miriamlibre": 1,
+              "bigshouldersinlinetext": 1,
+              "plusjakartasans": 1,
+              "notonaskharabicui": 1,
+              "notokufiarabic": 1,
+              "balootammudu2": 1,
+              "notoserifdisplay": 1,
+              "darkergrotesque": 1,
+              "alumnisanssc": 1,
+              "notosansdevanagari": 1,
+              "playwritebewal": 1,
+              "anekbangla": 1,
+              "baloobhai2": 1,
+              "karla": 1,
+              "anuphan": 1,
+              "victormono": 1,
+              "elmessiri": 1,
+              "grenze": 1,
+              "edutasbeginner": 1,
+              "playwriteza": 1,
+              "anybody": 1,
+              "tasaorbiter": 1,
+              "notosanskhmer": 1,
+              "nevermind": 1,
+              "notosanstelugu": 1,
+              "eduauvicwantguides": 1,
+              "notosansbalinese": 1,
+              "notoseriftamil": 1,
+              "cormorantgaramond": 1,
+              "chivo": 1,
+              "wavefont": 1,
+              "playfairdisplay": 1,
+              "castoro": 1,
+              "radiocanada": 1,
+              "baloopaaji2": 1,
+              "playwritedkuloopet": 1,
+              "bigshouldersinlinedisplaysc": 1,
+              "kalniaglaze": 1,
+              "edusabeginner": 1,
+              "parkinsans": 1,
+              "playwritecu": 1,
+              "balooda2": 1,
+              "playwritetz": 1,
+              "ysabeauoffice": 1,
+              "playwritenz": 1,
+              "madhuban": 1,
+              "playwritedesas": 1,
+              "anekdevanagari": 1,
+              "notoserifnphmong": 1,
+              "playwritebr": 1,
+              "comfortaa": 1,
+              "nationalpark": 1,
+              "notosanslaolooped": 1,
+              "anekkannada": 1,
+              "sourcesans3": 1,
+              "playwriteat": 1,
+              "eduauvicwantarrows": 1,
+              "alumnisans": 1,
+              "anekodia": 1,
+              "playwriteesdeco": 1,
+              "bitcountpropdoubleink": 1,
+              "grenzegotisch": 1,
+              "notosansarabicui": 1,
+              "epilogue": 1,
+              "notosanshebrew": 1,
+              "baloothambi2": 1,
+              "bricolagegrotesque": 1,
+              "exo": 1,
+              "notosansarmenian": 1,
+              "ibarrarealnova": 1,
+              "saira": 1,
+              "sofiasanssemicondensed": 1,
+              "zalandosanssemiexpanded": 1,
+              "hanuman": 1,
+              "marhey": 1,
+              "edunswactfoundation": 1,
+              "natasans": 1,
+              "playfair": 1,
+              "lexendgiga": 1,
+              "playwritedkloopet": 1,
+              "truculenta": 1,
+              "baloobhaina2": 1,
+              "alegreya": 1,
+              "inclusivesans": 1,
+              "playwriteaunsw": 1,
+              "notosanslaoui": 1,
+              "ruda": 1,
+              "notosansthailooped": 1,
+              "geomini": 1,
+              "eduauvicwanthand": 1,
+              "rasa": 1,
+              "manrope": 1,
+              "lexendtera": 1,
+              "notosanskawi": 1,
+              "notoserifgurmukhi": 1,
+              "notoserifkhojki": 1,
+              "notosanstaitham": 1,
+              "playwritenzbasic": 1,
+              "anektelugu": 1,
+              "montserrat": 1,
+              "kreon": 1,
+              "notosanssinhala": 1,
+              "caveat": 1,
+              "familjengrotesk": 1,
+              "playwritengmodern": 1,
+              "playwritedela": 1,
+              "gemunulibre": 1,
+              "notosanscanadianaboriginal": 1,
+              "crimsonpro": 1,
+              "domine": 1,
+              "notosanssorasompeng": 1,
+              "zalandosans": 1,
+              "cairoplay": 1,
+              "playwriteid": 1,
+              "comme": 1,
+              "museomoderno": 1,
+              "hubotsans": 1,
+              "playwritebevlg": 1,
+              "hostgrotesk": 1,
+              "rubik": 1,
+              "calsans": 1,
+              "funnelsans": 1,
+              "buenard": 1,
+              "bigshouldersdisplay": 1,
+              "notosansthai": 1,
+              "cormorant": 1,
+              "radiocanadabig": 1,
+              "opensans": 1,
+              "outfit": 1,
+              "notosansnagmundari": 1,
+              "cormorantinfant": 1,
+              "playwritero": 1,
+              "bitcountgriddoubleink": 1,
+              "monasans": 1,
+              "merienda": 1,
+              "heebo": 1,
+              "azeretmono": 1,
+              "cinzel": 1,
+              "suse": 1,
+              "notosansnkounjoined": 1,
+              "syne": 1,
+              "playwriteustrad": 1,
+              "eduqldbeginner": 1,
+              "teachers": 1,
+              "notoserifbengali": 1,
+              "notosansmyanmar": 1,
+              "xmind": 1,
+              "notoserifgujarati": 1,
+              "josefinsans": 1,
+              "stacksansnotch": 1,
+              "vazirmatn": 1,
+              "josefinslab": 1,
+              "catamaran": 1,
+              "commissioner": 1,
+              "schibstedgrotesk": 1,
+              "elmssans": 1,
+              "oxanium": 1,
+              "stacksansheadline": 1,
+              "mavenpro": 1,
+              "rethinksans": 1,
+              "kantumruypro": 1,
+              "finlandicaheadline": 1,
+              "tourney": 1,
+              "piazzolla": 1,
+              "librecaslontext": 1,
+              "signikasc": 1,
+              "notosansadlamunjoined": 1,
+              "geist": 1,
+              "fredoka": 1,
+              "notosansoriya": 1,
+              "notosansmeeteimayek": 1,
+              "nokora": 1,
+              "shantellsans": 1,
+              "playwriteauqld": 1,
+              "gabarito": 1,
+              "oswald": 1,
+              "notosansbassavah": 1,
+              "notoseriftibetan": 1,
+              "encodesanssc": 1,
+              "aneklatin": 1,
+              "balootamma2": 1,
+              "playwritecl": 1,
+              "notosansgurmukhiui": 1,
+              "dosis": 1,
+              "phudu": 1,
+              "pathwayextreme": 1,
+              "playwritedegrund": 1,
+              "imbue": 1,
+              "savate": 1,
+              "anektamil": 1
+            },
+            "workspace_scale": {
+              "inline": 192
+            },
+            "complexity": {
+              "large": 162,
+              "extra_large": 18,
+              "medium": 12
+            }
+          }
+        },
+        "distinct_dedup_identities": {
+          "hvar-apply-residual": 192
+        },
+        "selection_sha256": "8e75e74dc8675f84eae6a9a1abe3940797f902f9d560fee5e012e9a5b60492b9"
+      }
+    },
+    "interpreter": {
+      "likelihood_rl_sources": {
+        "seed": 31,
+        "rows": 526,
+        "source_rows": {
+          "interpreter-encoder-languages/train.jsonl": 78,
+          "typed-ir-edits/train.jsonl": 2,
+          "neural-interpreter-apply/train.jsonl": 37,
+          "expansion-declarative/train.jsonl": 20,
+          "expansion-datalog/train.jsonl": 15,
+          "operational-jmespath/execution-supervision/train.jsonl": 54,
+          "operational-sqlite/train.jsonl": 2,
+          "interpreter-encoder/train.jsonl": 12,
+          "operational-semantics-farm/train.jsonl": 8,
+          "operational-course/jq.jsonl": 242,
+          "operational-course/jq-dialects.jsonl": 7,
+          "operational-course/esoteric.jsonl": 49
+        },
+        "source_composition": {
+          "interpreter-encoder-languages/train.jsonl": {
+            "language": {
+              "pointer": 20,
+              "attributes": 58
+            },
+            "track": {
+              "interpreter_encode": 4,
+              "interpreter_apply": 74
+            },
+            "domain": {
+              "interpreter_encode": 4,
+              "interpreter_apply": 74
+            },
+            "feature": {
+              "interpreter_encode": 4,
+              "interpreter_apply": 74
+            },
+            "family": {
+              "unknown": 78
+            },
+            "workspace_scale": {
+              "inline": 78
+            },
+            "complexity": {
+              "large": 8,
+              "medium": 70
+            }
+          },
+          "typed-ir-edits/train.jsonl": {
+            "language": {
+              "unknown": 2
+            },
+            "track": {
+              "encode_shared_ir": 2
+            },
+            "domain": {
+              "encode_shared_ir": 2
+            },
+            "feature": {
+              "encode_shared_ir": 2
+            },
+            "family": {
+              "jqlang/jq": 2
+            },
+            "workspace_scale": {
+              "inline": 2
+            },
+            "complexity": {
+              "medium": 2
+            }
+          },
+          "neural-interpreter-apply/train.jsonl": {
+            "language": {
+              "unknown": 37
+            },
+            "track": {
+              "neural_interpreter_apply": 37
+            },
+            "domain": {
+              "neural_interpreter_apply": 37
+            },
+            "feature": {
+              "neural_interpreter_apply": 37
+            },
+            "family": {
+              "https://github.com/slackapi/slack-api-specs.git": 9,
+              "jqlang/jq": 28
+            },
+            "workspace_scale": {
+              "inline": 37
+            },
+            "complexity": {
+              "large": 9,
+              "extra_large": 28
+            }
+          },
+          "expansion-declarative/train.jsonl": {
+            "language": {
+              "smt-lib 2": 6,
+              "bc": 7,
+              "nix": 7
+            },
+            "track": {
+              "unknown": 20
+            },
+            "domain": {
+              "unknown": 20
+            },
+            "feature": {
+              "unknown": 20
+            },
+            "family": {
+              "unknown": 20
+            },
+            "workspace_scale": {
+              "inline": 20
+            },
+            "complexity": {
+              "small": 9,
+              "large": 3,
+              "medium": 8
+            }
+          },
+          "expansion-datalog/train.jsonl": {
+            "language": {
+              "datalog": 15
+            },
+            "track": {
+              "unknown": 15
+            },
+            "domain": {
+              "unknown": 15
+            },
+            "feature": {
+              "unknown": 15
+            },
+            "family": {
+              "unknown": 15
+            },
+            "workspace_scale": {
+              "inline": 15
+            },
+            "complexity": {
+              "small": 13,
+              "medium": 2
+            }
+          },
+          "operational-jmespath/execution-supervision/train.jsonl": {
+            "language": {
+              "jmespath": 54
+            },
+            "track": {
+              "neural_interpreter_apply": 54
+            },
+            "domain": {
+              "neural_interpreter_apply": 54
+            },
+            "feature": {
+              "neural_interpreter_apply": 54
+            },
+            "family": {
+              "jmespath/jmespath.js": 54
+            },
+            "workspace_scale": {
+              "inline": 54
+            },
+            "complexity": {
+              "extra_large": 48,
+              "large": 6
+            }
+          },
+          "operational-sqlite/train.jsonl": {
+            "language": {
+              "unknown": 2
+            },
+            "track": {
+              "sqlite_stateful_semantic_apply": 2
+            },
+            "domain": {
+              "sqlite_stateful_semantic_apply": 2
+            },
+            "feature": {
+              "sqlite_stateful_semantic_apply": 2
+            },
+            "family": {
+              "https://github.com/sqlite/sqlite.git": 2
+            },
+            "workspace_scale": {
+              "inline": 2
+            },
+            "complexity": {
+              "large": 2
+            }
+          },
+          "interpreter-encoder/train.jsonl": {
+            "language": {
+              "gettext-plural": 12
+            },
+            "track": {
+              "interpreter_encode": 2,
+              "interpreter_apply": 10
+            },
+            "domain": {
+              "interpreter_encode": 2,
+              "interpreter_apply": 10
+            },
+            "feature": {
+              "interpreter-encoder-gettext": 12
+            },
+            "family": {
+              "unknown": 12
+            },
+            "workspace_scale": {
+              "inline": 12
+            },
+            "complexity": {
+              "medium": 1,
+              "large": 11
+            }
+          },
+          "operational-semantics-farm/train.jsonl": {
+            "language": {
+              "gnu-make": 3,
+              "vimscript": 2,
+              "webassembly": 1,
+              "dot": 2
+            },
+            "track": {
+              "unknown": 8
+            },
+            "domain": {
+              "unknown": 8
+            },
+            "feature": {
+              "unknown": 8
+            },
+            "family": {
+              "unknown": 8
+            },
+            "workspace_scale": {
+              "inline": 8
+            },
+            "complexity": {
+              "medium": 2,
+              "small": 2,
+              "large": 4
+            }
+          },
+          "operational-course/jq.jsonl": {
+            "language": {
+              "unknown": 242
+            },
+            "track": {
+              "operational_apply": 242
+            },
+            "domain": {
+              "operational_apply": 242
+            },
+            "feature": {
+              "operational_apply": 242
+            },
+            "family": {
+              "jqlang/jq": 242
+            },
+            "workspace_scale": {
+              "inline": 242
+            },
+            "complexity": {
+              "small": 242
+            }
+          },
+          "operational-course/jq-dialects.jsonl": {
+            "language": {
+              "unknown": 7
+            },
+            "track": {
+              "dialect_execution": 7
+            },
+            "domain": {
+              "dialect_execution": 7
+            },
+            "feature": {
+              "dialect_execution": 7
+            },
+            "family": {
+              "jqlang/jq": 7
+            },
+            "workspace_scale": {
+              "inline": 7
+            },
+            "complexity": {
+              "small": 7
+            }
+          },
+          "operational-course/esoteric.jsonl": {
+            "language": {
+              "algebraic programming language": 4,
+              "befunge": 4,
+              "brainfuck": 1,
+              "chicken": 2,
+              "deadfish": 3,
+              "egl": 2,
+              "emblema": 2,
+              "false": 3,
+              "><>": 2,
+              "fractran": 3,
+              "nybbleist": 2,
+              "shakespeare programming language": 2,
+              "///": 5,
+              "sonata": 3,
+              "stisp": 2,
+              "subleq": 1,
+              "snusp": 1,
+              "thue": 2,
+              "underload": 1,
+              "unlambda": 3,
+              "whitespace": 1
+            },
+            "track": {
+              "unknown": 49
+            },
+            "domain": {
+              "unknown": 49
+            },
+            "feature": {
+              "unknown": 49
+            },
+            "family": {
+              "https://github.com/bangyen/esolangs": 49
+            },
+            "workspace_scale": {
+              "inline": 49
+            },
+            "complexity": {
+              "medium": 43,
+              "large": 1,
+              "small": 2,
+              "extra_large": 3
+            }
+          }
+        },
+        "distinct_dedup_identities": {},
+        "selection_sha256": "f05713f5980ddfd9a56d24e067cd8c3e87795bd66a9aff74398c9d35b8977f11"
+      },
+      "visual_loop_sources": {
+        "seed": 23,
+        "rows": 14,
+        "source_rows": {
+          "jq-interpreter-ladder-final/train.jsonl": 14
+        },
+        "source_composition": {
+          "jq-interpreter-ladder-final/train.jsonl": {
+            "language": {
+              "jq": 14
+            },
+            "track": {
+              "reconstruct_interpreter": 14
+            },
+            "domain": {
+              "reconstruct_interpreter": 14
+            },
+            "feature": {
+              "reconstruct_interpreter": 14
+            },
+            "family": {
+              "jqlang/jq": 14
+            },
+            "workspace_scale": {
+              "files_2_8": 14
+            },
+            "complexity": {
+              "medium": 12,
+              "small": 2
+            }
+          }
+        },
+        "distinct_dedup_identities": {},
+        "selection_sha256": "bfbba6371eaf016c05e7fcdf1acd5d0c2bcec9248cf34f12a07b85ad79356a36"
+      },
+      "single_turn_sources": {
+        "seed": 17,
+        "rows": 693,
+        "source_rows": {
+          "dialect-artifact-apply/train.jsonl": 14,
+          "neural-ir-apply-pilot/course-train.jsonl": 30,
+          "sql-logic-collection/train.jsonl": 228,
+          "ecma-conformance/train.jsonl": 128,
+          "ecma-conformance/ir-train.jsonl": 128,
+          "polyglot-bulk/releases/wave56-portable-php/train.jsonl": 128,
+          "polyglot-bulk/releases/wave56-portable-ple/train.jsonl": 37
+        },
+        "source_composition": {
+          "dialect-artifact-apply/train.jsonl": {
+            "language": {
+              "unknown": 14
+            },
+            "track": {
+              "neural_dialect_apply": 14
+            },
+            "domain": {
+              "neural_dialect_apply": 14
+            },
+            "feature": {
+              "neural_dialect_apply": 14
+            },
+            "family": {
+              "json-schema-org/JSON-Schema-Test-Suite": 14
+            },
+            "workspace_scale": {
+              "inline": 14
+            },
+            "complexity": {
+              "large": 14
+            }
+          },
+          "neural-ir-apply-pilot/course-train.jsonl": {
+            "language": {
+              "jq": 10,
+              "pointer": 10,
+              "gettext": 10
+            },
+            "track": {
+              "neural_interpreter_apply": 30
+            },
+            "domain": {
+              "neural_interpreter_apply": 30
+            },
+            "feature": {
+              "neural_interpreter_apply": 30
+            },
+            "family": {
+              "jqlang/jq": 10,
+              "https://github.com/slackapi/slack-api-specs.git": 10,
+              "https://github.com/django/django": 10
+            },
+            "workspace_scale": {
+              "inline": 30
+            },
+            "complexity": {
+              "extra_large": 15,
+              "large": 15
+            }
+          },
+          "sql-logic-collection/train.jsonl": {
+            "language": {
+              "sqlite sql": 228
+            },
+            "track": {
+              "neural_interpreter_apply": 228
+            },
+            "domain": {
+              "test": 228
+            },
+            "feature": {
+              "select6": 1,
+              "collate8": 5,
+              "window1": 5,
+              "with2": 5,
+              "orderby3": 5,
+              "selectE": 5,
+              "selectC": 5,
+              "in4": 5,
+              "windowD": 5,
+              "index3": 2,
+              "whereB": 5,
+              "update": 1,
+              "with1": 5,
+              "join6": 5,
+              "rowvalue9": 5,
+              "delete4": 5,
+              "join5": 4,
+              "quote": 1,
+              "window9": 5,
+              "where6": 3,
+              "null": 5,
+              "orderby2": 5,
+              "collateB": 5,
+              "expr2": 5,
+              "upsert1": 5,
+              "collate3": 4,
+              "without_rowid5": 5,
+              "whereD": 5,
+              "collateA": 5,
+              "whereG": 1,
+              "insert": 5,
+              "selectF": 1,
+              "select1": 5,
+              "in5": 3,
+              "select9": 1,
+              "without_rowid7": 3,
+              "upsert2": 5,
+              "orderby4": 4,
+              "with5": 5,
+              "conflict3": 5,
+              "rowvalue6": 2,
+              "upsert3": 5,
+              "returning1": 5,
+              "view": 2,
+              "alter4": 1,
+              "with3": 2,
+              "whereI": 1,
+              "rowvalue7": 5,
+              "distinct": 1,
+              "conflict": 1,
+              "delete": 1,
+              "view2": 2,
+              "where3": 1,
+              "indexA": 1,
+              "rowvalue8": 2,
+              "rowvalue2": 3,
+              "in3": 1,
+              "distinct2": 2,
+              "rowvalue3": 1,
+              "fkey1": 3,
+              "whereJ": 1,
+              "without_rowid2": 3,
+              "selectB": 1,
+              "rowvalue": 1,
+              "rowvalue4": 1,
+              "whereC": 1,
+              "join": 2,
+              "without_rowid1": 1,
+              "windowA": 1,
+              "whereL": 1,
+              "in7": 1,
+              "orderbyA": 1,
+              "windowB": 1,
+              "join2": 1,
+              "index9": 1,
+              "conflict2": 1,
+              "whereA": 1,
+              "joinH": 1,
+              "having": 1
+            },
+            "family": {
+              "https://github.com/sqlite/sqlite": 228
+            },
+            "workspace_scale": {
+              "inline": 228
+            },
+            "complexity": {
+              "medium": 197,
+              "large": 31
+            }
+          },
+          "ecma-conformance/train.jsonl": {
+            "language": {
+              "javascript": 128
+            },
+            "track": {
+              "source_execution": 128
+            },
+            "domain": {
+              "test/built-ins/Array": 5,
+              "test/built-ins/ArrayBuffer": 3,
+              "test/built-ins/BigInt": 4,
+              "test/built-ins/Boolean": 2,
+              "test/built-ins/Date": 4,
+              "test/built-ins/Error": 4,
+              "test/built-ins/Function": 4,
+              "test/built-ins/JSON": 4,
+              "test/built-ins/Map": 3,
+              "test/built-ins/Math": 3,
+              "test/built-ins/Number": 4,
+              "test/built-ins/Object": 4,
+              "test/built-ins/RegExp": 8,
+              "test/built-ins/Reflect": 3,
+              "test/built-ins/Set": 6,
+              "test/built-ins/String": 4,
+              "test/built-ins/Symbol": 3,
+              "test/built-ins/WeakMap": 4,
+              "test/built-ins/WeakSet": 3,
+              "test/built-ins/decodeURIComponent": 1,
+              "test/built-ins/isFinite": 3,
+              "test/built-ins/isNaN": 3,
+              "test/built-ins/parseFloat": 5,
+              "test/built-ins/parseInt": 4,
+              "test/language/asi": 2,
+              "test/language/block-scope": 2,
+              "test/language/comments": 3,
+              "test/language/computed-property-names": 1,
+              "test/language/destructuring": 3,
+              "test/language/expressions": 6,
+              "test/language/function-code": 4,
+              "test/language/global-code": 2,
+              "test/language/identifiers": 3,
+              "test/language/literals": 3,
+              "test/language/statements": 5,
+              "test/language/types": 2,
+              "test/language/white-space": 1
+            },
+            "feature": {
+              "15.4.4.16-8-1": 1,
+              "15.4.4.19-8-c-ii-5": 1,
+              "S15.4.4.7_A2_T2": 1,
+              "stability-513-elements": 1,
+              "clamps-length-to-integer-limit": 1,
+              "arg-is-dataview-constructor": 1,
+              "no-arg": 1,
+              "number-conversion": 1,
+              "bits-toindex-wrapped-values": 1,
+              "bigint-tobigint-wrapped-values": 1,
+              "constructor-empty-string": 1,
+              "constructor-from-hex-string": 1,
+              "S9.2_A3_T1": 1,
+              "S9.2_A4_T1": 1,
+              "time-value-maximum-range": 1,
+              "without-utc-offset": 1,
+              "this-value-invalid-date": 1,
+              "S15.9.5_A28_T1": 1,
+              "name": 1,
+              "15.11.4.4-6-1": 1,
+              "15.11.4.4-9-1": 1,
+              "called-as-function": 1,
+              "15.3.5.4_2-40gs": 1,
+              "15.3.5.4_2-55gs": 1,
+              "S15.3.4.4_A12": 1,
+              "S15.3.4.2_A6": 1,
+              "15.12-0-4": 1,
+              "15.12.1.1-g1-3": 1,
+              "15.12.1.1-g6-1": 1,
+              "15.12.1.1-g6-3": 1,
+              "constructor": 3,
+              "map-no-iterable-does-not-call-set": 1,
+              "does-not-have-mapdata-internal-slot-weakmap": 1,
+              "S15.8.2.6_A2": 1,
+              "Math.clz32_1": 1,
+              "S15.8.2.12_A4": 1,
+              "return-values": 1,
+              "exponential": 1,
+              "S9.3.1_A2": 1,
+              "string-numeric-separator-literal-nzd-nsl-dds": 1,
+              "15.2.3.5-4-184": 1,
+              "15.2.3.5-4-194": 1,
+              "15.2.3.12-3-10": 1,
+              "15.2.3.12-3-13": 1,
+              "back-references-to-captures": 1,
+              "non-unicode-property-names-valid": 1,
+              "unicode-property-names-valid": 1,
+              "S15.10.6.2_A3_T3": 1,
+              "S15.10.6.2_A3_T4": 1,
+              "this-val-non-obj": 1,
+              "syntax-err-arithmetic-modifiers-add-remove-s-escape": 1,
+              "syntax-err-arithmetic-modifiers-reverse-should-not-unicode-case-fold-s": 1,
+              "use-arguments-list": 1,
+              "target-is-symbol-throws": 1,
+              "proto-is-not-object-and-not-null-throws": 1,
+              "returns-true-when-value-present-string": 1,
+              "set-like-class-order": 2,
+              "add-not-called": 1,
+              "this-not-object-throw-null": 1,
+              "set-iterable": 1,
+              "supplementary_plane": 1,
+              "15.5.4.20-2-26": 1,
+              "15.5.4.20-4-6": 1,
+              "this-value-boolean": 1,
+              "description": 1,
+              "invoked-with-new": 1,
+              "is-not-own-property": 1,
+              "iterable-failure": 2,
+              "returns-undefined-with-symbol-key": 1,
+              "does-not-have-weakmapdata-internal-slot-object": 1,
+              "this-not-object-throw-number": 1,
+              "throw-URIError": 1,
+              "return-abrupt-from-tonumber-number-symbol": 2,
+              "S15.1.2.5_A2.6": 1,
+              "toprimitive-result-is-symbol-throws": 1,
+              "S15.1.2.4_A2.6": 1,
+              "toprimitive-not-callable-throws": 1,
+              "S15.1.2.3_A1_T7": 1,
+              "S15.1.2.3_A3_T2": 1,
+              "tonumber-numeric-separator-literal-dd-dot-dd-ep-sign-minus-dd-nsl-dd": 1,
+              "tonumber-numeric-separator-literal-dd-nsl-dd-one-of": 1,
+              "tonumber-numeric-separator-literal-dot-dds-nsl-dd-ep": 1,
+              "S15.1.2.2_A1_T7": 1,
+              "S15.1.2.2_A2_T3": 1,
+              "S15.1.2.2_A3.1_T7": 1,
+              "S15.1.2.2_A5.1_T1": 1,
+              "do-while-same-line": 1,
+              "S7.9_A7_T7": 1,
+              "dynamic-lookup-from-closure": 1,
+              "acquire-properties-from-array": 1,
+              "mongolian-vowel-separator-multi": 1,
+              "S7.4_A1_T1": 1,
+              "S7.4_A2_T1": 1,
+              "number": 1,
+              "initialization-requires-object-coercible-null": 1,
+              "destructuring-array-parameters-function-arguments-length": 1,
+              "destructuring-object-parameters-function-arguments-length": 1,
+              "symbol-to-string": 1,
+              "order-of-evaluation": 2,
+              "heritage-arrow-function": 1,
+              "short-circuit-prevents-evaluation": 1,
+              "name-param-id-yield": 1,
+              "10.4.3-1-11-s": 1,
+              "10.4.3-1-3-s": 1,
+              "10.4.3-1-43-s": 1,
+              "10.4.3-1-8-s": 1,
+              "block-decl-strict": 1,
+              "decl-lex-configurable-global": 1,
+              "part-digits-via-escape-hex4": 1,
+              "val-underscore-via-escape-hex4": 1,
+              "vals-eng-alpha-lower-via-escape-hex": 1,
+              "non-octal-decimal-integer": 1,
+              "numeric-separator-literal-hil-od-nsl-od-one-of": 1,
+              "S7.8.3_A4.1_T1": 1,
+              "private-static-method-not-writable": 1,
+              "class-expression-heritage-identifier-reference": 1,
+              "iterator-next-result-done-attr": 1,
+              "uint8clampedarray-mutate": 1,
+              "block-local-use-before-initialization-in-declaration-statement": 1,
+              "8.7.2-3-a-1gs": 1,
+              "8.7.2-8-s": 1,
+              "between-vertical-tab": 1
+            },
+            "family": {
+              "tc39/test262": 128
+            },
+            "workspace_scale": {
+              "inline": 128
+            },
+            "complexity": {
+              "small": 50,
+              "medium": 59,
+              "large": 16,
+              "extra_large": 3
+            }
+          },
+          "ecma-conformance/ir-train.jsonl": {
+            "language": {
+              "javascript": 128
+            },
+            "track": {
+              "execute_shared_ir": 128
+            },
+            "domain": {
+              "test/built-ins/Array": 6,
+              "test/built-ins/BigInt": 5,
+              "test/built-ins/Boolean": 3,
+              "test/built-ins/Date": 5,
+              "test/built-ins/Error": 3,
+              "test/built-ins/Function": 3,
+              "test/built-ins/JSON": 5,
+              "test/built-ins/Map": 5,
+              "test/built-ins/Math": 4,
+              "test/built-ins/Number": 5,
+              "test/built-ins/Object": 6,
+              "test/built-ins/RegExp": 5,
+              "test/built-ins/Reflect": 3,
+              "test/built-ins/Set": 4,
+              "test/built-ins/String": 6,
+              "test/built-ins/Symbol": 4,
+              "test/built-ins/WeakMap": 4,
+              "test/built-ins/WeakSet": 3,
+              "test/built-ins/isFinite": 4,
+              "test/built-ins/isNaN": 4,
+              "test/built-ins/parseFloat": 2,
+              "test/built-ins/parseInt": 3,
+              "test/language/block-scope": 4,
+              "test/language/computed-property-names": 2,
+              "test/language/destructuring": 1,
+              "test/language/expressions": 5,
+              "test/language/function-code": 3,
+              "test/language/global-code": 1,
+              "test/language/identifiers": 6,
+              "test/language/literals": 5,
+              "test/language/statements": 4,
+              "test/language/types": 3,
+              "test/language/white-space": 2
+            },
+            "feature": {
+              "S15.4.5.1_A1.3_T2": 1,
+              "length-boundaries": 1,
+              "S15.4.4.5_A2_T2": 1,
+              "15.4.4.19-5-3": 1,
+              "15.4.4.21-4-3": 1,
+              "15.4.4.17-3-25": 1,
+              "bigint-tobigint-errors": 2,
+              "bigint-tobigint-toprimitive": 1,
+              "constructor-integer": 1,
+              "constructor-trailing-leading-spaces": 1,
+              "S15.6.4.2_A2_T3": 1,
+              "S15.6.4.3_A1_T1": 1,
+              "S15.6.4.3_A2_T1": 1,
+              "hint-number-first-non-callable": 1,
+              "negative-year": 1,
+              "S15.9.3.1_A3_T1.2": 1,
+              "S15.9.3.1_A3_T2.2": 1,
+              "S15.9.3.1_A3_T3.1": 1,
+              "S15.11.4_A3": 1,
+              "15.11.4.4-10-1": 1,
+              "15.11.4.4-8-1": 1,
+              "15.3.4.5-2-9": 1,
+              "15.3.4.5-21-3": 1,
+              "15.3.4.5-6-1": 1,
+              "15.12.1.1-0-5": 1,
+              "15.12.2-2-10": 1,
+              "15.12.2-2-9": 1,
+              "text-negative-zero": 1,
+              "value-primitive-top-level": 1,
+              "invalid-iterable": 1,
+              "negativeZero": 1,
+              "iterator-items-are-not-object-close-iterator": 2,
+              "does-not-have-mapdata-internal-slot-weakmap": 1,
+              "returns-iterator": 2,
+              "arg-is-one": 1,
+              "results": 1,
+              "applying-the-exp-operator_A8": 1,
+              "trunc-sampleTests": 1,
+              "S15.7.4_A3.4": 1,
+              "return-values": 1,
+              "S15.7.4.2_A2_T17": 1,
+              "S9.3_A5_T1": 1,
+              "string-numeric-separator-literal-dds-nsl-dd": 1,
+              "15.2.3.6-3-212": 1,
+              "15.2.3.6-4-43": 1,
+              "not-same-value-x-y-type": 1,
+              "15.2.3.11-4-14": 1,
+              "symbol-tag-non-str-bigint": 1,
+              "symbol-tag-override-instances": 1,
+              "sliced-strings": 1,
+              "S15.10.6.2_A4_T10": 1,
+              "y-fail-lastindex-no-write": 1,
+              "unicode_restricted_identity_escape_u": 1,
+              "unicode_restricted_incomplete_quantifier": 1,
+              "target-is-not-object-throws": 1,
+              "target-is-symbol-throws": 1,
+              "symbol-property": 1,
+              "does-not-have-setdata-internal-slot-map": 1,
+              "returns-count-of-present-values-before-after-add-delete": 1,
+              "symbol-species-name": 1,
+              "this-is-null-throws": 3,
+              "position-tointeger-wrapped-values": 1,
+              "position-tointeger": 1,
+              "supplementary_plane": 1,
+              "desc-to-string": 1,
+              "arg-symbol-registry-hit": 1,
+              "toString": 1,
+              "this-val-non-obj": 1,
+              "does-not-have-weakmapdata-internal-slot-map": 1,
+              "does-not-have-weakmapdata-internal-slot-object": 1,
+              "does-not-have-weakmapdata-internal-slot-set": 1,
+              "does-not-have-weaksetdata-internal-slot-weakset-prototype": 2,
+              "this-not-object-throw-string": 1,
+              "return-true-for-valid-finite-numbers": 1,
+              "S15.1.2.5_A2.7": 1,
+              "tonumber-operations": 2,
+              "toprimitive-valid-result": 2,
+              "return-false-not-nan-numbers": 1,
+              "toprimitive-result-is-symbol-throws": 1,
+              "tonumber-numeric-separator-literal-dds-dot-dd-nsl-dd-ep-dd": 1,
+              "tonumber-numeric-separator-literal-nzd-nsl-dds": 1,
+              "15.1.2.2-2-1": 1,
+              "S15.1.2.2_A2_T6": 1,
+              "S15.1.2.2_A3.2_T3": 1,
+              "finally-block-let-declaration-only-shadows-outer-parameter-value-1": 1,
+              "for-loop-block-let-declaration-only-shadows-outer-parameter-value-1": 1,
+              "verify-context-in-for-loop-block": 1,
+              "acquire-properties-from-object": 1,
+              "string": 1,
+              "numbers-object": 1,
+              "initialization-requires-object-coercible-undefined": 1,
+              "add-whitespace": 1,
+              "applying-the-exp-operator_A1": 1,
+              "applying-the-exp-operator_A19": 1,
+              "order-of-evaluation": 2,
+              "10.4.3-1-5-s": 1,
+              "S10.2.1_A5.1_T1": 1,
+              "S10.2.1_A5.1_T2": 1,
+              "decl-func-dup": 1,
+              "part-digits-via-escape-hex": 1,
+              "val-dollar-sign": 1,
+              "val-underscore": 1,
+              "vals-eng-alpha-upper-via-escape-hex": 1,
+              "vals-rus-alpha-lower-via-escape-hex4": 1,
+              "vals-rus-alpha-upper-via-escape-hex4": 1,
+              "u-astral-char-class-invert": 1,
+              "u-surrogate-pairs-atom-escape-decimal": 1,
+              "legacy-non-octal-escape-sequence-8-non-strict": 1,
+              "legacy-non-octal-escape-sequence-9-non-strict": 1,
+              "line-continuation-double": 1,
+              "head-lhs-member": 1,
+              "params-dflt-ref-arguments": 1,
+              "completion-values-fn-finally-return": 1,
+              "S12.14_A18_T5": 1,
+              "S8.6_A2_T1": 1,
+              "S8.6_A3_T1": 1,
+              "get-value-prop-base-primitive": 1,
+              "between-horizontal-tab": 1,
+              "between-nbsp": 1
+            },
+            "family": {
+              "tc39/test262": 128
+            },
+            "workspace_scale": {
+              "inline": 128
+            },
+            "complexity": {
+              "large": 39,
+              "medium": 87,
+              "small": 2
+            }
+          },
+          "polyglot-bulk/releases/wave56-portable-php/train.jsonl": {
+            "language": {
+              "php": 128
+            },
+            "track": {
+              "neural_interpreter_apply": 128
+            },
+            "domain": {
+              "Zend/tests/ArrayAccess": 2,
+              "Zend/tests/access_modifiers": 1,
+              "Zend/tests/anon": 1,
+              "Zend/tests/arg_unpack": 1,
+              "Zend/tests/arrow_functions": 2,
+              "Zend/tests/assert": 1,
+              "Zend/tests/ast": 1,
+              "Zend/tests/asymmetric_visibility": 2,
+              "Zend/tests/attributes": 2,
+              "Zend/tests/autoload": 1,
+              "Zend/tests/backtrace": 2,
+              "Zend/tests/call_user_functions": 2,
+              "Zend/tests/class_alias": 1,
+              "Zend/tests/class_name": 1,
+              "Zend/tests/clone": 1,
+              "Zend/tests/closures": 2,
+              "Zend/tests/coalesce": 1,
+              "Zend/tests/concat": 2,
+              "Zend/tests/constexpr": 1,
+              "Zend/tests/ctor_promotion": 2,
+              "Zend/tests/debug_info": 1,
+              "Zend/tests/declare": 1,
+              "Zend/tests/dynamic_call": 2,
+              "Zend/tests/enum": 1,
+              "Zend/tests/errmsg": 2,
+              "Zend/tests/error_reporting": 1,
+              "Zend/tests/exceptions": 1,
+              "Zend/tests/exit": 1,
+              "Zend/tests/fibers": 1,
+              "Zend/tests/first_class_callable": 2,
+              "Zend/tests/foreach": 1,
+              "Zend/tests/function_arguments": 2,
+              "Zend/tests/functions": 1,
+              "Zend/tests/gc": 2,
+              "Zend/tests/generators": 2,
+              "Zend/tests/get_class_methods": 2,
+              "Zend/tests/get_class_vars": 2,
+              "Zend/tests/gh10168": 1,
+              "Zend/tests/grammar": 2,
+              "Zend/tests/group_use": 1,
+              "Zend/tests/heredoc_nowdoc": 1,
+              "Zend/tests/in-de-crement": 1,
+              "Zend/tests/indirect_function_call": 2,
+              "Zend/tests/inheritance": 2,
+              "Zend/tests/isset": 1,
+              "Zend/tests/jump": 1,
+              "Zend/tests/lazy_objects": 3,
+              "Zend/tests/lsb": 2,
+              "Zend/tests/magic_methods": 3,
+              "Zend/tests/match": 1,
+              "Zend/tests/multibyte": 1,
+              "Zend/tests/named_params": 2,
+              "Zend/tests/namespaces": 1,
+              "Zend/tests/new_without_parentheses": 1,
+              "Zend/tests/nullsafe_operator": 1,
+              "Zend/tests/numeric_strings": 1,
+              "Zend/tests": 1,
+              "Zend/tests/objects": 2,
+              "Zend/tests/offsets": 1,
+              "Zend/tests/optimizer": 1,
+              "Zend/tests/pipe_operator": 1,
+              "Zend/tests/prop_const_expr": 2,
+              "Zend/tests/property_hooks": 2,
+              "Zend/tests/readonly_classes": 1,
+              "Zend/tests/readonly_props": 3,
+              "Zend/tests/return_types": 2,
+              "Zend/tests/serialize": 1,
+              "Zend/tests/static_variables": 1,
+              "Zend/tests/switch": 2,
+              "Zend/tests/temporary_cleaning": 2,
+              "Zend/tests/this-reserved": 1,
+              "Zend/tests/traits": 2,
+              "Zend/tests/type_declarations": 2,
+              "Zend/tests/typehints": 1,
+              "Zend/tests/unset": 1,
+              "Zend/tests/use_function": 2,
+              "Zend/tests/varSyntax": 2,
+              "Zend/tests/variadic": 1,
+              "Zend/tests/weakrefs": 1,
+              "Zend/tests/zend_ini": 1,
+              "ext/calendar/tests": 2,
+              "ext/ctype/tests": 2,
+              "ext/curl/tests": 2,
+              "ext/date/tests": 2,
+              "ext/dom/tests": 2
+            },
+            "feature": {
+              "bug63217": 1,
+              "bug64417": 1,
+              "access_modifiers_009": 1,
+              "016": 1,
+              "invalid_type": 1,
+              "004": 1,
+              "007": 2,
+              "bug70528": 1,
+              "ast_serialize_floats": 1,
+              "gh19044": 1,
+              "variation": 2,
+              "009_doctrine_annotations_example": 1,
+              "error_code": 1,
+              "bug42798": 1,
+              "bug39445": 1,
+              "bug70547": 1,
+              "bug32290": 1,
+              "call_user_func_strict_arginfo_check": 1,
+              "class_alias_011": 1,
+              "class_name_as_scalar": 1,
+              "clone_with_005": 1,
+              "closure_052": 1,
+              "closure_061": 1,
+              "bug81684": 1,
+              "bug79836_2": 1,
+              "concat_003": 1,
+              "new_allowed": 1,
+              "bug79897": 1,
+              "ctor_promotion_defaults": 1,
+              "recursive_debug_info": 1,
+              "bug43027": 1,
+              "bug52940": 1,
+              "bug54910": 1,
+              "unserialize-refcount": 1,
+              "bug43344_1": 1,
+              "errmsg_024": 1,
+              "error_reporting07": 1,
+              "gh13446_4": 1,
+              "define_class_members_exit_die": 1,
+              "fast-finish-fiber": 1,
+              "first_class_callable_014": 1,
+              "first_class_callable_assert": 1,
+              "bug34873": 1,
+              "function_arguments_003": 1,
+              "sensitive_parameter_value_keeps_object_alive": 1,
+              "bug43918": 1,
+              "gc_039": 1,
+              "clone": 1,
+              "iterator_wrapper_leak": 1,
+              "bug64239_1": 1,
+              "get_class_methods_002": 1,
+              "get_class_vars_006": 1,
+              "get_class_vars_007": 1,
+              "assign_untyped_prop_with_prop_ref": 1,
+              "bug78441": 1,
+              "semi_reserved_007": 1,
+              "ns_trailing_comma_02": 1,
+              "heredoc_016": 1,
+              "incdec_strings_exception": 1,
+              "indirect_call_string_002": 1,
+              "indirect_method_call_003": 1,
+              "bug63816": 1,
+              "bug80126": 1,
+              "isset_002": 1,
+              "jump02": 1,
+              "gh20875_proxy_get_no_init": 1,
+              "serialize_hook": 1,
+              "skipLazyInitialization": 1,
+              "lsb_004": 1,
+              "lsb_014": 1,
+              "bug30791": 1,
+              "bug43450": 1,
+              "magic_methods_inheritance_rules": 1,
+              "045": 1,
+              "bug68665": 1,
+              "basic": 3,
+              "unpack_and_named_1": 1,
+              "ns_024": 1,
+              "new_without_ctor_arguments_parentheses_static_property": 1,
+              "036": 1,
+              "trailling_whitespaces": 1,
+              "object_handlers": 1,
+              "objects_018": 1,
+              "objects_034": 1,
+              "null_offset_dep_promoted": 1,
+              "nan_warning_switch": 1,
+              "ast": 1,
+              "non_enums_rhs": 1,
+              "abstract_prop_hooks": 1,
+              "get_by_ref_auto": 1,
+              "readonly_class_property1": 1,
+              "by_ref_foreach": 1,
+              "public_set_non_readonly": 1,
+              "022": 1,
+              "generators003": 1,
+              "bug76502": 1,
+              "static_variable_func_call": 1,
+              "bug26281": 1,
+              "bug71914": 1,
+              "temporary_cleaning_003": 1,
+              "temporary_cleaning_007": 1,
+              "bug34358": 1,
+              "bug55137": 1,
+              "bug64070": 1,
+              "typed_properties_076": 1,
+              "typed_properties_087": 1,
+              "fq_nullable": 1,
+              "bug33512": 1,
+              "alias": 1,
+              "staticMember": 1,
+              "static_prop_on_expr_class_with_backslash": 1,
+              "bug80049": 1,
+              "gh10043-016": 1,
+              "gh16892": 1,
+              "easter_date_64bit": 1,
+              "gh16258": 1,
+              "ctype_alnum_basic": 1,
+              "ctype_graph_variation2": 1,
+              "bug79199": 1,
+              "curl_basic_014": 1,
+              "bug34304": 1,
+              "bug68549-dst-transition-DateTime-setTimezone": 1,
+              "DOMParentNode_empty_argument": 1,
+              "dom_create_element": 1
+            },
+            "family": {
+              "https://github.com/php/php-src": 128
+            },
+            "workspace_scale": {
+              "inline": 128
+            },
+            "complexity": {
+              "large": 14,
+              "medium": 54,
+              "small": 59,
+              "extra_large": 1
+            }
+          },
+          "polyglot-bulk/releases/wave56-portable-ple/train.jsonl": {
+            "language": {
+              "ada": 1,
+              "algol 68": 1,
+              "clojure": 6,
+              "cobol": 1,
+              "coffeescript": 1,
+              "crystal": 1,
+              "d": 1,
+              "fish": 1,
+              "haxe": 5,
+              "io": 1,
+              "janet": 1,
+              "julia": 4,
+              "kotlin": 2,
+              "lolcode": 1,
+              "neko": 1,
+              "pascal": 1,
+              "standard ml": 1,
+              "uiua": 1,
+              "v": 1,
+              "vala": 1,
+              "zsh": 1,
+              "squirrel": 3
+            },
+            "track": {
+              "neural_interpreter_apply": 37
+            },
+            "domain": {
+              "ada": 1,
+              "algol68": 1,
+              "clojure": 6,
+              "cobol": 1,
+              "coffeescript": 1,
+              "crystal": 1,
+              "d": 1,
+              "fish": 1,
+              "haxe": 5,
+              "io": 1,
+              "janet": 1,
+              "julia": 4,
+              "kotlin": 2,
+              "lolcode": 1,
+              "neko": 1,
+              "pascal": 1,
+              "sml": 1,
+              "uiua": 1,
+              "v": 1,
+              "vala": 1,
+              "zsh": 1,
+              "squirrel": 3
+            },
+            "feature": {
+              "antiparallel_clock_hands": 1,
+              "clockhands": 17,
+              "anagrams": 3,
+              "permutations": 2,
+              "top_ten_scorers": 3,
+              "word_count": 1,
+              "word_count_slurp": 1,
+              "ClockHands": 2,
+              "Anagrams": 1,
+              "TopTenScorers": 1,
+              "WordCount": 2,
+              "wordcount": 2,
+              "clockhands_time": 1
+            },
+            "family": {
+              "https://github.com/rtoal/ple": 37
+            },
+            "workspace_scale": {
+              "inline": 37
+            },
+            "complexity": {
+              "medium": 23,
+              "small": 13,
+              "large": 1
+            }
+          }
+        },
+        "distinct_dedup_identities": {
+          "test262-source-ir": 256
+        },
+        "selection_sha256": "4bdb34eb9d0986aeae73360230d1c96335205a587d562538c36542bae2a6937c"
+      }
+    },
+    "specialize": {
+      "likelihood_rl_sources": {
+        "seed": 31,
+        "rows": 87,
+        "source_rows": {
+          "futamura-supervision-verified/train.jsonl": 4,
+          "futamura-cross-ir/train.jsonl": 13,
+          "fcl-pe-gen/train.jsonl": 6,
+          "standalone-schema/train.jsonl": 64
+        },
+        "source_composition": {
+          "futamura-supervision-verified/train.jsonl": {
+            "language": {
+              "racket": 4
+            },
+            "track": {
+              "futamura": 4
+            },
+            "domain": {
+              "futamura": 4
+            },
+            "feature": {
+              "futamura": 4
+            },
+            "family": {
+              "unknown": 4
+            },
+            "workspace_scale": {
+              "inline": 4
+            },
+            "complexity": {
+              "large": 1,
+              "extra_large": 3
+            }
+          },
+          "futamura-cross-ir/train.jsonl": {
+            "language": {
+              "scheme": 13
+            },
+            "track": {
+              "encode_shared_ir": 2,
+              "neural_interpreter_apply": 11
+            },
+            "domain": {
+              "encode_shared_ir": 2,
+              "neural_interpreter_apply": 11
+            },
+            "feature": {
+              "deterministically lowered, native-verified reference": 13
+            },
+            "family": {
+              "darius/cogen": 13
+            },
+            "workspace_scale": {
+              "inline": 13
+            },
+            "complexity": {
+              "large": 13
+            }
+          },
+          "fcl-pe-gen/train.jsonl": {
+            "language": {
+              "fcl": 6
+            },
+            "track": {
+              "unknown": 6
+            },
+            "domain": {
+              "fcl_spec/test": 6
+            },
+            "feature": {
+              "power": 2,
+              "euclid": 1,
+              "euclid_mod": 1,
+              "fibonacci": 1,
+              "perfect_numbers": 1
+            },
+            "family": {
+              "https://github.com/bonii/pe-gen": 6
+            },
+            "workspace_scale": {
+              "inline": 6
+            },
+            "complexity": {
+              "medium": 6
+            }
+          },
+          "standalone-schema/train.jsonl": {
+            "language": {
+              "json schema": 64
+            },
+            "track": {
+              "specialize_static_schema": 64
+            },
+            "domain": {
+              "validation/tests": 64
+            },
+            "feature": {
+              "additionalProperties": 1,
+              "allOf": 1,
+              "anchor-legacy": 1,
+              "anchor": 1,
+              "anyOf": 2,
+              "const": 2,
+              "contains": 1,
+              "default": 1,
+              "dependentRequired": 1,
+              "dependentSchemas": 1,
+              "dynamicRef": 1,
+              "enum": 1,
+              "id-legacy": 2,
+              "id": 2,
+              "if-then-else": 1,
+              "infinite-loop-detection-legacy": 1,
+              "infinite-loop-detection": 1,
+              "items": 3,
+              "maxItems": 1,
+              "maxLength": 1,
+              "maxProperties": 2,
+              "maximum": 2,
+              "minItems": 1,
+              "minLength": 1,
+              "minProperties": 1,
+              "minimum": 2,
+              "multipleOf": 2,
+              "not": 2,
+              "oneOf": 2,
+              "ecmascript-regex": 2,
+              "non-bmp-regex": 1,
+              "non-schemas": 1,
+              "pattern": 1,
+              "patternProperties": 1,
+              "properties": 2,
+              "propertyNames": 2,
+              "ref-legacy": 3,
+              "ref": 2,
+              "required": 1,
+              "type": 2,
+              "unevaluatedItems": 1,
+              "unevaluatedProperties": 3,
+              "uniqueItems": 1
+            },
+            "family": {
+              "json-schema-org/JSON-Schema-Test-Suite": 64
+            },
+            "workspace_scale": {
+              "inline": 64
+            },
+            "complexity": {
+              "small": 59,
+              "medium": 5
+            }
+          }
+        },
+        "distinct_dedup_identities": {},
+        "selection_sha256": "f0713fa96d44dcae02b9afa1e5ca3be3102bba45e8c2ad1abeccf51077da3b20"
+      },
+      "visual_loop_sources": {
+        "seed": 23,
+        "rows": 192,
+        "source_rows": {
+          "font-specialization/train.jsonl": 192
+        },
+        "source_composition": {
+          "font-specialization/train.jsonl": {
+            "language": {
+              "opentype hvar": 192
+            },
+            "track": {
+              "native_hvar_specialization": 192
+            },
+            "domain": {
+              "ofl/librebodoni": 1,
+              "ofl/atkinsonhyperlegiblenext": 1,
+              "ofl/bigshouldersinlinetext": 1,
+              "ofl/crimsonpro": 1,
+              "ofl/notokufiarabic": 1,
+              "ofl/playwriteusmodern": 1,
+              "ofl/42dotsans": 1,
+              "ofl/darkergrotesque": 1,
+              "ofl/stixtwotext": 1,
+              "ofl/alumnisanssc": 1,
+              "ofl/googlesansflex": 1,
+              "ofl/bitcountgridsingleink": 1,
+              "ofl/ysabeau": 1,
+              "ofl/baloobhai2": 1,
+              "ofl/playwritegbs": 1,
+              "ofl/mada": 1,
+              "ofl/merriweather": 1,
+              "ofl/bitcountpropsingleink": 1,
+              "ofl/grenze": 1,
+              "ofl/playwriteza": 1,
+              "ofl/kripa": 1,
+              "ofl/onest": 1,
+              "ofl/tasaorbiter": 1,
+              "ofl/cause": 1,
+              "ofl/nototraditionalnushu": 1,
+              "ofl/inconsolata": 1,
+              "ofl/jost": 1,
+              "ofl/assistant": 1,
+              "ofl/ibmplexsans": 1,
+              "ofl/funnelsans": 1,
+              "ofl/redhattext": 1,
+              "ofl/wavefont": 1,
+              "ofl/baloo2": 1,
+              "ofl/playfairdisplay": 1,
+              "ofl/zalandosansexpanded": 1,
+              "ofl/bitcountink": 1,
+              "ofl/bitcountsingleink": 1,
+              "ofl/changa": 1,
+              "ofl/mplus2": 1,
+              "ofl/afacadflux": 1,
+              "ofl/tiktoksans": 1,
+              "ofl/parkinsans": 1,
+              "ofl/biorhyme": 1,
+              "ofl/rosario": 1,
+              "ofl/climatecrisis": 1,
+              "ofl/balooda2": 1,
+              "ofl/overpassmono": 1,
+              "ofl/playwritetz": 1,
+              "ofl/sticknobills": 1,
+              "ofl/bitter": 1,
+              "ofl/playwritenz": 1,
+              "ofl/madhuban": 1,
+              "ofl/anekdevanagari": 1,
+              "ofl/geologica": 1,
+              "ofl/playwritebr": 1,
+              "ofl/firjar": 1,
+              "ofl/notosanslaolooped": 1,
+              "ofl/pliant": 1,
+              "ofl/anekodia": 1,
+              "ofl/playwriteesdeco": 1,
+              "ofl/bitcountpropdoubleink": 1,
+              "ofl/jura": 1,
+              "ofl/bricolagegrotesque": 1,
+              "ofl/rasa": 1,
+              "ofl/notosanssinhalaui": 1,
+              "ofl/quicksand": 1,
+              "ofl/snpro": 1,
+              "ofl/saira": 1,
+              "ofl/mulish": 1,
+              "ofl/notosansmedefaidrin": 1,
+              "ofl/ysabeauoffice": 1,
+              "ofl/marhey": 1,
+              "ofl/natasans": 1,
+              "ofl/playfair": 1,
+              "ofl/playwritedkloopet": 1,
+              "ofl/truculenta": 1,
+              "ofl/readexpro": 1,
+              "ofl/unbounded": 1,
+              "ofl/winkysans": 1,
+              "ofl/eduauvicwanthand": 1,
+              "ofl/notosanscham": 1,
+              "ofl/playwritein": 1,
+              "ofl/hahmlet": 1,
+              "ofl/overpass": 1,
+              "ofl/ysabeauinfant": 1,
+              "ofl/manuale": 1,
+              "ofl/robotoserif": 1,
+              "ofl/scoutiesans": 1,
+              "ofl/redrose": 1,
+              "ofl/notosanstangsa": 1,
+              "ofl/notosanskawi": 1,
+              "ofl/notoserifgurmukhi": 1,
+              "ofl/notosanshanifirohingya": 1,
+              "ofl/inter": 1,
+              "ofl/baloochettan2": 1,
+              "ofl/notosanstaitham": 1,
+              "ofl/bigshouldersinlinetextsc": 1,
+              "ofl/notosanscherokee": 1,
+              "ofl/notoserifvithkuqi": 1,
+              "ofl/kreon": 1,
+              "ofl/petrona": 1,
+              "ofl/golostext": 1,
+              "ofl/playwritengmodern": 1,
+              "ofl/notoserifethiopic": 1,
+              "ofl/alegreya": 1,
+              "ofl/domine": 1,
+              "ofl/sofiasanssemicondensed": 1,
+              "ofl/redditsanscondensed": 1,
+              "ofl/aronesans": 1,
+              "ofl/zalandosans": 1,
+              "ofl/cairoplay": 1,
+              "ofl/playwriteid": 1,
+              "ofl/playwritefrtrad": 1,
+              "ofl/sofiasanscondensed": 1,
+              "ofl/murecho": 1,
+              "ofl/anekgurmukhi": 1,
+              "ofl/matangi": 1,
+              "ofl/buenard": 1,
+              "ofl/notoserifnyiakengpuachuehmong": 1,
+              "ofl/asap": 1,
+              "ofl/notosanskayahli": 1,
+              "ofl/pathwayextreme": 1,
+              "ofl/literata": 1,
+              "ofl/cormorantinfant": 1,
+              "ofl/librefranklin": 1,
+              "ofl/sairastencil": 1,
+              "ofl/merienda": 1,
+              "ofl/playwriteausa": 1,
+              "ofl/sansitaswashed": 1,
+              "ofl/notosansnkounjoined": 1,
+              "ofl/syne": 1,
+              "ofl/sora": 1,
+              "ofl/playwriteustrad": 1,
+              "ofl/notosanssyriacwestern": 1,
+              "ofl/notosansadlam": 1,
+              "ofl/notosansmyanmar": 1,
+              "ofl/xmind": 1,
+              "ofl/notoserifgujarati": 1,
+              "ofl/notosanssymbols": 1,
+              "ofl/playwritehr": 1,
+              "ofl/stacksansnotch": 1,
+              "ofl/vazirmatn": 1,
+              "ofl/notoserifsinhala": 1,
+              "ofl/catamaran": 1,
+              "ofl/notosansmono": 1,
+              "ofl/stacksansheadline": 1,
+              "ofl/mplus1code": 1,
+              "ofl/martianmono": 1,
+              "ofl/signika": 1,
+              "ofl/alansans": 1,
+              "ofl/inclusivesans": 1,
+              "ofl/playwriteis": 1,
+              "ofl/nunitosans": 1,
+              "ofl/kantumruypro": 1,
+              "ofl/signikasc": 1,
+              "ofl/playpensansdeva": 1,
+              "ofl/rem": 1,
+              "ofl/playwriteie": 1,
+              "ofl/fredoka": 1,
+              "ofl/notosansoriya": 1,
+              "ofl/foldit": 1,
+              "ofl/playwriteittrad": 1,
+              "ofl/schibstedgrotesk": 1,
+              "ofl/afacad": 1,
+              "ofl/shantellsans": 1,
+              "ofl/gabarito": 1,
+              "ofl/notorashihebrew": 1,
+              "ofl/oswald": 1,
+              "ofl/notosansbassavah": 1,
+              "ofl/anekgujarati": 1,
+              "ofl/aneklatin": 1,
+              "ofl/notoserifhentaigana": 1,
+              "ofl/vendsans": 1,
+              "ofl/lexendpeta": 1,
+              "ofl/balootamma2": 1,
+              "ofl/ebgaramond": 1,
+              "ofl/bigshoulderstextsc": 1,
+              "ofl/frankruhllibre": 1,
+              "ofl/heptaslab": 1,
+              "ofl/googlesans": 1,
+              "ofl/redditmono": 1,
+              "ofl/dosis": 1,
+              "ofl/funneldisplay": 1,
+              "ofl/reemkufifun": 1,
+              "ofl/phudu": 1,
+              "ofl/akshar": 1,
+              "ofl/andadapro": 1,
+              "ofl/montaguslab": 1,
+              "ofl/sciencegothic": 1,
+              "ofl/recursive": 1,
+              "ofl/trispace": 1,
+              "ofl/honk": 1
+            },
+            "feature": {
+              "LibreBodoni[wght]": 1,
+              "AtkinsonHyperlegibleNext[wght]": 1,
+              "BigShouldersInlineText[wght]": 1,
+              "CrimsonPro[wght]": 1,
+              "NotoKufiArabic[wght]": 1,
+              "PlaywriteUSModern[wght]": 1,
+              "42dotSans[wght]": 1,
+              "DarkerGrotesque[wght]": 1,
+              "STIXTwoText-Italic[wght]": 1,
+              "AlumniSansSC[wght]": 1,
+              "GoogleSansFlex[ROND,opsz,slnt,wdth,wght]": 1,
+              "BitcountGridSingleInk[CRSV,ELSH,ELXP,SZP1,SZP2,XPN1,XPN2,YPN1,YPN2,slnt,wght]": 1,
+              "Ysabeau[wght]": 1,
+              "BalooBhai2[wght]": 1,
+              "PlaywriteGBS-Italic[wght]": 1,
+              "Mada[wght]": 1,
+              "Merriweather-Italic[opsz,wdth,wght]": 1,
+              "BitcountPropSingleInk[CRSV,ELSH,ELXP,SZP1,SZP2,XPN1,XPN2,YPN1,YPN2,slnt,wght]": 1,
+              "Grenze[wght]": 1,
+              "PlaywriteZA[wght]": 1,
+              "Kripa[wght]": 1,
+              "Onest[wght]": 1,
+              "TASAOrbiter[wght]": 1,
+              "Cause[wght]": 1,
+              "NotoTraditionalNushu[wght]": 1,
+              "Inconsolata[wdth,wght]": 1,
+              "Jost[wght]": 1,
+              "Assistant[wght]": 1,
+              "IBMPlexSans-Italic[wdth,wght]": 1,
+              "FunnelSans[wght]": 1,
+              "RedHatText[wght]": 1,
+              "Wavefont[ROND,YELA,wght]": 1,
+              "Baloo2[wght]": 1,
+              "PlayfairDisplay-Italic[wght]": 1,
+              "ZalandoSansExpanded-Italic[wght]": 1,
+              "BitcountInk[CRSV,ELSH,ELXP,SZP1,SZP2,XPN1,XPN2,YPN1,YPN2,slnt,wght]": 1,
+              "BitcountSingleInk[CRSV,ELSH,ELXP,SZP1,SZP2,XPN1,XPN2,YPN1,YPN2,slnt,wght]": 1,
+              "Changa[wght]": 1,
+              "MPLUS2[wght]": 1,
+              "AfacadFlux[slnt,wght]": 1,
+              "TikTokSans[opsz,slnt,wdth,wght]": 1,
+              "Parkinsans[wght]": 1,
+              "BioRhyme[wdth,wght]": 1,
+              "Rosario-Italic[wght]": 1,
+              "ClimateCrisis[YEAR]": 1,
+              "BalooDa2[wght]": 1,
+              "OverpassMono[wght]": 1,
+              "PlaywriteTZ[wght]": 1,
+              "StickNoBills[wght]": 1,
+              "Bitter[wght]": 1,
+              "PlaywriteNZ[wght]": 1,
+              "Madhuban[wght]": 1,
+              "AnekDevanagari[wdth,wght]": 1,
+              "Geologica[CRSV,SHRP,slnt,wght]": 1,
+              "PlaywriteBR[wght]": 1,
+              "Firjar[wdth,wght]": 1,
+              "NotoSansLaoLooped[wdth,wght]": 1,
+              "Pliant[wdth,wght]": 1,
+              "AnekOdia[wdth,wght]": 1,
+              "PlaywriteESDeco[wght]": 1,
+              "BitcountPropDoubleInk[CRSV,ELSH,ELXP,SZP1,SZP2,XPN1,XPN2,YPN1,YPN2,slnt,wght]": 1,
+              "Jura[wght]": 1,
+              "BricolageGrotesque[opsz,wdth,wght]": 1,
+              "Rasa[wght]": 1,
+              "NotoSansSinhalaUI[wdth,wght]": 1,
+              "Quicksand[wght]": 1,
+              "SNPro[wght]": 1,
+              "Saira-Italic[wdth,wght]": 1,
+              "Mulish[wght]": 1,
+              "NotoSansMedefaidrin[wght]": 1,
+              "YsabeauOffice-Italic[wght]": 1,
+              "Marhey[wght]": 1,
+              "NataSans[wght]": 1,
+              "Playfair-Italic[opsz,wdth,wght]": 1,
+              "PlaywriteDKLoopet[wght]": 1,
+              "Truculenta[opsz,wdth,wght]": 1,
+              "ReadexPro[HEXP,wght]": 1,
+              "Unbounded[wght]": 1,
+              "WinkySans-Italic[wght]": 1,
+              "EduAUVICWANTHand[wght]": 1,
+              "NotoSansCham[wght]": 1,
+              "PlaywriteIN[wght]": 1,
+              "Hahmlet[wght]": 1,
+              "Overpass-Italic[wght]": 1,
+              "YsabeauInfant-Italic[wght]": 1,
+              "Manuale-Italic[wght]": 1,
+              "RobotoSerif[GRAD,opsz,wdth,wght]": 1,
+              "ScoutieSans-Italic[wght]": 1,
+              "RedRose[wght]": 1,
+              "NotoSansTangsa[wght]": 1,
+              "NotoSansKawi[wght]": 1,
+              "NotoSerifGurmukhi[wght]": 1,
+              "NotoSansHanifiRohingya[wght]": 1,
+              "Inter[opsz,wght]": 1,
+              "BalooChettan2[wght]": 1,
+              "NotoSansTaiTham[wght]": 1,
+              "BigShouldersInlineTextSC[wght]": 1,
+              "NotoSansCherokee[wght]": 1,
+              "NotoSerifVithkuqi[wght]": 1,
+              "Kreon[wght]": 1,
+              "Petrona-Italic[wght]": 1,
+              "GolosText[wght]": 1,
+              "PlaywriteNGModern[wght]": 1,
+              "NotoSerifEthiopic[wdth,wght]": 1,
+              "Alegreya-Italic[wght]": 1,
+              "Domine[wght]": 1,
+              "SofiaSansSemiCondensed-Italic[wght]": 1,
+              "RedditSansCondensed[wght]": 1,
+              "AROneSans[ARRR,wght]": 1,
+              "ZalandoSans[wdth,wght]": 1,
+              "CairoPlay[slnt,wght]": 1,
+              "PlaywriteID[wght]": 1,
+              "PlaywriteFRTrad[wght]": 1,
+              "SofiaSansCondensed[wght]": 1,
+              "Murecho[wght]": 1,
+              "AnekGurmukhi[wdth,wght]": 1,
+              "Matangi[wght]": 1,
+              "Buenard[wght]": 1,
+              "NotoSerifNyiakengPuachueHmong[wght]": 1,
+              "Asap-Italic[wdth,wght]": 1,
+              "NotoSansKayahLi[wght]": 1,
+              "PathwayExtreme-Italic[opsz,wdth,wght]": 1,
+              "Literata-Italic[opsz,wght]": 1,
+              "CormorantInfant[wght]": 1,
+              "LibreFranklin[wght]": 1,
+              "SairaStencil-Italic[wdth,wght]": 1,
+              "Merienda[wght]": 1,
+              "PlaywriteAUSA[wght]": 1,
+              "SansitaSwashed[wght]": 1,
+              "NotoSansNKoUnjoined[wght]": 1,
+              "Syne[wght]": 1,
+              "Sora[wght]": 1,
+              "PlaywriteUSTrad[wght]": 1,
+              "NotoSansSyriacWestern[wght]": 1,
+              "NotoSansAdlam[wght]": 1,
+              "NotoSansMyanmar[wdth,wght]": 1,
+              "Xmind-Italic[wght]": 1,
+              "NotoSerifGujarati[wght]": 1,
+              "NotoSansSymbols[wght]": 1,
+              "PlaywriteHR[wght]": 1,
+              "StackSansNotch[wght]": 1,
+              "Vazirmatn[wght]": 1,
+              "NotoSerifSinhala[wdth,wght]": 1,
+              "Catamaran[wght]": 1,
+              "NotoSansMono[wdth,wght]": 1,
+              "StackSansHeadline[wght]": 1,
+              "MPLUS1Code[wght]": 1,
+              "MartianMono[wdth,wght]": 1,
+              "Signika[GRAD,wght]": 1,
+              "AlanSans[wght]": 1,
+              "InclusiveSans[wght]": 1,
+              "PlaywriteIS[wght]": 1,
+              "NunitoSans-Italic[YTLC,opsz,wdth,wght]": 1,
+              "KantumruyPro[wght]": 1,
+              "SignikaSC[wght]": 1,
+              "PlaypenSansDeva[wght]": 1,
+              "REM[wght]": 1,
+              "PlaywriteIE[wght]": 1,
+              "Fredoka[wdth,wght]": 1,
+              "NotoSansOriya[wdth,wght]": 1,
+              "Foldit[wght]": 1,
+              "PlaywriteITTrad[wght]": 1,
+              "SchibstedGrotesk[wght]": 1,
+              "Afacad[wght]": 1,
+              "ShantellSans[BNCE,INFM,SPAC,wght]": 1,
+              "Gabarito[wght]": 1,
+              "NotoRashiHebrew[wght]": 1,
+              "Oswald[wght]": 1,
+              "NotoSansBassaVah[wght]": 1,
+              "AnekGujarati[wdth,wght]": 1,
+              "AnekLatin[wdth,wght]": 1,
+              "NotoSerifHentaigana[wght]": 1,
+              "VendSans[wght]": 1,
+              "LexendPeta[wght]": 1,
+              "BalooTamma2[wght]": 1,
+              "EBGaramond[wght]": 1,
+              "BigShouldersTextSC[wght]": 1,
+              "FrankRuhlLibre[wght]": 1,
+              "HeptaSlab[wght]": 1,
+              "GoogleSans-Italic[GRAD,opsz,wght]": 1,
+              "RedditMono[wght]": 1,
+              "Dosis[wght]": 1,
+              "FunnelDisplay[wght]": 1,
+              "ReemKufiFun[wght]": 1,
+              "Phudu[wght]": 1,
+              "Akshar[CTRS,wght]": 1,
+              "AndadaPro-Italic[wght]": 1,
+              "MontaguSlab[opsz,wght]": 1,
+              "ScienceGothic[CTRS,slnt,wdth,wght]": 1,
+              "Recursive[CASL,CRSV,MONO,slnt,wght]": 1,
+              "Trispace[wdth,wght]": 1,
+              "Honk[MORF,SHLN]": 1
+            },
+            "family": {
+              "librebodoni": 1,
+              "atkinsonhyperlegiblenext": 1,
+              "bigshouldersinlinetext": 1,
+              "crimsonpro": 1,
+              "notokufiarabic": 1,
+              "playwriteusmodern": 1,
+              "42dotsans": 1,
+              "darkergrotesque": 1,
+              "stixtwotext": 1,
+              "alumnisanssc": 1,
+              "googlesansflex": 1,
+              "bitcountgridsingleink": 1,
+              "ysabeau": 1,
+              "baloobhai2": 1,
+              "playwritegbs": 1,
+              "mada": 1,
+              "merriweather": 1,
+              "bitcountpropsingleink": 1,
+              "grenze": 1,
+              "playwriteza": 1,
+              "kripa": 1,
+              "onest": 1,
+              "tasaorbiter": 1,
+              "cause": 1,
+              "nototraditionalnushu": 1,
+              "inconsolata": 1,
+              "jost": 1,
+              "assistant": 1,
+              "ibmplexsans": 1,
+              "funnelsans": 1,
+              "redhattext": 1,
+              "wavefont": 1,
+              "baloo2": 1,
+              "playfairdisplay": 1,
+              "zalandosansexpanded": 1,
+              "bitcountink": 1,
+              "bitcountsingleink": 1,
+              "changa": 1,
+              "mplus2": 1,
+              "afacadflux": 1,
+              "tiktoksans": 1,
+              "parkinsans": 1,
+              "biorhyme": 1,
+              "rosario": 1,
+              "climatecrisis": 1,
+              "balooda2": 1,
+              "overpassmono": 1,
+              "playwritetz": 1,
+              "sticknobills": 1,
+              "bitter": 1,
+              "playwritenz": 1,
+              "madhuban": 1,
+              "anekdevanagari": 1,
+              "geologica": 1,
+              "playwritebr": 1,
+              "firjar": 1,
+              "notosanslaolooped": 1,
+              "pliant": 1,
+              "anekodia": 1,
+              "playwriteesdeco": 1,
+              "bitcountpropdoubleink": 1,
+              "jura": 1,
+              "bricolagegrotesque": 1,
+              "rasa": 1,
+              "notosanssinhalaui": 1,
+              "quicksand": 1,
+              "snpro": 1,
+              "saira": 1,
+              "mulish": 1,
+              "notosansmedefaidrin": 1,
+              "ysabeauoffice": 1,
+              "marhey": 1,
+              "natasans": 1,
+              "playfair": 1,
+              "playwritedkloopet": 1,
+              "truculenta": 1,
+              "readexpro": 1,
+              "unbounded": 1,
+              "winkysans": 1,
+              "eduauvicwanthand": 1,
+              "notosanscham": 1,
+              "playwritein": 1,
+              "hahmlet": 1,
+              "overpass": 1,
+              "ysabeauinfant": 1,
+              "manuale": 1,
+              "robotoserif": 1,
+              "scoutiesans": 1,
+              "redrose": 1,
+              "notosanstangsa": 1,
+              "notosanskawi": 1,
+              "notoserifgurmukhi": 1,
+              "notosanshanifirohingya": 1,
+              "inter": 1,
+              "baloochettan2": 1,
+              "notosanstaitham": 1,
+              "bigshouldersinlinetextsc": 1,
+              "notosanscherokee": 1,
+              "notoserifvithkuqi": 1,
+              "kreon": 1,
+              "petrona": 1,
+              "golostext": 1,
+              "playwritengmodern": 1,
+              "notoserifethiopic": 1,
+              "alegreya": 1,
+              "domine": 1,
+              "sofiasanssemicondensed": 1,
+              "redditsanscondensed": 1,
+              "aronesans": 1,
+              "zalandosans": 1,
+              "cairoplay": 1,
+              "playwriteid": 1,
+              "playwritefrtrad": 1,
+              "sofiasanscondensed": 1,
+              "murecho": 1,
+              "anekgurmukhi": 1,
+              "matangi": 1,
+              "buenard": 1,
+              "notoserifnyiakengpuachuehmong": 1,
+              "asap": 1,
+              "notosanskayahli": 1,
+              "pathwayextreme": 1,
+              "literata": 1,
+              "cormorantinfant": 1,
+              "librefranklin": 1,
+              "sairastencil": 1,
+              "merienda": 1,
+              "playwriteausa": 1,
+              "sansitaswashed": 1,
+              "notosansnkounjoined": 1,
+              "syne": 1,
+              "sora": 1,
+              "playwriteustrad": 1,
+              "notosanssyriacwestern": 1,
+              "notosansadlam": 1,
+              "notosansmyanmar": 1,
+              "xmind": 1,
+              "notoserifgujarati": 1,
+              "notosanssymbols": 1,
+              "playwritehr": 1,
+              "stacksansnotch": 1,
+              "vazirmatn": 1,
+              "notoserifsinhala": 1,
+              "catamaran": 1,
+              "notosansmono": 1,
+              "stacksansheadline": 1,
+              "mplus1code": 1,
+              "martianmono": 1,
+              "signika": 1,
+              "alansans": 1,
+              "inclusivesans": 1,
+              "playwriteis": 1,
+              "nunitosans": 1,
+              "kantumruypro": 1,
+              "signikasc": 1,
+              "playpensansdeva": 1,
+              "rem": 1,
+              "playwriteie": 1,
+              "fredoka": 1,
+              "notosansoriya": 1,
+              "foldit": 1,
+              "playwriteittrad": 1,
+              "schibstedgrotesk": 1,
+              "afacad": 1,
+              "shantellsans": 1,
+              "gabarito": 1,
+              "notorashihebrew": 1,
+              "oswald": 1,
+              "notosansbassavah": 1,
+              "anekgujarati": 1,
+              "aneklatin": 1,
+              "notoserifhentaigana": 1,
+              "vendsans": 1,
+              "lexendpeta": 1,
+              "balootamma2": 1,
+              "ebgaramond": 1,
+              "bigshoulderstextsc": 1,
+              "frankruhllibre": 1,
+              "heptaslab": 1,
+              "googlesans": 1,
+              "redditmono": 1,
+              "dosis": 1,
+              "funneldisplay": 1,
+              "reemkufifun": 1,
+              "phudu": 1,
+              "akshar": 1,
+              "andadapro": 1,
+              "montaguslab": 1,
+              "sciencegothic": 1,
+              "recursive": 1,
+              "trispace": 1,
+              "honk": 1
+            },
+            "workspace_scale": {
+              "glyphs_256_1023": 98,
+              "glyphs_1024_4095": 87,
+              "glyphs_ge_4096": 5,
+              "glyphs_lt_256": 2
+            },
+            "complexity": {
+              "small": 192
+            }
+          }
+        },
+        "distinct_dedup_identities": {},
+        "selection_sha256": "819570c740a7d3df915e6516be1d92dbb7e703e07929587bc85763fbfcfddb8b"
+      }
+    }
+  },
+  "policy_sha256": "9b9f9c66d38c4d65dd96d378636a62d2e8ca23def10e5379e4fafe2c957a6a64",
   "model_renderer": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
   "sources": {
     "wave53-native-closures/train.jsonl": {
@@ -200,24 +3241,46 @@
       ],
       "maximum_rendered_tokens": 16852
     },
-    "ir-bulk-packages/installed-checkpoint/train.jsonl": {
+    "ir-bulk-packages/merged/train.jsonl": {
       "specialist": "pseudo",
       "pool": "visual_loop_sources",
-      "inventory": "bulk-npm-installed",
-      "rows": 8,
-      "sampled_rows": 8,
-      "sha256": "a545054b9d2bda0d56b6a436cefd8053f4d8943f3ea48f9e3228cde6a5c579c1",
+      "inventory": "bulk-npm-merged",
+      "rows": 17,
+      "sampled_rows": 17,
+      "sha256": "de0e8fa41769f812690bc7d86eea246268c197b078b9efdaf73d24880d46aeeb",
       "upstream": [
+        "fastify/secure-json-parse",
+        "goto-bus-stop/wrap-comment",
         "inspect-js/defined",
         "isaacs/own-or",
         "isaacs/own-or-env",
+        "jonschlinkert/array-slice",
+        "jonschlinkert/is-valid-glob",
         "jonschlinkert/pascalcase",
         "juliangruber/isarray",
+        "lpinca/forwarded-parse",
+        "mathiasbynens/cssesc",
+        "mathiasbynens/jsesc",
         "mattdesl/require-package-name",
         "pvorb/node-clone",
-        "thlorenz/convert-source-map"
+        "thlorenz/convert-source-map",
+        "timoxley/colornames",
+        "visionmedia/bytes.js"
       ],
       "maximum_rendered_tokens": 1207
+    },
+    "font-specialization/apply-train.jsonl": {
+      "specialist": "pseudo",
+      "pool": "single_turn_sources",
+      "inventory": "native-hvar-residual-apply",
+      "rows": 7758,
+      "sampled_rows": 192,
+      "sha256": "21f74f3746d2d1405bba49039be2df9402d92d10d50e80efa4a66f6e0b7d5507",
+      "upstream": [
+        "google/fonts",
+        "googlefonts/lang"
+      ],
+      "maximum_rendered_tokens": 10044
     },
     "interpreter-encoder-languages/train.jsonl": {
       "specialist": "interpreter",
@@ -426,7 +3489,7 @@
       "pool": "single_turn_sources",
       "inventory": "ecmascript-native-and-ir",
       "rows": 6933,
-      "sampled_rows": 192,
+      "sampled_rows": 128,
       "sha256": "aff49a7fac4e401bdc20428c778c52c62550eb8c822fb3edb3d9abedc5f005a7",
       "upstream": [
         "tc39/test262"
@@ -438,24 +3501,36 @@
       "pool": "single_turn_sources",
       "inventory": "ecmascript-native-and-ir",
       "rows": 5320,
-      "sampled_rows": 192,
+      "sampled_rows": 128,
       "sha256": "36ee2623563c1cb257f3573586915a7ec18b92416d221b7ab4f3f9b2425ded61",
       "upstream": [
         "tc39/test262"
       ],
       "maximum_rendered_tokens": 15857
     },
-    "polyglot-bulk/releases/wave55-portable-512/train.jsonl": {
+    "polyglot-bulk/releases/wave56-portable-php/train.jsonl": {
       "specialist": "interpreter",
       "pool": "single_turn_sources",
       "inventory": "php-native-portable",
-      "rows": 512,
-      "sampled_rows": 192,
-      "sha256": "9695a55e15ebf2bc7b1d8d9f52644c516f37b1ea93ba575a79f611719a35c3b2",
+      "rows": 3299,
+      "sampled_rows": 128,
+      "sha256": "6466b148a7f54789277c4c1adb1b894376972b831acd8e3414166a96c82c6abd",
       "upstream": [
         "php/php-src"
       ],
-      "maximum_rendered_tokens": 2311
+      "maximum_rendered_tokens": 8247
+    },
+    "polyglot-bulk/releases/wave56-portable-ple/train.jsonl": {
+      "specialist": "interpreter",
+      "pool": "single_turn_sources",
+      "inventory": "ple-native-portable",
+      "rows": 37,
+      "sampled_rows": 37,
+      "sha256": "2df019d2bd93b43c79647098fe207d4bcc85d8d04da93d23b6d6909225d10571",
+      "upstream": [
+        "rtoal/ple"
+      ],
+      "maximum_rendered_tokens": 1231
     },
     "futamura-supervision-verified/train.jsonl": {
       "specialist": "specialize",
@@ -493,17 +3568,43 @@
         "bonii/pe-gen"
       ],
       "maximum_rendered_tokens": 2691
+    },
+    "font-specialization/train.jsonl": {
+      "specialist": "specialize",
+      "pool": "visual_loop_sources",
+      "inventory": "native-hvar-specialization",
+      "rows": 4187,
+      "sampled_rows": 192,
+      "sha256": "9bd67cee120039ea0642d2319db13a2e35859f528d10c979695dc7e7f61722b3",
+      "upstream": [
+        "google/fonts",
+        "googlefonts/lang"
+      ],
+      "maximum_rendered_tokens": 1248
+    },
+    "standalone-schema/train.jsonl": {
+      "specialist": "specialize",
+      "pool": "likelihood_rl_sources",
+      "inventory": "standalone-schema-specialization",
+      "rows": 239,
+      "sampled_rows": 64,
+      "sha256": "ec6afb452a98cf63963493393d3eae176bdb851da97cd05299b382180d006e47",
+      "upstream": [
+        "ajv-validator/ajv",
+        "json-schema-org/json-schema-test-suite"
+      ],
+      "maximum_rendered_tokens": 2825
     }
   },
   "rows_per_specialist": {
     "transpile": 33,
-    "pseudo": 55,
-    "interpreter": 13577,
-    "specialize": 23
+    "pseudo": 7822,
+    "interpreter": 16401,
+    "specialize": 4449
   },
-  "total_rows": 13688,
-  "sampled_rows": 1499,
-  "distinct_upstream_repositories": 65,
+  "total_rows": 28705,
+  "sampled_rows": 1801,
+  "distinct_upstream_repositories": 78,
   "failures": [],
   "scope": "Training data admission and local loader checks. Does not assess promotion or learning."
 }

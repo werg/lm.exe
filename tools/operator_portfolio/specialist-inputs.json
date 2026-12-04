@@ -1,5 +1,5 @@
 {
-  "policy_sha256": "26c684f8038f36813db98e02426556b1f239e6d816bd6e8c9587efeceb25f412",
+  "policy_sha256": "9b9f9c66d38c4d65dd96d378636a62d2e8ca23def10e5379e4fafe2c957a6a64",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
@@ -82,8 +82,8 @@
           "name": "stage5_pseudo"
         },
         {
-          "path": "runs/ir-bulk-packages/installed-checkpoint/train.jsonl",
-          "sha256": "a545054b9d2bda0d56b6a436cefd8053f4d8943f3ea48f9e3228cde6a5c579c1",
+          "path": "runs/ir-bulk-packages/merged/train.jsonl",
+          "sha256": "de0e8fa41769f812690bc7d86eea246268c197b078b9efdaf73d24880d46aeeb",
           "required": true,
           "name": "stage5_pseudo"
         }
@@ -93,6 +93,22 @@
           "path": "runs/universal-ir-package-expansion/reference-train.jsonl",
           "sha256": "ee71a643a18036a0bbd43b116e052d906eb8561c3b056c56c66b88c502d76db6",
           "required": true,
+          "name": "stage5_pseudo"
+        }
+      ],
+      "single_turn_sources": [
+        {
+          "path": "runs/font-specialization/apply-train.jsonl",
+          "sha256": "21f74f3746d2d1405bba49039be2df9402d92d10d50e80efa4a66f6e0b7d5507",
+          "required": true,
+          "max_rows": 192,
+          "balance_by": [
+            "family"
+          ],
+          "dedup_group": "hvar-apply-residual",
+          "dedup_fields": [
+            "expected_artifact_sha256"
+          ],
           "name": "stage5_pseudo"
         }
       ]
@@ -203,21 +219,49 @@
           "path": "runs/ecma-conformance/train.jsonl",
           "sha256": "aff49a7fac4e401bdc20428c778c52c62550eb8c822fb3edb3d9abedc5f005a7",
           "required": true,
-          "max_rows": 192,
+          "max_rows": 128,
+          "balance_by": [
+            "domain",
+            "complexity"
+          ],
+          "dedup_group": "test262-source-ir",
+          "dedup_fields": [
+            "oss_commit",
+            "source_sha256"
+          ],
           "name": "stage5_interpreter"
         },
         {
           "path": "runs/ecma-conformance/ir-train.jsonl",
           "sha256": "36ee2623563c1cb257f3573586915a7ec18b92416d221b7ab4f3f9b2425ded61",
           "required": true,
-          "max_rows": 192,
+          "max_rows": 128,
+          "balance_by": [
+            "domain",
+            "complexity"
+          ],
+          "dedup_group": "test262-source-ir",
+          "dedup_fields": [
+            "oss_commit",
+            "source_sha256"
+          ],
           "name": "stage5_interpreter"
         },
         {
-          "path": "runs/polyglot-bulk/releases/wave55-portable-512/train.jsonl",
-          "sha256": "9695a55e15ebf2bc7b1d8d9f52644c516f37b1ea93ba575a79f611719a35c3b2",
+          "path": "runs/polyglot-bulk/releases/wave56-portable-php/train.jsonl",
+          "sha256": "6466b148a7f54789277c4c1adb1b894376972b831acd8e3414166a96c82c6abd",
           "required": true,
-          "max_rows": 192,
+          "max_rows": 128,
+          "balance_by": [
+            "domain",
+            "complexity"
+          ],
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/polyglot-bulk/releases/wave56-portable-ple/train.jsonl",
+          "sha256": "2df019d2bd93b43c79647098fe207d4bcc85d8d04da93d23b6d6909225d10571",
+          "required": true,
           "name": "stage5_interpreter"
         }
       ]
@@ -240,6 +284,29 @@
           "path": "runs/fcl-pe-gen/train.jsonl",
           "sha256": "0037b58f38daa53932d48007ebd549493fd3742cbad02e23b20840d31030b8f7",
           "required": true,
+          "name": "stage5_specialize"
+        },
+        {
+          "path": "runs/standalone-schema/train.jsonl",
+          "sha256": "ec6afb452a98cf63963493393d3eae176bdb851da97cd05299b382180d006e47",
+          "required": true,
+          "max_rows": 64,
+          "balance_by": [
+            "feature",
+            "complexity"
+          ],
+          "name": "stage5_specialize"
+        }
+      ],
+      "visual_loop_sources": [
+        {
+          "path": "runs/font-specialization/train.jsonl",
+          "sha256": "9bd67cee120039ea0642d2319db13a2e35859f528d10c979695dc7e7f61722b3",
+          "required": true,
+          "max_rows": 192,
+          "balance_by": [
+            "family"
+          ],
           "name": "stage5_specialize"
         }
       ]

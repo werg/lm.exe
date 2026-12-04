@@ -8,6 +8,7 @@ import tempfile
 
 from data_bundle import restored_dependency_paths
 from ledger import POLICY, ROOT, admitted_pool, lineages, read, require_reported_digest, sha, write
+from tinker_js.course_mix import axes_for_row, dedup_identity, source_options
 from tinker_js.multimodal_stage17 import (
     build_multimodal_sft_datums,
     dispatch_unified_verifier,
@@ -20,6 +21,50 @@ def selections(spec):
     yield {key: spec[key] for key in ("inventory", "pool")} | {"path": spec["source"]}
     for aux in spec.get("auxiliary_sources", []):
         yield {"pool": spec["pool"], **aux}
+
+
+def composition(policy, runs, audited):
+    seeds = {"single_turn_sources": 17, "visual_loop_sources": 23, "likelihood_rl_sources": 31}
+    result = {}
+    for specialist, spec in policy["specialists"].items():
+        by_pool = {}
+        for source in selections(spec):
+            key = source["path"]
+            if "sha256" not in audited[key]:
+                continue
+            by_pool.setdefault(source["pool"], []).append({
+                "path": str((runs / key).resolve()), "name": key, "sha256": audited[key]["sha256"],
+                "required": True, **source_options(source),
+            })
+        result[specialist] = {}
+        for pool, sources in by_pool.items():
+            selected = load_weighted_sft_pool(sources, seed=seeds[pool])
+            options = {source["name"]: source for source in sources}
+            histograms = {}
+            identities = []
+            groups = {}
+            for row in selected:
+                key = row["_source_name"]
+                identities.append((key, row["id"]))
+                counts = histograms.setdefault(key, {})
+                for axis, value in axes_for_row(row).items():
+                    counts.setdefault(axis, Counter())[value] += 1
+                source = options[key]
+                if group := source.get("dedup_group"):
+                    identity = dedup_identity(row, source["dedup_fields"])
+                    seen = groups.setdefault(group, set())
+                    if identity in seen:
+                        raise ValueError(f"{group}: selected multiple renderings of {identity}")
+                    seen.add(identity)
+            observed = Counter(key for key, _ in identities)
+            for key, count in observed.items():
+                audited[key]["sampled_rows"] = count
+            result[specialist][pool] = {
+                "seed": seeds[pool], "rows": len(selected), "source_rows": dict(observed),
+                "source_composition": histograms, "distinct_dedup_identities": {key: len(rows) for key, rows in groups.items()},
+                "selection_sha256": sha(json.dumps(identities, separators=(",", ":"), ensure_ascii=True).encode()),
+            }
+    return result
 
 
 def audit(args):
@@ -73,7 +118,7 @@ def audit(args):
                 if max_rows is not None:
                     if type(max_rows) is not int or max_rows <= 0:
                         raise ValueError("max_rows must be a positive integer")
-                    selector = {"path": str(path.resolve()), "required": True, "sha256": fingerprint, "max_rows": max_rows}
+                    selector = {"path": str(path.resolve()), "required": True, "sha256": fingerprint, **source_options(source)}
                     selected = len(load_weighted_sft_pool([selector]))
                     if selected != min(max_rows, len(rows)):
                         raise ValueError("the normal trainer did not enforce the registered sampling cap")
@@ -140,7 +185,9 @@ def audit(args):
             except Exception as exc:
                 failures.append({"source": key, "reason": str(exc)})
                 print("SOURCE FAILED", key, str(exc), flush=True)
+    effective_composition = composition(policy, args.runs, sources)
     return {
+        "composition": effective_composition,
         "policy_sha256": policy_hash,
         "model_renderer": model,
         "sources": sources,
@@ -182,7 +229,7 @@ def main():
                         "path": str(Path("runs") / entry["path"]),
                         "sha256": src["sha256"],
                         "required": True,
-                        **({"max_rows": entry["max_rows"]} if "max_rows" in entry else {}),
+                        **source_options(entry),
                         "name": spec["selector"].removeprefix("source:"),
                     }
                 )

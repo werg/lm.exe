@@ -3,7 +3,7 @@ from pathlib import PurePosixPath
 
 
 COURSE_OPTIONS = ("max_rows", "balance_by", "dedup_group", "dedup_fields")
-AXES = {"language", "track", "domain", "family", "complexity"}
+AXES = {"language", "track", "domain", "feature", "family", "complexity", "workspace_scale"}
 
 
 def source_options(source):
@@ -31,18 +31,31 @@ def axes_for_row(row):
     path = row.get("source_path") or row.get("font_path") or row.get("source")
     if isinstance(path, str) and path:
         parts = PurePosixPath(path).parts[:-1]
-        count = 3 if parts[:1] == ("test",) else 2
+        count = 3 if parts[:1] in (("test",), ("ext",), ("Zend",)) else 2
         domain = "/".join(parts[:count]) or str(track)
+        feature = PurePosixPath(path).stem
     else:
-        domain = str(track)
+        domain = feature = str(track)
     text = row.get("prompt") or task.get("prompt")
     if not text:
         text = next((msg.get("content") for msg in row.get("messages", []) if msg["role"] == "user"), "")
     if isinstance(text, list):
         text = "".join(str(part.get("text", "")) for part in text if isinstance(part, dict))
     size = len(str(text).encode("utf-8", errors="surrogatepass"))
-    return {"language": str(language).casefold(), "track": str(track), "domain": domain,
-            "family": str(row.get("family") or row.get("oss_repo") or "unknown"),
+    verifier = row.get("verifier") or {}
+    private = verifier.get("private_cases") or []
+    glyphs = private[0].get("glyph_count") if isinstance(private, list) and private and isinstance(private[0], dict) else None
+    files = verifier.get("workspace_files")
+    if type(glyphs) is int:
+        scale = ("glyphs_lt_256" if glyphs < 256 else "glyphs_256_1023" if glyphs < 1024
+                 else "glyphs_1024_4095" if glyphs < 4096 else "glyphs_ge_4096")
+    elif isinstance(files, dict):
+        count = len(files)
+        scale = "files_1" if count <= 1 else "files_2_8" if count <= 8 else "files_9_32" if count <= 32 else "files_ge_33"
+    else:
+        scale = "inline"
+    return {"language": str(language).casefold(), "track": str(track), "domain": domain, "feature": feature,
+            "family": str(row.get("family") or row.get("oss_repo") or "unknown"), "workspace_scale": scale,
             "complexity": "small" if size <= 512 else "medium" if size <= 2048 else "large" if size <= 8192 else "extra_large"}
 
 

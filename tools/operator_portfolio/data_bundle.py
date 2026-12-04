@@ -12,6 +12,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -116,14 +117,15 @@ def rows(raw, name):
 
 
 def selection(policy):
+    from tinker_js.course_mix import source_options
+
     selected, inventory_paths = {}, defaultdict(list)
     for specialist, spec in sorted(policy["specialists"].items()):
         paths = [{"path": spec["source"], "inventory": spec["inventory"]}, *spec.get("auxiliary_sources", [])]
         for entry in paths:
             name = path_relative(entry["path"])
             item = {"specialist": specialist, "inventory": entry["inventory"], "pool": entry.get("pool", spec["pool"])}
-            if "max_rows" in entry:
-                item["max_rows"] = entry["max_rows"]
+            item.update(source_options(entry))
             if name in selected and selected[name] != item:
                 raise ValueError(f"{name}: conflicting source declarations")
             selected[name] = item
@@ -190,11 +192,15 @@ def train_summary(value):
     """Keep ledger summary fields while removing explicitly non-train receipt records."""
     skip = object()
 
+    def held_key(key):
+        label = PurePosixPath(key).stem.replace("_", "-")
+        return key in NON_TRAIN or label.rsplit("-", 1)[-1] in NON_TRAIN
+
     def clean(item):
         if isinstance(item, dict):
             if isinstance(item.get("split"), str) and item["split"] in NON_TRAIN:
                 return skip
-            return {key: member for key, child in item.items() if key not in NON_TRAIN
+            return {key: member for key, child in item.items() if not held_key(key)
                     and (member := clean(child)) is not skip}
         if isinstance(item, list):
             return [member for child in item if (member := clean(child)) is not skip]
@@ -238,6 +244,8 @@ def scoped_inventory(policy, selected, runs, add):
             raise ValueError(f"{key}: selected sources absent from the inventory")
         projected = {k: v for k, v in spec.items() if k not in {"repository_relative", "parent_rows", "rows", "path"}}
         projected.update(path=locator, rows=included)
+        if "row_sha256" in spec:
+            projected["row_sha256"] = {name: key for name, key in spec["row_sha256"].items() if name in included}
         parents = []
         for parent in spec.get("parent_rows", []):
             path_relative(parent)
@@ -382,11 +390,22 @@ def row_notices(records, pin):
                         break
 
 
+def archive_member(raw, name):
+    """Read one bounded regular file from a pinned workspace archive."""
+    path_relative(name)
+    with tarfile.open(fileobj=io.BytesIO(raw), mode="r:gz") as archive:
+        members = [member for member in archive if member.name == name]
+        if len(members) != 1 or not members[0].isfile() or not 0 < members[0].size <= 256 * 1024:
+            raise ValueError(f"{name}: workspace archive does not contain one bounded notice")
+        with archive.extractfile(members[0]) as member:
+            return member.read()
+
+
 def prune(archive, manifest):
     """Remove obsolete managed payloads after an explicit bundle refresh."""
     current = {
         "blobs": {f"{entry['sha256']}.gz" for entry in manifest["entries"].values()},
-        "notices": {f"{notice['sha256']}.txt" for source in manifest["notices"] for notice in source["notices"]},
+        "notices": {f"{notice['sha256']}.txt" for source in manifest["notices"] for notice in source["notices"] if "workspace" not in notice},
     }
     removed = 0
     for folder, keep in current.items():
@@ -409,7 +428,7 @@ def previous_notices(bundle):
         return {}
     previous = verified(argparse.Namespace(bundle=bundle, policy=None))
     return {(entry["repo"], entry["revision"], entry["license"]): [
-        (notice, read(safe(bundle, f"notices/{notice['sha256']}.txt"))) for notice in entry["notices"]
+        (notice, read(safe(bundle, f"notices/{notice['sha256']}.txt"))) for notice in entry["notices"] if "workspace" not in notice
     ] for entry in previous["notices"]}
 
 
@@ -433,20 +452,36 @@ def pack(args):
         entries[name] = entry
         materials.setdefault(digest, compressed)
 
-    primary, checkout = [], {}
+    inventory_index = {entry["id"]: entry for entry in policy["inventory"]}
+    primary, checkout, workspace_notices = [], {}, defaultdict(dict)
     for name in sorted(selected):
         raw = read(safe(args.runs, name))
         parsed = rows(raw, name)
         row_counts[name] = len(parsed)
         primary.extend(parsed)
         add(name, raw, "training_source")
+        notice_spec = inventory_index[selected[name]["inventory"]].get("workspace_notice")
         for record in parsed:
             pins = lineages(record)
             if not pins or any(not license for _, _, license in pins):
                 raise ValueError(f"{name}: missing pinned, licensed provenance for {record['id']}")
             for scope, dependency, data in row_dependencies(record, args.runs):
                 if scope == "runs":
-                    add(dependency, data, "workspace_dependency")
+                    if dependency not in entries:
+                        add(dependency, data, "workspace_dependency")
+                    if notice_spec and record["verifier"].get("workspace_tar_gz") == f"runs/{dependency}":
+                        if PurePosixPath(dependency).name != sha(data) + ".tar.gz":
+                            raise ValueError(f"{dependency}: workspace archive differs from its address")
+                        source_path = PurePosixPath(path_relative(record[notice_spec["row_source_path"]]))
+                        upstream = str(source_path.with_name(notice_spec["upstream_basename"]))
+                        pin = (repo_slug(record["oss_repo"]), record["oss_commit"], record["oss_license"])
+                        if dependency not in workspace_notices[pin]:
+                            member = notice_spec["member"]
+                            text = archive_member(data, member)
+                            workspace_notices[pin][dependency] = {
+                                "upstream_path": upstream, "sha256": sha(text), "bytes": len(text),
+                                "origin": "pinned_inline_workspace_archive", "workspace": dependency, "member": member,
+                            }
                 else:
                     checkout[dependency] = {"sha256": sha(data), "bytes": len(data)}
     audit = scoped_inventory(policy, inventories, args.runs, add)
@@ -476,11 +511,17 @@ def pack(args):
         notice_revision = supplement.get("notice_revision", revision)
         known = notice_paths([*repositories.get(repo, []), *repositories.get(None, [])], notice_revision, explicit=explicit)
         matched = [(path, raw, "pinned_git_object") for path, raw in known]
+        if not matched and supplement.get("checkout_copy"):
+            local = path_relative(supplement["checkout_copy"])
+            raw = read(safe(ROOT, local))
+            if sha(raw) != supplement["sha256"]:
+                raise ValueError(f"{local}: pinned notice digest changed")
+            matched.append((supplement["path"], raw, "repository_vendored_notice"))
         if not matched:
             matched.extend(already_staged.get(pin, []))
         if not matched:
             matched.extend((path, raw, "pinned_source_archive") for path, raw in archive_notices(cache_roots, revision))
-        records = []
+        records = list(workspace_notices.get((repo, revision, license), {}).values())
         for path, raw, origin in matched:
             key = sha(raw)
             contents[key] = raw
@@ -496,10 +537,14 @@ def pack(args):
             for notice, raw in existing_notices.get((repo, revision, license), []):
                 contents[notice["sha256"]] = raw
                 records.append(notice)
-        unique = {item["sha256"]: item for item in records}
+        unique = {(item["sha256"], item.get("workspace")): item for item in records}
         notices.append({"repo": repo, "revision": revision, "license": license,
                         "status": "copied" if records else "not_found_in_supplied_cache",
                         "notices": list(unique.values())})
+
+    missing_notices = [f"{item['repo']}@{item['revision']}" for item in notices if not item["notices"]]
+    if missing_notices:
+        raise ValueError(f"stage5 publishing requires upstream notices for {', '.join(missing_notices)}")
 
     manifest = {
         "schema": SCHEMA, "policy_sha256": sha(policy_raw),
@@ -556,13 +601,21 @@ def verified(args):
         if sha(raw) != expected["sha256"] or len(raw) != expected["bytes"]:
             raise ValueError(f"checkout dependency differs: {path}")
     for source in content["notices"]:
+        if source["status"] != "copied" or not source["notices"]:
+            raise ValueError(f"{source['repo']}: missing portable notice")
         if not REVISION.fullmatch(source["revision"]):
             raise ValueError("invalid notice revision")
         for notice in source["notices"]:
             digest = notice["sha256"]
             if not HASH.fullmatch(digest):
                 raise ValueError("invalid notice digest")
-            text = read(safe(args.bundle, f"notices/{digest}.txt"))
+            if workspace := notice.get("workspace"):
+                entry = content["entries"].get(workspace)
+                if not entry or entry["kind"] != "workspace_dependency":
+                    raise ValueError(f"{workspace}: absent workspace for pinned notice")
+                text = archive_member(payload(args.bundle, entry), notice["member"])
+            else:
+                text = read(safe(args.bundle, f"notices/{digest}.txt"))
             if sha(text) != digest or len(text) != notice["bytes"]:
                 raise ValueError(f"unexpected notice bytes for {source['repo']}")
     return content
@@ -596,6 +649,7 @@ def check_loader(args):
     data = verified(args)
     from ledger import admitted_pool, inventory
     from tinker_js.multimodal_stage17 import load_weighted_sft_pool
+    from tinker_js.course_mix import source_options
     from tinker_multimodal.multi_env import classify_interactive_env, create_interactive_env
 
     projection = json.loads(read(safe(args.runs, f"{TEMPLATE_DIR}/portfolio.train.json")))
@@ -619,7 +673,7 @@ def check_loader(args):
             if type(max_rows) is not int or max_rows <= 0:
                 raise ValueError(f"{name}: invalid declared course sampling cap")
             sample = load_weighted_sft_pool([{"path": admission["path"], "required": True,
-                                              "sha256": fingerprint, "max_rows": max_rows}])
+                                              "sha256": fingerprint, **source_options(record)}])
             sampled_rows = len(sample)
             if sampled_rows != min(max_rows, len(loaded)):
                 raise ValueError(f"{name}: normal Stage17 loader did not enforce the sampling cap")

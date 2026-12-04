@@ -15,6 +15,7 @@ from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "training"))
+from tinker_js.course_mix import source_options
 
 from tinker_js.canary_gate import evaluate_gate_verdict, require_passing_canary
 
@@ -519,7 +520,7 @@ def verified_consolidation(policy, operators, stage4, ledger, args, template):
                 raise ValueError(f"{name} has an unknown operator training pool")
             config[pool].append({"path": source["path"], "name": spec["selector"].split(":", 1)[1],
                                  "required": True, "sha256": source["sha256"],
-                                 **({"max_rows": selection["max_rows"]} if "max_rows" in selection else {})})
+                                 **source_options(selection)})
     return config, pools, manifest_sha
 
 
