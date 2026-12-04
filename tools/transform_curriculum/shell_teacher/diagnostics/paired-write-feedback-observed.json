@@ -1,1 +1,946 @@
-{"aggregate_generated_cap": 128000, "arms": {"automatic": {"adjudication": {"last_tree_failed_public": 5, "no_workspace_write": 3}, "automatic_public_checks": 19, "calls": 182, "explicit_public_checks": 0, "export_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "generated": 49946, "generated_cap": 64000, "independently_verified_tasks": 0, "last_tree_public_failures": {"build_failed": 1, "missing_entrypoint": 3, "semantic_mismatch": 1}, "manifest_sha256": "748bb52b10c3d5ae64149b5390a89cf92ca11fb0fe3ebf921fabfa5753448cf2", "plan_sha256": "da5ce5af472f3bc37f09b048926478df4557fa160fc92348d2bf24a5c58ff9a2", "prompt_tokens": 2735905, "public_passes": 0, "replayed_prompts": 182, "sampling_finished": 8, "tasks_with_public_feedback": 5, "tasks_with_writes": 5, "teacher_submissions": 0, "unresolved_calls": 0, "unresolved_reserved_tokens": 0, "verified_views": 0, "writes": 19}, "manual": {"adjudication": {"last_tree_failed_public": 6, "no_workspace_write": 2}, "automatic_public_checks": 0, "calls": 176, "explicit_public_checks": 0, "export_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "generated": 51504, "generated_cap": 64000, "independently_verified_tasks": 0, "last_tree_public_failures": {"build_failed": 2, "missing_entrypoint": 2, "required_source_copy": 1, "semantic_mismatch": 1}, "manifest_sha256": "23d6082f219269dce884b1a24467c5668c2bf1d47dae2f5a8d34fb831a71c3a8", "plan_sha256": "411cc72d1c1053e128596ec7cfa95ac1b6cc6bb879786a2632e2b498b39c05f9", "prompt_tokens": 2628616, "public_passes": 0, "replayed_prompts": 176, "sampling_finished": 8, "tasks_with_public_feedback": 0, "tasks_with_writes": 6, "teacher_submissions": 0, "unresolved_calls": 0, "unresolved_reserved_tokens": 0, "verified_views": 0, "writes": 9}}, "candidate_rows_sha256": "08d865a1b2b412a4dfa66378f886ef5db3854d82dc96f331d6f06e91d47e26de", "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free", "pairs": [{"automatic": {"calls": 18, "cap": 8000, "first_public_verdict": {"passed": false, "repair_tokens_remaining": 4633, "tokens_before": 2138, "trigger": "after_write", "turn": 10}, "first_write": {"repair_tokens_remaining": 4633, "tokens_before": 2138, "turn": 10}, "generated": 8000, "guide_sha256": "4327de11bf93fc55f4577a5f8beca6b3c4c82425a83984a09adf7e63ded5e2f4", "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "last_tree_public_failure": "build_failed", "last_tree_sha256": "aabd49f33ba5169a08412a33f432af97f1fc34bbb3d0ac45bf6149ae658f80cd", "public_passes": 0, "reached_generated_cap": true, "receipt": {"actions": {"shell": 15, "truncated": 2}, "automatic_public_checks": 2, "budget": 8000, "calls": 18, "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free", "continuation_response_caps": {}, "final_turn_allowance": 30, "generated": 8000, "guide_sha256": "4327de11bf93fc55f4577a5f8beca6b3c4c82425a83984a09adf7e63ded5e2f4", "largest_prompt_tokens": 25514, "prompt_tokens": 309023, "reason": "last_tree_failed_public", "replayed_prompt_count": 18, "result_sha256": "13766a571eaa37dfa559e8117c3b851248e46d33d5ee010c5b11a34746b656f0", "row_sha256": "81d60592e4d84cf3ca58e4ea4c7f4f12f70abaceb3283cedb6c84fa6311ba42e", "stops": {"length": 3, "stop": 15}, "task": "bulk-ports/patch/js-json-patch-to-go-json-patch", "teacher_passed": false, "teacher_submitted": false, "turns_extended_at": [], "verified_views": 0, "writes": 2}, "returncode": 0, "row_sha256": "81d60592e4d84cf3ca58e4ea4c7f4f12f70abaceb3283cedb6c84fa6311ba42e", "sampling_finished": true, "source_tree_sha256": "8137459fd6ba64ffa999367d210bdb3326747d575dfcea22159bd6bdbfe65ad3", "unresolved_calls": 0, "unresolved_reserved_tokens": 0, "writes": 2}, "key": "5753c30438ba8380320f", "manual": {"calls": 30, "cap": 8000, "generated": 1329, "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d", "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "last_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "public_passes": 0, "reached_turn_cap": true, "receipt": {"actions": {"shell": 30}, "automatic_public_checks": 0, "budget": 8000, "calls": 30, "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free", "continuation_response_caps": {}, "final_turn_allowance": 30, "generated": 1329, "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d", "largest_prompt_tokens": 40782, "prompt_tokens": 820403, "reason": "no_workspace_write", "replayed_prompt_count": 30, "result_sha256": "457f078f8590f04ec175b0ae3592630c92ea4a4909c52f7ad19c7f284f68f72f", "row_sha256": "81d60592e4d84cf3ca58e4ea4c7f4f12f70abaceb3283cedb6c84fa6311ba42e", "stops": {"stop": 30}, "task": "bulk-ports/patch/js-json-patch-to-go-json-patch", "teacher_passed": false, "teacher_submitted": false, "turns_extended_at": [], "verified_views": 0, "writes": 0}, "returncode": 0, "row_sha256": "81d60592e4d84cf3ca58e4ea4c7f4f12f70abaceb3283cedb6c84fa6311ba42e", "sampling_finished": true, "source_tree_sha256": "8137459fd6ba64ffa999367d210bdb3326747d575dfcea22159bd6bdbfe65ad3", "unresolved_calls": 0, "unresolved_reserved_tokens": 0, "writes": 0}, "task": "bulk-ports/patch/js-json-patch-to-go-json-patch"}, {"automatic": {"calls": 14, "cap": 8000, "first_public_verdict": {"passed": false, "repair_tokens_remaining": 7710, "tokens_before": 244, "trigger": "after_write", "turn": 6}, "first_write": {"repair_tokens_remaining": 7710, "tokens_before": 244, "turn": 6}, "generated": 8000, "guide_sha256": "29c6882dd1eeb1a6b36a2a933efd9effa802f116b2e6c2f6e3e0f6c59e8f704d", "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "last_tree_public_failure": "missing_entrypoint", "last_tree_sha256": "b34262b8eb0bb6d3e7df9866617649c34996599adfcf0a26b5de375766d8dbb2", "public_passes": 0, "reached_generated_cap": true, "receipt": {"actions": {"shell": 11, "truncated": 2}, "automatic_public_checks": 3, "budget": 8000, "calls": 14, "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free", "continuation_response_caps": {}, "final_turn_allowance": 30, "generated": 8000, "guide_sha256": "29c6882dd1eeb1a6b36a2a933efd9effa802f116b2e6c2f6e3e0f6c59e8f704d", "largest_prompt_tokens": 22435, "prompt_tokens": 190826, "reason": "last_tree_failed_public", "replayed_prompt_count": 14, "result_sha256": "3e99d4ce6d93d90138ed6a988e481e854c7fd282e470b0afc282544ff7794058", "row_sha256": "c4bc187d89abfd989fe0be8a502fb5c3a7d583348d8eac6349b0fb35d12ae757", "stops": {"length": 3, "stop": 11}, "task": "mustache/hogan.js-to-chevron/shared/train", "teacher_passed": false, "teacher_submitted": false, "turns_extended_at": [], "verified_views": 0, "writes": 3}, "returncode": 0, "row_sha256": "c4bc187d89abfd989fe0be8a502fb5c3a7d583348d8eac6349b0fb35d12ae757", "sampling_finished": true, "source_tree_sha256": "dfb340944e6c4c90a5309622bb7ff0b63ce2e920b655ef35a69ef759fadebc0a", "unresolved_calls": 0, "unresolved_reserved_tokens": 0, "writes": 3}, "key": "2d2f72bc7f3bbad7d545", "manual": {"calls": 18, "cap": 8000, "first_write": {"repair_tokens_remaining": 2511, "tokens_before": 3939, "turn": 16}, "generated": 8000, "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d", "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "last_tree_public_failure": "required_source_copy", "last_tree_sha256": "fabdbc3313eea5bf5e580f6dca880b53458a047283925f122d62c1a1d0ff73f3", "public_passes": 0, "reached_generated_cap": true, "receipt": {"actions": {"shell": 15, "truncated": 2}, "automatic_public_checks": 0, "budget": 8000, "calls": 18, "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free", "continuation_response_caps": {}, "final_turn_allowance": 30, "generated": 8000, "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d", "largest_prompt_tokens": 21553, "prompt_tokens": 230345, "reason": "last_tree_failed_public", "replayed_prompt_count": 18, "result_sha256": "9d40ba00312ba6a434b16edbe3feb506587af28c2f6f42d9e87de4c189e4386a", "row_sha256": "c4bc187d89abfd989fe0be8a502fb5c3a7d583348d8eac6349b0fb35d12ae757", "stops": {"length": 3, "stop": 15}, "task": "mustache/hogan.js-to-chevron/shared/train", "teacher_passed": false, "teacher_submitted": false, "turns_extended_at": [], "verified_views": 0, "writes": 1}, "returncode": 0, "row_sha256": "c4bc187d89abfd989fe0be8a502fb5c3a7d583348d8eac6349b0fb35d12ae757", "sampling_finished": true, "source_tree_sha256": "dfb340944e6c4c90a5309622bb7ff0b63ce2e920b655ef35a69ef759fadebc0a", "unresolved_calls": 0, "unresolved_reserved_tokens": 0, "writes": 1}, "task": "mustache/hogan.js-to-chevron/shared/train"}, {"automatic": {"calls": 30, "cap": 8000, "generated": 4795, "guide_sha256": "089fa333b68d374dc28a15e390da2f19c37dc1c21b42b05112ef9a60a2afa655", "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "last_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "public_passes": 0, "reached_turn_cap": true, "receipt": {"actions": {"shell": 30}, "automatic_public_checks": 0, "budget": 8000, "calls": 30, "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free", "continuation_response_caps": {}, "final_turn_allowance": 30, "generated": 4795, "guide_sha256": "089fa333b68d374dc28a15e390da2f19c37dc1c21b42b05112ef9a60a2afa655", "largest_prompt_tokens": 14002, "prompt_tokens": 305514, "reason": "no_workspace_write", "replayed_prompt_count": 30, "result_sha256": "67a22f1dc753c23910d1db936b382f881f99745141b36dee783cfe26a85b6b90", "row_sha256": "57ea5e8aa37b994211b1c7c233c9a38219cac362e3ca17ec1313c453d940ed00", "stops": {"stop": 30}, "task": "w53-mawk-snapshots-0", "teacher_passed": false, "teacher_submitted": false, "turns_extended_at": [], "verified_views": 0, "writes": 0}, "returncode": 0, "row_sha256": "57ea5e8aa37b994211b1c7c233c9a38219cac362e3ca17ec1313c453d940ed00", "sampling_finished": true, "source_tree_sha256": "3de5513f6d759b9488f7178125e91bd9688d7deee36e9e56059c037535545a55", "unresolved_calls": 0, "unresolved_reserved_tokens": 0, "writes": 0}, "key": "753add47c6343963b779", "manual": {"calls": 22, "cap": 8000, "first_write": {"repair_tokens_remaining": 6648, "tokens_before": 227, "turn": 5}, "generated": 8000, "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d", "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "last_tree_public_failure": "semantic_mismatch", "last_tree_sha256": "5cfda1a43f32feef4c93172fca36d5d1f9a5e33c27db846d549a1a1293147150", "public_passes": 0, "reached_generated_cap": true, "receipt": {"actions": {"shell": 21}, "automatic_public_checks": 0, "budget": 8000, "calls": 22, "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free", "continuation_response_caps": {}, "final_turn_allowance": 30, "generated": 8000, "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d", "largest_prompt_tokens": 15544, "prompt_tokens": 178312, "reason": "last_tree_failed_public", "replayed_prompt_count": 22, "result_sha256": "2a4341b65bf035f587294b7251b32a06937b3e1027a2f5b06982052bfb2ccdee", "row_sha256": "57ea5e8aa37b994211b1c7c233c9a38219cac362e3ca17ec1313c453d940ed00", "stops": {"length": 1, "stop": 21}, "task": "w53-mawk-snapshots-0", "teacher_passed": false, "teacher_submitted": false, "turns_extended_at": [], "verified_views": 0, "writes": 3}, "returncode": 0, "row_sha256": "57ea5e8aa37b994211b1c7c233c9a38219cac362e3ca17ec1313c453d940ed00", "sampling_finished": true, "source_tree_sha256": "3de5513f6d759b9488f7178125e91bd9688d7deee36e9e56059c037535545a55", "unresolved_calls": 0, "unresolved_reserved_tokens": 0, "writes": 3}, "task": "w53-mawk-snapshots-0"}, {"automatic": {"calls": 30, "cap": 8000, "generated": 1944, "guide_sha256": "a2a42e8e5fd3631ae97013c58f4062720ea072232316820a43f35f53d04b3831", "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "last_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "public_passes": 0, "reached_turn_cap": true, "receipt": {"actions": {"shell": 30}, "automatic_public_checks": 0, "budget": 8000, "calls": 30, "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free", "continuation_response_caps": {}, "final_turn_allowance": 30, "generated": 1944, "guide_sha256": "a2a42e8e5fd3631ae97013c58f4062720ea072232316820a43f35f53d04b3831", "largest_prompt_tokens": 36633, "prompt_tokens": 803761, "reason": "no_workspace_write", "replayed_prompt_count": 30, "result_sha256": "85f298b7368481de51b42695d25232afb145379b90b690077406df3075c11ddb", "row_sha256": "8cad7d28f217a7ab9d45ef8a9d10da981d37092d7b4fe96de759a639ec2d2ae3", "stops": {"stop": 30}, "task": "upstream-toml-python-to-go", "teacher_passed": false, "teacher_submitted": false, "turns_extended_at": [], "verified_views": 0, "writes": 0}, "returncode": 0, "row_sha256": "8cad7d28f217a7ab9d45ef8a9d10da981d37092d7b4fe96de759a639ec2d2ae3", "sampling_finished": true, "source_tree_sha256": "2161a0a2b9773f4bfa68775e40d9414dce0d9f84ac396ebc64c36dc54f21fd9f", "unresolved_calls": 0, "unresolved_reserved_tokens": 0, "writes": 0}, "key": "64a815ca7c25a9dae0db", "manual": {"calls": 26, "cap": 8000, "first_write": {"repair_tokens_remaining": 7339, "tokens_before": 611, "turn": 17}, "generated": 8000, "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d", "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "last_tree_public_failure": "missing_entrypoint", "last_tree_sha256": "6b6b21484a155d54b09eef7a27a1a97166376f34fd0d37493ddd9f45fb251b5f", "public_passes": 0, "reached_generated_cap": true, "receipt": {"actions": {"shell": 21, "truncated": 4}, "automatic_public_checks": 0, "budget": 8000, "calls": 26, "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free", "continuation_response_caps": {}, "final_turn_allowance": 30, "generated": 8000, "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d", "largest_prompt_tokens": 40432, "prompt_tokens": 647123, "reason": "last_tree_failed_public", "replayed_prompt_count": 26, "result_sha256": "3f07c5164dda71903049eea8aa417f7910f36316061d024cdebe0778748435f8", "row_sha256": "8cad7d28f217a7ab9d45ef8a9d10da981d37092d7b4fe96de759a639ec2d2ae3", "stops": {"length": 5, "stop": 21}, "task": "upstream-toml-python-to-go", "teacher_passed": false, "teacher_submitted": false, "turns_extended_at": [], "verified_views": 0, "writes": 1}, "returncode": 0, "row_sha256": "8cad7d28f217a7ab9d45ef8a9d10da981d37092d7b4fe96de759a639ec2d2ae3", "sampling_finished": true, "source_tree_sha256": "2161a0a2b9773f4bfa68775e40d9414dce0d9f84ac396ebc64c36dc54f21fd9f", "unresolved_calls": 0, "unresolved_reserved_tokens": 0, "writes": 1}, "task": "upstream-toml-python-to-go"}, {"automatic": {"calls": 20, "cap": 8000, "first_public_verdict": {"passed": false, "repair_tokens_remaining": 7535, "tokens_before": 421, "trigger": "after_write", "turn": 10}, "first_write": {"repair_tokens_remaining": 7535, "tokens_before": 421, "turn": 10}, "generated": 8000, "guide_sha256": "ba8be57d6adf2c4552b19616e160d0513ee36b6c07269e8ea6db3e05515b383a", "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "last_tree_public_failure": "missing_entrypoint", "last_tree_sha256": "54eb634230920618e5b757975a860e6a8b9891029fa42d549e88311a03fec26e", "public_passes": 0, "reached_generated_cap": true, "receipt": {"actions": {"shell": 15, "truncated": 4}, "automatic_public_checks": 2, "budget": 8000, "calls": 20, "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free", "continuation_response_caps": {}, "final_turn_allowance": 30, "generated": 8000, "guide_sha256": "ba8be57d6adf2c4552b19616e160d0513ee36b6c07269e8ea6db3e05515b383a", "largest_prompt_tokens": 31486, "prompt_tokens": 378719, "reason": "last_tree_failed_public", "replayed_prompt_count": 20, "result_sha256": "effa920cad4c83afd9334e711ec214fc30bb5af2f4bef46922cb7920cbfe5283", "row_sha256": "8822ba544baa9e225e65688956f328e68f5e8e60cfd4e89705cca937dab04287", "stops": {"length": 5, "stop": 15}, "task": "mustache/mustache-ruby-to-hogan.js/shared/train", "teacher_passed": false, "teacher_submitted": false, "turns_extended_at": [], "verified_views": 0, "writes": 2}, "returncode": 0, "row_sha256": "8822ba544baa9e225e65688956f328e68f5e8e60cfd4e89705cca937dab04287", "sampling_finished": true, "source_tree_sha256": "41292ce901f789a5ebabe723b53319a04a94c4ebba77bf782762eb798efd01e0", "unresolved_calls": 0, "unresolved_reserved_tokens": 0, "writes": 2}, "key": "20f727e953e7c9aa6507", "manual": {"calls": 30, "cap": 8000, "generated": 2175, "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d", "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "last_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "public_passes": 0, "reached_turn_cap": true, "receipt": {"actions": {"shell": 30}, "automatic_public_checks": 0, "budget": 8000, "calls": 30, "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free", "continuation_response_caps": {}, "final_turn_allowance": 30, "generated": 2175, "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d", "largest_prompt_tokens": 4874, "prompt_tokens": 87023, "reason": "no_workspace_write", "replayed_prompt_count": 30, "result_sha256": "b705dc32f1f2b3231c1aadf30e901f1cc74234f013fd93bd434e6bbf9f8a1e6d", "row_sha256": "8822ba544baa9e225e65688956f328e68f5e8e60cfd4e89705cca937dab04287", "stops": {"stop": 30}, "task": "mustache/mustache-ruby-to-hogan.js/shared/train", "teacher_passed": false, "teacher_submitted": false, "turns_extended_at": [], "verified_views": 0, "writes": 0}, "returncode": 0, "row_sha256": "8822ba544baa9e225e65688956f328e68f5e8e60cfd4e89705cca937dab04287", "sampling_finished": true, "source_tree_sha256": "41292ce901f789a5ebabe723b53319a04a94c4ebba77bf782762eb798efd01e0", "unresolved_calls": 0, "unresolved_reserved_tokens": 0, "writes": 0}, "task": "mustache/mustache-ruby-to-hogan.js/shared/train"}, {"automatic": {"calls": 16, "cap": 8000, "first_public_verdict": {"passed": false, "repair_tokens_remaining": 4170, "tokens_before": 2221, "trigger": "after_write", "turn": 12}, "first_write": {"repair_tokens_remaining": 4170, "tokens_before": 2221, "turn": 12}, "generated": 8000, "guide_sha256": "6373d7a4a3e8112c7b71edcf3f02e960aed23189e3abc1150a9e207ad560b290", "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "last_tree_public_failure": "missing_entrypoint", "last_tree_sha256": "7a3cc2a90250ec1d9a97f8a9e21376470d3b4cde0678d7d185e2be21d2ef06d9", "public_passes": 0, "reached_generated_cap": true, "receipt": {"actions": {"shell": 13, "truncated": 2}, "automatic_public_checks": 2, "budget": 8000, "calls": 16, "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free", "continuation_response_caps": {}, "final_turn_allowance": 30, "generated": 8000, "guide_sha256": "6373d7a4a3e8112c7b71edcf3f02e960aed23189e3abc1150a9e207ad560b290", "largest_prompt_tokens": 24992, "prompt_tokens": 216345, "reason": "last_tree_failed_public", "replayed_prompt_count": 16, "result_sha256": "7188eca1ca2a34445a5898592be431934c4ac72f442a54e8366b12c95d823fa3", "row_sha256": "7a33e097d7426c99caf22b1a0e9ef13b874c754250aca7eb66ab8ce5e5d4c2d0", "stops": {"length": 3, "stop": 13}, "task": "w53-zlib-0", "teacher_passed": false, "teacher_submitted": false, "turns_extended_at": [], "verified_views": 0, "writes": 2}, "returncode": 0, "row_sha256": "7a33e097d7426c99caf22b1a0e9ef13b874c754250aca7eb66ab8ce5e5d4c2d0", "sampling_finished": true, "source_tree_sha256": "53581d93ecf08f28dab649a64532e98b621d21c38b46322ad803155219b21859", "unresolved_calls": 0, "unresolved_reserved_tokens": 0, "writes": 2}, "key": "ed620880cedb68ff57c2", "manual": {"calls": 19, "cap": 8000, "first_write": {"repair_tokens_remaining": 4327, "tokens_before": 2231, "turn": 13}, "generated": 8000, "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d", "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "last_tree_public_failure": "build_failed", "last_tree_sha256": "e92b5c90d7fedc1de2492f93fecca43f3afcfb3307a927468917763ee63d023a", "public_passes": 0, "reached_generated_cap": true, "receipt": {"actions": {"shell": 15, "truncated": 3}, "automatic_public_checks": 0, "budget": 8000, "calls": 19, "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free", "continuation_response_caps": {}, "final_turn_allowance": 30, "generated": 8000, "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d", "largest_prompt_tokens": 26590, "prompt_tokens": 308396, "reason": "last_tree_failed_public", "replayed_prompt_count": 19, "result_sha256": "8830243127718dfce95b7d3da3eac323ada4af7a341864f2f82fd584f7d21e5a", "row_sha256": "7a33e097d7426c99caf22b1a0e9ef13b874c754250aca7eb66ab8ce5e5d4c2d0", "stops": {"length": 4, "stop": 15}, "task": "w53-zlib-0", "teacher_passed": false, "teacher_submitted": false, "turns_extended_at": [], "verified_views": 0, "writes": 2}, "returncode": 0, "row_sha256": "7a33e097d7426c99caf22b1a0e9ef13b874c754250aca7eb66ab8ce5e5d4c2d0", "sampling_finished": true, "source_tree_sha256": "53581d93ecf08f28dab649a64532e98b621d21c38b46322ad803155219b21859", "unresolved_calls": 0, "unresolved_reserved_tokens": 0, "writes": 2}, "task": "w53-zlib-0"}, {"automatic": {"calls": 30, "cap": 8000, "generated": 3207, "guide_sha256": "41b59c1d2cf945e861cad5fa379f8e2d29e4a0a339610c46cb2b1c3f99072066", "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "last_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "public_passes": 0, "reached_turn_cap": true, "receipt": {"actions": {"shell": 30}, "automatic_public_checks": 0, "budget": 8000, "calls": 30, "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free", "continuation_response_caps": {}, "final_turn_allowance": 30, "generated": 3207, "guide_sha256": "41b59c1d2cf945e861cad5fa379f8e2d29e4a0a339610c46cb2b1c3f99072066", "largest_prompt_tokens": 9332, "prompt_tokens": 197153, "reason": "no_workspace_write", "replayed_prompt_count": 30, "result_sha256": "481b09439799067ba73b5f6c4680095f1f595caae40f5474085cb4f077062f9a", "row_sha256": "66ca278c432fc5fdf569067ee84aeb7549c3e716a339361dcaa51d8d342a660b", "stops": {"stop": 30}, "task": "bulk-ports/patch/ruby-hana-to-go-json-patch", "teacher_passed": false, "teacher_submitted": false, "turns_extended_at": [], "verified_views": 0, "writes": 0}, "returncode": 0, "row_sha256": "66ca278c432fc5fdf569067ee84aeb7549c3e716a339361dcaa51d8d342a660b", "sampling_finished": true, "source_tree_sha256": "ac99d20259be60f9e5897d9020db4fcb62af35de4fa8b83cd892c9c655ce9536", "unresolved_calls": 0, "unresolved_reserved_tokens": 0, "writes": 0}, "key": "5277f58bf2b36edbff77", "manual": {"calls": 10, "cap": 8000, "first_write": {"repair_tokens_remaining": 951, "tokens_before": 5609, "turn": 9}, "generated": 8000, "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d", "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "last_tree_public_failure": "build_failed", "last_tree_sha256": "5cd4eb475448e62d5e1595c6fee44b5b8ecddb7fb8790751b3406b5e45ca7be3", "public_passes": 0, "reached_generated_cap": true, "receipt": {"actions": {"shell": 6, "truncated": 3}, "automatic_public_checks": 0, "budget": 8000, "calls": 10, "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free", "continuation_response_caps": {}, "final_turn_allowance": 30, "generated": 8000, "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d", "largest_prompt_tokens": 13332, "prompt_tokens": 68428, "reason": "last_tree_failed_public", "replayed_prompt_count": 10, "result_sha256": "950b0ec458fa05a3559eb0591e712492677869a65a2ee84eb46c77029ae5c7af", "row_sha256": "66ca278c432fc5fdf569067ee84aeb7549c3e716a339361dcaa51d8d342a660b", "stops": {"length": 4, "stop": 6}, "task": "bulk-ports/patch/ruby-hana-to-go-json-patch", "teacher_passed": false, "teacher_submitted": false, "turns_extended_at": [], "verified_views": 0, "writes": 1}, "returncode": 0, "row_sha256": "66ca278c432fc5fdf569067ee84aeb7549c3e716a339361dcaa51d8d342a660b", "sampling_finished": true, "source_tree_sha256": "ac99d20259be60f9e5897d9020db4fcb62af35de4fa8b83cd892c9c655ce9536", "unresolved_calls": 0, "unresolved_reserved_tokens": 0, "writes": 1}, "task": "bulk-ports/patch/ruby-hana-to-go-json-patch"}, {"automatic": {"calls": 24, "cap": 8000, "first_public_verdict": {"passed": false, "repair_tokens_remaining": 7495, "tokens_before": 454, "trigger": "after_write", "turn": 12}, "first_write": {"repair_tokens_remaining": 7495, "tokens_before": 454, "turn": 12}, "generated": 8000, "guide_sha256": "a37207411c6dd46a2caf932b9a552a87916d8e8ec53536a9de527eca4df4ee15", "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "last_tree_public_failure": "semantic_mismatch", "last_tree_sha256": "320807c42071e762e36694b873b5daef9208369fda0436cfcfd4b1c8045033d0", "public_passes": 0, "reached_generated_cap": true, "receipt": {"actions": {"shell": 22, "truncated": 1}, "automatic_public_checks": 10, "budget": 8000, "calls": 24, "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free", "continuation_response_caps": {}, "final_turn_allowance": 30, "generated": 8000, "guide_sha256": "a37207411c6dd46a2caf932b9a552a87916d8e8ec53536a9de527eca4df4ee15", "largest_prompt_tokens": 24541, "prompt_tokens": 334564, "reason": "last_tree_failed_public", "replayed_prompt_count": 24, "result_sha256": "61dc7ca4b9b5f0d91330d5c456975d32b6c53669a416e172e4fb628f2325feda", "row_sha256": "76f66b8b25da5c4ff50e142ade63d9acaff77012bb2ab044d1be8d8ed42674ff", "stops": {"length": 2, "stop": 22}, "task": "mustache/mustache.js-to-mustache-ruby/shared/train", "teacher_passed": false, "teacher_submitted": false, "turns_extended_at": [], "verified_views": 0, "writes": 10}, "returncode": 0, "row_sha256": "76f66b8b25da5c4ff50e142ade63d9acaff77012bb2ab044d1be8d8ed42674ff", "sampling_finished": true, "source_tree_sha256": "b74498bd654a8fc0ae5a607bf0291060d041f199892111cb116eda2ae0a5d891", "unresolved_calls": 0, "unresolved_reserved_tokens": 0, "writes": 10}, "key": "f834b2e4237cd3df4aa6", "manual": {"calls": 21, "cap": 8000, "first_write": {"repair_tokens_remaining": 7446, "tokens_before": 509, "turn": 12}, "generated": 8000, "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d", "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945", "last_tree_public_failure": "missing_entrypoint", "last_tree_sha256": "97dc29e7fec6e2ee32511e36dc6d53e59132dc2a7f0574819a241a03dfa5e5a6", "public_passes": 0, "reached_generated_cap": true, "receipt": {"actions": {"shell": 16, "truncated": 4}, "automatic_public_checks": 0, "budget": 8000, "calls": 21, "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free", "continuation_response_caps": {}, "final_turn_allowance": 30, "generated": 8000, "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d", "largest_prompt_tokens": 22350, "prompt_tokens": 288586, "reason": "last_tree_failed_public", "replayed_prompt_count": 21, "result_sha256": "4df344b9da4882bc6e1553ab3e4cb2775af130568d455d067b68a129634d8839", "row_sha256": "76f66b8b25da5c4ff50e142ade63d9acaff77012bb2ab044d1be8d8ed42674ff", "stops": {"length": 5, "stop": 16}, "task": "mustache/mustache.js-to-mustache-ruby/shared/train", "teacher_passed": false, "teacher_submitted": false, "turns_extended_at": [], "verified_views": 0, "writes": 1}, "returncode": 0, "row_sha256": "76f66b8b25da5c4ff50e142ade63d9acaff77012bb2ab044d1be8d8ed42674ff", "sampling_finished": true, "source_tree_sha256": "b74498bd654a8fc0ae5a607bf0291060d041f199892111cb116eda2ae0a5d891", "unresolved_calls": 0, "unresolved_reserved_tokens": 0, "writes": 1}, "task": "mustache/mustache.js-to-mustache-ruby/shared/train"}]}
+{
+  "aggregate_generated_cap": 128000,
+  "arms": {
+    "automatic": {
+      "adjudication": {
+        "last_tree_failed_public": 5,
+        "no_workspace_write": 3
+      },
+      "automatic_public_checks": 19,
+      "calls": 182,
+      "explicit_public_checks": 0,
+      "export_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "generated": 49946,
+      "generated_cap": 64000,
+      "independently_verified_tasks": 0,
+      "last_tree_public_failures": {
+        "build_failed": 1,
+        "missing_entrypoint": 3,
+        "semantic_mismatch": 1
+      },
+      "manifest_sha256": "748bb52b10c3d5ae64149b5390a89cf92ca11fb0fe3ebf921fabfa5753448cf2",
+      "plan_sha256": "da5ce5af472f3bc37f09b048926478df4557fa160fc92348d2bf24a5c58ff9a2",
+      "prompt_tokens": 2735905,
+      "public_passes": 0,
+      "replayed_prompts": 182,
+      "sampling_finished": 8,
+      "tasks_with_public_feedback": 5,
+      "tasks_with_writes": 5,
+      "teacher_submissions": 0,
+      "unresolved_calls": 0,
+      "unresolved_reserved_tokens": 0,
+      "verified_views": 0,
+      "writes": 19
+    },
+    "manual": {
+      "adjudication": {
+        "last_tree_failed_public": 6,
+        "no_workspace_write": 2
+      },
+      "automatic_public_checks": 0,
+      "calls": 176,
+      "explicit_public_checks": 0,
+      "export_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "generated": 51504,
+      "generated_cap": 64000,
+      "independently_verified_tasks": 0,
+      "last_tree_public_failures": {
+        "build_failed": 2,
+        "missing_entrypoint": 2,
+        "required_source_copy": 1,
+        "semantic_mismatch": 1
+      },
+      "manifest_sha256": "23d6082f219269dce884b1a24467c5668c2bf1d47dae2f5a8d34fb831a71c3a8",
+      "plan_sha256": "411cc72d1c1053e128596ec7cfa95ac1b6cc6bb879786a2632e2b498b39c05f9",
+      "prompt_tokens": 2628616,
+      "public_passes": 0,
+      "replayed_prompts": 176,
+      "sampling_finished": 8,
+      "tasks_with_public_feedback": 0,
+      "tasks_with_writes": 6,
+      "teacher_submissions": 0,
+      "unresolved_calls": 0,
+      "unresolved_reserved_tokens": 0,
+      "verified_views": 0,
+      "writes": 9
+    }
+  },
+  "candidate_rows_sha256": "08d865a1b2b412a4dfa66378f886ef5db3854d82dc96f331d6f06e91d47e26de",
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "pairs": [
+    {
+      "automatic": {
+        "calls": 18,
+        "cap": 8000,
+        "first_public_verdict": {
+          "passed": false,
+          "repair_tokens_remaining": 4633,
+          "tokens_before": 2138,
+          "trigger": "after_write",
+          "turn": 10
+        },
+        "first_write": {
+          "repair_tokens_remaining": 4633,
+          "tokens_before": 2138,
+          "turn": 10
+        },
+        "generated": 8000,
+        "guide_sha256": "4327de11bf93fc55f4577a5f8beca6b3c4c82425a83984a09adf7e63ded5e2f4",
+        "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "last_tree_public_failure": "build_failed",
+        "last_tree_sha256": "aabd49f33ba5169a08412a33f432af97f1fc34bbb3d0ac45bf6149ae658f80cd",
+        "public_passes": 0,
+        "reached_generated_cap": true,
+        "receipt": {
+          "actions": {
+            "shell": 15,
+            "truncated": 2
+          },
+          "automatic_public_checks": 2,
+          "budget": 8000,
+          "calls": 18,
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "continuation_response_caps": {},
+          "final_turn_allowance": 30,
+          "generated": 8000,
+          "guide_sha256": "4327de11bf93fc55f4577a5f8beca6b3c4c82425a83984a09adf7e63ded5e2f4",
+          "largest_prompt_tokens": 25514,
+          "prompt_tokens": 309023,
+          "reason": "last_tree_failed_public",
+          "replayed_prompt_count": 18,
+          "result_sha256": "13766a571eaa37dfa559e8117c3b851248e46d33d5ee010c5b11a34746b656f0",
+          "row_sha256": "81d60592e4d84cf3ca58e4ea4c7f4f12f70abaceb3283cedb6c84fa6311ba42e",
+          "stops": {
+            "length": 3,
+            "stop": 15
+          },
+          "task": "bulk-ports/patch/js-json-patch-to-go-json-patch",
+          "teacher_passed": false,
+          "teacher_submitted": false,
+          "turns_extended_at": [],
+          "verified_views": 0,
+          "writes": 2
+        },
+        "returncode": 0,
+        "row_sha256": "81d60592e4d84cf3ca58e4ea4c7f4f12f70abaceb3283cedb6c84fa6311ba42e",
+        "sampling_finished": true,
+        "source_tree_sha256": "8137459fd6ba64ffa999367d210bdb3326747d575dfcea22159bd6bdbfe65ad3",
+        "unresolved_calls": 0,
+        "unresolved_reserved_tokens": 0,
+        "writes": 2
+      },
+      "key": "5753c30438ba8380320f",
+      "manual": {
+        "calls": 30,
+        "cap": 8000,
+        "generated": 1329,
+        "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d",
+        "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "last_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "public_passes": 0,
+        "reached_turn_cap": true,
+        "receipt": {
+          "actions": {
+            "shell": 30
+          },
+          "automatic_public_checks": 0,
+          "budget": 8000,
+          "calls": 30,
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "continuation_response_caps": {},
+          "final_turn_allowance": 30,
+          "generated": 1329,
+          "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d",
+          "largest_prompt_tokens": 40782,
+          "prompt_tokens": 820403,
+          "reason": "no_workspace_write",
+          "replayed_prompt_count": 30,
+          "result_sha256": "457f078f8590f04ec175b0ae3592630c92ea4a4909c52f7ad19c7f284f68f72f",
+          "row_sha256": "81d60592e4d84cf3ca58e4ea4c7f4f12f70abaceb3283cedb6c84fa6311ba42e",
+          "stops": {
+            "stop": 30
+          },
+          "task": "bulk-ports/patch/js-json-patch-to-go-json-patch",
+          "teacher_passed": false,
+          "teacher_submitted": false,
+          "turns_extended_at": [],
+          "verified_views": 0,
+          "writes": 0
+        },
+        "returncode": 0,
+        "row_sha256": "81d60592e4d84cf3ca58e4ea4c7f4f12f70abaceb3283cedb6c84fa6311ba42e",
+        "sampling_finished": true,
+        "source_tree_sha256": "8137459fd6ba64ffa999367d210bdb3326747d575dfcea22159bd6bdbfe65ad3",
+        "unresolved_calls": 0,
+        "unresolved_reserved_tokens": 0,
+        "writes": 0
+      },
+      "task": "bulk-ports/patch/js-json-patch-to-go-json-patch"
+    },
+    {
+      "automatic": {
+        "calls": 14,
+        "cap": 8000,
+        "first_public_verdict": {
+          "passed": false,
+          "repair_tokens_remaining": 7710,
+          "tokens_before": 244,
+          "trigger": "after_write",
+          "turn": 6
+        },
+        "first_write": {
+          "repair_tokens_remaining": 7710,
+          "tokens_before": 244,
+          "turn": 6
+        },
+        "generated": 8000,
+        "guide_sha256": "29c6882dd1eeb1a6b36a2a933efd9effa802f116b2e6c2f6e3e0f6c59e8f704d",
+        "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "last_tree_public_failure": "missing_entrypoint",
+        "last_tree_sha256": "b34262b8eb0bb6d3e7df9866617649c34996599adfcf0a26b5de375766d8dbb2",
+        "public_passes": 0,
+        "reached_generated_cap": true,
+        "receipt": {
+          "actions": {
+            "shell": 11,
+            "truncated": 2
+          },
+          "automatic_public_checks": 3,
+          "budget": 8000,
+          "calls": 14,
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "continuation_response_caps": {},
+          "final_turn_allowance": 30,
+          "generated": 8000,
+          "guide_sha256": "29c6882dd1eeb1a6b36a2a933efd9effa802f116b2e6c2f6e3e0f6c59e8f704d",
+          "largest_prompt_tokens": 22435,
+          "prompt_tokens": 190826,
+          "reason": "last_tree_failed_public",
+          "replayed_prompt_count": 14,
+          "result_sha256": "3e99d4ce6d93d90138ed6a988e481e854c7fd282e470b0afc282544ff7794058",
+          "row_sha256": "c4bc187d89abfd989fe0be8a502fb5c3a7d583348d8eac6349b0fb35d12ae757",
+          "stops": {
+            "length": 3,
+            "stop": 11
+          },
+          "task": "mustache/hogan.js-to-chevron/shared/train",
+          "teacher_passed": false,
+          "teacher_submitted": false,
+          "turns_extended_at": [],
+          "verified_views": 0,
+          "writes": 3
+        },
+        "returncode": 0,
+        "row_sha256": "c4bc187d89abfd989fe0be8a502fb5c3a7d583348d8eac6349b0fb35d12ae757",
+        "sampling_finished": true,
+        "source_tree_sha256": "dfb340944e6c4c90a5309622bb7ff0b63ce2e920b655ef35a69ef759fadebc0a",
+        "unresolved_calls": 0,
+        "unresolved_reserved_tokens": 0,
+        "writes": 3
+      },
+      "key": "2d2f72bc7f3bbad7d545",
+      "manual": {
+        "calls": 18,
+        "cap": 8000,
+        "first_write": {
+          "repair_tokens_remaining": 2511,
+          "tokens_before": 3939,
+          "turn": 16
+        },
+        "generated": 8000,
+        "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d",
+        "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "last_tree_public_failure": "required_source_copy",
+        "last_tree_sha256": "fabdbc3313eea5bf5e580f6dca880b53458a047283925f122d62c1a1d0ff73f3",
+        "public_passes": 0,
+        "reached_generated_cap": true,
+        "receipt": {
+          "actions": {
+            "shell": 15,
+            "truncated": 2
+          },
+          "automatic_public_checks": 0,
+          "budget": 8000,
+          "calls": 18,
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "continuation_response_caps": {},
+          "final_turn_allowance": 30,
+          "generated": 8000,
+          "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d",
+          "largest_prompt_tokens": 21553,
+          "prompt_tokens": 230345,
+          "reason": "last_tree_failed_public",
+          "replayed_prompt_count": 18,
+          "result_sha256": "9d40ba00312ba6a434b16edbe3feb506587af28c2f6f42d9e87de4c189e4386a",
+          "row_sha256": "c4bc187d89abfd989fe0be8a502fb5c3a7d583348d8eac6349b0fb35d12ae757",
+          "stops": {
+            "length": 3,
+            "stop": 15
+          },
+          "task": "mustache/hogan.js-to-chevron/shared/train",
+          "teacher_passed": false,
+          "teacher_submitted": false,
+          "turns_extended_at": [],
+          "verified_views": 0,
+          "writes": 1
+        },
+        "returncode": 0,
+        "row_sha256": "c4bc187d89abfd989fe0be8a502fb5c3a7d583348d8eac6349b0fb35d12ae757",
+        "sampling_finished": true,
+        "source_tree_sha256": "dfb340944e6c4c90a5309622bb7ff0b63ce2e920b655ef35a69ef759fadebc0a",
+        "unresolved_calls": 0,
+        "unresolved_reserved_tokens": 0,
+        "writes": 1
+      },
+      "task": "mustache/hogan.js-to-chevron/shared/train"
+    },
+    {
+      "automatic": {
+        "calls": 30,
+        "cap": 8000,
+        "generated": 4795,
+        "guide_sha256": "089fa333b68d374dc28a15e390da2f19c37dc1c21b42b05112ef9a60a2afa655",
+        "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "last_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "public_passes": 0,
+        "reached_turn_cap": true,
+        "receipt": {
+          "actions": {
+            "shell": 30
+          },
+          "automatic_public_checks": 0,
+          "budget": 8000,
+          "calls": 30,
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "continuation_response_caps": {},
+          "final_turn_allowance": 30,
+          "generated": 4795,
+          "guide_sha256": "089fa333b68d374dc28a15e390da2f19c37dc1c21b42b05112ef9a60a2afa655",
+          "largest_prompt_tokens": 14002,
+          "prompt_tokens": 305514,
+          "reason": "no_workspace_write",
+          "replayed_prompt_count": 30,
+          "result_sha256": "67a22f1dc753c23910d1db936b382f881f99745141b36dee783cfe26a85b6b90",
+          "row_sha256": "57ea5e8aa37b994211b1c7c233c9a38219cac362e3ca17ec1313c453d940ed00",
+          "stops": {
+            "stop": 30
+          },
+          "task": "w53-mawk-snapshots-0",
+          "teacher_passed": false,
+          "teacher_submitted": false,
+          "turns_extended_at": [],
+          "verified_views": 0,
+          "writes": 0
+        },
+        "returncode": 0,
+        "row_sha256": "57ea5e8aa37b994211b1c7c233c9a38219cac362e3ca17ec1313c453d940ed00",
+        "sampling_finished": true,
+        "source_tree_sha256": "3de5513f6d759b9488f7178125e91bd9688d7deee36e9e56059c037535545a55",
+        "unresolved_calls": 0,
+        "unresolved_reserved_tokens": 0,
+        "writes": 0
+      },
+      "key": "753add47c6343963b779",
+      "manual": {
+        "calls": 22,
+        "cap": 8000,
+        "first_write": {
+          "repair_tokens_remaining": 6648,
+          "tokens_before": 227,
+          "turn": 5
+        },
+        "generated": 8000,
+        "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d",
+        "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "last_tree_public_failure": "semantic_mismatch",
+        "last_tree_sha256": "5cfda1a43f32feef4c93172fca36d5d1f9a5e33c27db846d549a1a1293147150",
+        "public_passes": 0,
+        "reached_generated_cap": true,
+        "receipt": {
+          "actions": {
+            "shell": 21
+          },
+          "automatic_public_checks": 0,
+          "budget": 8000,
+          "calls": 22,
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "continuation_response_caps": {},
+          "final_turn_allowance": 30,
+          "generated": 8000,
+          "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d",
+          "largest_prompt_tokens": 15544,
+          "prompt_tokens": 178312,
+          "reason": "last_tree_failed_public",
+          "replayed_prompt_count": 22,
+          "result_sha256": "2a4341b65bf035f587294b7251b32a06937b3e1027a2f5b06982052bfb2ccdee",
+          "row_sha256": "57ea5e8aa37b994211b1c7c233c9a38219cac362e3ca17ec1313c453d940ed00",
+          "stops": {
+            "length": 1,
+            "stop": 21
+          },
+          "task": "w53-mawk-snapshots-0",
+          "teacher_passed": false,
+          "teacher_submitted": false,
+          "turns_extended_at": [],
+          "verified_views": 0,
+          "writes": 3
+        },
+        "returncode": 0,
+        "row_sha256": "57ea5e8aa37b994211b1c7c233c9a38219cac362e3ca17ec1313c453d940ed00",
+        "sampling_finished": true,
+        "source_tree_sha256": "3de5513f6d759b9488f7178125e91bd9688d7deee36e9e56059c037535545a55",
+        "unresolved_calls": 0,
+        "unresolved_reserved_tokens": 0,
+        "writes": 3
+      },
+      "task": "w53-mawk-snapshots-0"
+    },
+    {
+      "automatic": {
+        "calls": 30,
+        "cap": 8000,
+        "generated": 1944,
+        "guide_sha256": "a2a42e8e5fd3631ae97013c58f4062720ea072232316820a43f35f53d04b3831",
+        "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "last_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "public_passes": 0,
+        "reached_turn_cap": true,
+        "receipt": {
+          "actions": {
+            "shell": 30
+          },
+          "automatic_public_checks": 0,
+          "budget": 8000,
+          "calls": 30,
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "continuation_response_caps": {},
+          "final_turn_allowance": 30,
+          "generated": 1944,
+          "guide_sha256": "a2a42e8e5fd3631ae97013c58f4062720ea072232316820a43f35f53d04b3831",
+          "largest_prompt_tokens": 36633,
+          "prompt_tokens": 803761,
+          "reason": "no_workspace_write",
+          "replayed_prompt_count": 30,
+          "result_sha256": "85f298b7368481de51b42695d25232afb145379b90b690077406df3075c11ddb",
+          "row_sha256": "8cad7d28f217a7ab9d45ef8a9d10da981d37092d7b4fe96de759a639ec2d2ae3",
+          "stops": {
+            "stop": 30
+          },
+          "task": "upstream-toml-python-to-go",
+          "teacher_passed": false,
+          "teacher_submitted": false,
+          "turns_extended_at": [],
+          "verified_views": 0,
+          "writes": 0
+        },
+        "returncode": 0,
+        "row_sha256": "8cad7d28f217a7ab9d45ef8a9d10da981d37092d7b4fe96de759a639ec2d2ae3",
+        "sampling_finished": true,
+        "source_tree_sha256": "2161a0a2b9773f4bfa68775e40d9414dce0d9f84ac396ebc64c36dc54f21fd9f",
+        "unresolved_calls": 0,
+        "unresolved_reserved_tokens": 0,
+        "writes": 0
+      },
+      "key": "64a815ca7c25a9dae0db",
+      "manual": {
+        "calls": 26,
+        "cap": 8000,
+        "first_write": {
+          "repair_tokens_remaining": 7339,
+          "tokens_before": 611,
+          "turn": 17
+        },
+        "generated": 8000,
+        "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d",
+        "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "last_tree_public_failure": "missing_entrypoint",
+        "last_tree_sha256": "6b6b21484a155d54b09eef7a27a1a97166376f34fd0d37493ddd9f45fb251b5f",
+        "public_passes": 0,
+        "reached_generated_cap": true,
+        "receipt": {
+          "actions": {
+            "shell": 21,
+            "truncated": 4
+          },
+          "automatic_public_checks": 0,
+          "budget": 8000,
+          "calls": 26,
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "continuation_response_caps": {},
+          "final_turn_allowance": 30,
+          "generated": 8000,
+          "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d",
+          "largest_prompt_tokens": 40432,
+          "prompt_tokens": 647123,
+          "reason": "last_tree_failed_public",
+          "replayed_prompt_count": 26,
+          "result_sha256": "3f07c5164dda71903049eea8aa417f7910f36316061d024cdebe0778748435f8",
+          "row_sha256": "8cad7d28f217a7ab9d45ef8a9d10da981d37092d7b4fe96de759a639ec2d2ae3",
+          "stops": {
+            "length": 5,
+            "stop": 21
+          },
+          "task": "upstream-toml-python-to-go",
+          "teacher_passed": false,
+          "teacher_submitted": false,
+          "turns_extended_at": [],
+          "verified_views": 0,
+          "writes": 1
+        },
+        "returncode": 0,
+        "row_sha256": "8cad7d28f217a7ab9d45ef8a9d10da981d37092d7b4fe96de759a639ec2d2ae3",
+        "sampling_finished": true,
+        "source_tree_sha256": "2161a0a2b9773f4bfa68775e40d9414dce0d9f84ac396ebc64c36dc54f21fd9f",
+        "unresolved_calls": 0,
+        "unresolved_reserved_tokens": 0,
+        "writes": 1
+      },
+      "task": "upstream-toml-python-to-go"
+    },
+    {
+      "automatic": {
+        "calls": 20,
+        "cap": 8000,
+        "first_public_verdict": {
+          "passed": false,
+          "repair_tokens_remaining": 7535,
+          "tokens_before": 421,
+          "trigger": "after_write",
+          "turn": 10
+        },
+        "first_write": {
+          "repair_tokens_remaining": 7535,
+          "tokens_before": 421,
+          "turn": 10
+        },
+        "generated": 8000,
+        "guide_sha256": "ba8be57d6adf2c4552b19616e160d0513ee36b6c07269e8ea6db3e05515b383a",
+        "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "last_tree_public_failure": "missing_entrypoint",
+        "last_tree_sha256": "54eb634230920618e5b757975a860e6a8b9891029fa42d549e88311a03fec26e",
+        "public_passes": 0,
+        "reached_generated_cap": true,
+        "receipt": {
+          "actions": {
+            "shell": 15,
+            "truncated": 4
+          },
+          "automatic_public_checks": 2,
+          "budget": 8000,
+          "calls": 20,
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "continuation_response_caps": {},
+          "final_turn_allowance": 30,
+          "generated": 8000,
+          "guide_sha256": "ba8be57d6adf2c4552b19616e160d0513ee36b6c07269e8ea6db3e05515b383a",
+          "largest_prompt_tokens": 31486,
+          "prompt_tokens": 378719,
+          "reason": "last_tree_failed_public",
+          "replayed_prompt_count": 20,
+          "result_sha256": "effa920cad4c83afd9334e711ec214fc30bb5af2f4bef46922cb7920cbfe5283",
+          "row_sha256": "8822ba544baa9e225e65688956f328e68f5e8e60cfd4e89705cca937dab04287",
+          "stops": {
+            "length": 5,
+            "stop": 15
+          },
+          "task": "mustache/mustache-ruby-to-hogan.js/shared/train",
+          "teacher_passed": false,
+          "teacher_submitted": false,
+          "turns_extended_at": [],
+          "verified_views": 0,
+          "writes": 2
+        },
+        "returncode": 0,
+        "row_sha256": "8822ba544baa9e225e65688956f328e68f5e8e60cfd4e89705cca937dab04287",
+        "sampling_finished": true,
+        "source_tree_sha256": "41292ce901f789a5ebabe723b53319a04a94c4ebba77bf782762eb798efd01e0",
+        "unresolved_calls": 0,
+        "unresolved_reserved_tokens": 0,
+        "writes": 2
+      },
+      "key": "20f727e953e7c9aa6507",
+      "manual": {
+        "calls": 30,
+        "cap": 8000,
+        "generated": 2175,
+        "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d",
+        "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "last_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "public_passes": 0,
+        "reached_turn_cap": true,
+        "receipt": {
+          "actions": {
+            "shell": 30
+          },
+          "automatic_public_checks": 0,
+          "budget": 8000,
+          "calls": 30,
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "continuation_response_caps": {},
+          "final_turn_allowance": 30,
+          "generated": 2175,
+          "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d",
+          "largest_prompt_tokens": 4874,
+          "prompt_tokens": 87023,
+          "reason": "no_workspace_write",
+          "replayed_prompt_count": 30,
+          "result_sha256": "b705dc32f1f2b3231c1aadf30e901f1cc74234f013fd93bd434e6bbf9f8a1e6d",
+          "row_sha256": "8822ba544baa9e225e65688956f328e68f5e8e60cfd4e89705cca937dab04287",
+          "stops": {
+            "stop": 30
+          },
+          "task": "mustache/mustache-ruby-to-hogan.js/shared/train",
+          "teacher_passed": false,
+          "teacher_submitted": false,
+          "turns_extended_at": [],
+          "verified_views": 0,
+          "writes": 0
+        },
+        "returncode": 0,
+        "row_sha256": "8822ba544baa9e225e65688956f328e68f5e8e60cfd4e89705cca937dab04287",
+        "sampling_finished": true,
+        "source_tree_sha256": "41292ce901f789a5ebabe723b53319a04a94c4ebba77bf782762eb798efd01e0",
+        "unresolved_calls": 0,
+        "unresolved_reserved_tokens": 0,
+        "writes": 0
+      },
+      "task": "mustache/mustache-ruby-to-hogan.js/shared/train"
+    },
+    {
+      "automatic": {
+        "calls": 16,
+        "cap": 8000,
+        "first_public_verdict": {
+          "passed": false,
+          "repair_tokens_remaining": 4170,
+          "tokens_before": 2221,
+          "trigger": "after_write",
+          "turn": 12
+        },
+        "first_write": {
+          "repair_tokens_remaining": 4170,
+          "tokens_before": 2221,
+          "turn": 12
+        },
+        "generated": 8000,
+        "guide_sha256": "6373d7a4a3e8112c7b71edcf3f02e960aed23189e3abc1150a9e207ad560b290",
+        "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "last_tree_public_failure": "missing_entrypoint",
+        "last_tree_sha256": "7a3cc2a90250ec1d9a97f8a9e21376470d3b4cde0678d7d185e2be21d2ef06d9",
+        "public_passes": 0,
+        "reached_generated_cap": true,
+        "receipt": {
+          "actions": {
+            "shell": 13,
+            "truncated": 2
+          },
+          "automatic_public_checks": 2,
+          "budget": 8000,
+          "calls": 16,
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "continuation_response_caps": {},
+          "final_turn_allowance": 30,
+          "generated": 8000,
+          "guide_sha256": "6373d7a4a3e8112c7b71edcf3f02e960aed23189e3abc1150a9e207ad560b290",
+          "largest_prompt_tokens": 24992,
+          "prompt_tokens": 216345,
+          "reason": "last_tree_failed_public",
+          "replayed_prompt_count": 16,
+          "result_sha256": "7188eca1ca2a34445a5898592be431934c4ac72f442a54e8366b12c95d823fa3",
+          "row_sha256": "7a33e097d7426c99caf22b1a0e9ef13b874c754250aca7eb66ab8ce5e5d4c2d0",
+          "stops": {
+            "length": 3,
+            "stop": 13
+          },
+          "task": "w53-zlib-0",
+          "teacher_passed": false,
+          "teacher_submitted": false,
+          "turns_extended_at": [],
+          "verified_views": 0,
+          "writes": 2
+        },
+        "returncode": 0,
+        "row_sha256": "7a33e097d7426c99caf22b1a0e9ef13b874c754250aca7eb66ab8ce5e5d4c2d0",
+        "sampling_finished": true,
+        "source_tree_sha256": "53581d93ecf08f28dab649a64532e98b621d21c38b46322ad803155219b21859",
+        "unresolved_calls": 0,
+        "unresolved_reserved_tokens": 0,
+        "writes": 2
+      },
+      "key": "ed620880cedb68ff57c2",
+      "manual": {
+        "calls": 19,
+        "cap": 8000,
+        "first_write": {
+          "repair_tokens_remaining": 4327,
+          "tokens_before": 2231,
+          "turn": 13
+        },
+        "generated": 8000,
+        "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d",
+        "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "last_tree_public_failure": "build_failed",
+        "last_tree_sha256": "e92b5c90d7fedc1de2492f93fecca43f3afcfb3307a927468917763ee63d023a",
+        "public_passes": 0,
+        "reached_generated_cap": true,
+        "receipt": {
+          "actions": {
+            "shell": 15,
+            "truncated": 3
+          },
+          "automatic_public_checks": 0,
+          "budget": 8000,
+          "calls": 19,
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "continuation_response_caps": {},
+          "final_turn_allowance": 30,
+          "generated": 8000,
+          "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d",
+          "largest_prompt_tokens": 26590,
+          "prompt_tokens": 308396,
+          "reason": "last_tree_failed_public",
+          "replayed_prompt_count": 19,
+          "result_sha256": "8830243127718dfce95b7d3da3eac323ada4af7a341864f2f82fd584f7d21e5a",
+          "row_sha256": "7a33e097d7426c99caf22b1a0e9ef13b874c754250aca7eb66ab8ce5e5d4c2d0",
+          "stops": {
+            "length": 4,
+            "stop": 15
+          },
+          "task": "w53-zlib-0",
+          "teacher_passed": false,
+          "teacher_submitted": false,
+          "turns_extended_at": [],
+          "verified_views": 0,
+          "writes": 2
+        },
+        "returncode": 0,
+        "row_sha256": "7a33e097d7426c99caf22b1a0e9ef13b874c754250aca7eb66ab8ce5e5d4c2d0",
+        "sampling_finished": true,
+        "source_tree_sha256": "53581d93ecf08f28dab649a64532e98b621d21c38b46322ad803155219b21859",
+        "unresolved_calls": 0,
+        "unresolved_reserved_tokens": 0,
+        "writes": 2
+      },
+      "task": "w53-zlib-0"
+    },
+    {
+      "automatic": {
+        "calls": 30,
+        "cap": 8000,
+        "generated": 3207,
+        "guide_sha256": "41b59c1d2cf945e861cad5fa379f8e2d29e4a0a339610c46cb2b1c3f99072066",
+        "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "last_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "public_passes": 0,
+        "reached_turn_cap": true,
+        "receipt": {
+          "actions": {
+            "shell": 30
+          },
+          "automatic_public_checks": 0,
+          "budget": 8000,
+          "calls": 30,
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "continuation_response_caps": {},
+          "final_turn_allowance": 30,
+          "generated": 3207,
+          "guide_sha256": "41b59c1d2cf945e861cad5fa379f8e2d29e4a0a339610c46cb2b1c3f99072066",
+          "largest_prompt_tokens": 9332,
+          "prompt_tokens": 197153,
+          "reason": "no_workspace_write",
+          "replayed_prompt_count": 30,
+          "result_sha256": "481b09439799067ba73b5f6c4680095f1f595caae40f5474085cb4f077062f9a",
+          "row_sha256": "66ca278c432fc5fdf569067ee84aeb7549c3e716a339361dcaa51d8d342a660b",
+          "stops": {
+            "stop": 30
+          },
+          "task": "bulk-ports/patch/ruby-hana-to-go-json-patch",
+          "teacher_passed": false,
+          "teacher_submitted": false,
+          "turns_extended_at": [],
+          "verified_views": 0,
+          "writes": 0
+        },
+        "returncode": 0,
+        "row_sha256": "66ca278c432fc5fdf569067ee84aeb7549c3e716a339361dcaa51d8d342a660b",
+        "sampling_finished": true,
+        "source_tree_sha256": "ac99d20259be60f9e5897d9020db4fcb62af35de4fa8b83cd892c9c655ce9536",
+        "unresolved_calls": 0,
+        "unresolved_reserved_tokens": 0,
+        "writes": 0
+      },
+      "key": "5277f58bf2b36edbff77",
+      "manual": {
+        "calls": 10,
+        "cap": 8000,
+        "first_write": {
+          "repair_tokens_remaining": 951,
+          "tokens_before": 5609,
+          "turn": 9
+        },
+        "generated": 8000,
+        "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d",
+        "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "last_tree_public_failure": "build_failed",
+        "last_tree_sha256": "5cd4eb475448e62d5e1595c6fee44b5b8ecddb7fb8790751b3406b5e45ca7be3",
+        "public_passes": 0,
+        "reached_generated_cap": true,
+        "receipt": {
+          "actions": {
+            "shell": 6,
+            "truncated": 3
+          },
+          "automatic_public_checks": 0,
+          "budget": 8000,
+          "calls": 10,
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "continuation_response_caps": {},
+          "final_turn_allowance": 30,
+          "generated": 8000,
+          "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d",
+          "largest_prompt_tokens": 13332,
+          "prompt_tokens": 68428,
+          "reason": "last_tree_failed_public",
+          "replayed_prompt_count": 10,
+          "result_sha256": "950b0ec458fa05a3559eb0591e712492677869a65a2ee84eb46c77029ae5c7af",
+          "row_sha256": "66ca278c432fc5fdf569067ee84aeb7549c3e716a339361dcaa51d8d342a660b",
+          "stops": {
+            "length": 4,
+            "stop": 6
+          },
+          "task": "bulk-ports/patch/ruby-hana-to-go-json-patch",
+          "teacher_passed": false,
+          "teacher_submitted": false,
+          "turns_extended_at": [],
+          "verified_views": 0,
+          "writes": 1
+        },
+        "returncode": 0,
+        "row_sha256": "66ca278c432fc5fdf569067ee84aeb7549c3e716a339361dcaa51d8d342a660b",
+        "sampling_finished": true,
+        "source_tree_sha256": "ac99d20259be60f9e5897d9020db4fcb62af35de4fa8b83cd892c9c655ce9536",
+        "unresolved_calls": 0,
+        "unresolved_reserved_tokens": 0,
+        "writes": 1
+      },
+      "task": "bulk-ports/patch/ruby-hana-to-go-json-patch"
+    },
+    {
+      "automatic": {
+        "calls": 24,
+        "cap": 8000,
+        "first_public_verdict": {
+          "passed": false,
+          "repair_tokens_remaining": 7495,
+          "tokens_before": 454,
+          "trigger": "after_write",
+          "turn": 12
+        },
+        "first_write": {
+          "repair_tokens_remaining": 7495,
+          "tokens_before": 454,
+          "turn": 12
+        },
+        "generated": 8000,
+        "guide_sha256": "a37207411c6dd46a2caf932b9a552a87916d8e8ec53536a9de527eca4df4ee15",
+        "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "last_tree_public_failure": "semantic_mismatch",
+        "last_tree_sha256": "320807c42071e762e36694b873b5daef9208369fda0436cfcfd4b1c8045033d0",
+        "public_passes": 0,
+        "reached_generated_cap": true,
+        "receipt": {
+          "actions": {
+            "shell": 22,
+            "truncated": 1
+          },
+          "automatic_public_checks": 10,
+          "budget": 8000,
+          "calls": 24,
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "continuation_response_caps": {},
+          "final_turn_allowance": 30,
+          "generated": 8000,
+          "guide_sha256": "a37207411c6dd46a2caf932b9a552a87916d8e8ec53536a9de527eca4df4ee15",
+          "largest_prompt_tokens": 24541,
+          "prompt_tokens": 334564,
+          "reason": "last_tree_failed_public",
+          "replayed_prompt_count": 24,
+          "result_sha256": "61dc7ca4b9b5f0d91330d5c456975d32b6c53669a416e172e4fb628f2325feda",
+          "row_sha256": "76f66b8b25da5c4ff50e142ade63d9acaff77012bb2ab044d1be8d8ed42674ff",
+          "stops": {
+            "length": 2,
+            "stop": 22
+          },
+          "task": "mustache/mustache.js-to-mustache-ruby/shared/train",
+          "teacher_passed": false,
+          "teacher_submitted": false,
+          "turns_extended_at": [],
+          "verified_views": 0,
+          "writes": 10
+        },
+        "returncode": 0,
+        "row_sha256": "76f66b8b25da5c4ff50e142ade63d9acaff77012bb2ab044d1be8d8ed42674ff",
+        "sampling_finished": true,
+        "source_tree_sha256": "b74498bd654a8fc0ae5a607bf0291060d041f199892111cb116eda2ae0a5d891",
+        "unresolved_calls": 0,
+        "unresolved_reserved_tokens": 0,
+        "writes": 10
+      },
+      "key": "f834b2e4237cd3df4aa6",
+      "manual": {
+        "calls": 21,
+        "cap": 8000,
+        "first_write": {
+          "repair_tokens_remaining": 7446,
+          "tokens_before": 509,
+          "turn": 12
+        },
+        "generated": 8000,
+        "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d",
+        "initial_tree_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "last_tree_public_failure": "missing_entrypoint",
+        "last_tree_sha256": "97dc29e7fec6e2ee32511e36dc6d53e59132dc2a7f0574819a241a03dfa5e5a6",
+        "public_passes": 0,
+        "reached_generated_cap": true,
+        "receipt": {
+          "actions": {
+            "shell": 16,
+            "truncated": 4
+          },
+          "automatic_public_checks": 0,
+          "budget": 8000,
+          "calls": 21,
+          "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+          "continuation_response_caps": {},
+          "final_turn_allowance": 30,
+          "generated": 8000,
+          "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d",
+          "largest_prompt_tokens": 22350,
+          "prompt_tokens": 288586,
+          "reason": "last_tree_failed_public",
+          "replayed_prompt_count": 21,
+          "result_sha256": "4df344b9da4882bc6e1553ab3e4cb2775af130568d455d067b68a129634d8839",
+          "row_sha256": "76f66b8b25da5c4ff50e142ade63d9acaff77012bb2ab044d1be8d8ed42674ff",
+          "stops": {
+            "length": 5,
+            "stop": 16
+          },
+          "task": "mustache/mustache.js-to-mustache-ruby/shared/train",
+          "teacher_passed": false,
+          "teacher_submitted": false,
+          "turns_extended_at": [],
+          "verified_views": 0,
+          "writes": 1
+        },
+        "returncode": 0,
+        "row_sha256": "76f66b8b25da5c4ff50e142ade63d9acaff77012bb2ab044d1be8d8ed42674ff",
+        "sampling_finished": true,
+        "source_tree_sha256": "b74498bd654a8fc0ae5a607bf0291060d041f199892111cb116eda2ae0a5d891",
+        "unresolved_calls": 0,
+        "unresolved_reserved_tokens": 0,
+        "writes": 1
+      },
+      "task": "mustache/mustache.js-to-mustache-ruby/shared/train"
+    }
+  ]
+}
