@@ -87,3 +87,29 @@ tests, literal table loops, and static JSON companion files can supply
 fixtures even when the runnable package is CommonJS. The fixture extractor
 evaluates only its limited static data forms. It never executes upstream
 test harness code.
+
+## Archive-authenticated consumer call lane
+
+Run `consumers.py` against the previously materialized signed source index
+to collect package inputs from literal call sites in independent downstream
+projects, upstream executable examples, and upstream Markdown examples.
+
+```bash
+.venv-tinker/bin/python tools/universal_ir/bulk_packages/consumers.py \
+  --out runs/ir-bulk-packages/consumer-expansion
+```
+
+The scanner resolves an explicit CommonJS or ES import and statically recovers
+the literal arguments. Consecutive calls on a returned factory object can
+preserve one runtime instance. It skips dynamic arguments and does not execute
+the enclosing consumer or its test harness. The collector reopens each exact
+source archive to confirm the call-site file and its license notice, then
+replays the recovered call in a fresh native sandbox twice and in the shared
+IR sandbox. The existing per-module omission and portable artifact verification
+also apply. The report distinguishes these observed execution fixtures from
+upstream assertions and records both individual calls and stateful fixtures.
+
+Independent consumers enter the lineage graph using their signed archive
+revision. Preserve the `notices/` directory and the upstream target artifact
+store when packaging a portable snapshot. Deduplicate root Git repositories
+and IR closures, and exclude prior frozen source and dependency lineages.

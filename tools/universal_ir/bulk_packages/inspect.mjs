@@ -39,7 +39,7 @@ function fileWithin(root, member) {
 
 function resolveFile(root, raw) {
   for (const member of [raw, raw + '.js', raw + '/index.js']) {
-    if (!member.endsWith('.js') || member.startsWith('../') || member.startsWith('/')) continue;
+    if (!/\.(?:js|cjs)$/.test(member) || member.startsWith('../') || member.startsWith('/')) continue;
     if (fs.existsSync(posix.join(root, member)) && fs.statSync(posix.join(root, member)).isFile()) return member;
   }
   throw Error('unsupported or missing CommonJS module');
@@ -301,12 +301,172 @@ function caseRows(name, main, file, text, files) {
   return result.map(row => ({...row, companions: [...companions].sort()}));
 }
 
+function consumerRows(text, targets, inferred) {
+  let parsed;
+  try { parsed = ast(text, 'module'); }
+  catch { parsed = ast(text); }
+  const uses = new Map();
+  const shadows = new Map();
+  const literals = new Map();
+  const observations = [];
+  const allowed = new Set(targets);
+  const mark = (pattern, offset) => {
+    if (!pattern) return;
+    if (pattern.type === 'Identifier') shadows.set(pattern.name, [...shadows.get(pattern.name) ?? [], offset]);
+    else if (pattern.type === 'RestElement') mark(pattern.argument, offset);
+    else if (pattern.type === 'AssignmentPattern') mark(pattern.left, offset);
+    else if (pattern.type === 'ObjectPattern') pattern.properties.forEach(p => mark(p.value ?? p.argument, offset));
+    else if (pattern.type === 'ArrayPattern') pattern.elements.forEach(p => mark(p, offset));
+  };
+  function packageName(raw) {
+    if (allowed.has(raw)) return raw;
+    if (inferred && allowed.has(inferred) && ['.', './', '..', '../', './index.js', '../index.js'].includes(raw)) return inferred;
+    return null;
+  }
+  for (const statement of parsed.body) {
+    if (statement.type === 'ImportDeclaration') {
+      const pkg = packageName(statement.source.value);
+      if (!pkg) continue;
+      for (const entry of statement.specifiers) {
+        uses.set(entry.local.name, {pkg, method: entry.imported?.name ?? null, offset: entry.local.start});
+      }
+    }
+    const declarations = statement.type === 'VariableDeclaration' ? statement.declarations : [];
+    for (const d of declarations) {
+      const pkg = packageName(requireName(d.init) ?? requireName(d.init?.object));
+      if (pkg && d.id.type === 'Identifier') {
+        uses.set(d.id.name, {pkg, method: member(d.init) || null, offset: d.id.start});
+      } else if (pkg && d.id.type === 'ObjectPattern' && !member(d.init)) {
+        for (const p of d.id.properties) {
+          if (!p.computed && p.value?.type === 'Identifier' && p.key?.type === 'Identifier') {
+            uses.set(p.value.name, {pkg, method: p.key.name, offset: p.value.start});
+          }
+        }
+      } else if (d.id.type === 'Identifier' && statement.kind === 'const') {
+        try { literals.set(d.id.name, {value: literal(d.init), offset: d.id.start}); } catch {}
+      }
+    }
+  }
+  walk(parsed, node => {
+    if (node.type === 'VariableDeclarator') mark(node.id, node.id.start);
+    else if (node.type === 'ImportDeclaration') node.specifiers.forEach(p => mark(p.local, p.local.start));
+    else if (node.type === 'AssignmentExpression') mark(node.left, node.start);
+    else if (node.type === 'UpdateExpression') mark(node.argument, node.start);
+    else if (/Function|MethodDefinition/.test(node.type)) {
+      if (node.id) mark(node.id, node.id.start);
+      node.params?.forEach(p => mark(p, p.start));
+    } else if (node.type === 'CatchClause' && node.param) mark(node.param, node.param.start);
+    else if ((node.type === 'ClassDeclaration' || node.type === 'ClassExpression') && node.id) mark(node.id, node.id.start);
+  });
+
+  function resolve(node, at) {
+    if (node?.type === 'Identifier' && literals.has(node.name)) {
+      const found = literals.get(node.name);
+      if (found.offset < at && shadows.get(node.name)?.length === 1 &&
+          (found.value === null || typeof found.value !== 'object')) return found.value;
+    }
+    return literal(node, child => resolve(child, at));
+  }
+  function call(node) {
+    if (node?.type === 'AwaitExpression') node = node.argument;
+    if (node?.type !== 'CallExpression' || node.optional || node.arguments.some(p => p.type === 'SpreadElement')) return null;
+    const c = node.callee;
+    const calleeIsMember = c.type === 'MemberExpression';
+    const target = calleeIsMember ? c.object : c;
+    let found;
+    if (target.type === 'Identifier') {
+      found = uses.get(target.name);
+      if (!found || found.offset >= node.start || shadows.get(target.name)?.length !== 1) return null;
+    } else {
+      const pkg = packageName(requireName(target));
+      if (!pkg) return null;
+      found = {pkg, method: null};
+    }
+    if (calleeIsMember && (found.method !== null || !member(c))) return null;
+    const method = calleeIsMember ? member(c) : found.method;
+    const args = node.arguments.map(a => resolve(a, node.start));
+    return {pkg: found.pkg, step: {method, args}, offset: node.start};
+  }
+  walk(parsed, node => {
+    // A module loader expression is never an observed package call.
+    if (node.type !== "CallExpression" || requireName(node)) return;
+    try {
+      const found = call(node);
+      if (found) observations.push({package: found.pkg, offset: found.offset, calls: [found.step]});
+    } catch {}
+  });
+  // Preserve contiguous factory/receiver continuations within their original lexical block.
+  function receiverCalls(node, receiver) {
+    const found = [];
+    function descend(item) {
+      if (!item || typeof item !== 'object' ||
+          ['BlockStatement', 'ConditionalExpression', 'LogicalExpression'].includes(item.type) ||
+          /Function/.test(item.type)) return;
+      if (item.type === 'CallExpression' && !item.optional) {
+        const owner = item.callee.type === 'MemberExpression' ? item.callee.object : item.callee;
+        if (owner.type === 'Identifier' && owner.name === receiver) {
+          const method = item.callee.type === 'MemberExpression' ? member(item.callee) : null;
+          if (item.callee.type === 'MemberExpression' && !method) throw Error('dynamic receiver');
+          found.push({receiver: 'instance', method, args: item.arguments.map(a => resolve(a, item.start))});
+          return;
+        }
+      }
+      for (const value of Object.values(item)) {
+        if (Array.isArray(value)) value.forEach(descend);
+        else descend(value);
+      }
+    }
+    descend(node);
+    return found;
+  }
+  walk(parsed, block => {
+    if (!['BlockStatement', 'Program'].includes(block.type)) return;
+    for (const [index, statement] of block.body.entries()) {
+      if (statement.type !== 'VariableDeclaration' || statement.declarations.length !== 1) continue;
+      const {id, init} = statement.declarations[0];
+      if (id.type !== 'Identifier' || shadows.get(id.name)?.length !== 1) continue;
+      let found;
+      try { found = call(init); } catch { continue; }
+      if (!found) continue;
+      const calls = [{...found.step, saveAs: 'instance'}];
+      for (const following of block.body.slice(index + 1)) {
+        if (!['ExpressionStatement', 'VariableDeclaration'].includes(following.type)) break;
+        try {
+          const extra = receiverCalls(following, id.name);
+          if (extra.length !== 1 || calls.length >= 12) break;
+          calls.push(extra[0]);
+        } catch { break; }
+      }
+      if (calls.length >= 3) observations.unshift({package: found.pkg, offset: found.offset, calls});
+    }
+  });
+  return observations.filter(o => Buffer.byteLength(JSON.stringify(o.calls)) <= maxFixture);
+}
+
 if (request.mode === 'screen') {
   const records = request.names.map(name => {
     try { return {name, value: screen(name, request.catalog)}; }
     catch (error) { return {name, error: error.message}; }
   });
   process.stdout.write(JSON.stringify(records));
+} else if (request.mode === 'consumer') {
+  const observations = [];
+  for (const item of request.documents) {
+    const {file, consumer, source} = item;
+    if (!file.endsWith('.md')) {
+      try { observations.push(...consumerRows(source, request.targets, consumer).map(row => ({...row, consumer, file}))); }
+      catch {}
+      continue;
+    }
+    for (const fence of source.matchAll(/^```(?:javascript|js|node|cjs)?[ \t]*\r?\n([\s\S]*?)^```[ \t]*$/gm)) {
+      try {
+        const offset = fence.index + fence[0].indexOf(fence[1]);
+        observations.push(...consumerRows(fence[1], request.targets, consumer)
+          .map(row => ({...row, offset: row.offset + offset, consumer, file})));
+      } catch {}
+    }
+  }
+  process.stdout.write(JSON.stringify(observations));
 } else if (request.mode === 'tests') {
   const records = [];
   for (const [file, text] of Object.entries(request.files)) {

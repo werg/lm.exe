@@ -169,7 +169,7 @@ def negative_control(candidate, cases):
     return removed
 
 
-def qualify(args, candidate, identity):
+def qualify(args, candidate, identity, *, external_fixtures=None):
     name = candidate["name"]
     receipt = args.out / "receipts" / f"{name}.json"
     stored = read(receipt, identity, lambda value: validate_handles(args.out / "artifacts", [value["artifact"]]))
@@ -185,14 +185,18 @@ def qualify(args, candidate, identity):
         raise ValueError(f"prior frozen repository lineage: {', '.join(sorted(blocked))}")
     cases = []
     skipped = Counter()
-    for fixture, expected in islice(upstream_cases(candidate, upstream, archived[name], args.out / "downloads"),
-                                       MAX_ATTEMPTS):
+    probes = (external_fixtures if external_fixtures is not None
+              else upstream_cases(candidate, upstream, archived[name], args.out / "downloads"))
+    for fixture, expected in islice(probes, MAX_ATTEMPTS):
         if len(cases) >= MAX_CASES:
             break
         try:
             native, _ = execute("native", candidate["sources"], candidate["entry"], fixture)
-            if not fixture_gold(expected["expected"], native):
-                skipped["native_disagrees_with_upstream"] += 1
+            agrees = (fixture_gold(expected["expected"], native) if "expected" in expected
+                      else all("return" in call for call in native["calls"]))
+            if not agrees:
+                reason = "native_disagrees_with_upstream" if "expected" in expected else "consumer_call_threw_in_isolation"
+                skipped[reason] += 1
                 continue
             repeat, _ = execute("native", candidate["sources"], candidate["entry"], fixture)
             if not equivalent(repeat, native):
@@ -207,6 +211,8 @@ def qualify(args, candidate, identity):
             continue
         source = {key: expected[key] for key in ("file", "offset", "origin", "origin_sha256", "fixture_sha256",
                                          "companion_fixture_sha256", "suite_probe")}
+        if "consumer" in expected:
+            source["consumer"] = expected["consumer"]
         cases.append({"fixture": fixture, "observable": native, "upstream_fixture": source})
     if len(cases) < 2:
         raise ValueError(f"fewer than two upstream input observations: {len(cases)}; exclusions={dict(skipped)}")
@@ -230,11 +236,14 @@ def qualify(args, candidate, identity):
         certification = verify_package(metadata, target, cases, public_feedback=False)
         if not certification["passed"]:
             raise ValueError("published compact shared IR did not reproduce native fixtures")
+    external_pins = {f"consumer:{source['repository']}": source
+                     for c in cases if (source := c["upstream_fixture"].get("consumer")) is not None
+                     and source["repository"] not in {pin["repository"] for pin in pins.values()}}
     result = {
         "id": f"bulk-package/{name}", "schema": "repo-transform-cli/v1", "track": "whole_package_to_ir",
         "source_entry": candidate["entry"], "source_files": sorted(candidate["sources"]),
         "oss_repo": upstream["repository"], "oss_commit": upstream["revision"], "oss_license": upstream["license"],
-        "provenance": pins, "language": "lm.pseudo/1",
+        "provenance": {**pins, **external_pins}, "language": "lm.pseudo/1",
         "prompt": f"Translate the reachable CommonJS closure of {name} into executable lm.pseudo/1. "
                   "Keep module paths, relative requires, exports, call results, errors and effects. "
                   "Export each module with .ir.json appended to its original path and preserve notices.",
@@ -243,7 +252,10 @@ def qualify(args, candidate, identity):
     }
     receipt_data = {"row": result, "artifact": handle, "ir_digest": candidate["irDigest"], "modules": candidate["members"],
                     "cases": len(cases), "band": "multimodule" if len(candidate["modules"]) > 1 else "single_module", "controls": {"missing_module": removed, "constant_output_rejected": True},
-                    "exclusions": dict(skipped), "source_bytes": candidate["sourceBytes"]}
+                    "exclusions": dict(skipped), "source_bytes": candidate["sourceBytes"],
+                    "evidence_origins": dict(Counter(case["upstream_fixture"]["origin"] for case in cases)),
+                    "execution_calls": sum(len(case["fixture"]["calls"]) for case in cases),
+                    "stateful_fixtures": sum(len(case["fixture"]["calls"]) > 1 for case in cases)}
     write(receipt, identity, receipt_data)
     return receipt_data
 
@@ -302,7 +314,18 @@ def export(args, accepted, failures, screening, seen_historical, frozen_splits=N
             ))
     exports = {path.name: digest(path.read_bytes()) for path in args.out.glob("*.jsonl")
                if path.stem in ("train", "dev")}
-    report = {"repositories": len(qualified), "exports": exports, "qualified_upstream_assertions": sum(r["cases"] for r in qualified.values()),
+    origins = Counter()
+    for entry in qualified.values():
+        origins.update(entry.get("evidence_origins", {"legacy-upstream-assertion": entry["cases"]}))
+    external = ("signed-upstream-documentation", "signed-upstream-executable-site", "signed-downstream-consumer")
+    external_repositories = {pin["repository"] for rows in partitions.values() for row in rows
+                             for name, pin in row["provenance"].items() if name.startswith("consumer:")}
+    report = {"repositories": len(qualified), "exports": exports,
+              "qualified_upstream_assertions": sum(count for origin, count in origins.items() if origin not in external),
+              "qualified_execution_fixtures": sum(origins.values()), "evidence_origins": dict(origins),
+              "downstream_consumer_repositories": len(external_repositories),
+              "execution_calls": sum(r.get("execution_calls", r["cases"]) for r in qualified.values()),
+              "stateful_fixtures": sum(r.get("stateful_fixtures", 0) for r in qualified.values()),
               "rows": {split: len(rows) for split, rows in partitions.items()}, "static_screen": screening,
               "rejections": failures, "bands": dict(Counter(row["band"] for row in qualified.values())), "dedup_exclusions": dict(exclusions), "qualified": qualified}
     save(args.out / "report.json", json.dumps(report, indent=2))
