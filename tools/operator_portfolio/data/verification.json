@@ -1,12 +1,12 @@
 {
-  "bundle_id": "sha256:27643a35d9dbf4948f429fd300bb143667a5490da76bee89576c127832f68b6a",
+  "bundle_id": "sha256:661a7ecc1856e7be0e7791cbc30a9552e8f2be49821cb2326b7580739960a90c",
   "clean_restore": {
     "excluded_development_shards": [
       "sql-logic-collection/dev.jsonl",
       "sql-logic-collection/dev-oracles.private.jsonl",
       "universal-ir-package-expansion/dev.jsonl",
       "ir-bulk-packages/merged/dev.jsonl",
-      "ir-bulk-packages/debian/distribution-checkpoint/dev.jsonl",
+      "ir-bulk-packages/debian/merged/dev.jsonl",
       "font-specialization/dev.jsonl",
       "font-specialization/apply-dev.jsonl",
       "standalone-schema/dev.jsonl",
@@ -19,7 +19,7 @@
     "independent_pack_byte_identical": true,
     "refused_conflicting_destination_before_writing": true,
     "refused_corrupt_gzip": true,
-    "restored_files": 734,
+    "restored_files": 738,
     "second_restore_changed": 0
   },
   "external_runtime_requirements_unavailable": {},
@@ -30,11 +30,12 @@
     "hvar_train_dev_residual_digests": 0,
     "markdown_train_dev_fixture_repositories": 0,
     "npm_distro_repository_intersection": 0,
-    "schema_train_dev_fixture_repositories": 0
+    "schema_train_dev_fixture_repositories": 0,
+    "signed_distribution_train_dev_repository_intersection": 0
   },
   "notices": {
-    "pins": 99,
-    "verified": 99,
+    "pins": 114,
+    "verified": 114,
     "verified_braille_fixture_notices": 46,
     "verified_workspace_members": 646
   },
@@ -117,6 +118,12 @@
       "pool": "likelihood_rl_sources",
       "sampled_rows": 4
     },
+    "generated-package-apply/train.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 1
+    },
     "interpreter-encoder-languages/train.jsonl": {
       "loaded": 78,
       "materialized": 0,
@@ -129,11 +136,11 @@
       "pool": "likelihood_rl_sources",
       "sampled_rows": 12
     },
-    "ir-bulk-packages/debian/distribution-checkpoint/train.jsonl": {
-      "loaded": 8,
-      "materialized": 8,
+    "ir-bulk-packages/debian/merged/train.jsonl": {
+      "loaded": 21,
+      "materialized": 21,
       "pool": "visual_loop_sources",
-      "sampled_rows": 8
+      "sampled_rows": 21
     },
     "ir-bulk-packages/merged/train.jsonl": {
       "loaded": 17,
@@ -248,6 +255,12 @@
       "materialized": 0,
       "pool": "likelihood_rl_sources",
       "sampled_rows": 64
+    },
+    "teacher-jq-component/train.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
     },
     "translation-toml-ladder/train.jsonl": {
       "loaded": 6,

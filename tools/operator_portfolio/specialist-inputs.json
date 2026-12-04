@@ -1,5 +1,5 @@
 {
-  "policy_sha256": "fcf36118cadc1262306a82e1897d51b6261fd69bad03a2bc0721ddc2388a1a9e",
+  "policy_sha256": "66fe89fb5b8d3696285252ee32b01138a3aacdb9211d19c388dbf0a82c2092b7",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
@@ -88,8 +88,8 @@
           "name": "stage5_pseudo"
         },
         {
-          "path": "runs/ir-bulk-packages/debian/distribution-checkpoint/train.jsonl",
-          "sha256": "3fbde6d2ce0ad946b113911967493a4aa84b8db3838cc29df14364a37ae74adc",
+          "path": "runs/ir-bulk-packages/debian/merged/train.jsonl",
+          "sha256": "5787c79b6aaa4d3ddf16340eba94ba048c8a0d018d8c86a07763d3b02f39a2dd",
           "required": true,
           "name": "stage5_pseudo"
         }
@@ -115,6 +115,12 @@
           "dedup_fields": [
             "expected_artifact_sha256"
           ],
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/generated-package-apply/train.jsonl",
+          "sha256": "b9e315d583fa70b44f456db2bcd1bf93cfdc0b8be9e23d2b220973c6c97a93fb",
+          "required": true,
           "name": "stage5_pseudo"
         }
       ]
@@ -190,6 +196,12 @@
         {
           "path": "runs/operational-course/esoteric.jsonl",
           "sha256": "f65a65a9c9318ad84f16d1b9c65ed08710ef1fa1265d00883e2d4d1d612bbfd1",
+          "required": true,
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/teacher-jq-component/train.jsonl",
+          "sha256": "3854143ba31edb27df91ce84c060eb12a4db687ed55deef903ed9f2ed7a9d483",
           "required": true,
           "name": "stage5_interpreter"
         }

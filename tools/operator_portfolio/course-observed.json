@@ -140,15 +140,15 @@
           "bulk-ports/curriculum/train.jsonl": {
             "pinned_repo": {
               "evanphx/json-patch": 3,
-              "stefankoegl/python-json-pointer": 1,
               "stefankoegl/python-json-patch": 1,
+              "stefankoegl/python-json-pointer": 1,
               "starcounter-jack/json-patch": 1,
               "tenderlove/hana": 1,
-              "golang/go": 2,
               "ruby/csv": 1,
+              "golang/go": 2,
               "adaltas/node-csv": 1,
-              "go-yaml/yaml": 2,
               "yaml/pyyaml": 1,
+              "go-yaml/yaml": 2,
               "eemeli/yaml": 1
             },
             "language": {
@@ -194,15 +194,15 @@
         "source_composition": {
           "bulk-ports/curriculum/bounded-reference-train.jsonl": {
             "pinned_repo": {
-              "golang/go": 2,
               "adaltas/node-csv": 1,
+              "golang/go": 2,
               "ruby/csv": 1,
               "evanphx/json-patch": 3,
               "starcounter-jack/json-patch": 1,
               "stefankoegl/python-json-patch": 1,
               "tenderlove/hana": 1,
-              "go-yaml/yaml": 2,
               "eemeli/yaml": 1,
+              "go-yaml/yaml": 2,
               "yaml/pyyaml": 1
             },
             "language": {
@@ -241,7 +241,7 @@
     "pseudo": {
       "visual_loop_sources": {
         "seed": 23,
-        "rows": 70,
+        "rows": 83,
         "source_rows": {
           "universal-ir-package-routes-v2/train.jsonl": 4,
           "universal-ir-positional/train.jsonl": 15,
@@ -250,7 +250,7 @@
           "lm-pseudo-parsers-routes/train.jsonl": 1,
           "universal-ir-package-expansion/train.jsonl": 2,
           "ir-bulk-packages/merged/train.jsonl": 17,
-          "ir-bulk-packages/debian/distribution-checkpoint/train.jsonl": 8
+          "ir-bulk-packages/debian/merged/train.jsonl": 21
         },
         "source_composition": {
           "universal-ir-package-routes-v2/train.jsonl": {
@@ -260,8 +260,8 @@
               "jprichardson/node-jsonfile": 1,
               "ryanzim/universalify": 1,
               "sindresorhus/strip-json-comments": 1,
-              "jonschlinkert/is-plain-object": 1,
-              "jonschlinkert/isobject": 1
+              "jonschlinkert/isobject": 1,
+              "jonschlinkert/is-plain-object": 1
             },
             "language": {
               "lm.pseudo/1": 4
@@ -381,8 +381,8 @@
           "lm-pseudo-parsers-routes/train.jsonl": {
             "pinned_repo": {
               "motdotla/dotenv": 1,
-              "vitejs/vite": 1,
-              "motdotla/dotenv-expand": 1
+              "motdotla/dotenv-expand": 1,
+              "vitejs/vite": 1
             },
             "language": {
               "lm.pseudo/1": 1
@@ -408,10 +408,10 @@
           },
           "universal-ir-package-expansion/train.jsonl": {
             "pinned_repo": {
-              "mcollina/fastq": 1,
               "mcollina/reusify": 1,
-              "jonschlinkert/is-extglob": 1,
-              "micromatch/is-glob": 1
+              "mcollina/fastq": 1,
+              "micromatch/is-glob": 1,
+              "jonschlinkert/is-extglob": 1
             },
             "language": {
               "lm.pseudo/1": 2
@@ -494,49 +494,78 @@
               "small": 17
             }
           },
-          "ir-bulk-packages/debian/distribution-checkpoint/train.jsonl": {
+          "ir-bulk-packages/debian/merged/train.jsonl": {
             "pinned_repo": {
               "thlorenz/ansistyles": 1,
               "jonschlinkert/arr-flatten": 1,
+              "astur/arrgv": 1,
               "base62/base62.js": 1,
+              "ljharb/camelize": 1,
+              "doowb/detect-file": 1,
+              "sindresorhus/detect-newline": 1,
+              "andrewrk/node-diacritics": 1,
               "sindresorhus/escape-string-regexp": 1,
               "epoberezkin/fast-json-stable-stringify": 1,
               "sindresorhus/indent-string": 1,
+              "jonschlinkert/is-relative": 2,
+              "regexhq/unc-path-regex": 3,
+              "jonschlinkert/is-unc-path": 3,
+              "jonschlinkert/is-windows": 1,
+              "jonschlinkert/is-absolute": 1,
               "jshttp/media-typer": 1,
-              "browserify/path-browserify": 1
+              "browserify/path-browserify": 1,
+              "darsain/remove-trailing-separator": 1,
+              "component/toidentifier": 1,
+              "sindresorhus/trim-newlines": 1,
+              "matt-esch/x-is-array": 1,
+              "matt-esch/x-is-string": 1
             },
             "language": {
-              "lm.pseudo/1": 8
+              "lm.pseudo/1": 21
             },
             "track": {
-              "whole_package_to_ir": 8
+              "whole_package_to_ir": 21
             },
             "domain": {
-              "whole_package_to_ir": 8
+              "whole_package_to_ir": 21
             },
             "feature": {
-              "whole_package_to_ir": 8
+              "whole_package_to_ir": 21
             },
             "family": {
               "https://github.com/thlorenz/ansistyles": 1,
               "https://github.com/jonschlinkert/arr-flatten": 1,
+              "https://github.com/astur/arrgv": 1,
               "https://github.com/base62/base62.js": 1,
+              "https://github.com/ljharb/camelize": 1,
+              "https://github.com/doowb/detect-file": 1,
+              "https://github.com/sindresorhus/detect-newline": 1,
+              "https://github.com/andrewrk/node-diacritics": 1,
               "https://github.com/sindresorhus/escape-string-regexp": 1,
               "https://github.com/epoberezkin/fast-json-stable-stringify": 1,
               "https://github.com/sindresorhus/indent-string": 1,
+              "https://github.com/jonschlinkert/is-absolute": 1,
+              "https://github.com/jonschlinkert/is-relative": 1,
+              "https://github.com/jonschlinkert/is-unc-path": 1,
               "https://github.com/jshttp/media-typer": 1,
-              "https://github.com/browserify/path-browserify": 1
+              "https://github.com/browserify/path-browserify": 1,
+              "https://github.com/darsain/remove-trailing-separator": 1,
+              "https://github.com/component/toidentifier": 1,
+              "https://github.com/sindresorhus/trim-newlines": 1,
+              "https://github.com/matt-esch/x-is-array": 1,
+              "https://github.com/matt-esch/x-is-string": 1
             },
             "workspace_scale": {
-              "files_2_8": 8
+              "files_2_8": 20,
+              "files_9_32": 1
             },
             "complexity": {
-              "small": 8
+              "small": 21
             }
           }
         },
         "distinct_dedup_identities": {},
-        "selection_sha256": "9e5a1f6ffa31b1672b2792729381d93dd632870eae863533cf8a7615dc42946f"
+        "selection_sha256": "1393f358150a7928075cb5761b0152b47e6a11f4c69a61fc39a2b62952b9bafb"
       },
       "likelihood_rl_sources": {
         "seed": 31,
@@ -547,10 +576,10 @@
         "source_composition": {
           "universal-ir-package-expansion/reference-train.jsonl": {
             "pinned_repo": {
-              "mcollina/fastq": 1,
               "mcollina/reusify": 1,
-              "jonschlinkert/is-extglob": 1,
-              "micromatch/is-glob": 1
+              "mcollina/fastq": 1,
+              "micromatch/is-glob": 1,
+              "jonschlinkert/is-extglob": 1
             },
             "language": {
               "unknown": 2
@@ -581,9 +610,10 @@
       },
       "single_turn_sources": {
         "seed": 17,
-        "rows": 192,
+        "rows": 193,
         "source_rows": {
-          "font-specialization/apply-train.jsonl": 192
+          "font-specialization/apply-train.jsonl": 192,
+          "generated-package-apply/train.jsonl": 1
         },
         "source_composition": {
           "font-specialization/apply-train.jsonl": {
@@ -1187,18 +1217,45 @@
               "extra_large": 18,
               "medium": 12
             }
+          },
+          "generated-package-apply/train.jsonl": {
+            "pinned_repo": {
+              "jprichardson/node-jsonfile": 1,
+              "ryanzim/universalify": 1
+            },
+            "language": {
+              "lm.pseudo/1": 1
+            },
+            "track": {
+              "execute_generated_ir_world": 1
+            },
+            "domain": {
+              "execute_generated_ir_world": 1
+            },
+            "feature": {
+              "execute_generated_ir_world": 1
+            },
+            "family": {
+              "https://github.com/jprichardson/node-jsonfile": 1
+            },
+            "workspace_scale": {
+              "inline": 1
+            },
+            "complexity": {
+              "large": 1
+            }
           }
         },
         "distinct_dedup_identities": {
           "hvar-apply-residual": 192
         },
-        "selection_sha256": "8e75e74dc8675f84eae6a9a1abe3940797f902f9d560fee5e012e9a5b60492b9"
+        "selection_sha256": "7fa35693a33acd33405c0634521b3ba58314a63b82dc7fde53c9066881e0ffc4"
       }
     },
     "interpreter": {
       "likelihood_rl_sources": {
         "seed": 31,
-        "rows": 526,
+        "rows": 527,
         "source_rows": {
           "interpreter-encoder-languages/train.jsonl": 78,
           "typed-ir-edits/train.jsonl": 2,
@@ -1211,7 +1268,8 @@
           "operational-semantics-farm/train.jsonl": 8,
           "operational-course/jq.jsonl": 242,
           "operational-course/jq-dialects.jsonl": 7,
-          "operational-course/esoteric.jsonl": 49
+          "operational-course/esoteric.jsonl": 49,
+          "teacher-jq-component/train.jsonl": 1
         },
         "source_composition": {
           "interpreter-encoder-languages/train.jsonl": {
@@ -1577,10 +1635,36 @@
               "small": 2,
               "extra_large": 3
             }
+          },
+          "teacher-jq-component/train.jsonl": {
+            "pinned_repo": {
+              "jqlang/jq": 1
+            },
+            "language": {
+              "jq": 1
+            },
+            "track": {
+              "teacher_shared_interpreter_component": 1
+            },
+            "domain": {
+              "teacher_shared_interpreter_component": 1
+            },
+            "feature": {
+              "verified_model_teacher": 1
+            },
+            "family": {
+              "jqlang/jq": 1
+            },
+            "workspace_scale": {
+              "inline": 1
+            },
+            "complexity": {
+              "extra_large": 1
+            }
           }
         },
         "distinct_dedup_identities": {},
-        "selection_sha256": "f05713f5980ddfd9a56d24e067cd8c3e87795bd66a9aff74398c9d35b8977f11"
+        "selection_sha256": "ed6a0dac5e3d174244004ca7560462be05f891fc6e04d030f2d7e31424aa8290"
       },
       "visual_loop_sources": {
         "seed": 23,
@@ -2732,8 +2816,8 @@
           },
           "futamura-cross-ir/train.jsonl": {
             "pinned_repo": {
-              "darius/cogen": 13,
-              "shih-liang/similix": 13
+              "shih-liang/similix": 13,
+              "darius/cogen": 13
             },
             "language": {
               "scheme": 13
@@ -2791,8 +2875,8 @@
           },
           "standalone-schema/train.jsonl": {
             "pinned_repo": {
-              "ajv-validator/ajv": 64,
-              "json-schema-org/json-schema-test-suite": 64
+              "json-schema-org/json-schema-test-suite": 64,
+              "ajv-validator/ajv": 64
             },
             "language": {
               "json schema": 64
@@ -3479,7 +3563,7 @@
       }
     }
   },
-  "policy_sha256": "fcf36118cadc1262306a82e1897d51b6261fd69bad03a2bc0721ddc2388a1a9e",
+  "policy_sha256": "66fe89fb5b8d3696285252ee32b01138a3aacdb9211d19c388dbf0a82c2092b7",
   "model_renderer": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
   "sources": {
     "wave53-native-closures/train.jsonl": {
@@ -3708,24 +3792,39 @@
       ],
       "maximum_rendered_tokens": 1207
     },
-    "ir-bulk-packages/debian/distribution-checkpoint/train.jsonl": {
+    "ir-bulk-packages/debian/merged/train.jsonl": {
       "specialist": "pseudo",
       "pool": "visual_loop_sources",
       "inventory": "native-debian-package-closures",
-      "rows": 8,
-      "sampled_rows": 8,
-      "sha256": "3fbde6d2ce0ad946b113911967493a4aa84b8db3838cc29df14364a37ae74adc",
+      "rows": 21,
+      "sampled_rows": 21,
+      "sha256": "5787c79b6aaa4d3ddf16340eba94ba048c8a0d018d8c86a07763d3b02f39a2dd",
       "upstream": [
+        "andrewrk/node-diacritics",
+        "astur/arrgv",
         "base62/base62.js",
         "browserify/path-browserify",
+        "component/toidentifier",
+        "darsain/remove-trailing-separator",
+        "doowb/detect-file",
         "epoberezkin/fast-json-stable-stringify",
         "jonschlinkert/arr-flatten",
+        "jonschlinkert/is-absolute",
+        "jonschlinkert/is-relative",
+        "jonschlinkert/is-unc-path",
+        "jonschlinkert/is-windows",
         "jshttp/media-typer",
+        "ljharb/camelize",
+        "matt-esch/x-is-array",
+        "matt-esch/x-is-string",
+        "regexhq/unc-path-regex",
+        "sindresorhus/detect-newline",
         "sindresorhus/escape-string-regexp",
         "sindresorhus/indent-string",
+        "sindresorhus/trim-newlines",
         "thlorenz/ansistyles"
       ],
-      "maximum_rendered_tokens": 1193
+      "maximum_rendered_tokens": 1211
     },
     "font-specialization/apply-train.jsonl": {
       "specialist": "pseudo",
@@ -3739,6 +3838,19 @@
         "googlefonts/lang"
       ],
       "maximum_rendered_tokens": 10044
+    },
+    "generated-package-apply/train.jsonl": {
+      "specialist": "pseudo",
+      "pool": "single_turn_sources",
+      "inventory": "teacher-generated-ir-apply",
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "b9e315d583fa70b44f456db2bcd1bf93cfdc0b8be9e23d2b220973c6c97a93fb",
+      "upstream": [
+        "jprichardson/node-jsonfile",
+        "ryanzim/universalify"
+      ],
+      "maximum_rendered_tokens": 3241
     },
     "interpreter-encoder-languages/train.jsonl": {
       "specialist": "interpreter",
@@ -4018,6 +4130,18 @@
       ],
       "maximum_rendered_tokens": 874
     },
+    "teacher-jq-component/train.jsonl": {
+      "specialist": "interpreter",
+      "pool": "likelihood_rl_sources",
+      "inventory": "teacher-jq-component",
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "3854143ba31edb27df91ce84c060eb12a4db687ed55deef903ed9f2ed7a9d483",
+      "upstream": [
+        "jqlang/jq"
+      ],
+      "maximum_rendered_tokens": 3499
+    },
     "futamura-supervision-verified/train.jsonl": {
       "specialist": "specialize",
       "pool": "likelihood_rl_sources",
@@ -4084,13 +4208,13 @@
   },
   "rows_per_specialist": {
     "transpile": 33,
-    "pseudo": 7830,
-    "interpreter": 19695,
+    "pseudo": 7844,
+    "interpreter": 19696,
     "specialize": 4449
   },
-  "total_rows": 32007,
-  "sampled_rows": 2065,
-  "distinct_upstream_repositories": 92,
+  "total_rows": 32022,
+  "sampled_rows": 2080,
+  "distinct_upstream_repositories": 107,
   "failures": [],
   "scope": "Training data admission and local loader checks. Does not assess promotion or learning."
 }
