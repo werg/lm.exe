@@ -48,6 +48,9 @@ def main():
         if path.is_file():
             record(str(path.relative_to(ROOT)), lambda d: [d["guest"]] if d["verified"] else [])
 
+    record("tools/operational_semantics/config_lenses/observed.json",
+           lambda d: ["systemd-unit"] if d["counts"]["train"] and d["counts"]["dev"] else [])
+
     policy = json.loads((ROOT / "tools/operator_portfolio/portfolio.json").read_bytes())
     registered = sorted({selection["path"] for spec in policy["specialists"].values()
                          for selection in [{"path": spec["source"]}, *spec.get("auxiliary_sources", [])]})

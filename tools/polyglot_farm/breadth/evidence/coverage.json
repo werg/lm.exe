@@ -39,6 +39,12 @@
       ],
       "sha256": "bb2f26ac47cbf48315a6259ce13eb648d3f090601a1de0b3d0e47b8731ee42c5"
     },
+    "tools/operational_semantics/config_lenses/observed.json": {
+      "languages": [
+        "systemd-unit"
+      ],
+      "sha256": "62e6640a50137efadd9df0553a064c9a14bf65ed3754008c54fa9fc8e58b3595"
+    },
     "tools/polyglot_farm/bulk/evidence/wave56-portable-ple.json": {
       "languages": [
         "ada",
@@ -165,8 +171,8 @@
       "sha256": "766035b675dba9007ff87ce4a0f96baeeb2daff77594e9723a28ce028541f346"
     }
   },
-  "native_labels": 106,
-  "native_non_reserved_labels": 103,
+  "native_labels": 107,
+  "native_non_reserved_labels": 104,
   "normalization": {
     "cpp": "c++",
     "gnu awk": "awk",
@@ -176,8 +182,8 @@
     "sqlite sql": "sql",
     "swi-prolog": "prolog"
   },
-  "registered_rows_checked": 32280,
-  "registered_shards_checked": 57,
+  "registered_rows_checked": 32415,
+  "registered_shards_checked": 62,
   "registry_ecosystems": [
     "emacs-lisp",
     "haskell",
@@ -282,6 +288,7 @@
     "standard ml",
     "stisp",
     "subleq",
+    "systemd-unit",
     "tcl",
     "thue",
     "uiua",

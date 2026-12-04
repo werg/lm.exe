@@ -1,12 +1,12 @@
 {
-  "bundle_id": "sha256:397ee7debdb5fc9b313e9d1cbeb7482d256377b952bf60fbd64821cd9e0fa764",
+  "bundle_id": "sha256:7e3dc0d87e601f8e88728b6ac5ff035728df3f5866b24dd480f37d46dc9ca693",
   "checkout_dependencies": {},
   "entries": {
     ".stage5-bundle/portfolio.train.json": {
-      "bytes": 33599,
-      "gzip_sha256": "3cdf1411cbccc595c57d77115ce990dc201303762b5c95135436946679e5c6c7",
+      "bytes": 38907,
+      "gzip_sha256": "26eb67ae7d5cec2c6ad0e8e5c912afda5e37b7c5af283de0b1c28400bf7002b0",
       "kind": "inventory_policy",
-      "sha256": "b9d1746c4773772beb17acb61b0e4ed47b4ad6a8f8b8317840bf0f891cc8f616"
+      "sha256": "6e382af4787f694f02b63234f9ddd22875e939f4016418030126d3f654f4d4db"
     },
     ".stage5-bundle/receipts/balanced-course-ir.json": {
       "bytes": 202,
@@ -140,6 +140,12 @@
       "kind": "inventory_receipt",
       "sha256": "59f59c2ac430e1715c165ca6ee919f7e176b02de549d6e602738381e1efd5b7c"
     },
+    ".stage5-bundle/receipts/native-augeas-systemd-lens.json": {
+      "bytes": 438,
+      "gzip_sha256": "567e3ad3a133e750e612be9f0136d04ba4ccbe728a6b3f62163aa392dbb920f1",
+      "kind": "inventory_receipt",
+      "sha256": "aa25ff9bd0a9a1dd20652c161e163c682aa884e43909ed0b1a8e9ebfe08974f1"
+    },
     ".stage5-bundle/receipts/native-braille-semantics.json": {
       "bytes": 556,
       "gzip_sha256": "78c6603c584ed167e5f3b3991a163e64f393bab43854d2163c14987f0c0d0310",
@@ -163,6 +169,12 @@
       "gzip_sha256": "09c5693f23e09d3e026376b268d9bb9a5d9c6509821d08f2385c05f843701ddf",
       "kind": "inventory_receipt",
       "sha256": "17d8f71e1dc6b433c497466a474304af2b6929d80cebb3eca04eae1ada4964d6"
+    },
+    ".stage5-bundle/receipts/native-coreutils-behavior.json": {
+      "bytes": 1146,
+      "gzip_sha256": "febb770a37d12156470b86e72aba9b1d7a15f22325c5b2252c97000463430068",
+      "kind": "inventory_receipt",
+      "sha256": "7a5036ecea200487770e249e05f7e9ab2487e2f67a94e19a8bb28d831299c014"
     },
     ".stage5-bundle/receipts/native-debian-package-closures.json": {
       "bytes": 196,
@@ -200,11 +212,29 @@
       "kind": "inventory_receipt",
       "sha256": "3de4669a941316f44f523c7ab728eea6af000f4fcfe692d37e3cc9b2b3b109a2"
     },
+    ".stage5-bundle/receipts/native-package-consumer-expansion.json": {
+      "bytes": 333,
+      "gzip_sha256": "c111b419613bdc863fac6c9f34d5a86b3347cab156e18283b0362041b51329b0",
+      "kind": "inventory_receipt",
+      "sha256": "4419e6827cb4ebd8f847307c3669a8baf64abe0a0d289eda19d0b0bba169cecb"
+    },
+    ".stage5-bundle/receipts/native-package-dynamic-consumer.json": {
+      "bytes": 271,
+      "gzip_sha256": "fd9da7239f197bb51b84b75c9965682d18491dd4ebb2517199cee67c8b707194",
+      "kind": "inventory_receipt",
+      "sha256": "9888010804c99a84f3fd489f408a77c63630fff2019efa6b5af30b3280a3191f"
+    },
     ".stage5-bundle/receipts/native-thue-rewrite.json": {
       "bytes": 2443,
       "gzip_sha256": "e7eae789a53e372cd9dea03b1c07284b268d4b0048ecaf362abeaaffb0f59131",
       "kind": "inventory_receipt",
       "sha256": "28c8258a0d69dd0b84d9bde18be3635201f72a5bd16de48e3925cd0b0c752302"
+    },
+    ".stage5-bundle/receipts/native-weval-lua-apply.json": {
+      "bytes": 824,
+      "gzip_sha256": "1c8c825187f7b33013bbf581e6fa63f5274a5371c09c744a22ad5de5cff90535",
+      "kind": "inventory_receipt",
+      "sha256": "69c1777d9ff994b3e277d2b871aba2dc9ff93fb30cace423130fc3d87f6d5a78"
     },
     ".stage5-bundle/receipts/neural-ir-apply.json": {
       "bytes": 822,
@@ -337,6 +367,12 @@
       "gzip_sha256": "a84b2a098ce3b6a744ae329e6e476b752de8a1cfd02438567b1a20b5fdd6bf9e",
       "kind": "inventory_receipt",
       "sha256": "1fcb1192d49d2b7a7790deb541da92fb93b4ede12d6552df11531d3303660e06"
+    },
+    "augeas-workloads/train.jsonl": {
+      "bytes": 51386,
+      "gzip_sha256": "04014e82e52cf316c09a4a2f815c6d7c146072167efd5c4f2096537a9f11f766",
+      "kind": "training_source",
+      "sha256": "3687748e006e234c60f50574567712da6848b18208f99160a544f834025a4cd6"
     },
     "braille-semantics/train.jsonl": {
       "bytes": 3047258,
@@ -4322,6 +4358,18 @@
       "kind": "training_source",
       "sha256": "e283b4262cc5d30a763be8d491ec4e0b996c1582d14ba8b46ed9b080794495e8"
     },
+    "ir-bulk-packages/consumer-dynamic/train.jsonl": {
+      "bytes": 13433,
+      "gzip_sha256": "59ac8732e9c23c36443e03119915e3fe46dc12b19512b466094dfc76becd5a75",
+      "kind": "training_source",
+      "sha256": "1e290ee4172fe6dfc0f3df2ac12ea8848bab76359b006053caeb6aa69c809da7"
+    },
+    "ir-bulk-packages/consumer-expansion-frozen/train.jsonl": {
+      "bytes": 276749,
+      "gzip_sha256": "7cb522126d8e0a1d051a41dfbd3ce5f8df09f3d68c7d5a6a381509e6b881b6ee",
+      "kind": "training_source",
+      "sha256": "95058dd6afaf2a7632e567bd3da6b4ece6c7aaadd7f0bda69f2129b62fd3c990"
+    },
     "ir-bulk-packages/debian/merged/train.jsonl": {
       "bytes": 236305,
       "gzip_sha256": "1c0c068f075b6e9e036cd7c7d3bb8085397124ceecdea9d3a38ec2cc1d3715f5",
@@ -4568,11 +4616,23 @@
       "kind": "inventory_parent",
       "sha256": "c5e85b47241537f0c4f5de01b7072cb3276df8150608f86cd3621d0f6a5139e9"
     },
+    "utility-ports/coreutils/train.jsonl": {
+      "bytes": 125497,
+      "gzip_sha256": "325e1ef002ce267f9a371c399cc2d2baeccfd239d07bdf0c608ac38d5618e7a8",
+      "kind": "training_source",
+      "sha256": "a8604523212b6c2cb8d6849858d841db9f9d4e3ab03db2f782e08537c4712599"
+    },
     "wave53-native-closures/train.jsonl": {
       "bytes": 3728324,
       "gzip_sha256": "aadd48298637e31824ce23fe1296ed3f888d96788f7da9d81d05bc9024f632f5",
       "kind": "training_source",
       "sha256": "e283d95b5c98a0237aff3bc4a22b08fd99f446e252bdff95ecdabbf18ad05dc8"
+    },
+    "weval-lua-apply/train.jsonl": {
+      "bytes": 14770,
+      "gzip_sha256": "dac68ac712ecbbbe72b47857814890b67cebb6b547238dc517b7c1aaf4867616",
+      "kind": "training_source",
+      "sha256": "bfc305baae9bb2f98f9cd27cf575cd644b5737a3b7197c1d2d6e28ca9d0eb49c"
     }
   },
   "inventory": {
@@ -4686,6 +4746,11 @@
       "original": "universal-ir-kaitai-routes-v2/audit.json",
       "original_sha256": "5f567bda982dbe0fe6a745b36445ba92f1aa1e95d2cac7b96b303d6f5d6e93f7"
     },
+    "native-augeas-systemd-lens": {
+      "bundled": ".stage5-bundle/receipts/native-augeas-systemd-lens.json",
+      "original": "tools/operational_semantics/config_lenses/observed.json",
+      "original_sha256": "62e6640a50137efadd9df0553a064c9a14bf65ed3754008c54fa9fc8e58b3595"
+    },
     "native-braille-semantics": {
       "bundled": ".stage5-bundle/receipts/native-braille-semantics.json",
       "original": "braille-semantics/report.json",
@@ -4705,6 +4770,11 @@
       "bundled": ".stage5-bundle/receipts/native-breadth-koka.json",
       "original": "polyglot-breadth/koka/report.json",
       "original_sha256": "10237b2c3a483b93add6b54ab129700960690447ea1c37f4501bab602b31cd7f"
+    },
+    "native-coreutils-behavior": {
+      "bundled": ".stage5-bundle/receipts/native-coreutils-behavior.json",
+      "original": "utility-ports/coreutils/report.json",
+      "original_sha256": "095eb1adb6db9c64eb4ca9a20aad3acd34fae5b46e9981cc813b4aa50804118f"
     },
     "native-debian-package-closures": {
       "bundled": ".stage5-bundle/receipts/native-debian-package-closures.json",
@@ -4736,10 +4806,25 @@
       "original": "markup-semantics/report.json",
       "original_sha256": "041dd0895be28753a50ab6cad7ec37d3d8f00d9376a59aace2d222cad216a41b"
     },
+    "native-package-consumer-expansion": {
+      "bundled": ".stage5-bundle/receipts/native-package-consumer-expansion.json",
+      "original": "ir-bulk-packages/consumer-expansion-frozen/report.json",
+      "original_sha256": "1b50b7033a8d36d783a38bb281b5b5437cd9c7dec7ee4f902e3939aca8f5fd2e"
+    },
+    "native-package-dynamic-consumer": {
+      "bundled": ".stage5-bundle/receipts/native-package-dynamic-consumer.json",
+      "original": "ir-bulk-packages/consumer-dynamic/report.json",
+      "original_sha256": "73f1e76777fb862fbe2cb313e06fe8984f6bf3d8c7da04d05747a3b88ac048d8"
+    },
     "native-thue-rewrite": {
       "bundled": ".stage5-bundle/receipts/native-thue-rewrite.json",
       "original": "thue-guest-apply/report.json",
       "original_sha256": "98abdf4a1c49c56477a6f3d1e257c989217641fe32dd4717badfe605f53ad34f"
+    },
+    "native-weval-lua-apply": {
+      "bundled": ".stage5-bundle/receipts/native-weval-lua-apply.json",
+      "original": "tools/futamura/weval/evidence/apply-observed.json",
+      "original_sha256": "61fea4d8db6f344ca7c549f614a096d188dea65162e30309c2b191b73ec5129f"
     },
     "neural-ir-apply": {
       "bundled": ".stage5-bundle/receipts/neural-ir-apply.json",
@@ -4912,6 +4997,20 @@
       "status": "copied"
     },
     {
+      "license": "LGPL-2.1-or-later",
+      "notices": [
+        {
+          "bytes": 26527,
+          "origin": "repository_vendored_notice",
+          "sha256": "a9bdde5616ecdd1e980b44f360600ee8783b1f99b8cc83a2beb163a0a390e861",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "avahi/avahi",
+      "revision": "385e086f3f175426811b2cd2055a108e6a86a06d",
+      "status": "copied"
+    },
+    {
       "license": "GPL-3.0-only",
       "notices": [
         {
@@ -4952,6 +5051,21 @@
       ],
       "repo": "base62/base62.js",
       "revision": "c92fde7c94cd6dc9a03f223a4d235390cf61bf0b",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1103,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/array-flatten",
+          "sha256": "4eeb3271453a891df609e5a9f4ee79a68307f730c13417a3bfeffa604ac8cf25",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "blakeembrey/array-flatten",
+      "revision": "04b45e7a5a9fb7e7946a1321287a09e84f1d352d",
       "status": "copied"
     },
     {
@@ -4998,6 +5112,20 @@
       "status": "copied"
     },
     {
+      "license": "Apache-2.0 WITH LLVM-exception",
+      "notices": [
+        {
+          "bytes": 12243,
+          "origin": "pinned_git_object",
+          "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "bytecodealliance/weval",
+      "revision": "47164ae9e5bacfdcc23ddaeb2fa491c8f61c644d",
+      "status": "copied"
+    },
+    {
       "license": "see upstream COPYING",
       "notices": [
         {
@@ -5023,6 +5151,21 @@
       ],
       "repo": "commonmark/commonmark-spec",
       "revision": "8a5f7646e9f67c3004f023d262b3e6b596afc2ed",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1099,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/array-equal",
+          "sha256": "965ef284f7f4c176842ec2e87fa13e79feed777d56d7a21a5a3b38f1bb6dc288",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "component/array-equal",
+      "revision": "44d6895e90c017caad4d662ba8b378f49cc87c4a",
       "status": "copied"
     },
     {
@@ -5143,6 +5286,21 @@
       ],
       "repo": "django/django",
       "revision": "bc833e8883db4a333a6485d91637b78c85e2b13b",
+      "status": "copied"
+    },
+    {
+      "license": "(WTFPL OR MIT)",
+      "notices": [
+        {
+          "bytes": 1885,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/path-is-inside",
+          "sha256": "0e356f8c0a756758ce04a143b1871585402b6bcf8f8e6a26873beb9992242e7a",
+          "upstream_path": "LICENSE.txt"
+        }
+      ],
+      "repo": "domenic/path-is-inside",
+      "revision": "05a9bf7c5e008505539e14e96c4d2fc8b2c6d058",
       "status": "copied"
     },
     {
@@ -10562,6 +10720,35 @@
       "status": "copied"
     },
     {
+      "license": "LGPL-2.1-or-later",
+      "notices": [
+        {
+          "bytes": 26536,
+          "origin": "repository_vendored_notice",
+          "sha256": "ca0061fc1381a3ab242310e4b3f56389f28e3d460eb2fd822ed7a21c6f030532",
+          "upstream_path": "COPYING"
+        }
+      ],
+      "repo": "hercules-team/augeas",
+      "revision": "b993ce902243a6d7b607c3895b4f67789d69e245",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1100,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/fast-levenshtein",
+          "sha256": "942a98cb8846a6354266193f173c1354615827fbb7d67f68399599dff12c4d6a",
+          "upstream_path": "LICENSE.md"
+        }
+      ],
+      "repo": "hiddentao/fast-levenshtein",
+      "revision": "5bffe7151f99fb02f319f70a004e653105a760fb",
+      "status": "copied"
+    },
+    {
       "license": "MIT",
       "notices": [
         {
@@ -10627,6 +10814,36 @@
       "status": "copied"
     },
     {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1120,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/node-modules-regexp",
+          "sha256": "0b61ac8491c66669491fdb328200203822b91d2a0461f5cd898fe0944ea97e41",
+          "upstream_path": "license"
+        }
+      ],
+      "repo": "jamestalmage/node-modules-regexp",
+      "revision": "e41c3de8cbb3b1c20434ccaf4e99fc04a3268d6b",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1120,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/normalize-range",
+          "sha256": "0b61ac8491c66669491fdb328200203822b91d2a0461f5cd898fe0944ea97e41",
+          "upstream_path": "license"
+        }
+      ],
+      "repo": "jamestalmage/normalize-range",
+      "revision": "4add1b491840c17c80cd0ca8145505d663955861",
+      "status": "copied"
+    },
+    {
       "license": "Apache-2.0",
       "notices": [
         {
@@ -10674,6 +10891,21 @@
       "license": "MIT",
       "notices": [
         {
+          "bytes": 1087,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/array-unique",
+          "sha256": "73b5283588baa142c5baaef5f56d3e8fdea7a30b214e8c5737e87640f882453a",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jonschlinkert/array-unique",
+      "revision": "5dd2bcce28a0bb1e02d163003a775d6982675012",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
           "bytes": 1128,
           "origin": "pinned_inline_workspace",
           "row": "bulk-package/is-absolute",
@@ -10697,6 +10929,21 @@
       ],
       "repo": "jonschlinkert/is-extglob",
       "revision": "10a74787acbe79abf02141c5d487950d1b197b15",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1081,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/is-negated-glob",
+          "sha256": "65044263853eb2cdc9a4adc749c552bc22a42b62dd94afad7038e5033400b67b",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jonschlinkert/is-negated-glob",
+      "revision": "2de28ca1d482212629b2591ecdf9fa5b0c3a7d07",
       "status": "copied"
     },
     {
@@ -10896,6 +11143,21 @@
       "license": "MIT",
       "notices": [
         {
+          "bytes": 1089,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/content-type",
+          "sha256": "257aed98914108e91a337912727b6a802eef218248507f74b76faffaff517a38",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jshttp/content-type",
+      "revision": "6115a4064e4dfd9845241c3f89c233ee2423deeb",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
           "bytes": 1094,
           "origin": "pinned_inline_workspace",
           "row": "bulk-package/media-typer",
@@ -10992,6 +11254,20 @@
       ],
       "repo": "koka-lang/koka",
       "revision": "facb7932ce6871fdb063f762a304bd8238f35fba",
+      "status": "copied"
+    },
+    {
+      "license": "0BSD",
+      "notices": [
+        {
+          "bytes": 666,
+          "origin": "repository_vendored_notice",
+          "sha256": "948039f91e7e23916019047a035c69214447323c5fc272aefc0fd21e505bf41d",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "landley/toybox",
+      "revision": "6a0c0ef5eeb2c43e4feef9781398c1718b8bddcb",
       "status": "copied"
     },
     {
@@ -11381,6 +11657,20 @@
       "status": "copied"
     },
     {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 16674,
+          "origin": "pinned_git_object",
+          "sha256": "5e00319e803893f4310b1206394c80b82f03f42609b40ceb306d92a6740d828e",
+          "upstream_path": "lua.h"
+        }
+      ],
+      "repo": "lua/lua",
+      "revision": "84f4a3763ce47e4a517e719d821275ce2625b20b",
+      "status": "copied"
+    },
+    {
       "license": "Zlib",
       "notices": [
         {
@@ -11392,6 +11682,21 @@
       ],
       "repo": "madler/zlib",
       "revision": "a28e8d5acad59823917e4e556a87584a803ac15e",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1080,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/object-path",
+          "sha256": "145c5ae9cd157f91fe425b8abde637bbf8cf44ebdc0c5acc49beb297ec9b180d",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "mariocasciaro/object-path",
+      "revision": "e6bb638ffdd431176701b3e9024f80050d0ef0a6",
       "status": "copied"
     },
     {
@@ -11450,6 +11755,21 @@
       ],
       "repo": "mathiasbynens/jsesc",
       "revision": "19b7751817af8523702428927bb1a571656d8449",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1054,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/string-template",
+          "sha256": "d00af6e8d7ada9dcb93756d371a887ed0dd3e0d94062b104ee824151377253a4",
+          "upstream_path": "LICENCE"
+        }
+      ],
+      "repo": "matt-esch/string-template",
+      "revision": "1a936280d4c9569035f9ac6a9808df564d413b30",
       "status": "copied"
     },
     {
@@ -11596,6 +11916,20 @@
       "status": "copied"
     },
     {
+      "license": "GPL-2.0-or-later",
+      "notices": [
+        {
+          "bytes": 18092,
+          "origin": "repository_vendored_notice",
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+          "upstream_path": "COPYING"
+        }
+      ],
+      "repo": "networkmanager/networkmanager",
+      "revision": "dd36b36b3e0e8adcf6619ee3bd594a6853478d6d",
+      "status": "copied"
+    },
+    {
       "license": "LGPL-2.1-or-later",
       "notices": [
         {
@@ -11607,6 +11941,26 @@
       ],
       "repo": "nixos/nix",
       "revision": "06a0bfb7e76c26dce81083685028a9592a6c1b45",
+      "status": "copied"
+    },
+    {
+      "license": "Apache-2.0",
+      "notices": [
+        {
+          "bytes": 11358,
+          "origin": "repository_vendored_notice",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "upstream_path": "LICENSE"
+        },
+        {
+          "bytes": 2375,
+          "origin": "repository_vendored_notice",
+          "sha256": "977206f041b9a6f47ac00531e1242c0fab7063da71178f8d868b167b70866b6d",
+          "upstream_path": "NOTICE"
+        }
+      ],
+      "repo": "openprinting/cups",
+      "revision": "4fb4b58a88b9db93b183cd9f7ea7204bd21f9846",
       "status": "copied"
     },
     {
@@ -11679,6 +12033,21 @@
       ],
       "repo": "pvorb/node-clone",
       "revision": "765941803d27761a6008cb1aa32b199f0c42deb2",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1077,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/is-arrayish",
+          "sha256": "92b07a2e5b0e051d37dde85042c736d6d551cfcbc0983f39d7ef903b3986bbc1",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "qix-/node-is-arrayish",
+      "revision": "db809c0ff45fa21ce3e22c3bbf435614aedad21d",
       "status": "copied"
     },
     {
@@ -11849,6 +12218,111 @@
       ],
       "repo": "sindresorhus/indent-string",
       "revision": "99280aa24669a3fab303bb231d6caafd7d5029d3",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1109,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/is-finite",
+          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0",
+          "upstream_path": "license"
+        }
+      ],
+      "repo": "sindresorhus/is-finite",
+      "revision": "1001187ed027a76051c066408358e769fb61786e",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1109,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/is-obj",
+          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0",
+          "upstream_path": "license"
+        }
+      ],
+      "repo": "sindresorhus/is-obj",
+      "revision": "65347b53b6a013900c4ea2fa9920ce6fb366a2ed",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1109,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/is-path-cwd",
+          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0",
+          "upstream_path": "license"
+        }
+      ],
+      "repo": "sindresorhus/is-path-cwd",
+      "revision": "d4d1b6174ab30017d476b0210a5b01e69b3c076a",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1109,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/is-path-in-cwd",
+          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0",
+          "upstream_path": "license"
+        }
+      ],
+      "repo": "sindresorhus/is-path-in-cwd",
+      "revision": "a8a951e33b65ddc8613c2cb4bc3f0769ab3e888b",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1109,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/is-path-inside",
+          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0",
+          "upstream_path": "license"
+        }
+      ],
+      "repo": "sindresorhus/is-path-inside",
+      "revision": "c39df5738b543ec2afdc31cb0e825b98514cee62",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1119,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/path-is-absolute",
+          "sha256": "6fb9754611c20f6649f68805e8c990e83261f29316e29de9e6cedae607b8634c",
+          "upstream_path": "license"
+        }
+      ],
+      "repo": "sindresorhus/path-is-absolute",
+      "revision": "339a65c0a372f5f669d23fa12a0f349caa3fbed5",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1109,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/shebang-regex",
+          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0",
+          "upstream_path": "license"
+        }
+      ],
+      "repo": "sindresorhus/shebang-regex",
+      "revision": "27a9a6f0f85c04b9c37a43cf7503fdb58f5ae8d6",
       "status": "copied"
     },
     {
@@ -12181,9 +12655,15 @@
       "status": "copied"
     }
   ],
-  "policy_sha256": "8411eb928255860e40036316e8c237a4a00e75ac3559fb6d8902d9e01319959b",
+  "policy_sha256": "01fd5b89a7bf2595cc2c6082b2116fd557627264ef721e79b029c2b3a1b8105d",
   "schema": "lm.exe/stage5-train-sources/1",
   "sources": {
+    "augeas-workloads/train.jsonl": {
+      "inventory": "native-augeas-systemd-lens",
+      "pool": "single_turn_sources",
+      "rows": 11,
+      "specialist": "interpreter"
+    },
     "braille-semantics/train.jsonl": {
       "balance_by": [
         "family",
@@ -12328,6 +12808,18 @@
       "pool": "likelihood_rl_sources",
       "rows": 12,
       "specialist": "interpreter"
+    },
+    "ir-bulk-packages/consumer-dynamic/train.jsonl": {
+      "inventory": "native-package-dynamic-consumer",
+      "pool": "visual_loop_sources",
+      "rows": 1,
+      "specialist": "pseudo"
+    },
+    "ir-bulk-packages/consumer-expansion-frozen/train.jsonl": {
+      "inventory": "native-package-consumer-expansion",
+      "pool": "visual_loop_sources",
+      "rows": 19,
+      "specialist": "pseudo"
     },
     "ir-bulk-packages/debian/merged/train.jsonl": {
       "inventory": "native-debian-package-closures",
@@ -12582,11 +13074,23 @@
       "rows": 15,
       "specialist": "pseudo"
     },
+    "utility-ports/coreutils/train.jsonl": {
+      "inventory": "native-coreutils-behavior",
+      "pool": "single_turn_sources",
+      "rows": 92,
+      "specialist": "interpreter"
+    },
     "wave53-native-closures/train.jsonl": {
       "inventory": "wave53-native-closures",
       "pool": "visual_loop_sources",
       "rows": 8,
       "specialist": "transpile"
+    },
+    "weval-lua-apply/train.jsonl": {
+      "inventory": "native-weval-lua-apply",
+      "pool": "single_turn_sources",
+      "rows": 12,
+      "specialist": "interpreter"
     }
   }
 }

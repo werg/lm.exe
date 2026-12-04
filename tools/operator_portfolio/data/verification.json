@@ -1,5 +1,5 @@
 {
-  "bundle_id": "sha256:397ee7debdb5fc9b313e9d1cbeb7482d256377b952bf60fbd64821cd9e0fa764",
+  "bundle_id": "sha256:7e3dc0d87e601f8e88728b6ac5ff035728df3f5866b24dd480f37d46dc9ca693",
   "clean_restore": {
     "excluded_development_shards": [
       "sql-logic-collection/dev.jsonl",
@@ -19,12 +19,15 @@
       "polyglot-bulk/releases/wave55-first/pear/dev.jsonl",
       "thue-guest-apply/dev.jsonl",
       "thue-guest-apply/dev.private.jsonl",
-      "free-pseudo/train.jsonl"
+      "free-pseudo/train.jsonl",
+      "augeas-workloads/dev.jsonl",
+      "ir-bulk-packages/consumer-expansion-frozen/dev.jsonl",
+      "ir-bulk-packages/consumer-dynamic/dev.jsonl"
     ],
     "independent_pack_byte_identical": true,
     "refused_conflicting_destination_before_writing": true,
     "refused_corrupt_gzip": true,
-    "restored_files": 762,
+    "restored_files": 772,
     "second_restore_changed": 0
   },
   "external_runtime_requirements_unavailable": {},
@@ -40,8 +43,8 @@
   },
   "language_audit": "tools/polyglot_farm/breadth/evidence/coverage.json",
   "notices": {
-    "pins": 127,
-    "verified": 127,
+    "pins": 153,
+    "verified": 153,
     "verified_braille_fixture_notices": 46,
     "verified_workspace_members": 646
   },
@@ -75,6 +78,12 @@
     }
   },
   "sources": {
+    "augeas-workloads/train.jsonl": {
+      "loaded": 11,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 11
+    },
     "braille-semantics/train.jsonl": {
       "loaded": 2334,
       "materialized": 0,
@@ -182,6 +191,18 @@
       "materialized": 0,
       "pool": "likelihood_rl_sources",
       "sampled_rows": 12
+    },
+    "ir-bulk-packages/consumer-dynamic/train.jsonl": {
+      "loaded": 1,
+      "materialized": 1,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 1
+    },
+    "ir-bulk-packages/consumer-expansion-frozen/train.jsonl": {
+      "loaded": 19,
+      "materialized": 19,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 19
     },
     "ir-bulk-packages/debian/merged/train.jsonl": {
       "loaded": 21,
@@ -411,11 +432,23 @@
       "pool": "visual_loop_sources",
       "sampled_rows": 15
     },
+    "utility-ports/coreutils/train.jsonl": {
+      "loaded": 92,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 92
+    },
     "wave53-native-closures/train.jsonl": {
       "loaded": 8,
       "materialized": 8,
       "pool": "visual_loop_sources",
       "sampled_rows": 8
+    },
+    "weval-lua-apply/train.jsonl": {
+      "loaded": 12,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 12
     }
   }
 }

@@ -1,5 +1,5 @@
 {
-  "policy_sha256": "8411eb928255860e40036316e8c237a4a00e75ac3559fb6d8902d9e01319959b",
+  "policy_sha256": "01fd5b89a7bf2595cc2c6082b2116fd557627264ef721e79b029c2b3a1b8105d",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
@@ -113,6 +113,18 @@
         {
           "path": "runs/ir-bulk-packages/merged/train.jsonl",
           "sha256": "de0e8fa41769f812690bc7d86eea246268c197b078b9efdaf73d24880d46aeeb",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/ir-bulk-packages/consumer-expansion-frozen/train.jsonl",
+          "sha256": "95058dd6afaf2a7632e567bd3da6b4ece6c7aaadd7f0bda69f2129b62fd3c990",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/ir-bulk-packages/consumer-dynamic/train.jsonl",
+          "sha256": "1e290ee4172fe6dfc0f3df2ac12ea8848bab76359b006053caeb6aa69c809da7",
           "required": true,
           "name": "stage5_pseudo"
         },
@@ -349,6 +361,24 @@
             "family",
             "complexity"
           ],
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/augeas-workloads/train.jsonl",
+          "sha256": "3687748e006e234c60f50574567712da6848b18208f99160a544f834025a4cd6",
+          "required": true,
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/weval-lua-apply/train.jsonl",
+          "sha256": "bfc305baae9bb2f98f9cd27cf575cd644b5737a3b7197c1d2d6e28ca9d0eb49c",
+          "required": true,
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/utility-ports/coreutils/train.jsonl",
+          "sha256": "a8604523212b6c2cb8d6849858d841db9f9d4e3ab03db2f782e08537c4712599",
+          "required": true,
           "name": "stage5_interpreter"
         },
         {
