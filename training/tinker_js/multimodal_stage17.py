@@ -197,6 +197,10 @@ def build_multimodal_sft_datums(
     """
     from tinker_cookbook.supervised.common import datum_from_model_input_weights
 
+    if (row.get("verifier") or {}).get("kind") == "neural_guest_apply":
+        from tinker_multimodal.interpreter_apply import validate_guest_message
+
+        validate_guest_message(row)
     msgs = hydrate_multimodal_messages(row["messages"], repo_root=repo_root, training=True)
     msgs = _maybe_strip_synthetic_thinking(
         msgs,
@@ -230,6 +234,7 @@ def build_multimodal_sft_datums(
 _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     "neural_package_apply": ("tinker_multimodal.downstream_package", "verify_downstream"),
     "neural_interpreter_apply": ("tinker_multimodal.semantic_json", "verify_neural_apply"),
+    "neural_guest_apply": ("tinker_multimodal.interpreter_apply", "verify_guest_apply"),
     # Wave 23B
     "html_messy_debug": ("wave23b_verifiers", "verify_prediction_23b"),
     "html_rich_render_and_dom": ("wave23b_verifiers", "verify_prediction_23b"),
