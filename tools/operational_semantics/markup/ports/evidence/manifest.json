@@ -1,0 +1,238 @@
+{
+  "commands": {
+    "cmark": [
+      "/deps/cmark-build/src/cmark"
+    ],
+    "kramdown": [
+      "/nix/store/6s7b1qc06dp68hr717qx46vbbxbcsc4y-ruby-3.4.13/bin/ruby",
+      "-I",
+      "/deps/kramdown/lib",
+      "-r",
+      "kramdown",
+      "-e",
+      "STDOUT.write Kramdown::Document.new(STDIN.read).to_html"
+    ],
+    "markdown-it": [
+      "/usr/bin/node",
+      "--input-type=module",
+      "-e",
+      "import md from '/deps/markdown-it/dist/browser/markdown-it.esm.min.mjs';import fs from 'node:fs';process.stdout.write(md('commonmark').render(fs.readFileSync(0,'utf8')))"
+    ],
+    "markdown-it-py": [
+      "/usr/bin/python3",
+      "-B",
+      "-c",
+      "import sys; from markdown_it import MarkdownIt; sys.stdout.write(MarkdownIt('commonmark').render(sys.stdin.read()))"
+    ],
+    "marked": [
+      "/usr/bin/node",
+      "--input-type=module",
+      "-e",
+      "import {marked} from '/deps/marked-native.mjs';import fs from 'node:fs';process.stdout.write(marked.parse(fs.readFileSync(0,'utf8'),{gfm:false}))"
+    ],
+    "pulldown-cmark": [
+      "/deps/pulldown-release/target/release/pulldown-cmark"
+    ]
+  },
+  "distinct_document_count": 269,
+  "distinct_independent_pair_byte_documents": {
+    "cmark / kramdown": 35,
+    "cmark / markdown-it": 91,
+    "cmark / markdown-it-py": 126,
+    "cmark / marked": 82,
+    "cmark / pulldown-cmark": 114,
+    "kramdown / markdown-it": 26,
+    "kramdown / markdown-it-py": 34,
+    "kramdown / marked": 30,
+    "kramdown / pulldown-cmark": 34,
+    "markdown-it / markdown-it-py": 104,
+    "markdown-it / marked": 64,
+    "markdown-it / pulldown-cmark": 81,
+    "markdown-it-py / marked": 86,
+    "markdown-it-py / pulldown-cmark": 117,
+    "marked / pulldown-cmark": 74
+  },
+  "distinct_independent_pair_documents": {
+    "cmark / kramdown": 50,
+    "cmark / markdown-it": 91,
+    "cmark / markdown-it-py": 126,
+    "cmark / marked": 93,
+    "cmark / pulldown-cmark": 116,
+    "kramdown / markdown-it": 39,
+    "kramdown / markdown-it-py": 52,
+    "kramdown / marked": 45,
+    "kramdown / pulldown-cmark": 48,
+    "markdown-it / markdown-it-py": 104,
+    "markdown-it / marked": 72,
+    "markdown-it / pulldown-cmark": 85,
+    "markdown-it-py / marked": 96,
+    "markdown-it-py / pulldown-cmark": 121,
+    "marked / pulldown-cmark": 86
+  },
+  "distinct_training_or_private_dev_inputs": {
+    "dev": 5,
+    "train": 34
+  },
+  "fixture_pins": {
+    "commonmark/commonmark-spec": [
+      "8a5f7646e9f67c3004f023d262b3e6b596afc2ed",
+      "LICENSE",
+      "CC-BY-SA-4.0"
+    ],
+    "gettalong/kramdown": [
+      "a3667baaf52fd33fab902eeba69cce2405f66255",
+      "COPYING",
+      "MIT"
+    ],
+    "markdown-it/markdown-it": [
+      "a8c00d474ec9b304fad9b71c16d6fa8b4909279e",
+      "LICENSE",
+      "MIT"
+    ],
+    "markedjs/marked": [
+      "471f274b62b76f00a2860931ddcf3b4b7ea814f3",
+      "LICENSE",
+      "MIT"
+    ],
+    "pulldown-cmark/pulldown-cmark": [
+      "a9dc6d93641238c5256e6e7a6a6ed072483c6e5e",
+      "LICENSE",
+      "MIT"
+    ],
+    "thephpleague/commonmark": [
+      "8ca653ff7bd9c11722f5730c503b49590d19a177",
+      "LICENSE",
+      "BSD-3-Clause"
+    ]
+  },
+  "fixture_project_counts": {
+    "commonmark/commonmark-spec": 45,
+    "gettalong/kramdown": 45,
+    "markdown-it/markdown-it": 45,
+    "markedjs/marked": 45,
+    "pulldown-cmark/pulldown-cmark": 44,
+    "thephpleague/commonmark": 45
+  },
+  "fixture_record_count": 269,
+  "implementation_pins": {
+    "cmark": [
+      "commonmark/cmark",
+      "4bc0a0b7dee3434e340771893d3ae68d3a588763",
+      "COPYING",
+      "C"
+    ],
+    "kramdown": [
+      "gettalong/kramdown",
+      "a3667baaf52fd33fab902eeba69cce2405f66255",
+      "COPYING",
+      "Ruby"
+    ],
+    "markdown-it": [
+      "markdown-it/markdown-it",
+      "a8c00d474ec9b304fad9b71c16d6fa8b4909279e",
+      "LICENSE",
+      "TypeScript"
+    ],
+    "markdown-it-py": [
+      "executablebooks/markdown-it-py",
+      "bee6d1953be75717a3f2f6a917da6f464bed421d",
+      "LICENSE",
+      "Python"
+    ],
+    "marked": [
+      "markedjs/marked",
+      "471f274b62b76f00a2860931ddcf3b4b7ea814f3",
+      "LICENSE",
+      "TypeScript"
+    ],
+    "mdurl": [
+      "executablebooks/mdurl",
+      "596bf1c8752de45fa576a52c315d6d8cc5bb1a4e",
+      "LICENSE",
+      "Python"
+    ],
+    "pulldown-cmark": [
+      "pulldown-cmark/pulldown-cmark",
+      "a9dc6d93641238c5256e6e7a6a6ed072483c6e5e",
+      "LICENSE",
+      "Rust"
+    ]
+  },
+  "implementation_projects": 6,
+  "independent_pair_distinct_documents": 148,
+  "independent_pair_distinct_doms": 146,
+  "native_agreement_counts": {
+    "cmark": 134,
+    "kramdown": 96,
+    "markdown-it": 148,
+    "markdown-it-py": 142,
+    "marked": 117,
+    "pulldown-cmark": 149
+  },
+  "native_artifacts": {
+    "cmark-build/src/cmark": "f1404a82eba282ea1f4895a51fd9886d9e45011176fbac2ec8eedcc15986502b",
+    "markdown-it/dist/browser/markdown-it.esm.min.mjs": "d5432491790141da046b1197353705db03264f40b5727f3b4b591f5aba193e30",
+    "marked-native.mjs": "94cef5ce14bbd5186f8a2efcad01d246b0a7bed1072557a41840d2100e884ae9",
+    "pulldown-release/target/release/pulldown-cmark": "b91e63d22ba65f5a6504ab7f6852ea4e1c7f118ddcdc5e0223e46635a0f1f032"
+  },
+  "release_sha256": {
+    "cmark-NOTICE.txt": "c22e885f33b821bddb24cf007145e5540655b6c0f403e49e6c76a93c28e6d9a9",
+    "dev.jsonl": "8c9e952d8be0ae7ff8fc4a94779f63bd0c6441ef5b22abbc38e8157413626638",
+    "fixtures-commonmark_commonmark-spec-NOTICE.txt": "3e4806ba6f20073e8ce40da5a0c4b59f7f44287965f538e195a4d734d833557b",
+    "fixtures-gettalong_kramdown-NOTICE.txt": "cc29f6a800189c6a0fa61756f52e3d4f0c13dc533a00705482998660f5b36f54",
+    "fixtures-markdown-it_markdown-it-NOTICE.txt": "792c48c5a849a15fdf9e37e8bcf9e6d1dd13b32b46c642a748a0a46a9919d473",
+    "fixtures-markedjs_marked-NOTICE.txt": "8e3a3f82f59a60958f56ca08f445647c32a4733dc7ca6c2c46f6eb898471ab9c",
+    "fixtures-pulldown-cmark_pulldown-cmark-NOTICE.txt": "c4f10f55904bdb9f27d3fbf94c354926d6cfe8b982276e556238c258941b243b",
+    "fixtures-thephpleague_commonmark-NOTICE.txt": "80043e4e2ba13ff485810363631657baae7e2a2a02ef62b463bf1661134ac56c",
+    "grader.json": "093d6a7e8e214b8520e349008802d2c6d517c71db741e4ab75cf764b749374f1",
+    "kramdown-NOTICE.txt": "cc29f6a800189c6a0fa61756f52e3d4f0c13dc533a00705482998660f5b36f54",
+    "markdown-it-NOTICE.txt": "792c48c5a849a15fdf9e37e8bcf9e6d1dd13b32b46c642a748a0a46a9919d473",
+    "markdown-it-py-NOTICE.txt": "4a2260d6e2cd0f5a151a1e86dbfe7d3ed552b1e2beabf9941c1ba5c49cbce484",
+    "marked-NOTICE.txt": "8e3a3f82f59a60958f56ca08f445647c32a4733dc7ca6c2c46f6eb898471ab9c",
+    "mdurl-NOTICE.txt": "7c605df6e28667a9603118e98274f64a49ce3eed0d26fccce9534a345e0ef955",
+    "observations.jsonl": "df94a69f073b1a8745a6a7437910e1a5a2e28b2c122f3513021146384e8fa0be",
+    "pulldown-cmark-NOTICE.txt": "c4f10f55904bdb9f27d3fbf94c354926d6cfe8b982276e556238c258941b243b",
+    "report.json": "2ccbcf75cf09edac88760641ee631114770f8d64a5bcd050f6898786fd74b3ad",
+    "train.jsonl": "96b5bb12a178ac725242fed3e2b0fc4b7678e282e68165ceeb578a913a668dc6"
+  },
+  "runtime_exclusions": {
+    "cmark: outside supported semantic HTML elements": 22,
+    "cmark: upstream DOM differs": 113,
+    "kramdown: 'utf-8' codec can't decode byte 0xed in position 3: invalid continuation byte": 1,
+    "kramdown: 'utf-8' codec can't decode byte 0xf4 in position 3: invalid continuation byte": 1,
+    "kramdown: 'utf-8' codec can't decode byte 0xfc in position 38: invalid start byte": 1,
+    "kramdown: outside supported semantic HTML elements": 7,
+    "kramdown: upstream DOM differs": 163,
+    "markdown-it-py: outside supported semantic HTML elements": 3,
+    "markdown-it-py: upstream DOM differs": 124,
+    "markdown-it: outside supported semantic HTML elements": 3,
+    "markdown-it: upstream DOM differs": 118,
+    "marked: outside supported semantic HTML elements": 3,
+    "marked: upstream DOM differs": 149,
+    "pulldown-cmark: outside supported semantic HTML elements": 3,
+    "pulldown-cmark: upstream DOM differs": 117
+  },
+  "schema": "markdown-native-ports/v1",
+  "source_languages": [
+    "C",
+    "Python",
+    "Ruby",
+    "Rust",
+    "TypeScript"
+  ],
+  "source_repositories_by_split": {
+    "dev": [
+      "pulldown-cmark/pulldown-cmark"
+    ],
+    "train": [
+      "executablebooks/markdown-it-py",
+      "gettalong/kramdown",
+      "markdown-it/markdown-it",
+      "markedjs/marked"
+    ]
+  },
+  "task_counts": {
+    "dev": 1,
+    "train": 4
+  }
+}

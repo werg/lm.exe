@@ -17,3 +17,19 @@ export PYTHONPATH=runs/collection-deps/markup-python
 ```
 
 The immutable release includes license notices for both fixture origin and implementation. Tool traces and gold implementation files are excluded from the task rows.
+
+## Observed release
+
+The native panel attempted 269 distinct Markdown documents from six fixture projects. All 15 implementation pairs had a document from a third project where both implementations matched the upstream DOM. Across those pairs there were 1,224 pair-document agreements covering 148 distinct documents and 146 distinct DOMs. The cmark exact-byte subset has 448 source–reference observations.
+
+| Source project | Source files | Public cases | Private cases | Release split |
+| --- | ---: | ---: | ---: | --- |
+| markdown-it-py | 80 | 4 | 14 | Train |
+| markdown-it | 61 | 4 | 14 | Train |
+| Kramdown | 57 | 4 | 12 | Train |
+| Marked | 17 | 4 | 14 | Train |
+| Pulldown | 20 | 4 | 5 | Development |
+
+The static cmark reference passed all 79 checks through the ordinary grader. Each of the five private mutation controls passed public testing and failed on private stdout. The release is `runs/markup-ports-release-1`. Its train SHA-256 is `96b5bb12a178ac725242fed3e2b0fc4b7678e282e68165ceeb578a913a668dc6`. The held task and complete private observations stay local.
+
+[Release manifest](evidence/manifest.json) · [Grader summary](evidence/grader-summary.json) · [Implementation notices](evidence/)

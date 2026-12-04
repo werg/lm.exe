@@ -18,16 +18,24 @@ def release(root, target):
     grading = json.loads((root / "grader.json").read_text())
     if summary["fixture_rows"] != len(cases):
         raise ValueError("case receipt is incomplete")
-    revisions = {}
-    for name in ("train", "dev"):
-        tasks = [json.loads(line) for line in (root / (name + ".jsonl")).read_text().splitlines()]
-        if any(row["split"] != name or not grading["audit"][row["id"].split("/")[-1]]["positive"]["private_passed"] for row in tasks):
-            raise ValueError("unverified task or split mismatch")
-        if len(tasks) != grading["task_counts"][name]:
+    revisions, fixture_ids = {}, {}
+    for split in ("train", "dev"):
+        tasks = [json.loads(line) for line in (root / (split + ".jsonl")).read_text().splitlines()]
+        fixture_ids[split] = set()
+        for row in tasks:
+            name = row["id"].split("/")[-1]
+            proof = grading["audit"][name]
+            if (row["split"] != split or not proof["positive"]["private_passed"] or
+                    not proof["negative"]["public_passed"] or proof["negative"]["private_passed"]):
+                raise ValueError("unverified task or split mismatch")
+            sets = ("public_cases", "private_cases") if split == "train" else ("private_cases",)
+            for key in sets:
+                fixture_ids[split].update(case["lineage"]["input_id"] for case in row["verifier"][key])
+        if len(tasks) != grading["task_counts"][split]:
             raise ValueError("task receipt is incomplete")
-        revisions[name] = {row["oss_repo"] for row in tasks}
-    if revisions["train"] & revisions["dev"]:
-        raise ValueError("source repository appears in both task splits")
+        revisions[split] = {row["oss_repo"] for row in tasks}
+    if revisions["train"] & revisions["dev"] or fixture_ids["train"] & fixture_ids["dev"]:
+        raise ValueError("source repository or private fixture appears in both task splits")
     pairs, exact = {}, {}
     observations = set()
     exclusions = Counter()
@@ -65,8 +73,10 @@ def release(root, target):
                     "fixture_project_counts": summary["fixture_projects"], "native_agreement_counts": summary["native_matches"],
                     "distinct_independent_pair_documents": {name: len(items) for name, items in pairs.items()},
                     "distinct_independent_pair_byte_documents": {name: len(items) for name, items in exact.items()},
+                    "independent_pair_distinct_documents": len(set().union(*pairs.values())),
                     "independent_pair_distinct_doms": len(observations), "runtime_exclusions": dict(exclusions),
-                    "task_counts": grading["task_counts"], "source_repositories_by_split": {s: sorted(r) for s, r in revisions.items()},
+                    "task_counts": grading["task_counts"], "distinct_training_or_private_dev_inputs": {s: len(r) for s, r in fixture_ids.items()},
+                    "source_repositories_by_split": {s: sorted(r) for s, r in revisions.items()},
                     "commands": commands(), "native_artifacts": {path: sha((DEPS / path).read_bytes()) for path in artifacts},
                     "release_sha256": {file.name: sha(file.read_bytes()) for file in sorted(staging.iterdir())}}
         (staging / "manifest.json").write_text(json.dumps(manifest, indent=2, sort_keys=True) + "\n")
