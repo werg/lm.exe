@@ -1,0 +1,183 @@
+{
+  "excluded": {
+    "invalid/array/extend-defined-aot.toml": "native acceptance differs from the upstream fixture",
+    "invalid/inline-table/duplicate-key-03.toml": "native acceptance differs from the upstream fixture",
+    "invalid/inline-table/overwrite-08.toml": "native acceptance differs from the upstream fixture",
+    "invalid/spec-1.0.0/inline-table-2-0.toml": "native acceptance differs from the upstream fixture",
+    "invalid/spec-1.0.0/table-9-1.toml": "native acceptance differs from the upstream fixture"
+  },
+  "pins": {
+    "go-toml": {
+      "license": "MIT",
+      "license_path": "COPYING",
+      "license_sha256": "d21cb1c60785d6d3a84a7059323ccafc45c645b1bbda281c76a62d66ad2d7dc3",
+      "repo": "BurntSushi/toml",
+      "revision": "1e2c053f442c0ac99df1f5b56bae3feab98caa4f"
+    },
+    "toml-test": {
+      "license": "MIT",
+      "license_path": "LICENSE",
+      "license_sha256": "01ef58ee6449fa01a284c10808e27800d66bfea271bc29281125ff8e5642b86f",
+      "repo": "toml-lang/toml-test",
+      "revision": "96fd088448ec0f4d9f061c730ed7854399c46faf"
+    },
+    "tomli": {
+      "license": "MIT",
+      "license_path": "LICENSE",
+      "license_sha256": "b80816b0d530b8accb4c2211783790984a6e3b61922c2b5ee92f3372ab2742fe",
+      "repo": "hukkin/tomli",
+      "revision": "73c3d102eb81fe0d2b87f905df4f740f8878d8da"
+    }
+  },
+  "private": 110,
+  "public": 25,
+  "qualified": 135,
+  "source_files": {
+    "LICENSE": "b80816b0d530b8accb4c2211783790984a6e3b61922c2b5ee92f3372ab2742fe",
+    "LICENSE-HEADER": "97ce9330905a172dde870ee0361d89beb95ba3bd0f4545796aa91a8c01a43531",
+    "burntsushi.py": "f273404c4df9bfc8d3890582dfef4706d843b189429f89c7bc0de882eca52b8e",
+    "main.py": "cbe8cb08f0e70097a0f14b9d7c9dd08a00d8d4d4f9c6c0d79c667d765b48f498",
+    "tomli/__init__.py": "3e1370fdec8b81d9fb31c27a9eb00df32226ddd5c2ef9bebd6c546555c034a90",
+    "tomli/_parser.py": "f70f0b1b48c1edfc26659581d2f5576de7a30c7725e00348271076b1c1270e50",
+    "tomli/_re.py": "b21e2c0434603bde0a259c0d22b81d73257fa906acb79d18bf3380506a510ca0",
+    "tomli/_types.py": "f864c6d9552a929c7032ace654ee05ef26ca75d21b027b801d77e65907138b74"
+  },
+  "source_upstream": {
+    "LICENSE": "b80816b0d530b8accb4c2211783790984a6e3b61922c2b5ee92f3372ab2742fe",
+    "LICENSE-HEADER": "97ce9330905a172dde870ee0361d89beb95ba3bd0f4545796aa91a8c01a43531",
+    "src/tomli/__init__.py": "3e1370fdec8b81d9fb31c27a9eb00df32226ddd5c2ef9bebd6c546555c034a90",
+    "src/tomli/_parser.py": "f70f0b1b48c1edfc26659581d2f5576de7a30c7725e00348271076b1c1270e50",
+    "src/tomli/_re.py": "b21e2c0434603bde0a259c0d22b81d73257fa906acb79d18bf3380506a510ca0",
+    "src/tomli/_types.py": "f864c6d9552a929c7032ace654ee05ef26ca75d21b027b801d77e65907138b74",
+    "src/tomli/py.typed": "f0f8f2675695a10a5156fb7bd66bafbaae6a13e8d315990af862c792175e6e67",
+    "tests/burntsushi.py": "f273404c4df9bfc8d3890582dfef4706d843b189429f89c7bc0de882eca52b8e"
+  },
+  "target_files": {
+    "COPYING": "d21cb1c60785d6d3a84a7059323ccafc45c645b1bbda281c76a62d66ad2d7dc3",
+    "LICENSE-HEADER.tomli": "97ce9330905a172dde870ee0361d89beb95ba3bd0f4545796aa91a8c01a43531",
+    "LICENSE.tomli": "b80816b0d530b8accb4c2211783790984a6e3b61922c2b5ee92f3372ab2742fe",
+    "main.go": "6ba4231e1632e509ebea501307efea1248847a0be63720f228f749e9f5e76b6c",
+    "toml/decode.go": "57884c1fd09451e0c2361b740f7ea6f444ce9926c8cffec11631ba0dff4d1c88",
+    "toml/deprecated.go": "ee4c75313fabce09bf33996e5d35a35fe8a3ac5c334658c143225286ae93cdf8",
+    "toml/doc.go": "a180bddf47208d81d4b4fb5caa83413bc2be484e14ad91af1b40ff63365317d9",
+    "toml/encode.go": "be1e618eaecd582c3306c0f4867f4a56f2c95c8d2484f93718e6d6ca58265097",
+    "toml/error.go": "835a972410ff7f84d459657132957db5258deba5de1c4d704ecff306d190f907",
+    "toml/internal/tz.go": "9d644e853a886015b23adc65a7dcb4eb954087fb906d9200ed984435739de075",
+    "toml/lex.go": "c4fa961a9a149ea530e9129dd8e43d5745c35248b175faef6d1667937792cd63",
+    "toml/meta.go": "bf34d5646c76175b6bebc01239ccfd8a7b0456ce0d2b425a909d88cca48d5cb2",
+    "toml/parse.go": "4241769d77ec4167e32eb4ff607784375216e85e3686f0915e71d05bdf706ab0",
+    "toml/tag/add.go": "03bfdde2722527d4cd96c334003114c54f066c04e04bf9a62e7251fd86e0c49a",
+    "toml/type_fields.go": "b557f6362f1ffee1f5e07dda1b7be72c7579be465d0916e70e7a327129c86000",
+    "toml/type_toml.go": "55baa835e33c33796ef34be6b26f73182ebc14ca038a3de63d26298f93c10311"
+  },
+  "target_upstream": {
+    "COPYING": {
+      "path": "COPYING",
+      "sha256": "d21cb1c60785d6d3a84a7059323ccafc45c645b1bbda281c76a62d66ad2d7dc3"
+    },
+    "toml/decode.go": {
+      "path": "decode.go",
+      "sha256": "57884c1fd09451e0c2361b740f7ea6f444ce9926c8cffec11631ba0dff4d1c88"
+    },
+    "toml/deprecated.go": {
+      "path": "deprecated.go",
+      "sha256": "ee4c75313fabce09bf33996e5d35a35fe8a3ac5c334658c143225286ae93cdf8"
+    },
+    "toml/doc.go": {
+      "path": "doc.go",
+      "sha256": "a180bddf47208d81d4b4fb5caa83413bc2be484e14ad91af1b40ff63365317d9"
+    },
+    "toml/encode.go": {
+      "path": "encode.go",
+      "sha256": "4a971efb7954b623263ea990e73f208effd9743a2315331bb30c8b7817d931de"
+    },
+    "toml/error.go": {
+      "path": "error.go",
+      "sha256": "835a972410ff7f84d459657132957db5258deba5de1c4d704ecff306d190f907"
+    },
+    "toml/internal/tz.go": {
+      "path": "internal/tz.go",
+      "sha256": "9d644e853a886015b23adc65a7dcb4eb954087fb906d9200ed984435739de075"
+    },
+    "toml/lex.go": {
+      "path": "lex.go",
+      "sha256": "c4fa961a9a149ea530e9129dd8e43d5745c35248b175faef6d1667937792cd63"
+    },
+    "toml/meta.go": {
+      "path": "meta.go",
+      "sha256": "bf34d5646c76175b6bebc01239ccfd8a7b0456ce0d2b425a909d88cca48d5cb2"
+    },
+    "toml/parse.go": {
+      "path": "parse.go",
+      "sha256": "9c733ee12106c6c37edae274a459a2c1928682630922473283a63321b1cebeb0"
+    },
+    "toml/tag/add.go": {
+      "path": "internal/tag/add.go",
+      "sha256": "0990ff330c791948de3fac1f7ec1f1d85c41544a865bddfcc3aadb1b20de5033"
+    },
+    "toml/type_fields.go": {
+      "path": "type_fields.go",
+      "sha256": "b557f6362f1ffee1f5e07dda1b7be72c7579be465d0916e70e7a327129c86000"
+    },
+    "toml/type_toml.go": {
+      "path": "type_toml.go",
+      "sha256": "55baa835e33c33796ef34be6b26f73182ebc14ca038a3de63d26298f93c10311"
+    }
+  },
+  "tested": 140,
+  "native_receipt_sha256": "440c52b9cd5b34fbb8bc293a9e930e076cdc35963e09c3fb0ba7d810f0abd563",
+  "references": {
+    "full": {
+      "artifact": {
+        "artifact_id": "sha256:7cb1fc7126b6d69a8c375acf557244f5e0688436a16ed3d579ffbc4e2a3460a8",
+        "build_cmd": [
+          "/tool/go/bin/go",
+          "build",
+          "-o",
+          "/out/program",
+          "."
+        ],
+        "entry": "main.go",
+        "kind": "runnable_repo",
+        "language": "go",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "4a7d2b7b049be085fc0fb96263bb96921fb8c60ccf8e11a0999ac9942068150e"
+      },
+      "public_verified": 25,
+      "private_verified": 110,
+      "source": "outcome_verified_upstream_reference",
+      "mode": "full"
+    },
+    "bridge": {
+      "artifact": {
+        "artifact_id": "sha256:7cb1fc7126b6d69a8c375acf557244f5e0688436a16ed3d579ffbc4e2a3460a8",
+        "build_cmd": [
+          "/tool/go/bin/go",
+          "build",
+          "-o",
+          "/out/program",
+          "."
+        ],
+        "entry": "main.go",
+        "kind": "runnable_repo",
+        "language": "go",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "4a7d2b7b049be085fc0fb96263bb96921fb8c60ccf8e11a0999ac9942068150e"
+      },
+      "public_verified": 25,
+      "private_verified": 110,
+      "source": "outcome_verified_upstream_reference",
+      "mode": "bridge"
+    }
+  }
+}
