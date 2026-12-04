@@ -1,0 +1,82 @@
+{
+  "held_development": {
+    "answer_free": true,
+    "path": "jsonlogic-paired/dev.jsonl",
+    "rows": 196,
+    "sha256": "f06829a2ab2d30b6d8530161b100fd6d4ebc55b9b9b9862f4fd076e718fdf978"
+  },
+  "inventory_entry": {
+    "evidence": "native_reference",
+    "id": "native-paired-guest-encoder-jsonlogic-paired",
+    "operator": "semantic_apply",
+    "path": "jsonlogic-paired/report.json",
+    "row_sha256": {
+      "jsonlogic-paired/train.jsonl": [
+        "exports",
+        "train"
+      ]
+    },
+    "rows": [
+      "jsonlogic-paired/train.jsonl"
+    ],
+    "select": [
+      "exports",
+      "train_rows",
+      "dev_prompts",
+      "rows_per_language",
+      "rows_per_mode",
+      "rows_per_form",
+      "families",
+      "trainer"
+    ],
+    "supporting_notices": [
+      {
+        "license": "Apache-2.0",
+        "path": "LICENSE",
+        "repo": "ehn-dcc-development/dgc-business-rules",
+        "revision": "488f61cea7903302b34123e8f367670259445f4d",
+        "runs_copy": "jsonlogic-paired/notices/certfixtures",
+        "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+      },
+      {
+        "license": "MIT",
+        "path": "LICENSE",
+        "repo": "diegoholiveira/jsonlogic",
+        "revision": "ecac6320d634f7f5d6bc0e05542da4a854f13dc2",
+        "runs_copy": "jsonlogic-paired/notices/corpus",
+        "sha256": "83cc4811d39670c6e26357aa500dac3e78ebee3445ae2055a5a60ec61080a490"
+      },
+      {
+        "license": "MIT",
+        "path": "LICENSE",
+        "repo": "panzi/panzi-json-logic",
+        "revision": "2a505c3f52835356b7d60929838595020bf2f8ab",
+        "runs_copy": "jsonlogic-paired/notices/held",
+        "sha256": "38c00f9f6f9033ede7534d090d08dd7a594865c0122e0428da326a9e6453dd2c"
+      },
+      {
+        "license": "MIT",
+        "path": "LICENSE",
+        "repo": "jwadhams/json-logic-js",
+        "revision": "c5c73601c90b11e98f6846609bac4dec203d1c18",
+        "runs_copy": "jsonlogic-paired/notices/reference",
+        "sha256": "453a163c949bf67cbed175f93d6a57c11df65086dd8e32ea490179cef4033cdf"
+      }
+    ],
+    "workload": "paired_native_guest_encoding_and_application"
+  },
+  "source": {
+    "balance_by": [
+      "family",
+      "task_mode",
+      "form"
+    ],
+    "inventory": "native-paired-guest-encoder-jsonlogic-paired",
+    "path": "jsonlogic-paired/train.jsonl",
+    "pool": "single_turn_sources"
+  },
+  "train_counts": {
+    "JSON Logic": 318
+  },
+  "train_sha256": "76c818d26be4e0ae4d91351c7c8a75c3f7384e0f0316364710ccdf8f592e45ab"
+}

@@ -1,0 +1,176 @@
+{
+  "contrast_observations": [
+    {
+      "data": {},
+      "id": "held/if/0/2",
+      "native": {
+        "certlogic": "F",
+        "jsonlogic": "T"
+      },
+      "rule": {
+        "if": [
+          {
+            "var": ""
+          },
+          "T",
+          "F"
+        ]
+      },
+      "split": "dev"
+    },
+    {
+      "data": {},
+      "id": "public/json_logic_tests/94",
+      "native": {
+        "certlogic": 4,
+        "jsonlogic": 6
+      },
+      "rule": {
+        "+": [
+          2,
+          2,
+          2
+        ]
+      },
+      "split": "train"
+    },
+    {
+      "data": null,
+      "id": "public/json_logic_tests/131",
+      "native": {
+        "certlogic": null,
+        "jsonlogic": true
+      },
+      "rule": {
+        "if": [
+          true
+        ]
+      },
+      "split": "train"
+    },
+    {
+      "data": null,
+      "id": "public/json_logic_tests/132",
+      "native": {
+        "certlogic": null,
+        "jsonlogic": false
+      },
+      "rule": {
+        "if": [
+          false
+        ]
+      },
+      "split": "train"
+    },
+    {
+      "data": null,
+      "id": "public/json_logic_tests/133",
+      "native": {
+        "certlogic": null,
+        "jsonlogic": "apple"
+      },
+      "rule": {
+        "if": [
+          "apple"
+        ]
+      },
+      "split": "train"
+    }
+  ],
+  "dev_prompts": 196,
+  "exports": {
+    "artifacts": "491d7399e86d9e9cd62eed18e8c27e4cdf61623da788cbb6263c4838da9c3ad9",
+    "dev": "f06829a2ab2d30b6d8530161b100fd6d4ebc55b9b9b9862f4fd076e718fdf978",
+    "dev_private": "187822c56c44ec76400d184edfc8d56956fe70a232c9061fb72de46412f79c8a",
+    "native": "8af118914d9532f5d351804bcf11d36eb31cfb64e979b556d85a1ccf1c58e13d",
+    "train": "76c818d26be4e0ae4d91351c7c8a75c3f7384e0f0316364710ccdf8f592e45ab"
+  },
+  "families": {
+    "!": 9,
+    "!!": 4,
+    "!=": 4,
+    "!==": 3,
+    "%": 3,
+    "*": 4,
+    "+": 4,
+    "-": 4,
+    "/": 3,
+    "<": 4,
+    "<=": 13,
+    "==": 4,
+    "===": 6,
+    ">": 4,
+    ">=": 4,
+    "?:": 3,
+    "all": 4,
+    "and": 11,
+    "cat": 4,
+    "filter": 4,
+    "if": 9,
+    "in": 10,
+    "map": 2,
+    "max": 3,
+    "merge": 3,
+    "min": 3,
+    "missing": 3,
+    "missing_some": 3,
+    "none": 3,
+    "or": 3,
+    "reduce": 3,
+    "some": 3,
+    "substr": 3,
+    "var": 15
+  },
+  "native_contrasts": {
+    "dev": 1,
+    "train": 4
+  },
+  "native_workloads": {
+    "dev": 49,
+    "train": 116
+  },
+  "pins": {
+    "certfixtures": {
+      "license": "Apache-2.0",
+      "repo": "ehn-dcc-development/dgc-business-rules",
+      "revision": "488f61cea7903302b34123e8f367670259445f4d",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    "corpus": {
+      "license": "MIT",
+      "repo": "diegoholiveira/jsonlogic",
+      "revision": "ecac6320d634f7f5d6bc0e05542da4a854f13dc2",
+      "sha256": "83cc4811d39670c6e26357aa500dac3e78ebee3445ae2055a5a60ec61080a490"
+    },
+    "held": {
+      "license": "MIT",
+      "repo": "panzi/panzi-json-logic",
+      "revision": "2a505c3f52835356b7d60929838595020bf2f8ab",
+      "sha256": "38c00f9f6f9033ede7534d090d08dd7a594865c0122e0428da326a9e6453dd2c"
+    },
+    "reference": {
+      "license": "MIT",
+      "repo": "jwadhams/json-logic-js",
+      "revision": "c5c73601c90b11e98f6846609bac4dec203d1c18",
+      "sha256": "453a163c949bf67cbed175f93d6a57c11df65086dd8e32ea490179cef4033cdf"
+    }
+  },
+  "rows_per_form": {
+    "host": 159,
+    "pseudo": 159
+  },
+  "rows_per_language": {
+    "JSON Logic": 318
+  },
+  "rows_per_mode": {
+    "interpreter_encode": 4,
+    "neural_guest_apply": 157,
+    "neural_interpreter_apply": 157
+  },
+  "train_rows": 318,
+  "trainer": {
+    "datums": 318,
+    "max_context_tokens": 5280,
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+  }
+}
