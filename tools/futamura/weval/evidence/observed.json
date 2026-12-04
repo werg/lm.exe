@@ -1,0 +1,169 @@
+{
+  "projection": "F1",
+  "source_revisions": {
+    "lua/lua": "84f4a3763ce47e4a517e719d821275ce2625b20b",
+    "bytecodealliance/weval": "47164ae9e5bacfdcc23ddaeb2fa491c8f61c644d"
+  },
+  "tool_archives": {
+    "wasi-sdk-28.0-x86_64-linux": "c45dc661bf6afefe73dd2ae47ae372c9f90db5d4111febc84c9cf38991a3235d",
+    "weval-v0.5.1-x86_64-linux": "ed36a23a4e7f5fdd72659c68647427ab9aee137278e2439bddd813de7db1e2c8"
+  },
+  "source": "testes/bitwise.lua",
+  "source_sha256": "ea36f2c261483e85a65dffe41b0674fb92869a6372ac744ed7fea8304e6a8a19",
+  "bridge_sha256": "f79d0bf5ebd9c9c6e1e831b2bf80ef54f8fba88a9a68c622dc7042914a8fb9f6",
+  "driver_sha256": "5bb59f98b580aadc55398da446da17a67a2d7811d0d1b1f400c162859cc6ea3e",
+  "observability_sha256": "1fcecd796cb2f10c09be3bde7744ef5f67d91fba0d1c3809a3918a39a997f214",
+  "node": "v22.22.1",
+  "subjects": {
+    "lrotate": {
+      "status": "verified",
+      "cases": 128,
+      "guest_sha256": "3603421b4ee46e26bec983412d184dbaef758038412811179a050fa098dae596",
+      "native_output_sha256": "8656f489efa7f9a45ab5946c38061a532c928607a9fe15f178aa9a264792f278",
+      "artifacts": {
+        "generic": {
+          "wasm_sha256": "e08ff6b7d4afc63e524866f564d55bcf9abe6c38ae7800e345d1b702d0e776c8",
+          "wasm_bytes": 196940,
+          "build_wall_ms": 576.542,
+          "ir_sha256": "7f9432a058d1bae04506cec46b3c0f9b479bd105dca9c8301c1f1d1dcdf9792d",
+          "max_table_entries": 84,
+          "blocks": 849,
+          "instructions": 3981
+        },
+        "target": {
+          "wasm_sha256": "2ccda2ef46b1317a79232d1fcebf5a30c6a768859a6d505d902e05392a5b9991",
+          "wasm_bytes": 200224,
+          "build_wall_ms": 709.751,
+          "ir_sha256": "6d4a888c841dbb1451522055ebc3d6f2887ceb03e99411b9f2f9c738cf507473",
+          "max_table_entries": 17,
+          "blocks": 212,
+          "instructions": 479
+        }
+      },
+      "specialized_calls": 128,
+      "warm_wasm_timing": {
+        "generic_ns_per_call": 310.749,
+        "residual_ns_per_call": 229.367,
+        "generic_over_residual": 1.355,
+        "observations": [
+          [
+            612.40973,
+            729.40834,
+            297.22788,
+            310.74935,
+            297.95981
+          ],
+          [
+            491.29878,
+            431.89743,
+            229.36726,
+            221.06178,
+            197.99546
+          ]
+        ]
+      }
+    },
+    "arshift": {
+      "status": "verified",
+      "cases": 128,
+      "guest_sha256": "7c30f5d942ca9502ce23e1e9f362de95645c5ea8ed3bfd8be43be16461279895",
+      "native_output_sha256": "b75ef3c82237ba27d0b6a60d37b6a2d91f36ffe9777195f9d0b6c8e2c7fba884",
+      "artifacts": {
+        "generic": {
+          "wasm_sha256": "20ea17e1b437b7d98f45c9bd18fdad7ceff5d32ddc42dee96d7e29a5e971f008",
+          "wasm_bytes": 197047,
+          "build_wall_ms": 590.465,
+          "ir_sha256": "6dc43c7017328e74944905a6d41d1ab1dacbd3d9578288b36cdf768681a730e7",
+          "max_table_entries": 84,
+          "blocks": 849,
+          "instructions": 3981
+        },
+        "target": {
+          "wasm_sha256": "08ee75c9ef4f73d3d565bc1b46cf9adff2e3ff208daa6408a9154870c18d0e6d",
+          "wasm_bytes": 201750,
+          "build_wall_ms": 609.648,
+          "ir_sha256": "578a12d6de0dad3c116817297f020729eec8f3b36e5b5628c4d5c16dc99b7241",
+          "max_table_entries": 17,
+          "blocks": 301,
+          "instructions": 717
+        }
+      },
+      "specialized_calls": 128,
+      "warm_wasm_timing": {
+        "generic_ns_per_call": 265.834,
+        "residual_ns_per_call": 186.184,
+        "generic_over_residual": 1.428,
+        "observations": [
+          [
+            439.39702,
+            265.83386,
+            254.14974,
+            234.839,
+            285.49054
+          ],
+          [
+            196.11094,
+            186.18407,
+            176.8554,
+            195.09196,
+            179.11353
+          ]
+        ]
+      }
+    },
+    "rrotate": {
+      "status": "verified",
+      "cases": 128,
+      "guest_sha256": "2e6d039c70ab81631ddf2761f1c3848093a637d610ce7f233550a67460990c4c",
+      "native_output_sha256": "e586487def334a58c48a14ad4567cac9b57e7f30366e5d5b5138a958f16d075b",
+      "artifacts": {
+        "generic": {
+          "wasm_sha256": "09e6e0daf62966c0fa32d8426f84376a1c2f663c98593241ea6108eca9904d5f",
+          "wasm_bytes": 197467,
+          "build_wall_ms": 929.89,
+          "ir_sha256": "db80a6ce467184e5b09194f4231bf91aa13cb0b4e0fc0c45a5cd6c82a1856e6d",
+          "max_table_entries": 84,
+          "blocks": 849,
+          "instructions": 3981
+        },
+        "target": {
+          "wasm_sha256": "c948f5894fdaa57c1d498cf40060749e9982dd81b6ca1a0150552dbe89752910",
+          "wasm_bytes": 198276,
+          "build_wall_ms": 956.015,
+          "ir_sha256": "67112e501f74ce1daa600ad52e30f1542ee2cc3ce51ecc7e1069b5d71a9b054a",
+          "max_table_entries": 17,
+          "blocks": 55,
+          "instructions": 99
+        }
+      },
+      "specialized_calls": 128,
+      "warm_wasm_timing": {
+        "generic_ns_per_call": 620.585,
+        "residual_ns_per_call": 493.718,
+        "generic_over_residual": 1.257,
+        "observations": [
+          [
+            790.52108,
+            679.4705,
+            620.58457,
+            410.21186,
+            356.55182
+          ],
+          [
+            728.40626,
+            512.34349,
+            493.71791,
+            376.96712,
+            389.10922
+          ]
+        ]
+      }
+    }
+  },
+  "negative_control": {
+    "substituted": "lrotate",
+    "expected": "arshift",
+    "mismatches": 72,
+    "rejected": true
+  }
+}

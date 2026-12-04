@@ -1,0 +1,342 @@
+--- a/ldo.c
++++ b/ldo.c
+@@ -10,7 +10,14 @@
+ #include "lprefix.h"
+ 
+ 
++#ifdef WEVAL_LUA
++#include <stdlib.h>
++typedef int jmp_buf;
++#define LUAI_THROW(L,c) abort()
++#define LUAI_TRY(L,c,f,ud) ((f)(L, ud))
++#else
+ #include <setjmp.h>
++#endif
+ #include <stdlib.h>
+ #include <string.h>
+ 
+--- a/lvm.c
++++ b/lvm.c
+@@ -30,6 +30,10 @@
+ #include "ltable.h"
+ #include "ltm.h"
+ #include "lvm.h"
++#ifdef WEVAL_LUA
++#include <stdbool.h>
++#include "weval.h"
++#endif
+ 
+ 
+ /*
+@@ -948,18 +952,25 @@
+ ** Arithmetic operations with immediate operands. 'iop' is the integer
+ ** operation, 'fop' is the float operation.
+ */
++
++#ifdef WEVAL_LUA
++#define UPDATE_WEVAL_PC() do { if (mode) weval_update_context((uint32_t)(pc - fixed)); } while (0)
++#else
++#define UPDATE_WEVAL_PC() ((void) 0)
++#endif
++#define MOVE_PC(change) do { change; UPDATE_WEVAL_PC(); } while (0)
+ #define op_arithI(L,iop,fop) {  \
+   TValue *ra = vRA(i); \
+   TValue *v1 = vRB(i);  \
+   int imm = GETARG_sC(i);  \
+   if (ttisinteger(v1)) {  \
+     lua_Integer iv1 = ivalue(v1);  \
+-    pc++; setivalue(ra, iop(L, iv1, imm));  \
++    MOVE_PC(pc++); setivalue(ra, iop(L, iv1, imm));  \
+   }  \
+   else if (ttisfloat(v1)) {  \
+     lua_Number nb = fltvalue(v1);  \
+     lua_Number fimm = cast_num(imm);  \
+-    pc++; setfltvalue(ra, fop(L, nb, fimm)); \
++    MOVE_PC(pc++); setfltvalue(ra, fop(L, nb, fimm)); \
+   }}
+ 
+ 
+@@ -971,7 +982,7 @@
+   lua_Number n1; lua_Number n2;  \
+   if (tonumberns(v1, n1) && tonumberns(v2, n2)) {  \
+     StkId ra = RA(i);  \
+-    pc++; setfltvalue(s2v(ra), fop(L, n1, n2));  \
++    MOVE_PC(pc++); setfltvalue(s2v(ra), fop(L, n1, n2));  \
+   }}
+ 
+ 
+@@ -1000,7 +1011,7 @@
+   if (ttisinteger(v1) && ttisinteger(v2)) {  \
+     StkId ra = RA(i); \
+     lua_Integer i1 = ivalue(v1); lua_Integer i2 = ivalue(v2);  \
+-    pc++; setivalue(s2v(ra), iop(L, i1, i2));  \
++    MOVE_PC(pc++); setivalue(s2v(ra), iop(L, i1, i2));  \
+   }  \
+   else op_arithf_aux(L, v1, v2, fop); }
+ 
+@@ -1033,7 +1044,7 @@
+   lua_Integer i2 = ivalue(v2);  \
+   if (tointegerns(v1, &i1)) {  \
+     StkId ra = RA(i); \
+-    pc++; setivalue(s2v(ra), op(i1, i2));  \
++    MOVE_PC(pc++); setivalue(s2v(ra), op(i1, i2));  \
+   }}
+ 
+ 
+@@ -1046,7 +1057,7 @@
+   lua_Integer i1; lua_Integer i2;  \
+   if (tointegerns(v1, &i1) && tointegerns(v2, &i2)) {  \
+     StkId ra = RA(i); \
+-    pc++; setivalue(s2v(ra), op(i1, i2));  \
++    MOVE_PC(pc++); setivalue(s2v(ra), op(i1, i2));  \
+   }}
+ 
+ 
+@@ -1131,7 +1142,7 @@
+ ** Execute a jump instruction. The 'updatetrap' allows signals to stop
+ ** tight loops. (Without it, the local copy of 'trap' could never change.)
+ */
+-#define dojump(ci,i,e)	{ pc += GETARG_sJ(i) + e; updatetrap(ci); }
++#define dojump(ci,i,e)	{ MOVE_PC(pc += GETARG_sJ(i) + e); updatetrap(ci); }
+ 
+ 
+ /* for test instructions, execute the jump instruction that follows it */
+@@ -1142,7 +1153,7 @@
+ ** was expected (parameter 'k'), else do next instruction, which must
+ ** be a jump.
+ */
+-#define docondjump()	if (cond != GETARG_k(i)) pc++; else donextjump(ci);
++#define docondjump()	if (cond != GETARG_k(i)) MOVE_PC(pc++); else donextjump(ci);
+ 
+ 
+ /*
+@@ -1202,7 +1213,57 @@
+ #define vmbreak		break
+ 
+ 
++#ifdef WEVAL_LUA
++typedef void (*lua_vm_target)(lua_State *, CallInfo *, const Instruction *, int);
++static void execute_wasm(lua_State *, CallInfo *, const Instruction *, int)
++    __attribute__((noinline));
++static lua_vm_target specialized;
++static const Proto *frozen_proto;
++static uint64_t specialized_calls;
++WEVAL_DEFINE_GLOBALS();
++WEVAL_DEFINE_TARGET(0, execute_wasm);
++
++void lua_weval_freeze(lua_State *L, int request) {
++  frozen_proto = clLvalue(s2v(L->top.p - 1))->p;
++  if (!request) return;
++  unsigned bytes = frozen_proto->sizecode * sizeof(Instruction);
++  unsigned padded = (bytes + 7) & ~7u;
++  weval_req_arg_t *args = calloc(1, sizeof(*args) * 4 + padded);
++  weval_req_t *req = calloc(1, sizeof(*req));
++  if (!args || !req) abort();
++  args[0].ty = args[1].ty = weval_req_arg_none;
++  args[2].specialize = 1;
++  args[2].ty = weval_req_arg_buffer;
++  args[2].u.buffer.len = bytes;
++  args[2].u.buffer.padded_len = padded;
++  memcpy(args + 3, frozen_proto->code, bytes);
++  weval_req_arg_t *mode = (void *) ((char *) (args + 3) + padded);
++  mode->specialize = 1;
++  mode->ty = weval_req_arg_i32;
++  mode->u.i32 = 1;
++  req->func = (weval_func_t) execute_wasm;
++  req->argbuf = (void *) args;
++  req->arglen = sizeof(*args) * 4 + padded;
++  req->specialized = (weval_func_t *) &specialized;
++  weval_request(req);
++}
++
++uint64_t lua_weval_calls(void) { return specialized_calls; }
++
++void luaV_execute(lua_State *L, CallInfo *ci) {
++  if (specialized && ci_func(ci)->p == frozen_proto &&
++      ci->u.l.savedpc == frozen_proto->code && !L->hookmask) {
++    ++specialized_calls;
++    specialized(L, ci, frozen_proto->code, 1);
++  }
++  else
++    execute_wasm(L, ci, NULL, 0);
++}
++
++static void execute_wasm(lua_State *L, CallInfo *ci, const Instruction *fixed, int mode) {
++#else
+ void luaV_execute (lua_State *L, CallInfo *ci) {
++#endif
+   LClosure *cl;
+   TValue *k;
+   StkId base;
+@@ -1211,19 +1272,42 @@
+ #if LUA_USE_JUMPTABLE
+ #include "ljumptab.h"
+ #endif
++#ifdef WEVAL_LUA
++  if (mode) {
++    trap = 0;
++    weval_push_context(0);
++    goto fixed_entry;
++  }
++#endif
+  startfunc:
+   trap = cast_int(L->hookmask);
+  returning:  /* trap already set */
++#ifdef WEVAL_LUA
++  if (mode) {
++    weval_pop_context();
++    execute_wasm(L, ci, NULL, 0);
++    return;
++  }
++ fixed_entry:
++#endif
+   cl = ci_func(ci);
+   k = cl->p->k;
++#ifdef WEVAL_LUA
++  pc = mode ? fixed : ci->u.l.savedpc;
++#else
+   pc = ci->u.l.savedpc;
++#endif
+   if (l_unlikely(trap))
+     trap = luaG_tracecall(L);
+   base = ci->func.p + 1;
+   /* main loop of interpreter */
+   for (;;) {
+     Instruction i;  /* instruction being executed */
++#ifdef WEVAL_LUA
++    if (mode) weval_update_context((uint32_t)(pc - fixed));
++#endif
+     vmfetch();
++    UPDATE_WEVAL_PC();
+     #if 0
+     { /* low-level line tracing for debugging Lua */
+       #include "lopnames.h"
+@@ -1263,7 +1347,7 @@
+       vmcase(OP_LOADKX) {
+         StkId ra = RA(i);
+         TValue *rb;
+-        rb = k + GETARG_Ax(*pc); pc++;
++        rb = k + GETARG_Ax(*pc); MOVE_PC(pc++);
+         setobj2s(L, ra, rb);
+         vmbreak;
+       }
+@@ -1275,7 +1359,7 @@
+       vmcase(OP_LFALSESKIP) {
+         StkId ra = RA(i);
+         setbfvalue(s2v(ra));
+-        pc++;  /* skip next instruction */
++        MOVE_PC(pc++);  /* skip next instruction */
+         vmbreak;
+       }
+       vmcase(OP_LOADTRUE) {
+@@ -1423,7 +1507,7 @@
+           /* add it to array size */
+           c += cast_uint(GETARG_Ax(*pc)) * (MAXARG_vC + 1);
+         }
+-        pc++;  /* skip extra argument */
++        MOVE_PC(pc++);  /* skip extra argument */
+         L->top.p = ra + 1;  /* correct top in case of emergency GC */
+         t = luaH_new(L);  /* memory allocation */
+         sethvalue2s(L, ra, t);
+@@ -1496,7 +1580,7 @@
+         int ic = GETARG_sC(i);
+         lua_Integer ib;
+         if (tointegerns(rb, &ib)) {
+-          pc++; setivalue(s2v(ra), luaV_shiftl(ic, ib));
++          MOVE_PC(pc++); setivalue(s2v(ra), luaV_shiftl(ic, ib));
+         }
+         vmbreak;
+       }
+@@ -1506,7 +1590,7 @@
+         int ic = GETARG_sC(i);
+         lua_Integer ib;
+         if (tointegerns(rb, &ib)) {
+-          pc++; setivalue(s2v(ra), luaV_shiftl(ib, -ic));
++          MOVE_PC(pc++); setivalue(s2v(ra), luaV_shiftl(ib, -ic));
+         }
+         vmbreak;
+       }
+@@ -1717,7 +1801,7 @@
+         StkId ra = RA(i);
+         TValue *rb = vRB(i);
+         if (l_isfalse(rb) == GETARG_k(i))
+-          pc++;
++          MOVE_PC(pc++);
+         else {
+           setobj2s(L, ra, rb);
+           donextjump(ci);
+@@ -1828,8 +1912,12 @@
+           }
+         }
+        ret:  /* return from a Lua function */
+-        if (ci->callstatus & CIST_FRESH)
++        if (ci->callstatus & CIST_FRESH) {
++#ifdef WEVAL_LUA
++          if (mode) weval_pop_context();
++#endif
+           return;  /* end this frame */
++        }
+         else {
+           ci = ci->previous;
+           goto returning;  /* continue running caller in this frame */
+@@ -1845,11 +1933,11 @@
+             chgivalue(s2v(ra), l_castU2S(count - 1));  /* update counter */
+             idx = intop(+, idx, step);  /* add step to index */
+             chgivalue(s2v(ra + 2), idx);  /* update control variable */
+-            pc -= GETARG_Bx(i);  /* jump back */
++            MOVE_PC(pc -= GETARG_Bx(i));  /* jump back */
+           }
+         }
+         else if (floatforloop(L, ra))  /* float loop */
+-          pc -= GETARG_Bx(i);  /* jump back */
++          MOVE_PC(pc -= GETARG_Bx(i));  /* jump back */
+         updatetrap(ci);  /* allows a signal to break the loop */
+         vmbreak;
+       }
+@@ -1857,7 +1945,7 @@
+         StkId ra = RA(i);
+         savestate(L, ci);  /* in case of errors */
+         if (forprep(L, ra))
+-          pc += GETARG_Bx(i) + 1;  /* skip the loop */
++          MOVE_PC(pc += GETARG_Bx(i) + 1);  /* skip the loop */
+         vmbreak;
+       }
+       vmcase(OP_TFORPREP) {
+@@ -1874,8 +1962,8 @@
+        setobj2s(L, ra + 2, &temp);
+         /* create to-be-closed upvalue (if closing var. is not nil) */
+         halfProtect(luaF_newtbcupval(L, ra + 2));
+-        pc += GETARG_Bx(i);  /* go to end of the loop */
+-        i = *(pc++);  /* fetch next instruction */
++        MOVE_PC(pc += GETARG_Bx(i));  /* go to end of the loop */
++        i = *(pc++); UPDATE_WEVAL_PC();  /* fetch next instruction */
+         lua_assert(GET_OPCODE(i) == OP_TFORCALL && ra == RA(i));
+         goto l_tforcall;
+       }
+@@ -1894,7 +1982,7 @@
+         L->top.p = ra + 3 + 3;
+         ProtectNT(luaD_call(L, ra + 3, GETARG_C(i)));  /* do the call */
+         updatestack(ci);  /* stack may have changed */
+-        i = *(pc++);  /* go to next instruction */
++        i = *(pc++); UPDATE_WEVAL_PC();  /* go to next instruction */
+         lua_assert(GET_OPCODE(i) == OP_TFORLOOP && ra == RA(i));
+         goto l_tforloop;
+       }}
+@@ -1902,7 +1990,7 @@
+        l_tforloop: {
+         StkId ra = RA(i);
+         if (!ttisnil(s2v(ra + 3)))  /* continue loop? */
+-          pc -= GETARG_Bx(i);  /* jump back */
++          MOVE_PC(pc -= GETARG_Bx(i));  /* jump back */
+         vmbreak;
+       }}
+       vmcase(OP_SETLIST) {
+@@ -1917,7 +2005,7 @@
+         last += n;
+         if (TESTARG_k(i)) {
+           last += cast_uint(GETARG_Ax(*pc)) * (MAXARG_vC + 1);
+-          pc++;
++          MOVE_PC(pc++);
+         }
+         /* when 'n' is known, table should have proper size */
+         if (last > h->asize) {  /* needs more space? */
