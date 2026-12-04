@@ -555,7 +555,7 @@ def _tool_declaration(operation: str, language: str) -> dict[str, Any]:
             },
         }
     spec = PY_HOST_OPERATIONS.get(operation) or PY_HOST_OPERATIONS.get(canonicalize_operation_name(operation))
-    label = _LANG_LABELS[language]
+    label = _LANG_LABELS.get(language, language)
     desc = spec["description"].replace("Python", label) if spec else f"Invoke {label} external operation {operation}."
     return {
         "type": "function",
@@ -11000,6 +11000,12 @@ class MultilangExecutionSession:
 
     def close(self) -> None:
         self._done = True
+
+
+def create_reactive_session(task: dict[str, Any]):
+    from .reactive import ReactiveSession
+
+    return ReactiveSession(task)
 
 
 def create_multilang_session(prepared: dict[str, Any]) -> MultilangExecutionSession:

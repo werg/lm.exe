@@ -1,0 +1,107 @@
+import copy
+import os
+from pathlib import Path
+import tempfile
+import unittest
+
+from tinker_multilang.browser_world import BrowserWorld
+from tinker_multilang.causal_dag import grade_causal_effect_trace
+from tinker_multilang.reactive import ReactiveHost
+
+
+def event(op, p, result=None):
+    return {"operation":op,"arguments":[p],"result":result}
+
+
+class ReactiveTests(unittest.TestCase):
+    def host(self,spec):
+        host=ReactiveHost(spec)
+        self.addCleanup(host.close)
+        return host
+
+    def test_event_and_storage_barriers(self):
+        recv=event("event.recv",{},{"eventId":"s","kind":"signal","signal":"SIGTERM"})
+        a=event("storage.localSet",{"key":"a","value":"1"})
+        b=event("storage.localSet",{"key":"b","value":"2"})
+        overwrite=event("storage.localSet",{"key":"a","value":"3"})
+        dom=event("dom.commit",{"state":{"aria-checked":False,"value":"12"}})
+        gold=[recv,a,b,overwrite,dom]
+        self.assertTrue(grade_causal_effect_trace([recv,b,a,overwrite,dom],gold)["passed"])
+        for bad in ([a,b,overwrite,dom],[a,recv,b,overwrite,dom],[recv,overwrite,b,a,dom],
+                    [recv,a,b,overwrite,event("dom.commit",{"state":{"aria-checked":True,"value":"12"}})]):
+            self.assertFalse(grade_causal_effect_trace(bad,gold)["passed"])
+
+    def test_http_and_messages(self):
+        gold=[event("http.request",{"url":"/a","method":"GET"}),event("http.request",{"url":"/b"}),
+              event("worker.postMessage",{"workerId":"w","data":1}),
+              event("sw.respondWith",{"url":"/offline","body":"a"})]
+        self.assertTrue(grade_causal_effect_trace([gold[1],gold[0],*gold[2:]],gold)["passed"])
+        for i in range(len(gold)):
+            self.assertFalse(grade_causal_effect_trace(gold[:i]+gold[i+1:],gold)["passed"])
+
+    def test_db_transaction_rollback(self):
+        browser=BrowserWorld({})
+        browser.call("storage.idbOpen",{"db":"app","version":2,"schema":{"items":{"keyPath":"id"}}})
+        args={"db":"app","stores":["items"],"mode":"readwrite",
+              "operations":[{"store":"items","op":"add","key":1,"value":"first"}]}
+        before=copy.deepcopy(browser.state)
+        self.assertEqual(browser.call("storage.idbTx",{**args,"abort":True}),("rejected",{"code":"AbortError"}))
+        self.assertEqual(before,browser.state)
+        browser.call("storage.idbTx",args)
+        self.assertEqual(browser.call("storage.idbTx",args),("rejected",{"code":"ConstraintError"}))
+        self.assertNotEqual(before,browser.state)
+        self.assertFalse(grade_causal_effect_trace([event("storage.idbTx",args)],
+                                                  [event("storage.idbTx",{**args,"abort":True})])["passed"])
+
+    def test_stream_peer_and_pipe_cleanup(self):
+        write={"stream":"stdout","data":"next? "}
+        host=self.host({"flushes":[{"afterWrite":write,"data":"é\nsecond\n"}],
+                        "allowedProcesses":[{"cmd":["/bin/cat"]}]})
+        self.assertEqual(host.call("io.readLine",{}),{"data":"","eof":False})
+        host.call("io.write",write)
+        self.assertEqual(host.call("io.readLine",{}),{"data":"é\n","eof":False})
+        self.assertEqual(host.call("io.read",{})["data"],"second\n")
+        host.call("proc.spawn",{"cmd":["/bin/cat"]})
+        child=host.children[1]
+        host.call("proc.write",{"pid":1,"data":"ok\n","closeStdin":True})
+        self.assertEqual(host.call("proc.read",{"pid":1,"stream":"stdout"})["data"],"ok\n")
+        self.assertEqual(host.call("proc.wait",{"pid":1}),{"exitCode":0})
+        host.call("proc.spawn",{"cmd":["/bin/cat"]})
+        second=host.children[2]
+        host.close()
+        self.assertIsNotNone(second.returncode)
+        self.assertFalse(Path(f"/proc/{child.pid}").exists())
+
+    def test_real_peer_mutations_observed_on_next_read(self):
+        hooks=[{"afterCall":"fs.readBytes","mutation":{"operation":"fs.writeText","path":"a","data":"new"}},
+               {"afterTurn":2,"mutation":{"operation":"db.exec","sql":"INSERT INTO t VALUES (9)"}}]
+        host=self.host({"fs":{"a":"old"},"peerMutations":hooks,"db":{"schemaSql":"CREATE TABLE t(v)"}})
+        self.assertEqual(host.call("fs.readBytes",{"path":"a"})[1]["base64"],"b2xk")
+        host.advance_peer(operation="fs.readBytes")
+        self.assertEqual(host.call("fs.readBytes",{"path":"a"})[1]["base64"],"bmV3")
+        host.advance_peer(turn=2)
+        self.assertEqual(host.call("db.query",{"sql":"SELECT v FROM t"})[1]["rows"],[[9]])
+
+    def test_browser_side_effects(self):
+        b=BrowserWorld({},[{"request":{"method":"PUT","url":"/x","headers":{"if-match":"old"}},
+                            "response":{"status":412,"body":""}}])
+        self.assertEqual(b.call("http.request",{"method":"PUT","url":"/x","headers":{"If-Match":"old"}})["status"],412)
+        with self.assertRaises(ValueError):
+            b.call("http.request",{"method":"PUT","url":"/x"})
+        b.call("storage.cookieSet",{"name":"key","value":"v","path":"/x"})
+        b.call("storage.cookieSet",{"name":"key","value":"","path":"/x","maxAge":0})
+        self.assertEqual(b.state["cookies"],[])
+        b.call("storage.cachePut",{"cache":"pages","url":"/x","response":"saved"})
+        self.assertEqual(b.call("storage.cacheMatch",{"cache":"pages","url":"/x"}),"saved")
+        b.call("worker.spawn",{"workerId":"one","url":"worker.js"})
+        b.call("worker.postMessage",{"workerId":"one","data":"run"})
+        b.call("worker.terminate",{"workerId":"one"})
+        with self.assertRaises(ValueError):
+            b.call("worker.postMessage",{"workerId":"one","data":"again"})
+        b.call("nav.pushState",{"url":"/x"})
+        b.call("nav.replaceState",{"url":"y"})
+        self.assertEqual(b.state["history"],[{"url":"/y"}])
+        b.call("browser.download",{"base64":"YQ==","mime":"text/plain","filename":"out.txt"})
+        self.assertEqual(b.state["downloads"][0]["filename"],"out.txt")
+        b.call("browser.clipboardWrite",{"text":"selected"})
+        self.assertEqual(b.call("browser.clipboardRead",{}),"selected")

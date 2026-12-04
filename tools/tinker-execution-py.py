@@ -41,6 +41,7 @@ from tinker_multilang.execution import (  # noqa: E402
     audit_multilang_conversation,
     audit_multilang_supervision,
     create_multilang_session,
+    create_reactive_session,
     export_multilang_example,
     is_multilang_language,
     prepare_multilang_task,
@@ -247,6 +248,12 @@ def dispatch(request: dict[str, Any]) -> Any:
         if len(_sessions) >= MAX_LIVE_SESSIONS:
             raise RuntimeError("Too many live execution sessions")
         task = request.get("task")
+        inner = task.get("task", task)
+        if inner.get("worldMode") == "reactive":
+            live = create_reactive_session(inner)
+            session_id = str(uuid.uuid4())
+            _sessions[session_id] = live
+            return {"sessionId": session_id, "messages": live.messages}
         prepared = _prepare_for_session(task)
         if _is_sql_task(task):
             live = create_sql_session(prepared)

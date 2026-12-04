@@ -646,7 +646,7 @@ class Bridge:
         if not isinstance(task, dict):
             return False
         inner = task.get("task") if isinstance(task.get("task"), dict) else task
-        return inner.get("language") in Bridge._py_languages()
+        return inner.get("worldMode") == "reactive" or inner.get("language") in Bridge._py_languages()
 
     def _drop_sessions_for(self, backend: str) -> None:
         stale = [sid for sid, b in self._session_backends.items() if b == backend]

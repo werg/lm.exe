@@ -790,6 +790,27 @@ def _classify_effect(
             acc.dir_mutates.add(_parent_dir(dst))
         return acc
 
+    # Each push/commit, signal, and schema-wide change retains the default
+    # barrier below. Keyed storage and message streams may commute across keys.
+    spec = args[0] if len(args) == 1 and isinstance(args[0], dict) else {}
+    for domain, key, reads, writes in (
+        ("local", "key", {"storage.localGet"}, {"storage.localSet", "storage.localRemove"}),
+        ("session", "key", {"storage.sessionGet"}, {"storage.sessionSet", "storage.sessionRemove"}),
+        ("channel", "name", set(), {"channel.broadcast"}),
+        ("worker", "workerId", set(), {"worker.postMessage", "worker.terminate"}),
+        ("socket", "socketId", set(), {"ws.send", "ws.close"}),
+    ):
+        if op in reads | writes and isinstance(spec.get(key), str):
+            target = acc.reads if op in reads else acc.writes
+            target.add((domain, spec[key]))
+            return acc
+    if op == "storage.idbTx" and isinstance(spec.get("db"), str):
+        stores = spec.get("stores")
+        if isinstance(stores, list) and stores and all(isinstance(s, str) for s in stores):
+            target = acc.reads if spec.get("mode") == "readonly" else acc.writes
+            target.update(("idb", json.dumps([spec["db"], store])) for store in stores)
+            return acc
+
     # KV ops
     if op in ("kv.get", "kv.has"):
         key = str(args[0]) if args else "*"

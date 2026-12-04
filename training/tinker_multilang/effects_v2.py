@@ -1677,6 +1677,12 @@ class BinaryFsHost:
             fault = self.fault_injector.check_fs("fs.readBytes", norm)
             if fault is not None:
                 raise FaultInjectedError(fault)
+        if self.root_dir is not None:
+            disk = _resolve_within_dir(self.root_dir, norm)
+            if disk.is_file():
+                self._files[norm] = disk.read_bytes()
+            else:
+                self._files.pop(norm, None)
         if norm not in self._files:
             raise FileNotFoundError(f"ENOENT: no such file: '{path}'")
         raw = self._files[norm]
