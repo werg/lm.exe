@@ -215,7 +215,9 @@ def train_summary(value):
     return clean(value)
 
 
-def scoped_inventory(policy, selected, runs, add):
+def scoped_inventory(policy, selected, runs, add, source_entries):
+    from ledger import require_reported_digest
+
     specs = {spec["id"]: spec for spec in policy["inventory"]}
     projection = {**policy, "inventory": []}
     audit = {}
@@ -227,6 +229,8 @@ def scoped_inventory(policy, selected, runs, add):
         original_root = ROOT if spec.get("repository_relative") else runs
         raw = read(safe(original_root, original_path))
         data = json.loads(raw)
+        for path in paths:
+            require_reported_digest(spec, data, path, source_entries[path]["sha256"])
         allowed = train_summary({key: data[key] for key in spec.get("select", []) if key in data})
         if "records" in spec:
             position = allowed
@@ -500,7 +504,7 @@ def pack(args):
                             }
                 else:
                     checkout[dependency] = {"sha256": sha(data), "bytes": len(data)}
-    audit = scoped_inventory(policy, inventories, args.runs, add)
+    audit = scoped_inventory(policy, inventories, args.runs, add, entries)
 
     cache_roots = [args.runs / name for name in CACHE_DIRS] + args.notice_cache
     repositories = git_repositories(cache_roots, repo_slug)

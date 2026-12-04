@@ -1,5 +1,5 @@
 {
-  "bundle_id": "sha256:1268c7d01a4e1afc0b2abdce2e97b4d02953c9b434f56c639d74ed2b92bc07d9",
+  "bundle_id": "sha256:e08c28c5cd4ba208c02ca4557c48d9c44f9dff30535f7104a43394ff226f47ab",
   "document_port_panel": {
     "directed_language_pairs": 12,
     "distinct_directed_repository_pairs": 34,
@@ -7,6 +7,32 @@
     "distinct_unordered_repository_pairs": 17,
     "implementation_repositories": 14,
     "pair_input_comparisons": 9812
+  },
+  "effectful_projection_course": {
+    "lm-mix": {
+      "rows": {
+        "dev": 5,
+        "train": 5
+      },
+      "substitution_effect_loss": {
+        "paired_cases": 12,
+        "reference_world_passes": 12,
+        "substituted_return_passes": 12,
+        "substituted_world_passes": 0
+      }
+    },
+    "scaffold": {
+      "rows": {
+        "dev": 15,
+        "train": 50
+      },
+      "substitution_effect_loss": {
+        "paired_cases": 4,
+        "reference_world_passes": 4,
+        "substituted_return_passes": 4,
+        "substituted_world_passes": 0
+      }
+    }
   },
   "end_to_end_pointer_composition": {
     "case_count": 45,
@@ -27,8 +53,8 @@
     "root_projects": 20
   },
   "language_farm": {
-    "native_labels": 122,
-    "native_non_reserved_labels": 119,
+    "native_labels": 126,
+    "native_non_reserved_labels": 123,
     "registry_ecosystems": [
       "emacs-lisp",
       "haskell",
@@ -72,8 +98,10 @@
   },
   "projection_reference": {
     "lm_mix_cogen_shared_ir": 96,
+    "lm_mix_effectful_shared_ir": 36,
     "lm_mix_mixwell_shared_ir": 24,
     "lm_mix_model_written_pointer_shared_ir": 18,
+    "scaffold_native_worlds": 52,
     "similix_larceny_shared_ir": 180,
     "weval_lua_wasm_f1": 384
   },
@@ -94,17 +122,17 @@
     "native_implementations": 3
   },
   "train": {
-    "distinct_upstream_repositories": 170,
-    "interactive_environment_resets": 4384,
-    "raw_rows": 33050,
-    "recipe_rows": 2748,
+    "distinct_upstream_repositories": 208,
+    "interactive_environment_resets": 4407,
+    "raw_rows": 34335,
+    "recipe_rows": 3086,
     "rows_by_specialist": {
-      "interpreter": 20079,
-      "pseudo": 8425,
-      "specialize": 4453,
-      "transpile": 93
+      "interpreter": 21230,
+      "pseudo": 8481,
+      "specialize": 4508,
+      "transpile": 116
     },
-    "shards": 71,
+    "shards": 89,
     "trainer_modes": {
       "interpreter": "dry_run",
       "pseudo": "dry_run",
@@ -120,19 +148,23 @@
       "ir-bulk-packages/debian/merged/train.jsonl": 21,
       "ir-bulk-packages/lexical-for-frozen/train.jsonl": 1,
       "ir-bulk-packages/merged/train.jsonl": 17,
+      "ir-npm-example-expansion/deep-frozen-final/train.jsonl": 6,
+      "ir-npm-example-expansion/frozen-final/train.jsonl": 3,
+      "ir-sibling-routing-final/train.jsonl": 7,
       "large-ir-train/release-typed/train.jsonl": 2,
       "lm-pseudo-parsers-routes/train.jsonl": 1,
       "universal-ir-package-expansion/train.jsonl": 2,
       "universal-ir-package-routes-v2/train.jsonl": 4
     },
-    "root_projects": 81,
-    "root_revisions": 81,
+    "root_projects": 90,
+    "root_revisions": 90,
     "source_module_counts": {
-      "2-8": 19,
+      "2-8": 31,
       "33+": 2,
+      "9-32": 4,
       "one": 61
     },
-    "train_rows": 82,
-    "unique_project_revision_entry_fixtures": 870
+    "train_rows": 98,
+    "unique_project_revision_entry_fixtures": 967
   }
 }

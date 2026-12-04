@@ -68,6 +68,9 @@ def main():
     mix = load(TOOLS / "futamura/lm_mix/evidence/observed.json")["subjects"]
     mixwell = load(TOOLS / "futamura/lm_mix/evidence/mixwell-observed.json")["stats"]
     pointer = load(TOOLS / "futamura/lm_mix/evidence/pointer-observed.json")["subjects"]
+    mix_effect = load(TOOLS / "futamura/lm_mix/effect/evidence/observed.json")["subjects"]
+    scaffold = load(TOOLS / "futamura/scaffold/evidence/release.json")
+    effect_course = load(TOOLS / "futamura/effect-course-observed.json")
     wasm = load(TOOLS / "futamura/weval/evidence/observed.json")
     temporal = load(HERE / "temporal/observed.json")
     round1 = load(TOOLS / "operational_semantics/downstream_rl/round1/observed.json")
@@ -114,8 +117,15 @@ def main():
                                  "lm_mix_mixwell_shared_ir": sum(mixwell[k]["passed"] for k in ("f1", "f2", "f3")),
                                  "lm_mix_model_written_pointer_shared_ir": sum(
                                      v["observations"][k]["passed"] for v in pointer.values() for k in ("f1", "f2", "f3")),
+                                 "lm_mix_effectful_shared_ir": sum(len(route) for subject in mix_effect.values()
+                                                                   for route in subject["routes"].values()),
+                                 "scaffold_native_worlds": scaffold["qualified_native_worlds"],
                                  "weval_lua_wasm_f1": sum(r["cases"] for r in wasm["subjects"].values()
                                                          if r["status"] == "verified")},
+        "effectful_projection_course": {
+            name: {"rows": record["rows"], "substitution_effect_loss": record["substitution_effect_loss"]}
+            for name, record in effect_course.items()
+        },
         "release_change_development": {k: temporal[k] for k in ("distinct_inputs", "version_sensitive", "matched_native_ir")},
     }
     text = json.dumps(result, indent=2, sort_keys=True) + "\n"

@@ -25,11 +25,11 @@
   "target_languages": 50,
   "training_scope": {
     "collisions": [],
-    "policy_sha256": "6bc5f03823facd005591cb7ea7178a0c344708acc24f86992117aa65a61ab401",
-    "rows_checked": 33050,
-    "rows_with_pinned_repository_attribution": 33050,
+    "policy_sha256": "b5fdb71030ca4d8353ca05e88f78f6d81c224d55cb8d1399a0d628b79d233939",
+    "rows_checked": 34335,
+    "rows_with_pinned_repository_attribution": 34335,
     "rows_without_declared_language_field": 313,
-    "selected_stage5_sources": 71,
+    "selected_stage5_sources": 89,
     "source_records": {
       "augeas-workloads/train.jsonl": {
         "rows": 11,
@@ -63,6 +63,18 @@
         "rows": 6933,
         "sha256": "aff49a7fac4e401bdc20428c778c52c62550eb8c822fb3edb3d9abedc5f005a7"
       },
+      "editorconfig-blind-sol/train.jsonl": {
+        "rows": 2,
+        "sha256": "e85a2a42cefc8a5d74c147da5715593f2935a41734055bd2f074416c50a790f7"
+      },
+      "editorconfig-ports/paired-train.jsonl": {
+        "rows": 14,
+        "sha256": "db8aa3c64ebc646a40a9883f1c5f0e559444e4f87030aa741ed7d8e0faa963ed"
+      },
+      "editorconfig-ports/train.jsonl": {
+        "rows": 7,
+        "sha256": "42051d77708ef4f1ae23cccefbf56f792b7bac5cc306430b43d150b916f30f42"
+      },
       "expansion-datalog/train.jsonl": {
         "rows": 15,
         "sha256": "3f784a1b08516813449aefa09a41643057026bff81692988b7fe53094b260ffd"
@@ -90,6 +102,14 @@
       "futamura-cross-ir/train.jsonl": {
         "rows": 13,
         "sha256": "93fb941fcd9bdc2b600ca33dc7449fc5073bae21201bacff2731aae62688b935"
+      },
+      "futamura-effect-course/lm-mix/train.jsonl": {
+        "rows": 5,
+        "sha256": "55b9bacbcace1541fbde5d8fb60674caf2a5659d0e7cb296b8f0b27235c40520"
+      },
+      "futamura-effect-course/scaffold/train.jsonl": {
+        "rows": 50,
+        "sha256": "337a6aaa9280eecd0e24b90f41910bcfbbed62ca048b4e6a2cc8ca2753b23f6b"
       },
       "futamura-supervision-verified/train.jsonl": {
         "rows": 4,
@@ -131,6 +151,46 @@
         "rows": 17,
         "sha256": "de0e8fa41769f812690bc7d86eea246268c197b078b9efdaf73d24880d46aeeb"
       },
+      "ir-cross-file-course/encoder.jsonl": {
+        "rows": 3,
+        "sha256": "835cdb1d4c6df1da3aafc3cd65edafc09bf6fdefecf9ef2fd8292ceb60e11355"
+      },
+      "ir-cross-file-course/executor.jsonl": {
+        "rows": 3,
+        "sha256": "7160393292c09322203e916bfbf296ebf3eed1383b303b48c2ec65c9d8342754"
+      },
+      "ir-deep-cross-file-course/encoder.jsonl": {
+        "rows": 5,
+        "sha256": "2150e26ad84efdda0298eda62f1fc622228c6009cb28265bf71926148a2842d7"
+      },
+      "ir-deep-cross-file-course/executor.jsonl": {
+        "rows": 5,
+        "sha256": "df4ef0a4b763fff891497b8d8b809df7822e3c7c395b755f4aeddc04496ddfdf"
+      },
+      "ir-medium-dispatch-course/encoder.jsonl": {
+        "rows": 1,
+        "sha256": "12a3b31eefabb04e3f5258ec003c77973f73fbc3273b0556ca3e187ec7239c4b"
+      },
+      "ir-medium-dispatch-course/executor.jsonl": {
+        "rows": 1,
+        "sha256": "26c8fc2c9ab010fe769c07bac8de654753adf1b46e8ca6f50c6843b26b4f0449"
+      },
+      "ir-npm-example-expansion/deep-frozen-final/train.jsonl": {
+        "rows": 6,
+        "sha256": "4a048735f83d7d95e25bcdd05acf13a379ad392afdf9b40ef1ddf1d7c5b1e80e"
+      },
+      "ir-npm-example-expansion/frozen-final/train.jsonl": {
+        "rows": 3,
+        "sha256": "a98e0d9338debeef016a89a3a93432989c0b4dd545bd1f0ad2f7378831adbc57"
+      },
+      "ir-sibling-routing-final/apply.jsonl": {
+        "rows": 22,
+        "sha256": "97cac9b30ee5dfbe679aa1de390d25527d7e895d57c97372ada8d9f5caa35f1a"
+      },
+      "ir-sibling-routing-final/train.jsonl": {
+        "rows": 7,
+        "sha256": "ec24387d2223b89e28bf42f49f67d1f7c68749a1a011c858254ddb0f914dcc1c"
+      },
       "jq-interpreter-ladder-final/train.jsonl": {
         "rows": 14,
         "sha256": "b1c6730423e9be571cc5c6543308caaee42904172cefe8cc58d403e1240336b1"
@@ -142,6 +202,14 @@
       "lm-pseudo-parsers-routes/train.jsonl": {
         "rows": 1,
         "sha256": "79d126d51c6bf1a1e307f2c7d9962cafe11d22ba51de7f9012c386d621f3bc3c"
+      },
+      "lox-expression-interpreter/apply-train.jsonl": {
+        "rows": 76,
+        "sha256": "037625b48f3bd0f9c5692632bb63a6d98274b109b883676386df42bc4d41138b"
+      },
+      "lox-expression-interpreter/encode-train.jsonl": {
+        "rows": 2,
+        "sha256": "cafaa32c5e4cb7a790b111174024490da30f1ae4b9d2fd6d2e858c265ae621d6"
       },
       "markup-ports-release-1/train.jsonl": {
         "rows": 4,
@@ -214,6 +282,10 @@
       "polyglot-breadth/koka/train.jsonl": {
         "rows": 5,
         "sha256": "bdf279bccef8b68247a8c31a8efed290bfb4bb5490042767175530b87fa5d94e"
+      },
+      "polyglot-breadth/native-suites/train.jsonl": {
+        "rows": 1073,
+        "sha256": "6fd86269c9106f2a2385784bf0fa5f23aa1ed077e5579c5ddd07b456a66ab4f6"
       },
       "polyglot-breadth/portable-ple/train.jsonl": {
         "rows": 36,

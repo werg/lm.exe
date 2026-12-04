@@ -65,6 +65,15 @@
       ],
       "sha256": "62e6640a50137efadd9df0553a064c9a14bf65ed3754008c54fa9fc8e58b3595"
     },
+    "tools/polyglot_farm/breadth/native_suites/observed.json": {
+      "languages": [
+        "lox",
+        "luau",
+        "starlark",
+        "wren"
+      ],
+      "sha256": "d9c431e8a08a70a6039a075f764f3250b2eca6a6de16c18a13da8c6f825abda6"
+    },
     "tools/polyglot_farm/bulk/evidence/wave56-portable-ple.json": {
       "languages": [
         "ada",
@@ -191,8 +200,8 @@
       "sha256": "766035b675dba9007ff87ce4a0f96baeeb2daff77594e9723a28ce028541f346"
     }
   },
-  "native_labels": 122,
-  "native_non_reserved_labels": 119,
+  "native_labels": 126,
+  "native_non_reserved_labels": 123,
   "normalization": {
     "cpp": "c++",
     "gnu awk": "awk",
@@ -202,8 +211,8 @@
     "sqlite sql": "sql",
     "swi-prolog": "prolog"
   },
-  "registered_rows_checked": 33050,
-  "registered_shards_checked": 71,
+  "registered_rows_checked": 34335,
+  "registered_shards_checked": 89,
   "registry_ecosystems": [
     "emacs-lisp",
     "haskell",
@@ -284,7 +293,9 @@
     "kotlin",
     "lean",
     "lolcode",
+    "lox",
     "lua",
+    "luau",
     "m4",
     "make",
     "minizinc",
@@ -319,6 +330,7 @@
     "sql",
     "squirrel",
     "standard ml",
+    "starlark",
     "stisp",
     "subleq",
     "systemd-unit",
@@ -334,6 +346,7 @@
     "verilog",
     "webassembly",
     "whitespace",
+    "wren",
     "xquery",
     "xslt",
     "zig",

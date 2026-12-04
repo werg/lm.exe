@@ -1,11 +1,17 @@
 {
-  "policy_sha256": "6bc5f03823facd005591cb7ea7178a0c344708acc24f86992117aa65a61ab401",
+  "policy_sha256": "b5fdb71030ca4d8353ca05e88f78f6d81c224d55cb8d1399a0d628b79d233939",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
         {
           "path": "runs/wave53-native-closures/train.jsonl",
           "sha256": "e283d95b5c98a0237aff3bc4a22b08fd99f446e252bdff95ecdabbf18ad05dc8",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/editorconfig-ports/train.jsonl",
+          "sha256": "42051d77708ef4f1ae23cccefbf56f792b7bac5cc306430b43d150b916f30f42",
           "required": true,
           "name": "stage5_transpile"
         },
@@ -54,6 +60,18 @@
       ],
       "likelihood_rl_sources": [
         {
+          "path": "runs/editorconfig-blind-sol/train.jsonl",
+          "sha256": "e85a2a42cefc8a5d74c147da5715593f2935a41734055bd2f074416c50a790f7",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/editorconfig-ports/paired-train.jsonl",
+          "sha256": "db8aa3c64ebc646a40a9883f1c5f0e559444e4f87030aa741ed7d8e0faa963ed",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
           "path": "runs/bulk-ports/curriculum/bounded-reference-train.jsonl",
           "sha256": "41d24eb9d7512aae984eb642b0ce4575577da2b585dc3e209d37b553e761d7aa",
           "required": true,
@@ -95,6 +113,24 @@
         {
           "path": "runs/universal-ir-package-routes-v2/train.jsonl",
           "sha256": "534396ab22d9723de43afcd445d293a0809f9ab3d9e7b551a028c6702dd4ae1d",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/ir-sibling-routing-final/train.jsonl",
+          "sha256": "ec24387d2223b89e28bf42f49f67d1f7c68749a1a011c858254ddb0f914dcc1c",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/ir-npm-example-expansion/frozen-final/train.jsonl",
+          "sha256": "a98e0d9338debeef016a89a3a93432989c0b4dd545bd1f0ad2f7378831adbc57",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/ir-npm-example-expansion/deep-frozen-final/train.jsonl",
+          "sha256": "4a048735f83d7d95e25bcdd05acf13a379ad392afdf9b40ef1ddf1d7c5b1e80e",
           "required": true,
           "name": "stage5_pseudo"
         },
@@ -173,6 +209,60 @@
       ],
       "likelihood_rl_sources": [
         {
+          "path": "runs/ir-sibling-routing-final/apply.jsonl",
+          "sha256": "97cac9b30ee5dfbe679aa1de390d25527d7e895d57c97372ada8d9f5caa35f1a",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/ir-cross-file-course/encoder.jsonl",
+          "sha256": "835cdb1d4c6df1da3aafc3cd65edafc09bf6fdefecf9ef2fd8292ceb60e11355",
+          "required": true,
+          "dedup_group": "shared-vocabulary-encoder-artifact",
+          "dedup_fields": [
+            "artifact_sha256"
+          ],
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/ir-cross-file-course/executor.jsonl",
+          "sha256": "7160393292c09322203e916bfbf296ebf3eed1383b303b48c2ec65c9d8342754",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/ir-medium-dispatch-course/encoder.jsonl",
+          "sha256": "12a3b31eefabb04e3f5258ec003c77973f73fbc3273b0556ca3e187ec7239c4b",
+          "required": true,
+          "dedup_group": "shared-vocabulary-encoder-artifact",
+          "dedup_fields": [
+            "artifact_sha256"
+          ],
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/ir-medium-dispatch-course/executor.jsonl",
+          "sha256": "26c8fc2c9ab010fe769c07bac8de654753adf1b46e8ca6f50c6843b26b4f0449",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/ir-deep-cross-file-course/encoder.jsonl",
+          "sha256": "2150e26ad84efdda0298eda62f1fc622228c6009cb28265bf71926148a2842d7",
+          "required": true,
+          "dedup_group": "shared-vocabulary-encoder-artifact",
+          "dedup_fields": [
+            "artifact_sha256"
+          ],
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/ir-deep-cross-file-course/executor.jsonl",
+          "sha256": "df4ef0a4b763fff891497b8d8b809df7822e3c7c395b755f4aeddc04496ddfdf",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
           "path": "runs/universal-ir-package-expansion/reference-train.jsonl",
           "sha256": "ee71a643a18036a0bbd43b116e052d906eb8561c3b056c56c66b88c502d76db6",
           "required": true,
@@ -239,6 +329,12 @@
         {
           "path": "runs/interpreter-encoder-languages/train.jsonl",
           "sha256": "ab66e378671722e155c40a0a4358e40609f57b9d9e6d6109f8d72f9c804cc1bc",
+          "required": true,
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/lox-expression-interpreter/encode-train.jsonl",
+          "sha256": "cafaa32c5e4cb7a790b111174024490da30f1ae4b9d2fd6d2e858c265ae621d6",
           "required": true,
           "name": "stage5_interpreter"
         },
@@ -315,15 +411,25 @@
           "name": "stage5_interpreter"
         }
       ],
-      "visual_loop_sources": [
+      "single_turn_sources": [
         {
-          "path": "runs/jq-interpreter-ladder-final/train.jsonl",
-          "sha256": "b1c6730423e9be571cc5c6543308caaee42904172cefe8cc58d403e1240336b1",
+          "path": "runs/lox-expression-interpreter/apply-train.jsonl",
+          "sha256": "037625b48f3bd0f9c5692632bb63a6d98274b109b883676386df42bc4d41138b",
           "required": true,
           "name": "stage5_interpreter"
-        }
-      ],
-      "single_turn_sources": [
+        },
+        {
+          "path": "runs/polyglot-breadth/native-suites/train.jsonl",
+          "sha256": "6fd86269c9106f2a2385784bf0fa5f23aa1ed077e5579c5ddd07b456a66ab4f6",
+          "required": true,
+          "max_rows": 128,
+          "balance_by": [
+            "language",
+            "family",
+            "complexity"
+          ],
+          "name": "stage5_interpreter"
+        },
         {
           "path": "runs/dialect-artifact-apply/train.jsonl",
           "sha256": "af552e701b1894becfd7ed7960f43aafc44cc9abe2c14e779be9fcfa668b060d",
@@ -477,6 +583,14 @@
           "required": true,
           "name": "stage5_interpreter"
         }
+      ],
+      "visual_loop_sources": [
+        {
+          "path": "runs/jq-interpreter-ladder-final/train.jsonl",
+          "sha256": "b1c6730423e9be571cc5c6543308caaee42904172cefe8cc58d403e1240336b1",
+          "required": true,
+          "name": "stage5_interpreter"
+        }
       ]
     },
     "specialize": {
@@ -484,6 +598,18 @@
         {
           "path": "runs/futamura-supervision-verified/train.jsonl",
           "sha256": "d44006ed48bb6aa3ca08b351d86f0a23179cf9b67f8ccb3fedc256b4000ee8a8",
+          "required": true,
+          "name": "stage5_specialize"
+        },
+        {
+          "path": "runs/futamura-effect-course/scaffold/train.jsonl",
+          "sha256": "337a6aaa9280eecd0e24b90f41910bcfbbed62ca048b4e6a2cc8ca2753b23f6b",
+          "required": true,
+          "name": "stage5_specialize"
+        },
+        {
+          "path": "runs/futamura-effect-course/lm-mix/train.jsonl",
+          "sha256": "55b9bacbcace1541fbde5d8fb60674caf2a5659d0e7cb296b8f0b27235c40520",
           "required": true,
           "name": "stage5_specialize"
         },

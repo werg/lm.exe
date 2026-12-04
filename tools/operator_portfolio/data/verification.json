@@ -1,143 +1,12 @@
 {
-  "bundle_id": "sha256:1268c7d01a4e1afc0b2abdce2e97b4d02953c9b434f56c639d74ed2b92bc07d9",
+  "bundle_id": "sha256:e08c28c5cd4ba208c02ca4557c48d9c44f9dff30535f7104a43394ff226f47ab",
   "clean_restore": {
-    "excluded_development_shards": [
-      "sql-logic-collection/dev.jsonl",
-      "sql-logic-collection/dev-oracles.private.jsonl",
-      "universal-ir-package-expansion/dev.jsonl",
-      "ir-bulk-packages/merged/dev.jsonl",
-      "ir-bulk-packages/debian/merged/dev.jsonl",
-      "font-specialization/dev.jsonl",
-      "font-specialization/apply-dev.jsonl",
-      "standalone-schema/dev.jsonl",
-      "markup-semantics/dev.jsonl",
-      "markup-semantics/private-dev.jsonl",
-      "markup-ports-release-1/dev.jsonl",
-      "braille-semantics/dev.jsonl",
-      "braille-semantics/private-dev.jsonl",
-      "shared-vocabulary-holdout/cases.private.jsonl",
-      "polyglot-bulk/releases/wave55-first/pear/dev.jsonl",
-      "thue-guest-apply/dev.jsonl",
-      "thue-guest-apply/dev.private.jsonl",
-      "free-pseudo/train.jsonl",
-      "augeas-workloads/dev.jsonl",
-      "ir-bulk-packages/consumer-expansion-frozen/dev.jsonl",
-      "ir-bulk-packages/consumer-dynamic/dev.jsonl",
-      "free-pseudo-expanded/train.jsonl",
-      "ir-bulk-packages/lexical-for-frozen/dev.jsonl",
-      "free-pseudo-control/train.jsonl",
-      "ir-bulk-packages/control-syntax-qualified/dev.jsonl",
-      "ir-bulk-packages/control-syntax-npm-qualified/dev.jsonl",
-      "hyperpolyglot/apply-development/requests.private.jsonl",
-      "hyperpolyglot/apply-development/gold.private.jsonl",
-      "hyperpolyglot/apply-packets/requests.private.jsonl",
-      "hyperpolyglot/apply-packets/gold.private.jsonl",
-      "polyglot-breadth/published-guests/capsule.tar.gz",
-      "polyglot-breadth/published-guests/upstream.tar.gz",
-      "polyglot-breadth/published-guests/native.private.json",
-      "shell-libyaml-student-continuation/row.private.json",
-      "shell-from-sampled-csv-verified/row.private.json"
-    ],
-    "independent_pack_byte_identical": true,
-    "refused_conflicting_destination_before_writing": true,
-    "refused_corrupt_gzip": true,
-    "restored_files": 790,
-    "second_restore_changed": 0
+    "files": 820,
+    "new_files": 820,
+    "notice_pins": 220,
+    "preserved_files": 0
   },
   "external_runtime_requirements_unavailable": {},
-  "heldout_overlap_counts": {
-    "braille_train_dev_frozen_dictionary_digests": 0,
-    "braille_train_dev_table_families": 0,
-    "hvar_train_dev_font_families": 0,
-    "hvar_train_dev_residual_digests": 0,
-    "markdown_train_dev_fixture_repositories": 0,
-    "npm_distro_repository_intersection": 0,
-    "schema_train_dev_fixture_repositories": 0,
-    "signed_distribution_train_dev_repository_intersection": 0
-  },
-  "hyperpolyglot_holdout": {
-    "audited_rows": 33050,
-    "native_packet_queries": 5,
-    "observed_training_collisions": 0,
-    "project_holdout": {
-      "shared_vocabulary_dependencies": 1,
-      "shared_vocabulary_manifest_sha256": "125cb34fdb0cd5efc59ff8af7bd6db05050ffc84aa17754feb2148b0be191d4b",
-      "shared_vocabulary_roots": 19,
-      "whole_package_development": [
-        "ramda/ramda"
-      ]
-    },
-    "project_registry_sha256": "64a28ba18aee9c8918d7cfeeb26d1096ed6e78687dffa901d6dd1c93c198a31e",
-    "prospective_families": 5,
-    "registry_sha256": "905729eca96cd9b1b5be75b1037c93338f12097213b3e6dced6183b21e4a12a4",
-    "rows_without_language_field": 313
-  },
-  "language_audit": "tools/polyglot_farm/breadth/evidence/coverage.json",
-  "notices": {
-    "pins": 181,
-    "verified": 181,
-    "verified_braille_fixture_notices": 46,
-    "verified_workspace_members": 646
-  },
-  "paged_apply_warmup": {
-    "full_rows": 376,
-    "public_episodes": 35,
-    "selected_rows": 160,
-    "selected_submits": 35
-  },
-  "published_guest_expansion": {
-    "authored_native_failure_controls": 30,
-    "fresh_capsule_replay_byte_identical": true,
-    "new_language_labels": 15,
-    "portable_replay_capsule_sha256": "d4333449420ee52590c845fa2b8688232007d2f4cc9dfdfa1852350ed5895093",
-    "train_rows": 30,
-    "upstream_guest_programs": 29
-  },
-  "shared_vocabulary_and_markup_ports": {
-    "added_pairs_from_independent_roots": 34,
-    "added_same_root_world_objectives": 1,
-    "markdown_dev_private_document_overlap": 0,
-    "markdown_dev_public_document_reuse": 4,
-    "markdown_train_private_verifier_document_reuse": 29,
-    "native_package_pairs": 82,
-    "package_held_cases": 70,
-    "package_held_course_lineage_overlap": 0,
-    "package_held_pinned_lineages": 20,
-    "unique_encoder_artifacts": 81
-  },
-  "shell_student_continuations": {
-    "csv": {
-      "masked_student_actions": 8,
-      "maximum_privileged_context": 13556,
-      "supervised_suffix_actions": 4
-    },
-    "libyaml": {
-      "maximum_privileged_context": 46269,
-      "sampled_prefix_actions": 15,
-      "supervised_suffix_actions": 5,
-      "supplied_dependency": "go-yaml/yaml@f6f7691b1fdeb513f56608cd2c32c51f8194bf51"
-    }
-  },
-  "shell_writing_projection": {
-    "artifact_id": "sha256:220b4a2e632493270ad8e0c769f87456a7f4eb58d813674af29968d1aa537d4a",
-    "canonical_view": "incremental",
-    "previous_sha256": "11c338e13509165b673c9474da72ecd0c8d9127abfef18d673c7b28a37bdbf4a",
-    "source_sha256": "3fc38fe19eac5a3f8705040c8c14fb32aa456a1e5a93b4c92866465f348599d5",
-    "unchanged_incremental_view": true,
-    "unchanged_one_shot_answer": true,
-    "views": {
-      "incremental": {
-        "privileged_tokens": 4837,
-        "privileged_turns": 5,
-        "sft_tokens": 4734
-      },
-      "one_shot": {
-        "privileged_tokens": 3481,
-        "privileged_turns": 1,
-        "sft_tokens": 3378
-      }
-    }
-  },
   "sources": {
     "augeas-workloads/train.jsonl": {
       "loaded": 11,
@@ -187,6 +56,24 @@
       "pool": "single_turn_sources",
       "sampled_rows": 128
     },
+    "editorconfig-blind-sol/train.jsonl": {
+      "loaded": 2,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 2
+    },
+    "editorconfig-ports/paired-train.jsonl": {
+      "loaded": 14,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 14
+    },
+    "editorconfig-ports/train.jsonl": {
+      "loaded": 7,
+      "materialized": 7,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 7
+    },
     "expansion-datalog/train.jsonl": {
       "loaded": 15,
       "materialized": 0,
@@ -228,6 +115,18 @@
       "materialized": 0,
       "pool": "likelihood_rl_sources",
       "sampled_rows": 13
+    },
+    "futamura-effect-course/lm-mix/train.jsonl": {
+      "loaded": 5,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 5
+    },
+    "futamura-effect-course/scaffold/train.jsonl": {
+      "loaded": 50,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 50
     },
     "futamura-supervision-verified/train.jsonl": {
       "loaded": 4,
@@ -289,6 +188,66 @@
       "pool": "visual_loop_sources",
       "sampled_rows": 17
     },
+    "ir-cross-file-course/encoder.jsonl": {
+      "loaded": 3,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 3
+    },
+    "ir-cross-file-course/executor.jsonl": {
+      "loaded": 3,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 3
+    },
+    "ir-deep-cross-file-course/encoder.jsonl": {
+      "loaded": 5,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 5
+    },
+    "ir-deep-cross-file-course/executor.jsonl": {
+      "loaded": 5,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 5
+    },
+    "ir-medium-dispatch-course/encoder.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
+    },
+    "ir-medium-dispatch-course/executor.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
+    },
+    "ir-npm-example-expansion/deep-frozen-final/train.jsonl": {
+      "loaded": 6,
+      "materialized": 6,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 6
+    },
+    "ir-npm-example-expansion/frozen-final/train.jsonl": {
+      "loaded": 3,
+      "materialized": 3,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 3
+    },
+    "ir-sibling-routing-final/apply.jsonl": {
+      "loaded": 22,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 22
+    },
+    "ir-sibling-routing-final/train.jsonl": {
+      "loaded": 7,
+      "materialized": 7,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 7
+    },
     "jq-interpreter-ladder-final/train.jsonl": {
       "loaded": 14,
       "materialized": 14,
@@ -306,6 +265,18 @@
       "materialized": 1,
       "pool": "visual_loop_sources",
       "sampled_rows": 1
+    },
+    "lox-expression-interpreter/apply-train.jsonl": {
+      "loaded": 76,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 76
+    },
+    "lox-expression-interpreter/encode-train.jsonl": {
+      "loaded": 2,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 2
     },
     "markup-ports-release-1/train.jsonl": {
       "loaded": 4,
@@ -414,6 +385,12 @@
       "materialized": 0,
       "pool": "single_turn_sources",
       "sampled_rows": 5
+    },
+    "polyglot-breadth/native-suites/train.jsonl": {
+      "loaded": 1073,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 128
     },
     "polyglot-breadth/portable-ple/train.jsonl": {
       "loaded": 36,

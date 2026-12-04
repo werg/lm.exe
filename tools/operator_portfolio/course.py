@@ -92,7 +92,7 @@ def privileged_turn_lengths(renderer, thinking_ids, row):
     return len(turns), largest
 
 
-def audit(args):
+def audit(args, policy, policy_hash):
     from tinker_cookbook import model_info, renderers, tokenizer_utils
     from tinker_cookbook.renderers import TrainOnWhat
 
@@ -104,7 +104,6 @@ def audit(args):
     tokenizer = tokenizer_utils.get_tokenizer(model)
     renderer = renderers.get_renderer(model_info.get_recommended_renderer_name(model), tokenizer)
     thinking_ids = None
-    policy, policy_hash = read(POLICY)
     projection = args.runs / ".stage5-bundle/portfolio.train.json"
     evidence_policy = read(projection)[0] if projection.is_file() else policy
     inventories = {entry["id"]: entry for entry in evidence_policy["inventory"]}
@@ -251,11 +250,11 @@ def main():
         default=ROOT / "runs/operator-portfolio/course-inputs.json",
     )
     args = parser.parse_args()
-    report = audit(args)
+    policy, policy_hash = read(POLICY)
+    report = audit(args, policy, policy_hash)
     args.output.parent.mkdir(exist_ok=True, parents=True)
     write(args.output, report)
     if args.pool_output and not report["failures"]:
-        policy, _ = read(POLICY)
         by_specialist = {}
         for name, spec in policy["specialists"].items():
             pools = by_specialist[name] = {}

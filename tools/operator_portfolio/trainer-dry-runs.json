@@ -1,7 +1,7 @@
 {
-  "course_inputs_sha256": "e81d620aa0a1763b7b612e3168311cd5ab06143852d36413ec2f604ece834681",
-  "rows": 33050,
-  "sampled_rows": 2748,
+  "course_inputs_sha256": "d188b98411bf7ff2fa2ad5b53e6bc9b256bb81bf2c838bf4c6ca11ef0c745ab4",
+  "rows": 34335,
+  "sampled_rows": 3086,
   "specialists": {
     "interpreter": {
       "bridge_pool": 0,
@@ -11,13 +11,14 @@
       "checked_replay": 0,
       "checked_single": 4,
       "checked_vloop": 2,
-      "likelihood_rl_pool": 527,
+      "likelihood_rl_pool": 529,
       "mode": "dry_run",
-      "num_eval": 0,
-      "num_train": 0,
+      "num_eval": 92,
+      "num_train": 306,
       "replay_pool": 0,
       "shared_candidate_ids": true,
-      "single_pool": 1190,
+      "single_pool": 1394,
+      "specialist_inputs_sha256": "81cf3a93ed1415ba1b02bba3557be5c25568030a358051f25000b80dbeae8110",
       "vloop_pool": 14
     },
     "pseudo": {
@@ -28,14 +29,15 @@
       "checked_replay": 0,
       "checked_single": 4,
       "checked_vloop": 2,
-      "likelihood_rl_pool": 329,
+      "likelihood_rl_pool": 367,
       "mode": "dry_run",
-      "num_eval": 0,
-      "num_train": 0,
+      "num_eval": 92,
+      "num_train": 306,
       "replay_pool": 0,
       "shared_candidate_ids": true,
       "single_pool": 193,
-      "vloop_pool": 120
+      "specialist_inputs_sha256": "44799a1460da535e4a2781b1ec880c8640b498ff69b68200f9096581b2a821bf",
+      "vloop_pool": 136
     },
     "specialize": {
       "bridge_pool": 0,
@@ -45,13 +47,14 @@
       "checked_replay": 0,
       "checked_single": 0,
       "checked_vloop": 2,
-      "likelihood_rl_pool": 91,
+      "likelihood_rl_pool": 146,
       "mode": "dry_run",
-      "num_eval": 0,
-      "num_train": 0,
+      "num_eval": 92,
+      "num_train": 306,
       "replay_pool": 0,
       "shared_candidate_ids": true,
       "single_pool": 0,
+      "specialist_inputs_sha256": "eeba65df7e4a2f3282d15652a827d34bf3f9ff7651a85dbced1a735b87f467f0",
       "vloop_pool": 192
     },
     "transpile": {
@@ -62,14 +65,15 @@
       "checked_replay": 0,
       "checked_single": 0,
       "checked_vloop": 2,
-      "likelihood_rl_pool": 29,
+      "likelihood_rl_pool": 45,
       "mode": "dry_run",
-      "num_eval": 0,
-      "num_train": 0,
+      "num_eval": 92,
+      "num_train": 306,
       "replay_pool": 0,
       "shared_candidate_ids": true,
       "single_pool": 0,
-      "vloop_pool": 63
+      "specialist_inputs_sha256": "7c9ea676205dae4e12d46c7ef749b878665fb28aecaeeb21cca7d9758607bd61",
+      "vloop_pool": 70
     }
   }
 }
