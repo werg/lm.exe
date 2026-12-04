@@ -1,0 +1,110 @@
+{
+  "component_passed": false,
+  "fixture_sha256": "9abbf04b490b96a60f2b50a36b1aa8a57eff0c0457f6ef21306053041ab47c3d",
+  "observed": {
+    "mustache.js/partial": {
+      "both": 1,
+      "candidate_errors": 3,
+      "native_errors": 0,
+      "parse": 1,
+      "scan": 3,
+      "total": 4
+    },
+    "mustache.js/template": {
+      "both": 2,
+      "candidate_errors": 37,
+      "native_errors": 0,
+      "parse": 2,
+      "scan": 6,
+      "total": 39
+    },
+    "spec/partial": {
+      "both": 7,
+      "candidate_errors": 7,
+      "native_errors": 0,
+      "parse": 7,
+      "scan": 10,
+      "total": 14
+    },
+    "spec/template": {
+      "both": 12,
+      "candidate_errors": 118,
+      "native_errors": 0,
+      "parse": 12,
+      "scan": 16,
+      "total": 130
+    }
+  },
+  "sample": {
+    "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "passed": false,
+    "path": "modules/hogan.py",
+    "session": "2d2f72bc7f3bbad7d545",
+    "sha256": "268430bd891772c8d4e7a8457c3c6541ce6737dac137634f68c8ec10b848a3ac",
+    "submitted": false,
+    "task": "mustache/hogan.js-to-chevron/shared/train",
+    "tokens_used": 8000,
+    "turns": 30
+  },
+  "sandbox_imported": true,
+  "source": {
+    "license": "Apache-2.0",
+    "path": "lib/compiler.js",
+    "repo": "https://github.com/twitter/hogan.js",
+    "revision": "c91c0234e0f7418d27d5ccb4698e54360f15809b",
+    "sha256": "e189c89d40641daca71e4945b863fff026074ad7da1da704f922e6132f4fed23"
+  },
+  "standalone_scanner_passed": false,
+  "workload_pins": [
+    {
+      "license": "MIT",
+      "repo": "https://github.com/mustache/spec",
+      "revision": "e8ec001db7f594521e773c34866aca2b5d6b0037"
+    },
+    {
+      "license": "MIT",
+      "repo": "https://github.com/janl/mustache.js",
+      "revision": "972fd2b27a036888acfcb60d6119317744fac7ee"
+    }
+  ],
+  "wrong_module": {
+    "imported": true,
+    "license": "MIT",
+    "observed": {
+      "mustache.js/partial": {
+        "both": 1,
+        "candidate_errors": 0,
+        "native_errors": 0,
+        "parse": 1,
+        "scan": 1,
+        "total": 4
+      },
+      "mustache.js/template": {
+        "both": 0,
+        "candidate_errors": 0,
+        "native_errors": 0,
+        "parse": 0,
+        "scan": 0,
+        "total": 39
+      },
+      "spec/partial": {
+        "both": 0,
+        "candidate_errors": 0,
+        "native_errors": 0,
+        "parse": 0,
+        "scan": 0,
+        "total": 14
+      },
+      "spec/template": {
+        "both": 0,
+        "candidate_errors": 0,
+        "native_errors": 0,
+        "parse": 0,
+        "scan": 0,
+        "total": 130
+      }
+    },
+    "repo": "https://github.com/janl/mustache.js",
+    "revision": "972fd2b27a036888acfcb60d6119317744fac7ee"
+  }
+}
