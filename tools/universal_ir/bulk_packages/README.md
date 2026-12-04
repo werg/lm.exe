@@ -113,3 +113,26 @@ Independent consumers enter the lineage graph using their signed archive
 revision. Preserve the `notices/` directory and the upstream target artifact
 store when packaging a portable snapshot. Deduplicate root Git repositories
 and IR closures, and exclude prior frozen source and dependency lineages.
+
+Freeze a completed snapshot against the earlier package and shared-vocabulary
+lineages. The freeze resolves repository fork families and copies only each
+split's referenced target artifact blobs and source notices into its own store.
+
+```bash
+.venv-tinker/bin/python tools/universal_ir/bulk_packages/freeze_consumers.py \
+  --source runs/ir-bulk-packages/consumer-expansion \
+  --out runs/ir-bulk-packages/consumer-expansion-frozen
+```
+
+The optional dynamic lane opens only the training partition of the frozen
+snapshot. For each pinned runtime dependency it traces callable exports inside
+the native consumer sandbox, repeats the trace for determinism, and verifies
+that instrumentation leaves the complete native observation unchanged. It then
+replays the recorded arguments against the standalone native dependency and its
+published shared IR. Consumer module and original fixture digests travel with
+the cases. Namespaced dynamic rows cite both parent tasks and remain in the
+parent training split. They add consumer evidence to existing lineages.
+
+```bash
+.venv-tinker/bin/python tools/universal_ir/bulk_packages/dynamic_consumers.py
+```

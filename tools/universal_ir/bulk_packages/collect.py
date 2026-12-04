@@ -317,7 +317,8 @@ def export(args, accepted, failures, screening, seen_historical, frozen_splits=N
     origins = Counter()
     for entry in qualified.values():
         origins.update(entry.get("evidence_origins", {"legacy-upstream-assertion": entry["cases"]}))
-    external = ("signed-upstream-documentation", "signed-upstream-executable-site", "signed-downstream-consumer")
+    external = ("signed-upstream-documentation", "signed-upstream-executable-site",
+                "signed-downstream-consumer", "native-downstream-dependency")
     external_repositories = {pin["repository"] for rows in partitions.values() for row in rows
                              for name, pin in row["provenance"].items() if name.startswith("consumer:")}
     report = {"repositories": len(qualified), "exports": exports,

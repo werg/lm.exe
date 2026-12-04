@@ -35,7 +35,7 @@ def snapshot(root):
     return entries
 
 
-def execute(engine, modules, entry, fixture, *, trace=None):
+def execute(engine, modules, entry, fixture, *, trace=None, dependency_probe=None):
     mounts = ["--ro-bind","/usr/bin/node","/bin/node","--dev","/dev","--proc","/proc","--size","16777216","--tmpfs","/tmp"]
     for directory in ("/lib","/lib64","/usr/share/nodejs"):
         if Path(directory).exists():
@@ -43,6 +43,8 @@ def execute(engine, modules, entry, fixture, *, trace=None):
     for path in ("node_modules/acorn","tools/lm_pseudo/core.mjs","tools/lm_pseudo/worker.mjs"):
         mounts += ["--ro-bind",str(ROOT/path),"/app/"+path]
     payload = {"engine":engine,"modules":modules,"entry":fixture.get("entry",entry),"fixture":fixture,"specialize":True, "trace":trace is not None}
+    if dependency_probe is not None:
+        payload["dependencyProbe"] = dependency_probe[0]
     with tempfile.TemporaryDirectory() as tmp:
         world = Path(tmp)
         mounts += ["--bind",str(world),"/tmp/world"]
@@ -56,6 +58,11 @@ def execute(engine, modules, entry, fixture, *, trace=None):
             if engine != "pseudo" or not isinstance(report.get("controlTrace"), list):
                 raise VerificationError("missing shared IR control-flow trace")
             trace.extend(report["controlTrace"])
+        if dependency_probe is not None:
+            calls = report.get("dependencyCalls")
+            if engine != "native" or not isinstance(calls, list):
+                raise VerificationError("missing native dependency observations")
+            dependency_probe[1].extend(calls)
         observed = report.get("observable") if isinstance(report, dict) else None
         if not isinstance(observed, dict) or not isinstance(observed.get("calls"), list):
             raise VerificationError("package worker returned an invalid observation")

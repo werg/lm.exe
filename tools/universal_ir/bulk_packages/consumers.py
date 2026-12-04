@@ -172,6 +172,31 @@ def verify_fixture(request, packages, cache, source_index, notices):
     }
 
 
+def historical_lineages():
+    old = json.loads((ROOT / "tools/lm_pseudo/provenance.json").read_text())
+    repos = {pin["repository"].lower().removesuffix(".git") for pin in old.values()}
+    package_expansion = HERE.parent / "package_expansion/observed-2026-12-04.json"
+    if package_expansion.is_file():
+        for receipt in json.loads(package_expansion.read_text())["qualified"].values():
+            repos.update(pin["repository"].lower().removesuffix(".git") for pin in receipt["sources"].values())
+    for source in ("universal-ir-package-routes-v2", "lm-pseudo-parsers-routes",
+                   "universal-ir-package-expansion", "shared-vocabulary", "lm-pseudo"):
+        for split in ("train", "dev", "encoder"):
+            shard = ROOT / "runs" / source / f"{split}.jsonl"
+            if not shard.is_file():
+                continue
+            for line in shard.read_text().splitlines():
+                row = json.loads(line)
+                repo = row.get("oss_repo")
+                if isinstance(repo, str) and repo.startswith("https://github.com/"):
+                    repos.add(repo.lower().removesuffix(".git"))
+                for pin in (row.get("provenance") or {}).values():
+                    repo = pin.get("repository") if isinstance(pin, dict) else None
+                    if repo:
+                        repos.add(repo.lower().removesuffix(".git"))
+    return repos
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=BASE / "consumer-expansion")
@@ -196,8 +221,7 @@ def main():
             for line in (path.parent / f"{split}.jsonl").read_text().splitlines():
                 excluded.update(pin["repository"].lower().removesuffix(".git")
                                 for pin in json.loads(line)["provenance"].values())
-    old = json.loads((ROOT / "tools/lm_pseudo/provenance.json").read_text())
-    excluded.update(pin["repository"].lower().removesuffix(".git") for pin in old.values())
+    excluded.update(historical_lineages())
     args.excluded = excluded
     catalog = {p.name: str(p) for p in args.distribution.iterdir() if (p / "package.json").is_file()}
     names = [name for name in sorted(packages) if packages[name][3] not in excluded]

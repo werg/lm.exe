@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import util from 'node:util';
-import {createRequire} from 'node:module';
+import Module, {createRequire} from 'node:module';
 import {instantiate} from './core.mjs';
 
 const request = JSON.parse(fs.readFileSync(0, 'utf8'));
@@ -116,6 +116,57 @@ const logs = [];
 console.log = (...args) => { logs.push(util.format(...args)); };
 const pseudoProcess = {env: process.env, platform: process.platform, version: process.version, argv: process.argv, cwd: process.cwd};
 
+function portableProbeArgument(value) {
+  if (value === null || ['undefined', 'string', 'number', 'boolean'].includes(typeof value)) {
+    return flatValue(value);
+  }
+  if (Array.isArray(value) && Object.keys(value).length === value.length) {
+    return value.map(portableProbeArgument);
+  }
+  if (value && Object.getPrototypeOf(value) === Object.prototype) {
+    return Object.fromEntries(Object.entries(Object.getOwnPropertyDescriptors(value)).map(([key, field]) => {
+      if (!field.enumerable || !Object.hasOwn(field, 'value') || key.startsWith('$')) {
+        throw new Error('Unsupported dependency argument');
+      }
+      return [key, portableProbeArgument(field.value)];
+    }));
+  }
+  throw new Error('Unsupported dependency argument');
+}
+
+const dependencyCalls = [];
+if (request.dependencyProbe !== undefined) {
+  if (engine !== 'native' || !/^[a-z0-9._-]+$/.test(request.dependencyProbe)) {
+    throw new Error('Expected an exact native CommonJS dependency name');
+  }
+  const load = Module._load;
+  const proxies = new WeakMap();
+  Module._load = function(specifier, parent, isMain) {
+    const exported = Reflect.apply(load, this, [specifier, parent, isMain]);
+    if (specifier !== request.dependencyProbe || typeof exported !== 'function') return exported;
+    if (!proxies.has(exported)) {
+      proxies.set(exported, new Proxy(exported, {
+        apply(target, receiver, args) {
+          const index = dependencyCalls.length;
+          // Freeze arguments before execution and keep only portable observations.
+          let entry;
+          if (index < 64) {
+            try {
+              const encoded = JSON.stringify(args.map(portableProbeArgument));
+              if (encoded.length <= 4096) entry = {args: JSON.parse(encoded), consumerModule: path.relative(packages, parent.filename)};
+            } catch {}
+          }
+          const value = Reflect.apply(target, receiver, args);
+          if (entry && ['boolean', 'string', 'number'].includes(typeof value)) {
+            dependencyCalls.push({...entry, value: flatValue(value)});
+          }
+          return value;
+        },
+      }));
+    }
+    return proxies.get(exported);
+  };
+}
 let loaded;
 if (engine === 'native') {
   installSources(modules);
@@ -136,4 +187,5 @@ for (const step of fixture.calls) {
   }
 }
 const worldState = snapshot(world);
-process.stdout.write(JSON.stringify({observable: {calls, world: worldState}, profile: loaded.stats, ...(request.trace ? {controlTrace} : {})}) + '\n');
+process.stdout.write(JSON.stringify({observable: {calls, world: worldState}, profile: loaded.stats, ...(request.trace ? {controlTrace} : {}),
+  ...(request.dependencyProbe !== undefined ? {dependencyCalls} : {})}) + '\n');
