@@ -153,7 +153,8 @@ def export(session, dest):
             "id": INVENTORY, "operator": "transpile", "evidence": "native_reference",
             "path": BASE + "course.json", "select": list(report), "row_sha256": paths, "rows": list(paths),
             "supporting_notices": [{"repo": row["oss_repo"], "revision": row["oss_commit"],
-                                    "license": row["oss_license"], "checkout_copies": copies}],
+                                    "license": row["oss_license"], "path": "contrib/puff/puff.h",
+                                    "checkout_copies": copies}],
         },
         "sources": [
             {"path": BASE + "train.jsonl", "inventory": INVENTORY, "pool": "visual_loop_sources"},
