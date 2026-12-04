@@ -561,7 +561,7 @@ class ReactiveSession:
         return {"messages": messages, "done": self.done, "grade": self.grade(total)}
 
 
-def verified_messages(task, entry):
+def verified_messages(task, entry, *, teaching_sources=None):
     """Replay the teacher through precisely the same session API as a rollout."""
     trace = task["expectedEffects"]
     session = ReactiveSession(task)
@@ -569,7 +569,12 @@ def verified_messages(task, entry):
     try:
         # Source is visible in the teacher trajectory through the same bounded loader used at rollout.
         source_paths = [entry]
-        if "browser" in task["initialWorld"]:
+        if teaching_sources is not None:
+            extra = dict.fromkeys(teaching_sources)
+            if set(extra) - task["files"].keys():
+                raise ValueError("teaching source is missing from the recorded workspace")
+            source_paths.extend(path for path in extra if path != entry)
+        elif "browser" in task["initialWorld"]:
             source_paths.extend(
                 path
                 for path in sorted(task["files"])

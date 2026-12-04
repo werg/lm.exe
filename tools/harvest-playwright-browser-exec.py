@@ -1010,7 +1010,9 @@ def checked_row(chrome, directory, spec):
         "expectedEffects": trace,
         "expectedFinalWorld": {"browser": final, "stdout": "", "stderr": ""},
     }
-    messages = verified_messages(task, spec["entry"])
+    messages = verified_messages(
+        task, spec["entry"], teaching_sources=spec.get("teachingSources")
+    )
     return {
         "id": spec["id"],
         "pair_id": spec.get("pair_id"),
