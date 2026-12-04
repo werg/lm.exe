@@ -1,5 +1,5 @@
 {
-  "policy_sha256": "81d6f0e5667700cc9ca73432731cf67aa3b1f6eb2c8cf49569ba5daeac5878be",
+  "policy_sha256": "5ff9edf9f99796fad26eaff2d62739dd44ff2409ad3615e55a7737626217d482",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
@@ -58,6 +58,20 @@
         {
           "path": "runs/lm-pseudo-parsers-routes/train.jsonl",
           "sha256": "79d126d51c6bf1a1e307f2c7d9962cafe11d22ba51de7f9012c386d621f3bc3c",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/universal-ir-package-expansion/train.jsonl",
+          "sha256": "20e147592ada478f54f836d93a5278f96d9f544f81ac7cb18599ce3abfb2cb79",
+          "required": true,
+          "name": "stage5_pseudo"
+        }
+      ],
+      "likelihood_rl_sources": [
+        {
+          "path": "runs/universal-ir-package-expansion/reference-train.jsonl",
+          "sha256": "ee71a643a18036a0bbd43b116e052d906eb8561c3b056c56c66b88c502d76db6",
           "required": true,
           "name": "stage5_pseudo"
         }
@@ -156,6 +170,12 @@
         {
           "path": "runs/neural-ir-apply-pilot/course-train.jsonl",
           "sha256": "1f62e9bdf76ab9122310f82ecfc8586ecd5befd19dcb35bbd6887adeb6a5de49",
+          "required": true,
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/sql-logic-collection/train.jsonl",
+          "sha256": "0f3f21d4118d9e991d065463a9285649714ecb9e5d02831e3ab7d4da79104c8c",
           "required": true,
           "name": "stage5_interpreter"
         }

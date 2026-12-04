@@ -1,5 +1,5 @@
 {
-  "policy_sha256": "81d6f0e5667700cc9ca73432731cf67aa3b1f6eb2c8cf49569ba5daeac5878be",
+  "policy_sha256": "5ff9edf9f99796fad26eaff2d62739dd44ff2409ad3615e55a7737626217d482",
   "model_renderer": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
   "sources": {
     "wave53-native-closures/train.jsonl": {
@@ -118,6 +118,34 @@
       ],
       "maximum_rendered_tokens": 1441
     },
+    "universal-ir-package-expansion/train.jsonl": {
+      "specialist": "pseudo",
+      "pool": "visual_loop_sources",
+      "inventory": "stateful-package-expansion",
+      "rows": 2,
+      "sha256": "20e147592ada478f54f836d93a5278f96d9f544f81ac7cb18599ce3abfb2cb79",
+      "upstream": [
+        "jonschlinkert/is-extglob",
+        "mcollina/fastq",
+        "mcollina/reusify",
+        "micromatch/is-glob"
+      ],
+      "maximum_rendered_tokens": 1452
+    },
+    "universal-ir-package-expansion/reference-train.jsonl": {
+      "specialist": "pseudo",
+      "pool": "likelihood_rl_sources",
+      "inventory": "stateful-package-expansion",
+      "rows": 2,
+      "sha256": "ee71a643a18036a0bbd43b116e052d906eb8561c3b056c56c66b88c502d76db6",
+      "upstream": [
+        "jonschlinkert/is-extglob",
+        "mcollina/fastq",
+        "mcollina/reusify",
+        "micromatch/is-glob"
+      ],
+      "maximum_rendered_tokens": 16852
+    },
     "interpreter-encoder-languages/train.jsonl": {
       "specialist": "interpreter",
       "pool": "likelihood_rl_sources",
@@ -174,7 +202,7 @@
       "upstream": [
         "json-schema-org/json-schema-test-suite"
       ],
-      "maximum_rendered_tokens": null
+      "maximum_rendered_tokens": 2633
     },
     "expansion-declarative/train.jsonl": {
       "specialist": "interpreter",
@@ -222,7 +250,7 @@
         "jqlang/jq",
         "slackapi/slack-api-specs"
       ],
-      "maximum_rendered_tokens": null
+      "maximum_rendered_tokens": 7860
     },
     "operational-sqlite/train.jsonl": {
       "specialist": "interpreter",
@@ -293,6 +321,17 @@
       ],
       "maximum_rendered_tokens": 19764
     },
+    "sql-logic-collection/train.jsonl": {
+      "specialist": "interpreter",
+      "pool": "single_turn_sources",
+      "inventory": "sql-source-execution",
+      "rows": 228,
+      "sha256": "0f3f21d4118d9e991d065463a9285649714ecb9e5d02831e3ab7d4da79104c8c",
+      "upstream": [
+        "sqlite/sqlite"
+      ],
+      "maximum_rendered_tokens": 6904
+    },
     "futamura-supervision-verified/train.jsonl": {
       "specialist": "specialize",
       "pool": "likelihood_rl_sources",
@@ -330,12 +369,12 @@
   },
   "rows_per_specialist": {
     "transpile": 19,
-    "pseudo": 43,
-    "interpreter": 584,
+    "pseudo": 47,
+    "interpreter": 812,
     "specialize": 23
   },
-  "total_rows": 669,
-  "distinct_upstream_repositories": 40,
+  "total_rows": 901,
+  "distinct_upstream_repositories": 44,
   "failures": [],
   "scope": "Training data admission and local loader checks. Does not assess promotion or learning."
 }

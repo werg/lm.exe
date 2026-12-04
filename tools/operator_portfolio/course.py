@@ -82,16 +82,18 @@ def audit(args):
                             largest = max(largest, prompt.length)
                             if prompt.length >= 65536:
                                 raise ValueError("initial model window is full")
-                    elif source["pool"] == "single_turn_sources":
-                        expected = row["verifier"]["expected_json"]
-                        if (
-                            not dispatch_unified_verifier(row, expected)["passed"]
-                            or dispatch_unified_verifier(row, "invalid-json:")["passed"]
-                        ):
-                            raise ValueError(
-                                "single turn positive or negative control failed"
-                            )
                     else:
+                        if source["pool"] == "single_turn_sources":
+                            expected = row["verifier"]["expected_json"]
+                            if (
+                                not dispatch_unified_verifier(row, expected)["passed"]
+                                or dispatch_unified_verifier(row, "invalid-json:")[
+                                    "passed"
+                                ]
+                            ):
+                                raise ValueError(
+                                    "single turn positive or negative control failed"
+                                )
                         datums, length = build_multimodal_sft_datums(
                             renderer,
                             TrainOnWhat.CUSTOMIZED,

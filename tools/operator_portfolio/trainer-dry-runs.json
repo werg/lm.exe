@@ -1,0 +1,30 @@
+{
+  "course_inputs_sha256": "d0909f1106909d27d10ec6849eb63dae4bb631ff7d2c09b364d77dadd3cf2105",
+  "rows": 901,
+  "specialists": {
+    "transpile": {
+      "vloop_pool": 19,
+      "single_pool": 0,
+      "likelihood_rl_pool": 0,
+      "mode": "dry_run"
+    },
+    "pseudo": {
+      "vloop_pool": 45,
+      "single_pool": 0,
+      "likelihood_rl_pool": 2,
+      "mode": "dry_run"
+    },
+    "interpreter": {
+      "vloop_pool": 14,
+      "single_pool": 272,
+      "likelihood_rl_pool": 526,
+      "mode": "dry_run"
+    },
+    "specialize": {
+      "vloop_pool": 0,
+      "single_pool": 0,
+      "likelihood_rl_pool": 23,
+      "mode": "dry_run"
+    }
+  }
+}

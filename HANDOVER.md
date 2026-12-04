@@ -4,7 +4,7 @@
 
 > **New session quickstart**: Read this file and [AGENTS.md](AGENTS.md), then jump straight to [Section 5: Next Steps (Stage 18)](#5-next-steps-stage-18).
 
-The future Stage 5 operator courses have a [data registry, recovery instructions, and local preflight](tools/operator_portfolio/README.md#registered-specialist-inputs). The current input receipt covers 669 public training tasks. Historical specialist checkpoints and main-model promotion have independent records.
+The future Stage 5 operator courses have a [data registry, recovery instructions, and local preflight](tools/operator_portfolio/README.md#registered-specialist-inputs). The current input receipt covers 901 public training rows. Historical specialist checkpoints and main-model promotion have independent records.
 
 ---
 
