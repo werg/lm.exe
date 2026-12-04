@@ -1,0 +1,756 @@
+{
+  "repositories": 23,
+  "qualified_upstream_assertions": 272,
+  "rows": {
+    "train": 17,
+    "dev": 6
+  },
+  "bands": {
+    "single_module": 20,
+    "multimodule": 3
+  },
+  "exports": {
+    "train.jsonl": "de0e8fa41769f812690bc7d86eea246268c197b078b9efdaf73d24880d46aeeb",
+    "dev.jsonl": "12191b2cc341813ea36fedb886685a65ca65a145f824c3d3ff9757c10b865784"
+  },
+  "disjoint_dependency_families": {
+    "train": [
+      "https://github.com/fastify/secure-json-parse",
+      "https://github.com/goto-bus-stop/wrap-comment",
+      "https://github.com/inspect-js/defined",
+      "https://github.com/isaacs/own-or",
+      "https://github.com/isaacs/own-or-env",
+      "https://github.com/jonschlinkert/array-slice",
+      "https://github.com/jonschlinkert/pascalcase",
+      "https://github.com/juliangruber/isarray",
+      "https://github.com/lpinca/forwarded-parse",
+      "https://github.com/mathiasbynens/cssesc",
+      "https://github.com/mathiasbynens/jsesc",
+      "https://github.com/mattdesl/require-package-name",
+      "https://github.com/micromatch/is-valid-glob",
+      "https://github.com/pvorb/clone",
+      "https://github.com/thlorenz/convert-source-map",
+      "https://github.com/timoxley/colornames",
+      "https://github.com/visionmedia/bytes.js"
+    ],
+    "dev": [
+      "https://github.com/iarna/console-control-strings",
+      "https://github.com/jonschlinkert/is-primitive",
+      "https://github.com/lautis/unicode-substring",
+      "https://github.com/miguelmota/normalize-hex",
+      "https://github.com/minimistjs/minimist",
+      "https://github.com/npm/npm-normalize-package-bin"
+    ]
+  },
+  "combined_screen": {
+    "unsupported ClassDeclaration": 120,
+    "unsupported Property": 80,
+    "lowerable_single_module": 383,
+    "unsupported SequenceExpression": 153,
+    "unsupported source file or size": 98,
+    "unsupported ClassExpression": 15,
+    "unsupported SwitchStatement": 114,
+    "dependency version outside declared CommonJS package range": 83,
+    "unsupported VariableDeclaration": 46,
+    "dependency unavailable in the pinned catalog": 135,
+    "unsupported ArrayPattern": 27,
+    "unsupported or missing CommonJS module": 93,
+    "lowerable_multimodule": 45,
+    "not CommonJS": 75,
+    "unsupported LabeledStatement": 2,
+    "unsupported EmptyStatement": 33,
+    "dynamic require outside supported closure": 8,
+    "unsupported AssignmentExpression": 80,
+    "unsupported ArrayExpression": 17,
+    "unsupported RestElement": 29,
+    "unsupported ArrowFunctionExpression": 24,
+    "'import' and 'export' may appear only with 'sourceType": 12,
+    "unsupported FunctionDeclaration": 14,
+    "unsupported DoWhileStatement": 20,
+    "unsupported ChainExpression": 11,
+    "unsupported CallExpression": 7,
+    "nested bare dependency main unsupported": 16,
+    "Unexpected character '!' (1": 4,
+    "source escapes npm package": 7,
+    "closure exceeds size limits": 1,
+    "unsupported FunctionExpression": 7,
+    "unsupported TaggedTemplateExpression": 1,
+    "unsupported ForOfStatement": 1
+  },
+  "combined_checkpoint": {
+    "repositories": 24,
+    "qualified_upstream_assertions": 296,
+    "rows": {
+      "train": 18,
+      "dev": 6
+    },
+    "bands": {
+      "single_module": 21,
+      "multimodule": 3
+    }
+  },
+  "target": {
+    "repositories": 3000,
+    "traces": 15000,
+    "reached": false,
+    "observations_are_not_model_trajectories": true
+  },
+  "ancestry": {
+    "https://github.com/jonschlinkert/is-valid-glob": "https://github.com/micromatch/is-valid-glob",
+    "https://github.com/pvorb/node-clone": "https://github.com/pvorb/clone",
+    "https://github.com/saevon/bytes.js": "https://github.com/visionmedia/bytes.js"
+  },
+  "report_sha256": "40f59903129d332ebe00db3cc9d16163774dd13052e1457412be7fe477be4d3e",
+  "ancestry_manifest_sha256": "0051ffdeda6999c45bedd2dfa61a24084c2cba4e30dafa10d7747c989c7901df",
+  "registry_catalog_sha256": "9f39484e20f2926733952e105a2767e860332fa28482581c0c88290a13eeb2b3",
+  "per_task": {
+    "bulk-package/array-slice": {
+      "oss_repo": "https://github.com/jonschlinkert/array-slice",
+      "oss_commit": "984db8fff30ec5f71f3ce308c320cf3e1fd89c41",
+      "split": "train",
+      "cases": 3,
+      "band": "single_module",
+      "row_sha256": "7055dbc193ff5e322181f01cde2a144f55c5ddeeb4f0b99bcdb3d95ac0c9906a",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "3e46e4dbc270d056f7dd9544c95ef5d1230564ca330fe7644a8663949cea8b07",
+        "language": "lm.pseudo/1",
+        "entry": "array-slice/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:178eab2530804719c86cf3540b1bea758f77d90fb459f0eba4fc97cd187a7a9d"
+      },
+      "controls": {
+        "missing_module": {
+          "array-slice/index.js": "28522ac49258f7f9fb94"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/bytes": {
+      "oss_repo": "https://github.com/visionmedia/bytes.js",
+      "oss_commit": "9ddc13b6c66e0cb293616fba246e05db4b6cef4d",
+      "split": "train",
+      "cases": 24,
+      "band": "single_module",
+      "row_sha256": "4576a443ed27bbd8995c6f2d231199c421d2df1b65d8565ce5dfd402be9782a1",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "7c15e53ebaf8b5ef85919d29eda02d035bed0db6ab8c12cf4a10d2941f272457",
+        "language": "lm.pseudo/1",
+        "entry": "bytes/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:d664136d25d869731c266a0fc59a070bbb035ff7f3b353c06946bbdbb99c6696"
+      },
+      "controls": {
+        "missing_module": {
+          "bytes/index.js": "d462dd3985c22273dddc"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/clone": {
+      "oss_repo": "https://github.com/pvorb/node-clone",
+      "oss_commit": "765941803d27761a6008cb1aa32b199f0c42deb2",
+      "split": "train",
+      "cases": 4,
+      "band": "single_module",
+      "row_sha256": "a0fa067d95f7ea39bc807f762cbba724b6070393fec85ab134b3682e0204ddc2",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "1bf18de0201161c0cb2a275ce36dc199a3be0ec375936e07448121d3e559543a",
+        "language": "lm.pseudo/1",
+        "entry": "clone/clone.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:85fe7211ed95b017aeca2871e0dfe34d9115bfe48c02b72458f33315683bf703"
+      },
+      "controls": {
+        "missing_module": {
+          "clone/clone.js": "a7a274fde881c327d405"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/colornames": {
+      "oss_repo": "https://github.com/timoxley/colornames",
+      "oss_commit": "662228bef287f64714fc251b7421c29f9e324584",
+      "split": "train",
+      "cases": 8,
+      "band": "multimodule",
+      "row_sha256": "5f7d394396a81eaf8126375b2e91f990bd4b750838e26158c87975394a84c523",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "514d71f8256c5df8dd3dfb814a2b19a13d08c8a320e1176ca3a28a4ee85030b4",
+        "language": "lm.pseudo/1",
+        "entry": "colornames/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:5a6d3904ebe234bfa562a134aa64f60d9cea32e8636371904394656bfa2d84bc"
+      },
+      "controls": {
+        "missing_module": {
+          "colornames/colors.js": "84136f85d1e6198a6690",
+          "colornames/index.js": "84136f85d1e6198a6690"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/console-control-strings": {
+      "oss_repo": "https://github.com/iarna/console-control-strings",
+      "oss_commit": "722439b4998d2964ac3d3f9ec175c008aa9b7b4b",
+      "split": "dev",
+      "cases": 6,
+      "band": "single_module",
+      "row_sha256": "420bf9db9ecf9bf885555d28a0769494b2e637306fbf3258f36bd52f28ff9bc3",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "27f664a789d16f8680f2244d62d80f9fc10a844f7c908356912c91f2f93fd684",
+        "language": "lm.pseudo/1",
+        "entry": "console-control-strings/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:7d16e0cc0363729e0a0963f042fcb9fbdb3ef00a4cc7edfd64de648c2844a563"
+      },
+      "controls": {
+        "missing_module": {
+          "console-control-strings/index.js": "626cadca76ae09804352"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/convert-source-map": {
+      "oss_repo": "https://github.com/thlorenz/convert-source-map",
+      "oss_commit": "f1ed815b4edacfa9c3c5552dd342e71a3cffbb0a",
+      "split": "train",
+      "cases": 2,
+      "band": "single_module",
+      "row_sha256": "b8e359906af33f84717879343ac8a4dd42e9809de1b95893f7a624674a31a93b",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "1371fb58058b89dec1c090acb6f19e557b34b3ff83d200d7dca5a92f78ba2a89",
+        "language": "lm.pseudo/1",
+        "entry": "convert-source-map/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:4f12342d843074ea9ca5edb09499a5e0054c73d9f6f0b22815d8a8710fac8dd4"
+      },
+      "controls": {
+        "missing_module": {
+          "convert-source-map/index.js": "09be2a21a6740b6732fb"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/cssesc": {
+      "oss_repo": "https://github.com/mathiasbynens/cssesc",
+      "oss_commit": "cb894eb42f27c8d3cd793f16afe35b3ab38000a1",
+      "split": "train",
+      "cases": 24,
+      "band": "single_module",
+      "row_sha256": "af7ab30ca3ca5c1eccc83fb2f08d59ff297d2a27c8c2284cd32c8fe7387c14ae",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "fe65fa309698a6dcfa1575167adf1e91b6d1127599abad1ca55fd9aaec1d3782",
+        "language": "lm.pseudo/1",
+        "entry": "cssesc/cssesc.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:3b660b81a240e14e7794bc6d609fcbcde994eb68e8f75801315ef082c31d05f0"
+      },
+      "controls": {
+        "missing_module": {
+          "cssesc/cssesc.js": "f4026ef10900f899320c"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/defined": {
+      "oss_repo": "https://github.com/inspect-js/defined",
+      "oss_commit": "8613a02bb55958a035d1988113d4814e2928b293",
+      "split": "train",
+      "cases": 7,
+      "band": "single_module",
+      "row_sha256": "3062d4046b87aafd39b46bfa87a86056346128a96382ad07d6d374e2bd90dec3",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "583c25e1e2db2c9960e8ce4f20add2124e2d7077a33ae536262df97f2e4cc994",
+        "language": "lm.pseudo/1",
+        "entry": "defined/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:c65ef59a1563142ceb7baa6cdd8c15a52514b5e3b78b5a4ec4cea6046deb14db"
+      },
+      "controls": {
+        "missing_module": {
+          "defined/index.js": "7c54a713f17baa250e7a"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/forwarded-parse": {
+      "oss_repo": "https://github.com/lpinca/forwarded-parse",
+      "oss_commit": "1ae010cd1f32c8fe0b9e30440bf0fb1da715d4c5",
+      "split": "train",
+      "cases": 4,
+      "band": "multimodule",
+      "row_sha256": "2075aadcfeea453683e2641b0e45a23d252d021320c9663c07a19086d4ffd86d",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "c9cdc4e5435e0dd9406c7f3e7b5ee6f046d886b4445544f681f6e67a0928b070",
+        "language": "lm.pseudo/1",
+        "entry": "forwarded-parse/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:c3b65a3a20ee60fdb3787895e97aa1b3b5b2d24cef252e862d3e87dd41c08287"
+      },
+      "controls": {
+        "missing_module": {
+          "forwarded-parse/index.js": "1f530f0dad9931087b25",
+          "forwarded-parse/lib/ascii.js": "1f530f0dad9931087b25",
+          "forwarded-parse/lib/error.js": "1f530f0dad9931087b25"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/is-primitive": {
+      "oss_repo": "https://github.com/jonschlinkert/is-primitive",
+      "oss_commit": "b22c524da5cbac075f14145780ec4b3637afd7dc",
+      "split": "dev",
+      "cases": 10,
+      "band": "single_module",
+      "row_sha256": "904cfd4ac97d4fef6863048df54ee1dba24672f2ff54eefd400e2d731c9c73d7",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "1d5747fe7a7c98b5ca80cf5e9d14989713e2875342c2479df00c201641f4b763",
+        "language": "lm.pseudo/1",
+        "entry": "is-primitive/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:a576221d4bcb17ccf0ab54e759fe94d3d43e21bed07b4f95b9c02c12916fd7a0"
+      },
+      "controls": {
+        "missing_module": {
+          "is-primitive/index.js": "fa1b19f21831f20ad312"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/is-valid-glob": {
+      "oss_repo": "https://github.com/jonschlinkert/is-valid-glob",
+      "oss_commit": "3eca5b021e1e21cf5ee120a39373f664cd8c54af",
+      "split": "train",
+      "cases": 15,
+      "band": "single_module",
+      "row_sha256": "63ffd7e26bf549044b0e55f6cb5f09c4ea6563f44de38a7c168ef17300c2ab02",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "ebe45962eade80290712c1c5eaa47e59cc00be0b24062a656d8c9d4d8c3342c7",
+        "language": "lm.pseudo/1",
+        "entry": "is-valid-glob/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:a7e3fe438c64959bde19f679f4fd0a4879f1983a14574c435d6edede11006f0f"
+      },
+      "controls": {
+        "missing_module": {
+          "is-valid-glob/index.js": "d7c150a81793d8d129ad"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/isarray": {
+      "oss_repo": "https://github.com/juliangruber/isarray",
+      "oss_commit": "63ea4ca0a0d6b0574d6a470ebd26880c3026db4a",
+      "split": "train",
+      "cases": 11,
+      "band": "single_module",
+      "row_sha256": "c50ead14b0827a389a94ca4d71ee8661994bd7eaa202ff3b2bf4ee72cdbfa80d",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "2874cbdd56da027370fb791aa1fd9d800d6c48e01b103656813a0a2bdd62ef85",
+        "language": "lm.pseudo/1",
+        "entry": "isarray/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:d67b3e7d5308a1000e950bb44b5a001b38f21d96e4bc25472d02bb079fde6adf"
+      },
+      "controls": {
+        "missing_module": {
+          "isarray/index.js": "5b9ff647ceea195916b6"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/jsesc": {
+      "oss_repo": "https://github.com/mathiasbynens/jsesc",
+      "oss_commit": "19b7751817af8523702428927bb1a571656d8449",
+      "split": "train",
+      "cases": 24,
+      "band": "single_module",
+      "row_sha256": "16bf2be14e44272ad2e7734644f15dffa73f1d99b034fb06700ee52d079044d0",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "b2acdaaac2e153707bf27bd29f85ea76c5478d74d68bf916b4f11edc0f7a0af6",
+        "language": "lm.pseudo/1",
+        "entry": "jsesc/jsesc.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:30f806d8d00843e8f6d4fbfdb781e836447c0e564934a165b52a07afd34add39"
+      },
+      "controls": {
+        "missing_module": {
+          "jsesc/jsesc.js": "a4576a07b22f2d285c27"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/minimist": {
+      "oss_repo": "https://github.com/minimistjs/minimist",
+      "oss_commit": "6901ee286bc4c16da6830b48b46ce1574703cea1",
+      "split": "dev",
+      "cases": 24,
+      "band": "single_module",
+      "row_sha256": "8139a6fb9f5b5ba0d5a80281b9365a5e3d8bb19112845efed0673bfa44ccf0d8",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "fd90b8dfcbd2603faf2367c113e1cc60d6dd4b4eb841dcc0e92dd8bb5ccad284",
+        "language": "lm.pseudo/1",
+        "entry": "minimist/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:236b67275de93134c8518f63611ddbec1e7d260c5a587737c5cb50ffe0be2f14"
+      },
+      "controls": {
+        "missing_module": {
+          "minimist/index.js": "390fd7862d22d43131c1"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/normalize-hex": {
+      "oss_repo": "https://github.com/miguelmota/normalize-hex",
+      "oss_commit": "addcb48ea7164514d83ba1cf1aef7f6281bcbf76",
+      "split": "dev",
+      "cases": 19,
+      "band": "single_module",
+      "row_sha256": "8b1c5eeef3af09688d12bc5509d98242f8b58f55ca74175e7ce8ec173d4f7d98",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "8deb1878788628ff1a56cce64bc002c0120a0348e9b02681515f074a79242ba4",
+        "language": "lm.pseudo/1",
+        "entry": "normalize-hex/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:e2fc788fac332379616e3adf4a6a76b43cb0c7819aa9dfc18762508527bc3478"
+      },
+      "controls": {
+        "missing_module": {
+          "normalize-hex/index.js": "fa1b19f21831f20ad312"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/npm-normalize-package-bin": {
+      "oss_repo": "https://github.com/npm/npm-normalize-package-bin",
+      "oss_commit": "71889f9ae83125e03de04bd16a8a63843121fde8",
+      "split": "dev",
+      "cases": 4,
+      "band": "single_module",
+      "row_sha256": "3e776f424b8ca38a849434ebf284acc2ebdea4a6cad4f80fcedae37c8861a61a",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "09fc7d042668f6eaba3f84a0dab90ae6ad8c89f4aef06f0922a362eed250d5a0",
+        "language": "lm.pseudo/1",
+        "entry": "npm-normalize-package-bin/lib/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:cf9eb91ee23bbe515c66929972b4f8b4f1bf552ad30dc2f337568d376adf85b0"
+      },
+      "controls": {
+        "missing_module": {
+          "npm-normalize-package-bin/lib/index.js": "c67f2798abe85ddae582"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/own-or-env": {
+      "oss_repo": "https://github.com/isaacs/own-or-env",
+      "oss_commit": "fff54b8d978e4651859c90e3d84d2d9be7a5b25e",
+      "split": "train",
+      "cases": 6,
+      "band": "multimodule",
+      "row_sha256": "bc9315f19e1ddba18f356e4316654ef15320a5488e81afa1ebc2848b92f8f3ac",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "11a7a05745597405f40c35aef56c3cc9077ea6e16181bfcb226a9adef7f016c2",
+        "language": "lm.pseudo/1",
+        "entry": "own-or-env/own-or-env.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:9f40f8fe620f010d772f9a71be5019d6b2f0cff9f146b216e011091d3391c60f"
+      },
+      "controls": {
+        "missing_module": {
+          "own-or-env/own-or-env.js": "f6c0f1b7d8d996287397",
+          "own-or/index.js": "f6c0f1b7d8d996287397"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/own-or": {
+      "oss_repo": "https://github.com/isaacs/own-or",
+      "oss_commit": "371b3cc5d2699350ab08ffbb2ea89d30de24de44",
+      "split": "train",
+      "cases": 2,
+      "band": "single_module",
+      "row_sha256": "9e05b607692641a19a2d7fc64bd0a994b3e72dbfcbf0c86d9104464e0ec68a17",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "6b29b062729c4d52c1d1125712779db29342273cf23bd825f8b612da9c969b21",
+        "language": "lm.pseudo/1",
+        "entry": "own-or/own-or.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:f6cd935dd98d768ac5661f2e92fb5946a7a1a82fbc6ab420d7ae279bcae36e16"
+      },
+      "controls": {
+        "missing_module": {
+          "own-or/own-or.js": "b62534d80b6e3128d564"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/pascalcase": {
+      "oss_repo": "https://github.com/jonschlinkert/pascalcase",
+      "oss_commit": "64ee9eefbf4ba9e05152a72eb6d59a284af95dd6",
+      "split": "train",
+      "cases": 24,
+      "band": "single_module",
+      "row_sha256": "b92c05098d379b2dae18c96b7f03c3a0c5fd9c229208b404f80143319ce6e062",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "76522a0376cc177146251878bc140942a0d932f4a00646894af5ce9b9f2f2e9b",
+        "language": "lm.pseudo/1",
+        "entry": "pascalcase/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:3e76db67c4ff4b38146ffb490c8085ea1e6f64137ffd9096743810c01d163f45"
+      },
+      "controls": {
+        "missing_module": {
+          "pascalcase/index.js": "d7c150a81793d8d129ad"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/require-package-name": {
+      "oss_repo": "https://github.com/mattdesl/require-package-name",
+      "oss_commit": "6f2aa7daa89ae6aa9ab8d49b8e214b7607762851",
+      "split": "train",
+      "cases": 24,
+      "band": "single_module",
+      "row_sha256": "4d85c5276d49e1f9e1a097cce8a006c7bb00d30a35367149513372feaf1ecb7f",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "010d61021b2661f2b748cd79089358c6a275a4be230ca1610d541da02d8c061e",
+        "language": "lm.pseudo/1",
+        "entry": "require-package-name/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:e0a1179363120a1e60cd8e294f4c44e34a2d0fe48fb97370686d4bcb992bddcb"
+      },
+      "controls": {
+        "missing_module": {
+          "require-package-name/index.js": "2d94d7935c6106d9b2f4"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/secure-json-parse": {
+      "oss_repo": "https://github.com/fastify/secure-json-parse",
+      "oss_commit": "b5fc694ae2f1407667da651ec8765335994dbd2a",
+      "split": "train",
+      "cases": 20,
+      "band": "single_module",
+      "row_sha256": "a90f5575bd352a8c216ca9bfce9814763cc860613a7c690caa8f4b16e6470f5e",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "25ecc6b43b8b8aa0604b90fd2632a1638c3e63b45edcca4003f4c604e40c1716",
+        "language": "lm.pseudo/1",
+        "entry": "secure-json-parse/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:d75380638b79d9a9f7cb10fee04f11fcfef7f37f7d69c7de7c15ff71129e5888"
+      },
+      "controls": {
+        "missing_module": {
+          "secure-json-parse/index.js": "d86fbfec2c5cf39e3078"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/unicode-substring": {
+      "oss_repo": "https://github.com/lautis/unicode-substring",
+      "oss_commit": "088e12b6197e1fd13f227a6b86b41044b7fe5f75",
+      "split": "dev",
+      "cases": 4,
+      "band": "single_module",
+      "row_sha256": "851749a8d48e8948f798bd020ac4c179d0870ac7cba0b279cc99f69d8c8ce1a1",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "b923c64242eddbba1b95b814652935e3b90a2b2ec81f695a0142e013e69fc5cb",
+        "language": "lm.pseudo/1",
+        "entry": "unicode-substring/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:6fdb832a3c0b6892e2eda466115575616df547582b913ac060fb4803c57ad036"
+      },
+      "controls": {
+        "missing_module": {
+          "unicode-substring/index.js": "e5849470a7623618865e"
+        },
+        "constant_output_rejected": true
+      }
+    },
+    "bulk-package/wrap-comment": {
+      "oss_repo": "https://github.com/goto-bus-stop/wrap-comment",
+      "oss_commit": "8ccdbe7cb0dbd04f809d1172ad1eaa3ded491b58",
+      "split": "train",
+      "cases": 3,
+      "band": "single_module",
+      "row_sha256": "70f4c5147e5bf5d0815908fd9c8d9941a9cf5c4d35c8f6c15c3206c200ec7ca3",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "4056198df53bded839bf2858451bd0478628422eda70bfafa8463adb72e84cde",
+        "language": "lm.pseudo/1",
+        "entry": "wrap-comment/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:a0e754ef5e02c1425b6c867a3a0a986bc505c5e70c2f473362d2b603e17cf3df"
+      },
+      "controls": {
+        "missing_module": {
+          "wrap-comment/index.js": "e57e91bd6c8d5bfec5e1"
+        },
+        "constant_output_rejected": true
+      }
+    }
+  }
+}
