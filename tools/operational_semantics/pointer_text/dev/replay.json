@@ -1,0 +1,18 @@
+{
+  "native_panel_sha256": "3cb06181968599b21c5db031ab7db7bd0c1edcba60f3a851bb93bb0664e16956",
+  "artifact": "8bf70f4fbd5e087c5ba50d29e05f675726e347e8b707f5f22755adc20c3ef134",
+  "results": {
+    "encoded": {
+      "passed": 20,
+      "total": 20,
+      "mismatches": []
+    },
+    "reversed_escape_order": {
+      "passed": 19,
+      "total": 20,
+      "mismatches": [
+        "spec_tests.json/14/0"
+      ]
+    }
+  }
+}

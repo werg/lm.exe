@@ -1,0 +1,80 @@
+{
+  "scope": "Local operator experiments before the main Stage 5 course; no specialist admitted as a main checkpoint or teacher.",
+  "pilots": {
+    "pseudo": {
+      "completed_optimizer_steps": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "parent_training_checkpoint": null,
+      "final_training_checkpoint": "tinker://91b889e9-502e-5835-b9f6-f458add649e0:train:0/weights/stage17-final-000004",
+      "final_sampler_checkpoint": "tinker://91b889e9-502e-5835-b9f6-f458add649e0:train:0/sampler_weights/stage17-final-000004"
+    },
+    "translation-rl": {
+      "completed_optimizer_steps": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "parent_training_checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/weights/stage17b-rl-final-000010",
+      "final_training_checkpoint": "tinker://b6725496-6ecd-5af8-8f5f-72e6a3c807e4:train:0/weights/stage17b-rl-final-000008",
+      "final_sampler_checkpoint": "tinker://b6725496-6ecd-5af8-8f5f-72e6a3c807e4:train:0/sampler_weights/stage17b-rl-final-000008"
+    },
+    "encoder": {
+      "completed_optimizer_steps": [
+        1,
+        2
+      ],
+      "parent_training_checkpoint": null,
+      "final_training_checkpoint": "tinker://37d01482-2cac-5681-8085-33ec11c7177b:train:0/weights/stage17-final-000002",
+      "final_sampler_checkpoint": "tinker://37d01482-2cac-5681-8085-33ec11c7177b:train:0/sampler_weights/stage17-final-000002"
+    },
+    "projection": {
+      "completed_optimizer_steps": [
+        1,
+        2
+      ],
+      "parent_training_checkpoint": null,
+      "final_training_checkpoint": "tinker://6dc3075a-219f-5d1a-b200-9f4177de85bf:train:0/weights/stage17-final-000002",
+      "final_sampler_checkpoint": "tinker://6dc3075a-219f-5d1a-b200-9f4177de85bf:train:0/sampler_weights/stage17-final-000002"
+    },
+    "universal-ir": {
+      "completed_optimizer_steps": [
+        1,
+        2,
+        3
+      ],
+      "parent_training_checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/weights/stage17b-rl-final-000010",
+      "final_training_checkpoint": null,
+      "final_sampler_checkpoint": null,
+      "pilot_status": "stopped after recorded updates",
+      "recovery_training_checkpoint": "tinker://63ff3ae6-aec1-580e-8d1f-f505dae0ed5d:train:0/weights/stage17b-rl-rec-000002",
+      "first_step_caveat": "Interactive IR verifier failed to import in four rollouts. Likelihood and replay provided data. Later steps recorded interactive trajectories."
+    },
+    "active-semantics": {
+      "completed_optimizer_steps": [],
+      "parent_training_checkpoint": null,
+      "final_training_checkpoint": null,
+      "final_sampler_checkpoint": null,
+      "pilot_status": "stopped before weight updates",
+      "recovery_training_checkpoint": null
+    },
+    "neural-ir-apply": {
+      "completed_optimizer_steps": [],
+      "pilot_status": "stopped while allocation was rate-limited",
+      "final_training_checkpoint": null
+    },
+    "joint-shared-ir": {
+      "completed_optimizer_steps": [],
+      "pilot_status": "serialized launch stopped before requesting a client",
+      "final_training_checkpoint": null
+    }
+  }
+}

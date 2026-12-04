@@ -40,3 +40,7 @@ comparison to the configured output directory. Reports count rendered training
 tokens and prompt and completion tokens returned by successful sampling
 requests. Dollar billing and tokens from failed requests are unavailable in
 the per-run report.
+
+## Recorded pilots and main-course state
+
+Four isolated pilot checkpoints completed. The eight-step repository translation pilot remained at 0/4 on the frozen whole-port panel. The four-step pseudocode specialist improved from 0/6 to 1/6 by specializing `mkdirp`. The interpreter encoder and projection pilots each ran two steps. The separate shared-IR reinforcement-learning pilot recorded three updates and has a step-two recovery checkpoint. Its first step lost the interactive verifier rollouts. The neural interpreter Apply pilot was stopped before an optimizer step. The Stage 5 ledger has admitted none of these checkpoints as the main model or a specialist teacher. [Pilot checkpoint identities](../tools/operator_portfolio/pilot-checkpoints.json) · [Stage 5 training data](../tools/operator_portfolio/README.md#registered-specialist-inputs)
