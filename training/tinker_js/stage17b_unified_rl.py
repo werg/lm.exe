@@ -2174,6 +2174,7 @@ def run_stage17b_unified_rl(
                             row,
                             artifact_dir=Path(td),
                             max_turns=row_max_turns,
+                            repo_store=out_dir / "repo-artifacts",
                             obs_role="tool",
                         )
                         env_ctx = env_obj if hasattr(env_obj, "__enter__") else contextlib.nullcontext(env_obj)
@@ -2283,6 +2284,9 @@ def run_stage17b_unified_rl(
                         "loop_detected": any_loop,
                         "messages": persisted_msgs,
                     }
+                    if final_passed and step_res.metrics.get("artifact"):
+                        traj["artifact"] = step_res.metrics["artifact"]
+                        traj["source_sha256"] = step_res.metrics["source_sha256"]
                     if cfg.record_trajectories and env_kind == "large_repo_loop" and env.handover_events:
                         traj["handover_events"] = env.handover_events
                     turn_deltas = compute_env_turn_deltas(

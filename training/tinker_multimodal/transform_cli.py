@@ -1,0 +1,185 @@
+"""Offline compilation and fresh-world observation for native CLI transformations."""
+from __future__ import annotations
+
+import base64
+import hashlib
+import os
+from pathlib import Path, PurePosixPath
+import selectors
+import signal
+import stat
+import subprocess
+import tempfile
+import time
+
+from . import repo_snapshot
+from .repo_artifact import checkout
+
+OUTPUT_LIMIT = 1024 * 1024
+
+
+class VerificationError(ValueError):
+    pass
+
+
+def guest_path(value):
+    p = PurePosixPath(value)
+    if not p.parts or p.is_absolute() or ".." in p.parts or p.as_posix() != value or "\0" in value:
+        raise VerificationError("expected a normalized relative file name")
+    return value
+
+
+def invoke(mounts, argv, *, cwd, stdin=b"", env=None, seconds=5):
+    """Bound CPU, process count, output, address space and per-file size. Kill the group on failure."""
+    # RLIMIT_NPROC is charged to the host UID (including unrelated threads).
+    # Leave room for the namespace and compiler workers relative to actual usage.
+    tasks = 0
+    for status_file in Path("/proc").glob("[0-9]*/status"):
+        try:
+            status = dict(line.split(":", 1) for line in status_file.read_text().splitlines() if ":" in line)
+            if int(status["Uid"].split()[0]) == os.getuid():
+                tasks += int(status["Threads"])
+        except (OSError, KeyError, ValueError):
+            continue
+    cmd = ["prlimit", "--cpu=" + str(seconds + 1), "--as=1073741824", "--fsize=67108864",
+           "--nofile=128", f"--nproc={tasks+1024}", "--", "bwrap", "--unshare-all", "--die-with-parent",
+           "--cap-drop", "ALL", "--clearenv", "--setenv", "PATH", "/usr/bin:/bin",
+           "--setenv", "LANG", "C", "--setenv", "TZ", "UTC", *mounts, "--chdir", cwd]
+    for key, value in (env or {}).items():
+        cmd.extend(["--setenv", key, value])
+    with tempfile.TemporaryFile() as input_file:
+        input_file.write(stdin)
+        input_file.seek(0)
+        start = time.monotonic()
+        with subprocess.Popen([*cmd, "--", *argv], stdin=input_file, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, start_new_session=True,
+                              env={"PATH": "/usr/bin:/bin"}) as process, selectors.DefaultSelector() as streams:
+            buffers = [bytearray(), bytearray()]
+            try:
+                for i, stream in enumerate((process.stdout, process.stderr)):
+                    streams.register(stream, selectors.EVENT_READ, i)
+                while streams.get_map():
+                    remaining = seconds - (time.monotonic() - start)
+                    if remaining <= 0:
+                        raise VerificationError("timeout")
+                    for key, _ in streams.select(remaining):
+                        chunk = os.read(key.fd, 65536)
+                        if chunk:
+                            buffers[key.data].extend(chunk)
+                            if len(buffers[key.data]) > OUTPUT_LIMIT:
+                                raise VerificationError("output_limit")
+                        else:
+                            streams.unregister(key.fileobj)
+                status = process.wait(timeout=max(0.01, seconds - (time.monotonic() - start)))
+            finally:
+                if process.poll() is None:
+                    os.killpg(process.pid, signal.SIGKILL)
+                    process.wait()
+    if status < 0 or buffers[1].startswith((b"bwrap: ", b"prlimit: ")):
+        raise VerificationError(f"runner_or_signal:{status} {bytes(buffers[1][:300])!r}")
+    return status, bytes(buffers[0]), bytes(buffers[1]), time.monotonic() - start
+
+
+def build_native(root, target):
+    """Compile exactly the trusted build recipe. The writable build directory starts empty."""
+    cmd = target["build_cmd"]
+    if not cmd or cmd[0] not in ("/usr/bin/cc", "/usr/bin/c++") or "-static" not in cmd:
+        raise VerificationError("native CLI requires a trusted static C or C++ build recipe")
+    sandbox = ["--ro-bind", "/usr", "/usr", "--ro-bind", "/etc/alternatives", "/etc/alternatives",
+               "--tmpfs", "/tmp", "--dev", "/dev", "--proc", "/proc"]
+    for name in ("bin", "lib", "lib64"):
+        p = Path("/") / name
+        if p.is_symlink():
+            sandbox += ["--symlink", os.readlink(p), str(p)]
+        elif p.exists():
+            sandbox += ["--ro-bind", str(p), str(p)]
+    with tempfile.TemporaryDirectory() as tmp:
+        build = Path(tmp)
+        sandbox += ["--ro-bind", str(root), "/target", "--bind", tmp, "/out"]
+        status, _, stderr, _ = invoke(sandbox, cmd, cwd="/target", seconds=45)
+        if status:
+            raise VerificationError("build_failed:" + stderr.decode(errors="replace")[-2000:])
+        program = build / "program"
+        if not program.exists() or not stat.S_ISREG(program.lstat().st_mode):
+            raise VerificationError("build did not produce /out/program")
+        if program.stat().st_size > 64 * 1024 * 1024:
+            raise VerificationError("binary_size_limit")
+        return program.read_bytes()
+
+
+def observe(case, program, *, runtime=None):
+    """Observe the CLI streams and the complete final fixture tree on this invocation."""
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        world = root / "world"
+        world.mkdir()
+        for name in case.get("directories", []):
+            (world / guest_path(name)).mkdir(parents=True, exist_ok=True)
+        for name, encoded in case.get("files", {}).items():
+            f = world / guest_path(name)
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(base64.b64decode(encoded, validate=True))
+        if runtime is not None:
+            case["initial_world_sha256"] = repo_snapshot.snapshot(world)
+        mounts = ["--bind", str(world), "/world", "--dev", "/dev", "--tmpfs", "/tmp"]
+        if runtime is None:
+            exe = root / "program"
+            exe.write_bytes(program)
+            exe.chmod(0o555)
+            mounts += ["--ro-bind", str(exe), "/program"]
+            cmd = ["/program"]
+        else:
+            # Trusted source-side oracle. Its checkout and runtime mounts appear only in this namespace.
+            mounts += ["--ro-bind", "/usr", "/usr", "--ro-bind", str(program), "/source"]
+            for name in ("bin", "lib", "lib64"):
+                path = Path("/") / name
+                if path.is_symlink():
+                    mounts += ["--symlink", os.readlink(path), str(path)]
+                elif path.exists():
+                    mounts += ["--ro-bind", str(path), str(path)]
+            cmd = runtime
+        if not all(isinstance(s, str) for s in case.get("argv", [])):
+            raise VerificationError("invalid argv")
+        status, stdout, stderr, elapsed = invoke(
+            mounts, [*cmd, *case.get("argv", [])], cwd="/world",
+            stdin=base64.b64decode(case.get("stdin", ""), validate=True), env=case.get("env"))
+        # Special files require a separate declared observer. Never flatten their semantics.
+        for directory, dirs, names in os.walk(world):
+            for name in [*dirs, *names]:
+                mode = (Path(directory) / name).lstat().st_mode
+                if not any(test(mode) for test in (stat.S_ISDIR, stat.S_ISREG, stat.S_ISLNK)):
+                    raise VerificationError("unsupported final filesystem node")
+        observation = {"exit": status, "stdout": base64.b64encode(stdout).decode(),
+                       "stderr": base64.b64encode(stderr).decode(), "world_sha256": repo_snapshot.snapshot(world)}
+        return observation, elapsed
+
+
+def verify(store, handle, cases, *, public_feedback=False):
+    if not cases:
+        raise VerificationError("no independent cases supplied")
+    with checkout(store, handle["artifact_id"]) as (target, root):
+        if target["run_interface"]["kind"] != "cli":
+            raise VerificationError("this runner requires the CLI interface")
+        exe = build_native(root, target)
+    durations = []
+    for index, case in enumerate(cases):
+        actual, elapsed = observe(case, exe)
+        durations.append(elapsed)
+        if actual != case["expected"]:
+            diff = sorted(k for k in actual if actual[k] != case["expected"].get(k))
+            report = {"passed": False, "reason": "semantic_mismatch", "case_index": index, "mismatch": diff}
+            if public_feedback:
+                details = {}
+                for key in diff:
+                    a, b = actual[key], case["expected"][key]
+                    if key in ("stdout", "stderr"):
+                        a, b = base64.b64decode(a), base64.b64decode(b)
+                        pos = next((i for i, pair in enumerate(zip(a, b)) if pair[0] != pair[1]), min(len(a), len(b)))
+                        details[key] = {"first_differing_byte": pos, "actual_bytes": len(a), "expected_bytes": len(b),
+                                        "actual": repr(a[max(0,pos-20):pos+60]), "expected": repr(b[max(0,pos-20):pos+60])}
+                    else:
+                        details[key] = {"actual": a, "expected": b}
+                report["public_diff"] = details
+            return report
+    return {"passed": True, "reason": "ok", "verified_cases": len(cases), "binary_bytes": len(exe),
+            "binary_sha256": hashlib.sha256(exe).hexdigest(), "run_seconds": durations}

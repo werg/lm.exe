@@ -167,6 +167,7 @@ SUITE_SPECS: tuple[SuiteSpec, ...] = (
         "single-turn",
         "Real-OSS Boundary Checkpoints, Formal Verification (Lean4/Dafny4/Z3/Clingo) & Web/DOM Security+UI",
     ),
+    SuiteSpec("wave53", "runs/wave53-repo-transform/dev.jsonl", "interactive", "Upstream CLI repository translations"),
     SuiteSpec("wave41", "runs/wave41-large-repos/eval.jsonl", "interactive", "Large OSS repository repairs"),
     SuiteSpec(
         "wave49",
@@ -193,7 +194,7 @@ SUITE_ORDER: tuple[str, ...] = tuple(s.name for s in SUITE_SPECS)
 DEFAULT_WAVE26_29_SUITES: tuple[str, ...] = tuple(
     s.name
     for s in SUITE_SPECS
-    if s.name not in ("wave30", "wave30b", "wave31", "wave32", "wave34", "wave35", "wave36", "wave37", "wave38", "wave39", "wave41", "wave49", "wave50", "wave51")
+    if s.name not in ("wave30", "wave30b", "wave31", "wave32", "wave34", "wave35", "wave36", "wave37", "wave38", "wave39", "wave41", "wave53", "wave49", "wave50", "wave51")
 )
 
 HYBRID_SUITES: frozenset[str] = frozenset({"wave28b", "wave28c", "wave28e", "wave28f", "wave29c_comp"})
@@ -357,7 +358,7 @@ def normalize_mode(mode: str) -> str:
 
 def should_run_interactive(suite_name: str, row: dict[str, Any], mode: str) -> bool:
     """Decide whether `(suite_name, row)` executes interactively via `create_interactive_env`."""
-    if suite_name == "wave41":
+    if suite_name in ("wave41", "wave53"):
         return True
     if suite_name == "wave29b_inspect" or row.get("schema") == "wave29b-active-inspection/v1":
         return True
@@ -695,6 +696,7 @@ def evaluate_interactive_row(
     enhance_prompts: bool = True,
     allow_state_note: bool = False,
     repo_context: str = "stored",
+    repo_store: Path | None = None,
 ) -> dict[str, Any]:
     """Run one live multi-turn interactive episode via `create_interactive_env`.
 
@@ -723,7 +725,7 @@ def evaluate_interactive_row(
                 row,
                 artifact_dir=Path(td),
                 max_turns=max_turns,
-                repo_context=repo_context,
+                repo_context=repo_context, repo_store=repo_store,
                 obs_role="tool",
             )
             env_ctx = env_obj if hasattr(env_obj, "__enter__") else contextlib.nullcontext(env_obj)
@@ -824,7 +826,8 @@ def evaluate_interactive_row(
         tool_calls=tool_calls,
     )
     if env_kind == "large_repo_loop":
-        for key in ("context_resets", "read_calls", "read_observation_bytes", "candidate_sha256", "read_files", "edited_files"):
+        for key in ("context_resets", "read_calls", "read_observation_bytes", "candidate_sha256", "read_files", "edited_files",
+                    "artifact", "binary_bytes", "binary_sha256", "verified_cases", "run_seconds", "source_sha256"):
             if key in last_metrics:
                 extra[key] = last_metrics[key]
     extra.update(
@@ -1558,7 +1561,7 @@ def evaluate_wave26_29_suite(
 
     run_protocol["runner_sha256"] = _runner_digest()
     run_protocol["platform"] = [platform.system(), platform.release(), platform.machine()]
-    if "wave41" in selected_suites:
+    if {"wave41", "wave53"}.intersection(selected_suites):
         from tinker_multimodal.large_repo_env import repository_toolchain_digests
         run_protocol["toolchain_sha256s"] = repository_toolchain_digests()
     archive_paths = {(row.get("verifier") or {}).get("repo_archive_path") for _, row in tasks}
@@ -1645,7 +1648,7 @@ def evaluate_wave26_29_suite(
                 row=row,
                 gold_smoke=gold_smoke,
                 max_turns=max_turns,
-                repo_context=repo_context,
+                repo_context=repo_context, repo_store=output_dir / "repo-artifacts",
                 renderer=renderer,
                 sampler=sampler,
                 stop_seqs=stop_seqs,

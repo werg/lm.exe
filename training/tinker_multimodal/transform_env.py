@@ -1,0 +1,128 @@
+"""Model-facing source/target workspaces for verified whole-repository transformations."""
+from __future__ import annotations
+
+import copy
+import json
+
+from . import repo_snapshot
+from .large_repo_env import LargeRepoExecLoopEnv, _extract_final_edits_patch, build_compact_repo_tree
+from .repo_artifact import publish
+from .transform_cli import verify
+
+KIND = "repo_transform_cli"
+
+
+def workspace_path(path):
+    if isinstance(path, str) and path.startswith(("src://", "dst://")):
+        return path[:3] + "/" + path[6:]
+    return path
+
+
+class TransformRepoEnv(LargeRepoExecLoopEnv):
+    def __init__(self, row, *, repo_store=None, **kwargs):
+        self.repo_store = repo_store
+        super().__init__(row, **kwargs)
+
+    def _materialize_workspace(self):
+        # The existing loader checks archive paths and links while unpacking the upstream checkout.
+        original = super()._materialize_workspace()
+        root = original.parent / "workspace"
+        root.mkdir()
+        original.rename(root / "src")
+        (root / "dst").mkdir()
+        self.workspace_dir = root
+        self.allowed_edit_paths = ("dst/**",)
+        self.forbid_test_edits = False
+        return root
+
+    def reset(self):
+        super().reset()
+        root = self._require_ws()
+        self.source_digest = repo_snapshot.snapshot(root / "src")
+        self.target_contract = self.verifier["target_contract"]
+        self.store = self.repo_store or (self.artifact_dir or root.parent) / "repo-artifacts"
+        self.public_cases = self.verifier["public_cases"]
+        self.private_cases = self.verifier["private_cases"]
+        if not self.public_cases or not self.private_cases:
+            raise ValueError("transform tasks require both public and private cases")
+        public = []
+        for case in self.public_cases[:4]:
+            expected = case["expected"]
+            files = case.get("files", {})
+            public.append({"argv": case.get("argv", []), "files": sorted(files)[:12],
+                           "file_count": len(files), "exit": expected["exit"],
+                           "stdin_prefix_b64": case.get("stdin", "")[:120],
+                           "stdout_prefix_b64": expected["stdout"][:240],
+                           "stderr_prefix_b64": expected["stderr"][:240]})
+
+        # The trusted author supplies a public task description. Verifier cases and gold candidates
+        # never enter the conversation via metadata or demonstration messages.
+        tree, _ = build_compact_repo_tree(root / "src", max_files=80, max_chars=3600)
+        prompt = (
+            self.row["prompt"] + "\nSource tree, relative to src://\n" + tree +
+            "\nTarget contract " + json.dumps(self.target_contract) +
+            "\nPublic CLI examples (input and output prefixes are base64) " + json.dumps(public) +
+            "\nUse <tool_call> on its own line, then a JSON object with name and arguments, then </tool_call>. "
+            "Read source with repo.read, repo.list and repo.search. Use src:// and dst:// paths. "
+            'Write target files with repo.edit {"edits":[{"file":"dst://main.c","content":"..."}]}. '
+            "repo.run_test builds a fresh checkout and runs public cases. Use context.handover to retain "
+            "progress across windows. Submit a final text response to publish and trigger private verification, "
+            "or submit one final JSON edits object."
+        )
+        self.messages = [{"role": "user", "content": prompt}]
+        self._initial_messages = copy.deepcopy(self.messages)
+        return self.messages
+
+    def _read_one(self, args, budget):
+        return super()._read_one({**args, "path": workspace_path(args.get("path") or args.get("file"))}, budget)
+
+    def _tool_list(self, args):
+        return super()._tool_list({**args, "glob": workspace_path(args.get("glob") or args.get("pattern"))})
+
+    def _tool_search(self, args):
+        return super()._tool_search({**args, "glob": workspace_path(args.get("glob"))})
+
+    def _tool_artifact_slice(self, args):
+        return super()._tool_artifact_slice({**args, "path": workspace_path(args.get("path") or args.get("file"))})
+
+    def _tool_artifact_inspect(self, args):
+        return super()._tool_artifact_inspect({**args, "path": workspace_path(args.get("path") or args.get("file"))})
+
+    def _tool_build_graph(self, args):
+        return super()._tool_build_graph({**args, "manifest": workspace_path(args.get("manifest", "src/build.ninja"))})
+
+    def _normalize_edit_requests(self, args):
+        ops = super()._normalize_edit_requests(args)
+        for op in ops:
+            if "file" in op:
+                op["file"] = workspace_path(op["file"])
+        return ops
+
+    def _grade(self, cases, *, public_feedback=False):
+        root = self._require_ws()
+        if repo_snapshot.snapshot(root / "src") != self.source_digest:
+            return {"passed": False, "reason": "source_changed"}
+        try:
+            handle = publish(root / "dst", self.store, **self.target_contract)
+            result = verify(self.store, handle, cases, public_feedback=public_feedback)
+        except (OSError, ValueError, RuntimeError) as exc:
+            return {"passed": False, "reason": str(exc)[:2400]}
+        return {**result, "artifact": handle, "candidate_sha256": handle["tree_sha256"]}
+
+    def _tool_run_test(self, args):
+        if args:
+            return {"ok": False, "error": "public verification takes no arguments"}
+        result = self._grade(self.public_cases, public_feedback=True)
+        self._last_test = {k: result[k] for k in ("passed", "reason")}
+        return {"ok": True, **result, "score": float(result["passed"])}
+
+    def _run_final_verification(self, assistant_text):
+        patch = _extract_final_edits_patch(assistant_text)
+        if patch is not None:
+            edit = self._apply_edits_atomic({"edits": patch})
+            if not edit["ok"]:
+                return {"passed": False, "score": 0.0, "reason": edit["error"]}
+        # Public success must still hold on the exact artifact submitted for the private cases.
+        result = self._grade([*self.public_cases, *self.private_cases])
+        return {**result, "score": float(result["passed"]), "submitted_final": True,
+                "source_sha256": self.source_digest, **self.navigation_metrics()}

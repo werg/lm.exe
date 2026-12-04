@@ -23,6 +23,7 @@ from .mesh_cad_env import MeshCadEnv
 from .polyglot_exec_loop import POLYGLOT_EXEC_LOOP_KINDS, PolyglotExecLoopEnv
 from .rtl_loop import RtlLoopEnv
 from .solver_loop import SolverLoopEnv
+from .transform_env import KIND as TRANSFORM_KIND, TransformRepoEnv
 from .ui_interaction_env import (
     BROWSER_UI_LOOP_KINDS,
     DESKTOP_UI_LOOP_KINDS,
@@ -104,7 +105,7 @@ def classify_interactive_env(row: dict[str, Any]) -> str | None:
         return "comp_loop"
     if kind in _COMP_SINGLE_TURN_KINDS or row.get("schema") == "wave29c-compositional-workflows/v1":
         return None
-    if kind in LARGE_REPO_EXEC_LOOP_KINDS or row.get("schema") == "lm-exe-large-repo/v1":
+    if kind == TRANSFORM_KIND or kind in LARGE_REPO_EXEC_LOOP_KINDS or row.get("schema") == "lm-exe-large-repo/v1":
         return "large_repo_loop"
     if kind in BROWSER_UI_LOOP_KINDS or row.get("schema") == "lm-exe-browser-ui/v1":
         return "browser_ui_loop"
@@ -139,6 +140,7 @@ def create_interactive_env(
     obs_role: str = "tool",
     file_prefix: str | None = None,
     repo_context: str = "stored",
+    repo_store: Path | None = None,
 ) -> Any:
     """Instantiate the matching live multi-turn environment for `row`."""
     env_kind = classify_interactive_env(row)
@@ -156,6 +158,9 @@ def create_interactive_env(
             file_prefix=file_prefix,
         )
     if env_kind == "large_repo_loop":
+        if (row.get("verifier") or {}).get("kind") == TRANSFORM_KIND:
+            return TransformRepoEnv(row, artifact_dir=artifact_dir, max_turns=max_turns or 8, obs_role=obs_role,
+                                    repo_context=repo_context, repo_store=repo_store)
         return LargeRepoExecLoopEnv(row, artifact_dir=artifact_dir, max_turns=max_turns or 8, obs_role=obs_role, repo_context=repo_context)
     if env_kind == "browser_ui_loop":
         return BrowserUiLoopEnv(
