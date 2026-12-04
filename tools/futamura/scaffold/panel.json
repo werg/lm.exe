@@ -1,0 +1,164 @@
+{
+  "pypackage": {
+    "repository": "https://github.com/audreyfeldroy/cookiecutter-pypackage",
+    "revision": "74e369ce9b18975bde5c572b55a06f505cee877f",
+    "license": "MIT",
+    "groups": {
+      "library": [
+        "src/**",
+        "tests/**",
+        "pyproject.toml"
+      ],
+      "docs": [
+        "docs/**",
+        "zensical.toml",
+        "README.md",
+        "CONTRIBUTING.md"
+      ],
+      "automation": [
+        ".github/workflows/ci.yml",
+        ".github/workflows/publish.yml",
+        ".github/workflows/docs.yml",
+        "justfile"
+      ]
+    },
+    "variants": [
+      {},
+      {
+        "project_name": "Data Observer",
+        "github_username": "maintainers"
+      },
+      {
+        "project_name": "Atlas Tools",
+        "package_name": "atlas-tools",
+        "first_version": "1.5.0"
+      },
+      {
+        "project_name": "Café Library",
+        "project_short_description": "Read, normalize & publish."
+      }
+    ]
+  },
+  "django": {
+    "repository": "https://github.com/cookiecutter/cookiecutter-django",
+    "revision": "c984cc009ceeb8d3b88589ce1a9402f0073e06e4",
+    "license": "BSD-3-Clause",
+    "groups": {
+      "web-entrypoints": [
+        "manage.py",
+        "config/asgi.py",
+        "config/wsgi.py",
+        "config/urls.py",
+        "config/websocket.py",
+        "config/celery_app.py",
+        "config/settings/local.py",
+        "config/settings/test.py"
+      ],
+      "accounts": [
+        "{{cookiecutter.project_slug}}/users/admin.py",
+        "{{cookiecutter.project_slug}}/users/models.py",
+        "{{cookiecutter.project_slug}}/users/views.py",
+        "{{cookiecutter.project_slug}}/users/forms.py",
+        "{{cookiecutter.project_slug}}/users/managers.py",
+        "{{cookiecutter.project_slug}}/users/urls.py",
+        "{{cookiecutter.project_slug}}/users/adapters.py",
+        "{{cookiecutter.project_slug}}/users/apps.py",
+        "{{cookiecutter.project_slug}}/users/context_processors.py"
+      ],
+      "account-api": [
+        "{{cookiecutter.project_slug}}/users/api/**",
+        "config/api.py",
+        "config/api_router.py"
+      ],
+      "docker-local": [
+        "compose/local/**",
+        "docker-compose.local.yml",
+        "docker-compose.docs.yml"
+      ],
+      "docker-production": [
+        "compose/production/django/**",
+        "compose/production/traefik/**",
+        "compose/production/nginx/**",
+        "docker-compose.production.yml",
+        "Procfile",
+        "bin/post_compile"
+      ],
+      "requirements": [
+        "requirements/**"
+      ],
+      "build-config": [
+        "pyproject.toml",
+        "package.json",
+        ".gitignore"
+      ]
+    },
+    "variants": [
+      {},
+      {
+        "project_name": "Public Almanac",
+        "use_docker": "y",
+        "use_celery": "y",
+        "rest_api": "DRF",
+        "ci_tool": "Github"
+      },
+      {
+        "project_name": "Open Ledger",
+        "use_async": "y",
+        "frontend_pipeline": "Webpack",
+        "rest_api": "Django Ninja",
+        "username_type": "email"
+      },
+      {
+        "project_name": "Rail Catalog",
+        "use_heroku": "y",
+        "postgresql_version": "16",
+        "cloud_provider": "GCP",
+        "mail_service": "Other SMTP"
+      }
+    ]
+  },
+  "data-science": {
+    "repository": "https://github.com/khuyentran1401/data-science-template",
+    "revision": "bcdd7737fcf9f4f4ac9b51c70992d071ae00f443",
+    "license": "MIT",
+    "groups": {
+      "pipeline": [
+        "src/**",
+        "config/**",
+        "data/**",
+        "models/**"
+      ],
+      "tooling": [
+        "tests/**",
+        ".github/**",
+        "requirements*.txt",
+        "pyproject.toml",
+        ".pre-commit-config.yaml",
+        ".python-version",
+        ".gitignore"
+      ],
+      "documentation": [
+        "README.md",
+        "docs/**",
+        "notebooks/**"
+      ]
+    },
+    "variants": [
+      {},
+      {
+        "project_name": "Weather Archive",
+        "author_name": "Data Team",
+        "dependency_manager": "poetry"
+      },
+      {
+        "project_name": "Transit Windows",
+        "dependency_manager": "uv"
+      },
+      {
+        "project_name": "Café Survey",
+        "author_name": "Équipe",
+        "compatible_python_versions": ">=3.12"
+      }
+    ]
+  }
+}

@@ -1,0 +1,377 @@
+{
+  "bundle_sha256": "1fadc952fe45ea099ab6d0d301a34640cacafc7d74d6219aa80f66e1cc3729ae",
+  "qualified_native_worlds": 52,
+  "omission_controls_rejected": 52,
+  "course": {
+    "train": {
+      "rows": 50,
+      "apply_rows": 40,
+      "compile_rows": 10,
+      "max_context_tokens": 15152,
+      "compile_rows_within_8192_supervised_tokens": 7
+    },
+    "dev": {
+      "rows": 15,
+      "apply_rows": 12,
+      "compile_rows": 3,
+      "max_context_tokens": 7984,
+      "compile_rows_within_8192_supervised_tokens": 3
+    }
+  },
+  "held_golden_grades": {
+    "data-science/pipeline": {
+      "cases": [
+        {
+          "case": 0,
+          "pass": true,
+          "return_matches": true,
+          "world_differences": []
+        },
+        {
+          "case": 1,
+          "pass": true,
+          "return_matches": true,
+          "world_differences": []
+        },
+        {
+          "case": 2,
+          "pass": true,
+          "return_matches": true,
+          "world_differences": []
+        },
+        {
+          "case": 3,
+          "pass": true,
+          "return_matches": true,
+          "world_differences": []
+        }
+      ],
+      "passed": true
+    },
+    "data-science/tooling": {
+      "cases": [
+        {
+          "case": 0,
+          "pass": true,
+          "return_matches": true,
+          "world_differences": []
+        },
+        {
+          "case": 1,
+          "pass": true,
+          "return_matches": true,
+          "world_differences": []
+        },
+        {
+          "case": 2,
+          "pass": true,
+          "return_matches": true,
+          "world_differences": []
+        },
+        {
+          "case": 3,
+          "pass": true,
+          "return_matches": true,
+          "world_differences": []
+        }
+      ],
+      "passed": true
+    },
+    "data-science/documentation": {
+      "cases": [
+        {
+          "case": 0,
+          "pass": true,
+          "return_matches": true,
+          "world_differences": []
+        },
+        {
+          "case": 1,
+          "pass": true,
+          "return_matches": true,
+          "world_differences": []
+        },
+        {
+          "case": 2,
+          "pass": true,
+          "return_matches": true,
+          "world_differences": []
+        },
+        {
+          "case": 3,
+          "pass": true,
+          "return_matches": true,
+          "world_differences": []
+        }
+      ],
+      "passed": true
+    }
+  },
+  "held_wrong_group_grade": {
+    "cases": [
+      {
+        "case": 0,
+        "pass": false,
+        "return_matches": true,
+        "world_differences": [
+          "project_name/.gitignore",
+          "project_name/.pre-commit-config.yaml",
+          "project_name/.python-version",
+          "project_name/config",
+          "project_name/config/main.yaml",
+          "project_name/config/model",
+          "project_name/config/model/model1.yaml",
+          "project_name/config/model/model2.yaml",
+          "project_name/config/process",
+          "project_name/config/process/process1.yaml",
+          "project_name/config/process/process2.yaml",
+          "project_name/data",
+          "project_name/data/final",
+          "project_name/data/final/.gitkeep",
+          "project_name/data/processed",
+          "project_name/data/processed/.gitkeep",
+          "project_name/data/raw",
+          "project_name/data/raw/.gitkeep",
+          "project_name/models",
+          "project_name/models/.gitkeep",
+          "project_name/pyproject.toml",
+          "project_name/requirements-dev.txt",
+          "project_name/requirements.txt",
+          "project_name/src",
+          "project_name/src/__init__.py",
+          "project_name/src/process.py",
+          "project_name/src/train_model.py",
+          "project_name/src/utils.py",
+          "project_name/tests",
+          "project_name/tests/__init__.py",
+          "project_name/tests/test_process.py",
+          "project_name/tests/test_train_model.py"
+        ]
+      },
+      {
+        "case": 1,
+        "pass": false,
+        "return_matches": true,
+        "world_differences": [
+          "weather_archive/.gitignore",
+          "weather_archive/.pre-commit-config.yaml",
+          "weather_archive/.python-version",
+          "weather_archive/config",
+          "weather_archive/config/main.yaml",
+          "weather_archive/config/model",
+          "weather_archive/config/model/model1.yaml",
+          "weather_archive/config/model/model2.yaml",
+          "weather_archive/config/process",
+          "weather_archive/config/process/process1.yaml",
+          "weather_archive/config/process/process2.yaml",
+          "weather_archive/data",
+          "weather_archive/data/final",
+          "weather_archive/data/final/.gitkeep",
+          "weather_archive/data/processed",
+          "weather_archive/data/processed/.gitkeep",
+          "weather_archive/data/raw",
+          "weather_archive/data/raw/.gitkeep",
+          "weather_archive/models",
+          "weather_archive/models/.gitkeep",
+          "weather_archive/pyproject.toml",
+          "weather_archive/requirements-dev.txt",
+          "weather_archive/requirements.txt",
+          "weather_archive/src",
+          "weather_archive/src/__init__.py",
+          "weather_archive/src/process.py",
+          "weather_archive/src/train_model.py",
+          "weather_archive/src/utils.py",
+          "weather_archive/tests",
+          "weather_archive/tests/__init__.py",
+          "weather_archive/tests/test_process.py",
+          "weather_archive/tests/test_train_model.py"
+        ]
+      },
+      {
+        "case": 2,
+        "pass": false,
+        "return_matches": true,
+        "world_differences": [
+          "transit_windows/.gitignore",
+          "transit_windows/.pre-commit-config.yaml",
+          "transit_windows/.python-version",
+          "transit_windows/config",
+          "transit_windows/config/main.yaml",
+          "transit_windows/config/model",
+          "transit_windows/config/model/model1.yaml",
+          "transit_windows/config/model/model2.yaml",
+          "transit_windows/config/process",
+          "transit_windows/config/process/process1.yaml",
+          "transit_windows/config/process/process2.yaml",
+          "transit_windows/data",
+          "transit_windows/data/final",
+          "transit_windows/data/final/.gitkeep",
+          "transit_windows/data/processed",
+          "transit_windows/data/processed/.gitkeep",
+          "transit_windows/data/raw",
+          "transit_windows/data/raw/.gitkeep",
+          "transit_windows/models",
+          "transit_windows/models/.gitkeep",
+          "transit_windows/pyproject.toml",
+          "transit_windows/requirements-dev.txt",
+          "transit_windows/requirements.txt",
+          "transit_windows/src",
+          "transit_windows/src/__init__.py",
+          "transit_windows/src/process.py",
+          "transit_windows/src/train_model.py",
+          "transit_windows/src/utils.py",
+          "transit_windows/tests",
+          "transit_windows/tests/__init__.py",
+          "transit_windows/tests/test_process.py",
+          "transit_windows/tests/test_train_model.py"
+        ]
+      },
+      {
+        "case": 3,
+        "pass": false,
+        "return_matches": true,
+        "world_differences": [
+          "caf\u00e9_survey/.gitignore",
+          "caf\u00e9_survey/.pre-commit-config.yaml",
+          "caf\u00e9_survey/.python-version",
+          "caf\u00e9_survey/config",
+          "caf\u00e9_survey/config/main.yaml",
+          "caf\u00e9_survey/config/model",
+          "caf\u00e9_survey/config/model/model1.yaml",
+          "caf\u00e9_survey/config/model/model2.yaml",
+          "caf\u00e9_survey/config/process",
+          "caf\u00e9_survey/config/process/process1.yaml",
+          "caf\u00e9_survey/config/process/process2.yaml",
+          "caf\u00e9_survey/data",
+          "caf\u00e9_survey/data/final",
+          "caf\u00e9_survey/data/final/.gitkeep",
+          "caf\u00e9_survey/data/processed",
+          "caf\u00e9_survey/data/processed/.gitkeep",
+          "caf\u00e9_survey/data/raw",
+          "caf\u00e9_survey/data/raw/.gitkeep",
+          "caf\u00e9_survey/models",
+          "caf\u00e9_survey/models/.gitkeep",
+          "caf\u00e9_survey/pyproject.toml",
+          "caf\u00e9_survey/requirements-dev.txt",
+          "caf\u00e9_survey/requirements.txt",
+          "caf\u00e9_survey/src",
+          "caf\u00e9_survey/src/__init__.py",
+          "caf\u00e9_survey/src/process.py",
+          "caf\u00e9_survey/src/train_model.py",
+          "caf\u00e9_survey/src/utils.py",
+          "caf\u00e9_survey/tests",
+          "caf\u00e9_survey/tests/__init__.py",
+          "caf\u00e9_survey/tests/test_process.py",
+          "caf\u00e9_survey/tests/test_train_model.py"
+        ]
+      }
+    ],
+    "passed": false
+  },
+  "measurements": [
+    {
+      "group": "pypackage/library",
+      "static_source_bytes": 4016,
+      "residual_bytes": 18160,
+      "specialization_ns": 29881983,
+      "native_median_ns": 31948127.0,
+      "target_median_ns": 9306391.5
+    },
+    {
+      "group": "pypackage/docs",
+      "static_source_bytes": 9567,
+      "residual_bytes": 24454,
+      "specialization_ns": 22887923,
+      "native_median_ns": 34173014.5,
+      "target_median_ns": 8868686.0
+    },
+    {
+      "group": "pypackage/automation",
+      "static_source_bytes": 9438,
+      "residual_bytes": 13830,
+      "specialization_ns": 24900475,
+      "native_median_ns": 19843567.5,
+      "target_median_ns": 7042576.0
+    },
+    {
+      "group": "django/web-entrypoints",
+      "static_source_bytes": 15389,
+      "residual_bytes": 26497,
+      "specialization_ns": 66343614,
+      "native_median_ns": 183095123.0,
+      "target_median_ns": 13053559.5
+    },
+    {
+      "group": "django/accounts",
+      "static_source_bytes": 11754,
+      "residual_bytes": 30029,
+      "specialization_ns": 38343502,
+      "native_median_ns": 74298901.0,
+      "target_median_ns": 19207341.5
+    },
+    {
+      "group": "django/account-api",
+      "static_source_bytes": 5919,
+      "residual_bytes": 19443,
+      "specialization_ns": 64095549,
+      "native_median_ns": 150151732.5,
+      "target_median_ns": 38250002.0
+    },
+    {
+      "group": "django/docker-local",
+      "static_source_bytes": 10637,
+      "residual_bytes": 21898,
+      "specialization_ns": 57509154,
+      "native_median_ns": 463752872.5,
+      "target_median_ns": 101009220.0
+    },
+    {
+      "group": "django/docker-production",
+      "static_source_bytes": 12623,
+      "residual_bytes": 26062,
+      "specialization_ns": 53563266,
+      "native_median_ns": 454419227.5,
+      "target_median_ns": 109827150.0
+    },
+    {
+      "group": "django/requirements",
+      "static_source_bytes": 6832,
+      "residual_bytes": 14467,
+      "specialization_ns": 90947965,
+      "native_median_ns": 79871633.0,
+      "target_median_ns": 75616433.0
+    },
+    {
+      "group": "django/build-config",
+      "static_source_bytes": 10229,
+      "residual_bytes": 16973,
+      "specialization_ns": 33264965,
+      "native_median_ns": 215191880.5,
+      "target_median_ns": 14237054.0
+    },
+    {
+      "group": "data-science/pipeline",
+      "static_source_bytes": 1593,
+      "residual_bytes": 3255,
+      "specialization_ns": 5631155,
+      "native_median_ns": 244857260.5,
+      "target_median_ns": 12304240.0
+    },
+    {
+      "group": "data-science/tooling",
+      "static_source_bytes": 4076,
+      "residual_bytes": 8724,
+      "specialization_ns": 22765769,
+      "native_median_ns": 37293160.5,
+      "target_median_ns": 8505474.5
+    },
+    {
+      "group": "data-science/documentation",
+      "static_source_bytes": 9450,
+      "residual_bytes": 14127,
+      "specialization_ns": 16710467,
+      "native_median_ns": 39444919.0,
+      "target_median_ns": 6274213.5
+    }
+  ]
+}
