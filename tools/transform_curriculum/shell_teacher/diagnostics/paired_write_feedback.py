@@ -38,6 +38,15 @@ def load_arm(root, arm):
     return campaign, manifest, frozen, planned, report
 
 
+def last_tree_public_failure(receipt):
+    reason = receipt["public_failure"]
+    if "must contain the exact bytes of src://" in reason:
+        return "required_source_copy"
+    if reason == "entry must identify a file in the submitted tree":
+        return "missing_entrypoint"
+    return reason.partition(":")[0] if reason.startswith(("build_failed:", "semantic_mismatch")) else "other"
+
+
 def observe(campaign, manifest, job, report):
     key, task, cap = (job[name] for name in ("key", "task", "cap"))
     session = campaign / "sessions" / key
@@ -61,7 +70,12 @@ def observe(campaign, manifest, job, report):
     result["guide_sha256"] = protocol["guide_sha256"]
     spent = 0
     state_path = session / "state.json"
-    events = read(state_path)["events"] if state_path.exists() else []
+    events = []
+    if state_path.exists():
+        state = read(state_path)
+        result["initial_tree_sha256"] = state["initial"]
+        result["source_tree_sha256"] = state["source"]
+        events = state["events"]
     for i, issued in enumerate(sorted(session.glob("model-*.issued.json"))):
         if issued.name != f"model-{i:02d}.issued.json":
             raise ValueError(f"{task}: gap in remote reservations")
@@ -96,15 +110,28 @@ def observe(campaign, manifest, job, report):
         spent += response["tokens"]
         result["calls"] += 1
     result["generated"] = spent
+    result["writes"] = sum(e["kind"] == "shell" and e["before"] != e["after"] for e in events)
+    result["public_passes"] = sum(e.get("public", {}).get("passed", False) for e in events)
     if spent + result["unresolved_reserved_tokens"] > cap:
         raise ValueError(f"{task}: unresolved reservations exceed the task cap")
-    result["sampling_finished"] = (session / "teacher-result.json").is_file()
+    result_path = session / "teacher-result.json"
+    result["sampling_finished"] = result_path.is_file()
+    if result["sampling_finished"]:
+        saved = read(result_path)
+        if saved["tokens_used"] == cap:
+            result["reached_generated_cap"] = True
+        if len(saved["actions"]) == TURNS:
+            result["reached_turn_cap"] = True
+        if events:
+            result["last_tree_sha256"] = events[-1]["after"]
     receipt = next((r for r in report.get("tasks_observed", []) if r["task"] == task), None)
     if receipt is not None:
         if (receipt["replayed_prompt_count"] != result["calls"] or receipt["generated"] != spent
-                or receipt["result_sha256"] != digest(session / "teacher-result.json")):
+                or receipt["result_sha256"] != digest(result_path)):
             raise ValueError(f"{task}: export differs from the saved sampling result")
         result["receipt"] = {k: v for k, v in receipt.items() if k not in ("mismatch", "detail", "public_failure")}
+        if receipt["reason"] == "last_tree_failed_public":
+            result["last_tree_public_failure"] = last_tree_public_failure(receipt)
     elif task in report.get("unreconciled_tasks", {}):
         result["audit_error"] = True
     return result
@@ -126,9 +153,9 @@ def summarize(root):
         for arm, job in zip(ARMS, (left, right), strict=True):
             campaign, manifest, _, _, report = arms[arm]
             pair[arm] = observe(campaign, manifest, job, report)
-        row_hashes = {pair[arm]["row_sha256"] for arm in ARMS if "row_sha256" in pair[arm]}
-        if len(row_hashes) > 1:
-            raise ValueError(f'{pair["task"]}: mismatched sampled rows')
+        for field in ("row_sha256", "initial_tree_sha256", "source_tree_sha256"):
+            if len({pair[arm][field] for arm in ARMS if field in pair[arm]}) > 1:
+                raise ValueError(f'{pair["task"]}: mismatched {field}')
         pairs.append(pair)
     summary = {}
     for arm in ARMS:
@@ -143,12 +170,18 @@ def summarize(root):
                for name in ("generated", "calls", "unresolved_calls", "unresolved_reserved_tokens")},
             "sampling_finished": sum(a.get("sampling_finished", False) for a in attempts),
             "replayed_prompts": sum(r["replayed_prompt_count"] for r in receipts),
-            "tasks_with_writes": sum("first_write" in a for a in attempts),
+            "prompt_tokens": sum(r["prompt_tokens"] for r in receipts),
+            "tasks_with_writes": sum(bool(a.get("writes")) for a in attempts),
+            "writes": sum(a.get("writes", 0) for a in attempts),
             "tasks_with_public_feedback": sum("first_public_verdict" in a for a in attempts),
+            "public_passes": sum(a.get("public_passes", 0) for a in attempts),
             "teacher_submissions": sum(r["teacher_submitted"] for r in receipts),
             "automatic_public_checks": sum(r["automatic_public_checks"] for r in receipts),
             "explicit_public_checks": sum(r["actions"].get("public", 0) for r in receipts),
             "adjudication": dict(counts),
+            "last_tree_public_failures": dict(Counter(a["last_tree_public_failure"] for a in attempts
+                                                       if "last_tree_public_failure" in a)),
+            "independently_verified_tasks": counts["passed"],
             "verified_views": sum(r["verified_views"] for r in receipts),
             "export_sha256": report.get("exports", {}).get("teacher"),
         }

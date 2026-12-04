@@ -56,3 +56,16 @@ done
 ```
 
 The matched report binds both frozen plans and counts recorded generation even for unfinished jobs. Unresolved reservations are reported separately from observed responses. First-write and first-verdict measurements include the turn, tokens already spent when the turn began and repair tokens available after the turn.
+
+| Observed outcome | Manual | Automatic |
+| --- | ---: | ---: |
+| Completed sampling tasks | 8 | 8 |
+| Calls replayed offline | 176 | 182 |
+| Generated tokens | 51,504 | 49,946 |
+| Prompt tokens | 2,628,616 | 2,735,905 |
+| Changing writes | 9 across 6 tasks | 19 across 5 tasks |
+| Teacher-visible public checks | 0 | 19 |
+| Teacher submissions | 0 | 0 |
+| Independently verified final trees | 0 | 0 |
+
+Every changed final tree failed its independent native public check, leaving zero trees eligible for concealed grading and zero verified training views. The six changed manual trees failed on two missing entry points, two builds, one missing upstream notice and one semantic mismatch. The five changed automatic trees failed on three missing entry points, one build and one semantic mismatch. Every teacher-visible public check failed. The trial used 101,450 generated tokens against its 128,000-token allocation, and all 358 calls were reconciled. [Matched per-task receipts](paired-write-feedback-observed.json)
