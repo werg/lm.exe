@@ -1,5 +1,5 @@
 {
-  "policy_sha256": "d74c97c3443b78b2dcc000002449eab1b81bd7447daa28851bfabb98739478bd",
+  "policy_sha256": "9cb07ccb7f5e1b90f51ac829a959f395401f4567ad2ac23e11e3693328eb2c43",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
@@ -143,6 +143,23 @@
         }
       ],
       "likelihood_rl_sources": [
+        {
+          "path": "runs/shell-write-feedback-check/inkling-shell-repair/train.jsonl",
+          "sha256": "e4ce706b97202d62b1c0e356da45661615a44577b42845b654c82cf9248bed28",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/shell-write-feedback-check/qualified-sol/train.jsonl",
+          "sha256": "435dd2332bc2486c2ed165b7621a0b42bf7a44b9e5aaa7f9cfb51d8c5941567b",
+          "required": true,
+          "dedup_group": "shell-writing-view",
+          "dedup_fields": [
+            "task_id",
+            "artifact_id"
+          ],
+          "name": "stage5_transpile"
+        },
         {
           "path": "runs/shell-write-feedback-check/blind-teacher/train.jsonl",
           "sha256": "edc7c4b88a8b0293081bcdfe4db2dd724a84f06f29cdbb10812ffea081324a6b",
@@ -686,7 +703,7 @@
         },
         {
           "path": "runs/guest-encoder-worlds/teacher.jsonl",
-          "sha256": "35315e485074043bfeba98d39e16431e7ec9aad21a5a85e8cba591031c7bb4b9",
+          "sha256": "7fba46fb5353c3dd9fcf26ee5df37d7b5a01eeb9db8ee48f02bd8846cde7b611",
           "required": true,
           "name": "stage5_interpreter"
         },

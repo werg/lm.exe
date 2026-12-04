@@ -7924,11 +7924,11 @@
     "transpile": {
       "likelihood_rl_sources": {
         "distinct_dedup_identities": {
-          "shell-writing-view": 2
+          "shell-writing-view": 9
         },
-        "rows": 155,
+        "rows": 163,
         "seed": 31,
-        "selection_sha256": "8dfc2f52fdb89a10b67996534898ea9d8a03e711f4883e49bfbe53d497424a04",
+        "selection_sha256": "8f6a56413a9555d8f747d819d34dd0248928ebc803f6c1adb2cb81ccb8600196",
         "source_composition": {
           "bulk-ports/curriculum/bounded-reference-train.jsonl": {
             "complexity": {
@@ -8612,6 +8612,91 @@
               "inline": 1
             }
           },
+          "shell-write-feedback-check/inkling-shell-repair/train.jsonl": {
+            "complexity": {
+              "extra_large": 1
+            },
+            "domain": {
+              "unknown": 1
+            },
+            "family": {
+              "Starcounter-Jack/JSON-Patch": 1
+            },
+            "feature": {
+              "verified_blind_ordinary_shell_repair_projection": 1
+            },
+            "form": {
+              "unknown": 1
+            },
+            "language": {
+              "go": 1
+            },
+            "operation": {
+              "unknown": 1
+            },
+            "pinned_repo": {
+              "evanphx/json-patch": 1,
+              "starcounter-jack/json-patch": 1
+            },
+            "track": {
+              "unknown": 1
+            },
+            "workspace_scale": {
+              "inline": 1
+            }
+          },
+          "shell-write-feedback-check/qualified-sol/train.jsonl": {
+            "complexity": {
+              "extra_large": 7
+            },
+            "domain": {
+              "unknown": 7
+            },
+            "family": {
+              "ThomasDickey/mawk-snapshots": 1,
+              "https://github.com/janl/mustache.js": 1,
+              "https://github.com/mustache/mustache": 1,
+              "https://github.com/twitter/hogan.js": 1,
+              "hukkin/tomli": 1,
+              "madler/zlib": 1,
+              "tenderlove/hana": 1
+            },
+            "feature": {
+              "verified_shell_effect_projection": 7
+            },
+            "form": {
+              "unknown": 7
+            },
+            "language": {
+              "c": 1,
+              "go": 3,
+              "javascript": 1,
+              "python": 1,
+              "ruby": 1
+            },
+            "operation": {
+              "unknown": 7
+            },
+            "pinned_repo": {
+              "burntsushi/toml": 1,
+              "evanphx/json-patch": 1,
+              "hukkin/tomli": 1,
+              "janl/mustache.js": 1,
+              "madler/zlib": 1,
+              "mustache/mustache": 2,
+              "mustache/spec": 3,
+              "noahmorrison/chevron": 1,
+              "tenderlove/hana": 1,
+              "thomasdickey/mawk-snapshots": 1,
+              "twitter/hogan.js": 2
+            },
+            "track": {
+              "unknown": 7
+            },
+            "workspace_scale": {
+              "inline": 7
+            }
+          },
           "sqlite-diffable-ports/release/teacher.jsonl": {
             "complexity": {
               "extra_large": 2
@@ -8787,6 +8872,8 @@
           "shell-paged-native-release/train.jsonl": 2,
           "shell-teacher-csv/train.jsonl": 1,
           "shell-write-feedback-check/blind-teacher/train.jsonl": 1,
+          "shell-write-feedback-check/inkling-shell-repair/train.jsonl": 1,
+          "shell-write-feedback-check/qualified-sol/train.jsonl": 7,
           "sqlite-diffable-ports/release/teacher.jsonl": 2,
           "whole-package-ports/base58/teacher.jsonl": 6,
           "whole-package-ports/jmespath/teacher.jsonl": 12,
@@ -9780,9 +9867,13 @@
     }
   },
   "digest_verified_reuse": {
-    "commit": "64e8c43",
+    "commit": "40be6c1",
     "native_course_delta": [
-      "shell-write-feedback-check/blind-teacher/train.jsonl"
+      "shell-write-feedback-check/inkling-shell-repair/train.jsonl",
+      "shell-write-feedback-check/qualified-sol/train.jsonl"
+    ],
+    "revalidated_sources": [
+      "guest-encoder-worlds/teacher.jsonl"
     ],
     "sources": 175
   },
@@ -9797,14 +9888,14 @@
     "protected_edit_files_absent": 86
   },
   "model_renderer": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
-  "policy_sha256": "d74c97c3443b78b2dcc000002449eab1b81bd7447daa28851bfabb98739478bd",
+  "policy_sha256": "9cb07ccb7f5e1b90f51ac829a959f395401f4567ad2ac23e11e3693328eb2c43",
   "rows_per_specialist": {
     "interpreter": 23601,
     "pseudo": 8529,
     "specialize": 4585,
-    "transpile": 344
+    "transpile": 359
   },
-  "sampled_rows": 4503,
+  "sampled_rows": 4511,
   "scope": "Training data admission and local loader checks. Does not assess promotion or learning.",
   "sources": {
     "augeas-workloads/train.jsonl": {
@@ -10438,11 +10529,12 @@
     },
     "guest-encoder-worlds/teacher.jsonl": {
       "inventory": "native-generated-guest-interpreter-worlds",
+      "masked_prefix_actions": 6,
       "maximum_rendered_tokens": 24463,
       "pool": "likelihood_rl_sources",
       "rows": 3,
       "sampled_rows": 3,
-      "sha256": "35315e485074043bfeba98d39e16431e7ec9aad21a5a85e8cba591031c7bb4b9",
+      "sha256": "7fba46fb5353c3dd9fcf26ee5df37d7b5a01eeb9db8ee48f02bd8846cde7b611",
       "specialist": "interpreter",
       "upstream": [
         "catseye/alpaca",
@@ -12124,6 +12216,45 @@
         "starcounter-jack/json-patch"
       ]
     },
+    "shell-write-feedback-check/inkling-shell-repair/train.jsonl": {
+      "inventory": "inkling-shell-repair",
+      "maximum_privileged_tokens": 24453,
+      "maximum_rendered_tokens": 24363,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 2,
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "e4ce706b97202d62b1c0e356da45661615a44577b42845b654c82cf9248bed28",
+      "specialist": "transpile",
+      "upstream": [
+        "evanphx/json-patch",
+        "starcounter-jack/json-patch"
+      ]
+    },
+    "shell-write-feedback-check/qualified-sol/train.jsonl": {
+      "inventory": "verified-sol-ordinary-shell-ports",
+      "maximum_privileged_tokens": 29547,
+      "maximum_rendered_tokens": 29435,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 28,
+      "rows": 14,
+      "sampled_rows": 7,
+      "sha256": "435dd2332bc2486c2ed165b7621a0b42bf7a44b9e5aaa7f9cfb51d8c5941567b",
+      "specialist": "transpile",
+      "upstream": [
+        "burntsushi/toml",
+        "evanphx/json-patch",
+        "hukkin/tomli",
+        "janl/mustache.js",
+        "madler/zlib",
+        "mustache/mustache",
+        "mustache/spec",
+        "noahmorrison/chevron",
+        "tenderlove/hana",
+        "thomasdickey/mawk-snapshots",
+        "twitter/hogan.js"
+      ]
+    },
     "sql-logic-collection/train.jsonl": {
       "inventory": "sql-source-execution",
       "maximum_rendered_tokens": 6904,
@@ -12586,5 +12717,5 @@
       ]
     }
   },
-  "total_rows": 37059
+  "total_rows": 37074
 }

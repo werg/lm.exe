@@ -1,8 +1,8 @@
 {
-  "bundle_id": "sha256:df5819c7e612c06c13eadadb68b888b147846c50e228f64edf057c2b5f16f0ef",
+  "bundle_id": "sha256:67eeef2b441fa5ff121f4d506748f3604bb50451335e52a8c5adf674685e4d2f",
   "clean_restore": {
-    "files": 961,
-    "new_files": 961,
+    "files": 965,
+    "new_files": 965,
     "notice_pins": 287,
     "preserved_files": 0
   },
@@ -865,6 +865,18 @@
       "materialized": 0,
       "pool": "likelihood_rl_sources",
       "sampled_rows": 1
+    },
+    "shell-write-feedback-check/inkling-shell-repair/train.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
+    },
+    "shell-write-feedback-check/qualified-sol/train.jsonl": {
+      "loaded": 14,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 7
     },
     "sql-logic-collection/train.jsonl": {
       "loaded": 228,
