@@ -1,0 +1,11 @@
+import fs from 'node:fs';
+import path from 'node:path';
+LOAD_ENGINE
+
+for (const job of JSON.parse(fs.readFileSync(0,'utf8'))) {
+  const template = fs.readFileSync(job.template,'utf8');
+  const data = JSON.parse(fs.readFileSync(job.context,'utf8'));
+  const partials = Object.fromEntries(Object.entries(job.partials).map(([k,p])=>[k,fs.readFileSync(p,'utf8')]));
+  fs.mkdirSync(path.dirname(job.output),{recursive:true});
+  fs.writeFileSync(job.output, render(template, data, partials));
+}

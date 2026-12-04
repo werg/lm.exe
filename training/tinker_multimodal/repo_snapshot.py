@@ -38,7 +38,7 @@ def load_json(store: Path, key: str):
     return json.loads(raw)
 
 
-def snapshot(root: Path, store: Path | None = None, *, semantic_digests=None) -> str:
+def snapshot(root: Path, store: Path | None = None, *, semantic_digests=None, manifest_out=None) -> str:
     if store and semantic_digests:
         raise ValueError("restorable snapshots require exact file bytes")
     manifest = []
@@ -81,7 +81,13 @@ def snapshot(root: Path, store: Path | None = None, *, semantic_digests=None) ->
                     raise ValueError(f"cannot checkpoint live special file: {rel}")
                 kind, value = "special", None
             manifest.append([rel, mode, kind, value])
-    return store_json(store, manifest) if store else hashlib.sha256(_bytes(manifest)).hexdigest()
+    if manifest_out is not None:
+        manifest_out.extend(manifest)
+    return store_json(store, manifest) if store else manifest_digest(manifest)
+
+
+def manifest_digest(manifest):
+    return hashlib.sha256(_bytes(manifest)).hexdigest()
 
 
 def restore(root: Path, store: Path, key: str) -> None:

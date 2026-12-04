@@ -1,0 +1,13 @@
+"""Filesystem batch adapter shared by two pinned Python template engines."""
+import json
+from pathlib import Path
+import sys
+LOAD_ENGINE
+
+for job in json.load(sys.stdin):
+    template = Path(job["template"]).read_text()
+    context = json.loads(Path(job["context"]).read_bytes())
+    partials = {name: Path(path).read_text() for name, path in job["partials"].items()}
+    output = Path(job["output"])
+    output.parent.mkdir(exist_ok=True, parents=True)
+    output.write_text(render(template, context, partials))

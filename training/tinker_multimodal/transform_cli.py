@@ -142,10 +142,10 @@ def build_native(root, target):
         return program.read_bytes()
 
 
-def final_world_digest(world, case):
+def final_world_digest(world, case, *, manifest_out=None):
     databases = case.get("sqlite_databases", [])
     if not databases:
-        return repo_snapshot.snapshot(world)
+        return repo_snapshot.snapshot(world, manifest_out=manifest_out)
     if not isinstance(databases, list) or not all(isinstance(name, str) for name in databases):
         raise VerificationError("invalid SQLite observation paths")
     names = []
@@ -179,10 +179,10 @@ def final_world_digest(world, case):
                 if path.resolve() != path or not path.is_file() or path.stat().st_nlink != 1:
                     raise VerificationError("invalid SQLite sidecar")
                 semantic[rel] = "sqlite-sidecar:" + suffix
-    return repo_snapshot.snapshot(world, semantic_digests=semantic)
+    return repo_snapshot.snapshot(world, semantic_digests=semantic, manifest_out=manifest_out)
 
 
-def observe(case, program, *, runtime=None, cpu=None):
+def observe(case, program, *, runtime=None, cpu=None, manifest_out=None):
     """Observe the CLI streams and the complete final fixture tree on this invocation."""
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -229,7 +229,7 @@ def observe(case, program, *, runtime=None, cpu=None):
                 if not any(test(mode) for test in (stat.S_ISDIR, stat.S_ISREG, stat.S_ISLNK)):
                     raise VerificationError("unsupported final filesystem node")
         observation = {"exit": status, "stdout": base64.b64encode(stdout).decode(),
-                       "stderr": base64.b64encode(stderr).decode(), "world_sha256": final_world_digest(world, case)}
+                       "stderr": base64.b64encode(stderr).decode(), "world_sha256": final_world_digest(world, case, manifest_out=manifest_out)}
         return observation, elapsed
 
 
@@ -271,10 +271,30 @@ def verify(store, handle, cases, *, public_feedback=False, performance=None):
         return verify_cases(candidate, cases, public_feedback, performance, identity)
 
 
+def public_world_difference(actual, expected):
+    by_path = [{entry[0]: entry[1:] for entry in manifest} for manifest in (actual, expected)]
+    observed, reference = by_path
+    changes = []
+    for path in sorted(observed.keys() | reference.keys()):
+        if observed.get(path) == reference.get(path):
+            continue
+        def describe(entry):
+            if entry is None:
+                return None
+            mode, kind, value = entry
+            return {"kind": kind, "mode": oct(stat.S_IMODE(mode)), "value": str(value)[:96] if value is not None else None}
+        changes.append({"path": path[:240], "actual": describe(observed.get(path)), "expected": describe(reference.get(path))})
+        if len(changes) == 4:
+            break
+    return changes
+
+
 def verify_cases(candidate, cases, public_feedback, performance, identity):
     durations = []
     for index, case in enumerate(cases):
-        actual, elapsed = observe(case, candidate)
+        reference = case.get("public_world_manifest") if public_feedback else None
+        actual_manifest = [] if reference is not None else None
+        actual, elapsed = observe(case, candidate, manifest_out=actual_manifest)
         durations.append(elapsed)
         diff = mismatches(case, actual)
         if diff:
@@ -294,6 +314,9 @@ def verify_cases(candidate, cases, public_feedback, performance, identity):
                                         "actual": repr(a[max(0,pos-20):pos+60]), "expected": repr(b[max(0,pos-20):pos+60])}
                     else:
                         details[key] = {"actual": a, "expected": b}
+                if ("world_sha256" in diff and reference is not None
+                        and repo_snapshot.manifest_digest(reference) == case["expected"]["world_sha256"]):
+                    details["world_sha256"]["paths"] = public_world_difference(actual_manifest, reference)
                 report["public_diff"] = details
             return report
     result = {"passed": True, "reason": "ok", "verified_cases": len(cases), **identity, "run_seconds": durations}

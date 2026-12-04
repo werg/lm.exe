@@ -1,0 +1,38 @@
+{
+  "chevron": {
+    "language": "python",
+    "license": "MIT",
+    "repo": "https://github.com/noahmorrison/chevron",
+    "revision": "5e1c12827b7fc3db30cb3b24cae9a7ee3092822b"
+  },
+  "hogan.js": {
+    "language": "javascript",
+    "license": "Apache-2.0",
+    "repo": "https://github.com/twitter/hogan.js",
+    "revision": "c91c0234e0f7418d27d5ccb4698e54360f15809b"
+  },
+  "mustache-ruby": {
+    "language": "ruby",
+    "license": "MIT",
+    "repo": "https://github.com/mustache/mustache",
+    "revision": "b015f866942a6eb45ce4d34009f2ba6ff16ce4c1"
+  },
+  "mustache.js": {
+    "language": "javascript",
+    "license": "MIT",
+    "repo": "https://github.com/janl/mustache.js",
+    "revision": "972fd2b27a036888acfcb60d6119317744fac7ee"
+  },
+  "pystache": {
+    "language": "python",
+    "license": "MIT",
+    "repo": "https://github.com/PennyDreadfulMTG/pystache",
+    "revision": "531a0ecea00a696423175ef46c319b29408dc3e2"
+  },
+  "spec": {
+    "language": "templates",
+    "license": "MIT",
+    "repo": "https://github.com/mustache/spec",
+    "revision": "e8ec001db7f594521e773c34866aca2b5d6b0037"
+  }
+}

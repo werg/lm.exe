@@ -199,3 +199,31 @@ class TransformContract(unittest.TestCase):
                 self.assertEqual((target / "images/ref").read_bytes(), b"\xff\x00")
                 self.assertEqual((resumed.workspace_dir / "src/asset").read_bytes(), b"\xff\x00")
                 self.assertFalse((target / "obsolete").exists())
+
+
+def test_public_cli_world_feedback_is_path_specific_and_private_results_are_opaque(tmp_path):
+    from tinker_multimodal import repo_snapshot, transform_cli, transform_script
+
+    target = tmp_path / "target"
+    target.mkdir()
+    (target / "main.py").write_text("open('report', 'w').write('different')\n")
+    expected = tmp_path / "expected"
+    expected.mkdir()
+    (expected / "report").write_text("native")
+    (expected / "report").chmod(0o600)
+    (expected / "missing").write_text("private fixture data")
+    manifest = []
+    case = {"expected": {"exit": 0, "stdout": "", "stderr": "",
+                         "world_sha256": repo_snapshot.snapshot(expected, manifest_out=manifest)},
+            "public_world_manifest": manifest}
+    candidate = transform_script.prepare(target, {"language": "python", "entry": "main.py", "build_cmd": []})
+    public = transform_cli.verify_cases(candidate, [case], True, None, {})
+    paths = {change["path"]: change for change in public["public_diff"]["world_sha256"]["paths"]}
+    assert paths["missing"]["actual"] is None
+    assert paths["report"]["expected"]["mode"] == "0o600"
+    assert paths["report"]["expected"]["value"] != paths["report"]["actual"]["value"]
+    private = transform_cli.verify_cases(candidate, [case], False, None, {})
+    assert private == {"passed": False, "reason": "semantic_mismatch", "case_index": 0, "mismatch": ["world_sha256"]}
+    case["public_world_manifest"] = []
+    public = transform_cli.verify_cases(candidate, [case], True, None, {})
+    assert "paths" not in public["public_diff"]["world_sha256"]
