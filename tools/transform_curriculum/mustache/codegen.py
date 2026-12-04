@@ -7,6 +7,7 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import urllib.request
 from zipfile import ZipFile
 
 
@@ -39,8 +40,28 @@ def sha(data):
 
 
 def verify_pin(path, expected):
-    if sha(path.read_bytes()) != expected:
-        raise ValueError(f"Digest mismatch for {path}")
+    with path.open("rb") as fp:
+        if hashlib.file_digest(fp, "sha256").hexdigest() != expected:
+            raise ValueError(f"Digest mismatch for {path}")
+
+
+def prepare_inputs(cache):
+    cache.mkdir(parents=True, exist_ok=True)
+    inputs = {"generator.jar": (GENERATOR_URL, GENERATOR_SHA)}
+    for name, digest in SCHEMAS.items():
+        url = f"https://raw.githubusercontent.com/open-meteo/open-meteo/{SCHEMA_REVISION}/openapi/{name}"
+        inputs[name] = url, digest
+    for name, (url, digest) in inputs.items():
+        dest = cache / name
+        if dest.exists():
+            verify_pin(dest, digest)
+            continue
+        with tempfile.TemporaryDirectory(dir=cache) as staging:
+            pending = Path(staging) / name
+            with urllib.request.urlopen(url, timeout=45) as response, pending.open("wb") as out:
+                shutil.copyfileobj(response, out)
+            verify_pin(pending, digest)
+            pending.replace(dest)
 
 
 def tree(root):
@@ -110,9 +131,7 @@ def main():
     args = parser.parse_args()
     cache = args.cache.resolve()
     jar = cache / "generator.jar"
-    verify_pin(jar, GENERATOR_SHA)
-    for name, digest in SCHEMAS.items():
-        verify_pin(cache / name, digest)
+    prepare_inputs(cache)
     result = {
         "scope": "held native downstream equivalence of JAR resources supplied as a filesystem template directory",
         "generator": {"version": GENERATOR_VERSION, "sha256": GENERATOR_SHA, "url": GENERATOR_URL,
