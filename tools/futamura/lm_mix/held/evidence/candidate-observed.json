@@ -1,0 +1,222 @@
+{
+  "split": "dev",
+  "observed_worlds": 45,
+  "reference_distinct_static_references": 15,
+  "reference_case_bank_sha256": "b9fc5f37f873ad2d93dabe549c9f14ad7912e82317e076d40db5fb732642c206",
+  "scope": "Repeated artifact substitutions on the existing held development panel.",
+  "controls": {
+    "captured-interpreter": {
+      "candidate": {
+        "stage": "interpreter",
+        "sha256": "608924320d8236bcf0e03ec6819662fa232d4bd2cfd3cb5f352dbe4a39875f1a"
+      },
+      "passed": true,
+      "scored_worlds": 3,
+      "worlds": [
+        {
+          "program": "root",
+          "document": "github",
+          "interpreter_matches": true,
+          "target_matches": true,
+          "consumer_matches": true
+        },
+        {
+          "program": "root",
+          "document": "ghes-3.18",
+          "interpreter_matches": true,
+          "target_matches": true,
+          "consumer_matches": true
+        },
+        {
+          "program": "root",
+          "document": "ghes-3.19",
+          "interpreter_matches": true,
+          "target_matches": true,
+          "consumer_matches": true
+        }
+      ]
+    },
+    "frozen-generator": {
+      "candidate": {
+        "stage": "generator",
+        "sha256": "69197bebb0ccae517ce52e10ce1fbfafb3ea01346a744738f6ae697c0c9963c7"
+      },
+      "passed": true,
+      "scored_worlds": 3,
+      "worlds": [
+        {
+          "program": "root",
+          "document": "github",
+          "interpreter_matches": true,
+          "target_matches": true,
+          "consumer_matches": true
+        },
+        {
+          "program": "root",
+          "document": "ghes-3.18",
+          "interpreter_matches": true,
+          "target_matches": true,
+          "consumer_matches": true
+        },
+        {
+          "program": "root",
+          "document": "ghes-3.19",
+          "interpreter_matches": true,
+          "target_matches": true,
+          "consumer_matches": true
+        }
+      ]
+    },
+    "frozen-compiler": {
+      "candidate": {
+        "stage": "compiler",
+        "sha256": "69d38d6db7da37e80e09b6abe2ae56ccf0ba1a400ffe846663ba440e2de3a9e3"
+      },
+      "passed": true,
+      "scored_worlds": 3,
+      "worlds": [
+        {
+          "program": "root",
+          "document": "github",
+          "interpreter_matches": true,
+          "target_matches": true,
+          "consumer_matches": true
+        },
+        {
+          "program": "root",
+          "document": "ghes-3.18",
+          "interpreter_matches": true,
+          "target_matches": true,
+          "consumer_matches": true
+        },
+        {
+          "program": "root",
+          "document": "ghes-3.19",
+          "interpreter_matches": true,
+          "target_matches": true,
+          "consumer_matches": true
+        }
+      ]
+    },
+    "frozen-target": {
+      "candidate": {
+        "stage": "target",
+        "sha256": "26d247d1db14353b34f3d11e1759913a15129d5fca194005ec1f6927eb6911d5"
+      },
+      "passed": true,
+      "scored_worlds": 3,
+      "worlds": [
+        {
+          "program": "root",
+          "document": "github",
+          "interpreter_matches": true,
+          "target_matches": true,
+          "consumer_matches": true
+        },
+        {
+          "program": "root",
+          "document": "ghes-3.18",
+          "interpreter_matches": true,
+          "target_matches": true,
+          "consumer_matches": true
+        },
+        {
+          "program": "root",
+          "document": "ghes-3.19",
+          "interpreter_matches": true,
+          "target_matches": true,
+          "consumer_matches": true
+        }
+      ]
+    },
+    "different-interpreter": {
+      "candidate": {
+        "stage": "interpreter",
+        "sha256": "2fd80eda4a7c95e18647f0530a254772a69c65fe16f64a340e643a17eb9a657a"
+      },
+      "passed": false,
+      "stage_error": "unexpected sampled function binder",
+      "scored_worlds": 0
+    },
+    "compiler-for-generator": {
+      "candidate": {
+        "stage": "generator",
+        "sha256": "69d38d6db7da37e80e09b6abe2ae56ccf0ba1a400ffe846663ba440e2de3a9e3"
+      },
+      "passed": false,
+      "stage_error": "unexpected static binding",
+      "scored_worlds": 0
+    },
+    "different-compiler": {
+      "candidate": {
+        "stage": "compiler",
+        "sha256": "58637adff741d91ab1ad0b9ae4bc6b4ff5ba897a1813515d87416f231f50c5d7"
+      },
+      "passed": false,
+      "stage_error": "unexpected static binding",
+      "scored_worlds": 0
+    },
+    "rate-limit-for-root": {
+      "candidate": {
+        "stage": "target",
+        "sha256": "0fa74f2fa287c13ae868bba68e1eef35732d9d0c5970dac70fb6d3bde6e467fc"
+      },
+      "passed": false,
+      "scored_worlds": 3,
+      "worlds": [
+        {
+          "program": "root",
+          "document": "github",
+          "interpreter_matches": true,
+          "target_matches": false,
+          "consumer_matches": false
+        },
+        {
+          "program": "root",
+          "document": "ghes-3.18",
+          "interpreter_matches": true,
+          "target_matches": false,
+          "consumer_matches": false
+        },
+        {
+          "program": "root",
+          "document": "ghes-3.19",
+          "interpreter_matches": true,
+          "target_matches": false,
+          "consumer_matches": false
+        }
+      ]
+    },
+    "root-for-rate-limit": {
+      "candidate": {
+        "stage": "target",
+        "sha256": "26d247d1db14353b34f3d11e1759913a15129d5fca194005ec1f6927eb6911d5"
+      },
+      "passed": false,
+      "scored_worlds": 3,
+      "worlds": [
+        {
+          "program": "rate-limit",
+          "document": "github",
+          "interpreter_matches": true,
+          "target_matches": false,
+          "consumer_matches": false
+        },
+        {
+          "program": "rate-limit",
+          "document": "ghes-3.18",
+          "interpreter_matches": true,
+          "target_matches": false,
+          "consumer_matches": false
+        },
+        {
+          "program": "rate-limit",
+          "document": "ghes-3.19",
+          "interpreter_matches": true,
+          "target_matches": false,
+          "consumer_matches": false
+        }
+      ]
+    }
+  }
+}

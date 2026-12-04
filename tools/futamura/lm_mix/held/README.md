@@ -23,3 +23,31 @@ python3 tools/futamura/lm_mix/held/qualify.py --restore --out runs/lm-mix-held/r
 ```
 
 [Held cases](evidence/development.jsonl) · [Observed results](evidence/observed.json) · [Portable IR stages](evidence/stages.tar.xz)
+
+## Grade replacement stage artifacts
+
+The same verifier accepts a replacement interpreter, generator, compiler, or
+target. An interpreter candidate uses the captured Pointer module's binding
+layout so the existing closure converter can lift it. Supply the interpreter
+as CommonJS in a `.cjs` file or as a complete shared IR module in JSON.
+Generator, compiler, and target candidates use complete executable IR modules
+in JSON. A target candidate is bound to the reference named in the command.
+
+```sh
+python3 tools/futamura/lm_mix/held/qualify.py --grade interpreter candidate.cjs \
+  --out runs/lm-mix-held/grade-interpreter
+python3 tools/futamura/lm_mix/held/qualify.py --grade target target.ir.json \
+  --reference root --out runs/lm-mix-held/grade-root
+python3 tools/futamura/lm_mix/held/controls.py
+```
+
+The control replay first verifies all 45 original development observations.
+The recorded interpreter, frozen generator, compiler, and target each pass
+all three held documents for the root reference when supplied in their
+respective replacement slots. An unrelated interpreter fails the Pointer
+closure converter, and the compiler-as-generator and unrelated compiler
+fail their static bindings. In both directions of the root and rate-limit
+target swap, the original interpreter still agrees with native while the
+substituted target returns the wrong schema and the native consumer's
+validation changes on all three documents. These runs reuse the original
+panel. [Candidate observations](evidence/candidate-observed.json)

@@ -84,20 +84,36 @@ def response(document, endpoint):
 
 
 def run_flow(arguments, mode, payload):
-    return subprocess.check_output(
+    return subprocess.run(
         ["node", str(HERE / "flow.mjs"), mode, str(arguments.out)], input=dump(payload).encode(),
-        timeout=120, cwd=HERE.parents[3],
-    )
+        timeout=120, cwd=HERE.parents[3], check=True, capture_output=True,
+    ).stdout
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--out", type=Path, default=Path("runs/lm-mix-held/qualified"))
+    parser.add_argument("--out", type=Path)
     parser.add_argument("--source", type=Path, default=Path("runs/lm-mix-held/source"))
     parser.add_argument("--tools", type=Path, default=Path("runs/lm-mix-held/toolchain"))
     parser.add_argument("--restore", action="store_true", help="restore the exact published held stages")
+    parser.add_argument("--grade", nargs=2, metavar=("STAGE", "ARTIFACT"),
+                        help="replace interpreter, generator, compiler, or target, then grade native observations")
+    parser.add_argument("--reference", choices=ENDPOINTS, help="grade one static program on all held documents")
     args = parser.parse_args()
-    args.out = args.out.resolve()
+    candidate = None
+    if args.grade:
+        stage, source = args.grade
+        if stage not in {"interpreter", "generator", "compiler", "target"}:
+            parser.error("unknown grade stage")
+        if args.restore or (stage == "target" and not args.reference):
+            parser.error("--grade cannot restore stages, and target grading requires --reference")
+        raw = Path(source).read_bytes()
+        candidate = {"stage": stage, "sha256": sha(raw)}
+        candidate_artifact = raw.decode() if stage == "interpreter" and Path(source).suffix == ".cjs" else json.loads(raw)
+    elif args.reference:
+        parser.error("--reference is only available with --grade")
+    default = "candidate" if candidate else "qualified"
+    args.out = (args.out or Path("runs/lm-mix-held") / default).resolve()
     args.out.mkdir(parents=True, exist_ok=True)
     file = args.tools.resolve() / CONSUMER
     artifact(file, CONSUMER_URL, CONSUMER_SHA, 100_000)
@@ -110,7 +126,8 @@ def main():
         file = args.source.resolve() / f"{name}.json"
         docs[name] = json.loads(artifact(file, BASE + source, expected, 18_000_000))
         docs_path.append(str(file))
-    refs = {name: response(docs["github"], endpoint)[0] for name, endpoint in ENDPOINTS.items()}
+    endpoints = {args.reference: ENDPOINTS[args.reference]} if args.reference else ENDPOINTS
+    refs = {name: response(docs["github"], endpoint)[0] for name, endpoint in endpoints.items()}
     if len(set(refs.values())) != len(refs):
         raise ValueError("the panel must cover distinct static schema references")
 
@@ -124,14 +141,27 @@ def main():
             raise ValueError("portable stages archive digest changed")
         with tarfile.open(archive) as source:
             source.extractall(args.out, filter="data")
-    else:
-        run_flow(args, "compile", {"refs": refs})
-    observed = json.loads(run_flow(args, "apply", {"refs": refs, "docs": docs_path}))
+    try:
+        if not args.restore:
+            run_flow(args, "compile", {"refs": refs, "candidate": {**candidate, "artifact": candidate_artifact}
+                                      if candidate else None})
+        observed = json.loads(run_flow(args, "apply", {"refs": refs, "docs": docs_path, "controls": not candidate}))
+    except subprocess.CalledProcessError as error:
+        failure = error.stderr.decode(errors="replace").strip()
+        if not candidate or "bwrap:" in failure:
+            raise RuntimeError(failure) from error
+        if "unexpected static binding" in failure:
+            failure = "unexpected static binding"
+        report = {"candidate": candidate, "passed": False, "stage_error": failure, "scored_worlds": 0}
+        (args.out / "grade.json").write_text(json.dumps(report, indent=2) + "\n")
+        print(dump(report))
+        return 1
     staged = json.loads((args.out / "stages.json").read_bytes())
 
     bank = []
     controls = []
-    for name, endpoint in ENDPOINTS.items():
+    grade = []
+    for name, endpoint in endpoints.items():
         results = observed["results"][name]
         for index, (version, document) in enumerate(docs.items()):
             ref, key, locator, example = response(document, endpoint)
@@ -140,8 +170,9 @@ def main():
             expected_schema = resolve_pointer(document, ref[1:])
             source_schema = results["encoded"][index]
             actual_schema = results["target"][index]
-            if any(typed(result) != typed({"value": expected_schema}) for result in (source_schema, actual_schema)):
-                raise ValueError(f"{name}/{version}: Pointer target differs from the native resolver")
+            section = {"value": expected_schema}
+            source_match = typed(source_schema) == typed(section)
+            target_match = typed(actual_schema) == typed(section)
             # The consumer receives the resolved schema, with the original
             # OpenAPI components available to its ordinary $ref implementation.
             def consume(schema):
@@ -151,8 +182,19 @@ def main():
                            "schema_path": list(err.absolute_schema_path)} for err in validator.iter_errors(example)]
                 return {"valid": not errors, "diagnostics": sorted(errors, key=dump)}
             expected = consume(expected_schema)
-            if consume(actual_schema["value"]) != expected:
-                raise ValueError(f"{name}/{version}: resolved values disagree through the independent consumer")
+            try:
+                consumer = consume(actual_schema["value"]) if "value" in actual_schema else None
+            except (TypeError, ValueError, AttributeError):
+                if not candidate:
+                    raise
+                consumer = None
+            consumer_match = consumer == expected
+            if candidate:
+                grade.append({"program": name, "document": version, "interpreter_matches": source_match,
+                              "target_matches": target_match, "consumer_matches": consumer_match})
+                continue
+            if not (source_match and target_match and consumer_match):
+                raise ValueError(f"{name}/{version}: interpreter, target, or consumer differs from native")
             bank.append({
                 "id": f"github-openapi/{version}/{name}", "split": "dev",
                 "fixture": {"document": version, "endpoint": endpoint, "method": "get", "status": "200",
@@ -167,6 +209,14 @@ def main():
                 if wrong == expected:
                     raise ValueError("wrong target reached the same native consumer observation")
                 controls.append({"document": version, "correct": expected["valid"], "wrong": wrong["valid"]})
+    if candidate:
+        passed = all(all(row[field] for field in ("interpreter_matches", "target_matches", "consumer_matches"))
+                     for row in grade)
+        report = {"candidate": candidate, "passed": passed, "scored_worlds": len(grade), "worlds": grade,
+                  "artifacts": staged["stages"]}
+        (args.out / "grade.json").write_text(json.dumps(report, indent=2) + "\n")
+        print(dump({key: report[key] for key in ("candidate", "passed", "scored_worlds")}))
+        return int(not passed)
     raw = "".join(dump(row) + "\n" for row in bank).encode()
     if args.restore and sha(raw) != release["case_bank_sha256"]:
         raise ValueError("portable replay changed the held consumer observations")

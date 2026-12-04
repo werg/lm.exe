@@ -1,0 +1,89 @@
+{
+  "producer_checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+  "producer_capture_sha256": "7a399207ac79decda9a7f9501a15d2e3fbb0c821810c11bbe8a2604a37b1cd17",
+  "executors": {
+    "current": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+    "anchor": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free"
+  },
+  "held_sha256": "125cb34fdb0cd5efc59ff8af7bd6db05050ffc84aa17754feb2148b0be191d4b",
+  "request_sha256": "e882119cdbda93f1cd93129a456d86915897e938c1fc941873871861e1e12e0e",
+  "reference_native_sha256": "4368916f7047e2952993b5630949211bebd701fb8c46125aefb68084d945ef67",
+  "altered_native_sha256": "2a4e1b9ebbcba53c937f06907dda83ae23b75fc4339aec159183099e85b5db9f",
+  "sampled_predictions": 2,
+  "statuses": {
+    "truncated": 2
+  },
+  "cases": 1,
+  "independent_projects": [
+    "jonschlinkert/path-root"
+  ],
+  "matrix_complete": false,
+  "measurement_ready": false,
+  "advance_candidate": false,
+  "minimum_cases": 12,
+  "minimum_projects": 3,
+  "cells": {
+    "previous/previous": {
+      "scored": 0
+    },
+    "previous/current": {
+      "scored": 0
+    },
+    "previous/anchor": {
+      "scored": 0
+    },
+    "current/previous": {
+      "scored": 0
+    },
+    "current/current": {
+      "scored": 1,
+      "vm_matches_native": 1
+    },
+    "current/anchor": {
+      "scored": 0
+    },
+    "anchor/previous": {
+      "scored": 0
+    },
+    "anchor/current": {
+      "scored": 0
+    },
+    "anchor/anchor": {
+      "scored": 0
+    }
+  },
+  "wrong_artifact_controls": {
+    "previous": {
+      "scored": 0
+    },
+    "current": {
+      "scored": 1
+    },
+    "anchor": {
+      "scored": 0
+    }
+  },
+  "current_wrong_artifact_gate_passed": false,
+  "controlled_switches": {
+    "current_encoder_vs_previous_with_current_executor": {
+      "matched_cases": 0,
+      "gains": 0,
+      "losses": 0
+    },
+    "current_executor_vs_previous_with_current_encoder": {
+      "matched_cases": 0,
+      "gains": 0,
+      "losses": 0
+    },
+    "current_pair_vs_independent_anchor_pair": {
+      "matched_cases": 0,
+      "gains": 0,
+      "losses": 0
+    }
+  },
+  "previous_to_current_paired": {
+    "matched_cases": 0,
+    "gains": [],
+    "losses": []
+  }
+}
