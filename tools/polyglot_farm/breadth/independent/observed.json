@@ -1,0 +1,97 @@
+{
+  "exports": {
+    "native": "fef322187d3cabdb70bd389a49125f1141ad4f2c7aff347dd041f99bd2c76479",
+    "train": "67f94e0d32f8ce74a0a496ca61a0bd3886afe1ceffde85dc9ff70a4a66349231"
+  },
+  "native_verified": 201,
+  "omissions": {},
+  "registry": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+  "rows_per_language": {
+    "Elvish": 119,
+    "PARI/GP": 3,
+    "Teal": 2
+  },
+  "runtimes": {
+    "elvish": {
+      "controls": 62,
+      "notice_sha256": "07847851e9936330e8c486d66dda2993e3c1d8869f73f8cfb72c243c51d4d21b",
+      "omissions": 59,
+      "pin": {
+        "language": "Elvish",
+        "license": "BSD-2-Clause",
+        "notice": "LICENSE",
+        "repo": "elves/elvish",
+        "revision": "26a8bd5c4ee1eb5c0a2d53578d0368de2b8b3274",
+        "sha256": "0f81a5775ea91cad97d454c1f7af72b46e028ee58f35e08944f9a0356b2f169f"
+      },
+      "rows": 119,
+      "runtime": {
+        "path": "/home/werg/lm.exe/runs/independent-native-runtimes/cache/elvish-26a8bd5c4ee1eb5c0a2d53578d0368de2b8b3274.bin",
+        "sha256": "9253e690df40eacf040f7204172f34d9fdf4f2b2c9600dfaedc118d809088577"
+      },
+      "verified": 181,
+      "world_changes": 7
+    },
+    "pari": {
+      "controls": 11,
+      "notice_sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+      "omissions": 1,
+      "pin": {
+        "homepage": "https://pari.math.u-bordeaux.fr/",
+        "language": "PARI/GP",
+        "license": "GPL-2.0-or-later",
+        "notice": "COPYING",
+        "repo": "pari/pari",
+        "revision": "2.17.3",
+        "sha256": "8d9c4fcd584c468d27e0f23c36836587284452094c4b1c404c20c4b810462dcb",
+        "url": "https://pari.math.u-bordeaux.fr/pub/pari/unix/pari-2.17.3.tar.gz"
+      },
+      "rows": 3,
+      "runtime": {
+        "path": "/nix/store/09rg77ydvmq66qzjq46mzzfrgajkjin8-pari-2.17.3/bin/gp",
+        "sha256": "26983e1da06dee2b57e6211f6d847d13f13286d66e14781a5668c352523acc04"
+      },
+      "verified": 14,
+      "world_changes": 0
+    },
+    "teal": {
+      "controls": 3,
+      "notice_sha256": "fd7197574a01768847524cdec0c80bdc3b48c22b2057c854adab6b385b3ee69f",
+      "omissions": 9,
+      "pin": {
+        "language": "Teal",
+        "lead": [
+          "lua",
+          "cyan"
+        ],
+        "license": "MIT",
+        "notice": "LICENSE",
+        "repo": "teal-language/tl",
+        "revision": "28b9e8148adf3aaec029c753c96034adcfd86c6b",
+        "sha256": "f74be2c67d131c9008b2e4d3a439b17c569a03b95edbf1715c53ff0038cd4aaa"
+      },
+      "registry_lead": {
+        "attr": "cyan",
+        "ecosystem": "lua",
+        "homepage": "https://github.com/teal-language/cyan",
+        "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L714",
+        "spdx": [
+          "MIT"
+        ],
+        "version": "0.4.1-1"
+      },
+      "rows": 3,
+      "runtime": {
+        "path": "/home/werg/.local/bin/lua",
+        "sha256": "cfb2dc058fa441a527d9a84cc084f09828fcd48cddb757caf64caa21c935f6ec"
+      },
+      "verified": 6,
+      "world_changes": 0
+    }
+  },
+  "trainer": {
+    "datums": 124,
+    "max_context_tokens": 1298,
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "elvish": {"repo":"elves/elvish","revision":"26a8bd5c4ee1eb5c0a2d53578d0368de2b8b3274","sha256":"0f81a5775ea91cad97d454c1f7af72b46e028ee58f35e08944f9a0356b2f169f","license":"BSD-2-Clause","notice":"LICENSE","language":"Elvish"},
+  "teal": {"repo":"teal-language/tl","revision":"28b9e8148adf3aaec029c753c96034adcfd86c6b","sha256":"f74be2c67d131c9008b2e4d3a439b17c569a03b95edbf1715c53ff0038cd4aaa","license":"MIT","notice":"LICENSE","language":"Teal","lead":["lua","cyan"]},
+  "pari": {"repo":"pari/pari","revision":"2.17.3","sha256":"8d9c4fcd584c468d27e0f23c36836587284452094c4b1c404c20c4b810462dcb","license":"GPL-2.0-or-later","notice":"COPYING","language":"PARI/GP","url":"https://pari.math.u-bordeaux.fr/pub/pari/unix/pari-2.17.3.tar.gz","homepage":"https://pari.math.u-bordeaux.fr/"},
+  "scala": {"repo":"scala/scala3","revision":"00bae9ea3163728fde70a318e9f56c7a8678243d","sha256":"6506d7a27677ce692c994e1a2b308f33bd8d90bf8be9561ebc8ebf438d0f900f","license":"Apache-2.0","notice":"LICENSE","language":"Scala"},
+  "swift": {"repo":"swiftlang/swift","revision":"2c34c88c12c8d291a5679d3e7994ba15dc497385","sha256":"35e411678ca14f71aaa42764d890a6876dff24f9bd880ab96d12aa54628f2bbb","license":"Apache-2.0 WITH Swift-exception","notice":"LICENSE.txt","language":"Swift"},
+  "gap": {"repo":"gap-system/gap","revision":"b390c3bf785efb8674db9c5c87aa816fc95595ac","sha256":"b0ec76a0fbee63170f344bb6b6276b0d20cdb96a1766eb4d63f0b90a6c7e2e84","license":"GPL-2.0-or-later","notice":"LICENSE","language":"GAP"}
+}

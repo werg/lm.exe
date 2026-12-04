@@ -1,0 +1,67 @@
+{
+  "inventory_entry": {
+    "evidence": "native_reference",
+    "id": "independent-native-runtime-tranche1",
+    "operator": "semantic_apply",
+    "path": "independent-native-runtimes/report.json",
+    "row_sha256": {
+      "independent-native-runtimes/train.jsonl": [
+        "exports",
+        "train"
+      ]
+    },
+    "rows": [
+      "independent-native-runtimes/train.jsonl"
+    ],
+    "select": [
+      "exports",
+      "native_verified",
+      "rows_per_language",
+      "runtimes",
+      "trainer"
+    ],
+    "supporting_notices": [
+      {
+        "license": "BSD-2-Clause",
+        "path": "LICENSE",
+        "repo": "elves/elvish",
+        "revision": "26a8bd5c4ee1eb5c0a2d53578d0368de2b8b3274",
+        "runs_copy": "independent-native-runtimes/notices/elvish",
+        "sha256": "07847851e9936330e8c486d66dda2993e3c1d8869f73f8cfb72c243c51d4d21b"
+      },
+      {
+        "license": "GPL-2.0-or-later",
+        "path": "COPYING",
+        "repo": "https://pari.math.u-bordeaux.fr/",
+        "revision": "2.17.3",
+        "runs_copy": "independent-native-runtimes/notices/pari",
+        "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
+      },
+      {
+        "license": "MIT",
+        "path": "LICENSE",
+        "repo": "teal-language/tl",
+        "revision": "28b9e8148adf3aaec029c753c96034adcfd86c6b",
+        "runs_copy": "independent-native-runtimes/notices/teal",
+        "sha256": "fd7197574a01768847524cdec0c80bdc3b48c22b2057c854adab6b385b3ee69f"
+      }
+    ]
+  },
+  "pari_release_git_commit": "708fa90a7dff1a5a7b8bbd3c74b008014fae85d4",
+  "source": {
+    "balance_by": [
+      "language",
+      "family",
+      "complexity"
+    ],
+    "inventory": "independent-native-runtime-tranche1",
+    "path": "independent-native-runtimes/train.jsonl",
+    "pool": "single_turn_sources"
+  },
+  "train_counts": {
+    "Elvish": 119,
+    "PARI/GP": 3,
+    "Teal": 2
+  },
+  "train_sha256": "67f94e0d32f8ce74a0a496ca61a0bd3886afe1ceffde85dc9ff70a4a66349231"
+}
