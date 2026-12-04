@@ -1,0 +1,252 @@
+{
+    "calls_reserved": 4,
+    "captures": 4,
+    "final_scores": {
+        "model": {
+            "both_members_correct": 0,
+            "correct_rows": 1,
+            "pair_accuracy": 0.0,
+            "pairs": 2,
+            "row_accuracy": 0.25,
+            "rows": 4
+        },
+        "paired_answer_swap": {
+            "both_members_correct": 0,
+            "correct_rows": 0,
+            "pair_accuracy": 0.0,
+            "pairs": 2,
+            "row_accuracy": 0.0,
+            "rows": 4
+        },
+        "success_unchanged": {
+            "both_members_correct": 0,
+            "correct_rows": 0,
+            "pair_accuracy": 0.0,
+            "pairs": 2,
+            "row_accuracy": 0.0,
+            "rows": 4
+        }
+    },
+    "pairs": [
+        {
+            "both_members_correct": {
+                "model": false,
+                "paired_answer_swap": false,
+                "success_unchanged": false
+            },
+            "pair_id": "faulty-native-apply-curriculum/docformatter/test_end_to_end_no_wrapping_period",
+            "rows": [
+                "faulty-native-apply-curriculum/72e05f9dbbc614183257b710",
+                "faulty-native-apply-curriculum/d844fadd4723049b9b2fc803"
+            ],
+            "view": "complete"
+        },
+        {
+            "both_members_correct": {
+                "model": false,
+                "paired_answer_swap": false,
+                "success_unchanged": false
+            },
+            "pair_id": "faulty-native-apply-curriculum/pyjson5/test_invalid_input-0",
+            "rows": [
+                "faulty-native-apply-curriculum/19b06bd5a9720dcbd079e1eb",
+                "faulty-native-apply-curriculum/26694a5faca696564ba0cab7"
+            ],
+            "view": "complete"
+        }
+    ],
+    "protocol": {
+        "cap": 768,
+        "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+        "effort": 0,
+        "gate_sha256": "5d9fb7788990464cde93cb3e99924f16b9fe55da15292ef75b709a7cf1ff97f2",
+        "held_requests_sha256": "46d615bbdf8410f842dca0769d2c40289d016e6776c4c5c1034575d2b33c8749",
+        "held_sha256": "dfc1177ae7e34c1e5ccdb325efb8a39c80b47456c2d20f11e78ddd36453df9e4",
+        "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+        "render_sha256": {
+            "faulty-native-apply-curriculum/19b06bd5a9720dcbd079e1eb": "e895632615b40293393ba4d298bc12c0d460c18be0c646c6cccf0db6a2895c52",
+            "faulty-native-apply-curriculum/26694a5faca696564ba0cab7": "5d00fc96cc8a163dc2b71659b905cc20c7be8c2695856dd4c707d41670309fed",
+            "faulty-native-apply-curriculum/72e05f9dbbc614183257b710": "57bf96c010d72dd3f3564cc8c798b946707f6b3d32b6813d1756468d81db50db",
+            "faulty-native-apply-curriculum/d844fadd4723049b9b2fc803": "a50c3b31283815a33ac23fb12d9a9a2e2546344f1cbc40c788e40faf0946d837"
+        },
+        "request_ids": [
+            "faulty-native-apply-curriculum/72e05f9dbbc614183257b710",
+            "faulty-native-apply-curriculum/d844fadd4723049b9b2fc803",
+            "faulty-native-apply-curriculum/19b06bd5a9720dcbd079e1eb",
+            "faulty-native-apply-curriculum/26694a5faca696564ba0cab7"
+        ],
+        "seed": 31,
+        "selection": "first lexicographic real test_case per held repository with native divergence and both gold answers within cap",
+        "visible_prefix": [
+            200001,
+            200004
+        ]
+    },
+    "raw_pairs": [
+        {
+            "both_members_correct": {
+                "model": false,
+                "paired_answer_swap": false,
+                "success_unchanged": false
+            },
+            "pair_id": "faulty-native-apply-curriculum/docformatter/test_end_to_end_no_wrapping_period",
+            "rows": [
+                "faulty-native-apply-curriculum/72e05f9dbbc614183257b710",
+                "faulty-native-apply-curriculum/d844fadd4723049b9b2fc803"
+            ],
+            "view": "complete"
+        },
+        {
+            "both_members_correct": {
+                "model": false,
+                "paired_answer_swap": false,
+                "success_unchanged": false
+            },
+            "pair_id": "faulty-native-apply-curriculum/pyjson5/test_invalid_input-0",
+            "rows": [
+                "faulty-native-apply-curriculum/19b06bd5a9720dcbd079e1eb",
+                "faulty-native-apply-curriculum/26694a5faca696564ba0cab7"
+            ],
+            "view": "complete"
+        }
+    ],
+    "raw_scores": {
+        "model": {
+            "both_members_correct": 0,
+            "correct_rows": 1,
+            "pair_accuracy": 0.0,
+            "pairs": 2,
+            "row_accuracy": 0.25,
+            "rows": 4
+        },
+        "paired_answer_swap": {
+            "both_members_correct": 0,
+            "correct_rows": 0,
+            "pair_accuracy": 0.0,
+            "pairs": 2,
+            "row_accuracy": 0.0,
+            "rows": 4
+        },
+        "success_unchanged": {
+            "both_members_correct": 0,
+            "correct_rows": 0,
+            "pair_accuracy": 0.0,
+            "pairs": 2,
+            "row_accuracy": 0.0,
+            "rows": 4
+        }
+    },
+    "responses": {
+        "faulty-native-apply-curriculum/19b06bd5a9720dcbd079e1eb": {
+            "artifact_role": "faulty",
+            "capture_sha256": "1d3e611e576c9597a849c8754f0da825a45010620e9c4411f256bc77671714cd",
+            "elapsed_seconds": 8.829,
+            "fixture": "test_invalid_input-0",
+            "protocol_error": true,
+            "raw_model_score": false,
+            "raw_verifier_reason": "invalid_json",
+            "renderer_parsed": true,
+            "repository": "https://github.com/dpranke/pyjson5",
+            "status": "truncated",
+            "stop_reason": "length",
+            "strict_scores": {
+                "model": false,
+                "paired_answer_swap": false,
+                "success_unchanged": false
+            },
+            "tokens": {
+                "generated": 768,
+                "gold": 234,
+                "paired_answer_swap": 48,
+                "prompt": 19672,
+                "success_unchanged": 32,
+                "visible": 768
+            }
+        },
+        "faulty-native-apply-curriculum/26694a5faca696564ba0cab7": {
+            "artifact_role": "corrected",
+            "capture_sha256": "7498fbaa87ec28b622795eb376f2658380f2a62548c61fa4ebee22a3d645d07b",
+            "elapsed_seconds": 8.838,
+            "fixture": "test_invalid_input-0",
+            "protocol_error": true,
+            "raw_model_score": false,
+            "raw_verifier_reason": "invalid_json",
+            "renderer_parsed": true,
+            "repository": "https://github.com/dpranke/pyjson5",
+            "status": "truncated",
+            "stop_reason": "length",
+            "strict_scores": {
+                "model": false,
+                "paired_answer_swap": false,
+                "success_unchanged": false
+            },
+            "tokens": {
+                "generated": 768,
+                "gold": 48,
+                "paired_answer_swap": 234,
+                "prompt": 19709,
+                "success_unchanged": 32,
+                "visible": 768
+            }
+        },
+        "faulty-native-apply-curriculum/72e05f9dbbc614183257b710": {
+            "artifact_role": "faulty",
+            "capture_sha256": "3da527376eaf341dc0b8b2b4411442aa2044bf0b83a0448ce945161c75790227",
+            "elapsed_seconds": 4.487,
+            "fixture": "test_end_to_end_no_wrapping_period",
+            "protocol_error": true,
+            "raw_model_score": false,
+            "raw_verifier_reason": "invalid_json",
+            "renderer_parsed": true,
+            "repository": "https://github.com/PyCQA/docformatter",
+            "status": "protocol_error",
+            "stop_reason": "stop",
+            "strict_scores": {
+                "model": false,
+                "paired_answer_swap": false,
+                "success_unchanged": false
+            },
+            "tokens": {
+                "generated": 100,
+                "gold": 99,
+                "paired_answer_swap": 102,
+                "prompt": 9918,
+                "success_unchanged": 103,
+                "visible": 98
+            }
+        },
+        "faulty-native-apply-curriculum/d844fadd4723049b9b2fc803": {
+            "artifact_role": "corrected",
+            "capture_sha256": "6d5524263f4b8c4a5f277451981cc83989dab1155c74e1f08df0a1330790e0ce",
+            "elapsed_seconds": 3.83,
+            "fixture": "test_end_to_end_no_wrapping_period",
+            "protocol_error": false,
+            "raw_model_score": true,
+            "raw_verifier_reason": "ok",
+            "renderer_parsed": true,
+            "repository": "https://github.com/PyCQA/docformatter",
+            "status": "complete",
+            "stop_reason": "stop",
+            "strict_scores": {
+                "model": true,
+                "paired_answer_swap": false,
+                "success_unchanged": false
+            },
+            "tokens": {
+                "generated": 104,
+                "gold": 102,
+                "paired_answer_swap": 99,
+                "prompt": 9953,
+                "success_unchanged": 103,
+                "visible": 102
+            }
+        }
+    },
+    "scope": "Two prospectively selected repository-held development pairs with frozen sampling.",
+    "status_counts": {
+        "complete": 1,
+        "protocol_error": 1,
+        "truncated": 2
+    },
+    "transport": null
+}
