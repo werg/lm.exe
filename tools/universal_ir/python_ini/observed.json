@@ -1,0 +1,63 @@
+{
+  "counts": {
+    "encoder": 1,
+    "executor": 6,
+    "interactive": 1,
+    "train": 1
+  },
+  "exports": {
+    "encoder": "7b8795e9c6162c6fff67ac84f5cd712f7c1e3a7c3b3ee3deb0463a3ee01564c8",
+    "executor": "21d256872dc9095c6b8d9b8e63308609c8d720007d44e26474bed31aa95a9a1d",
+    "interactive": "2faabb8a5ff8e6f794c603c308a2201b53692145171df0b9ce819faa65efd287",
+    "train": "21709aac721e1cd48441fca172b110c6b9ea59c19eeb3cd4c7c06d3fb8315be0"
+  },
+  "failures": {},
+  "projects": {
+    "iniconfig": {
+      "artifact": {
+        "artifact_id": "sha256:a3b6ae4ce6e3fa010383e0a154b0276ff1627e939e2d2d6a5449cb738d347dc8",
+        "build_cmd": [],
+        "entry": "src/iniconfig/__init__.py.ir.json",
+        "kind": "runnable_repo",
+        "language": "lm.pseudo/1",
+        "run_interface": {
+          "exports": [
+            "commonjs"
+          ],
+          "kind": "pseudo_apply"
+        },
+        "tree_sha256": "59ba25dae5991eca245329a966dc9cf003b03b749a395fd35eeced9a8f204801"
+      },
+      "authored_source_sha256": {
+        "example.ini": "ff70341749445bace38f6892030d707640197130169c810ec4ab4307dd831e6f",
+        "testing/test_iniconfig.py": "91010a8efc5932e5edb0c81ffafe13600004a31a8e972923dc7d8e7724200b40"
+      },
+      "cases": 14,
+      "concealed_cases": 8,
+      "filesystem_cases": [
+        "readme-example",
+        "test-from-file"
+      ],
+      "module_omission_rejected": [
+        "src/iniconfig/__init__.py",
+        "src/iniconfig/_parse.py",
+        "src/iniconfig/exceptions.py"
+      ],
+      "modules": {
+        "__init__.py": "00b25235e9c08130fb44d8fcdb436080442ec9a669d90b1e4c24e11893dabe4d",
+        "_parse.py": "39618b6e613c1a3c5ca0c593be719b724d51a0db139b96ede5f89c21166a589f",
+        "exceptions.py": "dd5d894b9ae7770898521f383cd612ff5cddf07f0807e45aafcd4044003b13db"
+      },
+      "native_calls": 34,
+      "native_errors": 6,
+      "pin": {
+        "license": "MIT",
+        "license_path": "LICENSE",
+        "notice_sha256": "2af680c39ef493fb82830356d1d3df1acb5a06033cba2dec7a19e21caa77a866",
+        "repository": "https://github.com/pytest-dev/iniconfig",
+        "revision": "93f5930e668c0d1ddf4597e38dd0dea4e2665e7a"
+      },
+      "public_cases": 6
+    }
+  }
+}
