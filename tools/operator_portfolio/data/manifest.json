@@ -1,18 +1,24 @@
 {
-  "bundle_id": "sha256:824af4dee1f1b2caff358775e03be3cfcaff615c56350e3efbaefd9c2d6c627e",
+  "bundle_id": "sha256:fcd17cd00c5d0422cef2492fa34a39c1b37dfdd7209d90773748fc4beae6e59f",
   "checkout_dependencies": {},
   "entries": {
     ".stage5-bundle/portfolio.train.json": {
-      "bytes": 12633,
-      "gzip_sha256": "f28296ec977f9b83b3e019cd703135e645facdb3445e53644d4945243c9807f1",
+      "bytes": 16014,
+      "gzip_sha256": "f76939e669ff08698644756936f1da7e6211a81d8aab593167168773b8327c6e",
       "kind": "inventory_policy",
-      "sha256": "9dcc6359b476492b8030a7b5a414954ba63b39eef242d8d6fad26a5cb7c08e48"
+      "sha256": "bc1c1fe0c510d0ae1417f05782b017cf12170b545ba5fdad8d24c5a1c740c2ce"
     },
     ".stage5-bundle/receipts/balanced-course-ir.json": {
       "bytes": 202,
       "gzip_sha256": "af0ca61da6453f5234b64c820e14e67496a0ee5f258055b160c9b1e0ec75d4f6",
       "kind": "inventory_receipt",
       "sha256": "83946cd1132291882542cca8a79d38c3f78589b2e4fb12832150ef7cb8006b58"
+    },
+    ".stage5-bundle/receipts/bulk-npm-installed.json": {
+      "bytes": 102,
+      "gzip_sha256": "08dad9098f5e11848ae2cc950626439f397f9c1995eb709ff1cfdffbf9bb0195",
+      "kind": "inventory_receipt",
+      "sha256": "2f9ca9cd1ac30ed7c99fcc9309c04683e6cae6d6b93f950cb8a466639038f1d3"
     },
     ".stage5-bundle/receipts/catalog-shared-ir.json": {
       "bytes": 6152,
@@ -74,6 +80,12 @@
       "kind": "inventory_receipt",
       "sha256": "530a145fc7c0d110190ecd8b73e13fc05d04bd053c1291d6dd2c8a61f0f96eaa"
     },
+    ".stage5-bundle/receipts/ecmascript-native-and-ir.json": {
+      "bytes": 436,
+      "gzip_sha256": "1862a7e36c78d0c705bf7e61af84279249415a9f9ba0894bb50f7a1030701bf3",
+      "kind": "inventory_receipt",
+      "sha256": "604677dccc9f8bb04ee69a9b30f50da68f19ce413498b267b17ec216239486ea"
+    },
     ".stage5-bundle/receipts/futamura-residual-ir.json": {
       "bytes": 4326,
       "gzip_sha256": "8b4daab23fe282692b1ba078046de00bd24df828ae7d5c2748c762abede35aa6",
@@ -134,6 +146,12 @@
       "kind": "inventory_receipt",
       "sha256": "c319ac40dad8a7038104a8ec2e87501e98e1ee90888c5923ee9f652027951e97"
     },
+    ".stage5-bundle/receipts/php-native-portable.json": {
+      "bytes": 266,
+      "gzip_sha256": "94a4e8ae1011a6fcd638d4ade7e38fdc3a25a945c509d84a9cb6b1c3372c7514",
+      "kind": "inventory_receipt",
+      "sha256": "02a32df9af44f6c74f88c3899bbce795f1a050d66c588035afb2fca2a1719142"
+    },
     ".stage5-bundle/receipts/repo-ir-repair.json": {
       "bytes": 527,
       "gzip_sha256": "d699707933ab950e7a6b29aaf4092ea60e207674fd62d0976a73858475008077",
@@ -170,6 +188,18 @@
       "kind": "inventory_receipt",
       "sha256": "baa1bfe43b0f8406cf763e62f03a0e6dc52ce92ce6e44fd0a51e03cadee6134c"
     },
+    ".stage5-bundle/receipts/wave53-bounded-reference.json": {
+      "bytes": 1274,
+      "gzip_sha256": "0021d238dbb0b095a6134cf3efd19bd8457db4bb5cdf0a75af3771dcd55cb6b4",
+      "kind": "inventory_receipt",
+      "sha256": "f7989da3192a6e2314de3af31fbbccd38d58d78a97088586068d3a50bc20b1b8"
+    },
+    ".stage5-bundle/receipts/wave53-bulk-ports.json": {
+      "bytes": 3400,
+      "gzip_sha256": "95d5f6673c03252e2b5de8ce9e84dc1a1cc46eab269ef785c2dec785ba1ae642",
+      "kind": "inventory_receipt",
+      "sha256": "11169c07e6d2e881e5ba7d6dd1b1b1c237d7db4e468be05d70b38bca6f87ffaa"
+    },
     ".stage5-bundle/receipts/wave53-native-closures.json": {
       "bytes": 26,
       "gzip_sha256": "947bdd8bd9b83ecedcb56bd9fb6c38390d371321e36a75e14c07f5e23685e914",
@@ -182,11 +212,35 @@
       "kind": "inventory_receipt",
       "sha256": "ee96b3192003efe7c8273c9c0c567b413a68b7086a35d1cbed188e33f7575f58"
     },
+    "bulk-ports/curriculum/bounded-reference-train.jsonl": {
+      "bytes": 810236,
+      "gzip_sha256": "314a13d4177ae80eedea175f05d0512bcf382e4ad669c34cc9254a4fbb5f81f2",
+      "kind": "training_source",
+      "sha256": "41d24eb9d7512aae984eb642b0ce4575577da2b585dc3e209d37b553e761d7aa"
+    },
+    "bulk-ports/curriculum/train.jsonl": {
+      "bytes": 1252507,
+      "gzip_sha256": "a0cda228cedb668584250694a52fb7001974e2eb5a1cd71de78224b34b639139",
+      "kind": "training_source",
+      "sha256": "6f471c1420dfa81ac489065343734d9aaeb11fbc54800dca9bc2e43db571d7d1"
+    },
     "dialect-artifact-apply/train.jsonl": {
       "bytes": 97688,
       "gzip_sha256": "c75d0efb51833670ecb089e7951111cfbf792fe899a24b1ad321f0d48cc1de30",
       "kind": "training_source",
       "sha256": "af552e701b1894becfd7ed7960f43aafc44cc9abe2c14e779be9fcfa668b060d"
+    },
+    "ecma-conformance/ir-train.jsonl": {
+      "bytes": 9853165,
+      "gzip_sha256": "71a292773fec672280742aa7b8167fee343542c5391cf1b337ba558aa54e817e",
+      "kind": "training_source",
+      "sha256": "36ee2623563c1cb257f3573586915a7ec18b92416d221b7ab4f3f9b2425ded61"
+    },
+    "ecma-conformance/train.jsonl": {
+      "bytes": 11542873,
+      "gzip_sha256": "9c0dacbee695aefb161b9ec9c84dcd16235ff526d478f24b574c1ed49d7718ef",
+      "kind": "training_source",
+      "sha256": "aff49a7fac4e401bdc20428c778c52c62550eb8c822fb3edb3d9abedc5f005a7"
     },
     "expansion-datalog/train.jsonl": {
       "bytes": 13100,
@@ -229,6 +283,12 @@
       "gzip_sha256": "7b93141be1845732f39817725e8ac245b5b0d399c4fa7baf5f39590813dd5a32",
       "kind": "training_source",
       "sha256": "e283b4262cc5d30a763be8d491ec4e0b996c1582d14ba8b46ed9b080794495e8"
+    },
+    "ir-bulk-packages/installed-checkpoint/train.jsonl": {
+      "bytes": 74992,
+      "gzip_sha256": "a47b854d4d13728a3e16a50fbddafd6468f00ab3c2097bb346eecfa9b96a448b",
+      "kind": "training_source",
+      "sha256": "a545054b9d2bda0d56b6a436cefd8053f4d8943f3ea48f9e3228cde6a5c579c1"
     },
     "jq-interpreter-ladder-final/train.jsonl": {
       "bytes": 239614,
@@ -301,6 +361,12 @@
       "gzip_sha256": "05c49b03dcf910550d815c82c7380f1ac2c9072829cf7497d507ba4e00613141",
       "kind": "training_source",
       "sha256": "e6a66df54f719251c74afd7c7cfe28691d09f66402610209bdaa49a2a2537e64"
+    },
+    "polyglot-bulk/releases/wave55-portable-512/train.jsonl": {
+      "bytes": 772341,
+      "gzip_sha256": "c82c8334e980f8f18ac48bfc5c89f2f2857cc2769542498ef1610bebc166f42d",
+      "kind": "training_source",
+      "sha256": "9695a55e15ebf2bc7b1d8d9f52644c516f37b1ea93ba575a79f611719a35c3b2"
     },
     "repo-ir-repair/train.jsonl": {
       "bytes": 20328,
@@ -387,6 +453,11 @@
       "original": "tools/operational_semantics/neural_pilot/course-receipt.json",
       "original_sha256": "b3bb47909469eee84e83f2642ff3402f18bfb55d45b6fc2cf48bfcf9af999737"
     },
+    "bulk-npm-installed": {
+      "bundled": ".stage5-bundle/receipts/bulk-npm-installed.json",
+      "original": "ir-bulk-packages/installed-checkpoint/report.json",
+      "original_sha256": "9b4e13aaa6012988112ccfb90328c20b39e36dbdff786647acdf079894e45feb"
+    },
     "catalog-shared-ir": {
       "bundled": ".stage5-bundle/receipts/catalog-shared-ir.json",
       "original": "universal-ir-positional/audit.json",
@@ -436,6 +507,11 @@
       "bundled": ".stage5-bundle/receipts/dotenv-preload.json",
       "original": "lm-pseudo-parsers-routes/audit.json",
       "original_sha256": "ad007b50577ede57c1b911a81a71b398136240f007a5ee8496d697368f826ccb"
+    },
+    "ecmascript-native-and-ir": {
+      "bundled": ".stage5-bundle/receipts/ecmascript-native-and-ir.json",
+      "original": "ecma-conformance/report.json",
+      "original_sha256": "af11dc234e13a5cf3f7b484bc6e92d18a4cf56a61046d22b7c91b7c9cbe7953c"
     },
     "futamura-residual-ir": {
       "bundled": ".stage5-bundle/receipts/futamura-residual-ir.json",
@@ -487,6 +563,11 @@
       "original": "universal-ir-package-routes-v2/audit.json",
       "original_sha256": "0728ecb4d04b137ea3a1dd449fb912ba9f807d6292d4c6eb29fd79f5af3827c8"
     },
+    "php-native-portable": {
+      "bundled": ".stage5-bundle/receipts/php-native-portable.json",
+      "original": "polyglot-bulk/releases/wave55-portable-512/report.json",
+      "original_sha256": "739ce1062a9c801efd247e2898a472bd51fef455ceccaa40d8ab68a3e176ce70"
+    },
     "repo-ir-repair": {
       "bundled": ".stage5-bundle/receipts/repo-ir-repair.json",
       "original": "repo-ir-repair/report.json",
@@ -517,6 +598,16 @@
       "original": "translation-toml-ladder/report.json",
       "original_sha256": "6f099f2f8f4b6de877f046fb1794efd0fe00f578b5d8e54ac06e04435f3071ca"
     },
+    "wave53-bounded-reference": {
+      "bundled": ".stage5-bundle/receipts/wave53-bounded-reference.json",
+      "original": "bulk-ports/curriculum/course-references.json",
+      "original_sha256": "f7989da3192a6e2314de3af31fbbccd38d58d78a97088586068d3a50bc20b1b8"
+    },
+    "wave53-bulk-ports": {
+      "bundled": ".stage5-bundle/receipts/wave53-bulk-ports.json",
+      "original": "bulk-ports/curriculum/report.json",
+      "original_sha256": "bf8d50eb5375fd54e1610c0036053981c21301c70fd2a9ba0e7bc73e6086373c"
+    },
     "wave53-native-closures": {
       "bundled": ".stage5-bundle/receipts/wave53-native-closures.json",
       "original": "wave53-native-closures/audit.json",
@@ -529,6 +620,20 @@
     }
   },
   "notices": [
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1074,
+          "origin": "pinned_git_object",
+          "sha256": "032efe3de772e9f85c722ee9ff7ccd5cab01e024296b2b8d25893bf779be9360",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "adaltas/node-csv",
+      "revision": "c72cc6c89923837a38ab1fc7458d5d786ef0f16b",
+      "status": "copied"
+    },
     {
       "license": "GPL-3.0-only",
       "notices": [
@@ -634,6 +739,20 @@
       "status": "copied"
     },
     {
+      "license": "ISC",
+      "notices": [
+        {
+          "bytes": 738,
+          "origin": "pinned_git_object",
+          "sha256": "5bba27375d93e9119f76c1015f7672cf9ad5f70952296e0842fb2243d6376869",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "eemeli/yaml",
+      "revision": "528ef30d6ded4bd9f2c3521b670eb2b29d503c5c",
+      "status": "copied"
+    },
+    {
       "license": "public-domain (selected files)",
       "notices": [
         {
@@ -645,6 +764,20 @@
       ],
       "repo": "eggert/tz",
       "revision": "115529ec750b60d9e1f29212f1cb9b842c83ef82",
+      "status": "copied"
+    },
+    {
+      "license": "BSD-3-Clause",
+      "notices": [
+        {
+          "bytes": 1495,
+          "origin": "pinned_git_object",
+          "sha256": "9cb8ce7ebecf456a156e04c999c32b2eeafb3f7d7e05b9435ac8829d6e0bf734",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "evanphx/json-patch",
+      "revision": "84a4bb100ade42a86fce2647c95a7dbcbf569cb2",
       "status": "copied"
     },
     {
@@ -676,6 +809,40 @@
       "status": "copied"
     },
     {
+      "license": "MIT AND Apache-2.0",
+      "notices": [
+        {
+          "bytes": 2151,
+          "origin": "pinned_git_object",
+          "sha256": "d18f6323b71b0b768bb5e9616e36da390fbd39369a81807cca352de4e4e6aa0b",
+          "upstream_path": "LICENSE"
+        },
+        {
+          "bytes": 560,
+          "origin": "pinned_git_object",
+          "sha256": "f6c2dd3a67b576eafb89b80200b8b1627230bf3821a0c14cb99a22ac19107d00",
+          "upstream_path": "NOTICE"
+        }
+      ],
+      "repo": "go-yaml/yaml",
+      "revision": "944c86a7d29391925ed6ac33bee98a0516f1287a",
+      "status": "copied"
+    },
+    {
+      "license": "BSD-3-Clause",
+      "notices": [
+        {
+          "bytes": 1453,
+          "origin": "pinned_git_object",
+          "sha256": "911f8f5782931320f5b8d1160a76365b83aea6447ee6c04fa6d5591467db9dad",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "golang/go",
+      "revision": "6e676ab2b809d46623acb5988248d95d1eb7939c",
+      "status": "copied"
+    },
+    {
       "license": "MIT",
       "notices": [
         {
@@ -693,6 +860,51 @@
       ],
       "repo": "hukkin/tomli",
       "revision": "73c3d102eb81fe0d2b87f905df4f740f8878d8da",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1073,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/defined",
+          "sha256": "435a6722c786b0a56fbe7387028f1d9d3f3a2d0fb615bb8fee118727c3f59b7b",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "inspect-js/defined",
+      "revision": "8613a02bb55958a035d1988113d4814e2928b293",
+      "status": "copied"
+    },
+    {
+      "license": "ISC",
+      "notices": [
+        {
+          "bytes": 765,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/own-or-env",
+          "sha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "isaacs/own-or",
+      "revision": "371b3cc5d2699350ab08ffbb2ea89d30de24de44",
+      "status": "copied"
+    },
+    {
+      "license": "ISC",
+      "notices": [
+        {
+          "bytes": 765,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/own-or-env",
+          "sha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "isaacs/own-or-env",
+      "revision": "fff54b8d978e4651859c90e3d84d2d9be7a5b25e",
       "status": "copied"
     },
     {
@@ -742,7 +954,7 @@
       "notices": [
         {
           "bytes": 1091,
-          "origin": "pinned_git_object",
+          "origin": "repository_vendored_notice",
           "sha256": "e7d1fee7347ffddccc5fd03327ffdb50f8c112be0d5016d62388a92c4ae6e7a9",
           "upstream_path": "LICENSE"
         }
@@ -777,6 +989,21 @@
       ],
       "repo": "jonschlinkert/isobject",
       "revision": "7ad1fc405d19f144a21e2bfe947fa82801baa7aa",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1091,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/pascalcase",
+          "sha256": "e7d1fee7347ffddccc5fd03327ffdb50f8c112be0d5016d62388a92c4ae6e7a9",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jonschlinkert/pascalcase",
+      "revision": "64ee9eefbf4ba9e05152a72eb6d59a284af95dd6",
       "status": "copied"
     },
     {
@@ -828,6 +1055,20 @@
       "status": "copied"
     },
     {
+      "license": "Apache-2.0",
+      "notices": [
+        {
+          "bytes": 393,
+          "origin": "pinned_git_object",
+          "sha256": "7c808769bf7b0d72976d21273afb43ed44df71dd3e3c31b1cd33430b4ff2f493",
+          "upstream_path": "package.json"
+        }
+      ],
+      "repo": "json-patch/json-patch-tests",
+      "revision": "2a928f9044aad35c74e2788d498bcf2c6b91adea",
+      "status": "copied"
+    },
+    {
       "license": "MIT",
       "notices": [
         {
@@ -839,6 +1080,21 @@
       ],
       "repo": "json-schema-org/json-schema-test-suite",
       "revision": "e2a68a15cd490750fd6b95e604e4054d7d978d1f",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1096,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/isarray",
+          "sha256": "68f12f6e2c33688699249c01d8f9623c534da20aa71989c57b061b7bc1676d14",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "juliangruber/isarray",
+      "revision": "63ea4ca0a0d6b0574d6a470ebd26880c3026db4a",
       "status": "copied"
     },
     {
@@ -900,6 +1156,35 @@
       "status": "copied"
     },
     {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1083,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/require-package-name",
+          "sha256": "59c38e93a395817bc9d674d868af7c062fcea8b37468af8b3f6f075133eb1756",
+          "upstream_path": "LICENSE.md"
+        }
+      ],
+      "repo": "mattdesl/require-package-name",
+      "revision": "6f2aa7daa89ae6aa9ab8d49b8e214b7607762851",
+      "status": "copied"
+    },
+    {
+      "license": "BSD-2-Clause",
+      "notices": [
+        {
+          "bytes": 475,
+          "origin": "pinned_git_object",
+          "sha256": "d3f24d28af40679704bcb13e0c99078ecf0860619325f1cb27c858d72c64a5c2",
+          "upstream_path": "package.json"
+        }
+      ],
+      "repo": "max-mapper/csv-spectrum",
+      "revision": "d30e80f8b99d2eecb3778f1d7b9ed1cb425502ec",
+      "status": "copied"
+    },
+    {
       "license": "ISC",
       "notices": [
         {
@@ -946,7 +1231,7 @@
       "notices": [
         {
           "bytes": 35151,
-          "origin": "pinned_git_object",
+          "origin": "pinned_source_archive",
           "sha256": "e79e9c8a0c85d735ff98185918ec94ed7d175efc377012787aebcf3b80f0d90b",
           "upstream_path": "COPYING"
         }
@@ -998,6 +1283,20 @@
       "status": "copied"
     },
     {
+      "license": "PHP-3.01",
+      "notices": [
+        {
+          "bytes": 3204,
+          "origin": "pinned_source_archive",
+          "sha256": "b42e4df5e50e6ecda1047d503d6d91d71032d09ed1027ba1ef29eed26f890c5a",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "php/php-src",
+      "revision": "46bcb661df53d9ded93fef239e15707bf7cea2e9",
+      "status": "copied"
+    },
+    {
       "license": "Apache-2.0",
       "notices": [
         {
@@ -1010,6 +1309,21 @@
       ],
       "repo": "piskvorky/sqlitedict",
       "revision": "96e81621fd6ab094efdd86e70fd57efe9d40ca12",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1070,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/clone",
+          "sha256": "3fb0857ef0133928cf72c88dfc464e931486e88778961eedec25585e2321507f",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "pvorb/node-clone",
+      "revision": "765941803d27761a6008cb1aa32b199f0c42deb2",
       "status": "copied"
     },
     {
@@ -1044,6 +1358,26 @@
       ],
       "repo": "rossbar/graphviz",
       "revision": "c50674b82582171aae78ea629f2d7c1891010101",
+      "status": "copied"
+    },
+    {
+      "license": "BSD-2-Clause",
+      "notices": [
+        {
+          "bytes": 2441,
+          "origin": "pinned_git_object",
+          "sha256": "918f28f705f648e57b4ece2b6e43b9d6d842dbfad58f8993c14d64a02fe7717f",
+          "upstream_path": "COPYING"
+        },
+        {
+          "bytes": 1906,
+          "origin": "pinned_git_object",
+          "sha256": "c5c4bd3e35643f7dd61d7e0532430ac854621fb1ed6e487118884b2158685398",
+          "upstream_path": "LICENSE.txt"
+        }
+      ],
+      "repo": "ruby/csv",
+      "revision": "6ec77254a8cbd429185a3777d751f48c76031e57",
       "status": "copied"
     },
     {
@@ -1114,6 +1448,91 @@
       ],
       "repo": "sqlite/sqlite",
       "revision": "f3d536d37825302e31ed0eddd811c689f38f85a3",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1089,
+          "origin": "pinned_git_object",
+          "sha256": "26593d78926902a82eb9bc7e40d1811fc381055f23516b92fe48ca8399bf02df",
+          "upstream_path": "LICENSE.txt"
+        }
+      ],
+      "repo": "starcounter-jack/json-patch",
+      "revision": "6a5e87e2d855a7b99807ac16c91e1d3d3d4d851c",
+      "status": "copied"
+    },
+    {
+      "license": "BSD-3-Clause",
+      "notices": [
+        {
+          "bytes": 1481,
+          "origin": "pinned_git_object",
+          "sha256": "4393eb6733fa1e367f41769b382f4f1be7bf0daeb1e243ed92b3f5d8bafd236f",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "stefankoegl/python-json-patch",
+      "revision": "14c5158018c710841fb7c19a18275bad728af2d2",
+      "status": "copied"
+    },
+    {
+      "license": "BSD-3-Clause",
+      "notices": [
+        {
+          "bytes": 1413,
+          "origin": "pinned_git_object",
+          "sha256": "d8b24f15d472885f788a2d6e985850f264627b86012a17bb242c83f310d907e5",
+          "upstream_path": "LICENSE.txt"
+        }
+      ],
+      "repo": "stefankoegl/python-json-pointer",
+      "revision": "72e81d892dcd9dda9596e4b3703cb6286fa53e7f",
+      "status": "copied"
+    },
+    {
+      "license": "BSD-3-Clause",
+      "notices": [
+        {
+          "bytes": 2213,
+          "origin": "pinned_git_object",
+          "sha256": "4dd9244dfe8197c75348c4b24ab53d29d3b1cfad143ac76b5a3d8942aa354ce0",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "tc39/test262",
+      "revision": "44cb9212bee64bec2775f53af2c988662818eb66",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1077,
+          "origin": "pinned_git_object",
+          "sha256": "e4981c185250d6948cc359f5d6fff8a8febba2da4d61df18a26f7a0f877043a5",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "tenderlove/hana",
+      "revision": "8f8883cbc579d22393b64b36e5e949863ef42c32",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1078,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/convert-source-map",
+          "sha256": "1fa6ee8bb95a81ae3d73a5bd074a3ac380ffec13697051063ca1a601921b91db",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "thlorenz/convert-source-map",
+      "revision": "f1ed815b4edacfa9c3c5552dd342e71a3cffbb0a",
       "status": "copied"
     },
     {
@@ -1200,15 +1619,70 @@
       "repo": "yaml/libyaml",
       "revision": "1ebd83d894d4fc476a23977e85a2164c28aadf6b",
       "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1101,
+          "origin": "pinned_git_object",
+          "sha256": "8d3928f9dc4490fd635707cb88eb26bd764102a7282954307d3e5167a577e8a4",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "yaml/pyyaml",
+      "revision": "29d7735966c3dbb9043bb3975a372d12f3e2fe75",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1075,
+          "notice_revision": "da267a5c4782e7361e82889e76c0dc7df0e1e870",
+          "origin": "pinned_git_object",
+          "sha256": "c9562189164244554a69ab3f29d2d93ed9492c165723aaaa5fffc932cdbbfc85",
+          "upstream_path": "License"
+        }
+      ],
+      "repo": "yaml/yaml-test-suite",
+      "revision": "6ad3d2c62885d82fc349026c136ef560838fdf3d",
+      "status": "copied"
     }
   ],
-  "policy_sha256": "5ff9edf9f99796fad26eaff2d62739dd44ff2409ad3615e55a7737626217d482",
+  "policy_sha256": "26c684f8038f36813db98e02426556b1f239e6d816bd6e8c9587efeceb25f412",
   "schema": "lm.exe/stage5-train-sources/1",
   "sources": {
+    "bulk-ports/curriculum/bounded-reference-train.jsonl": {
+      "inventory": "wave53-bounded-reference",
+      "pool": "likelihood_rl_sources",
+      "rows": 7,
+      "specialist": "transpile"
+    },
+    "bulk-ports/curriculum/train.jsonl": {
+      "inventory": "wave53-bulk-ports",
+      "pool": "visual_loop_sources",
+      "rows": 7,
+      "specialist": "transpile"
+    },
     "dialect-artifact-apply/train.jsonl": {
       "inventory": "native-dialect-substitution",
       "pool": "single_turn_sources",
       "rows": 14,
+      "specialist": "interpreter"
+    },
+    "ecma-conformance/ir-train.jsonl": {
+      "inventory": "ecmascript-native-and-ir",
+      "max_rows": 192,
+      "pool": "single_turn_sources",
+      "rows": 5320,
+      "specialist": "interpreter"
+    },
+    "ecma-conformance/train.jsonl": {
+      "inventory": "ecmascript-native-and-ir",
+      "max_rows": 192,
+      "pool": "single_turn_sources",
+      "rows": 6933,
       "specialist": "interpreter"
     },
     "expansion-datalog/train.jsonl": {
@@ -1252,6 +1726,12 @@
       "pool": "likelihood_rl_sources",
       "rows": 12,
       "specialist": "interpreter"
+    },
+    "ir-bulk-packages/installed-checkpoint/train.jsonl": {
+      "inventory": "bulk-npm-installed",
+      "pool": "visual_loop_sources",
+      "rows": 8,
+      "specialist": "pseudo"
     },
     "jq-interpreter-ladder-final/train.jsonl": {
       "inventory": "jq-reconstruction",
@@ -1323,6 +1803,13 @@
       "inventory": "sqlite-continuation",
       "pool": "likelihood_rl_sources",
       "rows": 2,
+      "specialist": "interpreter"
+    },
+    "polyglot-bulk/releases/wave55-portable-512/train.jsonl": {
+      "inventory": "php-native-portable",
+      "max_rows": 192,
+      "pool": "single_turn_sources",
+      "rows": 512,
       "specialist": "interpreter"
     },
     "repo-ir-repair/train.jsonl": {

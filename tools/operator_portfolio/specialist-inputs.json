@@ -1,5 +1,5 @@
 {
-  "policy_sha256": "5ff9edf9f99796fad26eaff2d62739dd44ff2409ad3615e55a7737626217d482",
+  "policy_sha256": "26c684f8038f36813db98e02426556b1f239e6d816bd6e8c9587efeceb25f412",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
@@ -24,6 +24,20 @@
         {
           "path": "runs/operational-course/performance.jsonl",
           "sha256": "70a9b96879755f51d2e266b0d24898d2ef9b9a43d7b5185eef07c86b5be6c0ad",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/bulk-ports/curriculum/train.jsonl",
+          "sha256": "6f471c1420dfa81ac489065343734d9aaeb11fbc54800dca9bc2e43db571d7d1",
+          "required": true,
+          "name": "stage5_transpile"
+        }
+      ],
+      "likelihood_rl_sources": [
+        {
+          "path": "runs/bulk-ports/curriculum/bounded-reference-train.jsonl",
+          "sha256": "41d24eb9d7512aae984eb642b0ce4575577da2b585dc3e209d37b553e761d7aa",
           "required": true,
           "name": "stage5_transpile"
         }
@@ -64,6 +78,12 @@
         {
           "path": "runs/universal-ir-package-expansion/train.jsonl",
           "sha256": "20e147592ada478f54f836d93a5278f96d9f544f81ac7cb18599ce3abfb2cb79",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/ir-bulk-packages/installed-checkpoint/train.jsonl",
+          "sha256": "a545054b9d2bda0d56b6a436cefd8053f4d8943f3ea48f9e3228cde6a5c579c1",
           "required": true,
           "name": "stage5_pseudo"
         }
@@ -177,6 +197,27 @@
           "path": "runs/sql-logic-collection/train.jsonl",
           "sha256": "0f3f21d4118d9e991d065463a9285649714ecb9e5d02831e3ab7d4da79104c8c",
           "required": true,
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/ecma-conformance/train.jsonl",
+          "sha256": "aff49a7fac4e401bdc20428c778c52c62550eb8c822fb3edb3d9abedc5f005a7",
+          "required": true,
+          "max_rows": 192,
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/ecma-conformance/ir-train.jsonl",
+          "sha256": "36ee2623563c1cb257f3573586915a7ec18b92416d221b7ab4f3f9b2425ded61",
+          "required": true,
+          "max_rows": 192,
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/polyglot-bulk/releases/wave55-portable-512/train.jsonl",
+          "sha256": "9695a55e15ebf2bc7b1d8d9f52644c516f37b1ea93ba575a79f611719a35c3b2",
+          "required": true,
+          "max_rows": 192,
           "name": "stage5_interpreter"
         }
       ]

@@ -110,6 +110,12 @@ def parent_tasks(runs, paths, qualified):
             "matched_by_split": dict(Counter(split for _, split in matched))}
 
 
+def require_reported_digest(spec, manifest, name, actual):
+    locator = spec.get("row_sha256", {}).get(name)
+    if locator and actual != at(manifest, locator):
+        raise ValueError(f"{name}: training bytes differ from the producer's verified export")
+
+
 def inventory(policy, runs):
     sources, cells = {}, {}
     for spec in policy["inventory"]:
@@ -124,6 +130,7 @@ def inventory(policy, runs):
             actual_rows = []
             for name in spec.get("rows", []):
                 rows, fingerprint = read_rows(runs / name)
+                require_reported_digest(spec, manifest, name, fingerprint)
                 result["row_sources"][name] = {"sha256": fingerprint, "rows": len(rows),
                                                 "split_counts": dict(Counter(row.get("split") or "unassigned" for row in rows))}
                 actual_rows.extend(rows)
@@ -511,7 +518,8 @@ def verified_consolidation(policy, operators, stage4, ledger, args, template):
             if pool not in {"visual_loop_sources","likelihood_rl_sources","single_turn_sources"}:
                 raise ValueError(f"{name} has an unknown operator training pool")
             config[pool].append({"path": source["path"], "name": spec["selector"].split(":", 1)[1],
-                                 "required": True, "sha256": source["sha256"]})
+                                 "required": True, "sha256": source["sha256"],
+                                 **({"max_rows": selection["max_rows"]} if "max_rows" in selection else {})})
     return config, pools, manifest_sha
 
 

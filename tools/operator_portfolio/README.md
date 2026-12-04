@@ -100,14 +100,16 @@ so the promotion, sealed and consolidation decisions are all blocked.
 
 The regular Stage17B trainer accepts the configuration field `operator_course_specialist`. Its values are `transpile`, `pseudo`, `interpreter` and `specialize`. It loads that specialist's public datasets into the corresponding interactive, single-turn and likelihood pools alongside the other sources in the chosen configuration. Each reference carries a required file digest. The trainer checks it before reading rows. The Stage 5 consolidation builder also attaches the digests after checking the frozen evaluation lineages and teacher evidence. A permitted pilot, a proposed specialist recipe and a promoted main checkpoint therefore have separate records. [Trainer source map](specialist-inputs.json) · [Local input verification](course-observed.json)
 
-The [portable data bundle](data/README.md) contains the 30 source files, their recovery dependencies and upstream notices. From a clean checkout, restore the corpus before loading a recipe.
+The [portable data bundle](data/README.md) contains the registered source files, their recovery dependencies and upstream notices. From a clean checkout, restore the corpus before loading a recipe.
 
 ```bash
 python3 tools/operator_portfolio/data_bundle.py verify --policy tools/operator_portfolio/portfolio.json
 python3 tools/operator_portfolio/data_bundle.py restore --runs runs
 ```
 
-The 19 translation rows contain 10 distinct source workspaces when compared by exact relative filenames and file contents. Their sizes range from 2 to 41 files, including notices and assets. The 47 pseudocode rows include 45 interactive tasks across 40 source workspaces of 1–7 files, plus two verified reference trajectories. Seven interactive tasks cover whole-package-to-IR transformation. Other slots cover catalog and binary schema translation, native lowering and interpreter repair. These distributions identify two collection priorities: larger projects and independently sourced target implementations.
+The translation pool adds seven verified whole-workload tasks from JSON Patch, CSV, and YAML. Its seven demonstrations include two complete upstream reference trajectories and five prefixes of fully verified references that fit the training context. The pseudocode pool includes eight additional npm-derived whole-package tasks. The native execution pool adds 6,933 source and 5,320 shared-IR Test262 renderings and 512 independently verified portable PHP tasks. ECMAScript source and IR renderings can share the same upstream program.
+
+Large prerequisite sources carry explicit `max_rows` budgets in the specialist recipe. The ordinary trainer applies deterministic downsampling by language and task track. The bundle preserves the complete verified train-only files. The course receipt records both counts.
 
 Run the local audit from the repository root with the usual training environment. It checks the required rows and upstream pins, opens every repository episode, checks each single-answer oracle against positive and negative controls and renders the supervised examples with the production loss mask. It also records the number of source repositories represented across the four specialists. Model sampling and weight updates are separate operations.
 
@@ -117,7 +119,7 @@ Run the local audit from the repository root with the usual training environment
 
 To audit an individual specialist through the trainer, set `operator_course_specialist` in a scratch copy of its intended recipe and pass the copy to `python -m tinker_js.stage17b_unified_rl --dry-run --config …` with `PYTHONPATH=training`. Task sampling budgets come from that recipe. The checked-in source map leaves learning rates, starting checkpoints, replay and step counts to the training course.
 
-Regenerate both registered input files after changing a source or a supplier's native evidence, then rerun the four dry runs. The input lists contain 30 source files. Alternative renderings, different scaffolds and speed-reward variants can share underlying programs. Counts in the course receipt refer to training tasks and identify the upstream projects. The language acquisition registry maintains the separate inventory of 74 native languages. The interpreter pool includes 228 SQL execution prerequisites with strict result and state verification. A separate set of 180 DuckDB-authored development cases is held out of training. Both reference engines for this collection execute SQLite semantics.
+Regenerate both registered input files after changing a source or a supplier's native evidence, then rerun the four dry runs. Alternative renderings, different scaffolds and speed-reward variants can share underlying programs. Counts in the course receipt refer to training tasks and identify the upstream projects. The language acquisition registry maintains the separate inventory of 74 native languages. The interpreter pool includes 228 SQL execution prerequisites with strict result and state verification. A separate set of 180 DuckDB-authored development cases is held out of training. Both reference engines for this collection execute SQLite semantics.
 
 ```bash
 .venv-tinker/bin/python tools/operator_portfolio/course.py \

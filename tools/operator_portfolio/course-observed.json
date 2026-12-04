@@ -1,5 +1,5 @@
 {
-  "policy_sha256": "5ff9edf9f99796fad26eaff2d62739dd44ff2409ad3615e55a7737626217d482",
+  "policy_sha256": "26c684f8038f36813db98e02426556b1f239e6d816bd6e8c9587efeceb25f412",
   "model_renderer": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
   "sources": {
     "wave53-native-closures/train.jsonl": {
@@ -7,6 +7,7 @@
       "pool": "visual_loop_sources",
       "inventory": "wave53-native-closures",
       "rows": 8,
+      "sampled_rows": 8,
       "sha256": "e283d95b5c98a0237aff3bc4a22b08fd99f446e252bdff95ecdabbf18ad05dc8",
       "upstream": [
         "eggert/tz",
@@ -22,6 +23,7 @@
       "pool": "visual_loop_sources",
       "inventory": "toml-closure-rungs",
       "rows": 6,
+      "sampled_rows": 6,
       "sha256": "a9204517339abfd38e67c111faa0a1a08f79d8cddd7c9139d8624d27ea62ae46",
       "upstream": [
         "burntsushi/toml",
@@ -34,6 +36,7 @@
       "pool": "visual_loop_sources",
       "inventory": "course-effectful",
       "rows": 2,
+      "sampled_rows": 2,
       "sha256": "7025a8fdcbb13c9c093e7bd01a0c5e7440b39a2fbf4fd32d8d32c47f31a0a27f",
       "upstream": [
         "piskvorky/sqlitedict",
@@ -46,6 +49,7 @@
       "pool": "visual_loop_sources",
       "inventory": "course-performance",
       "rows": 3,
+      "sampled_rows": 3,
       "sha256": "70a9b96879755f51d2e266b0d24898d2ef9b9a43d7b5185eef07c86b5be6c0ad",
       "upstream": [
         "burntsushi/toml",
@@ -55,11 +59,55 @@
       ],
       "maximum_rendered_tokens": 1098
     },
+    "bulk-ports/curriculum/train.jsonl": {
+      "specialist": "transpile",
+      "pool": "visual_loop_sources",
+      "inventory": "wave53-bulk-ports",
+      "rows": 7,
+      "sampled_rows": 7,
+      "sha256": "6f471c1420dfa81ac489065343734d9aaeb11fbc54800dca9bc2e43db571d7d1",
+      "upstream": [
+        "adaltas/node-csv",
+        "eemeli/yaml",
+        "evanphx/json-patch",
+        "go-yaml/yaml",
+        "golang/go",
+        "ruby/csv",
+        "starcounter-jack/json-patch",
+        "stefankoegl/python-json-patch",
+        "stefankoegl/python-json-pointer",
+        "tenderlove/hana",
+        "yaml/pyyaml"
+      ],
+      "maximum_rendered_tokens": 2356
+    },
+    "bulk-ports/curriculum/bounded-reference-train.jsonl": {
+      "specialist": "transpile",
+      "pool": "likelihood_rl_sources",
+      "inventory": "wave53-bounded-reference",
+      "rows": 7,
+      "sampled_rows": 7,
+      "sha256": "41d24eb9d7512aae984eb642b0ce4575577da2b585dc3e209d37b553e761d7aa",
+      "upstream": [
+        "adaltas/node-csv",
+        "eemeli/yaml",
+        "evanphx/json-patch",
+        "go-yaml/yaml",
+        "golang/go",
+        "ruby/csv",
+        "starcounter-jack/json-patch",
+        "stefankoegl/python-json-patch",
+        "tenderlove/hana",
+        "yaml/pyyaml"
+      ],
+      "maximum_rendered_tokens": 58891
+    },
     "universal-ir-package-routes-v2/train.jsonl": {
       "specialist": "pseudo",
       "pool": "visual_loop_sources",
       "inventory": "package-pseudo",
       "rows": 4,
+      "sampled_rows": 4,
       "sha256": "534396ab22d9723de43afcd445d293a0809f9ab3d9e7b551a028c6702dd4ae1d",
       "upstream": [
         "jonschlinkert/is-number",
@@ -77,6 +125,7 @@
       "pool": "visual_loop_sources",
       "inventory": "catalog-shared-ir",
       "rows": 15,
+      "sampled_rows": 15,
       "sha256": "e032796889e4a72856cd953d5b5d3e1f989ef530ead4c23a18a3132c9d4ab01d",
       "upstream": [
         "django/django"
@@ -88,6 +137,7 @@
       "pool": "visual_loop_sources",
       "inventory": "kaitai-shared-ir",
       "rows": 22,
+      "sampled_rows": 22,
       "sha256": "fd5eba8d1e25db157a4ce5aceba9fdfd736647963bbd207c7b0b303764b41ba9",
       "upstream": [
         "kaitai-io/kaitai_struct_formats"
@@ -99,6 +149,7 @@
       "pool": "visual_loop_sources",
       "inventory": "repo-ir-repair",
       "rows": 1,
+      "sampled_rows": 1,
       "sha256": "8e462993ab25833f0af22a6a5acc7340bd7a110d03862bca3fe4dbc9c4a8602e",
       "upstream": [
         "jqlang/jq"
@@ -110,6 +161,7 @@
       "pool": "visual_loop_sources",
       "inventory": "dotenv-preload",
       "rows": 1,
+      "sampled_rows": 1,
       "sha256": "79d126d51c6bf1a1e307f2c7d9962cafe11d22ba51de7f9012c386d621f3bc3c",
       "upstream": [
         "motdotla/dotenv",
@@ -123,6 +175,7 @@
       "pool": "visual_loop_sources",
       "inventory": "stateful-package-expansion",
       "rows": 2,
+      "sampled_rows": 2,
       "sha256": "20e147592ada478f54f836d93a5278f96d9f544f81ac7cb18599ce3abfb2cb79",
       "upstream": [
         "jonschlinkert/is-extglob",
@@ -137,6 +190,7 @@
       "pool": "likelihood_rl_sources",
       "inventory": "stateful-package-expansion",
       "rows": 2,
+      "sampled_rows": 2,
       "sha256": "ee71a643a18036a0bbd43b116e052d906eb8561c3b056c56c66b88c502d76db6",
       "upstream": [
         "jonschlinkert/is-extglob",
@@ -146,11 +200,31 @@
       ],
       "maximum_rendered_tokens": 16852
     },
+    "ir-bulk-packages/installed-checkpoint/train.jsonl": {
+      "specialist": "pseudo",
+      "pool": "visual_loop_sources",
+      "inventory": "bulk-npm-installed",
+      "rows": 8,
+      "sampled_rows": 8,
+      "sha256": "a545054b9d2bda0d56b6a436cefd8053f4d8943f3ea48f9e3228cde6a5c579c1",
+      "upstream": [
+        "inspect-js/defined",
+        "isaacs/own-or",
+        "isaacs/own-or-env",
+        "jonschlinkert/pascalcase",
+        "juliangruber/isarray",
+        "mattdesl/require-package-name",
+        "pvorb/node-clone",
+        "thlorenz/convert-source-map"
+      ],
+      "maximum_rendered_tokens": 1207
+    },
     "interpreter-encoder-languages/train.jsonl": {
       "specialist": "interpreter",
       "pool": "likelihood_rl_sources",
       "inventory": "openapi-attributes",
       "rows": 78,
+      "sampled_rows": 78,
       "sha256": "ab66e378671722e155c40a0a4358e40609f57b9d9e6d6109f8d72f9c804cc1bc",
       "upstream": [
         "curl/curl",
@@ -164,6 +238,7 @@
       "pool": "likelihood_rl_sources",
       "inventory": "direct-operand",
       "rows": 2,
+      "sampled_rows": 2,
       "sha256": "f64966a94c577b5bf5170acabf5978b9e5d513bb45162754d465a40a48412600",
       "upstream": [
         "jqlang/jq"
@@ -175,6 +250,7 @@
       "pool": "likelihood_rl_sources",
       "inventory": "neural-ir-apply",
       "rows": 37,
+      "sampled_rows": 37,
       "sha256": "0d951d6813421472377c3b2088d33c1cff1fdc4b6006e1c7d68ba3e21d929b4a",
       "upstream": [
         "jqlang/jq",
@@ -187,6 +263,7 @@
       "pool": "visual_loop_sources",
       "inventory": "jq-reconstruction",
       "rows": 14,
+      "sampled_rows": 14,
       "sha256": "b1c6730423e9be571cc5c6543308caaee42904172cefe8cc58d403e1240336b1",
       "upstream": [
         "jqlang/jq"
@@ -198,6 +275,7 @@
       "pool": "single_turn_sources",
       "inventory": "native-dialect-substitution",
       "rows": 14,
+      "sampled_rows": 14,
       "sha256": "af552e701b1894becfd7ed7960f43aafc44cc9abe2c14e779be9fcfa668b060d",
       "upstream": [
         "json-schema-org/json-schema-test-suite"
@@ -209,6 +287,7 @@
       "pool": "likelihood_rl_sources",
       "inventory": "declarative-languages",
       "rows": 20,
+      "sampled_rows": 20,
       "sha256": "654365382c4e8443dea4f1e6121ecdefc52f90d6af72dfd68b2245f0127cbe90",
       "upstream": [
         "cvc5/cvc5",
@@ -222,6 +301,7 @@
       "pool": "likelihood_rl_sources",
       "inventory": "datalog-apply",
       "rows": 15,
+      "sampled_rows": 15,
       "sha256": "3f784a1b08516813449aefa09a41643057026bff81692988b7fe53094b260ffd",
       "upstream": [
         "racket/datalog"
@@ -233,6 +313,7 @@
       "pool": "likelihood_rl_sources",
       "inventory": "jmespath-step-supervision",
       "rows": 54,
+      "sampled_rows": 54,
       "sha256": "26979d5bada6a932b5381bdc0ea9e8f638139dd0033348c66891a5351f6435f7",
       "upstream": [
         "jmespath/jmespath.js"
@@ -244,6 +325,7 @@
       "pool": "single_turn_sources",
       "inventory": "balanced-course-ir",
       "rows": 30,
+      "sampled_rows": 30,
       "sha256": "1f62e9bdf76ab9122310f82ecfc8586ecd5befd19dcb35bbd6887adeb6a5de49",
       "upstream": [
         "django/django",
@@ -257,6 +339,7 @@
       "pool": "likelihood_rl_sources",
       "inventory": "sqlite-continuation",
       "rows": 2,
+      "sampled_rows": 2,
       "sha256": "e6a66df54f719251c74afd7c7cfe28691d09f66402610209bdaa49a2a2537e64",
       "upstream": [
         "sqlite/sqlite"
@@ -268,6 +351,7 @@
       "pool": "likelihood_rl_sources",
       "inventory": "gettext-encoder",
       "rows": 12,
+      "sampled_rows": 12,
       "sha256": "e283b4262cc5d30a763be8d491ec4e0b996c1582d14ba8b46ed9b080794495e8",
       "upstream": [
         "django/django"
@@ -279,6 +363,7 @@
       "pool": "likelihood_rl_sources",
       "inventory": "witnessed-four-families",
       "rows": 8,
+      "sampled_rows": 8,
       "sha256": "d5956cc5f7bc605c9b73c9e29effc7e2dde793fcc047dc27dc0141f1f8a2b44c",
       "upstream": [
         "mirror/make",
@@ -293,6 +378,7 @@
       "pool": "likelihood_rl_sources",
       "inventory": "course-jq",
       "rows": 242,
+      "sampled_rows": 242,
       "sha256": "cb2bffdd10fc93954b01e94b9afca0943e13edf25a335cadfc17214282e50e63",
       "upstream": [
         "jqlang/jq"
@@ -304,6 +390,7 @@
       "pool": "likelihood_rl_sources",
       "inventory": "course-jq-dialects",
       "rows": 7,
+      "sampled_rows": 7,
       "sha256": "2d8c252cf64627ddf6682b5305021f148512986a1c5565003fe97a56d711956c",
       "upstream": [
         "jqlang/jq"
@@ -315,6 +402,7 @@
       "pool": "likelihood_rl_sources",
       "inventory": "course-esoteric",
       "rows": 49,
+      "sampled_rows": 49,
       "sha256": "f65a65a9c9318ad84f16d1b9c65ed08710ef1fa1265d00883e2d4d1d612bbfd1",
       "upstream": [
         "bangyen/esolangs"
@@ -326,17 +414,55 @@
       "pool": "single_turn_sources",
       "inventory": "sql-source-execution",
       "rows": 228,
+      "sampled_rows": 228,
       "sha256": "0f3f21d4118d9e991d065463a9285649714ecb9e5d02831e3ab7d4da79104c8c",
       "upstream": [
         "sqlite/sqlite"
       ],
       "maximum_rendered_tokens": 6904
     },
+    "ecma-conformance/train.jsonl": {
+      "specialist": "interpreter",
+      "pool": "single_turn_sources",
+      "inventory": "ecmascript-native-and-ir",
+      "rows": 6933,
+      "sampled_rows": 192,
+      "sha256": "aff49a7fac4e401bdc20428c778c52c62550eb8c822fb3edb3d9abedc5f005a7",
+      "upstream": [
+        "tc39/test262"
+      ],
+      "maximum_rendered_tokens": 8493
+    },
+    "ecma-conformance/ir-train.jsonl": {
+      "specialist": "interpreter",
+      "pool": "single_turn_sources",
+      "inventory": "ecmascript-native-and-ir",
+      "rows": 5320,
+      "sampled_rows": 192,
+      "sha256": "36ee2623563c1cb257f3573586915a7ec18b92416d221b7ab4f3f9b2425ded61",
+      "upstream": [
+        "tc39/test262"
+      ],
+      "maximum_rendered_tokens": 15857
+    },
+    "polyglot-bulk/releases/wave55-portable-512/train.jsonl": {
+      "specialist": "interpreter",
+      "pool": "single_turn_sources",
+      "inventory": "php-native-portable",
+      "rows": 512,
+      "sampled_rows": 192,
+      "sha256": "9695a55e15ebf2bc7b1d8d9f52644c516f37b1ea93ba575a79f611719a35c3b2",
+      "upstream": [
+        "php/php-src"
+      ],
+      "maximum_rendered_tokens": 2311
+    },
     "futamura-supervision-verified/train.jsonl": {
       "specialist": "specialize",
       "pool": "likelihood_rl_sources",
       "inventory": "similix-chain",
       "rows": 4,
+      "sampled_rows": 4,
       "sha256": "d44006ed48bb6aa3ca08b351d86f0a23179cf9b67f8ccb3fedc256b4000ee8a8",
       "upstream": [
         "shih-liang/similix"
@@ -348,6 +474,7 @@
       "pool": "likelihood_rl_sources",
       "inventory": "futamura-residual-ir",
       "rows": 13,
+      "sampled_rows": 13,
       "sha256": "93fb941fcd9bdc2b600ca33dc7449fc5073bae21201bacff2731aae62688b935",
       "upstream": [
         "darius/cogen",
@@ -360,6 +487,7 @@
       "pool": "likelihood_rl_sources",
       "inventory": "native-fcl",
       "rows": 6,
+      "sampled_rows": 6,
       "sha256": "0037b58f38daa53932d48007ebd549493fd3742cbad02e23b20840d31030b8f7",
       "upstream": [
         "bonii/pe-gen"
@@ -368,13 +496,14 @@
     }
   },
   "rows_per_specialist": {
-    "transpile": 19,
-    "pseudo": 47,
-    "interpreter": 812,
+    "transpile": 33,
+    "pseudo": 55,
+    "interpreter": 13577,
     "specialize": 23
   },
-  "total_rows": 901,
-  "distinct_upstream_repositories": 44,
+  "total_rows": 13688,
+  "sampled_rows": 1499,
+  "distinct_upstream_repositories": 65,
   "failures": [],
   "scope": "Training data admission and local loader checks. Does not assess promotion or learning."
 }

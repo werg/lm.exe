@@ -34,6 +34,7 @@ CACHE_DIRS = (
     "universal-ir", "universal-ir-kaitai-routes", "universal-ir-package-routes",
     "operational-sqlite/cache",
     "universal-ir-package-expansion-cache", "sql-logic-collection/cache",
+    "bulk-ports/sources", "collection-deps/test262", "polyglot-bulk/cache",
 )
 
 
@@ -121,6 +122,8 @@ def selection(policy):
         for entry in paths:
             name = path_relative(entry["path"])
             item = {"specialist": specialist, "inventory": entry["inventory"], "pool": entry.get("pool", spec["pool"])}
+            if "max_rows" in entry:
+                item["max_rows"] = entry["max_rows"]
             if name in selected and selected[name] != item:
                 raise ValueError(f"{name}: conflicting source declarations")
             selected[name] = item
@@ -138,21 +141,49 @@ def children(value):
             yield from children(child)
 
 
+def dependency_keys(record):
+    for key, value in record.items():
+        if isinstance(value, str) and value and (key in FILES or key == "path" and record.get("type") == "image_path"):
+            yield key
+
+
 def row_dependencies(record, runs):
-    for key, value in children(record):
-        if key not in FILES or not isinstance(value, str) or not value:
-            continue
-        name = path_relative(value)
-        if name.startswith("runs/"):
-            relative = name.removeprefix("runs/")
-            if set(PurePosixPath(relative).parts) & NON_TRAIN:
-                raise ValueError(f"forbidden nontraining dependency {value}")
-            yield "runs", relative, read(safe(runs, relative))
-        else:
-            source = safe(ROOT, name)
-            if not source.is_file():
-                raise ValueError(f"dependency must be repo-relative or under runs/: {value}")
-            yield "checkout", name, read(source)
+    stack = [record]
+    while stack:
+        item = stack.pop()
+        if isinstance(item, list):
+            stack.extend(item)
+        elif isinstance(item, dict):
+            stack.extend(item.values())
+            for key in dependency_keys(item):
+                value = item[key]
+                name = path_relative(value)
+                if name.startswith("runs/"):
+                    relative = name.removeprefix("runs/")
+                    if set(PurePosixPath(relative).parts) & NON_TRAIN:
+                        raise ValueError(f"forbidden nontraining dependency {value}")
+                    yield "runs", relative, read(safe(runs, relative))
+                else:
+                    source = safe(ROOT, name)
+                    if not source.is_file():
+                        raise ValueError(f"dependency must be repo-relative or under runs/: {value}")
+                    yield "checkout", name, read(source)
+
+
+def restored_dependency_paths(value, runs):
+    """Point copies of portable row paths at the chosen runs directory."""
+    if isinstance(value, list):
+        return [restored_dependency_paths(item, runs) for item in value]
+    if not isinstance(value, dict):
+        return value
+    record = {key: restored_dependency_paths(child, runs) for key, child in value.items()}
+    for key in dependency_keys(value):
+        if value[key].startswith("runs/"):
+            path = safe(runs, value[key].removeprefix("runs/"))
+            if not path.is_file():
+                raise FileNotFoundError(f"restored row dependency is absent: {path}")
+            record[key] = str(path.resolve())
+    return record
 
 
 def train_summary(value):
@@ -319,10 +350,20 @@ def row_notices(records, pin):
 
     for row in records:
         verifier = row.get("verifier") or {}
-        if not isinstance(row.get("oss_repo"), str) or (repo_slug(row["oss_repo"]), row.get("oss_commit")) != (repo, commit):
-            continue
         files = verifier.get("workspace_files", {})
         if not isinstance(files, dict):
+            continue
+        provenance = row.get("provenance")
+        if isinstance(provenance, dict):
+            for spec in provenance.values():
+                if (not isinstance(spec, dict) or not isinstance(spec.get("repository"), str)
+                        or (repo_slug(spec["repository"]), spec.get("revision"), spec.get("license")) != pin):
+                    continue
+                for path, content in files.items():
+                    if (isinstance(content, str) and NOTICE.fullmatch(PurePosixPath(path).name)
+                            and sha(content.encode()) == spec.get("notice_sha256")):
+                        yield spec.get("license_path", path), content.encode(), row["id"]
+        if not isinstance(row.get("oss_repo"), str) or (repo_slug(row["oss_repo"]), row.get("oss_commit")) != (repo, commit):
             continue
         for path, content in files.items():
             if (isinstance(content, str) and NOTICE.fullmatch(PurePosixPath(path).name)
@@ -360,6 +401,16 @@ def prune(archive, manifest):
                 path.unlink()
                 removed += 1
     return removed
+
+
+def previous_notices(bundle):
+    """Reuse previously verified notice bytes when source checkouts have been removed."""
+    if not (bundle / "manifest.json").is_file():
+        return {}
+    previous = verified(argparse.Namespace(bundle=bundle, policy=None))
+    return {(entry["repo"], entry["revision"], entry["license"]): [
+        (notice, read(safe(bundle, f"notices/{notice['sha256']}.txt"))) for notice in entry["notices"]
+    ] for entry in previous["notices"]}
 
 
 def pack(args):
@@ -404,8 +455,14 @@ def pack(args):
     repositories = git_repositories(cache_roots, repo_slug)
     notices = []
     contents = {}
-    lineages_seen = sorted({pin for row in primary for pin in lineages(row)})
+    supporting = {(repo_slug(item["repo"]), item["revision"], item["license"]): item
+                  for spec in policy["inventory"] if spec["id"] in inventories
+                  for item in spec.get("supporting_notices", [])}
+    lineages_seen = sorted({pin for row in primary for pin in lineages(row)} | supporting.keys())
     already_staged = staged_notice_catalog(args.runs, repo_slug)
+    existing_notices = previous_notices(Path(__file__).parent / "data")
+    if archive.resolve() != (Path(__file__).parent / "data").resolve():
+        existing_notices.update({pin: notices for pin, notices in previous_notices(archive).items() if notices})
     farm_pins = json.loads(read(ROOT / "tools/operational_semantics/farm/pins.json"))
     farm_notices = {(repo_slug(pin["repo"]), pin["commit"]): pin["notice"] for pin in farm_pins.values()}
     for repo, revision, license in lineages_seen:
@@ -413,7 +470,11 @@ def pack(args):
         explicit = [farm_notices[pin]] if pin in farm_notices else []
         if repo == "jqlang/jq" and license == "CC-BY-3.0":
             explicit.append("docs/templates/shared/_footer.html.j2")
-        known = notice_paths([*repositories.get(repo, []), *repositories.get(None, [])], revision, explicit=explicit)
+        supplement = supporting.get((repo, revision, license), {})
+        if supplement:
+            explicit.append(supplement["path"])
+        notice_revision = supplement.get("notice_revision", revision)
+        known = notice_paths([*repositories.get(repo, []), *repositories.get(None, [])], notice_revision, explicit=explicit)
         matched = [(path, raw, "pinned_git_object") for path, raw in known]
         if not matched:
             matched.extend(already_staged.get(pin, []))
@@ -423,13 +484,18 @@ def pack(args):
         for path, raw, origin in matched:
             key = sha(raw)
             contents[key] = raw
-            records.append({"upstream_path": path, "sha256": key, "bytes": len(raw), "origin": origin})
+            records.append({"upstream_path": path, "sha256": key, "bytes": len(raw), "origin": origin,
+                            **({"notice_revision": notice_revision} if notice_revision != revision else {})})
         if not records:
             for path, raw, row_id in row_notices(primary, (repo, revision, license)):
                 key = sha(raw)
                 contents[key] = raw
                 records.append({"upstream_path": path, "sha256": key, "bytes": len(raw),
                                 "origin": "schema_license_declaration" if path.endswith(".ksy") else "pinned_inline_workspace", "row": row_id})
+        if not records:
+            for notice, raw in existing_notices.get((repo, revision, license), []):
+                contents[notice["sha256"]] = raw
+                records.append(notice)
         unique = {item["sha256"]: item for item in records}
         notices.append({"repo": repo, "revision": revision, "license": license,
                         "status": "copied" if records else "not_found_in_supplied_cache",
@@ -547,6 +613,16 @@ def check_loader(args):
         loaded = load_weighted_sft_pool([{"path": admission["path"], "required": True, "name": name}])
         if len(loaded) != record["rows"] or any(row["split"] != "train" for row in loaded):
             raise ValueError(f"{name}: normal Stage17 loader did not preserve the training rows")
+        sampled_rows = len(loaded)
+        if "max_rows" in record:
+            max_rows = record["max_rows"]
+            if type(max_rows) is not int or max_rows <= 0:
+                raise ValueError(f"{name}: invalid declared course sampling cap")
+            sample = load_weighted_sft_pool([{"path": admission["path"], "required": True,
+                                              "sha256": fingerprint, "max_rows": max_rows}])
+            sampled_rows = len(sample)
+            if sampled_rows != min(max_rows, len(loaded)):
+                raise ValueError(f"{name}: normal Stage17 loader did not enforce the sampling cap")
         materialized = 0
         for row in loaded:
             verifier = row.get("verifier") or {}
@@ -557,7 +633,9 @@ def check_loader(args):
             if record["pool"] == "single_turn_sources" and not isinstance(row.get("verifier"), dict):
                 raise ValueError(f"{name}: Stage17 would drop row without verifier {row['id']}")
             if record["pool"] == "visual_loop_sources":
-                with tempfile.TemporaryDirectory() as work, create_interactive_env(row, artifact_dir=Path(work)):
+                with tempfile.TemporaryDirectory() as work, create_interactive_env(
+                    restored_dependency_paths(row, args.runs), artifact_dir=Path(work),
+                ):
                     materialized += 1
             for cmd in (row.get("source_cmd"), target.get("build_cmd")):
                 if not isinstance(cmd, list) or not cmd:
@@ -578,7 +656,7 @@ def check_loader(args):
                 not shutil.which("node") or not (ROOT / "node_modules/acorn").exists()
             ):
                 missing[name].add("Node and repository acorn package")
-        result[name] = {"loaded": len(loaded), "materialized": materialized, "pool": record["pool"]}
+        result[name] = {"loaded": len(loaded), "sampled_rows": sampled_rows, "materialized": materialized, "pool": record["pool"]}
     print(json.dumps({"bundle_id": data["bundle_id"], "sources": result,
                       "external_runtime_requirements_unavailable": {k: sorted(v) for k, v in missing.items()}},
                      indent=2, sort_keys=True))

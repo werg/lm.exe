@@ -1,30 +1,75 @@
 {
-  "course_inputs_sha256": "d0909f1106909d27d10ec6849eb63dae4bb631ff7d2c09b364d77dadd3cf2105",
-  "rows": 901,
+  "course_inputs_sha256": "1b9c5e59addf1f9d5aa55377eedfd5422413211dd88630fa70248431e9a00b52",
+  "rows": 13688,
+  "sampled_rows": 1499,
   "specialists": {
     "transpile": {
-      "vloop_pool": 19,
+      "mode": "dry_run",
+      "bridge_pool": 0,
       "single_pool": 0,
-      "likelihood_rl_pool": 0,
-      "mode": "dry_run"
+      "vloop_pool": 26,
+      "likelihood_rl_pool": 7,
+      "replay_pool": 0,
+      "num_train": 0,
+      "num_eval": 0,
+      "checked_bridge": 0,
+      "checked_single": 0,
+      "checked_vloop": 2,
+      "checked_likelihood": 4,
+      "checked_replay": 0,
+      "shared_candidate_ids": true,
+      "candidate_pool_size": 17
     },
     "pseudo": {
-      "vloop_pool": 45,
+      "mode": "dry_run",
+      "bridge_pool": 0,
       "single_pool": 0,
+      "vloop_pool": 53,
       "likelihood_rl_pool": 2,
-      "mode": "dry_run"
+      "replay_pool": 0,
+      "num_train": 0,
+      "num_eval": 0,
+      "checked_bridge": 0,
+      "checked_single": 0,
+      "checked_vloop": 2,
+      "checked_likelihood": 2,
+      "checked_replay": 0,
+      "shared_candidate_ids": true,
+      "candidate_pool_size": 17
     },
     "interpreter": {
+      "mode": "dry_run",
+      "bridge_pool": 0,
+      "single_pool": 848,
       "vloop_pool": 14,
-      "single_pool": 272,
       "likelihood_rl_pool": 526,
-      "mode": "dry_run"
+      "replay_pool": 0,
+      "num_train": 0,
+      "num_eval": 0,
+      "checked_bridge": 0,
+      "checked_single": 4,
+      "checked_vloop": 2,
+      "checked_likelihood": 4,
+      "checked_replay": 0,
+      "shared_candidate_ids": true,
+      "candidate_pool_size": 17
     },
     "specialize": {
-      "vloop_pool": 0,
+      "mode": "dry_run",
+      "bridge_pool": 0,
       "single_pool": 0,
+      "vloop_pool": 0,
       "likelihood_rl_pool": 23,
-      "mode": "dry_run"
+      "replay_pool": 0,
+      "num_train": 0,
+      "num_eval": 0,
+      "checked_bridge": 0,
+      "checked_single": 0,
+      "checked_vloop": 0,
+      "checked_likelihood": 4,
+      "checked_replay": 0,
+      "shared_candidate_ids": true,
+      "candidate_pool_size": 17
     }
   }
 }

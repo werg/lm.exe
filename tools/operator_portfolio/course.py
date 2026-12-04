@@ -6,7 +6,8 @@ import json
 from pathlib import Path
 import tempfile
 
-from ledger import POLICY, ROOT, admitted_pool, lineages, read, sha, write
+from data_bundle import restored_dependency_paths
+from ledger import POLICY, ROOT, admitted_pool, lineages, read, require_reported_digest, sha, write
 from tinker_js.multimodal_stage17 import (
     build_multimodal_sft_datums,
     dispatch_unified_verifier,
@@ -35,6 +36,9 @@ def audit(args):
         tokenizer_utils.get_tokenizer(model),
     )
     policy, policy_hash = read(POLICY)
+    projection = args.runs / ".stage5-bundle/portfolio.train.json"
+    evidence_policy = read(projection)[0] if projection.is_file() else policy
+    inventories = {entry["id"]: entry for entry in evidence_policy["inventory"]}
     sources, counts, failures = {}, Counter(), []
     ids = {}
     seen_pins = set()
@@ -50,6 +54,10 @@ def audit(args):
             try:
                 path = args.runs / key
                 fingerprint = sha(path.read_bytes())
+                evidence = inventories[source["inventory"]]
+                if key in evidence.get("row_sha256", {}):
+                    evidence_path = (ROOT if evidence.get("repository_relative") else args.runs) / evidence["path"]
+                    require_reported_digest(evidence, read(evidence_path)[0], key, fingerprint)
                 native = admitted_pool(
                     {"path": key, "sha256": fingerprint}, args.runs, {}, verified=False
                 )
@@ -60,6 +68,15 @@ def audit(args):
                     raise ValueError(
                         "the normal trainer filtered rows from this registered training source"
                     )
+                max_rows = source.get("max_rows")
+                selected = len(rows)
+                if max_rows is not None:
+                    if type(max_rows) is not int or max_rows <= 0:
+                        raise ValueError("max_rows must be a positive integer")
+                    selector = {"path": str(path.resolve()), "required": True, "sha256": fingerprint, "max_rows": max_rows}
+                    selected = len(load_weighted_sft_pool([selector]))
+                    if selected != min(max_rows, len(rows)):
+                        raise ValueError("the normal trainer did not enforce the registered sampling cap")
                 refs, loaded, largest = set(), 0, 0
                 for row in rows:
                     identity = (name, row["id"])
@@ -69,6 +86,8 @@ def audit(args):
                         )
                     ids[identity] = key
                     refs.update(lineages(row))
+                    if args.runs.resolve() != ROOT / "runs":
+                        row = restored_dependency_paths(row, args.runs)
                     if source["pool"] == "visual_loop_sources":
                         with (
                             tempfile.TemporaryDirectory() as tmp,
@@ -110,6 +129,7 @@ def audit(args):
                     loaded += 1
                 entry.update(
                     rows=loaded,
+                    sampled_rows=selected,
                     sha256=fingerprint,
                     upstream=sorted({r for r, _, _ in refs}),
                     maximum_rendered_tokens=largest or None,
@@ -126,6 +146,7 @@ def audit(args):
         "sources": sources,
         "rows_per_specialist": dict(counts),
         "total_rows": sum(counts.values()),
+        "sampled_rows": sum(entry.get("sampled_rows", 0) for entry in sources.values()),
         "distinct_upstream_repositories": len({r for r, _, _ in seen_pins}),
         "failures": failures,
         "scope": "Training data admission and local loader checks. Does not assess promotion or learning.",
@@ -161,6 +182,7 @@ def main():
                         "path": str(Path("runs") / entry["path"]),
                         "sha256": src["sha256"],
                         "required": True,
+                        **({"max_rows": entry["max_rows"]} if "max_rows" in entry else {}),
                         "name": spec["selector"].removeprefix("source:"),
                     }
                 )
