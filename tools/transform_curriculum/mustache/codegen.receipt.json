@@ -1,0 +1,162 @@
+{
+  "cases": {
+    "climate.yml": {
+      "bytes": 63101,
+      "files": {
+        ".openapi-generator-ignore": "a6ed8f4e275eee926d27e0c52f30f2d1c4d8409465ac1fbc4511f7cc62de51db",
+        ".openapi-generator/FILES": "151f4fd6f8f091455b4e9168d561c88cf755c42a43a78a80bfaf9a13e473614d",
+        ".openapi-generator/VERSION": "1caca191e89ef6eca36ec0c0e79bdc7ccac96b89f9ec19028db03171ec6f2f7f",
+        "apis/ClimateChangeAPIsApi.ts": "9d12d6a1a645cec7de62ba74490045f7b63234a337737a5e3e21e3326d080f9c",
+        "apis/index.ts": "96421e026f9cfb3cf86672ee19d55acf4f5374abf57a3d0f2c8dadcd6ae309cd",
+        "index.ts": "7fa0f2909685ed2bd45a1d4cded16da3f25b2bd3e41149018c2daf4c3f6cf42b",
+        "models/V1ClimateGet200Response.ts": "0a1fa5a4354978704a25b24251141fb5883f4719140cd599b3a120a11effa890",
+        "models/V1ClimateGet200ResponseDaily.ts": "15530c908d25d97e8cf86e30e35f71a304b0887a79ba7c88169a44bb2f0a503c",
+        "models/V1ClimateGet200ResponseDailyTimeInner.ts": "6e61e12510c1fbcc6c5d5406bb87b32335886c8aa79a10cd3ac90dc1c1f39e6e",
+        "models/V1ClimateGet200ResponseDailyUnits.ts": "34abbb70592a8b7c9d7e50dbc2c465f6e174804f814a69553ce2686db3e5c931",
+        "models/V1ClimateGet400Response.ts": "064210a164bcfe72dbe0e97ad7538852ef59eabc2efb08e50cf0acca3fdb4743",
+        "models/index.ts": "2e40754718be1ed0c4485978bc1f13a663a26aced69a149563f1553c9970c7be",
+        "runtime.ts": "df5255009e925ee7df682ad10865da0e78aa1f9d119bfce9e4b7f95c5968949e"
+      },
+      "independently_rendered": {
+        "matched": {
+          "apis/index.ts": "96421e026f9cfb3cf86672ee19d55acf4f5374abf57a3d0f2c8dadcd6ae309cd",
+          "index.ts": "7fa0f2909685ed2bd45a1d4cded16da3f25b2bd3e41149018c2daf4c3f6cf42b",
+          "models/index.ts": "2e40754718be1ed0c4485978bc1f13a663a26aced69a149563f1553c9970c7be"
+        },
+        "mismatched": {
+          "runtime.ts": {
+            "mustache_js_sha256": "3ffb1c93656ad0c31b6c09636d2c0b5ed708ba5666b138fc36b940b38a6e47db",
+            "native_sha256": "df5255009e925ee7df682ad10865da0e78aa1f9d119bfce9e4b7f95c5968949e"
+          }
+        }
+      },
+      "negative_control": {
+        "changed_files": {
+          "apis/ClimateChangeAPIsApi.ts": "a2cf2f246fd1d5134ee27b55a5b1e9639ffeada7b25421fe07833f3cebe1ffbe",
+          "models/V1ClimateGet200Response.ts": "6b8351edb21a10f0b7944430c66a10a2db2aef39e0c033ee5013bf1609e1868d",
+          "models/V1ClimateGet200ResponseDaily.ts": "36aa3c03ded3d9de35f9323ceff262f850183221c8f3233cdb3eaddf5d44693a",
+          "models/V1ClimateGet200ResponseDailyTimeInner.ts": "bb2b7020835527735682d9ff8d5c10967b79636c13b6ff11a3e4bc1cca736d22",
+          "models/V1ClimateGet200ResponseDailyUnits.ts": "f24263dc58213e6b9d65dae13e799c166bbb1f03dc07de0607d8c77d13a1187d",
+          "models/V1ClimateGet400Response.ts": "0b4203e94827a98ac3602484bfa57471736c34c0350c3fa8156937e4ed1ac0e0",
+          "runtime.ts": "1c547fc0f89f8f3532745c6792ea3a8c0adbd767147e41e4e33c3a999b67e6f4"
+        },
+        "partial": "licenseInfo.mustache",
+        "partial_sha256": "59b6f06de8bb53323894f4d5a466d080fffef0d4010521c39d7740d0010ab0e5"
+      },
+      "schema_sha256": "00f2c500a5ebc6c8444421d757311a5f4b2e1810b865df119c2b895e53d59841"
+    },
+    "forecast.yml": {
+      "bytes": 332283,
+      "files": {
+        ".openapi-generator-ignore": "a6ed8f4e275eee926d27e0c52f30f2d1c4d8409465ac1fbc4511f7cc62de51db",
+        ".openapi-generator/FILES": "ec46aac3cfad06960fd55299c1ead406affb6e949e2783e6056f148afae3efe4",
+        ".openapi-generator/VERSION": "1caca191e89ef6eca36ec0c0e79bdc7ccac96b89f9ec19028db03171ec6f2f7f",
+        "apis/WeatherForecastAPIsApi.ts": "55adb0ffecc17748c0201869294a29450f74167971485f3547ce88c720f603ca",
+        "apis/index.ts": "b6e92636ac9c0faa7805d1c0d37a5aa398ac31313236258599d493150916fd7b",
+        "index.ts": "7fa0f2909685ed2bd45a1d4cded16da3f25b2bd3e41149018c2daf4c3f6cf42b",
+        "models/V1ForecastGet200Response.ts": "a952c06830f168b5dc5e06595cd7c331cd194cbbae928e8e1b07cf183af9c6e0",
+        "models/V1ForecastGet200ResponseCurrent.ts": "a8fee33e8f46a1719b677c199795e6d9af370b9b8c31f7882d60b467a3aa6639",
+        "models/V1ForecastGet200ResponseCurrentUnits.ts": "c24d9647b5986aeee0e0651c8b4c3fb338108afcd3082c5c0bc87e01710365a7",
+        "models/V1ForecastGet200ResponseDaily.ts": "e8f0805961f09357c924d66591b48e7458b5e51895404a9490ea21e44ad6d7a3",
+        "models/V1ForecastGet200ResponseDailyUnits.ts": "86990c8f717dcc03a74500c5f4bf982d8991e0174e34a8fbf29b2e129d18a7ca",
+        "models/V1ForecastGet200ResponseHourly.ts": "532bd860897ddf255796f60e51d580f39edca68d8da19169ffcf3fd291dc1993",
+        "models/V1ForecastGet200ResponseHourlyTimeInner.ts": "860ba89042dfb52d36ec3b5891746c0a2c7fca603d653cc2b27d99ca945b7c30",
+        "models/V1ForecastGet200ResponseHourlyUnits.ts": "ea3de7a39af59266314a9335b92ffc00eba0aae40177e5f6598ba39f0003076c",
+        "models/V1ForecastGet200ResponseMinutely15.ts": "c004c776258567e11141e18a0dffbc868466fea9a1eda3dbf2b721fa4996e460",
+        "models/V1ForecastGet200ResponseMinutely15Units.ts": "16ba5b4a92de734e9337f35ec10516b0002b875df6a31fddaa80879ae5af2d3e",
+        "models/V1ForecastGet400Response.ts": "e72d1a36e8b595e80da48cf54b8303735fd6caec477b361c002f9daf46263c77",
+        "models/index.ts": "ea60059699e54dbabdfe700d4b63e8b35db7ad698db20e1884117123c06fcaeb",
+        "runtime.ts": "7362f45aebe621d335b3cb2ac9c40f2133b9001c451347fe1bfb44bc67aaef81"
+      },
+      "independently_rendered": {
+        "matched": {
+          "apis/index.ts": "b6e92636ac9c0faa7805d1c0d37a5aa398ac31313236258599d493150916fd7b",
+          "index.ts": "7fa0f2909685ed2bd45a1d4cded16da3f25b2bd3e41149018c2daf4c3f6cf42b",
+          "models/index.ts": "ea60059699e54dbabdfe700d4b63e8b35db7ad698db20e1884117123c06fcaeb"
+        },
+        "mismatched": {
+          "runtime.ts": {
+            "mustache_js_sha256": "f5867110090e058c40151e473f31db3cc756523e8085c2e7788bbb106c667768",
+            "native_sha256": "7362f45aebe621d335b3cb2ac9c40f2133b9001c451347fe1bfb44bc67aaef81"
+          }
+        }
+      },
+      "negative_control": {
+        "changed_files": {
+          "apis/WeatherForecastAPIsApi.ts": "589e2c969808f1f9d7b61e02b882257afd561f162780a4dc6e49a7ecc1e27fbd",
+          "models/V1ForecastGet200Response.ts": "75e6c91b51077f265cd40bca4675ef784f08346170de4943c11cca7c8018fdbc",
+          "models/V1ForecastGet200ResponseCurrent.ts": "b7db52c18d10b1834077446903e725be3e83c54889cfb76a295e79a5dc7350e5",
+          "models/V1ForecastGet200ResponseCurrentUnits.ts": "59d39a83865aa987f41930932d4e42193f049d32f67d43a8828d7d31b7e5b77a",
+          "models/V1ForecastGet200ResponseDaily.ts": "dfb2e915ad6aaa3b2317be24d43ecc1f69d4da5844ae10818a2c88fab380b4a6",
+          "models/V1ForecastGet200ResponseDailyUnits.ts": "cdf9f0749548ed3b8d1d6b3c5b5612276ec8b9afc46d652baf2f9edd615d3b18",
+          "models/V1ForecastGet200ResponseHourly.ts": "509ed64fc37d5f48c6741c3540f443ce8d612bb31515721f3c0dd9c79584b7d2",
+          "models/V1ForecastGet200ResponseHourlyTimeInner.ts": "927655f9c6578ec2010b8a25df7bda59c7cb6a275e17e924d0332577d7abcf02",
+          "models/V1ForecastGet200ResponseHourlyUnits.ts": "c023fda18178e0ec1ff36e33466c44ccfa897a8b1290dce7d35e75d1d9cf0ba0",
+          "models/V1ForecastGet200ResponseMinutely15.ts": "62f3809bc9a90c50a7c6931d9882b331ac2c1adf36c324474dcc236b021a7688",
+          "models/V1ForecastGet200ResponseMinutely15Units.ts": "49532b6d4be8056af92e15a77525dce152e8298c14e9cd2950a95ad9f0b8296c",
+          "models/V1ForecastGet400Response.ts": "7deb671ec1e41ca391db22437a6b3d5945c729af5f6af50c6621782641bedb0f",
+          "runtime.ts": "5eec13025e1eca18b774d80abd4ae0ed32ad8913fbaa5232d80a72f2207f83da"
+        },
+        "partial": "licenseInfo.mustache",
+        "partial_sha256": "59b6f06de8bb53323894f4d5a466d080fffef0d4010521c39d7740d0010ab0e5"
+      },
+      "schema_sha256": "19cf8b43174a67d1964772e566fa7d438bb4d0a0d810a75a1f07a2c71d42a066"
+    }
+  },
+  "generator": {
+    "engine": "mustache",
+    "license": "Apache-2.0",
+    "sha256": "33e7dfa7a1f04d58405ee12ae19e2c6fc2a91497cf2e56fa68f1875a95cbf220",
+    "target": "typescript-fetch",
+    "url": "https://repo.maven.apache.org/maven2/org/openapitools/openapi-generator-cli/7.12.0/openapi-generator-cli-7.12.0.jar",
+    "version": "7.12.0"
+  },
+  "independent_renderer": {
+    "context": "OpenAPI Generator debugSupportingFiles, without editing template or context",
+    "license": "MIT",
+    "node": "v22.22.1",
+    "repo": "https://github.com/janl/mustache.js",
+    "revision": "972fd2b27a036888acfcb60d6119317744fac7ee",
+    "sha256": "0f6041f042ef7d23dc6b229dfd7b6f7af75aa192a72a458d82471cd2c0ac61f2"
+  },
+  "java": "openjdk version \"25.0.5.1\" 2026-11-17",
+  "schemas": {
+    "data_license": "https://creativecommons.org/licenses/by/4.0/",
+    "directory": "openapi",
+    "notice": "Open-Meteo source is AGPL-3.0-or-later. Schema API data attribution is CC BY 4.0.",
+    "repo": "https://github.com/open-meteo/open-meteo",
+    "revision": "93a5b66c4f73fd498ebed72cdd1f9d68aece4127"
+  },
+  "scope": "held native downstream equivalence of JAR resources supplied as a filesystem template directory",
+  "templates": {
+    "ApiEntitiesRecord.mustache": "b28b9ab5cbb1d9ba95c7a6f1a2d5e2fe7bcc5bf78b9e3859998ae754753baf33",
+    "ApiEntitiesReducer.mustache": "38f03154252b4d9f09c220b88a678d22442a27bb741b2dbc45717908ca7a3324",
+    "ApiEntitiesSelectors.mustache": "c4fa6c66e16bff9852f2cce1e06049b4a7df7dc652f35b8ee4197fe678b28493",
+    "README.mustache": "fcdc6b30f7ada3a2305cd4800aed9fcb7fe47332e07b68a0b035fba45cdd31e7",
+    "allSagas.mustache": "654bebe1ca68150891944957a7830e295117da975dd83f0e4a8dd9b97bd514eb",
+    "apis.index.mustache": "5beb596dd4052e229228a6d1dce13c9c8a8d7ad1c710c23d11a7c8251cbbb98a",
+    "apis.mustache": "4955a910da4e28f8caebbc3a20c1c84d6d541258ba05ea5536165553ef948fec",
+    "gitignore": "5d06e3029b1e6aa5dd85c360766039ee9a768a0bc80d1b9848f3f392a6f677fe",
+    "index.mustache": "de57a6d2098cabe714b3766648cab86af3ceab48a13f3082a7f67d36501b6f67",
+    "licenseInfo.mustache": "1308ea39f3f9be03d862c306dedc66bcb4fadd99745f9544fc7f2e088dbac5f7",
+    "modelEnum.mustache": "61a32591d423bcc4f41616b19632536d0eaf7dca6d8a5fea72148aed97ace6a1",
+    "modelEnumInterfaces.mustache": "3a5dcd8e9655118d96aae36f033cc61efb6be2352aefb45b0f6ce388371b45ee",
+    "modelGeneric.mustache": "1e302049a940168842c3184efc5eb5202b76ac67331ba16d8a978fb3694dd902",
+    "modelGenericInterfaces.mustache": "4dd9b5851dc2b8ef692da3fc43b8cf3c502d65566c26267c7c345ea4b2b52f7f",
+    "modelOneOf.mustache": "c560017b02dfed2d1654cc2a15c5136bd97b0aaea37ca880a83f72414ba6fe98",
+    "modelOneOfInterfaces.mustache": "6007960581045bc91c4b43d8c38788d2fa22e19e19239cd697dcebf06ef81fa4",
+    "models.index.mustache": "3b5973f5225c5968484ca7f791d707d1c02957aaa77f6b14f29a3bb7802a9f2c",
+    "models.mustache": "98fe5d9746251f20fba4d8876fa27da9493c643af57f7986ea0665afbbee4e95",
+    "npmignore.mustache": "b335630551682c19a781afebcf4d07bf978fb1f8ac04c6bf87428ed5106870f5",
+    "package.mustache": "4937a93dab94cfed60fd91f4d4e47338ddb166d3b72d213193aa174e4c5795d2",
+    "recordGeneric.mustache": "9f121a3fdc7e7bcc82d85d4cdebfdc13e44a734e97e6fbac97747d13a0d5aac4",
+    "records.mustache": "81fbe470ce4fedef5ba4a7c72092961202f8f6b38fbd02650decbd56d34be3d5",
+    "runtime.mustache": "a896a3c00d27d1e5d5447a79052056862f0b0c91ecbce05ef797616e9c7cd96f",
+    "runtimeSagasAndRecords.mustache": "bd09001a5770f3cffeb7906485c54ca0020aa19d4299844dc2a037b82f447e08",
+    "sagaApiManager.mustache": "1a030ef1cdc391ad1f81cb4496cecea59b9338422b0bacc47383d94d4a355fc3",
+    "sagas.mustache": "6d3d4495a6e5a36d8e0a4df2062581ad2f419ce291f698cc7227790ede68a3ff",
+    "sourceLibraryIndex.mustache": "e672731c6c512af41d92c713f79b6dad792be01843f073b322173832e58f5b31",
+    "tsconfig.esm.mustache": "040f32b42d1dde7a082c25e53d50d37ad1685e12030099a444739bba8998c3cf",
+    "tsconfig.mustache": "2cf37ade465e75d274dab9721ca1e3113e2998d290ab3e9b19183cfc585cd71d"
+  }
+}
