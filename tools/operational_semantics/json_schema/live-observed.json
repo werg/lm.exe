@@ -1,0 +1,860 @@
+{
+  "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "effort": 0.1,
+  "public": 151,
+  "blind": 86,
+  "instruction_source_sha256": "08bc3e00d98fc3000309c4d815c5d4a6ec50dfc54d6ff41937c7266071244618",
+  "instruction_artifact_digest": "58c8578d261ecad8b515807cc0dfef72811be63a51144458b633c4913aa7bc16",
+  "native_receipt_sha256": "d0d4b615b4f1681544073d31d3666a464c421d0b3da3154e3742cfb4a9e3c971",
+  "matrix": {
+    "reference/component": {
+      "artifact": "3587a0bd4b468cbdd3be835e6bc5889721e76e63dbbed6dc3322c31d5c3ed3f0",
+      "error": null,
+      "metadata": {},
+      "public": {
+        "scoped": [
+          151,
+          151
+        ],
+        "valid_boolean_outputs": 151,
+        "by_draft": {
+          "2019-09": [
+            60,
+            60
+          ],
+          "2020-12": [
+            62,
+            62
+          ],
+          "draft7": [
+            29,
+            29
+          ]
+        },
+        "by_lab": {
+          "contains": [
+            109,
+            109
+          ],
+          "dependentRequired": [
+            42,
+            42
+          ]
+        },
+        "whole_consumer": [
+          0,
+          0
+        ],
+        "consumer_scoped": [
+          0,
+          0
+        ],
+        "keyword": [
+          151,
+          151
+        ]
+      },
+      "blind": {
+        "scoped": [
+          86,
+          86
+        ],
+        "valid_boolean_outputs": 86,
+        "by_draft": {
+          "2019-09": [
+            36,
+            36
+          ],
+          "2020-12": [
+            26,
+            26
+          ],
+          "draft7": [
+            24,
+            24
+          ]
+        },
+        "by_lab": {
+          "contains": [
+            60,
+            60
+          ],
+          "dependentRequired": [
+            26,
+            26
+          ]
+        },
+        "whole_consumer": [
+          15,
+          15
+        ],
+        "consumer_scoped": [
+          15,
+          15
+        ],
+        "keyword": [
+          86,
+          86
+        ]
+      },
+      "cross_draft": {
+        "scoped": [
+          17,
+          17
+        ],
+        "valid_boolean_outputs": 17,
+        "by_draft": {
+          "draft7": [
+            17,
+            17
+          ]
+        },
+        "by_lab": {
+          "contains": [
+            17,
+            17
+          ]
+        },
+        "whole_consumer": [
+          0,
+          0
+        ],
+        "consumer_scoped": [
+          0,
+          0
+        ],
+        "keyword": [
+          17,
+          17
+        ]
+      }
+    },
+    "reference/full": {
+      "artifact": "73ec95e92af67f5aaa4afa90fb6feb09b631ce2ae806322d14e1b2d845210dee",
+      "error": null,
+      "metadata": {},
+      "public": {
+        "scoped": [
+          151,
+          151
+        ],
+        "valid_boolean_outputs": 151,
+        "by_draft": {
+          "2019-09": [
+            60,
+            60
+          ],
+          "2020-12": [
+            62,
+            62
+          ],
+          "draft7": [
+            29,
+            29
+          ]
+        },
+        "by_lab": {
+          "contains": [
+            109,
+            109
+          ],
+          "dependentRequired": [
+            42,
+            42
+          ]
+        },
+        "whole_consumer": [
+          0,
+          0
+        ],
+        "consumer_scoped": [
+          0,
+          0
+        ]
+      },
+      "blind": {
+        "scoped": [
+          86,
+          86
+        ],
+        "valid_boolean_outputs": 86,
+        "by_draft": {
+          "2019-09": [
+            36,
+            36
+          ],
+          "2020-12": [
+            26,
+            26
+          ],
+          "draft7": [
+            24,
+            24
+          ]
+        },
+        "by_lab": {
+          "contains": [
+            60,
+            60
+          ],
+          "dependentRequired": [
+            26,
+            26
+          ]
+        },
+        "whole_consumer": [
+          15,
+          15
+        ],
+        "consumer_scoped": [
+          15,
+          15
+        ]
+      },
+      "cross_draft": {
+        "scoped": [
+          17,
+          17
+        ],
+        "valid_boolean_outputs": 17,
+        "by_draft": {
+          "draft7": [
+            17,
+            17
+          ]
+        },
+        "by_lab": {
+          "contains": [
+            17,
+            17
+          ]
+        },
+        "whole_consumer": [
+          0,
+          0
+        ],
+        "consumer_scoped": [
+          0,
+          0
+        ]
+      }
+    },
+    "sample/component": {
+      "artifact": "ee15b31c78a968c8806537983ee06292bdf45340f7dd97c9dc32f42e17e72fe9",
+      "error": null,
+      "metadata": {
+        "tokens": 398,
+        "stop_reason": "stop",
+        "prompt_sha256": "67e720ab319e23942ea30a8f550c04ef165af0373224115d6f2ab51f94bb8d9c"
+      },
+      "public": {
+        "scoped": [
+          151,
+          151
+        ],
+        "valid_boolean_outputs": 151,
+        "by_draft": {
+          "2019-09": [
+            60,
+            60
+          ],
+          "2020-12": [
+            62,
+            62
+          ],
+          "draft7": [
+            29,
+            29
+          ]
+        },
+        "by_lab": {
+          "contains": [
+            109,
+            109
+          ],
+          "dependentRequired": [
+            42,
+            42
+          ]
+        },
+        "whole_consumer": [
+          0,
+          0
+        ],
+        "consumer_scoped": [
+          0,
+          0
+        ],
+        "keyword": [
+          151,
+          151
+        ]
+      },
+      "blind": {
+        "scoped": [
+          86,
+          86
+        ],
+        "valid_boolean_outputs": 86,
+        "by_draft": {
+          "2019-09": [
+            36,
+            36
+          ],
+          "2020-12": [
+            26,
+            26
+          ],
+          "draft7": [
+            24,
+            24
+          ]
+        },
+        "by_lab": {
+          "contains": [
+            60,
+            60
+          ],
+          "dependentRequired": [
+            26,
+            26
+          ]
+        },
+        "whole_consumer": [
+          15,
+          15
+        ],
+        "consumer_scoped": [
+          15,
+          15
+        ],
+        "keyword": [
+          86,
+          86
+        ]
+      },
+      "cross_draft": {
+        "scoped": [
+          7,
+          17
+        ],
+        "valid_boolean_outputs": 17,
+        "by_draft": {
+          "draft7": [
+            7,
+            17
+          ]
+        },
+        "by_lab": {
+          "contains": [
+            7,
+            17
+          ]
+        },
+        "whole_consumer": [
+          0,
+          0
+        ],
+        "consumer_scoped": [
+          0,
+          0
+        ],
+        "keyword": [
+          7,
+          17
+        ]
+      }
+    },
+    "sample/full": {
+      "artifact": "e170b22e17ccfb94b25923f2de7bb87ee3e458d5356971e6c662b7a7c3c859dd",
+      "error": null,
+      "metadata": {
+        "tokens": 1889,
+        "stop_reason": "stop",
+        "prompt_sha256": "cecda202f3a7d41e3e0421d860256e7e17347b9b270f8113eb549cb057c913d0"
+      },
+      "public": {
+        "scoped": [
+          145,
+          151
+        ],
+        "valid_boolean_outputs": 151,
+        "by_draft": {
+          "2019-09": [
+            58,
+            60
+          ],
+          "2020-12": [
+            58,
+            62
+          ],
+          "draft7": [
+            29,
+            29
+          ]
+        },
+        "by_lab": {
+          "contains": [
+            103,
+            109
+          ],
+          "dependentRequired": [
+            42,
+            42
+          ]
+        },
+        "whole_consumer": [
+          0,
+          0
+        ],
+        "consumer_scoped": [
+          0,
+          0
+        ]
+      },
+      "blind": {
+        "scoped": [
+          80,
+          86
+        ],
+        "valid_boolean_outputs": 86,
+        "by_draft": {
+          "2019-09": [
+            32,
+            36
+          ],
+          "2020-12": [
+            24,
+            26
+          ],
+          "draft7": [
+            24,
+            24
+          ]
+        },
+        "by_lab": {
+          "contains": [
+            54,
+            60
+          ],
+          "dependentRequired": [
+            26,
+            26
+          ]
+        },
+        "whole_consumer": [
+          15,
+          15
+        ],
+        "consumer_scoped": [
+          15,
+          15
+        ]
+      },
+      "cross_draft": {
+        "scoped": [
+          9,
+          17
+        ],
+        "valid_boolean_outputs": 17,
+        "by_draft": {
+          "draft7": [
+            9,
+            17
+          ]
+        },
+        "by_lab": {
+          "contains": [
+            9,
+            17
+          ]
+        },
+        "whole_consumer": [
+          0,
+          0
+        ],
+        "consumer_scoped": [
+          0,
+          0
+        ]
+      }
+    },
+    "composition/full": {
+      "artifact": "58c8578d261ecad8b515807cc0dfef72811be63a51144458b633c4913aa7bc16",
+      "error": null,
+      "metadata": {},
+      "public": {
+        "scoped": [
+          151,
+          151
+        ],
+        "valid_boolean_outputs": 151,
+        "by_draft": {
+          "2019-09": [
+            60,
+            60
+          ],
+          "2020-12": [
+            62,
+            62
+          ],
+          "draft7": [
+            29,
+            29
+          ]
+        },
+        "by_lab": {
+          "contains": [
+            109,
+            109
+          ],
+          "dependentRequired": [
+            42,
+            42
+          ]
+        },
+        "whole_consumer": [
+          0,
+          0
+        ],
+        "consumer_scoped": [
+          0,
+          0
+        ]
+      },
+      "blind": {
+        "scoped": [
+          86,
+          86
+        ],
+        "valid_boolean_outputs": 86,
+        "by_draft": {
+          "2019-09": [
+            36,
+            36
+          ],
+          "2020-12": [
+            26,
+            26
+          ],
+          "draft7": [
+            24,
+            24
+          ]
+        },
+        "by_lab": {
+          "contains": [
+            60,
+            60
+          ],
+          "dependentRequired": [
+            26,
+            26
+          ]
+        },
+        "whole_consumer": [
+          15,
+          15
+        ],
+        "consumer_scoped": [
+          15,
+          15
+        ]
+      },
+      "cross_draft": {
+        "scoped": [
+          7,
+          17
+        ],
+        "valid_boolean_outputs": 17,
+        "by_draft": {
+          "draft7": [
+            7,
+            17
+          ]
+        },
+        "by_lab": {
+          "contains": [
+            7,
+            17
+          ]
+        },
+        "whole_consumer": [
+          0,
+          0
+        ],
+        "consumer_scoped": [
+          0,
+          0
+        ]
+      }
+    },
+    "constant_false_control": {
+      "component_correct": 40,
+      "whole_consumer_correct": 9
+    },
+    "neural/direct": {
+      "scoped": [
+        73,
+        86
+      ],
+      "valid_boolean_outputs": 86,
+      "by_draft": {
+        "2019-09": [
+          31,
+          36
+        ],
+        "2020-12": [
+          22,
+          26
+        ],
+        "draft7": [
+          20,
+          24
+        ]
+      },
+      "by_lab": {
+        "contains": [
+          49,
+          60
+        ],
+        "dependentRequired": [
+          24,
+          26
+        ]
+      },
+      "whole_consumer": [
+        12,
+        15
+      ],
+      "consumer_scoped": [
+        12,
+        15
+      ]
+    },
+    "neural/pseudo": {
+      "scoped": [
+        61,
+        86
+      ],
+      "valid_boolean_outputs": 76,
+      "by_draft": {
+        "2019-09": [
+          29,
+          36
+        ],
+        "2020-12": [
+          21,
+          26
+        ],
+        "draft7": [
+          11,
+          24
+        ]
+      },
+      "by_lab": {
+        "contains": [
+          48,
+          60
+        ],
+        "dependentRequired": [
+          13,
+          26
+        ]
+      },
+      "whole_consumer": [
+        13,
+        15
+      ],
+      "consumer_scoped": [
+        12,
+        15
+      ]
+    },
+    "paired_neural": {
+      "both": 58,
+      "direct_only": 15,
+      "pseudo_only": 3
+    }
+  },
+  "initial_single_pass": {
+    "component": {
+      "error": null,
+      "artifact": "b14163c1adc36fc78422c78932a4696ba0104507df35af3111c72ac626531cf8",
+      "public": {
+        "scoped": [
+          131,
+          151
+        ],
+        "valid_boolean_outputs": 151,
+        "by_draft": {
+          "2019-09": [
+            53,
+            60
+          ],
+          "2020-12": [
+            55,
+            62
+          ],
+          "draft7": [
+            23,
+            29
+          ]
+        },
+        "by_lab": {
+          "contains": [
+            89,
+            109
+          ],
+          "dependentRequired": [
+            42,
+            42
+          ]
+        },
+        "whole_consumer": [
+          0,
+          0
+        ],
+        "consumer_scoped": [
+          0,
+          0
+        ],
+        "keyword": [
+          128,
+          151
+        ]
+      },
+      "blind": {
+        "scoped": [
+          74,
+          86
+        ],
+        "valid_boolean_outputs": 86,
+        "by_draft": {
+          "2019-09": [
+            34,
+            36
+          ],
+          "2020-12": [
+            24,
+            26
+          ],
+          "draft7": [
+            16,
+            24
+          ]
+        },
+        "by_lab": {
+          "contains": [
+            48,
+            60
+          ],
+          "dependentRequired": [
+            26,
+            26
+          ]
+        },
+        "whole_consumer": [
+          11,
+          15
+        ],
+        "consumer_scoped": [
+          9,
+          15
+        ],
+        "keyword": [
+          74,
+          86
+        ]
+      }
+    },
+    "full": {
+      "error": null,
+      "artifact": "e170b22e17ccfb94b25923f2de7bb87ee3e458d5356971e6c662b7a7c3c859dd",
+      "public": {
+        "scoped": [
+          145,
+          151
+        ],
+        "valid_boolean_outputs": 151,
+        "by_draft": {
+          "2019-09": [
+            58,
+            60
+          ],
+          "2020-12": [
+            58,
+            62
+          ],
+          "draft7": [
+            29,
+            29
+          ]
+        },
+        "by_lab": {
+          "contains": [
+            103,
+            109
+          ],
+          "dependentRequired": [
+            42,
+            42
+          ]
+        },
+        "whole_consumer": [
+          0,
+          0
+        ],
+        "consumer_scoped": [
+          0,
+          0
+        ]
+      },
+      "blind": {
+        "scoped": [
+          80,
+          86
+        ],
+        "valid_boolean_outputs": 86,
+        "by_draft": {
+          "2019-09": [
+            32,
+            36
+          ],
+          "2020-12": [
+            24,
+            26
+          ],
+          "draft7": [
+            24,
+            24
+          ]
+        },
+        "by_lab": {
+          "contains": [
+            54,
+            60
+          ],
+          "dependentRequired": [
+            26,
+            26
+          ]
+        },
+        "whole_consumer": [
+          15,
+          15
+        ],
+        "consumer_scoped": [
+          15,
+          15
+        ]
+      }
+    }
+  },
+  "paired_parseable": {
+    "instances": 76,
+    "direct_correct": 64,
+    "pseudo_correct": 61
+  }
+}
