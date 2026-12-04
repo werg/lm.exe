@@ -97,8 +97,8 @@ def collect(row, out, model, renderer, sampler, attempts, token_cap, prefix):
                     if index:
                         for msg in transcript:
                             if msg["role"]=="assistant":
-                                msg["train"]=False
-                        transcript[-1]["train"]=True
+                                msg["trainable"]=False
+                        transcript[-1]["trainable"]=True
                         save(out/"repair-train.jsonl",{**target,"id":target["id"]+"/repair","messages":transcript})
                 break
             transcript.append({"role":"user","content":"Public check on your candidate:\n"+feedback})
