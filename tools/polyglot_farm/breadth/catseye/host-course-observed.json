@@ -1,0 +1,328 @@
+{
+  "artifact_capsules": {
+    "dev": {
+      "blobs": 9,
+      "path": "runs/catseye-breadth/host-course/dev-artifact-store.tar.gz",
+      "sha256": "950e1b952c0b969009da5d3f442aeafd06630acd89d854da88fc69a5e98453ac"
+    },
+    "train": {
+      "blobs": 36,
+      "path": "runs/catseye-breadth/host-course/train-artifact-store.tar.gz",
+      "sha256": "80e97d0756e79ed59395c291ee95de68fb7fd7b12c1e6da1cc5f00f51f3f4836"
+    }
+  },
+  "exports": {
+    "dev-apply.jsonl": "c38736d9175dafd323fdb9d6a8196dee0af61be458eeeb19ed5c0e9f603aecd1",
+    "dev-encode.jsonl": "b4b223a913006e98e9c6be7d3e0a014a217d3cd3089de5a32b8fcb00ea4790f2",
+    "dev-write.jsonl": "085d33a87d9b454111625211a5acf92b19dc3aeeb415e3b1f9e8170f83e7e0ce",
+    "train-apply.jsonl": "6013a12b3a629b3da47030117c66f29ac6e166dec69c8973314bf9e6a496c6c0",
+    "train-encode.jsonl": "ce0cf5c787b657201117f7f6dfc35b58f6ba55bb64f0f010887821af4a8e597e",
+    "train-write.jsonl": "526c82000716a1a24057009355e0849610058d21809b927396ab165ff59d2257"
+  },
+  "failures": {},
+  "portable_recheckout": true,
+  "projects": {
+    "ALPACA": {
+      "apply_programs": [
+        "8edb531bc2b0cd5be016c4261ddabe442f0f15d5c5e9d03580dae4a9b7ca9915",
+        "ea5be282d82dab4662b61cb68ddfeb8fb511de5f7fad4574f3ba9d7c6a964d26",
+        "9941264b95eda3b7feea6e32b9c1b3aa763a73b99f6fe5250330c2491e90efa0",
+        "2cdeebc3d2a5c2d03cc8787c2754b680d7e685a3591b9d68128206af3f9c82bc",
+        "5ef6e61a851f4b9b09d539f83cddc73f75f5de3bc45f821cb4e7833c66157806",
+        "2006354a7a6687dc86b19d9d2a2f153875092c8c66ad1f49598314dee035624d",
+        "11392663e4f640963861c416e84bec7b29d4c7ce3ac440597e70556de60af156"
+      ],
+      "artifact": {
+        "artifact_id": "sha256:b3da732cc6f4424ff64e829bd1a5625aede835ca96e5604d191cf3d0aa6e9e01",
+        "build_cmd": [],
+        "entry": "launch.py",
+        "kind": "runnable_repo",
+        "language": "python",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "a1b93e1273d66d34bf8f7c6b8b29472f5af16079588b5fa7c6bbbd9947f4f7ba"
+      },
+      "concealed_programs": [
+        "59eb1b454a2ac41a71cbe4d89df861880edc3bea5c2fae5d0c7ccbda07fff46e",
+        "548dad5ba537f85e6a891fbbf9a80db6992927c404910e376fbe379bc5fe1030",
+        "e4b2b0c77eee14613917dc7145efb8502cbe0b5c9747398e2ba2b0c120457bc5"
+      ],
+      "module_sha256": {
+        "src/alpaca/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "src/alpaca/analysis.py": "a6ac94b1c711b5411fa6fe0ddb04a99475f4fd213649768b5493d77c69b764e1",
+        "src/alpaca/ast.py": "4c5ae3d526d3519569b0bd25bdbdda90e84f6cf2920c78e21da6a5f060dd0d39",
+        "src/alpaca/backends/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "src/alpaca/backends/javascript.py": "c98eefcbc157cfc8d392873dd1ad8c8c2530d9690d30ab69a37922b09f4a9267",
+        "src/alpaca/eval.py": "a2663f234a68ab0b22b00cea0050dd8b447d58b2db82eb7580f684ca513dc95f",
+        "src/alpaca/main.py": "1a737f0e8f29010d6acde9230c84dbfd3e497e16812cf5f6af3ae1805afe3538",
+        "src/alpaca/parser.py": "595ef7c9afb3cde4fecc3b548d7e90978313566abec7da990ad0a4afc78a8275",
+        "src/alpaca/playfield.py": "0062eb5849d01065643c881c5a6cca8311246cf0cbb9724390d1c1c88af84172",
+        "src/alpaca/scanner.py": "09516b4cdc4acb758caefe599d0aa767f49a23bc4162552fe1ebf53f8859db57"
+      },
+      "native_runtime_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+      "negative": {
+        "artifact_id": "sha256:c2c7b2a91495cbf859a195e44fe7d4c99df15b491742452af004bcba625ea091",
+        "rejected": true,
+        "removed": "src/alpaca/parser.py"
+      },
+      "notice": {
+        "license": "upstream BSD-compatible licenses",
+        "path": "LICENSE",
+        "repo": "catseye/ALPACA",
+        "revision": "4a2fd5ff09df1c0160f212da9223f8cfe97bcbdb",
+        "runs_copy": "catseye-breadth/expanded/train-notices/ALPACA",
+        "sha256": "791717b9bca378c928e185d782fcc1b066a86196e5cf205f1a132cb00b4fc903"
+      },
+      "split": "train",
+      "support_programs": [
+        "5a941c540dbb67459601f75c6f6d899e8b4a6ef63ea611f9ee0c9aebd80152ab",
+        "89e3fe10a79672043859c886740d527815b2b9c8e85d13e965175cf064726174"
+      ],
+      "upstream_python_modules": 10
+    },
+    "Castile": {
+      "apply_programs": [
+        "8625b56834ea2ed6ab57ea405360a01e81bea7f17c24331719e66fa0f795dd1f"
+      ],
+      "artifact": {
+        "artifact_id": "sha256:faa9f374e4791559701817e6f372b7ac06a34f584c0c8c1d06010618a8ac4d90",
+        "build_cmd": [],
+        "entry": "launch.py",
+        "kind": "runnable_repo",
+        "language": "python",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "c374fa73a34d84b132f6aca30de7e2d38719502e3729126886509b8abc92f23f"
+      },
+      "concealed_programs": [
+        "cf586930e7a325f296f70c7750da489c78afcba33fe890d596b6b21e6a77d828",
+        "3743f34bd8609de2bde3eca554771487d2d1704b7d6b0de1a3f93d039339e64a"
+      ],
+      "module_sha256": {
+        "src/castile/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "src/castile/ast.py": "43a93d6fbd645a279c8336d7ff1ac1e5438227a5d8231c832e636922f807bfd7",
+        "src/castile/backends/__init__.py": "21719d5d63b563f6a1f6c6c77c3fd3cebf8bcc04a3439124298d2ea13dc5a924",
+        "src/castile/backends/base.py": "89d50cf048979536fcbba3d9910b71df7a84e5a4110a48e4125d2023f2b92637",
+        "src/castile/backends/c.py": "5a4b01bb04fa601e26950e928e51ec287d44237c3d6d863b7ccbc35dafdf951d",
+        "src/castile/backends/javascript.py": "d472c04d17002c9664c9970a9ca6310c64412794bfd9c30deec240ddc94fed18",
+        "src/castile/backends/ruby.py": "cbba0e413524d93e432d5cb845a1a26ac3fa0877fe72fefb4f3eba0f3de318f7",
+        "src/castile/backends/stackmac.py": "62f6f755d69aaeeb7355a22eb710326eb0670e9553e54dff656673efff34a4e3",
+        "src/castile/builtins.py": "c71d1b2151fd18641891d2326590f99e4bd3da4312b2972eb582214fc62a14ad",
+        "src/castile/checker.py": "019de28c9bbc5bd6001adc4b05370c49f69b4a76a066c38677dc3b9be9e6b074",
+        "src/castile/context.py": "b69b50db8fc1d878cd310f3fea66d0f16e7e05aa0d5b6ea52087fa9e6b772980",
+        "src/castile/eval.py": "9913ad5afe5728b34c743e806823538c61bfc901a18d9e8e21e25c9165881226",
+        "src/castile/main.py": "9b619121afb4c58f3399fd3cddabcebacb58ae9e8d050426da6ecfb158d6a8ce",
+        "src/castile/parser.py": "1ab7bc2ac81358f6a86463be878146f767ae18fcb85c9898a390aac4a352cd1e",
+        "src/castile/scanner.py": "63a4bac67fd5da6d79862b928411955bbfde86d816f6a16a968a197c2f3bf7cd",
+        "src/castile/stackmac.py": "b31534200f27100050086fa216b5823112d5bf7cd747702ed35e048047c40bdb",
+        "src/castile/transformer.py": "fcd82b761d6b1a6df4cb2a32cef55d18441a0222f87237b0fb2a1db4abd47ac2",
+        "src/castile/types.py": "8e0b8abd3b6bf4fbf345ab3ef8be705d4ae07de44c564dccc5af13975ca73ba3"
+      },
+      "native_runtime_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+      "negative": {
+        "artifact_id": "sha256:3b2e678739bc54cdcc57f513cc2adda782832b5f6bad0ba95b6d91076c70e278",
+        "rejected": true,
+        "removed": "src/castile/parser.py"
+      },
+      "notice": {
+        "license": "BSD-3-Clause",
+        "path": "LICENSE",
+        "repo": "catseye/Castile",
+        "revision": "5938c1a72e48881de14f3638f4091b36ebf54697",
+        "runs_copy": "catseye-breadth/expanded/train-notices/Castile",
+        "sha256": "f1906f4a00f069609588c2d100d8607770a3a352d54e856953031637c5972fed"
+      },
+      "split": "train",
+      "support_programs": [
+        "40bd5bbbb363cb85bd9c956d832368ad2ca973559eac3fd336955cae28313650",
+        "6292dfe822d898e6da86ccbb16dca20fa21652b921c783c058facfccb27ef702"
+      ],
+      "upstream_python_modules": 18
+    },
+    "Exanoke": {
+      "apply_programs": [
+        "c113ba8e8a1373a06c7743eb49c9d840ce9322d29ad5f3d8e1b151bf6861dd91",
+        "7c6b72d02c189612b26cd832658a6dcadfdc0dd0c3810b5f0583e2ed0b3ff87d",
+        "66d9a8c400f1fa67a208d54fa3ba27bd1c20c3ce3393c5e74dcadde513170bcc"
+      ],
+      "artifact": {
+        "artifact_id": "sha256:c52b040c455e03469b1fea8378de1738a06606fbd8b21813952d485b89e34e54",
+        "build_cmd": [],
+        "entry": "launch.py",
+        "kind": "runnable_repo",
+        "language": "python",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "159747a6dd5368da82920131fddbad594d04dbffd08fcbee69cda22dba7e9903"
+      },
+      "concealed_programs": [
+        "74abef735d5400ee82ea674b691568207298c0a2e0757581e4820c7678ac19bc",
+        "9f875f4214c369bae9a259e0d680531f9fa668e9527fb948319bb972a189ac14",
+        "b636872fb6381b170fd9a3ec4bc4fc5b7093daafeae2e3c6615841646c5310d1"
+      ],
+      "module_sha256": {
+        "src/exanoke.py": "309ebb724af949d650117693673f8d4017885fe725c1c5de4cbb65653ecd7ded"
+      },
+      "native_runtime_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+      "negative": {
+        "different_support_stdout_rejected": true
+      },
+      "notice": {
+        "license": "BSD-3-Clause",
+        "path": "LICENSE",
+        "repo": "catseye/Exanoke",
+        "revision": "ec3c47fdf37ace01e94b95b4fbefb6c511cc9b38",
+        "runs_copy": "catseye-breadth/expanded/dev-notices/Exanoke",
+        "sha256": "f1906f4a00f069609588c2d100d8607770a3a352d54e856953031637c5972fed"
+      },
+      "split": "dev",
+      "support_programs": [
+        "b850c51f252a0e81e3074a9ef1eb91e023f6d5dcdde32fa7b5bdfc4a96ad3acb",
+        "0f965b9fa9a94e414cb5d1b85926f0f908785e851337e71d4f822c043d2aea95"
+      ],
+      "upstream_python_modules": 1
+    },
+    "Xoomonk": {
+      "apply_programs": [
+        "830cdd61ede44519d73f3ce64267a253dd0ce14d08480b911e643abbb4966928",
+        "35c467b32c572bb9817a23cf3f66cd01e7447cc653dc3050d74c04b4cfe9dccf",
+        "0a64d730c83a9468546b9883eb3169e56669d9a1caa27c8233721ed46547a617",
+        "b8a4c746959bb33798cbc2e36ff6c9801871edebef6409af6becb0cf7a9340fd"
+      ],
+      "artifact": {
+        "artifact_id": "sha256:4ce6491d4d9029530441cda971f23c5ccbd69de156ca159a0ac54f41f3510461",
+        "build_cmd": [],
+        "entry": "launch.py",
+        "kind": "runnable_repo",
+        "language": "python",
+        "run_interface": {
+          "exports": [
+            "program"
+          ],
+          "kind": "cli"
+        },
+        "tree_sha256": "e61b6b97c81d5a07ec88b5d8cf6d55eb624ad351046ede1380294071ec6877c4"
+      },
+      "concealed_programs": [
+        "6e48174bbc05a1fb645f54ebb6dfcdf02e6e84e0f4a79923860dc5a9407fce81",
+        "8ce9914f7f10661dfdfbca9754d5ccc968af67d07d650ec85eeba66a500c7b62",
+        "e374c4cde47bd3129dcc00ffdc87ba6383be6b898e200afc88cf22193a96cbbf"
+      ],
+      "module_sha256": {
+        "src/xoomonk.py": "7ac9a1af283f1d6e7828d8743709b108ae7169ba3276585ed6999ab40b46e816"
+      },
+      "native_runtime_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+      "negative": {
+        "different_support_stdout_rejected": true
+      },
+      "notice": {
+        "license": "BSD-3-Clause",
+        "path": "LICENSE",
+        "repo": "catseye/Xoomonk",
+        "revision": "65d7a821c1cf1a0ac53f3702dbd25467c46e3b2b",
+        "runs_copy": "catseye-breadth/expanded/dev-notices/Xoomonk",
+        "sha256": "f1906f4a00f069609588c2d100d8607770a3a352d54e856953031637c5972fed"
+      },
+      "split": "dev",
+      "support_programs": [
+        "7eb641f407c6c753d70c96f1de2bb2d9bfad2548bacbfc92b11d64af4358c69f",
+        "be91b63a2950731405520e1e722974517702079fabb2db0924e8d613d22b182a"
+      ],
+      "upstream_python_modules": 1
+    }
+  },
+  "rows": {
+    "dev": {
+      "apply": 7,
+      "encode": 2,
+      "write": 2
+    },
+    "train": {
+      "apply": 8,
+      "encode": 2,
+      "write": 2
+    }
+  },
+  "source_receipt_sha256": "d0ac906d74b78cd7bd762801ad563b4d7b167b3623db946bb392d30a249beeb5",
+  "stage17": {
+    "by_role": {
+      "apply": [
+        {
+          "id": "catseye-host-encoder/ALPACA/apply/8edb531bc2b0cd5b",
+          "opsd_turns": 1,
+          "sft_tokens": 15442,
+          "supervised_datums": 1
+        },
+        {
+          "id": "catseye-host-encoder/ALPACA/apply/ea5be282d82dab46",
+          "opsd_turns": 1,
+          "sft_tokens": 15598,
+          "supervised_datums": 1
+        },
+        {
+          "id": "catseye-host-encoder/ALPACA/apply/9941264b95eda3b7",
+          "opsd_turns": 1,
+          "sft_tokens": 15475,
+          "supervised_datums": 1
+        },
+        {
+          "id": "catseye-host-encoder/ALPACA/apply/2cdeebc3d2a5c2d0",
+          "opsd_turns": 1,
+          "sft_tokens": 15517,
+          "supervised_datums": 1
+        },
+        {
+          "id": "catseye-host-encoder/ALPACA/apply/5ef6e61a851f4b9b",
+          "opsd_turns": 1,
+          "sft_tokens": 15505,
+          "supervised_datums": 1
+        },
+        {
+          "id": "catseye-host-encoder/ALPACA/apply/2006354a7a6687dc",
+          "opsd_turns": 1,
+          "sft_tokens": 15500,
+          "supervised_datums": 1
+        },
+        {
+          "id": "catseye-host-encoder/ALPACA/apply/11392663e4f64096",
+          "opsd_turns": 1,
+          "sft_tokens": 15455,
+          "supervised_datums": 1
+        },
+        {
+          "id": "catseye-host-encoder/Castile/apply/8625b56834ea2ed6",
+          "opsd_turns": 1,
+          "sft_tokens": 32135,
+          "supervised_datums": 1
+        }
+      ],
+      "encode": [
+        {
+          "id": "catseye-host-encoder/ALPACA/reference",
+          "opsd_turns": 22,
+          "sft_tokens": 28948,
+          "supervised_datums": 1
+        },
+        {
+          "id": "catseye-host-encoder/Castile/reference",
+          "opsd_turns": 25,
+          "sft_tokens": 41960,
+          "supervised_datums": 1
+        }
+      ]
+    },
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+  }
+}
