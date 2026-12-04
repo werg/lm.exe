@@ -1,7 +1,7 @@
 {
-  "course_inputs_sha256": "60edb57ed91f54e3e8d4bf4ec55d90a9868213e4da41ddc718852ae1fd5af42b",
-  "rows": 35441,
-  "sampled_rows": 4192,
+  "course_inputs_sha256": "2c3010e78ea61c279f2f10b3e8411b39eeed04370fc18a728d7d917a0e828a64",
+  "rows": 37031,
+  "sampled_rows": 4476,
   "specialists": {
     "interpreter": {
       "bridge_pool": 0,
@@ -11,14 +11,14 @@
       "checked_replay": 0,
       "checked_single": 4,
       "checked_vloop": 2,
-      "likelihood_rl_pool": 585,
+      "likelihood_rl_pool": 601,
       "mode": "dry_run",
       "num_eval": 92,
       "num_train": 306,
       "replay_pool": 0,
       "shared_candidate_ids": true,
-      "single_pool": 2123,
-      "specialist_inputs_sha256": "e3aae02e82964ae7e008b9245b9ba5c186b2f7ab907230b1af6b404af30836d9",
+      "single_pool": 2351,
+      "specialist_inputs_sha256": "fbe5857244e562ee5b84bf027d07a5b3cfd747a2c68255ac9010f279607c8d2c",
       "vloop_pool": 44
     },
     "pseudo": {
@@ -29,15 +29,15 @@
       "checked_replay": 0,
       "checked_single": 4,
       "checked_vloop": 2,
-      "likelihood_rl_pool": 384,
+      "likelihood_rl_pool": 400,
       "mode": "dry_run",
       "num_eval": 92,
       "num_train": 306,
       "replay_pool": 0,
       "shared_candidate_ids": true,
       "single_pool": 193,
-      "specialist_inputs_sha256": "a03622dfbdca33045ab4675b70cc66ee8f316591a6105db3a4876d35c1f7552a",
-      "vloop_pool": 137
+      "specialist_inputs_sha256": "9f15505f21c20b3b9551a54171feb5548595d0bd23b582fabcd0e1729f187115",
+      "vloop_pool": 139
     },
     "specialize": {
       "bridge_pool": 0,
@@ -47,14 +47,14 @@
       "checked_replay": 0,
       "checked_single": 0,
       "checked_vloop": 2,
-      "likelihood_rl_pool": 197,
+      "likelihood_rl_pool": 204,
       "mode": "dry_run",
       "num_eval": 92,
       "num_train": 306,
       "replay_pool": 0,
       "shared_candidate_ids": true,
       "single_pool": 0,
-      "specialist_inputs_sha256": "a8497b7aae17a90e132001017028d567dbc7e6bbeab452e1b23cdc15bc661107",
+      "specialist_inputs_sha256": "2197b5d4c7d58a21a62df30209287eef3dbcbc88674d859ffe3c6a8aaf21d017",
       "vloop_pool": 205
     },
     "transpile": {
@@ -65,15 +65,15 @@
       "checked_replay": 0,
       "checked_single": 4,
       "checked_vloop": 2,
-      "likelihood_rl_pool": 144,
+      "likelihood_rl_pool": 153,
       "mode": "dry_run",
       "num_eval": 92,
       "num_train": 306,
       "replay_pool": 0,
       "shared_candidate_ids": true,
       "single_pool": 22,
-      "specialist_inputs_sha256": "583d37a23a576ee56addb48c14e8d87b13ca4f2ec1a2c3167b089cd295ba1928",
-      "vloop_pool": 158
+      "specialist_inputs_sha256": "96045c8b890201c69f60e691895ae31b1f62622e378a8e6dd7d46d7afdfff307",
+      "vloop_pool": 164
     }
   }
 }

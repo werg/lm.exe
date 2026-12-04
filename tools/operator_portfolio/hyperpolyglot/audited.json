@@ -25,11 +25,11 @@
   "target_languages": 50,
   "training_scope": {
     "collisions": [],
-    "policy_sha256": "ef08b6db8bda201459894ae6fa54fe1290bca36fb401dea15bd05f21d7fcb531",
-    "rows_checked": 35441,
-    "rows_with_pinned_repository_attribution": 35441,
-    "rows_without_declared_language_field": 314,
-    "selected_stage5_sources": 147,
+    "policy_sha256": "ebb77ad86680a56aa252406e9d50b0e40e2174353f0918a68011fecce478df51",
+    "rows_checked": 37031,
+    "rows_with_pinned_repository_attribution": 37031,
+    "rows_without_declared_language_field": 316,
+    "selected_stage5_sources": 166,
     "source_records": {
       "augeas-workloads/train.jsonl": {
         "rows": 11,
@@ -62,6 +62,26 @@
       "catseye-breadth/host-course/train-write.jsonl": {
         "rows": 2,
         "sha256": "526c82000716a1a24057009355e0849610058d21809b927396ab165ff59d2257"
+      },
+      "cellular-guests/course-views/apply.jsonl": {
+        "rows": 100,
+        "sha256": "21a2ab832e898e48fedbfd5450dca394ec26911b166e48e431510adba0476597"
+      },
+      "cellular-guests/course-views/encode.jsonl": {
+        "rows": 8,
+        "sha256": "b068b79821ff3f0f0c3f3101bfa26f5869a94799523a6f7bda3a934fbe4c6ef5"
+      },
+      "cellular-guests/crossplay/train.jsonl": {
+        "rows": 6,
+        "sha256": "217c75d79650260bbc6e8b68e8119e360e2dea716e521d8a2a757dc3784c24cd"
+      },
+      "cpython-stateful/release/interactive.jsonl": {
+        "rows": 4,
+        "sha256": "5a37f488a652903fc42f4b0f8ce019884fe80855d3031b6ffc4aa641c8b0bf63"
+      },
+      "cpython-stateful/release/teacher.jsonl": {
+        "rows": 6,
+        "sha256": "9d4620e0e8ce08579c1d45f3322005343402984c09e576ed5c4bca3eab1ea968"
       },
       "dialect-artifact-apply/train.jsonl": {
         "rows": 14,
@@ -182,6 +202,14 @@
       "independent-native-runtimes/train.jsonl": {
         "rows": 124,
         "sha256": "fe1116275b48230e9125683ab7100b4664ed16ba952cc2a56164fecf7306b838"
+      },
+      "inkling-v17-stage5-m4-filesystem/train.jsonl": {
+        "rows": 4,
+        "sha256": "4e34146e4f760333e225abee2924e68f12d946f4486c356292d31ab9d206961b"
+      },
+      "inkling-v17-stage5-projection-diversity/train.jsonl": {
+        "rows": 3,
+        "sha256": "9cb8d377064bf956c7567cd821b2d40af8c81fa3174879928aa40166f56c0251"
       },
       "interpreter-encoder-languages/train.jsonl": {
         "rows": 78,
@@ -471,6 +499,14 @@
         "rows": 134,
         "sha256": "9cf63e5935d88678fdd24cafe4cfdee7ecf13ddb3e3b858ed5f2f0f46323685e"
       },
+      "rake-build/release/interactive.jsonl": {
+        "rows": 2,
+        "sha256": "b80c217b432154a0e4783f0b335f113b0fb028e624dd55ab2ed31151896c8827"
+      },
+      "rake-build/release/teacher.jsonl": {
+        "rows": 3,
+        "sha256": "047e7b84ad5b798cde506a256ba73e622f076e7953687fd3b59169c4020ca263"
+      },
       "repo-ir-repair/train.jsonl": {
         "rows": 1,
         "sha256": "8e462993ab25833f0af22a6a5acc7340bd7a110d03862bca3fe4dbc9c4a8602e"
@@ -539,6 +575,38 @@
         "rows": 2,
         "sha256": "7eea741dccaa78daf9848b712c6e050a82a8d201fd83b5e9ba44628bef4f58b5"
       },
+      "stage17-native-non-js/release/encoder.jsonl": {
+        "rows": 1,
+        "sha256": "7b8795e9c6162c6fff67ac84f5cd712f7c1e3a7c3b3ee3deb0463a3ee01564c8"
+      },
+      "stage17-native-non-js/release/executor.jsonl": {
+        "rows": 6,
+        "sha256": "21d256872dc9095c6b8d9b8e63308609c8d720007d44e26474bed31aa95a9a1d"
+      },
+      "stage17-native-non-js/release/interactive.jsonl": {
+        "rows": 1,
+        "sha256": "2faabb8a5ff8e6f794c603c308a2201b53692145171df0b9ce819faa65efd287"
+      },
+      "stage17-native-non-js/release/train.jsonl": {
+        "rows": 1,
+        "sha256": "21709aac721e1cd48441fca172b110c6b9ea59c19eeb3cd4c7c06d3fb8315be0"
+      },
+      "stage17-native-non-js/tomli-w/encoder.jsonl": {
+        "rows": 1,
+        "sha256": "9178939416a537530e9b9709e43d45aa50af87f31f8a1460e7ef8926bb7b9339"
+      },
+      "stage17-native-non-js/tomli-w/executor.jsonl": {
+        "rows": 6,
+        "sha256": "d845396a77c6d835b89fd87a9d03e48355b9b69953ece5b4b37a3a039d3726ed"
+      },
+      "stage17-native-non-js/tomli-w/interactive.jsonl": {
+        "rows": 1,
+        "sha256": "522d2369e282e16498394fb119d5cafb63a72e63fc13c4a70feb30e8103596e3"
+      },
+      "stage17-native-non-js/tomli-w/train.jsonl": {
+        "rows": 1,
+        "sha256": "8c9feaa619ae4ca232e3a90730a995c160537997642e6aa270940e19a09849af"
+      },
       "standalone-schema/train.jsonl": {
         "rows": 239,
         "sha256": "ec6afb452a98cf63963493393d3eae176bdb851da97cd05299b382180d006e47"
@@ -582,6 +650,14 @@
       "universal-ir-positional/train.jsonl": {
         "rows": 15,
         "sha256": "e032796889e4a72856cd953d5b5d3e1f989ef530ead4c23a18a3132c9d4ab01d"
+      },
+      "uri-guest/course-views/apply.jsonl": {
+        "rows": 1434,
+        "sha256": "6fa3731233142d45a41500f58170006a0680275a6c1d4907a33bc88294898b08"
+      },
+      "uri-guest/course-views/encode.jsonl": {
+        "rows": 2,
+        "sha256": "cdbc1ec8ef3706266e174d06a3c185172b7b1e15d58aa3ed8db7ee4474de2dce"
       },
       "utility-ports/coreutils/train.jsonl": {
         "rows": 92,

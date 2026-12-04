@@ -3,7 +3,7 @@ from pathlib import PurePosixPath
 
 
 COURSE_OPTIONS = ("max_rows", "balance_by", "dedup_group", "dedup_fields")
-AXES = {"language", "track", "domain", "feature", "family", "complexity", "workspace_scale", "operation"}
+AXES = {"language", "track", "domain", "feature", "family", "complexity", "workspace_scale", "operation", "form"}
 
 
 def source_options(source):
@@ -56,7 +56,7 @@ def axes_for_row(row):
         scale = "inline"
     return {"language": str(language).casefold(), "track": str(track), "domain": domain, "feature": feature,
             "family": str(row.get("family") or row.get("rule_family") or row.get("oss_repo") or "unknown"), "workspace_scale": scale,
-            "operation": str(row.get("operation") or "unknown"),
+            "operation": str(row.get("operation") or "unknown"), "form": str(row.get("form") or "unknown"),
             "complexity": "small" if size <= 512 else "medium" if size <= 2048 else "large" if size <= 8192 else "extra_large"}
 
 

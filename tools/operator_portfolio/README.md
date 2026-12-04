@@ -89,8 +89,8 @@ when every input qualifies. The ledger never starts training.
 
 ## Current receipt
 
-In the December 4 inventory, 132 manifests yielded 1,978 cells. The source
-counts include 331 native-reference, two native semantic-Apply, 398 native
+In the December 4 inventory, 141 manifests yielded 2,028 cells. The source
+counts include 340 native-reference, two native semantic-Apply, 398 native
 structural-query and 409 structural acquisition repository lineages.
 These categories can overlap. Tier3C satisfies the documented core checks.
 Expanded reports and specialist qualification receipts remain unscored,
@@ -138,6 +138,8 @@ The Hogan F1 course compiles pinned Mustache templates into executable residuals
 The Jed Gettext course adds five interactive tasks and five native demonstrations for specializing plural selection. Direct specialization, the generated compiler and the compiler produced by the compiler generator emitted matching residuals for all ten pinned catalogs. The training tasks use Django catalogs. Four dynamic Git catalogs supply project-held evaluation. [Jed replay and course](../futamura/lm_mix/gettext/README.md)
 
 The opt-in free-pseudocode pool has a separate portable release and inventory entry. Its 80 objectives across 79 pinned root projects and 754 concealed native verifier worlds are available to the gated two-executor phase. The regular specialist recipe uses the shared-vocabulary course.
+
+The Python I/O package expansion covers three iniconfig modules and two Tomli-W modules. It adds two repository tasks, two encoder targets, two verified action traces and 12 artifact-conditioned Apply examples. Two initial INI files are read in fresh worlds, while the TOML writer creates an output file whose final bytes and mode are checked. The CPython workload ports cover in-place file editing and file comparison in separate multi-file targets. URI Template Apply uses a 128-row cap balanced across fixture families and host and pseudocode artifact forms. The archive retains all 1,434 Apply rows and both encoder targets. [Course evidence](../../docs/operator-training-course-review.md)
 
 Large prerequisite sources carry explicit `max_rows` budgets in the specialist recipe. The ordinary trainer uses seeded round-robin sampling over the declared source domains and prompt-size bands or font and Braille table families. The Test262 source and IR draws share one exclusion set keyed by upstream revision and program digest. The font Apply draw selects at most one rendering per residual. The bundle preserves the complete verified train-only files. The course receipt records both counts, the actual per-pool composition, and reproducible selection digests.
 

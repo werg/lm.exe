@@ -62,6 +62,10 @@ def main():
            lambda d: [name for name, result in d["languages"].items() if result["positive_programs"]])
 
     record(farm + "breadth/jsonlogic_pair/observed.json", lambda d: d["rows_per_language"])
+    record(farm + "breadth/uri_templates/observed.json",
+           lambda d: [lang for lang, count in d["rows_per_language"].items() if count and d["native_candidates"]])
+    record(farm + "breadth/cellular/observed.json",
+           lambda d: [lang for lang, count in d["rows_per_language"].items() if count and d["distinct_programs"]["train"]])
     record("tools/transform_curriculum/mustache/observed.json",
            lambda d: ["Mustache"] if any(d["native_stable"].values()) else [])
 

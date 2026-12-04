@@ -85,6 +85,15 @@
       ],
       "sha256": "d0ac906d74b78cd7bd762801ad563b4d7b167b3623db946bb392d30a249beeb5"
     },
+    "tools/polyglot_farm/breadth/cellular/observed.json": {
+      "languages": [
+        "circute",
+        "conway life",
+        "redgreen",
+        "wireworld"
+      ],
+      "sha256": "4198e58fdbe05f85de089f6a65b60fb6be5a4b835163b13b68aa67debee1841c"
+    },
     "tools/polyglot_farm/breadth/independent/gap-observed.json": {
       "languages": [
         "gap"
@@ -170,6 +179,12 @@
         "wren"
       ],
       "sha256": "d9c431e8a08a70a6039a075f764f3250b2eca6a6de16c18a13da8c6f825abda6"
+    },
+    "tools/polyglot_farm/breadth/uri_templates/observed.json": {
+      "languages": [
+        "uri template"
+      ],
+      "sha256": "330744c1305da4aa456cf2bafe9b96101e799b5b0ccff6f478de07aeceb467a6"
     },
     "tools/polyglot_farm/bulk/evidence/wave56-portable-ple.json": {
       "languages": [
@@ -303,8 +318,8 @@
       "sha256": "1e9a6b96f0e10cda76ed1e40f94d71da790a3e60bab8b72c350d4d11bf78cf74"
     }
   },
-  "native_labels": 198,
-  "native_non_reserved_labels": 195,
+  "native_labels": 203,
+  "native_non_reserved_labels": 200,
   "normalization": {
     "cpp": "c++",
     "gnu awk": "awk",
@@ -314,8 +329,8 @@
     "sqlite sql": "sql",
     "swi-prolog": "prolog"
   },
-  "registered_rows_checked": 35441,
-  "registered_shards_checked": 147,
+  "registered_rows_checked": 37031,
+  "registered_shards_checked": 166,
   "registry_ecosystems": [
     "emacs-lisp",
     "haskell",
@@ -360,6 +375,7 @@
     "c++",
     "castile",
     "chicken",
+    "circute",
     "clockwise",
     "clojure",
     "cmake",
@@ -368,6 +384,7 @@
     "common-lisp",
     "conglument",
     "container",
+    "conway life",
     "crystal",
     "cue",
     "d",
@@ -472,6 +489,7 @@
     "racket",
     "raku",
     "realm",
+    "redgreen",
     "referencement",
     "rego",
     "roff",
@@ -510,12 +528,14 @@
     "unlambda",
     "unleash",
     "unsquare",
+    "uri template",
     "v",
     "vala",
     "velo",
     "verilog",
     "webassembly",
     "whitespace",
+    "wireworld",
     "wren",
     "xoomonk",
     "xquery",

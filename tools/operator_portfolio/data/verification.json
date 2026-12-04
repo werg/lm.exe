@@ -1,9 +1,9 @@
 {
-  "bundle_id": "sha256:88600f03baf47f188b1a1f9b47c178d7a3664c37dc6cc95a57230ca4010f0508",
+  "bundle_id": "sha256:1a94d03d2419863cfd15996f99b9c48a82bb521df7c7fe1f873e3ec571aef307",
   "clean_restore": {
-    "files": 915,
-    "new_files": 915,
-    "notice_pins": 271,
+    "files": 945,
+    "new_files": 945,
+    "notice_pins": 281,
     "preserved_files": 0
   },
   "external_runtime_requirements_unavailable": {},
@@ -55,6 +55,36 @@
       "materialized": 2,
       "pool": "visual_loop_sources",
       "sampled_rows": 2
+    },
+    "cellular-guests/course-views/apply.jsonl": {
+      "loaded": 100,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 100
+    },
+    "cellular-guests/course-views/encode.jsonl": {
+      "loaded": 8,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 8
+    },
+    "cellular-guests/crossplay/train.jsonl": {
+      "loaded": 6,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 6
+    },
+    "cpython-stateful/release/interactive.jsonl": {
+      "loaded": 4,
+      "materialized": 4,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 4
+    },
+    "cpython-stateful/release/teacher.jsonl": {
+      "loaded": 6,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 6
     },
     "dialect-artifact-apply/train.jsonl": {
       "loaded": 14,
@@ -235,6 +265,18 @@
       "materialized": 0,
       "pool": "single_turn_sources",
       "sampled_rows": 124
+    },
+    "inkling-v17-stage5-m4-filesystem/train.jsonl": {
+      "loaded": 4,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 4
+    },
+    "inkling-v17-stage5-projection-diversity/train.jsonl": {
+      "loaded": 3,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 3
     },
     "interpreter-encoder-languages/train.jsonl": {
       "loaded": 78,
@@ -668,6 +710,18 @@
       "pool": "single_turn_sources",
       "sampled_rows": 32
     },
+    "rake-build/release/interactive.jsonl": {
+      "loaded": 2,
+      "materialized": 2,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 2
+    },
+    "rake-build/release/teacher.jsonl": {
+      "loaded": 3,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 3
+    },
     "repo-ir-repair/train.jsonl": {
       "loaded": 1,
       "materialized": 1,
@@ -770,6 +824,54 @@
       "pool": "likelihood_rl_sources",
       "sampled_rows": 2
     },
+    "stage17-native-non-js/release/encoder.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
+    },
+    "stage17-native-non-js/release/executor.jsonl": {
+      "loaded": 6,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 6
+    },
+    "stage17-native-non-js/release/interactive.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
+    },
+    "stage17-native-non-js/release/train.jsonl": {
+      "loaded": 1,
+      "materialized": 1,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 1
+    },
+    "stage17-native-non-js/tomli-w/encoder.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
+    },
+    "stage17-native-non-js/tomli-w/executor.jsonl": {
+      "loaded": 6,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 6
+    },
+    "stage17-native-non-js/tomli-w/interactive.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
+    },
+    "stage17-native-non-js/tomli-w/train.jsonl": {
+      "loaded": 1,
+      "materialized": 1,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 1
+    },
     "standalone-schema/train.jsonl": {
       "loaded": 239,
       "materialized": 0,
@@ -835,6 +937,18 @@
       "materialized": 15,
       "pool": "visual_loop_sources",
       "sampled_rows": 15
+    },
+    "uri-guest/course-views/apply.jsonl": {
+      "loaded": 1434,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 128
+    },
+    "uri-guest/course-views/encode.jsonl": {
+      "loaded": 2,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 2
     },
     "utility-ports/coreutils/train.jsonl": {
       "loaded": 92,

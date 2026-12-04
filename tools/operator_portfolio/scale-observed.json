@@ -1,5 +1,5 @@
 {
-  "bundle_id": "sha256:88600f03baf47f188b1a1f9b47c178d7a3664c37dc6cc95a57230ca4010f0508",
+  "bundle_id": "sha256:1a94d03d2419863cfd15996f99b9c48a82bb521df7c7fe1f873e3ec571aef307",
   "catseye_guest_course": {
     "languages_by_split": {
       "dev": 5,
@@ -173,8 +173,8 @@
     "wrong_residual_controls": 10
   },
   "language_farm": {
-    "native_labels": 198,
-    "native_non_reserved_labels": 195,
+    "native_labels": 203,
+    "native_non_reserved_labels": 200,
     "registry_ecosystems": [
       "emacs-lisp",
       "haskell",
@@ -320,6 +320,28 @@
       "split": "train"
     }
   },
+  "python_package_io_course": {
+    "iniconfig": {
+      "apply_rows": 6,
+      "concealed_fixture_groups": 8,
+      "encoder_rows": 1,
+      "filesystem_fixture_groups": 2,
+      "fixture_groups": 14,
+      "modules": 3,
+      "native_calls": 34,
+      "omitted_module_controls_rejected": 3
+    },
+    "tomli-w": {
+      "apply_rows": 6,
+      "concealed_fixture_groups": 10,
+      "encoder_rows": 1,
+      "filesystem_fixture_groups": 1,
+      "fixture_groups": 16,
+      "modules": 2,
+      "native_calls": 19,
+      "omitted_module_controls_rejected": 2
+    }
+  },
   "release_change_development": {
     "distinct_inputs": 119,
     "matched_native_ir": 238,
@@ -342,17 +364,17 @@
     "native_implementations": 3
   },
   "train": {
-    "distinct_upstream_repositories": 251,
-    "interactive_environment_resets": 4539,
-    "raw_rows": 35441,
-    "recipe_rows": 4192,
+    "distinct_upstream_repositories": 261,
+    "interactive_environment_resets": 4547,
+    "raw_rows": 37031,
+    "recipe_rows": 4476,
     "rows_by_specialist": {
-      "interpreter": 22045,
-      "pseudo": 8499,
-      "specialize": 4572,
-      "transpile": 325
+      "interpreter": 23595,
+      "pseudo": 8517,
+      "specialize": 4579,
+      "transpile": 340
     },
-    "shards": 147,
+    "shards": 166,
     "trainer_modes": {
       "interpreter": "dry_run",
       "pseudo": "dry_run",
@@ -374,18 +396,20 @@
       "large-ir-train/release-typed/train.jsonl": 2,
       "lm-pseudo-parsers-routes/train.jsonl": 1,
       "python-package-ir/release/train.jsonl": 1,
+      "stage17-native-non-js/release/train.jsonl": 1,
+      "stage17-native-non-js/tomli-w/train.jsonl": 1,
       "universal-ir-package-expansion/train.jsonl": 2,
       "universal-ir-package-routes-v2/train.jsonl": 4
     },
-    "root_projects": 91,
-    "root_revisions": 91,
+    "root_projects": 93,
+    "root_revisions": 93,
     "source_module_counts": {
-      "2-8": 32,
+      "2-8": 34,
       "33+": 2,
       "9-32": 4,
       "one": 61
     },
-    "train_rows": 99,
-    "unique_project_revision_entry_fixtures": 975
+    "train_rows": 101,
+    "unique_project_revision_entry_fixtures": 1005
   }
 }

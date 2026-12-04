@@ -1,5 +1,5 @@
 {
-  "bundle_id": "sha256:88600f03baf47f188b1a1f9b47c178d7a3664c37dc6cc95a57230ca4010f0508",
+  "bundle_id": "sha256:1a94d03d2419863cfd15996f99b9c48a82bb521df7c7fe1f873e3ec571aef307",
   "checkout_dependencies": {
     "tools/operator_portfolio/hyperpolyglot/project-holdouts.json": {
       "bytes": 902,
@@ -12,10 +12,10 @@
   },
   "entries": {
     ".stage5-bundle/portfolio.train.json": {
-      "bytes": 125069,
-      "gzip_sha256": "ce4d770a2f9c0d0192e763f8add98f98c2ad70f41f67ae785183e87aedf6845e",
+      "bytes": 137522,
+      "gzip_sha256": "b8eec3b3c4168285076d57181a3647b3755c618bf5fb0dfe3456905487798a46",
       "kind": "inventory_policy",
-      "sha256": "0407d6c5d90af251d6c5e9ce1915c7db35153f60a919f387fdafd154abf3a605"
+      "sha256": "480578e49d5645fa608dec76b6b7449a63d1f5e4743836e19b31c8ab8e55f050"
     },
     ".stage5-bundle/receipts/balanced-course-ir.json": {
       "bytes": 202,
@@ -233,11 +233,23 @@
       "kind": "inventory_receipt",
       "sha256": "545e5ec70c367f93776a53b1fb266ec2dbd69bdb2b277169e40744fafca979dd"
     },
+    ".stage5-bundle/receipts/native-cellular-cross-artifact-apply.json": {
+      "bytes": 300,
+      "gzip_sha256": "3946eb9c4c49b32d9c89411d6692b601ef44b5773bfe660570355b85201cf499",
+      "kind": "inventory_receipt",
+      "sha256": "d52c42b10a90b293ba126fa51a5858bbb2ae418e0936fb2911d1c2a3822bce9b"
+    },
     ".stage5-bundle/receipts/native-coreutils-behavior.json": {
       "bytes": 1146,
       "gzip_sha256": "febb770a37d12156470b86e72aba9b1d7a15f22325c5b2252c97000463430068",
       "kind": "inventory_receipt",
       "sha256": "7a5036ecea200487770e249e05f7e9ab2487e2f67a94e19a8bb28d831299c014"
+    },
+    ".stage5-bundle/receipts/native-cpython-stateful-js-workloads.json": {
+      "bytes": 2528,
+      "gzip_sha256": "12805d8fc1a132da6329e5c24a6dfa8afd983d31a7ebaa0b435fe32e1d087241",
+      "kind": "inventory_receipt",
+      "sha256": "84e33ba8ab4c73675608cb2fafa68e0a9c4052eae362b7f2aeb33e312562ae04"
     },
     ".stage5-bundle/receipts/native-debian-package-closures.json": {
       "bytes": 196,
@@ -274,6 +286,12 @@
       "gzip_sha256": "1a2b3cbfb71641d4c4a4f21e5d9b42115de190a0bad014cb2e22e8d53ffd32f5",
       "kind": "inventory_receipt",
       "sha256": "b7c2e1124bc27e9c48429f11081936cb6cfab7b4abdb88110ed2c8fef81b6f09"
+    },
+    ".stage5-bundle/receipts/native-iniconfig-multifile-pseudo.json": {
+      "bytes": 1731,
+      "gzip_sha256": "48bdb70f241693b7afe0d87d6fb5ba69c993951be7a51487e81824e2eb89be55",
+      "kind": "inventory_receipt",
+      "sha256": "db79f897622cc4fa48058d74123469611a9b7de7a80fa2d60d4d8d9f672fbc8f"
     },
     ".stage5-bundle/receipts/native-ir-cross-file-course.json": {
       "bytes": 6437,
@@ -334,6 +352,12 @@
       "gzip_sha256": "7f68124c3c8d839c7560a8f43f6c246a863bf616f094d6a783eabd094042893f",
       "kind": "inventory_receipt",
       "sha256": "568c4a6b55861344d83bc3ce4f1f0d81b0452cc9eb2b2c298d4ca8d579a6dc0f"
+    },
+    ".stage5-bundle/receipts/native-m4-frozen-filesystem-specialization.json": {
+      "bytes": 23014,
+      "gzip_sha256": "cb278699031fb65cc7471e02bfb2ec6457f91a5164c637305963aea023a78586",
+      "kind": "inventory_receipt",
+      "sha256": "b68783e0259a1ea7d1775240d50b796e1576241d12f4a1abbd541787c1615963"
     },
     ".stage5-bundle/receipts/native-m4-frozen-specialization.json": {
       "bytes": 639,
@@ -449,6 +473,12 @@
       "kind": "inventory_receipt",
       "sha256": "18fcf920abc27d71389d7f3753dc09c48afd487031017a425c73c0b94449b0b0"
     },
+    ".stage5-bundle/receipts/native-paired-guest-encoder-cellular-guests.json": {
+      "bytes": 487,
+      "gzip_sha256": "ce757c3259b70637dab8d4802d2b4d7845f4ca95563095c784815dd2653c52f6",
+      "kind": "inventory_receipt",
+      "sha256": "e8e42cc77c21b83894b9d5df6c15a0eaa936282516516d2c9d30b82792f87419"
+    },
     ".stage5-bundle/receipts/native-paired-guest-encoder-jsonlogic-paired.json": {
       "bytes": 444,
       "gzip_sha256": "147b6d551337bef24d8178d4e5971f877e4344fbfc30d7680e2006c2242d3ac0",
@@ -460,6 +490,12 @@
       "gzip_sha256": "101f8483fef6238b769f883d219d34fa6ca5b67b63926264fcef5792e53ad417",
       "kind": "inventory_receipt",
       "sha256": "8468532d8724d33da50e50bc8c35f424b860ea236393327eb2cd20da3dd3b93b"
+    },
+    ".stage5-bundle/receipts/native-paired-guest-encoder-uri-guest.json": {
+      "bytes": 449,
+      "gzip_sha256": "e78799c9b302dbdc1ce4e60174e0fdde3d5f45da09af7b9d5288915a78adaaf8",
+      "kind": "inventory_receipt",
+      "sha256": "6b14fceb7e864acce905d0212d73dc7c9190190940395a94ff4cb061623f218f"
     },
     ".stage5-bundle/receipts/native-pinned-guest-suites.json": {
       "bytes": 919,
@@ -491,6 +527,12 @@
       "kind": "inventory_receipt",
       "sha256": "7af9ea267bb59fa14e89db34fc295593bde9f1a4351582b3f2e790dc1f6f8b03"
     },
+    ".stage5-bundle/receipts/native-rake-build-python.json": {
+      "bytes": 673,
+      "gzip_sha256": "2d906f03e891f8e296ab9756ff1115cd446824acb2e7a73c6989b0acef88a789",
+      "kind": "inventory_receipt",
+      "sha256": "29b8ffa867d2497ec106f520d60cb3f98feb5c894448ced863ffbc787dcff2da"
+    },
     ".stage5-bundle/receipts/native-sampled-hogan-artifact-apply.json": {
       "bytes": 4219,
       "gzip_sha256": "930569372963d17f15da7a4dd47e6c4686f47fac0d7311ab30eb0e86c987f587",
@@ -509,11 +551,23 @@
       "kind": "inventory_receipt",
       "sha256": "28b9206fc9440885c2d78310418d80b2ca829c6ad8a1efe5bd9ceed5001c9231"
     },
+    ".stage5-bundle/receipts/native-similix-cross-cogen-projections.json": {
+      "bytes": 7017,
+      "gzip_sha256": "d76fa9d2f1d70b850797c3e8ba3b04ce6d9a1c555831d5965c937c7639600ad4",
+      "kind": "inventory_receipt",
+      "sha256": "8a87ddca34a083c2b062d379e1745242a8d450923dcc19e345f4f345a9e05242"
+    },
     ".stage5-bundle/receipts/native-thue-rewrite.json": {
       "bytes": 2443,
       "gzip_sha256": "e7eae789a53e372cd9dea03b1c07284b268d4b0048ecaf362abeaaffb0f59131",
       "kind": "inventory_receipt",
       "sha256": "28c8258a0d69dd0b84d9bde18be3635201f72a5bd16de48e3925cd0b0c752302"
+    },
+    ".stage5-bundle/receipts/native-tomli-w-multifile-pseudo.json": {
+      "bytes": 1720,
+      "gzip_sha256": "440c65d768bae5cec876dd9346a0b739236624aad56c75843ebf256cda527f14",
+      "kind": "inventory_receipt",
+      "sha256": "13fa5ee4b15504f138c062072bec67cc675025d8fb5c80a022d33f97b61ba91e"
     },
     ".stage5-bundle/receipts/native-weval-lua-apply.json": {
       "bytes": 824,
@@ -748,6 +802,42 @@
       "gzip_sha256": "322284f7bea6c68122435da998d9498c47784d3d4b3a59e53a78372aa7208fbd",
       "kind": "training_source",
       "sha256": "526c82000716a1a24057009355e0849610058d21809b927396ab165ff59d2257"
+    },
+    "cellular-guests/course-views/apply.jsonl": {
+      "bytes": 1160678,
+      "gzip_sha256": "eca86f42f4b28cae5e2bad5d40dc8cd8e9a44546d3d5edde3ed825b8bddeaa0c",
+      "kind": "training_source",
+      "sha256": "21a2ab832e898e48fedbfd5450dca394ec26911b166e48e431510adba0476597"
+    },
+    "cellular-guests/course-views/encode.jsonl": {
+      "bytes": 76283,
+      "gzip_sha256": "35f063527ddc52d07fac7a76c7764c1a524fd22e3cc19ab20bda46f805f66a7d",
+      "kind": "training_source",
+      "sha256": "b068b79821ff3f0f0c3f3101bfa26f5869a94799523a6f7bda3a934fbe4c6ef5"
+    },
+    "cellular-guests/crossplay/train.jsonl": {
+      "bytes": 80194,
+      "gzip_sha256": "1cc2159c57a7ecf5c3f46e62a0bb714ec737d1d0b623fc12d788c95b85fcf9b4",
+      "kind": "training_source",
+      "sha256": "217c75d79650260bbc6e8b68e8119e360e2dea716e521d8a2a757dc3784c24cd"
+    },
+    "cellular-guests/train.jsonl": {
+      "bytes": 1236961,
+      "gzip_sha256": "80c2179465ff4e41a76ea3c1d1f3f143d818707b504d52a91aaf5b06a50d1c75",
+      "kind": "inventory_parent",
+      "sha256": "766039f521232ae39ecee3109da63347424d7c5882106dfd41fccf3600ed0b4b"
+    },
+    "cpython-stateful/release/interactive.jsonl": {
+      "bytes": 264885,
+      "gzip_sha256": "3d212115857788aec2ef04f6713b67f15e7e8a24f0408146dd3e2ee2287c4a8b",
+      "kind": "training_source",
+      "sha256": "5a37f488a652903fc42f4b0f8ce019884fe80855d3031b6ffc4aa641c8b0bf63"
+    },
+    "cpython-stateful/release/teacher.jsonl": {
+      "bytes": 184847,
+      "gzip_sha256": "0f3fad0d67cd8dd32c79f0c15b02e32841c0238c9c086b40274ac64e49a02f3b",
+      "kind": "training_source",
+      "sha256": "9d4620e0e8ce08579c1d45f3322005343402984c09e576ed5c4bca3eab1ea968"
     },
     "dialect-artifact-apply/train.jsonl": {
       "bytes": 97688,
@@ -4823,6 +4913,18 @@
       "kind": "training_source",
       "sha256": "fe1116275b48230e9125683ab7100b4664ed16ba952cc2a56164fecf7306b838"
     },
+    "inkling-v17-stage5-m4-filesystem/train.jsonl": {
+      "bytes": 86785,
+      "gzip_sha256": "b8be4bda2529f76e4a29127e98ba0c5c5b6be352faf46fa72e70a75a9b25eaa3",
+      "kind": "training_source",
+      "sha256": "4e34146e4f760333e225abee2924e68f12d946f4486c356292d31ab9d206961b"
+    },
+    "inkling-v17-stage5-projection-diversity/train.jsonl": {
+      "bytes": 104485,
+      "gzip_sha256": "56f8a27cc32ca550351cd055cdb766de10313105e22abf1b5e92a8836082309e",
+      "kind": "training_source",
+      "sha256": "9cb8d377064bf956c7567cd821b2d40af8c81fa3174879928aa40166f56c0251"
+    },
     "interpreter-encoder-languages/train.jsonl": {
       "bytes": 254399,
       "gzip_sha256": "8fb1103b7b2c6c3a430a4a4e66646ce9042842dee4798d6288ac6dabfcb33935",
@@ -5261,6 +5363,18 @@
       "kind": "training_source",
       "sha256": "9cf63e5935d88678fdd24cafe4cfdee7ecf13ddb3e3b858ed5f2f0f46323685e"
     },
+    "rake-build/release/interactive.jsonl": {
+      "bytes": 330311,
+      "gzip_sha256": "bb1ca906627b08343b370aea1b3b4e5bf7a3df8ec0dc3bfc9842c8b94279637e",
+      "kind": "training_source",
+      "sha256": "b80c217b432154a0e4783f0b335f113b0fb028e624dd55ab2ed31151896c8827"
+    },
+    "rake-build/release/teacher.jsonl": {
+      "bytes": 232516,
+      "gzip_sha256": "8269407f8cf9d57c605120973c84fac64a6aeaabe33fb2ec47baa7834f5137c1",
+      "kind": "training_source",
+      "sha256": "047e7b84ad5b798cde506a256ba73e622f076e7953687fd3b59169c4020ca263"
+    },
     "repo-ir-repair/train.jsonl": {
       "bytes": 20328,
       "gzip_sha256": "11a8bf577a39256cd9bb868d6d0844c6be251db5f30fca87e761ffb2492db3be",
@@ -5363,6 +5477,54 @@
       "kind": "training_source",
       "sha256": "7eea741dccaa78daf9848b712c6e050a82a8d201fd83b5e9ba44628bef4f58b5"
     },
+    "stage17-native-non-js/release/encoder.jsonl": {
+      "bytes": 30108,
+      "gzip_sha256": "4d5ea54525a25bb3027b488b1b15380c2f59015db9e0d280afc41e0e3400755a",
+      "kind": "training_source",
+      "sha256": "7b8795e9c6162c6fff67ac84f5cd712f7c1e3a7c3b3ee3deb0463a3ee01564c8"
+    },
+    "stage17-native-non-js/release/executor.jsonl": {
+      "bytes": 87074,
+      "gzip_sha256": "9c3245d25a373d70ca5576cb5c3f2aea6058050592e8fca7fc8dc01b252d9472",
+      "kind": "training_source",
+      "sha256": "21d256872dc9095c6b8d9b8e63308609c8d720007d44e26474bed31aa95a9a1d"
+    },
+    "stage17-native-non-js/release/interactive.jsonl": {
+      "bytes": 47549,
+      "gzip_sha256": "facd5392efbcbee0aaa80a1dbba7d63f549f8984772c47ac5ade134fb15f7b2f",
+      "kind": "training_source",
+      "sha256": "2faabb8a5ff8e6f794c603c308a2201b53692145171df0b9ce819faa65efd287"
+    },
+    "stage17-native-non-js/release/train.jsonl": {
+      "bytes": 19590,
+      "gzip_sha256": "99f40d00d2a01a029bd72ced2524d72c7166c4453b6badec9998c928836c8fba",
+      "kind": "training_source",
+      "sha256": "21709aac721e1cd48441fca172b110c6b9ea59c19eeb3cd4c7c06d3fb8315be0"
+    },
+    "stage17-native-non-js/tomli-w/encoder.jsonl": {
+      "bytes": 23447,
+      "gzip_sha256": "f25eccb4c7527c49688c047e4b3a520ad079ad05661398429b648f642ffd338c",
+      "kind": "training_source",
+      "sha256": "9178939416a537530e9b9709e43d45aa50af87f31f8a1460e7ef8926bb7b9339"
+    },
+    "stage17-native-non-js/tomli-w/executor.jsonl": {
+      "bytes": 65766,
+      "gzip_sha256": "81daaacc26850232b7c71a7039362b95a7624a8151efdaa4db87c77bec35189e",
+      "kind": "training_source",
+      "sha256": "d845396a77c6d835b89fd87a9d03e48355b9b69953ece5b4b37a3a039d3726ed"
+    },
+    "stage17-native-non-js/tomli-w/interactive.jsonl": {
+      "bytes": 36366,
+      "gzip_sha256": "483a8bdf03ae10bf7f727b5fc547c2896007539880048c083ba921c22f4a9149",
+      "kind": "training_source",
+      "sha256": "522d2369e282e16498394fb119d5cafb63a72e63fc13c4a70feb30e8103596e3"
+    },
+    "stage17-native-non-js/tomli-w/train.jsonl": {
+      "bytes": 17000,
+      "gzip_sha256": "176e90f9eae6ed0ed27273f7fbce2dd0cfb8c0d6d9ef856b40cdeb26487bd199",
+      "kind": "training_source",
+      "sha256": "8c9feaa619ae4ca232e3a90730a995c160537997642e6aa270940e19a09849af"
+    },
     "standalone-schema/train.jsonl": {
       "bytes": 548653,
       "gzip_sha256": "9f15d52c5f34877aa16b3d88e3f1d5b82706bd343317a043d856047fd084b822",
@@ -5446,6 +5608,24 @@
       "gzip_sha256": "a7dc613da1918fbd405df5e4199afe6ae500d8b5898d2a1eb3f5453159ebafd4",
       "kind": "inventory_parent",
       "sha256": "c5e85b47241537f0c4f5de01b7072cb3276df8150608f86cd3621d0f6a5139e9"
+    },
+    "uri-guest/course-views/apply.jsonl": {
+      "bytes": 17612087,
+      "gzip_sha256": "c24b4b127d9e67b0a7f16beba741ddf13c0fe56d544727a581be606bca2f0700",
+      "kind": "training_source",
+      "sha256": "6fa3731233142d45a41500f58170006a0680275a6c1d4907a33bc88294898b08"
+    },
+    "uri-guest/course-views/encode.jsonl": {
+      "bytes": 22564,
+      "gzip_sha256": "0473249b1ae8542bf072222a3c2056feb727b516a9c632457614c4d4f9a693dd",
+      "kind": "training_source",
+      "sha256": "cdbc1ec8ef3706266e174d06a3c185172b7b1e15d58aa3ed8db7ee4474de2dce"
+    },
+    "uri-guest/train.jsonl": {
+      "bytes": 17634651,
+      "gzip_sha256": "bd8e70422569a72adc2f008741dd3676eae9c16390433c0bd3c382b0beb832e1",
+      "kind": "inventory_parent",
+      "sha256": "211a93aa333512fc227e4080a41d2740a3047b7c83eac7a2166ef99f640f12d1"
     },
     "utility-ports/coreutils/train.jsonl": {
       "bytes": 125497,
@@ -5683,10 +5863,20 @@
       "original": "catseye-breadth/host-course/report.json",
       "original_sha256": "03a8732b42599496cbf433ad554320d2d9a1e981f0b309c059df6cb9c14fbb91"
     },
+    "native-cellular-cross-artifact-apply": {
+      "bundled": ".stage5-bundle/receipts/native-cellular-cross-artifact-apply.json",
+      "original": "cellular-guests/crossplay/report.json",
+      "original_sha256": "c50c22e2f5ae8433304f0206e22840b04d03c0321fe3d89f261af347795cd2f5"
+    },
     "native-coreutils-behavior": {
       "bundled": ".stage5-bundle/receipts/native-coreutils-behavior.json",
       "original": "utility-ports/coreutils/report.json",
       "original_sha256": "095eb1adb6db9c64eb4ca9a20aad3acd34fae5b46e9981cc813b4aa50804118f"
+    },
+    "native-cpython-stateful-js-workloads": {
+      "bundled": ".stage5-bundle/receipts/native-cpython-stateful-js-workloads.json",
+      "original": "cpython-stateful/release/report.json",
+      "original_sha256": "5e074c1b7ff4ef809c8f10fa32672950ccebbe4953f0377b236371613ce39b45"
     },
     "native-debian-package-closures": {
       "bundled": ".stage5-bundle/receipts/native-debian-package-closures.json",
@@ -5717,6 +5907,11 @@
       "bundled": ".stage5-bundle/receipts/native-hvar-specialization.json",
       "original": "font-specialization/exports.json",
       "original_sha256": "35e377e996da8974bb05df89c8dd1899448acd0940dc9dfb7850845cc2651b37"
+    },
+    "native-iniconfig-multifile-pseudo": {
+      "bundled": ".stage5-bundle/receipts/native-iniconfig-multifile-pseudo.json",
+      "original": "stage17-native-non-js/release/report.json",
+      "original_sha256": "f9fc6870318ab2e712c2c7b7fe608af1f6a4f9935d239337598701e2929f1128"
     },
     "native-ir-cross-file-course": {
       "bundled": ".stage5-bundle/receipts/native-ir-cross-file-course.json",
@@ -5767,6 +5962,11 @@
       "bundled": ".stage5-bundle/receipts/native-lox-expression-encoding.json",
       "original": "lox-expression-interpreter/report.json",
       "original_sha256": "976a2fa5a763ad16b165346a937a9b1932626f12e320b984bfe7c0bee8dec576"
+    },
+    "native-m4-frozen-filesystem-specialization": {
+      "bundled": ".stage5-bundle/receipts/native-m4-frozen-filesystem-specialization.json",
+      "original": "inkling-v17-stage5-m4-filesystem/receipt.json",
+      "original_sha256": "dd1578fb2673d803d850f0a18a266606589816ef18cc20bc13abc05a7d38fe6e"
     },
     "native-m4-frozen-specialization": {
       "bundled": ".stage5-bundle/receipts/native-m4-frozen-specialization.json",
@@ -5863,6 +6063,11 @@
       "original": "guest-encoder-campaign-batched/course-views/report.json",
       "original_sha256": "d29a5185ca6b384e3c9faf6ed28b345b9d89abb8ca652c24c0c3d155ebb6b9a7"
     },
+    "native-paired-guest-encoder-cellular-guests": {
+      "bundled": ".stage5-bundle/receipts/native-paired-guest-encoder-cellular-guests.json",
+      "original": "cellular-guests/course-views/report.json",
+      "original_sha256": "9f9899963e7df55fa1588de8514525a03bf72cf9d8ddc02f3860380b2617198a"
+    },
     "native-paired-guest-encoder-jsonlogic-paired": {
       "bundled": ".stage5-bundle/receipts/native-paired-guest-encoder-jsonlogic-paired.json",
       "original": "jsonlogic-paired/course-views/report.json",
@@ -5872,6 +6077,11 @@
       "bundled": ".stage5-bundle/receipts/native-paired-guest-encoder-registers.json",
       "original": "guest-encoder-campaign-registers/course-views/report.json",
       "original_sha256": "983bba31ca85e2d0c99f843360258a3bba554894a572cc28f93e1c6fc5bc41cd"
+    },
+    "native-paired-guest-encoder-uri-guest": {
+      "bundled": ".stage5-bundle/receipts/native-paired-guest-encoder-uri-guest.json",
+      "original": "uri-guest/course-views/report.json",
+      "original_sha256": "afef159101d1836da3024ffd96be13da9c1c881ddc91ebe6096d7c4fb2258aae"
     },
     "native-pinned-guest-suites": {
       "bundled": ".stage5-bundle/receipts/native-pinned-guest-suites.json",
@@ -5898,6 +6108,11 @@
       "original": "r6rs-operational/report.json",
       "original_sha256": "68950964e4fdfc4ba6b576ce687f4785c414a35d262c6b82d300768d1ee8ee62"
     },
+    "native-rake-build-python": {
+      "bundled": ".stage5-bundle/receipts/native-rake-build-python.json",
+      "original": "rake-build/release/report.json",
+      "original_sha256": "b67a84fa03711378c39ebe9712e9ad93e8470a31d24c70945d74102236c258e3"
+    },
     "native-sampled-hogan-artifact-apply": {
       "bundled": ".stage5-bundle/receipts/native-sampled-hogan-artifact-apply.json",
       "original": "mustache-course/sampled-component/apply-report.json",
@@ -5913,10 +6128,20 @@
       "original": "futamura-effect-course/scaffold/report.json",
       "original_sha256": "23f56a8abd894d8074c3d6b791f4be5e56486235bc0450422857a041b653cec5"
     },
+    "native-similix-cross-cogen-projections": {
+      "bundled": ".stage5-bundle/receipts/native-similix-cross-cogen-projections.json",
+      "original": "inkling-v17-stage5-projection-diversity/receipt.json",
+      "original_sha256": "ac7e9ca3d3f361a54339db028103cdc7d4842b4a9a945c449fe2ad96556709b5"
+    },
     "native-thue-rewrite": {
       "bundled": ".stage5-bundle/receipts/native-thue-rewrite.json",
       "original": "thue-guest-apply/report.json",
       "original_sha256": "98abdf4a1c49c56477a6f3d1e257c989217641fe32dd4717badfe605f53ad34f"
+    },
+    "native-tomli-w-multifile-pseudo": {
+      "bundled": ".stage5-bundle/receipts/native-tomli-w-multifile-pseudo.json",
+      "original": "stage17-native-non-js/tomli-w/report.json",
+      "original_sha256": "d0148eec54645ca877f394677bf207a724d38cd748faf139d11a38b208618572"
     },
     "native-weval-lua-apply": {
       "bundled": ".stage5-bundle/receipts/native-weval-lua-apply.json",
@@ -6424,6 +6649,20 @@
       "status": "copied"
     },
     {
+      "license": "BSD-3-Clause",
+      "notices": [
+        {
+          "bytes": 1557,
+          "origin": "repository_vendored_notice",
+          "sha256": "46f564e76b441d9e27d34039a620e62db090bed75ba0d0f03b0c43ae7927cd28",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "catseye/circute",
+      "revision": "162adcd67e220626d3a37d1bdade92103577db31",
+      "status": "copied"
+    },
+    {
       "license": "Unlicense",
       "notices": [
         {
@@ -6491,6 +6730,20 @@
       ],
       "repo": "catseye/nhohnhehr",
       "revision": "ce54502666f130929230a091f7801a6ac1dba02e",
+      "status": "copied"
+    },
+    {
+      "license": "BSD-3-Clause",
+      "notices": [
+        {
+          "bytes": 1557,
+          "origin": "repository_vendored_notice",
+          "sha256": "f32fc19b9100ffa45c457ffc315395433c6ac7bc3e38aa28cc8aedacb12c4c8a",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "catseye/redgreen",
+      "revision": "1b9a6f29d94d413fb598ccea67cf851613f22e0a",
       "status": "copied"
     },
     {
@@ -7083,6 +7336,20 @@
       ],
       "repo": "executablebooks/mdurl",
       "revision": "596bf1c8752de45fa576a52c315d6d8cc5bb1a4e",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1087,
+          "origin": "repository_vendored_notice",
+          "sha256": "564d81b4e8fa0a816529287256d25d477106e540682003a718140eb7cf913601",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "exercism/problem-specifications",
+      "revision": "81954f93026566a011560c8ae3a9a58f18c6b0fd",
       "status": "copied"
     },
     {
@@ -12583,6 +12850,20 @@
       "license": "MIT",
       "notices": [
         {
+          "bytes": 1072,
+          "origin": "repository_vendored_notice",
+          "sha256": "b80816b0d530b8accb4c2211783790984a6e3b61922c2b5ee92f3372ab2742fe",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "hukkin/tomli-w",
+      "revision": "19099125f32e7c491603e393263754262b356956",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
           "bytes": 35149,
           "origin": "repository_vendored_notice",
           "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
@@ -14563,6 +14844,34 @@
       "license": "MIT",
       "notices": [
         {
+          "bytes": 1061,
+          "origin": "repository_vendored_notice",
+          "sha256": "2af680c39ef493fb82830356d1d3df1acb5a06033cba2dec7a19e21caa77a866",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "pytest-dev/iniconfig",
+      "revision": "93f5930e668c0d1ddf4597e38dd0dea4e2665e7a",
+      "status": "copied"
+    },
+    {
+      "license": "PSF-2.0",
+      "notices": [
+        {
+          "bytes": 13809,
+          "origin": "repository_vendored_notice",
+          "sha256": "78b12c3a81360b357002334f0e70ea0e92eebf7a9b358805c03c48484945f3bb",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "python/cpython",
+      "revision": "60403a5409ff2c3f3b07dd2ca91a7a3e096839c7",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
           "bytes": 1077,
           "origin": "pinned_inline_workspace",
           "row": "bulk-package/is-arrayish",
@@ -14716,6 +15025,20 @@
       ],
       "repo": "ruby/csv",
       "revision": "6ec77254a8cbd429185a3777d751f48c76031e57",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1051,
+          "origin": "pinned_git_object",
+          "sha256": "3e8179ae8e3354a22ad6c9f08a81ac2e7e39cf7b65c7dd97895cb23bf22cd48c",
+          "upstream_path": "MIT-LICENSE"
+        }
+      ],
+      "repo": "ruby/rake",
+      "revision": "d84f6ef7f3540a1d0e95fabe451ea3a16157791b",
       "status": "copied"
     },
     {
@@ -15109,6 +15432,20 @@
       "status": "copied"
     },
     {
+      "license": "Apache-2.0",
+      "notices": [
+        {
+          "bytes": 11345,
+          "origin": "repository_vendored_notice",
+          "sha256": "9b611dc4b830668a9228cfa797afda7e700fe55db6509cd4afaa358c0f630837",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "std-uritemplate/std-uritemplate",
+      "revision": "e03fc305f2d3ae56529c513d541cad216d582bf6",
+      "status": "copied"
+    },
+    {
       "license": "BSD-3-Clause",
       "notices": [
         {
@@ -15378,6 +15715,20 @@
       "status": "copied"
     },
     {
+      "license": "Apache-2.0",
+      "notices": [
+        {
+          "bytes": 584,
+          "origin": "repository_vendored_notice",
+          "sha256": "53e5e9b6c01d6c2623d07c087990c228a335dc33b4edaa27e3470da5ad7854a7",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "uri-templates/uritemplate-test",
+      "revision": "4171dac22aa67fc710b3f6df308a50bd08552986",
+      "status": "copied"
+    },
+    {
       "license": "MIT",
       "notices": [
         {
@@ -15498,6 +15849,20 @@
       "status": "copied"
     },
     {
+      "license": "GPL-3.0",
+      "notices": [
+        {
+          "bytes": 34500,
+          "origin": "repository_vendored_notice",
+          "sha256": "7c50cd9b85e2b7eebaea2b5618b402862b01d5a66befff8e41401ef3f14e471a",
+          "upstream_path": "LICENSE.txt"
+        }
+      ],
+      "repo": "yackx/wireworld",
+      "revision": "308df4af1b7f33f6a1bef9f704361a0b356e18ed",
+      "status": "copied"
+    },
+    {
       "license": "MIT",
       "notices": [
         {
@@ -15541,7 +15906,7 @@
       "status": "copied"
     }
   ],
-  "policy_sha256": "ef08b6db8bda201459894ae6fa54fe1290bca36fb401dea15bd05f21d7fcb531",
+  "policy_sha256": "ebb77ad86680a56aa252406e9d50b0e40e2174353f0918a68011fecce478df51",
   "schema": "lm.exe/stage5-train-sources/1",
   "sources": {
     "augeas-workloads/train.jsonl": {
@@ -15596,6 +15961,44 @@
       "pool": "visual_loop_sources",
       "rows": 2,
       "specialist": "interpreter"
+    },
+    "cellular-guests/course-views/apply.jsonl": {
+      "balance_by": [
+        "family",
+        "track"
+      ],
+      "inventory": "native-paired-guest-encoder-cellular-guests",
+      "pool": "single_turn_sources",
+      "rows": 100,
+      "specialist": "interpreter"
+    },
+    "cellular-guests/course-views/encode.jsonl": {
+      "balance_by": [
+        "family",
+        "track"
+      ],
+      "inventory": "native-paired-guest-encoder-cellular-guests",
+      "pool": "likelihood_rl_sources",
+      "rows": 8,
+      "specialist": "interpreter"
+    },
+    "cellular-guests/crossplay/train.jsonl": {
+      "inventory": "native-cellular-cross-artifact-apply",
+      "pool": "likelihood_rl_sources",
+      "rows": 6,
+      "specialist": "interpreter"
+    },
+    "cpython-stateful/release/interactive.jsonl": {
+      "inventory": "native-cpython-stateful-js-workloads",
+      "pool": "visual_loop_sources",
+      "rows": 4,
+      "specialist": "transpile"
+    },
+    "cpython-stateful/release/teacher.jsonl": {
+      "inventory": "native-cpython-stateful-js-workloads",
+      "pool": "likelihood_rl_sources",
+      "rows": 6,
+      "specialist": "transpile"
     },
     "dialect-artifact-apply/train.jsonl": {
       "inventory": "native-dialect-substitution",
@@ -15833,6 +16236,18 @@
       "pool": "single_turn_sources",
       "rows": 124,
       "specialist": "interpreter"
+    },
+    "inkling-v17-stage5-m4-filesystem/train.jsonl": {
+      "inventory": "native-m4-frozen-filesystem-specialization",
+      "pool": "likelihood_rl_sources",
+      "rows": 4,
+      "specialist": "specialize"
+    },
+    "inkling-v17-stage5-projection-diversity/train.jsonl": {
+      "inventory": "native-similix-cross-cogen-projections",
+      "pool": "likelihood_rl_sources",
+      "rows": 3,
+      "specialist": "specialize"
     },
     "interpreter-encoder-languages/train.jsonl": {
       "inventory": "openapi-attributes",
@@ -16324,6 +16739,18 @@
       "rows": 134,
       "specialist": "interpreter"
     },
+    "rake-build/release/interactive.jsonl": {
+      "inventory": "native-rake-build-python",
+      "pool": "visual_loop_sources",
+      "rows": 2,
+      "specialist": "transpile"
+    },
+    "rake-build/release/teacher.jsonl": {
+      "inventory": "native-rake-build-python",
+      "pool": "likelihood_rl_sources",
+      "rows": 3,
+      "specialist": "transpile"
+    },
     "repo-ir-repair/train.jsonl": {
       "inventory": "repo-ir-repair",
       "pool": "visual_loop_sources",
@@ -16435,6 +16862,62 @@
       "rows": 2,
       "specialist": "transpile"
     },
+    "stage17-native-non-js/release/encoder.jsonl": {
+      "dedup_fields": [
+        "artifact_sha256"
+      ],
+      "dedup_group": "shared-vocabulary-encoder-artifact",
+      "inventory": "native-iniconfig-multifile-pseudo",
+      "pool": "likelihood_rl_sources",
+      "rows": 1,
+      "specialist": "pseudo"
+    },
+    "stage17-native-non-js/release/executor.jsonl": {
+      "inventory": "native-iniconfig-multifile-pseudo",
+      "pool": "likelihood_rl_sources",
+      "rows": 6,
+      "specialist": "pseudo"
+    },
+    "stage17-native-non-js/release/interactive.jsonl": {
+      "inventory": "native-iniconfig-multifile-pseudo",
+      "pool": "likelihood_rl_sources",
+      "rows": 1,
+      "specialist": "pseudo"
+    },
+    "stage17-native-non-js/release/train.jsonl": {
+      "inventory": "native-iniconfig-multifile-pseudo",
+      "pool": "visual_loop_sources",
+      "rows": 1,
+      "specialist": "pseudo"
+    },
+    "stage17-native-non-js/tomli-w/encoder.jsonl": {
+      "dedup_fields": [
+        "artifact_sha256"
+      ],
+      "dedup_group": "shared-vocabulary-encoder-artifact",
+      "inventory": "native-tomli-w-multifile-pseudo",
+      "pool": "likelihood_rl_sources",
+      "rows": 1,
+      "specialist": "pseudo"
+    },
+    "stage17-native-non-js/tomli-w/executor.jsonl": {
+      "inventory": "native-tomli-w-multifile-pseudo",
+      "pool": "likelihood_rl_sources",
+      "rows": 6,
+      "specialist": "pseudo"
+    },
+    "stage17-native-non-js/tomli-w/interactive.jsonl": {
+      "inventory": "native-tomli-w-multifile-pseudo",
+      "pool": "likelihood_rl_sources",
+      "rows": 1,
+      "specialist": "pseudo"
+    },
+    "stage17-native-non-js/tomli-w/train.jsonl": {
+      "inventory": "native-tomli-w-multifile-pseudo",
+      "pool": "visual_loop_sources",
+      "rows": 1,
+      "specialist": "pseudo"
+    },
     "standalone-schema/train.jsonl": {
       "balance_by": [
         "feature",
@@ -16505,6 +16988,27 @@
       "pool": "visual_loop_sources",
       "rows": 15,
       "specialist": "pseudo"
+    },
+    "uri-guest/course-views/apply.jsonl": {
+      "balance_by": [
+        "family",
+        "form"
+      ],
+      "inventory": "native-paired-guest-encoder-uri-guest",
+      "max_rows": 128,
+      "pool": "single_turn_sources",
+      "rows": 1434,
+      "specialist": "interpreter"
+    },
+    "uri-guest/course-views/encode.jsonl": {
+      "balance_by": [
+        "family",
+        "track"
+      ],
+      "inventory": "native-paired-guest-encoder-uri-guest",
+      "pool": "likelihood_rl_sources",
+      "rows": 2,
+      "specialist": "interpreter"
     },
     "utility-ports/coreutils/train.jsonl": {
       "inventory": "native-coreutils-behavior",

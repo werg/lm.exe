@@ -79,6 +79,8 @@ def main():
     grand = load(TOOLS / "futamura/lm_mix/held/evidence/observed.json")
     large = load(TOOLS / "universal_ir/large_train/observed.json")
     python_packages = load(TOOLS / "universal_ir/python_packages/observed.json")
+    python_io_packages = [load(TOOLS / "universal_ir" / folder / "observed.json")
+                          for folder in ("python_ini", "python_toml")]
     independent = TOOLS / "polyglot_farm/breadth/independent"
     independent_receipts = [load(independent / name) for name in ("observed.json", "gap-observed.json")]
     catseye = load(TOOLS / "polyglot_farm/breadth/catseye/expanded-observed.json")
@@ -120,6 +122,14 @@ def main():
                                                    "concealed_fixtures", "native_errors")},
                    "omitted_module_controls_rejected": len(project["module_omission_rejected"])}
             for name, project in python_packages["projects"].items()
+        },
+        "python_package_io_course": {
+            name: {"modules": len(project["modules"]), "fixture_groups": project["cases"],
+                   "concealed_fixture_groups": project["concealed_cases"], "native_calls": project["native_calls"],
+                   "filesystem_fixture_groups": len(project["filesystem_cases"]),
+                   "omitted_module_controls_rejected": len(project["module_omission_rejected"]),
+                   "encoder_rows": receipt["counts"]["encoder"], "apply_rows": receipt["counts"]["executor"]}
+            for receipt in python_io_packages for name, project in receipt["projects"].items()
         },
         "catseye_guest_course": {
             "rows_by_split": catseye["rows"],
