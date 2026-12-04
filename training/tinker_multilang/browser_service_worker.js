@@ -1,7 +1,7 @@
 // Installed in the live Chromium service worker realm by the recorder.
 (() => {
   if (self.__takeWorkerEffects) return;
-  const effects = [], history = {};
+  const effects = self.__reactiveEffects = [], history = {};
   const url = raw => {
     const u = new URL(raw, self.location.href);
     return u.origin === self.location.origin ? u.pathname + u.search : u.href;

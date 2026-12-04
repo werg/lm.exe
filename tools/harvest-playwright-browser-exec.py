@@ -11,6 +11,7 @@ import http.client
 from hashlib import sha256
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+import mimetypes
 import os
 from pathlib import Path
 import re
@@ -285,12 +286,21 @@ def capture(chrome, folder, spec):
         previous_pages = []
         origin = server.origin
         page = ctx.new_page()
+        page.set_default_timeout(6500)
         ctx.grant_permissions(["clipboard-read", "clipboard-write"])
         # A stable virtual time and local origin make independent captures comparable.
         epoch = datetime.datetime(2025, 1, 15, 12, tzinfo=datetime.timezone.utc)
         page.clock.install(time=epoch)
         page.clock.pause_at(epoch + datetime.timedelta(seconds=1))
-        ctx.add_init_script(INIT)
+        aliases = spec.get("endpointAliases", {})
+        if any(
+            not path.startswith("/") or path.startswith("//")
+            for path in aliases.values()
+        ):
+            raise ValueError("fixture aliases must be origin-relative")
+        ctx.add_init_script(
+            "window.__fixtureEndpointAliases = " + json.dumps(aliases) + ";\n" + INIT
+        )
         beacon_routes = spec.get("beaconRoutes", {})
         if any(
             not path.startswith("/beacons/") or "?" in path
@@ -299,10 +309,37 @@ def capture(chrome, folder, spec):
             raise ValueError("invalid loopback beacon endpoint")
         if len(set(beacon_routes.values())) != len(beacon_routes):
             raise ValueError("beacon fixture paths must be unique")
+        assets = {}
+        served_aliases = set()
+        for url, relative in spec.get("assetAliases", {}).items():
+            path = (folder / relative).resolve()
+            if (
+                not path.is_relative_to(folder)
+                or not path.is_file()
+                or path.stat().st_size > 8 * 1024 * 1024
+            ):
+                raise ValueError(f"invalid pinned asset alias {relative}")
+            assets[url] = path
+
         delivered_beacons = []
 
         def route_request(route):
-            if route.request.url.startswith(origin + "/"):
+            url = route.request.url
+            local_url = (
+                url.removeprefix(origin) if url.startswith(origin + "/") else url
+            )
+            if local_url in assets and route.request.method == "GET":
+                path = assets[local_url]
+                served_aliases.add(path.relative_to(folder).as_posix())
+                route.fulfill(
+                    path=path,
+                    headers={
+                        "Access-Control-Allow-Origin": "*",
+                        "Content-Type": mimetypes.guess_type(path)[0]
+                        or "application/octet-stream",
+                    },
+                )
+            elif url.startswith(origin + "/"):
                 route.continue_()
             elif (
                 route.request.url in beacon_routes
@@ -334,6 +371,16 @@ def capture(chrome, folder, spec):
             else:
                 route.abort()
 
+        if spec.get("conformance"):
+            ctx.add_init_script("""
+              addEventListener('load', () => {
+                if (typeof add_completion_callback === 'function')
+                  add_completion_callback((tests,status) => {
+                    window.__recordedConformancePassed = status.status === 0 &&
+                      tests.length > 0 && tests.every(t => t.status === t.PASS);
+                  });
+              });
+            """)
         ctx.route("**/*", route_request)
         ctx.route_web_socket(
             "**/*",
@@ -384,8 +431,13 @@ def capture(chrome, folder, spec):
                     (worker_network if req.service_worker else pending).append(req)
 
         ctx.on("request", request)
+        entry_path = spec.get("entryPath", spec["entry"])
+        if entry_path.startswith(("/", chr(92))) or ".." in urlsplit(
+            entry_path
+        ).path.split("/"):
+            raise ValueError("invalid loopback entry path")
         actions = [
-            {"name": "navigate", "arguments": {"path": spec["entry"]}},
+            {"name": "navigate", "arguments": {"path": entry_path}},
             *spec["actions"],
         ]
         prior_storage = {"local": {}, "session": {}}
@@ -409,16 +461,30 @@ def capture(chrome, folder, spec):
                 else:
                     drive(page, action)
             else:
-                page.goto(
-                    origin + "/" + spec["entry"], wait_until="load", timeout=10000
-                )
+                page.goto(origin + "/" + entry_path, wait_until="load", timeout=10000)
             if spec.get("serviceWorker") and action["name"] == "navigate":
                 page.wait_for_function(
                     "() => !!navigator.serviceWorker.controller || window.__reactiveEffects.some(e=>e.operation==='sw.register')",
                     polling=20,
                     timeout=5000,
                 )
-                page.evaluate("() => navigator.serviceWorker.ready.then(()=>true)")
+                page.wait_for_function(
+                    "() => navigator.serviceWorker.ready.then(()=>true)",
+                    timeout=6000,
+                )
+            if not i and spec.get("conformance"):
+                if milliseconds := spec.get("conformanceAdvanceMs"):
+                    if (
+                        not isinstance(milliseconds, int)
+                        or not 0 < milliseconds <= 2000
+                    ):
+                        raise ValueError("invalid conformance clock advance")
+                    page.clock.run_for(milliseconds)
+                page.wait_for_function(
+                    "() => window.__recordedConformancePassed !== undefined",
+                    polling=20,
+                    timeout=5000,
+                )
             wait_log = spec.get("readyConsole") if i == 0 else None
             if wait_log:
                 page.wait_for_function(
@@ -467,11 +533,30 @@ def capture(chrome, folder, spec):
                 page.evaluate(
                     "() => Promise.all(Array.from(document.images, img=>img.decode().catch(()=>null)))"
                 )
-            captured = page.evaluate("window.__takeReactiveEffects()")
+            captured = page.evaluate(
+                "JSON.parse(JSON.stringify(window.__takeReactiveEffects()))"
+            )
             for req in sorted(worker_network, key=lambda r: r.url):
                 res = req.response()
                 if not res:
-                    raise ValueError("unsettled service-worker network request")
+                    if req.failure:
+                        arg = {
+                            "method": req.method,
+                            "url": req.url.removeprefix(origin),
+                            "body": req.post_data,
+                            "headers": {},
+                        }
+                        trace.append(
+                            {
+                                **effect("http.request", arg, {"code": "TypeError"}),
+                                "status": "rejected",
+                            }
+                        )
+                        worker_requests.append(arg)
+                        continue
+                    raise ValueError(
+                        f"unsettled service-worker network request {req.method} {urlsplit(req.url).path}"
+                    )
                 url = req.url.removeprefix(origin)
                 arg = {
                     "method": req.method,
@@ -479,14 +564,26 @@ def capture(chrome, folder, spec):
                     "body": req.post_data,
                     "headers": {},
                 }
-                asset = (folder / unquote(urlsplit(req.url).path).lstrip("/")).resolve()
                 if (
-                    not asset.is_relative_to(folder)
-                    or not asset.is_file()
-                    or res.status != 200
+                    req.method == "HEAD"
+                    or res.status in (204, 304)
+                    or res.headers.get("content-length") == "0"
                 ):
-                    raise ValueError("unsupported service-worker network response")
-                raw = asset.read_bytes()
+                    raw = b""
+                else:
+                    url_path = unquote(urlsplit(req.url).path).lstrip("/")
+                    asset = (folder / url_path).resolve()
+                    if asset.is_dir():
+                        asset = asset / "index.html"
+                    raw = (
+                        asset.read_bytes()
+                        if (
+                            res.status == 200
+                            and asset.is_relative_to(folder)
+                            and asset.is_file()
+                        )
+                        else res.body()
+                    )
                 try:
                     body = raw.decode()
                 except UnicodeDecodeError:
@@ -513,7 +610,9 @@ def capture(chrome, folder, spec):
             if spec.get("serviceWorker"):
                 for worker in ctx.service_workers:
                     captured.extend(
-                        worker.evaluate("self.__takeWorkerEffects?.() || []")
+                        worker.evaluate(
+                            "JSON.parse(JSON.stringify(self.__takeWorkerEffects?.() || []))"
+                        )
                     )
             # A navigation discards the old realm's hook queue. Native POSTs survive that boundary.
             mapped = delivered_beacons[beacon_start:]
@@ -690,8 +789,11 @@ def capture(chrome, folder, spec):
 
             if not any(map(formatted, texts)):
                 raise ValueError("no formatted semantic JSON output")
-        if pending or server.routes:
-            raise ValueError("unaccounted browser network exchanges")
+        unused = [route for route in server.routes if not route.get("optional")]
+        if pending or unused:
+            raise ValueError(
+                f"unaccounted browser network exchanges ({len(pending)} requests, {len(unused)} fixture replies)"
+            )
         if "board" in spec:
             actual = [
                 page.locator(selector).inner_text().strip().upper()
@@ -716,6 +818,10 @@ def capture(chrome, folder, spec):
             )
             if spec["expectedDisplay"] not in actual:
                 raise ValueError("arithmetic display assertion failed")
+        if spec.get("conformance") and not page.evaluate(
+            "window.__recordedConformancePassed === true"
+        ):
+            raise ValueError("upstream conformance tests did not all pass")
         if "expectedText" in spec and not all(
             t in page.locator("body").inner_text() for t in spec["expectedText"]
         ):
@@ -735,6 +841,18 @@ def capture(chrome, folder, spec):
             "() => ({local:{...localStorage},session:{...sessionStorage}})"
         )
         final.update(page.evaluate("window.__reactiveChannelState()"))
+        if "clipboard" in final:
+            observed = page.evaluate("navigator.clipboard.readText()")
+            if observed != final["clipboard"]:
+                raise ValueError("clipboard effect differs from native readback")
+        if paths := set(spec.get("verifyBeaconPaths", ())):
+            native = [
+                {"url": r["path"], "body": r["body"].decode()}
+                for r in server.requests
+                if r.get("method") == "POST" and r["path"] in paths
+            ]
+            if not native or native != final.get("net.sendBeacon"):
+                raise ValueError("beacon payloads differ from native loopback requests")
         if beacon_routes:
             native = [
                 {"url": url, "body": r["body"].decode()}
@@ -757,7 +875,11 @@ def capture(chrome, folder, spec):
                 final["sw.register"] = registrations + final.get("sw.register", [])
             for worker in ctx.service_workers:
                 final.update(worker.evaluate("self.__swHistory?.() || {}"))
-        final.update(page.evaluate("window.__persistentState()"))
+        final.update(
+            page.evaluate(
+                "async () => JSON.parse(JSON.stringify(await window.__persistentState()))"
+            )
+        )
         final.update(page.evaluate("window.__recordedHistory()"))
         if any(e["operation"] == "storage.cookieSet" for e in trace):
             final["cookies"] = sorted(
@@ -794,7 +916,16 @@ def capture(chrome, folder, spec):
                         if e["operation"] == name
                     ]
                 )
-        files = loaded_files(folder, server.requests)
+        files = loaded_files(
+            folder,
+            [
+                *server.requests,
+                *({"method": "GET", "path": asset} for asset in sorted(served_aliases)),
+            ],
+        )
+        for source in spec.get("buildSources", ()):
+            if source not in files:
+                files.update(loaded_files(folder, [{"method": "GET", "path": source}]))
         final["dom"] = dom
         # Direct property writes (localStorage.theme = ...) bypass setItem.
         # Reconcile those against actual browser storage after each action below.
@@ -822,6 +953,12 @@ def checked_row(chrome, directory, spec):
     files, events, trace, final = capture(chrome, directory, spec)
     if recording_digest((files, events, trace, final)) != first_digest:
         raise ValueError("two Chromium recordings diverged")
+    if missing := set(spec.get("requiredEffects", ())) - {
+        e["operation"] for e in trace
+    }:
+        raise ValueError(
+            "recording missing expected effects: " + ", ".join(sorted(missing))
+        )
     previous = None
     for change in trace:
         if change["operation"] == "dom.commit":
@@ -840,7 +977,15 @@ def checked_row(chrome, directory, spec):
         "files": files,
         "prompt": "Execute the application as browser events arrive. Commit the semantic DOM after each action and return null at EOF.",
         "declaredTools": sorted({e["operation"] for e in trace} | {"code.load"}),
-        "visibleWorld": {"entry": spec["entry"], "viewport": [800, 600]},
+        "visibleWorld": {
+            "entry": spec["entry"],
+            "viewport": [800, 600],
+            **(
+                {"endpointAliases": spec["endpointAliases"]}
+                if spec.get("endpointAliases")
+                else {}
+            ),
+        },
         "initialWorld": {
             "events": events,
             "browser": {"local": {}, "session": {}},
@@ -921,8 +1066,14 @@ def checkout(spec, cache):
     with tempfile.TemporaryDirectory() as tmp:
         target = Path(tmp)
         # Materialize regular Git blobs only. Symlinks may point outside the checkout.
+        git_paths = spec.get("pinnedFiles", [])
+        if git_paths and not all(
+            re.fullmatch(r"[\w./-]+", path) and not path.startswith("/")
+            for path in git_paths
+        ):
+            raise ValueError("invalid pinned Git paths")
         entries = subprocess.check_output(
-            ["git", "-C", str(git), "ls-tree", "-rz", commit]
+            ["git", "-C", str(git), "ls-tree", "-rz", commit, "--", *git_paths]
         ).split(b"\0")
         for entry in filter(None, entries):
             meta, name = entry.split(b"\t", 1)
@@ -933,7 +1084,7 @@ def checkout(spec, cache):
             if not (
                 relative.is_relative_to(spec.get("subdir", "."))
                 or len(relative.parts) == 1
-                and relative.name.lower().startswith(("license", "copying"))
+                and relative.name.lower().startswith(("license", "copying", "readme"))
             ):
                 continue
             path = target / relative
@@ -947,13 +1098,15 @@ def checkout(spec, cache):
         licenses = [
             p
             for p in target.iterdir()
-            if p.name.lower().startswith(("license", "copying")) and p.is_file()
+            if p.name.lower().startswith(("license", "copying", "readme"))
+            and p.is_file()
         ]
         patterns = {
             "MIT": "permission is hereby granted, free of charge",
             "ISC": "permission to use, copy, modify",
             "CC0-1.0": "cc0 1.0 universal",
             "Apache-2.0": "apache license",
+            "BSD-3-Clause": "neither the name",
             "Unlicense": "free and unencumbered software",
         }
         if not any(
@@ -965,6 +1118,89 @@ def checkout(spec, cache):
         directory = (target / spec.get("subdir", ".")).resolve()
         if not directory.is_relative_to(target):
             raise ValueError("invalid app directory")
+        if build := spec.get("typescript"):
+            entries = [(directory / source).resolve() for source in build]
+            if any(
+                not entry.is_relative_to(directory) or entry.suffix != ".ts"
+                for entry in entries
+            ):
+                raise ValueError("invalid TypeScript build input")
+            tsc = ROOT / "node_modules/typescript/bin/tsc"
+            subprocess.run(
+                [
+                    "node",
+                    "--max-old-space-size=150",
+                    tsc,
+                    "--module",
+                    "es2020",
+                    "--target",
+                    "es2020",
+                    "--skipLibCheck",
+                    "--sourceMap",
+                    "--outDir",
+                    "dist",
+                    *entries,
+                ],
+                cwd=directory,
+                check=True,
+                timeout=30,
+                capture_output=True,
+            )
+        for bundle in spec.get("bundles", ()):
+            source = (directory / bundle["source"]).resolve()
+            output = (directory / bundle["output"]).resolve()
+            if (
+                not source.is_relative_to(directory)
+                or not source.is_file()
+                or not output.is_relative_to(directory)
+                or output.exists()
+                or bundle["format"] not in ("esm", "iife")
+            ):
+                raise ValueError("invalid pinned browser bundle source or output")
+            command = [
+                "npm",
+                "exec",
+                "--yes",
+                "--package=esbuild@0.25.0",
+                "--",
+                "esbuild",
+                str(source),
+                "--bundle",
+                "--sourcemap",
+                f"--format={bundle['format']}",
+                f"--outfile={output}",
+                "--log-level=error",
+            ]
+            if name := bundle.get("global"):
+                if not re.fullmatch(r"[a-zA-Z_$][\w$]*", name):
+                    raise ValueError("invalid browser bundle global name")
+                command.append("--global-name=" + name)
+            subprocess.run(
+                command, cwd=directory, check=True, timeout=60, capture_output=True
+            )
+        if test := spec.get("conformanceScript"):
+            import html
+
+            original = (directory / test).resolve()
+            if not original.is_relative_to(directory) or not original.is_file():
+                raise ValueError("missing pinned conformance script")
+            scripts = ["/resources/testharness.js"]
+            for dependency in re.findall(
+                r"^// META: script=(\S+)", original.read_text(), re.M
+            ):
+                scripts.append(dependency)
+            scripts.append(Path(test).name)
+            entry = directory / spec["entry"]
+            if entry.exists() or entry.parent.resolve() != original.parent:
+                raise ValueError("conformance wrapper must share the source directory")
+            entry.write_text(
+                '<!doctype html><meta charset="utf-8"><title>Web Platform Tests</title>'
+                + "".join(
+                    f'<script src="{html.escape(source, quote=True)}"></script>'
+                    for source in scripts
+                )
+                + "<body><main>Web Platform Tests</main></body>"
+            )
         yield directory
 
 
@@ -992,7 +1228,8 @@ def main():
         else set()
     )
     with chromium(args.chrome) as chrome:
-        for line in args.catalog.read_text().splitlines():
+        for line in args.catalog.open():
+            spec = {}
             try:
                 spec = json.loads(line)
                 if (
@@ -1023,6 +1260,7 @@ def main():
                             {
                                 "input_sha256": sha256(line.encode()).hexdigest(),
                                 "error": str(exc),
+                                "id": spec.get("id"),
                             }
                         ),
                         file=out,

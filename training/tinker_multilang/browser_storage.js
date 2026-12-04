@@ -1,5 +1,5 @@
 (() => {
-  const effects = window.__reactiveEffects;
+  const effects = globalThis.__reactiveEffects;
   let inspecting = false;
   const emit = (operation,args,result=null,status="fulfilled") => {
     if (!inspecting) effects.push({operation,arguments:[args],result,status});
@@ -31,6 +31,12 @@
     req.addEventListener('success',()=>{
       emit('storage.idbOpen',{db:req.result.name,version:req.result.version},{version:req.result.version});
     });
+    return req;
+  };
+  const deleteDatabase = indexedDB.deleteDatabase.bind(indexedDB);
+  indexedDB.deleteDatabase=function(name) {
+    const req=deleteDatabase(name);
+    req.addEventListener('success',()=>emit('storage.idbDelete',{db:String(name)}));
     return req;
   };
   const byTx=new WeakMap();
@@ -86,6 +92,7 @@
       return req;
     };
   }
+  if (typeof Document === 'undefined') return;
   const cookie = Object.getOwnPropertyDescriptor(Document.prototype,'cookie');
   if(cookie && cookie.set) Object.defineProperty(Document.prototype,'cookie',{...cookie,set(text){
     // Chromium uses wall time for Expires while application Date is virtual.
@@ -113,7 +120,7 @@
   const cacheNames=new WeakMap();
   caches.open=async function(name){
     const c=await nativeOpen(name);
-    cacheNames.set(c,name);return c;
+    cacheNames.set(c,name);emit("storage.cacheOpen",{cache:String(name)});return c;
   };
   const href = req => {
     const u=new URL(req.url || req,location.href);
@@ -126,6 +133,12 @@
     const raw=await res.clone().arrayBuffer();
     const hash=await crypto.subtle.digest('SHA-256',raw);
     return {status:res.status,body:{mime,bytes:raw.byteLength,sha256:[...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('')}};
+  };
+  const removeCache = caches.delete.bind(caches);
+  caches.delete = async name => {
+    const removed = await removeCache(name);
+    emit("storage.cacheRemove",{cache:String(name)},removed);
+    return removed;
   };
   const nativeMatch=Cache.prototype.match;
   for(const name of ['put','match','delete']){

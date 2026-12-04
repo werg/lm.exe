@@ -8,7 +8,7 @@ import mimetypes
 from pathlib import Path
 import threading
 
-from aiohttp import web
+from aiohttp import WSMsgType, web
 
 
 class BrowserFixtureServer:
@@ -18,6 +18,7 @@ class BrowserFixtureServer:
         self.port = spec.get("port", 0)
         self.observe_worker = bool(spec.get("serviceWorker"))
         self.ws_paths = set(spec.get("websockets", []))
+        self.echo_paths = set(spec.get("websocketEcho", []))
         self.sse_paths = set(spec.get("eventSources", []))
         self.sockets = {}
         self.streams = {}
@@ -39,6 +40,11 @@ class BrowserFixtureServer:
                     self.requests.append(
                         {"kind": "ws.send", "path": path, "data": msg.data}
                     )
+                    if path in self.echo_paths:
+                        if msg.type == WSMsgType.TEXT:
+                            await ws.send_str(msg.data)
+                        elif msg.type == WSMsgType.BINARY:
+                            await ws.send_bytes(msg.data)
             finally:
                 self.sockets.pop(path, None)
             return ws
@@ -92,8 +98,10 @@ class BrowserFixtureServer:
             import json
 
             observer = (
-                Path(__file__).parent / "browser_service_worker.js"
-            ).read_bytes()
+                (Path(__file__).parent / "browser_service_worker.js").read_bytes()
+                + b"\n"
+                + (Path(__file__).parent / "browser_storage.js").read_bytes()
+            )
             data = (
                 observer + b"\nimportScripts(" + json.dumps(original).encode() + b");\n"
             )

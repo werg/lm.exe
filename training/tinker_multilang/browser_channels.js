@@ -26,9 +26,20 @@
     const u=new URL(url,location.href);
     return u.host===location.host && ['http:','https:','ws:','wss:'].includes(u.protocol) ? u.pathname+u.search+u.hash : u.href;
   };
+  const aliases = window.__fixtureEndpointAliases || {};
+  function endpoint(url, websocket = false) {
+    const target = aliases[String(url)];
+    if (!target) return url;
+    const routed = new URL(target, location.href);
+    if (websocket) routed.protocol = routed.protocol === 'https:' ? 'wss:' : 'ws:';
+    return routed.href;
+  }
   function wrapConstructor(name, construct) {
     if (!window[name]) return;
     window[name] = new Proxy(window[name], {construct:(target,args,newTarget) => {
+      if (name === 'EventSource' || name === 'WebSocket') {
+        args[0] = endpoint(args[0], name === 'WebSocket');
+      }
       const instance=Reflect.construct(target,args,newTarget);
       construct(instance,args);
       return instance;
@@ -74,13 +85,30 @@
   });
   patch(navigator,'sendBeacon',function(orig,args) {
     const ret=orig.apply(this,args);
-    if(ret)append('net.sendBeacon',{url:absolute(args[0]),body:data(args[1])});
+    if (ret) {
+      const url = absolute(args[0]), body = args[1];
+      if (body instanceof Blob) body.text().then(text => append('net.sendBeacon',{url,body:text}));
+      else append('net.sendBeacon',{url,body:data(body)});
+    }
     return ret;
   });
   patch(navigator.serviceWorker,'register',function(orig,args){
     const ret=orig.apply(this,args);
     ret.then(reg=>append('sw.register',{url:absolute(args[0]),scope:absolute(reg.scope)}),()=>{});
     return ret;
+  });
+  patch(document,'execCommand',function(orig,args) {
+    const command = String(args[0]).toLowerCase();
+    const active = document.activeElement;
+    const selection = active && typeof active.selectionStart === 'number'
+      ? active.value.slice(active.selectionStart,active.selectionEnd)
+      : String(document.getSelection());
+    const result = orig.apply(this,args);
+    if (result && (command==='copy' || command==='cut')) {
+      output.clipboard = selection;
+      emit('browser.clipboardWrite',{text:selection});
+    }
+    return result;
   });
   patch(navigator.clipboard,'writeText',function(orig,args) {
     const ret=orig.apply(this,args);
@@ -107,6 +135,7 @@
   window.addEventListener('storage',e=>inbound('storage_event',{area:e.storageArea===localStorage?'local':'session',key:e.key,oldValue:e.oldValue,newValue:e.newValue}));
   const normalizeHeaders = headers => Object.fromEntries(new Headers(headers));
   patch(window,'fetch',function(orig,args) {
+    if (typeof args[0] === 'string') args[0] = endpoint(args[0]);
     const input=args[0],init=args[1]||{},url=absolute(input.url||input);
     const method=(init.method||input.method||'GET').toUpperCase();
     const p={url,method,headers:normalizeHeaders(init.headers||input.headers),body:init.body ?? null};
@@ -127,6 +156,7 @@
   });
   const xhrInfo=new WeakMap();
   patch(XMLHttpRequest.prototype,'open',function(orig,args){
+    args[1] = endpoint(args[1]);
     xhrInfo.set(this,{method:String(args[0]).toUpperCase(),url:absolute(args[1]),headers:{},body:null});
     return orig.apply(this,args);
   });

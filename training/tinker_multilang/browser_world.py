@@ -116,6 +116,16 @@ class BrowserWorld:
                 )
                 jar.sort(key=lambda c: (c["name"], c["path"]))
             return
+        if op == "storage.cacheOpen":
+            s.setdefault("caches", {}).setdefault(p["cache"], {})
+            return
+        if op == "storage.cacheRemove":
+            caches = s.get("caches", {})
+            existed = p["cache"] in caches
+            caches.pop(p["cache"], None)
+            if not caches:
+                s.pop("caches", None)
+            return existed
         if op in ("storage.cacheMatch", "storage.cachePut", "storage.cacheDelete"):
             if op == "storage.cacheMatch":
                 caches = s.get("caches", {})
@@ -226,6 +236,12 @@ class BrowserWorld:
         raise ValueError(f"unknown browser operation {op}")
 
     def indexed_db(self, op, p):
+        if op == "storage.idbDelete":
+            databases = self.state.get("indexedDB", {})
+            databases.pop(p["db"], None)
+            if not databases:
+                self.state.pop("indexedDB", None)
+            return
         databases = self.state.setdefault("indexedDB", {})
         db = databases.setdefault(p["db"], {"version": 1, "stores": {}})
         if op in ("storage.idbUpgrade", "storage.idbOpen"):
@@ -311,11 +327,23 @@ class BrowserWorld:
             elif action in ("put", "add"):
                 if key in records and action == "add":
                     return "rejected", {"code": "ConstraintError"}
+                value = copy.deepcopy(command["value"])
+                schema = stores[name].get("schema", {})
+                path = schema.get("keyPath")
+                if (
+                    schema.get("autoIncrement")
+                    and isinstance(path, str)
+                    and path
+                    and isinstance(value, dict)
+                ):
+                    parent = value
+                    *parts, field = path.split(".")
+                    for part in parts:
+                        parent = parent.setdefault(part, {})
+                    parent.setdefault(field, command["key"])
                 for definition in stores[name].get("schema", {}).get("indexes", []):
                     if definition.get("unique"):
-                        keys = set(
-                            map(idb_key, index_keys(command["value"], definition))
-                        )
+                        keys = set(map(idb_key, index_keys(value, definition)))
                         if any(
                             keys.intersection(
                                 map(idb_key, index_keys(value, definition))
@@ -324,7 +352,7 @@ class BrowserWorld:
                             if pk != key
                         ):
                             return "rejected", {"code": "ConstraintError"}
-                records[key] = command["value"]
+                records[key] = value
             elif action == "delete":
                 records.pop(key, None)
             elif action == "clear":
