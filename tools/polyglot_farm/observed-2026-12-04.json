@@ -1,0 +1,90 @@
+{
+  "purpose": "upstream verification, not a training split",
+  "results": [
+    {
+      "id": "luaunit",
+      "language": "lua",
+      "case_hash": "2f30ae5f1ee60149105fc931086030d73f1c76d0ea0af56e86f0765fd774863f",
+      "source": "https://github.com/bluebird75/luaunit.git",
+      "revision": "cd1311c20046a37cba76491d26bc7f748590ea17",
+      "license": "BSD-2-Clause",
+      "license_path": "LICENSE.txt",
+      "command": [
+        "lua",
+        "run_unit_tests.lua"
+      ],
+      "status": "verified",
+      "exit_code": 0,
+      "recorded_at_unix": 1796376451.0574646
+    },
+    {
+      "id": "tcllib-json",
+      "language": "tcl",
+      "case_hash": "59ab218bdfe730e9f8e6ee2eaef1b40b7dcafc4a90f675fbf61eff8261b72cc6",
+      "source": "https://github.com/tcltk/tcllib.git",
+      "revision": "7ab351f8391a23dd38ac85b44554965692e0bb76",
+      "license": "Tcl license",
+      "license_path": "license.terms",
+      "command": [
+        "tclsh",
+        "json.test"
+      ],
+      "status": "verified",
+      "exit_code": 0,
+      "recorded_at_unix": 1796376429.9681737
+    },
+    {
+      "id": "json-pp",
+      "language": "perl",
+      "case_hash": "647b28eb433d5134fa18e4569d3d9ff9d13b1ad6f268b8739c73ba4892469d64",
+      "source": "https://github.com/makamaka/JSON-PP.git",
+      "revision": "a8a5624cbf63519ac923934dcdb7d5255a47df3f",
+      "license": "Perl-5 (Artistic-1.0-Perl OR GPL-1.0-or-later)",
+      "license_path": "README",
+      "command": [
+        "prove",
+        "-Ilib",
+        "t/000_load.t",
+        "t/002_error.t",
+        "t/003_types.t"
+      ],
+      "status": "verified",
+      "exit_code": 0,
+      "recorded_at_unix": 1796376432.6909375
+    },
+    {
+      "id": "rake-file-utils",
+      "language": "ruby",
+      "case_hash": "f5d732bc8be2400b32cc573789907b1901e4069694f3f17bb3c9f6815f24f710",
+      "source": "https://github.com/ruby/rake.git",
+      "revision": "03b6b90c57b4a034fde14b3fd4606f9f1a4fc2c1",
+      "license": "MIT",
+      "license_path": "MIT-LICENSE",
+      "command": [
+        "ruby",
+        "-Ilib:test",
+        "test/test_rake_file_utils.rb"
+      ],
+      "status": "verified",
+      "exit_code": 0,
+      "recorded_at_unix": 1796376437.1027873
+    },
+    {
+      "id": "bats-core",
+      "language": "bash",
+      "case_hash": "544accaea3e6c0fdaf935719328e9c2131677c4cddacf029957e625c4cc9ec33",
+      "source": "https://github.com/bats-core/bats-core.git",
+      "revision": "8b3fb2506ec35ab5c5ad63be2494041b829bd881",
+      "license": "MIT",
+      "license_path": "LICENSE.md",
+      "command": [
+        "bash",
+        "bin/bats",
+        "test/filter.bats"
+      ],
+      "status": "verified",
+      "exit_code": 0,
+      "recorded_at_unix": 1796376444.879529
+    }
+  ]
+}
