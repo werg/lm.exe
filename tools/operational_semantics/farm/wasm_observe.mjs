@@ -3,9 +3,11 @@ import fs from 'node:fs';
 
 const [mode, file] = process.argv.slice(2);
 if (mode === 'rot13') {
-  const values = JSON.parse(fs.readFileSync(0, 'utf8'));
+  const request = JSON.parse(fs.readFileSync(0, 'utf8'));
+  const values = Array.isArray(request) ? request : request.values;
   const memory = new WebAssembly.Memory({initial: 1, maximum: 1});
   const bytes = new Uint8Array(memory.buffer);
+  if (!Array.isArray(request)) bytes.fill(request.fill);
   const responses = [];
   let input;
   const {instance} = await WebAssembly.instantiate(fs.readFileSync(file), {
@@ -26,7 +28,7 @@ if (mode === 'rot13') {
     input = Buffer.from(string);
     instance.exports.rot13();
   }
-  console.log(JSON.stringify(responses));
+  console.log(JSON.stringify(Array.isArray(request) ? responses : {calls: responses, next_byte: bytes[input.length]}));
 } else if (mode === 'spec') {
   const {commands} = JSON.parse(fs.readFileSync(file, 'utf8'));
   const output = [];

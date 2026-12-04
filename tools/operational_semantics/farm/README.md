@@ -23,3 +23,23 @@ python3 tools/operational_semantics/farm/grade.py --predictions model-prediction
 The scorer accepts one JSONL object with `id` and `result` per selected case. It compares strict semantic JSON, preserving Boolean versus number types and action order. It defaults to the blind split. Use `--split train` only for the public checks. Each observed case appears once in an explicitly selected split, and repositories and program-file digests are disjoint between splits.
 
 The build emits `train.jsonl` with eight complete learner examples and `blind.jsonl` with six prompts whose assistant answers are withheld. The native grading observations live in separate local per-case files under `runs/operational-semantics-farm/rows`. The [execution receipt](observed-2026-12-04.json) records the source identities and hashes without exposing blind answers.
+
+## Public probes and live held-out evaluation
+
+`probe.py` runs the allowlisted public programs with narrowly bounded inputs. List a language's probes or supply one JSON request.
+
+```sh
+python3 tools/operational_semantics/farm/probe.py --language gnu-make
+python3 tools/operational_semantics/farm/probe.py --language webassembly \
+  --request '{"probe":"wasm.rotate","args":{"text":"Hello","fill":61}}'
+```
+
+The public tool can vary Make's targets, command-line variables, and existing targets, Vim's buffer-local comment formatting and toggle count, WebAssembly's imported memory and data bytes, and DOT's initial defaults. Every request starts a new native sandbox. It accepts neither source code nor file paths or commands from the model. The probe catalog only selects the four public repositories.
+
+`live.py` compares the same six blind prompts and the same operational prose in three conditions. Prose-only supplies no examples. Fixed supplies two preselected public native observations. Active gives the model two tries to choose public native probes and requires at least one successful probe before accepting a prediction. The sampler reads the blind prompts but never opens the expected outcomes or executes a blind program. `active_report.py` grades the captured answers afterward, in a separate process.
+
+```sh
+PYTHONPATH=training .venv-tinker/bin/python tools/operational_semantics/farm/live.py \
+  --gate runs/eval-v17-tier3c-final-canary-gate/canary_gate.json
+python3 tools/operational_semantics/farm/active_report.py
+```
