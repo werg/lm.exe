@@ -1,0 +1,644 @@
+{
+  "machine": {
+    "jq": [
+      6,
+      6
+    ],
+    "pointer": [
+      2,
+      2
+    ]
+  },
+  "manifest": {
+    "artifacts": {
+      "jq": "45795d196547ace40e1a040a640a3a8eb52edb2a7c0148e9c60156bdd7c491e4",
+      "pointer": "8bf70f4fbd5e087c5ba50d29e05f675726e347e8b707f5f22755adc20c3ef134"
+    },
+    "effort": 0.1,
+    "gold_sha256": "4992dddaa41dce11cb0d45cbd45afa42b4806d5ac2fd58859a599a3c95a0bcb1",
+    "inputs_sha256": "2700549d643dc9915c4b949a79d90dec0f0234bf5ad1529478fef6ddf2508098",
+    "max_query_tokens": 256,
+    "max_total_prompt_and_generated_tokens": 8192,
+    "panel_reuse": "Input subset from the previous blind jq and pointer panels. Selection used source syntax and pointer input size only. Earlier artifacts and panel membership are reused.",
+    "temperature": 0
+  },
+  "outcomes": [
+    {
+      "error": null,
+      "id": "60b30cae29b1dbbbaec2a66196e6e3642965fb033a7b6e3b3bf3b0a03b774ae9",
+      "language": "jq",
+      "mode": "none",
+      "passed": true,
+      "reads": []
+    },
+    {
+      "error": null,
+      "id": "b694120d5608ce97606e50f95d3de79f70fcb39d00ea4b055cc32428c6865cf6",
+      "language": "jq",
+      "mode": "none",
+      "passed": true,
+      "reads": []
+    },
+    {
+      "error": null,
+      "id": "bd6fcfc88a396d74402b7985903a4856fa879fd531e95eb3752affc82747bbde",
+      "language": "jq",
+      "mode": "none",
+      "passed": false,
+      "reads": []
+    },
+    {
+      "error": null,
+      "id": "c328e23fbd13a3c2137e55fe353a78a4c15b7a4584d7c514d596e03f1640bbc3",
+      "language": "jq",
+      "mode": "none",
+      "passed": false,
+      "reads": []
+    },
+    {
+      "error": null,
+      "id": "92a1545b8e0e66008280f24a6d62d6231039699d597b89897a64102704a4b20e",
+      "language": "jq",
+      "mode": "none",
+      "passed": false,
+      "reads": []
+    },
+    {
+      "error": null,
+      "id": "d3554c9d76b21812c793fda93a05c27b18415d719085def46b2f9032ee7e4e23",
+      "language": "jq",
+      "mode": "none",
+      "passed": false,
+      "reads": []
+    },
+    {
+      "error": null,
+      "id": "twilio/spec/json/twilio_video_v1.json/#/components/schemas/room_enum_video_codec",
+      "language": "pointer",
+      "mode": "none",
+      "passed": true,
+      "reads": []
+    },
+    {
+      "error": null,
+      "id": "twilio/spec/json/twilio_api_v2010.json/#/components/schemas/message_enum_direction",
+      "language": "pointer",
+      "mode": "none",
+      "passed": true,
+      "reads": []
+    },
+    {
+      "error": null,
+      "id": "60b30cae29b1dbbbaec2a66196e6e3642965fb033a7b6e3b3bf3b0a03b774ae9",
+      "language": "jq",
+      "mode": "whole",
+      "passed": true,
+      "reads": []
+    },
+    {
+      "error": null,
+      "id": "b694120d5608ce97606e50f95d3de79f70fcb39d00ea4b055cc32428c6865cf6",
+      "language": "jq",
+      "mode": "whole",
+      "passed": true,
+      "reads": []
+    },
+    {
+      "error": null,
+      "id": "bd6fcfc88a396d74402b7985903a4856fa879fd531e95eb3752affc82747bbde",
+      "language": "jq",
+      "mode": "whole",
+      "passed": false,
+      "reads": []
+    },
+    {
+      "error": null,
+      "id": "c328e23fbd13a3c2137e55fe353a78a4c15b7a4584d7c514d596e03f1640bbc3",
+      "language": "jq",
+      "mode": "whole",
+      "passed": false,
+      "reads": []
+    },
+    {
+      "error": null,
+      "id": "92a1545b8e0e66008280f24a6d62d6231039699d597b89897a64102704a4b20e",
+      "language": "jq",
+      "mode": "whole",
+      "passed": false,
+      "reads": []
+    },
+    {
+      "error": null,
+      "id": "d3554c9d76b21812c793fda93a05c27b18415d719085def46b2f9032ee7e4e23",
+      "language": "jq",
+      "mode": "whole",
+      "passed": false,
+      "reads": []
+    },
+    {
+      "error": null,
+      "id": "twilio/spec/json/twilio_video_v1.json/#/components/schemas/room_enum_video_codec",
+      "language": "pointer",
+      "mode": "whole",
+      "passed": false,
+      "reads": []
+    },
+    {
+      "error": null,
+      "id": "twilio/spec/json/twilio_api_v2010.json/#/components/schemas/message_enum_direction",
+      "language": "pointer",
+      "mode": "whole",
+      "passed": false,
+      "reads": []
+    },
+    {
+      "error": null,
+      "id": "60b30cae29b1dbbbaec2a66196e6e3642965fb033a7b6e3b3bf3b0a03b774ae9",
+      "language": "jq",
+      "mode": "active",
+      "passed": true,
+      "reads": [
+        {
+          "bytes": 381,
+          "name": "field",
+          "node": [
+            "body",
+            0,
+            "value",
+            "value",
+            "body",
+            "body",
+            7
+          ],
+          "node_sha256": "854dcebc6a7965e44dd10b0ab1213b47ad82b7b03722ac45c5c008663c10d1ce",
+          "text_sha256": "11fdb6da7d8cf8317141b23c517354a80382d77a91d2da116780cb222d9c3748"
+        },
+        {
+          "bytes": 274,
+          "name": "pipe",
+          "node": [
+            "body",
+            0,
+            "value",
+            "value",
+            "body",
+            "body",
+            13
+          ],
+          "node_sha256": "901a6127e90aa852933f87d65e49a87a1ccc97ade9d2d8471bb47d562cee88dc",
+          "text_sha256": "4ee87cca7cbce51e594f8f238223c8a8bb45c5be5cf290f78823d668251c4c77"
+        },
+        {
+          "bytes": 1082,
+          "name": "term",
+          "node": [
+            "body",
+            0,
+            "value",
+            "value",
+            "body",
+            "body",
+            9
+          ],
+          "node_sha256": "727e878ef3260d3f27186264354b480b06f02a58f6d8e91100775010ff1e8dd0",
+          "text_sha256": "20bc028479ab5ea8a1ee26696243d88175cf295e6fdbe1801b742d9cd547b420"
+        }
+      ]
+    },
+    {
+      "error": null,
+      "id": "b694120d5608ce97606e50f95d3de79f70fcb39d00ea4b055cc32428c6865cf6",
+      "language": "jq",
+      "mode": "active",
+      "passed": true,
+      "reads": [
+        {
+          "bytes": 381,
+          "name": "field",
+          "node": [
+            "body",
+            0,
+            "value",
+            "value",
+            "body",
+            "body",
+            7
+          ],
+          "node_sha256": "854dcebc6a7965e44dd10b0ab1213b47ad82b7b03722ac45c5c008663c10d1ce",
+          "text_sha256": "11fdb6da7d8cf8317141b23c517354a80382d77a91d2da116780cb222d9c3748"
+        },
+        {
+          "bytes": 289,
+          "name": "alternative",
+          "node": [
+            "body",
+            0,
+            "value",
+            "value",
+            "body",
+            "body",
+            11
+          ],
+          "node_sha256": "89e6fd011a6f26667c0ac06794e89d232a7e829a8a3ca5763a6792e9a95727d9",
+          "text_sha256": "3c33a1a592a18623dc2dba92dbf832ebf87ec1036c53fadf7076be3678220aaf"
+        },
+        {
+          "bytes": 282,
+          "name": "comma",
+          "node": [
+            "body",
+            0,
+            "value",
+            "value",
+            "body",
+            "body",
+            12
+          ],
+          "node_sha256": "533be34658792a36f7da34901464fda7764a8010f9351a4574aac712dd05d552",
+          "text_sha256": "71cfbce19cb287653213351f02dc47733b131a8273be12786a48e0b5bdb85b29"
+        }
+      ]
+    },
+    {
+      "error": null,
+      "id": "bd6fcfc88a396d74402b7985903a4856fa879fd531e95eb3752affc82747bbde",
+      "language": "jq",
+      "mode": "active",
+      "passed": false,
+      "reads": [
+        {
+          "bytes": 274,
+          "name": "pipe",
+          "node": [
+            "body",
+            0,
+            "value",
+            "value",
+            "body",
+            "body",
+            13
+          ],
+          "node_sha256": "901a6127e90aa852933f87d65e49a87a1ccc97ade9d2d8471bb47d562cee88dc",
+          "text_sha256": "4ee87cca7cbce51e594f8f238223c8a8bb45c5be5cf290f78823d668251c4c77"
+        },
+        {
+          "bytes": 282,
+          "name": "comma",
+          "node": [
+            "body",
+            0,
+            "value",
+            "value",
+            "body",
+            "body",
+            12
+          ],
+          "node_sha256": "533be34658792a36f7da34901464fda7764a8010f9351a4574aac712dd05d552",
+          "text_sha256": "71cfbce19cb287653213351f02dc47733b131a8273be12786a48e0b5bdb85b29"
+        },
+        {
+          "bytes": 53,
+          "name": "id",
+          "node": [
+            "body",
+            0,
+            "value",
+            "value",
+            "body",
+            "body",
+            6,
+            "bindings",
+            0,
+            "value"
+          ],
+          "node_sha256": "1404714268cb81894204c6e5179867364999f00f66d4b4020831993df632139d",
+          "text_sha256": "f79502e3e5a7bb6b293378c9f0cc2560d94ff2edc9469e5661a47dee77f4d05d"
+        }
+      ]
+    },
+    {
+      "error": null,
+      "id": "c328e23fbd13a3c2137e55fe353a78a4c15b7a4584d7c514d596e03f1640bbc3",
+      "language": "jq",
+      "mode": "active",
+      "passed": false,
+      "reads": [
+        {
+          "bytes": 274,
+          "name": "pipe",
+          "node": [
+            "body",
+            0,
+            "value",
+            "value",
+            "body",
+            "body",
+            13
+          ],
+          "node_sha256": "901a6127e90aa852933f87d65e49a87a1ccc97ade9d2d8471bb47d562cee88dc",
+          "text_sha256": "4ee87cca7cbce51e594f8f238223c8a8bb45c5be5cf290f78823d668251c4c77"
+        },
+        {
+          "bytes": 381,
+          "name": "field",
+          "node": [
+            "body",
+            0,
+            "value",
+            "value",
+            "body",
+            "body",
+            7
+          ],
+          "node_sha256": "854dcebc6a7965e44dd10b0ab1213b47ad82b7b03722ac45c5c008663c10d1ce",
+          "text_sha256": "11fdb6da7d8cf8317141b23c517354a80382d77a91d2da116780cb222d9c3748"
+        },
+        {
+          "bytes": 282,
+          "name": "comma",
+          "node": [
+            "body",
+            0,
+            "value",
+            "value",
+            "body",
+            "body",
+            12
+          ],
+          "node_sha256": "533be34658792a36f7da34901464fda7764a8010f9351a4574aac712dd05d552",
+          "text_sha256": "71cfbce19cb287653213351f02dc47733b131a8273be12786a48e0b5bdb85b29"
+        }
+      ]
+    },
+    {
+      "error": null,
+      "id": "92a1545b8e0e66008280f24a6d62d6231039699d597b89897a64102704a4b20e",
+      "language": "jq",
+      "mode": "active",
+      "passed": false,
+      "reads": [
+        {
+          "bytes": 289,
+          "name": "alternative",
+          "node": [
+            "body",
+            0,
+            "value",
+            "value",
+            "body",
+            "body",
+            11
+          ],
+          "node_sha256": "89e6fd011a6f26667c0ac06794e89d232a7e829a8a3ca5763a6792e9a95727d9",
+          "text_sha256": "3c33a1a592a18623dc2dba92dbf832ebf87ec1036c53fadf7076be3678220aaf"
+        },
+        {
+          "bytes": 282,
+          "name": "comma",
+          "node": [
+            "body",
+            0,
+            "value",
+            "value",
+            "body",
+            "body",
+            12
+          ],
+          "node_sha256": "533be34658792a36f7da34901464fda7764a8010f9351a4574aac712dd05d552",
+          "text_sha256": "71cfbce19cb287653213351f02dc47733b131a8273be12786a48e0b5bdb85b29"
+        },
+        {
+          "bytes": 274,
+          "name": "pipe",
+          "node": [
+            "body",
+            0,
+            "value",
+            "value",
+            "body",
+            "body",
+            13
+          ],
+          "node_sha256": "901a6127e90aa852933f87d65e49a87a1ccc97ade9d2d8471bb47d562cee88dc",
+          "text_sha256": "4ee87cca7cbce51e594f8f238223c8a8bb45c5be5cf290f78823d668251c4c77"
+        }
+      ]
+    },
+    {
+      "error": null,
+      "id": "d3554c9d76b21812c793fda93a05c27b18415d719085def46b2f9032ee7e4e23",
+      "language": "jq",
+      "mode": "active",
+      "passed": false,
+      "reads": [
+        {
+          "bytes": 289,
+          "name": "alternative",
+          "node": [
+            "body",
+            0,
+            "value",
+            "value",
+            "body",
+            "body",
+            11
+          ],
+          "node_sha256": "89e6fd011a6f26667c0ac06794e89d232a7e829a8a3ca5763a6792e9a95727d9",
+          "text_sha256": "3c33a1a592a18623dc2dba92dbf832ebf87ec1036c53fadf7076be3678220aaf"
+        },
+        {
+          "bytes": 282,
+          "name": "comma",
+          "node": [
+            "body",
+            0,
+            "value",
+            "value",
+            "body",
+            "body",
+            12
+          ],
+          "node_sha256": "533be34658792a36f7da34901464fda7764a8010f9351a4574aac712dd05d552",
+          "text_sha256": "71cfbce19cb287653213351f02dc47733b131a8273be12786a48e0b5bdb85b29"
+        },
+        {
+          "bytes": 274,
+          "name": "pipe",
+          "node": [
+            "body",
+            0,
+            "value",
+            "value",
+            "body",
+            "body",
+            13
+          ],
+          "node_sha256": "901a6127e90aa852933f87d65e49a87a1ccc97ade9d2d8471bb47d562cee88dc",
+          "text_sha256": "4ee87cca7cbce51e594f8f238223c8a8bb45c5be5cf290f78823d668251c4c77"
+        }
+      ]
+    },
+    {
+      "error": null,
+      "id": "twilio/spec/json/twilio_video_v1.json/#/components/schemas/room_enum_video_codec",
+      "language": "pointer",
+      "mode": "active",
+      "passed": false,
+      "reads": [
+        {
+          "bytes": 1052,
+          "name": "resolve",
+          "node": [
+            "body",
+            1,
+            "bindings",
+            0,
+            "value"
+          ],
+          "node_sha256": "cde73bc1d4228e622a5701399971917f9be485a9aee3fb2fd5ec0045b5f71220",
+          "text_sha256": "17a32c913fd4e35245b53568f59784979c9213e4a955a673ec94df3d246f10ae"
+        },
+        {
+          "bytes": 791,
+          "name": "walk",
+          "node": [
+            "body",
+            1,
+            "bindings",
+            0,
+            "value",
+            "body",
+            "body",
+            1,
+            "bindings",
+            0,
+            "value"
+          ],
+          "node_sha256": "5eafd82aafd9781db3eed67f43676565cad784a4880c1b93125eb7eaed185075",
+          "text_sha256": "0b049542f8395debca66fe26194fa218273492cf0ee1f881b5c89208a36bdddd"
+        },
+        {
+          "bytes": 133,
+          "name": "decode",
+          "node": [
+            "body",
+            0,
+            "bindings",
+            0,
+            "value"
+          ],
+          "node_sha256": "b437da938c035ac43aa145a0cd60f60975aedd05dd964f4ce2de2417bea1b46e",
+          "text_sha256": "4554f521b08d2268da024d58c254e0be306126a9f2da4c549a3f68c3e7981e11"
+        }
+      ]
+    },
+    {
+      "error": null,
+      "id": "twilio/spec/json/twilio_api_v2010.json/#/components/schemas/message_enum_direction",
+      "language": "pointer",
+      "mode": "active",
+      "passed": true,
+      "reads": [
+        {
+          "bytes": 1052,
+          "name": "resolve",
+          "node": [
+            "body",
+            1,
+            "bindings",
+            0,
+            "value"
+          ],
+          "node_sha256": "cde73bc1d4228e622a5701399971917f9be485a9aee3fb2fd5ec0045b5f71220",
+          "text_sha256": "17a32c913fd4e35245b53568f59784979c9213e4a955a673ec94df3d246f10ae"
+        },
+        {
+          "bytes": 791,
+          "name": "walk",
+          "node": [
+            "body",
+            1,
+            "bindings",
+            0,
+            "value",
+            "body",
+            "body",
+            1,
+            "bindings",
+            0,
+            "value"
+          ],
+          "node_sha256": "5eafd82aafd9781db3eed67f43676565cad784a4880c1b93125eb7eaed185075",
+          "text_sha256": "0b049542f8395debca66fe26194fa218273492cf0ee1f881b5c89208a36bdddd"
+        }
+      ]
+    }
+  ],
+  "protocol": {
+    "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+    "code": "3e679acea51d4294d6bb0ec8cce809182fed148a8b5651e8b969cbe1018b730d",
+    "manifest": "73e20ca118c04ca2ba1368183dc6bf6de0ed51114f5ae2b346e8785c2c8bde32",
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "modes": [
+      "none",
+      "whole",
+      "active"
+    ]
+  },
+  "score": {
+    "active": {
+      "jq": {
+        "correct": 2,
+        "count": 6,
+        "generated_tokens": 140,
+        "prompt_tokens": 7695,
+        "tool_bytes": 5925,
+        "valid_json": 6
+      },
+      "pointer": {
+        "correct": 1,
+        "count": 2,
+        "generated_tokens": 150,
+        "prompt_tokens": 3670,
+        "tool_bytes": 3819,
+        "valid_json": 2
+      }
+    },
+    "none": {
+      "jq": {
+        "correct": 2,
+        "count": 6,
+        "generated_tokens": 61,
+        "prompt_tokens": 561,
+        "tool_bytes": 0,
+        "valid_json": 6
+      },
+      "pointer": {
+        "correct": 2,
+        "count": 2,
+        "generated_tokens": 138,
+        "prompt_tokens": 314,
+        "tool_bytes": 0,
+        "valid_json": 2
+      }
+    },
+    "whole": {
+      "jq": {
+        "correct": 2,
+        "count": 6,
+        "generated_tokens": 4358,
+        "prompt_tokens": 23373,
+        "tool_bytes": 0,
+        "valid_json": 5
+      },
+      "pointer": {
+        "correct": 0,
+        "count": 2,
+        "generated_tokens": 7030,
+        "prompt_tokens": 2256,
+        "tool_bytes": 0,
+        "valid_json": 1
+      }
+    }
+  }
+}

@@ -19,3 +19,13 @@ PYTHONPATH=training .venv-tinker/bin/python tools/operational_semantics/ir_navig
 ```
 
 Sampling uses the configured Tinker credentials and the passing Tier3C checkpoint gate. The freeze phase writes expected observations into a separate private file. The sample phase opens only the checksum-bound input panel and already-frozen IR, and never opens that private file. The local grader opens the private outcomes only after sampling.
+
+## Observed results
+
+| Condition | jq | JSON Pointer | Valid JSON | Total prompt + generation tokens |
+| --- | ---: | ---: | ---: | ---: |
+| No IR | 2/6 | 2/2 | 8/8 | 1,074 |
+| Whole compact IR | 2/6 | 0/2 | 6/8 | 37,017 |
+| Active static reads | 2/6 | 1/2 | 8/8 | 11,655 |
+
+The isolated machine applied both frozen interpreters correctly on all eight cases. The active arm selected three functions in seven episodes and two in one. The independent replay reproduced all 23 retrieved subtrees. Active reading used 68.5% fewer realized tokens than whole-IR reading and answered one more case correctly. Two whole-IR episodes consumed the full token cap without a final answer. The unaided arm got the highest total score on this eight-case reused panel. [Graded receipt](observed.json).
