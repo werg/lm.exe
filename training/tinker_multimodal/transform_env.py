@@ -26,9 +26,18 @@ STRUCTURAL_GUIDE = (
 
 
 def workspace_path(path):
-    if isinstance(path, str) and path.startswith(("src://", "dst://")):
-        return path[:3] + "/" + path[6:]
+    if isinstance(path, str) and path.startswith(("src://", "dst://", "public://")):
+        return path.replace("://", "/", 1)
     return path
+
+
+def missing_source_copy(source_root, target_root, required):
+    for target_name, source_name in required.items():
+        source, _ = _safe_resolve_path(source_root, source_name)
+        target, _ = _safe_resolve_path(target_root, target_name)
+        if not target.is_file() or source.read_bytes() != target.read_bytes():
+            return f"dst://{target_name} must contain the exact bytes of src://{source_name}"
+    return None
 
 
 class TransformRepoEnv(LargeRepoExecLoopEnv):
@@ -42,6 +51,9 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         root = original.parent / "workspace"
         root.mkdir()
         original.rename(root / "src")
+        if self.verifier.get("expose_public_cli_worlds"):
+            from .public_cli import materialize
+            materialize(root / "public", self.verifier["public_cases"])
         destination = root / "dst"
         destination.mkdir()
         starter = self.verifier.get("target_starter_files", {})
@@ -123,6 +135,9 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             prompt += "\nSupplied target files, relative to dst://\n" + tree
         if self.verifier.get("target_edit_files"):
             prompt += "\nImplement these target files: " + json.dumps(self.verifier["target_edit_files"])
+        if self.verifier.get("expose_public_cli_worlds"):
+            prompt += ("\nRead the public fixtures with repo.read or repo.list under public://0/, public://1/, etc. "
+                       "Each has stdin, stdout, stderr, case.json and the original files in world/.")
         self.messages = [{"role": "user", "content": prompt}]
         self._initial_messages = copy.deepcopy(self.messages)
         return self.messages
@@ -387,11 +402,8 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         if repo_snapshot.snapshot(root / "src") != self.source_digest:
             return {"passed": False, "reason": "source_changed"}
         try:
-            for target_name, source_name in self.verifier.get("required_source_copies", {}).items():
-                source, _ = _safe_resolve_path(root / "src", source_name)
-                target, _ = _safe_resolve_path(root / "dst", target_name)
-                if not target.is_file() or source.read_bytes() != target.read_bytes():
-                    return {"passed": False, "reason": f"dst://{target_name} must contain the exact bytes of src://{source_name}"}
+            if reason := missing_source_copy(root / "src", root / "dst", self.verifier.get("required_source_copies", {})):
+                return {"passed": False, "reason": reason}
             handle = publish(root / "dst", self.store, **self.target_contract)
             specification = self.verifier.get("performance") if measure_performance else None
             performance = None if specification is None else (root / "src", self.row["source_cmd"], specification)

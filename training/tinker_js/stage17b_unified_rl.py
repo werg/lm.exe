@@ -2371,6 +2371,10 @@ def run_stage17b_unified_rl(
                                     )
                                 else:
                                     persisted_msgs = sanitize_ephemeral_image_paths(env.messages)
+                    # Navigation and edit milestones shape individual turns. A transformation
+                    # ending on a tool call has no submitted artifact to score for the episode.
+                    if not submitted_final and row.get("verifier", {}).get("kind") in {"repo_transform_cli", "repo_transform_effects"}:
+                        final_score = 0.0
                     rew = compute_visual_loop_reward(
                         final_passed=final_passed,
                         final_score=final_score,

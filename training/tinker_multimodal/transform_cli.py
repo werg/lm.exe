@@ -245,6 +245,10 @@ def verify_cases(candidate, cases, public_feedback, performance, identity):
                     a, b = actual[key], case["expected"][key]
                     if key in ("stdout", "stderr"):
                         a, b = base64.b64decode(a), base64.b64decode(b)
+                        if key == "stdout" and case.get("stdout_codec") in {"json", "decoder-batch", "toml-test-batch"}:
+                            from .semantic_json import first_public_difference
+                            details[key] = first_public_difference(a, b, case["stdout_codec"])
+                            continue
                         pos = next((i for i, pair in enumerate(zip(a, b)) if pair[0] != pair[1]), min(len(a), len(b)))
                         details[key] = {"first_differing_byte": pos, "actual_bytes": len(a), "expected_bytes": len(b),
                                         "actual": repr(a[max(0,pos-20):pos+60]), "expected": repr(b[max(0,pos-20):pos+60])}

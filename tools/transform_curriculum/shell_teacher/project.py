@@ -11,7 +11,7 @@ from tinker_multimodal import repo_snapshot
 from tinker_multimodal.large_repo_env import format_tool_call
 from tinker_multimodal.repo_artifact import checkout, publish
 from tinker_multimodal.transform_cli import verify
-from tinker_multimodal.transform_env import STRUCTURAL_FIELDS, STRUCTURAL_GUIDE
+from tinker_multimodal.transform_env import STRUCTURAL_FIELDS, STRUCTURAL_GUIDE, missing_source_copy
 
 
 def edits(s, sources, before, after):
@@ -109,8 +109,12 @@ def qualification(s, row, state):
             if state["instruction"] or structural:
                 env.messages.append({"role": "user", "content": state["instruction"] + (STRUCTURAL_GUIDE if structural else "")})
         else:
+            if state.get("complete_writing_context"):
+                from tinker_multimodal.writing_packet import install_prompt
+                install_prompt(env, row, "incremental")
             env.messages[0]["content"] += "\n" + state["instruction"] + (STRUCTURAL_GUIDE if structural else "")
-            checked_call(env, "repo.read", {"path": "src://" + row["source_entry"], "mode": "file"})
+            if not state.get("complete_writing_context"):
+                checked_call(env, "repo.read", {"path": "src://" + row["source_entry"], "mode": "file"})
         if repo_snapshot.snapshot(env._require_ws() / "dst") != baseline:
             raise ValueError("different initial target")
         current = baseline
@@ -145,10 +149,11 @@ def qualification(s, row, state):
 
     common = {key: row[key] for key in ("split", "language", "oss_repo", "oss_commit", "oss_license")}
     for key in ("source_language", "target_oss_repo", "target_oss_commit", "target_oss_license", "provenance"):
-        if key in row and (key != "provenance" or prefix):
+        if key in row:
             common[key] = row[key]
     if pin := state.get("teacher_dependency"):
-        common["provenance"] = {**common.get("provenance", {}), "teacher_dependency": pin}
+        previous = common.get("provenance", {})
+        common["provenance"] = [*previous, pin] if isinstance(previous, list) else {**previous, "teacher_dependency": pin}
         if not set(pin["notices"].values()) <= {v for _, _, kind, v in repo_snapshot.load_json(s / "trees", final) if kind == "file"}:
             raise ValueError("vendored library notices are missing from the sealed target")
     common.update(passed=True, task_id=row["id"], artifact=handle, artifact_id=handle["artifact_id"], source="verified_shell_effect_projection",
@@ -163,8 +168,13 @@ def qualification(s, row, state):
         with episode(row, s) as env:
             # The one-shot view includes the same bounded entry read as input, before the sole student action.
             env.messages[0]["content"] += "\n" + state["instruction"] + (STRUCTURAL_GUIDE if structural else "")
-            source = checked_call(env, "repo.read", {"path": "src://" + row["source_entry"], "mode": "file"})
-            prompt = one_shot_prompt(env.messages[0]["content"], state["instruction"], source, structural=structural)
+            if state.get("complete_writing_context"):
+                from tinker_multimodal.writing_packet import install_prompt
+                install_prompt(env, row, "one_shot")
+                prompt = env.messages[0]["content"] + "\n" + state["instruction"] + (STRUCTURAL_GUIDE if structural else "")
+            else:
+                source = checked_call(env, "repo.read", {"path": "src://" + row["source_entry"], "mode": "file"})
+                prompt = one_shot_prompt(env.messages[0]["content"], state["instruction"], source, structural=structural)
             answer = json.dumps({"edits": edits(s, sources, baseline, final)}, ensure_ascii=False)
             env.messages[:] = [{"role": "user", "content": prompt}]
             one_shot = env.step(answer)
@@ -188,8 +198,11 @@ def grade(s, state, action, before):
     if action == "public":
         ver = row["verifier"]
         try:
-            handle = publish(s / "work", s / "artifacts", **ver["target_contract"])
-            view = public_view(verify(s / "artifacts", handle, ver["public_cases"], public_feedback=True))
+            if reason := missing_source_copy(s / "src", s / "work", ver.get("required_source_copies", {})):
+                view = {"passed": False, "reason": reason}
+            else:
+                handle = publish(s / "work", s / "artifacts", **ver["target_contract"])
+                view = public_view(verify(s / "artifacts", handle, ver["public_cases"], public_feedback=True))
         except (OSError, ValueError, RuntimeError) as exc:
             view = {"passed": False, "reason": str(exc)[:2400]}
         state["events"].append({"kind": "public", "before": before, "after": before, "public": view})

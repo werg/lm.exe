@@ -11,6 +11,32 @@ from tinker_multimodal.transform_cli import observe
 
 
 class TransformContract(unittest.TestCase):
+    def test_public_fixture_mount_and_complete_writer_packet(self):
+        from tinker_multimodal.writing_packet import install_prompt
+
+        def case(name):
+            return {"files": {"config": base64.b64encode(name.encode()).decode()}, "stdin": "",
+                    "expected": {"exit": 0, "stdout": "", "stderr": ""}}
+        row = {"prompt": "Port the lookup.", "verifier": {"kind": "repo_transform_cli",
+               "workspace_files": {"main.py": "import settings", "settings.py": "flag = True"},
+               "target_starter_files": {"adapter.rb": "READY = true"}, "expose_public_cli_worlds": True,
+               "public_cases": [case("public-config")], "private_cases": [case("concealed-config")],
+               "target_contract": {"language": "ruby", "entry": "main.rb", "build_cmd": [],
+                                   "run_interface": {"kind": "cli", "exports": ["program"]}}}}
+        for mode in ("incremental", "one_shot"):
+            with tempfile.TemporaryDirectory() as tmp, create_interactive_env(row, artifact_dir=pathlib.Path(tmp)) as env:
+                packet = install_prompt(env, row, mode)
+                self.assertIn("flag = True", packet)
+                self.assertIn("READY = true", packet)
+                self.assertNotIn(row["verifier"]["private_cases"][0]["files"]["config"], str(env.messages))
+                root = env.workspace_dir / "public"
+                self.assertEqual((root / "0/world/config").read_bytes(), b"public-config")
+                self.assertFalse((root / "1").exists())
+                reply = env.step(format_tool_call("repo.read", {"path": "public://0/world/config"}))
+                self.assertIn("public-config", str(reply.tool_result))
+                edit = env.step(format_tool_call("repo.edit", {"edits": [{"file": "public://0/world/config", "content": "changed"}]}))
+                self.assertFalse(edit.tool_result["ok"])
+
     def test_isolated_final_verification_and_restore(self):
         # Infrastructure fixture. The curriculum builder exclusively loads pinned upstream source files.
         with tempfile.TemporaryDirectory() as temp:

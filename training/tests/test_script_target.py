@@ -5,11 +5,21 @@ import unittest
 
 from tinker_multimodal.repo_artifact import publish
 from tinker_multimodal.repo_snapshot import snapshot
-from tinker_multimodal.semantic_json import observation
+from tinker_multimodal.semantic_json import first_public_difference, observation
 from tinker_multimodal.transform_cli import verify
 
 
 class ScriptBoundary(unittest.TestCase):
+    def test_public_feedback_finds_a_real_semantic_difference(self):
+        diff = first_public_difference(
+            b'[{"b":2.0,"a":1}, {"ok":true}]', b'[{"a":1,"b":2}, {"ok":1}]', "json")
+        self.assertEqual(diff["path"], [1, "ok"])
+        self.assertNotEqual(diff["actual"]["type"], diff["expected"]["type"])
+        diff = first_public_difference(b'[{"ok":false,"error":"A"}, {"ok":true,"value":[]}]',
+                                       b'[{"ok":false}, {"ok":true,"value":[0]}]', "decoder-batch")
+        self.assertEqual(diff["path"], [1, "value", 0])
+        self.assertEqual(diff["actual"]["type"], "missing")
+
     def test_isolated_python_target_observes_and_writes_world(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

@@ -15,6 +15,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "training"))
 from tinker_multimodal import repo_snapshot
+from tinker_multimodal.transform_script import runtime as script_runtime
 from tinker_multimodal.multi_env import create_interactive_env
 from tinker_multimodal.transform_cli import compiler_mounts, go_toolchain, invoke
 
@@ -63,6 +64,10 @@ def initialize(args, s):
         row = next(r for r in map(json.loads, fp) if r["id"] == args.task)
     if row["split"] != "train" or row["verifier"]["kind"] != "repo_transform_cli":
         raise ValueError("expected native CLI training task")
+    if getattr(args, "expose_public_worlds", False):
+        row["parent_task_id"] = row["id"]
+        row["id"] += "/public-fixtures"
+        row["verifier"]["expose_public_cli_worlds"] = True
     save(s / "row.private.json", row)
     student_run = getattr(args, "student_run", None)
     if student_run:
@@ -82,6 +87,10 @@ def initialize(args, s):
                     repo_snapshot.restore(restored, s / "trees", digest)
                     restored.rename(dest)
         public_task = env.messages[0]["content"].split("\nUse <tool_call>", 1)[0]
+        if row["verifier"].get("expose_public_cli_worlds"):
+            shutil.copytree(root / "public", s / "public", dirs_exist_ok=True)
+            public_task += ("\n/public contains numbered public fixtures. Inspect stdin, stdout, stderr and case.json; "
+                            "world/ contains the exact input files. Copy a world to /tmp for a writable test.")
         if student_run:
             save(s / "student-public.json", env.messages)
             public_task += "\n" + "\n".join(str(m["content"]) for m in env.messages[1:] if m["role"] == "user")
@@ -89,6 +98,7 @@ def initialize(args, s):
     (s / "task.txt").write_text(public_task + "\n" + args.instruction + "\n")
     initial = repo_snapshot.snapshot(s / "work", s / "trees")
     save(s / "state.json", {"initial": initial, "events": [], "instruction": args.instruction,
+                             "complete_writing_context": getattr(args, "complete_writing_context", False),
                              "source": repo_snapshot.snapshot(s / "src"), "task": row["id"]})
 
 
@@ -128,6 +138,8 @@ def shell(s, state, before):
         task.write_text((s / "task.txt").read_text() + "\n" + amendment(pin, "/deps") + "\n")
     mounts += ["--ro-bind", str(s / "src"), "/src", "--ro-bind", str(task), "/task.txt",
                "--bind", str(s / "work"), "/work"]
+    if (s / "public").is_dir():
+        mounts += ["--ro-bind", str(s / "public"), "/public"]
     if (s / "student-public.json").exists():
         mounts += ["--ro-bind", str(s / "student-public.json"), "/student.json"]
     env = {"HOME": "/tmp"}
@@ -135,6 +147,11 @@ def shell(s, state, before):
         go_mounts, env = go_toolchain()
         mounts += go_mounts
         env["PATH"] = "/tool/go/bin:/usr/bin:/bin"
+    row = json.loads((s / "row.private.json").read_bytes())
+    if "ruby" in {row.get("source_language"), row["verifier"]["target_contract"]["language"]}:
+        ruby_mounts, ruby = script_runtime("ruby")
+        mounts.extend(ruby_mounts)
+        env["PATH"] = str(Path(ruby[0]).parent) + ":" + env.get("PATH", "/usr/bin:/bin")
     from uuid import uuid4
     pending = {"id": uuid4().hex, "event": len(state["events"]), "before": before,
                "script": b64encode(command).decode("ascii")}
@@ -163,6 +180,8 @@ def main():
     parser.add_argument("--rows", type=Path)
     parser.add_argument("--task")
     parser.add_argument("--instruction", default="")
+    parser.add_argument("--complete-writing-context", action="store_true", help="Supply both writing views with the complete initial inline text trees.")
+    parser.add_argument("--expose-public-worlds", action="store_true", help="Give the teacher and student readable copies of public native CLI fixtures.")
     parser.add_argument("--dependency", type=Path, help="pinned Git source/notice descriptor for a shared library")
     parser.add_argument("--student-run", type=Path, help="restore the sampled student checkpoint before opening the normal shell")
     args = parser.parse_args()

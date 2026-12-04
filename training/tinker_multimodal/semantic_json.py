@@ -82,6 +82,36 @@ def observation(raw, codec="json"):
     return typed(content)
 
 
+def first_public_difference(actual, expected, codec):
+    """Locate a difference after the same canonicalization used to accept a program."""
+    wanted = observation(expected, codec)
+    try:
+        got = observation(actual, codec)
+    except (ValueError, RecursionError) as exc:
+        return {"error": str(exc)[:160]}
+    path = []
+    missing = ("missing", None)
+    while got != wanted and got[0] == wanted[0] and got[0] in {"array", "object"}:
+        if got[0] == "array":
+            left, right = got[1], wanted[1]
+            index = next((i for i, (a, b) in enumerate(zip(left, right)) if a != b), min(len(left), len(right)))
+            path.append(index)
+            got = left[index] if index < len(left) else missing
+            wanted = right[index] if index < len(right) else missing
+        else:
+            left, right = dict(got[1]), dict(wanted[1])
+            key = next(k for k in sorted(left.keys() | right.keys()) if left.get(k, missing) != right.get(k, missing))
+            path.append(key)
+            got, wanted = left.get(key, missing), right.get(key, missing)
+    def preview(node):
+        kind, value = node
+        if kind in {"array", "object"}:
+            return {"type": kind, "length": len(value)}
+        return {"type": kind, "value": str(value)[:160]}
+    return {"path": [item[:120] if isinstance(item, str) else item for item in path[:32]],
+            "actual": preview(got), "expected": preview(wanted)}
+
+
 def verify_neural_apply(row, prediction):
     """Score the complete answer returned by a model executing the frozen IR."""
     codec = "r6rs-reductions" if row.get("track") == "operational_rules_apply" else "json"
