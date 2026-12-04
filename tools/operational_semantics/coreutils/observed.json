@@ -1,0 +1,80 @@
+{
+  "admitted_file_effects": [
+    {
+      "expected_sha256": "3f840f7f49930a50e448246a1c801d25ef0984013c3cbc0081496685a8f84e00",
+      "id": "coreutils-native/sort/b0ce80b0f8c6fb99ec1d",
+      "observations_sha256": {
+        "busybox": "3f840f7f49930a50e448246a1c801d25ef0984013c3cbc0081496685a8f84e00",
+        "uutils": "3f840f7f49930a50e448246a1c801d25ef0984013c3cbc0081496685a8f84e00"
+      },
+      "source": {
+        "line": 18,
+        "path": "tests/sort.test",
+        "projection": {
+          "kind": "checked_file",
+          "path": "input"
+        },
+        "sha256": "3bfcdc989ccb4f808a4e82e34f643b14210c5000bd08b8d89d15e807e05d78b6",
+        "title": "sort -o same"
+      }
+    }
+  ],
+  "applets": {
+    "base64": 8,
+    "basename": 11,
+    "cut": 4,
+    "dirname": 4,
+    "expand": 4,
+    "fold": 15,
+    "head": 5,
+    "md5sum": 6,
+    "nl": 6,
+    "sort": 13,
+    "tail": 2,
+    "tee": 1,
+    "tr": 3,
+    "wc": 10
+  },
+  "exports": {
+    "train": "a8604523212b6c2cb8d6849858d841db9f9d4e3ab03db2f782e08537c4712599"
+  },
+  "fixture_archive_sha256": "509706331d6df6e6756a8819a82934bcc801398a8d33a4335a5123ce5921a30a",
+  "fixture_commit": "6a0c0ef5eeb2c43e4feef9781398c1718b8bddcb",
+  "fixture_notice_sha256": "948039f91e7e23916019047a035c69214447323c5fc272aefc0fd21e505bf41d",
+  "fixture_repository": "https://github.com/landley/toybox",
+  "fixtures_attempted": 160,
+  "harness_sha256": "fa96112258379b24957d9807d3bd6de1811558ac4aaa8d0958d9f13704de59dc",
+  "native_implementations": {
+    "busybox": {
+      "binary_sha256": "df12634c17fcdca839ae5dc47d7627b7558511f7645de7c99ccf097a0f28ed5b",
+      "license": "GPL-2.0-only",
+      "notice_sha256": "336d995e819d3a7a3fdbf3f5041c07094f75ee849acb3bb742b7503d45786329",
+      "package": "busybox-static",
+      "repository": "https://git.busybox.net/busybox/",
+      "version": "1:1.37.0-7ubuntu1"
+    },
+    "uutils": {
+      "binary_sha256": "f84e76ea4da1e0c4e92254bd0d7dccdabe2c8b3098e734f27997dae3ee5d8e02",
+      "license": "MIT",
+      "notice_sha256": "f1ea5d8870ff83301cc4c129ecd5e0e3c998bd566a9b0036df899e84d9336bd6",
+      "package": "rust-coreutils",
+      "repository": "https://github.com/uutils/coreutils",
+      "version": "0.10.0-1ubuntu2~26.04.1"
+    }
+  },
+  "omissions": {
+    "cross_implementation_disagrees": 46,
+    "non_literal_or_harness_specific": 61,
+    "toybox_expected_bytes_or_scope_disagrees": 22,
+    "unsupported_shell_or_operand": 47
+  },
+  "protocol": "44dd92a6ee18cd03be0f4c9bbb583a18f44ce6c8527ffacf65b95cdea70e212a",
+  "report_path": "runs/utility-ports/coreutils/report.json",
+  "train_rows": 92,
+  "trainer": {
+    "datums": 92,
+    "max_context_tokens": 479,
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+  },
+  "world_changing_fixtures": 1
+}
