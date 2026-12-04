@@ -60,6 +60,13 @@ class TransformContract(unittest.TestCase):
                 bad.step(put("dst://main.c",'#include <stdio.h>\nint main(){fputs("public",stdout);return 0;}'))
                 self.assertTrue(bad.step(format_tool_call("repo.run_test",{})).tool_result["passed"])
                 self.assertFalse(bad.step("Submit").passed)
+            row["verifier"]["required_source_copies"] = {"NOTICE": "cat.sh"}
+            with create_interactive_env(row, **args) as protected:
+                protected.step(put("dst://NOTICE", "altered"))
+                public = protected.step(format_tool_call("repo.run_test", {})).tool_result
+                self.assertFalse(public["passed"])
+                self.assertIn("dst://NOTICE", public["reason"])
+                self.assertEqual(protected.step("Submit").metrics["reason"], public["reason"])
 
     def test_seeded_target_survives_handover_and_guards_support_files(self):
         row = {

@@ -387,6 +387,11 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         if repo_snapshot.snapshot(root / "src") != self.source_digest:
             return {"passed": False, "reason": "source_changed"}
         try:
+            for target_name, source_name in self.verifier.get("required_source_copies", {}).items():
+                source, _ = _safe_resolve_path(root / "src", source_name)
+                target, _ = _safe_resolve_path(root / "dst", target_name)
+                if not target.is_file() or source.read_bytes() != target.read_bytes():
+                    return {"passed": False, "reason": f"dst://{target_name} must contain the exact bytes of src://{source_name}"}
             handle = publish(root / "dst", self.store, **self.target_contract)
             specification = self.verifier.get("performance") if measure_performance else None
             performance = None if specification is None else (root / "src", self.row["source_cmd"], specification)
