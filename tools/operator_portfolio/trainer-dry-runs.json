@@ -1,7 +1,7 @@
 {
-  "course_inputs_sha256": "6c122316c06b75b2f1323f389cee7de9e2707e9274c50e1e8afc23a60232e280",
-  "rows": 35247,
-  "sampled_rows": 3998,
+  "course_inputs_sha256": "60edb57ed91f54e3e8d4bf4ec55d90a9868213e4da41ddc718852ae1fd5af42b",
+  "rows": 35441,
+  "sampled_rows": 4192,
   "specialists": {
     "interpreter": {
       "bridge_pool": 0,
@@ -29,14 +29,14 @@
       "checked_replay": 0,
       "checked_single": 4,
       "checked_vloop": 2,
-      "likelihood_rl_pool": 372,
+      "likelihood_rl_pool": 384,
       "mode": "dry_run",
       "num_eval": 92,
       "num_train": 306,
       "replay_pool": 0,
       "shared_candidate_ids": true,
       "single_pool": 193,
-      "specialist_inputs_sha256": "c61f274294f6e3c524fc4db8c743341d0553031ce3a91e7bc5fdd87dbf54b86d",
+      "specialist_inputs_sha256": "a03622dfbdca33045ab4675b70cc66ee8f316591a6105db3a4876d35c1f7552a",
       "vloop_pool": 137
     },
     "specialize": {
@@ -47,14 +47,14 @@
       "checked_replay": 0,
       "checked_single": 0,
       "checked_vloop": 2,
-      "likelihood_rl_pool": 168,
+      "likelihood_rl_pool": 197,
       "mode": "dry_run",
       "num_eval": 92,
       "num_train": 306,
       "replay_pool": 0,
       "shared_candidate_ids": true,
       "single_pool": 0,
-      "specialist_inputs_sha256": "e9aa924c376c359d782b0e44351b70b189c2ef9bf50c4a5462dc53eab8412f01",
+      "specialist_inputs_sha256": "a8497b7aae17a90e132001017028d567dbc7e6bbeab452e1b23cdc15bc661107",
       "vloop_pool": 205
     },
     "transpile": {
@@ -65,15 +65,15 @@
       "checked_replay": 0,
       "checked_single": 4,
       "checked_vloop": 2,
-      "likelihood_rl_pool": 54,
+      "likelihood_rl_pool": 144,
       "mode": "dry_run",
       "num_eval": 92,
       "num_train": 306,
       "replay_pool": 0,
       "shared_candidate_ids": true,
       "single_pool": 22,
-      "specialist_inputs_sha256": "1249186940a551872668d4fc9b6a9195d56edf04e2873f4f3fd3c29b66164bec",
-      "vloop_pool": 95
+      "specialist_inputs_sha256": "583d37a23a576ee56addb48c14e8d87b13ca4f2ec1a2c3167b089cd295ba1928",
+      "vloop_pool": 158
     }
   }
 }

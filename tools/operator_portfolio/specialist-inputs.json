@@ -1,11 +1,41 @@
 {
-  "policy_sha256": "50834ba4b6f1b50e5aa5d4b0329b119be6ba8ef3fbb02ade8d0a34e68430e14a",
+  "policy_sha256": "ef08b6db8bda201459894ae6fa54fe1290bca36fb401dea15bd05f21d7fcb531",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
         {
           "path": "runs/wave53-native-closures/train.jsonl",
           "sha256": "e283d95b5c98a0237aff3bc4a22b08fd99f446e252bdff95ecdabbf18ad05dc8",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/whole-package-ports/jmespath/interactive.jsonl",
+          "sha256": "de161c80c6be7eb71ebc186309cfdb11d8240b52589414d2cf7461c214d44e56",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/dotenv-workload/release/interactive.jsonl",
+          "sha256": "8dca4e5ddbce6fd8356724013c2b9fc8b79288c46894f9158fd35883191d3c34",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/location-code-ports/release/interactive.jsonl",
+          "sha256": "873f843b83504f057c7f1811e88208ac9d45a9c1d8a7a040681915e7dac45a32",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/whole-package-ports/base58/interactive.jsonl",
+          "sha256": "3f541e60cf8cf381da9171499da39e398c18c52a8a490e541c5f38a54ca3a240",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/whole-package-ports/semver/interactive.jsonl",
+          "sha256": "a9b23086424b5d23989e3f2d6b12e97a28da6317e419f694029569dd410b4539",
           "required": true,
           "name": "stage5_transpile"
         },
@@ -95,6 +125,42 @@
         }
       ],
       "likelihood_rl_sources": [
+        {
+          "path": "runs/location-code-ports/bounded/teacher.jsonl",
+          "sha256": "8eda9262acca6a96b60e1022bca9ed43e125d132282ffaa63758e8bbe29de784",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/whole-package-ports/jmespath/teacher.jsonl",
+          "sha256": "c64db924d776ec33cf859dcab1c99f5541221f043f9b9f2f162842cfd8ed7258",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/dotenv-workload/release/teacher.jsonl",
+          "sha256": "82f13610cdfec5006b5372c324273a0c4a29b3b8975bd75886276ded9e36374e",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/location-code-ports/release/teacher.jsonl",
+          "sha256": "e09522e434e0c11d46e814a9c26013c1ff1a88ab1439ad8d674b4391e509ed19",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/whole-package-ports/base58/teacher.jsonl",
+          "sha256": "eaa43df32ab14c0ac5f4dacdad93955cc63ca17ec4345a7d4547e0f7f613c066",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/whole-package-ports/semver/teacher.jsonl",
+          "sha256": "0ce4ae63bedb9dd983b1abc6c3ec645e62e5668c36081648b2b4dae6127e7cf2",
+          "required": true,
+          "name": "stage5_transpile"
+        },
         {
           "path": "runs/mustache-course/repaired-ruby/teacher.jsonl",
           "sha256": "0e6bfe5dc19d5b5012da5f996f7a6ef94f3d04f49fa82f23c34eb0f503b5e4ad",
@@ -294,6 +360,36 @@
         }
       ],
       "likelihood_rl_sources": [
+        {
+          "path": "runs/shared-vocabulary-date-release/encoder.jsonl",
+          "sha256": "80548569a19aa7a1cd3d3e874738dd04cb0ac5ba97c02e50fca202dd116ee708",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/shared-vocabulary-date-release/executor.jsonl",
+          "sha256": "f95b4035ec39936ba3f8a48698c0aa4c388ef982a542a2e4504f9242853b7f73",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/shared-vocabulary-multifile/encoder.jsonl",
+          "sha256": "ec0b524d324a59b0e61ba7deb3c9db10a8da64a4456d6e11e87fe5e4313895df",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/shared-vocabulary-multifile/executor.jsonl",
+          "sha256": "d5ddc766d5013e92ede32c0296246f3e67a0f2f8ca80b2aa2427c8a61a88551e",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/shared-vocabulary-multifile/contrast.jsonl",
+          "sha256": "d34db35eca84997d08618eb694b37255dce46e523b03ffb2b43ed6352a820e05",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
         {
           "path": "runs/operational-model-handoff/is-plain-object-guards/encoder.jsonl",
           "sha256": "5553268720a1c5758c5e148dc79f68120e2ddc490189e450aac97af90aa1ec64",
@@ -851,6 +947,18 @@
         {
           "path": "runs/futamura-supervision-verified/train.jsonl",
           "sha256": "d44006ed48bb6aa3ca08b351d86f0a23179cf9b67f8ccb3fedc256b4000ee8a8",
+          "required": true,
+          "name": "stage5_specialize"
+        },
+        {
+          "path": "runs/lm-mix-transfer/generator-windows-train.jsonl",
+          "sha256": "c05734c07eeccd754c5c4b17c4ed831c901168cd5f35b2150d8eadde4ee6ecfc",
+          "required": true,
+          "name": "stage5_specialize"
+        },
+        {
+          "path": "runs/lm-mix-transfer/train.jsonl",
+          "sha256": "8796494bbd3fbc6cef0beee5c3ba0e176f358966eda2207ca16144cff7c32c83",
           "required": true,
           "name": "stage5_specialize"
         },

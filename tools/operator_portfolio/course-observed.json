@@ -3110,9 +3110,9 @@
         "distinct_dedup_identities": {
           "shared-vocabulary-encoder-artifact": 90
         },
-        "rows": 372,
+        "rows": 384,
         "seed": 31,
-        "selection_sha256": "d4d15bb71ad1ad73df15fa8bca83df62dc06f6c3ee09054df0907eefe1d1ee47",
+        "selection_sha256": "a740c8d510c3b8cb6443295600ae67654f1d417acc9facd6dd4f621eae4833ce",
         "source_composition": {
           "ir-cross-file-course/encoder.jsonl": {
             "complexity": {
@@ -3978,6 +3978,162 @@
               "inline": 82
             }
           },
+          "shared-vocabulary-date-release/encoder.jsonl": {
+            "complexity": {
+              "extra_large": 1,
+              "large": 1
+            },
+            "domain": {
+              "encoder_sft_opsd": 2
+            },
+            "family": {
+              "https://github.com/date-fns/date-fns": 2
+            },
+            "feature": {
+              "encoder_sft_opsd": 2
+            },
+            "language": {
+              "javascript": 2
+            },
+            "operation": {
+              "unknown": 2
+            },
+            "pinned_repo": {
+              "date-fns/date-fns": 2
+            },
+            "track": {
+              "encoder_sft_opsd": 2
+            },
+            "workspace_scale": {
+              "inline": 2
+            }
+          },
+          "shared-vocabulary-date-release/executor.jsonl": {
+            "complexity": {
+              "extra_large": 1,
+              "large": 1
+            },
+            "domain": {
+              "executor_sft_opsd": 2
+            },
+            "family": {
+              "https://github.com/date-fns/date-fns": 2
+            },
+            "feature": {
+              "executor_sft_opsd": 2
+            },
+            "language": {
+              "javascript": 2
+            },
+            "operation": {
+              "unknown": 2
+            },
+            "pinned_repo": {
+              "date-fns/date-fns": 2
+            },
+            "track": {
+              "executor_sft_opsd": 2
+            },
+            "workspace_scale": {
+              "inline": 2
+            }
+          },
+          "shared-vocabulary-multifile/contrast.jsonl": {
+            "complexity": {
+              "large": 2,
+              "medium": 2
+            },
+            "domain": {
+              "executor_sft_opsd": 4
+            },
+            "family": {
+              "https://github.com/jonschlinkert/is-extglob": 2,
+              "https://github.com/micromatch/is-glob": 2
+            },
+            "feature": {
+              "executor_sft_opsd": 4
+            },
+            "language": {
+              "lm.pseudo/1": 4
+            },
+            "operation": {
+              "unknown": 4
+            },
+            "pinned_repo": {
+              "jonschlinkert/is-extglob": 4,
+              "micromatch/is-glob": 4
+            },
+            "track": {
+              "executor_sft_opsd": 4
+            },
+            "workspace_scale": {
+              "inline": 4
+            }
+          },
+          "shared-vocabulary-multifile/encoder.jsonl": {
+            "complexity": {
+              "large": 2
+            },
+            "domain": {
+              "encoder_sft_opsd": 2
+            },
+            "family": {
+              "https://github.com/jonschlinkert/parse-author": 1,
+              "https://github.com/repo-utils/giturl": 1
+            },
+            "feature": {
+              "encoder_sft_opsd": 2
+            },
+            "language": {
+              "lm.pseudo/1": 2
+            },
+            "operation": {
+              "unknown": 2
+            },
+            "pinned_repo": {
+              "jonschlinkert/author-regex": 1,
+              "jonschlinkert/parse-author": 1,
+              "repo-utils/giturl": 1
+            },
+            "track": {
+              "encoder_sft_opsd": 2
+            },
+            "workspace_scale": {
+              "inline": 2
+            }
+          },
+          "shared-vocabulary-multifile/executor.jsonl": {
+            "complexity": {
+              "large": 2
+            },
+            "domain": {
+              "executor_sft_opsd": 2
+            },
+            "family": {
+              "https://github.com/jonschlinkert/parse-author": 1,
+              "https://github.com/repo-utils/giturl": 1
+            },
+            "feature": {
+              "executor_sft_opsd": 2
+            },
+            "language": {
+              "lm.pseudo/1": 2
+            },
+            "operation": {
+              "unknown": 2
+            },
+            "pinned_repo": {
+              "jonschlinkert/author-regex": 1,
+              "jonschlinkert/parse-author": 1,
+              "repo-utils/giturl": 1
+            },
+            "track": {
+              "executor_sft_opsd": 2
+            },
+            "workspace_scale": {
+              "inline": 2
+            }
+          },
           "universal-ir-package-expansion/reference-train.jsonl": {
             "complexity": {
               "large": 2
@@ -4029,6 +4185,11 @@
           "python-package-ir/release/interactive.jsonl": 1,
           "shared-vocabulary-control/encoder.jsonl": 79,
           "shared-vocabulary-control/executor.jsonl": 82,
+          "shared-vocabulary-date-release/encoder.jsonl": 2,
+          "shared-vocabulary-date-release/executor.jsonl": 2,
+          "shared-vocabulary-multifile/contrast.jsonl": 4,
+          "shared-vocabulary-multifile/encoder.jsonl": 2,
+          "shared-vocabulary-multifile/executor.jsonl": 2,
           "universal-ir-package-expansion/reference-train.jsonl": 2
         }
       },
@@ -5409,9 +5570,9 @@
     "specialize": {
       "likelihood_rl_sources": {
         "distinct_dedup_identities": {},
-        "rows": 168,
+        "rows": 197,
         "seed": 31,
-        "selection_sha256": "8b587d58806a83a8c5f516ef49ecc5b4d8f4f4a898922aedd501778a00e3614f",
+        "selection_sha256": "e099f7d3d2373a74158c4dc564989dc7fc7d873ae164804321f71150b04de383",
         "source_composition": {
           "fcl-pe-gen/train.jsonl": {
             "complexity": {
@@ -5664,6 +5825,70 @@
               "inline": 5
             }
           },
+          "lm-mix-transfer/generator-windows-train.jsonl": {
+            "complexity": {
+              "extra_large": 18
+            },
+            "domain": {
+              "futamura": 18
+            },
+            "family": {
+              "https://github.com/messageformat/Jed": 18
+            },
+            "feature": {
+              "futamura": 18
+            },
+            "language": {
+              "lm.pseudo/1": 18
+            },
+            "operation": {
+              "unknown": 18
+            },
+            "pinned_repo": {
+              "diegoholiveira/jsonlogic": 18,
+              "jwadhams/json-logic-js": 18,
+              "messageformat/jed": 18
+            },
+            "track": {
+              "futamura": 18
+            },
+            "workspace_scale": {
+              "inline": 18
+            }
+          },
+          "lm-mix-transfer/train.jsonl": {
+            "complexity": {
+              "extra_large": 11
+            },
+            "domain": {
+              "futamura": 11
+            },
+            "family": {
+              "https://github.com/jwadhams/json-logic-js": 6,
+              "https://github.com/messageformat/Jed": 5
+            },
+            "feature": {
+              "futamura": 11
+            },
+            "language": {
+              "lm.pseudo/1": 11
+            },
+            "operation": {
+              "unknown": 11
+            },
+            "pinned_repo": {
+              "diegoholiveira/jsonlogic": 7,
+              "django/django": 2,
+              "jwadhams/json-logic-js": 7,
+              "messageformat/jed": 5
+            },
+            "track": {
+              "futamura": 11
+            },
+            "workspace_scale": {
+              "inline": 11
+            }
+          },
           "mustache-course/f1/teacher.jsonl": {
             "complexity": {
               "large": 8
@@ -5777,6 +6002,8 @@
           "futamura-m4-course/train.jsonl": 9,
           "futamura-supervision-verified/train.jsonl": 4,
           "lm-mix-gettext/teacher.jsonl": 5,
+          "lm-mix-transfer/generator-windows-train.jsonl": 18,
+          "lm-mix-transfer/train.jsonl": 11,
           "mustache-course/f1/teacher.jsonl": 8,
           "standalone-schema/train.jsonl": 64
         }
@@ -6466,9 +6693,9 @@
         "distinct_dedup_identities": {
           "shell-writing-view": 1
         },
-        "rows": 54,
+        "rows": 144,
         "seed": 31,
-        "selection_sha256": "4270a7f4b93630676d0541d02963eaaedd822a3d6d9c0d53da292e1068db8e43",
+        "selection_sha256": "50ad093ebc46961d67aaa4eeecbc70034c6a2b5f6a6cd82fb2db5edd4025bbf6",
         "source_composition": {
           "bulk-ports/curriculum/bounded-reference-train.jsonl": {
             "complexity": {
@@ -6512,6 +6739,36 @@
             },
             "workspace_scale": {
               "inline": 7
+            }
+          },
+          "dotenv-workload/release/teacher.jsonl": {
+            "complexity": {
+              "extra_large": 1,
+              "large": 3
+            },
+            "domain": {
+              "unknown": 4
+            },
+            "family": {
+              "https://github.com/theskumar/python-dotenv": 4
+            },
+            "feature": {
+              "offline_source_based_port": 4
+            },
+            "language": {
+              "javascript": 4
+            },
+            "operation": {
+              "unknown": 4
+            },
+            "pinned_repo": {
+              "theskumar/python-dotenv": 4
+            },
+            "track": {
+              "unknown": 4
+            },
+            "workspace_scale": {
+              "inline": 4
             }
           },
           "editorconfig-blind-sol/train.jsonl": {
@@ -6606,6 +6863,73 @@
             },
             "workspace_scale": {
               "inline": 14
+            }
+          },
+          "location-code-ports/bounded/teacher.jsonl": {
+            "complexity": {
+              "large": 20
+            },
+            "domain": {
+              "unknown": 20
+            },
+            "family": {
+              "https://github.com/google/open-location-code": 20
+            },
+            "feature": {
+              "native_verified_upstream_port_reconstruction": 20
+            },
+            "language": {
+              "c": 5,
+              "cpp": 5,
+              "go": 5,
+              "javascript": 5
+            },
+            "operation": {
+              "unknown": 20
+            },
+            "pinned_repo": {
+              "google/open-location-code": 20
+            },
+            "track": {
+              "unknown": 20
+            },
+            "workspace_scale": {
+              "inline": 20
+            }
+          },
+          "location-code-ports/release/teacher.jsonl": {
+            "complexity": {
+              "extra_large": 30,
+              "large": 12
+            },
+            "domain": {
+              "unknown": 42
+            },
+            "family": {
+              "https://github.com/google/open-location-code": 42
+            },
+            "feature": {
+              "native_verified_upstream_port_reconstruction": 42
+            },
+            "language": {
+              "c": 7,
+              "cpp": 7,
+              "go": 7,
+              "javascript": 7,
+              "python": 7,
+              "ruby": 7
+            },
+            "operation": {
+              "unknown": 42
+            },
+            "pinned_repo": {
+              "google/open-location-code": 42
+            },
+            "track": {
+              "unknown": 42
+            },
+            "workspace_scale": {
+              "inline": 42
             }
           },
           "multifile-window-teacher/train.jsonl": {
@@ -6912,12 +7236,123 @@
             "workspace_scale": {
               "inline": 2
             }
+          },
+          "whole-package-ports/base58/teacher.jsonl": {
+            "complexity": {
+              "large": 6
+            },
+            "domain": {
+              "paired_independent_whole_package_translation": 6
+            },
+            "family": {
+              "https://github.com/cryptocoinjs/base-x": 2,
+              "https://github.com/keis/base58": 2,
+              "https://github.com/mr-tron/base58": 2
+            },
+            "feature": {
+              "verified_independent_peer_with_reference_adapter": 6
+            },
+            "language": {
+              "go": 2,
+              "javascript": 2,
+              "python": 2
+            },
+            "operation": {
+              "unknown": 6
+            },
+            "pinned_repo": {
+              "cryptocoinjs/base-x": 4,
+              "keis/base58": 4,
+              "mr-tron/base58": 4
+            },
+            "track": {
+              "paired_independent_whole_package_translation": 6
+            },
+            "workspace_scale": {
+              "inline": 6
+            }
+          },
+          "whole-package-ports/jmespath/teacher.jsonl": {
+            "complexity": {
+              "large": 12
+            },
+            "domain": {
+              "paired_independent_whole_package_translation": 12
+            },
+            "family": {
+              "https://github.com/jmespath/go-jmespath": 3,
+              "https://github.com/jmespath/jmespath.js": 3,
+              "https://github.com/jmespath/jmespath.py": 3,
+              "https://github.com/jmespath/jmespath.rb": 3
+            },
+            "feature": {
+              "verified_page_conditioned_independent_jmespath_peer": 12
+            },
+            "language": {
+              "go": 3,
+              "javascript": 3,
+              "python": 3,
+              "ruby": 3
+            },
+            "operation": {
+              "unknown": 12
+            },
+            "pinned_repo": {
+              "jmespath/go-jmespath": 6,
+              "jmespath/jmespath.js": 12,
+              "jmespath/jmespath.py": 6,
+              "jmespath/jmespath.rb": 6
+            },
+            "track": {
+              "paired_independent_whole_package_translation": 12
+            },
+            "workspace_scale": {
+              "inline": 12
+            }
+          },
+          "whole-package-ports/semver/teacher.jsonl": {
+            "complexity": {
+              "large": 6
+            },
+            "domain": {
+              "paired_independent_whole_package_translation": 6
+            },
+            "family": {
+              "https://github.com/Masterminds/semver": 2,
+              "https://github.com/npm/node-semver": 2,
+              "https://github.com/rbarrois/python-semanticversion": 2
+            },
+            "feature": {
+              "verified_independent_peer_with_reference_adapter": 6
+            },
+            "language": {
+              "go": 2,
+              "javascript": 2,
+              "python": 2
+            },
+            "operation": {
+              "unknown": 6
+            },
+            "pinned_repo": {
+              "masterminds/semver": 4,
+              "npm/node-semver": 4,
+              "rbarrois/python-semanticversion": 4
+            },
+            "track": {
+              "paired_independent_whole_package_translation": 6
+            },
+            "workspace_scale": {
+              "inline": 6
+            }
           }
         },
         "source_rows": {
           "bulk-ports/curriculum/bounded-reference-train.jsonl": 7,
+          "dotenv-workload/release/teacher.jsonl": 4,
           "editorconfig-blind-sol/train.jsonl": 2,
           "editorconfig-ports/paired-train.jsonl": 14,
+          "location-code-ports/bounded/teacher.jsonl": 20,
+          "location-code-ports/release/teacher.jsonl": 42,
           "multifile-window-teacher/train.jsonl": 19,
           "mustache-course/blind-release/teacher.jsonl": 2,
           "mustache-course/repaired-component/teacher.jsonl": 1,
@@ -6927,7 +7362,10 @@
           "shell-libyaml-student-continuation/train.jsonl": 1,
           "shell-paged-native-release/train.jsonl": 2,
           "shell-teacher-csv/train.jsonl": 1,
-          "sqlite-diffable-ports/release/teacher.jsonl": 2
+          "sqlite-diffable-ports/release/teacher.jsonl": 2,
+          "whole-package-ports/base58/teacher.jsonl": 6,
+          "whole-package-ports/jmespath/teacher.jsonl": 12,
+          "whole-package-ports/semver/teacher.jsonl": 6
         }
       },
       "single_turn_sources": {
@@ -6975,9 +7413,9 @@
       },
       "visual_loop_sources": {
         "distinct_dedup_identities": {},
-        "rows": 95,
+        "rows": 158,
         "seed": 23,
-        "selection_sha256": "039698f1f3394e3dbdbd61667a669e6c835bb88546a57f733284fe23a7c122e9",
+        "selection_sha256": "1d31e9d7230f2b067be298aa42ff1f64a3b3174be0ac52165adac87fa938b744",
         "source_composition": {
           "bulk-ports/curriculum/train.jsonl": {
             "complexity": {
@@ -7092,6 +7530,35 @@
               "files_ge_33": 1
             }
           },
+          "dotenv-workload/release/interactive.jsonl": {
+            "complexity": {
+              "small": 3
+            },
+            "domain": {
+              "whole_workload_translation": 3
+            },
+            "family": {
+              "https://github.com/theskumar/python-dotenv": 3
+            },
+            "feature": {
+              "whole_workload_translation": 3
+            },
+            "language": {
+              "javascript": 3
+            },
+            "operation": {
+              "unknown": 3
+            },
+            "pinned_repo": {
+              "theskumar/python-dotenv": 3
+            },
+            "track": {
+              "whole_workload_translation": 3
+            },
+            "workspace_scale": {
+              "files_2_8": 3
+            }
+          },
           "editorconfig-ports/train.jsonl": {
             "complexity": {
               "medium": 4,
@@ -7140,6 +7607,43 @@
             "workspace_scale": {
               "files_2_8": 3,
               "files_9_32": 4
+            }
+          },
+          "location-code-ports/release/interactive.jsonl": {
+            "complexity": {
+              "medium": 36
+            },
+            "domain": {
+              "whole_package_port": 30,
+              "whole_package_port_repair": 6
+            },
+            "family": {
+              "https://github.com/google/open-location-code": 36
+            },
+            "feature": {
+              "whole_package_port": 30,
+              "whole_package_port_repair": 6
+            },
+            "language": {
+              "c": 6,
+              "cpp": 6,
+              "go": 6,
+              "javascript": 6,
+              "python": 6,
+              "ruby": 6
+            },
+            "operation": {
+              "unknown": 36
+            },
+            "pinned_repo": {
+              "google/open-location-code": 36
+            },
+            "track": {
+              "whole_package_port": 30,
+              "whole_package_port_repair": 6
+            },
+            "workspace_scale": {
+              "files_2_8": 36
             }
           },
           "markup-ports-release-1/train.jsonl": {
@@ -7548,12 +8052,126 @@
               "files_2_8": 7,
               "files_9_32": 1
             }
+          },
+          "whole-package-ports/base58/interactive.jsonl": {
+            "complexity": {
+              "medium": 6
+            },
+            "domain": {
+              "paired_independent_whole_package_translation": 6
+            },
+            "family": {
+              "https://github.com/cryptocoinjs/base-x": 2,
+              "https://github.com/keis/base58": 2,
+              "https://github.com/mr-tron/base58": 2
+            },
+            "feature": {
+              "paired_independent_whole_package_translation": 6
+            },
+            "language": {
+              "go": 2,
+              "javascript": 2,
+              "python": 2
+            },
+            "operation": {
+              "unknown": 6
+            },
+            "pinned_repo": {
+              "cryptocoinjs/base-x": 4,
+              "keis/base58": 4,
+              "mr-tron/base58": 4
+            },
+            "track": {
+              "paired_independent_whole_package_translation": 6
+            },
+            "workspace_scale": {
+              "files_2_8": 4,
+              "files_9_32": 2
+            }
+          },
+          "whole-package-ports/jmespath/interactive.jsonl": {
+            "complexity": {
+              "medium": 12
+            },
+            "domain": {
+              "paired_independent_whole_package_translation": 12
+            },
+            "family": {
+              "https://github.com/jmespath/go-jmespath": 3,
+              "https://github.com/jmespath/jmespath.js": 3,
+              "https://github.com/jmespath/jmespath.py": 3,
+              "https://github.com/jmespath/jmespath.rb": 3
+            },
+            "feature": {
+              "paired_independent_whole_package_translation": 12
+            },
+            "language": {
+              "go": 3,
+              "javascript": 3,
+              "python": 3,
+              "ruby": 3
+            },
+            "operation": {
+              "unknown": 12
+            },
+            "pinned_repo": {
+              "jmespath/go-jmespath": 6,
+              "jmespath/jmespath.js": 12,
+              "jmespath/jmespath.py": 6,
+              "jmespath/jmespath.rb": 6
+            },
+            "track": {
+              "paired_independent_whole_package_translation": 12
+            },
+            "workspace_scale": {
+              "files_2_8": 3,
+              "files_9_32": 6,
+              "files_ge_33": 3
+            }
+          },
+          "whole-package-ports/semver/interactive.jsonl": {
+            "complexity": {
+              "medium": 6
+            },
+            "domain": {
+              "paired_independent_whole_package_translation": 6
+            },
+            "family": {
+              "https://github.com/Masterminds/semver": 2,
+              "https://github.com/npm/node-semver": 2,
+              "https://github.com/rbarrois/python-semanticversion": 2
+            },
+            "feature": {
+              "paired_independent_whole_package_translation": 6
+            },
+            "language": {
+              "go": 2,
+              "javascript": 2,
+              "python": 2
+            },
+            "operation": {
+              "unknown": 6
+            },
+            "pinned_repo": {
+              "masterminds/semver": 4,
+              "npm/node-semver": 4,
+              "rbarrois/python-semanticversion": 4
+            },
+            "track": {
+              "paired_independent_whole_package_translation": 6
+            },
+            "workspace_scale": {
+              "files_2_8": 4,
+              "files_ge_33": 2
+            }
           }
         },
         "source_rows": {
           "bulk-ports/curriculum/train.jsonl": 7,
           "directed-native-ports/additional-train.jsonl": 27,
+          "dotenv-workload/release/interactive.jsonl": 3,
           "editorconfig-ports/train.jsonl": 7,
+          "location-code-ports/release/interactive.jsonl": 36,
           "markup-ports-release-1/train.jsonl": 4,
           "mustache-course/blind-interactive/train.jsonl": 2,
           "mustache-course/release/train-ports.jsonl": 16,
@@ -7565,26 +8183,39 @@
           "sqlite-diffable-ports/release/interactive.jsonl": 4,
           "translation-toml-ladder/train.jsonl": 6,
           "unified-diff-ports/train.jsonl": 6,
-          "wave53-native-closures/train.jsonl": 8
+          "wave53-native-closures/train.jsonl": 8,
+          "whole-package-ports/base58/interactive.jsonl": 6,
+          "whole-package-ports/jmespath/interactive.jsonl": 12,
+          "whole-package-ports/semver/interactive.jsonl": 6
         }
       }
     }
   },
   "digest_verified_reuse": {
-    "commit": "d784ae1",
+    "commit": "736bd9a",
     "native_course_delta": [
-      "mustache-course/repaired-component/interactive.jsonl",
-      "mustache-course/repaired-component/teacher.jsonl",
-      "mustache-course/repaired-ruby/interactive.jsonl",
-      "mustache-course/repaired-ruby/teacher.jsonl",
-      "mustache-course/sampled-component/apply-train.jsonl",
-      "sampled-zlib-repair/teacher.jsonl",
-      "sampled-zlib-repair/train.jsonl",
-      "shell-paged-native-release/train.jsonl"
+      "dotenv-workload/release/interactive.jsonl",
+      "dotenv-workload/release/teacher.jsonl",
+      "lm-mix-transfer/generator-windows-train.jsonl",
+      "lm-mix-transfer/train.jsonl",
+      "location-code-ports/bounded/teacher.jsonl",
+      "location-code-ports/release/interactive.jsonl",
+      "location-code-ports/release/teacher.jsonl",
+      "shared-vocabulary-date-release/encoder.jsonl",
+      "shared-vocabulary-date-release/executor.jsonl",
+      "shared-vocabulary-multifile/contrast.jsonl",
+      "shared-vocabulary-multifile/encoder.jsonl",
+      "shared-vocabulary-multifile/executor.jsonl",
+      "whole-package-ports/base58/interactive.jsonl",
+      "whole-package-ports/base58/teacher.jsonl",
+      "whole-package-ports/jmespath/interactive.jsonl",
+      "whole-package-ports/jmespath/teacher.jsonl",
+      "whole-package-ports/semver/interactive.jsonl",
+      "whole-package-ports/semver/teacher.jsonl"
     ],
-    "sources": 121
+    "sources": 129
   },
-  "distinct_upstream_repositories": 239,
+  "distinct_upstream_repositories": 251,
   "failures": [],
   "host_starter_boundary": {
     "distinct_substrates": 1,
@@ -7595,14 +8226,14 @@
     "protected_edit_files_absent": 86
   },
   "model_renderer": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
-  "policy_sha256": "50834ba4b6f1b50e5aa5d4b0329b119be6ba8ef3fbb02ade8d0a34e68430e14a",
+  "policy_sha256": "ef08b6db8bda201459894ae6fa54fe1290bca36fb401dea15bd05f21d7fcb531",
   "rows_per_specialist": {
     "interpreter": 22045,
-    "pseudo": 8487,
-    "specialize": 4543,
-    "transpile": 172
+    "pseudo": 8499,
+    "specialize": 4572,
+    "transpile": 325
   },
-  "sampled_rows": 3998,
+  "sampled_rows": 4192,
   "scope": "Training data admission and local loader checks. Does not assess promotion or learning.",
   "sources": {
     "augeas-workloads/train.jsonl": {
@@ -7779,6 +8410,32 @@
         "toml-lang/toml-test",
         "yaml/pyyaml",
         "yaml/yaml-test-suite"
+      ]
+    },
+    "dotenv-workload/release/interactive.jsonl": {
+      "inventory": "native-python-dotenv-js-workload",
+      "maximum_rendered_tokens": 1167,
+      "pool": "visual_loop_sources",
+      "rows": 3,
+      "sampled_rows": 3,
+      "sha256": "8dca4e5ddbce6fd8356724013c2b9fc8b79288c46894f9158fd35883191d3c34",
+      "specialist": "transpile",
+      "upstream": [
+        "theskumar/python-dotenv"
+      ]
+    },
+    "dotenv-workload/release/teacher.jsonl": {
+      "inventory": "native-python-dotenv-js-workload",
+      "maximum_privileged_tokens": 12476,
+      "maximum_rendered_tokens": 12380,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 16,
+      "rows": 4,
+      "sampled_rows": 4,
+      "sha256": "82f13610cdfec5006b5372c324273a0c4a29b3b8975bd75886276ded9e36374e",
+      "specialist": "transpile",
+      "upstream": [
+        "theskumar/python-dotenv"
       ]
     },
     "ecma-conformance/ir-train.jsonl": {
@@ -8597,6 +9254,37 @@
         "messageformat/jed"
       ]
     },
+    "lm-mix-transfer/generator-windows-train.jsonl": {
+      "inventory": "native-lm-mix-generator-windows",
+      "maximum_privileged_tokens": 10318,
+      "maximum_rendered_tokens": 10201,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 18,
+      "rows": 18,
+      "sampled_rows": 18,
+      "sha256": "c05734c07eeccd754c5c4b17c4ed831c901168cd5f35b2150d8eadde4ee6ecfc",
+      "specialist": "specialize",
+      "upstream": [
+        "diegoholiveira/jsonlogic",
+        "jwadhams/json-logic-js",
+        "messageformat/jed"
+      ]
+    },
+    "lm-mix-transfer/train.jsonl": {
+      "inventory": "native-lm-mix-compiler-and-generator",
+      "maximum_rendered_tokens": 60870,
+      "pool": "likelihood_rl_sources",
+      "rows": 11,
+      "sampled_rows": 11,
+      "sha256": "8796494bbd3fbc6cef0beee5c3ba0e176f358966eda2207ca16144cff7c32c83",
+      "specialist": "specialize",
+      "upstream": [
+        "diegoholiveira/jsonlogic",
+        "django/django",
+        "jwadhams/json-logic-js",
+        "messageformat/jed"
+      ]
+    },
     "lm-pseudo-parsers-routes/train.jsonl": {
       "inventory": "dotenv-preload",
       "maximum_rendered_tokens": 1455,
@@ -8609,6 +9297,46 @@
         "motdotla/dotenv",
         "motdotla/dotenv-expand",
         "vitejs/vite"
+      ]
+    },
+    "location-code-ports/bounded/teacher.jsonl": {
+      "inventory": "native-open-location-code-bounded-ports",
+      "maximum_privileged_tokens": 17417,
+      "maximum_rendered_tokens": 17286,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 296,
+      "rows": 20,
+      "sampled_rows": 20,
+      "sha256": "8eda9262acca6a96b60e1022bca9ed43e125d132282ffaa63758e8bbe29de784",
+      "specialist": "transpile",
+      "upstream": [
+        "google/open-location-code"
+      ]
+    },
+    "location-code-ports/release/interactive.jsonl": {
+      "inventory": "native-open-location-code-ports",
+      "maximum_rendered_tokens": 1054,
+      "pool": "visual_loop_sources",
+      "rows": 36,
+      "sampled_rows": 36,
+      "sha256": "873f843b83504f057c7f1811e88208ac9d45a9c1d8a7a040681915e7dac45a32",
+      "specialist": "transpile",
+      "upstream": [
+        "google/open-location-code"
+      ]
+    },
+    "location-code-ports/release/teacher.jsonl": {
+      "inventory": "native-open-location-code-ports",
+      "maximum_privileged_tokens": 24034,
+      "maximum_rendered_tokens": 23934,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 107,
+      "rows": 42,
+      "sampled_rows": 42,
+      "sha256": "e09522e434e0c11d46e814a9c26013c1ff1a88ab1439ad8d674b4391e509ed19",
+      "specialist": "transpile",
+      "upstream": [
+        "google/open-location-code"
       ]
     },
     "lox-expression-interpreter/apply-train.jsonl": {
@@ -9425,6 +10153,81 @@
         "vitejs/vite"
       ]
     },
+    "shared-vocabulary-date-release/encoder.jsonl": {
+      "inventory": "shared-vocabulary-date-fns-release-contrast",
+      "maximum_privileged_tokens": 16457,
+      "maximum_rendered_tokens": 16151,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 2,
+      "rows": 2,
+      "sampled_rows": 2,
+      "sha256": "80548569a19aa7a1cd3d3e874738dd04cb0ac5ba97c02e50fca202dd116ee708",
+      "specialist": "pseudo",
+      "upstream": [
+        "date-fns/date-fns"
+      ]
+    },
+    "shared-vocabulary-date-release/executor.jsonl": {
+      "inventory": "shared-vocabulary-date-fns-release-contrast",
+      "maximum_privileged_tokens": 6683,
+      "maximum_rendered_tokens": 6377,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 2,
+      "rows": 2,
+      "sampled_rows": 2,
+      "sha256": "f95b4035ec39936ba3f8a48698c0aa4c388ef982a542a2e4504f9242853b7f73",
+      "specialist": "pseudo",
+      "upstream": [
+        "date-fns/date-fns"
+      ]
+    },
+    "shared-vocabulary-multifile/contrast.jsonl": {
+      "inventory": "shared-vocabulary-multifile-package-roles",
+      "maximum_privileged_tokens": 3426,
+      "maximum_rendered_tokens": 3320,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 4,
+      "rows": 4,
+      "sampled_rows": 4,
+      "sha256": "d34db35eca84997d08618eb694b37255dce46e523b03ffb2b43ed6352a820e05",
+      "specialist": "pseudo",
+      "upstream": [
+        "jonschlinkert/is-extglob",
+        "micromatch/is-glob"
+      ]
+    },
+    "shared-vocabulary-multifile/encoder.jsonl": {
+      "inventory": "shared-vocabulary-multifile-package-roles",
+      "maximum_privileged_tokens": 3155,
+      "maximum_rendered_tokens": 3027,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 2,
+      "rows": 2,
+      "sampled_rows": 2,
+      "sha256": "ec0b524d324a59b0e61ba7deb3c9db10a8da64a4456d6e11e87fe5e4313895df",
+      "specialist": "pseudo",
+      "upstream": [
+        "jonschlinkert/author-regex",
+        "jonschlinkert/parse-author",
+        "repo-utils/giturl"
+      ]
+    },
+    "shared-vocabulary-multifile/executor.jsonl": {
+      "inventory": "shared-vocabulary-multifile-package-roles",
+      "maximum_privileged_tokens": 1320,
+      "maximum_rendered_tokens": 1192,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 2,
+      "rows": 2,
+      "sampled_rows": 2,
+      "sha256": "d5ddc766d5013e92ede32c0296246f3e67a0f2f8ca80b2aa2427c8a61a88551e",
+      "specialist": "pseudo",
+      "upstream": [
+        "jonschlinkert/author-regex",
+        "jonschlinkert/parse-author",
+        "repo-utils/giturl"
+      ]
+    },
     "shell-from-sampled-csv-verified/train.jsonl": {
       "inventory": "shell-student-prefix-repair",
       "maximum_privileged_tokens": 13556,
@@ -9723,7 +10526,99 @@
         "bytecodealliance/weval",
         "lua/lua"
       ]
+    },
+    "whole-package-ports/base58/interactive.jsonl": {
+      "inventory": "native-whole-package-base58-ports",
+      "maximum_rendered_tokens": 859,
+      "pool": "visual_loop_sources",
+      "rows": 6,
+      "sampled_rows": 6,
+      "sha256": "3f541e60cf8cf381da9171499da39e398c18c52a8a490e541c5f38a54ca3a240",
+      "specialist": "transpile",
+      "upstream": [
+        "cryptocoinjs/base-x",
+        "keis/base58",
+        "mr-tron/base58"
+      ]
+    },
+    "whole-package-ports/base58/teacher.jsonl": {
+      "inventory": "native-whole-package-base58-ports",
+      "maximum_privileged_tokens": 10313,
+      "maximum_rendered_tokens": 10184,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 24,
+      "rows": 6,
+      "sampled_rows": 6,
+      "sha256": "eaa43df32ab14c0ac5f4dacdad93955cc63ca17ec4345a7d4547e0f7f613c066",
+      "specialist": "transpile",
+      "upstream": [
+        "cryptocoinjs/base-x",
+        "keis/base58",
+        "mr-tron/base58"
+      ]
+    },
+    "whole-package-ports/jmespath/interactive.jsonl": {
+      "inventory": "native-whole-package-jmespath-ports",
+      "maximum_rendered_tokens": 1363,
+      "pool": "visual_loop_sources",
+      "rows": 12,
+      "sampled_rows": 12,
+      "sha256": "de161c80c6be7eb71ebc186309cfdb11d8240b52589414d2cf7461c214d44e56",
+      "specialist": "transpile",
+      "upstream": [
+        "jmespath/go-jmespath",
+        "jmespath/jmespath.js",
+        "jmespath/jmespath.py",
+        "jmespath/jmespath.rb"
+      ]
+    },
+    "whole-package-ports/jmespath/teacher.jsonl": {
+      "inventory": "native-whole-package-jmespath-ports",
+      "maximum_privileged_tokens": 37134,
+      "maximum_rendered_tokens": 37008,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 102,
+      "rows": 12,
+      "sampled_rows": 12,
+      "sha256": "c64db924d776ec33cf859dcab1c99f5541221f043f9b9f2f162842cfd8ed7258",
+      "specialist": "transpile",
+      "upstream": [
+        "jmespath/go-jmespath",
+        "jmespath/jmespath.js",
+        "jmespath/jmespath.py",
+        "jmespath/jmespath.rb"
+      ]
+    },
+    "whole-package-ports/semver/interactive.jsonl": {
+      "inventory": "native-whole-package-semver-ports",
+      "maximum_rendered_tokens": 1527,
+      "pool": "visual_loop_sources",
+      "rows": 6,
+      "sampled_rows": 6,
+      "sha256": "a9b23086424b5d23989e3f2d6b12e97a28da6317e419f694029569dd410b4539",
+      "specialist": "transpile",
+      "upstream": [
+        "masterminds/semver",
+        "npm/node-semver",
+        "rbarrois/python-semanticversion"
+      ]
+    },
+    "whole-package-ports/semver/teacher.jsonl": {
+      "inventory": "native-whole-package-semver-ports",
+      "maximum_privileged_tokens": 35023,
+      "maximum_rendered_tokens": 34894,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 34,
+      "rows": 6,
+      "sampled_rows": 6,
+      "sha256": "0ce4ae63bedb9dd983b1abc6c3ec645e62e5668c36081648b2b4dae6127e7cf2",
+      "specialist": "transpile",
+      "upstream": [
+        "masterminds/semver",
+        "npm/node-semver",
+        "rbarrois/python-semanticversion"
+      ]
     }
   },
-  "total_rows": 35247
+  "total_rows": 35441
 }

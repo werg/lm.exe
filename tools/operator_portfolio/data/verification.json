@@ -1,9 +1,9 @@
 {
-  "bundle_id": "sha256:60c1ece94bb2adb8803ee36d182d14af51ba0e6f20058eca02605931d84bc5f4",
+  "bundle_id": "sha256:88600f03baf47f188b1a1f9b47c178d7a3664c37dc6cc95a57230ca4010f0508",
   "clean_restore": {
-    "files": 887,
-    "new_files": 887,
-    "notice_pins": 256,
+    "files": 915,
+    "new_files": 915,
+    "notice_pins": 271,
     "preserved_files": 0
   },
   "external_runtime_requirements_unavailable": {},
@@ -67,6 +67,18 @@
       "materialized": 27,
       "pool": "visual_loop_sources",
       "sampled_rows": 27
+    },
+    "dotenv-workload/release/interactive.jsonl": {
+      "loaded": 3,
+      "materialized": 3,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 3
+    },
+    "dotenv-workload/release/teacher.jsonl": {
+      "loaded": 4,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 4
     },
     "ecma-conformance/ir-train.jsonl": {
       "loaded": 5320,
@@ -368,11 +380,41 @@
       "pool": "visual_loop_sources",
       "sampled_rows": 5
     },
+    "lm-mix-transfer/generator-windows-train.jsonl": {
+      "loaded": 18,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 18
+    },
+    "lm-mix-transfer/train.jsonl": {
+      "loaded": 11,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 11
+    },
     "lm-pseudo-parsers-routes/train.jsonl": {
       "loaded": 1,
       "materialized": 1,
       "pool": "visual_loop_sources",
       "sampled_rows": 1
+    },
+    "location-code-ports/bounded/teacher.jsonl": {
+      "loaded": 20,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 20
+    },
+    "location-code-ports/release/interactive.jsonl": {
+      "loaded": 36,
+      "materialized": 36,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 36
+    },
+    "location-code-ports/release/teacher.jsonl": {
+      "loaded": 42,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 42
     },
     "lox-expression-interpreter/apply-train.jsonl": {
       "loaded": 76,
@@ -656,6 +698,36 @@
       "pool": "likelihood_rl_sources",
       "sampled_rows": 82
     },
+    "shared-vocabulary-date-release/encoder.jsonl": {
+      "loaded": 2,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 2
+    },
+    "shared-vocabulary-date-release/executor.jsonl": {
+      "loaded": 2,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 2
+    },
+    "shared-vocabulary-multifile/contrast.jsonl": {
+      "loaded": 4,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 4
+    },
+    "shared-vocabulary-multifile/encoder.jsonl": {
+      "loaded": 2,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 2
+    },
+    "shared-vocabulary-multifile/executor.jsonl": {
+      "loaded": 2,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 2
+    },
     "shell-from-sampled-csv-verified/train.jsonl": {
       "loaded": 1,
       "materialized": 0,
@@ -781,6 +853,42 @@
       "materialized": 0,
       "pool": "single_turn_sources",
       "sampled_rows": 12
+    },
+    "whole-package-ports/base58/interactive.jsonl": {
+      "loaded": 6,
+      "materialized": 6,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 6
+    },
+    "whole-package-ports/base58/teacher.jsonl": {
+      "loaded": 6,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 6
+    },
+    "whole-package-ports/jmespath/interactive.jsonl": {
+      "loaded": 12,
+      "materialized": 12,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 12
+    },
+    "whole-package-ports/jmespath/teacher.jsonl": {
+      "loaded": 12,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 12
+    },
+    "whole-package-ports/semver/interactive.jsonl": {
+      "loaded": 6,
+      "materialized": 6,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 6
+    },
+    "whole-package-ports/semver/teacher.jsonl": {
+      "loaded": 6,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 6
     }
   }
 }

@@ -89,8 +89,8 @@ when every input qualifies. The ledger never starts training.
 
 ## Current receipt
 
-In the December 4 inventory, 122 manifests yielded 1,914 cells. The source
-counts include 319 native-reference, two native semantic-Apply, 398 native
+In the December 4 inventory, 132 manifests yielded 1,978 cells. The source
+counts include 331 native-reference, two native semantic-Apply, 398 native
 structural-query and 409 structural acquisition repository lineages.
 These categories can overlap. Tier3C satisfies the documented core checks.
 Expanded reports and specialist qualification receipts remain unscored,

@@ -25,11 +25,11 @@
   "target_languages": 50,
   "training_scope": {
     "collisions": [],
-    "policy_sha256": "50834ba4b6f1b50e5aa5d4b0329b119be6ba8ef3fbb02ade8d0a34e68430e14a",
-    "rows_checked": 35247,
-    "rows_with_pinned_repository_attribution": 35247,
+    "policy_sha256": "ef08b6db8bda201459894ae6fa54fe1290bca36fb401dea15bd05f21d7fcb531",
+    "rows_checked": 35441,
+    "rows_with_pinned_repository_attribution": 35441,
     "rows_without_declared_language_field": 314,
-    "selected_stage5_sources": 129,
+    "selected_stage5_sources": 147,
     "source_records": {
       "augeas-workloads/train.jsonl": {
         "rows": 11,
@@ -70,6 +70,14 @@
       "directed-native-ports/additional-train.jsonl": {
         "rows": 27,
         "sha256": "e84a7cf9c39240cc86f991579f93ae33aae14b132d079e69d8f1b63b750f9ee2"
+      },
+      "dotenv-workload/release/interactive.jsonl": {
+        "rows": 3,
+        "sha256": "8dca4e5ddbce6fd8356724013c2b9fc8b79288c46894f9158fd35883191d3c34"
+      },
+      "dotenv-workload/release/teacher.jsonl": {
+        "rows": 4,
+        "sha256": "82f13610cdfec5006b5372c324273a0c4a29b3b8975bd75886276ded9e36374e"
       },
       "ecma-conformance/ir-train.jsonl": {
         "rows": 5320,
@@ -271,9 +279,29 @@
         "rows": 5,
         "sha256": "d992e682c800b69060c01d3e9f755a3ef8d380ad8a257107bcfa6fabbde3cf43"
       },
+      "lm-mix-transfer/generator-windows-train.jsonl": {
+        "rows": 18,
+        "sha256": "c05734c07eeccd754c5c4b17c4ed831c901168cd5f35b2150d8eadde4ee6ecfc"
+      },
+      "lm-mix-transfer/train.jsonl": {
+        "rows": 11,
+        "sha256": "8796494bbd3fbc6cef0beee5c3ba0e176f358966eda2207ca16144cff7c32c83"
+      },
       "lm-pseudo-parsers-routes/train.jsonl": {
         "rows": 1,
         "sha256": "79d126d51c6bf1a1e307f2c7d9962cafe11d22ba51de7f9012c386d621f3bc3c"
+      },
+      "location-code-ports/bounded/teacher.jsonl": {
+        "rows": 20,
+        "sha256": "8eda9262acca6a96b60e1022bca9ed43e125d132282ffaa63758e8bbe29de784"
+      },
+      "location-code-ports/release/interactive.jsonl": {
+        "rows": 36,
+        "sha256": "873f843b83504f057c7f1811e88208ac9d45a9c1d8a7a040681915e7dac45a32"
+      },
+      "location-code-ports/release/teacher.jsonl": {
+        "rows": 42,
+        "sha256": "e09522e434e0c11d46e814a9c26013c1ff1a88ab1439ad8d674b4391e509ed19"
       },
       "lox-expression-interpreter/apply-train.jsonl": {
         "rows": 76,
@@ -463,6 +491,26 @@
         "rows": 82,
         "sha256": "9a618c458e0ed59577d16da434e6eee023e7fe39989f2f2696d99cbf08170270"
       },
+      "shared-vocabulary-date-release/encoder.jsonl": {
+        "rows": 2,
+        "sha256": "80548569a19aa7a1cd3d3e874738dd04cb0ac5ba97c02e50fca202dd116ee708"
+      },
+      "shared-vocabulary-date-release/executor.jsonl": {
+        "rows": 2,
+        "sha256": "f95b4035ec39936ba3f8a48698c0aa4c388ef982a542a2e4504f9242853b7f73"
+      },
+      "shared-vocabulary-multifile/contrast.jsonl": {
+        "rows": 4,
+        "sha256": "d34db35eca84997d08618eb694b37255dce46e523b03ffb2b43ed6352a820e05"
+      },
+      "shared-vocabulary-multifile/encoder.jsonl": {
+        "rows": 2,
+        "sha256": "ec0b524d324a59b0e61ba7deb3c9db10a8da64a4456d6e11e87fe5e4313895df"
+      },
+      "shared-vocabulary-multifile/executor.jsonl": {
+        "rows": 2,
+        "sha256": "d5ddc766d5013e92ede32c0296246f3e67a0f2f8ca80b2aa2427c8a61a88551e"
+      },
       "shell-from-sampled-csv-verified/train.jsonl": {
         "rows": 1,
         "sha256": "f1c14bf5bfdb2e323e9f046481c6b67f92a544bab207385dde5b3c4dac79f1a1"
@@ -546,6 +594,30 @@
       "weval-lua-apply/train.jsonl": {
         "rows": 12,
         "sha256": "bfc305baae9bb2f98f9cd27cf575cd644b5737a3b7197c1d2d6e28ca9d0eb49c"
+      },
+      "whole-package-ports/base58/interactive.jsonl": {
+        "rows": 6,
+        "sha256": "3f541e60cf8cf381da9171499da39e398c18c52a8a490e541c5f38a54ca3a240"
+      },
+      "whole-package-ports/base58/teacher.jsonl": {
+        "rows": 6,
+        "sha256": "eaa43df32ab14c0ac5f4dacdad93955cc63ca17ec4345a7d4547e0f7f613c066"
+      },
+      "whole-package-ports/jmespath/interactive.jsonl": {
+        "rows": 12,
+        "sha256": "de161c80c6be7eb71ebc186309cfdb11d8240b52589414d2cf7461c214d44e56"
+      },
+      "whole-package-ports/jmespath/teacher.jsonl": {
+        "rows": 12,
+        "sha256": "c64db924d776ec33cf859dcab1c99f5541221f043f9b9f2f162842cfd8ed7258"
+      },
+      "whole-package-ports/semver/interactive.jsonl": {
+        "rows": 6,
+        "sha256": "a9b23086424b5d23989e3f2d6b12e97a28da6317e419f694029569dd410b4539"
+      },
+      "whole-package-ports/semver/teacher.jsonl": {
+        "rows": 6,
+        "sha256": "0ce4ae63bedb9dd983b1abc6c3ec645e62e5668c36081648b2b4dae6127e7cf2"
       }
     }
   }
