@@ -17,6 +17,7 @@ from build import save, lines
 from tinker_multimodal.pseudo_runner import run
 from tinker_multimodal.pseudo_notation import pack, unpack
 from tinker_multimodal.transform_cli import invoke
+from tinker_multimodal.semantic_json import observation
 
 HERE = Path(__file__).parent.resolve()
 CACHE = ROOT/"runs/transform-sources"
@@ -196,7 +197,7 @@ def main():
                         native = official(root,entry,layout,fixture)
                         visible = raw[:size].hex()
                         observed = run("apply-one", ir=ir, args=[visible])
-                        if native != observed:
+                        if observation(json.dumps(native).encode()) != observation(json.dumps(observed).encode()):
                             raise ValueError("Compiled Kaitai and IR disagree")
                         cases.append({"hex":visible,"value":observed,"repo":repo,"commit":revision,
                                       "path":filename,"sha256":hashlib.sha256(raw).hexdigest()})
