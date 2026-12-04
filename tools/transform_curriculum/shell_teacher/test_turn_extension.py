@@ -11,6 +11,9 @@ def test_native_bash_argument_envelope_preserves_literal_script():
     script = "cat > /work/main <<'EOF'\nfirst\nsecond\nEOF\n"
     assert shell_action(json.dumps({"raw": script})) == {"shell": script}
     assert shell_action(json.dumps({"name": "bash", "arguments": {"raw": script}})) == {"shell": script}
+    assert shell_action(json.dumps({"raw": script}) + "}") == {"shell": script}
+    assert shell_action(json.dumps({"raw": script}) + ";echo second") is None
+    assert shell_action('{"raw":"incomplete') is None
     assert shell_action(json.dumps({"name": "other", "arguments": {"raw": script}})) is None
     assert shell_action(json.dumps({"raw": script, "unrecognized": 1})) is None
 

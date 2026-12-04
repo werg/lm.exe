@@ -44,8 +44,15 @@ def shell_action(content, *, paged=False):
             content = content.split("<tool_call>", 1)[1].removesuffix("</tool_call>").strip()
         if content.startswith("{"):
             try:
-                call = json.loads(content)
+                call, end = json.JSONDecoder().raw_decode(content)
+                suffix = content[end:].strip()
+                # Some TML renderings expose the arguments followed by the outer
+                # tool envelope's closing brace. Only accept that exact suffix.
+                if suffix and not (suffix == "}" and isinstance(call, dict) and set(call) == {"raw"}):
+                    return None
             except ValueError:
+                if content.lstrip("{").lstrip().startswith('"'):
+                    return None
                 call = None
             if isinstance(call, dict):
                 # Tool-native renderers can emit just the arguments of the sole Bash tool.
