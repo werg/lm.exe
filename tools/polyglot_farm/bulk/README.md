@@ -69,3 +69,7 @@ The guest-suite collector uses a separate pinned source project for each languag
 ```
 
 The observation JSONL records original paths and case locators, source hashes and exact verified values. The native receipt records per-case exclusions, binary hashes and wall times. These source-context receipts use the upstream archives to resolve imports and project resources. They provide native census evidence and are outside the self-contained Stage17 training shards. This panel has no lineage-disjoint held-out split.
+
+The completed run checked **102 of 110** upstream cases, covering **92 distinct source files** and **82 distinct exact observations**. Verified case counts were Dhall 25, Jsonnet 10, MiniZinc 17, Nickel 2, Nu 7, Raku 2, Rego 32 and WebAssembly 7. The WebAssembly suite adds a second native implementation and new cases for an already observed language. The seven other guests add separate language implementations. The eight rejected cases are preserved in the receipt, including expectation mismatches, Raku test failures or diagnostic output, and a Jsonnet process failure.
+
+[Native receipt](evidence/wave58/report.json) · [Verified observations](evidence/wave58/programs.jsonl) · [Upstream notices](evidence/wave58/)
