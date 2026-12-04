@@ -1,0 +1,62 @@
+{
+  "counts": {
+    "encoder": 1,
+    "executor": 6,
+    "interactive": 1,
+    "train": 1
+  },
+  "exports": {
+    "encoder": "9178939416a537530e9b9709e43d45aa50af87f31f8a1460e7ef8926bb7b9339",
+    "executor": "d845396a77c6d835b89fd87a9d03e48355b9b69953ece5b4b37a3a039d3726ed",
+    "interactive": "522d2369e282e16498394fb119d5cafb63a72e63fc13c4a70feb30e8103596e3",
+    "train": "8c9feaa619ae4ca232e3a90730a995c160537997642e6aa270940e19a09849af"
+  },
+  "failures": {},
+  "projects": {
+    "tomli-w": {
+      "artifact": {
+        "artifact_id": "sha256:14636965b3b6af9d4751f0a895806680c9a1d35846d8fc1d7f2d2781b2d8ac50",
+        "build_cmd": [],
+        "entry": "tomli_w/__init__.py.ir.json",
+        "kind": "runnable_repo",
+        "language": "lm.pseudo/1",
+        "run_interface": {
+          "exports": [
+            "commonjs"
+          ],
+          "kind": "pseudo_apply"
+        },
+        "tree_sha256": "eef4cd2b04a64dc4141b930ea01e7948deed7de37b5f1a1659bf117b906ec4d8"
+      },
+      "authored_source_sha256": {
+        "tests/test_style.py": "de35d23798636956fe627f4b7e2f3c6ad578db976e988489f6373f44f42e669a",
+        "tests/test_types.py": "3d46f9d0849d0c38f73de63c754b96901316a2dd59b47a5988c6915f7c7ee27a",
+        "tests/test_write_file.py": "5bc86ac3aa269befc2c71a429897f357a560e6c139d927a8bb4918f65023a10e"
+      },
+      "cases": 16,
+      "concealed_cases": 10,
+      "filesystem_cases": [
+        "test_dump"
+      ],
+      "module_omission_rejected": [
+        "tomli_w/__init__.py",
+        "tomli_w/_writer.py"
+      ],
+      "modules": {
+        "__init__.py": "c3cdef9f865651a478788c5258258e5643d8f2a18943ebae5699c8b5dce69245",
+        "_writer.py": "9ffe972f0c70ca65c7c5e2695163fed5ff71d04c45ec4170fa64ffb21ce61a0b"
+      },
+      "native_calls": 19,
+      "native_errors": 0,
+      "no_op_writer_rejected_with_identical_return": true,
+      "pin": {
+        "license": "MIT",
+        "license_path": "LICENSE",
+        "notice_sha256": "b80816b0d530b8accb4c2211783790984a6e3b61922c2b5ee92f3372ab2742fe",
+        "repository": "https://github.com/hukkin/tomli-w",
+        "revision": "19099125f32e7c491603e393263754262b356956"
+      },
+      "public_cases": 6
+    }
+  }
+}

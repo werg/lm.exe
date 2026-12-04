@@ -25,12 +25,30 @@ from tinker_multimodal.round1_mastery import wire
 from tinker_multimodal.transform_cli import VerificationError, invoke
 
 
-SPEC = {"revision": "93f5930e668c0d1ddf4597e38dd0dea4e2665e7a", "repo": "pytest-dev/iniconfig"}
-ENTRY = "src/iniconfig/__init__.py"
 BASE = ROOT / "runs/stage17-native-non-js"
+INI = {
+    "name": "iniconfig", "revision": "93f5930e668c0d1ddf4597e38dd0dea4e2665e7a", "repo": "pytest-dev/iniconfig",
+    "directory": "src/iniconfig", "modules": EXPECTED,
+    "oracle": HERE / "oracle.py", "fixtures": ("testing/test_iniconfig.py", "example.ini"),
+    "lower": lower, "harvest": lambda _source, authored: cases(*authored.values()),
+    "public": {"readme-example", "tokenize-authored", "pypirc-multiline",
+               "test_iniconig_section_duplicate_fails", "lookup-default", "comment-characters"},
+    "effect": "ordered_ini_parsing_and_native_disk_reads",
+    "prompt": (
+        "Translate the iniconfig runtime package into executable lm.pseudo/1, using the supplied CommonJS ABI. "
+        "Keep original file paths as logical module IDs and append .ir.json for target files. Preserve the license. "
+        "Adapt the upstream IniConfig interface at the JSON boundary. "
+        "load(path, data=null) returns sections in source order as "
+        "[{name, line, items:[{name, value, line}]}]. Section and item lines are one-based. "
+        "If data is null or omitted, load reads a UTF-8 file from the working directory via fs.readFileSync. "
+        "lookup(path, data, section, name, fallback=null) implements IniConfig.get without a conversion callback. "
+        "tokenize(path, text) returns [lineno, section, name, value] tuples as arrays with zero-based lines. "
+        "iscommentline(line) returns an upstream comment check. Keep ParseError names and messages."
+    ),
+}
 
 
-def native(source, fixture):
+def native(source, fixture, oracle):
     with tempfile.TemporaryDirectory() as work:
         world = Path(work)
         for file in fixture.get("files", []):
@@ -38,7 +56,7 @@ def native(source, fixture):
             path.write_text(file["text"], encoding="utf-8")
             path.chmod(0o644)
         mounts = ["--ro-bind", "/usr", "/usr", "--ro-bind", "/lib", "/lib", "--ro-bind", "/lib64", "/lib64",
-                  "--ro-bind", str(source), "/source", "--ro-bind", str(HERE / "oracle.py"), "/oracle.py",
+                  "--ro-bind", str(source), "/source", "--ro-bind", str(oracle), "/oracle.py",
                   "--bind", str(world), "/world", "--tmpfs", "/tmp", "--dev", "/dev"]
         status, stdout, stderr, _ = invoke(mounts, ["/usr/bin/python3", "-I", "-B", "/oracle.py"], cwd="/world",
                                           stdin=wire({"calls": fixture["calls"]}).encode())
@@ -47,29 +65,31 @@ def native(source, fixture):
         return {"calls": json.loads(stdout), "world": snapshot(world), "root_mode": stat.S_IMODE(world.stat().st_mode)}
 
 
-def verify(repo, out):
-    sources = {"src/iniconfig/" + name: pinned(repo, SPEC, "src/iniconfig/" + name).decode() for name in EXPECTED}
-    fixture_paths = ("testing/test_iniconfig.py", "example.ini")
-    authored = {path: pinned(repo, SPEC, path).decode() for path in fixture_paths}
-    revision = SPEC["revision"]
-    notice = pinned(repo, SPEC, "LICENSE")
-    pin = {"repository": "https://github.com/" + SPEC["repo"], "revision": revision, "license": "MIT",
+def verify(repo, out, spec):
+    name = spec["name"]
+    entry = spec["directory"] + "/__init__.py"
+    paths = [spec["directory"] + "/" + file for file in spec["modules"]]
+    sources = {path: pinned(repo, spec, path).decode() for path in paths}
+    authored = {path: pinned(repo, spec, path).decode() for path in spec["fixtures"]}
+    revision = spec["revision"]
+    notice = pinned(repo, spec, "LICENSE")
+    pin = {"repository": "https://github.com/" + spec["repo"], "revision": revision, "license": "MIT",
            "notice_sha256": sha(notice), "license_path": "LICENSE"}
-    modules = lower(sources)
+    modules = spec["lower"](sources)
     verified, failures, traces = [], {}, {}
     with tempfile.TemporaryDirectory() as work:
         source = Path(work)
-        for path, text in sources.items():
+        for path, text in {**sources, **authored}.items():
             dest = source / path
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_text(text, encoding="utf-8")
-        for fixture, provenance, predicate in cases(*authored.values()):
+        for fixture, provenance, predicate in spec["harvest"](source, authored):
             ident = fixture["id"]
             try:
-                first = native(source, fixture)
-                second = native(source, fixture)
+                first = native(source, fixture, spec["oracle"])
+                second = native(source, fixture, spec["oracle"])
                 trace = []
-                translated, _ = execute("pseudo", modules, ENTRY, fixture, trace=trace)
+                translated, _ = execute("pseudo", modules, entry, fixture, trace=trace)
                 if not predicate(first) or not matches(first, second) or not matches(first, translated):
                     raise ValueError(f"{first} != {translated}")
                 verified.append({"fixture": fixture, "observable": first, "upstream_fixture": provenance})
@@ -80,37 +100,34 @@ def verify(repo, out):
 
     def rejected(candidate, case):
         try:
-            actual, _ = execute("pseudo", candidate, ENTRY, case["fixture"])
+            actual, _ = execute("pseudo", candidate, entry, case["fixture"])
             return not matches(case["observable"], actual)
         except VerificationError as error:
             return "unknown module" in str(error)
 
-    disk = next(case for case in verified if case["fixture"]["id"] == "readme-example")
+    disk = next(case for case in verified if case["observable"]["world"])
     omitted = [path for path in modules if rejected({p: ir for p, ir in modules.items() if p != path}, disk)]
     if len(omitted) != len(modules):
         raise ValueError("the module omission probe unexpectedly succeeded")
-    public_ids = {"readme-example", "tokenize-authored", "pypirc-multiline", "test_iniconig_section_duplicate_fails",
-                  "lookup-default", "comment-characters"}
+    no_write_rejected = None
+    if "no_write_candidate" in spec:
+        candidate = spec["no_write_candidate"](modules)
+        result, _ = execute("pseudo", candidate, entry, disk["fixture"])
+        no_write_rejected = (result["calls"] == disk["observable"]["calls"] and
+                             not result["world"] and not matches(disk["observable"], result))
+        if not no_write_rejected:
+            raise ValueError("a no-op writer escaped the filesystem verifier")
+    public_ids = spec["public"]
     public = [case for case in verified if case["fixture"]["id"] in public_ids]
     hidden = [case for case in verified if case["fixture"]["id"] not in public_ids]
     row = {
-        "id": "python-package-to-ir/iniconfig", "schema": "repo-transform-cli/v1", "track": "whole_package_to_ir",
-        "source_language": "python", "language": "lm.pseudo/1", "split": "train", "source_entry": ENTRY,
+        "id": "python-package-to-ir/" + name, "schema": "repo-transform-cli/v1", "track": "whole_package_to_ir",
+        "source_language": "python", "language": "lm.pseudo/1", "split": "train", "source_entry": entry,
         "source_files": list(sources), "oss_repo": pin["repository"], "oss_commit": revision, "oss_license": "MIT",
-        "provenance": {"iniconfig": pin},
-        "prompt": (
-            "Translate the iniconfig runtime package into executable lm.pseudo/1, using the supplied CommonJS ABI. "
-            "Keep original file paths as logical module IDs and append .ir.json for target files. Preserve the license. "
-            "Adapt the upstream IniConfig interface at the JSON boundary. "
-            "load(path, data=null) returns sections in source order as "
-            "[{name, line, items:[{name, value, line}]}]. Section and item lines are one-based. "
-            "If data is null or omitted, load reads a UTF-8 file from the working directory via fs.readFileSync. "
-            "lookup(path, data, section, name, fallback=null) implements IniConfig.get without a conversion callback. "
-            "tokenize(path, text) returns [lineno, section, name, value] tuples as arrays with zero-based lines. "
-            "iscommentline(line) returns an upstream comment check. Keep ParseError names and messages."
-        ),
+        "provenance": {name: pin},
+        "prompt": spec["prompt"],
         "verifier": {"kind": "repo_transform_cli", "workspace_files": {**sources, "LICENSE": notice.decode()},
-                     "target_contract": {"language": "lm.pseudo/1", "entry": ENTRY + ".ir.json", "build_cmd": [],
+                     "target_contract": {"language": "lm.pseudo/1", "entry": entry + ".ir.json", "build_cmd": [],
                                          "run_interface": {"kind": "pseudo_apply", "exports": ["commonjs"]}},
                      "public_cases": public, "private_cases": hidden},
     }
@@ -140,20 +157,22 @@ def verify(repo, out):
         save(out / (kind + ".jsonl"), raw)
         exports[kind] = sha(raw.encode())
     save(out / "train-notices" / pin["notice_sha256"], notice.decode())
-    project = {"artifact": artifact, "pin": pin, "modules": EXPECTED,
+    project = {"artifact": artifact, "pin": pin, "modules": spec["modules"],
                "authored_source_sha256": {path: sha(text.encode()) for path, text in authored.items()},
                "cases": len(verified), "public_cases": len(public), "concealed_cases": len(hidden),
                "native_calls": sum(len(case["fixture"]["calls"]) for case in verified),
                "native_errors": sum("error" in step for case in verified for step in case["observable"]["calls"]),
                "filesystem_cases": [case["fixture"]["id"] for case in verified if case["observable"]["world"]],
                "module_omission_rejected": omitted}
+    if no_write_rejected is not None:
+        project["no_op_writer_rejected_with_identical_return"] = no_write_rejected
     report = {"exports": exports, "counts": {kind: len(data) for kind, data in rows.items()},
-              "projects": {"iniconfig": project}, "failures": failures}
+              "projects": {name: project}, "failures": failures}
     save(out / "report.json", json.dumps(report, indent=2, sort_keys=True) + "\n")
     fragment = registry(out, pin)
     inventory = fragment["inventory"][0]
-    inventory.update(id="native-iniconfig-multifile-pseudo", effect="ordered_ini_parsing_and_native_disk_reads",
-                     workload="python_iniconfig_lowering_and_apply")
+    inventory.update(id=f"native-{name}-multifile-pseudo", effect=spec["effect"],
+                     workload=f"python_{name}_lowering_and_apply")
     for item in fragment["auxiliary_sources"]:
         item["inventory"] = inventory["id"]
     save(out / "registry-entries.json", json.dumps(fragment, indent=2) + "\n")
@@ -167,7 +186,7 @@ def main():
     parser.add_argument("--upstream", type=Path, default=BASE / "upstream/iniconfig")
     args = parser.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
-    return verify(args.upstream, args.out)
+    return verify(args.upstream, args.out, INI)
 
 
 if __name__ == "__main__":
