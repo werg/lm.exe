@@ -330,7 +330,7 @@ def check_and_publish(spec):
         for i, original in enumerate(env.messages):
             message = dict(original)
             if message["role"] == "assistant":
-                message["train"] = not (failure_prefix <= i < repair_start)
+                message["trainable"] = not (failure_prefix <= i < repair_start)
             elif message["role"] == "tool":
                 feedback = json.loads(message["content"])
                 if "run_seconds" in feedback:
