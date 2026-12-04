@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 from record import episode, save
+from source_traversal import plan_next, traversal_feedback
 from tinker_multimodal import repo_snapshot
 from tinker_multimodal.large_repo_env import format_tool_call
 from tinker_multimodal.repo_artifact import checkout, publish
@@ -119,12 +120,25 @@ def record_page(session, state, current, request):
     if not state.get("paged_writing_context"):
         raise ValueError("PAGE is only available in paged writing mode")
     row = json.loads((session / "row.private.json").read_bytes())
+    traversal = None
+    if request == {"tool": "next"}:
+        request, traversal = plan_next(session, state, row["source_entry"])
+        if request is None:
+            return traversal_feedback({"ok": True, "done": True}, traversal)
     with episode(row, session) as env:
         page = navigation_call(env, request)
     event = {"kind": "page", "before": current, "after": current, "request": request, "page": page}
+    if traversal is not None:
+        event["traversal"] = traversal
     state["events"].append(event)
     save(session / "state.json", state)
-    return page
+    return next_page_feedback(event) if traversal is not None else page
+
+
+def next_page_feedback(event):
+    if event["kind"] != "page" or "traversal" not in event:
+        raise ValueError("recorded navigation differs from the NEXT command")
+    return traversal_feedback({**event["page"], "request": event["request"]}, event["traversal"])
 
 
 def is_source_page(event):
