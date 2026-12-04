@@ -18,7 +18,11 @@ import pexpect
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "training"))
-from tinker_multilang.interaction_surface import frozen_paths, index_lineage, lineage
+from tinker_multilang.interaction_surface import (
+    frozen_paths,
+    index_lineage,
+    lineage,
+)
 from tinker_multilang.reactive import verified_messages
 
 
@@ -209,80 +213,103 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--frozen-runs", type=Path, default=Path("runs"))
+    parser.add_argument(
+        "--retry-failed",
+        action="store_true",
+        help="Reattempt previously logged task failures",
+    )
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     frozen = index_lineage(frozen_paths(args.frozen_runs))
     for line in args.catalog.read_text().splitlines():
-        spec = json.loads(line)
-        if {("repo", spec["repo"].lower()), ("commit", spec["commit"])} & frozen:
-            raise ValueError("repository overlaps frozen evaluations")
-        repo = (args.sources / spec["repo"].split("/")[-1]).resolve()
-        head = subprocess.check_output(
-            ["git", "-C", repo, "rev-parse", "HEAD"], text=True
-        ).strip()
-        if head != spec["commit"] or subprocess.call(
-            ["git", "-C", repo, "diff", "--quiet", head]
-        ):
-            raise ValueError("checkout does not match pinned tree")
-        target = args.out / (spec["split"] + ".jsonl")
-        opposite = args.out / (
-            "train.jsonl" if spec["split"] == "eval" else "eval.jsonl"
-        )
-        excluded = frozen | (index_lineage([opposite]) if opposite.exists() else set())
-        output = [json.loads(s) for s in target.open()] if target.exists() else []
-        ids = {r["id"] for r in output}
-        done = sum(
-            r["track"] == spec["track"] and r["metadata"]["oss_repo"] == spec["repo"]
-            for r in output
-        )
-        errors = args.out / "errors.jsonl"
-        if errors.exists():
-            ids.update(
-                json.loads(s)["id"]
-                for s in errors.open()
-                if '"id"' in s and "id" in json.loads(s)
-            )
-        paths = sorted(repo.rglob(spec["glob"]))
-        random.Random(52).shuffle(paths)
-        jobs = []
-        for p in paths:
-            rel = p.relative_to(repo).as_posix()
-            if (
-                p.is_symlink()
-                or not p.is_file()
-                or p.stat().st_size > 6500
-                or re.search(r"(^|/)(test(s|data)?|examples?|samples?)/", rel, re.I)
+        try:
+            spec = json.loads(line)
+            if {("repo", spec["repo"].lower()), ("commit", spec["commit"])} & frozen:
+                raise ValueError("repository overlaps frozen evaluations")
+            repo = (args.sources / spec["repo"].split("/")[-1]).resolve()
+            head = subprocess.check_output(
+                ["git", "-C", repo, "rev-parse", "HEAD"], text=True
+            ).strip()
+            if head != spec["commit"] or subprocess.call(
+                ["git", "-C", repo, "diff", "--quiet", head]
             ):
+                raise ValueError("checkout does not match pinned tree")
+            target = args.out / (spec["split"] + ".jsonl")
+            opposite = args.out / (
+                "train.jsonl" if spec["split"] == "eval" else "eval.jsonl"
+            )
+            excluded = frozen | (
+                index_lineage([opposite]) if opposite.exists() else set()
+            )
+            ids = set()
+            done = 0
+            if target.exists():
+                with target.open() as existing:
+                    for record in map(json.loads, existing):
+                        ids.add(record["id"])
+                        if (
+                            record["track"] == spec["track"]
+                            and record["metadata"]["oss_repo"] == spec["repo"]
+                        ):
+                            done += 1
+                            excluded.update(
+                                k for k in lineage(record) if k[0] == "file"
+                            )
+            if done >= spec["limit"]:
                 continue
-            source = p.read_text(errors="replace")
-            if spec["track"] == "protobuf_descriptor":
-                if re.search(r"^\s*import\b", source, re.M) or not re.search(
-                    r"\b(message|enum)\s+\w+\s*\{", source
+            errors = args.out / "errors.jsonl"
+            if errors.exists() and not args.retry_failed:
+                ids.update(
+                    json.loads(s)["id"]
+                    for s in errors.open()
+                    if '"id"' in s and "id" in json.loads(s)
+                )
+            paths = sorted(repo.rglob(spec["glob"]))
+            random.Random(52).shuffle(paths)
+            jobs = []
+            for p in paths:
+                rel = p.relative_to(repo).as_posix()
+                if (
+                    p.is_symlink()
+                    or not p.is_file()
+                    or p.stat().st_size > 6500
+                    or re.search(r"(^|/)(test(s|data)?|examples?|samples?)/", rel, re.I)
                 ):
                     continue
-            elif re.search(r"^\s*(o?r?source)\b|\$\(", source, re.M) or not re.search(
-                r'^\s*(bool|tristate|string|int)\s+"', source, re.M
-            ):
-                continue
-            digest = sha256(source.encode()).hexdigest()
-            uid = "w52-" + sha256((spec["commit"] + rel).encode()).hexdigest()[:20]
-            if uid not in ids and ("file", digest) not in excluded:
-                jobs.append((spec, repo, rel, uid))
-                excluded.add(("file", digest))
-        with ThreadPoolExecutor(args.workers) as pool, target.open(
-            "a"
-        ) as out, errors.open("a") as err:
-            for i in range(0, len(jobs), args.workers):
-                if done >= spec["limit"]:
-                    break
-                for row in pool.map(
-                    collect, jobs[i : i + min(args.workers, spec["limit"] - done)]
-                ):
-                    stream = err if "error" in row else out
-                    print(
-                        json.dumps(row, separators=(",", ":")), file=stream, flush=True
-                    )
-                    done += int("error" not in row)
+                source = p.read_text(errors="replace")
+                if spec["track"] == "protobuf_descriptor":
+                    if re.search(r"^\s*import\b", source, re.M) or not re.search(
+                        r"\b(message|enum)\s+\w+\s*\{", source
+                    ):
+                        continue
+                elif re.search(
+                    r"^\s*(o?r?source)\b|\$\(", source, re.M
+                ) or not re.search(r'^\s*(bool|tristate|string|int)\s+"', source, re.M):
+                    continue
+                digest = sha256(source.encode()).hexdigest()
+                uid = "w52-" + sha256((spec["commit"] + rel).encode()).hexdigest()[:20]
+                if uid not in ids and ("file", digest) not in excluded:
+                    jobs.append((spec, repo, rel, uid))
+                    excluded.add(("file", digest))
+            with ThreadPoolExecutor(args.workers) as pool, target.open(
+                "a"
+            ) as out, errors.open("a") as err:
+                for i in range(0, len(jobs), args.workers):
+                    if done >= spec["limit"]:
+                        break
+                    for row in pool.map(
+                        collect, jobs[i : i + min(args.workers, spec["limit"] - done)]
+                    ):
+                        stream = err if "error" in row else out
+                        print(
+                            json.dumps(row, separators=(",", ":")),
+                            file=stream,
+                            flush=True,
+                        )
+                        done += int("error" not in row)
+        except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+            with (args.out / "errors.jsonl").open("a") as out:
+                print(json.dumps({"input": line, "error": str(exc)}), file=out)
 
 
 if __name__ == "__main__":

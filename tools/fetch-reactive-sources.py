@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+from tempfile import TemporaryDirectory
 
 
 def main():
@@ -35,26 +36,29 @@ def main():
                     if resolved != commit:
                         raise ValueError("existing checkout has a different commit")
                     continue
-                target.mkdir()
-                subprocess.run(["git", "init", "-q", target], check=True)
-                subprocess.run(
-                    [
-                        "git",
-                        "-C",
-                        target,
-                        "fetch",
-                        "-q",
-                        "--depth=1",
-                        f"https://github.com/{repo}.git",
-                        commit,
-                    ],
-                    check=True,
-                    timeout=300,
-                )
-                subprocess.run(
-                    ["git", "-C", target, "checkout", "-q", "--detach", commit],
-                    check=True,
-                )
+                with TemporaryDirectory(dir=opt.out) as temp:
+                    checkout = Path(temp) / "checkout"
+                    checkout.mkdir()
+                    subprocess.run(["git", "init", "-q", checkout], check=True)
+                    subprocess.run(
+                        [
+                            "git",
+                            "-C",
+                            checkout,
+                            "fetch",
+                            "-q",
+                            "--depth=1",
+                            f"https://github.com/{repo}.git",
+                            commit,
+                        ],
+                        check=True,
+                        timeout=300,
+                    )
+                    subprocess.run(
+                        ["git", "-C", checkout, "checkout", "-q", "--detach", commit],
+                        check=True,
+                    )
+                    checkout.rename(target)
             except (OSError, ValueError, subprocess.SubprocessError) as exc:
                 failures.append({"repo": repo, "commit": commit, "error": str(exc)})
     for failure in failures:

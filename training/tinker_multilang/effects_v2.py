@@ -1445,6 +1445,7 @@ class DeterministicClockRngHost:
         initial_epoch_ms: int = 1_700_000_000_000,
         tick_ms: int = 0,
         rng_seed: str | int | bytes = "tinker-default-seed",
+        recorded_entropy_hex: str | None = None,
     ) -> None:
         if tick_ms < 0:
             raise ValueError("tick_ms must be >= 0")
@@ -1455,7 +1456,8 @@ class DeterministicClockRngHost:
         else:
             self._seed_bytes = str(rng_seed).encode("utf-8")
         self._block_counter = 0
-        self._rng_buf = bytearray()
+        self._recorded_entropy = recorded_entropy_hex is not None
+        self._rng_buf = bytearray.fromhex(recorded_entropy_hex or "")
         self._lock = threading.Lock()
         self.trace: list[dict[str, Any]] = []
 
@@ -1486,6 +1488,8 @@ class DeterministicClockRngHost:
             return result
 
     def _next_stream_bytes_locked(self, n: int) -> bytes:
+        if self._recorded_entropy and len(self._rng_buf) < n:
+            raise ValueError("native entropy recording exhausted")
         while len(self._rng_buf) < n:
             h = hashlib.shake_256()
             h.update(b"tinker-det-csprng-v2:")
@@ -1875,6 +1879,7 @@ class LoopbackTcpProxy:
         self._stop_event = threading.Event()
         self._lock = threading.Lock()
         self._conns: dict[str, tuple[socket.socket, str, int]] = {}
+        self._workers: dict[threading.Thread, socket.socket] = {}
         self._conn_seq = 0
 
         self.host = "127.0.0.1"
@@ -1914,6 +1919,14 @@ class LoopbackTcpProxy:
             self._server_sock = None
         if self._thread is not None and self._thread.is_alive():
             self._thread.join(timeout=2.0)
+        with self._lock:
+            workers = list(self._workers.items())
+        for worker, peer in workers:
+            try:
+                peer.shutdown(socket.SHUT_RDWR)
+            except OSError:
+                pass
+            worker.join(timeout=self.client_timeout_s + 0.1)
         self._thread = None
 
     close = stop
@@ -1926,10 +1939,12 @@ class LoopbackTcpProxy:
         self.stop()
 
     def _serve_loop(self) -> None:
-        assert self._server_sock is not None
+        listener = self._server_sock
+        if listener is None:
+            return
         while not self._stop_event.is_set():
             try:
-                conn, addr = self._server_sock.accept()
+                conn, addr = listener.accept()
             except socket.timeout:
                 continue
             except OSError:
@@ -1939,6 +1954,8 @@ class LoopbackTcpProxy:
                 args=(conn, addr),
                 daemon=True,
             )
+            with self._lock:
+                self._workers[worker] = conn
             worker.start()
 
     def _match_exchange(self, req: bytes, step_idx: int) -> tuple[bytes | None, bool]:
@@ -2027,6 +2044,9 @@ class LoopbackTcpProxy:
                 conn.close()
             except OSError:
                 pass
+
+            with self._lock:
+                self._workers.pop(threading.current_thread(), None)
 
     # ---- Direct host primitives: net.connect / net.write / net.read / net.close ----
 

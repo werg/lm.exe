@@ -3,3 +3,6 @@
 {"repo": "matrix-org/matrix-rust-sdk", "commit": "14cdca33b148d6a7d60a1defeed4263a3ebcca1c", "split": "train", "license": "Apache-2.0", "track": "sqlite_migration", "language": "sql", "glob": "crates/matrix-sdk-sqlite/migrations/event_cache_store/*.sql"}
 {"repo": "matrix-org/matrix-rust-sdk", "commit": "14cdca33b148d6a7d60a1defeed4263a3ebcca1c", "split": "train", "license": "Apache-2.0", "track": "sqlite_migration", "language": "sql", "glob": "crates/matrix-sdk-sqlite/migrations/media_store/*.sql"}
 {"repo": "matrix-org/matrix-rust-sdk", "commit": "14cdca33b148d6a7d60a1defeed4263a3ebcca1c", "split": "train", "license": "Apache-2.0", "track": "sqlite_migration", "language": "sql", "glob": "crates/matrix-sdk-sqlite/migrations/state_store/*.sql"}
+{"repo": "pinterest/pymemcache", "commit": "9ec688bcc75db99021e1b7349f9afcafd8857232", "split": "train", "license": "Apache-2.0", "track": "memcache_reads", "language": "python"}
+{"repo": "autotools-mirror/automake", "commit": "49d40961656504baeb22271cf8b3b17e4fc0ebdb", "split": "train", "license": "X11", "track": "install_file", "language": "bash"}
+{"repo": "ahawker/ulid", "commit": "06289583e9de4286b4d80b4ad000d137816502ca", "split": "train", "track": "ulid_native", "license": "Apache-2.0", "language": "python"}
