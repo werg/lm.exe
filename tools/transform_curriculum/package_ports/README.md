@@ -38,3 +38,27 @@ PYTHONPATH=training .venv-tinker/bin/python tools/transform_curriculum/package_p
 By default, each family writes its train and held shards, qualification
 receipt, and registry to its own directory below `runs/whole-package-ports`.
 Use `--family semver` or `--family base58` to qualify one family.
+
+## JMESPath
+
+The JMESPath tranche supplies complete source runtimes for the pinned
+JavaScript, Python, Go and Ruby implementations that pass all original
+consumer-held pages. Training uses the Apache-licensed compliance files
+vendored by the JavaScript project, including authored syntax and execution
+errors. Native semantic JSON comparison preserves the distinction between a
+valid null result and a query error. Every invocation also reads fixture files,
+preserves them, and writes a real status journal.
+
+All 15 original Botocore and AWS CLI pages are held outside the training
+shards. Their five exact query strings are excluded from compliance training.
+Each retained closure reproduces the four Botocore paginator aggregates.
+References open bounded lexer, parser, interpreter and function-runtime source
+pages before writing the independent peer package and adapter.
+
+```bash
+PYTHONPATH=training .venv-tinker/bin/python tools/transform_curriculum/package_ports/jmespath_ports.py
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONPATH=training .venv-tinker/bin/python tools/transform_curriculum/package_ports/preflight.py --family jmespath
+```
+
+The registry, compliance counts and witnesses, held cases, and exact upstream
+runtime and consumer notices are written under `runs/whole-package-ports/jmespath`.

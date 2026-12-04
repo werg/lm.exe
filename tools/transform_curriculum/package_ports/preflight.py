@@ -70,6 +70,6 @@ def preflight(root, families):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--out", type=Path, default=ROOT / "runs/whole-package-ports")
-    cli.add_argument("--family", choices=FAMILIES, action="append")
+    cli.add_argument("--family", choices=(*FAMILIES, "jmespath"), action="append")
     args = cli.parse_args()
     print(json.dumps(preflight(args.out, args.family or FAMILIES), indent=2, sort_keys=True))
