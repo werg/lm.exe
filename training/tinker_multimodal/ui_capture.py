@@ -49,7 +49,7 @@ from .ui_interaction_env import (
     format_tool_call,
     parse_tool_call,
 )
-from .visual_loop import _to_repo_rel_or_abs
+from .visual_tool_wire import _to_repo_rel_or_abs
 
 BROWSER_UI_SCHEMA = "lm-exe-browser-ui/v1"
 DESKTOP_UI_SCHEMA = "lm-exe-desktop-ui/v1"

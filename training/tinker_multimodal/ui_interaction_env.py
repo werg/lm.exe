@@ -64,7 +64,7 @@ import urllib.request
 import numpy as np
 from PIL import Image
 
-from .visual_loop import (
+from .visual_tool_wire import (
     TOOL_CALL_CLOSE,
     TOOL_CALL_OPEN,
     _to_repo_rel_or_abs,
