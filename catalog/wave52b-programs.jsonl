@@ -1,0 +1,3 @@
+{"repo": "buildroot/buildroot", "commit": "5a136f4b7b7fed03c703d277b3700fb44eb127e0", "license": "GPL-2.0-or-later", "track": "kconfig_oldconfig", "language": "kconfig", "split": "train", "limit": 555, "glob": "Config.in"}
+{"repo": "zephyrproject-rtos/zephyr", "commit": "ca9672ca1031709bc2c4bcee066e49f17d56c5a3", "license": "Apache-2.0", "track": "kconfig_oldconfig", "language": "kconfig", "split": "train", "limit": 350, "glob": "Kconfig"}
+{"repo": "apache/nuttx", "commit": "54cc8320b3d5197003d7c81722aaf271370f9467", "license": "Apache-2.0", "track": "kconfig_oldconfig", "language": "kconfig", "split": "eval", "limit": 100, "glob": "Kconfig"}
