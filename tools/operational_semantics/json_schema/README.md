@@ -43,3 +43,7 @@ PYTHONPATH="$PWD/training:/usr/lib/python3/dist-packages" .venv-tinker/bin/pytho
 ```
 
 The Apply phase reuses the saved unaided predictions only when every prompt digest and generation bound matches. The new arm interprets the compact text of the patched tree, without running it. The machine comparison runs the previous artifact, the sampled edit, and a hand-written guard.
+
+The first generated edit read keyword state outside the guard interface. A retry using that public checker error produced the observed 44-token guard. It tested the two modern dialect identifiers and passed 21/21 public cases. The assembled [compact instruction artifact](observed-direct-guard.ir.txt) is the text supplied to the downstream model. The downstream model matched 64/86 with the artifact and 73/86 unaided. Both arms supplied all 86 Booleans.
+
+Exact machine execution improved from 17/21 to 21/21 on the public differential and from 7/17 to 17/17 on the reused cross-draft panel. It preserved 86/86 on the original validity panel and 15/15 full consumer outcomes. The sampled guard and hand guard agreed on all three panels. The [direct IR receipt](direct-ir-observed.json) records the initial rejection, repaired artifact identity, machine controls, and downstream results.

@@ -260,10 +260,9 @@ def grade(args):
     from induce import load, scored
 
     out = args.out
-    public = load(out / "public.jsonl")
+    public = [{**row, "component_valid": row["valid"]} for row in load(out / "public.jsonl")]
     blind = load(args.data / "blind.private.jsonl")
     prior = load(args.data / "cross-draft.private.jsonl")
-    original_training = load(args.data / "train.private.jsonl")
     known_ids = {row["provenance"]["group"] for row in blind if row["provenance"].get("path") == "validation/tests/contains.json"}
     if set(PUBLIC_GROUPS) & known_ids:
         raise ValueError("public derivation reuses previous blind upstream groups")
@@ -273,17 +272,31 @@ def grade(args):
     base = compiled_source(BASE)
     candidate = json.loads((out / "artifact.json").read_text())
     identity = json.loads((out / "identity.json").read_text())
-    if digest(candidate) != identity["artifact_sha256"] or digest(public) != identity["public_witness_sha256"]:
+    if digest(candidate) != identity["artifact_sha256"] or digest(load(out / "public.jsonl")) != identity["public_witness_sha256"]:
         raise ValueError("artifact or public receipts changed after selection")
     reference = install(base, relation("!==", get("draft"), literal("draft7")))
-    sets = {"public_differential": public, "original_public": original_training,
+    sets = {"public_differential": public,
             "original_blind_reused": blind, "original_cross_draft_reused": prior}
 
     def run(pair):
         name, artifact = pair
-        ids, flags = apply(artifact, [r for panel in sets.values() for r in panel])
+        rows = [r for panel in sets.values() for r in panel]
+        receipt = out / f"{name}.machine.private.json"
+        identity = digest([artifact, rows])
+        if receipt.exists():
+            record = json.loads(receipt.read_text())
+            if record["inputs"] != identity:
+                raise ValueError(f"{name} machine input identity changed")
+            ids, flags = record["artifact"], record["values"]
+        else:
+            ids, flags = apply(artifact, rows)
+            receipt.write_text(dump({"inputs": identity, "artifact": ids, "values": flags}) + "\n")
         remaining = iter(flags)
-        results = {label: scored("full", rows, [next(remaining) for _ in rows]) for label, rows in sets.items()}
+        results = {
+            label: scored("full", [{"lab": "contains", **row} for row in rows],
+                          [next(remaining) for _ in rows])
+            for label, rows in sets.items()
+        }
         return name, {"artifact": ids, "scores": results}
 
     artifacts = {"old_instructor": base, "hand_guard": reference, "sampled_ir_guard": candidate}
@@ -303,11 +316,22 @@ def grade(args):
     result = {"identity": identity, "public_upstream_groups": list(PUBLIC_GROUPS), "matrix": matrix,
               "contamination": "Prior blind aggregates informed the repair topic. The previous 86-case and 17-case panels are reused regression checks. Their individual programs, inputs, and outcomes were withheld during encoding."}
     if (out / "compact_ir-predictions.private.jsonl").exists():
-        matched = {}
-        for mode in ("direct", "compact_ir"):
+        matched, correct = {}, {}
+        sample_paths = {"direct": args.data / "direct-apply.private.jsonl", "compact_ir": out / "neural.private.jsonl"}
+        for mode, samples_path in sample_paths.items():
             values = {row["id"]: row["value"] for row in load(out / f"{mode}-predictions.private.jsonl")}
-            matched[mode] = scored("full", blind, [values[row["id"]] for row in blind])
+            score = scored("full", blind, [values[row["id"]] for row in blind])
+            records = load(samples_path)
+            score["prompt_tokens"] = sum(row["prompt_tokens"] for row in records)
+            score["generated_tokens"] = sum(row.get("tokens", 0) for row in records)
+            matched[mode] = score
+            correct[mode] = {row["id"] for row in blind if values[row["id"]] is row["valid"]}
         result["neural_apply"] = matched
+        result["paired_neural"] = {
+            "both": len(correct["direct"] & correct["compact_ir"]),
+            "direct_only": len(correct["direct"] - correct["compact_ir"]),
+            "compact_ir_only": len(correct["compact_ir"] - correct["direct"]),
+        }
         result["neural_baseline_reused"] = True
     (out / "report.json").write_text(json.dumps(result, indent=2) + "\n")
     for mode, value in matrix.items():

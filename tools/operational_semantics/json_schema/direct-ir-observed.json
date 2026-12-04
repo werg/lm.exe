@@ -1,0 +1,431 @@
+{
+  "identity": {
+    "artifact": "9108184ec4596a0f0835ab0aced361abfc08194d8d7bf1c5085bc940ff9d00b7",
+    "artifact_sha256": "9108184ec4596a0f0835ab0aced361abfc08194d8d7bf1c5085bc940ff9d00b7",
+    "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+    "guard": "logical(\"||\",binary(\"===\",$draft,@\"2019-09\"),binary(\"===\",$draft,@\"2020-12\"))",
+    "initial_public_rejection": "guard accesses a value outside the dialect interface",
+    "mode": "validated shared IR text edit",
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "prompt": "c7d3c957988ae305aa8c49173e96fdccb163f7c88357420a61b4114f36225cbf",
+    "prompt_tokens": 1289,
+    "public": 21,
+    "public_witness_sha256": "d7dd8efb46a66054fe8210540256c2225c5e074a2bff59020c413ba97cdb30ea",
+    "tokens": 44
+  },
+  "public_upstream_groups": [
+    11,
+    15
+  ],
+  "matrix": {
+    "old_instructor": {
+      "artifact": "d598eb23996c87439143895016dcfff6bbe6bae80e108dcad8a0f6240b0caaef",
+      "scores": {
+        "public_differential": {
+          "scoped": [
+            17,
+            21
+          ],
+          "valid_boolean_outputs": 21,
+          "by_draft": {
+            "2019-09": [
+              7,
+              7
+            ],
+            "2020-12": [
+              7,
+              7
+            ],
+            "draft7": [
+              3,
+              7
+            ]
+          },
+          "by_lab": {
+            "contains": [
+              17,
+              21
+            ]
+          },
+          "whole_consumer": [
+            0,
+            0
+          ],
+          "consumer_scoped": [
+            0,
+            0
+          ]
+        },
+        "original_blind_reused": {
+          "scoped": [
+            86,
+            86
+          ],
+          "valid_boolean_outputs": 86,
+          "by_draft": {
+            "2019-09": [
+              36,
+              36
+            ],
+            "2020-12": [
+              26,
+              26
+            ],
+            "draft7": [
+              24,
+              24
+            ]
+          },
+          "by_lab": {
+            "contains": [
+              60,
+              60
+            ],
+            "dependentRequired": [
+              26,
+              26
+            ]
+          },
+          "whole_consumer": [
+            15,
+            15
+          ],
+          "consumer_scoped": [
+            15,
+            15
+          ]
+        },
+        "original_cross_draft_reused": {
+          "scoped": [
+            7,
+            17
+          ],
+          "valid_boolean_outputs": 17,
+          "by_draft": {
+            "draft7": [
+              7,
+              17
+            ]
+          },
+          "by_lab": {
+            "contains": [
+              7,
+              17
+            ]
+          },
+          "whole_consumer": [
+            0,
+            0
+          ],
+          "consumer_scoped": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "hand_guard": {
+      "artifact": "31c9295e8612ad1ccd266aa701560929a33c66b45319710df003b04b9391439e",
+      "scores": {
+        "public_differential": {
+          "scoped": [
+            21,
+            21
+          ],
+          "valid_boolean_outputs": 21,
+          "by_draft": {
+            "2019-09": [
+              7,
+              7
+            ],
+            "2020-12": [
+              7,
+              7
+            ],
+            "draft7": [
+              7,
+              7
+            ]
+          },
+          "by_lab": {
+            "contains": [
+              21,
+              21
+            ]
+          },
+          "whole_consumer": [
+            0,
+            0
+          ],
+          "consumer_scoped": [
+            0,
+            0
+          ]
+        },
+        "original_blind_reused": {
+          "scoped": [
+            86,
+            86
+          ],
+          "valid_boolean_outputs": 86,
+          "by_draft": {
+            "2019-09": [
+              36,
+              36
+            ],
+            "2020-12": [
+              26,
+              26
+            ],
+            "draft7": [
+              24,
+              24
+            ]
+          },
+          "by_lab": {
+            "contains": [
+              60,
+              60
+            ],
+            "dependentRequired": [
+              26,
+              26
+            ]
+          },
+          "whole_consumer": [
+            15,
+            15
+          ],
+          "consumer_scoped": [
+            15,
+            15
+          ]
+        },
+        "original_cross_draft_reused": {
+          "scoped": [
+            17,
+            17
+          ],
+          "valid_boolean_outputs": 17,
+          "by_draft": {
+            "draft7": [
+              17,
+              17
+            ]
+          },
+          "by_lab": {
+            "contains": [
+              17,
+              17
+            ]
+          },
+          "whole_consumer": [
+            0,
+            0
+          ],
+          "consumer_scoped": [
+            0,
+            0
+          ]
+        }
+      }
+    },
+    "sampled_ir_guard": {
+      "artifact": "9108184ec4596a0f0835ab0aced361abfc08194d8d7bf1c5085bc940ff9d00b7",
+      "scores": {
+        "public_differential": {
+          "scoped": [
+            21,
+            21
+          ],
+          "valid_boolean_outputs": 21,
+          "by_draft": {
+            "2019-09": [
+              7,
+              7
+            ],
+            "2020-12": [
+              7,
+              7
+            ],
+            "draft7": [
+              7,
+              7
+            ]
+          },
+          "by_lab": {
+            "contains": [
+              21,
+              21
+            ]
+          },
+          "whole_consumer": [
+            0,
+            0
+          ],
+          "consumer_scoped": [
+            0,
+            0
+          ]
+        },
+        "original_blind_reused": {
+          "scoped": [
+            86,
+            86
+          ],
+          "valid_boolean_outputs": 86,
+          "by_draft": {
+            "2019-09": [
+              36,
+              36
+            ],
+            "2020-12": [
+              26,
+              26
+            ],
+            "draft7": [
+              24,
+              24
+            ]
+          },
+          "by_lab": {
+            "contains": [
+              60,
+              60
+            ],
+            "dependentRequired": [
+              26,
+              26
+            ]
+          },
+          "whole_consumer": [
+            15,
+            15
+          ],
+          "consumer_scoped": [
+            15,
+            15
+          ]
+        },
+        "original_cross_draft_reused": {
+          "scoped": [
+            17,
+            17
+          ],
+          "valid_boolean_outputs": 17,
+          "by_draft": {
+            "draft7": [
+              17,
+              17
+            ]
+          },
+          "by_lab": {
+            "contains": [
+              17,
+              17
+            ]
+          },
+          "whole_consumer": [
+            0,
+            0
+          ],
+          "consumer_scoped": [
+            0,
+            0
+          ]
+        }
+      }
+    }
+  },
+  "contamination": "Prior blind aggregates informed the repair topic. The previous 86-case and 17-case panels are reused regression checks. Their individual programs, inputs, and outcomes were withheld during encoding.",
+  "neural_apply": {
+    "direct": {
+      "scoped": [
+        73,
+        86
+      ],
+      "valid_boolean_outputs": 86,
+      "by_draft": {
+        "2019-09": [
+          31,
+          36
+        ],
+        "2020-12": [
+          22,
+          26
+        ],
+        "draft7": [
+          20,
+          24
+        ]
+      },
+      "by_lab": {
+        "contains": [
+          49,
+          60
+        ],
+        "dependentRequired": [
+          24,
+          26
+        ]
+      },
+      "whole_consumer": [
+        12,
+        15
+      ],
+      "consumer_scoped": [
+        12,
+        15
+      ],
+      "prompt_tokens": 4716,
+      "generated_tokens": 208
+    },
+    "compact_ir": {
+      "scoped": [
+        64,
+        86
+      ],
+      "valid_boolean_outputs": 86,
+      "by_draft": {
+        "2019-09": [
+          29,
+          36
+        ],
+        "2020-12": [
+          18,
+          26
+        ],
+        "draft7": [
+          17,
+          24
+        ]
+      },
+      "by_lab": {
+        "contains": [
+          41,
+          60
+        ],
+        "dependentRequired": [
+          23,
+          26
+        ]
+      },
+      "whole_consumer": [
+        10,
+        15
+      ],
+      "consumer_scoped": [
+        9,
+        15
+      ],
+      "prompt_tokens": 36828,
+      "generated_tokens": 208
+    }
+  },
+  "paired_neural": {
+    "both": 62,
+    "direct_only": 11,
+    "compact_ir_only": 2
+  },
+  "neural_baseline_reused": true
+}
