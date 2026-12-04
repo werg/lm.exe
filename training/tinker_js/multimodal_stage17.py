@@ -233,6 +233,7 @@ def build_multimodal_sft_datums(
 
 _VERIFIER_ROUTES: dict[str, tuple[str, str]] = {
     "neural_package_apply": ("tinker_multimodal.downstream_package", "verify_downstream"),
+    "neural_filesystem_delta": ("tinker_multimodal.filesystem_apply", "verify_filesystem_delta"),
     "neural_interpreter_apply": ("tinker_multimodal.semantic_json", "verify_neural_apply"),
     "neural_guest_apply": ("tinker_multimodal.interpreter_apply", "verify_guest_apply"),
     # Wave 23B
