@@ -14,27 +14,9 @@ from build import ROOT, atomic
 from tinker_multimodal.large_repo_env import format_tool_call
 from tinker_multimodal.multi_env import create_interactive_env
 from tinker_multimodal.repo_source_pages import read_source, source_read_budget
+from tinker_js.visible_channel import visible_prefix
 from tinker_js.multimodal_stage17 import extract_tml_thinking_and_text
 from tinker_js.likelihood_opsd_rl import detect_repetition_loop, detect_token_repetition_loop
-
-
-def visible_prefix(renderer, effort):
-    # Derive the role/channel header from this installed renderer. The two
-    # completions must diverge exactly at the start of visible text.
-    from os.path import commonprefix
-    messages = [{"role":"user","content":"Translate."}]
-    before = renderer.build_generation_prompt(messages, effort=effort).to_ints()
-    candidates = []
-    for sentinel in ("hello", "zero"):
-        rendered, _ = renderer.build_supervised_example(messages + [{"role":"assistant","content":sentinel}], effort=effort)
-        tokens = rendered.to_ints()
-        if tokens[:len(before)] != before:
-            raise ValueError("renderer generation and supervised prefixes differ")
-        candidates.append(tokens[len(before):])
-    prefix = commonprefix(candidates)
-    if not prefix or renderer.tokenizer.decode(prefix) != "<|message_model|><|content_text|>":
-        raise ValueError("unsupported visible channel framing")
-    return prefix
 
 
 def generate(row, args, sampler, renderer, protocol):

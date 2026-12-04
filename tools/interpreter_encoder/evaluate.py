@@ -92,21 +92,25 @@ def training_rows(public):
             }
 
 
-def sample_jobs(gate, jobs, out, effort):
+def sample_jobs(gate, jobs, out, effort, *, visible_channel=False):
     import tinker
     from tinker import types
     from tinker_cookbook import model_info, renderers, tokenizer_utils
     from tinker_js.multimodal_stage17 import extract_tml_thinking_and_text
 
+    from tinker_js.visible_channel import visible_prefix
     model = gate["model"]
     renderer = renderers.get_renderer(model_info.get_recommended_renderer_name(model),
                                       tokenizer_utils.get_tokenizer(model))
+    prefix = visible_prefix(renderer, effort) if visible_channel else []
     sampler = tinker.ServiceClient().create_sampling_client(model_path=gate["checkpoint"]).result(timeout=60)
 
     def sample(job, prompt, max_tokens):
         messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]
         model_input = renderer.build_generation_prompt(messages, effort=effort)
-        record = {"job": job, "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
+        if prefix:
+            model_input = tinker.ModelInput.from_ints(model_input.to_ints() + prefix)
+        record = {"job": job, "visible_prefix":prefix, "prompt_sha256": hashlib.sha256(prompt.encode()).hexdigest(),
                   "max_tokens": max_tokens, "prompt_tokens": model_input.length}
         try:
             response = sampler.sample(
@@ -115,7 +119,7 @@ def sample_jobs(gate, jobs, out, effort):
                 ),
             ).result(timeout=180)
             sequence = response.sequences[0]
-            message, _ = renderer.parse_response(list(sequence.tokens))
+            message, _ = renderer.parse_response(prefix + list(sequence.tokens))
             _, visible = extract_tml_thinking_and_text(message)
             record.update(text=strip_fence(visible), tokens=len(sequence.tokens),
                           stop_reason=str(sequence.stop_reason))
