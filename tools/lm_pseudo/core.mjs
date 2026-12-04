@@ -125,8 +125,6 @@ function lower(node) {
     case 'ThrowStatement': return {op: 'throw', value: lower(node.argument)};
     case 'BlockStatement': return {op: 'block', body: node.body.map(lower)};
     case 'ForStatement':
-      // This subset uses var in for loops. Per-iteration lexical bindings are distinct.
-      if (node.init?.type === 'VariableDeclaration' && node.init.kind !== 'var') unsupported(node.init);
       return {op: 'for', init: node.init?.type === 'VariableDeclaration' ? lower(node.init) : {op: 'expression', value: lower(node.init)}, test: lower(node.test), update: lower(node.update), body: lower(node.body)};
     case 'ForInStatement':
     case 'ForOfStatement': {
@@ -483,15 +481,34 @@ function execute(node, env, state) {
       return;
     }
     case 'for':
-    case 'while':
-      execute(node.init, env, state);
-      while (!node.test || condition(node.test, env, state)) {
-        const result = execute(node.body, env, state);
+    case 'while': {
+      const init = node.init;
+      const lexical = init?.op === 'declare' && init.kind !== 'var';
+      let scope = lexical ? new Env(env) : env;
+      if (lexical) {
+        const bound = init.bindings.flatMap(({binding}) => names(binding));
+        for (const name of bound) scope.values.set(name, uninitialized);
+        if (init.kind === 'const') scope.constants = new Set(bound);
+      }
+      execute(init, scope, state);
+      // Initializer closures retain the first environment. Test, body and
+      // update closures retain the iteration in which they were created.
+      function nextIteration() {
+        if (!lexical || init.kind !== 'let') return;
+        const previous = scope;
+        scope = new Env(env);
+        scope.values = new Map(previous.values);
+      }
+      nextIteration();
+      while (!node.test || condition(node.test, scope, state)) {
+        const result = execute(node.body, scope, state);
         if (result?.op === 'break') return;
         if (result?.op === 'return') return result;
-        evaluate(node.update, env, state);
+        nextIteration();
+        evaluate(node.update, scope, state);
       }
       return;
+    }
     case 'try': {
       let result;
       let final;

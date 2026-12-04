@@ -13,6 +13,21 @@ test('unsupported syntax and missing modules fail explicitly',()=>{
   assert.throws(()=>instantiate({},'missing'),/unknown module missing/);
 });
 
+test('classic for loops preserve lexical bindings across initializer, body, continue and update', () => {
+  const lower = source => instantiate({entry: compile(source)}, 'entry').exports;
+  const captures = lower(`module.exports = () => {
+    const saved = [];
+    for (let i = 0, first = () => i; i < 3; i++) {
+      saved.push(first, () => i);
+      if (i === 1) continue;
+    }
+    return saved.map(fn => fn());
+  };`);
+  assert.deepEqual(captures(), [0, 0, 0, 1, 0, 2]);
+  assert.throws(lower('module.exports = () => { const i = 2; for (let i = i;;) return i; };'), ReferenceError);
+  assert.throws(lower('module.exports = () => { for (const i = 0; i < 1; i++) continue; };'), TypeError);
+});
+
 test('for-of preserves lexical capture, early iterator close and sparse array holes', () => {
   const lower = source => instantiate({entry: compile(source)}, 'entry').exports;
   const closures = lower('module.exports = function(xs) { const result = []; for (const x of xs) result.push(() => x); return result; }');
