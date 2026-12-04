@@ -1,5 +1,5 @@
 {
-  "policy_sha256": "e4afe8df038962121d7deb50dd99f7a8fcad91a09b47a7568025479ac8592098",
+  "policy_sha256": "e7482ac80ea0f8a8e5557f16b7149e3f28bdab1d6d84429c59ddc429a2fa673c",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
@@ -143,6 +143,23 @@
         }
       ],
       "likelihood_rl_sources": [
+        {
+          "path": "runs/shell-write-feedback-check/inkling-mawk-repair/train.jsonl",
+          "sha256": "930eced0f1234073c481b86c654d25e6bf7805fb7777915503a215033b25099d",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/shell-write-feedback-check/bounded-sol/train.jsonl",
+          "sha256": "934c5d4688e95114ce3c28d7bb770f310eef9a71db1c01da7449b4171f43907d",
+          "required": true,
+          "dedup_group": "shell-writing-view",
+          "dedup_fields": [
+            "task_id",
+            "artifact_id"
+          ],
+          "name": "stage5_transpile"
+        },
         {
           "path": "runs/shell-write-feedback-check/inkling-shell-repair/train.jsonl",
           "sha256": "e4ce706b97202d62b1c0e356da45661615a44577b42845b654c82cf9248bed28",
@@ -442,6 +459,12 @@
         }
       ],
       "likelihood_rl_sources": [
+        {
+          "path": "runs/operator-graduated/pseudo.jsonl",
+          "sha256": "9d06fbae7971c8ec5ff49a7bca00b7f72721dea102ff7ca269451a1117fe799d",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
         {
           "path": "runs/pathspec-ir/windowed/encoder.jsonl",
           "sha256": "4f3d01d5110966aeef39e4bdf45ca22e346d9176769ca241c8effaeadd870d00",
@@ -888,6 +911,30 @@
       ],
       "single_turn_sources": [
         {
+          "path": "runs/partial-native-coreutils/train.jsonl",
+          "sha256": "9d93395754bb24192339d397f2adeefea011161f61cd6fd42b2049ae018fcf8a",
+          "required": true,
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/partial-native-apply/train.jsonl",
+          "sha256": "0eb220a913b993e55c72847715696cdcb12767797518d07f58d2acf6bf0349cb",
+          "required": true,
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/faulty-apply-curriculum/apply-train.jsonl",
+          "sha256": "39a33e9142dd1f48815948b96850d7ba41a5039ea02f51ca42829f108024476a",
+          "required": true,
+          "dedup_group": "faulty-native-apply-curriculum",
+          "dedup_fields": [
+            "pair_id",
+            "artifact_role",
+            "apply_view"
+          ],
+          "name": "stage5_interpreter"
+        },
+        {
           "path": "runs/faulty-apply/apply-train.jsonl",
           "sha256": "55fa68f3f875354729cb1a3237090d9e74c5ec422975941689902b33386f7195",
           "required": true,
@@ -1166,6 +1213,12 @@
         {
           "path": "runs/futamura-supervision-verified/train.jsonl",
           "sha256": "d44006ed48bb6aa3ca08b351d86f0a23179cf9b67f8ccb3fedc256b4000ee8a8",
+          "required": true,
+          "name": "stage5_specialize"
+        },
+        {
+          "path": "runs/operator-graduated/m4.jsonl",
+          "sha256": "e5df5bc38e1f79cf8fc2cb7f983b808d495cf944814dd8664fad0d42fddb8638",
           "required": true,
           "name": "stage5_specialize"
         },

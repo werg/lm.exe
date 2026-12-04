@@ -1,9 +1,9 @@
 {
-  "bundle_id": "sha256:cc041700bb292d1df8bf5d82f385cdc7d7331a3e8dfa57b5ba2540a416b2ab4f",
+  "bundle_id": "sha256:a841caa54000da4b5b69ae17adc37483ff91654bfaf1719667144fa2ac69f565",
   "clean_restore": {
-    "files": 967,
-    "new_files": 967,
-    "notice_pins": 287,
+    "files": 981,
+    "new_files": 981,
+    "notice_pins": 294,
     "preserved_files": 0
   },
   "external_runtime_requirements_unavailable": {},
@@ -169,6 +169,12 @@
       "materialized": 0,
       "pool": "likelihood_rl_sources",
       "sampled_rows": 20
+    },
+    "faulty-apply-curriculum/apply-train.jsonl": {
+      "loaded": 36,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 36
     },
     "faulty-apply/apply-train.jsonl": {
       "loaded": 6,
@@ -668,11 +674,35 @@
       "pool": "likelihood_rl_sources",
       "sampled_rows": 2
     },
+    "operator-graduated/m4.jsonl": {
+      "loaded": 6,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 6
+    },
+    "operator-graduated/pseudo.jsonl": {
+      "loaded": 6,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 6
+    },
     "paged-apply-warmup/train.jsonl": {
       "loaded": 376,
       "materialized": 0,
       "pool": "likelihood_rl_sources",
       "sampled_rows": 160
+    },
+    "partial-native-apply/train.jsonl": {
+      "loaded": 18,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 18
+    },
+    "partial-native-coreutils/train.jsonl": {
+      "loaded": 12,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 12
     },
     "pathspec-ir/windowed/encoder.jsonl": {
       "loaded": 2,
@@ -804,7 +834,7 @@
       "loaded": 82,
       "materialized": 0,
       "pool": "likelihood_rl_sources",
-      "sampled_rows": 81
+      "sampled_rows": 79
     },
     "shared-vocabulary-control/executor.jsonl": {
       "loaded": 82,
@@ -872,6 +902,18 @@
       "pool": "likelihood_rl_sources",
       "sampled_rows": 1
     },
+    "shell-write-feedback-check/bounded-sol/train.jsonl": {
+      "loaded": 7,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 7
+    },
+    "shell-write-feedback-check/inkling-mawk-repair/train.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
+    },
     "shell-write-feedback-check/inkling-shell-repair/train.jsonl": {
       "loaded": 1,
       "materialized": 0,
@@ -882,7 +924,7 @@
       "loaded": 14,
       "materialized": 0,
       "pool": "likelihood_rl_sources",
-      "sampled_rows": 7
+      "sampled_rows": 0
     },
     "sql-logic-collection/train.jsonl": {
       "loaded": 228,

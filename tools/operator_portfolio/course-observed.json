@@ -910,12 +910,13 @@
       },
       "single_turn_sources": {
         "distinct_dedup_identities": {
+          "faulty-native-apply-curriculum": 36,
           "faulty-port-native-apply": 6,
           "test262-source-ir": 256
         },
-        "rows": 2357,
+        "rows": 2423,
         "seed": 17,
-        "selection_sha256": "a43cc61ee837e1161de8819489879cdb6424eb18b24a4ca8fab4b53f88ef0e5a",
+        "selection_sha256": "e42e4a59b86e25a43be9dc6ffa9ca24e9a71b551e1a47a5f5b36ab6ca2945c35",
         "source_composition": {
           "augeas-workloads/train.jsonl": {
             "complexity": {
@@ -1693,6 +1694,48 @@
               "inline": 91
             }
           },
+          "faulty-apply-curriculum/apply-train.jsonl": {
+            "complexity": {
+              "extra_large": 28,
+              "large": 8
+            },
+            "domain": {
+              "sampled_artifact_apply": 36
+            },
+            "family": {
+              "ThomasDickey/mawk-snapshots": 8,
+              "https://github.com/janl/mustache.js": 4,
+              "https://github.com/theskumar/python-dotenv": 24
+            },
+            "feature": {
+              "sampled_artifact_apply": 36
+            },
+            "form": {
+              "unknown": 36
+            },
+            "language": {
+              "c": 8,
+              "python": 24,
+              "ruby": 4
+            },
+            "operation": {
+              "unknown": 36
+            },
+            "pinned_repo": {
+              "janl/mustache.js": 4,
+              "mustache/mustache": 4,
+              "mustache/spec": 4,
+              "pallets/click": 24,
+              "theskumar/python-dotenv": 24,
+              "thomasdickey/mawk-snapshots": 8
+            },
+            "track": {
+              "sampled_artifact_apply": 36
+            },
+            "workspace_scale": {
+              "inline": 36
+            }
+          },
           "faulty-apply/apply-train.jsonl": {
             "complexity": {
               "extra_large": 2,
@@ -2273,6 +2316,71 @@
             },
             "workspace_scale": {
               "inline": 30
+            }
+          },
+          "partial-native-apply/train.jsonl": {
+            "complexity": {
+              "large": 18
+            },
+            "domain": {
+              "operational_observation": 18
+            },
+            "family": {
+              "https://github.com/git/git": 18
+            },
+            "feature": {
+              "operational_observation": 18
+            },
+            "form": {
+              "unknown": 18
+            },
+            "language": {
+              "c": 18
+            },
+            "operation": {
+              "unknown": 18
+            },
+            "pinned_repo": {
+              "git/git": 18
+            },
+            "track": {
+              "operational_observation": 18
+            },
+            "workspace_scale": {
+              "inline": 18
+            }
+          },
+          "partial-native-coreutils/train.jsonl": {
+            "complexity": {
+              "large": 8,
+              "medium": 4
+            },
+            "domain": {
+              "operational_observation": 12
+            },
+            "family": {
+              "https://github.com/coreutils/coreutils": 12
+            },
+            "feature": {
+              "operational_observation": 12
+            },
+            "form": {
+              "unknown": 12
+            },
+            "language": {
+              "c": 12
+            },
+            "operation": {
+              "unknown": 12
+            },
+            "pinned_repo": {
+              "coreutils/coreutils": 12
+            },
+            "track": {
+              "operational_observation": 12
+            },
+            "workspace_scale": {
+              "inline": 12
             }
           },
           "polyglot-breadth/cue/train.jsonl": {
@@ -3528,6 +3636,7 @@
           "ecma-conformance/ir-train.jsonl": 128,
           "ecma-conformance/train.jsonl": 128,
           "esolang-native-units/release/train-apply.jsonl": 91,
+          "faulty-apply-curriculum/apply-train.jsonl": 36,
           "faulty-apply/apply-train.jsonl": 6,
           "guest-encoder-campaign-batched/course-views/apply.jsonl": 86,
           "guest-encoder-campaign-registers/course-views/apply.jsonl": 8,
@@ -3538,6 +3647,8 @@
           "markup-semantics/train.jsonl": 128,
           "mustache-course/sampled-component/apply-train.jsonl": 12,
           "neural-ir-apply-pilot/course-train.jsonl": 30,
+          "partial-native-apply/train.jsonl": 18,
+          "partial-native-coreutils/train.jsonl": 12,
           "polyglot-breadth/cue/train.jsonl": 18,
           "polyglot-breadth/futhark/train.jsonl": 32,
           "polyglot-breadth/koka/train.jsonl": 5,
@@ -3715,9 +3826,9 @@
           "shared-vocabulary-encoder-artifact": 92,
           "shared-vocabulary-encoder-module-group": 2
         },
-        "rows": 411,
+        "rows": 417,
         "seed": 31,
-        "selection_sha256": "e491a5a4b3b146bf5c1a6543dbb9fb76bc18ada3cd0c4b80ea40ed8f5221658d",
+        "selection_sha256": "871524ebfc641031ccd578ac64e50929a8fe48ae5ebe4a292ad1f4901002787a",
         "source_composition": {
           "ir-cross-file-course/encoder.jsonl": {
             "complexity": {
@@ -4096,6 +4207,40 @@
             },
             "workspace_scale": {
               "inline": 1
+            }
+          },
+          "operator-graduated/pseudo.jsonl": {
+            "complexity": {
+              "large": 2,
+              "medium": 4
+            },
+            "domain": {
+              "operational_observation": 6
+            },
+            "family": {
+              "https://github.com/jprichardson/node-jsonfile": 6
+            },
+            "feature": {
+              "operational_observation": 6
+            },
+            "form": {
+              "unknown": 6
+            },
+            "language": {
+              "lm.pseudo/1": 6
+            },
+            "operation": {
+              "unknown": 6
+            },
+            "pinned_repo": {
+              "jprichardson/node-jsonfile": 6,
+              "ryanzim/universalify": 6
+            },
+            "track": {
+              "operational_observation": 6
+            },
+            "workspace_scale": {
+              "inline": 6
             }
           },
           "paged-apply-warmup/train.jsonl": {
@@ -5139,6 +5284,7 @@
           "multifile-window-teacher-fastq/train.jsonl": 4,
           "operational-model-handoff/is-plain-object-guards/encoder.jsonl": 1,
           "operational-model-handoff/is-plain-object-guards/executor.jsonl": 1,
+          "operator-graduated/pseudo.jsonl": 6,
           "paged-apply-warmup/train.jsonl": 160,
           "pathspec-ir/windowed/encoder.jsonl": 2,
           "pathspec-ir/windowed/executor.jsonl": 6,
@@ -6695,9 +6841,9 @@
     "specialize": {
       "likelihood_rl_sources": {
         "distinct_dedup_identities": {},
-        "rows": 210,
+        "rows": 216,
         "seed": 31,
-        "selection_sha256": "a162a8b1aae83faf49a6aee48c5b7d2cfa07710f3047de3b17b17cb31c104a72",
+        "selection_sha256": "0ad84afaacbba2046f072c256d7b6e4e35f7c99bf2d223d0e47c9c547645128f",
         "source_composition": {
           "fcl-pe-gen/train.jsonl": {
             "complexity": {
@@ -7177,6 +7323,38 @@
               "inline": 8
             }
           },
+          "operator-graduated/m4.jsonl": {
+            "complexity": {
+              "extra_large": 6
+            },
+            "domain": {
+              "operational_observation": 6
+            },
+            "family": {
+              "https://github.com/autotools-mirror/autoconf": 6
+            },
+            "feature": {
+              "operational_observation": 6
+            },
+            "form": {
+              "unknown": 6
+            },
+            "language": {
+              "sh": 6
+            },
+            "operation": {
+              "unknown": 6
+            },
+            "pinned_repo": {
+              "autotools-mirror/autoconf": 6
+            },
+            "track": {
+              "operational_observation": 6
+            },
+            "workspace_scale": {
+              "inline": 6
+            }
+          },
           "standalone-schema/train.jsonl": {
             "complexity": {
               "medium": 5,
@@ -7269,6 +7447,7 @@
           "lm-mix-transfer/generator-windows-train.jsonl": 18,
           "lm-mix-transfer/train.jsonl": 11,
           "mustache-course/f1/teacher.jsonl": 8,
+          "operator-graduated/m4.jsonl": 6,
           "standalone-schema/train.jsonl": 64
         }
       },
@@ -7966,9 +8145,9 @@
         "distinct_dedup_identities": {
           "shell-writing-view": 9
         },
-        "rows": 163,
+        "rows": 164,
         "seed": 31,
-        "selection_sha256": "8f6a56413a9555d8f747d819d34dd0248928ebc803f6c1adb2cb81ccb8600196",
+        "selection_sha256": "665b233d01806860bae1ca1651227aab6bf40f9eb637c2c1680085e37f61bae1",
         "source_composition": {
           "bulk-ports/curriculum/bounded-reference-train.jsonl": {
             "complexity": {
@@ -8652,40 +8831,7 @@
               "inline": 1
             }
           },
-          "shell-write-feedback-check/inkling-shell-repair/train.jsonl": {
-            "complexity": {
-              "extra_large": 1
-            },
-            "domain": {
-              "unknown": 1
-            },
-            "family": {
-              "Starcounter-Jack/JSON-Patch": 1
-            },
-            "feature": {
-              "verified_blind_ordinary_shell_repair_projection": 1
-            },
-            "form": {
-              "unknown": 1
-            },
-            "language": {
-              "go": 1
-            },
-            "operation": {
-              "unknown": 1
-            },
-            "pinned_repo": {
-              "evanphx/json-patch": 1,
-              "starcounter-jack/json-patch": 1
-            },
-            "track": {
-              "unknown": 1
-            },
-            "workspace_scale": {
-              "inline": 1
-            }
-          },
-          "shell-write-feedback-check/qualified-sol/train.jsonl": {
+          "shell-write-feedback-check/bounded-sol/train.jsonl": {
             "complexity": {
               "extra_large": 7
             },
@@ -8702,7 +8848,7 @@
               "tenderlove/hana": 1
             },
             "feature": {
-              "verified_shell_effect_projection": 7
+              "native_verified_shell_effect_reconstruction": 7
             },
             "form": {
               "unknown": 7
@@ -8735,6 +8881,71 @@
             },
             "workspace_scale": {
               "inline": 7
+            }
+          },
+          "shell-write-feedback-check/inkling-mawk-repair/train.jsonl": {
+            "complexity": {
+              "extra_large": 1
+            },
+            "domain": {
+              "unknown": 1
+            },
+            "family": {
+              "ThomasDickey/mawk-snapshots": 1
+            },
+            "feature": {
+              "verified_ordinary_shell_repair_projection": 1
+            },
+            "form": {
+              "unknown": 1
+            },
+            "language": {
+              "c": 1
+            },
+            "operation": {
+              "unknown": 1
+            },
+            "pinned_repo": {
+              "thomasdickey/mawk-snapshots": 1
+            },
+            "track": {
+              "unknown": 1
+            },
+            "workspace_scale": {
+              "inline": 1
+            }
+          },
+          "shell-write-feedback-check/inkling-shell-repair/train.jsonl": {
+            "complexity": {
+              "extra_large": 1
+            },
+            "domain": {
+              "unknown": 1
+            },
+            "family": {
+              "Starcounter-Jack/JSON-Patch": 1
+            },
+            "feature": {
+              "verified_blind_ordinary_shell_repair_projection": 1
+            },
+            "form": {
+              "unknown": 1
+            },
+            "language": {
+              "go": 1
+            },
+            "operation": {
+              "unknown": 1
+            },
+            "pinned_repo": {
+              "evanphx/json-patch": 1,
+              "starcounter-jack/json-patch": 1
+            },
+            "track": {
+              "unknown": 1
+            },
+            "workspace_scale": {
+              "inline": 1
             }
           },
           "sqlite-diffable-ports/release/teacher.jsonl": {
@@ -8912,8 +9123,9 @@
           "shell-paged-native-release/train.jsonl": 2,
           "shell-teacher-csv/train.jsonl": 1,
           "shell-write-feedback-check/blind-teacher/train.jsonl": 1,
+          "shell-write-feedback-check/bounded-sol/train.jsonl": 7,
+          "shell-write-feedback-check/inkling-mawk-repair/train.jsonl": 1,
           "shell-write-feedback-check/inkling-shell-repair/train.jsonl": 1,
-          "shell-write-feedback-check/qualified-sol/train.jsonl": 7,
           "sqlite-diffable-ports/release/teacher.jsonl": 2,
           "whole-package-ports/base58/teacher.jsonl": 6,
           "whole-package-ports/jmespath/teacher.jsonl": 12,
@@ -9907,14 +10119,20 @@
     }
   },
   "digest_verified_reuse": {
-    "commit": "cb9b27f",
+    "commit": "d0cba9c",
     "native_course_delta": [
-      "faulty-apply/apply-train.jsonl"
+      "faulty-apply-curriculum/apply-train.jsonl",
+      "operator-graduated/m4.jsonl",
+      "operator-graduated/pseudo.jsonl",
+      "partial-native-apply/train.jsonl",
+      "partial-native-coreutils/train.jsonl",
+      "shell-write-feedback-check/bounded-sol/train.jsonl",
+      "shell-write-feedback-check/inkling-mawk-repair/train.jsonl"
     ],
     "revalidated_sources": [],
-    "sources": 178
+    "sources": 179
   },
-  "distinct_upstream_repositories": 266,
+  "distinct_upstream_repositories": 267,
   "failures": [],
   "host_starter_boundary": {
     "distinct_substrates": 1,
@@ -9925,14 +10143,14 @@
     "protected_edit_files_absent": 86
   },
   "model_renderer": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
-  "policy_sha256": "e4afe8df038962121d7deb50dd99f7a8fcad91a09b47a7568025479ac8592098",
+  "policy_sha256": "e7482ac80ea0f8a8e5557f16b7149e3f28bdab1d6d84429c59ddc429a2fa673c",
   "rows_per_specialist": {
-    "interpreter": 23607,
-    "pseudo": 8529,
-    "specialize": 4585,
-    "transpile": 359
+    "interpreter": 23673,
+    "pseudo": 8535,
+    "specialize": 4591,
+    "transpile": 367
   },
-  "sampled_rows": 4517,
+  "sampled_rows": 4596,
   "scope": "Training data admission and local loader checks. Does not assess promotion or learning.",
   "sources": {
     "augeas-workloads/train.jsonl": {
@@ -10388,6 +10606,23 @@
         "cvc5/cvc5",
         "gavinhoward/bc",
         "nixos/nix"
+      ]
+    },
+    "faulty-apply-curriculum/apply-train.jsonl": {
+      "inventory": "faulty-native-apply-curriculum",
+      "maximum_rendered_tokens": 11094,
+      "pool": "single_turn_sources",
+      "rows": 36,
+      "sampled_rows": 36,
+      "sha256": "39a33e9142dd1f48815948b96850d7ba41a5039ea02f51ca42829f108024476a",
+      "specialist": "interpreter",
+      "upstream": [
+        "janl/mustache.js",
+        "mustache/mustache",
+        "mustache/spec",
+        "pallets/click",
+        "theskumar/python-dotenv",
+        "thomasdickey/mawk-snapshots"
       ]
     },
     "faulty-apply/apply-train.jsonl": {
@@ -11641,6 +11876,31 @@
         "sqlite/sqlite"
       ]
     },
+    "operator-graduated/m4.jsonl": {
+      "inventory": "graduated-m4-native-apply",
+      "maximum_rendered_tokens": 15104,
+      "pool": "likelihood_rl_sources",
+      "rows": 6,
+      "sampled_rows": 6,
+      "sha256": "e5df5bc38e1f79cf8fc2cb7f983b808d495cf944814dd8664fad0d42fddb8638",
+      "specialist": "specialize",
+      "upstream": [
+        "autotools-mirror/autoconf"
+      ]
+    },
+    "operator-graduated/pseudo.jsonl": {
+      "inventory": "graduated-pseudo-native-apply",
+      "maximum_rendered_tokens": 3154,
+      "pool": "likelihood_rl_sources",
+      "rows": 6,
+      "sampled_rows": 6,
+      "sha256": "9d06fbae7971c8ec5ff49a7bca00b7f72721dea102ff7ca269451a1117fe799d",
+      "specialist": "pseudo",
+      "upstream": [
+        "jprichardson/node-jsonfile",
+        "ryanzim/universalify"
+      ]
+    },
     "paged-apply-warmup/train.jsonl": {
       "inventory": "native-paged-apply-warmup",
       "maximum_privileged_tokens": 16243,
@@ -11654,6 +11914,30 @@
       "upstream": [
         "date-fns/date-fns",
         "remeda/remeda"
+      ]
+    },
+    "partial-native-apply/train.jsonl": {
+      "inventory": "partial-native-apply",
+      "maximum_rendered_tokens": 2864,
+      "pool": "single_turn_sources",
+      "rows": 18,
+      "sampled_rows": 18,
+      "sha256": "0eb220a913b993e55c72847715696cdcb12767797518d07f58d2acf6bf0349cb",
+      "specialist": "interpreter",
+      "upstream": [
+        "git/git"
+      ]
+    },
+    "partial-native-coreutils/train.jsonl": {
+      "inventory": "partial-native-coreutils",
+      "maximum_rendered_tokens": 963,
+      "pool": "single_turn_sources",
+      "rows": 12,
+      "sampled_rows": 12,
+      "sha256": "9d93395754bb24192339d397f2adeefea011161f61cd6fd42b2049ae018fcf8a",
+      "specialist": "interpreter",
+      "upstream": [
+        "coreutils/coreutils"
       ]
     },
     "pathspec-ir/windowed/encoder.jsonl": {
@@ -12282,6 +12566,44 @@
         "starcounter-jack/json-patch"
       ]
     },
+    "shell-write-feedback-check/bounded-sol/train.jsonl": {
+      "inventory": "verified-sol-bounded-shell-ports",
+      "maximum_privileged_tokens": 29948,
+      "maximum_rendered_tokens": 29857,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 34,
+      "rows": 7,
+      "sampled_rows": 7,
+      "sha256": "934c5d4688e95114ce3c28d7bb770f310eef9a71db1c01da7449b4171f43907d",
+      "specialist": "transpile",
+      "upstream": [
+        "burntsushi/toml",
+        "evanphx/json-patch",
+        "hukkin/tomli",
+        "janl/mustache.js",
+        "madler/zlib",
+        "mustache/mustache",
+        "mustache/spec",
+        "noahmorrison/chevron",
+        "tenderlove/hana",
+        "thomasdickey/mawk-snapshots",
+        "twitter/hogan.js"
+      ]
+    },
+    "shell-write-feedback-check/inkling-mawk-repair/train.jsonl": {
+      "inventory": "inkling-mawk-shell-repair",
+      "maximum_privileged_tokens": 11944,
+      "maximum_rendered_tokens": 11826,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 3,
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "930eced0f1234073c481b86c654d25e6bf7805fb7777915503a215033b25099d",
+      "specialist": "transpile",
+      "upstream": [
+        "thomasdickey/mawk-snapshots"
+      ]
+    },
     "shell-write-feedback-check/inkling-shell-repair/train.jsonl": {
       "inventory": "inkling-shell-repair",
       "maximum_privileged_tokens": 24453,
@@ -12304,7 +12626,7 @@
       "pool": "likelihood_rl_sources",
       "privileged_likelihood_turns": 28,
       "rows": 14,
-      "sampled_rows": 7,
+      "sampled_rows": 0,
       "sha256": "435dd2332bc2486c2ed165b7621a0b42bf7a44b9e5aaa7f9cfb51d8c5941567b",
       "specialist": "transpile",
       "upstream": [
@@ -12783,5 +13105,5 @@
       ]
     }
   },
-  "total_rows": 37080
+  "total_rows": 37166
 }

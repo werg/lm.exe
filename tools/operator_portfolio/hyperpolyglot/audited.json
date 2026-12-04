@@ -9,14 +9,24 @@
     "sealed": 2
   },
   "project_holdout": {
+    "execution_pair_development": [
+      "dpranke/pyjson5",
+      "myint/docformatter",
+      "myint/untokenize",
+      "pycqa/docformatter"
+    ],
     "shared_vocabulary_dependencies": 1,
     "shared_vocabulary_manifest_sha256": "125cb34fdb0cd5efc59ff8af7bd6db05050ffc84aa17754feb2148b0be191d4b",
     "shared_vocabulary_roots": 19,
     "whole_package_development": [
       "ramda/ramda"
+    ],
+    "writing_development": [
+      "syntax-tree/unist-util-position",
+      "wooorm/unist-util-position"
     ]
   },
-  "project_registry_sha256": "64a28ba18aee9c8918d7cfeeb26d1096ed6e78687dffa901d6dd1c93c198a31e",
+  "project_registry_sha256": "8ec20efb1d7cb2daf272cf3038aee0135b9cf5246c877c61e622d28a0d64b0f9",
   "prospectively_reserved_families_with_no_attributed_course_overlap": 5,
   "public_native_witness_programs": 7,
   "registry_sha256": "905729eca96cd9b1b5be75b1037c93338f12097213b3e6dced6183b21e4a12a4",
@@ -25,11 +35,11 @@
   "target_languages": 50,
   "training_scope": {
     "collisions": [],
-    "policy_sha256": "e4afe8df038962121d7deb50dd99f7a8fcad91a09b47a7568025479ac8592098",
-    "rows_checked": 37080,
-    "rows_with_pinned_repository_attribution": 37080,
+    "policy_sha256": "e7482ac80ea0f8a8e5557f16b7149e3f28bdab1d6d84429c59ddc429a2fa673c",
+    "rows_checked": 37166,
+    "rows_with_pinned_repository_attribution": 37166,
     "rows_without_declared_language_field": 319,
-    "selected_stage5_sources": 179,
+    "selected_stage5_sources": 186,
     "source_records": {
       "augeas-workloads/train.jsonl": {
         "rows": 11,
@@ -138,6 +148,10 @@
       "expansion-declarative/train.jsonl": {
         "rows": 20,
         "sha256": "654365382c4e8443dea4f1e6121ecdefc52f90d6af72dfd68b2245f0127cbe90"
+      },
+      "faulty-apply-curriculum/apply-train.jsonl": {
+        "rows": 36,
+        "sha256": "39a33e9142dd1f48815948b96850d7ba41a5039ea02f51ca42829f108024476a"
       },
       "faulty-apply/apply-train.jsonl": {
         "rows": 6,
@@ -471,9 +485,25 @@
         "rows": 2,
         "sha256": "e6a66df54f719251c74afd7c7cfe28691d09f66402610209bdaa49a2a2537e64"
       },
+      "operator-graduated/m4.jsonl": {
+        "rows": 6,
+        "sha256": "e5df5bc38e1f79cf8fc2cb7f983b808d495cf944814dd8664fad0d42fddb8638"
+      },
+      "operator-graduated/pseudo.jsonl": {
+        "rows": 6,
+        "sha256": "9d06fbae7971c8ec5ff49a7bca00b7f72721dea102ff7ca269451a1117fe799d"
+      },
       "paged-apply-warmup/train.jsonl": {
         "rows": 376,
         "sha256": "41f4cef457e798e833663a9d1785812d5a21f0d15a423b9067f3c5cd86f85bbe"
+      },
+      "partial-native-apply/train.jsonl": {
+        "rows": 18,
+        "sha256": "0eb220a913b993e55c72847715696cdcb12767797518d07f58d2acf6bf0349cb"
+      },
+      "partial-native-coreutils/train.jsonl": {
+        "rows": 12,
+        "sha256": "9d93395754bb24192339d397f2adeefea011161f61cd6fd42b2049ae018fcf8a"
       },
       "pathspec-ir/windowed/encoder.jsonl": {
         "rows": 2,
@@ -606,6 +636,14 @@
       "shell-write-feedback-check/blind-teacher/train.jsonl": {
         "rows": 2,
         "sha256": "edc7c4b88a8b0293081bcdfe4db2dd724a84f06f29cdbb10812ffea081324a6b"
+      },
+      "shell-write-feedback-check/bounded-sol/train.jsonl": {
+        "rows": 7,
+        "sha256": "934c5d4688e95114ce3c28d7bb770f310eef9a71db1c01da7449b4171f43907d"
+      },
+      "shell-write-feedback-check/inkling-mawk-repair/train.jsonl": {
+        "rows": 1,
+        "sha256": "930eced0f1234073c481b86c654d25e6bf7805fb7777915503a215033b25099d"
       },
       "shell-write-feedback-check/inkling-shell-repair/train.jsonl": {
         "rows": 1,

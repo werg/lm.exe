@@ -1,7 +1,7 @@
 {
-  "course_inputs_sha256": "134c14cecd8640bfe8d311f61bd1d687092dedb3d18164f4cbbfd89ad939f539",
-  "rows": 37080,
-  "sampled_rows": 4517,
+  "course_inputs_sha256": "065be542746571c88c0ff3ed37416f69a910e5b124f6fdbf976275fb7c7b9132",
+  "rows": 37166,
+  "sampled_rows": 4596,
   "specialists": {
     "interpreter": {
       "bridge_pool": 0,
@@ -17,8 +17,8 @@
       "num_train": 306,
       "replay_pool": 0,
       "shared_candidate_ids": true,
-      "single_pool": 2357,
-      "specialist_inputs_sha256": "af58539751257a981d8fc877e0180b4f9c7779e9ef49d01ab4ea8e7d02061815",
+      "single_pool": 2423,
+      "specialist_inputs_sha256": "317b075b6a29046a063468517f0bc21354098fff12a2511bb333b801d0b1a7f1",
       "vloop_pool": 47
     },
     "pseudo": {
@@ -29,14 +29,14 @@
       "checked_replay": 0,
       "checked_single": 4,
       "checked_vloop": 2,
-      "likelihood_rl_pool": 411,
+      "likelihood_rl_pool": 417,
       "mode": "dry_run",
       "num_eval": 92,
       "num_train": 306,
       "replay_pool": 0,
       "shared_candidate_ids": true,
       "single_pool": 193,
-      "specialist_inputs_sha256": "038e01ac7d2fad572780498806d83173fe6cd9105322f9a38da8d0ca26040174",
+      "specialist_inputs_sha256": "30d0c10090fdbbc08e49dc348048aa9ab893e7a79257f8611cd89171b41ad80b",
       "vloop_pool": 140
     },
     "specialize": {
@@ -47,14 +47,14 @@
       "checked_replay": 0,
       "checked_single": 0,
       "checked_vloop": 2,
-      "likelihood_rl_pool": 210,
+      "likelihood_rl_pool": 216,
       "mode": "dry_run",
       "num_eval": 92,
       "num_train": 306,
       "replay_pool": 0,
       "shared_candidate_ids": true,
       "single_pool": 0,
-      "specialist_inputs_sha256": "771ff8e1f7f0c388aac7fa4646bc3789a330ee0bc4155c9e5e920d3198ec05e6",
+      "specialist_inputs_sha256": "9d1d66c4c331995a6f2c697e9848c2e04aa36b9b6e77f9ba555afcd982480279",
       "vloop_pool": 205
     },
     "transpile": {
@@ -65,14 +65,14 @@
       "checked_replay": 0,
       "checked_single": 4,
       "checked_vloop": 2,
-      "likelihood_rl_pool": 163,
+      "likelihood_rl_pool": 164,
       "mode": "dry_run",
       "num_eval": 92,
       "num_train": 306,
       "replay_pool": 0,
       "shared_candidate_ids": true,
       "single_pool": 22,
-      "specialist_inputs_sha256": "232322ab8cf8056edc8647349fe1d5a9920442b3dc3c98d74907eee4332aa140",
+      "specialist_inputs_sha256": "22c5b757208b6984a9438fb8ad17e63fdef89638f86b2a17295c5f9d837e7145",
       "vloop_pool": 165
     }
   }
