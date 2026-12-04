@@ -1,0 +1,103 @@
+{
+  "native": {
+    "clox": {
+      "status": 0,
+      "stdout": "false\n",
+      "world_delta": {}
+    },
+    "jlox": {
+      "status": 0,
+      "stdout": "true\n",
+      "world_delta": {}
+    }
+  },
+  "predictions": {
+    "artifact/clox": {
+      "job": "artifact/clox",
+      "max_tokens": 192,
+      "native_match": false,
+      "prompt_sha256": "5aeac45b7514357547ea1ff0039126b2956980ed11572b8a200c1a775292d687",
+      "prompt_tokens": 3656,
+      "reason": "semantic_mismatch",
+      "stop_reason": "stop",
+      "text": "{\"status\":70,\"stdout\":\"\",\"world_delta\":{}}",
+      "tokens": 23,
+      "visible_prefix": [
+        200001,
+        200004
+      ]
+    },
+    "artifact/jlox": {
+      "job": "artifact/jlox",
+      "max_tokens": 192,
+      "native_match": false,
+      "prompt_sha256": "39de33142fb86e2f5a7cc4abfe443646f756177a0b5e2fbb0471ae6ff708ce22",
+      "prompt_tokens": 3663,
+      "reason": "semantic_mismatch",
+      "stop_reason": "stop",
+      "text": "{\"status\":70,\"stdout\":\"\",\"world_delta\":{}}",
+      "tokens": 23,
+      "visible_prefix": [
+        200001,
+        200004
+      ]
+    },
+    "direct/clox": {
+      "job": "direct/clox",
+      "max_tokens": 192,
+      "native_match": false,
+      "prompt_sha256": "c985cbd6d9361cdd7a7128bea59b8d3e523f9a6ada7538aa906b89d3c6794655",
+      "prompt_tokens": 113,
+      "reason": "semantic_mismatch",
+      "stop_reason": "length",
+      "text": "{\"status\":70,\"stdout\":\"\",\"world_delta\":\"\"}",
+      "tokens": 192,
+      "visible_prefix": [
+        200001,
+        200004
+      ]
+    },
+    "direct/jlox": {
+      "job": "direct/jlox",
+      "max_tokens": 192,
+      "native_match": false,
+      "prompt_sha256": "08fea3fd20821fd5e8733942bedaeb45d9dd4eb5555d1eb16bd0706934f5fddc",
+      "prompt_tokens": 114,
+      "reason": "semantic_mismatch",
+      "stop_reason": "stop",
+      "text": "{\"exit_status\":0,\"stdout\":\"true\\n\",\"world_delta\":{}}",
+      "tokens": 29,
+      "visible_prefix": [
+        200001,
+        200004
+      ]
+    }
+  },
+  "protocol": {
+    "artifacts": {
+      "clox": "6acf3efaa2dac92b6cc6705c92a96c199b472b0392dc294a7df6442dd75c33a0",
+      "jlox": "c1d8adebd2dd176884c04eaf435214693fdcfe55bb72d913d09e9efa3dd30f93"
+    },
+    "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+    "completion_tokens": 192,
+    "effort": 0.0,
+    "gate_sha256": "5d9fb7788990464cde93cb3e99924f16b9fe55da15292ef75b709a7cf1ff97f2",
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "panel_sha256": "66be356f1024a775928972c2e39d32380587bd995c5814a15fcf8d3d346cf478",
+    "prompt_sha256": {
+      "artifact/clox": "5aeac45b7514357547ea1ff0039126b2956980ed11572b8a200c1a775292d687",
+      "artifact/jlox": "39de33142fb86e2f5a7cc4abfe443646f756177a0b5e2fbb0471ae6ff708ce22",
+      "direct/clox": "c985cbd6d9361cdd7a7128bea59b8d3e523f9a6ada7538aa906b89d3c6794655",
+      "direct/jlox": "08fea3fd20821fd5e8733942bedaeb45d9dd4eb5555d1eb16bd0706934f5fddc"
+    },
+    "source_sha256": "2803ce3b6d86bf5a07ed3101533013b6c6ebf9a0adec7768f4503c03ada9c934",
+    "system_sha256": "b9a1c55bf7a0cfaf9431a4aa5196c857a6ecbefa7540c6dd9ed18a7979cb825b",
+    "temperature": 0.0,
+    "train_sha256": "eacce014ce23a968d7937e09176aa825e225b1c8a21b42ec1bacfaa2d34d3b01"
+  },
+  "samples_sha256": "7f7d8844fb4fbba6c364cfe6bf13ffba80b7cd504affd0027b7df9247a64a068",
+  "scores_out_of_two": {
+    "artifact": 0,
+    "direct": 0
+  }
+}

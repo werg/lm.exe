@@ -1,0 +1,142 @@
+{
+  "apply_rows": 76,
+  "encode_rows": 2,
+  "encoded_artifacts": {
+    "clox": "6acf3efaa2dac92b6cc6705c92a96c199b472b0392dc294a7df6442dd75c33a0",
+    "jlox": "c1d8adebd2dd176884c04eaf435214693fdcfe55bb72d913d09e9efa3dd30f93"
+  },
+  "exports": {
+    "dev": "66be356f1024a775928972c2e39d32380587bd995c5814a15fcf8d3d346cf478",
+    "dev_private": "ee572ac9200f522b8fcf48cb258ee8747c7b14e0236516ebec49b1d6ed9b4e9e",
+    "native": "b123514c2001629d59cbafa3512064c311b06c3f0cdcb16b3da1f4ce3def40f9",
+    "train": "eacce014ce23a968d7937e09176aa825e225b1c8a21b42ec1bacfaa2d34d3b01"
+  },
+  "held_project": {
+    "archive_sha256": "3e37e14eede86b30f3efc43ace2384c11cab40103c1809c03328d62ca40b6c0c",
+    "notice_sha256": "0ccde6114ce5f7d4cc32b74e32e56cded93c0a896836f5cd83f017bca082b0bd",
+    "repo": "SafraNako/lox-interpreter-from-scratch",
+    "revision": "bffd89af75dfc7681925d2bfa290739155f4b9ed"
+  },
+  "held_rows": 6,
+  "host_artifacts": {
+    "clox": "b8f8d983c6749051baefa8f9b08555037e003ccfe45379cfd3060c3008940e4c",
+    "jlox_classes": {
+      "com/craftinginterpreters/lox/AstPrinter.class": "0507cebd2655e6e3cde902fe406679cdf3f8c6e6211416dda4678dc31237b7a3",
+      "com/craftinginterpreters/lox/Environment.class": "056c8c6ee5436326de67ecd0ce5c3f11f8293b1326d3cfbe3833d4ef4f6b1ab7",
+      "com/craftinginterpreters/lox/Expr$Assign.class": "01cdc304c7f4681a436dd4b6c8fc88125ffcc2adfd143c1e4e0d3045fbdf9e67",
+      "com/craftinginterpreters/lox/Expr$Binary.class": "78335735eaddbbe53b0a937efd3d8859cf30f2527a0b3fda6280badfa151f383",
+      "com/craftinginterpreters/lox/Expr$Call.class": "be0cf55018a0debe16854df848be8b0f15c9bf4c96ba7a71486bc961c4819704",
+      "com/craftinginterpreters/lox/Expr$Get.class": "b198f3dbacb753931314ac0395df37b61a872c187832aacec87a0252c534ee93",
+      "com/craftinginterpreters/lox/Expr$Grouping.class": "49da7a0d9b93dafa8c271febfb34eb01c581daaf28af4698b92edc198321a1ad",
+      "com/craftinginterpreters/lox/Expr$Literal.class": "369105c368d0a4f05da49f495abdab0727895efe898adb3da3e860731a67f537",
+      "com/craftinginterpreters/lox/Expr$Logical.class": "8128523f57d24b0efd67f9cc918aa134c821a9c6bb701f2d5a24a25a5dbffbe1",
+      "com/craftinginterpreters/lox/Expr$Set.class": "56adfc49ede4b517ff82816db600d94419aa8746c9e2dc73bd45d4fe9b1a2f92",
+      "com/craftinginterpreters/lox/Expr$Super.class": "9fec4ab2f830b11408852d86ba23c0c4b7d4b32a698fe77ad7eb268e073c2c45",
+      "com/craftinginterpreters/lox/Expr$This.class": "56623f8118d8cb5bf65de294f9285c6dddaca07829e31a1fea23baf10ef9a742",
+      "com/craftinginterpreters/lox/Expr$Unary.class": "a9a1cf92e40d43c833efe7bc1bc1a721af38edf6a342d3a7b493a2562a81426a",
+      "com/craftinginterpreters/lox/Expr$Variable.class": "28350536700cc8164d55ad620084366bd50e6d23489802d8ba2ae4b449e1226b",
+      "com/craftinginterpreters/lox/Expr$Visitor.class": "30e94ae46420237f1e4e8f86433ab1183b19127a8e6bda183d4056a70e35e840",
+      "com/craftinginterpreters/lox/Expr.class": "6157b647088b53341fe1916055b81470f478730c27c3bea8c54d9ca967073c84",
+      "com/craftinginterpreters/lox/Interpreter$1.class": "5284e6bc6bb98ac72b7a585b2d572fe921739a73a031e56b23e7eea6f7e9f4b2",
+      "com/craftinginterpreters/lox/Interpreter$2.class": "f36505a6c522e42c4374e4cba72281b0b8a705cd7370692ab9d58209bb22a620",
+      "com/craftinginterpreters/lox/Interpreter.class": "264e7f1b39258bc0ab5ef0926eb29f6b6cd0c34e546dda03e40d76810b66cbd7",
+      "com/craftinginterpreters/lox/Lox.class": "042abc39196b7dbddd868ebc587710026eac474bd8a4931243116eb68dffb274",
+      "com/craftinginterpreters/lox/LoxCallable.class": "99487b112e5b08cc3a12bbbafe5bc285f32b9654b3100bb22e98d5aeef11d776",
+      "com/craftinginterpreters/lox/LoxClass.class": "2c0359b1eeebd5afc87d3db6e320eafc8845dfa0b83ab4feb729d3f182ae2526",
+      "com/craftinginterpreters/lox/LoxFunction.class": "bd540c1efe37c269a1af00ab9e29f2b0ec8e93cf58ee3f61d8ba3bcf81ee9131",
+      "com/craftinginterpreters/lox/LoxInstance.class": "7f523e90b57d3e2abbff800f335469c3bd1136db9b4851519e148853de453769",
+      "com/craftinginterpreters/lox/Parser$1.class": "913140547a6ce3ac2ef00eae7a678c4bb86248986496a5c9dcf4317aef648ae9",
+      "com/craftinginterpreters/lox/Parser$ParseError.class": "b27a5086d8b4df2bde7a9fed3a654b84e60602743c9b1b7a5e8facd8b5902f4e",
+      "com/craftinginterpreters/lox/Parser.class": "564ca2318c8e904233c0588e9fed26a1d5b21214c0caacf011c22c4571e29f41",
+      "com/craftinginterpreters/lox/Resolver$ClassType.class": "7f3811bd0a20ec14514b22612136b8af2a57d38cdbe9f6a10bc32be99c494c82",
+      "com/craftinginterpreters/lox/Resolver$FunctionType.class": "506158e0f5000339e8d701e4100e55782d2137dc7d29d04737dbd81478803faa",
+      "com/craftinginterpreters/lox/Resolver.class": "2b6b462d00d719357151c62202b9ce2aa0c98aa4d2a58dbe33fda7800c17c9a6",
+      "com/craftinginterpreters/lox/Return.class": "f39480f561823fb82fcbc39a5966b8c2c0f8e73164e3c5225d087f729a49821f",
+      "com/craftinginterpreters/lox/RuntimeError.class": "dd7bfa654a063600e075b4c56a1412fa133629cf981a431fb930352a4e6ff64e",
+      "com/craftinginterpreters/lox/Scanner.class": "cba98965e1d0b81532a35254660e3111aa23ed6d04489d58f04613325697c8ac",
+      "com/craftinginterpreters/lox/Stmt$Block.class": "32ce1a23edd7ddbd422c1ff8393f7f12fc046888ec3242f3e9c915aafe786ff6",
+      "com/craftinginterpreters/lox/Stmt$Class.class": "4c8e48a4f14571008c9144aa5d10945f6971d2bc9126dd9fc8426ea43a26c58e",
+      "com/craftinginterpreters/lox/Stmt$Expression.class": "26d1600ddf1c040204c5d21552399f933e87e0c7e9eb98ac71a58e42de555edf",
+      "com/craftinginterpreters/lox/Stmt$Function.class": "0f23f878000cd0231bdfeb8d6f27c4f541a375007c438c8244dd43be99662905",
+      "com/craftinginterpreters/lox/Stmt$If.class": "83ccc45b26f0cf355ee21153cdab623edb6a5f0c8abfd32d1db36682a644ed39",
+      "com/craftinginterpreters/lox/Stmt$Print.class": "6bb5716d7def0d0a0c1b6328e4b8d36d20e91cf2adaad8af8162648bd4fb66c4",
+      "com/craftinginterpreters/lox/Stmt$Return.class": "92196b0dce66e88d42663ba4cb790bb68d0ca2890b6b4f51659cbc8bc102757d",
+      "com/craftinginterpreters/lox/Stmt$Var.class": "1576e8897488af10ce9a0ef6b16ed3932a132619da73f1b536ee1564cb1d0fb3",
+      "com/craftinginterpreters/lox/Stmt$Visitor.class": "cb379635913557ffcc0faa3b7829363d1571cb7a78f9f639fad9c94a4d8571dc",
+      "com/craftinginterpreters/lox/Stmt$While.class": "38e5de7dc4d44ad2eb9d37c01c6c8e663ea3709d6ce95cf49523b58a726a3729",
+      "com/craftinginterpreters/lox/Stmt.class": "70ae83269bf6ea687057a5d60b28323370e039af6539ded3e98b6cd846ae4414",
+      "com/craftinginterpreters/lox/Token.class": "a885f22be32872d23b4dca051a0a830c955e184fe419ed8911a1e2901f044f89",
+      "com/craftinginterpreters/lox/TokenType.class": "ca3a9d11abd45a3b66910003c54ea5e904ec8d1a435f8ed487bf3f868d28fd9c",
+      "com/craftinginterpreters/tool/GenerateAst$Beignet.class": "9fd2164cedf734c8008d94d1609a484a2d2e725f8e5410c22284ec8a85f7e789",
+      "com/craftinginterpreters/tool/GenerateAst$Cruller.class": "3322765eeef2c9af412233c3411cdfe11c467b62e40d7209b680824d08958a2d",
+      "com/craftinginterpreters/tool/GenerateAst$Pastry.class": "95596b8c5d1bf8f69b57e5c2f6d05a77b11d83af1faaf17bbb5af337de0bb778",
+      "com/craftinginterpreters/tool/GenerateAst$PastryVisitor.class": "f9a4dddf13f82396fbb0ed83aca74e55815d94bf151fe2d2f1e5550b285fdd91",
+      "com/craftinginterpreters/tool/GenerateAst.class": "5921afc016e4916f35eb9c5af71554ade600637b30511e6ee86805e5c56e5d93"
+    }
+  },
+  "language": "Lox",
+  "native_contrasts": [
+    {
+      "contrast": true,
+      "executed_sha256": "c01c8071b12e51151a30a3e9541de3d12d2fafc33747febd6a04afbbb726d657",
+      "line": 1,
+      "observations": {
+        "clox": {
+          "status": 0,
+          "stdout": "false\ntrue\nfalse\ntrue\n",
+          "world_delta": {}
+        },
+        "jlox": {
+          "status": 0,
+          "stdout": "false\ntrue\ntrue\nfalse\n",
+          "world_delta": {}
+        }
+      },
+      "path": "test/number/nan_equality.lox",
+      "program": "var nan = 0/0;\n\nprint nan == 0;\nprint nan != 1;\n\n// NaN is not equal to self.\nprint nan == nan;\nprint nan != nan;\n",
+      "source_sha256": "9060ad4fe66cb0157612edc077dc2b3f9929a8a4e3fbca6733caf975eccadf0f",
+      "split": "train"
+    },
+    {
+      "contrast": true,
+      "executed_sha256": "1103b55e960480b39e266663bd3e904431bdb95ee8d9f50ed3abc704967e19b6",
+      "line": 36,
+      "observations": {
+        "clox": {
+          "status": 0,
+          "stdout": "false\n",
+          "world_delta": {}
+        },
+        "jlox": {
+          "status": 0,
+          "stdout": "true\n",
+          "world_delta": {}
+        }
+      },
+      "path": "tests/test_language.py",
+      "program": "print 0/0 == 0/0;",
+      "source_sha256": "2803ce3b6d86bf5a07ed3101533013b6c6ebf9a0adec7768f4503c03ada9c934",
+      "split": "dev"
+    }
+  ],
+  "native_programs": 41,
+  "notices_sha256": "a828cc050cf28cc9a019e70669aa9d129db08c5eaaf29b99dedf25d9aba6a598",
+  "omissions": {
+    "test/logical_operator/and.lox:1": "frozen IR and native host observations disagree",
+    "test/logical_operator/or.lox:1": "frozen IR and native host observations disagree",
+    "test/number/literals.lox:1": "frozen IR and native host observations disagree",
+    "test/operator/equals_class.lox:1": "frozen IR and native host observations disagree",
+    "test/operator/equals_method.lox:1": "frozen IR and native host observations disagree",
+    "test/operator/not.lox:1": "frozen IR and native host observations disagree",
+    "test/operator/not_class.lox:1": "frozen IR and native host observations disagree"
+  },
+  "oss_commit": "4a840f70f69c6ddd17cfef4f6964f8e1bcd8c3d4",
+  "oss_license": "MIT",
+  "oss_repo": "https://github.com/munificent/craftinginterpreters",
+  "train_rows": 78,
+  "trainer": {
+    "datums": 78,
+    "max_context_tokens": 4012,
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+  }
+}

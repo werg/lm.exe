@@ -84,3 +84,46 @@ completed builds and per-case receipts. Omitted cases remain visible in
 `native-controls.jsonl` records authored negative executions, including held
 cases where applicable. Keep `transfer.dev.jsonl` and `transfer.json` outside
 training. The collector makes no model calls.
+
+## Paired Lox Encode and Apply
+
+The Lox expression lane compiles the handwritten JavaScript-shaped frontend
+in `lox-expressions.js` into two executable `lm.pseudo/1` artifacts before
+replaying any guest. They share tokenization, expression precedence, binding,
+lazy logical operations and observation handling. Their equality instruction
+models the different numeric equality used by the upstream C bytecode VM and
+Java tree walker. Those two compiled native hosts run the original Lox guest
+separately. The frontend is a bounded reference for the expression fragment
+and runs in the shared IR evaluator.
+
+The learner encodes the complete positional instruction tree from the rules
+and two public native examples. Its paired Apply tasks take the same frozen
+artifact plus a different guest. They supervise exact stdout, integer process
+status and final world delta. Training guests come from Crafting Interpreters.
+The three held fixtures come from the separate MIT-licensed SafraNako
+interpreter project. Its division test supplies an authored standalone NaN
+comparison. The collector preserves that exact statement and uses both
+original native hosts to grade it. This isolates equality from the other
+statements that print nonfinite numbers using host-specific spellings. The
+public suite independently exercises NaN equality and inequality through a
+variable. Stage17 rejects a swapped native answer on both contrasting guests
+and rejects mismatches between an artifact digest and its structured prompt.
+
+```bash
+PYTHONPATH=training .venv-tinker/bin/python tools/polyglot_farm/breadth/native_suites/lox_pair.py
+PYTHONPATH=training .venv-tinker/bin/python tools/polyglot_farm/breadth/native_suites/lox_compare.py --sample
+```
+
+The train-only export has 78 Stage17 datums, comprising two complete
+interpreter encodings and 76 Apply rows. Two native hosts and two shared IR modules
+agreed on their respective full observations for all 41 programs. The
+six held prompts have separately stored answers. The frozen sampler
+matched neither complete observation when given the artifact or the named
+dialect. Both artifact responses reported a runtime error. One direct
+response recovered the native stdout but used a different status field.
+[Native receipt](lox-observed.json) · [Frozen sampler receipt](lox-comparison-observed.json)
+
+The train-only export is `runs/lox-expression-interpreter/train.jsonl`.
+The downstream sampler receives only the frozen artifact and guest, or the
+same guest and the named host rule. Both arms receive the integer status and
+stdout contract. The grader opens the separate held oracle after sampling.

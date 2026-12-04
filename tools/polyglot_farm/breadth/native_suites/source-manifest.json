@@ -84,6 +84,74 @@
     ],
     "workload": "pinned_guest_conformance_and_wren_filesystem"
   },
+  "paired_lox": {
+    "held_development": {
+      "path": "lox-expression-interpreter/dev.jsonl",
+      "query_repo": "SafraNako/lox-interpreter-from-scratch",
+      "rows": 6,
+      "sha256": "66be356f1024a775928972c2e39d32380587bd995c5814a15fcf8d3d346cf478",
+      "shares_source_with_training": false
+    },
+    "inventory_entry": {
+      "evidence": "native_reference",
+      "id": "native-lox-expression-encoding",
+      "operator": "semantic_apply",
+      "path": "lox-expression-interpreter/report.json",
+      "row_sha256": {
+        "lox-expression-interpreter/train.jsonl": [
+          "exports",
+          "train"
+        ]
+      },
+      "rows": [
+        "lox-expression-interpreter/train.jsonl"
+      ],
+      "select": [
+        "train_rows",
+        "encode_rows",
+        "apply_rows",
+        "held_rows",
+        "native_programs",
+        "encoded_artifacts",
+        "trainer",
+        "exports",
+        "held_project"
+      ],
+      "supporting_notices": [
+        {
+          "license": "MIT",
+          "path": "LICENSE",
+          "repo": "munificent/craftinginterpreters",
+          "revision": "4a840f70f69c6ddd17cfef4f6964f8e1bcd8c3d4",
+          "runs_copy": "lox-expression-interpreter/LICENSE",
+          "sha256": "a828cc050cf28cc9a019e70669aa9d129db08c5eaaf29b99dedf25d9aba6a598"
+        },
+        {
+          "license": "MIT",
+          "path": "LICENSE",
+          "repo": "SafraNako/lox-interpreter-from-scratch",
+          "revision": "bffd89af75dfc7681925d2bfa290739155f4b9ed",
+          "runs_copy": "lox-expression-interpreter/held-LICENSE",
+          "sha256": "0ccde6114ce5f7d4cc32b74e32e56cded93c0a896836f5cd83f017bca082b0bd"
+        }
+      ],
+      "workload": "dialect_conditioned_lox_expression_encode_apply"
+    },
+    "source": {
+      "balance_by": [
+        "task_mode",
+        "family"
+      ],
+      "inventory": "native-lox-expression-encoding",
+      "path": "lox-expression-interpreter/train.jsonl",
+      "pool": "single_turn_sources"
+    },
+    "train_counts": {
+      "apply": 76,
+      "encode": 2
+    },
+    "train_sha256": "eacce014ce23a968d7937e09176aa825e225b1c8a21b42ec1bacfaa2d34d3b01"
+  },
   "source": {
     "balance_by": [
       "language",
