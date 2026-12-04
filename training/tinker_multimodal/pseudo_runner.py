@@ -1,5 +1,6 @@
 """Fresh-process Apply for numeric unary lm.pseudo modules and their C backend."""
 import json
+import subprocess
 from pathlib import Path
 
 from .pseudo_notation import restore_module
@@ -24,11 +25,35 @@ def run(action, **payload):
     return json.loads(stdout)
 
 
+def apply_arguments(ir, arguments):
+    """Apply a frozen module in a fresh isolated JSON worker per argument vector."""
+    request = {"artifact": {"format": "lm.pseudo/1", "ir": ir},
+               "programs": [{"mode": "semantic-json", "args": args} for args in arguments]}
+    try:
+        process = subprocess.run(["node", str(ROOT / "tools/interpreter_encoder/apply.mjs")],
+                                 input=json.dumps(request), text=True, capture_output=True, check=True,
+                                 timeout=3 * len(arguments) + 10)
+    except subprocess.SubprocessError as exc:
+        raise VerificationError("isolated interpreter worker failed") from exc
+    return json.loads(process.stdout)["results"]
+
+
 def verify_apply(target, root, cases, *, public_feedback):
     abi = target["run_interface"]["exports"]
     if abi == ["commonjs"]:
         from .pseudo_package import verify_package
         return verify_package(target, root, cases, public_feedback=public_feedback)
+    if abi == ["apply(filter,inputs)"] and not target["build_cmd"]:
+        from .semantic_json import observation
+        ir = restore_module(json.loads((root / target["entry"]).read_text()))
+        results = apply_arguments(ir,[c["arguments"] for c in cases])
+        for i,(case,out) in enumerate(zip(cases,results,strict=True)):
+            if "value" not in out or observation(json.dumps(out["value"]).encode()) != observation(case["expected_json"].encode()):
+                result = {"passed":False,"reason":"apply_mismatch","case_index":i}
+                if public_feedback:
+                    result["public_diff"] = {"observed":out,"expected_json":case["expected_json"]}
+                return result
+        return {"passed":True,"reason":"ok","verified_cases":len(cases)}
     if target["build_cmd"] or abi not in (["index(count)"], ["parse(hex)"]):
         raise VerificationError("unknown pseudo Apply ABI")
     ir = restore_module(json.loads((root / target["entry"]).read_text()))

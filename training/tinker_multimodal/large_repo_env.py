@@ -1347,8 +1347,8 @@ class LargeRepoExecLoopEnv:
             return {"ok": False, "error": f"binary_file_not_readable:{rel}", "use": "artifact.slice"}
         mode = args.get("mode")
         if mode is not None:
-            if mode not in ("file", "range", "symbol", "imports", "outline"):
-                return {"ok": False, "error": "supported modes: file, range, symbol, imports, outline"}
+            if mode not in ("file", "range", "symbol", "imports", "outline", "ir"):
+                return {"ok": False, "error": "supported modes: file, range, symbol, imports, outline, ir"}
             try:
                 source = resolved.read_bytes().decode("utf-8")
             except UnicodeDecodeError:
@@ -1362,7 +1362,13 @@ class LargeRepoExecLoopEnv:
                 files[rel] = source
             suffix = resolved.suffix.lower()
             request = {**args, "path": rel}
-            if resolved.name == "grammar.json" and mode in ("outline", "symbol"):
+            if mode == "ir":
+                from . import pseudo_workspace
+                try:
+                    page = pseudo_workspace.read(source, rel, request, budget)
+                except (KeyError, TypeError, ValueError, RecursionError) as err:
+                    return {"ok": False, "error": str(err)}
+            elif resolved.name == "grammar.json" and mode in ("outline", "symbol"):
                 from .grammar_env import grammar_page
                 try:
                     page = grammar_page(source, rel, request, budget)
@@ -1490,7 +1496,9 @@ class LargeRepoExecLoopEnv:
                     ops.append({"mode": "invalid", "error": "edit_entry_must_be_object"})
                     continue
                 fpath = item.get("file") or item.get("path")
-                if "write_file" in item and isinstance(item["write_file"], str):
+                if "ir_replace" in item:
+                    ops.append({"mode": "ir_replace", "file": fpath, "edit": item["ir_replace"]})
+                elif "write_file" in item and isinstance(item["write_file"], str):
                     ops.append({"mode": "write", "file": fpath, "content": item["write_file"]})
                 elif (
                     "content" in item
@@ -1599,6 +1607,14 @@ class LargeRepoExecLoopEnv:
                     continue
                 staged_contents[rel] = content
                 staged_targets[rel] = resolved
+            elif mode == "ir_replace":
+                from . import pseudo_workspace
+                try:
+                    current = staged_contents[rel] if rel in staged_contents else resolved.read_text(encoding="utf-8")
+                    staged_contents[rel] = pseudo_workspace.replace(current, op["edit"])
+                    staged_targets[rel] = resolved
+                except (ValueError, KeyError, TypeError, OSError, RecursionError) as exc:
+                    errors.append(f"edit[{idx}] ({rel}): {exc}")
             elif mode == "replace":
                 old_s = op.get("old")
                 new_s = op.get("new")

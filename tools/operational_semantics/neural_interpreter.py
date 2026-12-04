@@ -3,12 +3,11 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-import subprocess
 
 from jq_induction import ROOT,HERE,load,domain,fragment,args as jq_arguments,sample_jobs
 from jq_packets import save,key
 from tinker_multimodal.pseudo_notation import module_document,restore_module,module_reference
-from tinker_multimodal.pseudo_runner import run
+from tinker_multimodal.pseudo_runner import run, apply_arguments
 from tinker_multimodal.semantic_json import observation
 
 
@@ -81,12 +80,9 @@ def cases(runs,split):
 def vm_outputs(out,artifact,rows):
     # Runs entirely in the verifier. These predictions are never in a model prompt.
     document=json.loads((out/"ir"/(artifact["sha256"]+".json")).read_text())
-    request={"artifact":{"format":"lm.pseudo/1","ir":restore_module(document)},
-             "programs":[{"mode":"semantic-json","args":r["args"]} for r in rows]}
-    reply=subprocess.run(["node",str(ROOT/"tools/interpreter_encoder/apply.mjs")],input=canonical(request),
-                         text=True,capture_output=True,check=True,timeout=240)
+    results = apply_arguments(restore_module(document), [r["args"] for r in rows])
     return {r["id"]:canonical(o["value"]) if "value" in o else None
-            for r,o in zip(rows,json.loads(reply.stdout)["results"],strict=True)}
+            for r,o in zip(rows,results,strict=True)}
 
 
 def prompt(case,ir=None):

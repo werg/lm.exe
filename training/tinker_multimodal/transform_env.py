@@ -52,6 +52,8 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                     public.append({"fixture":case["fixture"],"observable":case["observable"]})
                 elif "counts" in case:
                     public.append({"counts": case["counts"][:12], "indices": case["indices"][:12]})
+                elif "arguments" in case:
+                    public.append({"arguments":case["arguments"], "output_json":case["expected_json"]})
                 else:
                     public.append({"hex":case["hex"][:256], "value":case["value"]})
                 continue
@@ -82,7 +84,10 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         )
         if self.target_contract["language"] == "lm.pseudo/1" or self.row.get("source_entry", "").endswith(".ir.json"):
             from .pseudo_notation import module_reference
-            prompt += "\n" + module_reference()
+            prompt += ("\nExplore a shared IR module with repo.read mode ir, node [] and view symbols or outline. "
+                       "Append field names or list indices to node to descend. View text returns lossless instruction text. "
+                       "Replace a subtree with repo.edit edits [{file,ir_replace:{node,nodeSha256,text}}] "
+                       "using its last read digest.\n" + module_reference())
         self.messages = [{"role": "user", "content": prompt}]
         self._initial_messages = copy.deepcopy(self.messages)
         return self.messages
