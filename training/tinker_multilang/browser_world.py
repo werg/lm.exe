@@ -1,4 +1,5 @@
 """Semantic browser world shared by recorded journeys and Bridge sessions."""
+
 from __future__ import annotations
 
 import base64
@@ -18,13 +19,17 @@ class BrowserWorld:
     def call(self, op, p):
         s = self.state
         if op == "dom.commit":
-            s["dom"] = copy.deepcopy(p["state"])
+            s["dom"] = (
+                copy.deepcopy(p["state"])
+                if "state" in p
+                else apply_dom_patch(s["dom"], p["patch"])
+            )
             return
         for area in ("local", "session"):
             prefix = "storage." + area
             if op.startswith(prefix):
                 storage = s.setdefault(area, {})
-                action = op[len(prefix):]
+                action = op[len(prefix) :]
                 if action == "Set":
                     storage[str(p["key"])] = str(p["value"])
                 elif action == "Remove":
@@ -41,9 +46,22 @@ class BrowserWorld:
         if op == "storage.cookieSet":
             jar = s.setdefault("cookies", [])
             key = (p["name"], p.get("domain", ""), p.get("path", "/"))
-            jar[:] = [c for c in jar if (c["name"],c.get("domain",""),c.get("path","/")) != key]
+            jar[:] = [
+                c
+                for c in jar
+                if (c["name"], c.get("domain", ""), c.get("path", "/")) != key
+            ]
             if int(p.get("maxAge", 1)) > 0:
-                jar.append(copy.deepcopy(p))
+                jar.append(
+                    {
+                        "name": p["name"],
+                        "value": p["value"],
+                        "path": key[2],
+                        **({"domain": key[1]} if key[1] else {}),
+                        "sameSite": p.get("sameSite", "lax").lower(),
+                    }
+                )
+                jar.sort(key=lambda c: (c["name"], c["path"]))
             return
         if op in ("storage.cacheMatch", "storage.cachePut", "storage.cacheDelete"):
             cache = s.setdefault("caches", {}).setdefault(p["cache"], {})
@@ -62,48 +80,70 @@ class BrowserWorld:
             return
         if op == "http.request":
             for i, fixture in enumerate(self.responses):
-                if effects_semantically_match({"operation":op,"arguments":[p]},
-                                              {"operation":op,"arguments":[fixture["request"]]}):
+                if effects_semantically_match(
+                    {"operation": op, "arguments": [p]},
+                    {"operation": op, "arguments": [fixture["request"]]},
+                ):
                     self.responses.pop(i)
                     s.setdefault("requests", []).append(p)
-                    return fixture["response"]
+                    return (
+                        ("rejected", fixture["response"])
+                        if fixture.get("status") == "rejected"
+                        else fixture["response"]
+                    )
             raise ValueError("no response fixture for request")
         if op.startswith(("worker.", "ws.", "sse.")):
             domain, action = op.split(".")
             handles = s.setdefault(domain, {})
-            key = p[{"worker":"workerId","ws":"socketId","sse":"sourceId"}[domain]]
-            if action in ("spawn","connect"):
+            key = p[{"worker": "workerId", "ws": "socketId", "sse": "sourceId"}[domain]]
+            if action in ("spawn", "connect"):
                 if key in handles and not handles[key]["closed"]:
                     raise ValueError("handle already active")
-                handles[key] = {"open":p, "messages":[], "closed":False}
+                handles[key] = {"open": p, "messages": [], "closed": False}
             elif handles[key]["closed"]:
                 raise ValueError("closed handle")
-            elif action in ("postMessage","send"):
+            elif action in ("postMessage", "send"):
                 handles[key]["messages"].append(p)
-            elif action in ("close","terminate"):
+            elif action in ("close", "terminate"):
                 handles[key]["closed"] = True
                 handles[key]["close"] = p
             else:
                 raise ValueError(op)
             return
-        if op in ("sw.register","sw.respondWith","sw.skipWaiting","sw.clientsClaim",
-                  "channel.broadcast","channel.portPost","net.sendBeacon","browser.console"):
+        if op in (
+            "sw.register",
+            "sw.respondWith",
+            "sw.skipWaiting",
+            "sw.clientsClaim",
+            "channel.broadcast",
+            "channel.portPost",
+            "net.sendBeacon",
+            "browser.console",
+        ):
             s.setdefault(op, []).append(p)
             return
-        if op in ("nav.pushState","nav.replaceState","nav.assign"):
+        if op in ("nav.pushState", "nav.replaceState", "nav.assign"):
             history = s.setdefault("history", [])
-            index = s.get("historyIndex",len(history)-1)
-            item = {**p, "url":urljoin(history[index]["url"] if history else "/",p["url"])}
+            index = s.get("historyIndex", len(history) - 1)
+            item = {
+                **p,
+                "url": urljoin(history[index]["url"] if history else "/", p["url"]),
+            }
             if op == "nav.replaceState" and history:
                 history[index] = item
             else:
-                history[index+1:] = [item]
-                s["historyIndex"] = index+1
+                history[index + 1 :] = [item]
+                s["historyIndex"] = index + 1
             return
         if op == "browser.download":
             data = base64.b64decode(p["base64"], validate=True)
-            s.setdefault("downloads", []).append({"filename":p["filename"],"mime":p["mime"],
-                                                  "sha256":sha256(data).hexdigest()})
+            s.setdefault("downloads", []).append(
+                {
+                    "filename": p["filename"],
+                    "mime": p["mime"],
+                    "sha256": sha256(data).hexdigest(),
+                }
+            )
             return
         if op == "browser.clipboardWrite":
             s["clipboard"] = p["text"]
@@ -123,15 +163,15 @@ class BrowserWorld:
 
     def indexed_db(self, op, p):
         databases = self.state.setdefault("indexedDB", {})
-        db = databases.setdefault(p["db"], {"version":1,"stores":{}})
+        db = databases.setdefault(p["db"], {"version": 1, "stores": {}})
         if op in ("storage.idbUpgrade", "storage.idbOpen"):
             version = p.get("version", db["version"])
             if version < db["version"]:
-                return "rejected", {"code":"VersionError"}
+                return "rejected", {"code": "VersionError"}
             db["version"] = version
             for name, schema in p.get("schema", {}).items():
-                db["stores"].setdefault(name, {"records":{}})["schema"] = schema
-            return {"version":version}
+                db["stores"].setdefault(name, {"records": {}})["schema"] = schema
+            return {"version": version}
         if op != "storage.idbTx":
             raise ValueError(op)
         stores = copy.deepcopy(db["stores"])
@@ -139,18 +179,20 @@ class BrowserWorld:
         for command in p["operations"]:
             name, action = command["store"], command["op"]
             if name not in p["stores"] or name not in stores:
-                return "rejected", {"code":"NotFoundError"}
+                return "rejected", {"code": "NotFoundError"}
             records = stores[name]["records"]
-            key = json.dumps(command.get("key"), ensure_ascii=False, separators=(",",":"))
+            key = json.dumps(
+                command.get("key"), ensure_ascii=False, separators=(",", ":")
+            )
             if action == "get":
                 results.append(records.get(key))
             elif action == "cursor":
                 results.append([records[k] for k in sorted(records)])
             elif p.get("mode", "readonly") == "readonly":
-                return "rejected", {"code":"ReadOnlyError"}
+                return "rejected", {"code": "ReadOnlyError"}
             elif action in ("put", "add"):
                 if key in records and action == "add":
-                    return "rejected", {"code":"ConstraintError"}
+                    return "rejected", {"code": "ConstraintError"}
                 records[key] = command["value"]
             elif action == "delete":
                 records.pop(key, None)
@@ -159,6 +201,64 @@ class BrowserWorld:
             else:
                 raise ValueError(action)
         if p.get("abort"):
-            return "rejected", {"code":"AbortError"}
+            return "rejected", {"code": "AbortError"}
         db["stores"] = stores
-        return {"results":results}
+        return {"results": results}
+
+
+def dom_patch(previous, current, path=()):
+    """Compact semantic replacements. Arrays preserve user-visible ordering."""
+    if type(previous) is type(current):
+        if isinstance(current, dict) and previous.keys() == current.keys():
+            return [
+                change
+                for k in sorted(current)
+                for change in dom_patch(previous[k], current[k], (*path, k))
+            ]
+        if isinstance(current, list) and len(previous) == len(current):
+            return [
+                change
+                for i, (a, b) in enumerate(zip(previous, current))
+                for change in dom_patch(a, b, (*path, i))
+            ]
+        if current == previous:
+            return []
+    return [{"path": list(path), "value": current}]
+
+
+def apply_dom_patch(state, patch):
+    state = copy.deepcopy(state)
+    for change in patch:
+        path = change["path"]
+        if not path:
+            state = copy.deepcopy(change["value"])
+            continue
+        parent = state
+        for key in path[:-1]:
+            parent = parent[key]
+        parent[path[-1]] = copy.deepcopy(change["value"])
+    return state
+
+
+def semantic_dom_effect(effect, previous):
+    """Expand a recorded or predicted mutation batch against its preceding DOM."""
+    if effect.get("operation") != "dom.commit":
+        return effect
+    (payload,) = effect["arguments"]
+    state = (
+        payload["state"]
+        if "state" in payload
+        else apply_dom_patch(previous, payload["patch"])
+    )
+    return {**effect, "arguments": [{"state": state}]}
+
+
+def expand_dom_trace(effects):
+    previous = None
+    expanded = []
+    for effect in effects:
+        canonical = semantic_dom_effect(effect, previous)
+        if canonical.get("operation") == "dom.commit":
+            previous = canonical["arguments"][0]["state"]
+        expanded.append(canonical)
+    return expanded

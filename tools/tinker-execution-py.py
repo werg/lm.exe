@@ -48,6 +48,23 @@ from tinker_multilang.execution import (  # noqa: E402
 )
 
 
+def _reactive_task(task):
+    if isinstance(task,dict):
+        inner = task.get("task", task)
+        if isinstance(inner,dict) and inner.get("worldMode")=="reactive":
+            return inner
+    return None
+
+
+def _export_reactive(task):
+    from tinker_multilang.reactive import verified_messages
+    inner = _reactive_task(task)
+    entry = inner.get("entryFile") or inner.get("visibleWorld",{}).get("entry") or next(iter(inner["files"]))
+    messages = verified_messages(inner,entry)
+    return {**(task if "task" in task else {}), "id":inner["id"], "task":inner,
+            "language":inner["language"], "messages":messages, "schema":"reactive-execution/1"}
+
+
 def _is_sql_task(task: Any) -> bool:
     if not isinstance(task, dict):
         return False
@@ -144,6 +161,8 @@ def dispatch(request: dict[str, Any]) -> Any:
         batch_parallel_reads = bool(request.get("batchParallelReads", False))
         max_batch_size = int(request.get("maxBatchSize", 6))
         task = request.get("task")
+        if _reactive_task(task):
+            return _export_reactive(task)
         if _is_sql_task(task):
             inner = task.get("task") if isinstance(task.get("task"), dict) else task
             exported = export_sql_example(
@@ -216,10 +235,23 @@ def dispatch(request: dict[str, Any]) -> Any:
         opts = request.get("options") or {}
         if not tasks:
             return audit_python_supervision([], opts)
-        sql_tasks = [t for t in tasks if _is_sql_task(t)]
-        ml_tasks = [t for t in tasks if not _is_sql_task(t) and is_multilang_language(_task_language(t))]
-        py_tasks = [t for t in tasks if not _is_sql_task(t) and not is_multilang_language(_task_language(t))]
+        reactive_tasks = [t for t in tasks if _reactive_task(t)]
+        regular = [t for t in tasks if not _reactive_task(t)]
+        sql_tasks = [t for t in regular if _is_sql_task(t)]
+        ml_tasks = [t for t in regular if not _is_sql_task(t) and is_multilang_language(_task_language(t))]
+        py_tasks = [t for t in regular if not _is_sql_task(t) and not is_multilang_language(_task_language(t))]
         results: list[dict[str, Any]] = []
+        if reactive_tasks:
+            audits = []
+            for t in reactive_tasks:
+                try:
+                    row = _export_reactive(t)
+                    audits.append({"id":row["id"],"success":True})
+                except (ValueError,TypeError,KeyError) as exc:
+                    audits.append({"id":_reactive_task(t).get("id"),"success":False,"error":str(exc)})
+            ok = all(a["success"] for a in audits)
+            results.append({"valid":ok,"success":ok,"allReplayed":ok,"rows":audits,
+                            "inputTasks":len(audits),"sampleTasks":len(audits),"causalPairs":[]})
         if py_tasks:
             results.append(audit_python_supervision(py_tasks, opts))
         if sql_tasks:

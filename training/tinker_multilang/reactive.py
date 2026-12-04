@@ -1,4 +1,5 @@
 """Per-episode host for recorded pushes, native effects and browser transcripts."""
+
 from __future__ import annotations
 
 from contextlib import ExitStack, suppress
@@ -14,11 +15,21 @@ import sys
 import tempfile
 
 from tinker_py.execution import parse_student_action
-from .browser_world import BrowserWorld
-from .causal_dag import build_causal_dag, effects_semantically_match, grade_causal_effect_trace
+from .browser_world import BrowserWorld, expand_dom_trace, semantic_dom_effect
+from .causal_dag import (
+    build_causal_dag,
+    effects_semantically_match,
+    grade_causal_effect_trace,
+)
 from .codebase import serve_multilang_code_load
-from .effects_v2 import (BinaryFsHost, DeterministicClockRngHost, FaultInjector,
-                         LoopbackTcpProxy, ProcExecHost, SqliteDbHost)
+from .effects_v2 import (
+    BinaryFsHost,
+    DeterministicClockRngHost,
+    FaultInjector,
+    LoopbackTcpProxy,
+    ProcExecHost,
+    SqliteDbHost,
+)
 from .effects_v2_ext import PosixFsExtHost
 
 
@@ -39,14 +50,45 @@ class ReactiveHost:
         self.browser = BrowserWorld(spec.get("browser", {}), spec.get("responses", []))
         self.faults = FaultInjector(spec.get("faultRules"))
         try:
-            self.fs = self.resources.enter_context(PosixFsExtHost(self.root, initial_files=spec.get("fs")))
-            self.binary = BinaryFsHost(root_dir=self.root, initial_base64_files=spec.get("binaryFs"), fault_injector=self.faults)
-            self.db = SqliteDbHost(spec.get("db"), db_path=Path(self.resources.enter_context(tempfile.TemporaryDirectory())) / "world.sqlite")
+            self.fs = self.resources.enter_context(
+                PosixFsExtHost(self.root, initial_files=spec.get("fs"))
+            )
+            self.binary = BinaryFsHost(
+                root_dir=self.root,
+                initial_base64_files=spec.get("binaryFs"),
+                fault_injector=self.faults,
+            )
+            self.db = SqliteDbHost(
+                spec.get("db"),
+                db_path=Path(
+                    self.resources.enter_context(tempfile.TemporaryDirectory())
+                )
+                / "world.sqlite",
+            )
             self.resources.callback(self.db.close)
             self.db.fault_injector = self.faults
             self.clock = DeterministicClockRngHost(**spec.get("clock", {}))
-            self.proc = ProcExecHost(workspace_dir=self.root, fault_injector=self.faults)
+            self.proc = ProcExecHost(
+                workspace_dir=self.root, fault_injector=self.faults
+            )
             self.net = None
+            self.controls = {}
+            if "scpi" in spec:
+                from .control_hosts import ScpiHost
+
+                self.controls["scpi"] = ScpiHost(
+                    spec["scpi"], self.root, self.resources
+                )
+            if "epics" in spec:
+                from .control_hosts import EpicsHost
+
+                self.controls["epics"] = EpicsHost(
+                    spec["epics"], self.root, self.resources
+                )
+            if "mujoco" in spec:
+                from .control_hosts import MujocoHost
+
+                self.controls["mujoco"] = MujocoHost(spec["mujoco"])
         except BaseException:
             self.close()
             raise
@@ -62,6 +104,9 @@ class ReactiveHost:
         self.resources.close()
 
     def call(self, op, p):
+        domain = op.partition(".")[0]
+        if domain in self.controls:
+            return self.controls[domain].call(op, p)
         if op == "event.recv":
             if not self.events:
                 raise TimeoutError("no event ready")
@@ -87,16 +132,18 @@ class ReactiveHost:
         if op in ("io.read", "io.readLine"):
             size = max(1, min(int(p.get("maxBytes", 65536)), 65536))
             if op == "io.readLine" and b"\n" in self.input:
-                size = min(size, self.input.index(b"\n")+1)
+                size = min(size, self.input.index(b"\n") + 1)
             raw = bytes(self.input[:size])
             try:
                 data = raw.decode()
             except UnicodeDecodeError as exc:
                 if exc.reason != "unexpected end of data" or exc.start == 0:
-                    raise ValueError("maxBytes cannot represent the next UTF-8 character") from exc
-                raw = raw[:exc.start]
+                    raise ValueError(
+                        "maxBytes cannot represent the next UTF-8 character"
+                    ) from exc
+                raw = raw[: exc.start]
                 data = raw.decode()
-            del self.input[:len(raw)]
+            del self.input[: len(raw)]
             return {"data": data, "eof": not data and not self.flushes}
         if op == "proc.spawn":
             if p not in self.spec.get("allowedProcesses", []):
@@ -104,9 +151,16 @@ class ReactiveHost:
             cwd = (self.root / p.get("cwd", ".")).resolve()
             if not cwd.is_relative_to(self.root):
                 raise ValueError("cwd escapes workspace")
-            proc = subprocess.Popen(p["cmd"], cwd=cwd, env={"PATH": os.defpath, **p.get("env", {})},
-                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                    bufsize=0, start_new_session=True)
+            proc = subprocess.Popen(
+                p["cmd"],
+                cwd=cwd,
+                env={"PATH": os.defpath, **p.get("env", {})},
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                bufsize=0,
+                start_new_session=True,
+            )
             pid = len(self.children) + 1
             self.children[pid] = proc
             return {"pid": pid}
@@ -117,7 +171,10 @@ class ReactiveHost:
                 return {"exitCode": proc.wait(timeout)}
             if op == "proc.write":
                 data = p.get("data", "").encode()
-                if len(data) > 4096 or not select.select([], [proc.stdin], [], timeout)[1]:
+                if (
+                    len(data) > 4096
+                    or not select.select([], [proc.stdin], [], timeout)[1]
+                ):
                     raise TimeoutError("pipe write unavailable")
                 n = proc.stdin.write(data)
                 if p.get("closeStdin"):
@@ -132,7 +189,9 @@ class ReactiveHost:
             raise ValueError("unrecognized process specification")
         if op.startswith("net.") and op != "net.sendBeacon":
             if self.net is None:
-                self.net = LoopbackTcpProxy(**self.spec.get("tcp", {}), fault_injector=self.faults)
+                self.net = LoopbackTcpProxy(
+                    **self.spec.get("tcp", {}), fault_injector=self.faults
+                )
                 self.net.start()
                 self.resources.callback(self.net.stop)
             if op == "net.connect" and (p.get("host") or p.get("port")):
@@ -141,9 +200,12 @@ class ReactiveHost:
             if op == "net.connect" and status == "fulfilled":
                 value = {"connId": value["connId"]}
             return status, value
-        for ops, host in ((("db.exec", "db.query"), self.db), (("proc.exec",), self.proc),
-                          (("time.sleep", "time.now", "rand.bytes"), self.clock),
-                          (("fs.readBytes", "fs.writeBytes"), self.binary)):
+        for ops, host in (
+            (("db.exec", "db.query"), self.db),
+            (("proc.exec",), self.proc),
+            (("time.sleep", "time.now", "rand.bytes"), self.clock),
+            (("fs.readBytes", "fs.writeBytes"), self.binary),
+        ):
             if op in ops:
                 return host.execute(op, [p])
         if op.startswith("fs."):
@@ -154,22 +216,42 @@ class ReactiveHost:
         if operation:
             self.call_counts[operation] = self.call_counts.get(operation, 0) + 1
         for hook in list(self.hooks):
-            on_call = (operation is not None and hook.get("afterCall") == operation
-                       and self.call_counts[operation] == hook.get("occurrence", 1))
+            on_call = (
+                operation is not None
+                and hook.get("afterCall") == operation
+                and self.call_counts[operation] == hook.get("occurrence", 1)
+            )
             if not (on_call or (turn is not None and turn == hook.get("afterTurn"))):
                 continue
             mutation = hook["mutation"]
             op = mutation["operation"]
             if op == "fs.writeText":
                 target = self.fs._resolve_followed(mutation["path"])
-                subprocess.run([sys.executable, "-c",
-                                "import pathlib,sys;pathlib.Path(sys.argv[1]).write_bytes(sys.stdin.buffer.read())",
-                                target], input=mutation["data"].encode(), check=True, timeout=5)
+                subprocess.run(
+                    [
+                        sys.executable,
+                        "-c",
+                        "import pathlib,sys;pathlib.Path(sys.argv[1]).write_bytes(sys.stdin.buffer.read())",
+                        target,
+                    ],
+                    input=mutation["data"].encode(),
+                    check=True,
+                    timeout=5,
+                )
             elif op == "db.exec":
-                subprocess.run([sys.executable, "-c",
-                                "import sqlite3,sys; c=sqlite3.connect(sys.argv[1],timeout=0);"
-                                "c.executescript(sys.stdin.read());c.close()", self.db._db_target],
-                               input=mutation["sql"], text=True, check=True, timeout=5)
+                subprocess.run(
+                    [
+                        sys.executable,
+                        "-c",
+                        "import sqlite3,sys; c=sqlite3.connect(sys.argv[1],timeout=0);"
+                        "c.executescript(sys.stdin.read());c.close()",
+                        self.db._db_target,
+                    ],
+                    input=mutation["sql"],
+                    text=True,
+                    check=True,
+                    timeout=5,
+                )
             elif op == "event.push":
                 self.events.append(mutation["event"])
             else:
@@ -183,21 +265,25 @@ class ReactiveHost:
             result["fs"] = {}
             for path in sorted(self.root.rglob("*")):
                 if path.is_file() and not path.is_symlink():
-                    result["fs"][path.relative_to(self.root).as_posix()] = base64.b64encode(path.read_bytes()).decode()
+                    result["fs"][path.relative_to(self.root).as_posix()] = (
+                        base64.b64encode(path.read_bytes()).decode()
+                    )
         if self.spec.get("posixFs"):
             result["posixFs"] = self.fs.snapshot()
         if self.spec.get("peerMutations"):
             result["peerMutations"] = self.peer_log
         if "db" in self.spec:
             result["db"] = self.db.snapshot()
+        result.update({k: host.snapshot() for k, host in self.controls.items()})
         return result
 
 
 class ReactiveSession:
     """Expose the next admissible recorded input only after its causal predecessors."""
+
     def __init__(self, task):
         self.task = task
-        self.gold = task["expectedEffects"]
+        self.gold = expand_dom_trace(task["expectedEffects"])
         self.preds, _ = build_causal_dag(self.gold)
         self.used = set()
         self.trace = []
@@ -206,11 +292,32 @@ class ReactiveSession:
         self.done = self.success = False
         self.reason = "incomplete"
         from .execution import _tool_declaration
+
         self.messages = [
-            {"role": "system", "content": "Execute the supplied program. Inspect source with code.load. Issue host calls, then complete with a semantic return value."},
-            {"role": "tool_declare", "content": json.dumps([_tool_declaration(op, task["language"]) for op in task["declaredTools"]])},
-            {"role": "user", "content": json.dumps({"goal": task["prompt"], "files": sorted(task["files"]),
-             "initialWorld": task.get("visibleWorld", {}), "operations": task["declaredTools"]})},
+            {
+                "role": "system",
+                "content": "Execute the supplied program. Inspect source with code.load. Issue host calls, then complete with a semantic return value.",
+            },
+            {
+                "role": "tool_declare",
+                "content": json.dumps(
+                    [
+                        _tool_declaration(op, task["language"])
+                        for op in task["declaredTools"]
+                    ]
+                ),
+            },
+            {
+                "role": "user",
+                "content": json.dumps(
+                    {
+                        "goal": task["prompt"],
+                        "files": sorted(task["files"]),
+                        "initialWorld": task.get("visibleWorld", {}),
+                        "operations": task["declaredTools"],
+                    }
+                ),
+            },
         ]
         self.host = ReactiveHost(task["initialWorld"])
 
@@ -220,12 +327,19 @@ class ReactiveSession:
     def grade(self, total=None):
         if total is not None:
             self.tokens = total
-        return {"success": self.success, "reason": self.reason, "reward": float(self.success),
-                "generatedTokens": self.tokens, "externalCalls": len(self.trace),
-                "expectedExternalCalls":len(self.gold), "matchedExternalCalls":len(self.used)}
+        return {
+            "success": self.success,
+            "reason": self.reason,
+            "reward": float(self.success),
+            "generatedTokens": self.tokens,
+            "externalCalls": len(self.trace),
+            "expectedExternalCalls": len(self.gold),
+            "matchedExternalCalls": len(self.used),
+        }
 
     def step(self, raw, total=None):
         from .execution import _observation
+
         messages = []
         if not self.done:
             try:
@@ -235,32 +349,74 @@ class ReactiveSession:
                 action = parse_student_action(raw)
                 if action["type"] == "complete":
                     self.done = True
-                    self.success = (grade_causal_effect_trace(self.trace, self.gold)["passed"]
-                                    and action["kind"] == "return"
-                                    and effects_semantically_match({"op":"return", "args":[action["value"]]},
-                                                                   {"op":"return", "args":[self.task["expectedReturn"]]})
-                                    and self.host.snapshot() == self.task["expectedFinalWorld"])
-                    self.reason = "verified-complete-execution" if self.success else "outcome-mismatch"
+                    self.success = (
+                        grade_causal_effect_trace(self.trace, self.gold)["passed"]
+                        and action["kind"] == "return"
+                        and effects_semantically_match(
+                            {"op": "return", "args": [action["value"]]},
+                            {"op": "return", "args": [self.task["expectedReturn"]]},
+                        )
+                        and effects_semantically_match(
+                            {"op": "world", "args": [self.host.snapshot()]},
+                            {"op": "world", "args": [self.task["expectedFinalWorld"]]},
+                        )
+                    )
+                    self.reason = (
+                        "verified-complete-execution"
+                        if self.success
+                        else "outcome-mismatch"
+                    )
                 else:
-                    for call in action["calls"] if action["type"] == "calls" else [action]:
+                    for call in (
+                        action["calls"] if action["type"] == "calls" else [action]
+                    ):
                         op, args = call["operation"], call["arguments"]
                         if op == "code.load":
-                            status, value = "fulfilled", serve_multilang_code_load(self.task["files"], args, language=self.task["language"])
+                            directives = [
+                                {**item, "path": item["path"].removeprefix("src://")}
+                                for item in args
+                            ]
+                            status, value = "fulfilled", serve_multilang_code_load(
+                                self.task["files"],
+                                directives,
+                                language=self.task["language"],
+                            )
                         else:
-                            effect = {"operation": op, "arguments": args}
-                            index = next(i for i, gold in enumerate(self.gold) if i not in self.used
-                                         and self.preds[i] <= self.used and effects_semantically_match(
-                                             effect, {"operation": gold["operation"], "arguments": gold["arguments"]}))
+                            effect = semantic_dom_effect(
+                                {"operation": op, "arguments": args},
+                                self.host.browser.state.get("dom"),
+                            )
+                            index = next(
+                                i
+                                for i, gold in enumerate(self.gold)
+                                if i not in self.used
+                                and self.preds[i] <= self.used
+                                and effects_semantically_match(
+                                    effect,
+                                    {
+                                        "operation": gold["operation"],
+                                        "arguments": gold["arguments"],
+                                    },
+                                )
+                            )
                             try:
                                 response = self.host.call(op, args[0] if args else {})
-                                status, value = response if isinstance(response, tuple) else ("fulfilled", response)
+                                status, value = (
+                                    response
+                                    if isinstance(response, tuple)
+                                    else ("fulfilled", response)
+                                )
                             except OSError as exc:
-                                status, value = "rejected", {"code": errno.errorcode.get(exc.errno, "EIO")}
+                                status, value = "rejected", {
+                                    "code": errno.errorcode.get(exc.errno, "EIO")
+                                }
                             effect.update(status=status, result=value)
                             self.trace.append(effect)
                             self.used.add(index)
                             self.host.advance_peer(operation=op)
-                        messages.append(_observation(op, status, value, call.get("toolCallId")))
+                        messages.append(
+                            _observation(op, status, value, call.get("toolCallId"))
+                        )
                     self.host.advance_peer(turn=self.turns)
             except (StopIteration, ValueError, TypeError, KeyError, IndexError):
                 self.done, self.reason = True, "invalid-action-or-causal-order"
@@ -274,15 +430,43 @@ def verified_messages(task, entry):
     messages = list(session.messages)
     try:
         # Source is visible in the teacher trajectory through the same bounded loader used at rollout.
-        calls = [{"operation": "code.load", "arguments": [{"path": entry}]}, *trace]
+        source_paths = [entry]
+        if "browser" in task["initialWorld"]:
+            source_paths.extend(
+                path
+                for path in sorted(task["files"])
+                if path != entry and path.endswith((".js", ".mjs", ".ts"))
+            )
+        calls = [
+            {"operation": "code.load", "arguments": [{"path": "src://" + path}]}
+            for path in source_paths
+        ]
+        calls.extend(trace)
         for i, step in enumerate(calls):
-            call = {"role":"assistant", "content":"", "tool_calls":[{"id":f"call_{i}", "type":"function",
-                    "function":{"name":step["operation"], "arguments":json.dumps({"arguments":step["arguments"]})}}]}
+            call = {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {
+                        "id": f"call_{i}",
+                        "type": "function",
+                        "function": {
+                            "name": step["operation"],
+                            "arguments": json.dumps({"arguments": step["arguments"]}),
+                        },
+                    }
+                ],
+            }
             out = session.step(call)
             if out["done"]:
                 raise ValueError(f"gold replay failed at {i}")
             messages.extend([call, *out["messages"]])
-        complete = {"role":"assistant", "content":json.dumps({"type":"complete", "kind":"return", "value":task["expectedReturn"]})}
+        complete = {
+            "role": "assistant",
+            "content": json.dumps(
+                {"type": "complete", "kind": "return", "value": task["expectedReturn"]}
+            ),
+        }
         if not session.step(complete)["grade"]["success"]:
             raise ValueError("gold trace, completion or final world mismatch")
         messages.append(complete)

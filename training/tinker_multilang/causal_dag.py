@@ -586,6 +586,15 @@ def effects_semantically_match(
                 and _http_bodies_match(a_req["body"], e_req["body"], strict_bytes=strict_http_body_bytes)
             )
 
+    if a_op == "event.reply" and len(a_args) == len(e_args) == 1 and all(isinstance(v,dict) for v in (a_args[0],e_args[0])):
+        a, e = a_args[0], e_args[0]
+        if any(k in e for k in ("body", "headers")):
+            return (_http_bodies_match(a.get("body"), e.get("body"), strict_bytes=strict_http_body_bytes)
+                    and _http_headers_match(_normalize_headers_dict(a.get("headers")), _normalize_headers_dict(e.get("headers")),
+                                            has_body=bool(e.get("body")))
+                    and _semantic_flat_equal({k:v for k,v in a.items() if k not in ("headers","body")},
+                                             {k:v for k,v in e.items() if k not in ("headers","body")}))
+
     if a_op.startswith("fs."):
         a_fs = _canonicalize_fs_args(a_op, a_args)
         e_fs = _canonicalize_fs_args(e_op, e_args)
@@ -1059,6 +1068,16 @@ def grade_causal_effect_trace(
           "mapping": list[int] | None,
       }``
     """
+    if any(e.get("operation") == "dom.commit" for e in actual_effects + expected_effects):
+        from .browser_world import expand_dom_trace
+        expected_effects = expand_dom_trace(expected_effects)
+        try:
+            actual_effects = expand_dom_trace(actual_effects)
+        except (ValueError, KeyError, TypeError, IndexError):
+            return {"passed": False, "matched_count": 0, "expected_count": len(expected_effects),
+                    "actual_count": len(actual_effects), "first_violation": {"reason": "invalid DOM patch"},
+                    "causal_dag_edges": [], "mapping": None}
+
     n_exp = len(expected_effects)
     n_act = len(actual_effects)
     full_preds, minimal_edges = build_causal_dag(
