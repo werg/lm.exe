@@ -5,9 +5,7 @@ import fcntl
 import json
 import os
 from pathlib import Path
-import subprocess
 import sys
-import tempfile
 
 from record import ROOT, episode
 
@@ -16,6 +14,7 @@ from agent_teacher import prompt_for, sample_turn, save, sha, visible_prefix
 from project import checked_call
 from tinker_js.spec_to_exec import _read_tinker_api_key
 from tinker_multimodal.large_repo_env import parse_tool_call
+from tinker_multimodal.transform_cli import compiler_mounts, go_toolchain, invoke
 
 TASK = "bulk-ports/csv/ruby-csv-to-go"
 INSTRUCTION = (
@@ -34,16 +33,14 @@ def structure(env):
     license_exact = license_path.is_file() and license_path.read_bytes() == (
         workspace / "src" / "LICENSE"
     ).read_bytes()
-    with tempfile.TemporaryDirectory() as cache:
-        listed = subprocess.run(
-            ["go", "list", "-json", "."], cwd=dst, capture_output=True, timeout=30,
-            env={**os.environ, "GOPROXY": "off", "GOTOOLCHAIN": "local", "GOENV": "off",
-                 "GOWORK": "off", "GOFLAGS": "", "CGO_ENABLED": "0", "GOCACHE": cache},
-        )
-    build_files = json.loads(listed.stdout).get("GoFiles", []) if listed.returncode == 0 else []
+    mounts, settings = go_toolchain()
+    mounts += compiler_mounts() + ["--ro-bind", str(dst), "/target"]
+    status, stdout, _, _ = invoke(mounts, ["/tool/go/bin/go", "list", "-json", "."], cwd="/target",
+                                  env=settings, seconds=30, memory_mb=3072)
+    build_files = json.loads(stdout).get("GoFiles", []) if status == 0 else []
     return {
         "submitted_go_files": sorted(p.relative_to(dst).as_posix() for p in dst.rglob("*.go")),
-        "go_list_exit": listed.returncode,
+        "go_list_exit": status,
         "go_build_files": sorted(build_files),
         "two_go_build_files": "main.go" in build_files and len(build_files) >= 2,
         "exact_upstream_license": license_exact,
@@ -56,7 +53,9 @@ def main():
 
     out = ROOT / "runs/multifile-one-shot-checkpoint"
     out.mkdir(parents=True, exist_ok=True)
-    row, = map(json.loads, (ROOT / "runs/shell-teacher-csv/matched-row.private.jsonl").read_text().splitlines())
+    with (ROOT / "runs/bulk-ports/curriculum/train.jsonl").open() as fp:
+        row, = [r for r in map(json.loads, fp) if r["id"] == TASK]
+    row["prompt"] += "\n" + INSTRUCTION
     if row["id"] != TASK or row["source_entry"] != "main.rb":
         raise ValueError("Unexpected frozen workload")
     gate = json.loads((ROOT / "runs/eval-v17-tier3c-final-canary-gate/canary_gate.json").read_text())

@@ -88,12 +88,7 @@ def invoke(mounts, argv, *, cwd, stdin=b"", env=None, seconds=5, memory_mb=1024,
     return status, bytes(buffers[0]), bytes(buffers[1]), time.monotonic() - start
 
 
-def build_native(root, target):
-    """Compile exactly the trusted build recipe. The writable build directory starts empty."""
-    cmd = target["build_cmd"]
-    go = bool(cmd and cmd[0] == "/tool/go/bin/go" and cmd[1:2] == ["build"])
-    if not go and (not cmd or cmd[0] not in ("/usr/bin/cc", "/usr/bin/c++") or "-static" not in cmd):
-        raise VerificationError("unsupported native CLI build recipe")
+def compiler_mounts():
     sandbox = ["--ro-bind", "/usr", "/usr", "--ro-bind", "/etc/alternatives", "/etc/alternatives",
                "--tmpfs", "/tmp", "--dev", "/dev", "--proc", "/proc"]
     for name in ("bin", "lib", "lib64"):
@@ -102,19 +97,34 @@ def build_native(root, target):
             sandbox += ["--symlink", os.readlink(p), str(p)]
         elif p.exists():
             sandbox += ["--ro-bind", str(p), str(p)]
+    return sandbox
+
+
+def go_toolchain():
+    go = shutil.which("go")
+    if not go:
+        raise VerificationError("Go toolchain unavailable")
+    goroot = subprocess.check_output([go, "env", "GOROOT"], text=True).strip()
+    env = {"CGO_ENABLED": "0", "GOROOT": "/tool/go", "GOCACHE": "/tmp/go-cache",
+           "GOPROXY": "off", "GOSUMDB": "off", "GOENV": "off", "GO111MODULE": "off",
+           "GOTOOLCHAIN": "local", "GOMAXPROCS": "2", "HOME": "/tmp"}
+    return ["--ro-bind", goroot, "/tool/go"], env
+
+
+def build_native(root, target):
+    """Compile exactly the trusted build recipe. The writable build directory starts empty."""
+    cmd = target["build_cmd"]
+    go = bool(cmd and cmd[0] == "/tool/go/bin/go" and cmd[1:2] == ["build"])
+    if not go and (not cmd or cmd[0] not in ("/usr/bin/cc", "/usr/bin/c++") or "-static" not in cmd):
+        raise VerificationError("unsupported native CLI build recipe")
+    sandbox = compiler_mounts()
     with tempfile.TemporaryDirectory() as tmp:
         build = Path(tmp)
         sandbox += ["--ro-bind", str(root), "/target", "--bind", tmp, "/out"]
         env = {}
         if go:
-            host_go = shutil.which("go")
-            if not host_go:
-                raise VerificationError("Go toolchain unavailable")
-            goroot = subprocess.check_output([host_go, "env", "GOROOT"], text=True).strip()
-            sandbox += ["--ro-bind", goroot, "/tool/go"]
-            env = {"CGO_ENABLED":"0", "GOROOT":"/tool/go", "GOCACHE":"/tmp/go-cache",
-                   "GOPROXY":"off", "GOSUMDB":"off", "GOENV":"off", "GO111MODULE":"off",
-                   "GOTOOLCHAIN":"local", "GOMAXPROCS":"2", "HOME":"/tmp"}
+            mounts, env = go_toolchain()
+            sandbox += mounts
         status, _, stderr, _ = invoke(sandbox, cmd, cwd="/target", env=env, seconds=90, memory_mb=3072)
         if status:
             raise VerificationError("build_failed:" + stderr.decode(errors="replace")[-2000:])

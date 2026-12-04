@@ -5,7 +5,6 @@ import argparse
 from base64 import b64encode
 import fcntl
 import json
-import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -16,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "training"))
 from tinker_multimodal import repo_snapshot
 from tinker_multimodal.multi_env import create_interactive_env
-from tinker_multimodal.transform_cli import invoke
+from tinker_multimodal.transform_cli import compiler_mounts, go_toolchain, invoke
 
 
 def save(path, value):
@@ -77,21 +76,14 @@ def shell(s, state, before):
     command = sys.stdin.buffer.read(1_048_577)
     if len(command) > 1_048_576:
         raise ValueError("shell script exceeds input limit")
-    mounts = ["--ro-bind", "/usr", "/usr", "--tmpfs", "/tmp", "--dev", "/dev", "--proc", "/proc"]
-    for entry in ("bin", "lib", "lib64"):
-        p = Path("/") / entry
-        if p.is_symlink():
-            mounts += ["--symlink", os.readlink(p), str(p)]
-        elif p.exists():
-            mounts += ["--ro-bind", str(p), str(p)]
+    mounts = compiler_mounts()
     mounts += ["--ro-bind", str(s / "src"), "/src", "--ro-bind", str(s / "task.txt"), "/task.txt",
                "--bind", str(s / "work"), "/work"]
-    env = {"HOME": "/tmp", "GOMAXPROCS": "2", "CGO_ENABLED": "0", "GOPROXY": "off",
-           "GO111MODULE": "off", "GOSUMDB": "off", "GOTOOLCHAIN": "local", "GOCACHE": "/tmp/gocache"}
-    if go := shutil.which("go"):
-        go_root = subprocess.check_output([go, "env", "GOROOT"], text=True).strip()
-        mounts += ["--ro-bind", go_root, "/tool/go"]
-        env.update(PATH="/tool/go/bin:/usr/bin:/bin", GOROOT="/tool/go")
+    env = {"HOME": "/tmp"}
+    if shutil.which("go"):
+        go_mounts, env = go_toolchain()
+        mounts += go_mounts
+        env["PATH"] = "/tool/go/bin:/usr/bin:/bin"
     from uuid import uuid4
     pending = {"id": uuid4().hex, "event": len(state["events"]), "before": before,
                "script": b64encode(command).decode("ascii")}
