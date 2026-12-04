@@ -1,0 +1,56 @@
+{
+  "base58": {
+    "authored_operations": {
+      "held": 10,
+      "train": 198
+    },
+    "exports": {
+      "interactive": "3f541e60cf8cf381da9171499da39e398c18c52a8a490e541c5f38a54ca3a240",
+      "teacher": "eaa43df32ab14c0ac5f4dacdad93955cc63ca17ec4345a7d4547e0f7f613c066"
+    },
+    "held_export": {
+      "authored_operations_per_row": 10,
+      "rows": 6,
+      "sha256": "25cdf8fcbe12979fbea5bcf396a452b39e0176cd322caef09bd662ee4b35aebe"
+    },
+    "native_disagreements_excluded": 2,
+    "preflight": {
+      "max_privileged_tokens": 10313,
+      "privileged_turns": 24,
+      "rows": 12
+    },
+    "registry_sha256": "bcd03e4bb36d30959e8fe8300a3fbbd6d97440a974f24061d021932c1a2ad973",
+    "report_sha256": "5bbca008b46673899d159458afb85a6f8948fbc91a3ad54fe6ed9204a3215802",
+    "training": {
+      "interactive": 6,
+      "teacher": 6
+    }
+  },
+  "semver": {
+    "authored_operations": {
+      "held": 193,
+      "train": 206
+    },
+    "exports": {
+      "interactive": "a9b23086424b5d23989e3f2d6b12e97a28da6317e419f694029569dd410b4539",
+      "teacher": "0ce4ae63bedb9dd983b1abc6c3ec645e62e5668c36081648b2b4dae6127e7cf2"
+    },
+    "held_export": {
+      "authored_operations_per_row": 193,
+      "rows": 6,
+      "sha256": "3b1ceeddb68b35f0b90823db6c1327d3b3ffafc35e7add082076987602ef27a9"
+    },
+    "native_disagreements_excluded": 162,
+    "preflight": {
+      "max_privileged_tokens": 35023,
+      "privileged_turns": 34,
+      "rows": 12
+    },
+    "registry_sha256": "3ffd2f37757e5e54acc4b633f6eff889956c2df1db0e69e765cc859f524aeddc",
+    "report_sha256": "e67689d7e1b1b49ee16a4c592636671583637cc201194694e2baa8fd2b288fc5",
+    "training": {
+      "interactive": 6,
+      "teacher": 6
+    }
+  }
+}
