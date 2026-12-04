@@ -100,7 +100,7 @@ def main():
             package = package_text(files, case["entry"])
             reply, metrics = executor.apply("executor", package, case["fixture"], "lm.pseudo/1",
                                             guide=reference(compact_data=True), max_turns=args.paged_turns)
-            saved["predictions"][key] = {**metrics, "status": reply.status, "text": reply.text}
+            saved["predictions"][key] = {**metrics, "case_id": key, "status": reply.status, "text": reply.text}
             tmp = path.with_suffix(".tmp")
             tmp.write_text(json.dumps(saved, ensure_ascii=True) + "\n")
             tmp.replace(path)

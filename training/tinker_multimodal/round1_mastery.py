@@ -56,6 +56,8 @@ def score(panel, panel_sha, observations, checkpoint):
         counts = by_project.setdefault(project, {"passed": 0, "total": 0})
         counts["total"] += 1
         answer = answers.get(key, {})
+        if key in answers and (answer.get("checkpoint") != checkpoint or answer.get("case_id") != key):
+            raise ValueError("Round 1 observation belongs to a different case or sampler")
         if answer.get("status") != "ok":
             continue
         answered[band] += 1

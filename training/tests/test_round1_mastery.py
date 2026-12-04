@@ -9,7 +9,7 @@ class MasteryTest(unittest.TestCase):
     def setUpClass(cls):
         cls.sha, cls.panel = load_panel()
         cls.responses = {"panel_sha256": cls.sha, "checkpoint": "unit-test",
-                         "predictions": {k: {"status": "ok", "text": wire(c["native"])}
+                         "predictions": {k: {"checkpoint": "unit-test", "case_id": k, "status": "ok", "text": wire(c["native"])}
                                          for k, c in cls.panel["cases"].items()}}
 
     def verdict(self, responses):
@@ -20,6 +20,13 @@ class MasteryTest(unittest.TestCase):
         for key in ("panel_sha256", "checkpoint"):
             with self.assertRaises(ValueError):
                 self.verdict({**self.responses, key: "changed"})
+
+    def test_rejects_mixed_checkpoint_or_misplaced_case(self):
+        for field in ("case_id", "checkpoint"):
+            answers = copy.deepcopy(self.responses)
+            next(iter(answers["predictions"].values()))[field] = "different"
+            with self.assertRaises(ValueError):
+                self.verdict(answers)
 
     def test_large_cases_cannot_be_omitted_or_completed_with_truncated_text(self):
         answers = copy.deepcopy(self.responses)
