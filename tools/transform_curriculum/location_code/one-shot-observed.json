@@ -1,0 +1,275 @@
+{
+  "teacher_sha256": "e09522e434e0c11d46e814a9c26013c1ff1a88ab1439ad8d674b4391e509ed19",
+  "checks": {
+    "location-code/python-to-javascript/complete/one_shot": {
+      "context": 21507,
+      "supervised_tokens": 9898,
+      "action_tokens": 9898,
+      "last_token_weight": 0.025863811373710632,
+      "action_sha256": "26d980e14b3736cc00730b399ef373d5c335f4a74f13c6cce2a38258ba3f5243",
+      "teacher_context": 11709,
+      "thought_budget": 128
+    },
+    "location-code/python-to-ruby/complete/one_shot": {
+      "context": 17393,
+      "supervised_tokens": 5770,
+      "action_tokens": 5770,
+      "last_token_weight": 0.04436741769313812,
+      "action_sha256": "0510c2087a150dd0a33f94f43714589809317990a4de826d37c9f6c7da0941b6",
+      "teacher_context": 11723,
+      "thought_budget": 128
+    },
+    "location-code/python-to-go/complete/one_shot": {
+      "context": 19997,
+      "supervised_tokens": 8351,
+      "action_tokens": 8351,
+      "last_token_weight": 0.030655011534690857,
+      "action_sha256": "b7162e71ba6f909ae87842f1693f7b6ca09500133facc909ad0d3f0eb151c773",
+      "teacher_context": 11746,
+      "thought_budget": 128
+    },
+    "location-code/python-to-c/complete/one_shot": {
+      "context": 22186,
+      "supervised_tokens": 10526,
+      "action_tokens": 10526,
+      "last_token_weight": 0.024320729076862335,
+      "action_sha256": "acb143f1ec0b5ce4f4f76a791357b4ff789cbefb964587b72cd932a39a215b53",
+      "teacher_context": 11760,
+      "thought_budget": 128
+    },
+    "location-code/python-to-cpp/complete/one_shot": {
+      "context": 21094,
+      "supervised_tokens": 9417,
+      "action_tokens": 9417,
+      "last_token_weight": 0.027184877544641495,
+      "action_sha256": "30790c8289057fb4178c8617b42267fce061f90dcc4c39a23cbc5f149e8d166a",
+      "teacher_context": 11777,
+      "thought_budget": 128
+    },
+    "location-code/javascript-to-python/complete/one_shot": {
+      "context": 21497,
+      "supervised_tokens": 8140,
+      "action_tokens": 8140,
+      "last_token_weight": 0.03144963085651398,
+      "action_sha256": "6f5e52cf35a26d7aae4f99bdae584667b206002ebf64ab89daeff18ab4361f19",
+      "teacher_context": 13457,
+      "thought_budget": 128
+    },
+    "location-code/javascript-to-ruby/complete/one_shot": {
+      "context": 19141,
+      "supervised_tokens": 5770,
+      "action_tokens": 5770,
+      "last_token_weight": 0.04436741769313812,
+      "action_sha256": "0510c2087a150dd0a33f94f43714589809317990a4de826d37c9f6c7da0941b6",
+      "teacher_context": 13471,
+      "thought_budget": 128
+    },
+    "location-code/javascript-to-go/complete/one_shot": {
+      "context": 21745,
+      "supervised_tokens": 8351,
+      "action_tokens": 8351,
+      "last_token_weight": 0.030655011534690857,
+      "action_sha256": "b7162e71ba6f909ae87842f1693f7b6ca09500133facc909ad0d3f0eb151c773",
+      "teacher_context": 13494,
+      "thought_budget": 128
+    },
+    "location-code/javascript-to-c/complete/one_shot": {
+      "context": 23934,
+      "supervised_tokens": 10526,
+      "action_tokens": 10526,
+      "last_token_weight": 0.024320729076862335,
+      "action_sha256": "acb143f1ec0b5ce4f4f76a791357b4ff789cbefb964587b72cd932a39a215b53",
+      "teacher_context": 13508,
+      "thought_budget": 128
+    },
+    "location-code/javascript-to-cpp/complete/one_shot": {
+      "context": 22842,
+      "supervised_tokens": 9417,
+      "action_tokens": 9417,
+      "last_token_weight": 0.027184877544641495,
+      "action_sha256": "30790c8289057fb4178c8617b42267fce061f90dcc4c39a23cbc5f149e8d166a",
+      "teacher_context": 13525,
+      "thought_budget": 128
+    },
+    "location-code/ruby-to-python/complete/one_shot": {
+      "context": 17424,
+      "supervised_tokens": 8143,
+      "action_tokens": 8143,
+      "last_token_weight": 0.03143804520368576,
+      "action_sha256": "34ff03ed139c6c46de70346b629e9671eca90d1457fbeee9d175876aee028db1",
+      "teacher_context": 9381,
+      "thought_budget": 128
+    },
+    "location-code/ruby-to-javascript/complete/one_shot": {
+      "context": 19182,
+      "supervised_tokens": 9901,
+      "action_tokens": 9901,
+      "last_token_weight": 0.02585597336292267,
+      "action_sha256": "44e2a22dd60613142349adfe6e5b22de599866c3ec2c968368af1df4e9a1ed9b",
+      "teacher_context": 9381,
+      "thought_budget": 128
+    },
+    "location-code/ruby-to-go/complete/one_shot": {
+      "context": 17679,
+      "supervised_tokens": 8361,
+      "action_tokens": 8361,
+      "last_token_weight": 0.030618347227573395,
+      "action_sha256": "b7250d6606553b9234d34aaaf4c1ecd00eb8dcb8f260f4c58f76b0d5c8ac2613",
+      "teacher_context": 9418,
+      "thought_budget": 128
+    },
+    "location-code/ruby-to-c/complete/one_shot": {
+      "context": 19862,
+      "supervised_tokens": 10530,
+      "action_tokens": 10530,
+      "last_token_weight": 0.02431149035692215,
+      "action_sha256": "705bae99f49dd1e033b0cd99e8a243b39679907f5b439d0e7ec8d08b993edfb6",
+      "teacher_context": 9432,
+      "thought_budget": 128
+    },
+    "location-code/ruby-to-cpp/complete/one_shot": {
+      "context": 18770,
+      "supervised_tokens": 9421,
+      "action_tokens": 9421,
+      "last_token_weight": 0.02717333659529686,
+      "action_sha256": "7f59f335db9f2f0f1dee7b5c4577402c9a257d5f2828159ad2ae91ec7bf1bdf4",
+      "teacher_context": 9449,
+      "thought_budget": 128
+    },
+    "location-code/go-to-python/complete/one_shot": {
+      "context": 19966,
+      "supervised_tokens": 8140,
+      "action_tokens": 8140,
+      "last_token_weight": 0.03144963085651398,
+      "action_sha256": "6f5e52cf35a26d7aae4f99bdae584667b206002ebf64ab89daeff18ab4361f19",
+      "teacher_context": 11926,
+      "thought_budget": 128
+    },
+    "location-code/go-to-javascript/complete/one_shot": {
+      "context": 21724,
+      "supervised_tokens": 9898,
+      "action_tokens": 9898,
+      "last_token_weight": 0.025863811373710632,
+      "action_sha256": "26d980e14b3736cc00730b399ef373d5c335f4a74f13c6cce2a38258ba3f5243",
+      "teacher_context": 11926,
+      "thought_budget": 128
+    },
+    "location-code/go-to-ruby/complete/one_shot": {
+      "context": 17610,
+      "supervised_tokens": 5770,
+      "action_tokens": 5770,
+      "last_token_weight": 0.04436741769313812,
+      "action_sha256": "0510c2087a150dd0a33f94f43714589809317990a4de826d37c9f6c7da0941b6",
+      "teacher_context": 11940,
+      "thought_budget": 128
+    },
+    "location-code/go-to-c/complete/one_shot": {
+      "context": 22403,
+      "supervised_tokens": 10526,
+      "action_tokens": 10526,
+      "last_token_weight": 0.024320729076862335,
+      "action_sha256": "acb143f1ec0b5ce4f4f76a791357b4ff789cbefb964587b72cd932a39a215b53",
+      "teacher_context": 11977,
+      "thought_budget": 128
+    },
+    "location-code/go-to-cpp/complete/one_shot": {
+      "context": 21311,
+      "supervised_tokens": 9417,
+      "action_tokens": 9417,
+      "last_token_weight": 0.027184877544641495,
+      "action_sha256": "30790c8289057fb4178c8617b42267fce061f90dcc4c39a23cbc5f149e8d166a",
+      "teacher_context": 11994,
+      "thought_budget": 128
+    },
+    "location-code/c-to-python/complete/one_shot": {
+      "context": 22141,
+      "supervised_tokens": 8140,
+      "action_tokens": 8140,
+      "last_token_weight": 0.03144963085651398,
+      "action_sha256": "6f5e52cf35a26d7aae4f99bdae584667b206002ebf64ab89daeff18ab4361f19",
+      "teacher_context": 14101,
+      "thought_budget": 128
+    },
+    "location-code/c-to-javascript/complete/one_shot": {
+      "context": 23899,
+      "supervised_tokens": 9898,
+      "action_tokens": 9898,
+      "last_token_weight": 0.025863811373710632,
+      "action_sha256": "26d980e14b3736cc00730b399ef373d5c335f4a74f13c6cce2a38258ba3f5243",
+      "teacher_context": 14101,
+      "thought_budget": 128
+    },
+    "location-code/c-to-ruby/complete/one_shot": {
+      "context": 19785,
+      "supervised_tokens": 5770,
+      "action_tokens": 5770,
+      "last_token_weight": 0.04436741769313812,
+      "action_sha256": "0510c2087a150dd0a33f94f43714589809317990a4de826d37c9f6c7da0941b6",
+      "teacher_context": 14115,
+      "thought_budget": 128
+    },
+    "location-code/c-to-go/complete/one_shot": {
+      "context": 22389,
+      "supervised_tokens": 8351,
+      "action_tokens": 8351,
+      "last_token_weight": 0.030655011534690857,
+      "action_sha256": "b7162e71ba6f909ae87842f1693f7b6ca09500133facc909ad0d3f0eb151c773",
+      "teacher_context": 14138,
+      "thought_budget": 128
+    },
+    "location-code/c-to-cpp/complete/one_shot": {
+      "context": 23486,
+      "supervised_tokens": 9417,
+      "action_tokens": 9417,
+      "last_token_weight": 0.027184877544641495,
+      "action_sha256": "30790c8289057fb4178c8617b42267fce061f90dcc4c39a23cbc5f149e8d166a",
+      "teacher_context": 14169,
+      "thought_budget": 128
+    },
+    "location-code/cpp-to-python/complete/one_shot": {
+      "context": 21036,
+      "supervised_tokens": 8140,
+      "action_tokens": 8140,
+      "last_token_weight": 0.03144963085651398,
+      "action_sha256": "6f5e52cf35a26d7aae4f99bdae584667b206002ebf64ab89daeff18ab4361f19",
+      "teacher_context": 12996,
+      "thought_budget": 128
+    },
+    "location-code/cpp-to-javascript/complete/one_shot": {
+      "context": 22794,
+      "supervised_tokens": 9898,
+      "action_tokens": 9898,
+      "last_token_weight": 0.025863811373710632,
+      "action_sha256": "26d980e14b3736cc00730b399ef373d5c335f4a74f13c6cce2a38258ba3f5243",
+      "teacher_context": 12996,
+      "thought_budget": 128
+    },
+    "location-code/cpp-to-ruby/complete/one_shot": {
+      "context": 18680,
+      "supervised_tokens": 5770,
+      "action_tokens": 5770,
+      "last_token_weight": 0.04436741769313812,
+      "action_sha256": "0510c2087a150dd0a33f94f43714589809317990a4de826d37c9f6c7da0941b6",
+      "teacher_context": 13010,
+      "thought_budget": 128
+    },
+    "location-code/cpp-to-go/complete/one_shot": {
+      "context": 21284,
+      "supervised_tokens": 8351,
+      "action_tokens": 8351,
+      "last_token_weight": 0.030655011534690857,
+      "action_sha256": "b7162e71ba6f909ae87842f1693f7b6ca09500133facc909ad0d3f0eb151c773",
+      "teacher_context": 13033,
+      "thought_budget": 128
+    },
+    "location-code/cpp-to-c/complete/one_shot": {
+      "context": 23473,
+      "supervised_tokens": 10526,
+      "action_tokens": 10526,
+      "last_token_weight": 0.024320729076862335,
+      "action_sha256": "acb143f1ec0b5ce4f4f76a791357b4ff789cbefb964587b72cd932a39a215b53",
+      "teacher_context": 13047,
+      "thought_budget": 128
+    }
+  }
+}
