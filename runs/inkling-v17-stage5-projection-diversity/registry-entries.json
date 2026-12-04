@@ -1,0 +1,59 @@
+{
+  "inventory_entry": {
+    "id": "native-similix-cross-cogen-projections",
+    "operator": "specialize",
+    "evidence": "native_reference",
+    "path": "inkling-v17-stage5-projection-diversity/receipt.json",
+    "rows": [
+      "inkling-v17-stage5-projection-diversity/train.jsonl"
+    ],
+    "row_sha256": {
+      "inkling-v17-stage5-projection-diversity/train.jsonl": [
+        "exports",
+        "train"
+      ]
+    },
+    "select": [
+      "exports",
+      "native_report",
+      "rows",
+      "held_kmp_replay",
+      "compiler_generator"
+    ],
+    "workload": "cross_project_first_order_scheme_projections",
+    "effect": "pure_scalar",
+    "supporting_notices": [
+      {
+        "repo": "https://github.com/darius/cogen",
+        "revision": "8aef5822bb49b22b840a8f7ac0f9b27d7112e1cf",
+        "license": "GPL-3.0",
+        "path": "LICENSE",
+        "checkout_copies": [
+          {
+            "path": "LICENSE",
+            "runs_copy": "inkling-v17-stage5-projection-diversity/notices/cogen-LICENSE",
+            "sha256": "b11effc026bf58eac690e822d736fe2e2fc9e5e09ebae287214948fa69584f3c"
+          }
+        ]
+      },
+      {
+        "repo": "https://github.com/shih-liang/Similix",
+        "revision": "44ac2d70fbb1367bb6029d1267a7adc282b5415a",
+        "license": "GPL-2.0-or-later",
+        "path": "COPYING",
+        "checkout_copies": [
+          {
+            "path": "COPYING",
+            "runs_copy": "inkling-v17-stage5-projection-diversity/notices/similix-COPYING",
+            "sha256": "91df39d1816bfb17a4dda2d3d2c83b1f6f2d38d53e53e41e8f97ad5ac46a0cad"
+          }
+        ]
+      }
+    ]
+  },
+  "source": {
+    "path": "inkling-v17-stage5-projection-diversity/train.jsonl",
+    "inventory": "native-similix-cross-cogen-projections",
+    "pool": "likelihood_rl_sources"
+  }
+}

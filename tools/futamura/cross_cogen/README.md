@@ -11,3 +11,24 @@ Run from the root with Git, Bubblewrap, a Racket distribution with R5RS and JSON
 ```bash
 PYTHONPATH=training .venv-tinker/bin/python tools/futamura/cross_cogen/build.py
 ```
+
+## Stage 5 direct projection supervision
+
+`stage5.py` exports the generated power and factor F1 targets plus the F2
+compiler for the pinned cogen interpreter. The F3 route produced the same
+compiler bytes. Its compiler generator is shared with the existing Similix
+supervision, so the exporter records that artifact without adding another
+training row. The three training rows and one prompt-only KMP row pass the
+Stage17 renderer. The largest context is 33,462 tokens.
+
+The KMP verification runs the original generated target and a runnable version
+that inverts its result against the six upstream tests in separate residual
+worlds. The reference passes six tests and the inverted artifact fails all six.
+KMP is a workload holdout within the same interpreter and specializer lineage.
+
+```sh
+PYTHONPATH=training .venv-tinker/bin/python tools/futamura/cross_cogen/build.py
+PYTHONPATH=training .venv-tinker/bin/python tools/futamura/cross_cogen/stage5.py
+```
+
+[Stage 5 fragment](../../../runs/inkling-v17-stage5-projection-diversity/fragment.json) · [Native and renderer receipt](../../../runs/inkling-v17-stage5-projection-diversity/receipt.json)

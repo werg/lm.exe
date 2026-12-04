@@ -1,0 +1,374 @@
+{
+  "exports": {
+    "train": "9cb8d377064bf956c7567cd821b2d40af8c81fa3174879928aa40166f56c0251",
+    "eval": "48b6d7ba1f1e711d880a66a455524f6d75bbd20fd9a3d9b9dba05abf34bb8eff"
+  },
+  "supporting_notices": [
+    {
+      "repo": "https://github.com/darius/cogen",
+      "revision": "8aef5822bb49b22b840a8f7ac0f9b27d7112e1cf",
+      "license": "GPL-3.0",
+      "path": "LICENSE",
+      "checkout_copies": [
+        {
+          "path": "LICENSE",
+          "runs_copy": "inkling-v17-stage5-projection-diversity/notices/cogen-LICENSE",
+          "sha256": "b11effc026bf58eac690e822d736fe2e2fc9e5e09ebae287214948fa69584f3c"
+        }
+      ]
+    },
+    {
+      "repo": "https://github.com/shih-liang/Similix",
+      "revision": "44ac2d70fbb1367bb6029d1267a7adc282b5415a",
+      "license": "GPL-2.0-or-later",
+      "path": "COPYING",
+      "checkout_copies": [
+        {
+          "path": "COPYING",
+          "runs_copy": "inkling-v17-stage5-projection-diversity/notices/similix-COPYING",
+          "sha256": "91df39d1816bfb17a4dda2d3d2c83b1f6f2d38d53e53e41e8f97ad5ac46a0cad"
+        }
+      ]
+    }
+  ],
+  "native_report_sha256": "c870b608f67aa13f5b74d0d23f1c964ef7466355727e5595263c076186a3b076",
+  "native_report": {
+    "interpreter": "darius/cogen",
+    "commit": "8aef5822bb49b22b840a8f7ac0f9b27d7112e1cf",
+    "specializer": "shih-liang/Similix",
+    "specializer_commit": "44ac2d70fbb1367bb6029d1267a7adc282b5415a",
+    "runtime": "Welcome to Racket v8.15 [cs].",
+    "protocol": "bfd5ff08bbed4dea30798e14e570f86cf3345a66f02c8a29a165bdb478d49165",
+    "shared_generators": {
+      "cogen-derived.sim": "b459ffc3483ec35b1d3c318a5e7cac676b73d67f70609ae4d5307f1f704f0fcf",
+      "f2-compiler.sim": "3f47560fed00bfb9a98a8c957b3454d0347dafa4d0a69300b99fdd054869f3ad",
+      "f3-compiler.sim": "3f47560fed00bfb9a98a8c957b3454d0347dafa4d0a69300b99fdd054869f3ad"
+    },
+    "subjects": {
+      "power": {
+        "status": "verified",
+        "cases": 6,
+        "guest_path": "programs/power.scm",
+        "source": "5a9f500ce126c548085ea6d63bc1be0f83a920bba91c0ec1223bd792ad098a02",
+        "tests_sha256": "10a23ac76def4ad01dbad5ff540dacfda7b85d52d166759f2395ba19efbad050",
+        "residuals": {
+          "f1": {
+            "bytes": 736,
+            "sha256": "95e2dda3f15e5082afd33d5022bb6fe24ff61c1c112125a6723bc46d098449fa"
+          },
+          "f2": {
+            "bytes": 736,
+            "sha256": "95e2dda3f15e5082afd33d5022bb6fe24ff61c1c112125a6723bc46d098449fa"
+          },
+          "f3": {
+            "bytes": 736,
+            "sha256": "95e2dda3f15e5082afd33d5022bb6fe24ff61c1c112125a6723bc46d098449fa"
+          }
+        },
+        "warm_median_ms_per_case": {
+          "native": 0.004827573333333627,
+          "f1": 0.00025098166666642405,
+          "f2": 0.00018199333333313917,
+          "f3": 0.0001951833333328068
+        }
+      },
+      "factor": {
+        "status": "verified",
+        "cases": 5,
+        "guest_path": "programs/factor.scm",
+        "source": "01e94a0c8a61d4bd43e2c04069ac117faea9f5a15603e80335529640b6809b45",
+        "tests_sha256": "10a23ac76def4ad01dbad5ff540dacfda7b85d52d166759f2395ba19efbad050",
+        "residuals": {
+          "f1": {
+            "bytes": 838,
+            "sha256": "2db02960bae4c060bf5a7b9222b8adfaa5e1fbeb095ef668c282cd1d150db75d"
+          },
+          "f2": {
+            "bytes": 838,
+            "sha256": "2db02960bae4c060bf5a7b9222b8adfaa5e1fbeb095ef668c282cd1d150db75d"
+          },
+          "f3": {
+            "bytes": 838,
+            "sha256": "2db02960bae4c060bf5a7b9222b8adfaa5e1fbeb095ef668c282cd1d150db75d"
+          }
+        },
+        "warm_median_ms_per_case": {
+          "native": 0.004089786000000459,
+          "f1": 0.00010867400000006455,
+          "f2": 0.0001995039999992514,
+          "f3": 0.00015470399999867367
+        }
+      },
+      "kmp": {
+        "status": "verified",
+        "cases": 6,
+        "guest_path": "programs/kmp.scm",
+        "source": "b82386e171a50e5a855e1adeb3ef2eaea18ce02fb131dbe1dcedd68246d1d021",
+        "tests_sha256": "10a23ac76def4ad01dbad5ff540dacfda7b85d52d166759f2395ba19efbad050",
+        "residuals": {
+          "f1": {
+            "bytes": 3341,
+            "sha256": "03b1a0e1b2b6e6228ab512b46810086a23cfa155d256bbc5afd22e58aa70aadf"
+          },
+          "f2": {
+            "bytes": 3341,
+            "sha256": "03b1a0e1b2b6e6228ab512b46810086a23cfa155d256bbc5afd22e58aa70aadf"
+          },
+          "f3": {
+            "bytes": 3341,
+            "sha256": "03b1a0e1b2b6e6228ab512b46810086a23cfa155d256bbc5afd22e58aa70aadf"
+          }
+        },
+        "warm_median_ms_per_case": {
+          "native": 0.03631732833333368,
+          "f1": 0.0024099150000006374,
+          "f2": 0.0028313650000003085,
+          "f3": 0.002402549999998579
+        }
+      }
+    }
+  },
+  "compiler_generator": {
+    "sha256": "b459ffc3483ec35b1d3c318a5e7cac676b73d67f70609ae4d5307f1f704f0fcf",
+    "supervision": "omitted; shares the existing Similix F3 target"
+  },
+  "tokenizer_model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "rows": {
+    "similix-cross-cogen-f1-power": {
+      "projection": "F1",
+      "workload": "power",
+      "sources": {
+        "terp.sim": "6c51038717dcf6efc3bebc8c7c35bc62b295dbeacc28843bd4eb8b8da0c0146d",
+        "extra.adt": "ecde2277183e739b5713e62484ed02797d540d348015eaed68e16bb9bebe210a",
+        "program.scm": "5a9f500ce126c548085ea6d63bc1be0f83a920bba91c0ec1223bd792ad098a02"
+      },
+      "oss_url": "https://github.com/darius/cogen",
+      "oss_commit": "8aef5822bb49b22b840a8f7ac0f9b27d7112e1cf",
+      "oss_license": "GPL-3.0",
+      "specializer_license": "GPL-2.0-or-later",
+      "specializer_url": "https://github.com/shih-liang/Similix",
+      "specializer_commit": "44ac2d70fbb1367bb6029d1267a7adc282b5415a",
+      "artifact_sha256": "95e2dda3f15e5082afd33d5022bb6fe24ff61c1c112125a6723bc46d098449fa",
+      "artifact_bytes": 736,
+      "context_tokens": 5310,
+      "supervised_tokens": 433,
+      "prompt_tokens": 4877
+    },
+    "similix-cross-cogen-f1-factor": {
+      "projection": "F1",
+      "workload": "factor",
+      "sources": {
+        "terp.sim": "6c51038717dcf6efc3bebc8c7c35bc62b295dbeacc28843bd4eb8b8da0c0146d",
+        "extra.adt": "ecde2277183e739b5713e62484ed02797d540d348015eaed68e16bb9bebe210a",
+        "program.scm": "01e94a0c8a61d4bd43e2c04069ac117faea9f5a15603e80335529640b6809b45"
+      },
+      "oss_url": "https://github.com/darius/cogen",
+      "oss_commit": "8aef5822bb49b22b840a8f7ac0f9b27d7112e1cf",
+      "oss_license": "GPL-3.0",
+      "specializer_license": "GPL-2.0-or-later",
+      "specializer_url": "https://github.com/shih-liang/Similix",
+      "specializer_commit": "44ac2d70fbb1367bb6029d1267a7adc282b5415a",
+      "artifact_sha256": "2db02960bae4c060bf5a7b9222b8adfaa5e1fbeb095ef668c282cd1d150db75d",
+      "artifact_bytes": 838,
+      "context_tokens": 5395,
+      "supervised_tokens": 497,
+      "prompt_tokens": 4898
+    },
+    "similix-cross-cogen-f1-kmp": {
+      "projection": "F1",
+      "workload": "kmp",
+      "sources": {
+        "terp.sim": "6c51038717dcf6efc3bebc8c7c35bc62b295dbeacc28843bd4eb8b8da0c0146d",
+        "extra.adt": "ecde2277183e739b5713e62484ed02797d540d348015eaed68e16bb9bebe210a",
+        "program.scm": "b82386e171a50e5a855e1adeb3ef2eaea18ce02fb131dbe1dcedd68246d1d021"
+      },
+      "oss_url": "https://github.com/darius/cogen",
+      "oss_commit": "8aef5822bb49b22b840a8f7ac0f9b27d7112e1cf",
+      "oss_license": "GPL-3.0",
+      "specializer_license": "GPL-2.0-or-later",
+      "specializer_url": "https://github.com/shih-liang/Similix",
+      "specializer_commit": "44ac2d70fbb1367bb6029d1267a7adc282b5415a",
+      "artifact_sha256": "03b1a0e1b2b6e6228ab512b46810086a23cfa155d256bbc5afd22e58aa70aadf",
+      "artifact_bytes": 3341,
+      "context_tokens": 6987,
+      "supervised_tokens": 1865,
+      "prompt_tokens": 5122
+    },
+    "similix-cross-cogen-f2-interpreter": {
+      "projection": "F2",
+      "workload": "interpreter",
+      "sources": {
+        "terp.sim": "6c51038717dcf6efc3bebc8c7c35bc62b295dbeacc28843bd4eb8b8da0c0146d",
+        "extra.adt": "ecde2277183e739b5713e62484ed02797d540d348015eaed68e16bb9bebe210a",
+        "spec.sim": "13d39a1e1ad8e27bc72fc4c6e7e3afee0e9dc5d32d94b0b386a34da00de7deb5",
+        "spec.adt": "bdca0c1fe55e67d17dd02efda9c5a6584b8a3cc623a4a35baf453cc1f5da065f",
+        "scheme.adt": "74921a8658bdc13a53d2bbd7434e8236cfca3260230690f602704a82b4bcee99"
+      },
+      "oss_url": "https://github.com/darius/cogen",
+      "oss_commit": "8aef5822bb49b22b840a8f7ac0f9b27d7112e1cf",
+      "oss_license": "GPL-3.0",
+      "specializer_license": "GPL-2.0-or-later",
+      "specializer_url": "https://github.com/shih-liang/Similix",
+      "specializer_commit": "44ac2d70fbb1367bb6029d1267a7adc282b5415a",
+      "artifact_sha256": "3f47560fed00bfb9a98a8c957b3454d0347dafa4d0a69300b99fdd054869f3ad",
+      "artifact_bytes": 36270,
+      "context_tokens": 33462,
+      "supervised_tokens": 16854,
+      "prompt_tokens": 16608
+    }
+  },
+  "held_kmp_replay": {
+    "cases": [
+      {
+        "args": [
+          [],
+          []
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [],
+          [
+            "a"
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            "a",
+            "b",
+            "a",
+            "b"
+          ],
+          [
+            "x",
+            "a",
+            "b",
+            "c",
+            "a",
+            "b",
+            "a",
+            "c",
+            "a",
+            "b",
+            "a",
+            "b"
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            "a",
+            "b",
+            "a",
+            "b",
+            "c"
+          ],
+          [
+            "x",
+            "a",
+            "b",
+            "c",
+            "a",
+            "b",
+            "a",
+            "b",
+            "a",
+            "b",
+            "c"
+          ]
+        ],
+        "expected": true
+      },
+      {
+        "args": [
+          [
+            "a",
+            "b",
+            "a",
+            "b",
+            "c"
+          ],
+          [
+            "x",
+            "a",
+            "b",
+            "c",
+            "a",
+            "b",
+            "a",
+            "b",
+            "a",
+            "b",
+            "d"
+          ]
+        ],
+        "expected": false
+      },
+      {
+        "args": [
+          [
+            "a",
+            "b",
+            "c",
+            "a",
+            "b",
+            "c",
+            "a",
+            "c",
+            "a",
+            "b"
+          ],
+          [
+            "a",
+            "b",
+            "c",
+            "a",
+            "b",
+            "c",
+            "a",
+            "b",
+            "c",
+            "a",
+            "c",
+            "a",
+            "b",
+            "d"
+          ]
+        ],
+        "expected": true
+      }
+    ],
+    "controls": {
+      "reference": {
+        "artifact_sha256": "03b1a0e1b2b6e6228ab512b46810086a23cfa155d256bbc5afd22e58aa70aadf",
+        "actual": [
+          true,
+          true,
+          true,
+          true,
+          false,
+          true
+        ],
+        "matched": 6
+      },
+      "inverted-result": {
+        "artifact_sha256": "25eed0457a64c507bc139878322e53dbfa857bef2f61677e2ce61a1ed6d22a1c",
+        "actual": [
+          false,
+          false,
+          false,
+          false,
+          true,
+          false
+        ],
+        "matched": 0
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "lane": "similix-cross-cogen",
+  "train": "train.jsonl",
+  "eval": "eval.jsonl",
+  "receipt": "receipt.json",
+  "train_rows": 3,
+  "eval_rows": 1,
+  "eval_scope": "KMP workload held out within the shared interpreter and specializer lineage",
+  "projection_routes": [
+    "F1",
+    "F2",
+    "F3"
+  ],
+  "supervised_projections": [
+    "F1",
+    "F2"
+  ]
+}
