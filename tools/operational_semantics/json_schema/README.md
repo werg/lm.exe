@@ -18,3 +18,5 @@ PYTHONPATH=training .venv-tinker/bin/python tools/operational_semantics/json_sch
 ```
 
 Sampling uses the configured Tinker credentials and passed checkpoint gate. The encode phase reads the public results only. The downstream sampler receives only held-out schemas, instances, and drafts, and the same panel is evaluated with and without the source form of the compiled `lm.pseudo/1` instruction artifact. The instruction source combines the sampled component with the fixed recursive dispatcher. The scorer loads private native outcomes in a separate process. Both sampling phases support `--replay` for cached receipts.
+
+The separate cross-draft stress replays 17 unchanged upstream schema/instance pairs under draft-07. Their original test declarations target a newer draft. Both validators agree on the new observations, so this panel checks whether the implementation correctly ignores newer cardinality bounds when applying an older dialect. The public feedback retry identifies the omitted-bounds failure without supplying held-out schemas, predictions, or observations.

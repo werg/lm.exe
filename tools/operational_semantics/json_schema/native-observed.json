@@ -34,7 +34,9 @@
       "2020-12": 26
     }
   },
-  "native_receipt_sha256": "3c135dd3333fdba66d12079188be0597727f158b8c9746bd64da7941fa63cd1a",
+  "native_receipt_sha256": "d0d4b615b4f1681544073d31d3666a464c421d0b3da3154e3742cfb4a9e3c971",
   "blind_inputs_sha256": "24a8eac31b26afdbc722fadbe3a8bcacd58a72585ed37a02ecdfd6db3d04dc52",
-  "replays": 2
+  "replays": 2,
+  "cross_draft_checks": 71,
+  "cross_draft_cases": 17
 }

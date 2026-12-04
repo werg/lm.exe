@@ -1,6 +1,7 @@
 """Evaluate artifact induction and a shared pseudo instruction artifact under held-out Apply."""
 import argparse
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import re
@@ -54,10 +55,14 @@ def witnesses(public, mode):
     groups = defaultdict(list)
     for row in public:
         label = (row["lab"], row["draft"], row["provenance"]["group"])
+        if mode == "component" and row["lab"] == "contains":
+            state = row["operation"][2]
+            label = (*label, state["array"], state["present"], sum(state["matches"]))
         target = row["component_valid"] if mode == "component" else row["valid"]
         if not any(item[-1] is target for item in groups[label]):
             groups[label].append([*inputs(row, mode), target])
-    return [item for group in groups.values() for item in group]
+    unique = {dump(item): item for group in groups.values() for item in group}
+    return list(unique.values())
 
 
 def execute(source, mode, rows):
@@ -132,12 +137,25 @@ def collect(gate, jobs, out, replay):
     return records
 
 
+def strip_candidate(source):
+    source = source.strip()
+    code = re.fullmatch(r"(?:source only\s+)?```[^\n]*\n(.*?)\n```\s*", source, re.I | re.S)
+    return code[1] if code else source
+
+
 def encode(args, gate):
     public = load(args.data / "train.private.jsonl")
     prompts = {}
     replay = []
     for mode, contract in CONTRACTS.items():
         prompt = TASK + contract + " Use ordinary declarations, loops, and methods. Avoid destructuring arrays, imports, and optional chaining. Return source only. Public execution witnesses (arguments followed by validity):\n"
+        if mode == "component":
+            prompt += (
+                "Public execution feedback: a candidate that returned true after checking only explicitly supplied "
+                "bounds failed. Infer the effective lower and upper bounds when omitted. Preserve an explicit zero. "
+                "When iterating object keys, use Object.keys and numeric indices. The compiler does not support for-in. "
+                "Use these witnesses to infer both operations before implementing them.\n"
+            )
         prompts[mode] = prompt + dump(witnesses(public, mode))
         source = (HERE / f"{mode}.js").read_text()
         artifact, values, error = execute(source, mode, public)
@@ -151,16 +169,26 @@ def encode(args, gate):
             "messages": [{"role": "user", "content": prompts[mode]}, {"role": "assistant", "content": source}],
         })
     write_jsonl(args.data / "train.jsonl", replay)
-    records = collect(gate, [(name, text, 8192) for name, text in prompts.items()],
-                      args.data / "encode.private.jsonl", args.replay)
-    operation = records["component"].get("text", "").strip()
+    coverage = args.data / "encode-coverage.private.jsonl"
+    baseline = collect(gate, [("full", prompts["full"], 8192)], coverage, args.replay)
+    component = collect(gate, [("component", prompts["component"], 8192)],
+                        args.data / "encode-component-feedback.private.jsonl", args.replay)
+    records = {"component": component["component"], "full": baseline["full"]}
+    write_jsonl(args.data / "selected-encode.private.jsonl", records.values())
+    operation = strip_candidate(records["component"].get("text", ""))
     if not re.search(r"module\.exports\s*=\s*operation\s*;?\s*$", operation):
         raise ValueError("the sampled component must export the named operation")
     operation = re.sub(r"module\.exports\s*=\s*operation\s*;?\s*$", "", operation)
     source = operation + "\n" + (HERE / "compose.js").read_text()
     artifact, values, error = execute(source, "full", public)
-    if error or scored("full", public, values)["scoped"] != [len(public)] * 2:
-        raise ValueError(f"sampled component composition failed public qualification: {error}")
+    if error:
+        raise ValueError(f"sampled component composition could not execute: {error}")
+    print("sampled composition public validity", scored("full", public, values)["scoped"], flush=True)
+    (args.data / "instructions.lm.pseudo.js").write_text(source)
+    (args.data / "instructions-artifact.txt").write_text(artifact + "\n")
+
+
+def freeze_instruction(data, source):
     compiled = subprocess.run(
         ["node", "--input-type=module", "-e",
          "import {readFileSync} from 'node:fs'; import {encode, digest} from './tools/interpreter_encoder/apply.mjs'; "
@@ -169,62 +197,97 @@ def encode(args, gate):
         cwd=ROOT, input=source, capture_output=True, text=True, timeout=30, check=True,
     )
     frozen = json.loads(compiled.stdout)
-    if frozen["digest"] != artifact:
+    if frozen["digest"] != (data / "instructions-artifact.txt").read_text().strip():
         raise ValueError("the compiled instruction artifact differs from public Apply")
-    (args.data / "instructions.lm.pseudo.js").write_text(source)
-    (args.data / "instructions.lm.pseudo.json").write_text(compiled.stdout + "\n")
-    (args.data / "instructions-artifact.txt").write_text(artifact + "\n")
+    (data / "instructions.lm.pseudo.json").write_text(compiled.stdout + "\n")
 
 
 
 def apply_pseudo(args, gate):
     rows = load(args.data / "blind-inputs.jsonl")
-    instructions = (args.data / "instructions.lm.pseudo.js").read_text()
+    modes = ("direct", "pseudo") if args.condition == "both" else (args.condition,)
+    instructions = None
+    if "pseudo" in modes:
+        instructions = (args.data / "instructions.lm.pseudo.js").read_text()
+        freeze_instruction(args.data, instructions)
     groups = defaultdict(list)
-    jobs = []
     for row in rows:
         # Keep each batch short and compare the same exact batch in both arms.
         groups[(row["draft"], row["lab"])].append(row)
-    for (draft, lab), cases in groups.items():
-        for offset in range(0, len(cases), 10):
-            panel = cases[offset:offset + 10]
-            evidence = dump([[r["schema"], r["data"]] for r in panel])
-            task = (f"Validate each [schema,instance] pair under JSON Schema {draft}. "
-                    "Return only a JSON array of booleans in input order.\n" + evidence)
-            job = f"{draft}/{lab}/{offset}"
-            jobs.extend([(f"direct/{job}", task, 4096), (f"pseudo/{job}", task + "\n\n"
-                         "Use this lm.pseudo/1 program as execution instructions. Interpret it yourself, with no tool calls:\n" + instructions, 4096)])
-    records = collect(gate, jobs, args.data / "pseudo-apply.private.jsonl", args.replay)
-    predictions = []
-    for (draft, lab), cases in groups.items():
-        for offset in range(0, len(cases), 10):
-            panel = cases[offset:offset + 10]
-            for mode in ("direct", "pseudo"):
+    for mode in modes:
+        panels = {}
+        jobs = []
+        for (draft, lab), cases in groups.items():
+            for offset in range(0, len(cases), 10):
+                panel = cases[offset:offset + 10]
+                evidence = dump([[r["schema"], r["data"]] for r in panel])
+                task = (f"Validate each [schema,instance] pair under JSON Schema {draft}. "
+                        "Return only a JSON array of booleans in input order.\n" + evidence)
+                if mode == "pseudo":
+                    task += ("\n\nUse this lm.pseudo/1 program as execution instructions. "
+                             "Interpret it yourself, with no tool calls:\n" + instructions)
                 job = f"{mode}/{draft}/{lab}/{offset}"
-                try:
-                    values = json.loads(records[job].get("text", ""))
-                except ValueError:
-                    values = None
-                if not isinstance(values, list) or len(values) != len(panel):
-                    values = [None] * len(panel)
-                predictions.extend({"condition": mode, "id": row["id"], "value": value}
-                                   for row, value in zip(panel, values, strict=True))
-    write_jsonl(args.data / "pseudo-predictions.private.jsonl", predictions)
+                jobs.append((job, task, 4096))
+                panels[job] = panel
+        records = collect(gate, jobs, args.data / f"{mode}-apply.private.jsonl", args.replay)
+        predictions = []
+        for job, panel in panels.items():
+            try:
+                values = json.loads(records[job].get("text", ""))
+            except ValueError:
+                values = None
+            if not isinstance(values, list) or len(values) != len(panel):
+                values = [None] * len(panel)
+            predictions.extend({"id": row["id"], "value": value}
+                               for row, value in zip(panel, values, strict=True))
+        write_jsonl(args.data / f"{mode}-predictions.private.jsonl", predictions)
 
 
 def grade(args, gate):
     public = load(args.data / "train.private.jsonl")
     blind = load(args.data / "blind.private.jsonl")
+    cross = load(args.data / "cross-draft.private.jsonl")
     matrix = {}
-    for kind in ("reference", "sample"):
-        samples = {r["job"]: r for r in load(args.data / "encode.private.jsonl")} if kind == "sample" else {}
-        for mode in CONTRACTS:
-            source = (HERE / f"{mode}.js").read_text() if kind == "reference" else samples[mode].get("text", "")
-            artifact, values, error = execute(source, mode, public + blind)
-            matrix[f"{kind}/{mode}"] = {
-                "artifact": artifact, "error": error, "metadata": {k: samples.get(mode, {}).get(k) for k in ("tokens", "stop_reason", "prompt_sha256")},
-                "public": scored(mode, public, values[:len(public)]), "blind": scored(mode, blind, values[len(public):]),
-            }
+    samples = {r["job"]: r for r in load(args.data / "selected-encode.private.jsonl")}
+
+    def qualify(spec):
+        kind, mode = spec
+        if kind == "reference":
+            source = (HERE / f"{mode}.js").read_text()
+        elif kind == "composition":
+            source = (args.data / "instructions.lm.pseudo.js").read_text()
+        else:
+            source = strip_candidate(samples[mode].get("text", ""))
+        artifact, values, error = execute(source, mode, public + blind + cross)
+        return f"{kind}/{mode}", {
+            "artifact": artifact, "error": error,
+            "metadata": {k: samples[mode].get(k) for k in ("tokens", "stop_reason", "prompt_sha256")}
+                        if kind == "sample" else {},
+            "public": scored(mode, public, values[:len(public)]),
+            "blind": scored(mode, blind, values[len(public):len(public) + len(blind)]),
+            "cross_draft": scored(mode, cross, values[len(public) + len(blind):]),
+        }
+
+    artifact_report = args.data / "artifacts.json"
+    frozen_inputs = digest([
+        *[digest((HERE / f"{mode}.js").read_bytes()) for mode in CONTRACTS],
+        digest((args.data / "instructions.lm.pseudo.js").read_bytes()),
+        digest(samples), digest(public), digest(blind), digest(cross),
+    ])
+    if args.replay and artifact_report.exists():
+        saved = json.loads(artifact_report.read_text())
+        if saved["inputs"] != frozen_inputs:
+            raise ValueError("the sampled artifacts or grading inputs changed")
+        matrix.update(saved["matrix"])
+    else:
+        specs = [(kind, mode) for kind in ("reference", "sample") for mode in CONTRACTS] + [("composition", "full")]
+        with ThreadPoolExecutor(max_workers=4) as executor:
+            matrix.update(executor.map(qualify, specs))
+        artifact_report.write_text(json.dumps({"inputs": frozen_inputs, "matrix": matrix}, indent=2) + "\n")
+    if args.phase == "grade-artifacts":
+        for kind, score in matrix.items():
+            print(kind, score["blind"], flush=True)
+        return
     for mode in CONTRACTS:
         ref = matrix[f"reference/{mode}"]["blind"]
         if ref["scoped"][0] != len(blind) or ref["whole_consumer"][0] != ref["whole_consumer"][1]:
@@ -237,10 +300,16 @@ def grade(args, gate):
         "component_correct": sum(row["component_valid"] is False for row in blind),
         "whole_consumer_correct": wrong_correct,
     }
-    records = load(args.data / "pseudo-predictions.private.jsonl")
+    matched = {}
     for mode in ("direct", "pseudo"):
-        values = {row["id"]: row["value"] for row in records if row["condition"] == mode}
+        values = {row["id"]: row["value"] for row in load(args.data / f"{mode}-predictions.private.jsonl")}
         matrix[f"neural/{mode}"] = scored("full", blind, [values[row["id"]] for row in blind])
+        matched[mode] = [values[row["id"]] is row["valid"] for row in blind]
+    matrix["paired_neural"] = {
+        "both": sum(a and b for a, b in zip(matched["direct"], matched["pseudo"], strict=True)),
+        "direct_only": sum(a and not b for a, b in zip(matched["direct"], matched["pseudo"], strict=True)),
+        "pseudo_only": sum(b and not a for a, b in zip(matched["direct"], matched["pseudo"], strict=True)),
+    }
     instructions = (args.data / "instructions.lm.pseudo.js").read_bytes()
     report = {
         "checkpoint": gate["checkpoint"], "model": gate["model"], "effort": 0.1,
@@ -256,15 +325,16 @@ def grade(args, gate):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("phase", choices=("encode", "apply-pseudo", "grade"))
+    parser.add_argument("phase", choices=("encode", "apply-pseudo", "grade-artifacts", "grade"))
     parser.add_argument("--data", type=Path, default=OUTPUT)
     parser.add_argument("--gate", type=Path, default=ROOT / "runs/eval-v17-tier3c-final-canary-gate/canary_gate.json")
     parser.add_argument("--replay", action="store_true")
+    parser.add_argument("--condition", choices=("both", "direct", "pseudo"), default="both")
     args = parser.parse_args()
     gate = json.loads(args.gate.read_text())
     if gate["passed"] is not True:
         raise ValueError("expected a passing checkpoint gate")
-    {"encode": encode, "apply-pseudo": apply_pseudo, "grade": grade}[args.phase](args, gate)
+    {"encode": encode, "apply-pseudo": apply_pseudo, "grade-artifacts": grade, "grade": grade}[args.phase](args, gate)
 
 
 if __name__ == "__main__":

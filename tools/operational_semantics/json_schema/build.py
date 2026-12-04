@@ -229,15 +229,32 @@ def main():
     ))
     for mode in ("train", "blind"):
         write_jsonl(args.out / f"{mode}.private.jsonl", (row for row in rows if row["split"] == mode))
+    cross_draft = []
+    for row in rows:
+        # Apply the same upstream schema and instance under the earlier dialect.
+        # The suite's expected outcome belongs to its declared compatibility only.
+        if (row["split"] != "blind" or row["lab"] != "contains" or row["draft"] != "2019-09"
+                or not any(key in row["schema"] for key in ("minContains", "maxContains"))):
+            continue
+        alternate = {key: value for key, value in row.items()
+                     if key in {"split", "lab", "schema", "data", "provenance"}}
+        alternate.update(draft="draft7", id=row["id"] + "/cross-draft")
+        cross_draft.append(alternate)
+    if {digest([row["draft"], row["schema"]]) for row in cross_draft} & programs["train"]:
+        raise ValueError("cross-draft schema overlaps public programs")
+    _, alternate_answers = native(plans(cross_draft))
+    finish(cross_draft, alternate_answers)
+    write_jsonl(args.out / "cross-draft.private.jsonl", cross_draft)
     (args.out / "native.json").write_text(dump({
         "pins": pins, "runtimes": {"python-jsonschema": importlib.metadata.version("jsonschema"), "Ajv": version},
-        "consumers": len(consumers), "oracle_checks": len(answers) + len(replaced), "records": [
+        "consumers": len(consumers), "oracle_checks": len(answers) + len(replaced), "cross_draft_checks": len(alternate_answers),
+        "cross_draft_records": [{"id": row["id"], "observation_sha256": digest(row)} for row in cross_draft], "records": [
             {"id": row["id"], "draft": row["draft"], "split": row["split"],
              "lab": row["lab"], "provenance": row["provenance"], "observation_sha256": digest(row)}
             for row in rows
         ],
     }) + "\n")
-    print(f"{len(rows)} rows, {len(consumers)} complete consumer replays, {len(answers) + len(replaced)} dual-runtime checks")
+    print(f"{len(rows)} rows, {len(consumers)} complete consumer replays, {len(answers) + len(replaced)} dual-runtime checks, plus {len(alternate_answers)} same-schema cross-draft checks")
 
 
 if __name__ == "__main__":
