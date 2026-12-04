@@ -1,0 +1,8 @@
+{
+  "slack": {"source": "https://github.com/slackapi/slack-api-specs.git", "sha": "bc08db49625630e3585bf2f1322128ea04f2a7f3", "license": "MIT", "notice": "LICENSE", "split": "public", "files": ["events-api/slack_events_api_async_v1.json", "web-api/slack_web_openapi_v2_without_examples.json"]},
+  "twilio": {"source": "https://github.com/twilio/twilio-oai.git", "sha": "67eef840d6932e4cb5f6f43db59cda2bbfcd82bf", "license": "MIT", "notice": "LICENSE", "split": "blind", "files": ["spec/json/twilio_api_v2010.json", "spec/json/twilio_messaging_v1.json", "spec/json/twilio_video_v1.json"]},
+  "git": {"source": "https://github.com/git/git.git", "sha": "566b6997dd4710b625c0882cf10a7443bf52d183", "license": "GPL-2.0-only", "notice": "COPYING", "split": "public"},
+  "curl": {"source": "https://github.com/curl/curl.git", "sha": "264991c1ca7398141d5d603e792ca0974cea0854", "license": "curl", "notice": "COPYING", "split": "public"},
+  "django": {"source": "https://github.com/django/django.git", "sha": "936ffb0bbeae533b8abbd8b8053b3c880e58f6a6", "license": "BSD-3-Clause", "notice": "LICENSE", "split": "blind"},
+  "psf": {"source": "https://github.com/python/cpython.git", "sha": "ee1f8ee881d7b2c1cb64d41d06a043bc716f2488", "license": "Python-2.0", "notice": "LICENSE", "split": "blind"}
+}

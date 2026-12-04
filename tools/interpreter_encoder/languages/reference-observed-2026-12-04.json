@@ -1,0 +1,162 @@
+{
+  "counts": {
+    "attributes/blind": 92,
+    "attributes/public": 28,
+    "pointer/blind": 24,
+    "pointer/public": 9
+  },
+  "pins": {
+    "slack": {
+      "source": "https://github.com/slackapi/slack-api-specs.git",
+      "sha": "bc08db49625630e3585bf2f1322128ea04f2a7f3",
+      "license": "MIT",
+      "notice": "LICENSE",
+      "split": "public",
+      "files": [
+        "events-api/slack_events_api_async_v1.json",
+        "web-api/slack_web_openapi_v2_without_examples.json"
+      ]
+    },
+    "twilio": {
+      "source": "https://github.com/twilio/twilio-oai.git",
+      "sha": "67eef840d6932e4cb5f6f43db59cda2bbfcd82bf",
+      "license": "MIT",
+      "notice": "LICENSE",
+      "split": "blind",
+      "files": [
+        "spec/json/twilio_api_v2010.json",
+        "spec/json/twilio_messaging_v1.json",
+        "spec/json/twilio_video_v1.json"
+      ]
+    },
+    "git": {
+      "source": "https://github.com/git/git.git",
+      "sha": "566b6997dd4710b625c0882cf10a7443bf52d183",
+      "license": "GPL-2.0-only",
+      "notice": "COPYING",
+      "split": "public"
+    },
+    "curl": {
+      "source": "https://github.com/curl/curl.git",
+      "sha": "264991c1ca7398141d5d603e792ca0974cea0854",
+      "license": "curl",
+      "notice": "COPYING",
+      "split": "public"
+    },
+    "django": {
+      "source": "https://github.com/django/django.git",
+      "sha": "936ffb0bbeae533b8abbd8b8053b3c880e58f6a6",
+      "license": "BSD-3-Clause",
+      "notice": "LICENSE",
+      "split": "blind"
+    },
+    "psf": {
+      "source": "https://github.com/python/cpython.git",
+      "sha": "ee1f8ee881d7b2c1cb64d41d06a043bc716f2488",
+      "license": "Python-2.0",
+      "notice": "LICENSE",
+      "split": "blind"
+    }
+  },
+  "matrix": {
+    "pointer": {
+      "direct-incomplete": {
+        "matched": 0,
+        "cases": 24,
+        "failures": [
+          "twilio/spec/json/twilio_api_v2010.json/#/components/schemas/incoming_phone_number_local_enum_voice_receive_mode",
+          "twilio/spec/json/twilio_api_v2010.json/#/components/schemas/recording_enum_source",
+          "twilio/spec/json/twilio_api_v2010.json/#/components/schemas/api.v2010.account.incoming_phone_number.incoming_phone_number_toll_free",
+          "twilio/spec/json/twilio_api_v2010.json/#/components/schemas/api.v2010.account.transcription",
+          "twilio/spec/json/twilio_api_v2010.json/#/components/schemas/api.v2010.account.incoming_phone_number.incoming_phone_number_assigned_add_on",
+          "twilio/spec/json/twilio_api_v2010.json/#/components/schemas/message_enum_direction",
+          "twilio/spec/json/twilio_api_v2010.json/#/components/schemas/recording_transcription_enum_status",
+          "twilio/spec/json/twilio_api_v2010.json/#/components/schemas/authorized_connect_app_enum_permission",
+          "twilio/spec/json/twilio_messaging_v1.json/#/components/schemas/messaging.v1.brand_registrations",
+          "twilio/spec/json/twilio_messaging_v1.json/#/components/schemas/tollfree_verification_enum_opt_in_type",
+          "twilio/spec/json/twilio_messaging_v1.json/#/components/schemas/messaging.v1.domain_cert_v4",
+          "twilio/spec/json/twilio_messaging_v1.json/#/components/schemas/messaging.v1.external_campaign",
+          "twilio/spec/json/twilio_messaging_v1.json/#/components/schemas/messaging.v1.brand_registrations.brand_vetting",
+          "twilio/spec/json/twilio_messaging_v1.json/#/components/schemas/messaging.v1.service.channel_sender",
+          "twilio/spec/json/twilio_messaging_v1.json/#/components/schemas/messaging.v1.deactivation",
+          "twilio/spec/json/twilio_messaging_v1.json/#/components/schemas/messaging.v1.linkshortening_messaging_service_domain_association",
+          "twilio/spec/json/twilio_video_v1.json/#/components/schemas/video.v1.room.room_transcriptions",
+          "twilio/spec/json/twilio_video_v1.json/#/components/schemas/room_participant_enum_status",
+          "twilio/spec/json/twilio_video_v1.json/#/components/schemas/video.v1.room.room_recording",
+          "twilio/spec/json/twilio_video_v1.json/#/components/schemas/video.v1.room.room_participant",
+          "twilio/spec/json/twilio_video_v1.json/#/components/schemas/video.v1.room",
+          "twilio/spec/json/twilio_video_v1.json/#/components/schemas/room_enum_video_codec",
+          "twilio/spec/json/twilio_video_v1.json/#/components/schemas/recording_enum_format",
+          "twilio/spec/json/twilio_video_v1.json/#/components/schemas/room_participant_anonymize_enum_status"
+        ]
+      },
+      "host-js": {
+        "artifact_digest": "fdc6e31ef4c75e9a94a1fc373e3d5d8205a6ed65ae9f5861ec691e52520eda86",
+        "public": {
+          "matched": 9,
+          "cases": 9,
+          "failures": []
+        },
+        "blind": {
+          "matched": 24,
+          "cases": 24,
+          "failures": []
+        }
+      },
+      "lm.pseudo/1": {
+        "artifact_digest": "44ecc7e7253c165f7bb53c4d2468fb77f722cccc8ef1eb2877f371df7b7debd3",
+        "public": {
+          "matched": 9,
+          "cases": 9,
+          "failures": []
+        },
+        "blind": {
+          "matched": 24,
+          "cases": 24,
+          "failures": []
+        }
+      }
+    },
+    "attributes": {
+      "direct-incomplete": {
+        "matched": 91,
+        "cases": 92,
+        "failures": [
+          "psf/.gitattributes/120"
+        ]
+      },
+      "host-js": {
+        "artifact_digest": "ba4bd1f3c0bf75fce45600283b90d4e35ade614916ec6c3fc8e4a86ddf13d1d9",
+        "public": {
+          "matched": 28,
+          "cases": 28,
+          "failures": []
+        },
+        "blind": {
+          "matched": 92,
+          "cases": 92,
+          "failures": []
+        }
+      },
+      "lm.pseudo/1": {
+        "artifact_digest": "b31b3aede3e4d9403c15916653593e5aaf082b4f9ce75fea9484cbdafaf247ad",
+        "public": {
+          "matched": 28,
+          "cases": 28,
+          "failures": []
+        },
+        "blind": {
+          "matched": 92,
+          "cases": 92,
+          "failures": []
+        }
+      }
+    }
+  },
+  "notes": [
+    "Reference artifacts were authored by the experimenter and executed through shared Apply.",
+    "Baselines are deterministic incomplete semantics on the same blind programs.",
+    "Documents are projected to the original pointer path and data, checked against the full native input."
+  ],
+  "training_rows": 78
+}
