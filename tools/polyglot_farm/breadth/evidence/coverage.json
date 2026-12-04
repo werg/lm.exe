@@ -335,8 +335,8 @@
     "sqlite sql": "sql",
     "swi-prolog": "prolog"
   },
-  "registered_rows_checked": 37057,
-  "registered_shards_checked": 175,
+  "registered_rows_checked": 37059,
+  "registered_shards_checked": 176,
   "registry_ecosystems": [
     "emacs-lisp",
     "haskell",

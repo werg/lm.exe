@@ -7924,11 +7924,11 @@
     "transpile": {
       "likelihood_rl_sources": {
         "distinct_dedup_identities": {
-          "shell-writing-view": 1
+          "shell-writing-view": 2
         },
-        "rows": 154,
+        "rows": 155,
         "seed": 31,
-        "selection_sha256": "d979cfb829138d50369f0a8754f2f15682493e3d84c1dfb2e023d45ba23841b7",
+        "selection_sha256": "8dfc2f52fdb89a10b67996534898ea9d8a03e711f4883e49bfbe53d497424a04",
         "source_composition": {
           "bulk-ports/curriculum/bounded-reference-train.jsonl": {
             "complexity": {
@@ -8579,6 +8579,39 @@
               "inline": 1
             }
           },
+          "shell-write-feedback-check/blind-teacher/train.jsonl": {
+            "complexity": {
+              "extra_large": 1
+            },
+            "domain": {
+              "unknown": 1
+            },
+            "family": {
+              "Starcounter-Jack/JSON-Patch": 1
+            },
+            "feature": {
+              "verified_shell_effect_projection": 1
+            },
+            "form": {
+              "unknown": 1
+            },
+            "language": {
+              "go": 1
+            },
+            "operation": {
+              "unknown": 1
+            },
+            "pinned_repo": {
+              "evanphx/json-patch": 1,
+              "starcounter-jack/json-patch": 1
+            },
+            "track": {
+              "unknown": 1
+            },
+            "workspace_scale": {
+              "inline": 1
+            }
+          },
           "sqlite-diffable-ports/release/teacher.jsonl": {
             "complexity": {
               "extra_large": 2
@@ -8753,6 +8786,7 @@
           "shell-libyaml-student-continuation/train.jsonl": 1,
           "shell-paged-native-release/train.jsonl": 2,
           "shell-teacher-csv/train.jsonl": 1,
+          "shell-write-feedback-check/blind-teacher/train.jsonl": 1,
           "sqlite-diffable-ports/release/teacher.jsonl": 2,
           "whole-package-ports/base58/teacher.jsonl": 6,
           "whole-package-ports/jmespath/teacher.jsonl": 12,
@@ -9746,19 +9780,11 @@
     }
   },
   "digest_verified_reuse": {
-    "commit": "0835a39",
+    "commit": "64e8c43",
     "native_course_delta": [
-      "guest-encoder-worlds/teacher.jsonl",
-      "guest-encoder-worlds/train.jsonl",
-      "inkling-v17-stage5-attrs-navigation/interactive.jsonl",
-      "inkling-v17-stage5-attrs-navigation/teacher.jsonl",
-      "inkling-v17-stage5-flowchart-f3/train.jsonl",
-      "pathspec-ir/windowed/encoder.jsonl",
-      "pathspec-ir/windowed/executor.jsonl",
-      "pathspec-ir/windowed/interactive.jsonl",
-      "pathspec-ir/windowed/train.jsonl"
+      "shell-write-feedback-check/blind-teacher/train.jsonl"
     ],
-    "sources": 166
+    "sources": 175
   },
   "distinct_upstream_repositories": 266,
   "failures": [],
@@ -9771,14 +9797,14 @@
     "protected_edit_files_absent": 86
   },
   "model_renderer": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
-  "policy_sha256": "8f704deacbdf3c5ade204c6f69c06fcf27879554f0e6938a84df4a517155423b",
+  "policy_sha256": "d74c97c3443b78b2dcc000002449eab1b81bd7447daa28851bfabb98739478bd",
   "rows_per_specialist": {
     "interpreter": 23601,
     "pseudo": 8529,
     "specialize": 4585,
-    "transpile": 342
+    "transpile": 344
   },
-  "sampled_rows": 4502,
+  "sampled_rows": 4503,
   "scope": "Training data admission and local loader checks. Does not assess promotion or learning.",
   "sources": {
     "augeas-workloads/train.jsonl": {
@@ -12083,6 +12109,21 @@
         "ruby/csv"
       ]
     },
+    "shell-write-feedback-check/blind-teacher/train.jsonl": {
+      "inventory": "json-patch-blind-ordinary-shell",
+      "maximum_privileged_tokens": 18334,
+      "maximum_rendered_tokens": 18246,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 4,
+      "rows": 2,
+      "sampled_rows": 1,
+      "sha256": "edc7c4b88a8b0293081bcdfe4db2dd724a84f06f29cdbb10812ffea081324a6b",
+      "specialist": "transpile",
+      "upstream": [
+        "evanphx/json-patch",
+        "starcounter-jack/json-patch"
+      ]
+    },
     "sql-logic-collection/train.jsonl": {
       "inventory": "sql-source-execution",
       "maximum_rendered_tokens": 6904,
@@ -12545,5 +12586,5 @@
       ]
     }
   },
-  "total_rows": 37057
+  "total_rows": 37059
 }

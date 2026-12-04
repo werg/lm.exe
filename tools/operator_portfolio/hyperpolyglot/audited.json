@@ -25,11 +25,11 @@
   "target_languages": 50,
   "training_scope": {
     "collisions": [],
-    "policy_sha256": "8f704deacbdf3c5ade204c6f69c06fcf27879554f0e6938a84df4a517155423b",
-    "rows_checked": 37057,
-    "rows_with_pinned_repository_attribution": 37057,
+    "policy_sha256": "d74c97c3443b78b2dcc000002449eab1b81bd7447daa28851bfabb98739478bd",
+    "rows_checked": 37059,
+    "rows_with_pinned_repository_attribution": 37059,
     "rows_without_declared_language_field": 319,
-    "selected_stage5_sources": 175,
+    "selected_stage5_sources": 176,
     "source_records": {
       "augeas-workloads/train.jsonl": {
         "rows": 11,
@@ -598,6 +598,10 @@
       "shell-teacher-csv/train.jsonl": {
         "rows": 2,
         "sha256": "3fc38fe19eac5a3f8705040c8c14fb32aa456a1e5a93b4c92866465f348599d5"
+      },
+      "shell-write-feedback-check/blind-teacher/train.jsonl": {
+        "rows": 2,
+        "sha256": "edc7c4b88a8b0293081bcdfe4db2dd724a84f06f29cdbb10812ffea081324a6b"
       },
       "sql-logic-collection/train.jsonl": {
         "rows": 228,

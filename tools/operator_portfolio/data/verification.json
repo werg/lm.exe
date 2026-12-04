@@ -1,8 +1,8 @@
 {
-  "bundle_id": "sha256:78b8464309f20d351859eb94df92c8513dad569c5a3814773dbf78e2d9a5a9de",
+  "bundle_id": "sha256:df5819c7e612c06c13eadadb68b888b147846c50e228f64edf057c2b5f16f0ef",
   "clean_restore": {
-    "files": 959,
-    "new_files": 959,
+    "files": 961,
+    "new_files": 961,
     "notice_pins": 287,
     "preserved_files": 0
   },
@@ -855,6 +855,12 @@
       "sampled_rows": 2
     },
     "shell-teacher-csv/train.jsonl": {
+      "loaded": 2,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
+    },
+    "shell-write-feedback-check/blind-teacher/train.jsonl": {
       "loaded": 2,
       "materialized": 0,
       "pool": "likelihood_rl_sources",

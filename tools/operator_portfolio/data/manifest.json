@@ -1,5 +1,5 @@
 {
-  "bundle_id": "sha256:78b8464309f20d351859eb94df92c8513dad569c5a3814773dbf78e2d9a5a9de",
+  "bundle_id": "sha256:df5819c7e612c06c13eadadb68b888b147846c50e228f64edf057c2b5f16f0ef",
   "checkout_dependencies": {
     "tools/operator_portfolio/hyperpolyglot/project-holdouts.json": {
       "bytes": 902,
@@ -12,10 +12,10 @@
   },
   "entries": {
     ".stage5-bundle/portfolio.train.json": {
-      "bytes": 143077,
-      "gzip_sha256": "e352ada81345b026913600cf8ec87665e842c61c55702ecf3e9c7fd305983ab7",
+      "bytes": 143913,
+      "gzip_sha256": "e70fd2e28f3a814b7e8cebd5e11072ebf609af966a58a28a555048fa49bbabdb",
       "kind": "inventory_policy",
-      "sha256": "1de7623f70605ce3fb2858c7c7f1d31b7141edce718a3f881159694a1b66a374"
+      "sha256": "ff3cfe08d62de9969cbb9d2ded950bbdff3cff5eddc3c398a538b08f1bb537f5"
     },
     ".stage5-bundle/receipts/balanced-course-ir.json": {
       "bytes": 202,
@@ -172,6 +172,12 @@
       "gzip_sha256": "e9dd36c0805a13a603dbf82c27915807dc05332d52832c04d5929a24debe8f13",
       "kind": "inventory_receipt",
       "sha256": "fed46c732b0877563e9070a5421332ed83ffbb93270c63f9b6e942906da0825b"
+    },
+    ".stage5-bundle/receipts/json-patch-blind-ordinary-shell.json": {
+      "bytes": 1235,
+      "gzip_sha256": "f1613eee81e8a757754269e774b0b320aa2c1bccc9555c2854ff42d084cdffcb",
+      "kind": "inventory_receipt",
+      "sha256": "a56f86a2758038d9d761d53ed95f96bb903182daf14d63a1cc5ce542ca117036"
     },
     ".stage5-bundle/receipts/kaitai-shared-ir.json": {
       "bytes": 7909,
@@ -5543,6 +5549,12 @@
       "kind": "training_source",
       "sha256": "3fc38fe19eac5a3f8705040c8c14fb32aa456a1e5a93b4c92866465f348599d5"
     },
+    "shell-write-feedback-check/blind-teacher/train.jsonl": {
+      "bytes": 107417,
+      "gzip_sha256": "a9e3526a71081ef3781c1b54bfdf6be6be81233f9f79a7f0da3e343f70957f3d",
+      "kind": "training_source",
+      "sha256": "edc7c4b88a8b0293081bcdfe4db2dd724a84f06f29cdbb10812ffea081324a6b"
+    },
     "sql-logic-collection/train.jsonl": {
       "bytes": 2012584,
       "gzip_sha256": "ca809bd657e28c8fb9d14cc6fd5313c248bd815a865e66f27c4d8dcb0f84fffb",
@@ -5896,6 +5908,11 @@
       "bundled": ".stage5-bundle/receipts/jq-reconstruction.json",
       "original": "jq-interpreter-ladder-final/audit.json",
       "original_sha256": "bfbc9a5ef529002f1bb44724429b9bd50050a1adcef8bb4382fa9caa34b829a8"
+    },
+    "json-patch-blind-ordinary-shell": {
+      "bundled": ".stage5-bundle/receipts/json-patch-blind-ordinary-shell.json",
+      "original": "tools/transform_curriculum/shell_teacher/diagnostics/json-patch-pilot.json",
+      "original_sha256": "b43022589e3508b485066f33d58c73cde2633c00b9b55259ae8c8298be4c4c9c"
     },
     "kaitai-shared-ir": {
       "bundled": ".stage5-bundle/receipts/kaitai-shared-ir.json",
@@ -16094,7 +16111,7 @@
       "status": "copied"
     }
   ],
-  "policy_sha256": "8f704deacbdf3c5ade204c6f69c06fcf27879554f0e6938a84df4a517155423b",
+  "policy_sha256": "d74c97c3443b78b2dcc000002449eab1b81bd7447daa28851bfabb98739478bd",
   "schema": "lm.exe/stage5-train-sources/1",
   "sources": {
     "augeas-workloads/train.jsonl": {
@@ -17087,6 +17104,17 @@
       ],
       "dedup_group": "shell-writing-view",
       "inventory": "shell-writing-projection",
+      "pool": "likelihood_rl_sources",
+      "rows": 2,
+      "specialist": "transpile"
+    },
+    "shell-write-feedback-check/blind-teacher/train.jsonl": {
+      "dedup_fields": [
+        "task_id",
+        "artifact_id"
+      ],
+      "dedup_group": "shell-writing-view",
+      "inventory": "json-patch-blind-ordinary-shell",
       "pool": "likelihood_rl_sources",
       "rows": 2,
       "specialist": "transpile"
