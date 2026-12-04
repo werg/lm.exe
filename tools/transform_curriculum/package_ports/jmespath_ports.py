@@ -313,7 +313,7 @@ def publish(out, repos, engines, train, held, counts, routes, tasks, demos, held
     for row in tasks:
         ident = row["id"].removesuffix("/train") + "/consumer-held"
         held_rows.append({**row, "id": ident, "task_id": ident, "split": "dev",
-                          "verifier": {**row["verifier"], "public_cases": [], "private_cases": held_verifier}})
+                          "verifier": {**row["verifier"], "private_cases": held_verifier}})
     encoded = {name: b"".join(dump(row) + b"\n" for row in rows) for name, rows in
                (("interactive", tasks), ("teacher", demos), ("held", held_rows))}
     groups = {}

@@ -1,0 +1,184 @@
+{
+  "compliance_groups": {
+    "basic": {
+      "count": 18,
+      "errors": {},
+      "witnesses": {
+        "value": "compliance/basic/0/0"
+      }
+    },
+    "boolean": {
+      "count": 53,
+      "errors": {},
+      "witnesses": {
+        "value": "compliance/boolean/0/0"
+      }
+    },
+    "current": {
+      "count": 3,
+      "errors": {},
+      "witnesses": {
+        "value": "compliance/current/0/0"
+      }
+    },
+    "escape": {
+      "count": 8,
+      "errors": {},
+      "witnesses": {
+        "value": "compliance/escape/0/0"
+      }
+    },
+    "filters": {
+      "count": 73,
+      "errors": {},
+      "witnesses": {
+        "value": "compliance/filters/0/0"
+      }
+    },
+    "functions": {
+      "count": 171,
+      "errors": {
+        "invalid-arity": 3,
+        "invalid-type": 40,
+        "syntax": 1,
+        "unknown-function": 1
+      },
+      "witnesses": {
+        "error": "compliance/functions/0/2",
+        "value": "compliance/functions/0/0"
+      }
+    },
+    "identifiers": {
+      "count": 125,
+      "errors": {},
+      "witnesses": {
+        "value": "compliance/identifiers/0/0"
+      }
+    },
+    "indices": {
+      "count": 59,
+      "errors": {},
+      "witnesses": {
+        "value": "compliance/indices/0/0"
+      }
+    },
+    "literal": {
+      "count": 39,
+      "errors": {
+        "syntax": 1
+      },
+      "witnesses": {
+        "error": "compliance/literal/1/2",
+        "value": "compliance/literal/0/0"
+      }
+    },
+    "multiselect": {
+      "count": 52,
+      "errors": {},
+      "witnesses": {
+        "value": "compliance/multiselect/0/0"
+      }
+    },
+    "pipe": {
+      "count": 17,
+      "errors": {},
+      "witnesses": {
+        "value": "compliance/pipe/0/0"
+      }
+    },
+    "slice": {
+      "count": 41,
+      "errors": {
+        "invalid-value": 1,
+        "syntax": 3
+      },
+      "witnesses": {
+        "error": "compliance/slice/0/27",
+        "value": "compliance/slice/0/0"
+      }
+    },
+    "syntax": {
+      "count": 123,
+      "errors": {
+        "syntax": 88
+      },
+      "witnesses": {
+        "error": "compliance/syntax/0/1",
+        "value": "compliance/syntax/0/0"
+      }
+    },
+    "unicode": {
+      "count": 4,
+      "errors": {},
+      "witnesses": {
+        "value": "compliance/unicode/0/0"
+      }
+    },
+    "wildcard": {
+      "count": 65,
+      "errors": {},
+      "witnesses": {
+        "value": "compliance/wildcard/0/0"
+      }
+    }
+  },
+  "exports": {
+    "held": "d3d47ab72f0acb718f2c21cec59003d10277346e850f5ec45f1538185115c490",
+    "interactive": "de161c80c6be7eb71ebc186309cfdb11d8240b52589414d2cf7461c214d44e56",
+    "teacher": "c64db924d776ec33cf859dcab1c99f5541221f043f9b9f2f162842cfd8ed7258"
+  },
+  "native": {
+    "jmespath-go": {
+      "botocore_aggregates_matched": 4,
+      "compliance_matched": 851,
+      "consumer_matched": 15,
+      "repeat_runs": 3,
+      "tested": 866
+    },
+    "jmespath-ruby": {
+      "botocore_aggregates_matched": 4,
+      "compliance_matched": 851,
+      "consumer_matched": 15,
+      "repeat_runs": 2,
+      "tested": 866
+    },
+    "jmespath.js": {
+      "botocore_aggregates_matched": 4,
+      "compliance_matched": 851,
+      "consumer_matched": 15,
+      "repeat_runs": 2,
+      "tested": 866
+    },
+    "jmespath.py": {
+      "botocore_aggregates_matched": 4,
+      "compliance_matched": 851,
+      "consumer_matched": 15,
+      "repeat_runs": 2,
+      "tested": 866
+    }
+  },
+  "production_preflight": {
+    "loaded": 24,
+    "max_privileged_tokens": 37134,
+    "privileged_turns": 102
+  },
+  "qualified_routes": 12,
+  "registry_sha256": "407c0affe70f9a722aeb52a0a1752fba0742631841b58b5e8be5d381c7a2fc86",
+  "report_sha256": "0f09adb4b749d50591640afb19532f3585b017c7dd208144a9f41fed25b795f1",
+  "source_pages": 48,
+  "training": {
+    "interactive": 12,
+    "teacher": 12
+  },
+  "workload": {
+    "compliance_train": 851,
+    "compliance_train_sha256": "8558041be656b3cf1a87059f9098de798de75847fbac68d8cc079cdb1b909040",
+    "consumer_distinct_queries": 5,
+    "consumer_held": 15,
+    "consumer_held_sha256": "2ef2caf48f97963dce3d612950ef33fa831ab75aef7002c20ca84dbbd2259e98",
+    "consumer_query_collisions_excluded": 0,
+    "erroneous": 138,
+    "held_rows": 12,
+    "successful": 713
+  }
+}
