@@ -1,0 +1,51 @@
+{
+  "original_context": {
+    "ready": false,
+    "roles": {
+      "encoder": 47,
+      "executor": 47
+    },
+    "source_sha256": {
+      "encoder": "f44c8d5aa5b1c7fabf51259fc9fa305c89762baa149b3597d3052dd117afa7a8",
+      "executor": "8992b14b674f99d79899a509b4aa95d89e74cfae3f937a0bf626c87d5b9609e9"
+    },
+    "max_ctx": 65536,
+    "thought_tokens": 2048,
+    "pair_failures": [
+      {
+        "native_corpus_id": "bulk-package/colornames/84136f85d1e6198a6690",
+        "artifact_sha256": "2eba73b4bc449190321fac0cf83bd8f6841ec64b93a1e886535b8bec7a986615"
+      }
+    ]
+  },
+  "overflow_rows": [
+    {
+      "id": "shared-vocabulary/encoder/bulk-package/colornames/84136f85d1e6198a6690",
+      "native_corpus_id": "bulk-package/colornames/84136f85d1e6198a6690",
+      "artifact_sha256": "2eba73b4bc449190321fac0cf83bd8f6841ec64b93a1e886535b8bec7a986615",
+      "errors": [
+        "Row shared-vocabulary/encoder/bulk-package/colornames/84136f85d1e6198a6690 length 72024 exceeds max_ctx 65536",
+        "no_eligible_privileged_opsd_budget"
+      ],
+      "opsd_turns": 0,
+      "teacher_thought_budgets": []
+    }
+  ],
+  "heldout_panel": {
+    "cases": 16,
+    "independent_projects": [
+      "isaacs/node-mkdirp",
+      "isaacs/once",
+      "jonschlinkert/ansi-gray",
+      "sindresorhus/find-up"
+    ],
+    "panel_sha256": "a731cd3afd12775d42380f032d0d08590d0e7c6402897952af2505633523695a",
+    "native_reproduced": 16,
+    "matrix_complete": false,
+    "measurement_ready": false,
+    "advance_candidate": false,
+    "reason": "missing_frozen_matrix_artifacts_and_predictions"
+  },
+  "paid_samples": 0,
+  "optimizer_steps": 0
+}
