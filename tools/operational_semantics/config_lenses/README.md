@@ -24,3 +24,5 @@ PYTHONPATH=training .venv-tinker/bin/python tools/operational_semantics/config_l
 ```
 
 The observed systemd binary, package hashes, and train-only receipt are in [observed.json](observed.json). The local `runs/augeas-workloads/report.json` retains both partitions' native controls. The normal single-turn interpreter verifier checks one JSON object with both reads, consumer observations, saved file path, and complete final file contents.
+
+The observed release contains 11 training and five project-held-out rows. A separate collector run regenerated both row shards and all notices byte for byte. All 16 rows produced ordinary Stage17 loss targets. The strict grader accepted each native result and rejected the unchanged-file, stale-read, wrong-consumer, and missing-save mutations.

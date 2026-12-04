@@ -44,13 +44,18 @@
   "exports": {
     "train": "3687748e006e234c60f50574567712da6848b18208f99160a544f834025a4cd6"
   },
+  "independent_reproduction": {
+    "byte_identical_dev": true,
+    "byte_identical_notices": true,
+    "byte_identical_train": true
+  },
   "notices_sha256": {
     "augeas": "ca0061fc1381a3ab242310e4b3f56389f28e3d460eb2fd822ed7a21c6f030532",
     "avahi": "a9bdde5616ecdd1e980b44f360600ee8783b1f99b8cc83a2beb163a0a390e861",
     "cups": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "cups-additional": "977206f041b9a6f47ac00531e1242c0fab7063da71178f8d868b167b70866b6d",
     "networkmanager": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
-    "podman": "62fb8a3a9621dc2388174caaabe9c2317b694bb9a1d46c98bcf5655b68f51be3",
-    "cups-additional": "977206f041b9a6f47ac00531e1242c0fab7063da71178f8d868b167b70866b6d"
+    "podman": "62fb8a3a9621dc2388174caaabe9c2317b694bb9a1d46c98bcf5655b68f51be3"
   },
   "observations": {
     "augeas-description/avahi/avahi-daemon/avahi-daemon.service.in": {
@@ -269,8 +274,6 @@
   },
   "rejected": {},
   "runtime_lens_sha256": "18a2492b476d4d075e6e0cb93310115673318e4104b4932123e4fa5dc914a92a",
-  "systemd": "systemd 259 (259.5-0ubuntu3.4)",
-  "systemd_binary_sha256": "7056ccf8da593ccd9795085d45ef3af92fd27ca8765a3acd8efdc0fbf92fe6dc",
   "stage17": {
     "partitions": {
       "dev": {
@@ -285,5 +288,7 @@
       }
     },
     "renderer": "thinkingmachines/Inkling-2-Mini:peft:65536:free"
-  }
+  },
+  "systemd": "systemd 259 (259.5-0ubuntu3.4)",
+  "systemd_binary_sha256": "7056ccf8da593ccd9795085d45ef3af92fd27ca8765a3acd8efdc0fbf92fe6dc"
 }
