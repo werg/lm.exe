@@ -4,6 +4,7 @@ import argparse
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import json
+from itertools import islice
 from pathlib import Path
 import subprocess
 import sys
@@ -22,6 +23,7 @@ from tinker_multimodal.repo_artifact import checkout, publish
 from tinker_multimodal.semantic_json import observation
 
 MAX_CASES = 24
+MAX_ATTEMPTS = 64
 
 
 def lines(values):
@@ -167,7 +169,8 @@ def qualify(args, candidate, identity):
     upstream = pins[name]
     cases = []
     skipped = Counter()
-    for fixture, expected in upstream_cases(candidate, upstream, archived[name], args.out / "downloads"):
+    for fixture, expected in islice(upstream_cases(candidate, upstream, archived[name], args.out / "downloads"),
+                                       MAX_ATTEMPTS):
         if len(cases) >= MAX_CASES:
             break
         try:
