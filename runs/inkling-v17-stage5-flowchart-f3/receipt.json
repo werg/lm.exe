@@ -1,0 +1,261 @@
+{
+  "artifacts": {
+    "f1.prog": {
+      "archive": "f1.prog.gz",
+      "archive_sha256": "27f4b792491326950c1fb5c07c7a9d000e69c6b3c898ca2b4ca33c6c16760531",
+      "sha256": "58de7d4841c59a49147cd3caa41718c183d7c067d4438b336d4acb4d10a7706f",
+      "size": 614
+    },
+    "f2.prog": {
+      "archive": "f2.prog.gz",
+      "archive_sha256": "30093d8df48a73dc98f857ee2d635fbb888214ea1d7b80ae807c4d8d623f6bb9",
+      "sha256": "be960370e87d9f04252b8880f29de2f6b103a0c067d09286076ac4b9764102af",
+      "size": 12660
+    },
+    "f3.prog": {
+      "archive": "f3.prog.gz",
+      "archive_sha256": "644292004d27f95b9aaddb7d641643b2762479c3b60f29dd0dce4bc89a2ab9af",
+      "sha256": "922625651b55fc046e2ad4c0cfbc4c9484d8c4a25e59df675c7ca05ca36f3e41",
+      "size": 42192
+    }
+  },
+  "assembled_generator_produced_verified_compiler": true,
+  "compiler": "The Glorious Glasgow Haskell Compilation System, version 9.12.4.20261102",
+  "exports": {
+    "train": "76c4582a29bd4837ae7918885a057d474ccb57df32a4bdbddfb83d87236d8ff8"
+  },
+  "incomplete_construction_rejected": true,
+  "layout_sha256": "d14077759a50e4343d94ac27f38f0d806ad62fe61a7bbdecde491e5a8fe723e3",
+  "license": "BSD-3-Clause",
+  "native": {
+    "additional_holdout_case_indices": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "applications": {
+      "f1.prog": {
+        "observed": [
+          [
+            1,
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1
+          ]
+        ],
+        "wall_ns": 14325087
+      },
+      "f2-target.prog": {
+        "observed": [
+          [
+            1,
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1
+          ]
+        ],
+        "wall_ns": 14470811
+      },
+      "f3-target.prog": {
+        "observed": [
+          [
+            1,
+            1,
+            0,
+            1
+          ],
+          [
+            1,
+            1
+          ],
+          [
+            1
+          ],
+          [
+            1,
+            0
+          ],
+          [
+            1
+          ]
+        ],
+        "wall_ns": 13515258
+      }
+    },
+    "compilation_wall_ns": {
+      "f2": 21506806,
+      "f3": 23455727
+    },
+    "f3_compiler_wall_ns": 73141971,
+    "f3_direct_wall_ns": 214918040,
+    "inputs": [
+      [
+        1,
+        1,
+        0,
+        1,
+        0,
+        1
+      ],
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        0
+      ],
+      [
+        1,
+        1,
+        1,
+        0,
+        0
+      ],
+      [
+        0
+      ]
+    ],
+    "self_generated_generator_sha256": "922625651b55fc046e2ad4c0cfbc4c9484d8c4a25e59df675c7ca05ca36f3e41",
+    "self_generation_wall_ns": 236333504,
+    "upstream_authored_case_indices": [
+      0
+    ],
+    "wrong_compiler_as_generator": {
+      "exit": 1,
+      "stderr": "NotReducedExpressionEvaluation (Var (VarName \"q\"))"
+    },
+    "wrong_search_target": {
+      "actual": "[IntLiteral 0]",
+      "exit": 0
+    }
+  },
+  "qualification": {
+    "residual_applications": 15,
+    "runnable_wrong_target_rejected": true,
+    "self_generated_generator_sha256": "922625651b55fc046e2ad4c0cfbc4c9484d8c4a25e59df675c7ca05ca36f3e41",
+    "unique_native_tapes": 5,
+    "wrong_compiler_rejected": true
+  },
+  "renderer": {
+    "flowchart-native/apply-authored-turing-tape": {
+      "action_sha256": "13739d2405603401d1f4dca4e9920cb8034e5128cc8e18b884bd7f5c89a80379",
+      "action_tokens": 13,
+      "context": 339,
+      "last_token_weight": 19.69230842590332,
+      "supervised_tokens": 13,
+      "teacher_context": 402,
+      "thought_budget": 4096
+    },
+    "flowchart-native/f1-turing-target": {
+      "action_sha256": "58de7d4841c59a49147cd3caa41718c183d7c067d4438b336d4acb4d10a7706f",
+      "action_tokens": 258,
+      "context": 11552,
+      "last_token_weight": 0.9922480583190918,
+      "supervised_tokens": 258,
+      "teacher_context": 11373,
+      "thought_budget": 4096
+    },
+    "flowchart-native/f2-turing-compiler": {
+      "action_sha256": "be960370e87d9f04252b8880f29de2f6b103a0c067d09286076ac4b9764102af",
+      "action_tokens": 5031,
+      "context": 16248,
+      "last_token_weight": 0.050884515047073364,
+      "supervised_tokens": 5031,
+      "teacher_context": 11300,
+      "thought_budget": 4096
+    },
+    "flowchart-native/f3-generator-window-00": {
+      "action_sha256": "5e1c5e8b8d0b95670534920748943dc1bb0e9cf7b1e926ad914f61a93e0eb6db",
+      "action_tokens": 6950,
+      "context": 17818,
+      "last_token_weight": 0.03683453053236008,
+      "supervised_tokens": 6950,
+      "teacher_context": 10971,
+      "thought_budget": 4096
+    },
+    "flowchart-native/f3-generator-window-01": {
+      "action_sha256": "889d8b575bafa1e3fb037179fad2e4f61500d633e0271f584bb8d0be87fa5bac",
+      "action_tokens": 6545,
+      "context": 17372,
+      "last_token_weight": 0.03911382704973221,
+      "supervised_tokens": 6545,
+      "teacher_context": 10930,
+      "thought_budget": 4096
+    },
+    "flowchart-native/f3-generator-window-02": {
+      "action_sha256": "29e0d725c6597922a16b48de0a850f42af440b97a20ff7a437e00d4dd3fb540f",
+      "action_tokens": 2781,
+      "context": 13542,
+      "last_token_weight": 0.09205321967601776,
+      "supervised_tokens": 2781,
+      "teacher_context": 10864,
+      "thought_budget": 4096
+    }
+  },
+  "repo": "https://github.com/enotvtapke/partial-evaluator",
+  "revision": "6eace521a7f6542c6718225547857a485bb42e8d",
+  "rows": {
+    "Apply": 1,
+    "F1": 1,
+    "F2": 1,
+    "F3": 3
+  },
+  "source_sha256": {
+    "app/Main.hs": "feaa1c9941e5a3718f1439bac558fa7b62b7f2a7611f3f9375a1c34ac146e40c",
+    "src/Flowchart/AST.hs": "2b75eb4c07053890cb94a1d40f8484490fb4e1e6730bc806f142d7f30bcd1794",
+    "src/Flowchart/DSL.hs": "56d41c8401d87a44af883e93fda54e7df69b21cd6305c4b5e6d690cf5b4669c9",
+    "src/Flowchart/DivisionCalculator.hs": "626d986d613d3e7d31080263125c72b6053ec985672e05c0891ca4994f6650e8",
+    "src/Flowchart/Interpreter/Builtin.hs": "0255ed5cfdb59171ba5ede946ef5c26bd3fc8702579bf2b3d92665a6cc1adb01",
+    "src/Flowchart/Interpreter/EvalState.hs": "a40231e7b4cd8986b0474cf2f61d53ff1ad5a5f8821440b29ed1e75c39b1c6a8",
+    "src/Flowchart/Interpreter/Interpreter.hs": "fb78ef9c5183758f6fde186dab711cc84a7e81158ffc50a13ac1438d8112ba92",
+    "src/Flowchart/LiveVariablesAnalyser.hs": "a3cbd743a09fd833869c7691898e9f3a711d20202d919e22a5c28a022f07ae93",
+    "src/Flowchart/Mix.hs": "96810444f413cb5d12669027b9e58f0c7da8648bb3258405df39cf5e1b0d6031",
+    "src/Turing/Interpreter.hs": "86b773e3a94a597640595c4d8c652bec7220a74ce9b259170dc146e0257e9a0b",
+    "test/Flowchart/MixSpec.hs": "a6ddb8e101b71fcacb64d937845f7ebee56623b2831a65252e4fc3be65d5e5f2",
+    "test/Flowchart/TestPrograms.hs": "0e7887135795620f87eb7090ba2df0d4ffc1dc0a70ae83324c1e19799223cecd",
+    "test/Turing/InterpreterSpec.hs": "d4da45d6fb23cbf881ee88cb6a74d4e4e66147bc64faee7abc01817dbb2f75e0",
+    "test/Turing/TestPrograms.hs": "4375389e8940269af7465f8e92a3e8d992550c3801ce9b2a516ceef8b23549d3"
+  },
+  "toolchain": {
+    "read_only_ast_patch": "c46065a77509c08541dd562cc4d9c7c57e4ae1b034a037c8c395fdffa3112e5a",
+    "runtime_sources": [
+      "src/Flowchart/AST.hs",
+      "src/Flowchart/DSL.hs",
+      "src/Flowchart/DivisionCalculator.hs",
+      "src/Flowchart/Interpreter/Builtin.hs",
+      "src/Flowchart/Interpreter/EvalState.hs",
+      "src/Flowchart/Interpreter/Interpreter.hs",
+      "src/Flowchart/LiveVariablesAnalyser.hs"
+    ]
+  }
+}

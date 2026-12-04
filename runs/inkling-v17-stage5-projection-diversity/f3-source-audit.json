@@ -67,5 +67,13 @@
       "disposition": "The paper reports a real typed self-applicable implementation. The cited source website could not be retrieved and no independently licensed source mirror was located."
     }
   ],
-  "independent_new_f3_rows": 0
+  "independent_new_f3_rows": 0,
+  "later_qualified_source": {
+    "repo": "https://github.com/enotvtapke/partial-evaluator",
+    "revision": "6eace521a7f6542c6718225547857a485bb42e8d",
+    "license": "BSD-3-Clause",
+    "generator_sha256": "922625651b55fc046e2ad4c0cfbc4c9484d8c4a25e59df675c7ca05ca36f3e41",
+    "receipt": "runs/inkling-v17-stage5-flowchart-f3/receipt.json",
+    "disposition": "Subsequent native verification qualified a second generator and three construction windows. The Similix evaluation split stays held."
+  }
 }

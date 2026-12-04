@@ -1,0 +1,45 @@
+{
+  "inventory_entry": {
+    "effect": "pure_tape_return",
+    "evidence": "native_reference",
+    "id": "native-flowchart-futamura-projection",
+    "operator": "specialize",
+    "path": "inkling-v17-stage5-flowchart-f3/receipt.json",
+    "row_sha256": {
+      "inkling-v17-stage5-flowchart-f3/train.jsonl": [
+        "exports",
+        "train"
+      ]
+    },
+    "rows": [
+      "inkling-v17-stage5-flowchart-f3/train.jsonl"
+    ],
+    "select": [
+      "artifacts",
+      "exports",
+      "qualification",
+      "renderer",
+      "rows",
+      "assembled_generator_produced_verified_compiler"
+    ],
+    "supporting_notices": [
+      {
+        "license": "BSD-3-Clause",
+        "path": "LICENSE",
+        "repo": "https://github.com/enotvtapke/partial-evaluator",
+        "revision": "6eace521a7f6542c6718225547857a485bb42e8d",
+        "runs_copy": "inkling-v17-stage5-flowchart-f3/LICENSE",
+        "sha256": "63e858ff58c533fb2d0d9114a11c87599b1dab45e4cbbcfc3ecc608df33575f6"
+      }
+    ],
+    "workload": "flowchart_self_application_and_turing_compilation"
+  },
+  "sources": [
+    {
+      "inventory": "native-flowchart-futamura-projection",
+      "path": "inkling-v17-stage5-flowchart-f3/train.jsonl",
+      "pool": "likelihood_rl_sources",
+      "privileged_trace": true
+    }
+  ]
+}
