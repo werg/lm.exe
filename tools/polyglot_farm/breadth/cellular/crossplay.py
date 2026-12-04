@@ -176,7 +176,7 @@ def main():
                 "path": "cellular-guests/crossplay/report.json",
                 "rows": [path],
                 "row_sha256": {path: ["exports", "train"]},
-                "select": ["rows", "train_boards", "trainer", "native_routes"],
+                "select": ["exports", "rows", "train_boards", "trainer", "native_routes"],
                 "workload": "cross_artifact_stateful_execution",
             },
             "source": {
