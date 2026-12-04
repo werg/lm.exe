@@ -1,0 +1,21 @@
+{
+  "teacher": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "provenance": {
+    "jsonfile": {
+      "repository": "https://github.com/jprichardson/node-jsonfile",
+      "revision": "5f647af41a77b8283927bb5872ab99dbf8e35dbc",
+      "version": "5.0.0",
+      "license": "MIT"
+    },
+    "universalify": {
+      "repository": "https://github.com/RyanZim/universalify",
+      "revision": "ab4b5cd7e962c4915da68bdf0e5b8f9aa677f8f6",
+      "version": "0.1.2",
+      "license": "MIT"
+    }
+  },
+  "component": "stringify",
+  "body": "let spaces\n  let EOL = '\\n'\n  if (typeof options === 'object' && options !== null) {\n    if (options.spaces) {\n      spaces = options.spaces\n    }\n    if (options.EOL) {\n      EOL = options.EOL\n    }\n  }\n\n  const str = JSON.stringify(obj, options ? options.replacer : null, spaces)\n\n  return str.replace(/\\n/g, EOL) + EOL",
+  "artifact_sha256": "a1cc92c62dc2d1c9f842499d1777b4f8bda7f5615215e14c60e93a4618c22f3b",
+  "prompt_sha256": "2217b5eb687422603ce04894fe9cd66b6b9cca3df361274f41d6f10da3090c52"
+}

@@ -1,0 +1,86 @@
+{
+  "candidate_sha256": "a1cc92c62dc2d1c9f842499d1777b4f8bda7f5615215e14c60e93a4618c22f3b",
+  "executor": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+  "observations": [
+    {
+      "arm": "candidate",
+      "artifact_sha256": "a1cc92c62dc2d1c9f842499d1777b4f8bda7f5615215e14c60e93a4618c22f3b",
+      "end_to_end": {
+        "passed": false,
+        "score": 0.0,
+        "reason": "semantic_mismatch",
+        "matched_calls": false,
+        "matched_filesystem": true
+      },
+      "executor_matches_ir": false,
+      "executor_matches_native": false,
+      "fixture": "callback-and-promise",
+      "ir_observation_sha256": "06b41788ebb1c35c71d06caa9c5a3996ed0f5f0956c4aa9988522f2a67396a91",
+      "machine_matches_native": true,
+      "native_sha256": "06b41788ebb1c35c71d06caa9c5a3996ed0f5f0956c4aa9988522f2a67396a91",
+      "prediction_sha256": "e20755133307a13ee2d946cdc66bc98d7e60ef5cefeff9821d77a05b24939476",
+      "score": 0.0
+    },
+    {
+      "arm": "candidate",
+      "artifact_sha256": "a1cc92c62dc2d1c9f842499d1777b4f8bda7f5615215e14c60e93a4618c22f3b",
+      "end_to_end": {
+        "passed": false,
+        "score": 0.0,
+        "reason": "invalid_package_observation"
+      },
+      "executor_matches_ir": false,
+      "executor_matches_native": false,
+      "fixture": "append-and-overwrite",
+      "ir_observation_sha256": "e0274d23c27aa96d292e72b92f0ac90826cb7a341aa8d499f29022aeccdea9a7",
+      "machine_matches_native": true,
+      "native_sha256": "e0274d23c27aa96d292e72b92f0ac90826cb7a341aa8d499f29022aeccdea9a7",
+      "prediction_sha256": "83e608f0a772013bd1ff9ea29cd1feb9c52612b28210b0ea490c99276c7b9c4e",
+      "score": 0.0
+    },
+    {
+      "arm": "wrong_ir",
+      "artifact_sha256": "1783b8b58b2772fedd4036940c73a893eb1128ceda2b9a27569572ff7c9ab780",
+      "end_to_end": {
+        "passed": false,
+        "score": 0.0,
+        "reason": "semantic_mismatch",
+        "matched_calls": false,
+        "matched_filesystem": false
+      },
+      "executor_matches_ir": false,
+      "executor_matches_native": false,
+      "fixture": "callback-and-promise",
+      "ir_observation_sha256": "bfacc492bf14f632968cef4b4f852acf0da770ab948ac83fe15fe7d1ec45ee31",
+      "machine_matches_native": false,
+      "native_sha256": "06b41788ebb1c35c71d06caa9c5a3996ed0f5f0956c4aa9988522f2a67396a91",
+      "prediction_sha256": "728b2fe47da560d9a7bf57c76dda53b15226f7482244959e1ba50927e919edb2",
+      "score": 0.0
+    }
+  ],
+  "producer_compiled": true,
+  "producer_component": "stringify",
+  "public_training_rows": 1,
+  "row_id": "package-to-ir-jsonfile",
+  "source_sha256": "48fb5466802cc1e7ca52318916374fd569d2c042039bea4e97f0860a43ab6648",
+  "protocol": {
+    "executor_model": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+    "pipeline": "02808d4c2125179ea76811db0c557466b37fbb9370da3c6981063efeae31202f",
+    "private_training_fixture_ids": [
+      "callback-and-promise",
+      "append-and-overwrite"
+    ],
+    "producer_model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "row_sha256": "8e375a39237b8cf3db24893e14ddb875e72205decfb91d06cc6fda03e1e975bf"
+  },
+  "exports": {
+    "train": "b9e315d583fa70b44f456db2bcd1bf93cfdc0b8be9e23d2b220973c6c97a93fb"
+  },
+  "ledger": {
+    "native_qualified_model_components": 1,
+    "complete_model_authored_packages": 0,
+    "public_executor_rows": 1,
+    "private_training_queries": 2,
+    "swapped_artifact_controls": 1
+  }
+}
