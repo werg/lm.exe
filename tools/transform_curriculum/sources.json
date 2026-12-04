@@ -40,5 +40,26 @@
     "license": "BSD-3-Clause (amalgamate.py); MIT (headers)",
     "license_file": "LICENSE.MIT",
     "split": "dev"
+  },
+  "libyaml": {
+    "repo": "yaml/libyaml",
+    "commit": "1ebd83d894d4fc476a23977e85a2164c28aadf6b",
+    "license": "MIT",
+    "license_file": "License",
+    "split": "train"
+  },
+  "zlib": {
+    "repo": "madler/zlib",
+    "commit": "a28e8d5acad59823917e4e556a87584a803ac15e",
+    "license": "Zlib",
+    "license_file": "LICENSE",
+    "split": "train"
+  },
+  "lua": {
+    "repo": "lua/lua",
+    "commit": "84f4a3763ce47e4a517e719d821275ce2625b20b",
+    "license": "MIT",
+    "license_file": "lua.h",
+    "split": "dev"
   }
 }

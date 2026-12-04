@@ -31,15 +31,24 @@ def generate(row, args, sampler, renderer, protocol):
     with tempfile.TemporaryDirectory() as tmp, create_interactive_env(
         row, artifact_dir=Path(tmp), repo_store=args.output/"artifacts", max_turns=3*args.rounds+5
     ) as env:
-        entry = row["source_entry"]
-        read = env.step(format_tool_call("repo.read", {"path":"src://"+entry,"mode":"file","maxBytes":32000}))
-        source = row["verifier"]["workspace_files"][entry]
-        # The teacher receives the complete upstream source for this declared workload.
-        messages = [{"role":"user","content":row["prompt"]+"\nUpstream entry "+entry+"\n"+source+
-                     "\nBuild command: cc -O2 -static main.c -o /out/program. Respond with the complete main.c. "
-                     "Use only the C standard library or Linux system interfaces. Write the code directly."}]
-        if not read.tool_result["ok"]:
-            raise ValueError("source read failed")
+        files = row["verifier"]["workspace_files"]
+        sources = row.get("source_files", [row["source_entry"]])
+        contract = row["verifier"]["target_contract"]
+        entry = contract["entry"]
+        source_view = "\n".join(f"File {path}\n{files[path]}" for path in sources)
+        messages = [{"role": "user", "content": row["prompt"] + "\n" + source_view +
+                     "\nTrusted build command: " + json.dumps(contract["build_cmd"]) +
+                     f"\nRespond with complete source for {entry}. Use only the offline standard library."}]
+        # A replay can only teach a source view that the student actually received.
+        replayable = True
+        for path in sources:
+            read = env.step(format_tool_call("repo.read", {"path": "src://"+path, "mode":"file", "maxBytes":32000}))
+            if not read.tool_result["ok"]:
+                raise ValueError("source read failed")
+            if read.tool_result.get("truncated") or len(files[path].encode()) > 32000:
+                replayable = False
+            if env.done:
+                raise ValueError("source closure exceeded teacher tool budget; use interactive evaluation")
         attempts = []
         import tinker
         for n in range(args.rounds):
@@ -61,12 +70,12 @@ def generate(row, args, sampler, renderer, protocol):
                             detect_repetition_loop(visible or "")["is_loop"] or detect_token_repetition_loop(tokens)[0])}
                 atomic(path,json.dumps(generation))
             response=generation["visible"].strip()
-            fence=re.fullmatch(r"```(?:c|C|cpp)?\s*\n(.*?)\n```",response,re.S)
+            fence=re.fullmatch(r"```(?:c|C|cpp|go)?\s*\n(.*?)\n```",response,re.S)
             code=fence.group(1) if fence else response
             if generation["tokens"] >= args.tokens or not code or generation["loop"]:
                 public={"passed":False,"reason":"truncation, repetition, or empty source"}
             else:
-                res=env.step(format_tool_call("repo.edit",{"edits":[{"file":"dst://main.c","content":code+"\n"}]}))
+                res=env.step(format_tool_call("repo.edit",{"edits":[{"file":"dst://"+entry,"content":code+"\n"}]}))
                 if not res.tool_result["ok"]:
                     raise ValueError(res.tool_result["error"])
                 public=env.step(format_tool_call("repo.run_test",{})).tool_result
@@ -77,12 +86,12 @@ def generate(row, args, sampler, renderer, protocol):
             # Only public build errors and source-native public differences are fed back.
             messages.extend([{"role":"assistant","content":response},
                              {"role":"user","content":"Public verification: "+json.dumps({k:public[k] for k in
-                              ("reason","mismatch","public_diff") if k in public})+"\nReturn a complete corrected main.c."}])
+                              ("reason","mismatch","public_diff") if k in public})+f"\nReturn complete corrected source for {entry}."}])
         result={"id":row["id"],"split":row["split"],"passed":False,"attempts":attempts,"protocol":protocol}
         if public["passed"]:
             final=env.step("Submit the verified target repository.")
             result.update(passed=final.passed,reason=final.metrics["reason"],artifact=final.metrics.get("artifact"))
-            if final.passed and row["split"]=="train":
+            if final.passed and row["split"]=="train" and replayable:
                 replay={"id":row["id"]+"-verified-port","task_id":row["id"],"split":"train","passed":True,
                         "source":"native_verified_teacher_port","language":row["language"],"oss_repo":row["oss_repo"],
                         "oss_commit":row["oss_commit"],"oss_license":row["oss_license"],"artifact":result["artifact"],
@@ -130,7 +139,7 @@ def main():
     atomic(args.output/"results.jsonl","".join(json.dumps(r)+"\n" for r in results))
     if rows and all(r["split"]=="train" for r in rows):
         atomic(args.output/"train.jsonl","".join((args.output/r["id"]/"train.json").read_text()+"\n"
-               for r in results if r["passed"]))
+               for r in results if r["passed"] and (args.output/r["id"]/"train.json").exists()))
     print(sum(r["passed"] for r in results),"/",len(results),flush=True)
     return int(any("worker_error" in r for r in results))
 

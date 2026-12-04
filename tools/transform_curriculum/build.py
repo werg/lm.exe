@@ -13,7 +13,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "training"))
-from tinker_multimodal.transform_cli import observe
+from tinker_multimodal.transform_cli import build_native, observe
+from native_sources import GO_TARGET, native_workloads
 
 
 def atomic(path, content):
@@ -51,6 +52,8 @@ def workload(name, read, paths):
     def files(pairs, argv):
         return {"argv": argv, "files": {dest: blob(read(source)) for dest, source in pairs},
                 "lineage": [source for _, source in pairs]}
+
+    yield from native_workloads(name, paths, read)
 
     if name == "ninja":
         entry = "src/inline.sh"
@@ -113,12 +116,15 @@ def main():
             for index, (entry, cmd, objective, cases) in enumerate(workload(name,read,paths)):
                 ident = f"w53-{name}-{index}"
                 try:
-                    code = {p: read(p).decode() for p in (entry, pin["license_file"])}
+                    compiled = isinstance(cmd, dict)
+                    source_files = cmd["files"] if compiled else [entry]
+                    code = {p: read(p).decode() for p in dict.fromkeys([*source_files, pin["license_file"]])}
                     digest = hashlib.sha256()
                     for value in (pin, cmd, objective, cases, code, platform.uname()[:3]):
                         digest.update(json.dumps(value, sort_keys=True).encode())
                     for path in [Path(__file__), ROOT/"training/tinker_multimodal/transform_cli.py",
-                                 ROOT/"training/tinker_multimodal/repo_snapshot.py", Path(cmd[0]),
+                                 ROOT/"training/tinker_multimodal/repo_snapshot.py", Path(__file__).with_name("native_sources.py"),
+                                 Path(cmd["build_cmd"][0] if compiled else cmd[0]),
                                  *(Path("/usr/bin") / name for name in ("bwrap","cc","sort","grep","cat","ls","sed","od"))]:
                         digest.update(hashlib.sha256(path.read_bytes()).digest())
                     evidence = digest.hexdigest()
@@ -135,9 +141,14 @@ def main():
                             fp = root/path
                             fp.parent.mkdir(exist_ok=True,parents=True)
                             fp.write_text(content)
+                        program = build_native(root, cmd) if compiled else root
+                        runtime = None if compiled else cmd
                         for case in cases:
-                            first, _ = observe(case, root, runtime=cmd)
-                            second, _ = observe(case, root, runtime=cmd)
+                            first, _ = observe(case, program, runtime=runtime)
+                            second, _ = observe(case, program, runtime=runtime)
+                            if "required_exit" in case and first["exit"] != case["required_exit"]:
+                                raise ValueError(f"{case['lineage']}: unexpected exit {first['exit']}: "
+                                                 + base64.b64decode(first['stderr'])[:500].decode(errors='replace'))
                             if first != second:
                                 raise ValueError("nondeterministic source observation")
                             case["expected"] = first
@@ -146,10 +157,12 @@ def main():
                             raise ValueError("constant no-op passes private observations")
                     target = {"language":"c","entry":"main.c","build_cmd":["/usr/bin/cc","-O2","-static","main.c","-o","/out/program"],
                               "run_interface":{"kind":"cli","exports":["program"]}}
+                    if compiled:
+                        target = GO_TARGET
                     row = {"id":ident,"schema":"repo-transform-cli/v1","split":pin["split"],"repo_id":pin["repo"],"oracle_evidence_sha256":evidence,
                            "oss_repo":pin["repo"],"oss_commit":pin["commit"],"oss_license":pin["license"],
-                           "language":"c","track":"whole_workload_translation","source_entry":entry,"source_cmd":cmd,
-                           "prompt":f"Translate the upstream {pin['repo']} workload {entry} into an offline C CLI. {objective} "+
+                           "language":target["language"],"source_files":source_files,"track":"whole_workload_translation","source_entry":entry,"source_cmd":cmd,
+                           "prompt":f"Translate the upstream {pin['repo']} workload {entry} into an offline {target['language']} CLI. {objective} "+
                                     "Preserve stdout, stderr, exit status, and final working files. The generated static executable runs alone.",
                            "verifier":{"kind":"repo_transform_cli","workspace_files":code,"target_contract":target,
                                        "public_cases":cases[:2],"private_cases":cases[2:]}}

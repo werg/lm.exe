@@ -6,6 +6,7 @@ import hashlib
 import os
 from pathlib import Path, PurePosixPath
 import selectors
+import shutil
 import signal
 import stat
 import subprocess
@@ -29,7 +30,7 @@ def guest_path(value):
     return value
 
 
-def invoke(mounts, argv, *, cwd, stdin=b"", env=None, seconds=5):
+def invoke(mounts, argv, *, cwd, stdin=b"", env=None, seconds=5, memory_mb=1024):
     """Bound CPU, process count, output, address space and per-file size. Kill the group on failure."""
     # RLIMIT_NPROC is charged to the host UID (including unrelated threads).
     # Leave room for the namespace and compiler workers relative to actual usage.
@@ -41,7 +42,7 @@ def invoke(mounts, argv, *, cwd, stdin=b"", env=None, seconds=5):
                 tasks += int(status["Threads"])
         except (OSError, KeyError, ValueError):
             continue
-    cmd = ["prlimit", "--cpu=" + str(seconds + 1), "--as=1073741824", "--fsize=67108864",
+    cmd = ["prlimit", "--cpu=" + str(seconds + 1), f"--as={memory_mb*1024*1024}", "--fsize=67108864",
            "--nofile=128", f"--nproc={tasks+1024}", "--", "bwrap", "--unshare-all", "--die-with-parent",
            "--cap-drop", "ALL", "--clearenv", "--setenv", "PATH", "/usr/bin:/bin",
            "--setenv", "LANG", "C", "--setenv", "TZ", "UTC", *mounts, "--chdir", cwd]
@@ -83,8 +84,9 @@ def invoke(mounts, argv, *, cwd, stdin=b"", env=None, seconds=5):
 def build_native(root, target):
     """Compile exactly the trusted build recipe. The writable build directory starts empty."""
     cmd = target["build_cmd"]
-    if not cmd or cmd[0] not in ("/usr/bin/cc", "/usr/bin/c++") or "-static" not in cmd:
-        raise VerificationError("native CLI requires a trusted static C or C++ build recipe")
+    go = bool(cmd and cmd[0] == "/tool/go/bin/go" and cmd[1:2] == ["build"])
+    if not go and (not cmd or cmd[0] not in ("/usr/bin/cc", "/usr/bin/c++") or "-static" not in cmd):
+        raise VerificationError("unsupported native CLI build recipe")
     sandbox = ["--ro-bind", "/usr", "/usr", "--ro-bind", "/etc/alternatives", "/etc/alternatives",
                "--tmpfs", "/tmp", "--dev", "/dev", "--proc", "/proc"]
     for name in ("bin", "lib", "lib64"):
@@ -96,7 +98,17 @@ def build_native(root, target):
     with tempfile.TemporaryDirectory() as tmp:
         build = Path(tmp)
         sandbox += ["--ro-bind", str(root), "/target", "--bind", tmp, "/out"]
-        status, _, stderr, _ = invoke(sandbox, cmd, cwd="/target", seconds=45)
+        env = {}
+        if go:
+            host_go = shutil.which("go")
+            if not host_go:
+                raise VerificationError("Go toolchain unavailable")
+            goroot = subprocess.check_output([host_go, "env", "GOROOT"], text=True).strip()
+            sandbox += ["--ro-bind", goroot, "/tool/go"]
+            env = {"CGO_ENABLED":"0", "GOROOT":"/tool/go", "GOCACHE":"/tmp/go-cache",
+                   "GOPROXY":"off", "GOSUMDB":"off", "GOENV":"off", "GO111MODULE":"off",
+                   "GOTOOLCHAIN":"local", "GOMAXPROCS":"2", "HOME":"/tmp"}
+        status, _, stderr, _ = invoke(sandbox, cmd, cwd="/target", env=env, seconds=90, memory_mb=3072)
         if status:
             raise VerificationError("build_failed:" + stderr.decode(errors="replace")[-2000:])
         program = build / "program"
@@ -119,7 +131,7 @@ def observe(case, program, *, runtime=None):
             f = world / guest_path(name)
             f.parent.mkdir(parents=True, exist_ok=True)
             f.write_bytes(base64.b64decode(encoded, validate=True))
-        if runtime is not None:
+        if "expected" not in case:
             case["initial_world_sha256"] = repo_snapshot.snapshot(world)
         mounts = ["--bind", str(world), "/world", "--dev", "/dev", "--tmpfs", "/tmp"]
         if runtime is None:
