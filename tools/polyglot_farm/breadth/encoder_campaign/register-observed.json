@@ -1,0 +1,71 @@
+{
+  "dev_prompts": 4,
+  "exports": {
+    "artifacts": "757577a49d7a9088a17a27ed66d355ff8b9d0115ea557a111632a9ab072a7218",
+    "dev": "9949f7ce705bfd96b9a6856ebda20a085c1a7d1665a58f79d93b47fbeba81a73",
+    "dev_private": "9212699fb9055feccb8f3c9f66ac3a63dc735fb0112838edcc533d97bf593290",
+    "train": "87be08294c00b4e7c41a0d004dd75347a75fbb639ce81d7cf76c2e20576e8eb4"
+  },
+  "families": {
+    "nybbleist": {
+      "distinct_held_programs": 1,
+      "distinct_train_programs": 2,
+      "held_guests": 1,
+      "omissions": 0,
+      "qualified": true,
+      "substitutions": [
+        "nybbleist/hello",
+        "nybbleist/copy",
+        "nybbleist/ascii-predecessor"
+      ],
+      "train_guests": 2
+    },
+    "subleq": {
+      "distinct_held_programs": 1,
+      "distinct_train_programs": 2,
+      "held_guests": 1,
+      "omissions": 0,
+      "qualified": true,
+      "substitutions": [
+        "subleq/hi",
+        "subleq/hi-any-halt",
+        "subleq/hello-loop"
+      ],
+      "train_guests": 2
+    }
+  },
+  "independent_native_receipt_sha256": "81460fee6c9f372dc940825b665d59b411b641c369b37ca8d833c3f8a2c14472",
+  "native_protocol": "0c1f6e339a0b59c65779b199cdad81113605bd2b89b1c4fe051268fe1be180f7",
+  "pins": {
+    "bangyen--esolangs": {
+      "license": "GPL-3.0-or-later",
+      "repo": "bangyen/esolangs",
+      "revision": "203bf6fcd8f1bea0f73b2fba61d17aee0086aae6",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    }
+  },
+  "python_sha256": "efb29ce53d36ebaeee80e3aa44fd6c7f9d71bbded5fe1665240b2ed8ecaeee0e",
+  "qualification_sha256": {
+    "nybbleist": "c6758b49b649ff67fb5337875c598a9b84e39d979696921c3b9ed4781ba6d3dc",
+    "subleq": "98b2a1802cf6d344fbbe68b739886e049dd0d2595259a1e229a810287fb120a2"
+  },
+  "rows_per_form": {
+    "host": 6,
+    "pseudo": 6
+  },
+  "rows_per_language": {
+    "Nybbleist": 6,
+    "Subleq": 6
+  },
+  "rows_per_mode": {
+    "interpreter_encode": 4,
+    "neural_guest_apply": 4,
+    "neural_interpreter_apply": 4
+  },
+  "train_rows": 12,
+  "trainer": {
+    "datums": 12,
+    "max_context_tokens": 2555,
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+  }
+}

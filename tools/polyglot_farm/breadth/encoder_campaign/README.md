@@ -53,3 +53,16 @@ native batched invocation creates independent guest-machine state for
 every workload. Batches run serially and leave a new sandbox work tree
 empty. Held prompts and oracles are separate files. The collector makes
 no remote sampling or training calls.
+
+## Register and memory addendum
+
+Subleq and Nybbleist add 12 locally rendered rows, including four complete
+Encode targets. Each family has two public native fixtures and one held
+fixture. All six workloads distinguish the executable substitution in both
+artifact forms. Subleq exposes branch-on-zero through a self-modifying
+integer memory program. The Nybbleist subset exposes byte assembly across
+two four-bit register reads and writes.
+[Native receipt](register-observed.json) · [Source manifest](register-source-manifest.json)
+
+Replay with `--only subleq nybbleist --out runs/guest-encoder-campaign-registers`
+to keep the five-family export intact.

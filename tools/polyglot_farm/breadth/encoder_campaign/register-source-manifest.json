@@ -1,0 +1,59 @@
+{
+  "held_development": {
+    "answer_free": true,
+    "path": "guest-encoder-campaign-registers/dev.jsonl",
+    "rows": 4,
+    "sha256": "9949f7ce705bfd96b9a6856ebda20a085c1a7d1665a58f79d93b47fbeba81a73"
+  },
+  "inventory_entry": {
+    "evidence": "native_reference",
+    "id": "native-paired-guest-encoder-registers",
+    "operator": "semantic_apply",
+    "path": "guest-encoder-campaign-registers/report.json",
+    "row_sha256": {
+      "guest-encoder-campaign-registers/train.jsonl": [
+        "exports",
+        "train"
+      ]
+    },
+    "rows": [
+      "guest-encoder-campaign-registers/train.jsonl"
+    ],
+    "select": [
+      "exports",
+      "train_rows",
+      "dev_prompts",
+      "rows_per_language",
+      "rows_per_mode",
+      "rows_per_form",
+      "families",
+      "trainer"
+    ],
+    "supporting_notices": [
+      {
+        "license": "GPL-3.0-or-later",
+        "path": "LICENSE",
+        "repo": "bangyen/esolangs",
+        "revision": "203bf6fcd8f1bea0f73b2fba61d17aee0086aae6",
+        "runs_copy": "guest-encoder-campaign-registers/notices/bangyen--esolangs",
+        "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+      }
+    ],
+    "workload": "paired_native_guest_encoding_and_application"
+  },
+  "source": {
+    "balance_by": [
+      "family",
+      "task_mode",
+      "form"
+    ],
+    "inventory": "native-paired-guest-encoder-registers",
+    "path": "guest-encoder-campaign-registers/train.jsonl",
+    "pool": "single_turn_sources"
+  },
+  "train_counts": {
+    "Nybbleist": 6,
+    "Subleq": 6
+  },
+  "train_sha256": "87be08294c00b4e7c41a0d004dd75347a75fbb639ce81d7cf76c2e20576e8eb4"
+}
