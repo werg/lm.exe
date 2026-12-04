@@ -15,7 +15,7 @@ sys.path[:0] = [str(HERE.parent), str(ROOT / "training")]
 
 from build import save
 from receipts import REPO_PROTOCOL, protocol, validate_handles
-from registry import digest, github_tests, members, release, test_path
+from registry import digest, github_archive, github_tests, members, release, test_path
 from tinker_multimodal.pseudo_notation import module_document
 from tinker_multimodal.pseudo_package import execute, verify_package
 from tinker_multimodal.repo_artifact import checkout, publish
@@ -85,13 +85,24 @@ def source_pins(candidate, cache):
     for name, version in candidate["versions"].items():
         pin, raw = release(cache, name, version)
         expected = {entry["file"] for entry in candidate["members"].values() if entry["package"] == name}
-        picked = members(raw, lambda file: file in expected or test_path(file) or
-                         Path(file).name.lower().split(".")[0] in {"license", "licence", "copying", "notice"})
-        accepted = [file for file in picked if Path(file).name.lower().split(".")[0] in {"license", "licence", "copying"}]
+        def is_notice(file):
+            basename = Path(file).name.lower()
+            return any(basename == term or basename.startswith((term + ".", term + "-"))
+                       for term in ("license", "licence", "copying"))
+
+        picked = members(raw, lambda file: file in expected or test_path(file) or is_notice(file))
+        accepted = [file for file in picked if is_notice(file)]
+        origin = "npm-release"
+        if not accepted:
+            github = github_archive(cache, pin)
+            git_notices = members(github, is_notice, max_files=24)
+            accepted = list(git_notices)
+            picked.update(git_notices)
+            origin = "github-pinned-commit"
         if not accepted:
             raise ValueError(f"{name}: published license notice is missing")
         notice = min(accepted, key=lambda file: (file.count("/"), file.lower()))
-        pin.update(license_path=notice, notice_sha256=digest(picked[notice]))
+        pin.update(license_path=notice, notice_sha256=digest(picked[notice]), license_origin=origin)
         pins[name] = pin
         archived[name] = picked
     for target, member in candidate["members"].items():

@@ -7,7 +7,9 @@ import json
 from pathlib import PurePosixPath
 import re
 import tarfile
+import tempfile
 import time
+from urllib.error import HTTPError
 from urllib.parse import quote, urlparse
 from urllib.request import urlopen
 
@@ -28,8 +30,8 @@ def read_url(url, max_bytes=MAX_ARCHIVE):
             if len(raw) > max_bytes:
                 raise ValueError("archive exceeds download cap")
             return raw
-        except OSError:
-            if attempt == 2:
+        except OSError as err:
+            if attempt == 2 or (isinstance(err, HTTPError) and err.code in (400, 401, 403, 404)):
                 raise
             time.sleep(0.4 * (attempt + 1))
 
@@ -38,11 +40,13 @@ def cached(cache, url, max_bytes=MAX_ARCHIVE):
     cache.mkdir(parents=True, exist_ok=True)
     file = cache / digest(url.encode())
     if file.is_file():
+        if file.stat().st_size > max_bytes:
+            raise ValueError("cached archive exceeds download cap")
         return file.read_bytes()
     raw = read_url(url, max_bytes)
-    pending = cache / (file.name + f".{time.thread_time_ns()}.tmp")
-    pending.write_bytes(raw)
-    pending.replace(file)
+    with tempfile.NamedTemporaryFile(dir=cache, delete=False) as pending:
+        pending.write(raw)
+    type(file)(pending.name).replace(file)
     return raw
 
 
@@ -105,7 +109,11 @@ def test_path(path):
     )
 
 
-def github_tests(cache, pin):
+def github_archive(cache, pin):
     slug = pin["repository"].removeprefix("https://github.com/")
-    raw = cached(cache, f"https://codeload.github.com/{slug}/tar.gz/{pin['revision']}")
+    return cached(cache, f"https://codeload.github.com/{slug}/tar.gz/{pin['revision']}")
+
+
+def github_tests(cache, pin):
+    raw = github_archive(cache, pin)
     return members(raw, test_path), digest(raw)
