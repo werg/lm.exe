@@ -64,6 +64,9 @@ function lower(node) {
     }
     case 'TemplateLiteral':
       return {op: 'template', strings: node.quasis.map(part => part.value.cooked), values: node.expressions.map(lower)};
+    case 'ArrayExpression':
+      if (node.elements.some(element => element?.type === 'SpreadElement')) unsupported(node);
+      return {op: 'array', elements: node.elements.map(lower)};
     case 'ObjectExpression':
       return {op: 'object', properties: node.properties.map(property => {
         if (property.type === 'SpreadElement') return {spread: lower(property.argument)};
@@ -83,6 +86,12 @@ function lower(node) {
       // This subset uses var in for loops. Per-iteration lexical bindings are distinct.
       if (node.init?.type === 'VariableDeclaration' && node.init.kind !== 'var') unsupported(node.init);
       return {op: 'for', init: node.init?.type === 'VariableDeclaration' ? lower(node.init) : {op: 'expression', value: lower(node.init)}, test: lower(node.test), update: lower(node.update), body: lower(node.body)};
+    case 'ForOfStatement': {
+      const declaration = node.left;
+      if (node.await || declaration.type !== 'VariableDeclaration' || declaration.declarations.length !== 1) unsupported(node);
+      return {op: 'forOf', kind: declaration.kind, binding: binding(declaration.declarations[0].id),
+        iterable: lower(node.right), body: lower(node.body)};
+    }
     case 'WhileStatement': return {op: 'while', test: lower(node.test), body: lower(node.body)};
     case 'ContinueStatement':
     case 'BreakStatement':
@@ -144,6 +153,11 @@ function reserveVars(node, env) {
     reserveVars(node.no, env);
   } else if (node.op === 'for') {
     reserveVars(node.init, env);
+    reserveVars(node.body, env);
+  } else if (node.op === 'forOf') {
+    if (node.kind === 'var') {
+      for (const name of names(node.binding)) if (!env.values.has(name)) env.values.set(name, undefined);
+    }
     reserveVars(node.body, env);
   } else if (node.op === 'while') reserveVars(node.body, env);
   else if (node.op === 'try') {
@@ -265,6 +279,13 @@ function evaluate(node, env, state) {
     case 'conditional': return evaluate(condition(node.test, env, state) ? node.yes : node.no, env, state);
     case 'template': return node.values.reduce((text, value, index) =>
       `${text}${evaluate(value, env, state)}${node.strings[index + 1]}`, node.strings[0]);
+    case 'array': {
+      const result = new Array(node.elements.length);
+      node.elements.forEach((element, index) => {
+        if (element !== null) result[index] = evaluate(element, env, state);
+      });
+      return result;
+    }
     case 'object': {
       const object = {};
       for (const entry of node.properties) {
@@ -336,6 +357,23 @@ function execute(node, env, state) {
     case 'throw': throw evaluate(node.value, env, state);
     case 'break':
     case 'continue': return {op: node.op};
+    case 'forOf': {
+      // The lexical loop binding is in its temporal dead zone while evaluating the iterable.
+      const lexical = node.kind !== 'var';
+      const head = lexical ? new Env(env) : env;
+      const bound = names(node.binding);
+      if (lexical) for (const name of bound) head.values.set(name, uninitialized);
+      for (const item of evaluate(node.iterable, head, state)) {
+        const scope = lexical ? new Env(env) : env;
+        if (lexical) for (const name of bound) scope.values.set(name, uninitialized);
+        if (node.kind === 'const') scope.constants = new Set(bound);
+        bind(node.binding, item, lexical ? scope : env.functionScope, scope, state);
+        const result = execute(node.body, scope, state);
+        if (result?.op === 'break') return;
+        if (result?.op === 'return') return result;
+      }
+      return;
+    }
     case 'for':
     case 'while':
       execute(node.init, env, state);
@@ -387,7 +425,7 @@ export function instantiate(modules, entry, {imports = {}, globals = {}, special
     stats.modules.push(id);
     const env = new Env();
     for (const [key, value] of Object.entries({
-      Math, Number, isFinite, Error, TypeError, Object, Array, JSON, Promise, Buffer, parseInt,
+      Math, Number, String, Boolean, isFinite, Error, TypeError, Object, Array, JSON, Promise, Buffer, parseInt,
       undefined, NaN, Infinity, ...globals,
       module, exports: module.exports, require: request => requireModule(request, id), this: module.exports,
     })) env.values.set(key, value);
