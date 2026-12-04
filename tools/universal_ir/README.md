@@ -1,0 +1,7 @@
+# Shared executable IR in transformation episodes
+
+The first non-JavaScript frontend lowers a decision subset of GNU gettext Plural-Forms to `lm.pseudo/1`. Its modules execute on the existing CommonJS pseudocode executor. The source subset covers nonnegative, exactly representable counts, integer literals, comparisons, lazy conjunction/disjunction, conditional selection and remainder by a positive literal. The C backend validates the module structure and emits a standalone static CLI. Unknown source and target constructs fail qualification.
+
+The builder reopens the pinned Django and Git catalogs, runs GNU msgfmt, rechecks native libintl and CPython catalog observations, and grades three student-facing routes on the same counts. These are catalog to IR, restored IR to C, and catalog to C. Both C reference targets use the verified IR backend. They are the same gold program for two different student inputs. A clean-room learner doing the direct task sees only the source expression.
+
+Use the sources and msgfmt from the interpreter encoder corpus and run `.venv-tinker/bin/python tools/universal_ir/build.py --msgfmt /path/to/msgfmt`. The output is `runs/universal-ir`. Each success is stored as a content-addressed repository with a callable contract. Train and development files contain transformation problems. Only the Django training package contains reference actions. Git supplies held-out catalog programs and counts across all three routes. These ten lineages are reused from the encoder corpus and belong to one language domain.

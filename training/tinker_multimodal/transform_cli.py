@@ -170,6 +170,9 @@ def verify(store, handle, cases, *, public_feedback=False):
     if not cases:
         raise VerificationError("no independent cases supplied")
     with checkout(store, handle["artifact_id"]) as (target, root):
+        if target["run_interface"]["kind"] == "pseudo_apply":
+            from .pseudo_runner import verify_unary
+            return verify_unary(target, root, cases, public_feedback=public_feedback)
         if target["run_interface"]["kind"] != "cli":
             raise VerificationError("this runner requires the CLI interface")
         exe = build_native(root, target)

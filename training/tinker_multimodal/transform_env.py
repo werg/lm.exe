@@ -47,6 +47,9 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             raise ValueError("transform tasks require both public and private cases")
         public = []
         for case in self.public_cases[:4]:
+            if self.target_contract["run_interface"]["kind"] == "pseudo_apply":
+                public.append({"counts": case["counts"][:12], "indices": case["indices"][:12]})
+                continue
             expected = case["expected"]
             files = case.get("files", {})
             public.append({"argv": case.get("argv", []), "files": sorted(files)[:12],
@@ -61,7 +64,7 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         prompt = (
             self.row["prompt"] + "\nSource tree, relative to src://\n" + tree +
             "\nTarget contract " + json.dumps(self.target_contract) +
-            "\nPublic CLI examples (input and output prefixes are base64) " + json.dumps(public) +
+            "\nPublic examples (CLI byte prefixes use base64) " + json.dumps(public) +
             "\nUse <tool_call> on its own line, then a JSON object with name and arguments, then </tool_call>. "
             "Read source with repo.read, repo.list and repo.search. Use src:// and dst:// paths. "
             'Write target files with repo.edit {"edits":[{"file":"dst://' + self.target_contract["entry"] +
