@@ -153,6 +153,15 @@ def evaluate(cases, requests, runtime, evidence, *, min_cases=12, min_repos=3):
     lost = {case for case in paired if previous[case]["score"] and not current[case]["score"]}
     ready = complete and control_pass and len(cases) >= min_cases and len(projects) >= min_repos
     directional = ready and len(gained) >= 3 and not lost and len({cases[case]["project"] for case in gained}) >= 2
+
+    def paired_switch(baseline):
+        available = baseline.keys() & current.keys()
+        return {
+            "matched_cases": len(available),
+            "gains": sum(current[case]["score"] and not baseline[case]["score"] for case in available),
+            "losses": sum(baseline[case]["score"] and not current[case]["score"] for case in available),
+        }
+
     return {
         "cases": len(cases), "independent_projects": sorted(projects),
         "matrix_complete": complete, "measurement_ready": ready,
@@ -162,6 +171,11 @@ def evaluate(cases, requests, runtime, evidence, *, min_cases=12, min_repos=3):
                   for (encoder, executor), data in cells.items()},
         "wrong_artifact_controls": {executor: tally(data) for executor, data in controls.items()},
         "current_wrong_artifact_gate_passed": control_pass,
+        "controlled_switches": {
+            "current_encoder_vs_previous_with_current_executor": paired_switch(cells["previous", "current"]),
+            "current_executor_vs_previous_with_current_encoder": paired_switch(cells["current", "previous"]),
+            "current_pair_vs_independent_anchor_pair": paired_switch(cells["anchor", "anchor"]),
+        },
         "previous_to_current_paired": {"matched_cases": len(paired), "gains": sorted(gained), "losses": sorted(lost)},
     }
 
@@ -178,7 +192,9 @@ def main():
     args = parser.parse_args()
     if args.min_cases < 12 or args.min_projects < 3:
         parser.error("The held-lineage gate requires at least 12 cases across at least 3 repositories")
-    raw_public = {role: rows(args.public / f"{role}.jsonl") for role in ROLES}
+    public_paths = {role: args.public / f"{role}.jsonl" for role in ROLES}
+    public_hashes = {role: file_digest(path) for role, path in public_paths.items()}
+    raw_public = {role: rows(path) for role, path in public_paths.items()}
     public = {role: validate_public(raw_public[role], role) for role in ROLES}
     if public["encoder"] != public["executor"]:
         raise ValueError("Public role corpora disagree")
@@ -190,6 +206,7 @@ def main():
         result = {
             "cases": len(cases), "independent_projects": sorted({case["project"] for case in cases.values()}),
             "panel_sha256": file_digest(args.panel), "native_reproduced": len(cases),
+            "public_sha256": public_hashes,
             "matrix_complete": False, "measurement_ready": False, "advance_candidate": False,
             "reason": "missing_frozen_matrix_artifacts_and_predictions",
         }
@@ -210,7 +227,8 @@ def main():
                       min_cases=args.min_cases, min_repos=args.min_projects)
     filename = "crossplay-evidence.json" if args.evidence else "crossplay-readiness.json"
     write(args.out / filename, {
-        **result, "panel_sha256": file_digest(args.panel), "bundle_sha256": file_digest(args.bundle),
+        **result, "public_sha256": public_hashes, "panel_sha256": file_digest(args.panel),
+        "bundle_sha256": file_digest(args.bundle),
         "requests_sha256": file_digest(prompt_file), "artifact_identities": artifacts,
         "evidence_sha256": file_digest(args.evidence) if args.evidence else None,
     })

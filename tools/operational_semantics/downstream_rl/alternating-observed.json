@@ -47,5 +47,100 @@
     "reason": "missing_frozen_matrix_artifacts_and_predictions"
   },
   "paid_samples": 0,
-  "optimizer_steps": 0
+  "optimizer_steps": 0,
+  "compact_verified_context": {
+    "source_sha256": {
+      "encoder": "4e7ff39e640babe4e22f42029bc30a7f304577339c983ab549f0e148b81b8151",
+      "executor": "18f1e589b9572f462aaf219e66b6805e9edf1c63c00790612100a82b18859923"
+    },
+    "roles": {
+      "encoder": 47,
+      "executor": 47
+    },
+    "pair_failures": [],
+    "ready": true,
+    "context_report_sha256": "ddc7fe20595508bffc71e9abb94c3e4986b04c702435b8d2103740df8e52202c",
+    "maximum_sft_context_by_role": {
+      "encoder": 43967,
+      "executor": 21598
+    },
+    "minimum_teacher_thought_budget_by_role": {
+      "encoder": 2048,
+      "executor": 2048
+    },
+    "colornames": {
+      "id": "shared-vocabulary/encoder/bulk-package/colornames/84136f85d1e6198a6690",
+      "native_corpus_id": "bulk-package/colornames/84136f85d1e6198a6690",
+      "artifact_sha256": "1ccd11a81e93472ee0ca6caea4f9fcdaedefffcb35ead6b2b97bf99cc74bf704",
+      "errors": [],
+      "sft_context_tokens": 43967,
+      "sft_datums": 1,
+      "opsd_turns": 1,
+      "teacher_thought_budgets": [
+        2048
+      ]
+    },
+    "configs": {
+      "encoder": {
+        "sha256": "8dc09632c22dbd3b0e6784e2e3f7d95d0aee5bc721a9a88f0c241314270880b8",
+        "dry_run": {
+          "mode": "dry_run",
+          "bridge_pool": 0,
+          "single_pool": 0,
+          "vloop_pool": 1,
+          "likelihood_rl_pool": 47,
+          "replay_pool": 47,
+          "num_train": 0,
+          "num_eval": 0,
+          "checked_bridge": 0,
+          "checked_single": 0,
+          "checked_vloop": 1,
+          "checked_likelihood": 4,
+          "checked_replay": 2,
+          "downstream_encoder_rows": 1,
+          "shared_candidate_ids": true,
+          "candidate_pool_size": 17
+        }
+      },
+      "executor": {
+        "sha256": "c07369431f3f70c239f297345f8b7cffc31fc879792e83cd430bcf76dc4d37e4",
+        "dry_run": {
+          "mode": "dry_run",
+          "bridge_pool": 0,
+          "single_pool": 0,
+          "vloop_pool": 0,
+          "likelihood_rl_pool": 47,
+          "replay_pool": 47,
+          "num_train": 0,
+          "num_eval": 0,
+          "checked_bridge": 0,
+          "checked_single": 0,
+          "checked_vloop": 0,
+          "checked_likelihood": 4,
+          "checked_replay": 2,
+          "shared_candidate_ids": true,
+          "candidate_pool_size": 17
+        }
+      }
+    }
+  },
+  "current_heldout_readiness": {
+    "cases": 16,
+    "independent_projects": [
+      "isaacs/node-mkdirp",
+      "isaacs/once",
+      "jonschlinkert/ansi-gray",
+      "sindresorhus/find-up"
+    ],
+    "panel_sha256": "a731cd3afd12775d42380f032d0d08590d0e7c6402897952af2505633523695a",
+    "native_reproduced": 16,
+    "public_sha256": {
+      "encoder": "4e7ff39e640babe4e22f42029bc30a7f304577339c983ab549f0e148b81b8151",
+      "executor": "18f1e589b9572f462aaf219e66b6805e9edf1c63c00790612100a82b18859923"
+    },
+    "matrix_complete": false,
+    "measurement_ready": false,
+    "advance_candidate": false,
+    "reason": "missing_frozen_matrix_artifacts_and_predictions"
+  }
 }
