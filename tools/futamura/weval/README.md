@@ -24,4 +24,18 @@ On x86-64 Linux, use Git, GCC, Bubblewrap, Node.js 22, and the project's Python 
 PYTHONPATH=training .venv-tinker/bin/python tools/futamura/weval/replay.py
 ```
 
-The output includes each runnable WASM, the original and emitted VM IR, stage logs and the verification receipt. The pipeline qualifies a distinct WASM F1 substrate. The evidence carries no F2, F3, or model training claims. The verified linked WASM artifacts are retained as runner inputs, and this slice has no text supervision export.
+The output includes each runnable WASM, the original and emitted VM IR, stage logs and the verification receipt. The pipeline qualifies a distinct WASM F1 substrate.
+
+## Scalar Apply teaching view
+
+The train-only shard contains 12 source-conditioned questions from one pinned Lua lineage. The user message supplies the exact readable guest closure and two decimal strings that preserve signed 64-bit inputs. The assistant message supplies the exact resulting JSON integer. Four rows per closure were checked by running the exact specialized WASM from the native receipt. The observation boundary is a pure scalar return. The aggregate receipt records compiled instruction counts and module bytes separately from the training prompts and labels. [Training rows](evidence/apply-train.jsonl) · [Export receipt](evidence/apply-observed.json)
+
+The published artifact archive contains the three verified modules. The verifier extracts only the requested guest, validates its SHA-256, and checks that the specialized entry ran. An optional `answer` field requests exact JSON-integer grading and exits with status 1 on a mismatch. The same binaries can answer fresh cases without reading an oracle table.
+
+```sh
+PYTHONPATH=training .venv-tinker/bin/python tools/futamura/weval/apply.py apply <<'JSON'
+{"guest":"lrotate","args":["2147483648","1"],"answer":1}
+JSON
+```
+
+The published `targets.tar.xz` is tied to the exact native receipt. Exporting it requires the matching run directory from `replay.py`. The archive includes runtime code from wasi-libc and LLVM compiler-rt linked by WASI SDK 28. [Lua license](LUA-LICENSE) · [weval license](WEVAL-LICENSE) · [Linked runtime notices](licenses)

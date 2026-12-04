@@ -1,0 +1,45 @@
+{
+  "rows": 12,
+  "split": "train",
+  "source_lineage": "lua/lua",
+  "native_receipt_sha256": "7b1462f04a7d9240ac07b459b47c6fdebc55007789fc5c258e6c7e85606a6279",
+  "train_sha256": "bfc305baae9bb2f98f9cd27cf575cd644b5737a3b7197c1d2d6e28ca9d0eb49c",
+  "targets_archive_sha256": "9b55707f820adb7887f71546e5cb2d43f8262a8435f854525b45066fa2d6a3e5",
+  "subjects": {
+    "lrotate": 4,
+    "arshift": 4,
+    "rrotate": 4
+  },
+  "separate_static_cost": {
+    "lrotate": {
+      "emitted_vm_function_operation_count": {
+        "generic": 3981,
+        "specialized": 479
+      },
+      "complete_module_bytes": {
+        "generic": 196940,
+        "specialized": 200224
+      }
+    },
+    "arshift": {
+      "emitted_vm_function_operation_count": {
+        "generic": 3981,
+        "specialized": 717
+      },
+      "complete_module_bytes": {
+        "generic": 197047,
+        "specialized": 201750
+      }
+    },
+    "rrotate": {
+      "emitted_vm_function_operation_count": {
+        "generic": 3981,
+        "specialized": 99
+      },
+      "complete_module_bytes": {
+        "generic": 197467,
+        "specialized": 198276
+      }
+    }
+  }
+}
