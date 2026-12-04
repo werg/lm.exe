@@ -23,8 +23,8 @@ two-repository development diagnostic. [Frozen protocol and per-request results]
 
 Run the command below with the original held panel and captures under
 `runs/faulty-apply-curriculum`. Replay checks the panel, public request,
-checkpoint gate, rendered prompts, reserved calls, and capture hashes before
-grading the original visible replies.
+checkpoint gate, rendered prompts, and reserved calls before
+grading the original visible replies and recording the capture hashes.
 
 ```sh
 PYTHONPATH=training .venv-tinker/bin/python \
