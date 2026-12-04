@@ -71,7 +71,7 @@ def repo_slug(repo):
 
 def lineages(row):
     metadata = row.get("metadata") or {}
-    task = row.get("task") or {}
+    task = row["task"] if isinstance(row.get("task"), dict) else {}
     related = [row, metadata, task, task.get("metadata") or {}]
     for owner in (row, metadata, task):
         value = owner.get("provenance") or []
@@ -86,8 +86,12 @@ def lineages(row):
                 or data.get("source") or data.get("repository"))
         revision = data.get("oss_commit") or data.get("revision") or data.get("commit") or data.get("rev")
         license_id = data.get("oss_license") or data.get("license") or data.get("notice")
-        if isinstance(repo, str) and isinstance(revision, str) and REVISION.fullmatch(revision):
-            identities.add((repo_slug(repo), revision, license_id if isinstance(license_id, str) else None))
+        pins = [(repo, revision, license_id),
+                (data.get("target_oss_repo"), data.get("target_oss_commit"), data.get("target_oss_license")),
+                (data.get("specializer_repo"), data.get("specializer_commit"), data.get("specializer_license"))]
+        for repo, revision, license_id in pins:
+            if isinstance(repo, str) and isinstance(revision, str) and REVISION.fullmatch(revision):
+                identities.add((repo_slug(repo), revision, license_id if isinstance(license_id, str) else None))
     return identities
 
 
@@ -506,7 +510,8 @@ def verified_consolidation(policy, operators, stage4, ledger, args, template):
             pool = selection.get("pool",spec["pool"])
             if pool not in {"visual_loop_sources","likelihood_rl_sources","single_turn_sources"}:
                 raise ValueError(f"{name} has an unknown operator training pool")
-            config[pool].append({"path": source["path"], "name": spec["selector"].split(":", 1)[1]})
+            config[pool].append({"path": source["path"], "name": spec["selector"].split(":", 1)[1],
+                                 "required": True, "sha256": source["sha256"]})
     return config, pools, manifest_sha
 
 

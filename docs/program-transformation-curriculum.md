@@ -2,6 +2,9 @@
 
 > **Mission**: Upgrade `lm.exe` from a polyglot program executor into a **Universal Computational Metaprogrammer** — a single unified model that can read and encode entire repositories, transpile real-world codebases across arbitrary languages and paradigms, compile whole codebases into ultra-compact executable pseudocode and run them neurally, synthesize executable and pseudocode interpreters for **400+ programming languages** from specs and examples, partially evaluate arbitrary stateful programs for speed and compactness, and execute **all three Futamura projections** end-to-end.
 
+**Current dataset release.** Four Stage 5 specialist input lists are wired to the regular Stage17B trainer. The frozen release contains 669 public task rows from 40 upstream repositories, with 19 for transpilation, 43 for whole-program pseudocode, 584 for interpreter encoding and application, and 23 for specialization. Reference replays, native fixture rows and model experiments have distinct evidence in the ledger. The farm has exercised 74 guest languages. These counts leave substantial gaps against the Wave 53–61 targets below. [Course inputs and verification](../tools/operator_portfolio/README.md#registered-specialist-inputs)
+
+
 This document replaces the earlier conservative draft with an ambitious, high-volume, zero-shortcut engineering and training architecture grounded in `lm.exe`'s real infrastructure and disciplined training standards: **real open-source programs only, 100% semantic verification, clean-room anti-cheat grading, isolated specialist RL distilled back into a single KL-anchored unified generalist, and strict Canary Gate promotion**.
 
 ---

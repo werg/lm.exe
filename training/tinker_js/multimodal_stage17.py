@@ -24,6 +24,7 @@ import argparse
 import copy
 from dataclasses import dataclass
 import importlib
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -911,7 +912,12 @@ def load_weighted_sft_pool(
         weight = max(1, int(src.get("repeat", 1)))
         max_rows = src.get("max_rows")
         src_allow_non_train = bool(allow_non_train or src.get("allow_non_train", False))
-        with p.open("r", encoding="utf-8") as fh:
+        with p.open("rb") as fh:
+            if "sha256" in src:
+                actual = hashlib.file_digest(fh, "sha256").hexdigest()
+                if actual != src["sha256"]:
+                    raise ValueError(f"Training source digest mismatch: {p}")
+                fh.seek(0)
             loaded = [json.loads(ln) for ln in fh if ln.strip()]
         src_allow_failed = bool(src.get("allow_failed", False))
         raw_langs = src.get("languages")

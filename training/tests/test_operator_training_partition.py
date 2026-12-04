@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 import tempfile
@@ -21,4 +22,15 @@ class OperatorPartitions(unittest.TestCase):
                 load_weighted_sft_pool([source])
             file.unlink()
             with self.assertRaisesRegex(ValueError,"Missing required"):
+                load_weighted_sft_pool([source])
+
+    def test_pinned_input_rejects_an_edited_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            file = Path(tmp) / "train.jsonl"
+            file.write_text('{"id":"one","split":"train"}\n')
+            source = {"path":str(file),"required":True,
+                      "sha256":hashlib.sha256(file.read_bytes()).hexdigest()}
+            self.assertEqual(len(load_weighted_sft_pool([source])), 1)
+            file.write_text('{"id":"two","split":"train"}\n')
+            with self.assertRaisesRegex(ValueError, "digest mismatch"):
                 load_weighted_sft_pool([source])

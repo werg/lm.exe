@@ -66,14 +66,14 @@ def cases(runs,split):
     for r in q:
         if fragment(r["program"]) and domain(r):
             result.append({"id":r["evidence"],"language":"jq","args":jq_arguments(r),"gold":"["+",".join(r["outputs"])+"]",
-                           "repo":r["source"][0],"revision":r["source"][1],"split":split})
+                           "repo":r["source"][0],"revision":r["source"][1],"license":"CC-BY-3.0" if split=="train" else "MIT","split":split})
     p=load(runs/"interpreter-encoder-languages"/(("public" if split=="train" else "blind")+".jsonl"))
     # Select a compact developer panel by immutable source ID and input size only.
     pointers=sorted((r for r in p if r["family"]=="pointer" and len(canonical(r["args"]).encode())<=9000),
                     key=lambda r:key(r["id"]))
     for r in pointers[:8] if split!="train" else pointers:
         result.append({"id":r["id"],"language":"pointer","args":r["args"],"gold":canonical(r["expected"]),
-                       "repo":r["provenance"]["source"],"revision":r["provenance"]["revision"],"split":split})
+                       "repo":r["provenance"]["source"],"revision":r["provenance"]["revision"],"license":r["provenance"]["license"],"split":split})
     return result
 
 
@@ -125,7 +125,7 @@ def main():
                 if c["split"]=="train":
                     if arm=="qualified" and targets[aid][c["id"]] is not None and observation(targets[aid][c["id"]].encode())==observation(c["gold"].encode()):
                         examples.append({"id":"neural-apply/"+label,"split":"train","task_mode":"neural_interpreter_apply",
-                            "oss_repo":c["repo"],"oss_commit":c["revision"],"encoded_interpreter_sha256":handle["sha256"],
+                            "oss_repo":c["repo"],"oss_commit":c["revision"],"oss_license":c["license"],"encoded_interpreter_sha256":handle["sha256"],
                             "source_program":c["args"][0],"verifier":{"kind":"neural_interpreter_apply",
                             "expected_json":c["gold"],"native_case":c["id"]},
                             "messages":[{"role":"user","content":q},{"role":"assistant","content":c["gold"]}]})

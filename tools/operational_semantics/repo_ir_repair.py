@@ -43,7 +43,7 @@ def main():
                 "run_interface":{"kind":"pseudo_apply","exports":["apply(filter,inputs)"]}}
     row = {"id":"jq-repair-sampled-fallback","split":"train","track":"transform_shared_ir",
            "source_entry":entry,"source_files":[entry],"language":"lm.pseudo/1","oss_repo":public[0]["repo"],
-           "oss_commit":public[0]["revision"],"input_artifact_sha256":before,
+           "oss_commit":public[0]["revision"],"oss_license":public[0]["license"],"input_artifact_sha256":before,
            "prompt":"Repair stream fallback in this jq interpreter. Preserve its parser, module ABI, and all other stream behavior.",
            "verifier":{"kind":"repo_transform_cli","workspace_files":{entry:original},"target_contract":contract,
                        "public_cases":checks(examples),"private_cases":checks(rest)}}
@@ -74,7 +74,7 @@ def main():
             if restore_module(restored) != restore_module(json.loads(expected)):
                 raise ValueError("restored repository does not contain the sampled instructions")
         demonstration = {"id":row["id"]+"-ref","split":"train","passed":True,"oss_repo":row["oss_repo"],
-                         "oss_commit":row["oss_commit"],"artifact":handle,"messages":env.messages,
+                         "oss_commit":row["oss_commit"],"oss_license":row["oss_license"],"artifact":handle,"messages":env.messages,
                          "source":"reference_navigation_with_sampled_public_ir_edit"}
     for name,obj in [("train",row),("reference-train",demonstration)]:
         save(out/(name+".jsonl"),json.dumps(obj)+"\n")

@@ -95,3 +95,23 @@ structural-query and 409 structural acquisition repository lineages.
 These categories can overlap. Tier3C satisfies the documented core checks.
 Expanded reports and specialist qualification receipts remain unscored,
 so the promotion, sealed and consolidation decisions are all blocked.
+
+## Registered specialist inputs
+
+The regular Stage17B trainer accepts the configuration field `operator_course_specialist`. Its values are `transpile`, `pseudo`, `interpreter` and `specialize`. It loads that specialist's public datasets into the corresponding interactive, single-turn and likelihood pools alongside the other sources in the chosen configuration. Each reference carries a required file digest. The trainer checks it before reading rows. The Stage 5 consolidation builder also attaches the digests after checking the frozen evaluation lineages and teacher evidence. A permitted pilot, a proposed specialist recipe and a promoted main checkpoint therefore have separate records. [Trainer source map](specialist-inputs.json) · [Local input verification](course-observed.json)
+
+Run the local audit from the repository root with the usual training environment. It checks the required rows and upstream pins, opens every repository episode, checks each single-answer oracle against positive and negative controls and renders the supervised examples with the production loss mask. It also records the number of source repositories represented across the four specialists. Model sampling and weight updates are separate operations.
+
+```bash
+.venv-tinker/bin/python tools/operator_portfolio/course.py
+```
+
+To audit an individual specialist through the trainer, set `operator_course_specialist` in a scratch copy of its intended recipe and pass the copy to `python -m tinker_js.stage17b_unified_rl --dry-run --config …` with `PYTHONPATH=training`. Task sampling budgets come from that recipe. The checked-in source map leaves learning rates, starting checkpoints, replay and step counts to the training course.
+
+Regenerate both registered input files after changing a source or a supplier's native evidence, then rerun the four dry runs. The input lists contain 27 source files. Alternative renderings, different scaffolds and speed-reward variants can share underlying programs. Counts in the course receipt refer to training tasks and identify the upstream projects. The language acquisition registry maintains the separate inventory of 74 native languages.
+
+```bash
+.venv-tinker/bin/python tools/operator_portfolio/course.py \
+  --output tools/operator_portfolio/course-observed.json \
+  --pool-output tools/operator_portfolio/specialist-inputs.json
+```

@@ -114,7 +114,7 @@ def main():
                     q=question(c,ir=render(ir) if arm=="frozen" else None,draft=draft)
                     if split=="train":
                         rows.append({"id":"dialect-apply/"+ident,"split":"train","track":"neural_dialect_apply","task_mode":"neural_interpreter_apply",
-                            "oss_repo":pin["repo"],"oss_commit":pin["commit"],"native_case":c["id"],"encoded_interpreter_sha256":handles[draft]["sha256"],
+                            "oss_repo":pin["repo"],"oss_commit":pin["commit"],"oss_license":"MIT","native_case":c["id"],"encoded_interpreter_sha256":handles[draft]["sha256"],
                             "messages":[{"role":"user","content":q},{"role":"assistant","content":target}],
                             "verifier":{"kind":"neural_interpreter_apply","expected_json":target}})
                     else:

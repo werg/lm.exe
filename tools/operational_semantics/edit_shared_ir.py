@@ -66,7 +66,7 @@ def main():
         if decode(target,name) != at(ir,path):
             raise ValueError("reference edit lost information")
         rows.append({"id":"jq-ir-edit/"+name,"split":"train","track":"encode_shared_ir","task_mode":"typed_ir_edit",
-                     "oss_repo":public[0]["repo"],"oss_commit":public[0]["revision"],"artifact_sha256":frozen["sha256"],
+                     "oss_repo":public[0]["repo"],"oss_commit":public[0]["revision"],"oss_license":public[0]["license"],"artifact_sha256":frozen["sha256"],
                      "messages":[{"role":"user","content":prompt},{"role":"assistant","content":target}]})
     if check(out/"reference",frozen,public) != len(public):
         raise ValueError("stored reference fails native public outcomes")

@@ -65,9 +65,9 @@ def freeze(args):
             "source": "deterministically lowered, native-verified reference",
             "projection_origins": ["F1", "F2", "F3"], "residual_sha256": manifest["residual_sha256"],
             "artifact_sha256": manifest["ir_sha256"],
-            "oss_repo": upstream["interpreter"], "oss_commit": upstream["commit"],
+            "oss_repo": upstream["interpreter"], "oss_commit": upstream["commit"], "oss_license": "GPL-3.0",
             "guest_path": upstream["subjects"][family]["guest_path"],
-            "specializer_repo": upstream["specializer"], "specializer_commit": upstream["specializer_commit"],
+            "specializer_repo": upstream["specializer"], "specializer_license": "GPL-2.0-or-later", "specializer_commit": upstream["specializer_commit"],
         }
         encoder = ("Translate the closed generated Scheme residual to one executable module in shared lm.pseudo/1 text. "
                    "The module receives positional JSON arguments and packs them into the compiled-entry proper list. "

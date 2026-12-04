@@ -2849,6 +2849,24 @@ def run_stage17b_unified_rl(
             pass
 
 
+def _include_operator_course(raw: dict[str, Any], manifest: Path, specialist: str) -> None:
+    """Include audited future-course data in an explicitly selected specialist recipe."""
+    import hashlib
+
+    policy = _REPO_ROOT / "tools/operator_portfolio/portfolio.json"
+    frozen = json.loads(manifest.read_bytes())
+    if hashlib.sha256(policy.read_bytes()).hexdigest() != frozen["policy_sha256"]:
+        raise ValueError("Operator course inputs and registered policy differ")
+    for pool, sources in frozen["specialists"][specialist].items():
+        existing = raw.setdefault(pool, [])
+        paths = {(_REPO_ROOT / item["path"]).resolve() for item in existing}
+        for source in sources:
+            if (_REPO_ROOT / source["path"]).resolve() in paths:
+                raise ValueError(f"Operator course source already configured: {source['path']}")
+            existing.append(source)
+            paths.add((_REPO_ROOT / source["path"]).resolve())
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--config", type=Path, required=True)
@@ -2856,6 +2874,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--resume", action="store_true")
     args = ap.parse_args(argv)
     raw = json.loads(args.config.read_text(encoding="utf-8"))
+    if specialist := raw.get("operator_course_specialist"):
+        _include_operator_course(raw, _REPO_ROOT / "tools/operator_portfolio/specialist-inputs.json", specialist)
     cfg = Stage17BRLConfig(
         model=str(raw.get("model", Stage17BRLConfig.model)),
         initial_checkpoint=raw.get("initial_checkpoint"),

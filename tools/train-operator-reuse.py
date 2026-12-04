@@ -38,7 +38,7 @@ COHORT = {
         "krabduke/kvstore", "arpitbbhayani/s4db", "stand1210/c-lru-", "nicolasff/keystack",
     },
 }
-HELD_OUT = re.compile(r"(?:^|[-_.])(?:eval|validation|heldout|test|blind)(?:[-_.]|$)")
+HELD_OUT = re.compile(r"(?:^|[-_.])(?:eval|dev|development|validation|heldout|test|blind|promotion|sealed)(?:[-_.]|$)")
 GIT_SHA = re.compile(r"[a-f\d]{40}")
 FILE_BLOCK = re.compile(r"^#### `([^`\n]+)`\n(`{3,})[^\n]*\n(.*?)^\2[ \t]*$", re.M | re.S)
 RUNTIME_ENV = {"PYTHONHASHSEED": "0", "PYTHONDONTWRITEBYTECODE": "1", "LC_ALL": "C"}
@@ -83,14 +83,18 @@ def write(path, obj):
 
 
 def lineage_fields(row):
-    task = row.get("task") or {}
+    task = row["task"] if isinstance(row.get("task"), dict) else {}
     for value in (row, row.get("metadata"), row.get("provenance"), row.get("verifier"),
                   row.get("oss_source"), task, task.get("metadata"), task.get("provenance")):
         if not isinstance(value, dict):
             continue
         repo = value.get("oss_repo") or value.get("oss_url") or value.get("repo")
         commit = value.get("oss_commit") or value.get("commit") or value.get("revision")
-        if isinstance(repo, str) or isinstance(commit, str):
+        pairs = [(repo, commit), (value.get("target_oss_repo"), value.get("target_oss_commit")),
+                 (value.get("specializer_repo"), value.get("specializer_commit"))]
+        for repo, commit in pairs:
+            if not isinstance(repo, str) and not isinstance(commit, str):
+                continue
             slug = re.sub(r"^(?:https?://|git@)github\.com[:/]|\.git/?$", "",
                           repo.lower() if isinstance(repo, str) else "").strip("/")
             yield slug, commit.lower() if isinstance(commit, str) else ""
@@ -98,7 +102,9 @@ def lineage_fields(row):
 
 def frozen_lineages(root):
     repos, commits = set(), set()
-    paths = sorted(path for path in root.rglob("*.jsonl") if HELD_OUT.search(path.name))
+    paths = sorted(path for path in root.rglob("*.jsonl")
+                   if HELD_OUT.search(path.name) or
+                   any(HELD_OUT.fullmatch(part) for part in path.relative_to(root).parts[:-1]))
     unreadable = []
     for path in paths:
         try:
