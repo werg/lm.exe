@@ -94,3 +94,12 @@ PYTHONPATH=training .venv-tinker/bin/python tools/polyglot_farm/expansion/esoter
 ```
 
 [Training shard](esoteric-corpus/train.jsonl) · [Input-only dev](esoteric-corpus/input-only.dev.jsonl) · [Native-prefix dev](esoteric-corpus/native-prefix.dev.jsonl) · [Native receipt](esoteric-corpus/native.json) · [Stage17 renderer receipt](esoteric-corpus/renderer.json)
+
+The gated Tier3C comparison held the model, eight cases, output schema, temperature, and completion budget fixed. In the first run, all 16 calls exhausted their 768-token budgets without a visible answer. A follow-up used the repository's visible assistant framing with the same prompts and settings. All 16 calls returned JSON objects. Both arms passed the pangram's positive case and missed the other seven. The prefix added 3,560 prompt tokens and left aggregate completion length and exact accuracy unchanged on this panel.
+
+| Visible-channel arm | Exact cases | Prompt tokens | Completion tokens |
+| --- | ---: | ---: | ---: |
+| Input only | 1/8 | 4,251 | 201 |
+| Native prefix | 1/8 | 7,811 | 201 |
+
+[Matched gated results and initial truncation diagnostic](esoteric-corpus/neural.json)
