@@ -35,9 +35,9 @@ The ordinary path-root handoff verifier replayed the captured model-produced
 package and the supplied altered artifact on one project-held source case.
 The captured package lowers to shared IR that matches the native case, and
 the wrong artifact matches its changed native oracle. Both captured
-downstream replies truncate. They do not establish learned Apply fidelity.
-The four replies from an earlier prompt revision are incompatible with the
-current prompt hashes. [Matching replay receipt](graduated-held-pseudo.json)
+downstream replies truncate, yielding zero complete learned Apply responses.
+The four replies from an earlier prompt revision have different prompt hashes.
+[Matching replay receipt](graduated-held-pseudo.json)
 
 The Pointer projection panel starts from a separate captured model-produced
 interpreter. The ordinary held checker reconstructs the executable chain and
