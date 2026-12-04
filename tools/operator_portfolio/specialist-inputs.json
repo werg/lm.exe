@@ -1,5 +1,5 @@
 {
-  "policy_sha256": "9cb07ccb7f5e1b90f51ac829a959f395401f4567ad2ac23e11e3693328eb2c43",
+  "policy_sha256": "e4afe8df038962121d7deb50dd99f7a8fcad91a09b47a7568025479ac8592098",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
@@ -887,6 +887,17 @@
         }
       ],
       "single_turn_sources": [
+        {
+          "path": "runs/faulty-apply/apply-train.jsonl",
+          "sha256": "55fa68f3f875354729cb1a3237090d9e74c5ec422975941689902b33386f7195",
+          "required": true,
+          "dedup_group": "faulty-port-native-apply",
+          "dedup_fields": [
+            "pair_id",
+            "artifact_role"
+          ],
+          "name": "stage5_interpreter"
+        },
         {
           "path": "runs/cellular-guests/course-views/apply.jsonl",
           "sha256": "21a2ab832e898e48fedbfd5450dca394ec26911b166e48e431510adba0476597",

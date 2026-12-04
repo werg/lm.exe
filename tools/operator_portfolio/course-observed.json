@@ -910,11 +910,12 @@
       },
       "single_turn_sources": {
         "distinct_dedup_identities": {
+          "faulty-port-native-apply": 6,
           "test262-source-ir": 256
         },
-        "rows": 2351,
+        "rows": 2357,
         "seed": 17,
-        "selection_sha256": "a67b6e3074d8e6a2cb5144a70f8b41e13967f5aa9bc5408b8613672e03a96a0c",
+        "selection_sha256": "a43cc61ee837e1161de8819489879cdb6424eb18b24a4ca8fab4b53f88ef0e5a",
         "source_composition": {
           "augeas-workloads/train.jsonl": {
             "complexity": {
@@ -1690,6 +1691,44 @@
             },
             "workspace_scale": {
               "inline": 91
+            }
+          },
+          "faulty-apply/apply-train.jsonl": {
+            "complexity": {
+              "extra_large": 2,
+              "large": 4
+            },
+            "domain": {
+              "sampled_artifact_apply": 6
+            },
+            "family": {
+              "ThomasDickey/mawk-snapshots": 4,
+              "https://github.com/janl/mustache.js": 2
+            },
+            "feature": {
+              "sampled_artifact_apply": 6
+            },
+            "form": {
+              "unknown": 6
+            },
+            "language": {
+              "c": 4,
+              "ruby": 2
+            },
+            "operation": {
+              "unknown": 6
+            },
+            "pinned_repo": {
+              "janl/mustache.js": 2,
+              "mustache/mustache": 2,
+              "mustache/spec": 2,
+              "thomasdickey/mawk-snapshots": 4
+            },
+            "track": {
+              "sampled_artifact_apply": 6
+            },
+            "workspace_scale": {
+              "inline": 6
             }
           },
           "guest-encoder-campaign-batched/course-views/apply.jsonl": {
@@ -3489,6 +3528,7 @@
           "ecma-conformance/ir-train.jsonl": 128,
           "ecma-conformance/train.jsonl": 128,
           "esolang-native-units/release/train-apply.jsonl": 91,
+          "faulty-apply/apply-train.jsonl": 6,
           "guest-encoder-campaign-batched/course-views/apply.jsonl": 86,
           "guest-encoder-campaign-registers/course-views/apply.jsonl": 8,
           "independent-native-runtimes-gap/train.jsonl": 9,
@@ -9867,15 +9907,12 @@
     }
   },
   "digest_verified_reuse": {
-    "commit": "40be6c1",
+    "commit": "cb9b27f",
     "native_course_delta": [
-      "shell-write-feedback-check/inkling-shell-repair/train.jsonl",
-      "shell-write-feedback-check/qualified-sol/train.jsonl"
+      "faulty-apply/apply-train.jsonl"
     ],
-    "revalidated_sources": [
-      "guest-encoder-worlds/teacher.jsonl"
-    ],
-    "sources": 175
+    "revalidated_sources": [],
+    "sources": 178
   },
   "distinct_upstream_repositories": 266,
   "failures": [],
@@ -9888,14 +9925,14 @@
     "protected_edit_files_absent": 86
   },
   "model_renderer": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
-  "policy_sha256": "9cb07ccb7f5e1b90f51ac829a959f395401f4567ad2ac23e11e3693328eb2c43",
+  "policy_sha256": "e4afe8df038962121d7deb50dd99f7a8fcad91a09b47a7568025479ac8592098",
   "rows_per_specialist": {
-    "interpreter": 23601,
+    "interpreter": 23607,
     "pseudo": 8529,
     "specialize": 4585,
     "transpile": 359
   },
-  "sampled_rows": 4511,
+  "sampled_rows": 4517,
   "scope": "Training data admission and local loader checks. Does not assess promotion or learning.",
   "sources": {
     "augeas-workloads/train.jsonl": {
@@ -10351,6 +10388,35 @@
         "cvc5/cvc5",
         "gavinhoward/bc",
         "nixos/nix"
+      ]
+    },
+    "faulty-apply/apply-train.jsonl": {
+      "inventory": "faulty-port-native-apply",
+      "maximum_rendered_tokens": 5075,
+      "paired_execution": {
+        "invalid_responses_rejected": 6,
+        "own_outcomes_accepted": 6,
+        "query_pairs_by_outcome": {
+          "agreement": 1,
+          "disagreement": 2
+        },
+        "roles": {
+          "corrected": 3,
+          "faulty": 3
+        },
+        "shared_outcomes_accepted": 2,
+        "wrong_artifact_outcomes_rejected": 4
+      },
+      "pool": "single_turn_sources",
+      "rows": 6,
+      "sampled_rows": 6,
+      "sha256": "55fa68f3f875354729cb1a3237090d9e74c5ec422975941689902b33386f7195",
+      "specialist": "interpreter",
+      "upstream": [
+        "janl/mustache.js",
+        "mustache/mustache",
+        "mustache/spec",
+        "thomasdickey/mawk-snapshots"
       ]
     },
     "fcl-pe-gen/train.jsonl": {
@@ -12717,5 +12783,5 @@
       ]
     }
   },
-  "total_rows": 37074
+  "total_rows": 37080
 }

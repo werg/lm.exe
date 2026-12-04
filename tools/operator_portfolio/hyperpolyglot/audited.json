@@ -25,11 +25,11 @@
   "target_languages": 50,
   "training_scope": {
     "collisions": [],
-    "policy_sha256": "9cb07ccb7f5e1b90f51ac829a959f395401f4567ad2ac23e11e3693328eb2c43",
-    "rows_checked": 37074,
-    "rows_with_pinned_repository_attribution": 37074,
+    "policy_sha256": "e4afe8df038962121d7deb50dd99f7a8fcad91a09b47a7568025479ac8592098",
+    "rows_checked": 37080,
+    "rows_with_pinned_repository_attribution": 37080,
     "rows_without_declared_language_field": 319,
-    "selected_stage5_sources": 178,
+    "selected_stage5_sources": 179,
     "source_records": {
       "augeas-workloads/train.jsonl": {
         "rows": 11,
@@ -138,6 +138,10 @@
       "expansion-declarative/train.jsonl": {
         "rows": 20,
         "sha256": "654365382c4e8443dea4f1e6121ecdefc52f90d6af72dfd68b2245f0127cbe90"
+      },
+      "faulty-apply/apply-train.jsonl": {
+        "rows": 6,
+        "sha256": "55fa68f3f875354729cb1a3237090d9e74c5ec422975941689902b33386f7195"
       },
       "fcl-pe-gen/train.jsonl": {
         "rows": 6,

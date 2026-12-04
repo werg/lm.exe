@@ -4,7 +4,7 @@ The strongest reason to change the collection mix is the difference between prod
 
 ## What the released data measures
 
-The portable course at this audit contains 37,074 verified training rows drawn from 266 pinned upstream repositories. Four isolated specialist recipes select 4,511 rows. A clean restore opened all 4,552 interactive workspaces and all four trainer dry runs succeeded. A row can represent one upstream program, a second representation of the same program, a public execution, or a reference action window. The counts below use the units each transfer claim requires. [Portable release](../tools/operator_portfolio/data/README.md) · [Reproducible unit counts](../tools/operator_portfolio/scale-observed.json)
+The portable course at this audit contains 37,080 verified training rows drawn from 266 pinned upstream repositories. Four isolated specialist recipes select 4,517 rows. A clean restore opened all 4,552 interactive workspaces and all four trainer dry runs succeeded. A row can represent one upstream program, a second representation of the same program, a public execution, or a reference action window. The counts below use the units each transfer claim requires. [Portable release](../tools/operator_portfolio/data/README.md) · [Reproducible unit counts](../tools/operator_portfolio/scale-observed.json)
 
 | Operator | Demonstrated with native execution | Distance to the roadmap |
 | --- | --- | --- |
@@ -31,6 +31,8 @@ The ordinary-shell cohort adds seven independently replayed ports across Mustach
 The paged Ruby CSV replay adds two training windows over one archived shell-teacher trajectory. It retrieves source with `page_view` and preserves the same four-file Go target. Native verification passed two public and five concealed CSV Spectrum fixtures. [Paged shell replay](../tools/transform_curriculum/shell_teacher/campaign.md)
 
 The Hogan artifact-conditioned Apply set adds 12 single-turn examples in six paired queries. Each example asks for the exact scanner and parser outcome of the supplied artifact. All 12 reject the other artifact's outcome. The sampled component failed full behavioral equivalence, so these rows teach students to follow the actual artifact behavior. [Sampled component and paired Apply evidence](../tools/transform_curriculum/mustache/sampled_component.md)
+
+The interpreter recipe includes six single-turn execution rows from the archived Inkling mawk and Mustache ports. Each of three public fixtures runs against both the faulty and corrected artifacts in fresh workspaces. Two fixtures produce different outcomes, and one produces the same outcome. The recipe retains both artifact variants in every pair. The verifier checks the observed exit status, streams, exception and final filesystem for the supplied variant. [Native replay and provenance](../tools/transform_curriculum/shell_teacher/diagnostics/faulty_apply/README.md)
 
 The Hogan repair course starts from the failed sampled scanner and parser. An offline, agent-assisted repair passed the full training panel of 130 templates and 14 partials and a separate held panel of 39 templates and four partials. It adds one interactive repair task and one verified incremental demonstration. [Hogan component repair](../tools/transform_curriculum/mustache/repair_component.py)
 

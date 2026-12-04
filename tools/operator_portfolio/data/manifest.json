@@ -1,5 +1,5 @@
 {
-  "bundle_id": "sha256:67eeef2b441fa5ff121f4d506748f3604bb50451335e52a8c5adf674685e4d2f",
+  "bundle_id": "sha256:cc041700bb292d1df8bf5d82f385cdc7d7331a3e8dfa57b5ba2540a416b2ab4f",
   "checkout_dependencies": {
     "tools/operator_portfolio/hyperpolyglot/project-holdouts.json": {
       "bytes": 902,
@@ -12,10 +12,10 @@
   },
   "entries": {
     ".stage5-bundle/portfolio.train.json": {
-      "bytes": 145472,
-      "gzip_sha256": "5de1b9600f5e5c37e7c8f0df0debdf75e099c9b48f91fc3037a1f32868b90fa8",
+      "bytes": 147490,
+      "gzip_sha256": "5cfc4f73ee587c0305bbb80b65b5d6989f8b3bb2be9f02138b627581e8a83b7f",
       "kind": "inventory_policy",
-      "sha256": "5d387b8c1846a160a4de3db2f6a1767faa136905583ffb3792c807af8305d888"
+      "sha256": "d5075cc14f010ee519dd1cc3cdbcdfeb8987723cf9ac1ed2de35d34767177703"
     },
     ".stage5-bundle/receipts/balanced-course-ir.json": {
       "bytes": 202,
@@ -130,6 +130,12 @@
       "gzip_sha256": "3267b7971c9582a7ab5ab3933dc5f42db2bce047f1e3383686d7e0b1f3ac91ad",
       "kind": "inventory_receipt",
       "sha256": "fcd060ff215e26008ee4e115b067e04bf0b512028549dd3b6a82c27b99a2e513"
+    },
+    ".stage5-bundle/receipts/faulty-port-native-apply.json": {
+      "bytes": 8709,
+      "gzip_sha256": "358287544e45ba79c84f2527fdeb293a73996154cc68f192eccb864b0aa9fb80",
+      "kind": "inventory_receipt",
+      "sha256": "53f6b2e69977037d2ee31bb93081fd7e0e50c678949c085ececbf99532b32d53"
     },
     ".stage5-bundle/receipts/free-pseudo-opt-in.json": {
       "bytes": 164,
@@ -970,6 +976,12 @@
       "gzip_sha256": "678af325fd0300a8060f489b50ac9c0fbdf1406d07706624b600dc811ff7857b",
       "kind": "training_source",
       "sha256": "654365382c4e8443dea4f1e6121ecdefc52f90d6af72dfd68b2245f0127cbe90"
+    },
+    "faulty-apply/apply-train.jsonl": {
+      "bytes": 60908,
+      "gzip_sha256": "b76e003459fc808f718cffe31fa7d66b8a5621b336b6d24c008c9e4a11ea0675",
+      "kind": "training_source",
+      "sha256": "55fa68f3f875354729cb1a3237090d9e74c5ec422975941689902b33386f7195"
     },
     "fcl-pe-gen/train.jsonl": {
       "bytes": 13863,
@@ -5897,6 +5909,11 @@
       "bundled": ".stage5-bundle/receipts/fastq-multiwindow-reference.json",
       "original": "multifile-window-teacher-fastq/report.json",
       "original_sha256": "597525ee259f73c3ff4fa0ae8cc6f2688a43d37da12c503f4eb56fdcb821d474"
+    },
+    "faulty-port-native-apply": {
+      "bundled": ".stage5-bundle/receipts/faulty-port-native-apply.json",
+      "original": "faulty-apply/apply-report.json",
+      "original_sha256": "5a470da528b0e4ff6c3a1b9fce49ecd6aa5189b9f43cbda15572bbe5eb215cab"
     },
     "free-pseudo-opt-in": {
       "bundled": ".stage5-bundle/receipts/free-pseudo-opt-in.json",
@@ -16145,7 +16162,7 @@
       "status": "copied"
     }
   ],
-  "policy_sha256": "9cb07ccb7f5e1b90f51ac829a959f395401f4567ad2ac23e11e3693328eb2c43",
+  "policy_sha256": "e4afe8df038962121d7deb50dd99f7a8fcad91a09b47a7568025479ac8592098",
   "schema": "lm.exe/stage5-train-sources/1",
   "sources": {
     "augeas-workloads/train.jsonl": {
@@ -16341,6 +16358,17 @@
       "inventory": "declarative-languages",
       "pool": "likelihood_rl_sources",
       "rows": 20,
+      "specialist": "interpreter"
+    },
+    "faulty-apply/apply-train.jsonl": {
+      "dedup_fields": [
+        "pair_id",
+        "artifact_role"
+      ],
+      "dedup_group": "faulty-port-native-apply",
+      "inventory": "faulty-port-native-apply",
+      "pool": "single_turn_sources",
+      "rows": 6,
       "specialist": "interpreter"
     },
     "fcl-pe-gen/train.jsonl": {
