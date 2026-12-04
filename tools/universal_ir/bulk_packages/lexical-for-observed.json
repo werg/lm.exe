@@ -1,0 +1,346 @@
+{
+  "exports": {
+    "dev.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "train.jsonl": "92d7389a76560a96e69d99e81594c4121762e3a60d382aef0f84e65217f46eed"
+  },
+  "lexical_loop_control": {
+    "authored_cases": 5,
+    "cases_with_changed_observation": [
+      "a3aea121281cbae55e03",
+      "541f3fe1618af4a49de7",
+      "2b83f7c539b537eeaa2f",
+      "ceae5318a969e1af596f"
+    ],
+    "disabled_lexical_for_loops": 1,
+    "task": "bulk-package/ini"
+  },
+  "npm_catalog": {
+    "newly_lowerable": [
+      "bech32",
+      "binary-querystring",
+      "data-uri-to-buffer",
+      "html-parse-stringify",
+      "osas-string-utils",
+      "path-normalize",
+      "string-toolkit-simple-pratiksh",
+      "suparray",
+      "uint8-to-base64"
+    ],
+    "prior_loop_blockers": 25,
+    "qualified_roots": 0,
+    "roots_screened": 875
+  },
+  "qualified": {
+    "bulk-package/ini": {
+      "artifact": {
+        "artifact_id": "sha256:8d062497b3f16dbd9acbe320e9cd4de5c71cea52636fd2ca97a1a55b1ea7a86f",
+        "build_cmd": [],
+        "entry": "ini/lib/ini.js.ir.json",
+        "kind": "runnable_repo",
+        "language": "lm.pseudo/1",
+        "run_interface": {
+          "exports": [
+            "commonjs"
+          ],
+          "kind": "pseudo_apply"
+        },
+        "tree_sha256": "e1a39f8e8b7de7a80816a88cc0edaeb1abfbef34df37281b540fd882d6975c67"
+      },
+      "band": "single_module",
+      "cases": 5,
+      "controls": {
+        "constant_output_rejected": true,
+        "missing_module": {
+          "ini/lib/ini.js": "a3aea121281cbae55e03"
+        }
+      },
+      "evidence_origins": {
+        "signed-distribution-original-source": 5
+      },
+      "exclusions": {
+        "native_disagrees_with_upstream": 2
+      },
+      "execution_calls": 5,
+      "ir_digest": "bb8dcb305461e9be7800cd9cb8d7c582656b26860bbdc6b6cdd91f1b3a775d7f",
+      "modules": {
+        "ini/lib/ini.js": {
+          "file": "lib/ini.js",
+          "package": "ini"
+        }
+      },
+      "oss_commit": "153678b91f53c1827c1e8e089f721fe7dcc33cd4",
+      "oss_repo": "https://github.com/npm/ini",
+      "row_sha256": "100a89be7f51b80040cd29e6dc515f9db44cedb8c845038eed45a0e22d96414b",
+      "source_bytes": 5344,
+      "split": "train",
+      "stateful_fixtures": 0
+    }
+  },
+  "qualified_authored_assertions": 5,
+  "remaining_syntax_counts": {
+    "ArrayPattern": 26,
+    "ArrowFunctionExpression": 16,
+    "AssignmentExpression": 65,
+    "CallExpression": 6,
+    "ChainExpression": 4,
+    "ClassDeclaration": 71,
+    "ClassExpression": 2,
+    "DoWhileStatement": 29,
+    "EmptyStatement": 44,
+    "ForOfStatement": 1,
+    "FunctionDeclaration": 8,
+    "FunctionExpression": 5,
+    "LabeledStatement": 3,
+    "Property": 70,
+    "RestElement": 27,
+    "SequenceExpression": 50,
+    "SwitchStatement": 104
+  },
+  "representative_remaining_syntax": {
+    "acorn-import-attributes": {
+      "file": "lib/index.js",
+      "line": 9,
+      "message": "unsupported Property at 694",
+      "nodes": [
+        {
+          "computed": false,
+          "kind": "init",
+          "method": false,
+          "type": "Property"
+        },
+        {
+          "type": "Identifier"
+        }
+      ],
+      "package": "acorn-import-attributes"
+    },
+    "aggregate-error": {
+      "file": "index.js",
+      "line": 7,
+      "message": "unsupported ClassDeclaration at 210",
+      "nodes": [
+        {
+          "type": "ClassDeclaration"
+        }
+      ],
+      "package": "aggregate-error"
+    },
+    "anser": {
+      "file": "lib/index.js",
+      "line": 30,
+      "message": "unsupported ClassDeclaration at 1349",
+      "nodes": [
+        {
+          "type": "ClassDeclaration"
+        }
+      ],
+      "package": "anser"
+    },
+    "ansi-colors": {
+      "file": "index.js",
+      "line": 65,
+      "message": "unsupported Property at 2176",
+      "nodes": [
+        {
+          "computed": false,
+          "kind": "init",
+          "method": true,
+          "type": "Property"
+        },
+        {
+          "type": "Identifier"
+        }
+      ],
+      "package": "ansi-colors"
+    },
+    "anymatch": {
+      "file": "index.js",
+      "line": 62,
+      "message": "unsupported CallExpression at 1831",
+      "nodes": [
+        {
+          "type": "CallExpression"
+        },
+        {
+          "type": "Identifier"
+        }
+      ],
+      "package": "anymatch"
+    },
+    "array-differ": {
+      "file": "index.js",
+      "line": 3,
+      "message": "unsupported RestElement at 43",
+      "nodes": [
+        {
+          "type": "RestElement"
+        }
+      ],
+      "package": "array-differ"
+    },
+    "array-union": {
+      "file": "index.js",
+      "line": 3,
+      "message": "unsupported RestElement at 33",
+      "nodes": [
+        {
+          "type": "RestElement"
+        }
+      ],
+      "package": "array-union"
+    },
+    "auto-bind": {
+      "file": "index.js",
+      "line": 31,
+      "message": "unsupported ArrayPattern at 656",
+      "nodes": [
+        {
+          "type": "VariableDeclarator"
+        },
+        {
+          "type": "ArrayPattern"
+        }
+      ],
+      "package": "auto-bind"
+    },
+    "beeper": {
+      "file": "index.js",
+      "line": 10,
+      "message": "unsupported FunctionDeclaration at 131",
+      "nodes": [
+        {
+          "type": "FunctionDeclaration"
+        }
+      ],
+      "package": "beeper"
+    },
+    "braces": {
+      "file": "index.js",
+      "line": 29,
+      "message": "unsupported CallExpression at 752",
+      "nodes": [
+        {
+          "type": "ExpressionStatement"
+        },
+        {
+          "type": "CallExpression"
+        },
+        {
+          "computed": false,
+          "type": "MemberExpression"
+        },
+        {
+          "type": "Identifier"
+        }
+      ],
+      "package": "braces"
+    },
+    "builtins": {
+      "file": "index.js",
+      "line": 62,
+      "message": "unsupported ArrayPattern at 988",
+      "nodes": [
+        {
+          "type": "VariableDeclarator"
+        },
+        {
+          "type": "ArrayPattern"
+        }
+      ],
+      "package": "builtins"
+    },
+    "cacache": {
+      "file": "lib/get.js",
+      "line": 11,
+      "message": "unsupported FunctionDeclaration at 259",
+      "nodes": [
+        {
+          "type": "FunctionDeclaration"
+        }
+      ],
+      "package": "cacache"
+    },
+    "caching-transform": {
+      "file": "index.js",
+      "line": 22,
+      "message": "unsupported ArrayPattern at 425",
+      "nodes": [
+        {
+          "type": "VariableDeclarator"
+        },
+        {
+          "type": "ArrayPattern"
+        }
+      ],
+      "package": "hasha"
+    },
+    "crypto-random-string": {
+      "file": "index.js",
+      "line": 40,
+      "message": "unsupported ArrowFunctionExpression at 1824",
+      "nodes": [
+        {
+          "type": "ArrowFunctionExpression"
+        }
+      ],
+      "package": "crypto-random-string"
+    },
+    "dir-glob": {
+      "file": "index.js",
+      "line": 44,
+      "message": "unsupported ArrowFunctionExpression at 1344",
+      "nodes": [
+        {
+          "type": "ArrowFunctionExpression"
+        }
+      ],
+      "package": "dir-glob"
+    }
+  },
+  "rows": {
+    "dev": 0,
+    "train": 1
+  },
+  "signed_prior_loop_blocker_count": 42,
+  "signed_screen": {
+    "current_core_sha256": "3e19090721f2fe0d71f9d21a33ee93c66f53e94acf53ea50c37f548843d72201",
+    "newly_lowerable": [
+      "ansi-escapes",
+      "aproba",
+      "globrex",
+      "inflection",
+      "ini",
+      "to-fast-properties",
+      "which"
+    ],
+    "previous": "c9a5b3a345e45d1866c83bff2e615a8b29bbc576",
+    "previous_core_sha256": "a24213c28c8121d1d25849edf391c5a46555ad40ae81324c5435193e3a4822db",
+    "remaining_for_former_loop_blockers": {
+      "dependency unavailable in the pinned catalog": 10,
+      "dependency version outside declared CommonJS package range": 1,
+      "unsupported ArrayPattern": 1,
+      "unsupported ArrowFunctionExpression": 1,
+      "unsupported AssignmentExpression": 5,
+      "unsupported CallExpression": 1,
+      "unsupported ClassDeclaration": 2,
+      "unsupported DoWhileStatement": 1,
+      "unsupported EmptyStatement": 1,
+      "unsupported Property": 2,
+      "unsupported RestElement": 2,
+      "unsupported SequenceExpression": 1,
+      "unsupported SwitchStatement": 4,
+      "unsupported or missing CommonJS module": 3
+    },
+    "roots_screened": 1618
+  },
+  "source_report": "runs/ir-bulk-packages/lexical-for-frozen/report.json",
+  "stage17": {
+    "artifact_exactly_republished": true,
+    "generation_prompt_tokens": 1124,
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "normal_submission_passed": true,
+    "train_sha256": "92d7389a76560a96e69d99e81594c4121762e3a60d382aef0f84e65217f46eed",
+    "training_rows": 1,
+    "verified_cases": 5
+  }
+}

@@ -136,3 +136,26 @@ parent training split. They add consumer evidence to existing lineages.
 ```bash
 .venv-tinker/bin/python tools/universal_ir/bulk_packages/dynamic_consumers.py
 ```
+
+## Rescreen a grammar change
+
+`loop_rescreen.py` compares the same archived package closures against two
+frozen compiler snapshots. It qualifies only roots whose first prior failure
+was one of the selected syntax types and whose entire closure now lowers.
+Already-admitted and reserved evaluation lineages are excluded. The optional
+npm catalog pass skips roots already screened in the signed distribution lane.
+
+```bash
+.venv-tinker/bin/python tools/universal_ir/bulk_packages/loop_rescreen.py
+.venv-tinker/bin/python tools/universal_ir/bulk_packages/freeze_consumers.py \
+  --source runs/ir-bulk-packages/lexical-for \
+  --out runs/ir-bulk-packages/lexical-for-frozen \
+  --exclude runs/ir-bulk-packages/consumer-expansion-frozen \
+  --exclude runs/ir-bulk-packages/consumer-dynamic \
+  --reserve https://github.com/sindresorhus/camelcase
+```
+
+A successful static lower produces a candidate. Portable admission requires
+the same exact authored upstream fixtures, native repeats, shared IR equality,
+and module omission control as the canonical collector. The screen report
+records follow-on blockers, representative source modules and AST diagnostics.

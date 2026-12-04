@@ -12,10 +12,10 @@ from merge import family_pins, snapshot
 from tinker_multimodal.repo_snapshot import load_json
 
 
-def freeze(source, out, priors):
+def freeze(source, out, priors, reserved=()):
     report, partitions = snapshot(source)
     old = {path: snapshot(path) for path in priors}
-    historical = historical_lineages()
+    historical = historical_lineages() | set(reserved)
     historical.update(
         pin["repository"].lower().removesuffix(".git")
         for _, slices in old.values() for rows in slices.values() for row in rows
@@ -71,7 +71,10 @@ def freeze(source, out, priors):
             for blob in sorted({tree, descriptor, *blobs}):
                 shutil.copyfile(source_store / blob, artifact_store / blob)
             cases = [*row["verifier"]["public_cases"], *row["verifier"]["private_cases"]]
-            notices = {c["upstream_fixture"]["consumer"]["notice_sha256"] for c in cases}
+            notices = {
+                consumer["notice_sha256"] for c in cases
+                if (consumer := c["upstream_fixture"].get("consumer")) is not None
+            }
             for notice in notices:
                 shutil.copyfile(source / "notices" / notice, notice_store / notice)
             validate_handles(artifact_store, [handle])
@@ -88,5 +91,6 @@ if __name__ == "__main__":
     cli.add_argument("--source", type=Path, default=BASE / "consumer-expansion-v2")
     cli.add_argument("--out", type=Path, default=BASE / "consumer-expansion-frozen")
     cli.add_argument("--exclude", type=Path, action="append", default=[BASE / "merged", DISTRO / "merged"])
+    cli.add_argument("--reserve", action="append", default=[])
     args = cli.parse_args()
-    freeze(args.source, args.out, args.exclude)
+    freeze(args.source, args.out, args.exclude, args.reserve)
