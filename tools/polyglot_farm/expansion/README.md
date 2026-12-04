@@ -1,0 +1,35 @@
+# Additional pinned native guest languages
+
+This panel verified sixteen named guest languages. GNU Make and Graphviz DOT overlap the separate four-language operational farm. The other fourteen extend the current 33-language native and four-language operational ledgers to 51 distinct named guests.
+
+| Guest | Executed upstream artifact and discriminating observation |
+| --- | --- |
+| GNU M4 | GNU loop checks expand a numeric range and distinguish list traversal |
+| bc | Gavin Howard's array program matches its upstream numeric output under GNU bc |
+| dc | Gavin Howard's stack arithmetic programs match upstream addition and subtraction outputs under GNU dc |
+| sed | GNU sed computes the upstream binary-script network and broadcast octets when supplied the complete pinned input |
+| GNU Make | Two exact Makefile blocks extracted from GNU Make's upstream suite produce different variable expansion results |
+| CMake | The upstream JSON assertion script verifies extracted values and invalid member diagnostics under CMake 4.2.3 |
+| Device Tree Source | dtc compiles the upstream tree and fdtget reads two distinguishable properties from its real DTB |
+| Graphviz DOT | The upstream clustered graph preserves named subgraphs, attributes and edges under native canonicalization |
+| GVPR | Graphviz's upstream degree histogram script checks a pinned graph and distinguishes a different upstream graph |
+| SNOBOL4 | CSNOBOL4's native function-dispatch and arbitrary-size power suites match distinct upstream outputs |
+| Icon | The native compiler and runtime match upstream prime-generator output and distinguish a separate arithmetic program |
+| roff | Groff renders the upstream GNU Make manual's section structure with its man macros |
+| XSLT | libxslt resolves stylesheet-local data through document lookup and matches the upstream result |
+| Djot | Pandoc's native Djot reader reproduces the section and heading structure in its upstream fixture |
+| Ninja | Ninja runs a pinned workflow target and emits its native log, which the dry-run control omits |
+| Nix | The native evaluator matches complete upstream sort and list expression outputs in an offline dummy store |
+
+Every counted case ran twice in independent Bubblewrap worlds and passed a distinct negative control. The verifier retains source and license hashes, executable hashes, stream digests, semantic checks and resulting file changes. The Ninja witness compares the generated target and command hash while ignoring log timing fields. The dc comparison joins wrapped numeric lines and checks stderr against the observed GNU dc overflow-fallback diagnostic. Document entries measure their native render or parse semantics.
+
+The installed Dafny program answered its version probe in isolation but failed initialization under the bounded regression runner. Its attempted proof case is recorded with exit status 153 and excluded from the count. The receipt also identifies the missing native toolchains.
+
+```bash
+.venv-tinker/bin/python tools/polyglot_farm/expansion/run.py
+.venv-tinker/bin/python tools/polyglot_farm/expansion/run.py --case dts-tree --case gvpr-node-degrees --fresh
+```
+
+The runner fetches immutable, hash-checked upstream files and preserves individual results. It reuses matching successful case records after checking the registry, runner and executable identities. The complete invocation reports a nonzero exit for the failed Dafny probe and still saves the verified observations from every other case. Native executables come from the system or the installed Nix toolchains. The XSLT case uses the system Python libxslt binding, and the runner uses the repository's training Python environment.
+
+[Case registry](cases.json), [observed receipts](observed-2026-12-04.json), [upstream notices](notices/)

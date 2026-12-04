@@ -1,0 +1,1666 @@
+{
+  "cases": {
+    "bc-array": {
+      "control": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 4345,
+                "preview": "0\n1\n2\n1\n7\n720\n1998\n324869359109479\n2378639108055453348401\n78562139406792834691802347619083467219846713490861872324967138636055\\\n45508706362018540498696043776980521464405852627147161556994835657433\\\n00967298\n1.1\n1.1\n37842935130118.1187478621432354\n1.1\n3746289134067138046.138375863945672398456712389456273486293\n-2\n-19\n-1287904651762470260258\n100000000000000000",
+                "sha256": "abf540e3a1731722ad4b98615b1b153692441ba19008f105f70413210e8e384b"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": false,
+        "removed": [],
+        "tools": {
+          "bc": {
+            "path": "/usr/bin/bc",
+            "sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760"
+          }
+        },
+        "witnesses": []
+      },
+      "domain": "scientific array",
+      "fresh_native_replays": 2,
+      "id": "bc-array",
+      "language": "bc",
+      "license": "BSD-2-Clause",
+      "notice": "LICENSE.md",
+      "passed": true,
+      "primary": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 6,
+                "preview": "2\n4\n2\n",
+                "sha256": "b37b33a02fce3c752b526f3309b853a5c3e7827e0930202624d8e4ac2dcc1c9a"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": true,
+        "removed": [],
+        "tools": {
+          "bc": {
+            "path": "/usr/bin/bc",
+            "sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "expected_source": "tests/bc/arrays_results.txt"
+            },
+            "bytes": 6,
+            "sha256": "b37b33a02fce3c752b526f3309b853a5c3e7827e0930202624d8e4ac2dcc1c9a"
+          }
+        ]
+      },
+      "repo": "gavinhoward/bc",
+      "revision": "c4a2f49e9da86288167eae8df51080a209e0875b",
+      "run_identity": "7b3f23167aa635298f333c77d6159858306be073568cbd981462e839db3cb838",
+      "sources": {
+        "LICENSE.md": "653dba5082cb1e3e8968afe4cef7399ddb8e51cce1566d879a299c8d8ad3e121",
+        "tests/bc/add.txt": "e70008828b855674fa23a23c96031b2fcaffa72d3f86cdc40c0dba05407b8d8a",
+        "tests/bc/add_results.txt": "abf540e3a1731722ad4b98615b1b153692441ba19008f105f70413210e8e384b",
+        "tests/bc/arrays.txt": "e864acddd8d60abe20bf06861d5f906cb664367a61f43242c764503aadceaa4f",
+        "tests/bc/arrays_results.txt": "b37b33a02fce3c752b526f3309b853a5c3e7827e0930202624d8e4ac2dcc1c9a"
+      }
+    },
+    "cmake-json": {
+      "control": {
+        "commands": [
+          {
+            "status": 1,
+            "streams": {
+              "stderr": {
+                "bytes": 213,
+                "preview": "CMake Error at Tests/RunCMake/string/JSONBadJson.cmake:1 (string):\n  string sub-command JSON failed parsing json string:\n\n  invalid\n\n  * Line 1, Column 1\n\n    Syntax error: value, object or array expected.\n\n  .\n\n\n",
+                "sha256": "4928db20bb1544a74a3e717cee2119915078fcaf762bf43140a9f2656aea1310"
+              },
+              "stdout": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": false,
+        "removed": [],
+        "tools": {
+          "cmake": {
+            "path": "/usr/bin/cmake",
+            "sha256": "6e1dccda39845415d68eabb934c598998949c99ec4668625d571aee1827b05c7"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "contains": [
+                "failed parsing json string"
+              ],
+              "stream": "stderr"
+            },
+            "bytes": 213,
+            "sha256": "4928db20bb1544a74a3e717cee2119915078fcaf762bf43140a9f2656aea1310"
+          }
+        ]
+      },
+      "domain": "build scripting and structured configuration",
+      "fresh_native_replays": 2,
+      "id": "cmake-json",
+      "language": "CMake",
+      "license": "BSD-3-Clause",
+      "notice": "LICENSE.rst",
+      "passed": true,
+      "primary": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 81284,
+                "preview": "/work/Tests/RunCMake/string/JSON.cmake(1):  function(assert_strequal actual expected )\n/work/Tests/RunCMake/string/JSON.cmake(7):  function(assert_strequal_error actual expected error )\n/work/Tests/RunCMake/string/JSON.cmake(14):  function(assert_json_equal error actual expected )\n/work/Tests/RunCMake/string/JSON.cmake(25):  string(JSON result EQUAL  {\"foo\":",
+                "sha256": "4b6d508596bb4def45f5b35d1c8a69e69ee9794c9aa99f865d1ada993094dace"
+              },
+              "stdout": {
+                "bytes": 152,
+                "preview": "Put cmake in trace mode, but with variables expanded.\nPut cmake in trace mode, but output only lines of a specified file. Multiple options are allowed.\n",
+                "sha256": "3737c9ef5d5de8c5e9f9f5b1d5ca42e35ab76982086961205419b3635afb5ba3"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": true,
+        "removed": [],
+        "tools": {
+          "cmake": {
+            "path": "/usr/bin/cmake",
+            "sha256": "6e1dccda39845415d68eabb934c598998949c99ec4668625d571aee1827b05c7"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "contains": [
+                "assert_strequal(bar bar",
+                "member 'notThere' not found",
+                "expected an index less than 4"
+              ],
+              "stream": "stderr"
+            },
+            "bytes": 81284,
+            "sha256": "4b6d508596bb4def45f5b35d1c8a69e69ee9794c9aa99f865d1ada993094dace"
+          }
+        ]
+      },
+      "repo": "Kitware/CMake",
+      "revision": "53ae242d55f89bee1f44ecc6e2fc460ae0f92f20",
+      "run_identity": "0e159d78a46d2c2edda12385282306b753225547a03fe557789ad3ba358d253e",
+      "sources": {
+        "LICENSE.rst": "1e0d48f16c60f400838a96989684ae12cec35cb96688db11e8cb0204058cf4b8",
+        "Tests/RunCMake/string/JSON.cmake": "9a0f58d8e0090c3a2e2455d67afdf250632c543665d5d049edef6f9447cf3181",
+        "Tests/RunCMake/string/JSONBadJson.cmake": "f005f62c71fb17c2e7977169ef5d4fc31cfed66a5b2161fdfdfdc87ff2b5a6aa",
+        "Tests/RunCMake/string/json/unicode.json": "fd7831c6599bcf86f4ea1993c94e7508d03d6a5ff15b4855a8fc8d7644f64d66"
+      }
+    },
+    "dafny-literals": {
+      "domain": "formal verification",
+      "failure": "primary dafny returned 153: ",
+      "id": "dafny-literals",
+      "language": "Dafny",
+      "license": "MIT",
+      "notice": "LICENSE.txt",
+      "passed": false,
+      "repo": "dafny-lang/dafny",
+      "revision": "0562ec6085872450c7bffda854eb0a95e13187ce",
+      "run_identity": "3cac03b2d3440b20c73f3db7bea6caad55d9aab44ed12b392bd48db12e72b8a5",
+      "sources": {
+        "LICENSE.txt": "41074082c804bcef709b8908b1ba0cab48381a2f8d33bf34635744b1fe60e2a5",
+        "Source/IntegrationTests/TestFiles/LitTests/LitTest/dafny0/AllLiteralsAxiom.dfy": "82f88e49c63b28698f518bb575fb4ff4d6089671896d9f8391bcc8797522ef9e",
+        "Source/IntegrationTests/TestFiles/LitTests/LitTest/dafny0/LabeledAsserts.dfy": "8de432bf781f74afcf19234d38f3a55859ab92a6cd0005649f88be49d721d6f8"
+      }
+    },
+    "dc-arithmetic": {
+      "control": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 987,
+                "preview": "dc: value overflows simple integer; punting...\ndc: value overflows simple integer; punting...\ndc: value overflows simple integer; punting...\ndc: value overflows simple integer; punting...\ndc: value overflows simple integer; punting...\ndc: value overflows simple integer; punting...\ndc: value overflows simple integer; punting...\ndc: value overflows simple inte",
+                "sha256": "416fc24c72cf8ea90edb9a0895befe4c2f075c48f4a85a5e764e75df250d46f3"
+              },
+              "stdout": {
+                "bytes": 961,
+                "preview": "0\n-1\n1\n0\n3\n-7\n-12845975916483\n2874519803456326214611\n9000000000000000000000000000000000000001\n1\n9000000000000000000000000000000000000000.0000000000000000000000000000\\\n0000001\n.0000000000000000000000000000000001\n9999999999999999999999999999999999999999.9999999999999999999999999999\\\n9999999999999999999999999999999999999999999999999999999999\n1000000000000000000",
+                "sha256": "47a37fd0f20b34585f356336e65b5b492227c3070bb3e679352e99e6dd8544f8"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": false,
+        "removed": [],
+        "tools": {
+          "dc": {
+            "path": "/usr/bin/dc",
+            "sha256": "2fa021963af03d90db15cb854095f7e894eba0f4f7ebf8265a1868eeb13a5b00"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "decimal_linewrap": true,
+              "expected_source": "tests/dc/subtract_results.txt"
+            },
+            "bytes": 961,
+            "sha256": "47a37fd0f20b34585f356336e65b5b492227c3070bb3e679352e99e6dd8544f8"
+          },
+          {
+            "assertion": {
+              "regex": "\\A(?:dc: value overflows simple integer; punting\\.\\.\\.\\n)*\\Z",
+              "stream": "stderr"
+            },
+            "bytes": 987,
+            "sha256": "416fc24c72cf8ea90edb9a0895befe4c2f075c48f4a85a5e764e75df250d46f3"
+          }
+        ]
+      },
+      "domain": "arbitrary-precision stack arithmetic",
+      "fresh_native_replays": 2,
+      "id": "dc-arithmetic",
+      "language": "dc",
+      "license": "BSD-2-Clause",
+      "notice": "LICENSE.md",
+      "passed": true,
+      "primary": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 517,
+                "preview": "dc: value overflows simple integer; punting...\ndc: value overflows simple integer; punting...\ndc: value overflows simple integer; punting...\ndc: value overflows simple integer; punting...\ndc: value overflows simple integer; punting...\ndc: value overflows simple integer; punting...\ndc: value overflows simple integer; punting...\ndc: value overflows simple inte",
+                "sha256": "8dd9c7967130a8e2a4b2b17a1fdd2ae33c90d8a936b1c8779d2cde70d30c28a5"
+              },
+              "stdout": {
+                "bytes": 1398,
+                "preview": "0\n0\n1\n2\n2\n1\n7\n720\n1998\n324869359109479\n2378639108055453348401\n785621394067928346918023476190834672198467134908618723249671386360554\\\n550870636201854049869604377698052146440585262714716155699483565743300\\\n967298\n1.1\n1.1\n37842935130118.1187478621432354\n1.1\n3746289134067138046.138375863945672398456712389456273486293\n-2\n-19\n-1287904651762470260258\n10000000000000",
+                "sha256": "b57f6ef408b4af885f014b1ea2211f66045f6c04aaaba0f34d04e5be471527d3"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": true,
+        "removed": [],
+        "tools": {
+          "dc": {
+            "path": "/usr/bin/dc",
+            "sha256": "2fa021963af03d90db15cb854095f7e894eba0f4f7ebf8265a1868eeb13a5b00"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "decimal_linewrap": true,
+              "expected_source": "tests/dc/add_results.txt"
+            },
+            "bytes": 1398,
+            "sha256": "b57f6ef408b4af885f014b1ea2211f66045f6c04aaaba0f34d04e5be471527d3"
+          },
+          {
+            "assertion": {
+              "regex": "\\A(?:dc: value overflows simple integer; punting\\.\\.\\.\\n)*\\Z",
+              "stream": "stderr"
+            },
+            "bytes": 517,
+            "sha256": "8dd9c7967130a8e2a4b2b17a1fdd2ae33c90d8a936b1c8779d2cde70d30c28a5"
+          }
+        ]
+      },
+      "repo": "gavinhoward/bc",
+      "revision": "c4a2f49e9da86288167eae8df51080a209e0875b",
+      "run_identity": "b73857cd8132670ffb0b4af0d2ef6454b4acade1f494cb060af94bb59664e25e",
+      "sources": {
+        "LICENSE.md": "653dba5082cb1e3e8968afe4cef7399ddb8e51cce1566d879a299c8d8ad3e121",
+        "tests/dc/add.txt": "a806fe7159deb172f957786ae055cb9e82be9247a29108572914e74048fc8f26",
+        "tests/dc/add_results.txt": "0f65f72c4c9c622efae2fe35c8ceeedbe0c357600f4fcaf2d985503f8eb1d1ee",
+        "tests/dc/subtract.txt": "d64560ae036405c2d5d4400f746d51b284422629e9056f66990bc808cf1d899c",
+        "tests/dc/subtract_results.txt": "a5e34b4f1cb9f93d37869a102e2ecc9e4ffbc87d83b6380a633733a9a4346676"
+      }
+    },
+    "djot-reader": {
+      "control": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 45427,
+                "preview": "[ Header\n    1\n    ( \"pandoc-test-suite\" , [] , [] )\n    [ Str \"Pandoc\" , Space , Str \"Test\" , Space , Str \"Suite\" ]\n, Para\n    [ Str \"John\"\n    , Space\n    , Str \"MacFarlane\"\n    , SoftBreak\n    , Str \"Anonymous\"\n    ]\n, Para\n    [ Str \"July\" , Space , Str \"17,\" , Space , Str \"2006\" ]\n, Para\n    [ Str \"This\"\n    , Space\n    , Str \"is\"\n    , Space\n    , Str ",
+                "sha256": "8121fd55eb50139d2431d05e79320e7ce0e7fab1a014d712f92f9f59abb1d271"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": false,
+        "removed": [],
+        "tools": {
+          "pandoc": {
+            "path": "/usr/bin/pandoc",
+            "sha256": "8c96e0741269e69a2f79eecaf141feeaa9b8b56f6212c320fe9b44a4fd329935"
+          }
+        },
+        "witnesses": []
+      },
+      "domain": "document markup",
+      "fresh_native_replays": 2,
+      "id": "djot-reader",
+      "language": "Djot",
+      "license": "GPL-2.0-or-later",
+      "notice": "COPYING.md",
+      "passed": true,
+      "primary": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 31939,
+                "preview": "[ Div\n    ( \"Pandoc-Test-Suite\" , [ \"section\" ] , [] )\n    [ Header 1 ( \"\" , [] , [] ) [ Str \"Pandoc Test Suite\" ]\n    , Para\n        [ Str \"John MacFarlane\" , SoftBreak , Str \"Anonymous\" ]\n    , Para [ Str \"July 17, 2006\" ]\n    , Para\n        [ Str\n            \"This is a set of tests for pandoc. Most of them are adapted from John Gruber\\8217s\"\n        , Sof",
+                "sha256": "92cf747c39038df80568871df32c4727fc71b80640735648135fef4a9e240c82"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": true,
+        "removed": [],
+        "tools": {
+          "pandoc": {
+            "path": "/usr/bin/pandoc",
+            "sha256": "8c96e0741269e69a2f79eecaf141feeaa9b8b56f6212c320fe9b44a4fd329935"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "contains": [
+                "Pandoc-Test-Suite",
+                "section",
+                "Pandoc",
+                "John",
+                "MacFarlane"
+              ],
+              "regex": "Div\\s*\\(\\s*\"Pandoc-Test-Suite\""
+            },
+            "bytes": 31939,
+            "sha256": "92cf747c39038df80568871df32c4727fc71b80640735648135fef4a9e240c82"
+          }
+        ]
+      },
+      "repo": "jgm/pandoc",
+      "revision": "4547bb9ffeaeabe6d367721d1bff8f4b87b24300",
+      "run_identity": "1b2f69d79d8d0a36545f296ed56f266b6abe6ef46ed1d3176b6492befd4a534d",
+      "sources": {
+        "COPYING.md": "3ebfbf9235b049d384cdba5a66a1a3434bb544391e720b76faa8e1b3ee61a4e5",
+        "test/djot-reader.djot": "b37a0146d2b5f6418c359378f406eb20c82f9f0fea8907b2ae45ab300f9a0768",
+        "test/djot-reader.native": "3e29ee6f4a6c1d2ed721e9caab9f201f446350594842a86c3df70f46631f2836"
+      }
+    },
+    "dot-clusters": {
+      "control": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 72,
+                "preview": "Fontconfig error: Cannot load default config file: No such file: (null)\n",
+                "sha256": "e7864e01ce1d4df4fc9776e0a26a41fe33e1286a8cd20548869ba3c55ef261fe"
+              },
+              "stdout": {
+                "bytes": 636,
+                "preview": "digraph G {\n\tgraph [nodesep=.05,\n\t\trankdir=LR\n\t];\n\tnode [height=.1,\n\t\tlabel=\"\\N\",\n\t\tshape=record,\n\t\twidth=1.5\n\t];\n\tnode0\t[height=2.0,\n\t\tlabel=\"<f0> |<f1> |<f2> |<f3> |<f4> |<f5> |<f6> | \",\n\t\twidth=.1];\n\tnode1\t[label=\"{<n> n14 | 719 |<p> }\"];\n\tnode0:f0 -> node1:n;\n\tnode2\t[label=\"{<n> a1  | 805 |<p> }\"];\n\tnode0:f1 -> node2:n;\n\tnode3\t[label=\"{<n> i9  | 718 |<p>",
+                "sha256": "7d510c44151b684cee55f7f153ba75d105f1b96763162eba2c93e7aaa826e144"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": false,
+        "removed": [],
+        "tools": {
+          "dot": {
+            "path": "/usr/bin/dot",
+            "sha256": "f53b1df123e7214005303510b0d4496b480fda4beb4382ad17b815c93196fc0e"
+          }
+        },
+        "witnesses": []
+      },
+      "domain": "declarative graph layout",
+      "fresh_native_replays": 2,
+      "id": "dot-clusters",
+      "language": "Graphviz DOT",
+      "license": "EPL-1.0",
+      "notice": "epl-v10.txt",
+      "passed": true,
+      "primary": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 72,
+                "preview": "Fontconfig error: Cannot load default config file: No such file: (null)\n",
+                "sha256": "e7864e01ce1d4df4fc9776e0a26a41fe33e1286a8cd20548869ba3c55ef261fe"
+              },
+              "stdout": {
+                "bytes": 287,
+                "preview": "digraph G {\n\tnode [label=\"\\N\"];\n\tsubgraph cluster_0 {\n\t\tgraph [color=hotpink,\n\t\t\tlabel=\"hello world\"\n\t\t];\n\t\ta -> b;\n\t\ta -> c;\n\t}\n\tsubgraph cluster_1 {\n\t\tgraph [color=purple,\n\t\t\tlabel=MSDOT,\n\t\t\tstyle=dashed\n\t\t];\n\t\tx -> y;\n\t\tx -> z;\n\t\ty -> z;\n\t\ty -> q;\n\t}\n\ty -> b;\n\ttop -> a;\n\ttop -> y;\n}\n",
+                "sha256": "6ef1810396de435467b437f6e3f7eb9e6568bea03a80ffd2ea66ff5281a67e0a"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": true,
+        "removed": [],
+        "tools": {
+          "dot": {
+            "path": "/usr/bin/dot",
+            "sha256": "f53b1df123e7214005303510b0d4496b480fda4beb4382ad17b815c93196fc0e"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "contains": [
+                "subgraph cluster_0",
+                "hello world",
+                "subgraph cluster_1",
+                "top -> a",
+                "y -> b"
+              ]
+            },
+            "bytes": 287,
+            "sha256": "6ef1810396de435467b437f6e3f7eb9e6568bea03a80ffd2ea66ff5281a67e0a"
+          }
+        ]
+      },
+      "repo": "ellson/graphviz",
+      "revision": "ac239f71ea9f807590505e6862cebe50e992e271",
+      "run_identity": "b55adb383981b746ef02de1f30b35478a4934044537e33d1f76cc179f37e4ae8",
+      "sources": {
+        "epl-v10.txt": "77d36f258d2abcc3b2fd03db32ca0abfeb71226e9160873bed066f05906b82dd",
+        "graphs/directed/clust.gv": "a6e135f819873d3e4273715ce94e8f3707f5d467e18f325d622833932a100cae",
+        "graphs/directed/hashtable.gv": "0cb9b2c2bcf9a6a797b970a743964dc9f1219d2af5d680c1c58959f8afd0cc1a"
+      }
+    },
+    "dts-tree": {
+      "control": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              }
+            }
+          },
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 8,
+                "preview": "75bcd15\n",
+                "sha256": "699e8c0e029f936dad05b6997e92ab14ca72f815a17f840c88c6af4729446e86"
+              }
+            }
+          }
+        ],
+        "delta": {
+          "tree.dtb": {
+            "bytes": 749,
+            "mode": 436,
+            "sha256": "222afdcc944f8232fd8a64189376ecfd089f95c91e7cbc5f15649a746b82f0e0"
+          }
+        },
+        "positive_predicate_held": false,
+        "removed": [],
+        "tools": {
+          "@nix:*-dtc-1.7.1:dtc": {
+            "path": "/nix/store/qrkn0sq916qpx0dx8z5v9x69h5p1hnir-dtc-1.7.1/bin/dtc",
+            "sha256": "fb2a569b9e2b343c6ad6458e906ce80abc1ecf39f9223df0667c08d245dc2632"
+          },
+          "@nix:*-dtc-1.7.1:fdtget": {
+            "path": "/nix/store/qrkn0sq916qpx0dx8z5v9x69h5p1hnir-dtc-1.7.1/bin/fdtget",
+            "sha256": "2aac2f4bf7bb6d8cb1ae3b1643cd8dc5f6367bd98a688df0940ce103fcccee1f"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "equals": "75bcd15",
+              "step": 1
+            },
+            "bytes": 8,
+            "sha256": "699e8c0e029f936dad05b6997e92ab14ca72f815a17f840c88c6af4729446e86"
+          }
+        ]
+      },
+      "domain": "hardware configuration",
+      "fresh_native_replays": 2,
+      "id": "dts-tree",
+      "language": "Device Tree Source",
+      "license": "GPL-2.0-or-later",
+      "notice": "GPL",
+      "passed": true,
+      "primary": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              }
+            }
+          },
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 12,
+                "preview": "hello world\n",
+                "sha256": "a948904f2f0f479b8f8197694b30184b0d2ed1c1cd2a1ec0fb85d299a192a447"
+              }
+            }
+          }
+        ],
+        "delta": {
+          "tree.dtb": {
+            "bytes": 749,
+            "mode": 436,
+            "sha256": "222afdcc944f8232fd8a64189376ecfd089f95c91e7cbc5f15649a746b82f0e0"
+          }
+        },
+        "positive_predicate_held": true,
+        "removed": [],
+        "tools": {
+          "@nix:*-dtc-1.7.1:dtc": {
+            "path": "/nix/store/qrkn0sq916qpx0dx8z5v9x69h5p1hnir-dtc-1.7.1/bin/dtc",
+            "sha256": "fb2a569b9e2b343c6ad6458e906ce80abc1ecf39f9223df0667c08d245dc2632"
+          },
+          "@nix:*-dtc-1.7.1:fdtget": {
+            "path": "/nix/store/qrkn0sq916qpx0dx8z5v9x69h5p1hnir-dtc-1.7.1/bin/fdtget",
+            "sha256": "2aac2f4bf7bb6d8cb1ae3b1643cd8dc5f6367bd98a688df0940ce103fcccee1f"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "equals": "hello world",
+              "step": 1
+            },
+            "bytes": 12,
+            "sha256": "a948904f2f0f479b8f8197694b30184b0d2ed1c1cd2a1ec0fb85d299a192a447"
+          }
+        ]
+      },
+      "repo": "dgibson/dtc",
+      "revision": "d6c37926ff8e4d15c1aaaf2b6f1147e78cedc7c3",
+      "run_identity": "37472c01f68c0fdc7abba9141190cd23757d2468c07c216cdab142e1f0b735e4",
+      "sources": {
+        "GPL": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+        "tests/test_tree1.dts": "503567eaccd54099679b80ec5877d56ecb6303079487679a2c7769fbc09d58dc"
+      }
+    },
+    "gvpr-node-degrees": {
+      "control": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 44,
+                "preview": "max node _box (6)\n[1] 43\n[2] 43\n[3] 5\n[6] 4\n",
+                "sha256": "80d6ef46b749860becfd434405a2729a3a4369b473cc969ac597e4851d8e3007"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": false,
+        "removed": [],
+        "tools": {
+          "gvpr": {
+            "path": "/usr/bin/gvpr",
+            "sha256": "19765236d23b83a4018159492bcc8d44bda8f9b02baf8cb6d0ec61295c34ec63"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "contains": [
+                "max node",
+                "[1]"
+              ]
+            },
+            "bytes": 44,
+            "sha256": "80d6ef46b749860becfd434405a2729a3a4369b473cc969ac597e4851d8e3007"
+          }
+        ]
+      },
+      "domain": "graph pattern and data flow",
+      "fresh_native_replays": 2,
+      "id": "gvpr-node-degrees",
+      "language": "GVPR",
+      "license": "EPL-1.0",
+      "notice": "epl-v10.txt",
+      "passed": true,
+      "primary": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 39,
+                "preview": "max node y (5)\n[1] 2\n[2] 4\n[3] 1\n[5] 1\n",
+                "sha256": "53d8bf9996e364ca0188e7f5fe7630e977ac69f6f3a1cb0dec582695733cbdd5"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": true,
+        "removed": [],
+        "tools": {
+          "gvpr": {
+            "path": "/usr/bin/gvpr",
+            "sha256": "19765236d23b83a4018159492bcc8d44bda8f9b02baf8cb6d0ec61295c34ec63"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "equals": "max node y (5)\n[1] 2\n[2] 4\n[3] 1\n[5] 1"
+            },
+            "bytes": 39,
+            "sha256": "53d8bf9996e364ca0188e7f5fe7630e977ac69f6f3a1cb0dec582695733cbdd5"
+          }
+        ]
+      },
+      "repo": "ellson/graphviz",
+      "revision": "ac239f71ea9f807590505e6862cebe50e992e271",
+      "run_identity": "693bc65046745599876a2022413c0d54b7937be1ae00e4c4f97a7fe596248714",
+      "sources": {
+        "cmd/gvpr/lib/deghist": "99ba8ef29968e8d7865674e2999df4915ee34e1aabba1512320a76e33f64dad2",
+        "epl-v10.txt": "77d36f258d2abcc3b2fd03db32ca0abfeb71226e9160873bed066f05906b82dd",
+        "graphs/directed/arrows.gv": "11eb5d512e30e51990ae8ed5d2f044358ac3227dd5b3301959fe1ddaa0591b5e",
+        "graphs/directed/clust.gv": "a6e135f819873d3e4273715ce94e8f3707f5d467e18f325d622833932a100cae"
+      }
+    },
+    "icon-primes": {
+      "control": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              }
+            }
+          },
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 5724,
+                "preview": "   0    0    0    0    0    0    0  ---  ---    0  ---    0    0  ---    0  --- \n   0    1    0   -1    1   -1    0    0    0   -1    1    1  ---    1  ---  --- \n   0   -1    0    1   -1    1    0    0    0    1  ---  ---  ---   -1   -1   -1 \n   1    0    1    0    1    1    0  ---  ---    0  ---  ---  ---    0    0    0 \n   1    1    1   -1    2    0    1  ",
+                "sha256": "6f22c6af3b5a877e35aeb1e2f25ca356df724558f7f99eebc26ab85c19668a12"
+              }
+            }
+          }
+        ],
+        "delta": {
+          "arith.out": {
+            "bytes": 14463,
+            "mode": 509,
+            "sha256": "e27d615b55faa941600b5f7622f0ad29477f2566919da945d264918ad83f1189"
+          }
+        },
+        "positive_predicate_held": false,
+        "removed": [],
+        "tools": {
+          "icont": {
+            "path": "/nix/store/h50qyrhf8r86jk9llsa7szng7k4naivb-icon-lang-9.5.25a/bin/icont",
+            "sha256": "ebbdc874d515596cfcdb3205f96f3866718239559966863e608e5d854ead6a89"
+          },
+          "iconx": {
+            "path": "/nix/store/h50qyrhf8r86jk9llsa7szng7k4naivb-icon-lang-9.5.25a/bin/iconx",
+            "sha256": "a1f8151f01b61d441f8fcb6def32f0ef514991d64dc5a80a2460d87c36f7e541"
+          }
+        },
+        "witnesses": []
+      },
+      "domain": "goal-directed search",
+      "fresh_native_replays": 2,
+      "id": "icon-primes",
+      "language": "Icon",
+      "license": "LicenseRef-Icon-public-domain-notice",
+      "notice": "README",
+      "passed": true,
+      "primary": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              }
+            }
+          },
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 71,
+                "preview": "2\n3\n5\n7\n11\n13\n17\n19\n23\n29\n31\n37\n41\n43\n47\n53\n59\n61\n67\n71\n73\n79\n83\n89\n97\n",
+                "sha256": "258e13d8a56546833b07f13555665a2b116693fa8c1725336be2d54d39684b3d"
+              }
+            }
+          }
+        ],
+        "delta": {
+          "primes.out": {
+            "bytes": 1222,
+            "mode": 509,
+            "sha256": "74848e9ae9e772dbe393b4882e2b7d31638c5c6a54268b82021a0a84b8d9c991"
+          }
+        },
+        "positive_predicate_held": true,
+        "removed": [],
+        "tools": {
+          "icont": {
+            "path": "/nix/store/h50qyrhf8r86jk9llsa7szng7k4naivb-icon-lang-9.5.25a/bin/icont",
+            "sha256": "ebbdc874d515596cfcdb3205f96f3866718239559966863e608e5d854ead6a89"
+          },
+          "iconx": {
+            "path": "/nix/store/h50qyrhf8r86jk9llsa7szng7k4naivb-icon-lang-9.5.25a/bin/iconx",
+            "sha256": "a1f8151f01b61d441f8fcb6def32f0ef514991d64dc5a80a2460d87c36f7e541"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "expected_source": "tests/general/primes.std",
+              "step": 1
+            },
+            "bytes": 71,
+            "sha256": "258e13d8a56546833b07f13555665a2b116693fa8c1725336be2d54d39684b3d"
+          }
+        ]
+      },
+      "repo": "gtownsend/icon",
+      "revision": "8434b6e33dc20e0f31406ecf6d56f527e392cec3",
+      "run_identity": "ac9c973387d7d36ada87ada35a418543b2209b1dd0f3f8c70a5e5189e7a66e26",
+      "sources": {
+        "README": "12d78c406065b0c57f9722a33dedc79ab3432dab35d5ae805a446204f91b538e",
+        "tests/general/arith.icn": "3148bc370b04f4865c957ea36a99726da5be4f38d86cfbafc9838973edac441c",
+        "tests/general/arith.std": "6f22c6af3b5a877e35aeb1e2f25ca356df724558f7f99eebc26ab85c19668a12",
+        "tests/general/primes.icn": "06f63c5d22ebf06d7292ecc0fde62e6b44181baf2ab5ce7be7f8f3d86b5f81d9",
+        "tests/general/primes.std": "258e13d8a56546833b07f13555665a2b116693fa8c1725336be2d54d39684b3d"
+      }
+    },
+    "m4-forloop": {
+      "control": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 92,
+                "preview": "\nWord was: foo\nWord was: bar\nWord was: foobar\n\nWord was: foo\nWord was: bar\nWord was: foobar\n",
+                "sha256": "48b9121d1081f727debae5a6a5944b27ee254bd2e4830f6ee0c25aea010e23b2"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": false,
+        "removed": [],
+        "tools": {
+          "m4": {
+            "path": "/usr/bin/m4",
+            "sha256": "3c0b17f66bae68d643b5b01a6895ab061b0c6dd5c4ae568f37ca88c21b0e686d"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "contains": [
+                "Word was: foo",
+                "Word was: foobar"
+              ]
+            },
+            "bytes": 92,
+            "sha256": "48b9121d1081f727debae5a6a5944b27ee254bd2e4830f6ee0c25aea010e23b2"
+          }
+        ]
+      },
+      "domain": "macro processing",
+      "fresh_native_replays": 2,
+      "id": "m4-forloop",
+      "language": "GNU M4",
+      "license": "GPL-3.0-or-later with example notices",
+      "notice": "COPYING",
+      "passed": true,
+      "primary": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 18,
+                "preview": "\n1 2 3 4 5 6 7 8 \n",
+                "sha256": "330d062da8b4264be73d8f46456e4f9d23e5787c4fe7a07e04f12403a6e63ad2"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": true,
+        "removed": [],
+        "tools": {
+          "m4": {
+            "path": "/usr/bin/m4",
+            "sha256": "3c0b17f66bae68d643b5b01a6895ab061b0c6dd5c4ae568f37ca88c21b0e686d"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "equals": "1 2 3 4 5 6 7 8"
+            },
+            "bytes": 18,
+            "sha256": "330d062da8b4264be73d8f46456e4f9d23e5787c4fe7a07e04f12403a6e63ad2"
+          }
+        ]
+      },
+      "repo": "Distrotech/m4",
+      "revision": "f1a9aff625f45be1a596048f9e2b4d8211e4c855",
+      "run_identity": "b0da9c793d46f8c1bb058dc51bbe64c893c2db9b542a5794180c8a243f2361d5",
+      "sources": {
+        "COPYING": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "checks/079.forloop": "5bed57354071159291f53db7481fb81819a15298b90dec7d18dd8c8d9d080bff",
+        "checks/082.foreach": "5b1cc0ba0ca04c05d62ecddec119f3093288e8459b65bd46c98c62bec434f4ed",
+        "examples/foreach.m4": "dd3dbd4cb6546f5d5d8d59c949601461f49f94431b8d88b07b2874265f7c2e87",
+        "examples/foreachq.m4": "482568476dc7bd5fc5db0c0f1c052c10d07b520a23f97058e4eb4e98f0ee5daa",
+        "examples/forloop.m4": "5ffc28bef1a3fbb602ac6d69debcd904d6618d8b4c179a8a94568a83bbe76d54",
+        "examples/quote.m4": "fb3afa047f91c7dfa133037f8388f8a27d04dab4ad3296ce752278f0df4e5397"
+      }
+    },
+    "make-eval": {
+      "control": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 12,
+                "preview": "A = A B = B\n",
+                "sha256": "ee31fadeb40d09050458e0feb9a35bc56bd47d06ad31465dc3f534de352ea21e"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": false,
+        "removed": [],
+        "tools": {
+          "make": {
+            "path": "/usr/bin/make",
+            "sha256": "27c9f6d806aee15882b01c2c61848f7aa75caa14bc7b6f608ba422f9e46a7d49"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "equals": "A = A B = B"
+            },
+            "bytes": 12,
+            "sha256": "ee31fadeb40d09050458e0feb9a35bc56bd47d06ad31465dc3f534de352ea21e"
+          }
+        ]
+      },
+      "domain": "build workflow",
+      "fresh_native_replays": 2,
+      "id": "make-eval",
+      "language": "GNU Make",
+      "license": "GPL-3.0-or-later",
+      "notice": "COPYING",
+      "passed": true,
+      "primary": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 6,
+                "preview": "AA\nBA\n",
+                "sha256": "993a6800c4a0207c3378757c6f0cbbe986e862db0a8091570533f5409ecb42ce"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": true,
+        "removed": [],
+        "tools": {
+          "make": {
+            "path": "/usr/bin/make",
+            "sha256": "27c9f6d806aee15882b01c2c61848f7aa75caa14bc7b6f608ba422f9e46a7d49"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "equals": "AA\nBA"
+            },
+            "bytes": 6,
+            "sha256": "993a6800c4a0207c3378757c6f0cbbe986e862db0a8091570533f5409ecb42ce"
+          }
+        ]
+      },
+      "repo": "mirror/make",
+      "revision": "c63a5bc6a2881d515bb3020ed477fcba08fb2f3d",
+      "run_identity": "e2930f2fdc9eaa768c56ad809fc1b30ebda95cac39a19df087724bb41dbbae9b",
+      "sources": {
+        "COPYING": "e79e9c8a0c85d735ff98185918ec94ed7d175efc377012787aebcf3b80f0d90b",
+        "tests/scripts/functions/eval": "c97f28688aba5a22d83408762d4e67e4a9625a4aefd60154e53d3621b0904200"
+      }
+    },
+    "ninja-slow-workflow": {
+      "control": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 14,
+                "preview": "[1/1] SLEEP 0\n",
+                "sha256": "30c7fa5d7f967c0edde14d1fb968bc79a881de3df32e6bb9512a35c40ca8a75c"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": false,
+        "removed": [],
+        "tools": {
+          "ninja": {
+            "path": "/home/werg/.local/bin/ninja",
+            "sha256": "cf10a35d13a384fed866bcd4989c7761e8556209d195cc6d2a7c0f11cc73804c"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "contains": [
+                "SLEEP 0"
+              ]
+            },
+            "bytes": 14,
+            "sha256": "30c7fa5d7f967c0edde14d1fb968bc79a881de3df32e6bb9512a35c40ca8a75c"
+          }
+        ]
+      },
+      "domain": "build workflow",
+      "fresh_native_replays": 2,
+      "id": "ninja-slow-workflow",
+      "language": "Ninja",
+      "license": "Apache-2.0",
+      "notice": "COPYING",
+      "passed": true,
+      "primary": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 14,
+                "preview": "[1/1] SLEEP 0\n",
+                "sha256": "30c7fa5d7f967c0edde14d1fb968bc79a881de3df32e6bb9512a35c40ca8a75c"
+              }
+            }
+          }
+        ],
+        "delta": {
+          ".ninja_log": {
+            "bytes": 34,
+            "mode": 436,
+            "sha256": "c361ea40abaf0a0ae69ce774bc6c8a501d22042d6cec1b2c9ab15e16b27f3345"
+          }
+        },
+        "positive_predicate_held": true,
+        "removed": [],
+        "tools": {
+          "ninja": {
+            "path": "/home/werg/.local/bin/ninja",
+            "sha256": "cf10a35d13a384fed866bcd4989c7761e8556209d195cc6d2a7c0f11cc73804c"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "file": ".ninja_log",
+              "regex": "^# ninja log"
+            },
+            "bytes": 34,
+            "sha256": "c361ea40abaf0a0ae69ce774bc6c8a501d22042d6cec1b2c9ab15e16b27f3345"
+          },
+          {
+            "assertion": {
+              "contains": [
+                "SLEEP 0"
+              ]
+            },
+            "bytes": 14,
+            "sha256": "30c7fa5d7f967c0edde14d1fb968bc79a881de3df32e6bb9512a35c40ca8a75c"
+          }
+        ]
+      },
+      "repo": "ninja-build/ninja",
+      "revision": "2d5f93382a99e061313b91a47b9fb14ceeee81be",
+      "run_identity": "0337161565e34287439b75140f95dcca197cf4060f38af91ca9c577b3883c49c",
+      "sources": {
+        "COPYING": "eb7e9ab9690124c5c9f42bdc81383d886a3dede26345b6ed15bbad7caf81f7ea",
+        "README.md": "fbd92186f97112c6b3e7f688ec16fb6a5c6d9de4e011f4a1f4f2a08a751336e7",
+        "misc/long-slow-build.ninja": "6687e1de9c5819a632ca71eb1755eddf20929a658cb7847ff393865c08da574b"
+      }
+    },
+    "nix-sort": {
+      "control": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 83,
+                "preview": "warning: you don't have Internet access; disabling some network-dependent features\n",
+                "sha256": "ec4f1a9620ca5529a7aef4a707fc248f1e362a1fb0b25f9aa952bfd9caad37ef"
+              },
+              "stdout": {
+                "bytes": 16,
+                "preview": "\"foobarblatest\"\n",
+                "sha256": "545a0d4ad8da77f848738a9339e44161ff969d10770c4f458919c06cff37e076"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": false,
+        "removed": [],
+        "tools": {
+          "nix": {
+            "path": "/nix/store/nhq5xmjvp6hv0pjpffapb98zdjanh1ad-nix-2.22.0/bin/nix",
+            "sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "expected_source": "tests/functional/lang/eval-okay-list.exp"
+            },
+            "bytes": 16,
+            "sha256": "545a0d4ad8da77f848738a9339e44161ff969d10770c4f458919c06cff37e076"
+          }
+        ]
+      },
+      "domain": "declarative functional configuration",
+      "fresh_native_replays": 2,
+      "id": "nix-sort",
+      "language": "Nix",
+      "license": "LGPL-2.1-or-later",
+      "notice": "COPYING",
+      "passed": true,
+      "primary": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 83,
+                "preview": "warning: you don't have Internet access; disabling some network-dependent features\n",
+                "sha256": "ec4f1a9620ca5529a7aef4a707fc248f1e362a1fb0b25f9aa952bfd9caad37ef"
+              },
+              "stdout": {
+                "bytes": 769,
+                "preview": "[ [ 42 77 147 249 483 526 ] [ 526 483 249 147 77 42 ] [ \"bar\" \"fnord\" \"foo\" \"xyzzy\" ] [ { key = 1; value = \"foo\"; } { key = 1; value = \"fnord\"; } { key = 2; value = \"bar\"; } ] [ { key = 1; value = \"foo\"; } { key = 1; value = \"foo2\"; } { key = 1; value = \"foo3\"; } { key = 1; value = \"foo4\"; } { key = 1; value = \"foo5\"; } { key = 1; value = \"foo6\"; } { key = 1",
+                "sha256": "03c44824de10cef08bd4c653dfb2602ca672af1a2f0c9b497ab7a56b6cd157be"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": true,
+        "removed": [],
+        "tools": {
+          "nix": {
+            "path": "/nix/store/nhq5xmjvp6hv0pjpffapb98zdjanh1ad-nix-2.22.0/bin/nix",
+            "sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "expected_source": "tests/functional/lang/eval-okay-sort.exp"
+            },
+            "bytes": 769,
+            "sha256": "03c44824de10cef08bd4c653dfb2602ca672af1a2f0c9b497ab7a56b6cd157be"
+          }
+        ]
+      },
+      "repo": "NixOS/nix",
+      "revision": "06a0bfb7e76c26dce81083685028a9592a6c1b45",
+      "run_identity": "d7fa27171b59d356cb08526a01fc2df105422e2096395d77b12500a1aa8ff224",
+      "sources": {
+        "COPYING": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "tests/functional/lang/eval-okay-list.exp": "545a0d4ad8da77f848738a9339e44161ff969d10770c4f458919c06cff37e076",
+        "tests/functional/lang/eval-okay-list.nix": "d42564bbac505cfdb2f327be10895eef9ad70537006af78d1debf4ad3e1c48ed",
+        "tests/functional/lang/eval-okay-sort.exp": "03c44824de10cef08bd4c653dfb2602ca672af1a2f0c9b497ab7a56b6cd157be",
+        "tests/functional/lang/eval-okay-sort.nix": "111d44323b3a1f29b023a9f8ba3247ad5dbeee763dccebdbd7ceebc2f4fc1424",
+        "tests/functional/lang/lib.nix": "173cc09c6b81b4bd40ba1eb6b022de7c2ee7c308d73be2625f401fef1e0362aa"
+      }
+    },
+    "roff-make-manual": {
+      "control": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 10829,
+                "preview": "make  -  GNU  Make  utility  to  maintain groups of programs [OP-\nTION]... [TARGET]...  The utility  will  determine  automatically\nwhich  pieces of a large program need to be recompiled, and issue\nthe commands to recompile them.  The manual describes the GNU im-\nplementation of which was written by Richard Stallman and  Roland\nMcGrath, and is currently main",
+                "sha256": "1b52484cf43853a9f4ee23a143ea636beed08aab4e9efafd522a60b1e38234ea"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": false,
+        "removed": [],
+        "tools": {
+          "groff": {
+            "path": "/usr/bin/groff",
+            "sha256": "985b1128f5af7a3b9d2b83f66e6c419dca21c7963507681916efd7c859930315"
+          }
+        },
+        "witnesses": []
+      },
+      "domain": "typesetting",
+      "fresh_native_replays": 2,
+      "id": "roff-make-manual",
+      "language": "roff",
+      "license": "GPL-3.0-or-later",
+      "notice": "COPYING",
+      "passed": true,
+      "primary": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 14123,
+                "preview": "MAKE(1)                          User Commands                         MAKE(1)\n\nNAME\n       make - GNU Make utility to maintain groups of programs\n\nSYNOPSIS\n       make [OPTION]... [TARGET]...\n\nDESCRIPTION\n       The  make  utility will determine automatically which pieces of a large\n       program need to be recompiled, and  issue  the  commands  to  recomp",
+                "sha256": "2c6813f134538ba7fbb3fc379cf725008820ce6a0663ecf76ed3cfdec01c0fc7"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": true,
+        "removed": [],
+        "tools": {
+          "groff": {
+            "path": "/usr/bin/groff",
+            "sha256": "985b1128f5af7a3b9d2b83f66e6c419dca21c7963507681916efd7c859930315"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "contains": [
+                "GNU Make utility",
+                "SYNOPSIS",
+                "OPTIONS"
+              ],
+              "regex": "^NAME\\n"
+            },
+            "bytes": 14123,
+            "sha256": "2c6813f134538ba7fbb3fc379cf725008820ce6a0663ecf76ed3cfdec01c0fc7"
+          }
+        ]
+      },
+      "repo": "mirror/make",
+      "revision": "c63a5bc6a2881d515bb3020ed477fcba08fb2f3d",
+      "run_identity": "50c96c8d8dec8a3b37d0a1764ce58b9158fe97835b82feab3bba9e510b41630f",
+      "sources": {
+        "COPYING": "e79e9c8a0c85d735ff98185918ec94ed7d175efc377012787aebcf3b80f0d90b",
+        "doc/make.1": "73542303cf8f3601270ce58e192ad4c3a4ab446fac4adda3a0a4a9c2085aec43"
+      }
+    },
+    "sed-binary": {
+      "control": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 33,
+                "preview": "11111111111111111111111100000000\n",
+                "sha256": "248628442d68ce0e5b694d562033434242d450da2f081b03b69cbca99773320f"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": false,
+        "removed": [],
+        "tools": {
+          "sed": {
+            "path": "/usr/bin/sed",
+            "sha256": "e42dd92d4848435b6357af4c4a22691062e8f74869ca6c9f3900b4760d604a2f"
+          }
+        },
+        "witnesses": []
+      },
+      "domain": "stateful stream processing",
+      "fresh_native_replays": 2,
+      "id": "sed-binary",
+      "language": "sed",
+      "license": "GPL-3.0-or-later",
+      "notice": "COPYING",
+      "passed": true,
+      "primary": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 26,
+                "preview": "192\n168\n1\n0\n192\n168\n1\n255\n",
+                "sha256": "01949e2df6938fa3a058886cd181eee461a53c3f009baf432401036d8b7d52fb"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": true,
+        "removed": [],
+        "tools": {
+          "sed": {
+            "path": "/usr/bin/sed",
+            "sha256": "e42dd92d4848435b6357af4c4a22691062e8f74869ca6c9f3900b4760d604a2f"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "equals": "192\n168\n1\n0\n192\n168\n1\n255"
+            },
+            "bytes": 26,
+            "sha256": "01949e2df6938fa3a058886cd181eee461a53c3f009baf432401036d8b7d52fb"
+          }
+        ]
+      },
+      "repo": "mirror/sed",
+      "revision": "0c1fe22ccacf4887e0be6c11deb4e9c83acc287d",
+      "run_identity": "ab76e4190c64a8f72600a63931ccc14eef296d7d23fe7b92f4bfd6cd4074ede3",
+      "sources": {
+        "COPYING": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+        "testsuite/binary.sed": "405a4d43209f4a69b9c6ea66d4c0867c25e54957921ce3725c9b1e91fc0083e3",
+        "testsuite/binary.sh": "75b92bd270b395fd8deff7f2caf0b786f3ef4fe5e3d770f9f7b55bd2b8eb760b"
+      }
+    },
+    "snobol4-functions": {
+      "control": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 378,
+                "preview": "POWERS OF 256\n\n1: 256\n2: 65536\n3: 16777216\n4: 4294967296\n5: 1099511627776\n6: 281474976710656\n7: 72057594037927936\n8: 18446744073709551616\n9: 4722366482869645213696\n10: 1208925819614629174706176\n11: 309485009821345068724781056\n12: 79228162514264337593543950336\n13: 20282409603651670423947251286016\n14: 5192296858534827628530496329220096\n15: 13292279957849158729",
+                "sha256": "524e7825d95c5de44279504ca1a3265222e49c19a2caae8dee91ab376c7edba7"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": false,
+        "removed": [],
+        "tools": {
+          "snobol4": {
+            "path": "/nix/store/p7m3i3bf7sp114xw65myyqpqbizb3knl-snobol4-2.3.5/bin/snobol4-2.3.5",
+            "sha256": "052bcb26769eab6ba68adc15811416948298969655d64847957bbffe16893085"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "expected_source": "test/alis.ref"
+            },
+            "bytes": 378,
+            "sha256": "524e7825d95c5de44279504ca1a3265222e49c19a2caae8dee91ab376c7edba7"
+          }
+        ]
+      },
+      "domain": "string dispatch",
+      "fresh_native_replays": 2,
+      "id": "snobol4-functions",
+      "language": "SNOBOL4",
+      "license": "BSD-2-Clause",
+      "notice": "COPYRIGHT",
+      "passed": true,
+      "primary": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 292,
+                "preview": "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59\n60\n61\n62\n63\n64\n65\n66\n67\n68\n69\n70\n71\n72\n73\n74\n75\n76\n77\n78\n79\n80\n81\n82\n83\n84\n85\n86\n87\n88\n89\n90\n91\n92\n93\n94\n95\n96\n97\n98\n99\n100\n",
+                "sha256": "93d4e5c77838e0aa5cb6647c385c810a7c2782bf769029e6c420052048ab22bb"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": true,
+        "removed": [],
+        "tools": {
+          "snobol4": {
+            "path": "/nix/store/p7m3i3bf7sp114xw65myyqpqbizb3knl-snobol4-2.3.5/bin/snobol4-2.3.5",
+            "sha256": "052bcb26769eab6ba68adc15811416948298969655d64847957bbffe16893085"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "expected_source": "test/100func.ref"
+            },
+            "bytes": 292,
+            "sha256": "93d4e5c77838e0aa5cb6647c385c810a7c2782bf769029e6c420052048ab22bb"
+          }
+        ]
+      },
+      "repo": "philbudne/csnobol4",
+      "revision": "83749b2183dcf7e4c780139ada223fd3edbb6084",
+      "run_identity": "21c077147d28a1545c07c5199af7c761e216a2aff7d24199322b89940f9fa3cb",
+      "sources": {
+        "COPYRIGHT": "ec0c8103a8d7d66dc9ea246428361c58e019fc5f6a52b16844d2fde370676fcb",
+        "test/100func.ref": "93d4e5c77838e0aa5cb6647c385c810a7c2782bf769029e6c420052048ab22bb",
+        "test/100func.sno": "0ca0381d63b916435bc068e456af11fa3aa3d72247fda69afc3944e9d7ccae38",
+        "test/alis.ref": "524e7825d95c5de44279504ca1a3265222e49c19a2caae8dee91ab376c7edba7",
+        "test/alis.sno": "7ce68f4f28d146ec26b3329f2014a63f4aabfd9e0c4d771f883d57e03720240a"
+      }
+    },
+    "xslt-self-document": {
+      "control": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 116,
+                "preview": "<?xml version=\"1.0\"?>\n<FOO>\n        <BAR>This is bar 1</BAR>\n        <XXX/>\n        <BAR>This is bar 2</BAR>\n</FOO>\n",
+                "sha256": "787db541b514ea0cf23448851ef3173d8c714bd58d9ef43e04b218d45fd061d2"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": false,
+        "removed": [],
+        "tools": {
+          "python3": {
+            "path": "/usr/bin/python3.14",
+            "sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41"
+          }
+        },
+        "witnesses": []
+      },
+      "domain": "structured document transformation",
+      "fresh_native_replays": 2,
+      "id": "xslt-self-document",
+      "language": "XSLT",
+      "license": "MIT",
+      "notice": "Copyright",
+      "passed": true,
+      "primary": {
+        "commands": [
+          {
+            "status": 0,
+            "streams": {
+              "stderr": {
+                "bytes": 0,
+                "preview": "",
+                "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+              },
+              "stdout": {
+                "bytes": 177,
+                "preview": "First we try to find the value for \"12M\" (should be 1): 1\nNow we define a variable $BP to be \"18M\".\n$BP is defined as: 18M\nNow we try to find the value for $BP (should be 2): 2\n",
+                "sha256": "f6943d725ff0b5f940cfe0071ad6f44046d7c113f346879379d71a77c30c6681"
+              }
+            }
+          }
+        ],
+        "delta": {},
+        "positive_predicate_held": true,
+        "removed": [],
+        "tools": {
+          "python3": {
+            "path": "/usr/bin/python3.14",
+            "sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41"
+          }
+        },
+        "witnesses": [
+          {
+            "assertion": {
+              "expected_source": "tests/general/array.out"
+            },
+            "bytes": 177,
+            "sha256": "f6943d725ff0b5f940cfe0071ad6f44046d7c113f346879379d71a77c30c6681"
+          }
+        ]
+      },
+      "repo": "GNOME/libxslt",
+      "revision": "24ee4028314847b061c2a2a50919b36736828bea",
+      "run_identity": "f48391230024943bb279f5cf20433342de48df85692bf40cafeaa66e60779305",
+      "sources": {
+        "Copyright": "7e48e290b6bfccc2ec1b297023a1d77f2fd87417f71fbb9f50aabef40a851819",
+        "tests/general/array.out": "f6943d725ff0b5f940cfe0071ad6f44046d7c113f346879379d71a77c30c6681",
+        "tests/general/array.xml": "229ced1e0a1a38352e4dde659f0a9e066169a3cdc0ea481d5f41bb15ed55275f",
+        "tests/general/array.xsl": "1205e0b9bce35ded0801e19fe365918f0f73d606bf14dbd4538fce273fa05312",
+        "tests/general/bug-1-.out": "787db541b514ea0cf23448851ef3173d8c714bd58d9ef43e04b218d45fd061d2",
+        "tests/general/bug-1-.xml": "5e7980fd99e6b05a5fd9574106c2799bbb6bb26f3bfb3f85d756526e16a25326",
+        "tests/general/bug-1-.xsl": "48ef5e33ab36864c5b2cdbb318f35c785dbbf2b8623e6efc02af3766899399c9",
+        "tests/general/bug-100.out": "c4d7601a7852a76893ad2da8b383e644f49c847be11749e4dc4ae2a3bf449e96",
+        "tests/general/bug-100.xml": "4a9246c65226a7f023c27ce039a07152b877df3e4055ea0dd1bcf6363fbfcbbb",
+        "tests/general/bug-100.xsl": "6a05c2f62c06e4af7b0b5ef159aa4c87c5289e34d4ba2fdbd4d9846121217e29"
+      }
+    }
+  },
+  "incremental_language_count": 14,
+  "incremental_languages": [
+    "CMake",
+    "Device Tree Source",
+    "Djot",
+    "GNU M4",
+    "GVPR",
+    "Icon",
+    "Ninja",
+    "Nix",
+    "SNOBOL4",
+    "XSLT",
+    "bc",
+    "dc",
+    "roff",
+    "sed"
+  ],
+  "named_guest_languages": [
+    "CMake",
+    "Device Tree Source",
+    "Djot",
+    "GNU M4",
+    "GNU Make",
+    "GVPR",
+    "Graphviz DOT",
+    "Icon",
+    "Ninja",
+    "Nix",
+    "SNOBOL4",
+    "XSLT",
+    "bc",
+    "dc",
+    "roff",
+    "sed"
+  ],
+  "overlapping_guests": [
+    "GNU Make",
+    "Graphviz DOT"
+  ],
+  "registry_sha256": "38267bf28c9f62d24d1472c70ea0b28458712766c6e886dfe5fcdaca80fc4437",
+  "unreachable": {
+    "Answer Set Programming (clingo)": "No clingo executable found.",
+    "Dafny": "The installed runtime answers --version in its own namespace, but the normal bounded runner has a file/address-space limit that prevents execution. The attempted native case retains its actual failure receipt.",
+    "GNU Octave": "No octave interpreter found.",
+    "Jsonnet": "No jsonnet executable found.",
+    "Julia": "No julia interpreter found.",
+    "MiniZinc": "No native minizinc executable found.",
+    "PARI/GP": "Installed gp command is an unrelated Python CLI; no PARI executable found in PATH or Nix store.",
+    "TeX / LaTeX": "TeX-related Nix derivations and resources found; no executable compiler available.",
+    "Typst": "No usable typst binary found.",
+    "VHDL": "No GHDL executable found."
+  },
+  "verified_languages": 16
+}

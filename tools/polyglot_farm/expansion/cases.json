@@ -1,0 +1,917 @@
+{
+  "cases": [
+    {
+      "id": "m4-forloop",
+      "language": "GNU M4",
+      "domain": "macro processing",
+      "license": "GPL-3.0-or-later with example notices",
+      "notice": "COPYING",
+      "repo": "Distrotech/m4",
+      "revision": "f1a9aff625f45be1a596048f9e2b4d8211e4c855",
+      "sources": {
+        "COPYING": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+        "checks/079.forloop": "5bed57354071159291f53db7481fb81819a15298b90dec7d18dd8c8d9d080bff",
+        "checks/082.foreach": "5b1cc0ba0ca04c05d62ecddec119f3093288e8459b65bd46c98c62bec434f4ed",
+        "examples/forloop.m4": "5ffc28bef1a3fbb602ac6d69debcd904d6618d8b4c179a8a94568a83bbe76d54",
+        "examples/foreach.m4": "dd3dbd4cb6546f5d5d8d59c949601461f49f94431b8d88b07b2874265f7c2e87",
+        "examples/foreachq.m4": "482568476dc7bd5fc5db0c0f1c052c10d07b520a23f97058e4eb4e98f0ee5daa",
+        "examples/quote.m4": "fb3afa047f91c7dfa133037f8388f8a27d04dab4ad3296ce752278f0df4e5397"
+      },
+      "primary": [
+        {
+          "argv": [
+            "m4",
+            "-I",
+            "examples",
+            "checks/079.forloop"
+          ]
+        }
+      ],
+      "control": [
+        {
+          "argv": [
+            "m4",
+            "-I",
+            "examples",
+            "checks/082.foreach"
+          ]
+        }
+      ],
+      "witnesses": [
+        {
+          "equals": "1 2 3 4 5 6 7 8"
+        }
+      ],
+      "control_witnesses": [
+        {
+          "contains": [
+            "Word was: foo",
+            "Word was: foobar"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bc-array",
+      "language": "bc",
+      "domain": "scientific array",
+      "license": "BSD-2-Clause",
+      "notice": "LICENSE.md",
+      "repo": "gavinhoward/bc",
+      "revision": "c4a2f49e9da86288167eae8df51080a209e0875b",
+      "sources": {
+        "LICENSE.md": "653dba5082cb1e3e8968afe4cef7399ddb8e51cce1566d879a299c8d8ad3e121",
+        "tests/bc/arrays.txt": "e864acddd8d60abe20bf06861d5f906cb664367a61f43242c764503aadceaa4f",
+        "tests/bc/arrays_results.txt": "b37b33a02fce3c752b526f3309b853a5c3e7827e0930202624d8e4ac2dcc1c9a",
+        "tests/bc/add.txt": "e70008828b855674fa23a23c96031b2fcaffa72d3f86cdc40c0dba05407b8d8a",
+        "tests/bc/add_results.txt": "abf540e3a1731722ad4b98615b1b153692441ba19008f105f70413210e8e384b"
+      },
+      "primary": [
+        {
+          "argv": [
+            "bc",
+            "-q"
+          ],
+          "stdin": "tests/bc/arrays.txt"
+        }
+      ],
+      "control": [
+        {
+          "argv": [
+            "bc",
+            "-q"
+          ],
+          "stdin": "tests/bc/add.txt"
+        }
+      ],
+      "witnesses": [
+        {
+          "expected_source": "tests/bc/arrays_results.txt"
+        }
+      ]
+    },
+    {
+      "id": "sed-binary",
+      "language": "sed",
+      "domain": "stateful stream processing",
+      "license": "GPL-3.0-or-later",
+      "notice": "COPYING",
+      "repo": "mirror/sed",
+      "revision": "0c1fe22ccacf4887e0be6c11deb4e9c83acc287d",
+      "sources": {
+        "COPYING": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+        "testsuite/binary.sh": "75b92bd270b395fd8deff7f2caf0b786f3ef4fe5e3d770f9f7b55bd2b8eb760b",
+        "testsuite/binary.sed": "405a4d43209f4a69b9c6ea66d4c0867c25e54957921ce3725c9b1e91fc0083e3"
+      },
+      "primary": [
+        {
+          "argv": [
+            "sed",
+            "-n",
+            "-f",
+            "testsuite/binary.sed"
+          ],
+          "stdin": "full.in"
+        }
+      ],
+      "control": [
+        {
+          "argv": [
+            "sed",
+            "-n",
+            "-f",
+            "testsuite/binary.sed"
+          ],
+          "stdin": "setup.in"
+        }
+      ],
+      "witnesses": [
+        {
+          "equals": "192\n168\n1\n0\n192\n168\n1\n255"
+        }
+      ],
+      "extractions": [
+        {
+          "from": "testsuite/binary.sh",
+          "to": "full.in",
+          "regex": "cat << \\\\EOF > inp[^\\n]*\\n(.*?)^EOF$"
+        },
+        {
+          "from": "testsuite/binary.sh",
+          "to": "setup.in",
+          "regex": "cat << \\\\EOF > inp[^\\n]*\\n((?:[^\\n]+\\n){2})"
+        }
+      ]
+    },
+    {
+      "id": "make-eval",
+      "language": "GNU Make",
+      "domain": "build workflow",
+      "license": "GPL-3.0-or-later",
+      "notice": "COPYING",
+      "repo": "mirror/make",
+      "revision": "c63a5bc6a2881d515bb3020ed477fcba08fb2f3d",
+      "sources": {
+        "COPYING": "e79e9c8a0c85d735ff98185918ec94ed7d175efc377012787aebcf3b80f0d90b",
+        "tests/scripts/functions/eval": "c97f28688aba5a22d83408762d4e67e4a9625a4aefd60154e53d3621b0904200"
+      },
+      "primary": [
+        {
+          "argv": [
+            "make",
+            "--no-print-directory",
+            "-f",
+            "Eval.mk"
+          ]
+        }
+      ],
+      "control": [
+        {
+          "argv": [
+            "make",
+            "--no-print-directory",
+            "-f",
+            "EvalControl.mk"
+          ]
+        }
+      ],
+      "witnesses": [
+        {
+          "equals": "AA\nBA"
+        }
+      ],
+      "control_witnesses": [
+        {
+          "equals": "A = A B = B"
+        }
+      ],
+      "extractions": [
+        {
+          "from": "tests/scripts/functions/eval",
+          "to": "Eval.mk",
+          "regex": "print MAKEFILE <<'EOF';\\n(define Y\\n.*?)^EOF$"
+        },
+        {
+          "from": "tests/scripts/functions/eval",
+          "to": "EvalControl.mk",
+          "regex": "print MAKEFILE <<'EOF';\\n(VARS = A B\\n.*?)^EOF$"
+        }
+      ]
+    },
+    {
+      "id": "cmake-json",
+      "language": "CMake",
+      "domain": "build scripting and structured configuration",
+      "license": "BSD-3-Clause",
+      "notice": "LICENSE.rst",
+      "repo": "Kitware/CMake",
+      "revision": "53ae242d55f89bee1f44ecc6e2fc460ae0f92f20",
+      "sources": {
+        "LICENSE.rst": "1e0d48f16c60f400838a96989684ae12cec35cb96688db11e8cb0204058cf4b8",
+        "Tests/RunCMake/string/JSON.cmake": "9a0f58d8e0090c3a2e2455d67afdf250632c543665d5d049edef6f9447cf3181",
+        "Tests/RunCMake/string/JSONBadJson.cmake": "f005f62c71fb17c2e7977169ef5d4fc31cfed66a5b2161fdfdfdc87ff2b5a6aa",
+        "Tests/RunCMake/string/json/unicode.json": "fd7831c6599bcf86f4ea1993c94e7508d03d6a5ff15b4855a8fc8d7644f64d66"
+      },
+      "primary": [
+        {
+          "argv": [
+            "cmake",
+            "--trace-expand",
+            "--trace-source=/work/Tests/RunCMake/string/JSON.cmake",
+            "-P",
+            "Tests/RunCMake/string/JSON.cmake"
+          ]
+        }
+      ],
+      "control": [
+        {
+          "argv": [
+            "cmake",
+            "-P",
+            "Tests/RunCMake/string/JSONBadJson.cmake"
+          ],
+          "exit": 1
+        }
+      ],
+      "witnesses": [
+        {
+          "stream": "stderr",
+          "contains": [
+            "assert_strequal(bar bar",
+            "member 'notThere' not found",
+            "expected an index less than 4"
+          ]
+        }
+      ],
+      "control_witnesses": [
+        {
+          "stream": "stderr",
+          "contains": [
+            "failed parsing json string"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dts-tree",
+      "language": "Device Tree Source",
+      "domain": "hardware configuration",
+      "license": "GPL-2.0-or-later",
+      "notice": "GPL",
+      "repo": "dgibson/dtc",
+      "revision": "d6c37926ff8e4d15c1aaaf2b6f1147e78cedc7c3",
+      "sources": {
+        "GPL": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+        "tests/test_tree1.dts": "503567eaccd54099679b80ec5877d56ecb6303079487679a2c7769fbc09d58dc"
+      },
+      "primary": [
+        {
+          "argv": [
+            "@nix:*-dtc-1.7.1:dtc",
+            "-I",
+            "dts",
+            "-O",
+            "dtb",
+            "-o",
+            "tree.dtb",
+            "tests/test_tree1.dts"
+          ]
+        },
+        {
+          "argv": [
+            "@nix:*-dtc-1.7.1:fdtget",
+            "-t",
+            "s",
+            "tree.dtb",
+            "/",
+            "prop-str"
+          ]
+        }
+      ],
+      "control": [
+        {
+          "argv": [
+            "@nix:*-dtc-1.7.1:dtc",
+            "-I",
+            "dts",
+            "-O",
+            "dtb",
+            "-o",
+            "tree.dtb",
+            "tests/test_tree1.dts"
+          ]
+        },
+        {
+          "argv": [
+            "@nix:*-dtc-1.7.1:fdtget",
+            "-t",
+            "x",
+            "tree.dtb",
+            "/subnode@2",
+            "prop-int"
+          ]
+        }
+      ],
+      "witnesses": [
+        {
+          "step": 1,
+          "equals": "hello world"
+        }
+      ],
+      "control_witnesses": [
+        {
+          "step": 1,
+          "equals": "75bcd15"
+        }
+      ],
+      "required_files": [
+        "tree.dtb"
+      ]
+    },
+    {
+      "id": "dot-clusters",
+      "language": "Graphviz DOT",
+      "domain": "declarative graph layout",
+      "license": "EPL-1.0",
+      "notice": "epl-v10.txt",
+      "repo": "ellson/graphviz",
+      "revision": "ac239f71ea9f807590505e6862cebe50e992e271",
+      "sources": {
+        "graphs/directed/clust.gv": "a6e135f819873d3e4273715ce94e8f3707f5d467e18f325d622833932a100cae",
+        "graphs/directed/hashtable.gv": "0cb9b2c2bcf9a6a797b970a743964dc9f1219d2af5d680c1c58959f8afd0cc1a",
+        "epl-v10.txt": "77d36f258d2abcc3b2fd03db32ca0abfeb71226e9160873bed066f05906b82dd"
+      },
+      "primary": [
+        {
+          "argv": [
+            "dot",
+            "-Tcanon",
+            "graphs/directed/clust.gv"
+          ]
+        }
+      ],
+      "control": [
+        {
+          "argv": [
+            "dot",
+            "-Tcanon",
+            "graphs/directed/hashtable.gv"
+          ]
+        }
+      ],
+      "witnesses": [
+        {
+          "contains": [
+            "subgraph cluster_0",
+            "hello world",
+            "subgraph cluster_1",
+            "top -> a",
+            "y -> b"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "snobol4-functions",
+      "language": "SNOBOL4",
+      "domain": "string dispatch",
+      "license": "BSD-2-Clause",
+      "notice": "COPYRIGHT",
+      "repo": "philbudne/csnobol4",
+      "revision": "83749b2183dcf7e4c780139ada223fd3edbb6084",
+      "sources": {
+        "COPYRIGHT": "ec0c8103a8d7d66dc9ea246428361c58e019fc5f6a52b16844d2fde370676fcb",
+        "test/100func.sno": "0ca0381d63b916435bc068e456af11fa3aa3d72247fda69afc3944e9d7ccae38",
+        "test/100func.ref": "93d4e5c77838e0aa5cb6647c385c810a7c2782bf769029e6c420052048ab22bb",
+        "test/alis.sno": "7ce68f4f28d146ec26b3329f2014a63f4aabfd9e0c4d771f883d57e03720240a",
+        "test/alis.ref": "524e7825d95c5de44279504ca1a3265222e49c19a2caae8dee91ab376c7edba7"
+      },
+      "primary": [
+        {
+          "argv": [
+            "snobol4",
+            "-b",
+            "test/100func.sno"
+          ]
+        }
+      ],
+      "control": [
+        {
+          "argv": [
+            "snobol4",
+            "-b",
+            "test/alis.sno"
+          ]
+        }
+      ],
+      "witnesses": [
+        {
+          "expected_source": "test/100func.ref"
+        }
+      ],
+      "control_witnesses": [
+        {
+          "expected_source": "test/alis.ref"
+        }
+      ]
+    },
+    {
+      "id": "icon-primes",
+      "language": "Icon",
+      "domain": "goal-directed search",
+      "license": "LicenseRef-Icon-public-domain-notice",
+      "notice": "README",
+      "repo": "gtownsend/icon",
+      "revision": "8434b6e33dc20e0f31406ecf6d56f527e392cec3",
+      "sources": {
+        "README": "12d78c406065b0c57f9722a33dedc79ab3432dab35d5ae805a446204f91b538e",
+        "tests/general/primes.icn": "06f63c5d22ebf06d7292ecc0fde62e6b44181baf2ab5ce7be7f8f3d86b5f81d9",
+        "tests/general/primes.std": "258e13d8a56546833b07f13555665a2b116693fa8c1725336be2d54d39684b3d",
+        "tests/general/arith.icn": "3148bc370b04f4865c957ea36a99726da5be4f38d86cfbafc9838973edac441c",
+        "tests/general/arith.std": "6f22c6af3b5a877e35aeb1e2f25ca356df724558f7f99eebc26ab85c19668a12"
+      },
+      "primary": [
+        {
+          "argv": [
+            "icont",
+            "-s",
+            "-o",
+            "primes.out",
+            "tests/general/primes.icn"
+          ]
+        },
+        {
+          "argv": [
+            "iconx",
+            "primes.out"
+          ]
+        }
+      ],
+      "control": [
+        {
+          "argv": [
+            "icont",
+            "-s",
+            "-o",
+            "arith.out",
+            "tests/general/arith.icn"
+          ]
+        },
+        {
+          "argv": [
+            "iconx",
+            "arith.out"
+          ]
+        }
+      ],
+      "witnesses": [
+        {
+          "step": 1,
+          "expected_source": "tests/general/primes.std"
+        }
+      ],
+      "required_files": [
+        "primes.out"
+      ]
+    },
+    {
+      "id": "roff-make-manual",
+      "language": "roff",
+      "domain": "typesetting",
+      "license": "GPL-3.0-or-later",
+      "notice": "COPYING",
+      "repo": "mirror/make",
+      "revision": "c63a5bc6a2881d515bb3020ed477fcba08fb2f3d",
+      "sources": {
+        "COPYING": "e79e9c8a0c85d735ff98185918ec94ed7d175efc377012787aebcf3b80f0d90b",
+        "doc/make.1": "73542303cf8f3601270ce58e192ad4c3a4ab446fac4adda3a0a4a9c2085aec43"
+      },
+      "primary": [
+        {
+          "argv": [
+            "groff",
+            "-Tascii",
+            "-P-c",
+            "-P-b",
+            "-P-u",
+            "-man",
+            "doc/make.1"
+          ]
+        }
+      ],
+      "control": [
+        {
+          "argv": [
+            "groff",
+            "-Tascii",
+            "-P-c",
+            "-P-b",
+            "-P-u",
+            "doc/make.1"
+          ]
+        }
+      ],
+      "witnesses": [
+        {
+          "regex": "^NAME\\n",
+          "contains": [
+            "GNU Make utility",
+            "SYNOPSIS",
+            "OPTIONS"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "xslt-self-document",
+      "language": "XSLT",
+      "domain": "structured document transformation",
+      "license": "MIT",
+      "notice": "Copyright",
+      "repo": "GNOME/libxslt",
+      "revision": "24ee4028314847b061c2a2a50919b36736828bea",
+      "sources": {
+        "Copyright": "7e48e290b6bfccc2ec1b297023a1d77f2fd87417f71fbb9f50aabef40a851819",
+        "tests/general/array.xsl": "1205e0b9bce35ded0801e19fe365918f0f73d606bf14dbd4538fce273fa05312",
+        "tests/general/array.xml": "229ced1e0a1a38352e4dde659f0a9e066169a3cdc0ea481d5f41bb15ed55275f",
+        "tests/general/array.out": "f6943d725ff0b5f940cfe0071ad6f44046d7c113f346879379d71a77c30c6681",
+        "tests/general/bug-100.xsl": "6a05c2f62c06e4af7b0b5ef159aa4c87c5289e34d4ba2fdbd4d9846121217e29",
+        "tests/general/bug-100.xml": "4a9246c65226a7f023c27ce039a07152b877df3e4055ea0dd1bcf6363fbfcbbb",
+        "tests/general/bug-100.out": "c4d7601a7852a76893ad2da8b383e644f49c847be11749e4dc4ae2a3bf449e96",
+        "tests/general/bug-1-.xsl": "48ef5e33ab36864c5b2cdbb318f35c785dbbf2b8623e6efc02af3766899399c9",
+        "tests/general/bug-1-.xml": "5e7980fd99e6b05a5fd9574106c2799bbb6bb26f3bfb3f85d756526e16a25326",
+        "tests/general/bug-1-.out": "787db541b514ea0cf23448851ef3173d8c714bd58d9ef43e04b218d45fd061d2"
+      },
+      "primary": [
+        {
+          "argv": [
+            "python3",
+            "-c",
+            "from lxml import etree; import sys; p=etree.XMLParser(no_network=True); t=etree.XSLT(etree.parse(sys.argv[1],p)); sys.stdout.buffer.write(bytes(t(etree.parse(sys.argv[2],p))))",
+            "tests/general/array.xsl",
+            "tests/general/array.xml"
+          ]
+        }
+      ],
+      "control": [
+        {
+          "argv": [
+            "python3",
+            "-c",
+            "from lxml import etree; import sys; p=etree.XMLParser(no_network=True); t=etree.XSLT(etree.parse(sys.argv[1],p)); sys.stdout.buffer.write(bytes(t(etree.parse(sys.argv[2],p))))",
+            "tests/general/bug-1-.xsl",
+            "tests/general/bug-1-.xml"
+          ]
+        }
+      ],
+      "witnesses": [
+        {
+          "expected_source": "tests/general/array.out"
+        }
+      ]
+    },
+    {
+      "id": "djot-reader",
+      "language": "Djot",
+      "domain": "document markup",
+      "license": "GPL-2.0-or-later",
+      "notice": "COPYING.md",
+      "repo": "jgm/pandoc",
+      "revision": "4547bb9ffeaeabe6d367721d1bff8f4b87b24300",
+      "sources": {
+        "COPYING.md": "3ebfbf9235b049d384cdba5a66a1a3434bb544391e720b76faa8e1b3ee61a4e5",
+        "test/djot-reader.djot": "b37a0146d2b5f6418c359378f406eb20c82f9f0fea8907b2ae45ab300f9a0768",
+        "test/djot-reader.native": "3e29ee6f4a6c1d2ed721e9caab9f201f446350594842a86c3df70f46631f2836"
+      },
+      "primary": [
+        {
+          "argv": [
+            "pandoc",
+            "-f",
+            "djot",
+            "-t",
+            "native",
+            "test/djot-reader.djot"
+          ]
+        }
+      ],
+      "control": [
+        {
+          "argv": [
+            "pandoc",
+            "-f",
+            "markdown",
+            "-t",
+            "native",
+            "test/djot-reader.djot"
+          ]
+        }
+      ],
+      "witnesses": [
+        {
+          "contains": [
+            "Pandoc-Test-Suite",
+            "section",
+            "Pandoc",
+            "John",
+            "MacFarlane"
+          ],
+          "regex": "Div\\s*\\(\\s*\"Pandoc-Test-Suite\""
+        }
+      ]
+    },
+    {
+      "id": "ninja-slow-workflow",
+      "language": "Ninja",
+      "domain": "build workflow",
+      "license": "Apache-2.0",
+      "notice": "COPYING",
+      "repo": "ninja-build/ninja",
+      "revision": "2d5f93382a99e061313b91a47b9fb14ceeee81be",
+      "sources": {
+        "COPYING": "eb7e9ab9690124c5c9f42bdc81383d886a3dede26345b6ed15bbad7caf81f7ea",
+        "misc/long-slow-build.ninja": "6687e1de9c5819a632ca71eb1755eddf20929a658cb7847ff393865c08da574b",
+        "README.md": "fbd92186f97112c6b3e7f688ec16fb6a5c6d9de4e011f4a1f4f2a08a751336e7"
+      },
+      "primary": [
+        {
+          "argv": [
+            "ninja",
+            "-f",
+            "misc/long-slow-build.ninja",
+            "0"
+          ]
+        }
+      ],
+      "control": [
+        {
+          "argv": [
+            "ninja",
+            "-n",
+            "-f",
+            "misc/long-slow-build.ninja",
+            "0"
+          ]
+        }
+      ],
+      "witnesses": [
+        {
+          "file": ".ninja_log",
+          "regex": "^# ninja log"
+        },
+        {
+          "contains": [
+            "SLEEP 0"
+          ]
+        }
+      ],
+      "control_witnesses": [
+        {
+          "contains": [
+            "SLEEP 0"
+          ]
+        }
+      ],
+      "direct_tools": [
+        "ninja"
+      ],
+      "aliases": {
+        "README.md": [
+          "README"
+        ]
+      },
+      "required_files": [
+        ".ninja_log"
+      ],
+      "ninja_log_ordered_targets": [
+        ".ninja_log"
+      ]
+    },
+    {
+      "id": "dafny-literals",
+      "language": "Dafny",
+      "domain": "formal verification",
+      "license": "MIT",
+      "notice": "LICENSE.txt",
+      "repo": "dafny-lang/dafny",
+      "revision": "0562ec6085872450c7bffda854eb0a95e13187ce",
+      "sources": {
+        "LICENSE.txt": "41074082c804bcef709b8908b1ba0cab48381a2f8d33bf34635744b1fe60e2a5",
+        "Source/IntegrationTests/TestFiles/LitTests/LitTest/dafny0/AllLiteralsAxiom.dfy": "82f88e49c63b28698f518bb575fb4ff4d6089671896d9f8391bcc8797522ef9e",
+        "Source/IntegrationTests/TestFiles/LitTests/LitTest/dafny0/LabeledAsserts.dfy": "8de432bf781f74afcf19234d38f3a55859ab92a6cd0005649f88be49d721d6f8"
+      },
+      "primary": [
+        {
+          "argv": [
+            "dafny",
+            "verify",
+            "--solver-option=O:smt.qi.eager_threshold=30",
+            "Source/IntegrationTests/TestFiles/LitTests/LitTest/dafny0/AllLiteralsAxiom.dfy"
+          ]
+        }
+      ],
+      "control": [
+        {
+          "argv": [
+            "dafny",
+            "verify",
+            "Source/IntegrationTests/TestFiles/LitTests/LitTest/dafny0/LabeledAsserts.dfy"
+          ],
+          "exit": 4
+        }
+      ],
+      "witnesses": [
+        {
+          "regex": "Dafny program verifier finished with [1-9][0-9]* verified, 0 errors"
+        }
+      ],
+      "control_witnesses": [
+        {
+          "contains": [
+            "assertion might not hold"
+          ]
+        }
+      ],
+      "tool_roots": [
+        "~/.local/opt/dafny"
+      ],
+      "seconds": 30,
+      "memory_mb": 16384,
+      "environment": {
+        "DOTNET_EnableDiagnostics": "0",
+        "DOTNET_SYSTEM_GLOBALIZATION_INVARIANT": "1"
+      }
+    },
+    {
+      "id": "nix-sort",
+      "language": "Nix",
+      "domain": "declarative functional configuration",
+      "repo": "NixOS/nix",
+      "revision": "06a0bfb7e76c26dce81083685028a9592a6c1b45",
+      "license": "LGPL-2.1-or-later",
+      "notice": "COPYING",
+      "sources": {
+        "COPYING": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+        "tests/functional/lang/eval-okay-list.nix": "d42564bbac505cfdb2f327be10895eef9ad70537006af78d1debf4ad3e1c48ed",
+        "tests/functional/lang/eval-okay-list.exp": "545a0d4ad8da77f848738a9339e44161ff969d10770c4f458919c06cff37e076",
+        "tests/functional/lang/eval-okay-sort.nix": "111d44323b3a1f29b023a9f8ba3247ad5dbeee763dccebdbd7ceebc2f4fc1424",
+        "tests/functional/lang/eval-okay-sort.exp": "03c44824de10cef08bd4c653dfb2602ca672af1a2f0c9b497ab7a56b6cd157be",
+        "tests/functional/lang/lib.nix": "173cc09c6b81b4bd40ba1eb6b022de7c2ee7c308d73be2625f401fef1e0362aa"
+      },
+      "primary": [
+        {
+          "argv": [
+            "nix",
+            "--extra-experimental-features",
+            "nix-command",
+            "eval",
+            "--store",
+            "dummy://",
+            "--file",
+            "tests/functional/lang/eval-okay-sort.nix"
+          ]
+        }
+      ],
+      "control": [
+        {
+          "argv": [
+            "nix",
+            "--extra-experimental-features",
+            "nix-command",
+            "eval",
+            "--store",
+            "dummy://",
+            "--file",
+            "tests/functional/lang/eval-okay-list.nix"
+          ]
+        }
+      ],
+      "witnesses": [
+        {
+          "expected_source": "tests/functional/lang/eval-okay-sort.exp"
+        }
+      ],
+      "control_witnesses": [
+        {
+          "expected_source": "tests/functional/lang/eval-okay-list.exp"
+        }
+      ]
+    },
+    {
+      "id": "gvpr-node-degrees",
+      "language": "GVPR",
+      "domain": "graph pattern and data flow",
+      "repo": "ellson/graphviz",
+      "revision": "ac239f71ea9f807590505e6862cebe50e992e271",
+      "license": "EPL-1.0",
+      "notice": "epl-v10.txt",
+      "sources": {
+        "epl-v10.txt": "77d36f258d2abcc3b2fd03db32ca0abfeb71226e9160873bed066f05906b82dd",
+        "cmd/gvpr/lib/deghist": "99ba8ef29968e8d7865674e2999df4915ee34e1aabba1512320a76e33f64dad2",
+        "graphs/directed/clust.gv": "a6e135f819873d3e4273715ce94e8f3707f5d467e18f325d622833932a100cae",
+        "graphs/directed/arrows.gv": "11eb5d512e30e51990ae8ed5d2f044358ac3227dd5b3301959fe1ddaa0591b5e"
+      },
+      "primary": [
+        {
+          "argv": [
+            "gvpr",
+            "-f",
+            "cmd/gvpr/lib/deghist",
+            "graphs/directed/clust.gv"
+          ]
+        }
+      ],
+      "control": [
+        {
+          "argv": [
+            "gvpr",
+            "-f",
+            "cmd/gvpr/lib/deghist",
+            "graphs/directed/arrows.gv"
+          ]
+        }
+      ],
+      "witnesses": [
+        {
+          "equals": "max node y (5)\n[1] 2\n[2] 4\n[3] 1\n[5] 1"
+        }
+      ],
+      "control_witnesses": [
+        {
+          "contains": [
+            "max node",
+            "[1]"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dc-arithmetic",
+      "language": "dc",
+      "domain": "arbitrary-precision stack arithmetic",
+      "repo": "gavinhoward/bc",
+      "revision": "c4a2f49e9da86288167eae8df51080a209e0875b",
+      "license": "BSD-2-Clause",
+      "notice": "LICENSE.md",
+      "sources": {
+        "LICENSE.md": "653dba5082cb1e3e8968afe4cef7399ddb8e51cce1566d879a299c8d8ad3e121",
+        "tests/dc/add.txt": "a806fe7159deb172f957786ae055cb9e82be9247a29108572914e74048fc8f26",
+        "tests/dc/add_results.txt": "0f65f72c4c9c622efae2fe35c8ceeedbe0c357600f4fcaf2d985503f8eb1d1ee",
+        "tests/dc/subtract.txt": "d64560ae036405c2d5d4400f746d51b284422629e9056f66990bc808cf1d899c",
+        "tests/dc/subtract_results.txt": "a5e34b4f1cb9f93d37869a102e2ecc9e4ffbc87d83b6380a633733a9a4346676"
+      },
+      "primary": [
+        {
+          "argv": [
+            "dc"
+          ],
+          "stdin": "tests/dc/add.txt"
+        }
+      ],
+      "control": [
+        {
+          "argv": [
+            "dc"
+          ],
+          "stdin": "tests/dc/subtract.txt"
+        }
+      ],
+      "witnesses": [
+        {
+          "expected_source": "tests/dc/add_results.txt",
+          "decimal_linewrap": true
+        },
+        {
+          "stream": "stderr",
+          "regex": "\\A(?:dc: value overflows simple integer; punting\\.\\.\\.\\n)*\\Z"
+        }
+      ],
+      "control_witnesses": [
+        {
+          "expected_source": "tests/dc/subtract_results.txt",
+          "decimal_linewrap": true
+        },
+        {
+          "stream": "stderr",
+          "regex": "\\A(?:dc: value overflows simple integer; punting\\.\\.\\.\\n)*\\Z"
+        }
+      ]
+    }
+  ],
+  "unreachable": {
+    "PARI/GP": "Installed gp command is an unrelated Python CLI; no PARI executable found in PATH or Nix store.",
+    "MiniZinc": "No native minizinc executable found.",
+    "Answer Set Programming (clingo)": "No clingo executable found.",
+    "GNU Octave": "No octave interpreter found.",
+    "Julia": "No julia interpreter found.",
+    "Typst": "No usable typst binary found.",
+    "TeX / LaTeX": "TeX-related Nix derivations and resources found; no executable compiler available.",
+    "VHDL": "No GHDL executable found.",
+    "Jsonnet": "No jsonnet executable found.",
+    "Dafny": "The installed runtime answers --version in its own namespace, but the normal bounded runner has a file/address-space limit that prevents execution. The attempted native case retains its actual failure receipt."
+  },
+  "known_overlapping_guests": [
+    "GNU Make",
+    "Graphviz DOT"
+  ]
+}
