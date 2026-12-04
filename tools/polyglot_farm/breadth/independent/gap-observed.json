@@ -1,0 +1,45 @@
+{
+  "exports": {
+    "native": "9e19552edf8141af67556c8827610b76243551e22983ecc21ff0e5a218b689b1",
+    "train": "8530e636f3407e00720cdf583421072d76e34c8b9c6a8de1185cffc3b103f2c7"
+  },
+  "native_verified": 11,
+  "omissions": {},
+  "registry": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+  "rows_per_language": {
+    "GAP": 9
+  },
+  "runtimes": {
+    "gap": {
+      "controls": 2,
+      "notice_sha256": "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6",
+      "omissions": 1,
+      "pin": {
+        "language": "GAP",
+        "license": "GPL-2.0-or-later",
+        "notice": "LICENSE",
+        "repo": "gap-system/gap",
+        "revision": "b390c3bf785efb8674db9c5c87aa816fc95595ac",
+        "sha256": "b0ec76a0fbee63170f344bb6b6276b0d20cdb96a1766eb4d63f0b90a6c7e2e84"
+      },
+      "rows": 9,
+      "runtime": {
+        "path": "/home/werg/lm.exe/runs/independent-native-runtimes/toolchains/gap/root/usr/lib/x86_64-linux-gnu/gap/gap",
+        "sha256": "e2db39e279eec08eb0cf891019871a6062873e2a752042d4ce8d0cce66f61655"
+      },
+      "toolchain_deb_sha256": {
+        "gap-core_4.15.1-1_amd64.deb": "6d2502df3b0c0f65d7cb404999d32ea6afdf6bf43d7d5dba6b49664998bf05da",
+        "gap-gapdoc_1.6.7-1build1_all.deb": "c1f05719f40cb8407c92865955d9674b3af62543a3cb3caab55757a201576096",
+        "gap-libs_4.15.1-1_all.deb": "bd824dd94cadb76d8f43dc9e1a743743a0c2db719f7db9dbf8c5a87823683e80",
+        "libgap10_4.15.1-1_amd64.deb": "d65a97873ad34bccf2a955b60c7d75019908be571a33d030ccdac296a15ec682"
+      },
+      "verified": 11,
+      "world_changes": 0
+    }
+  },
+  "trainer": {
+    "datums": 9,
+    "max_context_tokens": 2585,
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+  }
+}

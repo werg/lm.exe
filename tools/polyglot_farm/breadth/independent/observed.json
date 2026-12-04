@@ -1,7 +1,7 @@
 {
   "exports": {
     "native": "fef322187d3cabdb70bd389a49125f1141ad4f2c7aff347dd041f99bd2c76479",
-    "train": "67f94e0d32f8ce74a0a496ca61a0bd3886afe1ceffde85dc9ff70a4a66349231"
+    "train": "fe1116275b48230e9125683ab7100b4664ed16ba952cc2a56164fecf7306b838"
   },
   "native_verified": 201,
   "omissions": {},
@@ -37,12 +37,13 @@
       "notice_sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
       "omissions": 1,
       "pin": {
-        "homepage": "https://pari.math.u-bordeaux.fr/",
+        "homepage": "https://pari.math.u-bordeaux.fr/git/pari.git",
         "language": "PARI/GP",
         "license": "GPL-2.0-or-later",
         "notice": "COPYING",
+        "release": "2.17.3",
         "repo": "pari/pari",
-        "revision": "2.17.3",
+        "revision": "708fa90a7dff1a5a7b8bbd3c74b008014fae85d4",
         "sha256": "8d9c4fcd584c468d27e0f23c36836587284452094c4b1c404c20c4b810462dcb",
         "url": "https://pari.math.u-bordeaux.fr/pub/pari/unix/pari-2.17.3.tar.gz"
       },

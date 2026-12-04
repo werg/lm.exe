@@ -29,3 +29,18 @@ arguments. Each project publishes its own shard as soon as its sweep ends.
 `runs/independent-native-runtimes/train.jsonl` is the combined train-only
 export. Native errors and omissions remain in the native receipts.
 [Integration metadata](source-manifest.json)
+
+## GAP transcript tranche
+
+GAP verified eleven complete interactive transcripts from its upstream test
+suite, including two with authored errors. The nine training rows expose
+only the session commands. GAP's native `Test` verifies every authored
+observation, then the collector reads the actual transcript text and
+records the final working tree. Fixtures involving cyclotomic polynomials,
+groups, rings and list operations make the outputs distinguishable.
+[GAP receipt](gap-observed.json)
+
+Use the source manifest's GAP entry for the separate shard. The receipt pins
+the four prebuilt Ubuntu GAP packages. Extract their contents into a single
+directory and supply it with `--gap-root`; `--cache` can reuse the archive
+cache while the new `--out` keeps the initial tranche intact.

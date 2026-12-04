@@ -1,4 +1,51 @@
 {
+  "gap": {
+    "inventory_entry": {
+      "evidence": "native_reference",
+      "id": "independent-native-gap-transcripts",
+      "operator": "semantic_apply",
+      "path": "independent-native-runtimes-gap/report.json",
+      "row_sha256": {
+        "independent-native-runtimes-gap/train.jsonl": [
+          "exports",
+          "train"
+        ]
+      },
+      "rows": [
+        "independent-native-runtimes-gap/train.jsonl"
+      ],
+      "select": [
+        "exports",
+        "native_verified",
+        "rows_per_language",
+        "runtimes",
+        "trainer"
+      ],
+      "supporting_notices": [
+        {
+          "license": "GPL-2.0-or-later",
+          "path": "LICENSE",
+          "repo": "gap-system/gap",
+          "revision": "b390c3bf785efb8674db9c5c87aa816fc95595ac",
+          "runs_copy": "independent-native-runtimes-gap/notices/gap",
+          "sha256": "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6"
+        }
+      ]
+    },
+    "source": {
+      "balance_by": [
+        "family",
+        "complexity"
+      ],
+      "inventory": "independent-native-gap-transcripts",
+      "path": "independent-native-runtimes-gap/train.jsonl",
+      "pool": "single_turn_sources"
+    },
+    "train_counts": {
+      "GAP": 9
+    },
+    "train_sha256": "8530e636f3407e00720cdf583421072d76e34c8b9c6a8de1185cffc3b103f2c7"
+  },
   "inventory_entry": {
     "evidence": "native_reference",
     "id": "independent-native-runtime-tranche1",
@@ -32,8 +79,8 @@
       {
         "license": "GPL-2.0-or-later",
         "path": "COPYING",
-        "repo": "https://pari.math.u-bordeaux.fr/",
-        "revision": "2.17.3",
+        "repo": "https://pari.math.u-bordeaux.fr/git/pari.git",
+        "revision": "708fa90a7dff1a5a7b8bbd3c74b008014fae85d4",
         "runs_copy": "independent-native-runtimes/notices/pari",
         "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643"
       },
@@ -63,5 +110,5 @@
     "PARI/GP": 3,
     "Teal": 2
   },
-  "train_sha256": "67f94e0d32f8ce74a0a496ca61a0bd3886afe1ceffde85dc9ff70a4a66349231"
+  "train_sha256": "fe1116275b48230e9125683ab7100b4664ed16ba952cc2a56164fecf7306b838"
 }

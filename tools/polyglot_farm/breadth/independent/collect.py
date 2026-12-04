@@ -166,12 +166,14 @@ def gap_cases(root):
         text = path.read_text()
         if not re.search(r"(?m)^gap> ", text) or SKIP.search(text):
             continue
-        # The GAP Test command checks the complete authored interactive
-        # transcript, including the output of non-printing expressions.
+        # These two upstream harness commands only mark suite boundaries
+        # and emit timing. All authored guest statements remain exact.
+        text = re.sub(r"(?m)^gap> (?:START|STOP)_TEST\(.*?\);\s*$", "", text)
         prompts = re.findall(r"(?m)^(?:gap> |> ).*$", text)
-        if not prompts or len(prompts) > 25 or not re.search(r"(?m)^gap>.*\n[^>g#\n]", text):
+        if not prompts or len(prompts) > 30 or not re.search(r"(?m)^gap>.*\n[^>g#\n]", text):
             continue
-        yield Case("gap", path.relative_to(root).as_posix(), 1, text, "true\n")
+        yield Case("gap", path.relative_to(root).as_posix(), 1, text, None,
+                   directives="authored-errors" if re.search(r"(?m)^Error,", text) else "")
 
 
 COLLECTORS = {"elvish": elvish_cases, "teal": teal_cases, "pari": pari_cases,
@@ -184,7 +186,9 @@ TOOLS = {
 }
 
 
-def tool_for(key, root, cache):
+def tool_for(key, root, cache, gap_root):
+    if key == "gap" and gap_root:
+        return (gap_root / "usr/lib/x86_64-linux-gnu/gap/gap").resolve(strict=True)
     if key == "teal":
         return Path(shutil.which("lua") or "/usr/bin/lua").resolve(strict=True)
     if key == "elvish":
@@ -230,12 +234,23 @@ def execute(case, root, tool, process_limit):
                 argv = [binary, "-q", "--test"]
                 stdin = case.program.encode()
             case "scala":
-                argv = [binary, "run", "--server=false", "--offline", "--workspace", "/tmp/scala", guest]
+                argv = [binary, "--power", "run", "--server=false", "--offline", "--workspace", "/tmp/scala", guest]
             case "swift":
                 argv = [binary, "-module-cache-path", "/tmp/swift-cache", guest]
             case "gap":
                 argv = [binary, "-q", "-b", "-A"]
-                stdin = f'Print(Test("{guest}"), "\\n"); QUIT_GAP(0);\n'.encode()
+                if not tool.is_relative_to(Path("/nix/store")):
+                    package_root = tool.parents[4]
+                    mounts += ["--ro-bind", str(package_root / "usr"), "/gap"]
+                    env["LD_LIBRARY_PATH"] = "/gap/lib/x86_64-linux-gnu"
+                    argv += ["-l", "/gap/share/gap"]
+                # Native Test compares every authored result before the
+                # observer exposes the actual, recorded transcript output.
+                stdin = (
+                    f'if Test("{guest}", rec(showProgress:=false, ignoreSTOP_TEST:=false)) then '
+                    'for value in TEST.lastTestDataRec.cmp do Print(value); od; '
+                    'else QUIT_GAP(4); fi; QUIT_GAP(0);\n'
+                ).encode()
         command = 'umask 022; exec "$@"'
         if key == "pari":
             command += " 2>&1"
@@ -254,9 +269,6 @@ def normalize(case, obs, stderr):
         if suffix:
             observed = prior
         return {**obs, "stdout": observed}
-    if case.key == "gap":
-        if obs["stdout"] != "true\n":
-            raise ValueError("GAP Test did not verify the authored transcript")
     return obs
 
 
@@ -273,7 +285,9 @@ def qualify(case, root, tool, checkpoints, fingerprint, limit):
         value, again = normalize(case, obs, stderr), normalize(case, second, next_stderr)
         if value != again or (case.key != "pari" and stderr != next_stderr):
             raise ValueError("fresh-world repeat differed")
-        if value["status"] != case.status or value["stdout"] != case.stdout:
+        if (value["status"] != case.status or
+                (case.stdout is not None and value["stdout"] != case.stdout) or
+                (case.key == "gap" and not value["stdout"])):
             raise ValueError(f"authored observation differs from native {value['status']} {value['stdout'][:160]!r} {stderr[:180]}")
         plain_error = re.sub(r"\x1b\[[0-9;]*m", "", stderr)
         if (case.stderr and case.stderr not in plain_error) or (not case.stderr and stderr):
@@ -294,8 +308,11 @@ def train_row(entry):
               "exact stdout and final world. The world maps relative paths to final file or directory "
               "objects, including kind and integer mode and file contents as text or hex. "
               "Include diagnostic only for an expected native failure. The initial working tree is empty.")
+    guest = case["program"]
     if entry["key"] == "gap":
-        prompt += " The source is a GAP Test transcript. stdout is the Boolean result of validating that transcript."
+        prompt += " The GAP session displays each unsuppressed result. Concatenate its output across commands."
+        guest = "\n".join(line for line in guest.splitlines()
+                          if line.startswith(("gap> ", "> ", "#@local "))) + "\n"
     if entry["key"] == "pari":
         prompt += " Use GP test output mode, excluding the timing footer."
     answer = wire(observation)
@@ -307,7 +324,7 @@ def train_row(entry):
         "oss_license": pin["license"], "source_path": case["path"], "source_line": case["line"],
         "source_sha256": entry["program_sha256"],
         "verifier": {"kind": "neural_interpreter_apply", "expected_json": answer},
-        "messages": [{"role": "user", "content": prompt + "\n\n" + case["program"]},
+        "messages": [{"role": "user", "content": prompt + "\n\n" + guest},
                      {"role": "assistant", "content": answer, "train": True}],
     }
     require_train_language(result)
@@ -317,13 +334,15 @@ def train_row(entry):
 def main():
     parser = ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=ROOT / "runs/independent-native-runtimes")
+    parser.add_argument("--cache", type=Path)
+    parser.add_argument("--gap-root", type=Path)
     parser.add_argument("--only", choices=PINS, nargs="+")
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--limit", type=int, default=150)
     args = parser.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
-    cache = args.out / "cache"
-    cache.mkdir(exist_ok=True)
+    cache = (args.cache or args.out / "cache").resolve()
+    cache.mkdir(exist_ok=True, parents=True)
     notices = args.out / "notices"
     notices.mkdir(exist_ok=True)
     registry = json.loads((ROOT / "tools/polyglot_farm/inventory.json").read_bytes())
@@ -334,7 +353,7 @@ def main():
             pin = PINS[key]
             notice = (root / pin["notice"]).read_bytes()
             (notices / key).write_bytes(notice)
-            tool = tool_for(key, root, cache)
+            tool = tool_for(key, root, cache, args.gap_root)
             rt = {"path": str(tool), "sha256": digest(tool.read_bytes())}
             fingerprint = digest(wire([rt, pin, digest(Path(__file__).read_bytes()),
                                        digest((HERE / "teal.lua").read_bytes()),
