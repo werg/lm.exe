@@ -1,0 +1,12 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "initial_checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/weights/stage17b-rl-final-000010",
+  "training_checkpoint": "tinker://91b889e9-502e-5835-b9f6-f458add649e0:train:0/weights/stage17-final-000004",
+  "sampler_checkpoint": "tinker://91b889e9-502e-5835-b9f6-f458add649e0:train:0/sampler_weights/stage17-final-000004",
+  "total_steps": 4,
+  "sft_pool_size": 11,
+  "num_train_size": 0,
+  "num_eval_size": 0,
+  "elapsed_seconds": 5536.89,
+  "eval_num_summary": {}
+}

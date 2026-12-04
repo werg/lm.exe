@@ -1,0 +1,48 @@
+{
+  "checkpoint": "tinker://91b889e9-502e-5835-b9f6-f458add649e0:train:0/sampler_weights/stage17-final-000004",
+  "usage": {
+    "prompt_tokens": 54221,
+    "completion_tokens": 46792,
+    "failed_attempts": 0
+  },
+  "scores": {
+    "find-up:lower:find-up/index.js": {
+      "passed": false,
+      "error": "invalid_json"
+    },
+    "find-up:apply": {
+      "passed": false,
+      "error": "invalid_json"
+    },
+    "mkdirp:lower:mkdirp/lib/use-native.js": {
+      "passed": false,
+      "error": "invalid_json"
+    },
+    "mkdirp:apply:current": {
+      "passed": false,
+      "error": "invalid_json"
+    },
+    "mkdirp:apply:specialized": {
+      "passed": false,
+      "error": "invalid_json"
+    },
+    "mkdirp:specialize:legacy": {
+      "passed": true,
+      "verified": 2,
+      "results": [
+        {
+          "case": "legacy-dispatch",
+          "reached": true,
+          "passed": true
+        },
+        {
+          "case": "dispatch-under-legacy-version",
+          "reached": true,
+          "passed": true
+        }
+      ],
+      "bytesBefore": 3645,
+      "bytesAfter": 891
+    }
+  }
+}

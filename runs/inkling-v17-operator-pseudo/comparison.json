@@ -1,0 +1,223 @@
+{
+  "config": {
+    "operator": "pseudo",
+    "data": "runs/lm-pseudo",
+    "output": "runs/inkling-v17-operator-pseudo",
+    "steps": 4,
+    "learning_rate": 1.5e-05,
+    "max_context": 24576,
+    "completion_cap": 8192
+  },
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "baseline_sampler": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+  "initial_training_checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/weights/stage17b-rl-final-000010",
+  "rendered_rows": {
+    "is-odd:lower:is-odd/index.js": 1869,
+    "is-odd:lower:is-number/index.js": 1721,
+    "is-odd:apply": 4137,
+    "jsonfile:lower:jsonfile/index.js": 10346,
+    "jsonfile:lower:universalify/index.js": 3414,
+    "jsonfile:apply": 14155,
+    "strip-json-comments:lower:strip-json-comments/index.js": 7240,
+    "strip-json-comments:apply": 7192,
+    "is-plain-object:lower:is-plain-object/index.js": 2438,
+    "is-plain-object:lower:isobject/index.js": 1089,
+    "is-plain-object:apply": 3036
+  },
+  "train_sha256": "85a3e550e9a64189c8d1f154f4b4075f2c7f809d1ffb127b51f815fd14bdadce",
+  "scope": "specialist-only",
+  "sealed_prompt_sha256": {
+    "find-up:lower:find-up/index.js": "cc41153296681490acbbf2ce6b8a05fc6d6ee15ea53d5679c3aea4c146761e86",
+    "find-up:apply": "457b85ce03635070d00de1439c8dec7ba957eaec282fb0a90f5f8cffe042e1a3",
+    "mkdirp:lower:mkdirp/lib/use-native.js": "9816f8c86654de42c2f6ee4e625dd317614ab1b858745ffb2639c1a704210146",
+    "mkdirp:apply:current": "0f31ccb72ec4483eaa732194b2672674d66aaba2deedaedd79c4489185c32762",
+    "mkdirp:apply:specialized": "67bb3745b4a82a6fdf0eb8e557870b7ae409eacd711fb53802444412b22e89d8",
+    "mkdirp:specialize:legacy": "405f684680228770f18dd4e8620c77462ec51c22f145ed55f8bba96eac4b3dce"
+  },
+  "before": {
+    "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+    "usage": {
+      "prompt_tokens": 54221,
+      "completion_tokens": 46168,
+      "failed_attempts": 0
+    },
+    "scores": {
+      "find-up:lower:find-up/index.js": {
+        "passed": false,
+        "error": "invalid_json"
+      },
+      "find-up:apply": {
+        "passed": false,
+        "error": "invalid_json"
+      },
+      "mkdirp:lower:mkdirp/lib/use-native.js": {
+        "passed": false,
+        "verified": 0,
+        "results": [
+          {
+            "case": "native-and-repeat",
+            "reached": null,
+            "passed": false,
+            "error": "Isolated pseudo execution failed: Warning: disabling flag --expose_wasm due to conflicting flags\nfile:///app/tools/lm_pseudo/core.mjs:301\n    default: throw new Error(`unknown expression ${node.op}`);\n                   ^\n\nError: unknown expression undefined\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:301:20)\n    at member (file:///app/tools/lm_pseudo/core.mjs:191:15)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at member (file:///app/tools/lm_pseudo/core.mjs:190:18)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:257:20)\n    at execute (file:///app/tools/lm_pseudo/core.mjs:331:29)\n    at executeBlock (file:///app/tools/lm_pseudo/core.mjs:317:20)\n    at requireModule (file:///app/tools/lm_pseudo/core.mjs:396:7)\n    at require (file:///app/tools/lm_pseudo/core.mjs:392:60)\n\nNode.js v22.22.1"
+          },
+          {
+            "case": "manual-and-normalize",
+            "reached": null,
+            "passed": false,
+            "error": "Isolated pseudo execution failed: Warning: disabling flag --expose_wasm due to conflicting flags\nfile:///app/tools/lm_pseudo/core.mjs:301\n    default: throw new Error(`unknown expression ${node.op}`);\n                   ^\n\nError: unknown expression undefined\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:301:20)\n    at member (file:///app/tools/lm_pseudo/core.mjs:191:15)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at member (file:///app/tools/lm_pseudo/core.mjs:190:18)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:257:20)\n    at execute (file:///app/tools/lm_pseudo/core.mjs:331:29)\n    at executeBlock (file:///app/tools/lm_pseudo/core.mjs:317:20)\n    at requireModule (file:///app/tools/lm_pseudo/core.mjs:396:7)\n    at require (file:///app/tools/lm_pseudo/core.mjs:392:60)\n\nNode.js v22.22.1"
+          },
+          {
+            "case": "legacy-dispatch",
+            "reached": null,
+            "passed": false,
+            "error": "Isolated pseudo execution failed: Warning: disabling flag --expose_wasm due to conflicting flags\nfile:///app/tools/lm_pseudo/core.mjs:301\n    default: throw new Error(`unknown expression ${node.op}`);\n                   ^\n\nError: unknown expression undefined\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:301:20)\n    at member (file:///app/tools/lm_pseudo/core.mjs:191:15)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at member (file:///app/tools/lm_pseudo/core.mjs:190:18)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:257:20)\n    at execute (file:///app/tools/lm_pseudo/core.mjs:331:29)\n    at executeBlock (file:///app/tools/lm_pseudo/core.mjs:317:20)\n    at requireModule (file:///app/tools/lm_pseudo/core.mjs:396:7)\n    at require (file:///app/tools/lm_pseudo/core.mjs:392:60)\n\nNode.js v22.22.1"
+          },
+          {
+            "case": "ordinary-file-blocks",
+            "reached": null,
+            "passed": false,
+            "error": "Isolated pseudo execution failed: Warning: disabling flag --expose_wasm due to conflicting flags\nfile:///app/tools/lm_pseudo/core.mjs:301\n    default: throw new Error(`unknown expression ${node.op}`);\n                   ^\n\nError: unknown expression undefined\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:301:20)\n    at member (file:///app/tools/lm_pseudo/core.mjs:191:15)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at member (file:///app/tools/lm_pseudo/core.mjs:190:18)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:257:20)\n    at execute (file:///app/tools/lm_pseudo/core.mjs:331:29)\n    at executeBlock (file:///app/tools/lm_pseudo/core.mjs:317:20)\n    at requireModule (file:///app/tools/lm_pseudo/core.mjs:396:7)\n    at require (file:///app/tools/lm_pseudo/core.mjs:392:60)\n\nNode.js v22.22.1"
+          },
+          {
+            "case": "invalid-options-and-path",
+            "reached": null,
+            "passed": false,
+            "error": "Isolated pseudo execution failed: Warning: disabling flag --expose_wasm due to conflicting flags\nfile:///app/tools/lm_pseudo/core.mjs:301\n    default: throw new Error(`unknown expression ${node.op}`);\n                   ^\n\nError: unknown expression undefined\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:301:20)\n    at member (file:///app/tools/lm_pseudo/core.mjs:191:15)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at member (file:///app/tools/lm_pseudo/core.mjs:190:18)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:257:20)\n    at execute (file:///app/tools/lm_pseudo/core.mjs:331:29)\n    at executeBlock (file:///app/tools/lm_pseudo/core.mjs:317:20)\n    at requireModule (file:///app/tools/lm_pseudo/core.mjs:396:7)\n    at require (file:///app/tools/lm_pseudo/core.mjs:392:60)\n\nNode.js v22.22.1"
+          },
+          {
+            "case": "win-path-validation",
+            "reached": null,
+            "passed": false,
+            "error": "Isolated pseudo execution failed: Warning: disabling flag --expose_wasm due to conflicting flags\nfile:///app/tools/lm_pseudo/core.mjs:301\n    default: throw new Error(`unknown expression ${node.op}`);\n                   ^\n\nError: unknown expression undefined\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:301:20)\n    at member (file:///app/tools/lm_pseudo/core.mjs:191:15)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at member (file:///app/tools/lm_pseudo/core.mjs:190:18)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:257:20)\n    at execute (file:///app/tools/lm_pseudo/core.mjs:331:29)\n    at executeBlock (file:///app/tools/lm_pseudo/core.mjs:317:20)\n    at requireModule (file:///app/tools/lm_pseudo/core.mjs:396:7)\n    at require (file:///app/tools/lm_pseudo/core.mjs:392:60)\n\nNode.js v22.22.1"
+          },
+          {
+            "case": "dispatch-with-native-functions",
+            "reached": null,
+            "passed": false,
+            "error": "Isolated pseudo execution failed: Warning: disabling flag --expose_wasm due to conflicting flags\nfile:///app/tools/lm_pseudo/core.mjs:301\n    default: throw new Error(`unknown expression ${node.op}`);\n                   ^\n\nError: unknown expression undefined\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:301:20)\n    at member (file:///app/tools/lm_pseudo/core.mjs:191:15)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at member (file:///app/tools/lm_pseudo/core.mjs:190:18)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:257:20)\n    at execute (file:///app/tools/lm_pseudo/core.mjs:331:29)\n    at executeBlock (file:///app/tools/lm_pseudo/core.mjs:317:20)\n    at requireModule (file:///app/tools/lm_pseudo/core.mjs:396:7)\n    at instantiate (file:///app/tools/lm_pseudo/core.mjs:403:20)\n\nNode.js v22.22.1"
+          },
+          {
+            "case": "dispatch-under-legacy-version",
+            "reached": null,
+            "passed": false,
+            "error": "Isolated pseudo execution failed: Warning: disabling flag --expose_wasm due to conflicting flags\nfile:///app/tools/lm_pseudo/core.mjs:301\n    default: throw new Error(`unknown expression ${node.op}`);\n                   ^\n\nError: unknown expression undefined\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:301:20)\n    at member (file:///app/tools/lm_pseudo/core.mjs:191:15)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at member (file:///app/tools/lm_pseudo/core.mjs:190:18)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:257:20)\n    at execute (file:///app/tools/lm_pseudo/core.mjs:331:29)\n    at executeBlock (file:///app/tools/lm_pseudo/core.mjs:317:20)\n    at requireModule (file:///app/tools/lm_pseudo/core.mjs:396:7)\n    at instantiate (file:///app/tools/lm_pseudo/core.mjs:403:20)\n\nNode.js v22.22.1"
+          },
+          {
+            "case": "async-manual-and-native",
+            "reached": null,
+            "passed": false,
+            "error": "Isolated pseudo execution failed: Warning: disabling flag --expose_wasm due to conflicting flags\nfile:///app/tools/lm_pseudo/core.mjs:301\n    default: throw new Error(`unknown expression ${node.op}`);\n                   ^\n\nError: unknown expression undefined\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:301:20)\n    at member (file:///app/tools/lm_pseudo/core.mjs:191:15)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at member (file:///app/tools/lm_pseudo/core.mjs:190:18)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:257:20)\n    at execute (file:///app/tools/lm_pseudo/core.mjs:331:29)\n    at executeBlock (file:///app/tools/lm_pseudo/core.mjs:317:20)\n    at requireModule (file:///app/tools/lm_pseudo/core.mjs:396:7)\n    at require (file:///app/tools/lm_pseudo/core.mjs:392:60)\n\nNode.js v22.22.1"
+          }
+        ]
+      },
+      "mkdirp:apply:current": {
+        "passed": false,
+        "error": "invalid_json"
+      },
+      "mkdirp:apply:specialized": {
+        "passed": false,
+        "error": "invalid_json"
+      },
+      "mkdirp:specialize:legacy": {
+        "passed": false,
+        "error": "invalid_json"
+      }
+    }
+  },
+  "after": {
+    "checkpoint": "tinker://91b889e9-502e-5835-b9f6-f458add649e0:train:0/sampler_weights/stage17-final-000004",
+    "usage": {
+      "prompt_tokens": 54221,
+      "completion_tokens": 46792,
+      "failed_attempts": 0
+    },
+    "scores": {
+      "find-up:lower:find-up/index.js": {
+        "passed": false,
+        "error": "invalid_json"
+      },
+      "find-up:apply": {
+        "passed": false,
+        "error": "invalid_json"
+      },
+      "mkdirp:lower:mkdirp/lib/use-native.js": {
+        "passed": false,
+        "error": "invalid_json"
+      },
+      "mkdirp:apply:current": {
+        "passed": false,
+        "error": "invalid_json"
+      },
+      "mkdirp:apply:specialized": {
+        "passed": false,
+        "error": "invalid_json"
+      },
+      "mkdirp:specialize:legacy": {
+        "passed": true,
+        "verified": 2,
+        "results": [
+          {
+            "case": "legacy-dispatch",
+            "reached": true,
+            "passed": true
+          },
+          {
+            "case": "dispatch-under-legacy-version",
+            "reached": true,
+            "passed": true
+          }
+        ],
+        "bytesBefore": 3645,
+        "bytesAfter": 891
+      }
+    }
+  },
+  "training": {
+    "steps": 4,
+    "rendered_tokens": 226548,
+    "metrics": [
+      {
+        "step": 1,
+        "sft_loss": 207.78116,
+        "sft_datums": 11,
+        "sft_skipped": 0,
+        "sft_sources": {
+          "verified-train": 11
+        },
+        "elapsed_s": 17.67
+      },
+      {
+        "step": 2,
+        "sft_loss": 198.0425,
+        "sft_datums": 11,
+        "sft_skipped": 0,
+        "sft_sources": {
+          "verified-train": 11
+        },
+        "elapsed_s": 14.6
+      },
+      {
+        "step": 3,
+        "sft_loss": 190.93518,
+        "sft_datums": 11,
+        "sft_skipped": 0,
+        "sft_sources": {
+          "verified-train": 11
+        },
+        "elapsed_s": 13.8
+      },
+      {
+        "step": 4,
+        "sft_loss": 188.69882,
+        "sft_datums": 11,
+        "sft_skipped": 0,
+        "sft_sources": {
+          "verified-train": 11
+        },
+        "elapsed_s": 18.9
+      }
+    ],
+    "checkpoint": "tinker://91b889e9-502e-5835-b9f6-f458add649e0:train:0/weights/stage17-final-000004"
+  },
+  "cost_basis": "Token counts from successful requests. USD billing is unavailable in this report."
+}

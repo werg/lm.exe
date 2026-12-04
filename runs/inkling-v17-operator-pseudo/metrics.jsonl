@@ -1,0 +1,4 @@
+{"step": 1, "sft_loss": 207.78116, "sft_datums": 11, "sft_skipped": 0, "sft_sources": {"verified-train": 11}, "elapsed_s": 17.67}
+{"step": 2, "sft_loss": 198.0425, "sft_datums": 11, "sft_skipped": 0, "sft_sources": {"verified-train": 11}, "elapsed_s": 14.6}
+{"step": 3, "sft_loss": 190.93518, "sft_datums": 11, "sft_skipped": 0, "sft_sources": {"verified-train": 11}, "elapsed_s": 13.8}
+{"step": 4, "sft_loss": 188.69882, "sft_datums": 11, "sft_skipped": 0, "sft_sources": {"verified-train": 11}, "elapsed_s": 18.9}

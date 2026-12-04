@@ -1,11 +1,13 @@
 {
-  "observed_at": "2026-12-04T11:05:44.970770+00:00",
+  "observed_at": "2026-12-04T11:40:47.167509+00:00",
   "training_run_id": "91b889e9-502e-5835-b9f6-f458add649e0:train:0",
-  "state": "service_paused_before_model_creation",
-  "service_reason": "concurrent training clients rate limit hit",
-  "last_remote_request": "2026-12-04T10:03:23.299151+00:00",
-  "completed_local_steps": 0,
-  "training_checkpoint": null,
-  "sampler_checkpoint": null,
-  "corrupted": false
+  "state": "completed_with_matched_blind_grading",
+  "previous_service_pause_reason": "concurrent training clients rate limit hit",
+  "completed_local_steps": 4,
+  "training_checkpoint": "tinker://91b889e9-502e-5835-b9f6-f458add649e0:train:0/weights/stage17-final-000004",
+  "sampler_checkpoint": "tinker://91b889e9-502e-5835-b9f6-f458add649e0:train:0/sampler_weights/stage17-final-000004",
+  "blind_passed": {
+    "before": 0,
+    "after": 1
+  }
 }

@@ -48,3 +48,11 @@ The full JSON trees total 86,552 bytes versus 15,595 bytes of source across thes
 The frozen Tier3C control passed 0 of 6 jobs. Four completions hit the cap and emitted no valid answer. Of the two translation replies that completed, one emitted invalid JSON and one produced an IR the executor rejected. The [matched protocol](../../runs/inkling-v17-operator-pseudo/protocol.json) and [baseline grades](../../runs/inkling-v17-operator-pseudo/before/report.json) preserve the exact evaluation boundary.
 
 Tinker has registered the specialist run and is pausing model creation because the concurrent training-client limit is in effect. The latest recorded check found no learner steps and no saved training or sampler checkpoint. The baseline protocol and input data remain available while the original client waits. [Queue observation](../../runs/inkling-v17-operator-pseudo/queue-observation.json)
+
+## Stage17 specialist pilot
+
+On the frozen corpus, the four-step pilot trained on all 11 verified public rows per step. The training loss fell from 207.78116 to 188.69882. On the same six sealed prompts, the gated checkpoint passed 0 of 6 jobs and the specialist passed 1 of 6. The specialist's legacy mkdirp artifact passed both native continuation checks and reduced 3,645 bytes of IR to 891. TranslatePseudo stayed at 0 of 2. ApplyPseudo, including specialized reuse, stayed at 0 of 3.
+
+Each evaluation used 54,221 prompt tokens. Gated completion used 46,168 tokens and specialist completion used 46,792. The dated report contains the exact checkpoint IDs, input digests, training metrics and independent grading failures. The separate dotenv cohort did not enter this pilot.
+
+[Matched evaluation](../../runs/inkling-v17-operator-pseudo/comparison.json) · [Final checkpoints](../../runs/inkling-v17-operator-pseudo/summary.json)
