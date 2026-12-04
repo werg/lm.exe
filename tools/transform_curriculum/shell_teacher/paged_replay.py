@@ -4,6 +4,7 @@ import gzip
 from hashlib import sha256
 import json
 from pathlib import Path
+import tempfile
 from types import SimpleNamespace
 
 from evidence import pack, restore_members
@@ -11,6 +12,7 @@ from project import PAGED_WINDOW_LIMIT, grade, record_page
 from record import ROOT, initialize, repo_snapshot, save
 
 HERE = Path(__file__).resolve().parent
+RELEASE = ROOT / "runs/shell-paged-native-release"
 
 
 def replay(rows, session):
@@ -66,9 +68,39 @@ def replay(rows, session):
     return {**result, "history_sha256": archive_digest, "window_bytes": sizes, "remote_samples": 0}
 
 
+def publish_replay(session):
+    observed = json.loads((HERE / "paged-observed.json").read_bytes())
+    train = (session / "train.jsonl").read_bytes()
+    digest = sha256(train).hexdigest()
+    if digest != observed["exports"]["train"]:
+        raise ValueError("the replay train shard differs from the verified receipt")
+    RELEASE.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=RELEASE, delete=False) as output:
+        output.write(train)
+    Path(output.name).replace(RELEASE / "train.jsonl")
+    report = {**observed, "training": {"verified_views": observed["views"]},
+              "teacher_origin": {"task": observed["task"], "history_sha256": observed["history_sha256"]}}
+    save(RELEASE / "report.json", report)
+    prefix = RELEASE.relative_to(ROOT / "runs").as_posix()
+    path = prefix + "/train.jsonl"
+    inventory = "native-paged-shell-ruby-csv"
+    save(RELEASE / "registry.json", {
+        "inventory_entry": {"id": inventory, "operator": "transpile", "evidence": "native_reference",
+                            "path": prefix + "/report.json", "rows": [path],
+                            "select": ["training", "exports", "artifact", "teacher_origin"],
+                            "row_sha256": {path: ["exports", "train"]}},
+        "sources": [{"path": path, "inventory": inventory, "pool": "likelihood_rl_sources",
+                     "privileged_trace": True}],
+    })
+    return report
+
+
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--rows", type=Path, default=ROOT / "runs/bulk-ports/curriculum/train.jsonl")
-    cli.add_argument("--out", type=Path, required=True)
+    mode = cli.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--out", type=Path, help="qualify an archived replay in a fresh directory")
+    mode.add_argument("--publish-replay", type=Path, help="publish the exact train shard from a verified replay directory")
     args = cli.parse_args()
-    print(json.dumps(replay(args.rows, args.out), indent=2, sort_keys=True))
+    result = publish_replay(args.publish_replay) if args.publish_replay else replay(args.rows, args.out)
+    print(json.dumps(result, indent=2, sort_keys=True))

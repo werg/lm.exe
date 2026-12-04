@@ -34,8 +34,13 @@ identity, public and concealed verification, and the window handoff.
 [Replay receipt](paged-observed.json)
 
 ```bash
-.venv-tinker/bin/python tools/transform_curriculum/shell_teacher/paged_replay.py --out "$(mktemp -d)"
+paged_replay_dir=$(mktemp -d)
+.venv-tinker/bin/python tools/transform_curriculum/shell_teacher/paged_replay.py --out "$paged_replay_dir"
+.venv-tinker/bin/python tools/transform_curriculum/shell_teacher/paged_replay.py --publish-replay "$paged_replay_dir"
 ```
+
+Publication checks the shard against the verified receipt and writes the train
+rows, report, and registry under `runs/shell-paged-native-release`.
 
 The initializer opens the ordinary shell recorder with its mounted public
 fixtures. Its status file lists the session and optional standalone sampling
