@@ -186,3 +186,34 @@ trimming. The base and Tier 3C executors truncated on both original prompt
 arms. After explicitly separating mounted package files from the observed
 filesystem, the Tier 3C replay still truncated on both arms. These
 measurements provide no advancement evidence.
+
+## Alternating Stage17 round
+
+`alternating_round.py` starts with digest-pinned encoder and executor configs
+and a digest-pinned train task manifest. `--execute` runs the encoder phase,
+samples the declared full-package tasks from its new sampler, and asks the
+native handoff to qualify each result. The executor trains both SFT and OPSD
+on the admitted model artifacts. A successful round writes the previous,
+current, and anchor sampler IDs in `crossplay-checkpoints.json`.
+
+Reinvoke the same command with the same output directory to resume. The
+trainer continues from its committed recovery state and completed phases reuse
+their checkpoint receipts. Failed producer attempts keep their logs and captured
+responses. Use `--retry-failed` to append a fresh attempt. The executor waits
+until the specified minimum number of distinct artifacts qualifies.
+
+Run this offline rehearsal after restoring the digest-pinned inputs listed in
+the [round spec](captures/alternating-rehearsal/round.json).
+
+```bash
+.venv-tinker/bin/python tools/operational_semantics/downstream_rl/alternating_round.py \
+  --spec tools/operational_semantics/downstream_rl/captures/alternating-rehearsal/round.json \
+  --out runs/alternating-round-rehearsal --rehearse
+```
+
+The recorded rehearsal used the completed Tier 3C checkpoint to bind both
+phase configs. The stored base-model producer capture passed one public case
+and one concealed case against native execution. The production trainer
+dry-ran both phases and checked both objective paths. A repeat invocation
+returned identical results. Both current sampler IDs are null and no weights
+were updated. [Rehearsal receipt](alternating-round-observed.json).

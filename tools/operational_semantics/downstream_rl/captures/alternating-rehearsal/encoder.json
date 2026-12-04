@@ -1,0 +1,52 @@
+{
+  "bridge_tasks_per_step": 0,
+  "checkpoint_every": 1,
+  "effort": 0.4,
+  "group_size": 4,
+  "initial_checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/weights/stage17b-rl-final-000010",
+  "likelihood_rl_max_thought_tokens": 2048,
+  "likelihood_rl_max_turns_per_row": 1,
+  "likelihood_rl_sources": [
+    {
+      "dedup_fields": [
+        "native_corpus_id",
+        "artifact_sha256"
+      ],
+      "dedup_group": "shared_vocabulary_encoder_opsd",
+      "name": "shared_vocabulary_encoder",
+      "path": "runs/shared-vocabulary/encoder.jsonl",
+      "required": true,
+      "sha256": "4e7ff39e640babe4e22f42029bc30a7f304577339c983ab549f0e148b81b8151"
+    }
+  ],
+  "likelihood_rl_tasks_per_step": 2,
+  "max_ctx": 65536,
+  "max_tokens": 6144,
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "num_every_n_steps": 0,
+  "opsd_coef": 0.25,
+  "reference_checkpoint": "base",
+  "reference_kl_coef": 0.05,
+  "replay_batch_size": 2,
+  "replay_every_n_steps": 1,
+  "replay_sources": [
+    {
+      "dedup_fields": [
+        "artifact_sha256"
+      ],
+      "dedup_group": "shared_vocabulary_encoder_replay",
+      "name": "shared_vocabulary_encoder",
+      "path": "runs/shared-vocabulary/encoder.jsonl",
+      "required": true,
+      "sha256": "4e7ff39e640babe4e22f42029bc30a7f304577339c983ab549f0e148b81b8151"
+    }
+  ],
+  "require_specialist_teachers": true,
+  "rl_steps": 2,
+  "single_tasks_per_step": 0,
+  "specialist_teacher_checkpoints": {
+    "source:shared_vocabulary_encoder": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010"
+  },
+  "target_anchor_weight": 0.25,
+  "vloop_tasks_per_step": 0
+}

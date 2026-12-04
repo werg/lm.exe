@@ -1,0 +1,55 @@
+{
+  "encoder": {
+    "anchor_sampler": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "config": {
+      "path": "tools/operational_semantics/downstream_rl/captures/alternating-rehearsal/encoder.json",
+      "sha256": "3d59b181604adbed893e25aa10a82053e1df5a961efe6d0d4962c9f8ab731f1c"
+    },
+    "previous_sampler": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010"
+  },
+  "executor": {
+    "anchor_sampler": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "config": {
+      "path": "tools/operational_semantics/downstream_rl/captures/alternating-rehearsal/executor.json",
+      "sha256": "cbd9e09ddf0efaab4321efde7c61e3b687e07d20da60dded1fc430714b9198bc"
+    },
+    "previous_sampler": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010"
+  },
+  "holdout": {
+    "path": "runs/shared-vocabulary-holdout/cases.private.jsonl",
+    "sha256": "125cb34fdb0cd5efc59ff8af7bd6db05050ffc84aa17754feb2148b0be191d4b"
+  },
+  "min_artifacts": 1,
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "producers": [
+    {
+      "capture": {
+        "request": {
+          "path": "tools/operational_semantics/downstream_rl/captures/is-plain-object-guards/request.json",
+          "sha256": "077161458ec2e0c70b6b1e431287f1511bf04e8ddbce645c365ea29dc12f1a90"
+        },
+        "sample": {
+          "path": "tools/operational_semantics/downstream_rl/captures/is-plain-object-guards/sample.private.json",
+          "sha256": "db180aeef1beb1f86f199c62930a54773b37700a752901c92799723baf590906"
+        }
+      },
+      "form": "commonjs-guards",
+      "id": "package-to-ir-is-plain-object",
+      "max_output": 1150
+    }
+  ],
+  "rehearsal_checkpoint": {
+    "state": {
+      "path": "runs/inkling-v17-tier3c-polish-bridge-antiloop-num/state.json",
+      "sha256": "9395e19614eed798f21d7807fb270e1ec94c7a6480efc04dedef814a2d30d2cc"
+    },
+    "summary": {
+      "path": "runs/inkling-v17-tier3c-polish-bridge-antiloop-num/summary.json",
+      "sha256": "4fda6429e2a18951a9ba4f69a8754e74bfe6bfdfc630b5ec42115033e34debd5"
+    }
+  },
+  "tasks": {
+    "path": "runs/universal-ir-package-routes-v2/train.jsonl",
+    "sha256": "534396ab22d9723de43afcd445d293a0809f9ab3d9e7b551a028c6702dd4ae1d"
+  }
+}

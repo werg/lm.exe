@@ -1,0 +1,89 @@
+{
+  "round_plan": {
+    "spec_sha256": "a68a8e803aef5351fe931d46e1e66390fae2c6c1edf69818a7a4790933794afb",
+    "mode": "rehearsal",
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "prior_stage17": {
+      "training_checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/weights/stage17b-rl-final-000010",
+      "sampler_checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+      "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "steps": 10,
+      "summary_sha256": "4fda6429e2a18951a9ba4f69a8754e74bfe6bfdfc630b5ec42115033e34debd5",
+      "state_sha256": "9395e19614eed798f21d7807fb270e1ec94c7a6480efc04dedef814a2d30d2cc"
+    },
+    "trainer_sha256": "be5cf9cafc67ae2c2880901db2affa8446b292e37b73309b0024834c816538ae",
+    "handoff_sha256": "75abfbb6d050464fd8f4535311ab50a22e45b6825bd5706b91069a3cdcc916d6"
+  },
+  "encoder_preflight": {
+    "config_sha256": "62ae20207863109ccf02dadb1141ef7fe6df1baffc92cfa7effd2b1d4678b622",
+    "mode": "dry_run",
+    "bridge_pool": 0,
+    "single_pool": 0,
+    "vloop_pool": 0,
+    "likelihood_rl_pool": 47,
+    "replay_pool": 47,
+    "num_train": 0,
+    "num_eval": 0,
+    "checked_bridge": 0,
+    "checked_single": 0,
+    "checked_vloop": 0,
+    "checked_likelihood": 4,
+    "checked_replay": 2,
+    "shared_candidate_ids": true,
+    "candidate_pool_size": 17
+  },
+  "executor_preflight": {
+    "config_sha256": "3190722a518dd9a46feda18876cb064d39be6fb310ae8ce3badce57a0e03a4c8",
+    "mode": "dry_run",
+    "bridge_pool": 0,
+    "single_pool": 0,
+    "vloop_pool": 0,
+    "likelihood_rl_pool": 1,
+    "replay_pool": 1,
+    "num_train": 0,
+    "num_eval": 0,
+    "checked_bridge": 0,
+    "checked_single": 0,
+    "checked_vloop": 0,
+    "checked_likelihood": 1,
+    "checked_replay": 1,
+    "shared_candidate_ids": true,
+    "candidate_pool_size": 17
+  },
+  "verified_producer": {
+    "producer": {
+      "scope": "full_package_sample",
+      "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "form": "commonjs-guards",
+      "reference_ir_equal": false,
+      "request_sha256": "c998a8d2f614bc3b95e332d04d98c77487c7403cdf10405bdfaeaa7d1c462cde",
+      "response_sha256": "13dae6ad90b76e446bc6b1aec060c98da83f680d390e34d8dcff8e8eb47acb67"
+    },
+    "artifact_sha256": "978278fb3d7f6bc38a81fb66190016b5af67fc4a2aaea4dd41025c03c8337644",
+    "public_rows_per_role": 1,
+    "concealed_cases_verified": 1,
+    "native_repeat_and_vm_verified": true
+  },
+  "executor_rows_sha256": "88231fe25bca93f11626f6278b3de638cbf25109ad583b83d846b8d589b4ac33",
+  "result": {
+    "mode": "rehearsal",
+    "weights_updated": false,
+    "encoders": {
+      "previous": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+      "current": null,
+      "anchor": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free"
+    },
+    "executors": {
+      "previous": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+      "current": null,
+      "anchor": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free"
+    },
+    "executor_binding_sha256": "7e0d0aed4740743604363314c0f2fdf51370819d9aabc24d6177112bdeb75519",
+    "producer_checkpoints": [
+      "base:thinkingmachines/Inkling-2-Mini:peft:65536:free"
+    ],
+    "held_crossplay": "no_new_checkpoints"
+  },
+  "resume_output_equal": true
+}
