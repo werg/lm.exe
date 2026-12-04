@@ -33,3 +33,22 @@ The installed Dafny program answered its version probe in isolation but failed i
 The runner fetches immutable, hash-checked upstream files and preserves individual results. It reuses matching successful case records after checking the registry, runner and executable identities. The complete invocation reports a nonzero exit for the failed Dafny probe and still saves the verified observations from every other case. Native executables come from the system or the installed Nix toolchains. The XSLT case uses the system Python libxslt binding, and the runner uses the repository's training Python environment.
 
 [Case registry](cases.json), [observed receipts](observed-2026-12-04.json), [upstream notices](notices/)
+
+## Project-disjoint semantic supervision
+
+The declarative corpus attempted 79 real upstream programs and retained 55 rows. Twenty are train conversations and 35 are answer-free dev prompts. Native verification rejected 23 programs, and one additional verified program duplicated an existing visible prompt.
+
+| Guest | Train | Dev | Distinct native outcomes | Upstream split |
+| --- | ---: | ---: | ---: | --- |
+| SMT-LIB 2 | 6 | 13 | 4 decision streams | cvc5 / Z3 regression suites |
+| Nix | 7 | 16 | 19 JSON values | Nix language examples / Nixpkgs library tests |
+| bc | 7 | 6 | 13 decimal streams | Gavin Howard bc / BusyBox |
+
+SMT decision streams agree between two installed Z3 versions and the original source's expected results. The prompt removes answer comments and status metadata, and the stripped program still yields the same stream. The Nix cases compare actual values against upstream expected expressions or library test fields. The bc cases use GNU bc with its math library and preserve decimal output as text. Both train and dev are program-level semantic tasks. The 20 train rows render successfully with the Stage17 text prompt renderer, with a maximum length of 5,004 tokens.
+
+```bash
+.venv-tinker/bin/python tools/polyglot_farm/expansion/diversify.py
+.venv-tinker/bin/python tools/polyglot_farm/expansion/diversify.py --grade candidate.json
+```
+
+[Training rows](declarative-corpus/train.jsonl), [dev prompts](declarative-corpus/dev.jsonl), [verification receipt](declarative-corpus/verification.json)

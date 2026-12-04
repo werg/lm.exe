@@ -1,0 +1,594 @@
+[
+  {
+    "repo": "cvc5/cvc5",
+    "revision": "6107a711af2c1537e05c36cead9f677f07c9291c",
+    "notice": "COPYING",
+    "mode": "smt",
+    "language": "SMT-LIB 2",
+    "split": "train",
+    "license": "BSD-3-Clause",
+    "cases": [
+      {
+        "id": "cvc5-arr1",
+        "source": "test/regress/cli/regress0/arr1.smt2"
+      },
+      {
+        "id": "cvc5-array-const-real-parse",
+        "source": "test/regress/cli/regress0/array-const-real-parse.smt2"
+      },
+      {
+        "id": "cvc5-arrayinuf_declare",
+        "source": "test/regress/cli/regress0/arrayinuf_declare.smt2"
+      },
+      {
+        "id": "cvc5-boolean-prec.cvc",
+        "source": "test/regress/cli/regress0/boolean-prec.cvc.smt2"
+      },
+      {
+        "id": "cvc5-boolean-terms-kernel1",
+        "source": "test/regress/cli/regress0/boolean-terms-kernel1.smt2"
+      },
+      {
+        "id": "cvc5-bt-test-00",
+        "source": "test/regress/cli/regress0/bt-test-00.smt2"
+      },
+      {
+        "id": "cvc5-bt-test-01",
+        "source": "test/regress/cli/regress0/bt-test-01.smt2"
+      },
+      {
+        "id": "cvc5-bv2nat-logic",
+        "source": "test/regress/cli/regress0/bv2nat-logic.smt2"
+      },
+      {
+        "id": "cvc5-chained-equality",
+        "source": "test/regress/cli/regress0/chained-equality.smt2"
+      },
+      {
+        "id": "cvc5-declare-fun-is-match",
+        "source": "test/regress/cli/regress0/declare-fun-is-match.smt2"
+      },
+      {
+        "id": "cvc5-define-fun-rec-shadow",
+        "source": "test/regress/cli/regress0/define-fun-rec-shadow.smt2"
+      },
+      {
+        "id": "cvc5-eqrange0",
+        "source": "test/regress/cli/regress0/eqrange0.smt2"
+      },
+      {
+        "id": "cvc5-eqrange1",
+        "source": "test/regress/cli/regress0/eqrange1.smt2"
+      },
+      {
+        "id": "cvc5-eqrange2",
+        "source": "test/regress/cli/regress0/eqrange2.smt2"
+      },
+      {
+        "id": "cvc5-eqrange3",
+        "source": "test/regress/cli/regress0/eqrange3.smt2"
+      },
+      {
+        "id": "cvc5-ite",
+        "source": "test/regress/cli/regress0/ite.smt2"
+      },
+      {
+        "id": "cvc5-ite2",
+        "source": "test/regress/cli/regress0/ite2.smt2"
+      },
+      {
+        "id": "cvc5-boolean-terms.cvc",
+        "source": "test/regress/cli/regress0/boolean-terms.cvc.smt2"
+      }
+    ],
+    "sha256": {
+      "COPYING": "a15e12253cf8544ac67f84e2d6732f0a4fe21fdd8217db80ce05ff6125d0d5bf",
+      "test/regress/cli/regress0/arr1.smt2": "82907732f75ff0f697a70be21e309e142c813a284db7cfd9f905a48423536c98",
+      "test/regress/cli/regress0/array-const-real-parse.smt2": "c81bf7a840a9d08ac98bae4eac9120ac1bb6990dab45f48f843563fb52d126cf",
+      "test/regress/cli/regress0/arrayinuf_declare.smt2": "3f97e8e8b4f190a9feaa6ce10cb2e7f79b39a1e67bf384920ae4f59e8f5a8402",
+      "test/regress/cli/regress0/boolean-prec.cvc.smt2": "7ef4d11ee23e912c07c88c09b71f7281b3a56324bc6220ddb55a6431f33ad5fd",
+      "test/regress/cli/regress0/boolean-terms-kernel1.smt2": "9d5bb90e7f0a4a07eb97144e44413672b9d77d6b30fc416e2b9a9b6dcaee697c",
+      "test/regress/cli/regress0/boolean-terms.cvc.smt2": "ed308e591f4926901444e42c858f30ec4d7967a5ad245a8712cba24363e6ebe6",
+      "test/regress/cli/regress0/bt-test-00.smt2": "09e8ad83158b754a50eed46933a590fa4f77e1f35b4697b953733d5c95745790",
+      "test/regress/cli/regress0/bt-test-01.smt2": "c95a4fc4712145460e73d5cc31c0daab9fea906020cdca0ca4b8c18054786635",
+      "test/regress/cli/regress0/bv2nat-logic.smt2": "cd679f5e98de61df13e420190d13534a2e87ae592881595d1a76d3f80a1e42ff",
+      "test/regress/cli/regress0/chained-equality.smt2": "fbafc4fc6619f0fcac5ad11875e8f875d4c9d42d828aec6b56be230fc64af134",
+      "test/regress/cli/regress0/declare-fun-is-match.smt2": "a3b744a122e68339535e82c515abd7b04b511359bd65978e111402a064eb0a16",
+      "test/regress/cli/regress0/define-fun-rec-shadow.smt2": "40db2c466e6536a63a783b5c47dc777e462ced04ed8faaf5887f38fa5666c439",
+      "test/regress/cli/regress0/eqrange0.smt2": "d2a894b5de92b62874982df42da97457a4db3addbf627a50d2c7f172a980a42a",
+      "test/regress/cli/regress0/eqrange1.smt2": "7076cda2a469e489b39a96f692eda7f57732b601ea806042caa1550b1495adaa",
+      "test/regress/cli/regress0/eqrange2.smt2": "937301cb66e8c272aae91d7dae214f51b97a2f024d51454572e82ac814f45f83",
+      "test/regress/cli/regress0/eqrange3.smt2": "c2b87fbda1d895dba4bd8619e82e4f0245339724a7d88384e4cf5c86a57e48a8",
+      "test/regress/cli/regress0/ite.smt2": "44da276a692facc6480b145cc39006a7e840da2dc2d8e3fe3b87814dcd21b49f",
+      "test/regress/cli/regress0/ite2.smt2": "9dee4d036077a9fc7fffa26f48dd5aa7d10e121e7c5d23d139c69fc3a5b0f31c"
+    }
+  },
+  {
+    "repo": "Z3Prover/z3test",
+    "revision": "12085cc668c90bb169e2d8b163546c5737e6de9f",
+    "notice": "LICENSE.txt",
+    "mode": "smt",
+    "language": "SMT-LIB 2",
+    "split": "dev",
+    "license": "MIT",
+    "cases": [
+      {
+        "id": "z3test-arith_bug",
+        "source": "regressions/smt2/arith_bug.smt2",
+        "expected": "regressions/smt2/arith_bug.expected.out"
+      },
+      {
+        "id": "z3test-arith_bug2",
+        "source": "regressions/smt2/arith_bug2.smt2",
+        "expected": "regressions/smt2/arith_bug2.expected.out"
+      },
+      {
+        "id": "z3test-arith_bug3",
+        "source": "regressions/smt2/arith_bug3.smt2",
+        "expected": "regressions/smt2/arith_bug3.expected.out"
+      },
+      {
+        "id": "z3test-array",
+        "source": "regressions/smt2/array.smt2",
+        "expected": "regressions/smt2/array.expected.out"
+      },
+      {
+        "id": "z3test-bv0",
+        "source": "regressions/smt2/bv0.smt2",
+        "expected": "regressions/smt2/bv0.expected.out"
+      },
+      {
+        "id": "z3test-bvcore",
+        "source": "regressions/smt2/bvcore.smt2",
+        "expected": "regressions/smt2/bvcore.expected.out"
+      },
+      {
+        "id": "z3test-bvsmod",
+        "source": "regressions/smt2/bvsmod.smt2",
+        "expected": "regressions/smt2/bvsmod.expected.out"
+      },
+      {
+        "id": "z3test-const_array_bug",
+        "source": "regressions/smt2/const_array_bug.smt2",
+        "expected": "regressions/smt2/const_array_bug.expected.out"
+      },
+      {
+        "id": "z3test-const_array_store_chain_unsat",
+        "source": "regressions/smt2/const_array_store_chain_unsat.smt2",
+        "expected": "regressions/smt2/const_array_store_chain_unsat.expected.out"
+      },
+      {
+        "id": "z3test-dt2bv",
+        "source": "regressions/smt2/dt2bv.smt2",
+        "expected": "regressions/smt2/dt2bv.expected.out"
+      },
+      {
+        "id": "z3test-fp-array-1",
+        "source": "regressions/smt2/fp-array-1.smt2",
+        "expected": "regressions/smt2/fp-array-1.expected.out"
+      },
+      {
+        "id": "z3test-fp-array-2",
+        "source": "regressions/smt2/fp-array-2.smt2",
+        "expected": "regressions/smt2/fp-array-2.expected.out"
+      },
+      {
+        "id": "z3test-fp-array-3",
+        "source": "regressions/smt2/fp-array-3.smt2",
+        "expected": "regressions/smt2/fp-array-3.expected.out"
+      },
+      {
+        "id": "z3test-fp-array-4",
+        "source": "regressions/smt2/fp-array-4.smt2",
+        "expected": "regressions/smt2/fp-array-4.expected.out"
+      },
+      {
+        "id": "z3test-fp-array-5",
+        "source": "regressions/smt2/fp-array-5.smt2",
+        "expected": "regressions/smt2/fp-array-5.expected.out"
+      },
+      {
+        "id": "z3test-fp-array-6",
+        "source": "regressions/smt2/fp-array-6.smt2",
+        "expected": "regressions/smt2/fp-array-6.expected.out"
+      },
+      {
+        "id": "z3test-fp-array-7",
+        "source": "regressions/smt2/fp-array-7.smt2",
+        "expected": "regressions/smt2/fp-array-7.expected.out"
+      },
+      {
+        "id": "z3test-0xff",
+        "source": "regressions/smt2/0xff.smt2",
+        "expected": "regressions/smt2/0xff.expected.out"
+      },
+      {
+        "id": "z3test-10220",
+        "source": "regressions/smt2/10220.smt2",
+        "expected": "regressions/smt2/10220.expected.out"
+      }
+    ],
+    "sha256": {
+      "LICENSE.txt": "ad74b81098dc99217dcad0b5cffe2b625d03b4576bb8d0a9d890c731a81ac878",
+      "regressions/smt2/0xff.expected.out": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+      "regressions/smt2/0xff.smt2": "57c835a28060b02786c739a1db07e296a4ce9b5347689f1b85886dbbed9b8bd4",
+      "regressions/smt2/10220.expected.out": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18",
+      "regressions/smt2/10220.smt2": "0cf52f78ee7566fa20a3f5fc8cc605f0719b34a8b7ba6ae8e26b7ba6b58bd7f8",
+      "regressions/smt2/arith_bug.expected.out": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+      "regressions/smt2/arith_bug.smt2": "4a29be858d6c7b5bc0afb7e9f95f06fd2913e0fec535efbfb6a0e7567cea6d8e",
+      "regressions/smt2/arith_bug2.expected.out": "d2f733b85518b2ef01097ad8856647c19731ca558ee45faebb65260de667c989",
+      "regressions/smt2/arith_bug2.smt2": "9ed97056cc8311ce501943002a51b7961d8e0ccdfee785e01802b59307a28620",
+      "regressions/smt2/arith_bug3.expected.out": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+      "regressions/smt2/arith_bug3.smt2": "cb33840e6b75535a25928b9bcb7b6975ad5fb9ed31d2402384035fc4380bd4e6",
+      "regressions/smt2/array.expected.out": "dfc412249d438939e273731dc49d62923a6efc9d86994395ee045b8820ff60ca",
+      "regressions/smt2/array.smt2": "f4bde1b17e24ee749062d7bc6a11acacf72d293793a95b06ea05391cfce060cf",
+      "regressions/smt2/bv0.expected.out": "646ef21c945063abc24b81361c57a69df50e3ac7dd16098149f3a46c7fd0b7b5",
+      "regressions/smt2/bv0.smt2": "d58272342cdd7b2a030fb733e67b98ce262a00189d8eeee85bdefb81411fd40e",
+      "regressions/smt2/bvcore.expected.out": "9279d6048af6083be947e92bf29ef692d0719db180878fc21e9dca3b72b33f3f",
+      "regressions/smt2/bvcore.smt2": "981389a0dde36e02c208f3dfc2a64c218fffbcf6b5586296806c38de3866a0bb",
+      "regressions/smt2/bvsmod.expected.out": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18",
+      "regressions/smt2/bvsmod.smt2": "2388930b09781f5030d9df7ea9a5fc5829bd9c369b8e13e442846b3cc4b7d95c",
+      "regressions/smt2/const_array_bug.expected.out": "f1ea8b8845835d22be29cb2b6348021c94a3155d8198743102aeb9b5314e100d",
+      "regressions/smt2/const_array_bug.smt2": "35f358e14e9e26832be45e560263f11afeafd3c71ed3918c56c4c10458cd7cd2",
+      "regressions/smt2/const_array_store_chain_unsat.expected.out": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18",
+      "regressions/smt2/const_array_store_chain_unsat.smt2": "53923b76bc70ff408a425bc88a4d199844578cadc993c9068a7a5d92392aeeb4",
+      "regressions/smt2/dt2bv.expected.out": "4da77ff529ec2686ea8a11ef7669852157c5b7738c50a6161725453c867e71d6",
+      "regressions/smt2/dt2bv.smt2": "9908100f67ba3fbb9f41fb3000fc0dbf491d104be0cbebe62c81be548a09c9a6",
+      "regressions/smt2/fp-array-1.expected.out": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+      "regressions/smt2/fp-array-1.smt2": "30899af5973ba262ad620d6834dbb81f67d9792005dc11b954cf156319c576a1",
+      "regressions/smt2/fp-array-2.expected.out": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+      "regressions/smt2/fp-array-2.smt2": "56407c31b1fc4bfcd08b4889e1c071427232cb280effd60234561ecb8ae2ec2c",
+      "regressions/smt2/fp-array-3.expected.out": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+      "regressions/smt2/fp-array-3.smt2": "d00a2238c04d6788401a69371bd6794c3c0e5fe6adc17e5b5de23a16c2c2dc2d",
+      "regressions/smt2/fp-array-4.expected.out": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+      "regressions/smt2/fp-array-4.smt2": "45ea171ebe9d8e64ad814e4513c2443d145a61708274e05ef9b241b2663f4be5",
+      "regressions/smt2/fp-array-5.expected.out": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+      "regressions/smt2/fp-array-5.smt2": "3daeee5eba04b9270ece87241266e22f921f02499a66edc5be190756238fa3d0",
+      "regressions/smt2/fp-array-6.expected.out": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+      "regressions/smt2/fp-array-6.smt2": "667422dc7a1b3d55019a7a4980dca0e8c8e79d1e167c3d60ecd6eb0da1d731af",
+      "regressions/smt2/fp-array-7.expected.out": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+      "regressions/smt2/fp-array-7.smt2": "da126641fed9714ed8194f6696a6b324c0318e85a231df7551c94db4a7e24ce3"
+    }
+  },
+  {
+    "repo": "gavinhoward/bc",
+    "revision": "c4a2f49e9da86288167eae8df51080a209e0875b",
+    "notice": "LICENSE.md",
+    "mode": "bc",
+    "language": "bc",
+    "split": "train",
+    "license": "BSD-2-Clause",
+    "cases": [
+      {
+        "id": "bc-arrays",
+        "source": "tests/bc/arrays.txt",
+        "expected": "tests/bc/arrays_results.txt"
+      },
+      {
+        "id": "bc-assignments",
+        "source": "tests/bc/assignments.txt",
+        "expected": "tests/bc/assignments_results.txt"
+      },
+      {
+        "id": "bc-multiply",
+        "source": "tests/bc/multiply.txt",
+        "expected": "tests/bc/multiply_results.txt"
+      },
+      {
+        "id": "bc-power",
+        "source": "tests/bc/power.txt",
+        "expected": "tests/bc/power_results.txt"
+      },
+      {
+        "id": "bc-sqrt",
+        "source": "tests/bc/sqrt.txt",
+        "expected": "tests/bc/sqrt_results.txt"
+      },
+      {
+        "id": "bc-add",
+        "source": "tests/bc/add.txt",
+        "expected": "tests/bc/add_results.txt"
+      },
+      {
+        "id": "bc-exponent",
+        "source": "tests/bc/exponent.txt",
+        "expected": "tests/bc/exponent_results.txt"
+      },
+      {
+        "id": "bc-vars",
+        "source": "tests/bc/vars.txt",
+        "expected": "tests/bc/vars_results.txt"
+      },
+      {
+        "id": "bc-scale",
+        "source": "tests/bc/scale.txt",
+        "expected": "tests/bc/scale_results.txt"
+      },
+      {
+        "id": "bc-globals",
+        "source": "tests/bc/globals.txt",
+        "expected": "tests/bc/globals_results.txt"
+      }
+    ],
+    "sha256": {
+      "LICENSE.md": "653dba5082cb1e3e8968afe4cef7399ddb8e51cce1566d879a299c8d8ad3e121",
+      "tests/bc/add.txt": "e70008828b855674fa23a23c96031b2fcaffa72d3f86cdc40c0dba05407b8d8a",
+      "tests/bc/add_results.txt": "abf540e3a1731722ad4b98615b1b153692441ba19008f105f70413210e8e384b",
+      "tests/bc/arrays.txt": "e864acddd8d60abe20bf06861d5f906cb664367a61f43242c764503aadceaa4f",
+      "tests/bc/arrays_results.txt": "b37b33a02fce3c752b526f3309b853a5c3e7827e0930202624d8e4ac2dcc1c9a",
+      "tests/bc/assignments.txt": "e1fe076b190ae649298e138f07ac41399d789b2676dc4bf71ee4504d3e132fce",
+      "tests/bc/assignments_results.txt": "6d49a47c05f95724799ba697715f9fad2532ce3684179c062c1d20fec410bd30",
+      "tests/bc/exponent.txt": "1688c7fca9a2581493d2b0681d89bf7ff23f499e52c432ae208d7e762abf09c2",
+      "tests/bc/exponent_results.txt": "650c799aa82acf1eaebc43994fa0c99b54b9a1b42580ea0d30a09efacc43b629",
+      "tests/bc/globals.txt": "7b6b14b2aa1fa8942cd8b1afa17fcd7edac3e1864d8107b7a3c90d98f94219c2",
+      "tests/bc/globals_results.txt": "f1252434e4d1d3962bbe82c566c38f142e2683cba60d513c9135350c7cb099ad",
+      "tests/bc/multiply.txt": "a1ba574f4ffd565fb78d98946f8d90fabe5426f6908ce0cb6200635dc91aee6c",
+      "tests/bc/multiply_results.txt": "3ed05b60499a0e906c0ee3647f04affdecdc80c1f52cb27743c92f101361a4db",
+      "tests/bc/power.txt": "802618009b309eb35e266e1bf99a18d06efef17f8deff239afe363be1fd0639e",
+      "tests/bc/power_results.txt": "a791ab325be3a1f4113d676f3f90c3318f3aa11706f04cc29e05e329cf52c5e6",
+      "tests/bc/scale.txt": "11e4b9246949bfb4162cd6b7351087c85cbb50c3963355adb86c115eb2de5286",
+      "tests/bc/scale_results.txt": "7c5a5fba5fb3be891c01a62c0f17b76f0065c9310163e0e8635b926531402842",
+      "tests/bc/sqrt.txt": "ec78a8d90ea441e5fa59fb326ff65407aadbb4d677db98cf6f76baa1e2b011c5",
+      "tests/bc/sqrt_results.txt": "5a1fd2d6b2460ff052c4b90df995ed6799e0578bfe72b77f16629e21e87b30a9",
+      "tests/bc/vars.txt": "4627807381aa3b1b5578b9f0e2e05ab4bed435d8506b565ad4e2aa293ead3aec",
+      "tests/bc/vars_results.txt": "468de55ddf94fa5f2367100440263ec64b73c88c9c5807d9873671d3597b2703"
+    }
+  },
+  {
+    "repo": "mirror/busybox",
+    "revision": "371fe9f71d445d18be28c82a2a6d82115c8af19d",
+    "notice": "LICENSE",
+    "mode": "bc",
+    "language": "bc",
+    "split": "dev",
+    "license": "GPL-2.0-only",
+    "cases": [
+      {
+        "id": "busybox-bc-arrays",
+        "source": "testsuite/bc_arrays.bc",
+        "expected": "testsuite/bc_arrays_results.txt"
+      },
+      {
+        "id": "busybox-bc-multiply",
+        "source": "testsuite/bc_multiply.bc",
+        "expected": "testsuite/bc_multiply_results.txt"
+      },
+      {
+        "id": "busybox-bc-divide",
+        "source": "testsuite/bc_divide.bc",
+        "expected": "testsuite/bc_divide_results.txt"
+      },
+      {
+        "id": "busybox-bc-power",
+        "source": "testsuite/bc_power.bc",
+        "expected": "testsuite/bc_power_results.txt"
+      },
+      {
+        "id": "busybox-bc-sqrt",
+        "source": "testsuite/bc_sqrt.bc",
+        "expected": "testsuite/bc_sqrt_results.txt"
+      },
+      {
+        "id": "busybox-bc-sine",
+        "source": "testsuite/bc_sine.bc",
+        "expected": "testsuite/bc_sine_results.txt"
+      },
+      {
+        "id": "busybox-bc-modulus",
+        "source": "testsuite/bc_modulus.bc",
+        "expected": "testsuite/bc_modulus_results.txt"
+      },
+      {
+        "id": "busybox-bc-pi",
+        "source": "testsuite/bc_pi.bc",
+        "expected": "testsuite/bc_pi_results.txt"
+      },
+      {
+        "id": "busybox-bc-arctangent",
+        "source": "testsuite/bc_arctangent.bc",
+        "expected": "testsuite/bc_arctangent_results.txt"
+      }
+    ],
+    "sha256": {
+      "LICENSE": "bbfc9843646d483c334664f651c208b9839626891d8f17604db2146962f43548",
+      "testsuite/bc_arctangent.bc": "b1cdb4c4dbc31c86a1686beb9cb3d5d87477f6fdcf89df6aa40eb2094159d1c0",
+      "testsuite/bc_arctangent_results.txt": "12d1229328084c4455174142e0c53d117371e55c10a1884242aa6e85006deb60",
+      "testsuite/bc_arrays.bc": "e864acddd8d60abe20bf06861d5f906cb664367a61f43242c764503aadceaa4f",
+      "testsuite/bc_arrays_results.txt": "b37b33a02fce3c752b526f3309b853a5c3e7827e0930202624d8e4ac2dcc1c9a",
+      "testsuite/bc_divide.bc": "d4b8a8261bdbb3677194bd5e973cad2935d31097c70089f7602f18ebcc7495df",
+      "testsuite/bc_divide_results.txt": "88b54ffb155ed5dd1bf3a57205583c95b44781d507774523ddb01e86e9e08e42",
+      "testsuite/bc_modulus.bc": "1a0ae714af3168d71b002467ad4dcdd61311a530aa6750deb8f8d1c3521d6537",
+      "testsuite/bc_modulus_results.txt": "d2c39d221ca597dd36fbba11db70925462df2092a15286ba355e724e8c31e8e5",
+      "testsuite/bc_multiply.bc": "2c2cee435ef75ab689a86027a23ad2d74d96d5a8824502f52ef396dbe2a6e153",
+      "testsuite/bc_multiply_results.txt": "3ad0601ac67da7b22223f992a244c93ccf7003aa6032570e7a0431e63dd4a0d8",
+      "testsuite/bc_pi.bc": "2df6dc324303a6c4467f47f8eb0bfb00c017fa68bd46638550357a30bf866567",
+      "testsuite/bc_pi_results.txt": "186a69169aebc404c844f5f392d5ae946455740bd85eb6c03bd0ac88e28278f8",
+      "testsuite/bc_power.bc": "d77411a3a61bde69c9da3daa96b69551a944c45b53eb8d3c225e437f6705cf33",
+      "testsuite/bc_power_results.txt": "063e9e700a6dedad0a83f687a22cc5e35e9d7c429e0e3576ad63fc3f809508ba",
+      "testsuite/bc_sine.bc": "e34a0f38bd4ee0be8fc06af52a64807ad4d7d2dbfd585c453ab0bdf89419357b",
+      "testsuite/bc_sine_results.txt": "884fa419105f821cd628489d7aab15b44c067519fcf9b01e07c7845101694435",
+      "testsuite/bc_sqrt.bc": "3dbc3953bf3940749daf2715007248913a4724642d49373c042025d154949ce9",
+      "testsuite/bc_sqrt_results.txt": "635e9559c15b13faccfe4beeec626cd52cc972d461d8501cccc3f0ac9ac2ebc0"
+    }
+  },
+  {
+    "repo": "NixOS/nix",
+    "revision": "06a0bfb7e76c26dce81083685028a9592a6c1b45",
+    "notice": "COPYING",
+    "mode": "nix",
+    "language": "Nix",
+    "split": "train",
+    "license": "LGPL-2.1-or-later",
+    "cases": [
+      {
+        "id": "nix-list",
+        "source": "tests/functional/lang/eval-okay-list.nix",
+        "expected": "tests/functional/lang/eval-okay-list.exp",
+        "support": [
+          "tests/functional/lang/lib.nix"
+        ]
+      },
+      {
+        "id": "nix-listtoattrs",
+        "source": "tests/functional/lang/eval-okay-listtoattrs.nix",
+        "expected": "tests/functional/lang/eval-okay-listtoattrs.exp",
+        "support": [
+          "tests/functional/lang/lib.nix"
+        ]
+      },
+      {
+        "id": "nix-map",
+        "source": "tests/functional/lang/eval-okay-map.nix",
+        "expected": "tests/functional/lang/eval-okay-map.exp",
+        "support": [
+          "tests/functional/lang/lib.nix"
+        ]
+      },
+      {
+        "id": "nix-mapattrs",
+        "source": "tests/functional/lang/eval-okay-mapattrs.nix",
+        "expected": "tests/functional/lang/eval-okay-mapattrs.exp",
+        "support": [
+          "tests/functional/lang/lib.nix"
+        ]
+      },
+      {
+        "id": "nix-sort",
+        "source": "tests/functional/lang/eval-okay-sort.nix",
+        "expected": "tests/functional/lang/eval-okay-sort.exp",
+        "support": [
+          "tests/functional/lang/lib.nix"
+        ]
+      },
+      {
+        "id": "nix-filter",
+        "source": "tests/functional/lang/eval-okay-filter.nix",
+        "expected": "tests/functional/lang/eval-okay-filter.exp",
+        "support": [
+          "tests/functional/lang/lib.nix"
+        ]
+      },
+      {
+        "id": "nix-foldlStrict",
+        "source": "tests/functional/lang/eval-okay-foldlStrict.nix",
+        "expected": "tests/functional/lang/eval-okay-foldlStrict.exp",
+        "support": [
+          "tests/functional/lang/lib.nix"
+        ]
+      }
+    ],
+    "sha256": {
+      "COPYING": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+      "tests/functional/lang/eval-okay-filter.exp": "69ca751f003ca5d8b501886c07fe21f813c7c9d67003b7e7b103a0d1a24161b0",
+      "tests/functional/lang/eval-okay-filter.nix": "17f178a693da86e29f5d87fca169943ccdac58e26aa29cc8646a384e50be8d07",
+      "tests/functional/lang/eval-okay-foldlStrict.exp": "1ca33d0e47f0e7a3099e02b9ebe34d378edf0bcde82dfb48ab24380d413e529e",
+      "tests/functional/lang/eval-okay-foldlStrict.nix": "fb565fd0c5f07d2f8462f75e489a94f1aa3d6e934233d70650cfeb3e76e54cc0",
+      "tests/functional/lang/eval-okay-list.exp": "545a0d4ad8da77f848738a9339e44161ff969d10770c4f458919c06cff37e076",
+      "tests/functional/lang/eval-okay-list.nix": "d42564bbac505cfdb2f327be10895eef9ad70537006af78d1debf4ad3e1c48ed",
+      "tests/functional/lang/eval-okay-listtoattrs.exp": "067de9e1b3e3823b0d30748dad7e2f09cf846a2b2c10843e99b8703cb8d9ca81",
+      "tests/functional/lang/eval-okay-listtoattrs.nix": "5e3c53be93fbc711ba37e8cca65da74e67d0f7ee4e1467f745248a3f324f2709",
+      "tests/functional/lang/eval-okay-map.exp": "03efc12b3cc3b67d50636a1d74b3ddd9b7a3cb094ab2ffd6344948eb314df015",
+      "tests/functional/lang/eval-okay-map.nix": "7ff21de1261358ea866719f3f615cec6e2ae32f6feb70eaf5f5c0a15bb2053cc",
+      "tests/functional/lang/eval-okay-mapattrs.exp": "12ebeac8ff4b5243bbcb664c07edeb49f40980e481a1c06407d07fdbbc00a8a3",
+      "tests/functional/lang/eval-okay-mapattrs.nix": "55d6d28b9319bd1a3b03c1e2e2ee05973bd2e8f1cedbdce72b9393ed036befa4",
+      "tests/functional/lang/eval-okay-sort.exp": "03c44824de10cef08bd4c653dfb2602ca672af1a2f0c9b497ab7a56b6cd157be",
+      "tests/functional/lang/eval-okay-sort.nix": "111d44323b3a1f29b023a9f8ba3247ad5dbeee763dccebdbd7ceebc2f4fc1424",
+      "tests/functional/lang/lib.nix": "173cc09c6b81b4bd40ba1eb6b022de7c2ee7c308d73be2625f401fef1e0362aa"
+    }
+  },
+  {
+    "repo": "NixOS/nixpkgs",
+    "revision": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+    "notice": "COPYING",
+    "mode": "nixpkgs",
+    "language": "Nix",
+    "split": "dev",
+    "license": "MIT",
+    "cases": [
+      {
+        "id": "nixpkgs-testListHasPrefixExample1",
+        "source": "lib/tests/misc.nix",
+        "test": "testListHasPrefixExample1"
+      },
+      {
+        "id": "nixpkgs-testListHasPrefixEmptyPrefix",
+        "source": "lib/tests/misc.nix",
+        "test": "testListHasPrefixEmptyPrefix"
+      },
+      {
+        "id": "nixpkgs-testListRemovePrefixExample1",
+        "source": "lib/tests/misc.nix",
+        "test": "testListRemovePrefixExample1"
+      },
+      {
+        "id": "nixpkgs-testListRemovePrefixExample2",
+        "source": "lib/tests/misc.nix",
+        "test": "testListRemovePrefixExample2"
+      },
+      {
+        "id": "nixpkgs-testListCommonPrefixExample1",
+        "source": "lib/tests/misc.nix",
+        "test": "testListCommonPrefixExample1"
+      },
+      {
+        "id": "nixpkgs-testListCommonPrefixExample2",
+        "source": "lib/tests/misc.nix",
+        "test": "testListCommonPrefixExample2"
+      },
+      {
+        "id": "nixpkgs-testListCommonPrefixSame",
+        "source": "lib/tests/misc.nix",
+        "test": "testListCommonPrefixSame"
+      },
+      {
+        "id": "nixpkgs-testListCommonPrefixLengthExample1",
+        "source": "lib/tests/misc.nix",
+        "test": "testListCommonPrefixLengthExample1"
+      },
+      {
+        "id": "nixpkgs-testListCommonPrefixLengthExample2",
+        "source": "lib/tests/misc.nix",
+        "test": "testListCommonPrefixLengthExample2"
+      },
+      {
+        "id": "nixpkgs-testSort",
+        "source": "lib/tests/misc.nix",
+        "test": "testSort"
+      },
+      {
+        "id": "nixpkgs-testSortOn",
+        "source": "lib/tests/misc.nix",
+        "test": "testSortOn"
+      },
+      {
+        "id": "nixpkgs-testSortOnEmpty",
+        "source": "lib/tests/misc.nix",
+        "test": "testSortOnEmpty"
+      },
+      {
+        "id": "nixpkgs-testSortOnIncomparable",
+        "source": "lib/tests/misc.nix",
+        "test": "testSortOnIncomparable"
+      },
+      {
+        "id": "nixpkgs-testReplicate",
+        "source": "lib/tests/misc.nix",
+        "test": "testReplicate"
+      },
+      {
+        "id": "nixpkgs-testAllUnique_true",
+        "source": "lib/tests/misc.nix",
+        "test": "testAllUnique_true"
+      },
+      {
+        "id": "nixpkgs-testAllUnique_false",
+        "source": "lib/tests/misc.nix",
+        "test": "testAllUnique_false"
+      }
+    ],
+    "sha256": {
+      "COPYING": "c9cf0650a6820b589f96a92060e0eb937102b808f48cd5e3f35dcba449ea0a41",
+      "lib/tests/misc.nix": "ec68197218ec062aaa763c514f7961a4d28ecb3a7a7bf95d01092a6db78e2b88"
+    }
+  }
+]

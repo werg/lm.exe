@@ -1,0 +1,29 @@
+{
+  "context_cap": 24576,
+  "lengths": {
+    "bc-add": 5004,
+    "bc-arrays": 115,
+    "bc-exponent": 522,
+    "bc-globals": 151,
+    "bc-multiply": 2467,
+    "bc-scale": 738,
+    "bc-vars": 501,
+    "cvc5-arr1": 151,
+    "cvc5-bt-test-00": 214,
+    "cvc5-bt-test-01": 228,
+    "cvc5-chained-equality": 129,
+    "cvc5-ite": 112,
+    "cvc5-ite2": 103,
+    "nix-filter": 737,
+    "nix-foldlStrict": 689,
+    "nix-list": 702,
+    "nix-listtoattrs": 881,
+    "nix-map": 707,
+    "nix-mapattrs": 721,
+    "nix-sort": 1258
+  },
+  "maximum_rendered_tokens": 5004,
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "rendered_rows": 20,
+  "sum_rendered_tokens": 16130
+}

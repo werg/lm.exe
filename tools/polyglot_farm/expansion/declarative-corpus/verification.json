@@ -1,0 +1,1430 @@
+{
+  "attempted_programs": 79,
+  "cases": {
+    "bc-add": {
+      "answer_sha256": "3e49b82b27ef349d927231b9456807de31b81b7b29c6dbe4924c1d98676ceed5",
+      "license": "BSD-2-Clause",
+      "passed": true,
+      "repo": "gavinhoward/bc",
+      "revision": "c4a2f49e9da86288167eae8df51080a209e0875b",
+      "runs": [
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "abf540e3a1731722ad4b98615b1b153692441ba19008f105f70413210e8e384b"
+        },
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "abf540e3a1731722ad4b98615b1b153692441ba19008f105f70413210e8e384b"
+        }
+      ],
+      "scope": "train",
+      "source": "tests/bc/add.txt",
+      "source_sha256": "e70008828b855674fa23a23c96031b2fcaffa72d3f86cdc40c0dba05407b8d8a"
+    },
+    "bc-arrays": {
+      "answer_sha256": "196c0792c9b8ed65d8c31dd5b4e42dc258fcbd6c79fe21f32f9ff1acf3e16e2b",
+      "license": "BSD-2-Clause",
+      "passed": true,
+      "repo": "gavinhoward/bc",
+      "revision": "c4a2f49e9da86288167eae8df51080a209e0875b",
+      "runs": [
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "b37b33a02fce3c752b526f3309b853a5c3e7827e0930202624d8e4ac2dcc1c9a"
+        },
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "b37b33a02fce3c752b526f3309b853a5c3e7827e0930202624d8e4ac2dcc1c9a"
+        }
+      ],
+      "scope": "train",
+      "source": "tests/bc/arrays.txt",
+      "source_sha256": "e864acddd8d60abe20bf06861d5f906cb664367a61f43242c764503aadceaa4f"
+    },
+    "bc-assignments": {
+      "license": "BSD-2-Clause",
+      "passed": false,
+      "reason": "Output is not an exact decimal stream",
+      "repo": "gavinhoward/bc",
+      "revision": "c4a2f49e9da86288167eae8df51080a209e0875b",
+      "scope": "train",
+      "source": "tests/bc/assignments.txt",
+      "source_sha256": "e1fe076b190ae649298e138f07ac41399d789b2676dc4bf71ee4504d3e132fce"
+    },
+    "bc-exponent": {
+      "answer_sha256": "b53d91621f15a72e9440f0e02d2cc18780e4bbf128fce18a1b036e190ebd94cd",
+      "license": "BSD-2-Clause",
+      "passed": true,
+      "repo": "gavinhoward/bc",
+      "revision": "c4a2f49e9da86288167eae8df51080a209e0875b",
+      "runs": [
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "650c799aa82acf1eaebc43994fa0c99b54b9a1b42580ea0d30a09efacc43b629"
+        },
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "650c799aa82acf1eaebc43994fa0c99b54b9a1b42580ea0d30a09efacc43b629"
+        }
+      ],
+      "scope": "train",
+      "source": "tests/bc/exponent.txt",
+      "source_sha256": "1688c7fca9a2581493d2b0681d89bf7ff23f499e52c432ae208d7e762abf09c2"
+    },
+    "bc-globals": {
+      "answer_sha256": "4df539b475debd3fa410940f817f4859496aca18a58ae1c536aa019c992f6632",
+      "license": "BSD-2-Clause",
+      "passed": true,
+      "repo": "gavinhoward/bc",
+      "revision": "c4a2f49e9da86288167eae8df51080a209e0875b",
+      "runs": [
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "f1252434e4d1d3962bbe82c566c38f142e2683cba60d513c9135350c7cb099ad"
+        },
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "f1252434e4d1d3962bbe82c566c38f142e2683cba60d513c9135350c7cb099ad"
+        }
+      ],
+      "scope": "train",
+      "source": "tests/bc/globals.txt",
+      "source_sha256": "7b6b14b2aa1fa8942cd8b1afa17fcd7edac3e1864d8107b7a3c90d98f94219c2"
+    },
+    "bc-multiply": {
+      "answer_sha256": "e50bd3f4ce334da8cabbcf2b82f6ba160dcb61fadebd4af153e0c742876262f3",
+      "license": "BSD-2-Clause",
+      "passed": true,
+      "repo": "gavinhoward/bc",
+      "revision": "c4a2f49e9da86288167eae8df51080a209e0875b",
+      "runs": [
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "3ed05b60499a0e906c0ee3647f04affdecdc80c1f52cb27743c92f101361a4db"
+        },
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "3ed05b60499a0e906c0ee3647f04affdecdc80c1f52cb27743c92f101361a4db"
+        }
+      ],
+      "scope": "train",
+      "source": "tests/bc/multiply.txt",
+      "source_sha256": "a1ba574f4ffd565fb78d98946f8d90fabe5426f6908ce0cb6200635dc91aee6c"
+    },
+    "bc-power": {
+      "license": "BSD-2-Clause",
+      "passed": false,
+      "reason": "Native GNU bc disagrees with the upstream decimal stream",
+      "repo": "gavinhoward/bc",
+      "revision": "c4a2f49e9da86288167eae8df51080a209e0875b",
+      "scope": "train",
+      "source": "tests/bc/power.txt",
+      "source_sha256": "802618009b309eb35e266e1bf99a18d06efef17f8deff239afe363be1fd0639e"
+    },
+    "bc-scale": {
+      "answer_sha256": "48c781929522a86584a183297880fa135cbb9991b034a352e733a9b72cbfe355",
+      "license": "BSD-2-Clause",
+      "passed": true,
+      "repo": "gavinhoward/bc",
+      "revision": "c4a2f49e9da86288167eae8df51080a209e0875b",
+      "runs": [
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "7c5a5fba5fb3be891c01a62c0f17b76f0065c9310163e0e8635b926531402842"
+        },
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "7c5a5fba5fb3be891c01a62c0f17b76f0065c9310163e0e8635b926531402842"
+        }
+      ],
+      "scope": "train",
+      "source": "tests/bc/scale.txt",
+      "source_sha256": "11e4b9246949bfb4162cd6b7351087c85cbb50c3963355adb86c115eb2de5286"
+    },
+    "bc-sqrt": {
+      "license": "BSD-2-Clause",
+      "passed": false,
+      "reason": "Native GNU bc disagrees with the upstream decimal stream",
+      "repo": "gavinhoward/bc",
+      "revision": "c4a2f49e9da86288167eae8df51080a209e0875b",
+      "scope": "train",
+      "source": "tests/bc/sqrt.txt",
+      "source_sha256": "ec78a8d90ea441e5fa59fb326ff65407aadbb4d677db98cf6f76baa1e2b011c5"
+    },
+    "bc-vars": {
+      "answer_sha256": "9bac9b74ae905dd4feb72a4ef68f395980f57c2e51bf7e10824e18f67934be55",
+      "license": "BSD-2-Clause",
+      "passed": true,
+      "repo": "gavinhoward/bc",
+      "revision": "c4a2f49e9da86288167eae8df51080a209e0875b",
+      "runs": [
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "3ee91c1ef368e345e1526ffb53c0091feca0cf3afdf5e733d9396a94ba7ffad5"
+        },
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "3ee91c1ef368e345e1526ffb53c0091feca0cf3afdf5e733d9396a94ba7ffad5"
+        }
+      ],
+      "scope": "train",
+      "source": "tests/bc/vars.txt",
+      "source_sha256": "4627807381aa3b1b5578b9f0e2e05ab4bed435d8506b565ad4e2aa293ead3aec"
+    },
+    "busybox-bc-arctangent": {
+      "answer_sha256": "c0602f06b7447673fd5249eba46b6351d25fde785628c70e6ba69e52867bea3d",
+      "license": "GPL-2.0-only",
+      "passed": true,
+      "repo": "mirror/busybox",
+      "revision": "371fe9f71d445d18be28c82a2a6d82115c8af19d",
+      "runs": [
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "12d1229328084c4455174142e0c53d117371e55c10a1884242aa6e85006deb60"
+        },
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "12d1229328084c4455174142e0c53d117371e55c10a1884242aa6e85006deb60"
+        }
+      ],
+      "scope": "dev",
+      "source": "testsuite/bc_arctangent.bc",
+      "source_sha256": "b1cdb4c4dbc31c86a1686beb9cb3d5d87477f6fdcf89df6aa40eb2094159d1c0"
+    },
+    "busybox-bc-arrays": {
+      "answer_sha256": "196c0792c9b8ed65d8c31dd5b4e42dc258fcbd6c79fe21f32f9ff1acf3e16e2b",
+      "duplicate_filtered": true,
+      "license": "GPL-2.0-only",
+      "passed": true,
+      "repo": "mirror/busybox",
+      "revision": "371fe9f71d445d18be28c82a2a6d82115c8af19d",
+      "runs": [
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "b37b33a02fce3c752b526f3309b853a5c3e7827e0930202624d8e4ac2dcc1c9a"
+        },
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "b37b33a02fce3c752b526f3309b853a5c3e7827e0930202624d8e4ac2dcc1c9a"
+        }
+      ],
+      "scope": "dev",
+      "source": "testsuite/bc_arrays.bc",
+      "source_sha256": "e864acddd8d60abe20bf06861d5f906cb664367a61f43242c764503aadceaa4f"
+    },
+    "busybox-bc-divide": {
+      "answer_sha256": "5a4ebb05ac9963755a6bef297b215c0e64aaa3f1b48e114f0d443ac0fcde1cf4",
+      "license": "GPL-2.0-only",
+      "passed": true,
+      "repo": "mirror/busybox",
+      "revision": "371fe9f71d445d18be28c82a2a6d82115c8af19d",
+      "runs": [
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "88b54ffb155ed5dd1bf3a57205583c95b44781d507774523ddb01e86e9e08e42"
+        },
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "88b54ffb155ed5dd1bf3a57205583c95b44781d507774523ddb01e86e9e08e42"
+        }
+      ],
+      "scope": "dev",
+      "source": "testsuite/bc_divide.bc",
+      "source_sha256": "d4b8a8261bdbb3677194bd5e973cad2935d31097c70089f7602f18ebcc7495df"
+    },
+    "busybox-bc-modulus": {
+      "answer_sha256": "695ad77b4fad0268df7c00ebe034409a465ae1ef34391e71b546819f7f8d457f",
+      "license": "GPL-2.0-only",
+      "passed": true,
+      "repo": "mirror/busybox",
+      "revision": "371fe9f71d445d18be28c82a2a6d82115c8af19d",
+      "runs": [
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "d2c39d221ca597dd36fbba11db70925462df2092a15286ba355e724e8c31e8e5"
+        },
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "d2c39d221ca597dd36fbba11db70925462df2092a15286ba355e724e8c31e8e5"
+        }
+      ],
+      "scope": "dev",
+      "source": "testsuite/bc_modulus.bc",
+      "source_sha256": "1a0ae714af3168d71b002467ad4dcdd61311a530aa6750deb8f8d1c3521d6537"
+    },
+    "busybox-bc-multiply": {
+      "answer_sha256": "7a5a4b4054a4e4843304b7df381f67c2147d4f2925b03d08ca25706ce58d0dd8",
+      "license": "GPL-2.0-only",
+      "passed": true,
+      "repo": "mirror/busybox",
+      "revision": "371fe9f71d445d18be28c82a2a6d82115c8af19d",
+      "runs": [
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "3ad0601ac67da7b22223f992a244c93ccf7003aa6032570e7a0431e63dd4a0d8"
+        },
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "3ad0601ac67da7b22223f992a244c93ccf7003aa6032570e7a0431e63dd4a0d8"
+        }
+      ],
+      "scope": "dev",
+      "source": "testsuite/bc_multiply.bc",
+      "source_sha256": "2c2cee435ef75ab689a86027a23ad2d74d96d5a8824502f52ef396dbe2a6e153"
+    },
+    "busybox-bc-pi": {
+      "answer_sha256": "d12b7cde6a579b21df09551c9d8085407ccb3856a3864c2f1dccf2bc600c2007",
+      "license": "GPL-2.0-only",
+      "passed": true,
+      "repo": "mirror/busybox",
+      "revision": "371fe9f71d445d18be28c82a2a6d82115c8af19d",
+      "runs": [
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "186a69169aebc404c844f5f392d5ae946455740bd85eb6c03bd0ac88e28278f8"
+        },
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "186a69169aebc404c844f5f392d5ae946455740bd85eb6c03bd0ac88e28278f8"
+        }
+      ],
+      "scope": "dev",
+      "source": "testsuite/bc_pi.bc",
+      "source_sha256": "2df6dc324303a6c4467f47f8eb0bfb00c017fa68bd46638550357a30bf866567"
+    },
+    "busybox-bc-power": {
+      "license": "GPL-2.0-only",
+      "passed": false,
+      "reason": "Native GNU bc disagrees with the upstream decimal stream",
+      "repo": "mirror/busybox",
+      "revision": "371fe9f71d445d18be28c82a2a6d82115c8af19d",
+      "scope": "dev",
+      "source": "testsuite/bc_power.bc",
+      "source_sha256": "d77411a3a61bde69c9da3daa96b69551a944c45b53eb8d3c225e437f6705cf33"
+    },
+    "busybox-bc-sine": {
+      "answer_sha256": "994a34b9bdafc46bca306b406be36709bd8f899130a0a6e926a4e671f2ed288e",
+      "license": "GPL-2.0-only",
+      "passed": true,
+      "repo": "mirror/busybox",
+      "revision": "371fe9f71d445d18be28c82a2a6d82115c8af19d",
+      "runs": [
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "884fa419105f821cd628489d7aab15b44c067519fcf9b01e07c7845101694435"
+        },
+        {
+          "executable_sha256": "3962bf813e721b70acab9249dd4a16920d24beb90d7098468c5e5c945cf43760",
+          "stdout_sha256": "884fa419105f821cd628489d7aab15b44c067519fcf9b01e07c7845101694435"
+        }
+      ],
+      "scope": "dev",
+      "source": "testsuite/bc_sine.bc",
+      "source_sha256": "e34a0f38bd4ee0be8fc06af52a64807ad4d7d2dbfd585c453ab0bdf89419357b"
+    },
+    "busybox-bc-sqrt": {
+      "license": "GPL-2.0-only",
+      "passed": false,
+      "reason": "Native GNU bc disagrees with the upstream decimal stream",
+      "repo": "mirror/busybox",
+      "revision": "371fe9f71d445d18be28c82a2a6d82115c8af19d",
+      "scope": "dev",
+      "source": "testsuite/bc_sqrt.bc",
+      "source_sha256": "3dbc3953bf3940749daf2715007248913a4724642d49373c042025d154949ce9"
+    },
+    "cvc5-arr1": {
+      "answer_sha256": "d657bfb06cca2f56178828c83916b6bfde2f7ceacb756bd7345dc821bca093fb",
+      "license": "BSD-3-Clause",
+      "passed": true,
+      "repo": "cvc5/cvc5",
+      "revision": "6107a711af2c1537e05c36cead9f677f07c9291c",
+      "runs": [
+        {
+          "executable_sha256": "22214e518eed9eec867d18b485e7b2570d09cbf1d94a47c8eec6ec4de0287eff",
+          "stdout_sha256": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18",
+          "version": "4.12.1"
+        },
+        {
+          "executable_sha256": "5a4f295b2e64abd2e2463a321d33f8054585083230203a55fa57982a1843d559",
+          "stdout_sha256": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18",
+          "version": "4.14.1"
+        }
+      ],
+      "scope": "train",
+      "source": "test/regress/cli/regress0/arr1.smt2",
+      "source_sha256": "82907732f75ff0f697a70be21e309e142c813a284db7cfd9f905a48423536c98"
+    },
+    "cvc5-array-const-real-parse": {
+      "license": "BSD-3-Clause",
+      "passed": false,
+      "reason": "z3-4.12.1 returned 1: (error \"line 6 column 45: unknown constant const (Real) (Array Int Real) \")\n(error \"line 8 column 43: unknown constant /3\")\nsat\n",
+      "repo": "cvc5/cvc5",
+      "revision": "6107a711af2c1537e05c36cead9f677f07c9291c",
+      "scope": "train",
+      "source": "test/regress/cli/regress0/array-const-real-parse.smt2",
+      "source_sha256": "c81bf7a840a9d08ac98bae4eac9120ac1bb6990dab45f48f843563fb52d126cf"
+    },
+    "cvc5-arrayinuf_declare": {
+      "license": "BSD-3-Clause",
+      "passed": false,
+      "reason": "No matching upstream expected decision",
+      "repo": "cvc5/cvc5",
+      "revision": "6107a711af2c1537e05c36cead9f677f07c9291c",
+      "scope": "train",
+      "source": "test/regress/cli/regress0/arrayinuf_declare.smt2",
+      "source_sha256": "3f97e8e8b4f190a9feaa6ce10cb2e7f79b39a1e67bf384920ae4f59e8f5a8402"
+    },
+    "cvc5-boolean-prec.cvc": {
+      "license": "BSD-3-Clause",
+      "passed": false,
+      "reason": "z3-4.12.1 returned 1: stats (bool) (default: false)\n  timeout (unsigned int) (default: 4294967295)\n  trace (bool) (default: false)\n  trace_file_name (string) (default: z3.log)\n  type_check (bool) (default: true)\n  unsat_core (bool) (default: false)\n  verbose (unsigned int) (default: 0)\n  warning (bool) (default: true)\n  well_sorted_check (bool) (default: false)\")\nunsat\n",
+      "repo": "cvc5/cvc5",
+      "revision": "6107a711af2c1537e05c36cead9f677f07c9291c",
+      "scope": "train",
+      "source": "test/regress/cli/regress0/boolean-prec.cvc.smt2",
+      "source_sha256": "7ef4d11ee23e912c07c88c09b71f7281b3a56324bc6220ddb55a6431f33ad5fd"
+    },
+    "cvc5-boolean-terms-kernel1": {
+      "license": "BSD-3-Clause",
+      "passed": false,
+      "reason": "z3-4.12.1 returned 1: (error \"line 6 column 45: logic supports only arrays from bitvectors to bitvectors\")\n(error \"line 8 column 26: unknown constant hk\")\nsat\n(error \"line 12 column 21: unknown constant hk\")\nsat\n",
+      "repo": "cvc5/cvc5",
+      "revision": "6107a711af2c1537e05c36cead9f677f07c9291c",
+      "scope": "train",
+      "source": "test/regress/cli/regress0/boolean-terms-kernel1.smt2",
+      "source_sha256": "9d5bb90e7f0a4a07eb97144e44413672b9d77d6b30fc416e2b9a9b6dcaee697c"
+    },
+    "cvc5-boolean-terms.cvc": {
+      "license": "BSD-3-Clause",
+      "passed": false,
+      "reason": "z3-4.12.1 returned 1:   stats (bool) (default: false)\n  timeout (unsigned int) (default: 4294967295)\n  trace (bool) (default: false)\n  trace_file_name (string) (default: z3.log)\n  type_check (bool) (default: true)\n  unsat_core (bool) (default: false)\n  verbose (unsigned int) (default: 0)\n  warning (bool) (default: true)\n  well_sorted_check (bool) (default: false)\")\nsat\n",
+      "repo": "cvc5/cvc5",
+      "revision": "6107a711af2c1537e05c36cead9f677f07c9291c",
+      "scope": "train",
+      "source": "test/regress/cli/regress0/boolean-terms.cvc.smt2",
+      "source_sha256": "ed308e591f4926901444e42c858f30ec4d7967a5ad245a8712cba24363e6ebe6"
+    },
+    "cvc5-bt-test-00": {
+      "answer_sha256": "d657bfb06cca2f56178828c83916b6bfde2f7ceacb756bd7345dc821bca093fb",
+      "license": "BSD-3-Clause",
+      "passed": true,
+      "repo": "cvc5/cvc5",
+      "revision": "6107a711af2c1537e05c36cead9f677f07c9291c",
+      "runs": [
+        {
+          "executable_sha256": "22214e518eed9eec867d18b485e7b2570d09cbf1d94a47c8eec6ec4de0287eff",
+          "stdout_sha256": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18",
+          "version": "4.12.1"
+        },
+        {
+          "executable_sha256": "5a4f295b2e64abd2e2463a321d33f8054585083230203a55fa57982a1843d559",
+          "stdout_sha256": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18",
+          "version": "4.14.1"
+        }
+      ],
+      "scope": "train",
+      "source": "test/regress/cli/regress0/bt-test-00.smt2",
+      "source_sha256": "09e8ad83158b754a50eed46933a590fa4f77e1f35b4697b953733d5c95745790"
+    },
+    "cvc5-bt-test-01": {
+      "answer_sha256": "d657bfb06cca2f56178828c83916b6bfde2f7ceacb756bd7345dc821bca093fb",
+      "license": "BSD-3-Clause",
+      "passed": true,
+      "repo": "cvc5/cvc5",
+      "revision": "6107a711af2c1537e05c36cead9f677f07c9291c",
+      "runs": [
+        {
+          "executable_sha256": "22214e518eed9eec867d18b485e7b2570d09cbf1d94a47c8eec6ec4de0287eff",
+          "stdout_sha256": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18",
+          "version": "4.12.1"
+        },
+        {
+          "executable_sha256": "5a4f295b2e64abd2e2463a321d33f8054585083230203a55fa57982a1843d559",
+          "stdout_sha256": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18",
+          "version": "4.14.1"
+        }
+      ],
+      "scope": "train",
+      "source": "test/regress/cli/regress0/bt-test-01.smt2",
+      "source_sha256": "c95a4fc4712145460e73d5cc31c0daab9fea906020cdca0ca4b8c18054786635"
+    },
+    "cvc5-bv2nat-logic": {
+      "license": "BSD-3-Clause",
+      "passed": false,
+      "reason": "z3-4.12.1 returned 1: ; ignoring unsupported logic QF_BVLIA line: 1 position: 1\n",
+      "repo": "cvc5/cvc5",
+      "revision": "6107a711af2c1537e05c36cead9f677f07c9291c",
+      "scope": "train",
+      "source": "test/regress/cli/regress0/bv2nat-logic.smt2",
+      "source_sha256": "cd679f5e98de61df13e420190d13534a2e87ae592881595d1a76d3f80a1e42ff"
+    },
+    "cvc5-chained-equality": {
+      "answer_sha256": "d657bfb06cca2f56178828c83916b6bfde2f7ceacb756bd7345dc821bca093fb",
+      "license": "BSD-3-Clause",
+      "passed": true,
+      "repo": "cvc5/cvc5",
+      "revision": "6107a711af2c1537e05c36cead9f677f07c9291c",
+      "runs": [
+        {
+          "executable_sha256": "22214e518eed9eec867d18b485e7b2570d09cbf1d94a47c8eec6ec4de0287eff",
+          "stdout_sha256": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18",
+          "version": "4.12.1"
+        },
+        {
+          "executable_sha256": "5a4f295b2e64abd2e2463a321d33f8054585083230203a55fa57982a1843d559",
+          "stdout_sha256": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18",
+          "version": "4.14.1"
+        }
+      ],
+      "scope": "train",
+      "source": "test/regress/cli/regress0/chained-equality.smt2",
+      "source_sha256": "fbafc4fc6619f0fcac5ad11875e8f875d4c9d42d828aec6b56be230fc64af134"
+    },
+    "cvc5-declare-fun-is-match": {
+      "license": "BSD-3-Clause",
+      "passed": false,
+      "reason": "Output contains something besides complete sat/unsat results",
+      "repo": "cvc5/cvc5",
+      "revision": "6107a711af2c1537e05c36cead9f677f07c9291c",
+      "scope": "train",
+      "source": "test/regress/cli/regress0/declare-fun-is-match.smt2",
+      "source_sha256": "a3b744a122e68339535e82c515abd7b04b511359bd65978e111402a064eb0a16"
+    },
+    "cvc5-define-fun-rec-shadow": {
+      "license": "BSD-3-Clause",
+      "passed": false,
+      "reason": "No matching upstream expected decision",
+      "repo": "cvc5/cvc5",
+      "revision": "6107a711af2c1537e05c36cead9f677f07c9291c",
+      "scope": "train",
+      "source": "test/regress/cli/regress0/define-fun-rec-shadow.smt2",
+      "source_sha256": "40db2c466e6536a63a783b5c47dc777e462ced04ed8faaf5887f38fa5666c439"
+    },
+    "cvc5-eqrange0": {
+      "license": "BSD-3-Clause",
+      "passed": false,
+      "reason": "No matching upstream expected decision",
+      "repo": "cvc5/cvc5",
+      "revision": "6107a711af2c1537e05c36cead9f677f07c9291c",
+      "scope": "train",
+      "source": "test/regress/cli/regress0/eqrange0.smt2",
+      "source_sha256": "d2a894b5de92b62874982df42da97457a4db3addbf627a50d2c7f172a980a42a"
+    },
+    "cvc5-eqrange1": {
+      "license": "BSD-3-Clause",
+      "passed": false,
+      "reason": "z3-4.12.1 returned 1: well_sorted_check (bool) (default: false)\")\n(error \"line 13 column 32: unknown constant eqrange ((Array (_ BitVec 2) (_ BitVec 2)) (Array (_ BitVec 2) (_ BitVec 2)) (_ BitVec 2) (_ BitVec 2)) \")\n(error \"line 14 column 32: unknown constant eqrange ((Array (_ BitVec 2) (_ BitVec 2)) (Array (_ BitVec 2) (_ BitVec 2)) (_ BitVec 2) (_ BitVec 2)) \")\nsat\n",
+      "repo": "cvc5/cvc5",
+      "revision": "6107a711af2c1537e05c36cead9f677f07c9291c",
+      "scope": "train",
+      "source": "test/regress/cli/regress0/eqrange1.smt2",
+      "source_sha256": "7076cda2a469e489b39a96f692eda7f57732b601ea806042caa1550b1495adaa"
+    },
+    "cvc5-eqrange2": {
+      "license": "BSD-3-Clause",
+      "passed": false,
+      "reason": "z3-4.12.1 returned 1: \")\n(error \"line 9 column 32: unknown constant eqrange ((Array (_ BitVec 3) Element) (Array (_ BitVec 3) Element) (_ BitVec 3) (_ BitVec 3)) \")\n(error \"line 10 column 51: unknown constant eqrange ((Array (_ BitVec 3) Element) (Array (_ BitVec 3) Element) (_ BitVec 3) (_ BitVec 3)) \")\nsat\n(error \"line 12 column 10: check annotation that says unsat\")\n",
+      "repo": "cvc5/cvc5",
+      "revision": "6107a711af2c1537e05c36cead9f677f07c9291c",
+      "scope": "train",
+      "source": "test/regress/cli/regress0/eqrange2.smt2",
+      "source_sha256": "937301cb66e8c272aae91d7dae214f51b97a2f024d51454572e82ac814f45f83"
+    },
+    "cvc5-eqrange3": {
+      "license": "BSD-3-Clause",
+      "passed": false,
+      "reason": "z3-4.12.1 returned 1: unsat_core (bool) (default: false)\n  verbose (unsigned int) (default: 0)\n  warning (bool) (default: true)\n  well_sorted_check (bool) (default: false)\")\n(error \"line 13 column 30: unknown constant eqrange ((Array Int Int) (Array Int Int) Int Int) \")\n(error \"line 14 column 26: unknown constant eqrange ((Array Int Int) (Array Int Int) Int Int) \")\nsat\n",
+      "repo": "cvc5/cvc5",
+      "revision": "6107a711af2c1537e05c36cead9f677f07c9291c",
+      "scope": "train",
+      "source": "test/regress/cli/regress0/eqrange3.smt2",
+      "source_sha256": "c2b87fbda1d895dba4bd8619e82e4f0245339724a7d88384e4cf5c86a57e48a8"
+    },
+    "cvc5-ite": {
+      "answer_sha256": "d657bfb06cca2f56178828c83916b6bfde2f7ceacb756bd7345dc821bca093fb",
+      "license": "BSD-3-Clause",
+      "passed": true,
+      "repo": "cvc5/cvc5",
+      "revision": "6107a711af2c1537e05c36cead9f677f07c9291c",
+      "runs": [
+        {
+          "executable_sha256": "22214e518eed9eec867d18b485e7b2570d09cbf1d94a47c8eec6ec4de0287eff",
+          "stdout_sha256": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18",
+          "version": "4.12.1"
+        },
+        {
+          "executable_sha256": "5a4f295b2e64abd2e2463a321d33f8054585083230203a55fa57982a1843d559",
+          "stdout_sha256": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18",
+          "version": "4.14.1"
+        }
+      ],
+      "scope": "train",
+      "source": "test/regress/cli/regress0/ite.smt2",
+      "source_sha256": "44da276a692facc6480b145cc39006a7e840da2dc2d8e3fe3b87814dcd21b49f"
+    },
+    "cvc5-ite2": {
+      "answer_sha256": "5cd0b006387fd9f984e15cf84786b533d3c0a7c2cefc669cefbc14340b5d4f97",
+      "license": "BSD-3-Clause",
+      "passed": true,
+      "repo": "cvc5/cvc5",
+      "revision": "6107a711af2c1537e05c36cead9f677f07c9291c",
+      "runs": [
+        {
+          "executable_sha256": "22214e518eed9eec867d18b485e7b2570d09cbf1d94a47c8eec6ec4de0287eff",
+          "stdout_sha256": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+          "version": "4.12.1"
+        },
+        {
+          "executable_sha256": "5a4f295b2e64abd2e2463a321d33f8054585083230203a55fa57982a1843d559",
+          "stdout_sha256": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+          "version": "4.14.1"
+        }
+      ],
+      "scope": "train",
+      "source": "test/regress/cli/regress0/ite2.smt2",
+      "source_sha256": "9dee4d036077a9fc7fffa26f48dd5aa7d10e121e7c5d23d139c69fc3a5b0f31c"
+    },
+    "nix-filter": {
+      "answer_sha256": "9bbb622ee2c63fdcfd243e8ee4b185521b82bfdbf1d3d2365f20df3eeb04c704",
+      "license": "LGPL-2.1-or-later",
+      "passed": true,
+      "repo": "NixOS/nix",
+      "revision": "06a0bfb7e76c26dce81083685028a9592a6c1b45",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "64244eb0eaf723fb3e9a8d5c3677af9d0215b24ff8c161a09caff7b3be4c9e28"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "64244eb0eaf723fb3e9a8d5c3677af9d0215b24ff8c161a09caff7b3be4c9e28"
+        }
+      ],
+      "scope": "train",
+      "source": "tests/functional/lang/eval-okay-filter.nix",
+      "source_sha256": "17f178a693da86e29f5d87fca169943ccdac58e26aa29cc8646a384e50be8d07"
+    },
+    "nix-foldlStrict": {
+      "answer_sha256": "c0b6cc61a817cfe4aaa0dd7e63fcfb2380281f918cff27b9fe68c6e9aed0c3f1",
+      "license": "LGPL-2.1-or-later",
+      "passed": true,
+      "repo": "NixOS/nix",
+      "revision": "06a0bfb7e76c26dce81083685028a9592a6c1b45",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "1ca33d0e47f0e7a3099e02b9ebe34d378edf0bcde82dfb48ab24380d413e529e"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "1ca33d0e47f0e7a3099e02b9ebe34d378edf0bcde82dfb48ab24380d413e529e"
+        }
+      ],
+      "scope": "train",
+      "source": "tests/functional/lang/eval-okay-foldlStrict.nix",
+      "source_sha256": "fb565fd0c5f07d2f8462f75e489a94f1aa3d6e934233d70650cfeb3e76e54cc0"
+    },
+    "nix-list": {
+      "answer_sha256": "de8aa45c5f143b6af8db803aeb44b145c4fdf0204ac50ca995df3874e0d0c827",
+      "license": "LGPL-2.1-or-later",
+      "passed": true,
+      "repo": "NixOS/nix",
+      "revision": "06a0bfb7e76c26dce81083685028a9592a6c1b45",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "545a0d4ad8da77f848738a9339e44161ff969d10770c4f458919c06cff37e076"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "545a0d4ad8da77f848738a9339e44161ff969d10770c4f458919c06cff37e076"
+        }
+      ],
+      "scope": "train",
+      "source": "tests/functional/lang/eval-okay-list.nix",
+      "source_sha256": "d42564bbac505cfdb2f327be10895eef9ad70537006af78d1debf4ad3e1c48ed"
+    },
+    "nix-listtoattrs": {
+      "answer_sha256": "b825bbe4b373c164e8603ee8178c7f4ffe573a0a8f687854521f874c2a9c6c85",
+      "license": "LGPL-2.1-or-later",
+      "passed": true,
+      "repo": "NixOS/nix",
+      "revision": "06a0bfb7e76c26dce81083685028a9592a6c1b45",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "067de9e1b3e3823b0d30748dad7e2f09cf846a2b2c10843e99b8703cb8d9ca81"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "067de9e1b3e3823b0d30748dad7e2f09cf846a2b2c10843e99b8703cb8d9ca81"
+        }
+      ],
+      "scope": "train",
+      "source": "tests/functional/lang/eval-okay-listtoattrs.nix",
+      "source_sha256": "5e3c53be93fbc711ba37e8cca65da74e67d0f7ee4e1467f745248a3f324f2709"
+    },
+    "nix-map": {
+      "answer_sha256": "34851a026d301652f757a894cf375f45e2990d40d98eda4b680049b838d820eb",
+      "license": "LGPL-2.1-or-later",
+      "passed": true,
+      "repo": "NixOS/nix",
+      "revision": "06a0bfb7e76c26dce81083685028a9592a6c1b45",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "03efc12b3cc3b67d50636a1d74b3ddd9b7a3cb094ab2ffd6344948eb314df015"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "03efc12b3cc3b67d50636a1d74b3ddd9b7a3cb094ab2ffd6344948eb314df015"
+        }
+      ],
+      "scope": "train",
+      "source": "tests/functional/lang/eval-okay-map.nix",
+      "source_sha256": "7ff21de1261358ea866719f3f615cec6e2ae32f6feb70eaf5f5c0a15bb2053cc"
+    },
+    "nix-mapattrs": {
+      "answer_sha256": "72c89fbc0ff5e63dbd46c4ca0cbc17e4519dc9f22a2d2300f6c733de7ecb91a4",
+      "license": "LGPL-2.1-or-later",
+      "passed": true,
+      "repo": "NixOS/nix",
+      "revision": "06a0bfb7e76c26dce81083685028a9592a6c1b45",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "845be26a8703eb98ac1bcd10ce15a7d67f7be81380960ff8b726c492b56f9578"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "845be26a8703eb98ac1bcd10ce15a7d67f7be81380960ff8b726c492b56f9578"
+        }
+      ],
+      "scope": "train",
+      "source": "tests/functional/lang/eval-okay-mapattrs.nix",
+      "source_sha256": "55d6d28b9319bd1a3b03c1e2e2ee05973bd2e8f1cedbdce72b9393ed036befa4"
+    },
+    "nix-sort": {
+      "answer_sha256": "b4e0ad5c26b597601fae01c7998ac4922ea97bc0bf2eff16d4eba5ff3ccfd990",
+      "license": "LGPL-2.1-or-later",
+      "passed": true,
+      "repo": "NixOS/nix",
+      "revision": "06a0bfb7e76c26dce81083685028a9592a6c1b45",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "600d27073dc2898cf9950a5dfddbbbae8159ce353a45f7812a43fed1a1423e90"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "600d27073dc2898cf9950a5dfddbbbae8159ce353a45f7812a43fed1a1423e90"
+        }
+      ],
+      "scope": "train",
+      "source": "tests/functional/lang/eval-okay-sort.nix",
+      "source_sha256": "111d44323b3a1f29b023a9f8ba3247ad5dbeee763dccebdbd7ceebc2f4fc1424"
+    },
+    "nixpkgs-testAllUnique_false": {
+      "answer_sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+      "license": "MIT",
+      "passed": true,
+      "repo": "NixOS/nixpkgs",
+      "revision": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "c9b616fc9d932b492573c64df62646840e373725fa5d8760e8852ec0ff083034"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "c9b616fc9d932b492573c64df62646840e373725fa5d8760e8852ec0ff083034"
+        }
+      ],
+      "scope": "dev",
+      "source": "lib/tests/misc.nix",
+      "source_sha256": "ec68197218ec062aaa763c514f7961a4d28ecb3a7a7bf95d01092a6db78e2b88"
+    },
+    "nixpkgs-testAllUnique_true": {
+      "answer_sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "license": "MIT",
+      "passed": true,
+      "repo": "NixOS/nixpkgs",
+      "revision": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "7adee3a214a42e6fa5eb617adc5882bf06bd34b81460f7f6858fa5418aadc19b"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "7adee3a214a42e6fa5eb617adc5882bf06bd34b81460f7f6858fa5418aadc19b"
+        }
+      ],
+      "scope": "dev",
+      "source": "lib/tests/misc.nix",
+      "source_sha256": "ec68197218ec062aaa763c514f7961a4d28ecb3a7a7bf95d01092a6db78e2b88"
+    },
+    "nixpkgs-testListCommonPrefixExample1": {
+      "answer_sha256": "49a64717d5d4cb19952e6eac2946415cf6879adacf9908e7d872332d32c6e684",
+      "license": "MIT",
+      "passed": true,
+      "repo": "NixOS/nixpkgs",
+      "revision": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "67cc93de8d08e80d4991fd586ff4d73c6850b0a9dc40acc25f3cf7767f5aa207"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "67cc93de8d08e80d4991fd586ff4d73c6850b0a9dc40acc25f3cf7767f5aa207"
+        }
+      ],
+      "scope": "dev",
+      "source": "lib/tests/misc.nix",
+      "source_sha256": "ec68197218ec062aaa763c514f7961a4d28ecb3a7a7bf95d01092a6db78e2b88"
+    },
+    "nixpkgs-testListCommonPrefixExample2": {
+      "answer_sha256": "a615eeaee21de5179de080de8c3052c8da901138406ba71c38c032845f7d54f4",
+      "license": "MIT",
+      "passed": true,
+      "repo": "NixOS/nixpkgs",
+      "revision": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "223372b6a6005102cf7eb5e3a32df14f449875ccd9a15a36d241642076a0da26"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "223372b6a6005102cf7eb5e3a32df14f449875ccd9a15a36d241642076a0da26"
+        }
+      ],
+      "scope": "dev",
+      "source": "lib/tests/misc.nix",
+      "source_sha256": "ec68197218ec062aaa763c514f7961a4d28ecb3a7a7bf95d01092a6db78e2b88"
+    },
+    "nixpkgs-testListCommonPrefixLengthExample1": {
+      "answer_sha256": "d4735e3a265e16eee03f59718b9b5d03019c07d8b6c51f90da3a666eec13ab35",
+      "license": "MIT",
+      "passed": true,
+      "repo": "NixOS/nixpkgs",
+      "revision": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "ae99d405f440d72d5ee4b3f0ff6e13e2c696437626a3fd44c0196da6abfa3b8d"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "ae99d405f440d72d5ee4b3f0ff6e13e2c696437626a3fd44c0196da6abfa3b8d"
+        }
+      ],
+      "scope": "dev",
+      "source": "lib/tests/misc.nix",
+      "source_sha256": "ec68197218ec062aaa763c514f7961a4d28ecb3a7a7bf95d01092a6db78e2b88"
+    },
+    "nixpkgs-testListCommonPrefixLengthExample2": {
+      "answer_sha256": "4e07408562bedb8b60ce05c1decfe3ad16b72230967de01f640b7e4729b49fce",
+      "license": "MIT",
+      "passed": true,
+      "repo": "NixOS/nixpkgs",
+      "revision": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "59858bf5f1b2ce96408712b60bd93d1003bd7da5c5b8fc9a63a263399baa2049"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "59858bf5f1b2ce96408712b60bd93d1003bd7da5c5b8fc9a63a263399baa2049"
+        }
+      ],
+      "scope": "dev",
+      "source": "lib/tests/misc.nix",
+      "source_sha256": "ec68197218ec062aaa763c514f7961a4d28ecb3a7a7bf95d01092a6db78e2b88"
+    },
+    "nixpkgs-testListCommonPrefixSame": {
+      "answer_sha256": "a615eeaee21de5179de080de8c3052c8da901138406ba71c38c032845f7d54f4",
+      "license": "MIT",
+      "passed": true,
+      "repo": "NixOS/nixpkgs",
+      "revision": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "223372b6a6005102cf7eb5e3a32df14f449875ccd9a15a36d241642076a0da26"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "223372b6a6005102cf7eb5e3a32df14f449875ccd9a15a36d241642076a0da26"
+        }
+      ],
+      "scope": "dev",
+      "source": "lib/tests/misc.nix",
+      "source_sha256": "ec68197218ec062aaa763c514f7961a4d28ecb3a7a7bf95d01092a6db78e2b88"
+    },
+    "nixpkgs-testListHasPrefixEmptyPrefix": {
+      "answer_sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "license": "MIT",
+      "passed": true,
+      "repo": "NixOS/nixpkgs",
+      "revision": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "7adee3a214a42e6fa5eb617adc5882bf06bd34b81460f7f6858fa5418aadc19b"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "7adee3a214a42e6fa5eb617adc5882bf06bd34b81460f7f6858fa5418aadc19b"
+        }
+      ],
+      "scope": "dev",
+      "source": "lib/tests/misc.nix",
+      "source_sha256": "ec68197218ec062aaa763c514f7961a4d28ecb3a7a7bf95d01092a6db78e2b88"
+    },
+    "nixpkgs-testListHasPrefixExample1": {
+      "answer_sha256": "b5bea41b6c623f7c09f1bf24dcae58ebab3c0cdd90ad966bc43a45b44867e12b",
+      "license": "MIT",
+      "passed": true,
+      "repo": "NixOS/nixpkgs",
+      "revision": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "7adee3a214a42e6fa5eb617adc5882bf06bd34b81460f7f6858fa5418aadc19b"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "7adee3a214a42e6fa5eb617adc5882bf06bd34b81460f7f6858fa5418aadc19b"
+        }
+      ],
+      "scope": "dev",
+      "source": "lib/tests/misc.nix",
+      "source_sha256": "ec68197218ec062aaa763c514f7961a4d28ecb3a7a7bf95d01092a6db78e2b88"
+    },
+    "nixpkgs-testListRemovePrefixExample1": {
+      "answer_sha256": "8be6d66e9099c68d8feb52ce42478d2153cac2763b784174ae6ae96cd636b596",
+      "license": "MIT",
+      "passed": true,
+      "repo": "NixOS/nixpkgs",
+      "revision": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "f314a63f8044b1a33e7be895979e5312dda1974a4c9029a33b1ee32f3a24a210"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "f314a63f8044b1a33e7be895979e5312dda1974a4c9029a33b1ee32f3a24a210"
+        }
+      ],
+      "scope": "dev",
+      "source": "lib/tests/misc.nix",
+      "source_sha256": "ec68197218ec062aaa763c514f7961a4d28ecb3a7a7bf95d01092a6db78e2b88"
+    },
+    "nixpkgs-testListRemovePrefixExample2": {
+      "answer_sha256": "fcbcf165908dd18a9e49f7ff27810176db8e9f63b4352213741664245224f8aa",
+      "license": "MIT",
+      "passed": true,
+      "repo": "NixOS/nixpkgs",
+      "revision": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "c9b616fc9d932b492573c64df62646840e373725fa5d8760e8852ec0ff083034"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "c9b616fc9d932b492573c64df62646840e373725fa5d8760e8852ec0ff083034"
+        }
+      ],
+      "scope": "dev",
+      "source": "lib/tests/misc.nix",
+      "source_sha256": "ec68197218ec062aaa763c514f7961a4d28ecb3a7a7bf95d01092a6db78e2b88"
+    },
+    "nixpkgs-testReplicate": {
+      "answer_sha256": "5cce49fe4957482fd4d19c0fa227a08da75f36f8ee501489b3f64ad01ec2da40",
+      "license": "MIT",
+      "passed": true,
+      "repo": "NixOS/nixpkgs",
+      "revision": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "38f05ebd44d1496fc9c703316cda653987ef24ad89dbee086d877cb79a4c2e03"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "38f05ebd44d1496fc9c703316cda653987ef24ad89dbee086d877cb79a4c2e03"
+        }
+      ],
+      "scope": "dev",
+      "source": "lib/tests/misc.nix",
+      "source_sha256": "ec68197218ec062aaa763c514f7961a4d28ecb3a7a7bf95d01092a6db78e2b88"
+    },
+    "nixpkgs-testSort": {
+      "answer_sha256": "b6a709d814d779228ad39e5da6c00f07d3515115bd12f4726ddfc17a2f92571c",
+      "license": "MIT",
+      "passed": true,
+      "repo": "NixOS/nixpkgs",
+      "revision": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "ff715914a0f980c9b8f327d04814d62aeceebadc19980e68513e4100da559d4b"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "ff715914a0f980c9b8f327d04814d62aeceebadc19980e68513e4100da559d4b"
+        }
+      ],
+      "scope": "dev",
+      "source": "lib/tests/misc.nix",
+      "source_sha256": "ec68197218ec062aaa763c514f7961a4d28ecb3a7a7bf95d01092a6db78e2b88"
+    },
+    "nixpkgs-testSortOn": {
+      "answer_sha256": "66b5a514d92230e292ae546e67b6957bcffeb0820d0434d6bda713421b9181f2",
+      "license": "MIT",
+      "passed": true,
+      "repo": "NixOS/nixpkgs",
+      "revision": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "2faf1e8711d47175364f3a986e35940495c1d1861d4cfb1d2fd544aa080f46eb"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "2faf1e8711d47175364f3a986e35940495c1d1861d4cfb1d2fd544aa080f46eb"
+        }
+      ],
+      "scope": "dev",
+      "source": "lib/tests/misc.nix",
+      "source_sha256": "ec68197218ec062aaa763c514f7961a4d28ecb3a7a7bf95d01092a6db78e2b88"
+    },
+    "nixpkgs-testSortOnEmpty": {
+      "answer_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+      "license": "MIT",
+      "passed": true,
+      "repo": "NixOS/nixpkgs",
+      "revision": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "91278652c8e3936b17a4da89ef5f967e92b38e195b6578d48dbd287a356d12e4"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "91278652c8e3936b17a4da89ef5f967e92b38e195b6578d48dbd287a356d12e4"
+        }
+      ],
+      "scope": "dev",
+      "source": "lib/tests/misc.nix",
+      "source_sha256": "ec68197218ec062aaa763c514f7961a4d28ecb3a7a7bf95d01092a6db78e2b88"
+    },
+    "nixpkgs-testSortOnIncomparable": {
+      "answer_sha256": "9868506677073402f4ac96f10b45f79508c02df1e34c0257af42b1d657836411",
+      "license": "MIT",
+      "passed": true,
+      "repo": "NixOS/nixpkgs",
+      "revision": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+      "runs": [
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "1b82e6111163af4e409ca8fc685f61844d89ebb2e3a5bbe7669f8c6afcdf03c1"
+        },
+        {
+          "executable_sha256": "a2fc3324d4b4fd67bd0dc14376b45f9787529446d6f2bcbadaaf992cb9d20c57",
+          "stdout_sha256": "1b82e6111163af4e409ca8fc685f61844d89ebb2e3a5bbe7669f8c6afcdf03c1"
+        }
+      ],
+      "scope": "dev",
+      "source": "lib/tests/misc.nix",
+      "source_sha256": "ec68197218ec062aaa763c514f7961a4d28ecb3a7a7bf95d01092a6db78e2b88"
+    },
+    "z3test-0xff": {
+      "license": "MIT",
+      "passed": false,
+      "reason": "'utf-8' codec can't decode byte 0xff in position 2: invalid start byte",
+      "repo": "Z3Prover/z3test",
+      "revision": "12085cc668c90bb169e2d8b163546c5737e6de9f",
+      "scope": "dev",
+      "source": "regressions/smt2/0xff.smt2",
+      "source_sha256": "57c835a28060b02786c739a1db07e296a4ce9b5347689f1b85886dbbed9b8bd4"
+    },
+    "z3test-10220": {
+      "answer_sha256": "d657bfb06cca2f56178828c83916b6bfde2f7ceacb756bd7345dc821bca093fb",
+      "license": "MIT",
+      "passed": true,
+      "repo": "Z3Prover/z3test",
+      "revision": "12085cc668c90bb169e2d8b163546c5737e6de9f",
+      "runs": [
+        {
+          "executable_sha256": "22214e518eed9eec867d18b485e7b2570d09cbf1d94a47c8eec6ec4de0287eff",
+          "stdout_sha256": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18",
+          "version": "4.12.1"
+        },
+        {
+          "executable_sha256": "5a4f295b2e64abd2e2463a321d33f8054585083230203a55fa57982a1843d559",
+          "stdout_sha256": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18",
+          "version": "4.14.1"
+        }
+      ],
+      "scope": "dev",
+      "source": "regressions/smt2/10220.smt2",
+      "source_sha256": "0cf52f78ee7566fa20a3f5fc8cc605f0719b34a8b7ba6ae8e26b7ba6b58bd7f8"
+    },
+    "z3test-arith_bug": {
+      "answer_sha256": "5cd0b006387fd9f984e15cf84786b533d3c0a7c2cefc669cefbc14340b5d4f97",
+      "license": "MIT",
+      "passed": true,
+      "repo": "Z3Prover/z3test",
+      "revision": "12085cc668c90bb169e2d8b163546c5737e6de9f",
+      "runs": [
+        {
+          "executable_sha256": "22214e518eed9eec867d18b485e7b2570d09cbf1d94a47c8eec6ec4de0287eff",
+          "stdout_sha256": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+          "version": "4.12.1"
+        },
+        {
+          "executable_sha256": "5a4f295b2e64abd2e2463a321d33f8054585083230203a55fa57982a1843d559",
+          "stdout_sha256": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+          "version": "4.14.1"
+        }
+      ],
+      "scope": "dev",
+      "source": "regressions/smt2/arith_bug.smt2",
+      "source_sha256": "4a29be858d6c7b5bc0afb7e9f95f06fd2913e0fec535efbfb6a0e7567cea6d8e"
+    },
+    "z3test-arith_bug2": {
+      "answer_sha256": "9cd32ab88561dc52e7be94a3d4b43a913793544ce434e6d132fd2d615a755a83",
+      "license": "MIT",
+      "passed": true,
+      "repo": "Z3Prover/z3test",
+      "revision": "12085cc668c90bb169e2d8b163546c5737e6de9f",
+      "runs": [
+        {
+          "executable_sha256": "22214e518eed9eec867d18b485e7b2570d09cbf1d94a47c8eec6ec4de0287eff",
+          "stdout_sha256": "d2f733b85518b2ef01097ad8856647c19731ca558ee45faebb65260de667c989",
+          "version": "4.12.1"
+        },
+        {
+          "executable_sha256": "5a4f295b2e64abd2e2463a321d33f8054585083230203a55fa57982a1843d559",
+          "stdout_sha256": "d2f733b85518b2ef01097ad8856647c19731ca558ee45faebb65260de667c989",
+          "version": "4.14.1"
+        }
+      ],
+      "scope": "dev",
+      "source": "regressions/smt2/arith_bug2.smt2",
+      "source_sha256": "9ed97056cc8311ce501943002a51b7961d8e0ccdfee785e01802b59307a28620"
+    },
+    "z3test-arith_bug3": {
+      "answer_sha256": "5cd0b006387fd9f984e15cf84786b533d3c0a7c2cefc669cefbc14340b5d4f97",
+      "license": "MIT",
+      "passed": true,
+      "repo": "Z3Prover/z3test",
+      "revision": "12085cc668c90bb169e2d8b163546c5737e6de9f",
+      "runs": [
+        {
+          "executable_sha256": "22214e518eed9eec867d18b485e7b2570d09cbf1d94a47c8eec6ec4de0287eff",
+          "stdout_sha256": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+          "version": "4.12.1"
+        },
+        {
+          "executable_sha256": "5a4f295b2e64abd2e2463a321d33f8054585083230203a55fa57982a1843d559",
+          "stdout_sha256": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+          "version": "4.14.1"
+        }
+      ],
+      "scope": "dev",
+      "source": "regressions/smt2/arith_bug3.smt2",
+      "source_sha256": "cb33840e6b75535a25928b9bcb7b6975ad5fb9ed31d2402384035fc4380bd4e6"
+    },
+    "z3test-array": {
+      "answer_sha256": "311d002f7682e04de50a25921228fd1b085512b7948e359898335b38bdbd9bc7",
+      "license": "MIT",
+      "passed": true,
+      "repo": "Z3Prover/z3test",
+      "revision": "12085cc668c90bb169e2d8b163546c5737e6de9f",
+      "runs": [
+        {
+          "executable_sha256": "22214e518eed9eec867d18b485e7b2570d09cbf1d94a47c8eec6ec4de0287eff",
+          "stdout_sha256": "dfc412249d438939e273731dc49d62923a6efc9d86994395ee045b8820ff60ca",
+          "version": "4.12.1"
+        },
+        {
+          "executable_sha256": "5a4f295b2e64abd2e2463a321d33f8054585083230203a55fa57982a1843d559",
+          "stdout_sha256": "dfc412249d438939e273731dc49d62923a6efc9d86994395ee045b8820ff60ca",
+          "version": "4.14.1"
+        }
+      ],
+      "scope": "dev",
+      "source": "regressions/smt2/array.smt2",
+      "source_sha256": "f4bde1b17e24ee749062d7bc6a11acacf72d293793a95b06ea05391cfce060cf"
+    },
+    "z3test-bv0": {
+      "license": "MIT",
+      "passed": false,
+      "reason": "Output contains something besides complete sat/unsat results",
+      "repo": "Z3Prover/z3test",
+      "revision": "12085cc668c90bb169e2d8b163546c5737e6de9f",
+      "scope": "dev",
+      "source": "regressions/smt2/bv0.smt2",
+      "source_sha256": "d58272342cdd7b2a030fb733e67b98ce262a00189d8eeee85bdefb81411fd40e"
+    },
+    "z3test-bvcore": {
+      "license": "MIT",
+      "passed": false,
+      "reason": "Output contains something besides complete sat/unsat results",
+      "repo": "Z3Prover/z3test",
+      "revision": "12085cc668c90bb169e2d8b163546c5737e6de9f",
+      "scope": "dev",
+      "source": "regressions/smt2/bvcore.smt2",
+      "source_sha256": "981389a0dde36e02c208f3dfc2a64c218fffbcf6b5586296806c38de3866a0bb"
+    },
+    "z3test-bvsmod": {
+      "answer_sha256": "d657bfb06cca2f56178828c83916b6bfde2f7ceacb756bd7345dc821bca093fb",
+      "license": "MIT",
+      "passed": true,
+      "repo": "Z3Prover/z3test",
+      "revision": "12085cc668c90bb169e2d8b163546c5737e6de9f",
+      "runs": [
+        {
+          "executable_sha256": "22214e518eed9eec867d18b485e7b2570d09cbf1d94a47c8eec6ec4de0287eff",
+          "stdout_sha256": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18",
+          "version": "4.12.1"
+        },
+        {
+          "executable_sha256": "5a4f295b2e64abd2e2463a321d33f8054585083230203a55fa57982a1843d559",
+          "stdout_sha256": "5c17dfcc2a8f1f30d9e96df6a9825a5030ade046d560332c19de74d93d591a18",
+          "version": "4.14.1"
+        }
+      ],
+      "scope": "dev",
+      "source": "regressions/smt2/bvsmod.smt2",
+      "source_sha256": "2388930b09781f5030d9df7ea9a5fc5829bd9c369b8e13e442846b3cc4b7d95c"
+    },
+    "z3test-const_array_bug": {
+      "license": "MIT",
+      "passed": false,
+      "reason": "Output contains something besides complete sat/unsat results",
+      "repo": "Z3Prover/z3test",
+      "revision": "12085cc668c90bb169e2d8b163546c5737e6de9f",
+      "scope": "dev",
+      "source": "regressions/smt2/const_array_bug.smt2",
+      "source_sha256": "35f358e14e9e26832be45e560263f11afeafd3c71ed3918c56c4c10458cd7cd2"
+    },
+    "z3test-const_array_store_chain_unsat": {
+      "license": "MIT",
+      "passed": false,
+      "reason": "z3-4.12.1 returned 1: (error \"line 7 column 99: unknown constant const ((_ BitVec 8)) (Array (_ BitVec 2) (_ BitVec 8)) \")\n(error \"line 8 column 99: unknown constant const ((_ BitVec 8)) (Array (_ BitVec 2) (_ BitVec 8)) \")\n(error \"line 14 column 18: unknown constant A0\")\nsat\n",
+      "repo": "Z3Prover/z3test",
+      "revision": "12085cc668c90bb169e2d8b163546c5737e6de9f",
+      "scope": "dev",
+      "source": "regressions/smt2/const_array_store_chain_unsat.smt2",
+      "source_sha256": "53923b76bc70ff408a425bc88a4d199844578cadc993c9068a7a5d92392aeeb4"
+    },
+    "z3test-dt2bv": {
+      "license": "MIT",
+      "passed": false,
+      "reason": "Output contains something besides complete sat/unsat results",
+      "repo": "Z3Prover/z3test",
+      "revision": "12085cc668c90bb169e2d8b163546c5737e6de9f",
+      "scope": "dev",
+      "source": "regressions/smt2/dt2bv.smt2",
+      "source_sha256": "9908100f67ba3fbb9f41fb3000fc0dbf491d104be0cbebe62c81be548a09c9a6"
+    },
+    "z3test-fp-array-1": {
+      "answer_sha256": "5cd0b006387fd9f984e15cf84786b533d3c0a7c2cefc669cefbc14340b5d4f97",
+      "license": "MIT",
+      "passed": true,
+      "repo": "Z3Prover/z3test",
+      "revision": "12085cc668c90bb169e2d8b163546c5737e6de9f",
+      "runs": [
+        {
+          "executable_sha256": "22214e518eed9eec867d18b485e7b2570d09cbf1d94a47c8eec6ec4de0287eff",
+          "stdout_sha256": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+          "version": "4.12.1"
+        },
+        {
+          "executable_sha256": "5a4f295b2e64abd2e2463a321d33f8054585083230203a55fa57982a1843d559",
+          "stdout_sha256": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+          "version": "4.14.1"
+        }
+      ],
+      "scope": "dev",
+      "source": "regressions/smt2/fp-array-1.smt2",
+      "source_sha256": "30899af5973ba262ad620d6834dbb81f67d9792005dc11b954cf156319c576a1"
+    },
+    "z3test-fp-array-2": {
+      "answer_sha256": "5cd0b006387fd9f984e15cf84786b533d3c0a7c2cefc669cefbc14340b5d4f97",
+      "license": "MIT",
+      "passed": true,
+      "repo": "Z3Prover/z3test",
+      "revision": "12085cc668c90bb169e2d8b163546c5737e6de9f",
+      "runs": [
+        {
+          "executable_sha256": "22214e518eed9eec867d18b485e7b2570d09cbf1d94a47c8eec6ec4de0287eff",
+          "stdout_sha256": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+          "version": "4.12.1"
+        },
+        {
+          "executable_sha256": "5a4f295b2e64abd2e2463a321d33f8054585083230203a55fa57982a1843d559",
+          "stdout_sha256": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+          "version": "4.14.1"
+        }
+      ],
+      "scope": "dev",
+      "source": "regressions/smt2/fp-array-2.smt2",
+      "source_sha256": "56407c31b1fc4bfcd08b4889e1c071427232cb280effd60234561ecb8ae2ec2c"
+    },
+    "z3test-fp-array-3": {
+      "answer_sha256": "5cd0b006387fd9f984e15cf84786b533d3c0a7c2cefc669cefbc14340b5d4f97",
+      "license": "MIT",
+      "passed": true,
+      "repo": "Z3Prover/z3test",
+      "revision": "12085cc668c90bb169e2d8b163546c5737e6de9f",
+      "runs": [
+        {
+          "executable_sha256": "22214e518eed9eec867d18b485e7b2570d09cbf1d94a47c8eec6ec4de0287eff",
+          "stdout_sha256": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+          "version": "4.12.1"
+        },
+        {
+          "executable_sha256": "5a4f295b2e64abd2e2463a321d33f8054585083230203a55fa57982a1843d559",
+          "stdout_sha256": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+          "version": "4.14.1"
+        }
+      ],
+      "scope": "dev",
+      "source": "regressions/smt2/fp-array-3.smt2",
+      "source_sha256": "d00a2238c04d6788401a69371bd6794c3c0e5fe6adc17e5b5de23a16c2c2dc2d"
+    },
+    "z3test-fp-array-4": {
+      "answer_sha256": "5cd0b006387fd9f984e15cf84786b533d3c0a7c2cefc669cefbc14340b5d4f97",
+      "license": "MIT",
+      "passed": true,
+      "repo": "Z3Prover/z3test",
+      "revision": "12085cc668c90bb169e2d8b163546c5737e6de9f",
+      "runs": [
+        {
+          "executable_sha256": "22214e518eed9eec867d18b485e7b2570d09cbf1d94a47c8eec6ec4de0287eff",
+          "stdout_sha256": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+          "version": "4.12.1"
+        },
+        {
+          "executable_sha256": "5a4f295b2e64abd2e2463a321d33f8054585083230203a55fa57982a1843d559",
+          "stdout_sha256": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+          "version": "4.14.1"
+        }
+      ],
+      "scope": "dev",
+      "source": "regressions/smt2/fp-array-4.smt2",
+      "source_sha256": "45ea171ebe9d8e64ad814e4513c2443d145a61708274e05ef9b241b2663f4be5"
+    },
+    "z3test-fp-array-5": {
+      "answer_sha256": "5cd0b006387fd9f984e15cf84786b533d3c0a7c2cefc669cefbc14340b5d4f97",
+      "license": "MIT",
+      "passed": true,
+      "repo": "Z3Prover/z3test",
+      "revision": "12085cc668c90bb169e2d8b163546c5737e6de9f",
+      "runs": [
+        {
+          "executable_sha256": "22214e518eed9eec867d18b485e7b2570d09cbf1d94a47c8eec6ec4de0287eff",
+          "stdout_sha256": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+          "version": "4.12.1"
+        },
+        {
+          "executable_sha256": "5a4f295b2e64abd2e2463a321d33f8054585083230203a55fa57982a1843d559",
+          "stdout_sha256": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+          "version": "4.14.1"
+        }
+      ],
+      "scope": "dev",
+      "source": "regressions/smt2/fp-array-5.smt2",
+      "source_sha256": "3daeee5eba04b9270ece87241266e22f921f02499a66edc5be190756238fa3d0"
+    },
+    "z3test-fp-array-6": {
+      "answer_sha256": "5cd0b006387fd9f984e15cf84786b533d3c0a7c2cefc669cefbc14340b5d4f97",
+      "license": "MIT",
+      "passed": true,
+      "repo": "Z3Prover/z3test",
+      "revision": "12085cc668c90bb169e2d8b163546c5737e6de9f",
+      "runs": [
+        {
+          "executable_sha256": "22214e518eed9eec867d18b485e7b2570d09cbf1d94a47c8eec6ec4de0287eff",
+          "stdout_sha256": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+          "version": "4.12.1"
+        },
+        {
+          "executable_sha256": "5a4f295b2e64abd2e2463a321d33f8054585083230203a55fa57982a1843d559",
+          "stdout_sha256": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+          "version": "4.14.1"
+        }
+      ],
+      "scope": "dev",
+      "source": "regressions/smt2/fp-array-6.smt2",
+      "source_sha256": "667422dc7a1b3d55019a7a4980dca0e8c8e79d1e167c3d60ecd6eb0da1d731af"
+    },
+    "z3test-fp-array-7": {
+      "answer_sha256": "5cd0b006387fd9f984e15cf84786b533d3c0a7c2cefc669cefbc14340b5d4f97",
+      "license": "MIT",
+      "passed": true,
+      "repo": "Z3Prover/z3test",
+      "revision": "12085cc668c90bb169e2d8b163546c5737e6de9f",
+      "runs": [
+        {
+          "executable_sha256": "22214e518eed9eec867d18b485e7b2570d09cbf1d94a47c8eec6ec4de0287eff",
+          "stdout_sha256": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+          "version": "4.12.1"
+        },
+        {
+          "executable_sha256": "5a4f295b2e64abd2e2463a321d33f8054585083230203a55fa57982a1843d559",
+          "stdout_sha256": "d9dbf94b05b8314af9ca7f2034e92685c33447917605a7243b1099c693a12e5e",
+          "version": "4.14.1"
+        }
+      ],
+      "scope": "dev",
+      "source": "regressions/smt2/fp-array-7.smt2",
+      "source_sha256": "da126641fed9714ed8194f6696a6b324c0318e85a231df7551c94db4a7e24ce3"
+    }
+  },
+  "dev_projects": [
+    "NixOS/nixpkgs",
+    "Z3Prover/z3test",
+    "mirror/busybox"
+  ],
+  "disjoint_projects": true,
+  "distinct_native_outcomes": {
+    "Nix": 19,
+    "SMT-LIB 2": 4,
+    "bc": 13
+  },
+  "failed_dependency_closures": {},
+  "language_counts": {
+    "Nix": {
+      "dev": 16,
+      "train": 7
+    },
+    "SMT-LIB 2": {
+      "dev": 13,
+      "train": 6
+    },
+    "bc": {
+      "dev": 6,
+      "train": 7
+    }
+  },
+  "native_verified_rows": {
+    "dev": 35,
+    "train": 20
+  },
+  "private_gold_sha256": "b5072b9b498ef82629151fd3fc4a3643d6f3deb3171da4e8fca8d8197ebafaf4",
+  "train_projects": [
+    "NixOS/nix",
+    "cvc5/cvc5",
+    "gavinhoward/bc"
+  ]
+}
