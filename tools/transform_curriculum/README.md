@@ -1,0 +1,7 @@
+# Native repository translation episodes
+
+Run `python tools/transform_curriculum/build.py` from the repository root on Linux with bubblewrap, prlimit, Git, mawk, Python 3 and a static C toolchain. The builder fetches immutable upstream Git objects into an ignored cache. It executes each source case twice in separate worlds, writes one recoverable row per verified workload, and records individual failures in the output audit. Train and development are separated by upstream project in this collection.
+
+The public tool exposes build feedback and example differences. The final verifier compiles a restored target snapshot and runs its executable alone against fresh fixtures. Case equivalence requires the same exit status, exact CLI streams, and digest of the final filesystem. Only the public cases give the model diagnostic feedback. The ordered CLI stream contract applies to these workloads. Wall-clock samples include sandbox startup and are diagnostic.
+
+The initial cohort contains nine upstream utilities from six projects. Run `tools/eval-wave26-29-suite.py --help` for the interactive wave53 evaluator. The one-shot sampler and public-feedback teacher are in `teacher.py`; provide the row file with `--rows` and a distinct artifact directory with `--output`. Add `--base --rounds 2` for base-model feedback. Verified training trajectories require successful final verification on a train row. A development sample never becomes a training trajectory.
