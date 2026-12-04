@@ -41,3 +41,9 @@ or executing them. Collection reports distinguish discovery, lowering,
 qualification, and deduplication. The native assertions are verified execution
 observations inside repository tasks, with one repository row per admitted
 project. They are distinct from optimizer-ready model trajectories.
+
+Use the merger to hand off a stable union of frozen collection snapshots.
+List the original split assignment first. The merger preserves the split of
+already admitted repositories and excludes a newer task whose dependency
+closure would bridge frozen train and development projects. It validates
+artifact handles and merges by project and canonical IR closure.

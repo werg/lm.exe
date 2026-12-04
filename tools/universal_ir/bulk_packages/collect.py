@@ -231,9 +231,9 @@ def qualify(args, candidate, identity):
     return receipt_data
 
 
-def export(args, accepted, failures, screening, seen_historical):
+def export(args, accepted, failures, screening, seen_historical, frozen_splits=None):
     """Split dependency-connected components together and discard forks and repeated Git releases."""
-    selected, root_repos, source_digests = [], set(), set()
+    selected, root_repos, source_digests, row_ids = [], set(), set(), set()
     exclusions = Counter()
     for result in sorted(accepted.values(), key=lambda value: value["row"]["id"]):
         row = result["row"]
@@ -241,11 +241,12 @@ def export(args, accepted, failures, screening, seen_historical):
         repos = {pin["repository"].lower().removesuffix(".git") for pin in row["provenance"].values()}
         if repos & seen_historical:
             exclusions["historical_repository"] += 1
-        elif project in root_repos or result["ir_digest"] in source_digests:
+        elif project in root_repos or result["ir_digest"] in source_digests or row["id"] in row_ids:
             exclusions["duplicate_repo_or_ir"] += 1
         else:
             selected.append((result, repos))
             root_repos.add(project)
+            row_ids.add(row["id"])
             source_digests.add(result["ir_digest"])
     groups = []
     for result, repos in selected:
@@ -259,12 +260,16 @@ def export(args, accepted, failures, screening, seen_historical):
     partitions = {"train": [], "dev": []}
     qualified = {}
     for repos, entries in groups:
-        split = "dev" if int(key(sorted(repos))[:8], 16) % 4 == 0 else "train"
+        held = {frozen_splits[repo] for repo in repos if frozen_splits and repo in frozen_splits}
+        if len(held) > 1:
+            raise ValueError("Selected dependency component mixes frozen splits")
+        split = next(iter(held)) if held else ("dev" if int(key(sorted(repos))[:8], 16) % 4 == 0 else "train")
         for result in entries:
             row = {**result["row"], "split": split}
             partitions[split].append(row)
             qualified[row["id"]] = {**{k: v for k, v in result.items() if k != "row"}, "split": split,
-                                    "oss_repo": row["oss_repo"], "oss_commit": row["oss_commit"]}
+                                    "oss_repo": row["oss_repo"], "oss_commit": row["oss_commit"],
+                                    "row_sha256": key(row)}
     for split, rows in partitions.items():
         total = sorted(rows, key=lambda row: row["id"])
         save(args.out / f"{split}.jsonl", lines(total))
@@ -272,7 +277,9 @@ def export(args, accepted, failures, screening, seen_historical):
             save(args.out / f"{split}-{band}.jsonl", lines(
                 row for row in total if qualified[row["id"]]["band"] == band
             ))
-    report = {"repositories": len(qualified), "qualified_upstream_assertions": sum(r["cases"] for r in qualified.values()),
+    exports = {path.name: digest(path.read_bytes()) for path in args.out.glob("*.jsonl")
+               if path.stem in ("train", "dev")}
+    report = {"repositories": len(qualified), "exports": exports, "qualified_upstream_assertions": sum(r["cases"] for r in qualified.values()),
               "rows": {split: len(rows) for split, rows in partitions.items()}, "static_screen": screening,
               "rejections": failures, "bands": dict(Counter(row["band"] for row in qualified.values())), "dedup_exclusions": dict(exclusions), "qualified": qualified}
     save(args.out / "report.json", json.dumps(report, indent=2))
