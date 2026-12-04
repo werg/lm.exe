@@ -1,0 +1,124 @@
+{
+  "verified_code": "01166bc00593f33aab5503b7928299047116c54a",
+  "model_sampled": false,
+  "trainer": {
+    "rl": {
+      "mode": "dry_run",
+      "bridge_pool": 3079,
+      "single_pool": 0,
+      "vloop_pool": 264,
+      "likelihood_rl_pool": 0,
+      "replay_pool": 0,
+      "num_train": 0,
+      "num_eval": 0,
+      "checked_bridge": 4,
+      "checked_single": 0,
+      "checked_vloop": 3,
+      "checked_likelihood": 0,
+      "checked_replay": 0,
+      "shared_candidate_ids": true,
+      "candidate_pool_size": 17
+    },
+    "sft": {
+      "mode": "dry_run",
+      "sft_sources_checked": [
+        "wave52a",
+        "wave52b",
+        "wave52c",
+        "wave52c_control",
+        "wave52c_ui"
+      ],
+      "sft_pool_size": 3343,
+      "sft_checked": 5,
+      "max_sft_len": 9487,
+      "num_train_size": 0,
+      "num_eval_size": 0,
+      "num_checked": 0,
+      "calib_tasks": 0,
+      "candidate_pool_size": 408,
+      "candidate_pool_min_id": 196150,
+      "candidate_pool_max_id": 200021
+    },
+    "canary": {
+      "mode": "dry_run",
+      "interaction_surface": {
+        "browser_inverted_execution": 1935,
+        "closed_loop_ui_and_physical": 5,
+        "concurrent_external_mutations": 2,
+        "interactive_streams_and_pipes": 704,
+        "outbound_v2_effects": 232,
+        "reactive_push_and_signals": 1848,
+        "static_pull": 152
+      },
+      "polyglot_canary_tasks": 16,
+      "polyglot_tracks": [
+        "cpp-messy-io",
+        "java-messy-io",
+        "rust-messy-io",
+        "c-messy-io",
+        "jq-messy-io",
+        "sql-oss-schema",
+        "bash-messy-io",
+        "wasm-oss-real"
+      ],
+      "wave_suites": [
+        "wave30b",
+        "wave34",
+        "wave31"
+      ],
+      "alien_pillar": "esoteric_oss",
+      "alien_with_lang_spec": true,
+      "num_config_exists": true,
+      "phase": "bootstrap",
+      "thresholds": {
+        "polyglot_min_acc": 0.3,
+        "base_retention_min_acc": 0.75,
+        "wave31_min_acc": 0.25,
+        "num_min_subtracks_beat_zero": 10,
+        "max_empty_think_pct": 0.05,
+        "max_cap_trunc_pct": 0.25,
+        "max_loop_rep_pct": 0.12
+      }
+    }
+  },
+  "public_bridge_dispatch": {
+    "java_digest": {
+      "row": "w52-40a909e98c849e39d3d2",
+      "language": "java",
+      "success": true
+    },
+    "nats_requests": {
+      "row": "w52-f58f948769d4392387eb",
+      "language": "go",
+      "success": true
+    },
+    "stale_webdav": {
+      "row": "w52-0f4393163b05089456cb",
+      "language": "python",
+      "success": true
+    },
+    "w52c-cookbook-offline-1": {
+      "row": "w52c-cookbook-offline-1",
+      "language": "lm.pseudo",
+      "success": true
+    }
+  },
+  "opsd_hint_tags": {
+    "wave52a": "<side_effect_execution_plan>",
+    "wave52b": "<side_effect_execution_plan>",
+    "wave52c": "<side_effect_execution_plan>",
+    "wave52c_control": "<side_effect_execution_plan>",
+    "wave52c_ui": "<verified_target_reference>"
+  },
+  "test_results": {
+    "tests.log": "52 passed, 8 subtests passed in 22.23s",
+    "runner-tests.log": "43 passed, 6 subtests passed in 16.15s"
+  },
+  "collection_pass_peak_rss_kib": {
+    "native-a": 42956,
+    "native-b": 46068,
+    "frontier": 175976
+  },
+  "heldout_wal_revision": "18d7bb7",
+  "sequential_bridge_and_ui_receipt_pass_peak_rss_kib": 83564
+}

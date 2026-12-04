@@ -1,0 +1,950 @@
+{
+  "inputs": [
+    "runs/curriculum-v17/tier12_clean_bridge_distill.jsonl",
+    "runs/curriculum-v17/tier1_bridge_mainstream.jsonl",
+    "runs/curriculum-v17/tier3_bridge_exotic_extra.jsonl",
+    "runs/curriculum-v17/tier3_bridge_exotic_stratified.jsonl",
+    "runs/curriculum-v17/tier3_clean_distill.jsonl",
+    "runs/curriculum-v17/tier3_long_horizon_handover.jsonl",
+    "runs/curriculum-v17/tier3_wave44_unicode_compiler_ir.jsonl",
+    "runs/curriculum-v17/tier4_wave44_systems_solvers_db_media.jsonl",
+    "runs/wave22c-formal-native/train.jsonl",
+    "runs/wave23-web-vision/train.jsonl",
+    "runs/wave23b-web-vision-diverse/train.jsonl",
+    "runs/wave23c-multifile-web/train.jsonl",
+    "runs/wave24-3d-modeling/train.jsonl",
+    "runs/wave24b-native-3d/train.jsonl",
+    "runs/wave25-visual-loop/eval.jsonl",
+    "runs/wave25-visual-loop/train.jsonl",
+    "runs/wave26a-hairy-3d/eval.jsonl",
+    "runs/wave26a-hairy-3d/train.jsonl",
+    "runs/wave26b-hairy-web/eval.jsonl",
+    "runs/wave26b-hairy-web/train.jsonl",
+    "runs/wave26c-hairy-sql-jq-formal/eval.jsonl",
+    "runs/wave26c-hairy-sql-jq-formal/train.jsonl",
+    "runs/wave27a-multiturn-envs/eval.jsonl",
+    "runs/wave27a-multiturn-envs/train.jsonl",
+    "runs/wave27b-compiled-systems/train.jsonl",
+    "runs/wave27c-pose-svg-refinement/eval.jsonl",
+    "runs/wave27c-pose-svg-refinement/train.jsonl",
+    "runs/wave27d-deep-formal/eval.jsonl",
+    "runs/wave27d-deep-formal/train.jsonl",
+    "runs/wave28a-asm-binary/eval.jsonl",
+    "runs/wave28a-asm-binary/train.jsonl",
+    "runs/wave28b-glsl-shaders/eval.jsonl",
+    "runs/wave28b-glsl-shaders/train.jsonl",
+    "runs/wave28c-constraints-logic/eval.jsonl",
+    "runs/wave28c-constraints-logic/train.jsonl",
+    "runs/wave28d-tensor-sparse-symbolic/eval.jsonl",
+    "runs/wave28d-tensor-sparse-symbolic/train.jsonl",
+    "runs/wave28e-verilog-rtl/eval.jsonl",
+    "runs/wave28e-verilog-rtl/train.jsonl",
+    "runs/wave28f-dsp-ffmpeg/eval.jsonl",
+    "runs/wave28f-dsp-ffmpeg/train.jsonl",
+    "runs/wave29a-counterfactual-cues/eval.jsonl",
+    "runs/wave29a-counterfactual-cues/train.jsonl",
+    "runs/wave29a-counterfactual-triplets/eval.jsonl",
+    "runs/wave29a-counterfactual-triplets/train.jsonl",
+    "runs/wave29b-active-inspection/eval.jsonl",
+    "runs/wave29b-active-inspection/train.jsonl",
+    "runs/wave29b-boundary-checkpoints/eval.jsonl",
+    "runs/wave29b-boundary-checkpoints/train.jsonl",
+    "runs/wave29c-compositional-workflows/eval.jsonl",
+    "runs/wave29c-compositional-workflows/train.jsonl",
+    "runs/wave30-mainstream-multifile/eval.jsonl",
+    "runs/wave30-mainstream-multifile/train.jsonl",
+    "runs/wave30b-ruby-php-oss/eval.jsonl",
+    "runs/wave30b-ruby-php-oss/train.jsonl",
+    "runs/wave31-prolog-forth-ocaml-erlang/eval.jsonl",
+    "runs/wave31-prolog-forth-ocaml-erlang/train.jsonl",
+    "runs/wave32-long-horizon-dsl/eval.jsonl",
+    "runs/wave32-long-horizon-dsl/train.jsonl",
+    "runs/wave33-bridge-polyglot-sideeffects/eval.jsonl",
+    "runs/wave33-bridge-polyglot-sideeffects/train.jsonl",
+    "runs/wave34-systems-protocols-security/eval.jsonl",
+    "runs/wave34-systems-protocols-security/train.jsonl",
+    "runs/wave35-compilers-interpreters-vms/eval.jsonl",
+    "runs/wave35-compilers-interpreters-vms/train.jsonl",
+    "runs/wave36-algorithms-codecs-geometry/eval.jsonl",
+    "runs/wave36-algorithms-codecs-geometry/train.jsonl",
+    "runs/wave37-storage-databases-crdt/eval.jsonl",
+    "runs/wave37-storage-databases-crdt/train.jsonl",
+    "runs/wave38-prolog-functional-rtl-jq/eval.jsonl",
+    "runs/wave38-prolog-functional-rtl-jq/train.jsonl",
+    "runs/wave39-boundary-trace-formal-web/eval.jsonl",
+    "runs/wave39-boundary-trace-formal-web/train.jsonl",
+    "runs/wave40-v2-effects-chaos-hard/eval.jsonl",
+    "runs/wave40-v2-effects-chaos-hard/train.jsonl",
+    "runs/wave41-large-repos/eval.jsonl",
+    "runs/wave41-large-repos/train.jsonl",
+    "runs/wave42-browser-desktop-ui/eval.jsonl",
+    "runs/wave42-browser-desktop-ui/train.jsonl",
+    "runs/wave43-systems-resilience-cross-interface/eval.jsonl",
+    "runs/wave43-systems-resilience-cross-interface/train.jsonl",
+    "runs/wave44-frontier-systems/eval.jsonl",
+    "runs/wave44-frontier-systems/train.jsonl",
+    "runs/wave45-hardware-instruments-control/eval.jsonl",
+    "runs/wave45-hardware-instruments-control/train.jsonl",
+    "runs/wave46-self-healing-opsd/eval.jsonl",
+    "runs/wave46-self-healing-opsd/train.jsonl",
+    "runs/wave47-ambiguous-recovery-idempotency/eval.jsonl",
+    "runs/wave47-ambiguous-recovery-idempotency/train.jsonl",
+    "runs/wave48-c-bash-wasm-bridge-exec/eval.jsonl",
+    "runs/wave48-c-bash-wasm-bridge-exec/train.jsonl",
+    "runs/wave49-dwim-self-healing-bridge/eval.jsonl",
+    "runs/wave49-dwim-self-healing-bridge/train.jsonl",
+    "runs/wave50-end-to-end-optimality-rl/eval.jsonl",
+    "runs/wave50-end-to-end-optimality-rl/train.jsonl",
+    "runs/wave51-code-as-reasoning-step/eval.jsonl",
+    "runs/wave51-code-as-reasoning-step/train.jsonl",
+    "runs/wave53-native-closures/train.jsonl",
+    "runs/wave53-repo-transform/train.jsonl"
+  ],
+  "interaction_modes": {
+    "live_bridge_pull": 1732,
+    "single_turn_static": 9693,
+    "live_closed_loop_env": 86
+  },
+  "classes": {
+    "browser_inverted_execution": {
+      "total_calls": 0,
+      "distinct_rows": 0,
+      "distinct_oss_repos": 0,
+      "distinct_languages": 0,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": null
+    },
+    "closed_loop_ui_and_physical": {
+      "total_calls": 396,
+      "distinct_rows": 86,
+      "distinct_oss_repos": 26,
+      "distinct_languages": 2,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": true
+    },
+    "concurrent_external_mutations": {
+      "total_calls": 0,
+      "distinct_rows": 0,
+      "distinct_oss_repos": 0,
+      "distinct_languages": 0,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": null
+    },
+    "interactive_streams_and_pipes": {
+      "total_calls": 0,
+      "distinct_rows": 0,
+      "distinct_oss_repos": 0,
+      "distinct_languages": 0,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": null
+    },
+    "outbound_v2_effects": {
+      "total_calls": 1897,
+      "distinct_rows": 1027,
+      "distinct_oss_repos": 233,
+      "distinct_languages": 19,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": false
+    },
+    "reactive_push_and_signals": {
+      "total_calls": 0,
+      "distinct_rows": 0,
+      "distinct_oss_repos": 0,
+      "distinct_languages": 0,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": null
+    },
+    "static_pull": {
+      "total_calls": 8093,
+      "distinct_rows": 1530,
+      "distinct_oss_repos": 319,
+      "distinct_languages": 22,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": false
+    }
+  },
+  "operations": {
+    "env.get": {
+      "total_calls": 1925,
+      "distinct_rows": 1303,
+      "distinct_oss_repos": 297,
+      "distinct_languages": 22,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": false
+    },
+    "fs.exists": {
+      "total_calls": 267,
+      "distinct_rows": 179,
+      "distinct_oss_repos": 1,
+      "distinct_languages": 18,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": true
+    },
+    "fs.readText": {
+      "total_calls": 1793,
+      "distinct_rows": 1392,
+      "distinct_oss_repos": 295,
+      "distinct_languages": 22,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": false
+    },
+    "fs.readdir": {
+      "total_calls": 222,
+      "distinct_rows": 139,
+      "distinct_oss_repos": 10,
+      "distinct_languages": 15,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": true
+    },
+    "fs.stat": {
+      "total_calls": 49,
+      "distinct_rows": 36,
+      "distinct_oss_repos": 8,
+      "distinct_languages": 1,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": false
+    },
+    "fs.unlink": {
+      "total_calls": 824,
+      "distinct_rows": 705,
+      "distinct_oss_repos": 180,
+      "distinct_languages": 18,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": false
+    },
+    "fs.writeText": {
+      "total_calls": 1576,
+      "distinct_rows": 1380,
+      "distinct_oss_repos": 294,
+      "distinct_languages": 21,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": false
+    },
+    "http.get": {
+      "total_calls": 2,
+      "distinct_rows": 2,
+      "distinct_oss_repos": 0,
+      "distinct_languages": 1,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": null
+    },
+    "http.request": {
+      "total_calls": 1895,
+      "distinct_rows": 1025,
+      "distinct_oss_repos": 233,
+      "distinct_languages": 19,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": false
+    },
+    "kv.get": {
+      "total_calls": 568,
+      "distinct_rows": 334,
+      "distinct_oss_repos": 41,
+      "distinct_languages": 8,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": false
+    },
+    "kv.set": {
+      "total_calls": 869,
+      "distinct_rows": 399,
+      "distinct_oss_repos": 61,
+      "distinct_languages": 11,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": false
+    },
+    "ui.click": {
+      "total_calls": 209,
+      "distinct_rows": 82,
+      "distinct_oss_repos": 26,
+      "distinct_languages": 2,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": true
+    },
+    "ui.double_click": {
+      "total_calls": 9,
+      "distinct_rows": 4,
+      "distinct_oss_repos": 1,
+      "distinct_languages": 1,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": true
+    },
+    "ui.eval_a11y": {
+      "total_calls": 4,
+      "distinct_rows": 3,
+      "distinct_oss_repos": 1,
+      "distinct_languages": 1,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": true
+    },
+    "ui.key": {
+      "total_calls": 18,
+      "distinct_rows": 11,
+      "distinct_oss_repos": 4,
+      "distinct_languages": 1,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": true
+    },
+    "ui.relaunch": {
+      "total_calls": 11,
+      "distinct_rows": 11,
+      "distinct_oss_repos": 11,
+      "distinct_languages": 1,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": true
+    },
+    "ui.reload": {
+      "total_calls": 16,
+      "distinct_rows": 16,
+      "distinct_oss_repos": 15,
+      "distinct_languages": 1,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": true
+    },
+    "ui.select": {
+      "total_calls": 8,
+      "distinct_rows": 4,
+      "distinct_oss_repos": 2,
+      "distinct_languages": 1,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": true
+    },
+    "ui.type": {
+      "total_calls": 80,
+      "distinct_rows": 44,
+      "distinct_oss_repos": 14,
+      "distinct_languages": 2,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": true
+    },
+    "ui.wait": {
+      "total_calls": 41,
+      "distinct_rows": 35,
+      "distinct_oss_repos": 11,
+      "distinct_languages": 1,
+      "fault_injected_rows": 0,
+      "multi_turn_push_events": 0,
+      "train_vs_eval_disjoint_ok": true
+    }
+  },
+  "browser_surfaces": {
+    "dom_mutations": 0,
+    "shadow_dom": 0,
+    "aria_focus": 0,
+    "local_storage": 0,
+    "session_storage": 0,
+    "indexeddb": 0,
+    "cookies": 0,
+    "cache_api": 0,
+    "opfs": 0,
+    "web_worker": 0,
+    "shared_worker": 0,
+    "service_worker": 0,
+    "broadcast_channel": 0,
+    "post_message": 0,
+    "fetch_xhr": 0,
+    "websocket": 0,
+    "sse": 0,
+    "send_beacon": 0,
+    "history_nav": 0,
+    "downloads_blob": 0,
+    "clipboard": 0,
+    "timers_raf": 0,
+    "console_errors": 0,
+    "dialogs": 0
+  },
+  "lineage_overlap": [
+    [
+      "commit",
+      "080cf3a87eddc4b946e279c236ff334fbb8cdbde"
+    ],
+    [
+      "commit",
+      "081aa8995d82321b8d5d4bb64f97d63cb04380d7"
+    ],
+    [
+      "commit",
+      "0c5668ea94a6c17c158e615a6231e3d9536870ce"
+    ],
+    [
+      "commit",
+      "180d2eb4157b706dc480bce50ff6d03a65ec334b"
+    ],
+    [
+      "commit",
+      "20e84224ceb29a8f76d2b9d0ccfc547258a14ec5"
+    ],
+    [
+      "commit",
+      "23fdd027922efb8595bee0b0ad2c52e9821dae21"
+    ],
+    [
+      "commit",
+      "2812594e69d43098ef60f81f4efc404c071b0418"
+    ],
+    [
+      "commit",
+      "2dd902a9f19fa01ee51b5b8d9fcb5f5af2b630f5"
+    ],
+    [
+      "commit",
+      "2de40e37c89e5bef88f92639e309860f0239ac26"
+    ],
+    [
+      "commit",
+      "2f5be6c417c571c25c98d7fb3490e36059af9cbe"
+    ],
+    [
+      "commit",
+      "3212139c05647ffe3f1b095acd46afa2f5f635dd"
+    ],
+    [
+      "commit",
+      "38a2ba80088ef38d968cfbf05455adcedd35919f"
+    ],
+    [
+      "commit",
+      "3914965fe08212b60cdbb32ab83ef5f8b1d5df47"
+    ],
+    [
+      "commit",
+      "3c7e8fd86094cfdb1b1bd048a39f699161da62e4"
+    ],
+    [
+      "commit",
+      "412e6aca393e365f92c0315dfe50181b193f1ace"
+    ],
+    [
+      "commit",
+      "46187c77d380cefb70c962b46b8166cdb1f35edc"
+    ],
+    [
+      "commit",
+      "47592ff1a644df437ebdf08c8dbdc967ed2e68db"
+    ],
+    [
+      "commit",
+      "48634e841e32c7c1e91d5319002bab4f5f8842f0"
+    ],
+    [
+      "commit",
+      "48de3a237a24c0dd402c81d544743f45d747d9d8"
+    ],
+    [
+      "commit",
+      "4d37be9198352c1ff458e377d60a88797f0cd666"
+    ],
+    [
+      "commit",
+      "4f56e7f5906dfd23b25244c5bfe8fb5da6402efd"
+    ],
+    [
+      "commit",
+      "5347739b1581fcba74fd5cab1fc21d2aef317d71"
+    ],
+    [
+      "commit",
+      "68b9b1726f951dc3a0e56b664eb4226f9c8b85a4"
+    ],
+    [
+      "commit",
+      "6aa8c0b2265f558f7184047aa09dcc573e625f82"
+    ],
+    [
+      "commit",
+      "701bd4f5996f63654abb452e6c2886580d2c552e"
+    ],
+    [
+      "commit",
+      "736ba3cc161d6ab2ac64303ed3c14ccce42e12a5"
+    ],
+    [
+      "commit",
+      "73e7b52c160b59cccb22938f88b3821b454dec3f"
+    ],
+    [
+      "commit",
+      "7588871ec3917bee7f2ac4f2beb84ee6a0732353"
+    ],
+    [
+      "commit",
+      "85d200e67b0d2c09e6ef2549ebf72e9ba6c6d73a"
+    ],
+    [
+      "commit",
+      "8808dc30a410dbf29453373c86f23823b8e1aee7"
+    ],
+    [
+      "commit",
+      "915a0dbc03f3564b07155ad12821cc4593bec4e4"
+    ],
+    [
+      "commit",
+      "9cc5f2c28e1f995ca8763b1c45d800e6ea77d047"
+    ],
+    [
+      "commit",
+      "9f56e06b0d1d412f3f0aa4c94d332e77791dd09b"
+    ],
+    [
+      "commit",
+      "9fab7bf61913ea334c4203ed321c426cfde44a42"
+    ],
+    [
+      "commit",
+      "a49bed0b4abb7dff16c73906dcdc8a9718d582d2"
+    ],
+    [
+      "commit",
+      "a554228432c72f531fc93041d711399001ffffa9"
+    ],
+    [
+      "commit",
+      "a7f7dabaf336bda98d2166848af15d9168b10bcf"
+    ],
+    [
+      "commit",
+      "ad4dfbc9e13ba3beb8863b9cbd511f0f7e517723"
+    ],
+    [
+      "commit",
+      "bfe9380eedcfbc6e57c0a7117e77e633575e3a18"
+    ],
+    [
+      "commit",
+      "c4567c885ba61429c5b4d517ce47aa69c38f57f7"
+    ],
+    [
+      "commit",
+      "c6900c348683f909ad1121f41655bde93a697249"
+    ],
+    [
+      "commit",
+      "ca96624a56bd078437bca8184e78163e5039ad19"
+    ],
+    [
+      "commit",
+      "cc0193239d3581dcb3888268f90e2b4f4af9c6f9"
+    ],
+    [
+      "commit",
+      "d357725082245ff90f5cf8800a3fc297b1f2319a"
+    ],
+    [
+      "commit",
+      "d6c355fcfb35e5bf71905c0c28ccee34694b4a95"
+    ],
+    [
+      "commit",
+      "e25a8701f7f6b5ec4acedffcb4a45cfb69cc34eb"
+    ],
+    [
+      "commit",
+      "e426fc23a83abf43f99c3f5bc36e66d3e841906f"
+    ],
+    [
+      "commit",
+      "e98d23f68807208952c179b49e4fd1813f31298d"
+    ],
+    [
+      "commit",
+      "ec53fb6528b45811df9db0db22cab96a94a96a11"
+    ],
+    [
+      "commit",
+      "ecfdaea23e7931c0d529c52b743c711c3278a8ce"
+    ],
+    [
+      "commit",
+      "ede11da551b673c90332e2352acce5aa0efd7f4d"
+    ],
+    [
+      "commit",
+      "f7ec702edfc1ad5579a76f881238841af266d93c"
+    ],
+    [
+      "commit",
+      "fe08718d5a1a9af94576b5aef1fa81910f09b037"
+    ],
+    [
+      "file",
+      "011b0c1a6121c8fa88b05531be97086be8bcf0723d50b1ce52f319717a47a51e"
+    ],
+    [
+      "file",
+      "1292593d95c35eeccc89ffa1c91d6fe53b49f81cbf2c2b7758842b7f3186fcc2"
+    ],
+    [
+      "file",
+      "565e9e3403c36245f5d55b902826d0c1c5bbe737e3ba9d52354d530d494f3401"
+    ],
+    [
+      "file",
+      "655f8b344530ec1f094a890323ff906684adea2280948cc69f8e12250557dbc7"
+    ],
+    [
+      "file",
+      "b1831d66874ea9ab12ec68931d98daba3d1ace5e7eb530b1694bbb5d5a0af76b"
+    ],
+    [
+      "file",
+      "cefeff12047983af93a165473a4dabdad8b9612d36ac4c74e43911fe31957496"
+    ],
+    [
+      "file",
+      "f5ae1b3f327a3b182b30c32ce60b377cc8e6462723d068badb706d22353f8699"
+    ],
+    [
+      "repo",
+      "actualbudget/actual"
+    ],
+    [
+      "repo",
+      "ai/nanoevents"
+    ],
+    [
+      "repo",
+      "alexforencich/verilog-axis"
+    ],
+    [
+      "repo",
+      "antirez/sds"
+    ],
+    [
+      "repo",
+      "beercss/beercss"
+    ],
+    [
+      "repo",
+      "bytedance/iconpark"
+    ],
+    [
+      "repo",
+      "c9x/qbe"
+    ],
+    [
+      "repo",
+      "caproto/caproto"
+    ],
+    [
+      "repo",
+      "cesanta/mjson"
+    ],
+    [
+      "repo",
+      "cesiumgs/cesium"
+    ],
+    [
+      "repo",
+      "clibs/buffer"
+    ],
+    [
+      "repo",
+      "commaai/opendbc"
+    ],
+    [
+      "repo",
+      "cyan4973/xxhash"
+    ],
+    [
+      "repo",
+      "davegamble/cjson"
+    ],
+    [
+      "repo",
+      "developit/dlv"
+    ],
+    [
+      "repo",
+      "developit/greenlet"
+    ],
+    [
+      "repo",
+      "developit/microbundle"
+    ],
+    [
+      "repo",
+      "drtimothyaldendavis/suitesparse"
+    ],
+    [
+      "repo",
+      "ergo-code/highs"
+    ],
+    [
+      "repo",
+      "gcc-mirror/gcc"
+    ],
+    [
+      "repo",
+      "gnu/coreutils"
+    ],
+    [
+      "repo",
+      "go-logfmt/logfmt"
+    ],
+    [
+      "repo",
+      "google-deepmind/dm_control"
+    ],
+    [
+      "repo",
+      "gstreamer/gstreamer"
+    ],
+    [
+      "repo",
+      "ietf/rfc1035"
+    ],
+    [
+      "repo",
+      "ietf/rfc8949"
+    ],
+    [
+      "repo",
+      "jbrownlee/datasets"
+    ],
+    [
+      "repo",
+      "jmespath/jmespath.py"
+    ],
+    [
+      "repo",
+      "jonschlinkert/kind-of"
+    ],
+    [
+      "repo",
+      "jonschlinkert/repeat-string"
+    ],
+    [
+      "repo",
+      "jpwhite3/northwind-sqlite3"
+    ],
+    [
+      "repo",
+      "kgabis/parson"
+    ],
+    [
+      "repo",
+      "kjd/idna"
+    ],
+    [
+      "repo",
+      "koalaman/shellcheck"
+    ],
+    [
+      "repo",
+      "kokakiwi/rust-hex"
+    ],
+    [
+      "repo",
+      "lepture/mistune"
+    ],
+    [
+      "repo",
+      "libuv/libuv"
+    ],
+    [
+      "repo",
+      "likle/cwalk"
+    ],
+    [
+      "repo",
+      "lukeed/mk-dirs"
+    ],
+    [
+      "repo",
+      "lz4/lz4"
+    ],
+    [
+      "repo",
+      "mafintosh/thunky"
+    ],
+    [
+      "repo",
+      "micromatch/picomatch"
+    ],
+    [
+      "repo",
+      "microsoft/qcodes"
+    ],
+    [
+      "repo",
+      "minimistjs/minimist"
+    ],
+    [
+      "repo",
+      "mpeterv/argparse"
+    ],
+    [
+      "repo",
+      "mpmath/mpmath"
+    ],
+    [
+      "repo",
+      "mwaskom/seaborn-data"
+    ],
+    [
+      "repo",
+      "nanopb/nanopb"
+    ],
+    [
+      "repo",
+      "nostalgic-css/nes.css"
+    ],
+    [
+      "repo",
+      "npm/node-semver"
+    ],
+    [
+      "repo",
+      "nvkelso/natural-earth-vector"
+    ],
+    [
+      "repo",
+      "posix/cron"
+    ],
+    [
+      "repo",
+      "postgres/postgres"
+    ],
+    [
+      "repo",
+      "pymeasure/pymeasure"
+    ],
+    [
+      "repo",
+      "pymodbus-dev/pymodbus"
+    ],
+    [
+      "repo",
+      "pypa/packaging"
+    ],
+    [
+      "repo",
+      "pyspice-org/pyspice"
+    ],
+    [
+      "repo",
+      "python-attrs/attrs"
+    ],
+    [
+      "repo",
+      "python-control/python-control"
+    ],
+    [
+      "repo",
+      "python-hyper/hpack"
+    ],
+    [
+      "repo",
+      "rust-lang/rust"
+    ],
+    [
+      "repo",
+      "rxi/map"
+    ],
+    [
+      "repo",
+      "rxi/vec"
+    ],
+    [
+      "repo",
+      "scikit-rf/scikit-rf"
+    ],
+    [
+      "repo",
+      "sdascoli/odeformer"
+    ],
+    [
+      "repo",
+      "sheredom/utf8.h"
+    ],
+    [
+      "repo",
+      "sindresorhus/escape-string-regexp"
+    ],
+    [
+      "repo",
+      "sindresorhus/indent-string"
+    ],
+    [
+      "repo",
+      "sindresorhus/split-on-first"
+    ],
+    [
+      "repo",
+      "sindresorhus/strip-indent"
+    ],
+    [
+      "repo",
+      "sindresorhus/titleize"
+    ],
+    [
+      "repo",
+      "sindresorhus/to-milliseconds"
+    ],
+    [
+      "repo",
+      "sqlite/sqlite"
+    ],
+    [
+      "repo",
+      "ssloy/tinyrenderer"
+    ],
+    [
+      "repo",
+      "syoyo/tinygltf"
+    ],
+    [
+      "repo",
+      "tidwall/btree.c"
+    ],
+    [
+      "repo",
+      "tidwall/hashmap.c"
+    ],
+    [
+      "repo",
+      "troydhanson/uthash"
+    ],
+    [
+      "repo",
+      "unicode-org/icu"
+    ],
+    [
+      "repo",
+      "unicode-org/unicodetools"
+    ],
+    [
+      "repo",
+      "vega/vega-datasets"
+    ]
+  ],
+  "event_kinds": {},
+  "metric_summaries": [],
+  "errors": []
+}

@@ -1,0 +1,59 @@
+{
+  "inputs": {
+    "runs/wave52a-reactive/train.jsonl": {
+      "rows": 569,
+      "bridge_replayed": 569,
+      "ui_receipt_checked": 0,
+      "sha256": "b3003facdd991c9d39c4aaf4a6a7394bad3120cd6988745629495879daa794ee"
+    },
+    "runs/wave52a-reactive/eval.jsonl": {
+      "rows": 97,
+      "bridge_replayed": 97,
+      "ui_receipt_checked": 0,
+      "sha256": "59769092d72a7ba72858e25e4591a956648781140b16ae3795b21cbc30b45c5e"
+    },
+    "runs/wave52b-reactive/train.jsonl": {
+      "rows": 628,
+      "bridge_replayed": 628,
+      "ui_receipt_checked": 0,
+      "sha256": "d8e8205cba75a841c9c9e530d16b03aa90dcc2de53b616830856dd32e7a6b69d"
+    },
+    "runs/wave52b-reactive/eval.jsonl": {
+      "rows": 102,
+      "bridge_replayed": 102,
+      "ui_receipt_checked": 0,
+      "sha256": "f08dcdc0463d9f602a4fa487e1c30edf0fb7901fcf034b7a42191e330b8bc5af"
+    },
+    "runs/wave52c-browser-assembled/train.jsonl": {
+      "rows": 1633,
+      "bridge_replayed": 1633,
+      "ui_receipt_checked": 0,
+      "sha256": "5544ebd50b219caeb6de76a8a81a10176beca995295b11d45e38ceb81fbcb625"
+    },
+    "runs/wave52c-browser-assembled/eval.jsonl": {
+      "rows": 290,
+      "bridge_replayed": 290,
+      "ui_receipt_checked": 0,
+      "sha256": "f223402d8e50f8dcac29f83ca8bc804cd7746a2439f00cd782921f65524c71dd"
+    },
+    "runs/wave52c-control/train.jsonl": {
+      "rows": 324,
+      "bridge_replayed": 324,
+      "ui_receipt_checked": 0,
+      "sha256": "7d3beefb4f3104458b0d7e442dc77a257cab30acd0a2b477286d699537f747b4"
+    },
+    "runs/wave52c-control/eval.jsonl": {
+      "rows": 1,
+      "bridge_replayed": 1,
+      "ui_receipt_checked": 0,
+      "sha256": "9abe8a35d22edca2c7f07889ac3b9e99c3bd16aa92864d4ff08b5f67316b3d3f"
+    },
+    "runs/wave52c-ui/train.jsonl": {
+      "rows": 264,
+      "bridge_replayed": 0,
+      "ui_receipt_checked": 264,
+      "sha256": "fbae6fbc4c35f20e26b00581ff60d93ff56df5d8f846a5b008687969bf1a9b43"
+    }
+  },
+  "errors": []
+}
