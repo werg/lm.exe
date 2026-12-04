@@ -34,3 +34,39 @@ SHELL
 ```
 
 The train export, sealed history and grading receipt are written inside the chosen session. The included CSV archive holds the public-only teacher transcript and tree history. The trusted grader reads its row and concealed fixtures from the separate bulk-ports release.
+
+## Structural edits
+
+Transform workspaces accept structural operations in the same `edits` list
+as ordinary text and IR edits. Every changed path uses `dst://`.
+
+- `remove: true` removes a regular file, symlink, hardlink entry, or empty
+  directory. Remove children before removing their directory.
+- `directory: true` creates a directory or sets its optional integer
+  `file_mode`.
+- `content_base64` writes up to 4 MiB of raw bytes. `copy_from` copies an
+  existing regular `src://` asset, including binary assets.
+- `symlink` takes a literal relative target that stays inside the destination.
+  The editor rejects cycles, cross-root escapes, and writes through links.
+- `hardlink` takes an existing regular `dst://` path. Both paths must be
+  editable. An ordinary file replacement creates a new file without changing
+  any remaining hardlink aliases.
+
+Structural batches run in list order on a separate target tree and commit
+together. `repo.edit` and final JSON submissions use the same path and scope
+checks. Existing text-only edits keep the ordinary transaction. Set
+`verifier.structural_edits` to show these forms in the task prompt. The shell
+projector also adds the forms when its recorded differences require them.
+
+Snapshots preserve regular bytes, ordinary permission bits, directories and
+links. Special devices, sockets, FIFOs, set-ID and sticky modes, owner or
+timestamp changes, ACLs, extended attributes and sparse allocation are outside
+this projection. Directory modes must permit owner read and search for
+checkpoints. Nonempty trees require explicit per-path removals.
+
+The local `structural_replay.py` regression uses the certified CSV target and
+two binary files from a pinned Kaitai Struct repository. Real sandboxed shell
+mutations, two student edit batches with a restored checkpoint, and a single
+final submission all publish the same tree. This infrastructure regression
+does not export learning examples. The earlier CSV release retains its frozen
+bytes. Reproduced incremental feedback can differ in measured native run time.

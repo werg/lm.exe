@@ -1,0 +1,68 @@
+{
+  "checkpoint_restored": true,
+  "effects": [
+    "content_base64",
+    "copy_from",
+    "directory",
+    "hardlink",
+    "remove",
+    "symlink"
+  ],
+  "midpoint_tree_sha256": "8eef5f8ebfa9a37468f3718d0059e8d80ac295cbe051128d19dfcc09f77ca97d",
+  "native_cases": 3,
+  "one_shot_artifact_matches": true,
+  "published": {
+    "artifact_id": "sha256:2d98fcf42a32df880050586e717b5f6b671dbd26c03127f65aa68a5aeaf2042e",
+    "build_cmd": [
+      "/tool/go/bin/go",
+      "build",
+      "-o",
+      "/out/program",
+      "."
+    ],
+    "entry": "main.go",
+    "kind": "runnable_repo",
+    "language": "go",
+    "run_interface": {
+      "exports": [
+        "program"
+      ],
+      "kind": "cli"
+    },
+    "tree_sha256": "378c0f2ef5d0c11b944bcac5dbd407800eb8886c6d8b8915c3e6bebb89875ecb"
+  },
+  "release_csv_train_sha256": "3fc38fe19eac5a3f8705040c8c14fb32aa456a1e5a93b4c92866465f348599d5",
+  "released_incremental_same_except_elapsed_times": true,
+  "released_one_shot_example_identical": true,
+  "shell_tree_sha256": "378c0f2ef5d0c11b944bcac5dbd407800eb8886c6d8b8915c3e6bebb89875ecb",
+  "source": {
+    "assets": {
+      "src/buffered_struct.bin": "c54f97f254800787470f117a95572c8e7e63dd59cdf11dcc3da645737be4d261",
+      "src/enum_long_range_u.bin": "8f1dc615bf9630e6c7879b47b19916a9e4390a75ddb3ad4815845958af7b2db3"
+    },
+    "license_sha256": "d67e585bc314c43c56ae86169653075092c58b721c071666ee945bbe636edfb3",
+    "repo": "https://github.com/kaitai-io/kaitai_struct_tests",
+    "revision": "8c9dc3dca19b865ab2be69e26decebd7cb693be1"
+  },
+  "target_reference": {
+    "artifact_id": "sha256:220b4a2e632493270ad8e0c769f87456a7f4eb58d813674af29968d1aa537d4a",
+    "build_cmd": [
+      "/tool/go/bin/go",
+      "build",
+      "-o",
+      "/out/program",
+      "."
+    ],
+    "entry": "main.go",
+    "kind": "runnable_repo",
+    "language": "go",
+    "run_interface": {
+      "exports": [
+        "program"
+      ],
+      "kind": "cli"
+    },
+    "tree_sha256": "b212b54b816b1272e28cf894c5e264aba1ff587ad8d479274fe56d248667f70e"
+  },
+  "task": "bulk-ports/csv/ruby-csv-to-go/structural-regression"
+}

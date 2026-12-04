@@ -1,15 +1,28 @@
 """Model-facing source/target workspaces for verified whole-repository transformations."""
 from __future__ import annotations
 
+import base64
 import copy
 import json
+import os
+from pathlib import Path
+import tempfile
 
 from . import repo_snapshot
-from .large_repo_env import LargeRepoExecLoopEnv, _extract_final_edits_patch, _safe_resolve_path, build_compact_repo_tree
+from .large_repo_env import (
+    LargeRepoExecLoopEnv, _check_edit_allowed, _extract_final_edits_patch, _normalize_rel_path,
+    _safe_resolve_path, build_compact_repo_tree,
+)
 from .repo_artifact import publish
 from .transform_cli import verify
 
 KIND = "repo_transform_cli"
+STRUCTURAL_FIELDS = {"remove", "directory", "symlink", "hardlink", "content_base64"}
+STRUCTURAL_GUIDE = (
+    " Structural edits use one of remove:true (regular file, link, or empty directory), "
+    "directory:true, symlink:<relative target>, hardlink:<dst://regular file>, or content_base64:<base64 bytes>. "
+    "copy_from accepts a source asset. Batches follow list order and commit together."
+)
 
 
 def workspace_path(path):
@@ -97,6 +110,8 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             "progress across windows. Submit a final text response to publish and trigger private verification, "
             "or submit one final JSON edits object."
         )
+        if self.verifier.get("structural_edits"):
+            prompt += STRUCTURAL_GUIDE
         if self.target_contract["language"] == "lm.pseudo/1" or self.row.get("source_entry", "").endswith(".ir.json"):
             from .pseudo_notation import module_reference
             prompt += ("\nExplore a shared IR module with repo.read mode ir, node [] and view symbols or outline. "
@@ -161,31 +176,211 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
     def _tool_build_graph(self, args):
         return super()._tool_build_graph({**args, "manifest": workspace_path(args.get("manifest", "src/build.ninja"))})
 
+    def _target_rel(self, raw):
+        rel = _normalize_rel_path(workspace_path(raw))
+        if not rel.startswith("dst/"):
+            raise ValueError(f"target edit outside dst: {rel}")
+        allowed, reason = _check_edit_allowed(
+            rel, allowed_edit_paths=self.allowed_edit_paths,
+            forbidden_edit_paths=self.forbidden_edit_paths, forbid_test_edits=self.forbid_test_edits,
+        )
+        if not allowed:
+            raise ValueError(reason)
+        return rel
+
+    def _structural_path(self, destination, rel, *, allow_leaf_link=False):
+        path = destination / rel.removeprefix("dst/")
+        for ancestor in path.parents:
+            if ancestor == destination:
+                break
+            if ancestor.is_symlink():
+                raise ValueError(f"edit through symlink: {rel}")
+        if path.is_symlink() and not allow_leaf_link:
+            raise ValueError(f"edit through symlink: {rel}")
+        return path
+
     def _normalize_edit_requests(self, args):
-        if isinstance(args.get("edits"), list):
-            converted = []
-            for item in args["edits"]:
-                if not isinstance(item, dict) or "copy_from" not in item:
-                    converted.append(item)
+        items = args.get("edits")
+        if not isinstance(items, list):
+            ops = super()._normalize_edit_requests(args)
+        else:
+            ops = super()._normalize_edit_requests({k: v for k, v in args.items() if k != "edits"})
+            for item in items:
+                special = item.keys() & (STRUCTURAL_FIELDS | {"copy_from"}) if isinstance(item, dict) else set()
+                if not special:
+                    ops.extend(super()._normalize_edit_requests({"edits": [item]}))
                     continue
                 try:
-                    origin = item["copy_from"]
-                    if not isinstance(origin, str) or not origin.startswith("src://"):
-                        raise ValueError("copy_from requires a src:// text file")
-                    path, _ = _safe_resolve_path(self._require_ws() / "src", origin[6:])
-                    if not path.is_file() or path.stat().st_size > 4 * 1024 * 1024:
-                        raise ValueError("copy_from requires a regular text file up to 4 MiB")
-                    content = path.read_bytes().decode("utf-8")
-                except (ValueError, OSError) as exc:
-                    return [{"mode": "invalid", "error": str(exc)}]
-                converted.append({"file": item.get("file"), "content": content,
-                                  **({"file_mode": item["file_mode"]} if "file_mode" in item else {})})
-            args = {**args, "edits": converted}
-        ops = super()._normalize_edit_requests(args)
+                    if len(special) != 1 or item.keys() - (special | {"file", "path", "file_mode"}):
+                        raise ValueError("structural edit requires exactly one operation")
+                    field = next(iter(special))
+                    mode = item.get("file_mode")
+                    if "file_mode" in item and (type(mode) is not int or not 0 <= mode <= 0o777
+                                                or field in {"symlink", "hardlink", "remove"}):
+                        raise ValueError("invalid mode for structural edit")
+                    value = item[field]
+                    op = {"mode": field, "file": item.get("file") or item.get("path"), "value": value}
+                    if mode is not None:
+                        op["file_mode"] = mode
+                    if field == "copy_from":
+                        if not isinstance(value, str) or not value.startswith("src://"):
+                            raise ValueError("copy_from requires a src:// regular file")
+                        source, _ = _safe_resolve_path(self._require_ws() / "src", value[6:])
+                        if not source.is_file() or source.stat().st_size > 4 * 1024 * 1024:
+                            raise ValueError("copy_from requires a regular file up to 4 MiB")
+                        raw = source.read_bytes()
+                        try:
+                            op.update(mode="write", content=raw.decode("utf-8"))
+                        except UnicodeDecodeError:
+                            op.update(mode="binary", value=raw)
+                    ops.append(op)
+                except (ValueError, OSError, RuntimeError) as exc:
+                    ops.append({"mode": "invalid", "error": str(exc)})
         for op in ops:
-            if "file" in op:
-                op["file"] = workspace_path(op["file"])
+            if op["mode"] == "invalid":
+                continue
+            try:
+                op["file"] = self._target_rel(op["file"])
+            except (ValueError, KeyError) as exc:
+                op.update(mode="invalid", error=str(exc))
         return ops
+
+    def _apply_edits_atomic(self, args):
+        ops = self._normalize_edit_requests(args)
+        destination = self._require_ws() / "dst"
+        if not any(op["mode"] in STRUCTURAL_FIELDS | {"binary"} for op in ops):
+            # Preserve the standard text/IR path. Validate lexical paths before it
+            # resolves them, so an alias cannot bypass the target file allowlist.
+            try:
+                for op in ops:
+                    if op["mode"] != "invalid":
+                        self._structural_path(destination, op["file"])
+            except (ValueError, OSError) as exc:
+                return {"ok": False, "error": str(exc), "edits_applied": 0}
+            return super()._apply_edits_atomic(args)
+        edited = set()
+        try:
+            with tempfile.TemporaryDirectory(dir=destination.parent, ignore_cleanup_errors=True) as tmp:
+                temporary = Path(tmp)
+                store, shadow = temporary / "blobs", temporary / "staged"
+                repo_snapshot.restore(shadow, store, repo_snapshot.snapshot(destination, store))
+                for op in ops:
+                    if op["mode"] == "invalid":
+                        raise ValueError(op["error"])
+                    self._stage_structural_edit(shadow, op)
+                    edited.add(op["file"])
+                for directory, folders, files in os.walk(shadow, followlinks=False):
+                    for name in (*folders, *files):
+                        link = Path(directory) / name
+                        if link.is_symlink():
+                            self._check_symlink(shadow, link, os.readlink(link))
+                repo_snapshot.snapshot(shadow, store)
+                # Single-owner episode: keep the original until the replacement
+                # is installed. No source path is ever part of this swap.
+                previous = temporary / "previous"
+                destination.rename(previous)
+                try:
+                    shadow.rename(destination)
+                except OSError:
+                    previous.rename(destination)
+                    raise
+        except (ValueError, OSError, RuntimeError, TypeError, KeyError) as exc:
+            return {"ok": False, "error": f"edit_failed:{exc}", "edits_applied": 0}
+        self._edited_files.update(edited)
+        self._applied_valid_edit = True
+        return {"ok": True, "edited_files": sorted(edited), "edits_applied": len(ops)}
+
+    @staticmethod
+    def _check_symlink(root, path, value):
+        if not isinstance(value, str) or not value or "\0" in value or Path(value).is_absolute():
+            raise ValueError(f"symlink target must be relative: {path.name}")
+        depth = len(path.parent.relative_to(root).parts)
+        for part in Path(value).parts:
+            depth += -1 if part == ".." else 1
+            if depth < 0:
+                raise ValueError(f"symlink target must stay inside dst: {path.name}")
+        target = path.parent / value
+        try:
+            resolved = target.resolve(strict=True)
+        except FileNotFoundError:
+            resolved = target.resolve()
+        if not resolved.is_relative_to(root.resolve()):
+            raise ValueError(f"symlink target must stay inside dst: {path.name}")
+
+
+    def _stage_structural_edit(self, root, op):
+        kind = op["mode"]
+        path = self._structural_path(root, op["file"], allow_leaf_link=kind == "remove")
+        value = op.get("value")
+        mode = op.get("file_mode")
+        if kind == "remove":
+            if value is not True:
+                raise ValueError("remove must be true")
+            if path.is_symlink() or path.is_file():
+                path.unlink()
+            elif path.is_dir():
+                path.rmdir()
+            else:
+                raise ValueError(f"missing regular file, link or empty directory: {op['file']}")
+        elif kind == "directory":
+            if value is not True:
+                raise ValueError("directory must be true")
+            if mode is not None and mode & 0o500 != 0o500:
+                raise ValueError("directory mode must allow owner read and search for checkpoints")
+            path.mkdir(parents=True, exist_ok=True)
+            if mode is not None:
+                path.chmod(mode)
+        elif kind == "symlink":
+            self._check_symlink(root, path, value)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.symlink_to(value)
+        elif kind == "hardlink":
+            origin = self._structural_path(root, self._target_rel(value))
+            if not origin.is_file():
+                raise ValueError("hardlink requires a regular dst file")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            os.link(origin, path)
+        else:
+            if path.exists() and not path.is_file():
+                raise ValueError(f"target is not a regular file: {op['file']}")
+            if kind == "binary":
+                raw = value
+            elif kind == "content_base64":
+                if not isinstance(value, str) or len(value) > 4 * ((4 * 1024 * 1024 + 2) // 3):
+                    raise ValueError("content_base64 requires at most 4 MiB of data")
+                raw = base64.b64decode(value, validate=True)
+                if len(raw) > 4 * 1024 * 1024:
+                    raise ValueError("content_base64 requires at most 4 MiB of data")
+            elif kind == "write":
+                if not isinstance(op.get("content"), str):
+                    raise ValueError("write content must be text")
+                raw = op["content"].encode()
+            else:
+                current = path.read_text(encoding="utf-8")
+                if kind == "ir_replace":
+                    from . import pseudo_workspace
+                    raw = pseudo_workspace.replace(current, op["edit"]).encode()
+                elif kind == "replace":
+                    old, new = op.get("old"), op.get("new")
+                    if not isinstance(old, str) or not old or not isinstance(new, str):
+                        raise ValueError("replace requires nonempty old text and new text")
+                    count = current.count(old)
+                    if count == 0 or (count > 1 and not op.get("replace_all")):
+                        raise ValueError("replace requires an unambiguous old match")
+                    raw = current.replace(old, new, -1 if op.get("replace_all") else 1).encode()
+                else:
+                    raise ValueError(f"unsupported staged edit: {kind}")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            if mode is None and path.exists():
+                mode = path.stat().st_mode & 0o777
+            # Replacing rather than truncating prevents a write from modifying
+            # any other hardlinks to this file.
+            with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+                temporary = Path(tmp) / "replacement"
+                temporary.write_bytes(raw)
+                if mode is not None:
+                    temporary.chmod(mode)
+                temporary.replace(path)
 
     def _grade(self, cases, *, public_feedback=False, measure_performance=False):
         root = self._require_ws()

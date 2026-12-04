@@ -99,3 +99,70 @@ class TransformContract(unittest.TestCase):
             with create_interactive_env(row, **args) as other:
                 with self.assertRaisesRegex(ValueError, "differ"):
                     other.restore_checkpoint(key)
+
+    def test_structural_batch_rollback_and_checkpoint(self):
+        from tinker_multimodal import repo_snapshot
+
+        row = {
+            "prompt": "Preserve the target layout.",
+            "verifier": {
+                "kind": "repo_transform_cli",
+                "workspace_files": {"asset": b"\xff\x00"},
+                "target_starter_files": {"obsolete": "regular file", "protected": "untouched"},
+                "target_edit_files": ["images", "images/copy", "images/link", "images/ref", "inline", "obsolete"],
+                "public_cases": [{"expected": {"exit": 0, "stdout": "", "stderr": ""}}],
+                "private_cases": [{"fixture": "private-marker"}],
+                "target_contract": {"language": "c", "entry": "main.c", "build_cmd": [],
+                                    "run_interface": {"kind": "cli", "exports": ["program"]}},
+            },
+        }
+        def edit(env, *ops):
+            return env.step(format_tool_call("repo.edit", {"edits": ops})).tool_result
+
+        with tempfile.TemporaryDirectory() as temp:
+            args = {"artifact_dir": pathlib.Path(temp), "max_turns": 18}
+            with create_interactive_env(row, **args) as first:
+                target = first.workspace_dir / "dst"
+                initial = repo_snapshot.snapshot(target)
+                escape = edit(first, {"file": "dst://obsolete", "remove": True},
+                              {"file": "dst://images/link", "symlink": "../../src/asset"})
+                self.assertFalse(escape["ok"])
+                self.assertEqual(repo_snapshot.snapshot(target), initial)
+                self.assertTrue(edit(first, {"file": "dst://images", "directory": True, "file_mode": 0o750},
+                                     {"file": "dst://images/copy", "copy_from": "src://asset"},
+                                     {"file": "dst://images/link", "symlink": "../protected"},
+                                     {"file": "dst://images/ref", "hardlink": "dst://images/copy"},
+                                     {"file": "dst://inline", "content_base64": "gAE="})["ok"])
+                self.assertEqual((target / "inline").read_bytes(), b"\x80\x01")
+                current = repo_snapshot.snapshot(target)
+                for args_ in (
+                    ({"file": "dst://images/link", "content": "tamper"},),
+                    ({"file": "dst://images/link/child", "content": "tamper"},),
+                    ({"file": "src://asset", "remove": True},),
+                    ({"file": "dst://protected", "remove": True},),
+                    ({"file": "dst://inline", "content": "would be rolled back"},
+                     {"file": "dst://images", "remove": True}),
+                    ({"file": "dst://images/link", "remove": True},
+                     {"file": "dst://images/link", "hardlink": "dst://protected"}),
+                    ({"file": "dst://images/link", "remove": True},
+                     {"file": "dst://images/link", "symlink": "link"}),
+                    ({"file": "dst://images/link", "remove": True},
+                     {"file": "dst://images/link", "symlink": "../../workspace/dst/protected"}),
+                    ({"file": "dst://inline", "content_base64": "?"},),
+                ):
+                    self.assertFalse(edit(first, *args_)["ok"])
+                    self.assertEqual(repo_snapshot.snapshot(target), current)
+                key = first.step(format_tool_call("context.handover", {"state": "Restore structural edits."})).tool_result["checkpoint"]
+            with create_interactive_env(row, **args) as resumed:
+                resumed.restore_checkpoint(key)
+                target = resumed.workspace_dir / "dst"
+                self.assertEqual(repo_snapshot.snapshot(target), current)
+                self.assertEqual((target / "images").stat().st_mode & 0o777, 0o750)
+                self.assertEqual((target / "images/copy").stat().st_ino, (target / "images/ref").stat().st_ino)
+                self.assertEqual((target / "images/link").readlink().as_posix(), "../protected")
+                self.assertTrue(edit(resumed, {"file": "dst://images/copy", "content": "replacement"},
+                                     {"file": "dst://images/link", "remove": True},
+                                     {"file": "dst://obsolete", "remove": True})["ok"])
+                self.assertEqual((target / "images/ref").read_bytes(), b"\xff\x00")
+                self.assertEqual((resumed.workspace_dir / "src/asset").read_bytes(), b"\xff\x00")
+                self.assertFalse((target / "obsolete").exists())

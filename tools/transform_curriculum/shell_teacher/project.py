@@ -1,6 +1,7 @@
 """Translate observed mutations into canonical edits and qualify the resulting artifact."""
 from __future__ import annotations
 
+import base64
 import hashlib
 import json
 from pathlib import Path
@@ -10,30 +11,58 @@ from tinker_multimodal import repo_snapshot
 from tinker_multimodal.large_repo_env import format_tool_call
 from tinker_multimodal.repo_artifact import checkout, publish
 from tinker_multimodal.transform_cli import verify
+from tinker_multimodal.transform_env import STRUCTURAL_FIELDS, STRUCTURAL_GUIDE
 
 
 def edits(s, sources, before, after):
     store = s / "trees"
     old = {item[0]: item[1:] for item in repo_snapshot.load_json(store, before)}
     new = {item[0]: item[1:] for item in repo_snapshot.load_json(store, after)}
-    if old.keys() - new.keys():
-        raise ValueError("deletion requires an edit operation supported by the student")
-    result = []
-    for path, (mode, kind, digest) in new.items():
-        if old.get(path) == new[path] or kind == "directory":
+    changed = {path for path in new if new[path] != old.get(path)}
+    # Writing a primary replaces its inode; recreate every affected hardlink.
+    changed.update(path for path, (_, kind, origin) in new.items() if kind == "hardlink" and origin in changed)
+    removed = (old.keys() - new.keys()) | {
+        path for path in changed & old.keys()
+        if old[path][1] != new[path][1] or new[path][1] in {"symlink", "hardlink"}
+    }
+    result = [{"file": "dst://" + path, "remove": True}
+              for path in sorted(removed, key=lambda p: (-p.count("/"), p))]
+    directories = []
+    hardlinks = []
+    for path, (mode, kind, value) in new.items():
+        if path not in changed:
             continue
-        if kind != "file" or mode & 0o7000:
-            raise ValueError(f"unrepresentable file type or mode: {path}")
+        if mode & 0o7000:
+            raise ValueError(f"unrepresentable privilege or sticky mode: {path}")
         edit = {"file": "dst://" + path, "file_mode": mode & 0o777}
-        if digest in sources:
-            edit["copy_from"] = "src://" + sources[digest]
+        if kind == "directory":
+            # Plain parents are implicit when a changed child is written.
+            if path in old or mode & 0o777 != 0o755 or not any(
+                other.startswith(path + "/") for other in changed
+            ):
+                if mode & 0o500 != 0o500:
+                    raise ValueError(f"directory inaccessible to checkpoints: {path}")
+                directories.append({**edit, "directory": True})
+        elif kind == "symlink":
+            result.append({"file": edit["file"], "symlink": value})
+        elif kind == "hardlink":
+            hardlinks.append({"file": edit["file"], "hardlink": "dst://" + value})
+        elif kind == "file":
+            if value in sources:
+                edit["copy_from"] = "src://" + sources[value]
+            else:
+                body = (store / value).read_bytes()
+                if hashlib.sha256(body).hexdigest() != value:
+                    raise ValueError("recorded blob digest mismatch")
+                try:
+                    edit["content"] = body.decode("utf8")
+                except UnicodeDecodeError:
+                    edit["content_base64"] = base64.b64encode(body).decode("ascii")
+            result.append(edit)
         else:
-            body = (store / digest).read_bytes()
-            if hashlib.sha256(body).hexdigest() != digest:
-                raise ValueError("recorded blob digest mismatch")
-            edit["content"] = body.decode("utf8")
-        result.append(edit)
-    return result
+            raise ValueError(f"unrepresentable file type: {path}")
+    # Apply directory modes only after children and hardlinks have been installed.
+    return result + hardlinks + sorted(directories, key=lambda item: -item["file"].count("/"))
 
 
 def checked_call(env, name, args):
@@ -48,14 +77,15 @@ def public_view(result):
             if k in result}
 
 
-def one_shot_prompt(public_prompt, instruction, source):
+def one_shot_prompt(public_prompt, instruction, source, *, structural=False):
     task, separator, _ = public_prompt.partition("\nUse <tool_call>")
     if not separator:
         raise ValueError("missing public transformation packet boundary")
     return (task + "\n" + instruction + "\nSource entry view: " + json.dumps(source, ensure_ascii=False)
             + '\nReturn a single final JSON object {"edits":[...]} containing every changed file. '
             + 'Each edit has "file":"dst://path" and either "content" with complete text or '
-            + '"copy_from":"src://path" for an existing source file. Optional file_mode takes integer POSIX permission bits.')
+            + '"copy_from":"src://path" for an existing source file. Optional file_mode takes integer POSIX permission bits.'
+            + (STRUCTURAL_GUIDE if structural else ""))
 
 
 def qualification(s, row, state):
@@ -66,8 +96,14 @@ def qualification(s, row, state):
     ver = row["verifier"]
     trace = []
     changed_steps = 0
+    transitions = {}
+    for event in state["events"]:
+        if event["kind"] != "public" and event["before"] != event["after"]:
+            key = event["before"], event["after"]
+            transitions[key] = edits(s, sources, *key)
+    structural = any(STRUCTURAL_FIELDS & edit.keys() for group in transitions.values() for edit in group)
     with episode(row, s) as env:
-        env.messages[0]["content"] += "\n" + state["instruction"]
+        env.messages[0]["content"] += "\n" + state["instruction"] + (STRUCTURAL_GUIDE if structural else "")
         checked_call(env, "repo.read", {"path": "src://" + row["source_entry"], "mode": "file"})
         if repo_snapshot.snapshot(env._require_ws() / "dst") != baseline:
             raise ValueError("different initial target")
@@ -81,7 +117,7 @@ def qualification(s, row, state):
                     raise ValueError("native public observation changed on replay")
                 trace.append(f'Public build and verification passed={public["passed"]}.')
             elif event["after"] != current:
-                operations = edits(s, sources, current, event["after"])
+                operations = transitions[current, event["after"]]
                 if operations:
                     checked_call(env, "repo.edit", {"edits": operations})
                 paths = ", ".join(edit["file"][6:] for edit in operations)
@@ -108,9 +144,9 @@ def qualification(s, row, state):
     examples = [{**common, "id": row["id"] + "/shell-incremental", "view": "incremental", "messages": messages}]
     with episode(row, s) as env:
         # The one-shot view includes the same bounded entry read as input, before the sole student action.
-        env.messages[0]["content"] += "\n" + state["instruction"]
+        env.messages[0]["content"] += "\n" + state["instruction"] + (STRUCTURAL_GUIDE if structural else "")
         source = checked_call(env, "repo.read", {"path": "src://" + row["source_entry"], "mode": "file"})
-        prompt = one_shot_prompt(env.messages[0]["content"], state["instruction"], source)
+        prompt = one_shot_prompt(env.messages[0]["content"], state["instruction"], source, structural=structural)
         answer = json.dumps({"edits": edits(s, sources, baseline, final)}, ensure_ascii=False)
         env.messages[:] = [{"role": "user", "content": prompt}]
         one_shot = env.step(answer)
