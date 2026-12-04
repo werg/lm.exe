@@ -207,6 +207,10 @@ export function specializePointer(ir, reference) {
   let exported = null;
   const target = member(get('module'), literal('exports'));
   for (const statement of ir.body) {
+    if (statement.op === 'define') env.set(statement.name, closure(statement, env));
+  }
+  for (const statement of ir.body) {
+    if (statement.op === 'define') continue;
     if (statement.op === 'declare') declare(statement, env, 0);
     else if (!exported && statement.op === 'expression' && statement.value.op === 'assign' &&
         statement.value.operator === '=' && JSON.stringify(statement.value.target) === JSON.stringify(target)) {

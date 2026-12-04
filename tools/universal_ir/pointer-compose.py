@@ -237,9 +237,19 @@ def main():
 
     unsupported_reference = rejected("specialize", ir=json.loads((args.output / "sampled-interpreter.json").read_bytes()),
                                      reference="#/components/%73chemas")
-    unsupported_sample = rejected("lower", source=host_sample["text"])
-    if "local #/ fragment" not in unsupported_reference or "ForOfStatement" not in unsupported_sample:
-        raise ValueError("Unexpected reason for intentionally out-of-scope input")
+    try:
+        iterative = stage("lower", source=host_sample["text"])
+    except RuntimeError as error:
+        unsupported_sample = {"stage": "lower", "reason": str(error).split("Error: ", 1)[-1].splitlines()[0]}
+        if "ForOfStatement" not in unsupported_sample["reason"]:
+            raise
+    else:
+        reason = rejected("specialize", ir=iterative, reference=PROGRAMS["recording"])
+        if "Unsupported specialization: mutable local declaration" not in reason:
+            raise ValueError("Unexpected unsupported iterative interpreter profile")
+        unsupported_sample = {"stage": "specialize", "reason": reason}
+    if "local #/ fragment" not in unsupported_reference:
+        raise ValueError("Unexpected reason for intentionally out-of-scope reference")
 
     report = {
         "sample": {"job": SAMPLE_JOB, "checkpoint": sampler["checkpoint"], "model": sampler["model"],
