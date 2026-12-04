@@ -27,3 +27,16 @@ The Wave53 export uses the shared valid-result cases for Go-target tasks. It bat
 | Total | 14 | 18 | 1,188 | 1,134 | 5,578 |
 
 Seventeen pairs cross languages and one compares two distinct Go TOML repositories. The suites exercise shared, format-level behavior. Coverage excludes prototype-mutation requests, non-UTF-8 TOML inputs, ambiguous CSV fixtures, and non-JSON YAML results. Fixture conformance does not certify complete specification coverage. The Wave53 tasks cover valid cases only and have no held-out project evaluation. The Go TOML adapters use native typed-value spellings and the Wave52 comparison canonicalizes those spellings, so TOML is currently native evidence only.
+
+## Portable export
+
+`training-export.tar.gz` contains the exact Wave53 training tasks and upstream reference tool trajectories, the Wave52 grouped reports and per-engine native results, a member-level SHA-256 manifest, and the upstream notices. The CSV Spectrum and JSON Patch suite repositories declare their licenses in package metadata. Those original metadata files are included. The remaining notices include Go YAML's Apache notice and the original Ruby CSV and Tomli supplemental files.
+
+The seven Wave53 tasks across JSON Patch, CSV, and YAML all passed normal tool-based reference replay. They exercise 214 fixture instances across the seven tasks in 66 verified CLI invocations, including 24 public invocations. Each reference is the pinned upstream target, exercised through ordinary repository tools.
+
+Extract the archive into a fresh directory to read the self-contained JSONL training rows under `curriculum/`. Both public tests and private verifier inputs of train tasks are present. The private payload is consumed by the environment verifier and is outside the learner-visible tool surface. Recreate the bundle after `curriculum.py --replay-all`.
+
+```sh
+PYTHONPATH=training .venv-tinker/bin/python tools/transform_curriculum/bulk_ports/archive.py \
+    tools/transform_curriculum/bulk_ports/training-export.tar.gz
+```

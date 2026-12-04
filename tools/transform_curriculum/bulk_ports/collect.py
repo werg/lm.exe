@@ -510,6 +510,9 @@ def build(args):
         path = checkout(args, name)
         if path.exists():
             (notice_dir / name).write_bytes(blob(args, name, pin["notice"]))
+    for name, supplement in (("yaml-go", "NOTICE"), ("ruby-csv", "COPYING"), ("tomli", "LICENSE-HEADER")):
+        if checkout(args, name).exists():
+            (notice_dir / f"{name}.{supplement}").write_bytes(blob(args, name, supplement))
     save(args.out / "report.json", {
         "families": reports, "pins": PINS,
         "distinct_case_inputs": sum(meta["unique_cases"] for meta in reports.values()),
