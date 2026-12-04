@@ -1,0 +1,20 @@
+{
+  "assertions": {
+    "assert-eq": 12,
+    "assert-false": 6,
+    "assert-string-value": 17,
+    "assert-true": 13
+  },
+  "attempted": 48,
+  "engine_jar_sha256": "07841f974ff82cae19ff6e97a8d247ed276a4b0694279c76244482a04fbbd49d",
+  "failures": {
+    "published assertion or repeat observation differs": 13
+  },
+  "guest": "XQuery",
+  "revision": "201a6e466940cdfc727f4babfedcde5332b9f578",
+  "runtime": "BaseX 13.1",
+  "runtime_sha256": "399c6aba70fda266ffcf9dae823e341d193e185c675f92fcb9e5419c22b7348e",
+  "scope": "Native census only; no fixture text exported for training.",
+  "source": "w3c/qt3tests",
+  "verified": 35
+}

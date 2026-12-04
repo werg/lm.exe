@@ -34,8 +34,10 @@
       "sha256": "10237b2c3a483b93add6b54ab129700960690447ea1c37f4501bab602b31cd7f"
     },
     "runs/polyglot-breadth/xquery/report.json": {
-      "languages": [],
-      "sha256": "bf2bcb3810b4f525378ca9f991e46779ae0fe93524ddf2628e3d0e81d4c34f12"
+      "languages": [
+        "xquery"
+      ],
+      "sha256": "bb2f26ac47cbf48315a6259ce13eb648d3f090601a1de0b3d0e47b8731ee42c5"
     },
     "tools/polyglot_farm/bulk/evidence/wave56-portable-ple.json": {
       "languages": [
@@ -163,8 +165,8 @@
       "sha256": "766035b675dba9007ff87ce4a0f96baeeb2daff77594e9723a28ce028541f346"
     }
   },
-  "native_labels": 105,
-  "native_non_reserved_labels": 102,
+  "native_labels": 106,
+  "native_non_reserved_labels": 103,
   "normalization": {
     "cpp": "c++",
     "gnu awk": "awk",
@@ -290,6 +292,7 @@
     "verilog",
     "webassembly",
     "whitespace",
+    "xquery",
     "xslt",
     "zig",
     "zsh"

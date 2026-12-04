@@ -1,6 +1,7 @@
 """Replay a literal, dependency-free W3C QT3 XQuery profile with BaseX."""
 
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from decimal import Decimal
 import json
 from pathlib import Path
@@ -53,7 +54,7 @@ def native(root, executable, expression):
         env={"HOME": "/tmp", "BASEX_JVM": config}, seconds=12, memory_mb=4096, cpu=CPU)
     if rc or (stderr and stderr != b"/work/.basex: writing new configuration file.\n"):
         raise ValueError(f"{rc}: {(stderr or stdout)[-200:]!r}")
-    return stdout.decode()
+    return stdout.decode().removesuffix("\n")
 
 
 def main():
@@ -65,14 +66,18 @@ def main():
     if actual != REVISION:
         raise ValueError("QT3 revision differs")
     executable = next(Path("/nix/store").glob("*-basex-13.1/bin/basex"))
-    records, input_digests = [], set()
+    candidates, input_digests = [], set()
     for path, ident, query, tag, gold in cases(root):
         fingerprint = digest(query.encode())
-        if fingerprint in input_digests:
-            continue
-        input_digests.add(fingerprint)
+        if fingerprint not in input_digests:
+            input_digests.add(fingerprint)
+            candidates.append((path, ident, query, tag, gold, fingerprint))
+        if len(candidates) >= 48:
+            break
+
+    def observe(case):
+        path, ident, query, tag, gold, fingerprint = case
         record = {"fixture": str(path.relative_to(root)), "id": ident, "query_sha256": fingerprint, "assertion": tag}
-        records.append(record)
         try:
             values = []
             for _ in range(2):
@@ -87,15 +92,18 @@ def main():
             record["observed_sha256"] = digest(values[0].encode())
         except (OSError, ValueError, UnicodeError) as error:
             record["error"] = str(error)
-        if len(records) >= 48:
-            break
+        return record
+
+    with ThreadPoolExecutor(max_workers=4) as executor:
+        records = list(executor.map(observe, candidates))
     dump(out / "native.jsonl", records)
     count = sum("observed_sha256" in row for row in records)
     (out / "report.json").write_text(json.dumps({
         "guest": "XQuery", "source": "w3c/qt3tests", "revision": REVISION, "runtime": "BaseX 13.1",
         "attempted": len(records), "verified": count, "assertions": Counter(r["assertion"] for r in records),
         "failures": Counter(r["error"] for r in records if "error" in r),
-        "runtime_sha256": digest(executable.read_bytes()), "scope": "Native census only; no fixture text exported for training.",
+        "runtime_sha256": digest(executable.read_bytes()),
+        "engine_jar_sha256": digest((executable.parents[1] / "BaseX.jar").read_bytes()), "scope": "Native census only; no fixture text exported for training.",
     }, indent=2, sort_keys=True) + "\n")
     print("XQuery", count, "/", len(records))
 
