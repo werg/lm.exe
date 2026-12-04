@@ -9,3 +9,5 @@
 {"repo": "matrix-org/matrix-rust-sdk", "commit": "14cdca33b148d6a7d60a1defeed4263a3ebcca1c", "split": "train", "license": "Apache-2.0", "track": "busy_migration", "language": "sql", "entry": "crates/matrix-sdk-sqlite/migrations/crypto_store/003_room_settings.sql"}
 {"repo": "ruby/fileutils", "commit": "f02f6e0f1c6b929516c1cae8e0854c8e78731603", "license": "Ruby OR BSD-2-Clause", "split": "train", "track": "posix_links", "language": "ruby", "entry": "lib/fileutils.rb", "input": "BSDL"}
 {"repo": "symfony/filesystem", "commit": "aec7bbc49c4dcadd9c6829082e5fd013414cbcde", "license": "MIT", "split": "train", "track": "posix_links", "language": "php", "entry": "Filesystem.php", "input": "LICENSE"}
+{"repo": "uutils/coreutils", "commit": "28b6856d7b215bf844b4223589cb54ade84f5223", "license": "MIT", "track": "coreutils_runtime", "split": "train", "language": "rust", "utility": "sleep"}
+{"repo": "apache/commons-codec", "commit": "5d809fe3d729bde9b507a51d2b2ed659da053692", "license": "Apache-2.0", "track": "java_digest", "split": "train", "language": "java"}

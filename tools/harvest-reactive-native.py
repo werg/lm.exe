@@ -1109,6 +1109,461 @@ def posix_links(repo, paths, spec):
         )
 
 
+def coreutils_runtime(repo, paths, spec):
+    from datetime import datetime, timezone
+    import shutil
+    import signal
+
+    name = spec["utility"]
+    entry = f"src/uu/{name}/src/{name}.rs"
+    exe = Path(shutil.which(name)).resolve()
+    version = subprocess.check_output(
+        [exe if exe.name == name else name, "--version"], text=True
+    ).splitlines()[0]
+    if version != f"{name} (uutils coreutils) 0.10.0":
+        raise ValueError(f"requires pinned uutils release, found {version}")
+    files = {entry: git(repo, "show", spec["commit"] + ":" + entry).decode()}
+    trace = []
+    world = {"stderr": "", "stdout": "", "browser": {}}
+    with tempfile.TemporaryDirectory() as temp:
+        log = Path(temp) / "native.trace"
+        cmd = [
+            "strace",
+            "-qq",
+            "-o",
+            log,
+            "-e",
+            "write,clock_nanosleep,nanosleep",
+            name,
+        ]
+        if name == "sleep":
+            initial = {"clock": {"initial_epoch_ms": 1700000000000}}
+            epoch = 1700000000000
+            for duration in ("0.025", "0.012"):
+                subprocess.run([*cmd, duration], check=True, timeout=3)
+                match = re.search(
+                    r"tv_sec=(\d+), tv_nsec=(\d+)\}.*= 0", log.read_text()
+                )
+                if not match:
+                    raise ValueError("no completed native sleep")
+                ms = int(match[1]) * 1000 + int(match[2]) // 1000000
+                epoch += ms
+                iso = (
+                    datetime.fromtimestamp(epoch / 1000, timezone.utc)
+                    .isoformat(timespec="milliseconds")
+                    .replace("+00:00", "Z")
+                )
+                trace.append(
+                    call(
+                        "time.sleep",
+                        {"ms": ms},
+                        {"sleptMs": ms, "epochMs": epoch, "iso": iso},
+                    )
+                )
+            visible = {"invocations": [["sleep", "0.025"], ["sleep", "0.012"]]}
+            prompt = "Execute both sleep invocations in order and return the final process exit code."
+            result = 0
+        else:
+            reader, writer = os.pipe()
+            os.close(reader)
+            with os.fdopen(writer, "wb") as out:
+                proc = subprocess.run(
+                    [*cmd, "3"], stdout=out, stderr=subprocess.PIPE, timeout=3
+                )
+            capture = log.read_text()
+            match = re.search(r'write\(1, ("[^"]*"), (\d+)\)\s+= -1 EPIPE', capture)
+            if (
+                not match
+                or "killed by SIGPIPE" not in capture
+                or proc.returncode != -signal.SIGPIPE
+            ):
+                raise ValueError("native broken-pipe trace mismatch")
+            data = json.loads(match[1])
+            if len(data.encode()) != int(match[2]):
+                raise ValueError("incomplete pipe write capture")
+            trace.append(
+                {
+                    **call(
+                        "io.write",
+                        {"stream": "stdout", "data": data},
+                        {"code": "EPIPE"},
+                    ),
+                    "status": "rejected",
+                }
+            )
+            events = [
+                {"eventId": "s", "kind": "signal", "signal": "SIGPIPE"},
+                {"eventId": "end", "kind": "eof"},
+            ]
+            for event in events:
+                trace.append(call("event.recv", {"timeoutMs": 5000}, event))
+            initial = {"closedStreams": ["stdout"], "events": events}
+            prompt = "Execute seq with the supplied argv. Write stdout, observe any delivered signal through EOF, and return the subprocess returncode."
+            visible = {"argv": ["seq", "3"]}
+            result = proc.returncode
+        row = make_row(
+            spec, entry, files, trace, initial, world, prompt, visible, result
+        )
+        with exe.open("rb") as binary:
+            row["metadata"]["binary_sha256"] = hashlib.file_digest(
+                binary, "sha256"
+            ).hexdigest()
+        row["metadata"]["binary_version"] = version
+        yield row
+
+
+def node_watch(repo, paths, spec):
+    files = {
+        p: git(repo, "show", spec["commit"] + ":" + p).decode()
+        for p in paths
+        if p.startswith("lib/") and p.endswith(".js")
+    }
+    entry = "lib/watch.js"
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        for path, source in files.items():
+            dest = root / path
+            dest.parent.mkdir(exist_ok=True, parents=True)
+            dest.write_text(source)
+        work = root / "work"
+        work.mkdir()
+        asset = work / "state"
+        asset.write_text("before")
+        driver = """const watch=require(process.argv[1]);
+const path=require('node:path');
+const watcher=watch('.', {delay: 10}, (kind,file)=>{
+ console.log(JSON.stringify({kind,path:path.basename(file)}));watcher.close();
+});
+watcher.on('ready',()=>console.log('ready'));"""
+        proc = subprocess.Popen(
+            ["node", "-e", driver, root / entry],
+            cwd=work,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        try:
+            if (
+                not select.select([proc.stdout], [], [], 3)[0]
+                or proc.stdout.readline() != b"ready\n"
+            ):
+                raise ValueError("node-watch failed to arm the native watcher")
+            asset.write_text("after")
+            out, err = proc.communicate(timeout=5)
+            if proc.returncode or err:
+                raise ValueError("node-watch failed during peer mutation")
+            callback = json.loads(out)
+            if callback != {"kind": "update", "path": asset.name}:
+                raise ValueError("unexpected watcher callback")
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+            proc.wait()
+            proc.stdout.close()
+            proc.stderr.close()
+        ready = {"eventId": "setup", "kind": "rpc_req", "method": "watch", "path": "."}
+        change = {
+            "eventId": "change",
+            "kind": "fs_change",
+            "path": asset.name,
+            "change": "modified",
+        }
+        end = {"eventId": "end", "kind": "eof"}
+
+        def recv(event):
+            return call("event.recv", {"timeoutMs": 5000}, event)
+
+        trace = [
+            recv(ready),
+            call("event.reply", {"eventId": "setup", "ready": True}, {"ack": True}),
+            recv(change),
+            call("event.reply", {"eventId": "change", **callback}, {"ack": True}),
+            recv(end),
+        ]
+        hooks = [
+            {
+                "afterCall": "event.reply",
+                "mutation": {
+                    "operation": "fs.writeText",
+                    "path": asset.name,
+                    "data": "after",
+                },
+            }
+        ]
+        yield make_row(
+            spec,
+            entry,
+            files,
+            trace,
+            {
+                "events": [ready, change, end],
+                "fs": {asset.name: "before"},
+                "peerMutations": hooks,
+            },
+            {
+                "stdout": "",
+                "stderr": "",
+                "browser": {},
+                "fs": {asset.name: base64.b64encode(asset.read_bytes()).decode()},
+                "peerMutations": hooks,
+            },
+            "Start the requested node-watch watcher. Reply ready when armed. For each filesystem event reply with the callback kind and basename. Close and return null at EOF.",
+            {"delay": 10},
+        )
+
+
+def java_digest(repo, paths, spec):
+    java_root = "src/main/java/"
+    entry = java_root + "org/apache/commons/codec/cli/Digest.java"
+    if git(repo, "rev-parse", "HEAD").decode().strip() != spec["commit"] or git(
+        repo, "status", "--porcelain", "--", java_root
+    ):
+        raise ValueError("Java compilation requires clean pinned sources")
+    with tempfile.TemporaryDirectory() as temp:
+        root = Path(temp)
+        classes = root / "classes"
+        classes.mkdir()
+        subprocess.run(
+            [
+                "javac",
+                "-J-Xmx96m",
+                "-J-XX:ActiveProcessorCount=1",
+                "-d",
+                classes,
+                "-sourcepath",
+                repo / java_root,
+                repo / entry,
+            ],
+            check=True,
+            timeout=60,
+        )
+        used = {
+            java_root
+            + p.relative_to(classes).as_posix().split("$")[0].removesuffix(".class")
+            + ".java"
+            for p in classes.rglob("*.class")
+        }
+        files = {
+            p: git(repo, "show", spec["commit"] + ":" + p).decode()
+            for p in sorted(used)
+        }
+        names = ["small.bin", "bla.tar.xz"]
+        disk = {}
+        for name in names:
+            raw = git(
+                repo,
+                "show",
+                spec["commit"] + ":src/test/resources/org/apache/commons/codec/" + name,
+            )
+            (root / name).write_bytes(raw)
+            disk[name] = base64.b64encode(raw).decode()
+        output = subprocess.check_output(
+            [
+                "strace",
+                "-f",
+                "-yy",
+                "-qq",
+                "-o",
+                root / "reads.log",
+                "-e",
+                "read,write",
+                "java",
+                "-Xmx32m",
+                "-XX:ActiveProcessorCount=1",
+                "-cp",
+                classes,
+                "org.apache.commons.codec.cli.Digest",
+                "SHA-256",
+                *names,
+            ],
+            cwd=root,
+            timeout=20,
+        ).decode()
+        lines = output.splitlines(keepends=True)
+        if len(lines) != len(names):
+            raise ValueError("unexpected Digest output")
+        trace = []
+        syscalls = (root / "reads.log").read_text()
+        for name, line in zip(names, lines, strict=True):
+            raw = (root / name).read_bytes()
+            digest = hashlib.sha256(raw).hexdigest()
+            if not re.search(
+                r"read\(\d+<" + re.escape(str(root / name)) + r">,", syscalls
+            ) or line.split() != [digest, name]:
+                raise ValueError("Java digest or native read differs")
+            trace.append(
+                call(
+                    "fs.readBytes",
+                    {"path": name},
+                    {"base64": disk[name], "byteLength": len(raw), "sha256": digest},
+                )
+            )
+            trace.append(
+                call(
+                    "io.write",
+                    {"stream": "stdout", "data": line},
+                    {"bytes": len(line.encode())},
+                )
+            )
+        yield make_row(
+            spec,
+            entry,
+            files,
+            trace,
+            {"binaryFs": disk},
+            {"browser": {}, "stderr": "", "stdout": output, "fs": disk},
+            "Execute Apache Commons Codec Digest with the supplied argv. Read each binary file, emit the native CLI output to stdout and return its exit code.",
+            {"argv": ["Digest", "SHA-256", *names]},
+            0,
+        )
+
+
+def stale_webdav(repo, paths, spec):
+    import importlib.util
+
+    entry = "tests/davclient.py"
+    if git(repo, "rev-parse", "HEAD").decode().strip() != spec["commit"] or git(
+        repo, "diff", "HEAD", "--", entry, "wsgidav"
+    ):
+        raise ValueError("requires pinned WsgiDAV client and server")
+    module_spec = importlib.util.spec_from_file_location(
+        "wave52_davclient", repo / entry
+    )
+    client_module = importlib.util.module_from_spec(module_spec)
+    module_spec.loader.exec_module(client_module)
+    with tempfile.TemporaryDirectory() as temp:
+        asset = Path(temp) / "notice.txt"
+        asset.write_text("version one")
+        new = "updated by another writer"
+        server_code = """import sys
+from wsgidav.wsgidav_app import WsgiDAVApp
+from wsgiref.simple_server import make_server
+app=WsgiDAVApp({"provider_mapping":{"/":sys.argv[1]},"simple_dc":{"user_mapping":{"*":True}},"verbose":0,"logging":{"enable":False},"dir_browser":{"enable":False}})
+with make_server("127.0.0.1",0,app) as server:
+ print(server.server_port,flush=True)
+ server.serve_forever()
+"""
+        proc = subprocess.Popen(
+            [sys.executable, "-c", server_code, temp],
+            cwd=repo,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+        )
+        try:
+            if not select.select([proc.stdout], [], [], 5)[0]:
+                raise TimeoutError("WebDAV startup timed out")
+            port = proc.stdout.readline().strip()
+            if not port.isdigit():
+                raise RuntimeError(
+                    "WebDAV startup failed: " + proc.stderr.read(700).decode()
+                )
+            client = client_module.DAVClient(f"http://127.0.0.1:{port.decode()}")
+            path = "/" + asset.name
+            responses = []
+            trace = []
+
+            def collect():
+                res = client.response
+                headers = {
+                    k.lower(): v
+                    for k, v in client.request["headers"].items()
+                    if k.lower() != "host"
+                }
+                request = {
+                    "method": res.request.method,
+                    "url": path,
+                    "headers": headers,
+                    "body": (res.request.body or b"").decode(),
+                }
+                response = {
+                    "status": res.status_code,
+                    "body": res.content.decode(),
+                    "headers": {
+                        k.lower(): v
+                        for k, v in res.headers.items()
+                        if k.lower()
+                        not in (
+                            "date",
+                            "connection",
+                            "content-length",
+                            "server",
+                            "last-modified",
+                        )
+                    },
+                }
+                responses.append({"request": request, "response": response})
+                trace.append(call("http.request", request, response))
+
+            client.get(path)
+            collect()
+            old_tag = client.response.headers["ETag"]
+            subprocess.run(
+                [
+                    sys.executable,
+                    "-c",
+                    "import sys,pathlib;pathlib.Path(sys.argv[1]).write_text(sys.stdin.read())",
+                    asset,
+                ],
+                input=new,
+                text=True,
+                check=True,
+            )
+            client.put(path, b"stale overwrite", headers={"If-Match": old_tag})
+            collect()
+            if client.response.status_code != 412:
+                raise ValueError("stale DAV PUT unexpectedly accepted")
+            result = client.get(path).decode()
+            collect()
+            if (
+                result != new
+                or asset.read_text() != new
+                or client.response.headers["ETag"] == old_tag
+            ):
+                raise ValueError("DAV did not preserve the concurrent edit")
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+            try:
+                proc.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+            proc.stdout.close()
+            proc.stderr.close()
+        hooks = [
+            {
+                "afterCall": "http.request",
+                "mutation": {
+                    "operation": "fs.writeText",
+                    "path": asset.name,
+                    "data": new,
+                },
+            }
+        ]
+        world = {
+            "browser": {"requests": [r["request"] for r in responses]},
+            "stdout": "",
+            "stderr": "",
+            "fs": {asset.name: base64.b64encode(asset.read_bytes()).decode()},
+            "peerMutations": hooks,
+        }
+        yield make_row(
+            spec,
+            entry,
+            {entry: git(repo, "show", spec["commit"] + ":" + entry).decode()},
+            trace,
+            {
+                "fs": {asset.name: "version one"},
+                "responses": responses,
+                "peerMutations": hooks,
+            },
+            world,
+            "Use DAVClient to GET the document, then PUT the supplied body with If-Match set to the observed ETag. On a precondition failure fetch the latest document and return its text without clobbering the peer's update.",
+            {"path": path, "body": "stale overwrite"},
+            result,
+            stable_key="stale-write",
+        )
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("catalog", type=Path)
@@ -1147,6 +1602,10 @@ def main():
                 "nats_requests": nats_requests,
                 "busy_migration": busy_migration,
                 "posix_links": posix_links,
+                "coreutils_runtime": coreutils_runtime,
+                "node_watch": node_watch,
+                "java_digest": java_digest,
+                "stale_webdav": stale_webdav,
             }[spec["track"]]
             for row in collect(repo, paths, spec):
                 if "error" in row:
