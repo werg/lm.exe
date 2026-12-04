@@ -1,6 +1,7 @@
 """Publish native-graded Markdown source-to-C tasks and validate reference and negative artifacts."""
 import argparse
 import base64
+from concurrent.futures import ThreadPoolExecutor
 import json
 from pathlib import Path
 
@@ -175,23 +176,29 @@ def main():
     targets = reference_c()
     splits = {"train": [], "dev": []}
     audit = {}
-    for name in REPOS:
-        if name == "cmark":
-            continue
+    def qualify(name):
         try:
             row = task_for(name, cases, dev_ids)
             task_dir = args.out / "grader-artifacts" / name
             task_dir.mkdir(parents=True, exist_ok=True)
             positive = grade(row, targets, task_dir)
             negative = grade(row, targets, task_dir, negative=True)
-            splits[row["split"]].append(row)
             public, private = (row["verifier"][f"{split}_cases"] for split in ("public", "private"))
-            audit[name] = {"positive": positive, "negative": negative, "source_files": len(row["source_files"]),
+            result = {"positive": positive, "negative": negative, "source_files": len(row["source_files"]),
                            "source_bytes": sum(len(s.encode()) for s in row["verifier"]["workspace_files"].values()),
                            "public_cases": len(public), "private_cases": len(private),
                            "public_fixtures": [r["lineage"] for r in public], "private_fixtures": [r["lineage"] for r in private]}
+            return row, result
         except (ValueError, KeyError, RuntimeError, OSError) as exc:
-            audit[name] = {"error": str(exc)}
+            return None, {"error": str(exc)}
+
+    names = [name for name in REPOS if name != "cmark"]
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for name, (row, result) in zip(names, pool.map(qualify, names), strict=True):
+            audit[name] = result
+            if row is not None:
+                splits[row["split"]].append(row)
+            print(name, "verified" if row else result, flush=True)
     for split, rows in splits.items():
         write_jsonl(args.out / (split + ".jsonl"), rows)
     manifest = {"task_counts": {split: len(rows) for split, rows in splits.items()}, "audit": audit,
