@@ -40,13 +40,15 @@ function snapshot(root, prefix = '') {
   });
 }
 
+const dateEpoch = Function.prototype.call.bind(Date.prototype.getTime);
+
 function flatValue(value, typedDates = false) {
   if (value === undefined) return {$undefined: true};
   if (typeof value === 'number' && (!Number.isFinite(value) || Object.is(value, -0))) {
     return {$number: Object.is(value, -0) ? '-0' : String(value)};
   }
   if (typedDates && value instanceof Date) {
-    const time = value.getTime();
+    const time = dateEpoch(value);
     return {$dateUtc: Number.isFinite(time) ? time : null};
   }
   if (Array.isArray(value)) return value.map(item => flatValue(item, typedDates));

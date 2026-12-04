@@ -1,0 +1,132 @@
+{
+  "exports": {
+    "train": "1fd958b5fca1a6c22327e548a648944179a0317e834abdee1fade12176d0311f"
+  },
+  "packages": {
+    "date-fns": {
+      "artifact": {
+        "artifact_id": "sha256:5f8f274d03ef10daaf55b09b0f4c5019a90815599154bc11d2bc111ecbb50c95",
+        "build_cmd": [],
+        "entry": "index.js.ir.json",
+        "kind": "runnable_repo",
+        "language": "lm.pseudo/1",
+        "run_interface": {
+          "exports": [
+            "commonjs"
+          ],
+          "kind": "pseudo_apply"
+        },
+        "tree_sha256": "e066b84a3baa38e1265fd9b74615d1de78607b395c900f106ea7dd766f8e3fae"
+      },
+      "authored_case_counts": {
+        "private": 985,
+        "public": 15
+      },
+      "candidate_cases": 1209,
+      "capsule": "runs/large-ir-train/release-typed/capsules/date-fns.tar.gz",
+      "capsule_sha256": "f2fe7be754f6c1bc10b6a68093bd8a83ebfdd6fced149b8e2ce67a48c7d643bc",
+      "excluded": {
+        "duplicate_authored_invocation": 1,
+        "ir+ir_repeat": 103,
+        "native+native_repeat+ir+ir_repeat": 105
+      },
+      "extraction": {
+        "accepted_test_bodies": 1209,
+        "test_files": 260,
+        "unsupported_test_bodies": 1362
+      },
+      "initialization_sha256": "43f5d0f65fc733ebd4fea1cf1c3812ec77aba9ae9698cd827a4a83bc5bcbae83",
+      "initialized_ir": 313,
+      "initialized_native": 313,
+      "modules": 313,
+      "omitted_active_dependency": "add/index.js",
+      "package": "date-fns",
+      "public_exports": 257,
+      "source_pin": {
+        "license": "MIT",
+        "license_path": "LICENSE.md",
+        "notice_sha256": "8d3951c38967b964b1fe259bfd200c2647cc04c858b55a4414e3122a60f1ef4b",
+        "registry_integrity": "sha512-dDCnyH2WnnKusqvZZ6+jA1O51Ibt8ZMRNkDZdyAyK4YfbDwa/cEmuztzG5pk6hqlp9aSBPYcjOlktquahGwGeA==",
+        "registry_tarball": "https://registry.npmjs.org/date-fns/-/date-fns-2.29.3.tgz",
+        "repository": "https://github.com/date-fns/date-fns",
+        "revision": "867360540c66f8fcf004f8aebc8522f7561f0bf2",
+        "upstream_archive_sha256": "b7649521627cec030e011cc42e400853a7e2f45724248630d0e1bc48400ce90e",
+        "upstream_archive_url": "https://codeload.github.com/date-fns/date-fns/tar.gz/867360540c66f8fcf004f8aebc8522f7561f0bf2",
+        "upstream_notice_sha256": "8d3951c38967b964b1fe259bfd200c2647cc04c858b55a4414e3122a60f1ef4b",
+        "version": "2.29.3"
+      },
+      "unique_verified_methods": 217,
+      "verified_cases": 1000
+    },
+    "remeda": {
+      "artifact": {
+        "artifact_id": "sha256:750360a132bd4051cec7379f6e208c6cbb72c76d44cceb9af3f6c6fd040b004a",
+        "build_cmd": [],
+        "entry": "dist/commonjs/index.js.ir.json",
+        "kind": "runnable_repo",
+        "language": "lm.pseudo/1",
+        "run_interface": {
+          "exports": [
+            "commonjs"
+          ],
+          "kind": "pseudo_apply"
+        },
+        "tree_sha256": "8e98f1a6ce6bea5e8bcad4fb040269ede378f7ae3ed346ae8270639aad4d9807"
+      },
+      "authored_case_counts": {
+        "private": 78,
+        "public": 20
+      },
+      "candidate_cases": 98,
+      "capsule": "runs/large-ir-train/release-typed/capsules/remeda.tar.gz",
+      "capsule_sha256": "75670f86d71f0ced4c05bb94c44b35fc67e2649d1b671eeaf267514912d58988",
+      "excluded": {},
+      "extraction": {
+        "accepted_test_bodies": 98,
+        "test_files": 109,
+        "unsupported_test_bodies": 690
+      },
+      "initialization_sha256": "bc1c20eb302c9a81c06c3dbecb9cac396f28585fbbce38f09138b9049b49dacc",
+      "initialized_ir": 115,
+      "initialized_native": 115,
+      "modules": 115,
+      "omitted_active_dependency": "dist/commonjs/addProp.js",
+      "package": "remeda",
+      "public_exports": 111,
+      "source_pin": {
+        "license": "MIT",
+        "license_path": "LICENSE",
+        "notice_sha256": "acf30083045d768ce20640237313ee31a45d548d66ef76df5bb5fb0745479535",
+        "registry_integrity": "sha512-Vv4gz6z8WnKPA01ObvswV09bBOkB/jKjlszsfxAH82YEvEWfVvaelUuKOpKkLwlli1xyAwwlfWAAmpHlSXENRQ==",
+        "registry_tarball": "https://registry.npmjs.org/remeda/-/remeda-1.27.0.tgz",
+        "repository": "https://github.com/remeda/remeda",
+        "revision": "06bb09642cb4f8c8bc6105fd84cbf4dfb5f7d227",
+        "upstream_archive_sha256": "b6d5399dddaccf06dbab4eaa02cbbf936bb1a838968a7bb4023879e2c17c5076",
+        "upstream_archive_url": "https://codeload.github.com/remeda/remeda/tar.gz/06bb09642cb4f8c8bc6105fd84cbf4dfb5f7d227",
+        "upstream_notice_sha256": "acf30083045d768ce20640237313ee31a45d548d66ef76df5bb5fb0745479535",
+        "version": "1.27.0"
+      },
+      "unique_verified_methods": 34,
+      "verified_cases": 98
+    }
+  },
+  "rejected": {},
+  "train_rows": 2,
+  "trainer": {
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "rows": [
+      {
+        "artifact_exactly_republished": true,
+        "generation_prompt_tokens": 3626,
+        "id": "large-commonjs/date-fns/2.29.3",
+        "repository_cases": 32
+      },
+      {
+        "artifact_exactly_republished": true,
+        "generation_prompt_tokens": 2195,
+        "id": "large-commonjs/remeda/1.27.0",
+        "repository_cases": 4
+      }
+    ]
+  }
+}
