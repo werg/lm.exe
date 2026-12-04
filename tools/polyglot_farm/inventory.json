@@ -1,0 +1,4063 @@
+{
+  "nixpkgs_revision": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+  "status": "package metadata leads pending source and native verification",
+  "count": 400,
+  "ecosystems": {
+    "emacs-lisp": 50,
+    "haskell": 51,
+    "lua": 52,
+    "ocaml": 42,
+    "perl": 52,
+    "python": 51,
+    "r": 51,
+    "vim": 51
+  },
+  "candidates": [
+    {
+      "attr": "acm",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/manateelazycat/lsp-bridge",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/acm/package.nix#L19",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0-unstable-2026-06-27"
+    },
+    {
+      "attr": "ABList",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/ABList",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L187",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.0.3"
+    },
+    {
+      "attr": "ansicolors",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/kikito/ansicolors.lua",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L83",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.0.2-3"
+    },
+    {
+      "attr": "abstract_algebra",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/janestreet/abstract_algebra",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/janestreet/0.17.nix#L28",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.17.0"
+    },
+    {
+      "attr": "AWSSignature4",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/AWS-Signature4",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L2298",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "1.02"
+    },
+    {
+      "attr": "a2a-sdk",
+      "ecosystem": "python",
+      "homepage": "https://github.com/a2aproject/a2a-python",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/a2a-sdk/default.nix#L132",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "1.4.0"
+    },
+    {
+      "attr": "AATtools",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/AATtools/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0.0.3"
+    },
+    {
+      "attr": "BufOnly-vim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/vim-scripts/BufOnly.vim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L29",
+      "spdx": [
+        "Vim"
+      ],
+      "version": "0.1"
+    },
+    {
+      "attr": "acm-terminal",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/twlz0ne/acm-terminal",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/acm-terminal/package.nix#L30",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "0-unstable-2023-12-06"
+    },
+    {
+      "attr": "AC-Angle",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AC-Angle",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L211",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "1.0"
+    },
+    {
+      "attr": "argparse",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/luarocks/argparse",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L117",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.7.2-1"
+    },
+    {
+      "attr": "accessor",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/janestreet/accessor",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/janestreet/0.17.nix#L38",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.17.0"
+    },
+    {
+      "attr": "ActionCircuitBreaker",
+      "ecosystem": "perl",
+      "homepage": "https://github.com/hangy/Action-CircuitBreaker",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L157",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.1"
+    },
+    {
+      "attr": "a2wsgi",
+      "ecosystem": "python",
+      "homepage": "https://github.com/abersheeran/a2wsgi",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/a2wsgi/default.nix#L39",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "1.10.10"
+    },
+    {
+      "attr": "ABACUS",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ABACUS/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "attr": "ChatGPT-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/jackMort/ChatGPT.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L43",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "0.1.1-alpha-unstable-2026-01-13"
+    },
+    {
+      "attr": "agda2-mode",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://hackage.haskell.org/package/Agda",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/agda2-mode/package.nix#L13",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "2.8.0.2"
+    },
+    {
+      "attr": "AC-Boolean",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AC-Boolean",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L223",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "1.1.0"
+    },
+    {
+      "attr": "awesome-wm-widgets",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/streetturtle/awesome-wm-widgets",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/lua-packages.nix#L106",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0-unstable-2024-02-15"
+    },
+    {
+      "attr": "accessor_async",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/janestreet/accessor_async",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/janestreet/0.17.nix#L45",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.17.0"
+    },
+    {
+      "attr": "ActionRetry",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/Action-Retry",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L179",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.24"
+    },
+    {
+      "attr": "aafigure",
+      "ecosystem": "python",
+      "homepage": "https://launchpad.net/aafigure/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/aafigure/default.nix#L34",
+      "spdx": [
+        "BSD-2-Clause"
+      ],
+      "version": "0.6"
+    },
+    {
+      "attr": "ABCDscores",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ABCDscores/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "7.0.0"
+    },
+    {
+      "attr": "CheckAttach",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/chrisbra/CheckAttach/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L57",
+      "spdx": [
+        "Vim"
+      ],
+      "version": "0.17-unstable-2024-03-07"
+    },
+    {
+      "attr": "b4-review-mode",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://git.kernel.org/pub/scm/utils/b4/b4.git/about",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/b4-review-mode/package.nix#L14",
+      "spdx": [
+        "GPL-2.0-only"
+      ],
+      "version": "0.15.2"
+    },
+    {
+      "attr": "AC-Colour",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AC-Colour",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L249",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "1.1.6"
+    },
+    {
+      "attr": "basexx",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/aiq/basexx",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L147",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.4.1-1"
+    },
+    {
+      "attr": "accessor_base",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/janestreet/accessor_base",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/janestreet/0.17.nix#L55",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.17.0"
+    },
+    {
+      "attr": "AlgorithmAnnotate",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/Algorithm-Annotate",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L196",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.10"
+    },
+    {
+      "attr": "aardwolf",
+      "ecosystem": "python",
+      "homepage": "https://github.com/skelsec/aardwolf",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/aardwolf/default.nix#L83",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.2.13"
+    },
+    {
+      "attr": "ABC_RAP",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ABC.RAP/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0.9.0"
+    },
+    {
+      "attr": "CopilotChat-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/CopilotC-Nvim/CopilotChat.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L85",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "4.7.4-unstable-2026-10-23"
+    },
+    {
+      "attr": "cask",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/cask/cask",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/cask/package.nix#L95",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "0.9.1"
+    },
+    {
+      "attr": "AC-PPM",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AC-PPM",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L327",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "1.1.1"
+    },
+    {
+      "attr": "busted",
+      "ecosystem": "lua",
+      "homepage": "https://lunarmodules.github.io/busted/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L306",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "2.3.0-1"
+    },
+    {
+      "attr": "aches",
+      "ecosystem": "ocaml",
+      "homepage": "https://gitlab.com/nomadic-labs/ringo",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/aches/default.nix#L16",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.1.0"
+    },
+    {
+      "attr": "AlgorithmBackoff",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/release/Algorithm-Backoff",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L217",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.009"
+    },
+    {
+      "attr": "about-time",
+      "ecosystem": "python",
+      "homepage": "https://github.com/rsalmei/about-time",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/about-time/default.nix#L30",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "4.2.2"
+    },
+    {
+      "attr": "ABCanalysis",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ABCanalysis/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "1.2.1"
+    },
+    {
+      "attr": "Coqtail",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/whonore/Coqtail/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L99",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.11.0"
+    },
+    {
+      "attr": "codeium",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/Exafunction/codeium.el",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/codeium/default.nix#L30",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.6.13"
+    },
+    {
+      "attr": "AC-Random",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AC-Random",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L342",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.1"
+    },
+    {
+      "attr": "busted-htest",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/hishamhm/busted-htest",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L344",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.0.0-2"
+    },
+    {
+      "attr": "AlgorithmC3",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/Algorithm-C3",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L233",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.11"
+    },
+    {
+      "attr": "absl-py",
+      "ecosystem": "python",
+      "homepage": "https://github.com/abseil/abseil-py",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/absl-py/default.nix#L27",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "2.5.0"
+    },
+    {
+      "attr": "ABCoptim",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ABCoptim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.15.0"
+    },
+    {
+      "attr": "FTerm-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/numToStr/FTerm.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L127",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0-unstable-2022-11-13"
+    },
+    {
+      "attr": "cognitive-complexity",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/emacs-vs/cognitive-complexity",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/cognitive-complexity/package.nix#L21",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "0-unstable-2026-04-14"
+    },
+    {
+      "attr": "AC-Vector",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AC-Vector",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L398",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "2.4.0"
+    },
+    {
+      "attr": "canola-nvim",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/barrettruth/canola.nvim",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L381",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.1.0-1"
+    },
+    {
+      "attr": "aeneas",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/AeneasVerif/aeneas",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/aeneas/default.nix#L54",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "2026.08.15-daa85d7"
+    },
+    {
+      "attr": "AlgorithmCheckDigits",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/Algorithm-CheckDigits",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L250",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "1.3.6"
+    },
+    {
+      "attr": "accelerate",
+      "ecosystem": "python",
+      "homepage": "https://huggingface.co/docs/accelerate",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/accelerate/default.nix#L198",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "1.14.0"
+    },
+    {
+      "attr": "ABHgenotypeR",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ABHgenotypeR/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "1.0.1"
+    },
+    {
+      "attr": "FixCursorHold-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/antoinemadec/FixCursorHold.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L141",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0-unstable-2023-02-13"
+    },
+    {
+      "attr": "copilot",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/copilot-emacs/copilot.el",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/copilot/package.nix#L43",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.9.0"
+    },
+    {
+      "attr": "AC-Vector-Fancy",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AC-Vector-Fancy",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L415",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "2.4.0"
+    },
+    {
+      "attr": "cassowary",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/sile-typesetter/cassowary.lua",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L416",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "2.3.2-1"
+    },
+    {
+      "attr": "afl-persistent",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/stedolan/ocaml-afl-persistent",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/afl-persistent/default.nix#L47",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.3"
+    },
+    {
+      "attr": "AlgorithmDiff",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/Algorithm-Diff",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L268",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "1.1903"
+    },
+    {
+      "attr": "accessible-pygments",
+      "ecosystem": "python",
+      "homepage": "https://github.com/Quansight-Labs/accessible-pygments",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/accessible-pygments/default.nix#L39",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.0.5"
+    },
+    {
+      "attr": "ABRSQOL",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ABRSQOL/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "attr": "GPTModels-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/Aaronik/GPTModels.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L155",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0-unstable-2025-06-26"
+    },
+    {
+      "attr": "custom-css",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/florommel/custom-css",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/custom-css/package.nix#L35",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "0-unstable-2024-01-03"
+    },
+    {
+      "attr": "ADPfusion",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/ADPfusion",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L486",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.6.0.0"
+    },
+    {
+      "attr": "commons-nvim",
+      "ecosystem": "lua",
+      "homepage": "https://linrongbin16.github.io/commons.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L491",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "27.0.0-1"
+    },
+    {
+      "attr": "alcobar",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/samoht/alcobar",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/alcobar/default.nix#L43",
+      "spdx": [
+        "ISC"
+      ],
+      "version": "0.4.0"
+    },
+    {
+      "attr": "AlgorithmLCSS",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/Algorithm-LCSS",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L285",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.01"
+    },
+    {
+      "attr": "accupy",
+      "ecosystem": "python",
+      "homepage": "https://github.com/sigma-py/accupy",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/accupy/default.nix#L79",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "0.3.6"
+    },
+    {
+      "attr": "ABSSeq",
+      "ecosystem": "r",
+      "homepage": "https://bioconductor.org/packages/3.23/bioc/html/ABSSeq.html",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "1.66.0"
+    },
+    {
+      "attr": "Improved-AnsiEsc",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/vim-scripts/Improved-AnsiEsc/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L169",
+      "spdx": [
+        "Vim"
+      ],
+      "version": "13.2@1"
+    },
+    {
+      "attr": "eaf-airshare",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/emacs-eaf/eaf-airshare",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/eaf-airshare/package.nix#L39",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0-unstable-2023-07-11"
+    },
+    {
+      "attr": "ADPfusionForest",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/ADPfusionForest",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L567",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.0.0.1"
+    },
+    {
+      "attr": "compat53",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/lunarmodules/lua-compat-5.3",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L526",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.15.1-1"
+    },
+    {
+      "attr": "alcotest",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/mirage/alcotest",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/alcotest/default.nix#L44",
+      "spdx": [
+        "ISC"
+      ],
+      "version": "1.10.0"
+    },
+    {
+      "attr": "AlgorithmMerge",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/Algorithm-Merge",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L303",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.08"
+    },
+    {
+      "attr": "accuweather",
+      "ecosystem": "python",
+      "homepage": "https://github.com/bieniu/accuweather",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/accuweather/default.nix#L52",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "5.1.0"
+    },
+    {
+      "attr": "ABSurvTDC",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ABSurvTDC/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0.1.0"
+    },
+    {
+      "attr": "Ionide-vim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/ionide/Ionide-vim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L183",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "43-unstable-2026-04-10"
+    },
+    {
+      "attr": "eaf-browser",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/emacs-eaf/eaf-browser",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/eaf-browser/default.nix#L68",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0-unstable-2025-06-13"
+    },
+    {
+      "attr": "ADPfusionSet",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/ADPfusionSet",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L634",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.0.0.2"
+    },
+    {
+      "attr": "coop-nvim",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/gregorias/coop.nvim",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L564",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "1.2.0-0"
+    },
+    {
+      "attr": "AlienBaseModuleBuild",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/pod/Alien::Base::ModuleBuild",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L331",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "1.17"
+    },
+    {
+      "attr": "acme",
+      "ecosystem": "python",
+      "homepage": "https://github.com/certbot/certbot",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/acme/default.nix#L37",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "5.10.0"
+    },
+    {
+      "attr": "ACDm",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ACDm/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "1.1.0"
+    },
+    {
+      "attr": "Jenkinsfile-vim-syntax",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/martinda/Jenkinsfile-vim-syntax/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L197",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0-unstable-2021-01-26"
+    },
+    {
+      "attr": "eaf-camera",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/emacs-eaf/eaf-camera",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/eaf-camera/package.nix#L61",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0-unstable-2025-03-09"
+    },
+    {
+      "attr": "AERN-Net",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AERN-Net",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L726",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.2.1.1"
+    },
+    {
+      "attr": "cyan",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/teal-language/cyan",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L714",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.4.1-1"
+    },
+    {
+      "attr": "AlienBuild",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/pod/Alien::Build",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L364",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "2.80"
+    },
+    {
+      "attr": "acme-tiny",
+      "ecosystem": "python",
+      "homepage": "https://github.com/diafygi/acme-tiny",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/acme-tiny/default.nix#L48",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "5.0.3"
+    },
+    {
+      "attr": "ACE",
+      "ecosystem": "r",
+      "homepage": "https://bioconductor.org/packages/3.23/bioc/html/ACE.html",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-2.0-only"
+      ],
+      "version": "1.30.0"
+    },
+    {
+      "attr": "LanguageClient-neovim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/autozimu/LanguageClient-neovim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/non-generated/LanguageClient-neovim/default.nix#L29",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.1.161"
+    },
+    {
+      "attr": "eaf-file-manager",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/emacs-eaf/eaf-file-manager",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/eaf-file-manager/package.nix#L76",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0-unstable-2025-03-23"
+    },
+    {
+      "attr": "AERN-Real",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AERN-Real",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L756",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "2011.1.0.1"
+    },
+    {
+      "attr": "etlua",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/leafo/etlua",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L911",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.3.0-1"
+    },
+    {
+      "attr": "algaeff",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/RedPRL/algaeff",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/algaeff/default.nix#L29",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "2.0.0"
+    },
+    {
+      "attr": "AlienBuildPluginDownloadGitLab",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/pod/Alien::Build::Plugin::Download::GitLab",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L388",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.01"
+    },
+    {
+      "attr": "acquire",
+      "ecosystem": "python",
+      "homepage": "https://github.com/fox-it/acquire",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/acquire/default.nix#L66",
+      "spdx": [
+        "AGPL-3.0-only"
+      ],
+      "version": "3.22"
+    },
+    {
+      "attr": "ACEP",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ACEP/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.1.2"
+    },
+    {
+      "attr": "LanguageTool-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/vigoux/LanguageTool.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L211",
+      "spdx": [
+        "Vim"
+      ],
+      "version": "1.0-unstable-2020-10-19"
+    },
+    {
+      "attr": "eaf-git",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/emacs-eaf/eaf-git",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/eaf-git/default.nix#L81",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0-unstable-2025-07-10"
+    },
+    {
+      "attr": "AERN-Real-Double",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AERN-Real-Double",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L787",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "2011.1.0.2"
+    },
+    {
+      "attr": "fallo",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/NTBBloodbath/fallo",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L950",
+      "spdx": [
+        "LGPL-2.0-only"
+      ],
+      "version": "2.3.0-1"
+    },
+    {
+      "attr": "alsa",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/savonet/ocaml-alsa",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/alsa/default.nix#L27",
+      "spdx": [
+        "GPL-2.0-only"
+      ],
+      "version": "0.3.0"
+    },
+    {
+      "attr": "AlienFFI",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/pod/Alien::FFI",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L416",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.27"
+    },
+    {
+      "attr": "acres",
+      "ecosystem": "python",
+      "homepage": "https://github.com/nipreps/acres",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/acres/default.nix#L39",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "0.5.0"
+    },
+    {
+      "attr": "ACE_CoCo",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ACE.CoCo/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0.1"
+    },
+    {
+      "attr": "LazyVim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/LazyVim/LazyVim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L225",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "16.0.2"
+    },
+    {
+      "attr": "eaf-image-viewer",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/emacs-eaf/eaf-image-viewer",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/eaf-image-viewer/package.nix#L55",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0-unstable-2023-06-30"
+    },
+    {
+      "attr": "AERN-Real-Interval",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AERN-Real-Interval",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L831",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "2011.1.0.1"
+    },
+    {
+      "attr": "fidget-nvim",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/j-hui/fidget.nvim",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L1015",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.6.0-1"
+    },
+    {
+      "attr": "amqp-client",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/andersfugmann/amqp-client",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/amqp-client/default.nix#L24",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "2.3.0"
+    },
+    {
+      "attr": "AlienGMP",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/pod/Alien::GMP",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L445",
+      "spdx": [
+        "LGPL-3.0-or-later"
+      ],
+      "version": "1.16"
+    },
+    {
+      "attr": "actron-neo-api",
+      "ecosystem": "python",
+      "homepage": "https://github.com/kclif9/actronneoapi",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/actron-neo-api/default.nix#L46",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.5.17"
+    },
+    {
+      "attr": "ACEsearch",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ACEsearch/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "attr": "LeaderF",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/Yggdroot/LeaderF/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L239",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "2.00"
+    },
+    {
+      "attr": "eaf-js-video-player",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/emacs-eaf/eaf-js-video-player",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/eaf-js-video-player/package.nix#L61",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0-unstable-2025-07-26"
+    },
+    {
+      "attr": "AERN-RnToRm",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AERN-RnToRm",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L863",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.5.0.1"
+    },
+    {
+      "attr": "fluent",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/alerque/fluent-lua",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L1095",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.2.0-0"
+    },
+    {
+      "attr": "AlienLibGumbo",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/Alien-LibGumbo",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L469",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.05"
+    },
+    {
+      "attr": "acunetix",
+      "ecosystem": "python",
+      "homepage": "https://github.com/hikariatama/acunetix",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/acunetix/default.nix#L36",
+      "spdx": [
+        "AGPL-3.0-only"
+      ],
+      "version": "0.0.7"
+    },
+    {
+      "attr": "ACEsimFit",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ACEsimFit/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.0.0.9"
+    },
+    {
+      "attr": "LibDeflate-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/goropikari/LibDeflate.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L253",
+      "spdx": [
+        "Zlib"
+      ],
+      "version": "0-unstable-2025-06-16"
+    },
+    {
+      "attr": "eaf-map",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/emacs-eaf/eaf-map",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/eaf-map/package.nix#L66",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0-unstable-2025-07-26"
+    },
+    {
+      "attr": "AERN-RnToRm-Plot",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AERN-RnToRm-Plot",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L903",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.2.0.3"
+    },
+    {
+      "attr": "funnyfiles-nvim",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/aikooo7/funnyfiles.nvim",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L1129",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.0.1-1"
+    },
+    {
+      "attr": "AlienLibxml2",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/pod/Alien::Libxml2",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L497",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.19"
+    },
+    {
+      "attr": "adafruit-board-toolkit",
+      "ecosystem": "python",
+      "homepage": "https://github.com/adafruit/Adafruit_Board_Toolkit",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/adafruit-board-toolkit/default.nix#L39",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.1.2"
+    },
+    {
+      "attr": "ACEt",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ACEt/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "1.9.0"
+    },
+    {
+      "attr": "MatchTagAlways",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/Valloric/MatchTagAlways/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L281",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0-unstable-2017-05-20"
+    },
+    {
+      "attr": "eaf-pdf-viewer",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/emacs-eaf/eaf-pdf-viewer",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/eaf-pdf-viewer/package.nix#L37",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0-unstable-2025-07-26"
+    },
+    {
+      "attr": "AES",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AES",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L940",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.2.9"
+    },
+    {
+      "attr": "fzf-lua",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/ibhagwan/fzf-lua",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L1160",
+      "spdx": [
+        "AGPL-3.0-only"
+      ],
+      "version": "0.0.2781-1"
+    },
+    {
+      "attr": "ancient",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/OCamlPro/ocaml-ancient",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/ancient/default.nix#L20",
+      "spdx": [
+        "LGPL-2.1-or-later"
+      ],
+      "version": "0.10.0"
+    },
+    {
+      "attr": "AlienSDL",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/Alien-SDL",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L565",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "1.446"
+    },
+    {
+      "attr": "adafruit-io",
+      "ecosystem": "python",
+      "homepage": "https://github.com/adafruit/Adafruit_IO_Python",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/adafruit-io/default.nix#L46",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "3.0.0"
+    },
+    {
+      "attr": "ACRER",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ACRER/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "1.0.1"
+    },
+    {
+      "attr": "Navigator-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/numToStr/Navigator.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L295",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.6-unstable-2023-02-02"
+    },
+    {
+      "attr": "eaf-pyqterminal",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/mumu-lhl/eaf-pyqterminal",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/eaf-pyqterminal/package.nix#L37",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0-unstable-2025-10-19"
+    },
+    {
+      "attr": "AFSM",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AFSM",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L961",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.1.3.1"
+    },
+    {
+      "attr": "fzy",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/swarn/fzy-lua",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L1191",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.0.3-1"
+    },
+    {
+      "attr": "angstrom",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/inhabitedtype/angstrom",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/angstrom/default.nix#L35",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.16.1"
+    },
+    {
+      "attr": "AlienTidyp",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/Alien-Tidyp",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L585",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "1.4.7"
+    },
+    {
+      "attr": "adafruit-platformdetect",
+      "ecosystem": "python",
+      "homepage": "https://github.com/adafruit/Adafruit_Python_PlatformDetect",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/adafruit-platformdetect/default.nix#L27",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "3.91.0"
+    },
+    {
+      "attr": "ACSWR",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ACSWR/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-2.0-only"
+      ],
+      "version": "1.0.1"
+    },
+    {
+      "attr": "NeoSolarized",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/lanx-x/NeoSolarized/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L309",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0-unstable-2020-08-07"
+    },
+    {
+      "attr": "eglot-booster",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/jdtsmith/eglot-booster",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/eglot-booster/package.nix#L23",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0-unstable-2025-07-16"
+    },
+    {
+      "attr": "ALUT",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/ALUT",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L1011",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "2.4.0.3"
+    },
+    {
+      "attr": "gitsigns-nvim",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/lewis6991/gitsigns.nvim",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L1226",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "2.1.0-1"
+    },
+    {
+      "attr": "AlienWxWidgets",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/Alien-wxWidgets",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L618",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.69"
+    },
+    {
+      "attr": "adafruit-pureio",
+      "ecosystem": "python",
+      "homepage": "https://github.com/adafruit/Adafruit_Python_PureIO",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/adafruit-pureio/default.nix#L31",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.1.13"
+    },
+    {
+      "attr": "ACV",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ACV/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "1.0.2"
+    },
+    {
+      "attr": "NotebookNavigator-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/GCBallesteros/NotebookNavigator.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L323",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0-unstable-2024-05-23"
+    },
+    {
+      "attr": "eglot-x",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/nemethf/eglot-x",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/eglot-x/package.nix#L21",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "0-unstable-2026-02-16"
+    },
+    {
+      "attr": "ANum",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/ANum",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L1064",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.2.0.4"
+    },
+    {
+      "attr": "grug-far-nvim",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/MagicDuck/grug-far.nvim",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L1257",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.6.78-1"
+    },
+    {
+      "attr": "Alienm4",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/pod/Alien::m4",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L649",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.21"
+    },
+    {
+      "attr": "adal",
+      "ecosystem": "python",
+      "homepage": "https://github.com/AzureAD/azure-activedirectory-library-for-python",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/adal/default.nix#L50",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.2.7"
+    },
+    {
+      "attr": "ACWR",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ACWR/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.1.0"
+    },
+    {
+      "attr": "NrrwRgn",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/chrisbra/NrrwRgn/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L337",
+      "spdx": [
+        "Vim"
+      ],
+      "version": "0.34-unstable-2026-05-24"
+    },
+    {
+      "attr": "el-easydraw",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/misohena/el-easydraw",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/el-easydraw/package.nix#L26",
+      "spdx": [
+        "GPL-3.0"
+      ],
+      "version": "1.2.0-unstable-2025-05-23"
+    },
+    {
+      "attr": "ASN1",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/ASN1",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L1087",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.0.1.1"
+    },
+    {
+      "attr": "http",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/daurnimator/lua-http",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L1340",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.4-0"
+    },
+    {
+      "attr": "Alienpatch",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/pod/Alien::patch",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L675",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.15"
+    },
+    {
+      "attr": "adax",
+      "ecosystem": "python",
+      "homepage": "https://github.com/Danielhiversen/pyAdax",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/adax/default.nix#L35",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.4.0"
+    },
+    {
+      "attr": "ADAPT",
+      "ecosystem": "r",
+      "homepage": "https://bioconductor.org/packages/3.23/bioc/html/ADAPT.html",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.6.0"
+    },
+    {
+      "attr": "Otree-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/Eutrius/Otree.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L351",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0-unstable-2025-09-18"
+    },
+    {
+      "attr": "elisp-ffi",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/skeeto/elisp-ffi",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/elisp-ffi/package.nix#L33",
+      "spdx": [
+        "Unlicense"
+      ],
+      "version": "1.0.0-unstable-2017-05-18"
+    },
+    {
+      "attr": "AVar",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AVar",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L1109",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.0.5.1"
+    },
+    {
+      "attr": "image-nvim",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/3rd/image.nvim",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/image-nvim/default.nix#L31",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.5.1"
+    },
+    {
+      "attr": "ansi",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/ocurrent/ansi",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/ansi/default.nix#L37",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "0.7.0"
+    },
+    {
+      "attr": "AltCryptRSABigInt",
+      "ecosystem": "perl",
+      "homepage": "https://github.com/danaj/Alt-Crypt-RSA-BigInt",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L702",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.06"
+    },
+    {
+      "attr": "adax-local",
+      "ecosystem": "python",
+      "homepage": "https://github.com/Danielhiversen/pyAdaxLocal",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/adax-local/default.nix#L39",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.3.0"
+    },
+    {
+      "attr": "ADAPTS",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ADAPTS/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.0.22"
+    },
+    {
+      "attr": "PreserveNoEOL",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/vim-scripts/PreserveNoEOL/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L365",
+      "spdx": [
+        "Vim"
+      ],
+      "version": "1.01"
+    },
+    {
+      "attr": "elpaca",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/progfolio/elpaca",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/elpaca/default.nix#L26",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "0-unstable-2025-11-06"
+    },
+    {
+      "attr": "AWin32Console",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AWin32Console",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L1126",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "1.1"
+    },
+    {
+      "attr": "inspect",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/kikito/inspect.lua",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L1369",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "3.1.3-0"
+    },
+    {
+      "attr": "ansiterminal",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/Chris00/ANSITerminal",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/ansiterminal/default.nix#L23",
+      "spdx": [
+        "LGPL-3.0-or-later",
+        "OCaml-LGPL-linking-exception"
+      ],
+      "version": "0.8.5"
+    },
+    {
+      "attr": "AnyEvent",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/AnyEvent",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L721",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "7.17"
+    },
+    {
+      "attr": "adb-enhanced",
+      "ecosystem": "python",
+      "homepage": "https://github.com/ashishb/adb-enhanced",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/adb-enhanced/default.nix#L41",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "2.11.0"
+    },
+    {
+      "attr": "ADDT",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ADDT/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-2.0-only"
+      ],
+      "version": "2.0"
+    },
+    {
+      "attr": "Preview-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/henriklovhaug/Preview.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L379",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0-unstable-2024-06-01"
+    },
+    {
+      "attr": "emacs",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://www.gnu.org/software/emacs/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/sources.nix#L51",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "31.1"
+    },
+    {
+      "attr": "AbortT-monadstf",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AbortT-monadstf",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L1148",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "1.0"
+    },
+    {
+      "attr": "json",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/rxi/json.lua",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/json/default.nix#L31",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.1.2"
+    },
+    {
+      "attr": "ao",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/savonet/ocaml-ao",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/ao/default.nix#L25",
+      "spdx": [
+        "LGPL-2.1-or-later"
+      ],
+      "version": "0.2.4"
+    },
+    {
+      "attr": "AnyEventAIO",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/AnyEvent-AIO",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L741",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "1.1"
+    },
+    {
+      "attr": "adb-homeassistant",
+      "ecosystem": "python",
+      "homepage": "https://github.com/JeffLIrion/python-adb/tree/adb-homeassistant",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/adb-homeassistant/default.nix#L39",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "1.3.1"
+    },
+    {
+      "attr": "ADImpute",
+      "ecosystem": "r",
+      "homepage": "https://bioconductor.org/packages/3.23/bioc/html/ADImpute.html",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "1.22.0"
+    },
+    {
+      "attr": "QFEnter",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/yssl/QFEnter/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L393",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "2.4.4"
+    },
+    {
+      "attr": "emacs-application-framework",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/emacs-eaf/emacs-application-framework",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/emacs-application-framework/package.nix#L121",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0-unstable-2025-08-29"
+    },
+    {
+      "attr": "AbortT-mtl",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AbortT-mtl",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L1170",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "1.0.0.1"
+    },
+    {
+      "attr": "jsregexp",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/kmarius/jsregexp",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L1404",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.0.7-2"
+    },
+    {
+      "attr": "apron",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/antoinemine/apron",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/apron/default.nix#L65",
+      "spdx": [
+        "LGPL-2.1"
+      ],
+      "version": "0.9.15"
+    },
+    {
+      "attr": "AnyEventBDB",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/AnyEvent-BDB",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L762",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "1.1"
+    },
+    {
+      "attr": "adb-shell",
+      "ecosystem": "python",
+      "homepage": "https://github.com/JeffLIrion/adb_shell",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/adb-shell/default.nix#L61",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "0.4.4"
+    },
+    {
+      "attr": "ADLP",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ADLP/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0.1.0"
+    },
+    {
+      "attr": "R-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/R-nvim/R.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L407",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "attr": "emacs-conflict",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/ibizaman/emacs-conflict",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/emacs-conflict/package.nix#L23",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "0-unstable-2022-11-21"
+    },
+    {
+      "attr": "Advgame",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/Advgame",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L1318",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.1.2"
+    },
+    {
+      "attr": "libluv",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/luvit/luv",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/luv/default.nix#L94",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "1.52.1-0"
+    },
+    {
+      "attr": "apronext",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/ghilesZ/apronext",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/apronext/default.nix#L24",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "1.0.4"
+    },
+    {
+      "attr": "AnyEventCacheDNS",
+      "ecosystem": "perl",
+      "homepage": "https://github.com/potyl/perl-AnyEvent-CacheDNS",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L780",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.08"
+    },
+    {
+      "attr": "adbc-driver-flightsql",
+      "ecosystem": "python",
+      "homepage": "https://pypi.org/project/adbc-driver-flightsql",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/adbc-driver-flightsql/default.nix#L52",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "1.13.0"
+    },
+    {
+      "attr": "ADMM",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ADMM/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0.3.4"
+    },
+    {
+      "attr": "Recover-vim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/chrisbra/Recover.vim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L422",
+      "spdx": [
+        "Vim"
+      ],
+      "version": "0-unstable-2022-09-07"
+    },
+    {
+      "attr": "emacspeak",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/tvraman/emacspeak/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/by-name/em/emacspeak/package.nix#L59",
+      "spdx": [
+        "GPL-2.0-or-later"
+      ],
+      "version": "59.0"
+    },
+    {
+      "attr": "Advise-me",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/Advise-me",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L1367",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "0.1"
+    },
+    {
+      "attr": "llscheck",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/jeffzi/llscheck",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L1661",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.8.0-1"
+    },
+    {
+      "attr": "arg-complete",
+      "ecosystem": "ocaml",
+      "homepage": "https://sim642.github.io/ocaml-arg-complete/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/arg-complete/default.nix#L25",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.2.1"
+    },
+    {
+      "attr": "AnyEventFastPing",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/AnyEvent-FastPing",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L801",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-2.0-or-later"
+      ],
+      "version": "2.1"
+    },
+    {
+      "attr": "adbc-driver-manager",
+      "ecosystem": "python",
+      "homepage": "https://pypi.org/project/adbc-driver-manager",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/adbc-driver-manager/default.nix#L44",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "1.13.0"
+    },
+    {
+      "attr": "ADP",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ADP/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0.1.6"
+    },
+    {
+      "attr": "Rename",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/vim-scripts/Rename/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L436",
+      "spdx": [
+        "Vim"
+      ],
+      "version": "0.3"
+    },
+    {
+      "attr": "evil-markdown",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/Somelauw/evil-markdown",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/evil-markdown/package.nix#L30",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "0-unstable-2021-07-21"
+    },
+    {
+      "attr": "loadkit",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/leafo/loadkit",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L1758",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.1.0-1"
+    },
+    {
+      "attr": "argon2",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/Khady/ocaml-argon2",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/argon2/default.nix#L36",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.0.2"
+    },
+    {
+      "attr": "AnyEventHTTP",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/AnyEvent-HTTP",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L822",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "2.25"
+    },
+    {
+      "attr": "adbc-driver-postgresql",
+      "ecosystem": "python",
+      "homepage": "https://pypi.org/project/adbc-driver-postgresql",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/adbc-driver-postgresql/default.nix#L52",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "1.13.0"
+    },
+    {
+      "attr": "ADPF",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ADPF/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0.0.1"
+    },
+    {
+      "attr": "SchemaStore-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/b0o/SchemaStore.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L464",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "0-unstable-2026-11-22"
+    },
+    {
+      "attr": "font-lock-plus",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/emacsmirror/font-lock-plus",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/font-lock-plus/package.nix#L21",
+      "spdx": [
+        "GPL-2.0-or-later"
+      ],
+      "version": "208-unstable-2022-04-02"
+    },
+    {
+      "attr": "AlgoRhythm",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AlgoRhythm",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L1781",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.1.0.0"
+    },
+    {
+      "attr": "lpeg_patterns",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/daurnimator/lpeg_patterns/archive/v0.5.zip",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L1833",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.5-0"
+    },
+    {
+      "attr": "arp",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/mirage/arp",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/arp/default.nix#L50",
+      "spdx": [
+        "ISC"
+      ],
+      "version": "4.1.0"
+    },
+    {
+      "attr": "AnyEventI3",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/AnyEvent-I3",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L842",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.19"
+    },
+    {
+      "attr": "adbc-driver-sqlite",
+      "ecosystem": "python",
+      "homepage": "https://pypi.org/project/adbc-driver-sqlite",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/adbc-driver-sqlite/default.nix#L59",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "1.13.0"
+    },
+    {
+      "attr": "ADSIHT",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ADSIHT/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0.2.1"
+    },
+    {
+      "attr": "Shade-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/sunjon/Shade.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L478",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0-unstable-2022-02-01"
+    },
+    {
+      "attr": "ghostel",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/dakra/ghostel",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/ghostel/package.nix#L103",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "0.67.0"
+    },
+    {
+      "attr": "AlignmentAlgorithms",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AlignmentAlgorithms",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L1869",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0.1.0.0"
+    },
+    {
+      "attr": "lsp-progress-nvim",
+      "ecosystem": "lua",
+      "homepage": "https://linrongbin16.github.io/lsp-progress.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L2062",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "2.0.0-1"
+    },
+    {
+      "attr": "asai",
+      "ecosystem": "ocaml",
+      "homepage": "https://redprl.org/asai/asai/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/asai/default.nix#L28",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "0.3.1"
+    },
+    {
+      "attr": "AnyEventIRC",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/AnyEvent-IRC",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L863",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.97"
+    },
+    {
+      "attr": "adbutils",
+      "ecosystem": "python",
+      "homepage": "https://github.com/openatx/adbutils",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/adbutils/default.nix#L49",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "2.12.0"
+    },
+    {
+      "attr": "ADTSA",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/ADTSA/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "1.0.1"
+    },
+    {
+      "attr": "SimpylFold",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/tmhedberg/SimpylFold/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L506",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "2.0-unstable-2022-05-02"
+    },
+    {
+      "attr": "git-undo",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/jwiegley/git-undo-el",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/git-undo/package.nix#L23",
+      "spdx": [
+        "GPL-2.0-or-later"
+      ],
+      "version": "0-unstable-2025-09-22"
+    },
+    {
+      "attr": "Allure",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/Allure",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L1910",
+      "spdx": [
+        "AGPL-3.0-or-later"
+      ],
+      "version": "0.11.0.0"
+    },
+    {
+      "attr": "ltreesitter",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/euclidianAce/ltreesitter",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L2129",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.3.0-1"
+    },
+    {
+      "attr": "asn1-combinators",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/mirleft/ocaml-asn1-combinators",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/asn1-combinators/default.nix#L32",
+      "spdx": [
+        "ISC"
+      ],
+      "version": "0.3.3"
+    },
+    {
+      "attr": "AnyEventRabbitMQ",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/AnyEvent-RabbitMQ",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L892",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "1.22"
+    },
+    {
+      "attr": "add-trailing-comma",
+      "ecosystem": "python",
+      "homepage": "https://github.com/asottile/add-trailing-comma",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/add-trailing-comma/default.nix#L31",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "4.0.0"
+    },
+    {
+      "attr": "ADaCGH2",
+      "ecosystem": "r",
+      "homepage": "https://bioconductor.org/packages/3.23/bioc/html/ADaCGH2.html",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "2.52.0"
+    },
+    {
+      "attr": "SpaceCamp",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/jaredgorski/SpaceCamp/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L534",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0-unstable-2023-08-25"
+    },
+    {
+      "attr": "gn-mode-from-sources",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://gn.googlesource.com/gn",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/gn-mode-from-sources/package.nix#L24",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0-unstable-0-unstable-2026-08-14"
+    },
+    {
+      "attr": "AndroidViewHierarchyImporter",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AndroidViewHierarchyImporter",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L1972",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.1.0.1"
+    },
+    {
+      "attr": "ltreesitter-ts",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/FourierTransformer/ltreesitter-ts",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L2159",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.0.1-1"
+    },
+    {
+      "attr": "astring",
+      "ecosystem": "ocaml",
+      "homepage": "https://erratique.ch/software/astring",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/astring/default.nix#L49",
+      "spdx": [
+        "ISC"
+      ],
+      "version": "0.8.5"
+    },
+    {
+      "attr": "AnyMoose",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/Any-Moose",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L912",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.27"
+    },
+    {
+      "attr": "addict",
+      "ecosystem": "python",
+      "homepage": "https://github.com/mewwts/addict",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/addict/default.nix#L26",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "2.4.0"
+    },
+    {
+      "attr": "AEDForecasting",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/AEDForecasting/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0.20.0"
+    },
+    {
+      "attr": "SudoEdit-vim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/chrisbra/SudoEdit.vim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L548",
+      "spdx": [
+        "Vim"
+      ],
+      "version": "0-unstable-2023-04-25"
+    },
+    {
+      "attr": "grid",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/ichernyshovvv/grid.el",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/grid/package.nix#L20",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "0-unstable-2024-05-26"
+    },
+    {
+      "attr": "Annotations",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/Annotations",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L2029",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.2.2"
+    },
+    {
+      "attr": "lua-https",
+      "ecosystem": "lua",
+      "homepage": "https://love2d.org/wiki/lua-https",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/lua-https/default.nix#L54",
+      "spdx": [
+        "Zlib"
+      ],
+      "version": "0-unstable-2025-02-28"
+    },
+    {
+      "attr": "async",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/janestreet/async",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/janestreet/0.17.nix#L73",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.17.0"
+    },
+    {
+      "attr": "AnyURIEscape",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/Any-URI-Escape",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L929",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.01"
+    },
+    {
+      "attr": "adext",
+      "ecosystem": "python",
+      "homepage": "https://github.com/ajschmidt8/adext",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/adext/default.nix#L31",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.4.8"
+    },
+    {
+      "attr": "AEenrich",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/AEenrich/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-2.0-only"
+      ],
+      "version": "1.1.1"
+    },
+    {
+      "attr": "VimCompletesMe",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/vim-scripts/VimCompletesMe/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L562",
+      "spdx": [
+        "Vim"
+      ],
+      "version": "1.2.1"
+    },
+    {
+      "attr": "helm-words",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/emacsmirror/helm-words",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/helm-words/package.nix#L25",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "0-unstable-2019-03-12"
+    },
+    {
+      "attr": "Ansi2Html",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/Ansi2Html",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L2059",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.9"
+    },
+    {
+      "attr": "lua-protobuf",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/starwing/lua-protobuf",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L2458",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.6.0-1"
+    },
+    {
+      "attr": "async_durable",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/janestreet/async_durable",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/janestreet/0.17.nix#L86",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.17.0"
+    },
+    {
+      "attr": "ApacheAuthCookie",
+      "ecosystem": "perl",
+      "homepage": "https://github.com/mschout/apache-authcookie",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L973",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "3.31"
+    },
+    {
+      "attr": "adguardhome",
+      "ecosystem": "python",
+      "homepage": "https://github.com/frenck/python-adguardhome",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/adguardhome/default.nix#L80",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "attr": "AFFECT",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/AFFECT/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0.1.2"
+    },
+    {
+      "attr": "VimOrganizer",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/hsitz/VimOrganizer/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L576",
+      "spdx": [
+        "Vim"
+      ],
+      "version": "0-unstable-2020-12-15"
+    },
+    {
+      "attr": "holo-layer",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/manateelazycat/holo-layer",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/holo-layer/package.nix#L66",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0-unstable-2025-08-13"
+    },
+    {
+      "attr": "Aoide",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/Aoide",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L2093",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "2.0.0.0"
+    },
+    {
+      "attr": "lua-resty-core",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/openresty/lua-resty-core",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/lua-packages.nix#L181",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.1.34rc3"
+    },
+    {
+      "attr": "async_extra",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/janestreet/async_extra",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/janestreet/0.17.nix#L99",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.17.0"
+    },
+    {
+      "attr": "ApacheLogFormatCompiler",
+      "ecosystem": "perl",
+      "homepage": "https://github.com/kazeburo/Apache-LogFormat-Compiler",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L1018",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.36"
+    },
+    {
+      "attr": "adios2",
+      "ecosystem": "python",
+      "homepage": "https://adios2.readthedocs.io/en/latest/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/by-name/ad/adios2/package.nix#L214",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "2.12.1"
+    },
+    {
+      "attr": "AFR",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/AFR/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-2.0-only"
+      ],
+      "version": "0.3.9"
+    },
+    {
+      "attr": "Vundle-vim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/VundleVim/Vundle.vim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L590",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.10.2-unstable-2024-07-30"
+    },
+    {
+      "attr": "hsc3-mode",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://hackage.haskell.org/package/hsc3",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/hsc3-mode/package.nix#L21",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0.21"
+    },
+    {
+      "attr": "ApplePush",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/ApplePush",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L2144",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.1"
+    },
+    {
+      "attr": "lua-resty-http",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/ledgetech/lua-resty-http",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L2493",
+      "spdx": [
+        "BSD-2-Clause"
+      ],
+      "version": "0.18.0-0"
+    },
+    {
+      "attr": "async_find",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/janestreet/async_find",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/janestreet/0.17.nix#L106",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.17.0"
+    },
+    {
+      "attr": "ApacheSession",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/Apache-Session",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L1039",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "1.94"
+    },
+    {
+      "attr": "adjusttext",
+      "ecosystem": "python",
+      "homepage": "https://github.com/Phlya/adjustText",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/adjusttext/default.nix#L41",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.4.0"
+    },
+    {
+      "attr": "AGBQR",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/AGBQR/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.1.0"
+    },
+    {
+      "attr": "YUNOcommit-vim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/esneider/YUNOcommit.vim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L604",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0-unstable-2014-11-26"
+    },
+    {
+      "attr": "icicles",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://emacswiki.org/emacs/Icicles",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/icicles/package.nix#L20",
+      "spdx": [
+        "GPL-2.0-or-later"
+      ],
+      "version": "0-unstable-2024-10-29"
+    },
+    {
+      "attr": "AppleScript",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AppleScript",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L2169",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.2.0.1"
+    },
+    {
+      "attr": "lua-resty-jwt",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/cdbattags/lua-resty-jwt",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L2527",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "0.4.0-1"
+    },
+    {
+      "attr": "async_inotify",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/janestreet/async_inotify",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/janestreet/0.17.nix#L113",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.17.0"
+    },
+    {
+      "attr": "ApacheTest",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/Apache-Test",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L1056",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "1.43"
+    },
+    {
+      "attr": "adlfs",
+      "ecosystem": "python",
+      "homepage": "https://github.com/fsspec/adlfs",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/adlfs/default.nix#L49",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "2026.8.0"
+    },
+    {
+      "attr": "AGCA4extremes",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/AGCA4extremes/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0.1.0"
+    },
+    {
+      "attr": "YouCompleteMe",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/Valloric/YouCompleteMe",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/overrides.nix#L6204",
+      "spdx": [
+        "GPL-3.0"
+      ],
+      "version": "0-unstable-2026-07-03"
+    },
+    {
+      "attr": "idris2-mode",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/idris-community/idris2-mode",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/idris2-mode/package.nix#L31",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "1.1"
+    },
+    {
+      "attr": "AspectAG",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AspectAG",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L2243",
+      "spdx": [
+        "GPL-2.0-or-later"
+      ],
+      "version": "0.8.0.0"
+    },
+    {
+      "attr": "lua-resty-lrucache",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/openresty/lua-resty-lrucache",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/lua-packages.nix#L225",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.15"
+    },
+    {
+      "attr": "async_interactive",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/janestreet/async_interactive",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/janestreet/0.17.nix#L123",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.17.0"
+    },
+    {
+      "attr": "AppCLI",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/App-CLI",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L1077",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.52"
+    },
+    {
+      "attr": "advantage-air",
+      "ecosystem": "python",
+      "homepage": "https://github.com/Bre77/advantage_air",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/advantage-air/default.nix#L30",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.4.4"
+    },
+    {
+      "attr": "AGHmatrix",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/AGHmatrix/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "3.0.3"
+    },
+    {
+      "attr": "accent-vim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/Alligator/accent.vim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L675",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0-unstable-2025-01-29"
+    },
+    {
+      "attr": "info-variable-pitch",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/kisaragi-hiu/info-variable-pitch",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/info-variable-pitch/package.nix#L24",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "0-unstable-2022-06-18"
+    },
+    {
+      "attr": "AttoJson",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AttoJson",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L2356",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.5.10"
+    },
+    {
+      "attr": "lua-resty-openidc",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/zmartzone/lua-resty-openidc",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L2574",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "1.9.3-1"
+    },
+    {
+      "attr": "async_kernel",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/janestreet/async_kernel",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/janestreet/0.17.nix#L143",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.17.0"
+    },
+    {
+      "attr": "AppClusterSSH",
+      "ecosystem": "perl",
+      "homepage": "https://github.com/duncs/clusterssh/wiki",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L1116",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "4.16"
+    },
+    {
+      "attr": "advent-of-code-data",
+      "ecosystem": "python",
+      "homepage": "https://github.com/wimglenn/advent-of-code-data",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/advent-of-code-data/default.nix#L75",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "2.2.1"
+    },
+    {
+      "attr": "AGPRIS",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/AGPRIS/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "2.0"
+    },
+    {
+      "attr": "ack-vim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/mileszs/ack.vim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L689",
+      "spdx": [
+        "Vim"
+      ],
+      "version": "1.0.9-unstable-2018-02-27"
+    },
+    {
+      "attr": "isearch-plus",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://www.emacswiki.org/emacs/IsearchPlus",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/isearch-plus/package.nix#L24",
+      "spdx": [
+        "GPL-2.0-or-later"
+      ],
+      "version": "3434-unstable-2024-10-13"
+    },
+    {
+      "attr": "AvlTree",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/AvlTree",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L2473",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "4.3"
+    },
+    {
+      "attr": "lua-resty-string",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/openresty/lua-resty-string",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/lua-packages.nix#L203",
+      "spdx": [
+        "BSD-2-Clause"
+      ],
+      "version": "0.19"
+    },
+    {
+      "attr": "async_log",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/janestreet/async_log",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/janestreet/0.17.nix#L150",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.17.0"
+    },
+    {
+      "attr": "AppCmd",
+      "ecosystem": "perl",
+      "homepage": "https://github.com/rjbs/App-Cmd",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L1143",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.336"
+    },
+    {
+      "attr": "aeidon",
+      "ecosystem": "python",
+      "homepage": "https://github.com/otsaloma/gaupol",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/aeidon/default.nix#L38",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "2.0.1"
+    },
+    {
+      "attr": "AHCytoBands",
+      "ecosystem": "r",
+      "homepage": "https://www.bioconductor.org/packages/3.23/data/annotation/html/AHCytoBands.html",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "Artistic-2.0"
+      ],
+      "version": "0.99.1"
+    },
+    {
+      "attr": "actions-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/mrtnvgr/actions.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L717",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0-unstable-2026-04-12"
+    },
+    {
+      "attr": "BASIC",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/BASIC",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L2499",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.1.5.0"
+    },
+    {
+      "attr": "lua-rtoml",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/lblasc/lua-rtoml",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L2687",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.3-0"
+    },
+    {
+      "attr": "async_rpc_kernel",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/janestreet/async_rpc_kernel",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/janestreet/0.17.nix#L164",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.17.0"
+    },
+    {
+      "attr": "AppConfig",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/AppConfig",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L1161",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "1.71"
+    },
+    {
+      "attr": "aemet-opendata",
+      "ecosystem": "python",
+      "homepage": "https://github.com/Noltari/AEMET-OpenData",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/aemet-opendata/default.nix#L35",
+      "spdx": [
+        "GPL-2.0-only"
+      ],
+      "version": "0.6.4"
+    },
+    {
+      "attr": "AHEnsDbs",
+      "ecosystem": "r",
+      "homepage": "https://www.bioconductor.org/packages/3.23/data/annotation/html/AHEnsDbs.html",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "Artistic-2.0"
+      ],
+      "version": "1.7.0"
+    },
+    {
+      "attr": "actions-preview-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/aznhe21/actions-preview.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L731",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0-unstable-2026-04-22"
+    },
+    {
+      "attr": "jam-mode",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://melpa.org/#/jam-mode",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/jam-mode/package.nix#L31",
+      "spdx": [
+        "GPL-2.0-or-later"
+      ],
+      "version": "0.3"
+    },
+    {
+      "attr": "BNFC",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/BNFC",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L2600",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "2.9.6.3"
+    },
+    {
+      "attr": "lua-toml",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/jonstoler/lua-toml",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L2774",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "2.0-1"
+    },
+    {
+      "attr": "async_rpc_websocket",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/janestreet/async_rpc_websocket",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/janestreet/0.17.nix#L174",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.17.0"
+    },
+    {
+      "attr": "AppFatPacker",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/App-FatPacker",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L1177",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.010008"
+    },
+    {
+      "attr": "aenum",
+      "ecosystem": "python",
+      "homepage": "https://github.com/ethanfurman/aenum",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/aenum/default.nix#L46",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "3.1.17"
+    },
+    {
+      "attr": "AHLRBaseDbs",
+      "ecosystem": "r",
+      "homepage": "https://www.bioconductor.org/packages/3.23/data/annotation/html/AHLRBaseDbs.html",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "Artistic-2.0"
+      ],
+      "version": "1.8.0"
+    },
+    {
+      "attr": "advanced-git-search-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/aaronhallaert/advanced-git-search.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L745",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "1.2.0-unstable-2025-12-09"
+    },
+    {
+      "attr": "BNFC-meta",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/BNFC-meta",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L2657",
+      "spdx": [
+        "GPL-2.0-only"
+      ],
+      "version": "0.6.1"
+    },
+    {
+      "attr": "lua-utils-nvim",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/nvim-neorg/lua-utils.nvim",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L2806",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.0.2-1"
+    },
+    {
+      "attr": "async_sendfile",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/janestreet/async_sendfile",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/janestreet/0.17.nix#L186",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.17.0"
+    },
+    {
+      "attr": "AppPackager",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/App-Packager",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L1340",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "1.440"
+    },
+    {
+      "attr": "aerosandbox",
+      "ecosystem": "python",
+      "homepage": "https://peterdsharpe.github.io/AeroSandbox",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/aerosandbox/default.nix#L61",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "4.2.10"
+    },
+    {
+      "attr": "AHMassBank",
+      "ecosystem": "r",
+      "homepage": "https://bioconductor.org/packages/3.23/bioc/html/AHMassBank.html",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "Artistic-2.0"
+      ],
+      "version": "1.12.0"
+    },
+    {
+      "attr": "adwaita-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/Mofiqul/adwaita.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L759",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0-unstable-2026-06-02"
+    },
+    {
+      "attr": "lspce",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/zbelial/lspce",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/lspce/module.nix#L35",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "1.1.0-unstable-2024-12-15"
+    },
+    {
+      "attr": "BPS",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/BPS",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L2694",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0.1.1.0"
+    },
+    {
+      "attr": "lua-zlib",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/brimworks/lua-zlib",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L2880",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.4-0"
+    },
+    {
+      "attr": "async_shell",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/janestreet/async_shell",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/janestreet/0.17.nix#L193",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.17.0"
+    },
+    {
+      "attr": "AppSt",
+      "ecosystem": "perl",
+      "homepage": "https://github.com/nferraz/st",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L1511",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.1.4"
+    },
+    {
+      "attr": "aerosmart-modbus",
+      "ecosystem": "python",
+      "homepage": "https://github.com/kayloehmann/aerosmart-modbus",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/aerosmart-modbus/default.nix#L48",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "0.3.5"
+    },
+    {
+      "attr": "AHMbook",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/AHMbook/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0.2.12"
+    },
+    {
+      "attr": "aerial-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/stevearc/aerial.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L773",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "4.0.0"
+    },
+    {
+      "attr": "lua",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/syohex/emacs-lua",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/lua/default.nix#L35",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "0-unstable-2025-01-27"
+    },
+    {
+      "attr": "BerkeleyDB",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/BerkeleyDB",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L2966",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.8.7"
+    },
+    {
+      "attr": "lua_cliargs",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/lunarmodules/lua_cliargs.git",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L2919",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "3.0.2-1"
+    },
+    {
+      "attr": "async_smtp",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/janestreet/async_smtp",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/janestreet/0.17.nix#L203",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.17.0"
+    },
+    {
+      "attr": "AppXMLDocBookBuilder",
+      "ecosystem": "perl",
+      "homepage": "https://github.com/shlomif/docmake",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L1422",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.1101"
+    },
+    {
+      "attr": "aesedb",
+      "ecosystem": "python",
+      "homepage": "https://github.com/skelsec/aesedb",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/aesedb/default.nix#L41",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.1.8"
+    },
+    {
+      "attr": "AHMeSHDbs",
+      "ecosystem": "r",
+      "homepage": "https://www.bioconductor.org/packages/3.23/data/annotation/html/AHMeSHDbs.html",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "Artistic-2.0"
+      ],
+      "version": "1.8.0"
+    },
+    {
+      "attr": "agda-vim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/derekelkins/agda-vim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L802",
+      "spdx": [
+        "BSD-2-Clause"
+      ],
+      "version": "0-unstable-2021-10-28"
+    },
+    {
+      "attr": "m2",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/Macaulay2/M2-emacs",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/m2/package.nix#L27",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "1.26.11"
+    },
+    {
+      "attr": "BerlekampAlgorithm",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/BerlekampAlgorithm",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L3028",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.1.0.0"
+    },
+    {
+      "attr": "luacheck",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/lunarmodules/luacheck",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L2999",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.2.0-1"
+    },
+    {
+      "attr": "async_ssl",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/janestreet/async_ssl",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/janestreet/0.17.nix#L220",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.17.0"
+    },
+    {
+      "attr": "Appcpanminus",
+      "ecosystem": "perl",
+      "homepage": "https://github.com/miyagawa/cpanminus",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L1229",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "1.7047"
+    },
+    {
+      "attr": "aetcd",
+      "ecosystem": "python",
+      "homepage": "https://github.com/martyanov/aetcd",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/aetcd/default.nix#L60",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "1.0.0"
+    },
+    {
+      "attr": "AHPGaussian",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/AHPGaussian/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.1.3"
+    },
+    {
+      "attr": "agitator-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/emmanueltouzery/agitator.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L816",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0-unstable-2026-07-09"
+    },
+    {
+      "attr": "magit-difftastic",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/rschmukler/magit-difftastic",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/magit-difftastic/package.nix#L29",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0-unstable-2026-10-07"
+    },
+    {
+      "attr": "BesselJ",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/BesselJ",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L3052",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.2.0.1"
+    },
+    {
+      "attr": "luacov-reporter-lcov",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/daurnimator/luacov-reporter-lcov",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L3080",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.2-0"
+    },
+    {
+      "attr": "async_unix",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/janestreet/async_unix",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/janestreet/0.17.nix#L237",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.17.0"
+    },
+    {
+      "attr": "Appcpm",
+      "ecosystem": "perl",
+      "homepage": "https://github.com/skaji/cpm",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L1266",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "0.997018"
+    },
+    {
+      "attr": "afdko",
+      "ecosystem": "python",
+      "homepage": "https://adobe-type-tools.github.io/afdko",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/afdko/default.nix#L149",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "5.0.1"
+    },
+    {
+      "attr": "AHPWR",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/AHPWR/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0.1.2"
+    },
+    {
+      "attr": "ai-vim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/aduros/ai.vim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L830",
+      "spdx": [
+        "ISC"
+      ],
+      "version": "0-unstable-2023-10-03"
+    },
+    {
+      "attr": "majutsu",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/0WD0/majutsu",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/majutsu/package.nix#L34",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "0.6.0-unstable-2026-10-29"
+    },
+    {
+      "attr": "BigPixel",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/BigPixel",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L3110",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "1.3.0"
+    },
+    {
+      "attr": "lualdap",
+      "ecosystem": "lua",
+      "homepage": "https://lualdap.github.io/lualdap/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L3528",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.4.0-1"
+    },
+    {
+      "attr": "async_websocket",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/janestreet/async_websocket",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/janestreet/0.17.nix#L248",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.17.0"
+    },
+    {
+      "attr": "Applify",
+      "ecosystem": "perl",
+      "homepage": "https://github.com/jhthorsen/applify",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L1284",
+      "spdx": [
+        "Artistic-2.0"
+      ],
+      "version": "0.23"
+    },
+    {
+      "attr": "affine",
+      "ecosystem": "python",
+      "homepage": "https://github.com/rasterio/affine",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/affine/default.nix#L26",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "2.4.0"
+    },
+    {
+      "attr": "AHPathbankDbs",
+      "ecosystem": "r",
+      "homepage": "https://www.bioconductor.org/packages/3.23/data/annotation/html/AHPathbankDbs.html",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "Artistic-2.0"
+      ],
+      "version": "0.99.5"
+    },
+    {
+      "attr": "aider-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/joshuavial/aider.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L844",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.7.0"
+    },
+    {
+      "attr": "modus-themes-exporter",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://github.com/protesilaos/modus-themes-exporter",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/modus-themes-exporter/package.nix#L23",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "0-unstable-2026-04-24"
+    },
+    {
+      "attr": "Binpack",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/Binpack",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L3174",
+      "spdx": [
+        "BSD-3-Clause"
+      ],
+      "version": "0.4.1"
+    },
+    {
+      "attr": "lualine-nvim",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/nvim-lualine/lualine.nvim",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L3567",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "scm-5"
+    },
+    {
+      "attr": "atd",
+      "ecosystem": "ocaml",
+      "homepage": "https://github.com/mjambon/atd",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/ocaml-modules/atd/default.nix#L30",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "4.2.0"
+    },
+    {
+      "attr": "Apppapersway",
+      "ecosystem": "perl",
+      "homepage": "https://spwhitton.name/tech/code/papersway/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L1362",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "3.003"
+    },
+    {
+      "attr": "affinegap",
+      "ecosystem": "python",
+      "homepage": "https://github.com/dedupeio/affinegap",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/affinegap/default.nix#L48",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.12"
+    },
+    {
+      "attr": "AHPhybrid",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/AHPhybrid/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0.1.0"
+    },
+    {
+      "attr": "alabaster-nvim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/dchinmay2/alabaster.nvim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L858",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0-unstable-2026-04-14"
+    },
+    {
+      "attr": "mu4e",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://www.djcbsoftware.nl/code/mu/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/mu4e/package.nix#L30",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "1.14.4"
+    },
+    {
+      "attr": "BioHMM",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/BioHMM",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L3201",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "1.2.0"
+    },
+    {
+      "attr": "luarocks-build-luke",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/gvvaughan/luke",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L3855",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.3.2-1"
+    },
+    {
+      "attr": "Appperlbrew",
+      "ecosystem": "perl",
+      "homepage": "https://metacpan.org/dist/App-perlbrew",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L1400",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "1.00"
+    },
+    {
+      "attr": "affinegaps",
+      "ecosystem": "python",
+      "homepage": "https://github.com/unum-science/AffineGaps",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/python-modules/affinegaps/default.nix#L15",
+      "spdx": [
+        "Apache-2.0"
+      ],
+      "version": "0.2.5"
+    },
+    {
+      "attr": "AHPtools",
+      "ecosystem": "r",
+      "homepage": "https://cran.r-project.org/web/packages/AHPtools/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/r-modules/default.nix#L64",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "1.0.1"
+    },
+    {
+      "attr": "alchemist-vim",
+      "ecosystem": "vim",
+      "homepage": "https://github.com/slashmili/alchemist.vim/",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/vim/plugins/generated.nix#L872",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "3.5.0-unstable-2023-09-01"
+    },
+    {
+      "attr": "org-publish-rss",
+      "ecosystem": "emacs-lisp",
+      "homepage": "https://git.sr.ht/~taingram/org-publish-rss",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/applications/editors/emacs/elisp-packages/manual-packages/org-publish-rss/package.nix#L23",
+      "spdx": [
+        "GPL-3.0-or-later"
+      ],
+      "version": "0-unstable-2026-01-09"
+    },
+    {
+      "attr": "Biobase",
+      "ecosystem": "haskell",
+      "homepage": "https://hackage.haskell.org/package/Biobase",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/haskell-modules/hackage-packages.nix#L3253",
+      "spdx": [
+        "GPL-3.0-only"
+      ],
+      "version": "0.3.1.1"
+    },
+    {
+      "attr": "luarocks-build-rust-mlua",
+      "ecosystem": "lua",
+      "homepage": "https://github.com/mlua-rs/luarocks-build-rust-mlua",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/development/lua-modules/generated-packages.nix#L3890",
+      "spdx": [
+        "MIT"
+      ],
+      "version": "0.2.7-1"
+    },
+    {
+      "attr": "Apprainbarf",
+      "ecosystem": "perl",
+      "homepage": "https://github.com/creaktive/rainbarf",
+      "position": "https://github.com/NixOS/nixpkgs/blob/478c8314389ef60a6286b825d8ab363ab62f73bd/pkgs/top-level/perl-packages.nix#L30148",
+      "spdx": [
+        "Artistic-1.0",
+        "GPL-1.0-or-later"
+      ],
+      "version": "1.4"
+    }
+  ]
+}
