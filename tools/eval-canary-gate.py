@@ -39,6 +39,7 @@ _PYTHON = _REPO_ROOT / ".venv-tinker" / "bin" / "python"
 
 sys.path.insert(0, str(_REPO_ROOT / "training"))
 
+from tinker_multilang.interaction_surface import compact, summarize
 from tinker_js.canary_gate import (  # noqa: E402
     ALIEN_OSS_TASKS,
     COT_TASKS,
@@ -241,6 +242,10 @@ def format_canary_markdown(
         f"- **Median Tokens**: `{cot.get('median_tokens', 0.0)}` (pass median: `{cot.get('median_pass_tokens', 0.0)}`)",
         "",
     ]
+    if metrics.get("interaction_surface"):
+        lines.extend(["## Interaction calls in the reference datasets", ""])
+        lines.extend(f"- {name} — {n}" for name, n in metrics["interaction_surface"].items())
+        lines.append("")
     acot = metrics.get("alien_cot_health") or {}
     if acot:
         lines.extend(
@@ -304,9 +309,14 @@ def main(argv: list[str] | None = None) -> int:
         per_track=args.polyglot_per_track,
     )
 
+    surface = compact(summarize([canary_polyglot, *sorted(
+        path for prefix in ("wave30b-", "wave34-", "wave31-")
+        for path in (_REPO_ROOT / "runs").glob(prefix + "*/eval.jsonl"))]))
+
     if args.dry_run:
         info = {
             "mode": "dry_run",
+            "interaction_surface": surface,
             "polyglot_canary_tasks": n_poly,
             "polyglot_tracks": list(CANARY_POLYGLOT_TRACKS),
             "wave_suites": ["wave30b", "wave34", "wave31"],
@@ -344,7 +354,7 @@ def main(argv: list[str] | None = None) -> int:
         prompt_args.append("--allow-state-note")
     py = str(_PYTHON if _PYTHON.is_file() else sys.executable)
 
-    metrics: dict[str, Any] = {}
+    metrics: dict[str, Any] = {"interaction_surface": surface}
 
     # Pillar 1: Core Bridge Polyglot (RealPolyglotBench v2 8-lang stratified canary)
     if not args.skip_polyglot:
