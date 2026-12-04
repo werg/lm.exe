@@ -1528,6 +1528,12 @@ class LargeRepoExecLoopEnv:
                         }
                     )
 
+                if "file_mode" in item:
+                    file_mode = item["file_mode"]
+                    if type(file_mode) is not int or not 0 <= file_mode <= 0o777:
+                        return [{"mode": "invalid", "error": "file_mode must be integer permission bits (0..511)"}]
+                    ops[-1]["file_mode"] = file_mode
+
         # Shape 3: single-file shorthand `{"file": ..., "old": ..., "new": ...}`
         if not ops and ("file" in args or "path" in args):
             fpath = args.get("file") or args.get("path")
@@ -1571,6 +1577,7 @@ class LargeRepoExecLoopEnv:
         # Stage all reads/writes in memory keyed by normalized relative path
         staged_contents: dict[str, str] = {}
         staged_targets: dict[str, Path] = {}
+        staged_modes: dict[str, int] = {}
         errors: list[str] = []
 
         for idx, op in enumerate(ops):
@@ -1600,6 +1607,8 @@ class LargeRepoExecLoopEnv:
                 errors.append(f"edit[{idx}]: {reason}")
                 continue
 
+            if "file_mode" in op:
+                staged_modes[rel] = op["file_mode"]
             if mode == "write":
                 content = op.get("content")
                 if not isinstance(content, str):
@@ -1679,7 +1688,9 @@ class LargeRepoExecLoopEnv:
                         raise ValueError(f"target is not a regular file: {rel}")
                     staged = staging / str(index)
                     staged.write_text(staged_contents[rel], encoding="utf-8")
-                    if target.exists():
+                    if rel in staged_modes:
+                        staged.chmod(staged_modes[rel])
+                    elif target.exists():
                         shutil.copymode(target, staged)
                 for index, rel in enumerate(edited_files):
                     target = staged_targets[rel]

@@ -43,7 +43,7 @@ class TransformContract(unittest.TestCase):
                 self.assertFalse(first.step(format_tool_call("repo.edit", {"edits":[
                     {"file":"dst://bad","copy_from":"src://../dst"}]})).tool_result["ok"])
                 self.assertTrue(first.step(format_tool_call("repo.edit", {"edits":[
-                    {"file":"dst://NOTICE","copy_from":"src://cat.sh"}]})).tool_result["ok"])
+                    {"file":"dst://NOTICE","copy_from":"src://cat.sh", "file_mode":0o744}]})).tool_result["ok"])
                 self.assertTrue(first.step(put("dst://main.c","#include <stdio.h>\nint main(){int c;while((c=getchar())!=EOF)putchar(c);return 0;}")).tool_result["ok"])
                 handover=first.step(format_tool_call("context.handover",{"state":"Test and submit."}))
             with create_interactive_env(row, **args) as env:
@@ -55,6 +55,7 @@ class TransformContract(unittest.TestCase):
             with checkout(args["repo_store"],result.metrics["artifact"]["artifact_id"]) as (_,tree):
                 self.assertEqual(sorted(p.name for p in tree.iterdir()),["NOTICE", "main.c"])
                 self.assertEqual((tree/"NOTICE").read_bytes(), b"cat")
+                self.assertEqual((tree/"NOTICE").stat().st_mode & 0o777, 0o744)
             with create_interactive_env(row, **args) as bad:
                 bad.step(put("dst://main.c",'#include <stdio.h>\nint main(){fputs("public",stdout);return 0;}'))
                 self.assertTrue(bad.step(format_tool_call("repo.run_test",{})).tool_result["passed"])
@@ -79,7 +80,11 @@ class TransformContract(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             args = {"artifact_dir": pathlib.Path(temp), "max_turns": 8}
             with create_interactive_env(row, **args) as first:
-                self.assertEqual(first.turn, 0)
+                invalid = format_tool_call("repo.edit", {"edits": [
+                    {"file": "dst://main.c", "content": "first", "file_mode": 0o755},
+                    {"file": "dst://main.c", "content": "second", "file_mode": 0o4755}]})
+                self.assertFalse(first.step(invalid).tool_result["ok"])
+                self.assertFalse((first.workspace_dir / "dst/main.c").exists())
                 self.assertIn("support.h", str(first.messages))
                 self.assertNotIn("private-marker", str(first.messages))
                 self.assertFalse(first.step(edit("support.h", "tampered")).tool_result["ok"])

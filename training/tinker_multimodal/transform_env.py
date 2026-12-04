@@ -92,7 +92,7 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             "Read source with repo.read, repo.list and repo.search. Batch up to 12 related views in repo.read.requests. Use src:// and dst:// paths. "
             'Write target files with repo.edit {"edits":[{"file":"dst://' + self.target_contract["entry"] +
             '","content":"..."}]}. Preserve upstream notices or text assets with ' +
-            '{"file":"dst://LICENSE","copy_from":"src://LICENSE"} in the same edits list. '
+            '{"file":"dst://LICENSE","copy_from":"src://LICENSE"} in the same edits list. An edit may specify file_mode as integer POSIX permission bits. '
             "repo.run_test builds a fresh checkout and runs public cases. Use context.handover to retain "
             "progress across windows. Submit a final text response to publish and trigger private verification, "
             "or submit one final JSON edits object."
@@ -178,7 +178,8 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                     content = path.read_bytes().decode("utf-8")
                 except (ValueError, OSError) as exc:
                     return [{"mode": "invalid", "error": str(exc)}]
-                converted.append({"file": item.get("file"), "content": content})
+                converted.append({"file": item.get("file"), "content": content,
+                                  **({"file_mode": item["file_mode"]} if "file_mode" in item else {})})
             args = {**args, "edits": converted}
         ops = super()._normalize_edit_requests(args)
         for op in ops:
