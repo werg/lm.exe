@@ -34,3 +34,15 @@ class OperatorPartitions(unittest.TestCase):
             file.write_text('{"id":"two","split":"train"}\n')
             with self.assertRaisesRegex(ValueError, "digest mismatch"):
                 load_weighted_sft_pool([source])
+
+    def test_pinned_input_recovery_binds_weights_and_pool(self):
+        from tinker_js.stage17b_unified_rl import Stage17BRLConfig, _pinned_source_digest
+
+        source = {"path":"runs/course/train.jsonl", "sha256":"a"*64, "repeat":1}
+        def signature(**kwargs):
+            return _pinned_source_digest(Stage17BRLConfig(**kwargs))
+        self.assertIsNone(signature())
+        direct = signature(single_turn_sources=(source,))
+        self.assertNotEqual(direct, signature(likelihood_rl_sources=(source,)))
+        self.assertNotEqual(direct, signature(single_turn_sources=({**source, "repeat":2},)))
+        self.assertEqual(direct, signature(single_turn_sources=({**source, "path":"new-location"},)))

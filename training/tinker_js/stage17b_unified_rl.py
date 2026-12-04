@@ -1272,8 +1272,11 @@ def run_stage17b_unified_rl(
     prev_rec_sampler: str | None = None
     saved_rng_state: dict[str, Any] | None = None
     diff_sampler = DifficultyWeightedSampler() if cfg.difficulty_weighted_sampling else None
+    pinned_source_digest = _pinned_source_digest(cfg)
     if resume and state_file.is_file():
         st = json.loads(state_file.read_text(encoding="utf-8"))
+        if st.get("pinned_source_digest") != pinned_source_digest:
+            raise ValueError("Recovery checkpoint and configured pinned course inputs differ")
         if cfg.canary_gate and st.get("initial_checkpoint") != cfg.initial_checkpoint:
             raise ValueError("Recovery state does not belong to the initial checkpoint approved by the canary")
         completed_step = int(st.get("completed_step", 0))
@@ -2751,6 +2754,7 @@ def run_stage17b_unified_rl(
                 )
                 state_payload: dict[str, Any] = {
                     "completed_step": step,
+                    "pinned_source_digest": pinned_source_digest,
                     "initial_checkpoint": cfg.initial_checkpoint,
                     "recovery_training_checkpoint": rec_tr.path,
                     "recovery_sampler_checkpoint": rec_sm.path,
@@ -2847,6 +2851,20 @@ def run_stage17b_unified_rl(
             sc.close("success", "stage17b-unified-rl").result()
         except Exception:
             pass
+
+
+def _pinned_source_digest(cfg: Stage17BRLConfig) -> str | None:
+    """Identify pinned course inputs, their weights, and their routing for checkpoint recovery."""
+    import hashlib
+
+    sources = {}
+    for pool in ("bridge_sources", "single_turn_sources", "visual_loop_sources", "likelihood_rl_sources", "replay_sources"):
+        pinned = [{k: v for k, v in src.items() if k != "path"} for src in getattr(cfg, pool) if "sha256" in src]
+        if pinned:
+            sources[pool] = pinned
+    if not sources:
+        return None
+    return hashlib.sha256(json.dumps(sources, sort_keys=True).encode()).hexdigest()
 
 
 def _include_operator_course(raw: dict[str, Any], manifest: Path, specialist: str) -> None:
