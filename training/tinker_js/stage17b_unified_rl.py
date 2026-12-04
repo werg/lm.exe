@@ -863,6 +863,10 @@ class Stage17BRLConfig:
     bridge_sources: tuple[dict[str, Any], ...] = ()
     single_turn_sources: tuple[dict[str, Any], ...] = ()
     visual_loop_sources: tuple[dict[str, Any], ...] = ()
+    downstream_encoder_sources: tuple[str, ...] = ()
+    downstream_executor_checkpoint: str | None = None
+    downstream_executor_model: str | None = None
+    downstream_executor_max_tokens: int = 2048
     likelihood_rl_sources: tuple[dict[str, Any], ...] = ()
     replay_sources: tuple[dict[str, Any], ...] = ()
 
@@ -1153,6 +1157,21 @@ def run_stage17b_unified_rl(
     ]
     raw_vloop_pool = load_weighted_sft_pool(list(cfg.visual_loop_sources), seed=23)
     vloop_pool = [r for r in raw_vloop_pool if classify_interactive_env(r) is not None]
+    encoder_sources = frozenset(cfg.downstream_encoder_sources)
+    if encoder_sources:
+        from tinker_multimodal.encoder_downstream import validate_encoder_row
+
+        checkpoint = cfg.downstream_executor_checkpoint
+        if checkpoint != "base" and (not checkpoint or not checkpoint.startswith("tinker://")
+                                     or "/sampler_weights/" not in checkpoint):
+            raise ValueError("Encoder downstream reward requires base or an explicit frozen sampling checkpoint")
+        if not (0 < cfg.downstream_executor_max_tokens < cfg.max_ctx) or cfg.vloop_tasks_per_step <= 0:
+            raise ValueError("Invalid downstream executor token or visual rollout budget")
+        selected = [row for row in vloop_pool if row.get("_source_name") in encoder_sources]
+        if {row["_source_name"] for row in selected} != encoder_sources:
+            raise ValueError("Downstream encoder sources must identify existing visual-loop task pools")
+        for row in selected:
+            validate_encoder_row(row)
     likelihood_rl_pool = _expand_handover_pool(load_weighted_sft_pool(list(cfg.likelihood_rl_sources), seed=31))
     raw_replay_pool = _expand_handover_pool(load_weighted_sft_pool(list(cfg.replay_sources), seed=29))
     if cfg.filter_clean_replay and raw_replay_pool:
@@ -1246,6 +1265,7 @@ def run_stage17b_unified_rl(
             "checked_vloop": checked_vloop,
             "checked_likelihood": checked_likelihood,
             "checked_replay": checked_replay,
+            **({"downstream_encoder_rows": len(selected)} if encoder_sources else {}),
             "shared_candidate_ids": cfg.shared_candidate_ids,
             "candidate_pool_size": len(candidate_pool),
         }
@@ -1313,6 +1333,44 @@ def run_stage17b_unified_rl(
     bridge_adapter: Any = None
     bridge_cfg: dict[str, Any] = {}
     try:
+        if encoder_sources:
+            from tinker_multimodal.encoder_downstream import ExecutorReply, evaluate_encoder
+
+            executor_model = cfg.downstream_executor_model or cfg.model
+            executor_renderer = renderer if executor_model == cfg.model else get_renderer(
+                model_info.get_recommended_renderer_name(executor_model), get_tokenizer(executor_model)
+            )
+            executor_stop = executor_renderer.get_stop_sequences()
+            executor_options = ({"base_model": executor_model} if cfg.downstream_executor_checkpoint == "base"
+                                else {"model_path": cfg.downstream_executor_checkpoint})
+            executor_client = _await_rpc(sc.create_sampling_client(**executor_options), cfg.rpc_timeout_s,
+                                         "load frozen downstream executor")
+
+            def sample_executor(text: str) -> ExecutorReply:
+                prompt = executor_renderer.build_generation_prompt([{"role": "user", "content": text}], effort=0.0)
+                prompt_tokens = int(prompt.length)
+                cap = cfg.downstream_executor_max_tokens
+                if prompt_tokens + cap > cfg.max_ctx:
+                    return ExecutorReply("", prompt_tokens, status="context_limit")
+                try:
+                    sampled = _await_rpc(executor_client.sample(
+                        prompt=prompt, num_samples=1, sampling_params=types.SamplingParams(
+                            max_tokens=cap, temperature=0.0, stop=executor_stop,
+                        ),
+                    ), cfg.rpc_timeout_s, "frozen downstream executor")
+                    sequence = sampled.sequences[0]
+                except Exception:
+                    return ExecutorReply("", prompt_tokens, status="unavailable")
+                tokens = list(sequence.tokens)
+                if str(sequence.stop_reason) in {"length", "max_tokens", "max_length"} or len(tokens) >= cap:
+                    return ExecutorReply("", prompt_tokens, len(tokens), "truncated")
+                try:
+                    parsed, _ = executor_renderer.parse_response(tokens)
+                    _, visible = _extract_response_parts(parsed)
+                except (ValueError, KeyError, TypeError):
+                    return ExecutorReply("", prompt_tokens, len(tokens), "invalid_response")
+                return ExecutorReply(visible, prompt_tokens, len(tokens))
+
         if load_ckpt:
             if resuming_same_run and hasattr(sc, "create_training_client_from_state_with_optimizer"):
                 tc = sc.create_training_client_from_state_with_optimizer(load_ckpt).result()
@@ -1448,6 +1506,7 @@ def run_stage17b_unified_rl(
             from collections import Counter
             from tinker_multilang.interaction_surface import GROUPS, observed_counts
             observed_interactions = Counter(dict.fromkeys(GROUPS, 0))
+            downstream_metrics = Counter()
 
             # Refresh on-policy sampler weights every step (zero-storage ephemeral snapshot!)
             sampler = _await_rpc(
@@ -2176,6 +2235,8 @@ def run_stage17b_unified_rl(
                     total_gen_toks = 0
                     persisted_msgs: list[dict[str, Any]] = []
                     env_kind = classify_interactive_env(row)
+                    composed = row.get("_source_name") in encoder_sources
+                    downstream = {"status": "encoder_rejected", "cases": []} if composed else None
                     row_max_turns = _resolve_vloop_max_turns(row, cfg.vloop_max_turns)
                     with tempfile.TemporaryDirectory(prefix="st17b_vloop_") as td:
                         env_obj = create_interactive_env(
@@ -2230,11 +2291,19 @@ def run_stage17b_unified_rl(
                                         (step_res.tool_result or {}).get("score", step_res.reward),
                                     )
                                 )
+                                submitted_final = not bool(step_res.is_tool_call)
+                                final_passed = bool(step_res.passed) and submitted_final
+                                if composed:
+                                    sc_here = 0.0
+                                    if final_passed and not any_trunc and not any_loop:
+                                        handle = (step_res.metrics or {}).get("artifact")
+                                        if handle:
+                                            downstream = evaluate_encoder(row, env.store, handle, sample_executor)
+                                            sc_here = downstream["score"]
+                                    final_passed = sc_here == 1.0
                                 if step_res.turn == 1:
                                     t1_score = sc_here
                                 final_score = sc_here
-                                submitted_final = not bool(step_res.is_tool_call)
-                                final_passed = bool(step_res.passed) and submitted_final
                                 if lps:
                                     turns_data.append((pmi, toks, lps, copy.deepcopy(hmsgs)))
                                     turn_scores.append(sc_here)
@@ -2292,6 +2361,8 @@ def run_stage17b_unified_rl(
                         "loop_detected": any_loop,
                         "messages": persisted_msgs,
                     }
+                    if downstream is not None:
+                        traj["encoder_downstream"] = downstream
                     if final_passed and step_res.metrics.get("artifact"):
                         traj["artifact"] = step_res.metrics["artifact"]
                         traj["source_sha256"] = step_res.metrics["source_sha256"]
@@ -2314,6 +2385,25 @@ def run_stage17b_unified_rl(
                                 ep_results.append(fut.result())
                             except Exception as exc:
                                 print(f"[stage17b-rl] vloop ep skip: {exc}", flush=True)
+                    scoped_encoder = row.get("_source_name") in encoder_sources
+                    if scoped_encoder:
+                        for episode in ep_results:
+                            downstream = episode[7]["encoder_downstream"]
+                            downstream_metrics[f"status_{downstream['status']}"] += 1
+                            for case in downstream["cases"]:
+                                for name, value in case.items():
+                                    if isinstance(value, (bool, int)):
+                                        downstream_metrics[name] += value
+                                downstream_metrics["machine_cases"] += int("machine_matches_native" in case)
+                                downstream_metrics["executor_cases"] += int("executor_matches_native" in case)
+                                if "executor_status" in case:
+                                    downstream_metrics[f"executor_status_{case['executor_status']}"] += 1
+                        ep_results = [
+                            episode for episode in ep_results
+                            if episode[7]["encoder_downstream"]["status"] != "sampler_unavailable"
+                        ]
+                        if not ep_results:
+                            continue
                     rews = [e[1] for e in ep_results]
                     if diff_sampler is not None and ep_results:
                         diff_sampler.update(row, [e[2] for e in ep_results], rews)
@@ -2324,7 +2414,7 @@ def run_stage17b_unified_rl(
                     ]
                     advs = (
                         clamp_ineligible_positive_advantages(raw_advs, eligible_pos_flags)
-                        if cfg.clamp_fail_positive_adv
+                        if cfg.clamp_fail_positive_adv or scoped_encoder
                         else raw_advs
                     )
                     if cfg.dual_granularity_grpo:
@@ -2333,7 +2423,7 @@ def run_stage17b_unified_rl(
                             [e[8] for e in ep_results],
                             step_weight=cfg.dg_step_weight,
                         )
-                        if cfg.clamp_fail_positive_adv:
+                        if cfg.clamp_fail_positive_adv or scoped_encoder:
                             turn_advs_list = [
                                 [min(0.0, ta) if (not elig) else ta for ta in t_advs]
                                 for t_advs, elig in zip(base_turn_advs, eligible_pos_flags)
@@ -2642,6 +2732,8 @@ def run_stage17b_unified_rl(
                 step_rec["vloop_reward"] = round(float(np.mean(vloop_rewards)), 4)
                 step_rec["vloop_pass"] = round(float(np.mean(vloop_passes)), 4)
                 step_rec["vloop_lift"] = round(float(np.mean(vloop_lifts)), 4)
+            if downstream_metrics:
+                step_rec["encoder_downstream"] = dict(downstream_metrics)
             if ll_total_cnt > 0:
                 step_rec["ll_mean"] = round(float(np.mean(ll_means)), 4) if ll_means else -200.0
                 step_rec["ll_term"] = f"{ll_term_cnt}/{ll_total_cnt}"
@@ -2993,6 +3085,10 @@ def main(argv: list[str] | None = None) -> int:
         bridge_sources=tuple(raw.get("bridge_sources", ())),
         single_turn_sources=tuple(raw.get("single_turn_sources", ())),
         visual_loop_sources=tuple(raw.get("visual_loop_sources", ())),
+        downstream_encoder_sources=tuple(raw.get("downstream_encoder_sources", ())),
+        downstream_executor_checkpoint=raw.get("downstream_executor_checkpoint"),
+        downstream_executor_model=raw.get("downstream_executor_model"),
+        downstream_executor_max_tokens=int(raw.get("downstream_executor_max_tokens", 2048)),
         likelihood_rl_sources=tuple(raw.get("likelihood_rl_sources", ())),
         replay_sources=tuple(raw.get("replay_sources", ())),
     )
