@@ -1213,12 +1213,18 @@ def score_failure_opsd_deltas(
     opsd_coef: float = 0.25,
     opsd_clip: float = 5.0,
     opsd_center_deltas: bool = True,
+    truncation_prefix_tokens: int = 0,
 ) -> tuple[list[float] | None, float]:
     """Score a failing live rollout's `<thinking>` span under the privileged OPSD teacher (Stage 16B failure OPSD).
 
     Extracts the `[<|content_thinking|> ... <|end_message|>]` token span inside `gen_tokens`,
     scores ONLY those thinking tokens under the privileged teacher, and returns a full-length
     per-token delta vector (zeros outside the thinking span) + mean teacher-student log ratio.
+
+    When `gen_tokens` is a non-looping `max_tokens` truncation (no closing `<|end_message|>`)
+    and `truncation_prefix_tokens > 0`, verifies the full unclosed span is loop-free and scores
+    ONLY the leading prefix (`<= truncation_prefix_tokens`) so the teacher can steer the initial
+    strategy choice (e.g., lift-then-execute or feasible-first) without reinforcing runaway tails.
     """
     if teacher_sampler is None or opsd_coef <= 0.0 or not gen_tokens or len(gen_tokens) != len(gen_logprobs):
         return None, 0.0
@@ -1235,8 +1241,17 @@ def score_failure_opsd_deltas(
     try:
         think_end = think_start + list(gen_tokens[think_start:]).index(end_message_id) + 1
     except ValueError:
-        # Unclosed (truncated) thinking span: NEVER run OPSD on truncated rollouts (prevents loop reinforcement!)
-        return None, 0.0
+        # Unclosed (truncated) thinking span: only allow prefix-clipped OPSD when explicitly enabled
+        # AND the full unclosed thinking span is verified loop-free!
+        if int(truncation_prefix_tokens) <= 0:
+            return None, 0.0
+        full_unclosed = [int(t) for t in gen_tokens[think_start:]]
+        if not full_unclosed:
+            return None, 0.0
+        is_full_loop, _ = detect_token_repetition_loop(full_unclosed)
+        if is_full_loop:
+            return None, 0.0
+        think_end = min(len(gen_tokens), think_start + int(truncation_prefix_tokens))
     z_tokens = [int(t) for t in gen_tokens[think_start:think_end]]
     z_s_lps = [float(x) for x in gen_logprobs[think_start:think_end]]
     if not z_tokens or not all(math.isfinite(x) for x in z_s_lps):

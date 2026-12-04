@@ -2899,6 +2899,7 @@ function buildWasmSystemPrompt(format, operations, hasMemory) {
   if (format === 'compact-ir') {
     lines.push('- Compact WASM-IR notation: p0..pN are params, L0..LN are locals, $g0.. are globals, m.i32/m.u8/m.s8/m.u16/m.s16/m.i64/m.f64[addr+off] access little-endian linear memory, + - * /s /u %s %u << >>s >>u are i32 ops (64/f32/f64 suffixes for i64/f32/f64).');
   }
+  lines.push('- Reasoning strategy: first lift the relevant WASM functions and data segments into a compact high-level C/pseudocode summary (recognizing string, buffer, parsing, or arithmetic helpers), then execute that lifted logic directly. Do NOT trace loops or string operations one instruction/register at a time.');
   if (operations.length) {
     lines.push('- Invoke declared host/WASI tools with {"arguments":[...]} for every host import call executed by the module. Independent consecutive read-only host calls (kv.get, env.get, http.get, host.read) may be batched in one turn or issued in any order within their read epoch; mutating calls (kv.set, kv.delete, host.write, wasi.fd_write, wasi.clock_time_get) are strict ordering barriers.');
   }

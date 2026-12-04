@@ -569,19 +569,27 @@ class DifficultyWeightedSampler:
         else:
             p = float(np.clip(st.get("ema_pass", 0.5), 0.0, 1.0))
             vs = float(np.clip(st.get("ema_var", 0.5), 0.0, 1.0))
+            n_obs = float(st.get("n", 1.0))
             if p >= 0.85:
-                base = max(0.15, 0.6 * (1.0 - p) / 0.15)
+                # Keep a healthy retention floor so passing tracks (e.g. C/Bash, Wave 50c/51b) are never starved.
+                base = max(0.35, 0.75 * (1.0 - p) / 0.15)
             elif p > 0.02:
                 frontier = 4.0 * p * (1.0 - p)  # peaks at 1.0 when p=0.5
                 base = 0.6 + 2.4 * frontier
             else:
-                # Very hard task: keep strong weight if partial-reward shaping has variance, else gentle re-probe
-                base = 0.45 + 1.2 * vs
+                # Zero-pass / all-truncated trap guard: cap strictly below the active frontier (0.6..3.0)
+                # and decay smoothly after repeated 0%-pass attempts so stuck tasks never monopolize batches.
+                decay = 1.0 + 0.25 * max(0.0, n_obs - 2.0)
+                base = (0.25 + 0.45 * vs) / decay
 
         tst = self.track_stats.get(track_key)
         if tst is not None and tst.get("n", 0.0) > 0.0:
             tp = float(np.clip(tst.get("ema_pass", 0.5), 0.0, 1.0))
-            track_mult = 1.0 + 0.8 * (1.0 - tp)
+            tn = float(tst.get("n", 1.0))
+            if tp <= 0.02 and tn >= 4.0:
+                track_mult = 1.0 + 0.35 * (1.0 - tp)
+            else:
+                track_mult = 1.0 + 0.8 * (1.0 - tp)
         else:
             track_mult = 1.4
         return float(max(0.05, base * track_mult))
@@ -837,6 +845,7 @@ class Stage17BRLConfig:
     specialist_teacher_checkpoints: tuple[tuple[str, str], ...] = ()
     require_specialist_teachers: bool = False
     failure_opsd_enabled: bool = True
+    truncation_opsd_prefix_tokens: int = 1600
     reference_kl_coef: float = 0.0
     reference_kl_clip: float = 20.0
     reference_checkpoint: str | None = None
@@ -1124,21 +1133,48 @@ def _is_clean_replay_row(row: dict[str, Any]) -> bool:
     return True
 
 
+def resolve_reference_checkpoint_spec(
+    reference_checkpoint: str | None,
+    initial_checkpoint: str | None,
+    gate_sampler_checkpoint: str | None = None,
+) -> tuple[str, str | None]:
+    """Resolve KL reference policy mode (`'base'`, `'model_path'`, or `'initial_weights'`).
+
+    Supports `"initial"` (and `None` when a starting checkpoint is configured) so specialists
+    anchor KL to their own starting checkpoint (e.g. Tier 3C Champion) rather than pulling
+    weights backward toward untuned `"base"`.
+    """
+    ref = str(reference_checkpoint).strip() if reference_checkpoint is not None else ""
+    ref_lo = ref.lower()
+    if ref_lo == "base":
+        return "base", None
+    if ref_lo in ("", "initial"):
+        if gate_sampler_checkpoint and str(gate_sampler_checkpoint).strip():
+            return "model_path", str(gate_sampler_checkpoint).strip()
+        if initial_checkpoint and str(initial_checkpoint).strip():
+            return "initial_weights", str(initial_checkpoint).strip()
+        return "base", None
+    return "model_path", ref
+
+
 def run_stage17b_unified_rl(
     cfg: Stage17BRLConfig,
     *,
     dry_run: bool = False,
     resume: bool = False,
 ) -> dict[str, Any]:
+    gate_sampler_checkpoint: str | None = None
     if cfg.canary_gate and not dry_run:
         report_path = _REPO_ROOT / cfg.canary_gate
         training_checkpoint, sampler_checkpoint = require_passing_canary(
             report_path, model=cfg.model, initial_checkpoint=cfg.initial_checkpoint,
         )
+        gate_sampler_checkpoint = sampler_checkpoint
+        ref_is_initial = cfg.reference_checkpoint is None or str(cfg.reference_checkpoint).strip().lower() == "initial"
         cfg = replace(
             cfg,
             initial_checkpoint=training_checkpoint,
-            reference_checkpoint=cfg.reference_checkpoint if cfg.reference_checkpoint is not None else sampler_checkpoint,
+            reference_checkpoint=sampler_checkpoint if ref_is_initial else cfg.reference_checkpoint,
         )
 
     from tinker_cookbook import model_info, renderers
@@ -1474,19 +1510,29 @@ def run_stage17b_unified_rl(
 
         reference_sampler: Any = None
         if cfg.reference_kl_coef > 0.0:
-            if cfg.reference_checkpoint and str(cfg.reference_checkpoint).lower() == "base":
+            ref_mode, ref_uri = resolve_reference_checkpoint_spec(
+                cfg.reference_checkpoint,
+                cfg.initial_checkpoint,
+                gate_sampler_checkpoint=gate_sampler_checkpoint,
+            )
+            if ref_mode == "base":
                 reference_sampler = sc.create_sampling_client(base_model=cfg.model)
                 if hasattr(reference_sampler, "result"):
                     reference_sampler = reference_sampler.result()
                 ref_label = f"base:{cfg.model}"
-            elif cfg.reference_checkpoint:
-                reference_sampler = sc.create_sampling_client(model_path=cfg.reference_checkpoint)
+            elif ref_mode == "model_path" and ref_uri:
+                reference_sampler = sc.create_sampling_client(model_path=ref_uri)
                 if hasattr(reference_sampler, "result"):
                     reference_sampler = reference_sampler.result()
-                ref_label = str(cfg.reference_checkpoint)
-            elif cfg.initial_checkpoint:
-                reference_sampler = tc.save_weights_and_get_sampling_client().result()
-                ref_label = str(cfg.initial_checkpoint)
+                ref_label = ref_uri
+            elif ref_mode == "initial_weights" and ref_uri:
+                if resuming_same_run:
+                    # On resume, `tc` holds the latest recovery checkpoint; load the true initial weights separately!
+                    ref_tc = sc.create_training_client_from_state(ref_uri).result()
+                    reference_sampler = ref_tc.save_weights_and_get_sampling_client().result()
+                else:
+                    reference_sampler = tc.save_weights_and_get_sampling_client().result()
+                ref_label = f"initial:{ref_uri}"
             else:
                 reference_sampler = sc.create_sampling_client(base_model=cfg.model)
                 if hasattr(reference_sampler, "result"):
@@ -1829,12 +1875,14 @@ def run_stage17b_unified_rl(
                                                 ho_opsd_cnt += 1
                                     except Exception:
                                         pass
-                                # Stage 16B multiturn failure OPSD localized onto the first wrong transition (never on trunc/loop!)
+                                # Stage 16B multiturn failure OPSD localized onto the first wrong transition
+                                # (never on loops; on non-looping truncations, score only the leading prefix!)
                                 target_fwt_b = int(traj.get("fwt_turn_idx", len(samples) - 1))
+                                allow_trunc_opsd_b = (not is_tr) or (int(cfg.truncation_opsd_prefix_tokens) > 0)
                                 if (
                                     fail_deltas is None
                                     and (not ok)
-                                    and (not is_tr)
+                                    and allow_trunc_opsd_b
                                     and (not is_loop)
                                     and cfg.failure_opsd_enabled
                                     and cfg.opsd_coef > 0.0
@@ -1860,6 +1908,9 @@ def run_stage17b_unified_rl(
                                             opsd_coef=cfg.opsd_coef,
                                             opsd_clip=cfg.opsd_clip,
                                             opsd_center_deltas=cfg.opsd_center_deltas,
+                                            truncation_prefix_tokens=(
+                                                int(cfg.truncation_opsd_prefix_tokens) if is_tr else 0
+                                            ),
                                         )
                                         if fd is not None:
                                             fail_deltas = fd
@@ -2107,10 +2158,11 @@ def run_stage17b_unified_rl(
                                 )
 
                                 fail_deltas: list[float] | None = None
+                                allow_trunc_opsd_s = (not is_tr) or (int(cfg.truncation_opsd_prefix_tokens) > 0)
                                 if (
                                     seg_i == n_segs - 1
                                     and (not passed)
-                                    and (not is_tr)
+                                    and allow_trunc_opsd_s
                                     and (not is_lp)
                                     and cfg.failure_opsd_enabled
                                     and cfg.opsd_coef > 0.0
@@ -2134,6 +2186,9 @@ def run_stage17b_unified_rl(
                                             opsd_coef=cfg.opsd_coef,
                                             opsd_clip=cfg.opsd_clip,
                                             opsd_center_deltas=cfg.opsd_center_deltas,
+                                            truncation_prefix_tokens=(
+                                                int(cfg.truncation_opsd_prefix_tokens) if is_tr else 0
+                                            ),
                                         )
                                         if fd is not None:
                                             fail_deltas = fd
@@ -2209,16 +2264,29 @@ def run_stage17b_unified_rl(
                             if turns_a:
                                 t_toks = list(turns_a[-1]["target_action_tokens"])
                                 best_cand = None
+                                cand_is_trunc_prefix = False
                                 for seg_tuples, (th_c, _vis_c, _nt_c, tr_c, lp_c_i) in zip(seqs, parts_l):
                                     if (not tr_c) and (not lp_c_i) and th_c and seg_tuples:
                                         best_cand = (seg_tuples[-1][0], th_c)
                                         break
+                                if best_cand is None and int(cfg.truncation_opsd_prefix_tokens) > 0:
+                                    # All-truncated non-looping fallback: take a concise leading prefix of the
+                                    # cleanest non-looping rollout's thought and anchor the gold visible answer
+                                    # so the model learns to close `</think>` and emit within budget!
+                                    for seg_tuples, (th_c, _vis_c, _nt_c, tr_c, lp_c_i) in zip(seqs, parts_l):
+                                        if tr_c and (not lp_c_i) and th_c and seg_tuples:
+                                            best_cand = (seg_tuples[-1][0], th_c)
+                                            cand_is_trunc_prefix = True
+                                            break
                                 if t_toks and best_cand is not None:
                                     cand_pmi, cand_th = best_cand
-                                    th_toks = renderer.tokenizer.encode(cand_th, add_special_tokens=False)
+                                    th_toks = list(renderer.tokenizer.encode(cand_th, add_special_tokens=False))
+                                    if cand_is_trunc_prefix:
+                                        prefix_cap = max(512, min(1280, int(cfg.truncation_opsd_prefix_tokens)))
+                                        th_toks = th_toks[:prefix_cap]
                                     msg_m_id, ct_id, end_id = thinking_ids
                                     anchor_pmi = _append_tokens_to_model_input(
-                                        cand_pmi, [msg_m_id, ct_id] + list(th_toks) + [end_id]
+                                        cand_pmi, [msg_m_id, ct_id] + th_toks + [end_id]
                                     )
                                     if int(anchor_pmi.length) + len(t_toks) + 16 <= cfg.max_ctx:
                                         full_a_mi = _append_tokens_to_model_input(anchor_pmi, t_toks)
@@ -3112,6 +3180,7 @@ def main(argv: list[str] | None = None) -> int:
         ),
         require_specialist_teachers=bool(raw.get("require_specialist_teachers", False)),
         failure_opsd_enabled=bool(raw.get("failure_opsd_enabled", True)),
+        truncation_opsd_prefix_tokens=int(raw.get("truncation_opsd_prefix_tokens", 1600)),
         reference_kl_coef=float(raw.get("reference_kl_coef", 0.0)),
         reference_kl_clip=float(raw.get("reference_kl_clip", 20.0)),
         reference_checkpoint=raw.get("reference_checkpoint"),

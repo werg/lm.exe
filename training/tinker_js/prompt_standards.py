@@ -14,6 +14,24 @@ from typing import Any, Mapping, Sequence
 
 _DISCIPLINE_MARKER = "[Execution Discipline]"
 _STATE_NOTE_MARKER = "<state_note>"
+_WASM_STRATEGY_MARKER = "[WASM Lift-First Strategy]"
+_OPT_STRATEGY_MARKER = "[Optimization Budget Strategy]"
+
+WASM_LIFT_FIRST_STRATEGY = (
+    "\n\n[WASM Lift-First Strategy]\n"
+    "- First lift the relevant WASM functions and data segments into a compact high-level C/pseudocode "
+    "summary (recognizing string, buffer, parsing, or arithmetic helpers), then execute that lifted logic "
+    "directly. Do NOT simulate loops or string parsing one register/instruction at a time."
+)
+
+OPTIMALITY_FEASIBLE_FIRST_STRATEGY = (
+    "\n\n[Optimization Budget Strategy]\n"
+    "- Derive a clean, verified feasible baseline solution FIRST within a concise scratchpad (<2,500 "
+    "thought tokens), then make at most 1–2 high-leverage refinements before emitting the exact requested "
+    "JSON/code well before the output limit.\n"
+    "- Never spend your entire token budget chasing marginal algebraic rewrites or hand-simulating long "
+    "rollouts with no final output."
+)
 
 CORE_EXECUTION_DISCIPLINE = (
     "\n\n[Execution Discipline]\n"
@@ -47,13 +65,54 @@ STATE_NOTE_PROTOCOL_PROMPT = (
 )
 
 
+def _detect_strategy_cues(messages: Sequence[Mapping[str, Any]]) -> tuple[bool, bool]:
+    """Detect whether the prompt is a WebAssembly execution task or a Wave-50 style optimization task."""
+    chunks: list[str] = []
+    for m in messages:
+        if m.get("role") == "system":
+            continue
+        c = m.get("content")
+        if isinstance(c, list):
+            for p in c:
+                if isinstance(p, Mapping) and p.get("type") == "text":
+                    chunks.append(str(p.get("text") or ""))
+        elif isinstance(c, str):
+            chunks.append(c)
+    body = "\n".join(chunks).lower()
+    is_wasm = (
+        "```wasm-ir" in body
+        or "```wat" in body
+        or "execute this webassembly module" in body
+        or ("(module" in body and "(func" in body)
+    )
+    is_opt = any(
+        sig in body
+        for sig in (
+            "minimize weighted arithmetic operation cost",
+            "minimal-cost combinational verilog rtl",
+            "pack these ",
+            "plan the shortest collision-free 2d polyline",
+            "optimize compact scalar controller parameters",
+            "fit 4 compact physical",
+            "lossless mdl",
+            "compression codec",
+            "minimize makespan",
+            "maximize cut weight",
+            "minimum vertex cover",
+        )
+    )
+    return is_wasm, is_opt
+
+
 def enhance_system_prompt(
     content: Any,
     *,
     mode: str = "core",
     allow_state_note: bool = False,
+    wasm_lift_first: bool = False,
+    optimality_budget: bool = False,
 ) -> Any:
-    """Idempotently append execution-discipline (and optional state-note) guidance to a system message."""
+    """Idempotently append execution-discipline (and optional strategy/state-note) guidance to a system message."""
     addon = ""
     base_txt = (
         "".join(
@@ -66,6 +125,10 @@ def enhance_system_prompt(
     )
     if _DISCIPLINE_MARKER not in base_txt:
         addon += SPEC_LANGUAGE_DISCIPLINE if mode == "spec" else CORE_EXECUTION_DISCIPLINE
+    if wasm_lift_first and _WASM_STRATEGY_MARKER not in base_txt:
+        addon += WASM_LIFT_FIRST_STRATEGY
+    if optimality_budget and _OPT_STRATEGY_MARKER not in base_txt:
+        addon += OPTIMALITY_FEASIBLE_FIRST_STRATEGY
     if allow_state_note and _STATE_NOTE_MARKER not in base_txt:
         addon += STATE_NOTE_PROTOCOL_PROMPT
     if not addon:
@@ -82,15 +145,19 @@ def enhance_messages_prompts(
     *,
     mode: str = "core",
     allow_state_note: bool = False,
+    auto_strategy: bool = True,
 ) -> list[dict[str, Any]]:
     """Return a copy of `messages` with upgraded system-prompt discipline applied idempotently."""
     out = [copy.deepcopy(dict(m)) for m in messages]
+    wasm_cue, opt_cue = _detect_strategy_cues(out) if auto_strategy else (False, False)
     for m in out:
         if m.get("role") == "system":
             m["content"] = enhance_system_prompt(
                 m.get("content", ""),
                 mode=mode,
                 allow_state_note=allow_state_note,
+                wasm_lift_first=wasm_cue,
+                optimality_budget=opt_cue,
             )
             return out
     # No system message present — prepend one cleanly
@@ -98,6 +165,8 @@ def enhance_messages_prompts(
         "You are a precise software execution and verification engine.",
         mode=mode,
         allow_state_note=allow_state_note,
+        wasm_lift_first=wasm_cue,
+        optimality_budget=opt_cue,
     )
     out.insert(0, {"role": "system", "content": sys_text})
     return out
