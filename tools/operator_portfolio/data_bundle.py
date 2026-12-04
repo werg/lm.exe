@@ -670,7 +670,7 @@ def check_loader(args):
     data = verified(args)
     from ledger import admitted_pool, inventory
     from tinker_js.multimodal_stage17 import load_weighted_sft_pool
-    from tinker_js.course_mix import source_options
+    from tinker_js.course_mix import dedup_identity, source_options
     from tinker_multimodal.multi_env import classify_interactive_env, create_interactive_env
 
     projection = json.loads(read(safe(args.runs, f"{TEMPLATE_DIR}/portfolio.train.json")))
@@ -689,15 +689,16 @@ def check_loader(args):
         if len(loaded) != record["rows"] or any(row["split"] != "train" for row in loaded):
             raise ValueError(f"{name}: normal Stage17 loader did not preserve the training rows")
         sampled_rows = len(loaded)
-        if "max_rows" in record:
-            max_rows = record["max_rows"]
-            if type(max_rows) is not int or max_rows <= 0:
-                raise ValueError(f"{name}: invalid declared course sampling cap")
+        mix = source_options(record)
+        if mix:
             sample = load_weighted_sft_pool([{"path": admission["path"], "required": True,
-                                              "sha256": fingerprint, **source_options(record)}])
+                                              "sha256": fingerprint, **mix}])
             sampled_rows = len(sample)
-            if sampled_rows != min(max_rows, len(loaded)):
-                raise ValueError(f"{name}: normal Stage17 loader did not enforce the sampling cap")
+            distinct = len(loaded)
+            if fields := mix.get("dedup_fields"):
+                distinct = len({dedup_identity(row, fields) for row in loaded})
+            if sampled_rows != min(mix.get("max_rows", distinct), distinct):
+                raise ValueError(f"{name}: normal Stage17 loader did not enforce the sampling configuration")
         materialized = 0
         for row in loaded:
             verifier = row.get("verifier") or {}

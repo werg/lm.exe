@@ -1,5 +1,5 @@
 {
-  "policy_sha256": "6e44b90e84d5fbf9a7a19d67108e79876b49d26ef2d8ef27b985c0f165f6076c",
+  "policy_sha256": "814fbcc8404ca895d37091e458818dbfdbc3549460fe7fe7870cde09c6e049c6",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
@@ -45,6 +45,17 @@
           "path": "runs/bulk-ports/curriculum/bounded-reference-train.jsonl",
           "sha256": "41d24eb9d7512aae984eb642b0ce4575577da2b585dc3e209d37b553e761d7aa",
           "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/shell-teacher-csv/train.jsonl",
+          "sha256": "3fc38fe19eac5a3f8705040c8c14fb32aa456a1e5a93b4c92866465f348599d5",
+          "required": true,
+          "dedup_group": "shell-writing-view",
+          "dedup_fields": [
+            "task_id",
+            "artifact_id"
+          ],
           "name": "stage5_transpile"
         }
       ]

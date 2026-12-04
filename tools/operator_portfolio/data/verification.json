@@ -1,5 +1,5 @@
 {
-  "bundle_id": "sha256:95e6e3df4df52b977ab6acdba6d55a35ab13180b7af71bfc72713554804406e0",
+  "bundle_id": "sha256:47607cfd64b824e55cb6b60658751cc0d640e3e44596481be294599ec5c2a858",
   "clean_restore": {
     "excluded_development_shards": [
       "sql-logic-collection/dev.jsonl",
@@ -21,7 +21,7 @@
     "independent_pack_byte_identical": true,
     "refused_conflicting_destination_before_writing": true,
     "refused_corrupt_gzip": true,
-    "restored_files": 743,
+    "restored_files": 745,
     "second_restore_changed": 0
   },
   "external_runtime_requirements_unavailable": {},
@@ -49,6 +49,26 @@
     "package_held_cases": 70,
     "package_held_course_lineage_overlap": 0,
     "package_held_pinned_lineages": 20
+  },
+  "shell_writing_projection": {
+    "artifact_id": "sha256:220b4a2e632493270ad8e0c769f87456a7f4eb58d813674af29968d1aa537d4a",
+    "canonical_view": "incremental",
+    "previous_sha256": "11c338e13509165b673c9474da72ecd0c8d9127abfef18d673c7b28a37bdbf4a",
+    "source_sha256": "3fc38fe19eac5a3f8705040c8c14fb32aa456a1e5a93b4c92866465f348599d5",
+    "unchanged_incremental_view": true,
+    "unchanged_one_shot_answer": true,
+    "views": {
+      "incremental": {
+        "privileged_tokens": 4837,
+        "privileged_turns": 5,
+        "sft_tokens": 4734
+      },
+      "one_shot": {
+        "privileged_tokens": 3481,
+        "privileged_turns": 1,
+        "sft_tokens": 3378
+      }
+    }
   },
   "sources": {
     "braille-semantics/train.jsonl": {
@@ -272,6 +292,12 @@
       "materialized": 0,
       "pool": "likelihood_rl_sources",
       "sampled_rows": 47
+    },
+    "shell-teacher-csv/train.jsonl": {
+      "loaded": 2,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
     },
     "sql-logic-collection/train.jsonl": {
       "loaded": 228,

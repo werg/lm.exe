@@ -1,12 +1,12 @@
 {
-  "bundle_id": "sha256:95e6e3df4df52b977ab6acdba6d55a35ab13180b7af71bfc72713554804406e0",
+  "bundle_id": "sha256:47607cfd64b824e55cb6b60658751cc0d640e3e44596481be294599ec5c2a858",
   "checkout_dependencies": {},
   "entries": {
     ".stage5-bundle/portfolio.train.json": {
-      "bytes": 27125,
-      "gzip_sha256": "bc87c4c8c5eb52f12585e11aba8d58fcf32b568e019e04f12850adada30e45d8",
+      "bytes": 28099,
+      "gzip_sha256": "7b8908bf7c5136c3e63b03975cdab27c8308655614e7304c892a0cc4042cf466",
       "kind": "inventory_policy",
-      "sha256": "b4a5f92c201d41bfebac7fac2574459a05bfd1ebf9e6031dd40125090a4a6e4a"
+      "sha256": "126728b9909ef9dd74a32c709432b217c258640fe89e430345e551e08b294574"
     },
     ".stage5-bundle/receipts/balanced-course-ir.json": {
       "bytes": 202,
@@ -199,6 +199,12 @@
       "gzip_sha256": "da44a71e5d7bd28764370086fa1647f86fb305b78a7081fee75bd3a7da528dd3",
       "kind": "inventory_receipt",
       "sha256": "fe3d7812f0d56ec5fa9243c02591a47d1ecae65eae2f7d359749ceba5d6b6477"
+    },
+    ".stage5-bundle/receipts/shell-writing-projection.json": {
+      "bytes": 1416,
+      "gzip_sha256": "1a9a161da87e050cf8d303e9cc974fd7fca0b4166d0a38e4014af73ec29a65b4",
+      "kind": "inventory_receipt",
+      "sha256": "92a3c80d9538ee4b9c5655de2f9e2bf6befd49cb6789e60dafd79431e0c7d681"
     },
     ".stage5-bundle/receipts/similix-chain.json": {
       "bytes": 4110,
@@ -4376,6 +4382,12 @@
       "kind": "training_source",
       "sha256": "18f1e589b9572f462aaf219e66b6805e9edf1c63c00790612100a82b18859923"
     },
+    "shell-teacher-csv/train.jsonl": {
+      "bytes": 22843,
+      "gzip_sha256": "d796a55370a84f99a55632cbecfc5992f8624bcbd0cd65a643759c09fd22e419",
+      "kind": "training_source",
+      "sha256": "3fc38fe19eac5a3f8705040c8c14fb32aa456a1e5a93b4c92866465f348599d5"
+    },
     "sql-logic-collection/train.jsonl": {
       "bytes": 2012584,
       "gzip_sha256": "ca809bd657e28c8fb9d14cc6fd5313c248bd815a865e66f27c4d8dcb0f84fffb",
@@ -4621,6 +4633,11 @@
       "bundled": ".stage5-bundle/receipts/shared-vocabulary-package-roles.json",
       "original": "tools/operational_semantics/downstream_rl/shared-vocabulary-observed.json",
       "original_sha256": "398cfa191e0a82be0fb22ebc31aa29b40e2d22bb1998c59ab5ff91d63d806d61"
+    },
+    "shell-writing-projection": {
+      "bundled": ".stage5-bundle/receipts/shell-writing-projection.json",
+      "original": "tools/transform_curriculum/shell_teacher/observed.json",
+      "original_sha256": "1084cfc44d54f4e00f1921b1e82477d214b2f0c9fc037b0731668c517cf69593"
     },
     "similix-chain": {
       "bundled": ".stage5-bundle/receipts/similix-chain.json",
@@ -11905,7 +11922,7 @@
       "status": "copied"
     }
   ],
-  "policy_sha256": "6e44b90e84d5fbf9a7a19d67108e79876b49d26ef2d8ef27b985c0f165f6076c",
+  "policy_sha256": "814fbcc8404ca895d37091e458818dbfdbc3549460fe7fe7870cde09c6e049c6",
   "schema": "lm.exe/stage5-train-sources/1",
   "sources": {
     "braille-semantics/train.jsonl": {
@@ -12176,6 +12193,17 @@
       "pool": "likelihood_rl_sources",
       "rows": 47,
       "specialist": "pseudo"
+    },
+    "shell-teacher-csv/train.jsonl": {
+      "dedup_fields": [
+        "task_id",
+        "artifact_id"
+      ],
+      "dedup_group": "shell-writing-view",
+      "inventory": "shell-writing-projection",
+      "pool": "likelihood_rl_sources",
+      "rows": 2,
+      "specialist": "transpile"
     },
     "sql-logic-collection/train.jsonl": {
       "inventory": "sql-source-execution",
