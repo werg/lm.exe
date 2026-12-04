@@ -1,0 +1,97 @@
+{
+  "interpreter": "darius/cogen",
+  "commit": "8aef5822bb49b22b840a8f7ac0f9b27d7112e1cf",
+  "specializer": "shih-liang/Similix",
+  "specializer_commit": "44ac2d70fbb1367bb6029d1267a7adc282b5415a",
+  "runtime": "Welcome to Racket v8.15 [cs].",
+  "protocol": "f7b30dff2adac8ebd9718353cf0f82db29a9f8c128e8c0970cf4b9bfe27452cb",
+  "shared_generators": {
+    "cogen-derived.sim": "b459ffc3483ec35b1d3c318a5e7cac676b73d67f70609ae4d5307f1f704f0fcf",
+    "f2-compiler.sim": "3f47560fed00bfb9a98a8c957b3454d0347dafa4d0a69300b99fdd054869f3ad",
+    "f3-compiler.sim": "3f47560fed00bfb9a98a8c957b3454d0347dafa4d0a69300b99fdd054869f3ad"
+  },
+  "subjects": {
+    "power": {
+      "status": "verified",
+      "cases": 6,
+      "guest_path": "programs/power.scm",
+      "source": "5a9f500ce126c548085ea6d63bc1be0f83a920bba91c0ec1223bd792ad098a02",
+      "tests_sha256": "10a23ac76def4ad01dbad5ff540dacfda7b85d52d166759f2395ba19efbad050",
+      "residuals": {
+        "f1": {
+          "bytes": 736,
+          "sha256": "95e2dda3f15e5082afd33d5022bb6fe24ff61c1c112125a6723bc46d098449fa"
+        },
+        "f2": {
+          "bytes": 736,
+          "sha256": "95e2dda3f15e5082afd33d5022bb6fe24ff61c1c112125a6723bc46d098449fa"
+        },
+        "f3": {
+          "bytes": 736,
+          "sha256": "95e2dda3f15e5082afd33d5022bb6fe24ff61c1c112125a6723bc46d098449fa"
+        }
+      },
+      "warm_median_ms_per_case": {
+        "native": 0.004488899999999679,
+        "f1": 0.00019505499999998696,
+        "f2": 0.00019591999999950835,
+        "f3": 0.00016009500000033466
+      }
+    },
+    "factor": {
+      "status": "verified",
+      "cases": 5,
+      "guest_path": "programs/factor.scm",
+      "source": "01e94a0c8a61d4bd43e2c04069ac117faea9f5a15603e80335529640b6809b45",
+      "tests_sha256": "10a23ac76def4ad01dbad5ff540dacfda7b85d52d166759f2395ba19efbad050",
+      "residuals": {
+        "f1": {
+          "bytes": 838,
+          "sha256": "2db02960bae4c060bf5a7b9222b8adfaa5e1fbeb095ef668c282cd1d150db75d"
+        },
+        "f2": {
+          "bytes": 838,
+          "sha256": "2db02960bae4c060bf5a7b9222b8adfaa5e1fbeb095ef668c282cd1d150db75d"
+        },
+        "f3": {
+          "bytes": 838,
+          "sha256": "2db02960bae4c060bf5a7b9222b8adfaa5e1fbeb095ef668c282cd1d150db75d"
+        }
+      },
+      "warm_median_ms_per_case": {
+        "native": 0.003613905999999588,
+        "f1": 0.00014928800000052435,
+        "f2": 0.0001593559999992067,
+        "f3": 0.00014498200000070938
+      }
+    },
+    "kmp": {
+      "status": "verified",
+      "cases": 6,
+      "guest_path": "programs/kmp.scm",
+      "source": "b82386e171a50e5a855e1adeb3ef2eaea18ce02fb131dbe1dcedd68246d1d021",
+      "tests_sha256": "10a23ac76def4ad01dbad5ff540dacfda7b85d52d166759f2395ba19efbad050",
+      "residuals": {
+        "f1": {
+          "bytes": 3341,
+          "sha256": "03b1a0e1b2b6e6228ab512b46810086a23cfa155d256bbc5afd22e58aa70aadf"
+        },
+        "f2": {
+          "bytes": 3341,
+          "sha256": "03b1a0e1b2b6e6228ab512b46810086a23cfa155d256bbc5afd22e58aa70aadf"
+        },
+        "f3": {
+          "bytes": 3341,
+          "sha256": "03b1a0e1b2b6e6228ab512b46810086a23cfa155d256bbc5afd22e58aa70aadf"
+        }
+      },
+      "warm_median_ms_per_case": {
+        "native": 0.026748221666666724,
+        "f1": 0.0016412483333336544,
+        "f2": 0.0025522066666667344,
+        "f3": 0.0022738366666665874
+      }
+    }
+  },
+  "independently_rebuilt_artifact_hashes_agree": true
+}
