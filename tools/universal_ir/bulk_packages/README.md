@@ -60,3 +60,30 @@ The merged snapshot checks GitHub fork ancestry and canonical repository names.
 Its ancestry receipt includes metadata digests and diagnoses lookup failures.
 For example, the confirmed bytes-iec fork and its upstream bytes.js project
 contribute one repository family.
+
+## Signed distribution source lane
+
+The distribution lane verifies Ubuntu Resolute's Debian-format source index
+against the installed Ubuntu archive keyring, then compares each original
+source archive against its SHA-256 entry in the signed index. Use the same
+verified archive bytes from either configured HTTPS mirror. Materialization
+extracts data only and never runs distro build scripts.
+
+```bash
+python3 tools/universal_ir/bulk_packages/debian_archive.py discover
+python3 tools/universal_ir/bulk_packages/debian_archive.py materialize \
+  --workers 12 --mirror https://mirrors.edge.kernel.org/ubuntu
+.venv-tinker/bin/python tools/universal_ir/bulk_packages/collect.py \
+  --distribution runs/ir-bulk-packages/debian/sources \
+  --out runs/ir-bulk-packages/debian/qualification \
+  --exclude-report runs/ir-bulk-packages/merged/report.json
+```
+
+Qualification independently matches each reachable source byte against a
+pinned upstream Git release ref, checks license and fixture hashes, and
+keeps the signed archive URI, checksum and source version. Package runtime
+sources and fixtures come from the distribution archives. ESM syntax in
+tests, literal table loops, and static JSON companion files can supply
+fixtures even when the runnable package is CommonJS. The fixture extractor
+evaluates only its limited static data forms. It never executes upstream
+test harness code.
