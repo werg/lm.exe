@@ -10,6 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "training"))
 from tinker_multilang.interaction_surface import (
     compact,
     summarize,
+    split_coverage_failures,
     frozen_paths,
     index_lineage,
 )
@@ -21,6 +22,9 @@ def main():
     parser.add_argument("--out", type=Path, default=Path("runs/interaction-surface"))
     parser.add_argument("--update-stage-audits", action="store_true")
     parser.add_argument("--require-disjoint", action="store_true")
+    parser.add_argument("--require-train-coverage", action="store_true")
+    parser.add_argument("--min-train-calls", type=int, default=10)
+    parser.add_argument("--min-train-repos", type=int, default=2)
     parser.add_argument(
         "--frozen-runs",
         type=Path,
@@ -39,30 +43,50 @@ def main():
         frozen = frozen_paths(args.frozen_runs)
         ledger["frozen_inputs"] = list(map(str, frozen))
         ledger["frozen_overlap"] = sorted(index_lineage(paths) & index_lineage(frozen))
+    coverage_failures = split_coverage_failures(
+        ledger, args.min_train_calls, args.min_train_repos
+    )
+    ledger["train_coverage_gate"] = {
+        "min_calls": args.min_train_calls,
+        "min_repos": args.min_train_repos,
+        "failures": coverage_failures,
+    }
     args.out.mkdir(parents=True, exist_ok=True)
     (args.out / "interaction_surface_ledger.json").write_text(
         json.dumps(ledger, indent=2) + "\n"
     )
-    lines = [
-        "# Settled tool exchanges",
-        "",
-        "| Surface | Calls | Distinct rows | Repositories |",
-        "|---|---:|---:|---:|",
-    ]
-    for k, v in ledger["classes"].items():
-        lines.append(
-            f"| {k} | {v['total_calls']} | {v['distinct_rows']} | {v['distinct_oss_repos']} |"
-        )
+    lines = ["# Settled tool exchanges"]
     for title, key in (
-        ("Settled operations", "operations"),
+        ("Interaction classes", "classes"),
         ("Browser surfaces", "browser_surfaces"),
-        ("Recorded interaction modes", "interaction_modes"),
+        ("Settled operations", "operations"),
     ):
-        lines.extend(["", "## " + title, "", "| Name | Count |", "|---|---:|"])
-        for name, value in sorted(ledger[key].items()):
-            lines.append(
-                f"| {name} | {value['total_calls'] if isinstance(value,dict) else value} |"
-            )
+        lines.extend(
+            [
+                "",
+                "## " + title,
+                "",
+                "| Name | Train Calls | Train Rows | Train Repos | Eval Calls | Eval Rows | Eval Repos |",
+                "|---|---:|---:|---:|---:|---:|---:|",
+            ]
+        )
+        for name, splits in ledger["split_coverage"][key].items():
+            values = [
+                str(splits[split][metric])
+                for split in ("train", "eval")
+                for metric in ("calls", "rows", "repos")
+            ]
+            lines.append(f"| {name} | " + " | ".join(values) + " |")
+    lines.extend(
+        ["", "## Recorded interaction modes", "", "| Name | Count |", "|---|---:|"]
+    )
+    lines.extend(
+        f"| {name} | {value} |"
+        for name, value in sorted(ledger["interaction_modes"].items())
+    )
+    if coverage_failures:
+        lines.extend(["", "## Coverage below threshold", ""])
+        lines.extend(f"- {failure}" for failure in coverage_failures)
     lines.extend(
         ["", f"Train/eval lineage collisions: {len(ledger['lineage_overlap'])}."]
     )
@@ -90,6 +114,7 @@ def main():
     return int(
         bool(
             ledger["errors"]
+            or (args.require_train_coverage and coverage_failures)
             or (
                 args.require_disjoint
                 and (ledger["lineage_overlap"] or ledger.get("frozen_overlap"))

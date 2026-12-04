@@ -165,12 +165,64 @@ def lineage(row):
     return keys
 
 
+def browser_surfaces(calls):
+    """Count browser effects and inspect settled DOM snapshots for derived surfaces."""
+    if not {"event.recv", "dom.commit"} <= {op for op, _, _ in calls}:
+        return Counter()
+    from .browser_world import apply_dom_patch
+
+    counts = Counter()
+    snapshot = None
+    for op, payload, _ in calls:
+        if surface := SURFACE.get(op):
+            counts[surface] += 1
+        if op == "worker.spawn" and payload.get("type") == "SharedWorker":
+            counts["shared_worker"] += 1
+        if op != "dom.commit":
+            continue
+        if "state" in payload:
+            snapshot = payload["state"]
+        elif snapshot is not None and "patch" in payload:
+            snapshot = apply_dom_patch(snapshot, payload["patch"])
+        if isinstance(snapshot, dict):
+            if snapshot.get("aria"):
+                counts["aria_focus"] += 1
+            if re.search(r'"shadow"\s*:', json.dumps(snapshot, ensure_ascii=False)):
+                counts["shadow_dom"] += 1
+    return counts
+
+
+def split_coverage_failures(ledger, min_calls=10, min_repos=2):
+    failures = []
+    for section in ("classes", "browser_surfaces"):
+        for name, stats in ledger["split_coverage"][section].items():
+            train, evaluation = stats["train"], stats["eval"]
+            if train["calls"] < min_calls or train["repos"] < min_repos:
+                failures.append(
+                    f"{section}/{name}: {train['calls']} train calls across {train['repos']} repos"
+                )
+            if section == "classes" and not evaluation["rows"]:
+                failures.append(f"{section}/{name}: no eval rows")
+    return failures
+
+
 def summarize(paths):
     stats = defaultdict(lambda: defaultdict(set))
     counts = Counter()
     modes = Counter()
     splits = defaultdict(set)
     browser = Counter(dict.fromkeys(SURFACES, 0))
+    split_counts = Counter()
+    split_rows = defaultdict(set)
+    split_repos = defaultdict(set)
+
+    def record_split(kind, name, split, uid, repo_keys, count):
+        if split in ("train", "eval"):
+            key = (kind, name, split)
+            split_counts[key] += count
+            split_rows[key].add(uid)
+            split_repos[key].update(repo_keys)
+
     errors = []
     inputs = []
     metric_records = []
@@ -203,6 +255,13 @@ def summarize(paths):
                     ops = [op for op, _, _ in calls]
                     inverted = "event.recv" in ops and "dom.commit" in ops
                     classified = []
+                    repo_keys = {v for t, v in keys if t == "repo"}
+                    surfaces = browser_surfaces(calls)
+                    browser.update(surfaces)
+                    for surface, count in surfaces.items():
+                        record_split(
+                            "browser_surfaces", surface, split, uid, repo_keys, count
+                        )
                     for op, payload, result in calls:
                         if op == "event.recv" and isinstance(result, str):
                             value = json.loads(result).get("value", {})
@@ -212,20 +271,7 @@ def summarize(paths):
                                     or value.get("kind")
                                     or "unknown"
                                 ] += 1
-                        if op == "dom.commit" and "state" in payload:
-                            snap = payload["state"]
-                            if isinstance(snap, dict) and snap.get("aria"):
-                                browser["aria_focus"] += 1
-                            if '"shadow":' in json.dumps(snap, ensure_ascii=False):
-                                browser["shadow_dom"] += 1
-                        if (
-                            op == "worker.spawn"
-                            and payload.get("type") == "SharedWorker"
-                        ):
-                            browser["shared_worker"] += 1
                         group = operation_class(op, inverted)
-                        if group == "browser_inverted_execution":
-                            browser[SURFACE[op]] += 1
                         if group:
                             classified.append((group, op))
                     task = row.get("task") if isinstance(row.get("task"), dict) else {}
@@ -255,6 +301,7 @@ def summarize(paths):
                         for k in (("classes", group), ("operations", op)):
                             s = stats[k]
                             counts[k] += 1
+                            record_split(*k, split, uid, repo_keys, 1)
                             s["rows"].add(uid)
                             s["keys"].update(keys)
                             s["repos"].update(v for t, v in keys if t == "repo")
@@ -269,7 +316,13 @@ def summarize(paths):
                                 s["faults"].add(uid)
                             if op == "event.recv":
                                 s["pushes"].add((uid, counts[k]))
-                except (ValueError, AttributeError, TypeError) as exc:
+                except (
+                    ValueError,
+                    AttributeError,
+                    TypeError,
+                    KeyError,
+                    IndexError,
+                ) as exc:
                     errors.append(f"{path}:{number}: {exc}")
     overlap = splits["train"] & splits["eval"]
     result = {
@@ -299,6 +352,20 @@ def summarize(paths):
                 else None
             ),
         )
+    result["split_coverage"] = {
+        kind: {
+            name: {
+                split: {
+                    "calls": split_counts[kind, name, split],
+                    "rows": len(split_rows[kind, name, split]),
+                    "repos": len(split_repos[kind, name, split]),
+                }
+                for split in ("train", "eval")
+            }
+            for name in sorted(result[kind])
+        }
+        for kind in ("classes", "browser_surfaces", "operations")
+    }
     return result
 
 
