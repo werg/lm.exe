@@ -1,4 +1,13 @@
 {
+  "click_runtime": {
+    "distribution_version": "8.2.0+0.really.8.1.8-1build1",
+    "license": "BSD-3-Clause",
+    "matched_python_modules": 16,
+    "python_module_sha256": "27884fa60ea3f6def476841049c4929bc952515e9ffed35313ff461f908a1fa8",
+    "repo": "https://github.com/pallets/click",
+    "revision": "934813e4d421071a1b3db3973c02fe2721359a6e",
+    "tag": "8.1.8"
+  },
   "counts": {
     "heldout": {
       "baselines": {
@@ -59,9 +68,9 @@
   "files_sha256": {
     "apply-held-requests.jsonl": "46d615bbdf8410f842dca0769d2c40289d016e6776c4c5c1034575d2b33c8749",
     "apply-held.jsonl": "dfc1177ae7e34c1e5ccdb325efb8a39c80b47456c2d20f11e78ddd36453df9e4",
-    "apply-report.json": "0d65826c9c6de7aac956985de39b62350c3adbe0bc7e1cee2fc2c67e22f9890c",
-    "apply-train.jsonl": "aaadc05d08a12c1b2f74567198302c07b4d47107adedc996e1861ebf76c16168",
-    "registry.json": "e5241bdb772e48d39e90ce1dddb3238a5b47a4385bf311f5fdcdd4951c014903"
+    "apply-report.json": "10613621f7402c598c0d2f418176bb16df0c9634647ca1797c6250ae7d460cf1",
+    "apply-train.jsonl": "39a33e9142dd1f48815948b96850d7ba41a5039ea02f51ca42829f108024476a",
+    "registry.json": "f4a63600d7edb7f0667a45aa2367c138ccba5e4694733820674a8591cb983317"
   },
   "max_context_tokens": 19908,
   "replays_per_artifact_fixture": 2,
@@ -75,6 +84,7 @@
       "https://github.com/janl/mustache.js",
       "https://github.com/mustache/mustache",
       "https://github.com/mustache/spec",
+      "https://github.com/pallets/click",
       "https://github.com/theskumar/python-dotenv",
       "thomasdickey/mawk-snapshots"
     ]

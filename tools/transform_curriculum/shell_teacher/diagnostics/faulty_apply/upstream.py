@@ -15,6 +15,8 @@ from collect import canonical, final_world, observed_answer, sha
 PYTHON = Path('/usr/bin/python3')
 DOCFORMATTER_PYTHON = Path('/nix/store/wfbjq35kxs6x83c3ncpfxdyl5gbhdx4h-python3-3.12.6/bin/python3.12')
 CLICK = Path('/usr/lib/python3/dist-packages/click')
+CLICK_UPSTREAM = {'repo': 'https://github.com/pallets/click',
+                  'revision': '934813e4d421071a1b3db3973c02fe2721359a6e', 'license': 'BSD-3-Clause'}
 PROJECTS = {
     'python-dotenv': {
         'repo': 'https://github.com/theskumar/python-dotenv', 'license': 'BSD-3-Clause', 'split': 'train',
@@ -178,14 +180,26 @@ def collect_projects(upstreams, out, names):
     (out / 'notices').mkdir(parents=True, exist_ok=True)
     dependency_checkout = checked_repository(upstreams, 'untokenize', UNTOKENIZE['repo'], UNTOKENIZE['revision'])
     dependency = show(dependency_checkout, UNTOKENIZE['revision'], 'untokenize.py')
-    click_files = {path.relative_to(CLICK).as_posix(): sha(path.read_bytes()) for path in CLICK.rglob('*.py')}
     for name in names:
         project = PROJECTS[name]
         binary = DOCFORMATTER_PYTHON if name == 'docformatter' else PYTHON
         runtime = {'version': subprocess.check_output([binary, '--version'], text=True).strip(),
                    'sha256': sha(binary.read_bytes())}
         if name == 'python-dotenv':
-            runtime['click_files_sha256'] = sha(canonical(click_files).encode())
+            revision = CLICK_UPSTREAM['revision']
+            click = checked_repository(upstreams, 'click', CLICK_UPSTREAM['repo'], revision)
+            if git(click, 'rev-parse', '8.1.8^{commit}').decode().strip() != revision:
+                raise ValueError('Click 8.1.8 tag differs from the pinned upstream commit')
+            paths = git(click, 'ls-tree', '-r', '--name-only', revision, '--', 'src/click').decode().splitlines()
+            expected = {path.removeprefix('src/click/'): sha(git(click, 'show', f'{revision}:{path}'))
+                        for path in paths if path.endswith('.py')}
+            installed = {path.relative_to(CLICK).as_posix(): sha(path.read_bytes()) for path in CLICK.rglob('*.py')}
+            if not installed or installed != expected:
+                raise ValueError('installed Click modules differ from pinned upstream Python sources')
+            package = subprocess.check_output(['dpkg-query', '-W', '-f=${Version}', 'python3-click'], text=True).strip()
+            runtime['click'] = {**CLICK_UPSTREAM, 'tag': '8.1.8', 'distribution_version': package,
+                                'matched_python_modules': len(installed),
+                                'python_module_sha256': sha(canonical(installed).encode())}
         checkout = checked_repository(upstreams, name, project['repo'], project['fix'])
         if git(checkout, 'rev-parse', f"{project['fix']}^").decode().strip() != project['parent']:
             raise ValueError(f'{name}: expected the direct parent of the fix')
@@ -204,6 +218,8 @@ def collect_projects(upstreams, out, names):
                 if name == 'docformatter':
                     dependency_source = dependency
                     provenance[role].append(UNTOKENIZE)
+                if name == 'python-dotenv':
+                    provenance[role].append(CLICK_UPSTREAM)
                 observations[role] = execute(project, checkout, revision, cases, dependency_source)
         finally:
             os.umask(old_umask)
@@ -214,8 +230,7 @@ def collect_projects(upstreams, out, names):
             digest = sha(click_license)
             path = f'notices/{digest}'
             (out / path).write_bytes(click_license)
-            notices.append({'repo': 'https://github.com/pallets/click', 'revision': '8.1.8', 'license': 'BSD-3-Clause',
-                            'path': 'debian/copyright', 'sha256': digest, 'runs_copy': f'faulty-apply-curriculum/{path}'})
+            notices.append({**CLICK_UPSTREAM, 'path': 'debian/copyright', 'sha256': digest, 'runs_copy': f'faulty-apply-curriculum/{path}'})
         for i, fixture in enumerate(cases):
             faulty, corrected = (observations[role][1][i] for role in ('faulty', 'corrected'))
             for key, expected in fixture['expected_fields'].items():

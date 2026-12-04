@@ -78,9 +78,11 @@ and model-visible source separately. The receipt confirms that the two prompts
 for each divergent pair differ.
 
 Run from the repository root with the archived replay prerequisites, system
-CPython with Debian Click 8.1.8, the Nix CPython 3.12.6 closure, and the cached
+CPython with the distribution package for Click 8.1.8, the Nix CPython 3.12.6
+closure, and the cached
 Inkling renderer. The producer clones upstream repos into `--upstreams` if they
-are missing and uses only the listed pinned Git revisions.
+are missing and uses only the listed pinned Git revisions. Every installed
+Click Python module must match the pinned upstream tag, byte for byte.
 
 ```bash
 HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONPATH=training \
