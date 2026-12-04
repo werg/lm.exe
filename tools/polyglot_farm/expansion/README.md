@@ -64,3 +64,18 @@ These examples share the Racket Datalog upstream distribution. The pack remains 
 ```
 
 [Datalog training rows](datalog-corpus/train.jsonl), [Datalog execution receipt](datalog-corpus/verification.json), [upstream Datalog license](datalog-corpus/DATALOG-LICENSE)
+
+## Published esoteric programs
+
+A pinned open-source interpreter family adds 21 independently named guest languages, bringing this inventory to 74. The runner attempted 69 revision-cited upstream regression cases and reproduced 57 complete output streams with the expected termination or input-exhaustion status. Nine additional runs matched a published prefix within their specified instruction limit. The prefix-only runs do not qualify a guest. Three cases remained unqualified and their observations are in the receipt.
+
+The 21 counted guests have 49 exact cases. They include FRACTRAN multiplication, FALSE recursion and stack operations, Underload factorial, Thue and Sonata rewriting, Stisp term evaluation, Befunge grid control, SUBLEQ execution, and Shakespeare Programming Language input. Controls include the same Sonata rule accepting a whole-string match and preserving a substring. FRACTRAN's unmodified upstream program computes three different products from three upstream inputs. This panel retains separately executed Brainfuck derivatives without increasing the count. It also excludes cases supported only by an interpreter-specific state print or an implementation-authored surrogate program.
+
+Each case runs twice from a fresh isolated filesystem with no network. The runner uses the repository's transcription and expected streams cited to immutable Esolang Wiki revisions. It checks full streams and exit semantics, and records bounded prefix matches separately. It fetches the complete interpreter closure under a pinned archive SHA-256 and retains source, input, and fixture hashes. This is native execution evidence for the public inputs. The panel provides no held-out split or neural evaluation.
+
+```sh
+.venv-tinker/bin/python tools/polyglot_farm/expansion/esoteric.py
+.venv-tinker/bin/python tools/polyglot_farm/expansion/esoteric.py --language fractran --language sonata
+```
+
+[Case receipts](esoteric-observed-2026-12-04.json) · [Pinned interpreter family and program fixtures](https://github.com/bangyen/esolangs/tree/203bf6fcd8f1bea0f73b2fba61d17aee0086aae6) · [GPL notice](notices/esolangs-GPL-3.0.txt)
