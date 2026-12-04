@@ -307,6 +307,9 @@ def load_config(path: Path | None = None, overrides: dict | None = None) -> dict
         config["evaluation_only"] = True
         if config["holdout_fraction"] != 0 or config["validation_fraction"] != 0:
             raise ValueError("diagnostic_only datasets require zero holdout_fraction and validation_fraction and explicit test splits")
+    reactive_turns = config.get("reactive_max_turns")
+    if reactive_turns is not None and (type(reactive_turns) is not int or reactive_turns < 1):
+        raise ValueError("reactive_max_turns must be a positive integer")
     initial = config["initial_sft_checkpoint"]
     if initial is not None:
         if (not isinstance(initial, dict) or set(initial) != {"training_path", "sampler_path"}
@@ -1285,7 +1288,11 @@ def rollout(
     thinking_only_turn = False
     grade: dict = {}
     try:
-        for turn in range(config["max_turns"]):
+        turn_budget = config["max_turns"]
+        inner_task = effective_task.get("task", effective_task)
+        if isinstance(inner_task, dict) and inner_task.get("worldMode") == "reactive":
+            turn_budget = config.get("reactive_max_turns") or turn_budget
+        for turn in range(turn_budget):
             remaining = config["max_generated_tokens"] - total
             if remaining <= 0:
                 forced_failure = "generated_token_budget_exhausted"

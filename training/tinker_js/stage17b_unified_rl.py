@@ -790,6 +790,7 @@ class Stage17BRLConfig:
     bridge_tasks_per_step: int = 0
     bridge_max_tokens: int = 12288
     bridge_max_generated_tokens: int = 32768
+    bridge_reactive_max_turns: int | None = None
     bridge_max_turns: int = 32
     bridge_timeout_seconds: float = 60.0
     single_tasks_per_step: int = 4
@@ -1393,6 +1394,7 @@ def run_stage17b_unified_rl(
                 "max_tokens": cfg.bridge_max_tokens,
                 "max_generated_tokens": cfg.bridge_max_generated_tokens,
                 "max_turns": cfg.bridge_max_turns,
+                "reactive_max_turns": cfg.bridge_reactive_max_turns,
                 "temperature": cfg.temperature,
                 "enable_handover_on_long_tasks": bool(cfg.auto_enable_handover_on_long_tasks),
                 "handover_long_task_min_prompt_tokens": int(cfg.handover_long_task_min_prompt_tokens),
@@ -3012,6 +3014,7 @@ def main(argv: list[str] | None = None) -> int:
         bridge_max_tokens=int(raw.get("bridge_max_tokens", 4096)),
         bridge_max_generated_tokens=int(raw.get("bridge_max_generated_tokens", 8192)),
         bridge_max_turns=int(raw.get("bridge_max_turns", 6)),
+        bridge_reactive_max_turns=raw.get("bridge_reactive_max_turns"),
         bridge_timeout_seconds=float(raw.get("bridge_timeout_seconds", 60.0)),
         temperature=float(raw.get("temperature", 0.8)),
         rl_lr=float(raw.get("rl_lr", 4.0e-6)),

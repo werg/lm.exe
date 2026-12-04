@@ -536,6 +536,18 @@ def _build_bridge_world_plan_hint(task: Mapping[str, Any], max_chars: int = 3200
     if lang or entry:
         lines.append(f"Language: {lang} | Entry: {entry}")
 
+    if task.get("worldMode") == "reactive":
+        sequence = []
+        for effect in task.get("expectedEffects", []):
+            op = effect.get("operation")
+            if op == "event.recv" and isinstance(effect.get("result"), Mapping):
+                event = effect["result"]
+                label = event.get("name", event.get("signal", ""))
+                op = f"receive {event.get('kind', 'event')} {label}".strip()
+            if isinstance(op, str):
+                sequence.append(op)
+        if sequence:
+            lines.append("Recorded host steps: " + " → ".join(sequence[:48]))
     clp = task.get("codeLoadPlan")
     if isinstance(clp, list) and clp:
         loaded = []
