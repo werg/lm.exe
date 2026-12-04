@@ -169,6 +169,7 @@ SUITE_SPECS: tuple[SuiteSpec, ...] = (
     ),
     SuiteSpec("wave53_closures", "runs/wave53-native-closures/dev.jsonl", "interactive", "Native program closures"),
     SuiteSpec("wave54_ir", "runs/universal-ir/dev.jsonl", "interactive", "Direct and IR-mediated translations"),
+    SuiteSpec("wave55_active_jq", "runs/jq-active/dev.jsonl", "interactive", "Active native probes and interpreter induction"),
     SuiteSpec("wave53", "runs/wave53-repo-transform/dev.jsonl", "interactive", "Upstream CLI repository translations"),
     SuiteSpec("wave41", "runs/wave41-large-repos/eval.jsonl", "interactive", "Large OSS repository repairs"),
     SuiteSpec(
@@ -196,7 +197,7 @@ SUITE_ORDER: tuple[str, ...] = tuple(s.name for s in SUITE_SPECS)
 DEFAULT_WAVE26_29_SUITES: tuple[str, ...] = tuple(
     s.name
     for s in SUITE_SPECS
-    if s.name not in ("wave30", "wave30b", "wave31", "wave32", "wave34", "wave35", "wave36", "wave37", "wave38", "wave39", "wave41", "wave53", "wave53_closures", "wave54_ir", "wave49", "wave50", "wave51")
+    if s.name not in ("wave30", "wave30b", "wave31", "wave32", "wave34", "wave35", "wave36", "wave37", "wave38", "wave39", "wave41", "wave53", "wave53_closures", "wave54_ir", "wave55_active_jq", "wave49", "wave50", "wave51")
 )
 
 HYBRID_SUITES: frozenset[str] = frozenset({"wave28b", "wave28c", "wave28e", "wave28f", "wave29c_comp"})
@@ -360,7 +361,7 @@ def normalize_mode(mode: str) -> str:
 
 def should_run_interactive(suite_name: str, row: dict[str, Any], mode: str) -> bool:
     """Decide whether `(suite_name, row)` executes interactively via `create_interactive_env`."""
-    if suite_name in ("wave41", "wave53", "wave53_closures", "wave54_ir"):
+    if suite_name in ("wave41", "wave53", "wave53_closures", "wave54_ir", "wave55_active_jq"):
         return True
     if suite_name == "wave29b_inspect" or row.get("schema") == "wave29b-active-inspection/v1":
         return True
@@ -1468,7 +1469,7 @@ def build_summary_and_markdown(
 def _runner_digest() -> str:
     """Identify local grader/prompt code, including uncommitted changes."""
     digest = hashlib.sha256()
-    for pattern in ("tools/*.py", "tools/*.mjs", "tools/lm_pseudo/*.mjs", "tools/universal_ir/*.mjs", "training/tinker*/*.py", "src/**/*.js",
+    for pattern in ("tools/*.py", "tools/*.mjs", "tools/lm_pseudo/*.mjs", "tools/universal_ir/*.mjs", "tools/interpreter_encoder/**/*.mjs", "training/tinker*/*.py", "src/**/*.js",
                     "training/uv.lock", "package-lock.json"):
         for path in sorted(_REPO_ROOT.glob(pattern)):
             digest.update(str(path.relative_to(_REPO_ROOT)).encode() + b"\0")
@@ -1563,7 +1564,7 @@ def evaluate_wave26_29_suite(
 
     run_protocol["runner_sha256"] = _runner_digest()
     run_protocol["platform"] = [platform.system(), platform.release(), platform.machine()]
-    if {"wave41", "wave53", "wave53_closures", "wave54_ir"}.intersection(selected_suites):
+    if {"wave41", "wave53", "wave53_closures", "wave54_ir", "wave55_active_jq"}.intersection(selected_suites):
         from tinker_multimodal.large_repo_env import repository_toolchain_digests
         run_protocol["toolchain_sha256s"] = repository_toolchain_digests()
     archive_paths = {(row.get("verifier") or {}).get("repo_archive_path") for _, row in tasks}

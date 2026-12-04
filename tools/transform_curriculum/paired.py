@@ -12,6 +12,7 @@ import time
 from build import ROOT, atomic
 
 PANELS = {
+    "semantics": ("wave55_active_jq","runs/jq-active/dev.jsonl","runs/inkling-v17-operator-active-semantics"),
     "translation": ("wave53_closures","runs/wave53-native-closures/dev.jsonl","runs/inkling-v17-operator-translation-rl"),
     "ir": ("wave54_ir","runs/universal-ir/dev.jsonl","runs/inkling-v17-operator-universal-ir"),
 }
