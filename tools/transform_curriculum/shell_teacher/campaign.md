@@ -20,6 +20,23 @@ independently. The one-shot cutoff reserves 8,192 generated tokens inside a
 answer still needs to fit the reserve. Archive-backed workspaces and packets
 over budget go to the paged learner.
 
+To use the ordinary-shell teacher for oversized jobs, pass `--paged-shell`
+to both `init` and `collect` in a separate `--out` campaign directory.
+The eight complete-context jobs retain both writing views. The four oversized
+jobs use the shell recorder's paged mode and export verified incremental
+windows. A paged teacher can issue `PAGE` requests for bounded public listings,
+search matches and read ranges. The recorder requires a successful source read
+before the first write and reruns the navigation during qualification.
+
+The local paged replay uses the archived Ruby CSV shell writes and reads the
+public source ranges inspected by that teacher. It checks the original artifact
+identity, public and concealed verification, and the window handoff.
+[Replay receipt](paged-observed.json)
+
+```bash
+.venv-tinker/bin/python tools/transform_curriculum/shell_teacher/paged_replay.py --out "$(mktemp -d)"
+```
+
 The initializer opens the ordinary shell recorder with its mounted public
 fixtures. Its status file lists the session and optional standalone sampling
 commands for ordinary shell and paged routes. These commands require separate

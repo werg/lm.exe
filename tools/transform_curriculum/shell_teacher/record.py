@@ -81,6 +81,9 @@ def initialize(args, s):
         row["verifier"]["expose_public_cli_worlds"] = True
     save(s / "row.private.json", row)
     student_run = getattr(args, "student_run", None)
+    paged = getattr(args, "paged_writing_context", False)
+    if paged and student_run:
+        raise ValueError("paged shell projection starts a fresh student trajectory")
     if student_run:
         from student_prefix import import_checkpoint
         save(s / "student-prefix.json", import_checkpoint(student_run, s, row))
@@ -104,9 +107,12 @@ def initialize(args, s):
         text = public_task_text(env, row, args.instruction, student_run=student_run)
     (s / "task.txt").write_text(text)
     initial = repo_snapshot.snapshot(s / "work", s / "trees")
-    save(s / "state.json", {"initial": initial, "events": [], "instruction": args.instruction,
-                             "complete_writing_context": getattr(args, "complete_writing_context", False),
-                             "source": repo_snapshot.snapshot(s / "src"), "task": row["id"]})
+    state = {"initial": initial, "events": [], "instruction": args.instruction,
+             "complete_writing_context": getattr(args, "complete_writing_context", False),
+             "source": repo_snapshot.snapshot(s / "src"), "task": row["id"]}
+    if paged:
+        state["paged_writing_context"] = True
+    save(s / "state.json", state)
 
 
 def recover_shell(s, state):
@@ -182,12 +188,14 @@ def shell(s, state, before):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["init", "dependency", "exec", "public", "finish"])
+    parser.add_argument("action", choices=["init", "dependency", "exec", "page", "public", "finish"])
     parser.add_argument("--session", required=True, type=Path)
     parser.add_argument("--rows", type=Path)
     parser.add_argument("--task")
     parser.add_argument("--instruction", default="")
-    parser.add_argument("--complete-writing-context", action="store_true", help="Supply both writing views with the complete initial inline text trees.")
+    context = parser.add_mutually_exclusive_group()
+    context.add_argument("--complete-writing-context", action="store_true", help="Supply both writing views with the complete initial inline text trees.")
+    context.add_argument("--paged-writing-context", action="store_true", help="Record teacher-requested source pages and publish incremental views only.")
     parser.add_argument("--expose-public-worlds", action="store_true", help="Give the teacher and student readable copies of public native CLI fixtures.")
     parser.add_argument("--dependency", type=Path, help="pinned Git source/notice descriptor for a shared library")
     parser.add_argument("--student-run", type=Path, help="restore the sampled student checkpoint before opening the normal shell")
@@ -215,7 +223,10 @@ def main():
             return
         if args.action == "exec":
             return shell(s, state, before)
-        from project import grade
+        from project import grade, record_page
+        if args.action == "page":
+            print(json.dumps(record_page(s, state, before, json.loads(sys.stdin.buffer.read(8192))), sort_keys=True))
+            return
         print(json.dumps(grade(s, state, args.action, before), sort_keys=True))
 
 

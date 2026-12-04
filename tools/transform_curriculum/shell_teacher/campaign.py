@@ -11,7 +11,8 @@ import tempfile
 from evidence import pack, restore_members
 from project import qualification
 from record import ROOT, episode, save
-from sample_shell import GUIDE, record, sha, visible_prefix
+from sample_shell import GUIDE, record
+from agent_teacher import sha, visible_prefix
 from tinker_multimodal import repo_snapshot
 from tinker_multimodal.writing_packet import install_prompt
 
@@ -153,7 +154,7 @@ def prepare(config, out):
     return manifest
 
 
-def run_campaign(out, action):
+def run_campaign(out, action, *, paged_shell=False):
     manifest = read(out / "manifest.json")
     path = out / "candidates.jsonl"
     if digest(path) != manifest["candidate_rows_sha256"]:
@@ -163,15 +164,17 @@ def run_campaign(out, action):
     attempted = 0
     for job in manifest["selection"]:
         session = out / "sessions" / job["key"]
+        shell_route = job["route"] == "ordinary_shell" or paged_shell
+        is_paged_shell = shell_route and job["route"] == "paged"
         started = any(session.glob("model-*.private.json")) or any((session / "samples").glob("*.private.json"))
-        if not started and job["route"] == "ordinary_shell":
+        if not started and shell_route:
             try:
                 started = bool(read(session / "state.json")["events"])
             except (OSError, ValueError, KeyError):
                 pass
         attempted += int(started or (session / "result.json").exists() or (session / "teacher-result.json").exists())
         try:
-            if job["route"] == "paged":
+            if not shell_route:
                 paged = HERE.parent / "agent_teacher.py"
                 command = [str(paged), "--rows", str(path), "--id", job["task"], "--output", str(session),
                            "--checkpoint", manifest["sampler"], "--turns", str(manifest["depth"]), "--generated-tokens", str(manifest["generated_tokens"])]
@@ -181,9 +184,12 @@ def run_campaign(out, action):
                            "--session", str(session), "--instruction", manifest["instruction"],
                            "--turns", str(manifest["depth"]), "--tokens", str(manifest["generated_tokens"]),
                            "--checkpoint", manifest["sampler"], "--expose-public-worlds"]
+                if is_paged_shell:
+                    command.append("--paged-writing-context")
                 if action == "init" and not (session / "state.json").exists():
                     outcome = record(session, "init", "--rows", str(path), "--task", job["task"],
-                                     "--complete-writing-context", "--expose-public-worlds",
+                                     "--paged-writing-context" if is_paged_shell else "--complete-writing-context",
+                                     "--expose-public-worlds",
                                      "--instruction", manifest["instruction"])
                     if outcome.returncode:
                         raise ValueError(outcome.stderr.decode(errors="replace")[-800:])
@@ -199,7 +205,7 @@ def run_campaign(out, action):
                         raise ValueError("no verified train views found")
                     archive = out / "qualified" / job["key"]
                     archive.mkdir(parents=True, exist_ok=True)
-                    if job["route"] == "ordinary_shell":
+                    if shell_route:
                         original = with_public(candidate_rows[job["task"]])
                         original["parent_task_id"] = original["id"]
                         original["id"] += "/public-fixtures"
@@ -207,6 +213,15 @@ def run_campaign(out, action):
                             raise ValueError("the sealed shell session used a different task row")
                         if digest(export) != verdict["train_sha256"]:
                             raise ValueError("the sealed view digest changed")
+                        if is_paged_shell:
+                            if verdict.get("source_context") != "paged" or not verdict.get("projected_source_pages"):
+                                raise ValueError("paged shell submission requires verified source navigation")
+                            if len(views) != verdict["views"] or any(
+                                v["view"] != "incremental" or v.get("source_context") != "paged"
+                                or v["task_id"] != original["id"] or v["artifact"] != verdict["artifact"]
+                                for v in views
+                            ):
+                                raise ValueError("paged shell views do not match the verified incremental submission")
                         shell_archive = archive / "shell.json.gz"
                         staged_archive = archive / "shell.json.gz.tmp"
                         pack(session, staged_archive)
@@ -224,9 +239,9 @@ def run_campaign(out, action):
                 if read(session / "teacher-result.json")["passed"]:
                     raise ValueError("the sampler claims success without a sealed recorder result")
                 state = "rejected"
-            elif job["route"] == "ordinary_shell" and (session / "state.json").exists() and read(session / "state.json")["events"]:
+            elif shell_route and (session / "state.json").exists() and read(session / "state.json")["events"]:
                 state = "in_progress"
-            elif job["route"] == "paged" and (session / "state.json").exists():
+            elif not shell_route and (session / "state.json").exists():
                 state = "in_progress"
             result.append({"task": job["task"], "state": state, "optional_paid_command_args": command})
         except Exception as exc:
@@ -269,6 +284,8 @@ def main():
     parser.add_argument("action", choices=("prepare", "init", "collect", "replay"))
     parser.add_argument("--out", type=Path, default=ROOT / "runs/shell-teacher-campaign-final")
     parser.add_argument("--config", type=Path, default=HERE / "campaign-sources.json")
+    parser.add_argument("--paged-shell", action="store_true",
+                        help="Use the ordinary shell recorder with paged navigation for oversized jobs.")
     args = parser.parse_args()
     args.out.mkdir(exist_ok=True, parents=True)
     with (args.out / ".lock").open("a") as lock:
@@ -280,7 +297,7 @@ def main():
         elif args.action == "replay":
             report = replay(args.out)
         else:
-            report = run_campaign(args.out, args.action)
+            report = run_campaign(args.out, args.action, paged_shell=args.paged_shell)
     print(json.dumps(report, sort_keys=True))
 
 

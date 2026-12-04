@@ -1212,6 +1212,8 @@ class LargeRepoExecLoopEnv:
                 "--line-number",
                 "--color",
                 "never",
+                "--sort",
+                "path",
                 "--max-columns",
                 "240",
                 "--max-columns-preview",

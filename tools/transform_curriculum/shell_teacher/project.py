@@ -13,6 +13,8 @@ from tinker_multimodal.repo_artifact import checkout, publish
 from tinker_multimodal.transform_cli import verify
 from tinker_multimodal.transform_env import STRUCTURAL_FIELDS, STRUCTURAL_GUIDE, missing_source_copy
 
+PAGED_WINDOW_LIMIT = 52000
+
 
 def edits(s, sources, before, after):
     store = s / "trees"
@@ -72,6 +74,64 @@ def checked_call(env, name, args):
     return reply.tool_result
 
 
+def navigation_call(env, request):
+    if not isinstance(request, dict):
+        raise ValueError("navigation must be a JSON object")
+    tool = request.get("tool", "read")
+    args = {key: value for key, value in request.items() if key != "tool"}
+    if tool == "read":
+        path, start, end = (args.get(key) for key in ("path", "start_line", "end_line"))
+        if (args.keys() - {"path", "start_line", "end_line", "cursor"} or not isinstance(path, str)
+                or not path.startswith(("src://", "public://")) or type(start) is not int
+                or type(end) is not int or not 1 <= start <= end < start + 80):
+            raise ValueError("expected a src:// or public:// page with 1 to 80 lines")
+        cursor = args.get("cursor")
+        if cursor is not None and (
+            not isinstance(cursor, dict) or set(cursor) != {"revision", "offset"}
+            or not isinstance(cursor["revision"], str) or len(cursor["revision"]) > 80
+            or type(cursor["offset"]) is not int or cursor["offset"] < 0
+        ):
+            raise ValueError("expected the nextCursor from the preceding source page")
+        args.update(mode="range", maxBytes=3200)
+    elif tool in ("list", "search"):
+        glob = args.get("glob")
+        if not isinstance(glob, str) or not glob.startswith(("src://", "public://")) or len(glob) > 512:
+            raise ValueError("expected a bounded src:// or public:// glob")
+        if tool == "list":
+            offset = args.get("offset", 0)
+            if args.keys() - {"glob", "offset"} or type(offset) is not int or offset < 0:
+                raise ValueError("expected a glob and optional nonnegative offset")
+            args["max_results"] = 20
+        else:
+            pattern = args.get("pattern")
+            if set(args) != {"glob", "pattern"} or not isinstance(pattern, str) or not 1 <= len(pattern) <= 256:
+                raise ValueError("expected a glob and a 1 to 256 character search pattern")
+            args["max_matches"] = 12
+    else:
+        raise ValueError("expected navigation tool list, search or read")
+    reply = env.step(format_tool_call("repo." + tool, args))
+    if reply.done or reply.tool_result is None:
+        raise ValueError("public navigation exhausted the replay turn budget")
+    return {key: value for key, value in reply.tool_result.items() if key != "remaining_turns"}
+
+
+def record_page(session, state, current, request):
+    if not state.get("paged_writing_context"):
+        raise ValueError("PAGE is only available in paged writing mode")
+    row = json.loads((session / "row.private.json").read_bytes())
+    with episode(row, session) as env:
+        page = navigation_call(env, request)
+    event = {"kind": "page", "before": current, "after": current, "request": request, "page": page}
+    state["events"].append(event)
+    save(session / "state.json", state)
+    return page
+
+
+def is_source_page(event):
+    return (event["kind"] == "page" and event["request"].get("tool", "read") == "read"
+            and event["request"]["path"].startswith("src://") and event["page"]["ok"])
+
+
 def public_view(result):
     return {k: result[k] for k in ("passed", "reason", "case_index", "mismatch", "public_diff")
             if k in result}
@@ -104,6 +164,30 @@ def qualification(s, row, state):
     prefix_file = s / "student-prefix.json"
     prefix = json.loads(prefix_file.read_bytes()) if prefix_file.exists() else None
     structural = any(STRUCTURAL_FIELDS & edit.keys() for group in transitions.values() for edit in group)
+    paged = state.get("paged_writing_context", False)
+    page_count = sum(is_source_page(event) for event in state["events"])
+    if paged and not page_count:
+        return {"passed": False, "reason": "paged projection requires a recorded public source page",
+                "tree_sha256": final}, []
+    if paged:
+        for event in state["events"]:
+            if is_source_page(event):
+                break
+            if event["before"] != event["after"]:
+                return {"passed": False, "reason": "paged projection requires a source page before the first write",
+                        "tree_sha256": final}, []
+    elif any(event["kind"] == "page" for event in state["events"]):
+        raise ValueError("source page outside a paged episode")
+    windows = []
+
+    def window_for(env, argument_bytes=0):
+        if not paged:
+            return
+        size = len(json.dumps(env.messages, ensure_ascii=False).encode())
+        if size + argument_bytes > 48000 and env.compact_for_budget():
+            windows.append(env.handover_events[-1]["pre_handover_messages"])
+        if len(json.dumps(env.messages, ensure_ascii=False).encode()) + argument_bytes > PAGED_WINDOW_LIMIT:
+            raise ValueError("one paged projection action exceeds the bounded window")
     with episode(row, s) as env:
         if prefix:
             if state["instruction"] or structural:
@@ -113,7 +197,10 @@ def qualification(s, row, state):
                 from tinker_multimodal.writing_packet import install_prompt
                 install_prompt(env, row, "incremental")
             env.messages[0]["content"] += "\n" + state["instruction"] + (STRUCTURAL_GUIDE if structural else "")
-            if not state.get("complete_writing_context"):
+            if paged:
+                env.messages[0]["content"] += "\nRead bounded source ranges before writing. Continue from the workspace checkpoint when a window changes."
+                env._initial_messages = [dict(env.messages[0])]
+            elif not state.get("complete_writing_context"):
                 checked_call(env, "repo.read", {"path": "src://" + row["source_entry"], "mode": "file"})
         if repo_snapshot.snapshot(env._require_ws() / "dst") != baseline:
             raise ValueError("different initial target")
@@ -121,7 +208,13 @@ def qualification(s, row, state):
         for event in state["events"]:
             if event["before"] != current:
                 raise ValueError("discontinuous teacher history")
-            if event["kind"] == "public":
+            window_for(env, 6000)
+            if event["kind"] == "page":
+                if navigation_call(env, event["request"]) != event["page"]:
+                    raise ValueError(f'public navigation changed during replay: {event["request"]}')
+                if is_source_page(event):
+                    trace.append(f'Read a verified source page from {event["request"]["path"]}.')
+            elif event["kind"] == "public":
                 public = checked_call(env, "repo.run_test", {})
                 if public_view(public) != event["public"]:
                     raise ValueError("native public observation changed on replay")
@@ -134,7 +227,11 @@ def qualification(s, row, state):
                 trace.append(f'Public build and verification passed={public["passed"]}.')
             elif event["after"] != current:
                 operations = transitions[current, event["after"]]
-                if operations:
+                if operations and paged:
+                    for operation in operations:
+                        window_for(env, len(json.dumps(operation, ensure_ascii=False).encode()) + 6000)
+                        checked_call(env, "repo.edit", {"edits": [operation]})
+                elif operations:
                     checked_call(env, "repo.edit", {"edits": operations})
                 paths = ", ".join(edit["file"][6:] for edit in operations)
                 trace.append(f'Process exit {event["exit"]}. Changed paths: {paths}.')
@@ -152,6 +249,9 @@ def qualification(s, row, state):
             if repo_snapshot.snapshot(restored) != final:
                 raise ValueError("published tree differs from shell submission")
         messages = env.messages
+        if paged and any(len(json.dumps(window, ensure_ascii=False).encode()) > PAGED_WINDOW_LIMIT
+                         for window in [*windows, messages]):
+            raise ValueError("paged projection produced an oversized training window")
 
     common = {key: row[key] for key in ("split", "language", "oss_repo", "oss_commit", "oss_license")}
     for key in ("source_language", "target_oss_repo", "target_oss_commit", "target_oss_license", "provenance"):
@@ -165,7 +265,13 @@ def qualification(s, row, state):
     common.update(passed=True, task_id=row["id"], artifact=handle, artifact_id=handle["artifact_id"], source="verified_shell_effect_projection",
                   mechanistic_trace="Observed ordinary-shell workspace transitions:\n" + "\n".join(trace))
     examples = [{**common, "id": row["id"] + "/shell-incremental", "view": "incremental", "messages": messages}]
-    if prefix:
+    if paged:
+        examples = [
+            {**common, "id": row["id"] + f"/shell-incremental-paged/{index}", "view": "incremental",
+             "source_context": "paged", "messages": view}
+            for index, view in enumerate([*windows, messages])
+        ]
+    elif prefix:
         variant = "dependency_supplied_student_suffix" if state.get("teacher_dependency") else "student_suffix"
         suffix = "/" + state["teacher_dependency"]["tree"] if state.get("teacher_dependency") else ""
         examples[0].update(view=variant, student_prefix=prefix,
@@ -196,6 +302,9 @@ def qualification(s, row, state):
                "public_fixture_count": sum(len(c["lineage"]) if "lineage" in c else 1 for c in ver["public_cases"]),
                "private_fixture_count": sum(len(c["lineage"]) if "lineage" in c else 1 for c in ver["private_cases"]),
                "views": len(examples)}
+    if paged:
+        summary["source_context"] = "paged"
+        summary["projected_source_pages"] = page_count
     return summary, examples
 
 

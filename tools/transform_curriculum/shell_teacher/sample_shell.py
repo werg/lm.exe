@@ -11,15 +11,28 @@ import sys
 
 from record import ROOT, save
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from agent_teacher import sample_turn, sha, visible_prefix
-from tinker_js.spec_to_exec import _read_tinker_api_key
 
 RECORDER = Path(__file__).with_name("record.py")
 GUIDE = """You are an engineer working in an ordinary Bash shell. /src is the original source and /work is the persistent target (current directory). Inspect and modify real files with normal commands. You can use Python, sed, cat, cp and other shell tools. Your target ships alone and must use its target runtime. Use build or public feedback to diagnose and repair your implementation. Finish by submitting the workspace. Respond with a Bash script (a fenced bash block is accepted), or the single word PUBLIC to run the public tests, or SUBMIT to seal the target. A JSON bash tool call with arguments.raw containing a script is also accepted. A successful public verification on the current bytes is required before submission."""
+PAGED_GUIDE = GUIDE + """
+Navigate the public source and fixtures with PAGE followed by one JSON object. Use
+PAGE {"tool":"list","glob":"src://**/*"} and repeat with offset set to the returned next_offset.
+Use PAGE {"tool":"search","glob":"src://**/*","pattern":"expression"} for bounded search.
+Use PAGE {"tool":"read","path":"src://file","start_line":1,"end_line":60} for bounded reads.
+Repeat the same read with cursor set to nextCursor to continue a truncated page.
+Use public:// instead of src:// for exposed fixtures. Record a successful source read
+before modifying /work. Use PAGE for the source excerpts that inform your changes.
+Keep shell output short so the public conversation has room for further actions."""
 
 
-def shell_action(content):
+def shell_action(content, *, paged=False):
     content = content.strip()
+    if paged and content.startswith("PAGE "):
+        try:
+            page = json.loads(content.removeprefix("PAGE "))
+        except ValueError:
+            return None
+        return {"page": page} if isinstance(page, dict) else None
     fenced = re.fullmatch(r"```(?:bash|sh)?\s*\n(.*?)\n```", content, re.S)
     if fenced:
         content = fenced.group(1)
@@ -35,8 +48,14 @@ def shell_action(content):
             except ValueError:
                 call = None
             if isinstance(call, dict):
-                args = call.get("arguments")
-                if call.get("name") != "bash" or not isinstance(args, dict) or set(args) != {"raw"}:
+                # Tool-native renderers can emit just the arguments of the sole Bash tool.
+                if set(call) == {"raw"}:
+                    args = call
+                elif call.get("name") == "bash":
+                    args = call.get("arguments")
+                else:
+                    return None
+                if not isinstance(args, dict) or set(args) != {"raw"}:
                     return None
                 content = args["raw"]
                 if not isinstance(content, str):
@@ -52,26 +71,35 @@ def record(session, action, *args, script=""):
 
 
 def learn(args, session):
+    from agent_teacher import sample_turn, sha, visible_prefix
+    from tinker_js.spec_to_exec import _read_tinker_api_key
     import tinker
     from tinker_cookbook import model_info, renderers, tokenizer_utils
     gate = json.loads((ROOT / "runs/eval-v17-tier3c-final-canary-gate/canary_gate.json").read_bytes())
     model = gate["model"]
+    guide = PAGED_GUIDE if args.paged_writing_context else GUIDE
+    supplement = session / "teacher-guidance.txt"
+    if supplement.is_file():
+        guide += "\n" + supplement.read_text()
     with args.rows.open() as fp:
         task, = [r for r in map(json.loads, fp) if r["id"] == args.task and r["split"] == "train"]
     protocol = dict(task=task["id"], row_sha256=sha(task), checkpoint=args.checkpoint if args.checkpoint != "base" else "base:" + model,
                     model=model, turns=args.turns, tokens=args.tokens, seed=31,
-                    guide_sha256=sha(GUIDE), instruction=args.instruction, expose_public_worlds=args.expose_public_worlds)
-    meta = session / "teacher-protocol.json"
-    if meta.exists() and json.loads(meta.read_bytes()) != protocol:
-        raise ValueError("the session was frozen for another sampler or task")
-    save(meta, protocol)
+                    guide_sha256=sha(guide), instruction=args.instruction, expose_public_worlds=args.expose_public_worlds)
+    if args.paged_writing_context:
+        protocol["source_context"] = "paged"
+    from turn_extension import bind_protocol
+    boundary = bind_protocol(session, protocol, allow=getattr(args, "extend_turns", False))
     if not (session / "state.json").exists():
-        init = record(session, "init", "--rows", str(args.rows), "--task", args.task, "--complete-writing-context",
+        context_flag = "--paged-writing-context" if args.paged_writing_context else "--complete-writing-context"
+        init = record(session, "init", "--rows", str(args.rows), "--task", args.task, context_flag,
                       "--instruction", args.instruction, *(["--expose-public-worlds"] if args.expose_public_worlds else []))
         if init.returncode:
             raise ValueError(init.stderr.decode()[-1500:])
+    if bool(json.loads((session / "state.json").read_bytes()).get("paged_writing_context")) != args.paged_writing_context:
+        raise ValueError("the recorder was initialized with a different context mode")
     summary = session / "teacher-result.json"
-    if summary.exists():
+    if summary.exists() and json.loads(summary.read_bytes()).get("turns") == protocol["turns"]:
         return json.loads(summary.read_bytes())
     os.environ["TINKER_API_KEY"] = _read_tinker_api_key()
     sc = tinker.ServiceClient()
@@ -79,10 +107,12 @@ def learn(args, session):
                else sc.create_sampling_client(model_path=args.checkpoint)).result(timeout=90)
     renderer = renderers.get_renderer(model_info.get_recommended_renderer_name(model), tokenizer_utils.get_tokenizer(model))
     prefix = visible_prefix(renderer, 0)
-    messages = [{"role": "user", "content": GUIDE + "\n" + (session / "task.txt").read_text()}]
+    messages = [{"role": "user", "content": guide + "\n" + (session / "task.txt").read_text()}]
     actions = []
     tokens = 0
     for i in range(args.turns):
+        if i in boundary:
+            messages.append({"role": "user", "content": boundary[i]})
         prompt = renderer.build_generation_prompt(messages, effort=0)
         if prefix:
             prompt = tinker.ModelInput.from_ints(prompt.to_ints() + prefix)
@@ -102,7 +132,7 @@ def learn(args, session):
         actions.append(turn)
         if sample["stop_reason"] in {"length", "max_tokens", "max_length"}:
             break
-        request = shell_action(sample["visible"])
+        request = shell_action(sample["visible"], paged=args.paged_writing_context)
         receipt = session / f"action-{i:02d}.json"
         before_path = session / f"before-{i:02d}.json"
         state = json.loads((session / "state.json").read_bytes())
@@ -131,6 +161,18 @@ def learn(args, session):
                     data = base64.b64decode(log[key])
                     return data[:12000].decode(errors="replace") + ("\n[output truncated]" if len(data) > 12000 else "")
                 feedback = {"exit": event["exit"], "stdout": view("stdout"), "stderr": view("stderr")}
+            elif args.paged_writing_context and isinstance(request, dict) and "page" in request:
+                kind = "page"
+                if len(state["events"]) == before:
+                    invocation = record(session, "page", script=json.dumps(request["page"]))
+                    state = json.loads((session / "state.json").read_bytes())
+                    if invocation.returncode:
+                        feedback = {"error": invocation.stderr.decode(errors="replace").splitlines()[-1]}
+                if len(state["events"]) > before:
+                    event = state["events"][before]
+                    if event["kind"] != kind or event["request"] != request["page"]:
+                        raise ValueError("recorded navigation differs from the sample")
+                    feedback = event["page"]
             elif request == {"public": True}:
                 kind = "public"
                 if len(state["events"]) == before:
@@ -155,7 +197,8 @@ def learn(args, session):
                     feedback = {"error": "Run a successful public check on these bytes before submitting."}
             else:
                 kind = "invalid"
-                feedback = {"error": "Expected a Bash script, PUBLIC, or SUBMIT."}
+                choices = "a Bash script, PAGE, PUBLIC, or SUBMIT" if args.paged_writing_context else "a Bash script, PUBLIC, or SUBMIT"
+                feedback = {"error": f"Expected {choices}."}
             reply = {"kind": kind, "feedback": feedback}
             save(receipt, reply)
         turn["action"] = reply["kind"]
@@ -177,9 +220,11 @@ if __name__ == "__main__":
     cli.add_argument("--session", required=True, type=Path)
     cli.add_argument("--checkpoint", default="base")
     cli.add_argument("--turns", type=int, default=10)
+    cli.add_argument("--extend-turns", action="store_true", help="Continue a turn-limited session inside its original generated-token cap.")
     cli.add_argument("--tokens", type=int, default=4096)
     cli.add_argument("--instruction", default="")
     cli.add_argument("--expose-public-worlds", action="store_true")
+    cli.add_argument("--paged-writing-context", action="store_true")
     args = cli.parse_args()
     args.session.mkdir(exist_ok=True, parents=True)
     with (args.session / "sampler.lock").open("a") as lock:
