@@ -125,6 +125,12 @@ def qualification(s, row, state):
                 public = checked_call(env, "repo.run_test", {})
                 if public_view(public) != event["public"]:
                     raise ValueError("native public observation changed on replay")
+                # Shared-host wall times vary across replays of the same workspace.
+                # Retain task-level performance outcomes while keeping the teaching bytes stable.
+                if "run_seconds" in public:
+                    feedback = dict(public)
+                    del feedback["run_seconds"]
+                    env.messages[-1]["content"] = json.dumps(feedback, sort_keys=True)
                 trace.append(f'Public build and verification passed={public["passed"]}.')
             elif event["after"] != current:
                 operations = transitions[current, event["after"]]
