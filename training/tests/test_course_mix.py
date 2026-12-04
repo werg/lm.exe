@@ -44,6 +44,18 @@ def test_declared_identity_is_required(tmp_path):
         load_weighted_sft_pool([{"path": path, "dedup_group": "test", "dedup_fields": ["program"]}])
 
 
+def test_required_alternative_may_be_fully_covered_by_an_earlier_view(tmp_path):
+    a = row("edit-in-pieces", "same-program", "pkg/index.js")
+    b = row("single-edit", "same-program", "pkg/index.js")
+    spec = {"required": True, "dedup_group": "writing", "dedup_fields": ["program"]}
+    first = {**spec, "path": save(tmp_path / "bounded.jsonl", [a])}
+    second = {**spec, "path": save(tmp_path / "original.jsonl", [b])}
+    assert [r["id"] for r in load_weighted_sft_pool([first, second])] == [a["id"]]
+    save(tmp_path / "original.jsonl", [{**b, "split": "dev"}])
+    with pytest.raises(ValueError, match="No eligible rows"):
+        load_weighted_sft_pool([first, second])
+
+
 def test_under_budget_family_sampling_has_no_alphabetic_prefix(tmp_path):
     path = save(tmp_path / "rows.jsonl", [row(str(i), str(i), f"test/built-ins/F{i}/sample.js")
                                          for i in range(30)])

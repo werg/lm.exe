@@ -768,6 +768,13 @@ def check_loader(args):
             ):
                 missing[name].add("Node and repository acorn package")
         result[name] = {"loaded": len(loaded), "sampled_rows": sampled_rows, "materialized": materialized, "pool": record["pool"]}
+    # Resolve cross-shard alternative views in the trainer's declared source order.
+    # Individual shard checks above also cover sources fully represented by an earlier shard.
+    from course import composition
+    counts = {name: {"sha256": data["entries"][name]["sha256"]} for name in result}
+    composition(projection, args.runs, counts)
+    for name in result:
+        result[name]["sampled_rows"] = counts[name]["sampled_rows"]
     print(json.dumps({"bundle_id": data["bundle_id"], "sources": result,
                       "external_runtime_requirements_unavailable": {k: sorted(v) for k, v in missing.items()}},
                      indent=2, sort_keys=True))

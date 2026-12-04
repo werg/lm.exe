@@ -962,6 +962,8 @@ def load_weighted_sft_pool(
                         continue
                 filtered.append(r)
             loaded = filtered
+        if not loaded and src.get("required"):
+            raise ValueError(f"No eligible rows in required training source: {p}")
         mix = source_options(src) if any(key in src for key in ("balance_by", "dedup_group", "dedup_fields")) else {}
         if group := mix.get("dedup_group"):
             if weight != 1:
@@ -976,8 +978,6 @@ def load_weighted_sft_pool(
                 if identity not in selected:
                     unique.setdefault(identity, row)
             loaded = list(unique.values())
-        if not loaded and src.get("required"):
-            raise ValueError(f"No eligible rows in required training source: {p}")
         if max_rows is not None and len(loaded) > int(max_rows):
             loaded = _stratified_downsample_rows(loaded, int(max_rows), rng, mix.get("balance_by"))
         if group:

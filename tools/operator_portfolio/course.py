@@ -58,8 +58,8 @@ def composition(policy, runs, audited):
                         raise ValueError(f"{group}: selected multiple renderings of {identity}")
                     seen.add(identity)
             observed = Counter(key for key, _ in identities)
-            for key, count in observed.items():
-                audited[key]["sampled_rows"] = count
+            for key in options:
+                audited[key]["sampled_rows"] = observed[key]
             result[specialist][pool] = {
                 "seed": seeds[pool], "rows": len(selected), "source_rows": dict(observed),
                 "source_composition": histograms, "distinct_dedup_identities": {key: len(rows) for key, rows in groups.items()},
@@ -171,10 +171,17 @@ def audit(args, policy, policy_hash):
                             if prompt.length >= 65536:
                                 raise ValueError("initial model window is full")
                     else:
-                        if source["pool"] == "single_turn_sources" or (
+                        delta = (row.get("verifier") or {}).get("kind") == "neural_filesystem_delta"
+                        if delta or source["pool"] == "single_turn_sources" or (
                             source.get("privileged_trace") and (row.get("verifier") or {}).get("kind") == "neural_package_apply"
                         ):
-                            expected = row["verifier"]["expected_json"]
+                            if delta:
+                                answer = row["messages"][-1]
+                                if answer["role"] != "assistant":
+                                    raise ValueError("missing supervised filesystem delta")
+                                expected = answer["content"]
+                            else:
+                                expected = row["verifier"]["expected_json"]
                             if (
                                 not dispatch_unified_verifier(row, expected)["passed"]
                                 or dispatch_unified_verifier(row, "invalid-json:")[
