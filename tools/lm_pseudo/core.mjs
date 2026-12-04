@@ -602,7 +602,8 @@ export function instantiate(modules, entry, {imports = {}, globals = {}, special
     stats.modules.push(id);
     const env = new Env();
     for (const [key, value] of Object.entries({
-      Math, Number, String, Boolean, isFinite, Error, TypeError, Object, Array, JSON, Promise, Buffer, parseInt,
+      Math, Number, String, Boolean, isFinite, isNaN, Error, TypeError, Object, Array, JSON, Promise, Buffer,
+      parseInt, Date, Set, Symbol,
       undefined, NaN, Infinity, ...globals,
       module, exports: module.exports, require: request => requireModule(request, id), this: module.exports,
     })) env.values.set(key, value);
