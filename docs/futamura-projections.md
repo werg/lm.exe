@@ -105,3 +105,7 @@ python tools/futamura/sample_mp.py runs/futamura-supervision/eval.jsonl \
   runs/eval-v17-tier3c-final-canary-gate/canary_gate.json runs/futamura-mp-sample
 python tools/futamura/grade_mp.py runs/futamura-similix runs/futamura-mp-sample
 ```
+
+## Independent interpreter through the shared IR
+
+The cogen integration supplies a second upstream project's complete first-order Scheme interpreter and real programs for factor tests, powers and repeated-prefix pattern search. Both Similix-generated compilers processed all three programs. Each projection matched all 17 native inputs, and a second independent build reproduced the compilers and residuals byte for byte. The emitted Scheme residuals were then translated to shared `lm.pseudo/1`, restored, and executed in isolation. All 51 route/input comparisons matched. On six KMP queries, downstream Tier3C got 3/6 with the shared IR and 2/6 directly. The direct arm produced three parseable responses, and the IR arm produced six. [Projection chain and timings](../tools/futamura/cross_cogen/README.md) · [Shared IR lowering and neural comparison](../tools/futamura/cross_ir/README.md)

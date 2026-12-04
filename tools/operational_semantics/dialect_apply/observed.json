@@ -1,0 +1,46 @@
+{
+  "controls": {
+    "train/draft7": 7,
+    "train/2019-09": 7,
+    "dev/draft7": 24,
+    "dev/2019-09": 24
+  },
+  "public_pairs": 7,
+  "dev_pairs": 24,
+  "contrasting_pairs": {
+    "train": 4,
+    "dev": 10
+  },
+  "surfaces": {
+    "draft7": {
+      "sha256": "a4cd4854d814acdda2d9bddc9cbf53fc1d9399f4b99c9429b9fe409e140af7bc",
+      "text_bytes": 4735
+    },
+    "2019-09": {
+      "sha256": "1e1abd8bfa7707d729ee833e99b98a2189c65cb3058b6f66441d7519960cc448",
+      "text_bytes": 4965
+    }
+  },
+  "train_rows": 14,
+  "scope": "schema validity fragment and previously inspected development pool",
+  "scores": {
+    "frozen": {
+      "correct": 29,
+      "valid": 48,
+      "total": 48,
+      "prompt_tokens": 124350,
+      "generated_tokens": 144,
+      "both_right_on_different_outcomes": 2
+    },
+    "named-direct": {
+      "correct": 27,
+      "valid": 47,
+      "total": 48,
+      "prompt_tokens": 3846,
+      "generated_tokens": 150,
+      "both_right_on_different_outcomes": 0
+    }
+  },
+  "sampler": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+  "prompt_protocol": "7fc6391c5c773a28c5a4d5a723c009401790c67c21eaed600f9fe5e98ed4c1ec"
+}

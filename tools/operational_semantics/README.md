@@ -19,6 +19,8 @@ The repository implementation exposes `repo.read` in IR mode with a symbol index
 
 The qualified jq artifact and its alternate were both model-produced within the same parser scaffold. The JSON Pointer artifact was produced as a complete interpreter. Their original executable source was lowered to shared IR. The separately sampled direct operand edit produces the byte-identical qualified jq module. Native scores refer to losslessly representable inputs in the declared jq fragment and eight size-bounded local-pointer queries. Selection by public evidence, infrastructure errors, and instruction fidelity are recorded in the individual receipts. The development cases in this directory have been inspected and require a fresh panel for promotion.
 
+A dialect substitution experiment binds the same sampled JSON Schema interpreter to two real native drafts and removes their names from the resulting modules. On ten identical schema/input pairs with divergent native outcomes, the gated model followed both specialized modules on two pairs. The named-dialect direct control got both answers on zero. Training receives 14 verified public-only rows for this operation. [Two-dialect substitution](dialect_apply/README.md)
+
 ## Replay
 
 Run from the root with the training environment active and `PYTHONPATH=training`. Native jq/gojq, Bubblewrap, the pinned OSS checkouts and the earlier encoder outputs are dependencies. The paths in the commands use the default local run layout. Sampler commands reuse matching responses. Fresh sampling requires the configured gated checkpoint and Tinker credentials.
