@@ -22,3 +22,5 @@ PYTHONPATH=training .venv-tinker/bin/python tools/transform_curriculum/upstream_
 ```
 
 The optional model episode uses the passed Tinker checkpoint and supplied-parser rung. The model sees only the source adapter, contract, and permitted static repository views. The sample phase allows up to four turns with 8,192 generated tokens across the episode. It accepts a direct source response or a sole edit to `dst://main.go`. Only the normal public and final verifiers can certify the generated artifact.
+
+Both reference demonstrations passed 25 public and 110 private cases. The single gated bridge episode used all four allowed turns and generated 260 tokens. It requested the atlas and source views and never submitted complete target code. No generated port passed verification. [Execution receipt](observed.json).

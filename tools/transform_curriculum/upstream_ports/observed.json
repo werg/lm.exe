@@ -179,5 +179,43 @@
       "source": "outcome_verified_upstream_reference",
       "mode": "bridge"
     }
+  },
+  "gated_bridge_episode": {
+    "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+    "max_generated_tokens": 8192,
+    "mode": "preseeded upstream parser bridge",
+    "model_frames": [
+      {
+        "generated_tokens": 40,
+        "identity": "1dd2420c01bc62c180922e1d930a70800178eaf7d03b578f1823d83fb6d34a01",
+        "prompt_tokens": 1553,
+        "stop": "stop"
+      },
+      {
+        "generated_tokens": 89,
+        "identity": "2a95e61774b1bd1c93a9662d60ebb24162fa5e5922d1118d229bafe50d8216f4",
+        "prompt_tokens": 2010,
+        "stop": "stop"
+      },
+      {
+        "generated_tokens": 62,
+        "identity": "4a69e56ec6b6edcc18dec02ced747e23ad84adea5d41a26c9ab3c8fa7cd4f015",
+        "prompt_tokens": 3735,
+        "stop": "stop"
+      },
+      {
+        "generated_tokens": 69,
+        "identity": "b7ade2fe1e1bf8aa5c2fad78abbfdb948fa187394f3697c3e28aa1aa1b10bcd6",
+        "prompt_tokens": 5433,
+        "stop": "stop"
+      }
+    ],
+    "passed": false,
+    "reason": "missing complete Go source",
+    "static_tools": [
+      "repo.atlas",
+      "repo.read",
+      "repo.read"
+    ]
   }
 }
