@@ -24,3 +24,23 @@ PYTHONPATH=training .venv-tinker/bin/python tools/transform_curriculum/upstream_
 The optional model episode uses the passed Tinker checkpoint and supplied-parser rung. The model sees only the source adapter, contract, and permitted static repository views. The sample phase allows up to four turns with 8,192 generated tokens across the episode. It accepts a direct source response or a sole edit to `dst://main.go`. Only the normal public and final verifiers can certify the generated artifact.
 
 Both reference demonstrations passed 25 public and 110 private cases. The single gated bridge episode used all four allowed turns and generated 260 tokens. It requested the atlas and source views and never submitted complete target code. No generated port passed verification. [Execution receipt](observed.json).
+
+## Graduated reconstruction
+
+The current task builder supplies the starter checkout when the episode opens. All six rungs use the same Python source, Go build, 25 public cases and 110 private cases. File reads, edits, handovers, builds, execution and artifact restoration use the ordinary training environment. Only the files selected for the rung are editable.
+
+| Learner supplies | Editable files | Supplied files |
+| --- | ---: | ---: |
+| Binary64 canonicalization expression | 1 | 16 |
+| CLI adapter | 1 | 15 |
+| Adapter and typed-value tagger | 2 | 14 |
+| Adapter, tagger and parser | 3 | 13 |
+| Adapter, tagger, lexer and parser | 4 | 12 |
+| Entire target workspace, including notices | 16 | 0 |
+
+All six upstream reference replays produced the same independently restored executable repository and passed all 135 cases. These are six scaffolds for one port. In the first one-shot comparison the gated model filled the binary64 expression and passed 135/135. The base model failed to compile its expression. Neither produced a compiling adapter in one shot. One retry with public compiler feedback let the gated adapter compile, then it rejected a valid table document. The other sampled repairs failed to compile. Generation tokens, compiler errors and the first public mismatch are preserved with the results. [Native and model receipts](ladder-observed.json)
+
+```sh
+PYTHONPATH=training .venv-tinker/bin/python tools/transform_curriculum/upstream_ports/curriculum.py
+PYTHONPATH=training .venv-tinker/bin/python tools/transform_curriculum/upstream_ports/sample_ladder.py
+```

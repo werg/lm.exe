@@ -29,9 +29,24 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         root = original.parent / "workspace"
         root.mkdir()
         original.rename(root / "src")
-        (root / "dst").mkdir()
+        destination = root / "dst"
+        destination.mkdir()
+        starter = self.verifier.get("target_starter_files", {})
+        if not isinstance(starter, dict) or any(
+            not isinstance(name, str) or not isinstance(content, str) for name, content in starter.items()
+        ):
+            raise ValueError("target_starter_files must contain named UTF-8 text files")
+        self._write_file_dict(destination, starter)
         self.workspace_dir = root
-        self.allowed_edit_paths = ("dst/**",)
+        paths = self.verifier.get("target_edit_files")
+        if paths is None:
+            self.allowed_edit_paths = ("dst/**",)
+        else:
+            if not isinstance(paths, list) or not paths or any(
+                not isinstance(p, str) or not p or any(c in p for c in "*?[") for p in paths
+            ):
+                raise ValueError("target_edit_files must contain literal relative file names")
+            self.allowed_edit_paths = tuple("dst/" + _safe_resolve_path(destination, p)[1] for p in paths)
         self.forbid_test_edits = False
         return root
 
@@ -88,6 +103,11 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                        "Append field names or list indices to node to descend. View text returns lossless instruction text. "
                        "Replace a subtree with repo.edit edits [{file,ir_replace:{node,nodeSha256,text}}] "
                        "using its last read digest.\n" + module_reference())
+        if self.verifier.get("target_starter_files"):
+            tree, _ = build_compact_repo_tree(root / "dst", max_files=80, max_chars=3600)
+            prompt += "\nSupplied target files, relative to dst://\n" + tree
+        if self.verifier.get("target_edit_files"):
+            prompt += "\nImplement these target files: " + json.dumps(self.verifier["target_edit_files"])
         self.messages = [{"role": "user", "content": prompt}]
         self._initial_messages = copy.deepcopy(self.messages)
         return self.messages

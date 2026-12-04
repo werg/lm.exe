@@ -1,0 +1,170 @@
+{
+  "reference": {
+    "failures": {},
+    "native_pins": {
+      "go-toml": {
+        "license": "MIT",
+        "license_path": "COPYING",
+        "license_sha256": "d21cb1c60785d6d3a84a7059323ccafc45c645b1bbda281c76a62d66ad2d7dc3",
+        "repo": "BurntSushi/toml",
+        "revision": "1e2c053f442c0ac99df1f5b56bae3feab98caa4f"
+      },
+      "toml-test": {
+        "license": "MIT",
+        "license_path": "LICENSE",
+        "license_sha256": "01ef58ee6449fa01a284c10808e27800d66bfea271bc29281125ff8e5642b86f",
+        "repo": "toml-lang/toml-test",
+        "revision": "96fd088448ec0f4d9f061c730ed7854399c46faf"
+      },
+      "tomli": {
+        "license": "MIT",
+        "license_path": "LICENSE",
+        "license_sha256": "b80816b0d530b8accb4c2211783790984a6e3b61922c2b5ee92f3372ab2742fe",
+        "repo": "hukkin/tomli",
+        "revision": "73c3d102eb81fe0d2b87f905df4f740f8878d8da"
+      }
+    },
+    "qualified": {
+      "cli": {
+        "artifact_id": "sha256:7cb1fc7126b6d69a8c375acf557244f5e0688436a16ed3d579ffbc4e2a3460a8",
+        "cases": 135,
+        "editable_files": 1,
+        "gold_changed_bytes": 1475,
+        "target_files_supplied": 15
+      },
+      "float-expression": {
+        "artifact_id": "sha256:7cb1fc7126b6d69a8c375acf557244f5e0688436a16ed3d579ffbc4e2a3460a8",
+        "cases": 135,
+        "editable_files": 1,
+        "gold_changed_bytes": 62,
+        "target_files_supplied": 16
+      },
+      "lexer-and-parser": {
+        "artifact_id": "sha256:7cb1fc7126b6d69a8c375acf557244f5e0688436a16ed3d579ffbc4e2a3460a8",
+        "cases": 135,
+        "editable_files": 4,
+        "gold_changed_bytes": 56592,
+        "target_files_supplied": 12
+      },
+      "parser": {
+        "artifact_id": "sha256:7cb1fc7126b6d69a8c375acf557244f5e0688436a16ed3d579ffbc4e2a3460a8",
+        "cases": 135,
+        "editable_files": 3,
+        "gold_changed_bytes": 25661,
+        "target_files_supplied": 13
+      },
+      "typed-output": {
+        "artifact_id": "sha256:7cb1fc7126b6d69a8c375acf557244f5e0688436a16ed3d579ffbc4e2a3460a8",
+        "cases": 135,
+        "editable_files": 2,
+        "gold_changed_bytes": 3408,
+        "target_files_supplied": 14
+      },
+      "whole": {
+        "artifact_id": "sha256:7cb1fc7126b6d69a8c375acf557244f5e0688436a16ed3d579ffbc4e2a3460a8",
+        "cases": 135,
+        "editable_files": 16,
+        "gold_changed_bytes": 120506,
+        "target_files_supplied": 0
+      }
+    }
+  },
+  "model": {
+    "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+    "scope": "two differently scaffolded tasks in one public upstream port",
+    "scores": {
+      "base": {
+        "cli": {
+          "generated_tokens": 687,
+          "passed": false,
+          "prompt_tokens": 2050,
+          "public_diff": null,
+          "public_feedback_retry": {
+            "generated_tokens": 1206,
+            "passed": false,
+            "prompt_tokens": 2893,
+            "public_diff": null,
+            "public_passed": false,
+            "reason": "build_failed:# _/target\n./main.go:8:5: \"strconv\" imported and not used\n./main.go:10:5: \"time\" imported and not used\n"
+          },
+          "public_passed": false,
+          "reason": "build_failed:# _/target\n./main.go:5:5: \"fmt\" imported and not used\n./main.go:7:5: \"strconv\" imported and not used\n./main.go:8:5: \"strings\" imported and not used\n./main.go:9:5: \"time\" imported and not used\n./main.go:25:15: assignment mismatch: 1 variable but toml.Decode returns 2 values\n"
+        },
+        "float-expression": {
+          "generated_tokens": 20,
+          "passed": false,
+          "prompt_tokens": 706,
+          "public_diff": null,
+          "public_feedback_retry": {
+            "generated_tokens": 16,
+            "passed": false,
+            "prompt_tokens": 795,
+            "public_diff": null,
+            "public_passed": false,
+            "reason": "build_failed:# _/target\n./main.go:7:2: \"fmt\" imported and not used\n./main.go:41:1: `%016x` (untyped string constant \"%016x\") is not used\n"
+          },
+          "public_passed": false,
+          "reason": "build_failed:# _/target\n./main.go:7:2: \"fmt\" imported and not used\n"
+        }
+      },
+      "gated": {
+        "cli": {
+          "generated_tokens": 595,
+          "passed": false,
+          "prompt_tokens": 2050,
+          "public_diff": null,
+          "public_feedback_retry": {
+            "generated_tokens": 577,
+            "passed": false,
+            "prompt_tokens": 2779,
+            "public_diff": {
+              "exit": {
+                "actual": 2,
+                "expected": 0
+              },
+              "stdout": {
+                "actual": "b''",
+                "actual_bytes": 0,
+                "expected": "b'{\"arr\": [{\"subtab\": {\"val\": {\"type\": \"integer\", \"value\": \"1\"'",
+                "expected_bytes": 122,
+                "first_differing_byte": 0
+              }
+            },
+            "public_passed": false,
+            "reason": "semantic_mismatch"
+          },
+          "public_passed": false,
+          "reason": "build_failed:# _/target\n./main.go:8:2: \"regexp\" imported and not used\n./main.go:10:2: \"strings\" imported and not used\n./main.go:11:2: \"time\" imported and not used\n./main.go:57:12: assignment mismatch: 1 variable but toml.Decode returns 2 values\n"
+        },
+        "float-expression": {
+          "artifact": {
+            "artifact_id": "sha256:7cb1fc7126b6d69a8c375acf557244f5e0688436a16ed3d579ffbc4e2a3460a8",
+            "build_cmd": [
+              "/tool/go/bin/go",
+              "build",
+              "-o",
+              "/out/program",
+              "."
+            ],
+            "entry": "main.go",
+            "kind": "runnable_repo",
+            "language": "go",
+            "run_interface": {
+              "exports": [
+                "program"
+              ],
+              "kind": "cli"
+            },
+            "tree_sha256": "4a7d2b7b049be085fc0fb96263bb96921fb8c60ccf8e11a0999ac9942068150e"
+          },
+          "generated_tokens": 21,
+          "passed": true,
+          "prompt_tokens": 706,
+          "public_passed": true,
+          "reason": "ok",
+          "verified_cases": 135
+        }
+      }
+    }
+  }
+}
