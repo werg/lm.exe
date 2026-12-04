@@ -21,7 +21,7 @@ with strict output checks. Csound's command-line options select offline
 rendering and leave the score intact. The small C driver for Faust supplies
 an impulse to the upstream test and checks the expected seven-sample delay.
 These public fixtures establish runtime support and will stay outside scored
-sealed panels. No scored cases have been frozen.
+sealed panels. No model-scored panel has been frozen.
 
 The Stage 5 audit found 5 selectable languages, 5 acquired with pinned source
 and notices, 5 with native behavior, and 5 prospective families with no
@@ -62,3 +62,29 @@ PYTHONPATH=training .venv-tinker/bin/python tools/operator_portfolio/hyperpolygl
 The held-cases check reads only provenance and verifies the private manifest in
 place. The published [audit](audited.json) reports counts, training-source
 digests and attribution exclusions without distributing held case payloads.
+
+## Native Apply packets
+
+The first five packets use the public witnesses as support and a different
+upstream guest as the query. Four queries come from repositories independent
+of their support fixtures. The Faust query uses a different, authored test
+from the same compiler repository. Native qualification replays each query
+and each alternate twice. The strict semantic grader accepts the original
+observation and rejects the alternate for all five. No models were called.
+
+The single development query checks gnuplot's actual ordered table output.
+The two promotion packet candidates cover SPIN's observed final state across
+fixed seeds and a real Csound score's native PCM rendering. The two sealed
+packet candidates cover Faust's impulse response after a slider change and
+Pure Data's initialized wavetable samples. The SPIN observation describes the
+specified simulations. It does not claim exhaustive reachability. Csound and
+gnuplot also record digests of the actual output files in private evidence.
+
+The [packet receipt](apply-observed.json) keeps these stages separate. It
+binds private request and oracle files without publishing them. The generic
+`apply_packets.py` reproduces the packets when supplied the custodied
+`--spec` and an unused `--out` beneath `runs/hyperpolyglot`. The requests
+contain support observations and query inputs. Native answers and
+outcome-changing alternate results go to a different file. Promotion and
+sealed packets are custodied candidates outside training and development
+selection. They do not constitute a frozen 50-language scored panel.

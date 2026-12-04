@@ -1,0 +1,59 @@
+{
+  "base_stage5_admissions": 0,
+  "different_program_same_repo_query_cases": 1,
+  "model_calls": 0,
+  "model_renderer": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "qualification": {
+    "apply-development": {
+      "case_count": 1,
+      "discriminating_controls": 1,
+      "fresh_worlds_per_case_or_control": 2,
+      "gold_sha256": "20f8612bde52bdce5ed9900f9099cfc7724bf37db21310efff46ad33edfa0733",
+      "partitions": {
+        "dev": 1
+      },
+      "public_runtime_witness_sha256": "bc84191ec3d958a1224338bb3758e8733f1c8ada5c179083e9e3676b1e5dbb8d",
+      "query_declarations_sha256": "e9e577f1b53614e5c948041d41c7ea9a73ff0848a609bd9e9161adac8ff13be1",
+      "renderer_by_partition": {
+        "dev": {
+          "max_generation_prompt_tokens": 947,
+          "rows": 1
+        }
+      },
+      "requests_sha256": "228e384beee78dff3797d8614e8d284871932bf0d52f1a6f544f9dd6a305a8cd",
+      "verified_families": [
+        "gnuplot"
+      ]
+    },
+    "apply-packets": {
+      "case_count": 4,
+      "discriminating_controls": 4,
+      "fresh_worlds_per_case_or_control": 2,
+      "gold_sha256": "0b6bb368ae9dbaac627ee15bdd4dd99e53510df08994154a3adbe8a0306d653c",
+      "partitions": {
+        "promotion": 2,
+        "sealed": 2
+      },
+      "public_runtime_witness_sha256": "bc84191ec3d958a1224338bb3758e8733f1c8ada5c179083e9e3676b1e5dbb8d",
+      "query_declarations_sha256": "ec8e5c4ea02723bdfb08c21d92b4a419595aa0b8215aacd47e4e5aeed7b05995",
+      "renderer_by_partition": {
+        "promotion": {
+          "max_generation_prompt_tokens": 1603,
+          "rows": 2
+        },
+        "sealed": {
+          "max_generation_prompt_tokens": 10852,
+          "rows": 2
+        }
+      },
+      "requests_sha256": "c5d1e20e3cd93a5294670ca23a60692839a138e3c9ebf529ed2c2832db379b4f",
+      "verified_families": [
+        "faust-dsp",
+        "max-pd",
+        "music-n",
+        "promela"
+      ]
+    }
+  },
+  "repo_disjoint_query_cases": 4
+}
