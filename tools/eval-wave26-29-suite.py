@@ -40,7 +40,6 @@ from dataclasses import dataclass
 import hashlib
 import json
 import platform
-import shutil
 from pathlib import Path
 import sys
 import tempfile
@@ -750,7 +749,7 @@ def evaluate_interactive_row(
                         prompt_mi = renderer.build_generation_prompt(hydrated, effort=effort)
                         prompt_len = int(prompt_mi.length)
                         avail = max_ctx - prompt_len - 16
-                        if avail < max_tokens and env_kind == "large_repo_loop" and env.compact_for_budget():
+                        if avail < min(768, max_tokens) and env_kind == "large_repo_loop" and env.compact_for_budget():
                             continue
                         prompt_tokens += prompt_len
                         if avail < 256:
@@ -780,6 +779,8 @@ def evaluate_interactive_row(
                         step_metrics.get("score", step_tool_res.get("score", getattr(step_res, "reward", 0.0)))
                     )
                     last_metrics = step_metrics or step_tool_res
+                    if env_kind == "large_repo_loop":
+                        last_metrics.update(env.navigation_metrics())
                     turns_trace.append(
                         {
                             "turn": int(step_res.turn),
@@ -1558,10 +1559,8 @@ def evaluate_wave26_29_suite(
     run_protocol["runner_sha256"] = _runner_digest()
     run_protocol["platform"] = [platform.system(), platform.release(), platform.machine()]
     if "wave41" in selected_suites:
-        run_protocol["toolchain_sha256s"] = {}
-        for tool in ("bwrap", "python3", "pytest", "node", "go", "ruby", "php", "rustc", "cc", "c++"):
-            exe = shutil.which(tool)
-            run_protocol["toolchain_sha256s"][tool] = hashlib.sha256(Path(exe).read_bytes()).hexdigest() if exe else None
+        from tinker_multimodal.large_repo_env import repository_toolchain_digests
+        run_protocol["toolchain_sha256s"] = repository_toolchain_digests()
     archive_paths = {(row.get("verifier") or {}).get("repo_archive_path") for _, row in tasks}
     run_protocol["archive_sha256s"] = {
         path: hashlib.sha256((_REPO_ROOT / path).read_bytes()).hexdigest()

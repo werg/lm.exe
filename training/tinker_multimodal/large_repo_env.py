@@ -462,6 +462,12 @@ def _sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def repository_toolchain_digests():
+    tools = ("bwrap", "python3", "pytest", "node", "go", "ruby", "php", "rustc", "cc", "c++")
+    paths = {tool: shutil.which(tool) for tool in tools}
+    return {tool: _sha256_file(Path(path)) if path else None for tool, path in paths.items()}
+
+
 def _parse_test_score(exit_code: int, stdout: str, stderr: str) -> tuple[bool, float, dict[str, Any]]:
     """Infer `(passed, score, details)` from test runner exit code + stdout/stderr."""
     passed = exit_code == 0
@@ -1025,6 +1031,7 @@ class LargeRepoExecLoopEnv:
         self._saved_state = ""
         self._compacted_turn = -1
         self._context_resets = 0
+        self.handover_events = []
         self._last_test = None
         self._read_calls = 0
         self._read_bytes = 0
@@ -1927,10 +1934,46 @@ class LargeRepoExecLoopEnv:
         if not isinstance(state, str) or not state.strip() or len(state) > 4000:
             return {"ok": False, "error": "provide a work note of 1–4000 characters"}
         self._saved_state = state
+        self._start_window("requested")
+        return {"ok": True, **self._workspace_state()}
+
+    def _start_window(self, reason):
+        # The closed segment ends at the last sampled action. A carried
+        # observation in the next window is context, never a new assistant label.
+        prior = self.messages
+        if prior[-1]["role"] != "assistant":
+            prior = prior[:-1]
+        self.handover_events.append({
+            "segment_index": self._context_resets, "sample_index": self.turn - 1,
+            "handover_count": self._context_resets + 1, "reason": reason,
+            "pre_handover_messages": prior,
+        })
         self._compacted_turn = self.turn
         self._context_resets += 1
-        self.messages = [*copy.deepcopy(self._initial_messages), self.messages[-1]]
-        return {"ok": True, **self._workspace_state()}
+        self.messages = copy.deepcopy(self._initial_messages)
+
+        # Replace only the generated directory listing. Keep the original task,
+        # public failures, edit restrictions and tool contract verbatim.
+        def shorten(text):
+            return re.sub(
+                r"(?m)^(Repository files \(\d+ files, \d+ lines, \d+ bytes\):)\n"
+                r"(?:(?:\[root\]|[^\n]+/|  [^\n]+ \(\d+L, \d+B\)|\.\.\. \(\d+ more files omitted;[^\n]*)(?=\n|\Z)\n?)+",
+                r"\1 Use repo.list to reopen the directory listing.\n", text,
+            )
+        for msg in self.messages:
+            if msg["role"] != "user":
+                continue
+            if isinstance(msg["content"], str):
+                msg["content"] = shorten(msg["content"])
+            else:
+                for part in msg["content"]:
+                    if part.get("type") == "text":
+                        part["text"] = shorten(part["text"])
+
+    def navigation_metrics(self):
+        return {"context_resets": self._context_resets, "read_calls": self._read_calls,
+                "read_observation_bytes": self._read_bytes, "read_files": sorted(self._read_files),
+                "edited_files": sorted(self._edited_files)}
 
     def _workspace_digest(self):
         return repo_snapshot.snapshot(self._require_ws())
@@ -1957,6 +2000,7 @@ class LargeRepoExecLoopEnv:
         data = {"identity": self._checkpoint_identity(),
                 "tree": repo_snapshot.snapshot(self._require_ws(), store),
                 "state": {key: getattr(self, key) for key in self._CHECKPOINT_FIELDS},
+                "handover_events": self.handover_events,
                 "read": sorted(self._read_files), "edited": sorted(self._edited_files),
                 "messages": self.messages, "history": [asdict(step) for step in self.history]}
         return repo_snapshot.store_json(store, data)
@@ -1979,6 +2023,7 @@ class LargeRepoExecLoopEnv:
             setattr(self, field, data["state"][field])
         self._read_files = set(data["read"])
         self._edited_files = set(data["edited"])
+        self.handover_events = data["handover_events"]
         self.messages = data["messages"]
         self.history = [LargeRepoStepResult(**step) for step in data["history"]]
         return self.messages
@@ -1996,14 +2041,20 @@ class LargeRepoExecLoopEnv:
 
     def compact_for_budget(self):
         """Keep the original objective, durable work note and most recent tool exchange."""
-        if self.turn == self._compacted_turn or len(self.messages) <= len(self._initial_messages) + 2:
+        if self.turn == self._compacted_turn or len(self.messages) < len(self._initial_messages) + 2:
             return False
-        self._compacted_turn = self.turn
-        self._context_resets += 1
         state = self._workspace_state()
+        observations = [step for step in self.history if step.is_tool_call and step.tool_name != "context.handover"]
+        state["recent_observations"] = [
+            {"turn": step.turn, "tool": step.tool_name,
+             "result": _clip_text(step.observation_message["content"], limit)}
+            for step, limit in zip(reversed(observations[-2:]), (4000, 1400))
+            if step.observation_message
+        ]
+        self._start_window("budget")
         state["remaining_turns"] = self.max_turns - self.turn
         checkpoint = {"role": "user", "content": "Workspace checkpoint: " + json.dumps(state, ensure_ascii=False)}
-        self.messages = [*copy.deepcopy(self._initial_messages), checkpoint, *self.messages[-2:]]
+        self.messages.append(checkpoint)
         return True
 
     def _tool_artifact_inspect(self, args: dict[str, Any]) -> dict[str, Any]:
@@ -2148,6 +2199,8 @@ class LargeRepoExecLoopEnv:
             self.turn_scores.append(turn_score)
 
             obs = {"role": self.obs_role, "name": name, "content": json.dumps(payload, ensure_ascii=False)}
+            if name == "context.handover" and payload["ok"]:
+                obs["role"] = "user"
             self.messages.append(obs)
             self.done = self.turn >= self.max_turns
 

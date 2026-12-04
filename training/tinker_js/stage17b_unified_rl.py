@@ -883,6 +883,16 @@ def _expand_handover_pool(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
     expanded: list[dict[str, Any]] = []
     for row in rows:
+        events = row.get("handover_events") or []
+        if row.get("env_kind") == "large_repo_loop" and events:
+            # Raw winning trajectories may also enter the pool directly, without
+            # going through the standalone specialist distillation exporter.
+            base = {k: v for k, v in row.items() if k != "handover_events"}
+            for idx, event in enumerate(events):
+                expanded.append({**base, "id": f"{row.get('id', 'repo')}::ho_seg{idx}",
+                                 "messages": event["pre_handover_messages"]})
+            expanded.append(base)
+            continue
         msgs = row.get("messages")
         meta = row.get("metadata") if isinstance(row.get("metadata"), dict) else {}
         has_ho = bool(isinstance(meta.get("handoverSegments"), dict)) or (
@@ -2172,7 +2182,7 @@ def run_stage17b_unified_rl(
                                 hmsgs = hydrate_multimodal_messages(env.messages, repo_root=_REPO_ROOT, training=False)
                                 pmi = renderer.build_generation_prompt(hmsgs, effort=cfg.effort)
                                 avail = cfg.max_ctx - int(pmi.length) - 16
-                                if avail < cfg.max_tokens and env_kind == "large_repo_loop" and env.compact_for_budget():
+                                if avail < min(768, cfg.max_tokens) and env_kind == "large_repo_loop" and env.compact_for_budget():
                                     continue
                                 if avail < 512:
                                     any_trunc = True
@@ -2273,6 +2283,8 @@ def run_stage17b_unified_rl(
                         "loop_detected": any_loop,
                         "messages": persisted_msgs,
                     }
+                    if cfg.record_trajectories and env_kind == "large_repo_loop" and env.handover_events:
+                        traj["handover_events"] = env.handover_events
                     turn_deltas = compute_env_turn_deltas(
                         turn_scores,
                         turn_truncs,

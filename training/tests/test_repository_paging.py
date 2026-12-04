@@ -107,6 +107,11 @@ class RepositoryPaging(unittest.TestCase):
             tail = call("artifact.slice", {**req, "cursor": page["nextCursor"]})["slice"]
             self.assertTrue(env.compact_for_budget())
             self.assertFalse(env.compact_for_budget())
+            self.assertEqual([e["reason"] for e in env.handover_events], ["requested", "budget"])
+            for event in env.handover_events:
+                self.assertEqual(event["pre_handover_messages"][-1]["role"], "assistant")
+            self.assertIn("context.handover", env.handover_events[0]["pre_handover_messages"][-1]["content"])
+            self.assertFalse(any(m["role"] == "assistant" for m in env.messages))
             self.assertIn("lib.py", json.dumps(env.messages))
             self.assertEqual(base64.b64decode(page["data"])+base64.b64decode(tail["data"]), files["blob.bin"])
 
@@ -134,6 +139,12 @@ class RepositoryPaging(unittest.TestCase):
                 resumed.restore_checkpoint(handle)
                 self.assertEqual(resumed.turn, 2)
                 self.assertEqual(len(resumed.history), 2)
+                from tinker_js.stage17b_unified_rl import _expand_handover_pool
+                segments = _expand_handover_pool([{"id": "repair", "env_kind": "large_repo_loop",
+                    "handover_events": resumed.handover_events, "messages": resumed.messages}])
+                self.assertEqual(len(segments), 2)
+                self.assertIn("repo.edit", json.dumps(segments[0]["messages"]))
+                self.assertEqual(segments[-1]["messages"], resumed.messages)
                 self.assertEqual((resumed.workspace_dir / "alias").read_text(), "changed")
                 self.assertEqual((resumed.workspace_dir / "image.bin").read_bytes(), bytes(range(255)))
                 self.assertIn("check new source", json.dumps(resumed.messages))
