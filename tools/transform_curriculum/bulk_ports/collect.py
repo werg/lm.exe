@@ -393,6 +393,26 @@ def same(left, right):
     return observation(dump(left).encode()) == observation(dump(right).encode())
 
 
+def native_batch(run, family, batch):
+    try:
+        payload = dump([row["input"] for row in batch]).encode()
+        first, second = run(payload), run(payload)
+        outcomes = []
+        for row, left, right in zip(batch, first, second, strict=True):
+            value = normalize(family, left)
+            outcomes.append({
+                "id": row["id"], "observed": value, "runtime_error": left.get("error"),
+                "deterministic": same(value, normalize(family, right)), "upstream_match": same(value, row["expected"]),
+            })
+        return outcomes
+    except (ValueError, KeyError, TypeError, ArithmeticError, subprocess.SubprocessError) as error:
+        if len(batch) == 1:
+            return [{"id": batch[0]["id"], "observed": None, "runtime_error": str(error)[-500:],
+                     "deterministic": False, "upstream_match": False}]
+        middle = len(batch) // 2
+        return native_batch(run, family, batch[:middle]) + native_batch(run, family, batch[middle:])
+
+
 def native(args, family, engine, panel, identity):
     dest = args.out / family / engine
     dest.mkdir(parents=True, exist_ok=True)
@@ -404,17 +424,23 @@ def native(args, family, engine, panel, identity):
     with tempfile.TemporaryDirectory() as tmp:
         files, command, mounts, binary = prepare(args, Path(tmp), family, engine)
         outcomes = []
+        checkpoint = dest / "batches" / identity
+        checkpoint.mkdir(parents=True, exist_ok=True)
+
+        def invoke_native(payload):
+            return sandbox(command, Path(tmp), payload, mounts=mounts)
+
         for offset in range(0, len(panel), 64):
             batch = panel[offset:offset + 64]
-            payload = dump([row["input"] for row in batch]).encode()
-            first = sandbox(command, Path(tmp), payload, mounts=mounts)
-            second = sandbox(command, Path(tmp), payload, mounts=mounts)
-            for row, left, right in zip(batch, first, second, strict=True):
-                value = normalize(family, left)
-                outcomes.append({
-                    "id": row["id"], "observed": value, "runtime_error": left.get("error"),
-                    "deterministic": same(value, normalize(family, right)), "upstream_match": same(value, row["expected"]),
-                })
+            saved = checkpoint / f"{offset}.json"
+            if saved.is_file():
+                batch_outcomes = json.loads(saved.read_text())
+                if [row["id"] for row in batch_outcomes] != [row["id"] for row in batch]:
+                    raise ValueError(f"{engine}: checkpoint inputs differ at offset {offset}")
+            else:
+                batch_outcomes = native_batch(invoke_native, family, batch)
+                save(saved, batch_outcomes)
+            outcomes.extend(batch_outcomes)
     if family != "toml":
         save(dest / "source-files.json", files)
     evidence = {"identity": identity, "repository": PINS[engine]["repository"], "revision": PINS[engine]["revision"],
