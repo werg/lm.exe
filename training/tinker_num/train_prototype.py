@@ -141,6 +141,52 @@ def _task_track_name(task: Any) -> str:
     return "unknown"
 
 
+def load_onpolicy_linear_refine_tasks(
+    base_train_tasks: list[Any],
+    *,
+    jsonl_path: Path | None = None,
+    eval_task_ids: set[str] | None = None,
+) -> list[Any]:
+    """Build on-policy Step-2 `(A, b, x^(1), r^(1)) -> Δx` refinement tasks from harvested Step-1 predictions.
+
+    Strictly matches against `base_train_tasks` ONLY (never touches eval tasks) and builds
+    each refinement task via the shared `build_linear_system_refine_task` template so train
+    and inference prompts/tensor sheets match 100%.
+    """
+    from tinker_num.track_a_linalg_qp import build_linear_system_refine_task
+
+    repo_root = Path(__file__).resolve().parents[2]
+    p = jsonl_path if jsonl_path is not None else (repo_root / "runs/curriculum-v17/onpolicy_track_a_step2_refine.jsonl")
+    if not p.is_file():
+        return []
+    by_id = {
+        str(t.task_id): t
+        for t in base_train_tasks
+        if isinstance(t, TrackATask) and t.kind == "linear_system" and t.x_init is None
+    }
+    forbidden = eval_task_ids or set()
+    out: list[Any] = []
+    for line in p.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        try:
+            rec = json.loads(line)
+        except Exception:
+            continue
+        bid = str(rec.get("base_task_id") or "")
+        if not bid or bid in forbidden or bid not in by_id:
+            continue
+        x_step1 = rec.get("x_step1")
+        if not isinstance(x_step1, list) or not x_step1:
+            continue
+        base_t = by_id[bid]
+        x_arr = np.asarray(x_step1, dtype=np.float32)
+        if x_arr.shape[0] < base_t.dim or not np.all(np.isfinite(x_arr[: base_t.dim])):
+            continue
+        out.append(build_linear_system_refine_task(base_t, x_arr[: base_t.dim], suffix="onpolicy-step2"))
+    return out
+
+
 def _build_datasets(
     tracks: set[str],
     *,
@@ -148,6 +194,7 @@ def _build_datasets(
     num_eval: int = DEFAULT_NUM_EVAL,
     allow_fallback_images: bool = False,
     scaled: bool = False,
+    include_onpolicy_refine: bool = True,
 ) -> tuple[list[Any], list[Any]]:
     if scaled and num_train <= DEFAULT_NUM_TRAIN:
         num_train = SCALED_NUM_TRAIN
@@ -159,10 +206,20 @@ def _build_datasets(
         train_tasks.extend(generate_track_0_tasks(num_per_subtrack=per_sub_train, seed=100, split="train"))
         eval_tasks.extend(generate_track_0_tasks(num_per_subtrack=per_sub_eval, seed=100, split="eval"))
     if "a" in tracks:
-        train_tasks.extend(generate_track_a_tasks(num_tasks=num_train, seed=101, split="train"))
-        train_tasks.extend(generate_track_a_scaled_and_refine_tasks(num_multislot=max(2, num_train // 4), num_refine=max(2, num_train // 4), seed=109, split="train"))
-        eval_tasks.extend(generate_track_a_tasks(num_tasks=num_eval, seed=101, split="eval"))
-        eval_tasks.extend(generate_track_a_scaled_and_refine_tasks(num_multislot=max(1, num_eval // 4), num_refine=max(1, num_eval // 4), seed=109, split="eval"))
+        a_train_base = generate_track_a_tasks(num_tasks=num_train, seed=101, split="train")
+        a_train_extra = generate_track_a_scaled_and_refine_tasks(num_multislot=max(2, num_train // 4), num_refine=max(2, num_train // 4), seed=109, split="train")
+        a_eval = generate_track_a_tasks(num_tasks=num_eval, seed=101, split="eval")
+        a_eval.extend(generate_track_a_scaled_and_refine_tasks(num_multislot=max(1, num_eval // 4), num_refine=max(1, num_eval // 4), seed=109, split="eval"))
+        train_tasks.extend(a_train_base)
+        train_tasks.extend(a_train_extra)
+        if include_onpolicy_refine:
+            train_tasks.extend(
+                load_onpolicy_linear_refine_tasks(
+                    a_train_base + a_train_extra,
+                    eval_task_ids={str(t.task_id) for t in a_eval},
+                )
+            )
+        eval_tasks.extend(a_eval)
     if "b" in tracks:
         train_tasks.extend(generate_track_b_tasks(num_tasks=num_train, seed=202, split="train"))
         eval_tasks.extend(generate_track_b_tasks(num_tasks=num_eval, seed=202, split="eval"))

@@ -198,6 +198,37 @@ class TestTrackAIterativeReadout(unittest.TestCase):
             self.assertEqual(a.prompt, b.prompt)
             np.testing.assert_allclose(a.x_star, b.x_star)
 
+    def test_onpolicy_step2_refine_loader_strict_train_only(self) -> None:
+        import json
+        import tempfile
+        from tinker_num.train_prototype import load_onpolicy_linear_refine_tasks
+
+        t_train = _make_spd_task(dim=6, seed=17)
+        t_eval = _make_spd_task(dim=6, seed=19)
+        t_eval = TrackATask(**{**t_eval.__dict__, "task_id": "test-eval-spd-6"})
+        x1 = (0.6 * t_train.x_star + 0.1).astype(np.float32)
+        with tempfile.TemporaryDirectory() as td:
+            jp = Path(td) / "onpolicy.jsonl"
+            jp.write_text(
+                "\n".join(
+                    [
+                        json.dumps({"base_task_id": t_train.task_id, "x_step1": x1.tolist()}),
+                        json.dumps({"base_task_id": t_eval.task_id, "x_step1": x1.tolist()}),
+                    ]
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            loaded = load_onpolicy_linear_refine_tasks(
+                [t_train, t_eval],
+                jsonl_path=jp,
+                eval_task_ids={t_eval.task_id},
+            )
+            self.assertEqual(len(loaded), 1)
+            self.assertIn("onpolicy-step2", loaded[0].task_id)
+            np.testing.assert_allclose(loaded[0].x_init, x1, atol=1e-5)
+            np.testing.assert_allclose(loaded[0].x_init + loaded[0].x_star, t_train.x_star, atol=1e-5)
+
 
 if __name__ == "__main__":
     unittest.main()
