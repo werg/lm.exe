@@ -3,6 +3,7 @@ import base64
 import json
 from pathlib import Path
 import subprocess
+import shutil
 import tempfile
 import unittest
 
@@ -127,6 +128,21 @@ class RepositoryPaging(unittest.TestCase):
             self.assertEqual(page["retryFrom"], 2)
             result = env.step(format_tool_call("repo.read", {"requests": requests[2:]})).tool_result
             self.assertIn("total", result["results"][0]["content"])
+
+    @unittest.skipUnless(shutil.which("ninja") and shutil.which("bwrap"), "native Ninja inspection")
+    def test_build_graph_reads_manifest_without_running_rules(self):
+        manifest = "rule generate\n  command = touch unexpected\nbuild derived: generate source.txt\n"
+        row = {"verifier": {"workspace_files": {"build.ninja": manifest, "source.txt": "input"}}}
+        with LargeRepoExecLoopEnv(row) as env:
+            def read(**args):
+                return env.step(format_tool_call("repo.build_graph", args)).tool_result
+            self.assertIn("derived", read(mode="query", target="source.txt")["content"])
+            page = read(mode="query", target="derived", maxBytes=8)
+            self.assertIn("nextCursor", page)
+            self.assertIn("source.txt", read(mode="query", target="derived", cursor=page["nextCursor"])["content"])
+            (env.workspace_dir / "build.ninja").write_text(manifest + "# edited\n")
+            self.assertFalse(read(mode="query", target="derived", cursor=page["nextCursor"])["ok"])
+            self.assertFalse((env.workspace_dir / "unexpected").exists())
 
     def test_durable_checkpoint(self):
         row = {"verifier": {"workspace_files": {"source.txt": "original", "image.bin": bytes(range(255))}}}

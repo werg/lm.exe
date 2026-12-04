@@ -72,6 +72,7 @@ ALLOWED_LARGE_REPO_TOOLS: tuple[str, ...] = (
     "repo.read",
     "repo.edit",
     "repo.run_test",
+    "repo.build_graph",
     "context.handover",
     "artifact.inspect",
     "artifact.slice",
@@ -90,7 +91,7 @@ REPO_NAVIGATION = (
 _BUILD_FILES = frozenset({
     "Makefile", "CMakeLists.txt", "Cargo.toml", "go.mod", "package.json", "pyproject.toml",
     "setup.py", "setup.cfg", "Gemfile", "pom.xml", "build.gradle", "composer.json",
-    "meson.build", "BUILD.bazel", "dune-project", "mix.exs", "flake.nix",
+    "meson.build", "build.ninja", "BUILD.bazel", "dune-project", "mix.exs", "flake.nix",
 })
 
 _SKIP_DIRS: frozenset[str] = frozenset({
@@ -463,7 +464,7 @@ def _sha256_file(path: Path) -> str:
 
 
 def repository_toolchain_digests():
-    tools = ("bwrap", "python3", "pytest", "node", "go", "ruby", "php", "rustc", "cc", "c++")
+    tools = ("bwrap", "ninja", "python3", "pytest", "node", "go", "ruby", "php", "rustc", "cc", "c++")
     paths = {tool: shutil.which(tool) for tool in tools}
     return {tool: _sha256_file(Path(path)) if path else None for tool, path in paths.items()}
 
@@ -1014,6 +1015,9 @@ class LargeRepoExecLoopEnv:
         navigation = REPO_NAVIGATION
         if self.tree_meta["build_files"]:
             navigation += "\nBuild manifests: " + ", ".join(self.tree_meta["build_files"])
+        if any(Path(path).name == "build.ninja" for path in self.tree_meta["build_files"]):
+            navigation += ("\nUse repo.build_graph with {manifest,mode} to list Ninja targets, "
+                           "then mode=query or deps with a target to see build edges or compiler dependencies.")
         if cmd:
             navigation += f"\nPublic test command in {cwd.relative_to(ws)}: {_clip_text(str(cmd), 500)}"
         user = next(m for m in reversed(base_msgs) if m["role"] == "user")
@@ -1094,6 +1098,50 @@ class LargeRepoExecLoopEnv:
             "next_offset": offset + len(matched) if total_matched > offset + len(matched) else None,
             "files": matched,
         }
+
+    def _tool_build_graph(self, args):
+        from tinker_py.repo_pages import page_view
+
+        ws = self._require_ws()
+        try:
+            manifest, rel = _safe_resolve_path(ws, args.get("manifest", "build.ninja"))
+        except (ValueError, TypeError) as exc:
+            return {"ok": False, "error": str(exc)}
+        if not manifest.is_file():
+            return {"ok": False, "error": "Ninja manifest not found", "path": rel}
+        mode = args.get("mode", "targets")
+        target = args.get("target")
+        if mode == "targets":
+            query = ["targets", "all"]
+        elif mode in ("deps", "query") and isinstance(target, str) and target and "\x00" not in target:
+            query = [mode, target]
+        else:
+            return {"ok": False, "error": "use mode=targets, or query/deps with a target name"}
+        ninja = shutil.which("ninja")
+        if not ninja or not shutil.which("bwrap"):
+            return {"ok": False, "error": "native Ninja inspection requires ninja and bubblewrap"}
+        try:
+            cmd = self._isolated_command(
+                ["/tmp/lmexe-ninja", "-f", manifest.name, "-t", *query],
+                manifest.parent, {}, [(Path(ninja).resolve(), "/tmp/lmexe-ninja")],
+                read_only_workspace=True,
+            )
+            with tempfile.TemporaryFile() as output:
+                result = subprocess.run(cmd, stdout=output, stderr=subprocess.PIPE, timeout=15,
+                                        env={"PATH": "/usr/bin:/bin"})
+                if result.returncode:
+                    return {"ok": False, "error": _clip_text(result.stderr.decode(errors="replace"), 800)}
+                if output.tell() > 16 * 1024 * 1024:
+                    return {"ok": False, "error": "graph view exceeds 16 MiB; query a specific target"}
+                output.seek(0)
+                content = output.read().decode("utf-8")
+        except (OSError, UnicodeDecodeError, subprocess.TimeoutExpired) as exc:
+            return {"ok": False, "error": str(exc)}
+        view = {"path": rel, "mode": "ninja-" + mode, "content": content}
+        page = page_view(view, args, _sha256_file(manifest), self.max_output_chars - 80)
+        if page is None:
+            return {"ok": False, "error": "graph page exceeds available bytes"}
+        return {"ok": "error" not in page, "evidence": "ninja -t " + mode, **page}
 
     def _tool_search(self, args: dict[str, Any]) -> dict[str, Any]:
         ws = self._require_ws()
@@ -1646,7 +1694,7 @@ class LargeRepoExecLoopEnv:
                     raise
         return root
 
-    def _isolated_command(self, cmd, cwd, extra_env, readonly_files):
+    def _isolated_command(self, cmd, cwd, extra_env, readonly_files, *, read_only_workspace=False):
         """Mount only the toolchain, private scratch and this episode's checkout."""
         ws = self._require_ws()
         runner = shutil.which("bwrap")
@@ -1678,7 +1726,8 @@ class LargeRepoExecLoopEnv:
                 bins.insert(0, str(binary.parent))
             if tool == "go" and self.row.get("language") == "go":
                 seed = self._go_test_cache(binary)
-        args.extend(["--bind", str(ws), str(ws), "--chdir", str(cwd), "--clearenv"])
+        args.extend(["--ro-bind" if read_only_workspace else "--bind", str(ws), str(ws),
+                     "--chdir", str(cwd), "--clearenv"])
         if seed:
             args.extend(["--overlay-src", str(seed), "--tmp-overlay", "/tmp/go-build"])
         for src, dst in readonly_files:
@@ -2172,6 +2221,8 @@ class LargeRepoExecLoopEnv:
                 payload = self._tool_list(args)
             elif name == "repo.search":
                 payload = self._tool_search(args)
+            elif name == "repo.build_graph":
+                payload = self._tool_build_graph(args)
             elif name == "repo.read":
                 payload = self._tool_read(args)
             elif name == "repo.edit":
