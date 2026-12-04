@@ -15,6 +15,7 @@ from tinker_multimodal.pseudo_package import execute
 from tinker_multimodal.repo_artifact import checkout
 
 sys.path.insert(0, str(ROOT / "tools/operational_semantics/downstream_rl"))
+from alternating import validate_public
 from shared_vocabulary import expansion_inputs, fixture_inputs, package_rows, prepare, sha, wire
 
 
@@ -58,6 +59,32 @@ def replay(item, store, receipt):
         view["artifact_id"] = artifact
         view["id"] = view["id"].replace("shared-vocabulary/", "shared-ir-cross-file/", 1)
     return record, dict(zip(("encoder", "executor"), views, strict=True))
+
+
+def supporting_notices(items, outcomes, pairs):
+    notices = {}
+    for row, *_ in items:
+        if row["id"] not in outcomes or row["split"] != "train":
+            continue
+        store, _ = pairs[("train", row["id"])]
+        folder = store.parent
+        records = json.loads((folder / "notices.json").read_bytes())["train"]
+        pins = {(pin["repository"], pin["revision"], pin["notice_sha256"])
+                for pin in row["provenance"].values()}
+        for record in records:
+            identity = record["repo"], record["revision"], record["sha256"]
+            if identity not in pins:
+                continue
+            path = folder / record["portable_notice_path"]
+            if digest(path.read_bytes()) != record["sha256"]:
+                raise ValueError(f"{path}: portable license notice changed")
+            notices[identity] = {"repo": record["repo"].removeprefix("https://github.com/"),
+                                 "revision": record["revision"], "license": record["license"],
+                                 "path": record["upstream_notice_path"], "sha256": record["sha256"],
+                                 "runs_copy": str(path.resolve().relative_to(ROOT / "runs"))}
+        if not pins <= notices.keys():
+            raise ValueError(f"{row['id']}: missing portable notices")
+    return [notices[name] for name in sorted(notices)]
 
 
 def main():
@@ -122,6 +149,8 @@ def main():
     held = sum(r["split"] == "dev" for r in outcomes.values())
     if not actions["encoder"] or not held:
         raise ValueError(f"need both paired training and independent held workloads: {omitted}")
+    if validate_public(actions["encoder"], "encoder") != validate_public(actions["executor"], "executor"):
+        raise ValueError("the exported encoder and Apply rows describe different observations")
     artifacts = {}
     for role, rows in actions.items():
         raw = "".join(wire(row) + "\n" for row in rows)
@@ -129,7 +158,7 @@ def main():
         artifacts[role] = digest(raw.encode())
     report = {"exports": artifacts, "sources": source_digests, "train_pairs": len(actions["encoder"]),
               "dev_packages": held, "private_worlds": sum(len(r["private"]) for r in outcomes.values()),
-              "packages": outcomes, "omitted": omitted}
+              "packages": outcomes, "omitted": omitted, "supporting_notices": supporting_notices(items, outcomes, pairs)}
     save(args.out / "report.json", json.dumps(report, indent=2, sort_keys=True) + "\n")
     print(json.dumps({k: report[k] for k in ("exports", "train_pairs", "dev_packages", "private_worlds", "omitted")}))
 

@@ -1,0 +1,492 @@
+{
+  "dev_packages": 1,
+  "exports": {
+    "encoder": "835cdb1d4c6df1da3aafc3cd65edafc09bf6fdefecf9ef2fd8292ceb60e11355",
+    "executor": "7160393292c09322203e916bfbf296ebf3eed1383b303b48c2ec65c9d8342754"
+  },
+  "omitted": {
+    "bulk-package/giturl": "fixture calls do not traverse implementation files",
+    "bulk-package/js-convert-case": "fixture calls do not traverse implementation files",
+    "bulk-package/querystring": "fixture calls do not traverse implementation files",
+    "bulk-package/snapdragon-util": "the public training call does not cross implementation files",
+    "bulk-package/sqlstring": "fixture calls do not traverse implementation files"
+  },
+  "packages": {
+    "bulk-package/has-values": {
+      "artifact_id": "sha256:68edd917830c978fd5a6b34bbb3545c8703ec2f4aab8c5f29fcb6c95a5961dbf",
+      "modules": [
+        "has-values/index.js",
+        "kind-of/index.js"
+      ],
+      "oss_commit": "ceb17a3eef912a7cacbf49de607ec164e9f713b0",
+      "oss_repo": "https://github.com/jonschlinkert/has-values",
+      "private": [
+        {
+          "input_sha256": "b1ae8b2e1be9fd4cb78da91ee8f2834374985aa5edb34e6da334c74f3062dcf8",
+          "invoked_files": [
+            "has-values/index.js",
+            "kind-of/index.js"
+          ],
+          "output_sha256": "9c3b143d72a195be0e36561810e3d34a31314a61e0ca88582ca6553cc97c7a1a"
+        },
+        {
+          "input_sha256": "80255a4429c4671ab5f2dbba39165061e4d77bffe3a1c4a04c2dbd4c22cb42c4",
+          "invoked_files": [
+            "has-values/index.js",
+            "kind-of/index.js"
+          ],
+          "output_sha256": "9c3b143d72a195be0e36561810e3d34a31314a61e0ca88582ca6553cc97c7a1a"
+        },
+        {
+          "input_sha256": "e896c44e1ff6f185b620c1888ed041d1a8343320aca5dd74ce5ddcbedf7d41ae",
+          "invoked_files": [
+            "has-values/index.js",
+            "kind-of/index.js"
+          ],
+          "output_sha256": "9c3b143d72a195be0e36561810e3d34a31314a61e0ca88582ca6553cc97c7a1a"
+        },
+        {
+          "input_sha256": "2da2d36e0dfac73a9197659fe3e0ead160fc888d13573b5a8ec01cf5b5398f5f",
+          "invoked_files": [
+            "has-values/index.js",
+            "kind-of/index.js"
+          ],
+          "output_sha256": "38793319b2f8efa3cd8199769fade805a78499c003358f2597dacb3fd2b80c52"
+        },
+        {
+          "input_sha256": "16e420a221343b9f1710ee4f9fceb799d125713bbda2364bd702d8579ce8d163",
+          "invoked_files": [
+            "has-values/index.js",
+            "kind-of/index.js"
+          ],
+          "output_sha256": "38793319b2f8efa3cd8199769fade805a78499c003358f2597dacb3fd2b80c52"
+        },
+        {
+          "input_sha256": "7456a8e4179ae408dae91ee80f2b1c550181fd4d4e9a2fd07baa0a6c56b26418",
+          "invoked_files": [
+            "has-values/index.js",
+            "kind-of/index.js"
+          ],
+          "output_sha256": "38793319b2f8efa3cd8199769fade805a78499c003358f2597dacb3fd2b80c52"
+        },
+        {
+          "input_sha256": "a6ca1e3e2644398fd02e2ccbb58d2b6450a9c5b3cb6b16ea73d2ec3e5fefa508",
+          "invoked_files": [
+            "has-values/index.js",
+            "kind-of/index.js"
+          ],
+          "output_sha256": "38793319b2f8efa3cd8199769fade805a78499c003358f2597dacb3fd2b80c52"
+        },
+        {
+          "input_sha256": "0cfb3b380fcf6c5a2154f34b61606544240735091173519a963a765f94856b70",
+          "invoked_files": [
+            "has-values/index.js",
+            "kind-of/index.js"
+          ],
+          "output_sha256": "38793319b2f8efa3cd8199769fade805a78499c003358f2597dacb3fd2b80c52"
+        },
+        {
+          "input_sha256": "0aff3009b436cbbcf5bf776c921e8c7cdf7a88edaa809f969190c026f34eddb2",
+          "invoked_files": [
+            "has-values/index.js",
+            "kind-of/index.js"
+          ],
+          "output_sha256": "9c3b143d72a195be0e36561810e3d34a31314a61e0ca88582ca6553cc97c7a1a"
+        },
+        {
+          "input_sha256": "ad0342d6c4db2279b4077f4cea8385c7d642d85001767b90ea746fe9cba374a8",
+          "invoked_files": [
+            "has-values/index.js",
+            "kind-of/index.js"
+          ],
+          "output_sha256": "38793319b2f8efa3cd8199769fade805a78499c003358f2597dacb3fd2b80c52"
+        },
+        {
+          "input_sha256": "220baf20c9adee343254167f4369b317b29c40b18a3c6d4af62cbade317259b2",
+          "invoked_files": [
+            "has-values/index.js",
+            "kind-of/index.js"
+          ],
+          "output_sha256": "9c3b143d72a195be0e36561810e3d34a31314a61e0ca88582ca6553cc97c7a1a"
+        },
+        {
+          "input_sha256": "11828db319ace6d30db0bda6708c932cad6fc39e779578209bdcc0ffef7d11cf",
+          "invoked_files": [
+            "has-values/index.js",
+            "kind-of/index.js"
+          ],
+          "output_sha256": "9c3b143d72a195be0e36561810e3d34a31314a61e0ca88582ca6553cc97c7a1a"
+        }
+      ],
+      "public": {
+        "input_sha256": "b44926168edb83f4100eb6f8f3417e218c9ee6be46c8dd2f8a963ddabe6b8934",
+        "invoked_files": [
+          "has-values/index.js",
+          "kind-of/index.js"
+        ],
+        "output_sha256": "38793319b2f8efa3cd8199769fade805a78499c003358f2597dacb3fd2b80c52"
+      },
+      "split": "train"
+    },
+    "bulk-package/object.map": {
+      "artifact_id": "sha256:74728a790eff3ffc8f745826496cfe78020a5abe6358def3d7ecdb697cb1fc54",
+      "modules": [
+        "for-in/index.js",
+        "for-own/index.js",
+        "kind-of/index.js",
+        "make-iterator/index.js",
+        "object.map/index.js"
+      ],
+      "oss_commit": "10c1cd70264a65adcbce14ca0f6b718d448e055a",
+      "oss_repo": "https://github.com/jonschlinkert/object.map",
+      "private": [
+        {
+          "input_sha256": "f42a85500c31061b3dbcff493fcdb69417a39a54d73702c2a0cc5cb760104e89",
+          "invoked_files": [
+            "for-in/index.js",
+            "for-own/index.js",
+            "kind-of/index.js",
+            "make-iterator/index.js",
+            "object.map/index.js"
+          ],
+          "output_sha256": "dadede2c658ca09178f0ca56a81cb5ada0ce0e2d50d1236be0763bacc8cdbde3"
+        },
+        {
+          "input_sha256": "040b4ec0c938f2af36ec827ab4c8cced36bc5eab57d4a4218084e8a70c05d4c0",
+          "invoked_files": [
+            "for-in/index.js",
+            "for-own/index.js",
+            "kind-of/index.js",
+            "make-iterator/index.js",
+            "object.map/index.js"
+          ],
+          "output_sha256": "989882442742d585f48fd31895f9b8e29c68dc0665bfb5379513c915e3d97fed"
+        },
+        {
+          "input_sha256": "339073dfe7ca2857e4588ec259533dd5c7ea5e84830a771f4d55bbe2a59c0763",
+          "invoked_files": [
+            "for-in/index.js",
+            "for-own/index.js",
+            "kind-of/index.js",
+            "make-iterator/index.js",
+            "object.map/index.js"
+          ],
+          "output_sha256": "1fe014a4c6da9152fd73f82fd72637147b85a1440c32fe35f9b72c0a87d1ee64"
+        }
+      ],
+      "public": {
+        "input_sha256": "8446b12d702d2ca40e439595b76c6571e189a788aed71e7c68706e0173d04c4c",
+        "invoked_files": [
+          "for-in/index.js",
+          "for-own/index.js",
+          "kind-of/index.js",
+          "make-iterator/index.js",
+          "object.map/index.js"
+        ],
+        "output_sha256": "ccc1754cb39784ac88b94b555e3e14a5cde4b0264bf82f732f7803a48458278c"
+      },
+      "split": "train"
+    },
+    "bulk-package/postcss-value-parser": {
+      "artifact_id": "sha256:9c205736d222223a14b0811236681902d1e852b9dfd4a57b490340ba216863e9",
+      "modules": [
+        "postcss-value-parser/lib/index.js",
+        "postcss-value-parser/lib/parse.js",
+        "postcss-value-parser/lib/stringify.js",
+        "postcss-value-parser/lib/unit.js",
+        "postcss-value-parser/lib/walk.js"
+      ],
+      "oss_commit": "d4a582692533fc87cbab348136e1dbea365d5a94",
+      "oss_repo": "https://github.com/trysound/postcss-value-parser",
+      "private": [
+        {
+          "input_sha256": "18443024e987b5fcfe3fc9cec71a34a05e9b3b75908a69b28723cba79df2e54f",
+          "invoked_files": [
+            "postcss-value-parser/lib/index.js",
+            "postcss-value-parser/lib/parse.js"
+          ],
+          "output_sha256": "466300ab65945f233350256bc8f5964fe4d131fa1b8ab64b6a7a609309af5b4a"
+        }
+      ],
+      "public": {
+        "input_sha256": "433adc2ca92722ebd37dfa553457c32eda7cd4cf1b453013767c3737d85294f2",
+        "invoked_files": [
+          "postcss-value-parser/lib/index.js",
+          "postcss-value-parser/lib/parse.js"
+        ],
+        "output_sha256": "5d164787e1940faa41c2977f25f2b526c9b938fbe60664fbb7ec9bb3b214f179"
+      },
+      "split": "train"
+    },
+    "bulk-package/pretty-time": {
+      "artifact_id": "sha256:47a0f6395c571c04aff33f4a55d23afbb86db8b5bc864b1457cf2bd0d6a2fdfa",
+      "modules": [
+        "pretty-time/index.js",
+        "pretty-time/utils.js"
+      ],
+      "oss_commit": "c4b3f79c08adb9a16f6a93152920dd1a63c18f96",
+      "oss_repo": "https://github.com/jonschlinkert/pretty-time",
+      "private": [
+        {
+          "input_sha256": "bd614c8e8858d5629600219876e7f18d96588376aa739909bfe5b39adb0e47bd",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "145569ea473fd0811a9c3c18f241134bab7dcf0e29d464462ac1db3f96396ebf"
+        },
+        {
+          "input_sha256": "cebcc60d04fbb05bce1facf1b9148733990151d2239492d9ab39cafd7de8eae8",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "dc214dd09add2105f75d373a635478c78c38e6be595ebe6e759d6708438ce11b"
+        },
+        {
+          "input_sha256": "f50797014c84e34b70d4e5b3c4c601e1bfd667e26a747b0a2d8dabad52b89e46",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "1b932b04b99b3e444cdd5a7ec4ac4f12eda75cf8da30d6d621b696554e66851a"
+        },
+        {
+          "input_sha256": "f4d42eb927c08e20cacf8191001528ad750fcdb319bbd2d9fdeaf7d8a4230daf",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "f9f7ec961d5df7b32766ec24ad8b8ff04e003ad953947293b11a96ea8dafcee2"
+        },
+        {
+          "input_sha256": "47d9e8f49682ac5821e9516de3ef9cb038e9e7cbf78411dc98d0a70f83df7093",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "04604664a395e3e554a2e7d7c8ae44e25d67042b557bcabe3fa27a8e5d18a7ec"
+        },
+        {
+          "input_sha256": "932d2ce483c68c62031e131ad4fc651c5d92269a38747253b1d438f896f9c93a",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "8fee6a8cf24cf95afd600fbec089ed21d8f940cde716f4a5092d10d466c323f0"
+        },
+        {
+          "input_sha256": "07b13a254fc530c3537951a1294af444a977a439fd1afff8665c337a7ba727b7",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "a5f5b67d231ed9de4f01b975faf9c25c2c42759ec74dfd73146ef279e8b693df"
+        },
+        {
+          "input_sha256": "0c9c792d4599f57622557668ad505d43280649ab1445dfa43effd7ea6cf0df56",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "b99e10f3f515d1f9c2ef8a8904893a41112f54cac8e26d35972085b6f469baa1"
+        },
+        {
+          "input_sha256": "48adae20f3d69342e86f3f7dbd1a8f9a00cdc5dffe9446b75576247c295166f0",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "238924ee386641b3a991d0ccb44cf3ccaae91f861a1c2671b3a9a7f8531aa7fd"
+        },
+        {
+          "input_sha256": "d7bf66288c1f5cb5ac29ac984d9ad758519135f54d29a59ee79f4a10b66c5f79",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "5c7da2cd0c72051fa7b0fc9f4dd3658d8ee8c3978ca5a31b1f76477d04e98627"
+        },
+        {
+          "input_sha256": "f877a6cb4422cc65fd3213f6dc57f342fd7b43648b78ab6a3084b2a10002b8b4",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "d76d53f602674171dc1b069f8897a77a6daf1240d2ea21706a193b9407f4af56"
+        },
+        {
+          "input_sha256": "03ca89e0da4725234ddca24369247f58cd7c63af2df06c4cfac8943194dbc9b5",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "8689c016ef112606c9eba1d0a0222255b9f2bf5c229dff1dcb6a3f308a535e0c"
+        },
+        {
+          "input_sha256": "42655061d25dad057a04b4e5da411ca9b72dcbc2ca7d2862cff4c722ffddcdb3",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "7e6239f5d45845bbcfc623da07b212b108762b564be5e92179fb67c3d69b5e5c"
+        },
+        {
+          "input_sha256": "2c120b9598cdefb34e23395dd764bc9d6f3f3167e3fd02d4c4fa6240359e22fc",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "6e5293853e21f2cc0f29204f66be76166285f849fd8993fb62b6d49c25d6ad5c"
+        },
+        {
+          "input_sha256": "c6a05df5d55fd63d4b26e39a978c6e8d85bacc684b00219ff603c568d287e8c2",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "0698457a5a551cbac2ea63a2ecf27d1168dc55a1992dbc5b8c43c177a8a1b768"
+        },
+        {
+          "input_sha256": "f417c8bde66fcb2a2f052d14590b24e1a56921616ed45aaa056f1368a36b9ca6",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "e9e01a8cbf41ff9757b1edf442f32393993151e0ef18d20fa86c653dd14d8685"
+        },
+        {
+          "input_sha256": "47481af705da96f728d225ed7fb59714cf1a390599dfa280b564b97a801beb68",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "50077e5299893030477002c90cb11ebc2d83f66c98415da8426f470508f4e797"
+        },
+        {
+          "input_sha256": "d251a1f66027cd9da698fb727a44ab117312afa5907a508e09da39ee8e0e9255",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "fc4f1be00070c7084e1f74e82f33bc549917743a020ca4e10e08c0def225b633"
+        },
+        {
+          "input_sha256": "2f880f54e110388557a91a2d4e6e9df143323501d14bc0079fe6120866136553",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "d062951a7b7b1e99069b09db385e78df88f47120c5f5a2b5e25b2e58ce90ca53"
+        },
+        {
+          "input_sha256": "c10785d3ad28d965ce0b9ed15c456309131d41867fa35f2222e8854d1f064c09",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "5a0efb073209d7dede97427dfc8a9ca277c2bfdaf1f468873c40ef82ed35fc6c"
+        },
+        {
+          "input_sha256": "5c1e140e7dc8b71d76cfedad58f1ec54d41fc79acacc13616d6c45ecb30c9460",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "ccbf0db410d4c5a8fb007c46cded2d21891cb2b040ed2524a00692e245ef90f4"
+        },
+        {
+          "input_sha256": "6d5840c77aba071d49542461375a74db6d9c2623e6a5968cd8b87fae98ebf177",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "2b8a60ae7056d80a85525d3a7a7a46818680eeb4f67836c1d34a6620ec8f9980"
+        },
+        {
+          "input_sha256": "e3924ecbdc71a634c5b991ea082a82f7ab4934aeb923245000308bf13321acab",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "7c4a211dd7d1bd4c974ee010f333739d7b3ef5663e440ffb7e5df948981268f1"
+        }
+      ],
+      "public": {
+        "input_sha256": "40f8049e1f81804fd32eabbd86f1071c8ae7ccbf410f98f47b16ca736fda0c94",
+        "invoked_files": [
+          "pretty-time/index.js",
+          "pretty-time/utils.js"
+        ],
+        "output_sha256": "fc4f1be00070c7084e1f74e82f33bc549917743a020ca4e10e08c0def225b633"
+      },
+      "split": "dev"
+    }
+  },
+  "private_worlds": 39,
+  "sources": {
+    "runs/ir-bulk-packages/control-syntax-qualified/dev.jsonl": "bc58b7173944d56e50704471b6c877144152de18f0e50c4737ed21e33dccade0",
+    "runs/ir-bulk-packages/control-syntax-qualified/train.jsonl": "e55c1373e43c98ce3b8aa3a9da93fc05eea2a036adba9f36ad5242d446fecb73",
+    "runs/ir-npm-example-expansion/frozen-final/dev.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "runs/ir-npm-example-expansion/frozen-final/train.jsonl": "a98e0d9338debeef016a89a3a93432989c0b4dd545bd1f0ad2f7378831adbc57"
+  },
+  "supporting_notices": [
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "jonschlinkert/for-in",
+      "revision": "9e67b23c352fb42c7aaa49cb7e2324afe1b20a8c",
+      "runs_copy": "ir-bulk-packages/control-syntax-qualified/train-notices/f4a48aa8354a257785aa534bab2ac5ff2c2a98cd59cdf4a637bb68ee185683f7",
+      "sha256": "f4a48aa8354a257785aa534bab2ac5ff2c2a98cd59cdf4a637bb68ee185683f7"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "jonschlinkert/for-own",
+      "revision": "1fc0dd5c4a63a8b5537011e0f65f4bc18e223f67",
+      "runs_copy": "ir-bulk-packages/control-syntax-qualified/train-notices/768ad4389c32b8043e2716b25f85a18943613fce0b1a0fecd2f42a24a7ca6a1e",
+      "sha256": "768ad4389c32b8043e2716b25f85a18943613fce0b1a0fecd2f42a24a7ca6a1e"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "jonschlinkert/has-values",
+      "revision": "ceb17a3eef912a7cacbf49de607ec164e9f713b0",
+      "runs_copy": "ir-bulk-packages/control-syntax-qualified/train-notices/e70ff771504ba41f2be55de812a017ff46433d7a250c862e38fc419159e44500",
+      "sha256": "e70ff771504ba41f2be55de812a017ff46433d7a250c862e38fc419159e44500"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "jonschlinkert/kind-of",
+      "revision": "abab085d65f7ee978011da8f135291892fcd97db",
+      "runs_copy": "ir-bulk-packages/control-syntax-qualified/train-notices/4cd903859549d4b20b571041f96dfae1136ed079c476126268f9d7cc1b611150",
+      "sha256": "4cd903859549d4b20b571041f96dfae1136ed079c476126268f9d7cc1b611150"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "jonschlinkert/make-iterator",
+      "revision": "6594daa503c8dc20d608250bd7aaf6a4dae01a7b",
+      "runs_copy": "ir-bulk-packages/control-syntax-qualified/train-notices/e70ff771504ba41f2be55de812a017ff46433d7a250c862e38fc419159e44500",
+      "sha256": "e70ff771504ba41f2be55de812a017ff46433d7a250c862e38fc419159e44500"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "jonschlinkert/object.map",
+      "revision": "10c1cd70264a65adcbce14ca0f6b718d448e055a",
+      "runs_copy": "ir-bulk-packages/control-syntax-qualified/train-notices/a0112ee5a4e1ff4f4d51ef015f57284259a19d15a8c014cbd3c5e0101a306ce3",
+      "sha256": "a0112ee5a4e1ff4f4d51ef015f57284259a19d15a8c014cbd3c5e0101a306ce3"
+    },
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "trysound/postcss-value-parser",
+      "revision": "d4a582692533fc87cbab348136e1dbea365d5a94",
+      "runs_copy": "ir-npm-example-expansion/frozen-final/train-notices/3687447039151857a6ba378db062172c7f33d4aa70a615c87a43a9c50e990485",
+      "sha256": "3687447039151857a6ba378db062172c7f33d4aa70a615c87a43a9c50e990485"
+    }
+  ],
+  "train_pairs": 3
+}
