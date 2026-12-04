@@ -111,7 +111,7 @@
       "runtime_binary_sha256": "f838e880b6074527f782e65202c42c054ce7e1ec26440062d667b7ce42a554a4"
     }
   },
-  "registry_sha256": "9f2c31280cca79c4554c7d439e303bc81390dc6d34c3ce1b264b0c522f1ebe9d",
+  "registry_sha256": "905729eca96cd9b1b5be75b1037c93338f12097213b3e6dced6183b21e4a12a4",
   "runtime_packages": {
     "csound-data_1%3a6.18.1+dfsg-6build2_all.deb": "9a316a9ea81ea9fd9206b48e1a2efa406aa1f05ac390fc53151bca09c2e12809",
     "csound_1%3a6.18.1+dfsg-6build2_amd64.deb": "58bf5aeb627b9f1bedcdddf971599575d82a4e97379c14c3db8b7187ecc828df",

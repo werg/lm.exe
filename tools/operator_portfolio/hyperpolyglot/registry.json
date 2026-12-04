@@ -26,7 +26,11 @@
       "notice_sha256": "277175daefabde6cff3f6dd8ad7a21a2a346b29d3a7d3762367e4354da2ed77d",
       "partition": "promotion",
       "repo": "csound/csound",
-      "revision": "24d9da21b606f1ba1875dd79fec8e99e858ea929"
+      "revision": "24d9da21b606f1ba1875dd79fec8e99e858ea929",
+      "selector_aliases": [
+        "csound",
+        "csound orchestra"
+      ]
     },
     "faust": {
       "aliases": [
@@ -50,7 +54,12 @@
       "notice_sha256": "8826e09151b991eba948e9e0b6b8e7fb2848832d32b7ac27ebb7f0f9033a76a4",
       "partition": "sealed",
       "repo": "grame-cncm/faust",
-      "revision": "ba7873735a7168ae2a7492f3a75312c6cbccd917"
+      "revision": "ba7873735a7168ae2a7492f3a75312c6cbccd917",
+      "selector_aliases": [
+        "faust",
+        "faust dsp",
+        "functional audio stream"
+      ]
     },
     "gnuplot": {
       "aliases": [
@@ -73,7 +82,12 @@
       "notice_sha256": "895928ec0735cca1c8cec42656c7e314a065d0242813bb8693c0c1bf61fd4e4d",
       "partition": "dev",
       "repo": "gnuplot/gnuplot",
-      "revision": "fbeb88eadedf927a4d778b41dd118e373f33eacb"
+      "revision": "fbeb88eadedf927a4d778b41dd118e373f33eacb",
+      "selector_aliases": [
+        "gnuplot",
+        "gnuplot script",
+        "gnuplot scripting"
+      ]
     },
     "promela": {
       "aliases": [
@@ -98,7 +112,12 @@
       "notice_sha256": "1494b3e005cd1f5d55cb71714fb851ddaebd64389402710ffe87514ee2535f59",
       "partition": "promotion",
       "repo": "nimble-code/spin",
-      "revision": "e21106ff7e58afe79275b3ca10179556afa97aa2"
+      "revision": "e21106ff7e58afe79275b3ca10179556afa97aa2",
+      "selector_aliases": [
+        "promela",
+        "spin promela",
+        "promela/spin"
+      ]
     },
     "pure-data": {
       "aliases": [
@@ -132,7 +151,13 @@
       "notice_sha256": "a552fb28d0392201422eea6811ef8a744da754adfa732da1779167ce01b19489",
       "partition": "sealed",
       "repo": "pure-data/pure-data",
-      "revision": "bfa6db08d00a3eb73fb0ae37264391dc3dcad19c"
+      "revision": "bfa6db08d00a3eb73fb0ae37264391dc3dcad19c",
+      "selector_aliases": [
+        "pure data",
+        "puredata",
+        "pd",
+        "pd vanilla"
+      ]
     }
   },
   "schema": "lm.exe/hyperpolyglot-reservations/1",

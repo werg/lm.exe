@@ -1,7 +1,7 @@
 {
   "acquired_licensed_languages": 5,
   "historically_unseen_families_established": 0,
-  "native_receipt_sha256": "bc84191ec3d958a1224338bb3758e8733f1c8ada5c179083e9e3676b1e5dbb8d",
+  "native_receipt_sha256": "181f64ec88ba02a26c3361adf020fcdc58a9736f093dfba76b5730cb41f71879",
   "native_verified_languages": 5,
   "partition_reservations": {
     "dev": 1,
@@ -19,7 +19,7 @@
   "project_registry_sha256": "64a28ba18aee9c8918d7cfeeb26d1096ed6e78687dffa901d6dd1c93c198a31e",
   "prospectively_reserved_families_with_no_attributed_course_overlap": 5,
   "public_native_witness_programs": 7,
-  "registry_sha256": "9f2c31280cca79c4554c7d439e303bc81390dc6d34c3ce1b264b0c522f1ebe9d",
+  "registry_sha256": "905729eca96cd9b1b5be75b1037c93338f12097213b3e6dced6183b21e4a12a4",
   "scored_holdout_panel_cases_frozen": 0,
   "selectable_languages": 5,
   "target_languages": 50,

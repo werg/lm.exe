@@ -66,3 +66,6 @@ class PortfolioLineages(unittest.TestCase):
         self.assertEqual(panel_languages(rows, cases, "sealed"), {"pure data"})
         with self.assertRaisesRegex(ValueError, "prospective partition"):
             panel_languages(rows, cases, "dev")
+        rows["a"]["guest_language"] = "Max/MSP"
+        with self.assertRaisesRegex(ValueError, "prospective partition"):
+            panel_languages(rows, cases, "sealed")

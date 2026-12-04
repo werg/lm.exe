@@ -99,11 +99,14 @@ def require_family_training(row, attributed_repos):
 
 
 def panel_languages(lineages, cases, partition):
-    _, languages, families, _, _, partitions = catalogue()
+    data, languages, families, _, _, partitions = catalogue()
+    selectable = {normalized(label) for item in data["reservations"].values()
+                  for label in [item["language"], *item["selector_aliases"]]}
     declared = set()
     for case in cases.values():
         entry = lineages[case["lineage"]]
-        guest = languages.get(normalized(entry.get("guest_language", "")))
+        label = normalized(entry.get("guest_language", ""))
+        guest = languages.get(label) if label in selectable else None
         family = families.get(normalized(entry.get("language_family", "")))
         if not guest or not family or guest[1] != family or partitions[family] != partition:
             raise ValueError("HyperPolyglot-50 panel language or family is absent from its prospective partition")
