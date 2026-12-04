@@ -1,0 +1,66 @@
+{
+  "actual_native_failure_controls": 30,
+  "distinct_programs": 29,
+  "exports": {
+    "train": "7912b6f4361c19e47c2568ab0a5ee57045f31729b6fa2304040c4e107d0a2687"
+  },
+  "fixture_archive_sha256": "39fcdbd6545f02bec2b81f28ede00bae81ad714f1d3e6de4be18bdb5b521f441",
+  "fixture_archive_url": "https://codeload.github.com/bangyen/esolangs/tar.gz/203bf6fcd8f1bea0f73b2fba61d17aee0086aae6",
+  "fixture_projects": 1,
+  "guests": [
+    "3x",
+    "B-tapemark",
+    "Bleh",
+    "Blindfolded Arithmetic",
+    "Clockwise",
+    "Container",
+    "Eval",
+    "Fargo",
+    "Forbin",
+    "Hot",
+    "Inject",
+    "Kiss",
+    "SLOW ACV MAMMALIAN",
+    "Taglate",
+    "Unsquare"
+  ],
+  "license_sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+  "native_failure_kinds": {
+    "ArgumentError": 1,
+    "HaltError": 15,
+    "InputExhaustedError": 2,
+    "ProgramError": 12
+  },
+  "preflight_sha256": "189ae44270f80aaa02c5b991755e6f506189010bfc52b49d41e5a38bcbbc6dba",
+  "receipts_sha256": "764715a7313f661359a0ad592c54a098b3f5ddd71ff54a0e214581625bab3c7f",
+  "repo": "https://github.com/bangyen/esolangs",
+  "revision": "203bf6fcd8f1bea0f73b2fba61d17aee0086aae6",
+  "rows_per_language": {
+    "3x": 2,
+    "B-tapemark": 2,
+    "Bleh": 4,
+    "Blindfolded Arithmetic": 1,
+    "Clockwise": 2,
+    "Container": 1,
+    "Eval": 2,
+    "Fargo": 1,
+    "Forbin": 3,
+    "Hot": 3,
+    "Inject": 3,
+    "Kiss": 2,
+    "SLOW ACV MAMMALIAN": 1,
+    "Taglate": 2,
+    "Unsquare": 1
+  },
+  "runtime": "/usr/bin/python3.13",
+  "runtime_projects": 1,
+  "runtime_sha256": "efb29ce53d36ebaeee80e3aa44fd6c7f9d71bbded5fe1665240b2ed8ecaeee0e",
+  "train_rows": 30,
+  "trainer": {
+    "datums": 30,
+    "max_context_tokens": 578,
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+  },
+  "unqualified": {},
+  "capsule_sha256": "d4333449420ee52590c845fa2b8688232007d2f4cc9dfdfa1852350ed5895093"
+}
