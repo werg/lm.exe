@@ -28,3 +28,29 @@ test('for-of preserves lexical capture, early iterator close and sparse array ho
   assert.equal(0 in sparse, false);
   assert.equal(1 in sparse, true);
 });
+
+test('bitwise, power, instance, void, and strict/sloppy member deletion', () => {
+  const lower = source => instantiate({entry: JSON.parse(JSON.stringify(compile(source)))}, 'entry').exports;
+  const ops = lower('module.exports = (x, y) => [~x, x & y, x | y, x ^ y, x << y, x >> y, x >>> y, x ** y, [] instanceof Array];');
+  assert.deepEqual(ops(-4, 2), [3, 0, -2, -2, -16, -1, 1073741823, 16, true]);
+  const erase = lower('module.exports = function(o, key) { return [void (o.touched = true), delete o[key]]; };');
+  const obj = Object.defineProperty({x: 1}, 'y', {value: 2});
+  assert.deepEqual(erase(obj, 'x'), [undefined, true]);
+  assert.deepEqual(erase(obj, 'y'), [undefined, false]);
+  assert.equal(obj.touched, true);
+  assert.throws(lower('module.exports = () => { "use strict"; return delete "str"[0]; };'), TypeError);
+});
+
+test('for-in preserves ordered inherited names, removal, lexical closures, and assignment targets', () => {
+  const lower = source => instantiate({entry: JSON.parse(JSON.stringify(compile(source)))}, 'entry').exports;
+  const keys = lower('module.exports = function(o) { var result = []; for (const key in o) { result.push(() => key); delete o.remove; } return result; };');
+  const object = Object.assign(Object.create({inherited: true}), {2: 'two', 1: 'one', remove: 'omit'});
+  assert.deepEqual(keys(object).map(fn => fn()), ['1', '2', 'inherited']);
+  const target = lower('module.exports = function(o) { var target = {}; for (target.key in o) return target.key; };');
+  assert.equal(target({first: 1}), 'first');
+  assert.equal(target(null), undefined);
+  const hoisted = lower('module.exports = function(o) { for (var k in o) continue; return k; };');
+  assert.equal(hoisted({a: true, b: true}), 'b');
+  assert.equal(hoisted({}), undefined);
+  assert.throws(lower('module.exports = function() { const n = {}; for (const n in n) break; };'), ReferenceError);
+});

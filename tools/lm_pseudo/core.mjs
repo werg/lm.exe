@@ -2,8 +2,8 @@
 import {parse} from 'acorn';
 import {posix} from 'node:path';
 
-const binaryOps = new Set(['+', '-', '*', '/', '%', '===', '!==', '==', '!=', '<', '>', '<=', '>=', 'in']);
-const unaryOps = new Set(['!', '+', '-', 'typeof']);
+const binaryOps = new Set(['+', '-', '*', '/', '%', '===', '!==', '==', '!=', '<', '>', '<=', '>=', 'in', 'instanceof', '**', '&', '|', '^', '<<', '>>', '>>>']);
+const unaryOps = new Set(['!', '+', '-', 'typeof', '~', 'void', 'delete']);
 
 function unsupported(node) {
   throw new SyntaxError(`unsupported ${node.type} at ${node.start}`);
@@ -47,8 +47,10 @@ function lower(node) {
         body: node.expression ? {op: 'block', body: [{op: 'return', value: lower(node.body)}]} : lower(node.body),
       };
     case 'UnaryExpression':
-      if (!unaryOps.has(node.operator)) unsupported(node);
-      return {op: 'unary', operator: node.operator, arg: lower(node.argument)};
+      if (!unaryOps.has(node.operator) ||
+          (node.operator === 'delete' && node.argument.type !== 'MemberExpression')) unsupported(node);
+      return {op: 'unary', operator: node.operator, arg: lower(node.argument),
+        ...(node.operator === 'delete' && {strict: node.strictDelete})};
     case 'BinaryExpression':
       if (!binaryOps.has(node.operator)) unsupported(node);
       return {op: 'binary', operator: node.operator, left: lower(node.left), right: lower(node.right)};
@@ -86,10 +88,16 @@ function lower(node) {
       // This subset uses var in for loops. Per-iteration lexical bindings are distinct.
       if (node.init?.type === 'VariableDeclaration' && node.init.kind !== 'var') unsupported(node.init);
       return {op: 'for', init: node.init?.type === 'VariableDeclaration' ? lower(node.init) : {op: 'expression', value: lower(node.init)}, test: lower(node.test), update: lower(node.update), body: lower(node.body)};
+    case 'ForInStatement':
     case 'ForOfStatement': {
       const declaration = node.left;
-      if (node.await || declaration.type !== 'VariableDeclaration' || declaration.declarations.length !== 1) unsupported(node);
-      return {op: 'forOf', kind: declaration.kind, binding: binding(declaration.declarations[0].id),
+      const forIn = node.type === 'ForInStatement';
+      if (forIn && (declaration.type === 'Identifier' || declaration.type === 'MemberExpression')) {
+        return {op: 'forIn', target: lower(declaration), iterable: lower(node.right), body: lower(node.body)};
+      }
+      if (node.await || declaration.type !== 'VariableDeclaration' || declaration.declarations.length !== 1 ||
+          declaration.declarations[0].init) unsupported(node);
+      return {op: forIn ? 'forIn' : 'forOf', kind: declaration.kind, binding: binding(declaration.declarations[0].id),
         iterable: lower(node.right), body: lower(node.body)};
     }
     case 'WhileStatement': return {op: 'while', test: lower(node.test), body: lower(node.body)};
@@ -101,8 +109,22 @@ function lower(node) {
   }
 }
 
+function markDeleteMode(node, strict = false) {
+  if (!node || typeof node.type !== 'string') return;
+  const statements = node.type === 'Program' ? node.body :
+    (node.type === 'FunctionDeclaration' || node.type === 'FunctionExpression' || node.type === 'ArrowFunctionExpression')
+      ? node.body?.body : undefined;
+  strict ||= Array.isArray(statements) && statements.some(statement => statement.directive === 'use strict');
+  if (node.type === 'UnaryExpression' && node.operator === 'delete') node.strictDelete = strict;
+  for (const child of Object.values(node)) {
+    if (Array.isArray(child)) child.forEach(item => markDeleteMode(item, strict));
+    else markDeleteMode(child, strict);
+  }
+}
+
 export function compile(source) {
   const ast = parse(source, {ecmaVersion: 2022, sourceType: 'script'});
+  markDeleteMode(ast);
   return {format: 'lm.pseudo/1', body: ast.body.map(lower)};
 }
 
@@ -154,7 +176,7 @@ function reserveVars(node, env) {
   } else if (node.op === 'for') {
     reserveVars(node.init, env);
     reserveVars(node.body, env);
-  } else if (node.op === 'forOf') {
+  } else if (node.op === 'forOf' || node.op === 'forIn') {
     if (node.kind === 'var') {
       for (const name of names(node.binding)) if (!env.values.has(name)) env.values.set(name, undefined);
     }
@@ -196,6 +218,14 @@ function binary(op, a, b, state) {
     case '<=': return a <= b;
     case '>=': return a >= b;
     case 'in': return a in b;
+    case 'instanceof': return a instanceof b;
+    case '**': return a ** b;
+    case '&': return a & b;
+    case '|': return a | b;
+    case '^': return a ^ b;
+    case '<<': return a << b;
+    case '>>': return a >> b;
+    case '>>>': return a >>> b;
     default: throw new Error(`unknown operator ${op}`);
   }
 }
@@ -257,12 +287,20 @@ function evaluate(node, env, state) {
     }
     case 'unary': {
       if (node.operator === 'typeof' && node.arg.op === 'get' && !env.resolve(node.arg.name)) return 'undefined';
+      if (node.operator === 'delete') {
+        if (node.arg.op !== 'member') throw new Error('delete requires a member operand');
+        const [object, key] = member(node.arg, env, state);
+        if (node.strict || object === null || object === undefined) return delete object[key];
+        return Reflect.deleteProperty(Object(object), key);
+      }
       const value = evaluate(node.arg, env, state);
       switch (node.operator) {
         case '!': return !value;
         case '+': return +value;
         case '-': return -value;
         case 'typeof': return typeof value;
+        case '~': return ~value;
+        case 'void': return undefined;
         default: throw new Error(`unknown unary operator ${node.operator}`);
       }
     }
@@ -357,20 +395,40 @@ function execute(node, env, state) {
     case 'throw': throw evaluate(node.value, env, state);
     case 'break':
     case 'continue': return {op: node.op};
-    case 'forOf': {
-      // The lexical loop binding is in its temporal dead zone while evaluating the iterable.
-      const lexical = node.kind !== 'var';
+    case 'forOf':
+    case 'forIn': {
+      // The lexical loop binding remains uninitialized during RHS evaluation.
+      const lexical = node.kind === 'const' || node.kind === 'let';
       const head = lexical ? new Env(env) : env;
-      const bound = names(node.binding);
+      const bound = node.binding ? names(node.binding) : [];
       if (lexical) for (const name of bound) head.values.set(name, uninitialized);
-      for (const item of evaluate(node.iterable, head, state)) {
+      const source = evaluate(node.iterable, head, state);
+      function iteration(item) {
         const scope = lexical ? new Env(env) : env;
         if (lexical) for (const name of bound) scope.values.set(name, uninitialized);
         if (node.kind === 'const') scope.constants = new Set(bound);
-        bind(node.binding, item, lexical ? scope : env.functionScope, scope, state);
-        const result = execute(node.body, scope, state);
-        if (result?.op === 'break') return;
-        if (result?.op === 'return') return result;
+        if (node.target?.op === 'member') {
+          const [object, key] = member(node.target, scope, state);
+          object[key] = item;
+        } else if (node.target?.op === 'get') {
+          scope.assign(node.target.name, item);
+        } else {
+          bind(node.binding, item, lexical ? scope : env.functionScope, scope, state);
+        }
+        return execute(node.body, scope, state);
+      }
+      if (node.op === 'forIn') {
+        for (const key in source) {
+          const result = iteration(key);
+          if (result?.op === 'break') return;
+          if (result?.op === 'return') return result;
+        }
+      } else {
+        for (const item of source) {
+          const result = iteration(item);
+          if (result?.op === 'break') return;
+          if (result?.op === 'return') return result;
+        }
       }
       return;
     }
