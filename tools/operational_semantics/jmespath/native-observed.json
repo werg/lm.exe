@@ -1,0 +1,54 @@
+{
+  "pins": {
+    "jmespath.py": {
+      "repo": "jmespath/jmespath.py",
+      "commit": "2812594e69d43098ef60f81f4efc404c071b0418",
+      "license": "MIT",
+      "license_file": "LICENSE",
+      "license_sha256": "6eefacfa4d71b82d08408c751470ac8d9854538da2142cb27be0287fb13d0ab9"
+    },
+    "jmespath.js": {
+      "repo": "jmespath/jmespath.js",
+      "commit": "f5f85697449b517f3f41969192a1d9367c4a0465",
+      "license": "Apache-2.0",
+      "license_file": "LICENSE",
+      "license_sha256": "c2b65c29d1f0b1b5126304d8cd040a86121f58b3b51f52cdd7ad2cfbaec370c8"
+    },
+    "jmespath.test": {
+      "repo": "jmespath/jmespath.test",
+      "commit": "53abcc37901891cf4308fcd910eab287416c4609",
+      "license": null,
+      "license_file": null,
+      "license_sha256": null
+    },
+    "jmespath-botocore": {
+      "repo": "boto/botocore",
+      "commit": "50f1047c9b84c8dcbc43441dc52c58250acafa79",
+      "license": "Apache-2.0",
+      "license_file": "LICENSE.txt",
+      "license_sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594",
+      "notice_sha256": "1d1c5a6f3d68cb11f4fad1afa86a7450d0286f15c176ef0ea048f255b46d95b0"
+    },
+    "jmespath-awscli": {
+      "repo": "aws/aws-cli",
+      "commit": "dc5bac441d88ec3ea1e9717c23b7f957dbf9210c",
+      "license": "Apache-2.0",
+      "license_file": "LICENSE.txt",
+      "license_sha256": "9b3a0d5c384b013bfc56f2f265afdbbe5c2fb674b1d6ee54190d235f284a1af0"
+    }
+  },
+  "public": 191,
+  "blind": 15,
+  "tested": 393,
+  "paginator_assertions": 4,
+  "panel_sha256": {
+    "public.jsonl": "f26a9db044a7b34be8b9bde453b18c1560e7b7d5324343eb2e2ad1210a9d2aad",
+    "blind-inputs.jsonl": "a656d7076c8be8ac42e765eab35e02f7f19b389514cb3396dc61492940526b7f",
+    "blind.private.jsonl": "280ecbdcd7f19cae46dfce9db586751b76f2535b0677c7708f7a2b1d828b3fd0"
+  },
+  "native_receipt_sha256": "95fb8ada211b5764c6d32420750a50a5d4338483de7fbb1f2963ae61d3004859",
+  "rejected_by_reason": {
+    "outside_projection_fragment": 187
+  },
+  "independent_native_replays": 2
+}

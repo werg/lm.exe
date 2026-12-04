@@ -1,0 +1,20 @@
+# JMESPath collection semantics with syntax provided
+
+This cohort uses separate pinned JMESPath Python and JavaScript runtimes, launched in the existing offline isolated CLI sandbox. A case qualifies only when the two runtimes agree and match the original fixture expectation where one is present. The learner receives the parsed syntax and must write an executable `lm.pseudo/1` component that maps a projection, applies a filter, and flattens one array level. The supplied independent evaluator handles parsing, field access, ordering, Boolean tests, and callback dispatch. The component and scaffold compile into one shared instruction tree and run in the standard fresh Apply worker.
+
+The public cases use the compliance tests vendored under the pinned JavaScript repository's Apache license. The separate pinned standalone suite is checked for file lineage. Its repository provides no license file, so its copies are used only for hash comparison. Both runtime licenses and the consumer notices are retained in the local build output. [JMESPath specification](https://jmespath.org/specification.html), [Python implementation](https://github.com/jmespath/jmespath.py), [JavaScript implementation](https://github.com/jmespath/jmespath.js).
+
+The held-out corpus derives 12 page queries from four Botocore paginator tests and three page queries from two AWS CLI output tests. The builder extracts literal responses, JMESPath queries, and expected values from the actual pinned test files. It executes each query against the original response and checks the four aggregated paginator assertions. The consumer programs and data are separate from conformance training. The 15 held-out rows cover five distinct JMESPath expressions. [Botocore paginator tests](https://github.com/boto/botocore/blob/50f1047c9b84c8dcbc43441dc52c58250acafa79/tests/unit/test_paginate.py), [AWS CLI output tests](https://github.com/aws/aws-cli/blob/dc5bac441d88ec3ea1e9717c23b7f957dbf9210c/tests/functional/test_output.py).
+
+## Replay
+
+Place Git repositories at the pinned locations in `runs/transform-sources`. The builder reads exact Git objects, so the checkout contents do not affect the result. Shared Apply requires Node, Bubblewrap, and the repository's normal interpreter dependencies.
+
+```sh
+PYTHONPATH=training .venv-tinker/bin/python tools/operational_semantics/jmespath/build.py
+PYTHONPATH=training .venv-tinker/bin/python tools/operational_semantics/jmespath/induce.py encode
+PYTHONPATH=training .venv-tinker/bin/python tools/operational_semantics/jmespath/induce.py apply
+PYTHONPATH=training .venv-tinker/bin/python tools/operational_semantics/jmespath/induce.py grade
+```
+
+Sampling uses the configured Tinker credentials and the passing Tier3C gate. Encode opens only public examples. The downstream sampler reads the same frozen held-out syntax and inputs in both arms. One arm additionally sees the exact compact shared module. A separate local grader loads the native expected values. The evaluation is scoped to the supported syntax fragment and does not execute the surrounding AWS service or CLI.
