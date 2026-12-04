@@ -52,14 +52,21 @@ def main():
     parser.add_argument("--root", type=Path, default=Path("runs/ir-bulk-packages"))
     parser.add_argument("--snapshot", type=Path, action="append", required=True)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--exclude-snapshot", type=Path, action="append", default=[])
     args = parser.parse_args()
     args.out = args.out or args.root / "merged"
     picked, failures, screening = {}, {}, {}
     manifests = {}
     frozen_splits = {}
     snapshots = {folder: snapshot(folder) for folder in args.snapshot}
-    ancestry = family_pins(snapshots, args.root / "downloads")
+    exclusions = {folder: snapshot(folder) for folder in args.exclude_snapshot}
+    ancestry = family_pins({**snapshots, **exclusions}, args.root / "downloads")
     families = {repo: info["family"] for repo, info in ancestry.items()}
+    excluded_families = {
+        families[pin["repository"].lower().removesuffix(".git")]
+        for _, entries in exclusions.values() for rows in entries.values() for row in rows
+        for pin in row["provenance"].values()
+    }
     for folder, (report, rows) in snapshots.items():
         manifests[str(folder)] = {
             "rows": report["rows"],
@@ -78,6 +85,9 @@ def main():
                 candidate = {**previous, "row": row}
                 project = families[row["oss_repo"].lower().removesuffix(".git")]
                 repos = {families[pin["repository"].lower().removesuffix(".git")] for pin in row["provenance"].values()}
+                if repos & excluded_families:
+                    failures[f"{folder}/{row['id']}"] = "dependency closure shares a frozen external project family"
+                    continue
                 locked = {frozen_splits[repo] for repo in repos if repo in frozen_splits}
                 if len(locked) > 1:
                     failures[f"{folder}/{row['id']}"] = "dependency closure crosses a frozen split"
@@ -93,6 +103,7 @@ def main():
            frozen_splits=frozen_splits, families=families)
     (args.out / "snapshots.json").write_text(json.dumps({
         "snapshots": manifests, "repository_families": ancestry,
+        "external_exclusion_manifests": [str(path) for path in args.exclude_snapshot],
         "distinct_repository_families": len(picked),
         "nested_forks": {repo: info["family"] for repo, info in ancestry.items() if repo != info["family"]},
     }, indent=2) + "\n")
