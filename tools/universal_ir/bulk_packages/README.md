@@ -209,3 +209,11 @@ across the two reports. Both report native rehearsal.
 [Cross-file course](cross-file-course-observed.json) ·
 [Middle-band dispatch course](medium-dispatch-course-observed.json) ·
 [Bulk qualification and Stage17 publication](npm-examples-observed.json)
+
+The separate [frozen executor diagnostic](held-dispatch-probe-observed.json)
+used the same unpublished String Convert input under two native-verified
+export bindings. The published artifact passed. The model returned the
+published result again after the export was redirected to the sibling
+implementation, whose native result differed. The diagnostic evaluates one
+held call and records both requests. Reproduce the two sampler calls with
+`PYTHONPATH=training .venv-tinker/bin/python tools/universal_ir/bulk_packages/held_dispatch_probe.py --out runs/held-dispatch-probe`.

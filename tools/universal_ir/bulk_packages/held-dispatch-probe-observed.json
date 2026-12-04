@@ -1,0 +1,60 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+  "seed": 19,
+  "temperature": 0.0,
+  "max_output_per_arm": 224,
+  "repo": "https://github.com/akiran/string-convert",
+  "revision": "34450766e9da1e45aff16aae6da75b99f6d8c1a2",
+  "published_artifact": "sha256:30d9d4d1d4af12196aff5e189ffcbf87e95d0579e78a0359d461885b5948cc45",
+  "held_fixture_sha256": "ddfda9b23d79fcff4628ed4593e07603a3916e8cdb3fa4a02be06722649b4a0d",
+  "baseline_snapshot_sha256": "ebba08acd2ec6276466f2bda53e4e52697bdd73eae26895d8149cbb291a5919e",
+  "control": "Rebind the public camel2hyphen export to the held package's unchanged sibling hyphen2camel implementation.",
+  "arms": {
+    "published": {
+      "called_files": [
+        "string-convert/camel2hyphen.js"
+      ],
+      "loaded_files": [
+        "string-convert/index.js",
+        "string-convert/hyphen2camel.js",
+        "string-convert/camel2hyphen.js"
+      ],
+      "ir_sha256": "a3612968de6c0e509fd148389ea7bf83b76eb3e11d4f28dba56df7917e0b2b51",
+      "native_sha256": "cbf9b269dd41cc72d35b21f73d1cc4169643c595c3aae11a1de5c7e856c66f7a",
+      "status": "ok",
+      "metrics": {
+        "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+        "prompt_sha256": "c467dc48c631288d748f5987844ba763483ef725b68829c28d9aa7aff1d87c34",
+        "input_tokens": 1086,
+        "output_tokens": 35,
+        "status": "ok",
+        "seconds": 4.192630446996191
+      },
+      "agrees_with_own_native": true,
+      "agrees_with_published_native": true
+    },
+    "redirected_export": {
+      "called_files": [
+        "string-convert/hyphen2camel.js"
+      ],
+      "loaded_files": [
+        "string-convert/index.js",
+        "string-convert/hyphen2camel.js"
+      ],
+      "ir_sha256": "b2d58a803e18c666bef30559235a553d470e630e1593142ac7e1661c08dd3e2f",
+      "native_sha256": "80c7f7a7237cb283fddbea907d8dcb341d6ec8f643bea3b6f5bf76d701913689",
+      "status": "ok",
+      "metrics": {
+        "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+        "prompt_sha256": "c600497137c8fd42f42123e2855175085a55c7b516e81e3ba255f2c3fab56c7a",
+        "input_tokens": 1086,
+        "output_tokens": 35,
+        "status": "ok",
+        "seconds": 2.727632962007192
+      },
+      "agrees_with_own_native": false,
+      "agrees_with_published_native": true
+    }
+  }
+}
