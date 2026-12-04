@@ -28,6 +28,7 @@ def plan(args):
                "--rows", str(rows), "--task", job["task"], "--session", str((args.campaign / "sessions" / job["key"]).resolve()),
                "--instruction", manifest["instruction"], "--turns", str(args.turns), "--tokens", str(budget),
                "--checkpoint", args.checkpoint, "--expose-public-worlds"]
+        cmd.append("--public-after-write" if manifest.get("public_after_write", False) else "--no-public-after-write")
         if args.step_tokens:
             cmd.extend(["--step-tokens", str(min(budget, args.step_tokens))])
         if job["route"] == "paged":

@@ -93,6 +93,12 @@ By default the batch includes the complete-context shell routes and limits indiv
 
 After a run, `sampled_results.py --campaign DIR --out RESULTS --check-last-tree --replay-prompts` renders the prompts again with the cached tokenizer, checks each actual response against its original input and budget, and verifies the last recorded filesystem in a fresh replay. A passing workspace reached without a teacher submission is labeled separately. The output contains one row per verified view, and it emits a registry fragment when it finds qualifying work.
 
+### Public feedback during authoring
+
+Fresh shell campaigns give the teacher the exact target entry point, any required source-copy paths, and an instruction to complete a small runnable piece early. The recorder runs the existing native public verifier whenever a shell command changes the target tree. It returns the verdict alongside the shell output, including a build error or the first public behavioral difference. Reads and edits that leave the same bytes and modes incur no verification cost. A successful check belongs to the exact tree it verified. Submission still runs concealed verification and replays the projected student edits.
+
+For a matched comparison, prepare a second output directory with `campaign.py prepare --no-public-after-write --out DIR`. This control uses the previous guidance and teacher-requested public checks. Each campaign records its mode in the manifest. Prepare and initialize each directory before running its batch. Keep the teacher checkpoint, tasks, seeds, token limits and grading fixtures fixed. Report completed hidden-verified ports per task, first changed tree, first public verdict and remaining repair budget. The two arms measure the combined guidance and feedback change.
+
 ## Eight-task base-model pilot
 
 The base Inkling model used its full allowance of 8,000 generated tokens on each of eight pinned OSS tasks. Across 174 calls the sampler recorded 1,509,552 input tokens including repeated context. The longest single prompt was 28,068 tokens. Six tasks changed the target workspace, two ended without a write, and none reached a submission. Independent native grading of all six changed workspaces also yielded zero complete ports. The original batch therefore supplied zero positive whole-port demonstrations. [Per-task results and protocol digests](eight-task-observed.json)

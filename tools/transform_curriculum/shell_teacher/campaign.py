@@ -12,6 +12,7 @@ from evidence import pack, restore_members
 from project import qualification
 from record import ROOT, episode, save
 from sample_shell import GUIDE, record
+from writing_guidance import writing_guidance
 from agent_teacher import sha, visible_prefix
 from tinker_multimodal import repo_snapshot
 from tinker_multimodal.writing_packet import install_prompt
@@ -46,7 +47,7 @@ def with_public(row):
     return row
 
 
-def checks(row, renderer, plan, directory):
+def checks(row, renderer, plan, directory, *, public_after_write=True):
     verifier = row["verifier"]
     source_files = verifier.get("workspace_files", {})
     source_bytes = sum(len(text.encode()) for text in source_files.values() if isinstance(text, str))
@@ -62,7 +63,8 @@ def checks(row, renderer, plan, directory):
     public = with_public(row)
     with episode(public, directory) as env:
         from record import public_task_text
-        prompt = GUIDE + "\n" + public_task_text(env, public, INSTRUCTION)
+        guide = GUIDE + ("\n" + writing_guidance(row) if public_after_write else "")
+        prompt = guide + "\n" + public_task_text(env, public, INSTRUCTION)
         shell_tokens = renderer.build_generation_prompt([{"role": "user", "content": prompt}], effort=0).length
         install_prompt(env, public, "one_shot")
         env.messages[0]["content"] += "\n" + INSTRUCTION
@@ -75,7 +77,7 @@ def checks(row, renderer, plan, directory):
                      "reason": "complete_prompt_with_answer_reserve" if fit and shell_fit else "context_budget_requires_paging"}
 
 
-def prepare(config, out):
+def prepare(config, out, *, public_after_write=True):
     os.environ["HF_HUB_OFFLINE"] = "1"
     os.environ["TRANSFORMERS_OFFLINE"] = "1"
     from tinker_cookbook import model_info, renderers, tokenizer_utils
@@ -108,7 +110,7 @@ def prepare(config, out):
                     continue
                 seen.add(task)
                 try:
-                    receipt = checks(row, renderer, plan, Path(work))
+                    receipt = checks(row, renderer, plan, Path(work), public_after_write=public_after_write)
                 except Exception as exc:
                     failures.append({"task": task, "reason": str(exc)[:500]})
                     continue
@@ -148,6 +150,7 @@ def prepare(config, out):
                 "generated_tokens": plan["generated_tokens"], "instruction": INSTRUCTION,
                 "one_shot_context": plan["one_shot_context"],
                 "reserved_one_shot_answer_tokens": plan["reserved_one_shot_answer_tokens"],
+                "public_after_write": public_after_write,
                 "source_groups": sources, "candidates": [item for item, _ in qualified],
                 "selection": jobs, "skipped": failures}
     save(out / "manifest.json", manifest)
@@ -184,12 +187,14 @@ def run_campaign(out, action, *, paged_shell=False):
                            "--session", str(session), "--instruction", manifest["instruction"],
                            "--turns", str(manifest["depth"]), "--tokens", str(manifest["generated_tokens"]),
                            "--checkpoint", manifest["sampler"], "--expose-public-worlds"]
+                feedback_mode = "--public-after-write" if manifest.get("public_after_write", False) else "--no-public-after-write"
+                command.append(feedback_mode)
                 if is_paged_shell:
                     command.append("--paged-writing-context")
                 if action == "init" and not (session / "state.json").exists():
                     outcome = record(session, "init", "--rows", str(path), "--task", job["task"],
                                      "--paged-writing-context" if is_paged_shell else "--complete-writing-context",
-                                     "--expose-public-worlds",
+                                     "--expose-public-worlds", feedback_mode,
                                      "--instruction", manifest["instruction"])
                     if outcome.returncode:
                         raise ValueError(outcome.stderr.decode(errors="replace")[-800:])
@@ -284,16 +289,20 @@ def main():
     parser.add_argument("action", choices=("prepare", "init", "collect", "replay"))
     parser.add_argument("--out", type=Path, default=ROOT / "runs/shell-teacher-campaign-final")
     parser.add_argument("--config", type=Path, default=HERE / "campaign-sources.json")
+    parser.add_argument("--no-public-after-write", action="store_true",
+                        help="Prepare a matched campaign with manual public checks.")
     parser.add_argument("--paged-shell", action="store_true",
                         help="Use the ordinary shell recorder with paged navigation for oversized jobs.")
     args = parser.parse_args()
+    if args.no_public_after_write and args.action != "prepare":
+        parser.error("set the feedback mode during prepare; later actions use the manifest")
     args.out.mkdir(exist_ok=True, parents=True)
     with (args.out / ".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         if args.action == "prepare":
             if (args.out / "manifest.json").exists():
                 parser.error("this campaign is frozen; choose a fresh --out")
-            report = prepare(args.config, args.out)
+            report = prepare(args.config, args.out, public_after_write=not args.no_public_after_write)
         elif args.action == "replay":
             report = replay(args.out)
         else:
