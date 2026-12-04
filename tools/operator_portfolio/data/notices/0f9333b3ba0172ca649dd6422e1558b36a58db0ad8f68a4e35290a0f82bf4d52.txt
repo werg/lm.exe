@@ -1,0 +1,10 @@
+# This file is distributed under the same license as the Django package.
+#
+# Translators:
+# db999e1e0e51ac90b00482cb5db0f98b_32999f5 <3ec5202d5df408dd2f95d8c361fed970_5926>, 2011
+# Hafsteinn Einarsson <haffi67@gmail.com>, 2011-2012
+# Jannis Leidel <jannis@leidel.info>, 2011
+# Matt R, 2018
+# saevarom <saevar@saevar.is>, 2011
+# saevarom <saevar@saevar.is>, 2013,2015
+# Thordur Sigurdsson <thordur@ja.is>, 2016-2021

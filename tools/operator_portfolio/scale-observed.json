@@ -1,5 +1,61 @@
 {
-  "bundle_id": "sha256:87aa3677b4f3a78742fc159d6cfdb47a0c8f7151121b844e2c3367c9330cfe8d",
+  "bundle_id": "sha256:c52dfd91f166f485b6072c688a2553e0fccc429f9114766d5b4277e3a79f6936",
+  "catseye_guest_course": {
+    "languages_by_split": {
+      "dev": 5,
+      "train": 10
+    },
+    "native_verified_cases": 157,
+    "rows_by_split": {
+      "dev": 42,
+      "train": 85
+    }
+  },
+  "catseye_python_host_course": {
+    "portable_recheckout": true,
+    "projects": {
+      "ALPACA": {
+        "apply_programs": 7,
+        "concealed_programs": 3,
+        "split": "train",
+        "support_programs": 2,
+        "upstream_python_modules": 10
+      },
+      "Castile": {
+        "apply_programs": 1,
+        "concealed_programs": 2,
+        "split": "train",
+        "support_programs": 2,
+        "upstream_python_modules": 18
+      },
+      "Exanoke": {
+        "apply_programs": 3,
+        "concealed_programs": 3,
+        "split": "dev",
+        "support_programs": 2,
+        "upstream_python_modules": 1
+      },
+      "Xoomonk": {
+        "apply_programs": 4,
+        "concealed_programs": 3,
+        "split": "dev",
+        "support_programs": 2,
+        "upstream_python_modules": 1
+      }
+    },
+    "rows_by_split_and_role": {
+      "dev": {
+        "apply": 7,
+        "encode": 2,
+        "write": 2
+      },
+      "train": {
+        "apply": 8,
+        "encode": 2,
+        "write": 2
+      }
+    }
+  },
   "document_port_panel": {
     "directed_language_pairs": 12,
     "distinct_directed_repository_pairs": 34,
@@ -72,6 +128,30 @@
     },
     "wrong_snapshot_rejections": 10
   },
+  "hogan_f1": {
+    "held_targets": 5,
+    "native_worlds": 30,
+    "paired_measurements": {
+      "mustache/f1/spec/partials/07001efa55c7": {
+        "size_bonus": 0.3825676125866925,
+        "source_deployed_bytes": 33019,
+        "speed_bonus": 0.0,
+        "target_deployed_bytes": 20387
+      },
+      "mustache/f1/spec/partials/1209064197a5": {
+        "size_bonus": 0.3835853000878602,
+        "source_deployed_bytes": 33007,
+        "speed_bonus": 0.0,
+        "target_deployed_bytes": 20346
+      }
+    },
+    "training_rows": {
+      "teacher": 8,
+      "train": 8
+    },
+    "verified_targets": 13,
+    "wrong_residual_rejections": 13
+  },
   "independent_language_tranche": {
     "native_verified_cases": 212,
     "training_rows_by_language": {
@@ -83,9 +163,18 @@
     "upstream_negative_controls": 78,
     "world_changes": 7
   },
+  "jed_gettext_futamura": {
+    "maximum_supervised_context_tokens": 8848,
+    "native_catalogs": 10,
+    "training_rows": {
+      "teacher": 5,
+      "train": 5
+    },
+    "wrong_residual_controls": 10
+  },
   "language_farm": {
-    "native_labels": 182,
-    "native_non_reserved_labels": 179,
+    "native_labels": 198,
+    "native_non_reserved_labels": 195,
     "registry_ecosystems": [
       "emacs-lisp",
       "haskell",
@@ -112,6 +201,38 @@
       "modules": 115,
       "unique_verified_methods": 34,
       "verified_cases": 98
+    }
+  },
+  "mustache_course": {
+    "authored_output_matches_by_implementation": {
+      "chevron": 160,
+      "hogan.js": 165,
+      "mustache-ruby": 168,
+      "mustache.js": 168,
+      "pystache": 160
+    },
+    "blind_held_project_queries": 38,
+    "blind_interactive_rows": {
+      "interactive": 2
+    },
+    "blind_removed_module_controls": 3,
+    "blind_teacher_rows": {
+      "teacher": 2
+    },
+    "native_stable_queries_by_implementation": {
+      "chevron": 169,
+      "hogan.js": 169,
+      "mustache-ruby": 169,
+      "mustache.js": 169,
+      "pystache": 169
+    },
+    "raw_native_queries_by_project": {
+      "mustache.js": 39,
+      "spec": 130
+    },
+    "shared_train_rows": {
+      "dialects": 22,
+      "ports": 16
     }
   },
   "native_js_interpreter_suite": {
@@ -221,17 +342,17 @@
     "native_implementations": 3
   },
   "train": {
-    "distinct_upstream_repositories": 222,
-    "interactive_environment_resets": 4440,
-    "raw_rows": 35062,
-    "recipe_rows": 3813,
+    "distinct_upstream_repositories": 239,
+    "interactive_environment_resets": 4473,
+    "raw_rows": 35227,
+    "recipe_rows": 3978,
     "rows_by_specialist": {
-      "interpreter": 21936,
+      "interpreter": 22033,
       "pseudo": 8487,
-      "specialize": 4517,
-      "transpile": 122
+      "specialize": 4543,
+      "transpile": 164
     },
-    "shards": 109,
+    "shards": 121,
     "trainer_modes": {
       "interpreter": "dry_run",
       "pseudo": "dry_run",

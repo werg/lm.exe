@@ -81,11 +81,22 @@ def main():
     python_packages = load(TOOLS / "universal_ir/python_packages/observed.json")
     independent = TOOLS / "polyglot_farm/breadth/independent"
     independent_receipts = [load(independent / name) for name in ("observed.json", "gap-observed.json")]
+    catseye = load(TOOLS / "polyglot_farm/breadth/catseye/expanded-observed.json")
+    catseye_host = load(TOOLS / "polyglot_farm/breadth/catseye/host-course-observed.json")
     guest_campaign = TOOLS / "polyglot_farm/breadth/encoder_campaign"
     guest_receipts = [load(guest_campaign / name) for name in ("observed.json", "register-observed.json")]
     sampled_package = load(TOOLS / "operational_semantics/downstream_rl/handoff-observed.json")["is-plain-object-guards"]
     js_guests = load(TOOLS / "polyglot_farm/breadth/native_host_packages/observed.json")
     sqlite_ports = load(TOOLS / "transform_curriculum/sqlite_diffable/observed.json")
+    mustache = load(TOOLS / "transform_curriculum/mustache/observed.json")
+    mustache_teacher = load(TOOLS / "transform_curriculum/mustache/blind-observed.json")
+    mustache_blind_tasks = load(TOOLS / "transform_curriculum/mustache/blind-interactive-observed.json")
+    hogan = load(TOOLS / "transform_curriculum/mustache/f1-observed.json")
+    hogan_perf = {task: record["performance"] for task, record in hogan["observed"].items()
+                  if record["performance"] is not None}
+    jed_receipt = bundle["inventory"]["native-jed-gettext-specialization"]["bundled"]
+    jed = json.loads(payload(HERE / "data", bundle["entries"][jed_receipt]))
+
     diff = load(TOOLS / "transform_curriculum/unified_diff/evidence/observed.json")
     held = load(HERE / "hyperpolyglot/audited.json")
     if len(large["packages"]) != 2 or warm["upstream_source_sha256"] != large["exports"]["train"]:
@@ -109,6 +120,22 @@ def main():
                                                    "concealed_fixtures", "native_errors")},
                    "omitted_module_controls_rejected": len(project["module_omission_rejected"])}
             for name, project in python_packages["projects"].items()
+        },
+        "catseye_guest_course": {
+            "rows_by_split": catseye["rows"],
+            "languages_by_split": dict(Counter(result["split"] for result in catseye["languages"].values())),
+            "native_verified_cases": catseye["native_verified"],
+        },
+        "catseye_python_host_course": {
+            "rows_by_split_and_role": catseye_host["rows"],
+            "projects": {
+                name: {"split": record["split"], "upstream_python_modules": record["upstream_python_modules"],
+                       "support_programs": len(record["support_programs"]),
+                       "concealed_programs": len(record["concealed_programs"]),
+                       "apply_programs": len(record["apply_programs"])}
+                for name, record in catseye_host["projects"].items()
+            },
+            "portable_recheckout": catseye_host["portable_recheckout"],
         },
         "paired_guest_campaign": {
             "training_rows": sum(receipt["train_rows"] for receipt in guest_receipts),
@@ -138,6 +165,36 @@ def main():
             "concealed_training_worlds": sqlite_ports["teacher"]["private_fixture_count"],
             "held_worlds": len(sqlite_ports["held"]),
             "omitted_module_controls": len(sqlite_ports["removed_module_controls"]),
+        },
+        "mustache_course": {
+            "raw_native_queries_by_project": mustache["native_programs"],
+            "native_stable_queries_by_implementation": mustache["native_stable"],
+            "authored_output_matches_by_implementation": mustache["authored_output_matches"],
+            "shared_train_rows": mustache["training"],
+            "blind_interactive_rows": mustache_blind_tasks["training"],
+            "blind_teacher_rows": mustache_teacher["training"],
+            "blind_held_project_queries": sum(item["queries"] for name, item in mustache_teacher["held"].items()
+                                              if not name.endswith("/public")),
+            "blind_removed_module_controls": len(mustache_teacher["removed_module_controls"]),
+        },
+        "hogan_f1": {
+            "verified_targets": len(hogan["observed"]),
+            "native_worlds": sum(len(target["worlds"]) for target in hogan["observed"].values()),
+            "held_targets": len(hogan["observed"]) - hogan["training"]["train"],
+            "wrong_residual_rejections": sum(bool(target["wrong_residual"]["mismatch"])
+                                             for target in hogan["observed"].values()),
+            "training_rows": hogan["training"],
+            "paired_measurements": {
+                task: {key: item[key] for key in ("source_deployed_bytes", "target_deployed_bytes",
+                                                  "speed_bonus", "size_bonus")}
+                for task, item in hogan_perf.items()
+            },
+        },
+        "jed_gettext_futamura": {
+            "native_catalogs": jed["native_catalogs"],
+            "wrong_residual_controls": jed["wrong_residual_controls"],
+            "training_rows": {kind: item["rows"] for kind, item in jed["exports"].items()},
+            "maximum_supervised_context_tokens": max(jed["stage17_context_tokens"].values()),
         },
         "sampled_package_handoff": {
             key: sampled_package[key] for key in ("public_rows_per_role", "concealed_cases_verified",

@@ -3,10 +3,72 @@
     "interpreter": {
       "likelihood_rl_sources": {
         "distinct_dedup_identities": {},
-        "rows": 575,
+        "rows": 585,
         "seed": 31,
-        "selection_sha256": "263435d4fe28718059dd1bfd728e771c16fc6e52990fc3929ec22e4503bfe123",
+        "selection_sha256": "c70bb5382926cb06c29eef414816cde5552ea12d85cddaa10af11dc1bc9eb442",
         "source_composition": {
+          "catseye-breadth/host-course/train-apply.jsonl": {
+            "complexity": {
+              "extra_large": 8
+            },
+            "domain": {
+              "interpreter_host_apply": 8
+            },
+            "family": {
+              "https://github.com/catseye/ALPACA": 7,
+              "https://github.com/catseye/Castile": 1
+            },
+            "feature": {
+              "interpreter_host_apply": 8
+            },
+            "language": {
+              "python": 8
+            },
+            "operation": {
+              "unknown": 8
+            },
+            "pinned_repo": {
+              "catseye/alpaca": 7,
+              "catseye/castile": 1
+            },
+            "track": {
+              "interpreter_host_apply": 8
+            },
+            "workspace_scale": {
+              "inline": 8
+            }
+          },
+          "catseye-breadth/host-course/train-encode.jsonl": {
+            "complexity": {
+              "large": 2
+            },
+            "domain": {
+              "interpreter_host_encode": 2
+            },
+            "family": {
+              "https://github.com/catseye/ALPACA": 1,
+              "https://github.com/catseye/Castile": 1
+            },
+            "feature": {
+              "interpreter_host_encode": 2
+            },
+            "language": {
+              "python": 2
+            },
+            "operation": {
+              "unknown": 2
+            },
+            "pinned_repo": {
+              "catseye/alpaca": 1,
+              "catseye/castile": 1
+            },
+            "track": {
+              "interpreter_host_encode": 2
+            },
+            "workspace_scale": {
+              "inline": 2
+            }
+          },
           "esolang-native-units/release/train-encode.jsonl": {
             "complexity": {
               "large": 16,
@@ -601,6 +663,8 @@
           }
         },
         "source_rows": {
+          "catseye-breadth/host-course/train-apply.jsonl": 8,
+          "catseye-breadth/host-course/train-encode.jsonl": 2,
           "esolang-native-units/release/train-encode.jsonl": 28,
           "expansion-datalog/train.jsonl": 15,
           "expansion-declarative/train.jsonl": 20,
@@ -625,9 +689,9 @@
         "distinct_dedup_identities": {
           "test262-source-ir": 256
         },
-        "rows": 2026,
+        "rows": 2111,
         "seed": 17,
-        "selection_sha256": "f0fa60409a5b654bbac14b2bdbdc19c32cf1077b80f758d665add19a397f91fb",
+        "selection_sha256": "d126bc6b55cb0f2e7a9d763c167d87f6694e6cb473ae1ea1809934ea5de062f5",
         "source_composition": {
           "augeas-workloads/train.jsonl": {
             "complexity": {
@@ -767,6 +831,62 @@
             },
             "workspace_scale": {
               "inline": 128
+            }
+          },
+          "catseye-breadth/expanded/train.jsonl": {
+            "complexity": {
+              "medium": 85
+            },
+            "domain": {
+              "native_guest_apply": 85
+            },
+            "family": {
+              "https://github.com/catseye/ALPACA": 10,
+              "https://github.com/catseye/Burro": 10,
+              "https://github.com/catseye/Castile": 10,
+              "https://github.com/catseye/Emmental": 5,
+              "https://github.com/catseye/Flobnar": 10,
+              "https://github.com/catseye/Iphigeneia": 10,
+              "https://github.com/catseye/Mascarpone": 8,
+              "https://github.com/catseye/Nhohnhehr": 2,
+              "https://github.com/catseye/Velo": 10,
+              "https://github.com/catseye/ZOWIE": 10
+            },
+            "feature": {
+              "native_guest_apply": 85
+            },
+            "language": {
+              "alpaca": 10,
+              "burro": 10,
+              "castile": 10,
+              "emmental": 5,
+              "flobnar": 10,
+              "iphigeneia": 10,
+              "mascarpone": 8,
+              "nhohnhehr": 2,
+              "velo": 10,
+              "zowie": 10
+            },
+            "operation": {
+              "unknown": 85
+            },
+            "pinned_repo": {
+              "catseye/alpaca": 10,
+              "catseye/burro": 10,
+              "catseye/castile": 10,
+              "catseye/emmental": 5,
+              "catseye/flobnar": 10,
+              "catseye/iphigeneia": 10,
+              "catseye/mascarpone": 8,
+              "catseye/nhohnhehr": 2,
+              "catseye/velo": 10,
+              "catseye/zowie": 10
+            },
+            "track": {
+              "native_guest_apply": 85
+            },
+            "workspace_scale": {
+              "inline": 85
             }
           },
           "dialect-artifact-apply/train.jsonl": {
@@ -2821,6 +2941,7 @@
         "source_rows": {
           "augeas-workloads/train.jsonl": 11,
           "braille-semantics/train.jsonl": 128,
+          "catseye-breadth/expanded/train.jsonl": 85,
           "dialect-artifact-apply/train.jsonl": 14,
           "ecma-conformance/ir-train.jsonl": 128,
           "ecma-conformance/train.jsonl": 128,
@@ -2849,10 +2970,41 @@
       },
       "visual_loop_sources": {
         "distinct_dedup_identities": {},
-        "rows": 42,
+        "rows": 44,
         "seed": 23,
-        "selection_sha256": "8e96a2945483296dc569b08cdf051b1ca971ec749b9176fababcdc104e562930",
+        "selection_sha256": "98ff3fc8475cbc89bc87befe1609f8e190afb7386afcfbc250b4a81dfecd8f09",
         "source_composition": {
+          "catseye-breadth/host-course/train-write.jsonl": {
+            "complexity": {
+              "small": 2
+            },
+            "domain": {
+              "interpreter_host_encode": 2
+            },
+            "family": {
+              "https://github.com/catseye/ALPACA": 1,
+              "https://github.com/catseye/Castile": 1
+            },
+            "feature": {
+              "interpreter_host_encode": 2
+            },
+            "language": {
+              "python": 2
+            },
+            "operation": {
+              "unknown": 2
+            },
+            "pinned_repo": {
+              "catseye/alpaca": 1,
+              "catseye/castile": 1
+            },
+            "track": {
+              "interpreter_host_encode": 2
+            },
+            "workspace_scale": {
+              "files_2_8": 2
+            }
+          },
           "esolang-native-units/release/train-write.jsonl": {
             "complexity": {
               "medium": 21,
@@ -2915,6 +3067,7 @@
           }
         },
         "source_rows": {
+          "catseye-breadth/host-course/train-write.jsonl": 2,
           "esolang-native-units/release/train-write.jsonl": 28,
           "jq-interpreter-ladder-final/train.jsonl": 14
         }
@@ -5224,9 +5377,9 @@
     "specialize": {
       "likelihood_rl_sources": {
         "distinct_dedup_identities": {},
-        "rows": 155,
+        "rows": 168,
         "seed": 31,
-        "selection_sha256": "f3b822e62c4e91ed6c23f88de07519d338e76de461b47d66c75008469030d8a1",
+        "selection_sha256": "8b587d58806a83a8c5f516ef49ecc5b4d8f4f4a898922aedd501778a00e3614f",
         "source_composition": {
           "fcl-pe-gen/train.jsonl": {
             "complexity": {
@@ -5449,6 +5602,66 @@
               "inline": 4
             }
           },
+          "lm-mix-gettext/teacher.jsonl": {
+            "complexity": {
+              "large": 5
+            },
+            "domain": {
+              "unknown": 5
+            },
+            "family": {
+              "https://github.com/django/django": 5
+            },
+            "feature": {
+              "native_jed_futamura_projection": 5
+            },
+            "language": {
+              "lm.pseudo/1": 5
+            },
+            "operation": {
+              "unknown": 5
+            },
+            "pinned_repo": {
+              "django/django": 5,
+              "messageformat/jed": 5
+            },
+            "track": {
+              "unknown": 5
+            },
+            "workspace_scale": {
+              "inline": 5
+            }
+          },
+          "mustache-course/f1/teacher.jsonl": {
+            "complexity": {
+              "large": 8
+            },
+            "domain": {
+              "unknown": 8
+            },
+            "family": {
+              "https://github.com/mustache/spec": 8
+            },
+            "feature": {
+              "native_hogan_static_precompiler": 8
+            },
+            "language": {
+              "javascript": 8
+            },
+            "operation": {
+              "unknown": 8
+            },
+            "pinned_repo": {
+              "mustache/spec": 8,
+              "twitter/hogan.js": 8
+            },
+            "track": {
+              "unknown": 8
+            },
+            "workspace_scale": {
+              "inline": 8
+            }
+          },
           "standalone-schema/train.jsonl": {
             "complexity": {
               "medium": 5,
@@ -5531,14 +5744,16 @@
           "futamura-effect-course/scaffold/train.jsonl": 50,
           "futamura-m4-course/train.jsonl": 9,
           "futamura-supervision-verified/train.jsonl": 4,
+          "lm-mix-gettext/teacher.jsonl": 5,
+          "mustache-course/f1/teacher.jsonl": 8,
           "standalone-schema/train.jsonl": 64
         }
       },
       "visual_loop_sources": {
         "distinct_dedup_identities": {},
-        "rows": 192,
+        "rows": 205,
         "seed": 23,
-        "selection_sha256": "819570c740a7d3df915e6516be1d92dbb7e703e07929587bc85763fbfcfddb8b",
+        "selection_sha256": "4a16cc84f3ffa26ae32d3686be19562350845a1b53f94d0079c33f90e392e294",
         "source_composition": {
           "font-specialization/train.jsonl": {
             "complexity": {
@@ -6145,10 +6360,72 @@
               "glyphs_ge_4096": 5,
               "glyphs_lt_256": 2
             }
+          },
+          "lm-mix-gettext/train.jsonl": {
+            "complexity": {
+              "small": 5
+            },
+            "domain": {
+              "unknown": 5
+            },
+            "family": {
+              "https://github.com/django/django": 5
+            },
+            "feature": {
+              "unknown": 5
+            },
+            "language": {
+              "lm.pseudo/1": 5
+            },
+            "operation": {
+              "unknown": 5
+            },
+            "pinned_repo": {
+              "django/django": 5,
+              "messageformat/jed": 5
+            },
+            "track": {
+              "unknown": 5
+            },
+            "workspace_scale": {
+              "files_2_8": 5
+            }
+          },
+          "mustache-course/f1/train.jsonl": {
+            "complexity": {
+              "medium": 8
+            },
+            "domain": {
+              "specialization": 8
+            },
+            "family": {
+              "https://github.com/mustache/spec": 8
+            },
+            "feature": {
+              "specialization": 8
+            },
+            "language": {
+              "javascript": 8
+            },
+            "operation": {
+              "unknown": 8
+            },
+            "pinned_repo": {
+              "mustache/spec": 8,
+              "twitter/hogan.js": 8
+            },
+            "track": {
+              "specialization": 8
+            },
+            "workspace_scale": {
+              "files_2_8": 8
+            }
           }
         },
         "source_rows": {
-          "font-specialization/train.jsonl": 192
+          "font-specialization/train.jsonl": 192,
+          "lm-mix-gettext/train.jsonl": 5,
+          "mustache-course/f1/train.jsonl": 8
         }
       }
     },
@@ -6157,9 +6434,9 @@
         "distinct_dedup_identities": {
           "shell-writing-view": 1
         },
-        "rows": 47,
+        "rows": 49,
         "seed": 31,
-        "selection_sha256": "ae0a79bca35d2ca92fc90575494a2e32166abf82bb45067817f09d0d0f70d775",
+        "selection_sha256": "c02e91e6d89cfcf19e48a38e5bf8504c172d5c65c5b72d4df2b1c3c228def8b2",
         "source_composition": {
           "bulk-ports/curriculum/bounded-reference-train.jsonl": {
             "complexity": {
@@ -6330,6 +6607,36 @@
               "inline": 19
             }
           },
+          "mustache-course/blind-release/teacher.jsonl": {
+            "complexity": {
+              "extra_large": 2
+            },
+            "domain": {
+              "unknown": 2
+            },
+            "family": {
+              "https://github.com/noahmorrison/chevron": 2
+            },
+            "feature": {
+              "verified_shell_effect_projection": 2
+            },
+            "language": {
+              "javascript": 2
+            },
+            "operation": {
+              "unknown": 2
+            },
+            "pinned_repo": {
+              "mustache/spec": 2,
+              "noahmorrison/chevron": 2
+            },
+            "track": {
+              "unknown": 2
+            },
+            "workspace_scale": {
+              "inline": 2
+            }
+          },
           "shell-from-sampled-csv-verified/train.jsonl": {
             "complexity": {
               "large": 1
@@ -6460,17 +6767,61 @@
           "editorconfig-blind-sol/train.jsonl": 2,
           "editorconfig-ports/paired-train.jsonl": 14,
           "multifile-window-teacher/train.jsonl": 19,
+          "mustache-course/blind-release/teacher.jsonl": 2,
           "shell-from-sampled-csv-verified/train.jsonl": 1,
           "shell-libyaml-student-continuation/train.jsonl": 1,
           "shell-teacher-csv/train.jsonl": 1,
           "sqlite-diffable-ports/release/teacher.jsonl": 2
         }
       },
+      "single_turn_sources": {
+        "distinct_dedup_identities": {},
+        "rows": 22,
+        "seed": 17,
+        "selection_sha256": "ff0cd86efd1e30de542ffab998a2db371dc31f545fc38779855b061a9c084b99",
+        "source_composition": {
+          "mustache-course/release/train-dialects.jsonl": {
+            "complexity": {
+              "medium": 22
+            },
+            "domain": {
+              "native_guest_apply": 22
+            },
+            "family": {
+              "https://github.com/mustache/spec": 22
+            },
+            "feature": {
+              "native_guest_apply": 22
+            },
+            "language": {
+              "mustache": 22
+            },
+            "operation": {
+              "unknown": 22
+            },
+            "pinned_repo": {
+              "mustache/spec": 22,
+              "noahmorrison/chevron": 11,
+              "pennydreadfulmtg/pystache": 3,
+              "twitter/hogan.js": 8
+            },
+            "track": {
+              "native_guest_apply": 22
+            },
+            "workspace_scale": {
+              "inline": 22
+            }
+          }
+        },
+        "source_rows": {
+          "mustache-course/release/train-dialects.jsonl": 22
+        }
+      },
       "visual_loop_sources": {
         "distinct_dedup_identities": {},
-        "rows": 74,
+        "rows": 92,
         "seed": 23,
-        "selection_sha256": "ce0ce26b4fc6f2a899816119d6c4d817a3e164d9358c325efa39ddb2aadf5ca7",
+        "selection_sha256": "b5cc9f33c35a02aa37dfd7063bd2ddb80fc74121ace90f8cb765344385c6544e",
         "source_composition": {
           "bulk-ports/curriculum/train.jsonl": {
             "complexity": {
@@ -6669,6 +7020,77 @@
             "workspace_scale": {
               "files_9_32": 1,
               "files_ge_33": 3
+            }
+          },
+          "mustache-course/blind-interactive/train.jsonl": {
+            "complexity": {
+              "medium": 2
+            },
+            "domain": {
+              "whole_workload_translation": 2
+            },
+            "family": {
+              "https://github.com/noahmorrison/chevron": 2
+            },
+            "feature": {
+              "whole_workload_translation": 2
+            },
+            "language": {
+              "javascript": 2
+            },
+            "operation": {
+              "unknown": 2
+            },
+            "pinned_repo": {
+              "mustache/spec": 2,
+              "noahmorrison/chevron": 2
+            },
+            "track": {
+              "whole_workload_translation": 2
+            },
+            "workspace_scale": {
+              "files_2_8": 2
+            }
+          },
+          "mustache-course/release/train-ports.jsonl": {
+            "complexity": {
+              "medium": 16
+            },
+            "domain": {
+              "whole_workload_translation": 16
+            },
+            "family": {
+              "https://github.com/PennyDreadfulMTG/pystache": 3,
+              "https://github.com/janl/mustache.js": 3,
+              "https://github.com/mustache/mustache": 4,
+              "https://github.com/noahmorrison/chevron": 3,
+              "https://github.com/twitter/hogan.js": 3
+            },
+            "feature": {
+              "whole_workload_translation": 16
+            },
+            "language": {
+              "javascript": 6,
+              "python": 6,
+              "ruby": 4
+            },
+            "operation": {
+              "unknown": 16
+            },
+            "pinned_repo": {
+              "janl/mustache.js": 6,
+              "mustache/mustache": 8,
+              "mustache/spec": 16,
+              "noahmorrison/chevron": 6,
+              "pennydreadfulmtg/pystache": 6,
+              "twitter/hogan.js": 6
+            },
+            "track": {
+              "whole_workload_translation": 16
+            },
+            "workspace_scale": {
+              "files_2_8": 9,
+              "files_9_32": 7
             }
           },
           "operational-course/effectful.jsonl": {
@@ -6887,6 +7309,8 @@
           "directed-native-ports/additional-train.jsonl": 27,
           "editorconfig-ports/train.jsonl": 7,
           "markup-ports-release-1/train.jsonl": 4,
+          "mustache-course/blind-interactive/train.jsonl": 2,
+          "mustache-course/release/train-ports.jsonl": 16,
           "operational-course/effectful.jsonl": 2,
           "operational-course/performance.jsonl": 3,
           "sqlite-diffable-ports/release/interactive.jsonl": 4,
@@ -6898,26 +7322,24 @@
     }
   },
   "digest_verified_reuse": {
-    "commit": "309c6b6",
+    "commit": "190897d",
     "native_course_delta": [
-      "esolang-native-units/release/train-apply.jsonl",
-      "esolang-native-units/release/train-encode.jsonl",
-      "esolang-native-units/release/train-write.jsonl",
-      "futamura-m4-course/train.jsonl",
-      "guest-encoder-campaign-batched/course-views/apply.jsonl",
-      "guest-encoder-campaign-batched/course-views/encode.jsonl",
-      "guest-encoder-campaign-registers/course-views/apply.jsonl",
-      "guest-encoder-campaign-registers/course-views/encode.jsonl",
-      "jsonlogic-paired/course-views/apply.jsonl",
-      "jsonlogic-paired/course-views/encode.jsonl",
-      "operational-model-handoff/is-plain-object-guards/encoder.jsonl",
-      "operational-model-handoff/is-plain-object-guards/executor.jsonl",
-      "sqlite-diffable-ports/release/interactive.jsonl",
-      "sqlite-diffable-ports/release/teacher.jsonl"
+      "catseye-breadth/expanded/train.jsonl",
+      "catseye-breadth/host-course/train-apply.jsonl",
+      "catseye-breadth/host-course/train-encode.jsonl",
+      "catseye-breadth/host-course/train-write.jsonl",
+      "lm-mix-gettext/teacher.jsonl",
+      "lm-mix-gettext/train.jsonl",
+      "mustache-course/blind-interactive/train.jsonl",
+      "mustache-course/blind-release/teacher.jsonl",
+      "mustache-course/f1/teacher.jsonl",
+      "mustache-course/f1/train.jsonl",
+      "mustache-course/release/train-dialects.jsonl",
+      "mustache-course/release/train-ports.jsonl"
     ],
-    "sources": 95
+    "sources": 109
   },
-  "distinct_upstream_repositories": 222,
+  "distinct_upstream_repositories": 239,
   "failures": [],
   "host_starter_boundary": {
     "distinct_substrates": 1,
@@ -6928,14 +7350,14 @@
     "protected_edit_files_absent": 86
   },
   "model_renderer": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
-  "policy_sha256": "18b9fccfb73c6c0bf5c3d731ed8dae1673df22197b76ee20e094e09ff3f3de3a",
+  "policy_sha256": "737813b4b58993662ad11eeb6349efd56534765cffa18007e4da5e443bc221ae",
   "rows_per_specialist": {
-    "interpreter": 21936,
+    "interpreter": 22033,
     "pseudo": 8487,
-    "specialize": 4517,
-    "transpile": 122
+    "specialize": 4543,
+    "transpile": 164
   },
-  "sampled_rows": 3813,
+  "sampled_rows": 3978,
   "scope": "Training data admission and local loader checks. Does not assess promotion or learning.",
   "sources": {
     "augeas-workloads/train.jsonl": {
@@ -7006,6 +7428,70 @@
         "stefankoegl/python-json-pointer",
         "tenderlove/hana",
         "yaml/pyyaml"
+      ]
+    },
+    "catseye-breadth/expanded/train.jsonl": {
+      "inventory": "native-catseye-falderal-guests",
+      "maximum_rendered_tokens": 1021,
+      "pool": "single_turn_sources",
+      "rows": 85,
+      "sampled_rows": 85,
+      "sha256": "bfa5ac80b5ea7a224806a62f29dc1ad851befc1ea263349920d633423aabc946",
+      "specialist": "interpreter",
+      "upstream": [
+        "catseye/alpaca",
+        "catseye/burro",
+        "catseye/castile",
+        "catseye/emmental",
+        "catseye/flobnar",
+        "catseye/iphigeneia",
+        "catseye/mascarpone",
+        "catseye/nhohnhehr",
+        "catseye/velo",
+        "catseye/zowie"
+      ]
+    },
+    "catseye-breadth/host-course/train-apply.jsonl": {
+      "inventory": "native-catseye-python-host-interpreters",
+      "maximum_privileged_tokens": 32218,
+      "maximum_rendered_tokens": 32135,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 8,
+      "rows": 8,
+      "sampled_rows": 8,
+      "sha256": "6013a12b3a629b3da47030117c66f29ac6e166dec69c8973314bf9e6a496c6c0",
+      "specialist": "interpreter",
+      "upstream": [
+        "catseye/alpaca",
+        "catseye/castile"
+      ]
+    },
+    "catseye-breadth/host-course/train-encode.jsonl": {
+      "inventory": "native-catseye-python-host-interpreters",
+      "maximum_privileged_tokens": 42043,
+      "maximum_rendered_tokens": 41960,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 47,
+      "rows": 2,
+      "sampled_rows": 2,
+      "sha256": "ce0cf5c787b657201117f7f6dfc35b58f6ba55bb64f0f010887821af4a8e597e",
+      "specialist": "interpreter",
+      "upstream": [
+        "catseye/alpaca",
+        "catseye/castile"
+      ]
+    },
+    "catseye-breadth/host-course/train-write.jsonl": {
+      "inventory": "native-catseye-python-host-interpreters",
+      "maximum_rendered_tokens": 1000,
+      "pool": "visual_loop_sources",
+      "rows": 2,
+      "sampled_rows": 2,
+      "sha256": "526c82000716a1a24057009355e0849610058d21809b927396ab165ff59d2257",
+      "specialist": "interpreter",
+      "upstream": [
+        "catseye/alpaca",
+        "catseye/castile"
       ]
     },
     "dialect-artifact-apply/train.jsonl": {
@@ -7838,6 +8324,34 @@
         "remeda/remeda"
       ]
     },
+    "lm-mix-gettext/teacher.jsonl": {
+      "inventory": "native-jed-gettext-specialization",
+      "maximum_privileged_tokens": 9036,
+      "maximum_rendered_tokens": 8848,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 30,
+      "rows": 5,
+      "sampled_rows": 5,
+      "sha256": "0a848f57d4ba1d6e5b4a2418ee5b44cbc58ec6750e61eb930e94b97e4ac420c2",
+      "specialist": "specialize",
+      "upstream": [
+        "django/django",
+        "messageformat/jed"
+      ]
+    },
+    "lm-mix-gettext/train.jsonl": {
+      "inventory": "native-jed-gettext-specialization",
+      "maximum_rendered_tokens": 1038,
+      "pool": "visual_loop_sources",
+      "rows": 5,
+      "sampled_rows": 5,
+      "sha256": "d992e682c800b69060c01d3e9f755a3ef8d380ad8a257107bcfa6fabbde3cf43",
+      "specialist": "specialize",
+      "upstream": [
+        "django/django",
+        "messageformat/jed"
+      ]
+    },
     "lm-pseudo-parsers-routes/train.jsonl": {
       "inventory": "dotenv-preload",
       "maximum_rendered_tokens": 1455,
@@ -7932,6 +8446,94 @@
         "eemeli/yaml",
         "yaml/pyyaml",
         "yaml/yaml-test-suite"
+      ]
+    },
+    "mustache-course/blind-interactive/train.jsonl": {
+      "inventory": "native-multifile-chevron-interactive",
+      "maximum_rendered_tokens": 1396,
+      "pool": "visual_loop_sources",
+      "rows": 2,
+      "sampled_rows": 2,
+      "sha256": "6586aead623daf54c7d6430b8598a1365593e188f31b916ecc443f1a17a4c68f",
+      "specialist": "transpile",
+      "upstream": [
+        "mustache/spec",
+        "noahmorrison/chevron"
+      ]
+    },
+    "mustache-course/blind-release/teacher.jsonl": {
+      "inventory": "native-multifile-chevron-shell-teacher",
+      "maximum_privileged_tokens": 22143,
+      "maximum_rendered_tokens": 21991,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 7,
+      "rows": 2,
+      "sampled_rows": 2,
+      "sha256": "852abbd76167939355c0fff6edeb0faaa17e128993925da2300ffe4f417e95a7",
+      "specialist": "transpile",
+      "upstream": [
+        "mustache/spec",
+        "noahmorrison/chevron"
+      ]
+    },
+    "mustache-course/f1/teacher.jsonl": {
+      "inventory": "native-hogan-runtime-only-specialization",
+      "maximum_privileged_tokens": 2348,
+      "maximum_rendered_tokens": 2075,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 40,
+      "rows": 8,
+      "sampled_rows": 8,
+      "sha256": "a41f83d6597dda963d94569d80a8d00b6ace4bfb73525c15c7bf37f435d59ef6",
+      "specialist": "specialize",
+      "upstream": [
+        "mustache/spec",
+        "twitter/hogan.js"
+      ]
+    },
+    "mustache-course/f1/train.jsonl": {
+      "inventory": "native-hogan-runtime-only-specialization",
+      "maximum_rendered_tokens": 778,
+      "pool": "visual_loop_sources",
+      "rows": 8,
+      "sampled_rows": 8,
+      "sha256": "9b9fa9d8c71f18965bb923167a9f246d6e8692b3f05d8cffece851b1e9d951fb",
+      "specialist": "specialize",
+      "upstream": [
+        "mustache/spec",
+        "twitter/hogan.js"
+      ]
+    },
+    "mustache-course/release/train-dialects.jsonl": {
+      "inventory": "mustache-native-cross-language-renderers",
+      "maximum_rendered_tokens": 771,
+      "pool": "single_turn_sources",
+      "rows": 22,
+      "sampled_rows": 22,
+      "sha256": "e16c15e4cb095206228f179bf431c2a7c5dd5ef2b6a9f0e0b54c93f247ff04c9",
+      "specialist": "transpile",
+      "upstream": [
+        "mustache/spec",
+        "noahmorrison/chevron",
+        "pennydreadfulmtg/pystache",
+        "twitter/hogan.js"
+      ]
+    },
+    "mustache-course/release/train-ports.jsonl": {
+      "inventory": "mustache-native-cross-language-renderers",
+      "maximum_rendered_tokens": 1036,
+      "pool": "visual_loop_sources",
+      "rows": 16,
+      "sampled_rows": 16,
+      "sha256": "5135c416ae3e6f82d2fccc803ce6d5d5c74298337ed1127769b2fcfb864ea192",
+      "specialist": "transpile",
+      "upstream": [
+        "janl/mustache.js",
+        "mustache/mustache",
+        "mustache/spec",
+        "noahmorrison/chevron",
+        "pennydreadfulmtg/pystache",
+        "twitter/hogan.js"
       ]
     },
     "neural-interpreter-apply/train.jsonl": {
@@ -8766,5 +9368,5 @@
       ]
     }
   },
-  "total_rows": 35062
+  "total_rows": 35227
 }

@@ -65,6 +65,26 @@
       ],
       "sha256": "62e6640a50137efadd9df0553a064c9a14bf65ed3754008c54fa9fc8e58b3595"
     },
+    "tools/polyglot_farm/breadth/catseye/expanded-observed.json": {
+      "languages": [
+        "alpaca",
+        "burro",
+        "castile",
+        "emmental",
+        "exanoke",
+        "flobnar",
+        "hev",
+        "iphigeneia",
+        "mascarpone",
+        "nhohnhehr",
+        "pail",
+        "quylthulg",
+        "velo",
+        "xoomonk",
+        "zowie"
+      ],
+      "sha256": "d0ac906d74b78cd7bd762801ad563b4d7b167b3623db946bb392d30a249beeb5"
+    },
     "tools/polyglot_farm/breadth/independent/gap-observed.json": {
       "languages": [
         "gap"
@@ -275,10 +295,16 @@
         "zig"
       ],
       "sha256": "766035b675dba9007ff87ce4a0f96baeeb2daff77594e9723a28ce028541f346"
+    },
+    "tools/transform_curriculum/mustache/observed.json": {
+      "languages": [
+        "mustache"
+      ],
+      "sha256": "1e9a6b96f0e10cda76ed1e40f94d71da790a3e60bab8b72c350d4d11bf78cf74"
     }
   },
-  "native_labels": 182,
-  "native_non_reserved_labels": 179,
+  "native_labels": 198,
+  "native_non_reserved_labels": 195,
   "normalization": {
     "cpp": "c++",
     "gnu awk": "awk",
@@ -288,8 +314,8 @@
     "sqlite sql": "sql",
     "swi-prolog": "prolog"
   },
-  "registered_rows_checked": 35062,
-  "registered_shards_checked": 109,
+  "registered_rows_checked": 35227,
+  "registered_shards_checked": 121,
   "registry_ecosystems": [
     "emacs-lisp",
     "haskell",
@@ -313,6 +339,7 @@
     "ada",
     "algebraic programming language",
     "algol 68",
+    "alpaca",
     "awk",
     "b-tapemark",
     "baba is program",
@@ -328,8 +355,10 @@
     "brainfuck",
     "brainlisp",
     "bunk bed",
+    "burro",
     "c",
     "c++",
+    "castile",
     "chicken",
     "clockwise",
     "clojure",
@@ -356,11 +385,13 @@
     "elvish",
     "emacs-lisp",
     "emblema",
+    "emmental",
     "encapsulation",
     "entrance",
     "erlang",
     "eval",
     "examinable invocation vector",
+    "exanoke",
     "exotic",
     "fading rainbow",
     "false",
@@ -368,6 +399,7 @@
     "fennel",
     "finite-state mach... wait, what!?",
     "fish",
+    "flobnar",
     "forbin",
     "forest",
     "forth",
@@ -387,12 +419,14 @@
     "haskell",
     "haxe",
     "hello today i am a unicorn",
+    "hev",
     "hot",
     "icon",
     "inject",
     "integer",
     "intramodular transaction",
     "io",
+    "iphigeneia",
     "janet",
     "java",
     "javascript",
@@ -412,8 +446,11 @@
     "luau",
     "m4",
     "make",
+    "mascarpone",
     "minizinc",
+    "mustache",
     "neko",
+    "nhohnhehr",
     "nickel",
     "nim",
     "ninja",
@@ -421,6 +458,7 @@
     "nushell",
     "nybbleist",
     "ocaml",
+    "pail",
     "palace",
     "pari/gp",
     "pascal",
@@ -429,6 +467,7 @@
     "php",
     "prolog",
     "python",
+    "quylthulg",
     "r",
     "racket",
     "raku",
@@ -473,14 +512,17 @@
     "unsquare",
     "v",
     "vala",
+    "velo",
     "verilog",
     "webassembly",
     "whitespace",
     "wren",
+    "xoomonk",
     "xquery",
     "xslt",
     "zfc++",
     "zig",
+    "zowie",
     "zsh",
     "\u01dd\u2184\u0438a\u044ft",
     "\u043c\u043d\u0435 \u0441 \u0442\u043e\u0431\u043e\u044e \u0442\u0430\u043a \u043f\u043e\u0432\u0435\u0437\u043b\u043e"

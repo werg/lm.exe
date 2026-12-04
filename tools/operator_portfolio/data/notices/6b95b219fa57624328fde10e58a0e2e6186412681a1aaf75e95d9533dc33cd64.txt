@@ -1,0 +1,15 @@
+# This file is distributed under the same license as the Django package.
+#
+# Translators:
+# edgars <edgars.jekabsons@gmail.com>, 2011
+# Edgars Voroboks <edgars.voroboks@gmail.com>, 2023-2025
+# Edgars Voroboks <edgars.voroboks@gmail.com>, 2017,2022
+# Edgars Voroboks <edgars.voroboks@gmail.com>, 2017-2018
+# Jannis Leidel <jannis@leidel.info>, 2011
+# krikulis <kristaps.kulis@gmail.com>, 2014
+# Māris Nartišs <maris.gis@gmail.com>, 2016
+# Mariusz Felisiak <felisiak.mariusz@gmail.com>, 2021
+# Mārtiņš Šulcs <shulcsm@gmail.com>, 2018
+# Edgars Voroboks <edgars.voroboks@gmail.com>, 2018-2021
+# peterisb <pb@sungis.lv>, 2016-2017
+# Pēteris Caune, 2023

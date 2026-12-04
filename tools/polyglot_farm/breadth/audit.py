@@ -58,7 +58,12 @@ def main():
         record(farm + "breadth/independent/" + receipt,
                lambda d: [lang for lang, count in d["rows_per_language"].items() if count and d["native_verified"]])
     record(farm + "breadth/native_host_packages/observed.json", lambda d: d["native_languages"])
+    record(farm + "breadth/catseye/expanded-observed.json",
+           lambda d: [name for name, result in d["languages"].items() if result["positive_programs"]])
+
     record(farm + "breadth/jsonlogic_pair/observed.json", lambda d: d["rows_per_language"])
+    record("tools/transform_curriculum/mustache/observed.json",
+           lambda d: ["Mustache"] if any(d["native_stable"].values()) else [])
 
     record("tools/operational_semantics/config_lenses/observed.json",
            lambda d: ["systemd-unit"] if d["counts"]["train"] and d["counts"]["dev"] else [])

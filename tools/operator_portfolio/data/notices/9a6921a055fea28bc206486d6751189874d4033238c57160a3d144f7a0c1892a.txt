@@ -1,0 +1,12 @@
+# This file is distributed under the same license as the Django package.
+#
+# Translators:
+# Abel Radac <abelradac@gmail.com>, 2017
+# Bogdan Mateescu, 2018-2019,2021
+# mihneasim <contact@mesimian.com>, 2011
+# Daniel Ursache-Dogariu, 2011
+# Denis Darii <denis.darii@gmail.com>, 2011,2014
+# Ionel Cristian Mărieș <ionel.mc@gmail.com>, 2012
+# Jannis Leidel <jannis@leidel.info>, 2011
+# razvan ionescu <ionescu77@gmail.com>, 2015
+# Razvan Stefanescu <razvan.stefanescu@gmail.com>, 2016-2017

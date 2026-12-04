@@ -89,8 +89,8 @@ when every input qualifies. The ledger never starts training.
 
 ## Current receipt
 
-In the December 4 inventory, 110 manifests yielded 1,855 cells. The source
-counts include 302 native-reference, two native semantic-Apply, 398 native
+In the December 4 inventory, 117 manifests yielded 1,903 cells. The source
+counts include 319 native-reference, two native semantic-Apply, 398 native
 structural-query and 409 structural acquisition repository lineages.
 These categories can overlap. Tier3C satisfies the documented core checks.
 Expanded reports and specialist qualification receipts remain unscored,
@@ -126,6 +126,16 @@ The independent language tranche adds 133 training rows for Elvish, Teal, PARI/G
 The paired guest course adds 14 Encode and 94 Apply rows across seven native-verified families. The paired JSON Logic and CertLogic course adds four Encode and 314 Apply rows from 116 authored workloads. Its independent held native contrast distinguishes the two dialects when the condition is an empty object. The JavaScript interpreter suite adds 147 rows, including 28 interactive repository tasks, 28 supervised Encode views and 91 exact Apply cases. Its 52 language witnesses and 212 native cases come from one pinned upstream suite. The shared starter omits all 86 protected implementation files across the training tasks and all 23 across seven held packages. Student contexts stay within 21,237 tokens in the production renderer. The sampled package handoff adds one Encode and one Apply row tied to the exact model-produced package, which passed native and concealed verification on its qualified task.
 
 The SQLite application port adds four interactive translation tasks and two views of a shell-written target. The port passed 46 native training worlds and eight project-held worlds after a WAL-state repair. Removing any one of its five required modules fails the paired control. The frozen GNU M4 course adds nine rows over M4sugar and M4sh, with native shell filesystem effects and a runnable wrong-guest control. [Paired guest course](../polyglot_farm/breadth/encoder_campaign/README.md) · [SQLite verification](../transform_curriculum/sqlite_diffable/observed.json) · [Frozen M4 evidence](../futamura/m4_frozen/README.md)
+
+The Cat’s Eye Falderal cohort adds 85 native-verified single-turn Apply rows across ten upstream projects. Five other project roots remain development-only. A whole-interpreter course adds 12 Write, Encode and Apply rows for the ALPACA and Castile projects already represented in that cohort. Their executable Python closures contain ten and eighteen upstream modules. The restored Apply capsule contains those two artifacts. The independently held Exanoke and Xoomonk artifacts use a separate capsule. [Cat’s Eye fixtures and host replay](../polyglot_farm/breadth/catseye/README.md)
+
+Five native Mustache implementations replay 169 authored template and data pairs from the Mustache specification and Mustache.js repositories. The shared course adds 16 interactive repository translations and 22 dialect Apply cases whose results differ across implementations. Source-faithful whole and renderer-repair tasks add two further interactive examples.
+
+The blind Chevron-to-JavaScript port adds two shell-teacher views of one verified artifact. The native replay covers 16 public and 114 concealed training queries, and the same artifact passes all 39 queries from a held project. Removing any one of the three renderer modules fails the paired control.
+
+The Hogan F1 course compiles pinned Mustache templates into executable residuals that render dynamic data and preserve output files. It adds eight interactive specialization tasks and eight native-compiler demonstrations. The native panel verifies 13 targets across 30 worlds, with five targets held out, and rejects all 13 wrong-residual substitutions. Two paired measurements reduced deployed size from about 33 KB to 20 KB and earned zero speed bonus. [Hogan F1 evidence](../transform_curriculum/mustache/f1-observed.json)
+
+The Jed Gettext course adds five interactive tasks and five native demonstrations for specializing plural selection. Direct specialization, the generated compiler and the compiler produced by the compiler generator emitted matching residuals for all ten pinned catalogs. The training tasks use Django catalogs. Four dynamic Git catalogs supply project-held evaluation. [Jed replay and course](../futamura/lm_mix/gettext/README.md)
 
 The opt-in free-pseudocode pool has a separate portable release and inventory entry. Its 80 objectives across 79 pinned root projects and 754 concealed native verifier worlds are available to the gated two-executor phase. The regular specialist recipe uses the shared-vocabulary course.
 

@@ -1,7 +1,7 @@
 {
-  "course_inputs_sha256": "ea21896b275590dd38b4c6ab6bb5f35d2e64d3798413f65669c6f14aa233393a",
-  "rows": 35062,
-  "sampled_rows": 3813,
+  "course_inputs_sha256": "7cd1bb3eeaa62744ce9d41e55569305bd4ef8aabd898f0e28bec57cd4c6c3878",
+  "rows": 35227,
+  "sampled_rows": 3978,
   "specialists": {
     "interpreter": {
       "bridge_pool": 0,
@@ -11,15 +11,15 @@
       "checked_replay": 0,
       "checked_single": 4,
       "checked_vloop": 2,
-      "likelihood_rl_pool": 575,
+      "likelihood_rl_pool": 585,
       "mode": "dry_run",
       "num_eval": 92,
       "num_train": 306,
       "replay_pool": 0,
       "shared_candidate_ids": true,
-      "single_pool": 2026,
-      "specialist_inputs_sha256": "a99296c013264aeb4c18ca49aa51fa28e664d03112c6ef1e94b0a36a18b46487",
-      "vloop_pool": 42
+      "single_pool": 2111,
+      "specialist_inputs_sha256": "2e530091c2228cc29b1bd5663a8bd16bc062a5024ffe451254aa31bec60b35e0",
+      "vloop_pool": 44
     },
     "pseudo": {
       "bridge_pool": 0,
@@ -47,15 +47,15 @@
       "checked_replay": 0,
       "checked_single": 0,
       "checked_vloop": 2,
-      "likelihood_rl_pool": 155,
+      "likelihood_rl_pool": 168,
       "mode": "dry_run",
       "num_eval": 92,
       "num_train": 306,
       "replay_pool": 0,
       "shared_candidate_ids": true,
       "single_pool": 0,
-      "specialist_inputs_sha256": "398d7270e6c733b034fe77a50e878250efbfebe6a81822898b1e42ec7e29e5fc",
-      "vloop_pool": 192
+      "specialist_inputs_sha256": "e9aa924c376c359d782b0e44351b70b189c2ef9bf50c4a5462dc53eab8412f01",
+      "vloop_pool": 205
     },
     "transpile": {
       "bridge_pool": 0,
@@ -63,17 +63,17 @@
       "checked_bridge": 0,
       "checked_likelihood": 4,
       "checked_replay": 0,
-      "checked_single": 0,
+      "checked_single": 4,
       "checked_vloop": 2,
-      "likelihood_rl_pool": 47,
+      "likelihood_rl_pool": 49,
       "mode": "dry_run",
       "num_eval": 92,
       "num_train": 306,
       "replay_pool": 0,
       "shared_candidate_ids": true,
-      "single_pool": 0,
-      "specialist_inputs_sha256": "d4871dc3dd9b8a97e2d6357c69826be1cada3fcdb6113ca18e16e6f767bda8d8",
-      "vloop_pool": 74
+      "single_pool": 22,
+      "specialist_inputs_sha256": "682383b63f9945c23db6c2eef3d6f0879e8b74a5fbd56573316f99684b2557a6",
+      "vloop_pool": 92
     }
   }
 }

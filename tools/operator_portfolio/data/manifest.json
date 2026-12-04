@@ -1,5 +1,5 @@
 {
-  "bundle_id": "sha256:87aa3677b4f3a78742fc159d6cfdb47a0c8f7151121b844e2c3367c9330cfe8d",
+  "bundle_id": "sha256:c52dfd91f166f485b6072c688a2553e0fccc429f9114766d5b4277e3a79f6936",
   "checkout_dependencies": {
     "tools/operator_portfolio/hyperpolyglot/project-holdouts.json": {
       "bytes": 902,
@@ -12,10 +12,10 @@
   },
   "entries": {
     ".stage5-bundle/portfolio.train.json": {
-      "bytes": 90138,
-      "gzip_sha256": "4f28e21fffa419d1273d2864810cdaca69122ab032cc64bc58366f23a2e86d84",
+      "bytes": 104538,
+      "gzip_sha256": "a2c000b915f8c3d676a5f76613507039f82c6e65b76fecfc1c049e23f2c36876",
       "kind": "inventory_policy",
-      "sha256": "6c5098b32beb34a692333822c6d4dee60caffb2668ea301710233ef7253e148b"
+      "sha256": "401e325d9a5c8461584dfd1ed0ff0386394c3aad315712056f51a8262fd4f421"
     },
     ".stage5-bundle/receipts/balanced-course-ir.json": {
       "bytes": 202,
@@ -185,6 +185,12 @@
       "kind": "inventory_receipt",
       "sha256": "6d5f66d75af81635fbab6c8df95fe53a189f9d42f694bcf85eaaa5c67e20249c"
     },
+    ".stage5-bundle/receipts/mustache-native-cross-language-renderers.json": {
+      "bytes": 1132,
+      "gzip_sha256": "a5a9fb38ecfb9dd7518b929f5cfaf546d3a8be286a6165e36371c08c7c54a263",
+      "kind": "inventory_receipt",
+      "sha256": "fc8386050988e695b78511e9b89e6b1a5832d4a95d4f3def3128abb7115a83b4"
+    },
     ".stage5-bundle/receipts/native-augeas-systemd-lens.json": {
       "bytes": 438,
       "gzip_sha256": "567e3ad3a133e750e612be9f0136d04ba4ccbe728a6b3f62163aa392dbb920f1",
@@ -215,6 +221,18 @@
       "kind": "inventory_receipt",
       "sha256": "17d8f71e1dc6b433c497466a474304af2b6929d80cebb3eca04eae1ada4964d6"
     },
+    ".stage5-bundle/receipts/native-catseye-falderal-guests.json": {
+      "bytes": 10538,
+      "gzip_sha256": "3050d91e02e3b606090f37c76a30fd113c1d5471c5f9fb917f53aa06f4c3b81a",
+      "kind": "inventory_receipt",
+      "sha256": "acc04cdd41706c1ac8b45474f735f384204eefe7c9afa800265ec7f8523dd53a"
+    },
+    ".stage5-bundle/receipts/native-catseye-python-host-interpreters.json": {
+      "bytes": 7563,
+      "gzip_sha256": "7e484183035202fdbd5d526cbb60c0d667e04c8a5cfc464328adc15a513c831b",
+      "kind": "inventory_receipt",
+      "sha256": "545e5ec70c367f93776a53b1fb266ec2dbd69bdb2b277169e40744fafca979dd"
+    },
     ".stage5-bundle/receipts/native-coreutils-behavior.json": {
       "bytes": 1146,
       "gzip_sha256": "febb770a37d12156470b86e72aba9b1d7a15f22325c5b2252c97000463430068",
@@ -238,6 +256,12 @@
       "gzip_sha256": "d98e145909d2ec2c573966b6893c8b6bda5fece5f3d7df856927ed86f42ed7a7",
       "kind": "inventory_receipt",
       "sha256": "f351c13a83e7bf176786c576dcda5f19f7ab0391c5b3971bfae6eafb2cda7689"
+    },
+    ".stage5-bundle/receipts/native-hogan-runtime-only-specialization.json": {
+      "bytes": 201,
+      "gzip_sha256": "d555a6cfe94f14c5b7c0a907f11d16c707fabf6b24533a1ceb3199a0baa7cdfc",
+      "kind": "inventory_receipt",
+      "sha256": "a6a64b7bede6b7238ca1845114c494034691d036811c9b2ede31b40102f4020e"
     },
     ".stage5-bundle/receipts/native-hvar-residual-apply.json": {
       "bytes": 629,
@@ -268,6 +292,12 @@
       "gzip_sha256": "886dd0abac11f73bfa3d5c37ec60fca61be49e54ff9bfa33b134cb0909958642",
       "kind": "inventory_receipt",
       "sha256": "5183837afc5e45fcd2d5d99720ec34c961001c4151a7f8258adbc8547ac948c7"
+    },
+    ".stage5-bundle/receipts/native-jed-gettext-specialization.json": {
+      "bytes": 535,
+      "gzip_sha256": "0b0261bb17ce0b8a82503f93b90275f7d0d8f9e02d918af7aab6964d92109f6a",
+      "kind": "inventory_receipt",
+      "sha256": "06dafd2f53ee5e163e514e2b79d407e98515df287394e274f119f5bdeb3435be"
     },
     ".stage5-bundle/receipts/native-js-guest-interpreter-packages.json": {
       "bytes": 377,
@@ -304,6 +334,18 @@
       "gzip_sha256": "55a08ef7d264cebf82f8a39a9e1f0447bc137995fa0d19ff5764f33f607ae105",
       "kind": "inventory_receipt",
       "sha256": "3de4669a941316f44f523c7ab728eea6af000f4fcfe692d37e3cc9b2b3b109a2"
+    },
+    ".stage5-bundle/receipts/native-multifile-chevron-interactive.json": {
+      "bytes": 505,
+      "gzip_sha256": "a9b6901de38936a05055845e5de475db3d33abfd8c8ebe85c7afff4c37b04f18",
+      "kind": "inventory_receipt",
+      "sha256": "763434393669be6a642540aeed226627272a8377339ae8f9aeee089f853eff6a"
+    },
+    ".stage5-bundle/receipts/native-multifile-chevron-shell-teacher.json": {
+      "bytes": 1042,
+      "gzip_sha256": "4c8e5c57c77b52999dfc842ef7b9469a58aedf1c805ece943dfde7c6ab8dbf14",
+      "kind": "inventory_receipt",
+      "sha256": "b0da408237e27422da128396356499cc28ff202638c1ba6fd8f8c7d08c7ffec1"
     },
     ".stage5-bundle/receipts/native-multifile-sqlite-diffable.json": {
       "bytes": 618,
@@ -586,6 +628,36 @@
       "gzip_sha256": "a0cda228cedb668584250694a52fb7001974e2eb5a1cd71de78224b34b639139",
       "kind": "training_source",
       "sha256": "6f471c1420dfa81ac489065343734d9aaeb11fbc54800dca9bc2e43db571d7d1"
+    },
+    "catseye-breadth/expanded/train.jsonl": {
+      "bytes": 175351,
+      "gzip_sha256": "8934446cc489e57a8974dbfc5959a1131fafbf6f6d12e94062c2cbcde3c85cc2",
+      "kind": "training_source",
+      "sha256": "bfa5ac80b5ea7a224806a62f29dc1ad851befc1ea263349920d633423aabc946"
+    },
+    "catseye-breadth/host-course/train-apply.jsonl": {
+      "bytes": 431765,
+      "gzip_sha256": "3f632e9112c72a2d59164c5955bd6db8b0b680470529b7a9ad2004bce306819e",
+      "kind": "training_source",
+      "sha256": "6013a12b3a629b3da47030117c66f29ac6e166dec69c8973314bf9e6a496c6c0"
+    },
+    "catseye-breadth/host-course/train-artifact-store.tar.gz": {
+      "bytes": 35574,
+      "gzip_sha256": "b045418307b5ae388ffefc3e1082a1259422d6fb8ee822ad05e000c8a340884d",
+      "kind": "workspace_dependency",
+      "sha256": "80e97d0756e79ed59395c291ee95de68fb7fd7b12c1e6da1cc5f00f51f3f4836"
+    },
+    "catseye-breadth/host-course/train-encode.jsonl": {
+      "bytes": 209294,
+      "gzip_sha256": "4121e5f2570f247d6f6bf4ac739649563ec3a3fc1a3d44373a44af274bce328b",
+      "kind": "training_source",
+      "sha256": "ce0cf5c787b657201117f7f6dfc35b58f6ba55bb64f0f010887821af4a8e597e"
+    },
+    "catseye-breadth/host-course/train-write.jsonl": {
+      "bytes": 49293,
+      "gzip_sha256": "322284f7bea6c68122435da998d9498c47784d3d4b3a59e53a78372aa7208fbd",
+      "kind": "training_source",
+      "sha256": "526c82000716a1a24057009355e0849610058d21809b927396ab165ff59d2257"
     },
     "dialect-artifact-apply/train.jsonl": {
       "bytes": 97688,
@@ -4787,6 +4859,18 @@
       "kind": "training_source",
       "sha256": "1fd958b5fca1a6c22327e548a648944179a0317e834abdee1fade12176d0311f"
     },
+    "lm-mix-gettext/teacher.jsonl": {
+      "bytes": 100969,
+      "gzip_sha256": "2c705c9c7f83b6dbf92f2661456c581af197ba2505b6e83205f4a58bf281abab",
+      "kind": "training_source",
+      "sha256": "0a848f57d4ba1d6e5b4a2418ee5b44cbc58ec6750e61eb930e94b97e4ac420c2"
+    },
+    "lm-mix-gettext/train.jsonl": {
+      "bytes": 43279,
+      "gzip_sha256": "0b8cff8e60191f01e96df01277d70d5f01fbcc9f6bb14e38ec3804f8a75a00c9",
+      "kind": "training_source",
+      "sha256": "d992e682c800b69060c01d3e9f755a3ef8d380ad8a257107bcfa6fabbde3cf43"
+    },
     "lm-pseudo-parsers-routes/train.jsonl": {
       "bytes": 33563,
       "gzip_sha256": "fc05eeea4c96edda3ce3860d21467326929e67cf5327e9b8750052cd9b93f1e6",
@@ -4828,6 +4912,42 @@
       "gzip_sha256": "a464f1dc6978baaf2f1aee0eb1dc1e086f09d2711cf44e874a1d7961b2be7db9",
       "kind": "training_source",
       "sha256": "fa4e100e02a2d78e335987cbb5a6512374eaf500ade668d4f1a89d510bea6456"
+    },
+    "mustache-course/blind-interactive/train.jsonl": {
+      "bytes": 174319,
+      "gzip_sha256": "86de1cf2f17acce0f975bb8fb1bde97d6395f57a7cdaa4e830695c8f3b73221e",
+      "kind": "training_source",
+      "sha256": "6586aead623daf54c7d6430b8598a1365593e188f31b916ecc443f1a17a4c68f"
+    },
+    "mustache-course/blind-release/teacher.jsonl": {
+      "bytes": 114148,
+      "gzip_sha256": "66f600a1d99dc37f6e3abd9fb8fd2d3bd06edb624a70a0629bf8dc45b7d5f64a",
+      "kind": "training_source",
+      "sha256": "852abbd76167939355c0fff6edeb0faaa17e128993925da2300ffe4f417e95a7"
+    },
+    "mustache-course/f1/teacher.jsonl": {
+      "bytes": 58424,
+      "gzip_sha256": "fb7470d432fe66ed19816512a6665e5862eec106055849fd3836fffef35aa06c",
+      "kind": "training_source",
+      "sha256": "a41f83d6597dda963d94569d80a8d00b6ace4bfb73525c15c7bf37f435d59ef6"
+    },
+    "mustache-course/f1/train.jsonl": {
+      "bytes": 465540,
+      "gzip_sha256": "9b988e4cfa4aab524aa238c90b2ad96c9dd0108fa5597d467fca68d7836991e4",
+      "kind": "training_source",
+      "sha256": "9b9fa9d8c71f18965bb923167a9f246d6e8692b3f05d8cffece851b1e9d951fb"
+    },
+    "mustache-course/release/train-dialects.jsonl": {
+      "bytes": 39499,
+      "gzip_sha256": "d30a5fdd5c9b944cbdcb67b8ea196ab896861e17291ce8e7e142cacec60e72b3",
+      "kind": "training_source",
+      "sha256": "e16c15e4cb095206228f179bf431c2a7c5dd5ef2b6a9f0e0b54c93f247ff04c9"
+    },
+    "mustache-course/release/train-ports.jsonl": {
+      "bytes": 1506723,
+      "gzip_sha256": "07575acb61d985a8c1d1910afb9a71034c49be25e6c8b53a16064a7174e0bd06",
+      "kind": "training_source",
+      "sha256": "5135c416ae3e6f82d2fccc803ce6d5d5c74298337ed1127769b2fcfb864ea192"
     },
     "neural-interpreter-apply/train.jsonl": {
       "bytes": 553744,
@@ -5277,6 +5397,11 @@
       "original": "operational-model-handoff/is-plain-object-guards/report.json",
       "original_sha256": "44d1ef791835082459670a0fe43e8a9ad3f4672a0575e1e1a6daaa265cee67c6"
     },
+    "mustache-native-cross-language-renderers": {
+      "bundled": ".stage5-bundle/receipts/mustache-native-cross-language-renderers.json",
+      "original": "mustache-course/release/report.json",
+      "original_sha256": "1e9a6b96f0e10cda76ed1e40f94d71da790a3e60bab8b72c350d4d11bf78cf74"
+    },
     "native-augeas-systemd-lens": {
       "bundled": ".stage5-bundle/receipts/native-augeas-systemd-lens.json",
       "original": "tools/operational_semantics/config_lenses/observed.json",
@@ -5302,6 +5427,16 @@
       "original": "polyglot-breadth/koka/report.json",
       "original_sha256": "10237b2c3a483b93add6b54ab129700960690447ea1c37f4501bab602b31cd7f"
     },
+    "native-catseye-falderal-guests": {
+      "bundled": ".stage5-bundle/receipts/native-catseye-falderal-guests.json",
+      "original": "catseye-breadth/expanded/report.json",
+      "original_sha256": "d0ac906d74b78cd7bd762801ad563b4d7b167b3623db946bb392d30a249beeb5"
+    },
+    "native-catseye-python-host-interpreters": {
+      "bundled": ".stage5-bundle/receipts/native-catseye-python-host-interpreters.json",
+      "original": "catseye-breadth/host-course/report.json",
+      "original_sha256": "03a8732b42599496cbf433ad554320d2d9a1e981f0b309c059df6cb9c14fbb91"
+    },
     "native-coreutils-behavior": {
       "bundled": ".stage5-bundle/receipts/native-coreutils-behavior.json",
       "original": "utility-ports/coreutils/report.json",
@@ -5321,6 +5456,11 @@
       "bundled": ".stage5-bundle/receipts/native-fcl.json",
       "original": "tools/futamura/fcl/evidence/proof.json",
       "original_sha256": "949aaf481e73103c515a3a965e0a6cb61a6e16caded74b0a24aeacb541dc61fd"
+    },
+    "native-hogan-runtime-only-specialization": {
+      "bundled": ".stage5-bundle/receipts/native-hogan-runtime-only-specialization.json",
+      "original": "mustache-course/f1/report.json",
+      "original_sha256": "c27f892ddc568ad9ec61d8f1f24fe2872ff9e743c266521b1caf7a666eb97387"
     },
     "native-hvar-residual-apply": {
       "bundled": ".stage5-bundle/receipts/native-hvar-residual-apply.json",
@@ -5346,6 +5486,11 @@
       "bundled": ".stage5-bundle/receipts/native-ir-medium-dispatch-course.json",
       "original": "ir-medium-dispatch-course/report.json",
       "original_sha256": "9cd765785d91d075e751d105314f0564df2ece8bd7b28e9194eb7f15643dd403"
+    },
+    "native-jed-gettext-specialization": {
+      "bundled": ".stage5-bundle/receipts/native-jed-gettext-specialization.json",
+      "original": "lm-mix-gettext/course.json",
+      "original_sha256": "6aea69e94fa554a20167e9591f18faaa834eaf55c507fef634cb3e281e246c3b"
     },
     "native-js-guest-interpreter-packages": {
       "bundled": ".stage5-bundle/receipts/native-js-guest-interpreter-packages.json",
@@ -5376,6 +5521,16 @@
       "bundled": ".stage5-bundle/receipts/native-markdown-semantics.json",
       "original": "markup-semantics/report.json",
       "original_sha256": "041dd0895be28753a50ab6cad7ec37d3d8f00d9376a59aace2d222cad216a41b"
+    },
+    "native-multifile-chevron-interactive": {
+      "bundled": ".stage5-bundle/receipts/native-multifile-chevron-interactive.json",
+      "original": "mustache-course/blind-interactive/report.json",
+      "original_sha256": "6b4bcf34af769854daa13738f7972f106a32f15d89736c8473cf464fd8dc5b5d"
+    },
+    "native-multifile-chevron-shell-teacher": {
+      "bundled": ".stage5-bundle/receipts/native-multifile-chevron-shell-teacher.json",
+      "original": "mustache-course/blind-release/report.json",
+      "original_sha256": "bd4d03eb0f9d2259276a86ff1693e5aeb3bc9b45e9f784852a98d219dba335d7"
     },
     "native-multifile-sqlite-diffable": {
       "bundled": ".stage5-bundle/receipts/native-multifile-sqlite-diffable.json",
@@ -5858,6 +6013,20 @@
       "status": "copied"
     },
     {
+      "license": "upstream BSD-compatible licenses",
+      "notices": [
+        {
+          "bytes": 4986,
+          "origin": "repository_vendored_notice",
+          "sha256": "791717b9bca378c928e185d782fcc1b066a86196e5cf205f1a132cb00b4fc903",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "catseye/alpaca",
+      "revision": "4a2fd5ff09df1c0160f212da9223f8cfe97bcbdb",
+      "status": "copied"
+    },
+    {
       "license": "CC0-1.0",
       "notices": [
         {
@@ -5869,6 +6038,132 @@
       ],
       "repo": "catseye/befunge-93",
       "revision": "8fe4065c0415b6f6fa6f699798fa9b64737aadc1",
+      "status": "copied"
+    },
+    {
+      "license": "BSD-3-Clause",
+      "notices": [
+        {
+          "bytes": 1543,
+          "origin": "repository_vendored_notice",
+          "sha256": "37e9e387ea3b2af78ffd38a87ef0a1fe81c1b15a15e83faf84aa3e889b8d8588",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "catseye/burro",
+      "revision": "c7ff6b3f8e7dc8310d2e49ca5653b109e0eb4cb9",
+      "status": "copied"
+    },
+    {
+      "license": "BSD-3-Clause",
+      "notices": [
+        {
+          "bytes": 1543,
+          "origin": "repository_vendored_notice",
+          "sha256": "f1906f4a00f069609588c2d100d8607770a3a352d54e856953031637c5972fed",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "catseye/castile",
+      "revision": "5938c1a72e48881de14f3638f4091b36ebf54697",
+      "status": "copied"
+    },
+    {
+      "license": "Unlicense",
+      "notices": [
+        {
+          "bytes": 1211,
+          "origin": "repository_vendored_notice",
+          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+          "upstream_path": "UNLICENSE"
+        }
+      ],
+      "repo": "catseye/emmental",
+      "revision": "b75d61afb1059145eecc551be2acaf02889a7877",
+      "status": "copied"
+    },
+    {
+      "license": "BSD-3-Clause",
+      "notices": [
+        {
+          "bytes": 1556,
+          "origin": "repository_vendored_notice",
+          "sha256": "107ff6fddf4cb0df26d7fcf20840d4e7f619e47b9ef9fd009dcf07159a337473",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "catseye/flobnar",
+      "revision": "dd8042ee28d366c2e61e7d97b7138f1e84aac4e9",
+      "status": "copied"
+    },
+    {
+      "license": "BSD-3-Clause",
+      "notices": [
+        {
+          "bytes": 4878,
+          "origin": "repository_vendored_notice",
+          "sha256": "a6624e91ef5b53e20947882332f45179f2e75159072e04bfa88f253cdff62675",
+          "upstream_path": "src/Main.hs"
+        }
+      ],
+      "repo": "catseye/iphigeneia",
+      "revision": "ad64b449279985de442c69f6680e66938b7670f3",
+      "status": "copied"
+    },
+    {
+      "license": "Unlicense",
+      "notices": [
+        {
+          "bytes": 1211,
+          "origin": "repository_vendored_notice",
+          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+          "upstream_path": "UNLICENSE"
+        }
+      ],
+      "repo": "catseye/mascarpone",
+      "revision": "73456f237b224914f1db1f32b7bc21067a920ade",
+      "status": "copied"
+    },
+    {
+      "license": "Unlicense",
+      "notices": [
+        {
+          "bytes": 1211,
+          "origin": "repository_vendored_notice",
+          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+          "upstream_path": "UNLICENSE"
+        }
+      ],
+      "repo": "catseye/nhohnhehr",
+      "revision": "ce54502666f130929230a091f7801a6ac1dba02e",
+      "status": "copied"
+    },
+    {
+      "license": "upstream BSD-compatible licenses",
+      "notices": [
+        {
+          "bytes": 4313,
+          "origin": "repository_vendored_notice",
+          "sha256": "4a5254acabba1ba098593f6a51f1b343b30d3030e6bd256a83ae912638e685b2",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "catseye/velo",
+      "revision": "b7550e001b9e0e9c8498a12039f42512ffa33781",
+      "status": "copied"
+    },
+    {
+      "license": "Unlicense",
+      "notices": [
+        {
+          "bytes": 1211,
+          "origin": "repository_vendored_notice",
+          "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+          "upstream_path": "UNLICENSE"
+        }
+      ],
+      "repo": "catseye/zowie",
+      "revision": "fbaa80cfaad5bb58c4cf7f3e5d64eb5ac65f6776",
       "status": "copied"
     },
     {
@@ -6116,14 +6411,44 @@
       "license": "BSD-3-Clause",
       "notices": [
         {
+          "bytes": 551,
+          "origin": "repository_vendored_notice",
+          "sha256": "942ba44e019a7cbc496a33f951bfe035ee0c89d3ad95908f15ff0dcb2db0eac8",
+          "upstream_path": "django/conf/locale/cs/LC_MESSAGES/django.po"
+        },
+        {
           "bytes": 1552,
-          "origin": "pinned_source_archive",
+          "origin": "repository_vendored_notice",
           "sha256": "b846415d1b514e9c1dff14a22deb906d794bc546ca6129f950a18cd091e2a669",
           "upstream_path": "LICENSE"
         },
         {
+          "bytes": 138,
+          "origin": "repository_vendored_notice",
+          "sha256": "d3f82e575c097d9ce9b9233d0401fac3301aeee5b8f8f97e47e21ce70aa69c32",
+          "upstream_path": "django/conf/locale/dsb/LC_MESSAGES/django.po"
+        },
+        {
+          "bytes": 415,
+          "origin": "repository_vendored_notice",
+          "sha256": "0f9333b3ba0172ca649dd6422e1558b36a58db0ad8f68a4e35290a0f82bf4d52",
+          "upstream_path": "django/conf/locale/is/LC_MESSAGES/django.po"
+        },
+        {
+          "bytes": 655,
+          "origin": "repository_vendored_notice",
+          "sha256": "6b95b219fa57624328fde10e58a0e2e6186412681a1aaf75e95d9533dc33cd64",
+          "upstream_path": "django/conf/locale/lv/LC_MESSAGES/django.po"
+        },
+        {
+          "bytes": 488,
+          "origin": "repository_vendored_notice",
+          "sha256": "9a6921a055fea28bc206486d6751189874d4033238c57160a3d144f7a0c1892a",
+          "upstream_path": "django/conf/locale/ro/LC_MESSAGES/django.po"
+        },
+        {
           "bytes": 14256,
-          "origin": "pinned_source_archive",
+          "origin": "repository_vendored_notice",
           "sha256": "765e2b1e339fef8d3e9f12892e7e072a8be309996a0be43ffc5796398ec4e7d4",
           "upstream_path": "LICENSE.python"
         }
@@ -11950,6 +12275,20 @@
       "license": "MIT",
       "notices": [
         {
+          "bytes": 1183,
+          "origin": "repository_vendored_notice",
+          "sha256": "e60b280838180a70cbb4b934f825c8119cdcf8912259ff4c6da20b284231c832",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "janl/mustache.js",
+      "revision": "972fd2b27a036888acfcb60d6119317744fac7ee",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
           "bytes": 1082,
           "origin": "repository_vendored_notice",
           "sha256": "3b7afcc4b11f9f8a0f0aca037590c826158d940b012730b239343d5f173646f5",
@@ -13274,6 +13613,20 @@
       "license": "MIT",
       "notices": [
         {
+          "bytes": 784,
+          "origin": "repository_vendored_notice",
+          "sha256": "f0695dbfc5fb2da93d0df0928201cd66444dfddb8cbc6759c2f9bb10fa9418f7",
+          "upstream_path": "jed.js"
+        }
+      ],
+      "repo": "messageformat/jed",
+      "revision": "3016c1f595bf37b4ded95cfe6c1196a4b124bbe5",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
           "bytes": 1088,
           "origin": "pinned_git_object",
           "sha256": "4cd903859549d4b20b571041f96dfae1136ed079c476126268f9d7cc1b611150",
@@ -13373,6 +13726,34 @@
       "license": "MIT",
       "notices": [
         {
+          "bytes": 1059,
+          "origin": "repository_vendored_notice",
+          "sha256": "95cc7738561546e511631983f4d4d8e6fccad9350e0bbc6cf48859d025f23b89",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "mustache/mustache",
+      "revision": "b015f866942a6eb45ce4d34009f2ba6ff16ce4c1",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1070,
+          "origin": "repository_vendored_notice",
+          "sha256": "c88803846063bced3d18099a88a5896c2e4279e65a879655367d58f6836e7617",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "mustache/spec",
+      "revision": "e8ec001db7f594521e773c34866aca2b5d6b0037",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
           "bytes": 1118,
           "origin": "pinned_inline_workspace",
           "row": "bulk-package/sqlstring",
@@ -13456,6 +13837,20 @@
       ],
       "repo": "nixos/nix",
       "revision": "06a0bfb7e76c26dce81083685028a9592a6c1b45",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1081,
+          "origin": "repository_vendored_notice",
+          "sha256": "0f176677152475ebab7a0feaacc7536b649bb6d2c8a9bf91a953d3d93a10172b",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "noahmorrison/chevron",
+      "revision": "5e1c12827b7fc3db30cb3b24cae9a7ee3092822b",
       "status": "copied"
     },
     {
@@ -13547,6 +13942,20 @@
       ],
       "repo": "pelletier/go-toml",
       "revision": "686c980c47581bf19b6119b60e9a59f2aed04170",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1117,
+          "origin": "repository_vendored_notice",
+          "sha256": "318cea263a2fb726d767e2777771a431a3220008e6940dd5138a235a1fc498fc",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "pennydreadfulmtg/pystache",
+      "revision": "531a0ecea00a696423175ef46c319b29408dc3e2",
       "status": "copied"
     },
     {
@@ -14370,6 +14779,20 @@
       "status": "copied"
     },
     {
+      "license": "Apache-2.0",
+      "notices": [
+        {
+          "bytes": 10173,
+          "origin": "repository_vendored_notice",
+          "sha256": "0cec06e0e55fbc3dc5cee4fca9b607f66cb8f4e4dbcf3b3c013594dd156732e9",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "twitter/hogan.js",
+      "revision": "c91c0234e0f7418d27d5ccb4698e54360f15809b",
+      "status": "copied"
+    },
+    {
       "license": "MIT",
       "notices": [
         {
@@ -14575,7 +14998,7 @@
       "status": "copied"
     }
   ],
-  "policy_sha256": "18b9fccfb73c6c0bf5c3d731ed8dae1673df22197b76ee20e094e09ff3f3de3a",
+  "policy_sha256": "737813b4b58993662ad11eeb6349efd56534765cffa18007e4da5e443bc221ae",
   "schema": "lm.exe/stage5-train-sources/1",
   "sources": {
     "augeas-workloads/train.jsonl": {
@@ -14606,6 +15029,30 @@
       "pool": "visual_loop_sources",
       "rows": 7,
       "specialist": "transpile"
+    },
+    "catseye-breadth/expanded/train.jsonl": {
+      "inventory": "native-catseye-falderal-guests",
+      "pool": "single_turn_sources",
+      "rows": 85,
+      "specialist": "interpreter"
+    },
+    "catseye-breadth/host-course/train-apply.jsonl": {
+      "inventory": "native-catseye-python-host-interpreters",
+      "pool": "likelihood_rl_sources",
+      "rows": 8,
+      "specialist": "interpreter"
+    },
+    "catseye-breadth/host-course/train-encode.jsonl": {
+      "inventory": "native-catseye-python-host-interpreters",
+      "pool": "likelihood_rl_sources",
+      "rows": 2,
+      "specialist": "interpreter"
+    },
+    "catseye-breadth/host-course/train-write.jsonl": {
+      "inventory": "native-catseye-python-host-interpreters",
+      "pool": "visual_loop_sources",
+      "rows": 2,
+      "specialist": "interpreter"
     },
     "dialect-artifact-apply/train.jsonl": {
       "inventory": "native-dialect-substitution",
@@ -14984,6 +15431,18 @@
       "rows": 2,
       "specialist": "pseudo"
     },
+    "lm-mix-gettext/teacher.jsonl": {
+      "inventory": "native-jed-gettext-specialization",
+      "pool": "likelihood_rl_sources",
+      "rows": 5,
+      "specialist": "specialize"
+    },
+    "lm-mix-gettext/train.jsonl": {
+      "inventory": "native-jed-gettext-specialization",
+      "pool": "visual_loop_sources",
+      "rows": 5,
+      "specialist": "specialize"
+    },
     "lm-pseudo-parsers-routes/train.jsonl": {
       "inventory": "dotenv-preload",
       "pool": "visual_loop_sources",
@@ -15029,6 +15488,42 @@
       "inventory": "yaml-multiwindow-reference",
       "pool": "likelihood_rl_sources",
       "rows": 19,
+      "specialist": "transpile"
+    },
+    "mustache-course/blind-interactive/train.jsonl": {
+      "inventory": "native-multifile-chevron-interactive",
+      "pool": "visual_loop_sources",
+      "rows": 2,
+      "specialist": "transpile"
+    },
+    "mustache-course/blind-release/teacher.jsonl": {
+      "inventory": "native-multifile-chevron-shell-teacher",
+      "pool": "likelihood_rl_sources",
+      "rows": 2,
+      "specialist": "transpile"
+    },
+    "mustache-course/f1/teacher.jsonl": {
+      "inventory": "native-hogan-runtime-only-specialization",
+      "pool": "likelihood_rl_sources",
+      "rows": 8,
+      "specialist": "specialize"
+    },
+    "mustache-course/f1/train.jsonl": {
+      "inventory": "native-hogan-runtime-only-specialization",
+      "pool": "visual_loop_sources",
+      "rows": 8,
+      "specialist": "specialize"
+    },
+    "mustache-course/release/train-dialects.jsonl": {
+      "inventory": "mustache-native-cross-language-renderers",
+      "pool": "single_turn_sources",
+      "rows": 22,
+      "specialist": "transpile"
+    },
+    "mustache-course/release/train-ports.jsonl": {
+      "inventory": "mustache-native-cross-language-renderers",
+      "pool": "visual_loop_sources",
+      "rows": 16,
       "specialist": "transpile"
     },
     "neural-interpreter-apply/train.jsonl": {

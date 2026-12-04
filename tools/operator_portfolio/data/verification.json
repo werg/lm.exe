@@ -1,9 +1,9 @@
 {
-  "bundle_id": "sha256:87aa3677b4f3a78742fc159d6cfdb47a0c8f7151121b844e2c3367c9330cfe8d",
+  "bundle_id": "sha256:c52dfd91f166f485b6072c688a2553e0fccc429f9114766d5b4277e3a79f6936",
   "clean_restore": {
-    "files": 854,
-    "new_files": 854,
-    "notice_pins": 239,
+    "files": 874,
+    "new_files": 874,
+    "notice_pins": 256,
     "preserved_files": 0
   },
   "external_runtime_requirements_unavailable": {},
@@ -31,6 +31,30 @@
       "materialized": 7,
       "pool": "visual_loop_sources",
       "sampled_rows": 7
+    },
+    "catseye-breadth/expanded/train.jsonl": {
+      "loaded": 85,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 85
+    },
+    "catseye-breadth/host-course/train-apply.jsonl": {
+      "loaded": 8,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 8
+    },
+    "catseye-breadth/host-course/train-encode.jsonl": {
+      "loaded": 2,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 2
+    },
+    "catseye-breadth/host-course/train-write.jsonl": {
+      "loaded": 2,
+      "materialized": 2,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 2
     },
     "dialect-artifact-apply/train.jsonl": {
       "loaded": 14,
@@ -332,6 +356,18 @@
       "pool": "visual_loop_sources",
       "sampled_rows": 2
     },
+    "lm-mix-gettext/teacher.jsonl": {
+      "loaded": 5,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 5
+    },
+    "lm-mix-gettext/train.jsonl": {
+      "loaded": 5,
+      "materialized": 5,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 5
+    },
     "lm-pseudo-parsers-routes/train.jsonl": {
       "loaded": 1,
       "materialized": 1,
@@ -373,6 +409,42 @@
       "materialized": 0,
       "pool": "likelihood_rl_sources",
       "sampled_rows": 19
+    },
+    "mustache-course/blind-interactive/train.jsonl": {
+      "loaded": 2,
+      "materialized": 2,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 2
+    },
+    "mustache-course/blind-release/teacher.jsonl": {
+      "loaded": 2,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 2
+    },
+    "mustache-course/f1/teacher.jsonl": {
+      "loaded": 8,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 8
+    },
+    "mustache-course/f1/train.jsonl": {
+      "loaded": 8,
+      "materialized": 8,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 8
+    },
+    "mustache-course/release/train-dialects.jsonl": {
+      "loaded": 22,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 22
+    },
+    "mustache-course/release/train-ports.jsonl": {
+      "loaded": 16,
+      "materialized": 16,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 16
     },
     "neural-interpreter-apply/train.jsonl": {
       "loaded": 37,

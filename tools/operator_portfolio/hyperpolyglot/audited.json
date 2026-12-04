@@ -25,11 +25,11 @@
   "target_languages": 50,
   "training_scope": {
     "collisions": [],
-    "policy_sha256": "18b9fccfb73c6c0bf5c3d731ed8dae1673df22197b76ee20e094e09ff3f3de3a",
-    "rows_checked": 35062,
-    "rows_with_pinned_repository_attribution": 35062,
+    "policy_sha256": "737813b4b58993662ad11eeb6349efd56534765cffa18007e4da5e443bc221ae",
+    "rows_checked": 35227,
+    "rows_with_pinned_repository_attribution": 35227,
     "rows_without_declared_language_field": 314,
-    "selected_stage5_sources": 109,
+    "selected_stage5_sources": 121,
     "source_records": {
       "augeas-workloads/train.jsonl": {
         "rows": 11,
@@ -46,6 +46,22 @@
       "bulk-ports/curriculum/train.jsonl": {
         "rows": 7,
         "sha256": "6f471c1420dfa81ac489065343734d9aaeb11fbc54800dca9bc2e43db571d7d1"
+      },
+      "catseye-breadth/expanded/train.jsonl": {
+        "rows": 85,
+        "sha256": "bfa5ac80b5ea7a224806a62f29dc1ad851befc1ea263349920d633423aabc946"
+      },
+      "catseye-breadth/host-course/train-apply.jsonl": {
+        "rows": 8,
+        "sha256": "6013a12b3a629b3da47030117c66f29ac6e166dec69c8973314bf9e6a496c6c0"
+      },
+      "catseye-breadth/host-course/train-encode.jsonl": {
+        "rows": 2,
+        "sha256": "ce0cf5c787b657201117f7f6dfc35b58f6ba55bb64f0f010887821af4a8e597e"
+      },
+      "catseye-breadth/host-course/train-write.jsonl": {
+        "rows": 2,
+        "sha256": "526c82000716a1a24057009355e0849610058d21809b927396ab165ff59d2257"
       },
       "dialect-artifact-apply/train.jsonl": {
         "rows": 14,
@@ -247,6 +263,14 @@
         "rows": 2,
         "sha256": "1fd958b5fca1a6c22327e548a648944179a0317e834abdee1fade12176d0311f"
       },
+      "lm-mix-gettext/teacher.jsonl": {
+        "rows": 5,
+        "sha256": "0a848f57d4ba1d6e5b4a2418ee5b44cbc58ec6750e61eb930e94b97e4ac420c2"
+      },
+      "lm-mix-gettext/train.jsonl": {
+        "rows": 5,
+        "sha256": "d992e682c800b69060c01d3e9f755a3ef8d380ad8a257107bcfa6fabbde3cf43"
+      },
       "lm-pseudo-parsers-routes/train.jsonl": {
         "rows": 1,
         "sha256": "79d126d51c6bf1a1e307f2c7d9962cafe11d22ba51de7f9012c386d621f3bc3c"
@@ -274,6 +298,30 @@
       "multifile-window-teacher/train.jsonl": {
         "rows": 19,
         "sha256": "fa4e100e02a2d78e335987cbb5a6512374eaf500ade668d4f1a89d510bea6456"
+      },
+      "mustache-course/blind-interactive/train.jsonl": {
+        "rows": 2,
+        "sha256": "6586aead623daf54c7d6430b8598a1365593e188f31b916ecc443f1a17a4c68f"
+      },
+      "mustache-course/blind-release/teacher.jsonl": {
+        "rows": 2,
+        "sha256": "852abbd76167939355c0fff6edeb0faaa17e128993925da2300ffe4f417e95a7"
+      },
+      "mustache-course/f1/teacher.jsonl": {
+        "rows": 8,
+        "sha256": "a41f83d6597dda963d94569d80a8d00b6ace4bfb73525c15c7bf37f435d59ef6"
+      },
+      "mustache-course/f1/train.jsonl": {
+        "rows": 8,
+        "sha256": "9b9fa9d8c71f18965bb923167a9f246d6e8692b3f05d8cffece851b1e9d951fb"
+      },
+      "mustache-course/release/train-dialects.jsonl": {
+        "rows": 22,
+        "sha256": "e16c15e4cb095206228f179bf431c2a7c5dd5ef2b6a9f0e0b54c93f247ff04c9"
+      },
+      "mustache-course/release/train-ports.jsonl": {
+        "rows": 16,
+        "sha256": "5135c416ae3e6f82d2fccc803ce6d5d5c74298337ed1127769b2fcfb864ea192"
       },
       "neural-interpreter-apply/train.jsonl": {
         "rows": 37,
