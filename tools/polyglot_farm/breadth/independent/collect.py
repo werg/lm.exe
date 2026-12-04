@@ -234,6 +234,7 @@ def execute(case, root, tool, process_limit):
                 argv = [binary, "-q", "--test"]
                 stdin = case.program.encode()
             case "scala":
+                env["JAVA_TOOL_OPTIONS"] = "-XX:ActiveProcessorCount=1 -XX:+UseSerialGC -Xmx256m"
                 argv = [binary, "--power", "run", "--server=false", "--offline", "--workspace", "/tmp/scala", guest]
             case "swift":
                 argv = [binary, "-module-cache-path", "/tmp/swift-cache", guest]
@@ -290,7 +291,14 @@ def qualify(case, root, tool, checkpoints, fingerprint, limit):
                 (case.key == "gap" and not value["stdout"])):
             raise ValueError(f"authored observation differs from native {value['status']} {value['stdout'][:160]!r} {stderr[:180]}")
         plain_error = re.sub(r"\x1b\[[0-9;]*m", "", stderr)
-        if (case.stderr and case.stderr not in plain_error) or (not case.stderr and stderr):
+        if case.key == "scala":
+            plain_error = re.sub(r"(?m)^Picked up JAVA_TOOL_OPTIONS: .+\n", "", plain_error)
+            warning = ("The `--offline` option is experimental\n"
+                       "Please bear in mind that non-ideal user experience should be expected.\n"
+                       "If you encounter any bugs or have feedback to share, make sure to reach out to "
+                       "the maintenance team at https://github.com/VirtusLab/scala-cli\n")
+            plain_error = plain_error.removeprefix(warning)
+        if (case.stderr and case.stderr not in plain_error) or (not case.stderr and plain_error):
             raise ValueError("native diagnostic differs from authored expectation: " + stderr[:220])
         record.update(observation=value, diagnostic_sha256=digest(stderr.encode()))
         if case.stderr:
@@ -355,6 +363,9 @@ def main():
             (notices / key).write_bytes(notice)
             tool = tool_for(key, root, cache, args.gap_root)
             rt = {"path": str(tool), "sha256": digest(tool.read_bytes())}
+            if key == "gap" and args.gap_root:
+                packages = sorted(args.gap_root.resolve().parent.glob("*.deb"))
+                rt["toolchain_deb_sha256"] = {p.name: digest(p.read_bytes()) for p in packages}
             fingerprint = digest(wire([rt, pin, digest(Path(__file__).read_bytes()),
                                        digest((HERE / "teal.lua").read_bytes()),
                                        digest(Path(invoke.__code__.co_filename).read_bytes())]).encode())

@@ -1,0 +1,61 @@
+{
+  "exports": {
+    "native": "23aa546119f93bfed16c97d17a2ca8ffc5623052b465a4271f9ce6d174385a00",
+    "train": "6b49c2f7357592b383ef306aad2985f453a8ee4473d9b807c4997fb7ff6dc782"
+  },
+  "native_verified": 1,
+  "omissions": {},
+  "registry": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+  "rows_per_language": {
+    "Scala": 1
+  },
+  "runtimes": {
+    "scala": {
+      "controls": 0,
+      "notice_sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "omissions": 3,
+      "pin": {
+        "language": "Scala",
+        "license": "Apache-2.0",
+        "notice": "LICENSE",
+        "repo": "scala/scala3",
+        "revision": "00bae9ea3163728fde70a318e9f56c7a8678243d",
+        "sha256": "6506d7a27677ce692c994e1a2b308f33bd8d90bf8be9561ebc8ebf438d0f900f"
+      },
+      "rows": 1,
+      "runtime": {
+        "path": "/nix/store/0vqpi18p76bx166hy5c598y6a579cw69-scala-3.9.0/bin/scala",
+        "sha256": "f71d45cd57c2865a0296bbf42d7dc015eec953e02ab801b773fe0f577900b651"
+      },
+      "verified": 1,
+      "world_changes": 0
+    }
+  },
+  "specimen_status": [
+    {
+      "observation": {
+        "status": 0,
+        "stdout": "class A\nclass B\nclass C\n",
+        "world": {}
+      },
+      "path": "tests/run/given-triangle.scala"
+    },
+    {
+      "omission": "runner:1 b'bwrap: Creating new namespace failed: Resource temporarily unavailable\\n'",
+      "path": "tests/run/Course-2002-01.scala"
+    },
+    {
+      "omission": "runner:1 b'bwrap: Creating new namespace failed: Resource temporarily unavailable\\n'",
+      "path": "tests/run/i4559.scala"
+    },
+    {
+      "omission": "runner:1 b'bwrap: Creating new namespace failed: Resource temporarily unavailable\\n'",
+      "path": "tests/run/forwarder.scala"
+    }
+  ],
+  "trainer": {
+    "datums": 1,
+    "max_context_tokens": 204,
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+  }
+}

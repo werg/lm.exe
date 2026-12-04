@@ -44,3 +44,11 @@ Use the source manifest's GAP entry for the separate shard. The receipt pins
 the four prebuilt Ubuntu GAP packages. Extract their contents into a single
 directory and supply it with `--gap-root`; `--cache` can reuse the archive
 cache while the new `--out` keeps the initial tranche intact.
+
+## Scala toolchain probe
+
+The serial offline Scala probe compiled and replayed the upstream
+`given-triangle.scala` fixture twice. Its three remaining cases hit the
+host's namespace resource limit. This witness remains outside the
+qualified source manifest pending a wider positive and negative panel.
+[Scala probe receipt](scala-probe.json)
