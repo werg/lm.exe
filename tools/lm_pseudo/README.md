@@ -32,3 +32,17 @@ The specializer folds pure immutable initializers inside the original `mkdirp` d
 ## Tier3C control samples
 
 Two initial live samples used the passing Tier3C checkpoint and one sealed held-out source-to-pseudo row for `mkdirp/lib/use-native.js`. The two requests hit their generation caps at 4,096 and 8,192 tokens. The first emitted a truncated JSON answer and the second emitted no visible answer. Both failed strict JSON grading. Request metadata, candidates and grades are under `runs/lm-pseudo/tier3c/`.
+
+## Stage17 specialist warmup
+
+Run with a configured Tinker credential and the repository training environment.
+
+```bash
+.venv-tinker/bin/python tools/train-operator-pilot.py training/configs/inkling-v17-operator-pseudo.json
+```
+
+The operator pilot reruns native verification and checks byte equality with the archived corpus before training. It freezes eleven training rows from four project families and keeps the model's evaluation prompts for the two dev families outside the training file. The matched panel runs two TranslatePseudo module replacements, one `find-up` ApplyPseudo task, two `mkdirp` ApplyPseudo tasks on the same seven current-version scenarios using generic and residual IR, and one legacy dispatch specialization task. The translation and specialization tasks execute the emitted artifacts in the held-out caller. The application tasks grade predicted calls and final worlds using fresh independent native runs.
+
+The full JSON trees total 86,552 bytes versus 15,595 bytes of source across these six workloads. The matched `mkdirp` ApplyPseudo prompts occupy 22,552 tokens with generic IR and 21,721 tokens with the reference residual. Both baseline application requests hit the same 8,192-token completion cap.
+
+The frozen Tier3C control passed 0 of 6 jobs. Four completions hit the cap and emitted no valid answer. Of the two translation replies that completed, one emitted invalid JSON and one produced an IR the executor rejected. The [matched protocol](../../runs/inkling-v17-operator-pseudo/protocol.json) and [baseline grades](../../runs/inkling-v17-operator-pseudo/before/report.json) preserve the exact evaluation boundary.

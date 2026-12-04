@@ -1,0 +1,90 @@
+{
+  "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+  "usage": {
+    "prompt_tokens": 54221,
+    "completion_tokens": 46168,
+    "failed_attempts": 0
+  },
+  "scores": {
+    "find-up:lower:find-up/index.js": {
+      "passed": false,
+      "error": "invalid_json"
+    },
+    "find-up:apply": {
+      "passed": false,
+      "error": "invalid_json"
+    },
+    "mkdirp:lower:mkdirp/lib/use-native.js": {
+      "passed": false,
+      "verified": 0,
+      "results": [
+        {
+          "case": "native-and-repeat",
+          "reached": null,
+          "passed": false,
+          "error": "Isolated pseudo execution failed: Warning: disabling flag --expose_wasm due to conflicting flags\nfile:///app/tools/lm_pseudo/core.mjs:301\n    default: throw new Error(`unknown expression ${node.op}`);\n                   ^\n\nError: unknown expression undefined\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:301:20)\n    at member (file:///app/tools/lm_pseudo/core.mjs:191:15)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at member (file:///app/tools/lm_pseudo/core.mjs:190:18)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:257:20)\n    at execute (file:///app/tools/lm_pseudo/core.mjs:331:29)\n    at executeBlock (file:///app/tools/lm_pseudo/core.mjs:317:20)\n    at requireModule (file:///app/tools/lm_pseudo/core.mjs:396:7)\n    at require (file:///app/tools/lm_pseudo/core.mjs:392:60)\n\nNode.js v22.22.1"
+        },
+        {
+          "case": "manual-and-normalize",
+          "reached": null,
+          "passed": false,
+          "error": "Isolated pseudo execution failed: Warning: disabling flag --expose_wasm due to conflicting flags\nfile:///app/tools/lm_pseudo/core.mjs:301\n    default: throw new Error(`unknown expression ${node.op}`);\n                   ^\n\nError: unknown expression undefined\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:301:20)\n    at member (file:///app/tools/lm_pseudo/core.mjs:191:15)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at member (file:///app/tools/lm_pseudo/core.mjs:190:18)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:257:20)\n    at execute (file:///app/tools/lm_pseudo/core.mjs:331:29)\n    at executeBlock (file:///app/tools/lm_pseudo/core.mjs:317:20)\n    at requireModule (file:///app/tools/lm_pseudo/core.mjs:396:7)\n    at require (file:///app/tools/lm_pseudo/core.mjs:392:60)\n\nNode.js v22.22.1"
+        },
+        {
+          "case": "legacy-dispatch",
+          "reached": null,
+          "passed": false,
+          "error": "Isolated pseudo execution failed: Warning: disabling flag --expose_wasm due to conflicting flags\nfile:///app/tools/lm_pseudo/core.mjs:301\n    default: throw new Error(`unknown expression ${node.op}`);\n                   ^\n\nError: unknown expression undefined\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:301:20)\n    at member (file:///app/tools/lm_pseudo/core.mjs:191:15)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at member (file:///app/tools/lm_pseudo/core.mjs:190:18)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:257:20)\n    at execute (file:///app/tools/lm_pseudo/core.mjs:331:29)\n    at executeBlock (file:///app/tools/lm_pseudo/core.mjs:317:20)\n    at requireModule (file:///app/tools/lm_pseudo/core.mjs:396:7)\n    at require (file:///app/tools/lm_pseudo/core.mjs:392:60)\n\nNode.js v22.22.1"
+        },
+        {
+          "case": "ordinary-file-blocks",
+          "reached": null,
+          "passed": false,
+          "error": "Isolated pseudo execution failed: Warning: disabling flag --expose_wasm due to conflicting flags\nfile:///app/tools/lm_pseudo/core.mjs:301\n    default: throw new Error(`unknown expression ${node.op}`);\n                   ^\n\nError: unknown expression undefined\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:301:20)\n    at member (file:///app/tools/lm_pseudo/core.mjs:191:15)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at member (file:///app/tools/lm_pseudo/core.mjs:190:18)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:257:20)\n    at execute (file:///app/tools/lm_pseudo/core.mjs:331:29)\n    at executeBlock (file:///app/tools/lm_pseudo/core.mjs:317:20)\n    at requireModule (file:///app/tools/lm_pseudo/core.mjs:396:7)\n    at require (file:///app/tools/lm_pseudo/core.mjs:392:60)\n\nNode.js v22.22.1"
+        },
+        {
+          "case": "invalid-options-and-path",
+          "reached": null,
+          "passed": false,
+          "error": "Isolated pseudo execution failed: Warning: disabling flag --expose_wasm due to conflicting flags\nfile:///app/tools/lm_pseudo/core.mjs:301\n    default: throw new Error(`unknown expression ${node.op}`);\n                   ^\n\nError: unknown expression undefined\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:301:20)\n    at member (file:///app/tools/lm_pseudo/core.mjs:191:15)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at member (file:///app/tools/lm_pseudo/core.mjs:190:18)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:257:20)\n    at execute (file:///app/tools/lm_pseudo/core.mjs:331:29)\n    at executeBlock (file:///app/tools/lm_pseudo/core.mjs:317:20)\n    at requireModule (file:///app/tools/lm_pseudo/core.mjs:396:7)\n    at require (file:///app/tools/lm_pseudo/core.mjs:392:60)\n\nNode.js v22.22.1"
+        },
+        {
+          "case": "win-path-validation",
+          "reached": null,
+          "passed": false,
+          "error": "Isolated pseudo execution failed: Warning: disabling flag --expose_wasm due to conflicting flags\nfile:///app/tools/lm_pseudo/core.mjs:301\n    default: throw new Error(`unknown expression ${node.op}`);\n                   ^\n\nError: unknown expression undefined\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:301:20)\n    at member (file:///app/tools/lm_pseudo/core.mjs:191:15)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at member (file:///app/tools/lm_pseudo/core.mjs:190:18)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:257:20)\n    at execute (file:///app/tools/lm_pseudo/core.mjs:331:29)\n    at executeBlock (file:///app/tools/lm_pseudo/core.mjs:317:20)\n    at requireModule (file:///app/tools/lm_pseudo/core.mjs:396:7)\n    at require (file:///app/tools/lm_pseudo/core.mjs:392:60)\n\nNode.js v22.22.1"
+        },
+        {
+          "case": "dispatch-with-native-functions",
+          "reached": null,
+          "passed": false,
+          "error": "Isolated pseudo execution failed: Warning: disabling flag --expose_wasm due to conflicting flags\nfile:///app/tools/lm_pseudo/core.mjs:301\n    default: throw new Error(`unknown expression ${node.op}`);\n                   ^\n\nError: unknown expression undefined\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:301:20)\n    at member (file:///app/tools/lm_pseudo/core.mjs:191:15)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at member (file:///app/tools/lm_pseudo/core.mjs:190:18)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:257:20)\n    at execute (file:///app/tools/lm_pseudo/core.mjs:331:29)\n    at executeBlock (file:///app/tools/lm_pseudo/core.mjs:317:20)\n    at requireModule (file:///app/tools/lm_pseudo/core.mjs:396:7)\n    at instantiate (file:///app/tools/lm_pseudo/core.mjs:403:20)\n\nNode.js v22.22.1"
+        },
+        {
+          "case": "dispatch-under-legacy-version",
+          "reached": null,
+          "passed": false,
+          "error": "Isolated pseudo execution failed: Warning: disabling flag --expose_wasm due to conflicting flags\nfile:///app/tools/lm_pseudo/core.mjs:301\n    default: throw new Error(`unknown expression ${node.op}`);\n                   ^\n\nError: unknown expression undefined\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:301:20)\n    at member (file:///app/tools/lm_pseudo/core.mjs:191:15)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at member (file:///app/tools/lm_pseudo/core.mjs:190:18)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:257:20)\n    at execute (file:///app/tools/lm_pseudo/core.mjs:331:29)\n    at executeBlock (file:///app/tools/lm_pseudo/core.mjs:317:20)\n    at requireModule (file:///app/tools/lm_pseudo/core.mjs:396:7)\n    at instantiate (file:///app/tools/lm_pseudo/core.mjs:403:20)\n\nNode.js v22.22.1"
+        },
+        {
+          "case": "async-manual-and-native",
+          "reached": null,
+          "passed": false,
+          "error": "Isolated pseudo execution failed: Warning: disabling flag --expose_wasm due to conflicting flags\nfile:///app/tools/lm_pseudo/core.mjs:301\n    default: throw new Error(`unknown expression ${node.op}`);\n                   ^\n\nError: unknown expression undefined\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:301:20)\n    at member (file:///app/tools/lm_pseudo/core.mjs:191:15)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at member (file:///app/tools/lm_pseudo/core.mjs:190:18)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:233:29)\n    at evaluate (file:///app/tools/lm_pseudo/core.mjs:257:20)\n    at execute (file:///app/tools/lm_pseudo/core.mjs:331:29)\n    at executeBlock (file:///app/tools/lm_pseudo/core.mjs:317:20)\n    at requireModule (file:///app/tools/lm_pseudo/core.mjs:396:7)\n    at require (file:///app/tools/lm_pseudo/core.mjs:392:60)\n\nNode.js v22.22.1"
+        }
+      ]
+    },
+    "mkdirp:apply:current": {
+      "passed": false,
+      "error": "invalid_json"
+    },
+    "mkdirp:apply:specialized": {
+      "passed": false,
+      "error": "invalid_json"
+    },
+    "mkdirp:specialize:legacy": {
+      "passed": false,
+      "error": "invalid_json"
+    }
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "config": {
+    "operator": "pseudo",
+    "data": "runs/lm-pseudo",
+    "output": "runs/inkling-v17-operator-pseudo",
+    "steps": 4,
+    "learning_rate": 1.5e-05,
+    "max_context": 24576,
+    "completion_cap": 8192
+  },
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "baseline_sampler": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+  "initial_training_checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/weights/stage17b-rl-final-000010",
+  "rendered_rows": {
+    "is-odd:lower:is-odd/index.js": 1869,
+    "is-odd:lower:is-number/index.js": 1721,
+    "is-odd:apply": 4137,
+    "jsonfile:lower:jsonfile/index.js": 10346,
+    "jsonfile:lower:universalify/index.js": 3414,
+    "jsonfile:apply": 14155,
+    "strip-json-comments:lower:strip-json-comments/index.js": 7240,
+    "strip-json-comments:apply": 7192,
+    "is-plain-object:lower:is-plain-object/index.js": 2438,
+    "is-plain-object:lower:isobject/index.js": 1089,
+    "is-plain-object:apply": 3036
+  },
+  "train_sha256": "85a3e550e9a64189c8d1f154f4b4075f2c7f809d1ffb127b51f815fd14bdadce",
+  "scope": "specialist-only",
+  "sealed_prompt_sha256": {
+    "find-up:lower:find-up/index.js": "cc41153296681490acbbf2ce6b8a05fc6d6ee15ea53d5679c3aea4c146761e86",
+    "find-up:apply": "457b85ce03635070d00de1439c8dec7ba957eaec282fb0a90f5f8cffe042e1a3",
+    "mkdirp:lower:mkdirp/lib/use-native.js": "9816f8c86654de42c2f6ee4e625dd317614ab1b858745ffb2639c1a704210146",
+    "mkdirp:apply:current": "0f31ccb72ec4483eaa732194b2672674d66aaba2deedaedd79c4489185c32762",
+    "mkdirp:apply:specialized": "67bb3745b4a82a6fdf0eb8e557870b7ae409eacd711fb53802444412b22e89d8",
+    "mkdirp:specialize:legacy": "405f684680228770f18dd4e8620c77462ec51c22f145ed55f8bba96eac4b3dce"
+  }
+}
