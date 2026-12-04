@@ -1,0 +1,24 @@
+{
+  "source_sha256": "699d5c95f5ef46bb39dd2477a504d692ada20f183f3c2d34a1f0b68456f0609e",
+  "train_sha256": "1f62e9bdf76ab9122310f82ecfc8586ecd5befd19dcb35bbd6887adeb6a5de49",
+  "native_verified_rows": 30,
+  "domain_rendering_counts": {
+    "jq/positional_json": 5,
+    "jq/shared_text": 5,
+    "pointer/positional_json": 5,
+    "pointer/shared_text": 5,
+    "gettext/positional_json": 5,
+    "gettext/shared_text": 5
+  },
+  "lineages": {
+    "jq": [
+      "jqlang/jq"
+    ],
+    "pointer": [
+      "https://github.com/slackapi/slack-api-specs.git"
+    ],
+    "gettext": [
+      "https://github.com/django/django"
+    ]
+  }
+}

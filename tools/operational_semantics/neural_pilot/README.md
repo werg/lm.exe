@@ -53,3 +53,18 @@ aggregate results can be shared without those files.
 This measures a small in-distribution Apply adaptation on new source and input
 from disjoint repositories. The interpreter artifacts are shared between the
 training and evaluation partitions.
+
+## Public course export
+
+The trained comparison remains incomplete. The optimizer client was stopped
+while waiting for allocation after the task was narrowed to dataset work.
+The archived parent receipt describes the completed baseline only.
+
+After preparation, run
+`.venv-tinker/bin/python tools/operational_semantics/neural_pilot/run.py course`
+to export `runs/neural-ir-apply-pilot/course-train.jsonl`. This command
+validates the frozen public cohort hash and loads only the public data.
+Each row has pinned source and license metadata, one native answer, and the
+existing `neural_interpreter_apply` verifier. The exported cohort overlaps the
+older positional jq and pointer families. Its 30 rows represent 15 distinct
+public tasks with paired renderings. Existing frozen inputs remain valid.

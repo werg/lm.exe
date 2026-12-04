@@ -284,6 +284,42 @@ def prepare(args):
         return result
 
 
+def export_course(args, protocol):
+    """Emit verifier-ready public tasks without opening the held-out cohort."""
+    path = args.output / "verified-train.jsonl"
+    if digest(path.read_bytes()) != protocol["train_sha256"]:
+        raise ValueError("Frozen public training rows have changed")
+    supplied = load_jsonl(args.runs / "neural-interpreter-apply/train.jsonl")
+    licenses = {(row["oss_repo"], row["oss_commit"]): row["oss_license"] for row in supplied}
+    for row in load_jsonl(args.runs / "interpreter-encoder/public.jsonl"):
+        pin = row["provenance"]
+        licenses[pin["repo"], pin["revision"]] = pin["license"]
+    records = []
+    for row in load_jsonl(args.output / "verified-train.jsonl"):
+        if row.get("split") != "train" or row.get("passed") is not True:
+            raise ValueError("Course export requires qualified public native tasks")
+        answer = row["messages"][-1]
+        if answer["role"] != "assistant":
+            raise ValueError("Missing canonical native answer")
+        observe(answer["content"])
+        records.append({
+            **row, "task_mode": "neural_interpreter_apply",
+            "oss_license": licenses[row["oss_repo"], row["oss_commit"]],
+            "verifier": {"kind": "neural_interpreter_apply", "expected_json": answer["content"]},
+        })
+    course = args.output / "course-train.jsonl"
+    write_jsonl(course, records)
+    manifest = {
+        "source_sha256": protocol["train_sha256"],
+        "train_sha256": digest(course.read_bytes()),
+        "native_verified_rows": len(records),
+        "domain_rendering_counts": dict(Counter(f"{row['language']}/{row['rendering']}" for row in records)),
+        "lineages": {name: partitions["train"] for name, partitions in protocol["source_partitions"].items()},
+    }
+    write(args.output / "course.json", manifest)
+    print(json.dumps(manifest, indent=2))
+
+
 def train(args, gate, parent, protocol):
     from tinker_cookbook import model_info, renderers, tokenizer_utils
     from tinker_js.multimodal_stage17 import Stage17MixConfig, build_multimodal_sft_datums, run_stage17_unified_sft
@@ -439,13 +475,16 @@ def compare(args):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("stage", choices=("prepare", "train", "parent", "trained", "compare"))
+    parser.add_argument("stage", choices=("prepare", "course", "train", "parent", "trained", "compare"))
     parser.add_argument("--runs", type=Path, default=ROOT / "runs")
     parser.add_argument("--output", type=Path, default=ROOT / "runs/neural-ir-apply-pilot")
     parser.add_argument("--gate", type=Path, default=ROOT / "runs/eval-v17-tier3c-final-canary-gate/canary_gate.json")
     args = parser.parse_args()
     args.output = args.output.resolve()
     args.output.mkdir(parents=True, exist_ok=True)
+    if args.stage == "course":
+        export_course(args, read(args.output / "input-protocol.json"))
+        return
     gate = read(args.gate)
     parent, _ = require_passing_canary(args.gate, model=gate["model"], initial_checkpoint=None)
     protocol = prepare(args)

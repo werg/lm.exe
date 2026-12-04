@@ -1,5 +1,5 @@
 {
-  "status": "parent_evaluated_training_pending",
+  "status": "parent_evaluated_optimizer_client_stopped_while_waiting_for_allocation",
   "native_case_count": 15,
   "sampling_protocol": {
     "effort": 0.0,
@@ -125,5 +125,6 @@
     },
     "train_sha256": "699d5c95f5ef46bb39dd2477a504d692ada20f183f3c2d34a1f0b68456f0609e",
     "heldout_sha256": "4d96b7441f8c93f438e879e74ae8563849d3e9985340d6beb16411430aab0414"
-  }
+  },
+  "queued_run_id": "459960f1-f594-515c-8566-cd4d645060f9:train:0"
 }
