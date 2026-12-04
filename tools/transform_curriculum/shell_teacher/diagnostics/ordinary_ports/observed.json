@@ -1,0 +1,137 @@
+{
+  "accepted": 7,
+  "additional_attempts": 7,
+  "exports": {
+    "teacher": "435dd2332bc2486c2ed165b7621a0b42bf7a44b9e5aaa7f9cfb51d8c5941567b"
+  },
+  "prior_pilot_task": "bulk-ports/patch/js-json-patch-to-go-json-patch/public-fixtures",
+  "tasks": [
+    {
+      "archive": "2d2f72bc7f3bbad7d545.json.gz",
+      "artifact": "sha256:3dc15a7f730dc777188cb93a802a2e1dec432399a8de07e894ebedd905fbe62f",
+      "concealed_batches": 4,
+      "history_sha256": "e4a000b21f1270e3558846e918d2370d794a8069a1201907f236349295644aee",
+      "passed": true,
+      "private_authored_queries": 116,
+      "public_after_writes": [
+        true
+      ],
+      "public_authored_queries": 6,
+      "public_batches": 1,
+      "shell_commands": 4,
+      "source": "mustache-course/release/train-ports.jsonl",
+      "source_revision": "c91c0234e0f7418d27d5ccb4698e54360f15809b",
+      "target_tree": "9b616d615d4dd0196ac04a1978158fbb8d453231a764b347315991fa63920bda",
+      "task": "mustache/hogan.js-to-chevron/shared/train",
+      "teacher_views_sha256": "bc4fc3d1399aac5ffd663f5294144b0f46d131434189a79431146b454294f7f9"
+    },
+    {
+      "archive": "753add47c6343963b779.json.gz",
+      "artifact": "sha256:edde65cb1dee22693d08514cc780362a1391dd7ecfee0d5ed52e2578d5602517",
+      "concealed_batches": 2,
+      "history_sha256": "4a499d2ea080c94f67048ee1d7220c163e0d643e513b50c0b1e6d245d320c154",
+      "passed": true,
+      "public_after_writes": [
+        true
+      ],
+      "public_batches": 2,
+      "shell_commands": 2,
+      "source": "wave53-native-closures/train.jsonl",
+      "source_revision": "cbefe06ea693a204ebf73f5fe0e1259326339265",
+      "target_tree": "74d5469647963362208a064bc3d428e2826afa2b5df974c62caf15ae032996a6",
+      "task": "w53-mawk-snapshots-0",
+      "teacher_views_sha256": "00baa2cbf0d4f6b38a86e5ffbad65fa826d9461c413d928696cedef5d05f0c68"
+    },
+    {
+      "archive": "64a815ca7c25a9dae0db.json.gz",
+      "artifact": "sha256:3cddaba0b2764c98bbfbdb333788cdb83d648d68d32a272ca76a54a2bd28e10a",
+      "concealed_batches": 110,
+      "history_sha256": "8125104cb63abd13cab8e68fe6d16a52fc7f71dd1164b52ee16517c6b6117e81",
+      "passed": true,
+      "public_after_writes": [
+        true
+      ],
+      "public_batches": 25,
+      "shell_commands": 5,
+      "source": "transform-upstream-ports/row.json",
+      "source_revision": "73c3d102eb81fe0d2b87f905df4f740f8878d8da",
+      "target_tree": "825db9fabda50732c116b9b303d1bd50a802b2a41c37c2f89d086d032f8b56da",
+      "task": "upstream-toml-python-to-go",
+      "teacher_views_sha256": "59d91d525720a5cf51fdbdeaf64c459f2b5cd6e89434e5c0dc747e8bb6a122d0"
+    },
+    {
+      "archive": "20f727e953e7c9aa6507.json.gz",
+      "artifact": "sha256:7c21c2109eef27e7d1f7d3de78e6d100d537a67696be338c73fc1b82103da067",
+      "concealed_batches": 4,
+      "history_sha256": "e5d4b5070c1ac9fd1dd0b030c8bbb464e8a21af73bfc7c94cb34c5099f78a81a",
+      "passed": true,
+      "private_authored_queries": 122,
+      "public_after_writes": [
+        true
+      ],
+      "public_authored_queries": 6,
+      "public_batches": 1,
+      "shell_commands": 7,
+      "source": "mustache-course/release/train-ports.jsonl",
+      "source_revision": "b015f866942a6eb45ce4d34009f2ba6ff16ce4c1",
+      "target_tree": "2996d7e87b7dc32280ad3ffa27d093ff1114138d722685ab9b5eadf2787e9ea1",
+      "task": "mustache/mustache-ruby-to-hogan.js/shared/train",
+      "teacher_views_sha256": "d5cca58968618ff3a3d89a9d96a3dcdcd266d5b67f6c6c2ed26cbbe0d9c0306b"
+    },
+    {
+      "archive": "ed620880cedb68ff57c2.json.gz",
+      "artifact": "sha256:46625eeaa2be642aaa858cc7489554d03781f76c15cad61ef401ee248392cb69",
+      "concealed_batches": 3,
+      "history_sha256": "5ceec2cfc83de0a3733158df041b015997246df8460ef6e8fc335973c0403341",
+      "passed": true,
+      "public_after_writes": [
+        true
+      ],
+      "public_batches": 2,
+      "shell_commands": 5,
+      "source": "wave53-native-closures/train.jsonl",
+      "source_revision": "a28e8d5acad59823917e4e556a87584a803ac15e",
+      "target_tree": "4599e1a96f4bce770c4db4f2810395ac649020e1910dd25f804031bb5a1f203f",
+      "task": "w53-zlib-0",
+      "teacher_views_sha256": "5cf0e1e3d2ca5eaa8a4c36ce04c1d74d2a44f40b8cdf2de933803093e91ba147"
+    },
+    {
+      "archive": "5277f58bf2b36edbff77.json.gz",
+      "artifact": "sha256:4a74b42e261cb536a3860c7c77948e60e9592b3f5fa6177cc6565b8d82d3eb00",
+      "concealed_batches": 8,
+      "history_sha256": "5cbbf5a036eff6f1336ddd04e8de102e3ec3ef4903ed8fa06c291e15d644d4a0",
+      "passed": true,
+      "public_after_writes": [
+        true
+      ],
+      "public_batches": 4,
+      "shell_commands": 2,
+      "source": "bulk-ports/curriculum/train.jsonl",
+      "source_revision": "8f8883cbc579d22393b64b36e5e949863ef42c32",
+      "target_tree": "67a7535a07ab3f05fa625864a02082b8d187a5cb5d5dfc875269e13fd26b80a8",
+      "task": "bulk-ports/patch/ruby-hana-to-go-json-patch",
+      "teacher_views_sha256": "a4a9954c474b19706afc7957563ac83c0e1f1ce039b3134306cc96b4304671ba"
+    },
+    {
+      "archive": "f834b2e4237cd3df4aa6.json.gz",
+      "artifact": "sha256:eb62eefdd38ae04bd6f192945789026f07d08ca5e9fcd4e89f25b9b8604bd5f7",
+      "concealed_batches": 4,
+      "history_sha256": "667dc8c62e4f0088a09b1f04723429b4a22127ada0d5803b89d14165488e0f0c",
+      "passed": true,
+      "private_authored_queries": 123,
+      "public_after_writes": [
+        true
+      ],
+      "public_authored_queries": 6,
+      "public_batches": 1,
+      "shell_commands": 4,
+      "source": "mustache-course/release/train-ports.jsonl",
+      "source_revision": "972fd2b27a036888acfcb60d6119317744fac7ee",
+      "target_tree": "0daac1a2d72a89e817c0858e77490ab615218578e24f97dc36609df16095beaa",
+      "task": "mustache/mustache.js-to-mustache-ruby/shared/train",
+      "teacher_views_sha256": "e2c51134fb84d210c8b0caaeca46b798fee9905e5fe516f76e06eba24707f140"
+    }
+  ],
+  "teacher": "gpt-6.2-sol",
+  "views": 14
+}

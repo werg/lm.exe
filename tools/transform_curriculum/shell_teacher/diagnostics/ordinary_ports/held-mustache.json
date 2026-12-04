@@ -1,0 +1,69 @@
+{
+  "distinct_queries": 39,
+  "held_panel_sha256": "39471855126f7abe4b2080d248c1008df675ee8ca651839ccc57f7093b42018e",
+  "ports": [
+    {
+      "artifact": "sha256:7c21c2109eef27e7d1f7d3de78e6d100d537a67696be338c73fc1b82103da067",
+      "batches": [
+        {
+          "batch": "public",
+          "passed": true,
+          "queries": 1
+        },
+        {
+          "batch": "concealed/0",
+          "passed": true,
+          "queries": 32
+        },
+        {
+          "batch": "concealed/32",
+          "passed": true,
+          "queries": 3
+        }
+      ],
+      "task": "mustache/mustache-ruby-to-hogan.js/shared/dev"
+    },
+    {
+      "artifact": "sha256:3dc15a7f730dc777188cb93a802a2e1dec432399a8de07e894ebedd905fbe62f",
+      "batches": [
+        {
+          "batch": "public",
+          "passed": true,
+          "queries": 1
+        },
+        {
+          "batch": "concealed/0",
+          "passed": true,
+          "queries": 32
+        },
+        {
+          "batch": "concealed/32",
+          "passed": true,
+          "queries": 1
+        }
+      ],
+      "task": "mustache/hogan.js-to-chevron/shared/dev"
+    },
+    {
+      "artifact": "sha256:eb62eefdd38ae04bd6f192945789026f07d08ca5e9fcd4e89f25b9b8604bd5f7",
+      "batches": [
+        {
+          "batch": "public",
+          "passed": true,
+          "queries": 1
+        },
+        {
+          "batch": "concealed/0",
+          "passed": true,
+          "queries": 32
+        },
+        {
+          "batch": "concealed/32",
+          "passed": true,
+          "queries": 5
+        }
+      ],
+      "task": "mustache/mustache.js-to-mustache-ruby/shared/dev"
+    }
+  ]
+}
