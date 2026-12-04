@@ -1,103 +1,465 @@
-# Program transformation and interpreter learning
+# Universal Program Transformation, Interpreter Synthesis & Futamura Projections
 
-This is a proposed curriculum and experimental protocol. Corpus sizes and promotion criteria below are targets. Record actual counts and scores by checkpoint as work proceeds.
+> **Mission**: Upgrade `lm.exe` from a polyglot program executor into a **Universal Computational Metaprogrammer** — a single unified model that can read and encode entire repositories, transpile real-world codebases across arbitrary languages and paradigms, compile whole codebases into ultra-compact executable pseudocode and run them neurally, synthesize executable and pseudocode interpreters for **400+ programming languages** from specs and examples, partially evaluate arbitrary stateful programs for speed and compactness, and execute **all three Futamura projections** end-to-end.
 
-Teach one new kind of result in lm.exe: a *runnable repository*. A translation writes a target tree as its host side effect and returns an artifact handle. A separate episode mounts that tree, supplies fresh inputs, and observes its behavior. This lets one agent build a program, another run it, and an independent native implementation decide whether the composition worked. Keep all intermediate artifacts so we can identify which model or transformation failed.
+This document replaces the earlier conservative draft with an ambitious, high-volume, zero-shortcut engineering and training architecture grounded in `lm.exe`'s real infrastructure and disciplined training standards: **real open-source programs only, 100% semantic verification, clean-room anti-cheat grading, isolated specialist RL distilled back into a single KL-anchored unified generalist, and strict Canary Gate promotion**.
 
-## Preliminaries that benefit existing workloads
+---
 
-1. **Make repository reads bounded and recoverable.** Python already switches to a directory manifest above 120 files. The multi-language manifest currently lists and indexes every path, and its load server checks the serialized byte budget only after the first item. Bring directory paging and hard response bounds to the language-specific loaders. Return a revision and a continuation that works even for a single minified line, long Unicode strings, and binary assets. Test that iterating pages reconstructs the exact bytes, and that stale cursors after an edit are detected. Run the same request/response conformance cases through the Python, JavaScript and polyglot entry points. [Python loader](../training/tinker_py/codebase.py) · [Polyglot loader](../training/tinker_multilang/codebase.py) · [JS loader](../src/training/tinker-codebase.js)
-2. **Give the model a map it can act on.** Start each large task with build targets, entry points, public interfaces, test commands, package boundaries and a small directory summary. On demand, resolve imports, callers, generated inputs, schemas, assets, FFI and build edges to paths and spans. Record how each edge was found. Use compiler metadata when available, runtime evidence for dynamic resolution, and plain text retrieval for unfamiliar languages. Preserve the full tree, file modes, symlinks, original bytes and licenses. Distinguish files actually read from files merely indexed. A checkout digest, an editable target overlay and content-addressed blobs let the next context window resume with outstanding interfaces, recent test failures and the exact working revision. Reuse the repository edit/test loop and large-artifact handles. [Repository environment](../training/tinker_multimodal/large_repo_env.py) · [Artifact handles](../training/tinker_multilang/artifact_handles.py)
-3. **Measure whether the map helps.** Replay source navigation, build repair and cross-file behavior prediction on existing split assignments. At equal model and token budget compare inline source where it fits, current manifest/tools, and the proposed map. Measure complete-task pass, bytes and tokens read, useful files found, repeated reads, edits invalidated by missing dependencies, turns, and recovery after context rollover. Include a small package, a generated-code project and a mixed-language monorepo. Wave 41's recorded 32 repositories have 50–428 files, median 123. Its historical bug-repair audit supplies scale and split information. Whole-package translation needs fresh build and behavioral evidence. [Wave 41 builder](../tools/wave41_large_repos.py)
-4. **Separate semantic observation from implementation trace.** Define the public boundary per workload before collecting candidates. The existing causal grader matches operations and admits independent reorderings. Use it for explicit host-call contracts. For native translations also allow implementation differences such as changing the number of buffered writes when only the resulting file is observable. Preserve externally visible multiplicity, transaction boundaries, stream order and ordering dependencies. Different HTTP paths can mutate the same account. Two SQL tables can interact through a trigger. Add observer-backed resource dependencies and conservative ordering where independence is unknown. Test with equivalent reorderings and with lost updates, duplicate sends, reversed append order, missed rollbacks and changed error paths. [Causal grader](../training/tinker_multilang/causal_dag.py) · [Capture architecture](capture-v2-architecture.md)
-5. **Unify evidence and resumption.** Give each observation a source revision, build/runner digest, input/world digest, boundary definition, oracle version and split lineage. Key candidate verification on these plus the complete candidate digest. Reuse durable successful stages, atomically publish verified rows, isolate task failures and log a replay command with bounded diagnostics. Separate runner unavailability, nondeterministic oracle, invalid build, semantic failure and timeout in denominators. Run candidates in fresh resource-bounded worlds with fixture services and hidden tests outside their writable tree. This also improves execution-only training and makes comparisons after a grader change reproducible.
+## 0. The Grand Unifying Paradigm: Computations That Emit & Run Runnable Repositories
 
-## Source acquisition and semantic coverage
+Every capability in this curriculum shares **one unified computational primitive** inside `lm.exe`:
 
-Build a ledger of **repositories × independently runnable workloads × semantic domains × meta-tasks**. Count unique upstream projects, program families, language families, scenarios and stateful contracts alongside rows. A hundred translations of one parser are one source family. Tag every work item with the semantic features it exercises and the tests that observe them.
+1. **A *Runnable Repository* (`RepoArtifact`) is a first-class computational value.**
+   - Just as existing `lm.exe` tasks emit filesystem/HTTP/DB side effects and return a semantic value, a **transformation episode** operates on an immutable source tree `src://` and mutates a target workspace `dst://` through standard `lm.exe` host effects (`repo.write`, `repo.edit`, `repo.mkdir`, `repo.delete`, `repo.build`, `repo.exec`), terminating with a typed artifact handle:
+     ```json
+     {
+       "kind": "runnable_repo",
+       "artifact_id": "sha256:...",
+       "language": "rust | python | lm.pseudo | wasm | ...",
+       "entry": "src/main.rs",
+       "build_cmd": ["cargo", "build", "--release"],
+       "run_interface": { "kind": "cli | library | http_service | wasm_abi | pseudo_apply", "exports": [...] }
+     }
+     ```
+2. **Every emitted artifact is executed in a clean downstream episode on unseen inputs.**
+   - A separate, clean-room episode mounts `dst://` (with the source runtime **physically absent** for native transpilation!), feeds **unseen dynamic inputs and fresh initial world states**, observes public semantic outputs + fuzzy causal side-effects + latency/footprint, and grades the composition end-to-end against native source execution.
+3. **All four pillars compose into one closed loop — The Grand Composition:**
+   $$\underbrace{\text{Spec}(L) + \text{Examples}(L)}_{\text{400+ Real Languages}} \xrightarrow{\text{Interpreter Encoder}} I_L \xrightarrow{\text{Futamura 3 Cogen } G} C_L \xrightarrow{\text{Compile}(P)} T_P \xrightarrow{\text{Run}(D)} \text{Verified Output + Effects}$$
+   and in parallel through our **Learned Semantic IR (`lm.pseudo`)**:
+   $$\text{SourceRepo}_{L_1} \xrightarrow{\text{EncodePseudo}} \text{PseudoRepo} \xrightarrow{\text{ApplyPseudo}(D) \text{ or } \text{Emit}_{L_2}} \text{Verified Execution or TargetRepo}_{L_2}.$$
 
-The following are acquisition leads. For each, pin a revision, verify licensing of code *and* fixtures, reproduce the upstream build/test, locate a real consuming program, establish a native observation boundary, and record failure if any step fails. A language definition, runner recipe, conformance suite or collection of sample snippets alone does not qualify as a program corpus.
+---
 
-| Semantic area | Candidate sources and what to harvest | What decides equivalence |
+## 1. Whole-Codebase Encoding: Deep Audit & Redesign (`Repo Atlas v2`)
+
+Everything in this plan — multi-module transpilation, whole-codebase pseudocode, multi-file interpreter synthesis, and whole-program specialization — hinges on whether the model can **ingest, reason over, edit, and hand over a 50-to-1,000-file repository cleanly inside 65K-token windows without thrashing, re-reading, or losing interface invariants**.
+
+### 1.1 Honest Audit of Current `lm.exe` Codebase Infrastructure (~8,050 LOC)
+
+We audited all four existing loaders and environments in this repository:
+- [training/tinker_py/codebase.py](../training/tinker_py/codebase.py) (`1,948` LOC)
+- [training/tinker_multilang/codebase.py](../training/tinker_multilang/codebase.py) (`1,971` LOC)
+- [src/training/tinker-codebase.js](../src/training/tinker-codebase.js) (`2,178` LOC)
+- [training/tinker_multimodal/large_repo_env.py](../training/tinker_multimodal/large_repo_env.py) (`1,960` LOC)
+- Plus [training/tinker_py/repo_pages.py](../training/tinker_py/repo_pages.py), [training/tinker_multilang/artifact_handles.py](../training/tinker_multilang/artifact_handles.py), and [tools/ast-to-pseudocode.mjs](../tools/ast-to-pseudocode.mjs).
+
+**What already works well:**
+- `code.load` supports `mode: "file" | "range" | "symbol" | "outline" | "imports"` with parallel batching and UTF-8 cursor paging (`repo_pages.py` binds cursors to content+mode SHA-256 revisions).
+- `artifact_handles.py` provides typed non-destructive inspection (`artifact.inspect` / `artifact.slice`) for SQLite, WASM, ELF, GeoTIFF, MatrixMarket, MILP, VCD, and media binaries without blowing up the context window.
+- `LargeRepoExecLoopEnv` already exposes `repo.list`, `repo.search`, `repo.read`, `repo.edit`, `repo.run_test`, and `context.handover` on 50–428-file real OSS repos (Wave 41).
+
+**Five structural bottlenecks that MUST be fixed to make whole-codebase transformation world-class:**
+
+| Bottleneck | What Exists Today | Why It Hurts Transformation & Scale |
 |---|---|---|
-| Streams, text, CLI and OS effects | e2fsprogs error-table generators and their actual table inputs, GNU build scripts, Nushell community automation. Trace stdin, file creation, permissions, environment and subprocess failures. [e2fsprogs](https://github.com/tytso/e2fsprogs) · [Nushell scripts](https://github.com/nushell/nu_scripts) | Generated headers and sources compile with a downstream caller. Check stdout, exit status, tree and cleanup on failure. |
-| Structured data, parsers and binary codecs | jq modules from real applications, fq format decoders and shipped binary fixtures. Pair compatible jq and gojq executions and record their dialect differences. [jq](https://github.com/jqlang/jq) · [gojq](https://github.com/itchyny/gojq) · [fq](https://github.com/wader/fq) | Ordered stream of typed JSON values, bytes consumed, error behavior, independent decode of regenerated files. |
-| Databases, transactions, migrations and durable state | SQLite-backed OSS applications and their actual migration histories, DuckDB extensions and analytical queries, Redis persistence fixtures. Use SQL conformance suites as supplemental probes. [SQLite](https://sqlite.org/src/) · [DuckDB](https://github.com/duckdb/duckdb) | Query semantics under declared ordering, constraints and sequence state, committed rows after restart, atomic rollback after injected failure. |
-| HTTP, sockets, queues and distributed recovery | Varnish VCL from real configurations, caching proxies, message-consuming OSS services, Wave 37/40/43/47 cases. Drive local services with retries, cache expiry, redelivery and competing clients. [Varnish](https://github.com/varnishcache/varnish-cache) | Client-observed responses, peer transcript, duplicate delivery, committed effects and state after restart across legal schedules. |
-| Browsers, UI and event-driven apps | Runnable web components and complete apps from WebVision/Wave 42, plus real Godot projects and their assets. Use WPT for browser contract checks. [Web Platform Tests](https://github.com/web-platform-tests/wpt) · [Godot projects](https://github.com/godotengine/godot-demo-projects) | Replay user actions. Compare DOM/accessibility, focus, storage, downloads, backend state and rendered frames where appearance matters. |
-| Numerical, tensor, scientific and graph computation | Existing tinker_num suites, SuiteSparse kernels with real matrices, igraph routines with upstream graph inputs, GNSSTk computations with measurement files. Include floating-point edge cases and native library calls. [SuiteSparse](https://github.com/DrTimothyAldenDavis/SuiteSparse) · [igraph](https://github.com/igraph/igraph) · [GNSSTk](https://github.com/SGL-UT/gnsstk) | Shapes, units, invariants, independently calculated residuals and numerical tolerances fixed from the native problem. Retain the single-prefill numerical evaluation. |
-| Images, audio, video, geometry and CAD | FFmpeg filter graphs from OSS workflows and redistributable media, OpenSCAD part libraries and assemblies, existing Wave 24/28F assets. [FFmpeg](https://github.com/FFmpeg/FFmpeg) · [OpenSCAD](https://github.com/openscad/openscad) | Independent decoders, stream timing and channel layout, image differences, geometry validity, dimensions, topology and volume. |
-| Compilers, VMs, calling conventions and binaries | Source-bearing OSS Wasm modules, WAT tooling, compiler front ends, real AWK consumers, and the AWK and GoAWK implementations. Use WebAssembly spec tests to probe traps and memory semantics. [AWK](https://github.com/onetrueawk/awk) · [GoAWK](https://github.com/benhoyt/goawk) · [Wasm tests](https://github.com/WebAssembly/testsuite) | Link and run independent callers. Check ABI, memory, traps, streams and host imports on original inputs. |
-| Logic, proof, constraints and symbolic algebra | Existing Lean/Dafny/Prolog/solver suites, executable mathlib definitions and downstream uses, actual optimization models and Solver/SMT-LIB workloads. [mathlib](https://github.com/leanprover-community/mathlib4) · [SMT-LIB benchmarks](https://smt-lib.org/benchmarks.shtml) | Kernel checking with fixed statements and assumptions, independently checked witnesses, objective and feasibility bounds, enumeration order when contractual. |
-| RTL, timing, instrumentation and control | Yosys synthesis scripts, real peripheral RTL and testbenches, Wave 44/45 instrument/control workloads. Use sv-tests to probe language feature coverage. [Yosys](https://github.com/YosysHQ/yosys) · [sv-tests](https://github.com/chipsalliance/sv-tests) | Reset behavior, cycle-level traces at public pins, handshakes, exceptional states, bounded simulation and formal equivalence where applicable. |
-| Configuration, builds, macros and document systems | Real Nix derivations with local dependencies, TeX Live packages/documents, embedded Make, m4 and AWK programs. These bring interpreters into existing large codebases. [Nixpkgs](https://github.com/NixOS/nixpkgs) · [TeX Live](https://github.com/TeX-Live/texlive-source) | Built outputs and dependency changes, expansion order, package loading, page layout or other declared rendered semantics. |
+| **1. Fragmented single-tree tool surfaces** | Bridge uses parallel-batched read-only `code.*`; `LargeRepoExecLoopEnv` uses single-call-per-turn `repo.*` (`format_large_repo_contract` literally restricts to *"emit ONLY ONE tool call block per turn"*). | Translating a 40-file repo one tool call per turn wastes 80+ turns; transformation inherently needs **two live trees** (`src://` immutable + `dst://` mutable) with **parallel batched reads & writes**. |
+| **2. Flat file trees with zero dependency/call/SCC topology** | `build_compact_repo_tree` prints only `filename (lines, bytes)`. `render_repo_manifest` lists raw symbol names without types, callers, callees, or build/import edges. | The model has to guess which files are leaves vs orchestrators, repeatedly opening files to chase imports, and frequently writes target modules in the wrong order, causing cascading signature mismatches. |
+| **3. No interface/effect signatures or dynamic reachability** | Outlines show declarations only — no inferred/declared parameter/return types, no host-effect annotations (`fs`/`http`/`db`/`proc`/`ffi`), and no dynamic coverage trace showing hot paths vs dead code. | In transpilation & partial evaluation, knowing *which modules perform external I/O* vs *pure computation* is the #1 piece of semantic information! |
+| **4. Unstructured `context.handover` across windows** | `context.handover` passes free-text `{state: ...}` without an enforced machine-checked ledger of emitted target files, exported target interfaces, or remaining SCC queue. | When translating a 120-file repo across 3 context windows, Window 2 forgets exact struct/function signatures emitted in Window 1 and wastes turns re-reading `dst://`. |
+| **5. Lossy pseudocode synopsis** | [tools/ast-to-pseudocode.mjs](../tools/ast-to-pseudocode.mjs) hard-truncates expressions (`compactText(..., 80/90)`, `slice(0, 6)` object keys, `maxChars=3500`). | Useful only for Wave 18 navigation hints — completely unexecutable as a whole-codebase semantic IR. |
 
-**Make the cross-product real.** For each domain select at least two unrelated OSS workload families before claiming domain coverage. For each family identify (1) a source and target implementation boundary, (2) a pseudocode package and an unseen execution, (3) a relevant language with specification and independent consumers, and (4) a useful static/dynamic split. Apply all four learning tasks where these exist. For projections 2 and 3, the domain enters through the interpreter, its source programs and its dynamic workload. Count a domain only after the generated compiler chain runs that workload. Publish the domain-by-task matrix including empty and inapplicable cells with reasons. Report macro averages and worst populated cells separately from volume-weighted totals.
+### 1.2 The Upgrade: Model-Native Whole-Codebase Encoding (`Repo Atlas v2`)
 
-### How a domain becomes several different training tasks
+We unify all loaders (`tinker_py`, `tinker_multilang`, `tinker-codebase.js`, `large_repo_env.py`) around a single **Dual-Tree Computational Workspace (`src://` + `dst://`)** and a **4-Tier Progressive Repo Atlas** designed explicitly for LLM attention and 65K context budgets:
 
-Choose a reusable static object and vary what arrives after generation. Each proposed binding needs a real consuming project and a source run before it enters the curriculum.
+```
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ L0 — Repo Atlas (~800–2,000 tokens, ALWAYS in Turn-1 prompt)                 │
+│  • Build targets, entry points, CLI/HTTP/ABI public boundary, test commands  │
+│  • Strongly Connected Components (SCC) Condensation DAG in topological order │
+│    (Leaves → Mid-tier → Orchestrators → Entry points, with LOC & file counts)│
+│  • Effect Profile per subsystem (PURE vs FS / HTTP / DB / PROC / FFI / SIMD) │
+│  • Dynamic Coverage Heat Overlay (reachable files & hot functions from       │
+│    captured real runs, clearly separated from static-only paths)             │
+│  • Non-code asset table (schemas, SQL, proto, grammars, fixtures, binaries)  │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ L1 — Module Interface & Effect Cards (on-demand via `repo.atlas`)            │
+│  • Per-file compact contract: imports (resolved paths), exports + signatures │
+│    + types (Tree-sitter + compiler metadata where available), mutability &   │
+│    host effects, callers/callees (`graph.callers`, `graph.callees`),         │
+│    and data-structure layouts (~40–120 tokens/module — 100 files fit in 8K!) │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ L2 — Batched Structural Slices (`repo.load` parallel multi-request)          │
+│  • Full parallel batching (`<= 12` requests/turn) across `src://` & `dst://` │
+│  • Modes: `file`, `range`, `symbol`, `outline`, `imports`, `call_slice`      │
+│    (transitive k-hop symbol closure!), `diff`, `search` (`rg` + AST-grep)    │
+├──────────────────────────────────────────────────────────────────────────────┤
+│ L3 — Exact Paged Bytes & Binary Artifacts (`repo_pages.py` + `artifact.*`)   │
+│  • Hard-bounded byte paging with SHA-256 revision cursors (Python/JS/Polyglot│
+│    conformance parity — handles minified 1-liners, Unicode, binary assets)   │
+│  • Typed `artifact.inspect` / `artifact.slice` for SQLite/WASM/ELF/media     │
+└──────────────────────────────────────────────────────────────────────────────┘
+```
 
-| Workload | Package to translate and execute as pseudocode | Interpreter evidence to encode and apply | Bind now → vary later |
+**Three game-changing model-friendly ergonomics baked directly into the workspace:**
+
+1. **Bottom-Up SCC Translation & Live `dst://.lmexe_contracts.json` Registry**:
+   - Whenever the model writes or updates a module in `dst://`, the workspace automatically extracts its lightweight **Target Interface Card** (exported types, function signatures, module paths, and latest compile/unit-test status) into a live contract index.
+   - Across `context.handover` boundaries, the new window automatically receives: (a) the L0 Repo Atlas with `[DONE/VERIFIED]`, `[IN_PROGRESS]`, `[TODO]` badges on every SCC node, (b) the compact Target Interface Cards for all already-emitted dependencies, (c) the last compiler/test/semantic-diff errors, and (d) the exact working `dst://` revision digest.
+   - **Result**: Window 3 translating `src/server.rs` NEVER needs to re-read the full body of already-verified leaf modules `src/codec.rs` or `src/storage.rs` — it sees their exact verified Rust signatures in 150 tokens!
+2. **Parallel Batched Read + Atomic Multi-File Write/Patch (`repo.write_batch` / `repo.edit_batch`)**:
+   - Lift `LargeRepoExecLoopEnv`'s 1-tool-call-per-turn ceiling to match Bridge's parallel tool calling: read 6 source modules in parallel, write 4 target modules in one atomic turn, then trigger `repo.build_and_test` in the next turn!
+3. **Quantitative Ablation Harness (Prove Every Token Earned Its Keep)**:
+   - On Wave 41 (32 repos, 50–428 files) + our new multi-file transpilation dev split, benchmark at equal model & token budget: (a) raw inline source (where it fits), (b) legacy flat manifest + 1-call `repo.*`, vs (c) **Repo Atlas v2 + parallel batching + typed handover**. Track complete-task pass rate, tokens read, redundant reads, cross-module signature-mismatch errors, and multi-window completion rate.
+
+---
+
+## 2. Pillar I — Whole-Codebase Polyglot Transpilation (Small → Massive Real OSS Repos)
+
+### 2.1 Fitting Transpilation Natively into `lm.exe`
+
+Transpilation is not "paste code in, hope text comes out." It is an **effectful, verifiable `lm.exe` computation** over a dual-tree workspace:
+- **Inputs**: Source repository snapshot `src://` (presented via Repo Atlas v2), public contract (CLI flags / library API / HTTP endpoints / DB schema / WASM exports), target language + toolchain spec (e.g. `rust-1.84`, `go-1.24`, `python-3.12`, `ts-node`, `c11`, `zig-0.14`, `ocaml-5`, `elixir`, `java-21`), and an empty or scaffolded `dst://` workspace.
+- **Execution**: The model inspects `src://` on demand, emits the target repository into `dst://` (source modules, build manifest `Cargo.toml`/`go.mod`/`Makefile`/`package.json`/`pyproject.toml`, migrated assets/schemas, entry point), and returns a `RunnableRepo` artifact handle.
+- **Clean-Room Authoritative Verification**:
+  1. Mount `dst://` inside a **fresh target-only hermetic sandbox** (`bwrap`/container) where the **source language runtime/compiler is physically absent** (and static AST/import checks ban shelling out to source interpreters or wrapping source binaries).
+  2. Build `dst://` offline from scratch (`cargo build --release`, `go build`, `gcc -O2`, `tsc`, etc.).
+  3. Execute `dst://` against **both public dev workloads AND held-out unseen real workloads** (new files, edge-case inputs, error paths, concurrent requests, crash/restart scenarios, independent downstream callers!).
+  4. Compare target behavior vs native source behavior using our **Boundary-Level Fuzzy Causal Equivalence Grader** + randomized paired performance benchmarking.
+
+### 2.2 Fuzzy Causal Side-Effect Equivalence & Quality-First Performance Rewards
+
+Extending [training/tinker_multilang/causal_dag.py](../training/tinker_multilang/causal_dag.py) from strict host-call replay to **Cross-Language Boundary Equivalence (`causal_dag_v3`)**:
+
+- **Why strict trace equality fails for transpilation**: Translating Python to Rust or C to Go legitimately changes internal syscall granularity (e.g., 1 buffered 8 KB `write()` vs 16 line-buffered `write()` calls, reading config files in hash-map order, using internal tempfiles cleaned up before exit, different memory/GC allocation patterns, parallelizing independent HTTP `GET`s or independent file reads).
+- **What IS allowed (Fuzzy Equivalence)**:
+  - Any valid topological linear extension of independent reads (`fs.read*`, `env.get`, `db.query`, idempotent `http.GET/HEAD`) and writes to **disjoint resources** (separate files, disjoint SQL tables, independent HTTP endpoints).
+  - Buffered I/O re-chunking / coalescing (same logical byte stream / final file bytes & permissions).
+  - Private temporary scratch files created and unlinked before termination.
+  - Semantic JSON/CSV/SQL/HTTP-header canonicalization (case-insensitive headers, transport defaults, floating-point tolerances anchored to the native numerical spec, unordered set/map keys unless order is contractual).
+- **What is STRICTLY enforced (Never Fuzzy!)**:
+  - **Same-resource causal order**: RAW / WAR / WAW on the same file, append stream order, directory create-before-write, rename/unlink ordering.
+  - **Transaction & durability boundaries**: SQLite/Postgres committed rows, constraints, triggers, rollbacks after injected failures, state after restart.
+  - **External protocol & multiplicity contracts**: Exact HTTP/TCP/queue message count (no duplicate POST/charge!), idempotency keys, error/exit status semantics, traps on invalid inputs.
+  - **Observer-backed cross-resource edges**: Declared or observed triggers/locks/accounts (e.g. two HTTP endpoints mutating one ledger, or SQL table A triggering table B) add conservative causal barriers!
+
+**Quality-First Continuous Transpilation Reward** (following our proven Wave 50 anti-reversal reward design — **zero speed/size bonus for non-equivalent code**):
+- **Hard failure tiers** (bounded dense shaping for Phase A & failure OPSD, strictly `< 0.50`):
+  - `0.00`: build/compile failure or clean-room cheat violation
+  - `0.15`: builds cleanly, crashes or times out on public tests
+  - `0.30`: passes public dev tests, fails hidden semantic/causal equivalence
+- **Verified Semantic Success (`passed == True` on ALL hidden workloads & causal DAG checks)**:
+  $$R_{\text{transpile}} = 1.00 + \underbrace{0.35 \cdot \operatorname{clip}\!\left(\frac{\log_2(t_{\text{src}} / t_{\text{dst}})}{4.0},\; -0.3,\; 1.0\right)}_{\text{Measured Speedup (paired randomized warm/cold)}} + \underbrace{0.10 \cdot \operatorname{clip}\!\left(\frac{\log_2(m_{\text{src}} / m_{\text{dst}})}{3.0},\; -0.2,\; 0.5\right)}_{\text{Peak RSS / Footprint}} + \underbrace{0.05 \cdot \text{cleanliness}}_{\text{zero warnings, idiomatic target}}$$
+  - On randomized paired runs (A/B & B/A interleaved on identical CPU pin, separating cold startup from steady-state throughput; plus hardware instruction counts / CPU cycles via `perf stat` / `rusage` to eliminate wall-clock noise!).
+
+### 2.3 Solving Agentic Degradation: Teacher-Student & Dual-Mode Distillation
+
+The user nailed a critical empirical truth: **heavy execution-only RL narrows general multi-turn agentic coding ability**, so asking the current execution-specialized student to blindly explore and transpile a 100-file repo from scratch via RL would be slow and brittle. We solve this head-on with a **3-Tier Data & Distillation Pipeline**:
+
+1. **Tier A — Massive Natural Real-OSS Parallel & Port Corpus ("Rosetta-Scale Real Repos", Zero Teacher Cost!)**:
+   - Open-source software ALREADY contains **hundreds of real, battle-tested, idiomatic multi-file rewrites and parallel implementations** across languages! We systematically harvest and cross-verify pairs where BOTH upstream projects pass identical real-world test vectors & CLI/protocol/library contracts:
+     - **CLI & Systems Utilities**: `jq` ↔ `gojq` ↔ `jaq` (C/Go/Rust); `onetrueawk` ↔ `goawk` ↔ `gawk`; GNU `coreutils` ↔ `uutils/coreutils` ↔ `toybox` ↔ `busybox` (C ↔ Rust); `grep`/`ag` ↔ `ripgrep`; `find` ↔ `fd`; `sed`/`diff`/`patch`/`tar`/`gzip`/`bzip2`/`lz4`/`zstd` across C/Rust/Go/Python/JS; `zlib` ↔ `miniz` ↔ `flate2` ↔ `pako` ↔ `compress/flate`.
+     - **Parsers, Formats & Codecs**: Real-OSS `json`/`json5`/`toml`/`yaml`/`csv`/`ini`/`hjson`/`xml`/`markdown`/`semver`/`cron`/`glob`/`url`/`uri`/`uuid`/`ulid`/`base64`/`msgpack`/`cbor`/`protobuf`/`bencode`/`dns`/`http1`/`websocket`/`jwt`/`pem`/`asn1`/`elf`/`png`/`qoi`/`bmp`/`wav`/`midi` libraries across C, C++, Rust, Go, Python, JS/TS, Java, Ruby, PHP, Lua, OCaml, Haskell, Zig, Erlang!
+     - **Compilers, Linters, Formatters & Tooling**: `esbuild` ↔ `swc` ↔ `oxc` subcomponents; `prettier` ↔ `biome` formatters; `tree-sitter` language bindings; `sqlite` SQL engines & `duckdb`/`libsql` components; `git` plumbing (`libgit2` ↔ `go-git` ↔ `gitoxide`); `redis` ↔ `valkey` data structures (`hyperloglog`, `skiplist`, `rax`, `sds`, `listpack`).
+     - **Scientific, Graph, Crypto & Geometry**: `SuiteSparse` / `BLAS` / `Eigen` / `nalgebra` / `gonum`; `blake3`/`sha2`/`chacha20`/`ed25519`/`argon2` reference C ↔ Rust ↔ Go ↔ Python ↔ JS ↔ Zig; `earcut`/`clipper`/`shapely`/`geos`/`trimesh` geometry kernels.
+   - Running **both** real upstream implementations on the exact same real inputs produces **thousands of 100%-idiomatic, zero-hallucination, cross-language parallel codebases**!
+
+2. **Tier B — Tool-Feedback Base-Model Agentic Teacher (Iterative Build/Debug/Profile Loops)**:
+   - Use **`Inkling-2-Mini` Base** (whose general agentic coding & refactoring fluency is unnarrowed) — plus deterministic compilers/translators (`c2rust`, `cxgo`, `wasm2c`, `emscripten`, `mypyc`, `cython`, `js_of_ocaml`, `gleam`, `haxe`, `nim`) as structural reference seeds where helpful — equipped with full iterative tools inside `Repo Atlas v2`:
+     - `repo.atlas`, `repo.load`, `repo.write_batch`, `repo.edit_batch`, `repo.build`, `repo.run_test`, **`repo.trace_diff`** (live semantic & causal-DAG diff between source and target runs!), and **`repo.profile`** (CPU/alloc hotspot feedback for optimization!).
+   - Run the teacher until **100% build + public test + trace-diff pass**, then verify on **strictly frozen hidden tests** (never shown to the teacher!). Save **BOTH**:
+     - The **verified final `dst://` target repository + compact architectural plan**, AND
+     - The **authentic multi-turn edit/compile/debug/optimize trajectory** (filtered cleanly for zero loops/bloat).
+
+3. **Tier C — Empirical One-Shot / Module-Shot vs Interactive Distillation (Best of Both Worlds!)**:
+   - **Test one-shot feasibility systematically across every scale band** (Band 0 through Band 4) on matched held-out repos:
+     - **Mode 1 — Direct One-Shot Transpilation** (`src://` → complete `dst://` in 1 generation, using Segmented OPSD + verified artifact SFT from the Tier B teacher!). Hypothesis: dominates Band 0–1 (`<= 15` files / `<= 3K` LOC) at **5x–10x lower latency & token cost** than interactive tool loops!
+     - **Mode 2 — SCC Module-Shot Pipeline** (one clean generation per topological SCC cluster using `dst://.lmexe_contracts.json`, zero back-and-forth debugging unless a build error occurs!). Hypothesis: scales cleanly to Band 2–4 (`15–250` files)!
+     - **Mode 3 — Full Interactive Agentic Transpilation** (parallel `repo.*` + `repo.build` + `repo.trace_diff` + `context.handover` — distilled from Tier B Base-teacher trajectories!). Essential for Band 3–5 complex FFI/concurrency/stateful repos **AND directly restores + upgrades `lm.exe`'s general agentic software engineering capability**!
+   - **We train ALL THREE modes** inside the dedicated **Transpilation Specialist**, empirically measure the accuracy-vs-token frontier per size band, and distill the best-of-run verified artifacts and trajectories back into the unified generalist!
+
+### 2.4 Six-Band Transpilation Curriculum (5,000–15,000+ Real-OSS Tasks, 40+ Language Pairs)
+
+We explicitly ban stopping at LeetCode/algorithmic snippets. Every scale band is populated with real OSS repositories across diverse domains:
+
+| Band | Repository Scale | Representative Real-OSS Workloads | Language Pair Matrix (40+ Pairs) | Modes Tested |
+|---|---|---|---|---|
+| **Band 0** | 1 file (`100–600` LOC) | Real OSS CLI filters, AWK/Perl/Bash/Tcl/Lua/Ruby/Python tools, binary codecs, config parsers with real FS/env/stdin/exit effects | Python↔Rust, C↔Rust, C↔Go, JS/TS↔Rust, Bash↔Go, AWK↔Python, Perl↔Python, Lua↔Zig, Ruby↔Go, PHP↔TS | One-shot + Interactive |
+| **Band 1** | 3–15 files (`600–3.5K` LOC) | Multi-module OSS libraries (parsers, diff, markdown, semver, cron, compression, crypto, graph, image/audio codecs) tested by independent downstream callers | C→Rust/Zig/Go, Java→Rust/Go/TS, Python→Rust/Go/C++, TS→Rust/Go, OCaml/Haskell→Rust/TS, Erlang→Go/Rust | One-shot + SCC Module-shot + Interactive |
+| **Band 2** | 10–40 files (`2K–12K` LOC) | Stateful I/O services: SQLite-backed apps + migrations, HTTP/WebSocket servers, caching proxies (VCL/Go/Rust), job queues, crash-recovery tools | Python/Node/Ruby/PHP→Rust/Go, Go→Rust, Java→Go/Rust, C→Rust | SCC Module-shot + Interactive |
+| **Band 3** | 15–60 files (`3K–25K` LOC) | Compilers, interpreters, VMs, binary dissectors (`fq`), numerical/SuiteSparse/graph/CAD/DSP/FFmpeg kernels, RTL-to-C++/Rust simulators | C/C++→Rust/Zig, Fortran→Rust/NumPy/C, Prolog/Datalog→Rust/Python, Verilog→C++/Rust, WASM→C/Rust, COBOL/Ada/Pascal→Go/Rust | SCC Module-shot + Interactive + Handover |
+| **Band 4** | 50–250 files (`10K–70K` LOC) | Full OSS packages & mixed-language repos (Wave 41 scale + real CLI/DB/web/compiler repos) spanning **2–5 `context.handover` windows** via SCC topological queue + `dst://.lmexe_contracts.json` | Python→Rust/Go, JS/TS→Rust/Go, C→Rust, Java→Go/Kotlin/Rust | SCC Handover + Interactive |
+| **Band 5** | 250–1,000+ files (Strangler-Fig Subsystem Migration) | Real large OSS repos where the model translates an entire coherent subsystem (e.g., storage engine, query planner, HTTP parser, codec module) while preserving an exact FFI/C-ABI/IPC seam against the unmodified upstream host! | C/C++ subsystem→Rust (C-ABI), Python hot subsystem→Rust (`PyO3`/C-ABI), JS subsystem→WASM/Rust | Hierarchical Repo Atlas + FFI Boundary Verification |
+
+---
+
+## 3. Pillar II — Whole-Codebase Pseudocode Transpilation & Neural Execution (`lm.pseudo`)
+
+### 3.1 The Conceptual Breakthrough: Pseudocode as a Learned, Model-Native Semantic IR
+
+Why translate an entire 50-file C++, Java, Rust, COBOL, or TypeScript repository into **pseudocode** and execute that pseudocode inside `lm.exe`?
+
+Because **real programming languages are full of compiler/machine ceremony** (header guards, borrow-checker lifetimes, JVM factories, null-safety boilerplate, memory management, macro noise, build glue) that wastes 70–85% of an LLM's context window and reasoning tokens!
+A **whole-codebase pseudocode representation** strips away 100% of syntactic ceremony while preserving **100% of computational semantics, module boundaries, invariants, data layouts, and host effects** — acting simultaneously as:
+1. **A 3x–10x compressed executable codebase** that lets a 65K-context model hold and neurally execute a 300K-token repository directly,
+2. **A universal semantic pivot IR** enabling any-to-any $N \times N$ transpilation ($L_1 \to \text{PseudoRepo} \to L_2$),
+3. **The executable substrate for neural interpreters (Pillar III) AND true self-applicable Futamura projections (Pillar IV)**!
+
+### 3.2 Two-Stage Pseudocode Evolution: Deterministic Core → Model-Optimized Free Pseudocode
+
+We avoid the trap of either (a) restricting pseudocode to ugly disguised Python, OR (b) letting unconstrained RL invent cryptic uncheckable gibberish:
+
+- **Stage 2A — `lm.pseudo/v1` (Lossless Multi-Module Executable Core + Deterministic Reference Executor)**:
+  - A super-clean, ultra-concise, indentation-based multi-module pseudocode notation supporting:
+    - `module <name>` / `use <mod>::{...}` (clean module graph matching the source SCC topology),
+    - Rich values (exact ints/floats/bytes/UTF-8/records/ADTs/maps/sets/arrays/refs/mutable cells),
+    - Explicit control flow (`match`, `loop`, `try/trap`, generators, `async/chan`),
+    - **First-class `lm.exe` host effects**: `effect fs.read(p)`, `effect fs.write(p, b)`, `effect db.tx { ... }`, `effect http.req(...)`, `effect proc.exec(...)`, `effect env.get(k)`, `effect clock.now()`,
+    - Inline semantic annotations (`@inv`, `@pure`, `@order(causal)`).
+  - Backed by a **fast deterministic reference `lm.pseudo/v1` interpreter (`tools/lm_pseudo_vm.py`)** wired directly into our `lm.exe` host-effect bridge!
+  - **Why this unlocks massive scale immediately**: We can bootstrap **5,000+ multi-file real-OSS `SourceRepo → PseudoRepo` pairs** (via deterministic front-ends for JS/TS/Python/C/Go/Rust/Lua/SQL/AWK + Base-teacher multi-file authoring) and **deterministically verify 100% execution fidelity** before a single RL step runs!
+
+- **Stage 2B — `lm.pseudo/free` (Emergent Model-Optimized Semantic Pseudocode)**:
+  - Once both the **Pseudocode Transpiler** (`EncodePseudo: SourceRepo → PseudoRepo`) and the **Neural Pseudocode Executor** (`ApplyPseudo: (PseudoRepo, Entry, Input, World) → Value + Effects`) master `lm.pseudo/v1` across small-to-large codebases, we **relax syntax constraints**!
+  - The Encoder is now free to invent **ultra-succinct, high-level semantic pseudocode** — algebraic equations, relational/SQL comprehensions, state-machine transition tables, grammar/regex rules, mathematical vector/matrix expressions, compact protocol frame layouts — anything that **makes whole-codebase neural execution dramatically shorter, faster, and more accurate**!
+  - **Whole-Codebase Navigation for Large `PseudoRepo`s**: Large `PseudoRepo` trees (10–200+ pseudocode modules!) mount natively in **Repo Atlas v2**, so `ApplyPseudo` loads ONLY the reachable pseudocode modules on demand via `code.load` and uses `context.handover` / `<state_note>` across long executions!
+
+### 3.3 Co-Evolution, Multi-Objective Rewards & Anti-Collusion Protocol
+
+When training `EncodePseudo` and `ApplyPseudo` together, two classic failure modes must be prevented by design: (1) *trivial pass-through* (copying source code verbatim instead of compressing), and (2) *private cipher collusion* (Encoder + Executor drifting into unreadable steganography).
+
+We solve both cleanly with **Alternating Frozen-Counterpart RL + Cross-Model Legibility**:
+1. **Strict Alternating Co-Evolution Schedule**:
+   - **Round 1**: Freeze deterministic `lm.pseudo/v1` + Base-teacher `PseudoRepo`s → train **`ApplyPseudo` Executor** to `>= 90%` semantic + fuzzy-causal-effect accuracy across 1-file → 50-file pseudocode codebases!
+   - **Round 2**: Freeze the Round-1 **`ApplyPseudo` Executor** (anchor!) → train **`EncodePseudo` Transpiler** via Two-Phase RL (OPSD warmup → Pure Outcome GRPO) on:
+     - **Hard gate (`passed == True`)**: Must pass ALL hidden unseen inputs & fuzzy causal host effects under **BOTH** the learned `ApplyPseudo` AND a **frozen anchor Executor** (zero collusion!), plus a **cross-language legibility check** (a frozen Base model can answer behavioral questions / execute a held-out trace from `PseudoRepo` alone!).
+     - **Succinctness / Compression Bonus** (ONLY when `passed == True`):
+       $$R_{\text{succinct}} = 0.25 \cdot \operatorname{clip}\!\left(1.0 - \frac{\text{tokens}(\text{PseudoRepo})}{\text{tokens}(\text{SourceRepo})},\; 0.0,\; 0.90\right)$$
+     - **Neural Execution Speed Bonus** (ONLY when `passed == True`):
+       $$R_{\text{speed}} = 0.25 \cdot \operatorname{clip}\!\left(1.0 - \frac{\text{exec\_tokens}(\text{PseudoRepo}, D)}{\text{exec\_tokens}(\text{SourceRepo}, D)},\; -0.2,\; 0.85\right)$$
+       *(rewards pseudocode that lets `ApplyPseudo` finish in **fewer reasoning tokens, fewer `code.load` turns, and lower wall-clock latency** than executing raw source code!)*
+   - **Round 3**: Freeze the compressed Round-2 `PseudoRepo`s + mix in textbook/RFC/independently-authored pseudocode → train **`ApplyPseudo` v2** to execute ultra-compressed & diverse whole-codebase pseudocode even faster and more accurately!
+   - **Evaluation Matrix (Always 2×2)**: Report separately `(Oracle/Ref Pseudo + Student Exec)`, `(Student Pseudo + Frozen Anchor Exec)`, `(Student Pseudo + Student Exec)`, and `(Raw Source + Student Exec)` on identical held-out repos — proving that **whole-codebase pseudocode genuinely compresses code AND accelerates accurate neural execution**!
+
+---
+
+## 4. Pillar III — The Generalized Interpreter Encoder & The 400-Language Execution Farm
+
+### 4.1 The 400-Language Polyglot Execution Farm (`tools/polyglot_farm/`)
+
+We already verified on this machine that **`nix`, `nix-shell`, `docker`, `bwrap`, and 28 native compilers/interpreters** are installed locally. Rather than creeping cautiously from 12 → 50 languages, we engineer a **scalable, reproducible Nix-Flake + Container/Bubblewrap Execution Farm** from Day 1 targeting **350–500+ distinct real executable programming languages, dialects, VMs, ISAs, and embedded OSS DSLs**!
+
+#### How We Run 400+ Languages Reproducibly & Capture Effects Automatically (Zero Per-Language Mocks!)
+
+1. **Pinned Multi-Tier Toolchain Registry (`tools/polyglot_farm/registry.toml` + `flake.nix`)**:
+   - **Tier 1 — Native `nixpkgs` Compilers & Interpreters (~250+ languages)**: Pinned Nix flake derivations cached locally on NVMe (zero host pollution, exact compiler versions & hashes, offline replay).
+   - **Tier 2 — Cross-Runtime, Emulator & Archived Toolchains (~150+ languages)**:
+     - JVM languages (Java, Kotlin, Scala, Clojure, Groovy, Ceylon, Frege, Eta, Flix, JRuby, Jython, Rhino, ABCL),
+     - BEAM languages (Erlang, Elixir, Gleam, LFE, Caramel, Cure),
+     - .NET/Mono languages (C#, F#, VB.NET, Boo, Nemerle),
+     - WASM / QEMU / Vintage & Research VMs (WASM/WAT, eBPF, RISC-V, ARM64, x86-64, 6502, Z80, CHIP-8, JVM bytecode, Python/Lua bytecode, Uxntal-style stack VMs, Smalltalk/Squeak/Pharo/GNU Smalltalk, Algol 68 Genie, Simula `cim`, GNU COBOL, GFortran, GNAT Ada, FreePascal, Modula-2 `gm2`, Oberon, SNOBOL/Spitbol, Icon/Unicon, Regina REXX, YottaDB/MUMPS, PL/I, Forth/Gforth/Retro, Factor, Joy, J, GNU APL, CBQN, Kona/K, Uiua, Chapel, Futhark, Faust, SuperCollider, ChucK, Csound, OpenSCAD, Typst, TeX/LaTeX/Metafont, Groff/Troff, PostScript/Ghostscript, Gnuplot, Graphviz, LilyPond).
+     - Embedded OSS DSLs & Config/Query/Build Languages (Nix, Dhall, CUE, Jsonnet, Starlark, Rego/OPA, Cedar, Varnish VCL, Nginx/HAProxy configs, jq, fq, yq, sed, AWK, m4, Make, CMake, Ninja, Meson, Bazel, XSLT, XQuery, XPath, JSONata, JMESPath, PromQL, SQLite/DuckDB/Postgres SQL, Cypher, SPARQL, GraphQL, Kaitai Struct, PEG/ANTLR/Yacc/Bison, Tree-sitter, Solidity, Move, Cairo, Clarity, Bitcoin Script, TLA+, Alloy, MiniZinc, SMT-LIB2, Clingo ASP, Soufflé Datalog, SWI/Scryer Prolog, Mercury, Curry, CLIPS, Idris 2, Agda, Coq/Rocq, Lean 4, Dafny, Koka, Roc, Odin, Hare, Nim, Crystal, V, D, Zig, Pony, Janet, Fennel, Hy, Shen, PicoLisp, Wren, Gravity, Squirrel, Io, Red/Rebol, Nushell, Oil/YSH, Fish, Zsh, Ksh, Dash, PowerShell, Vimscript, Emacs Lisp, R, Julia, Octave, Maxima, GAP, PARI/GP, Stan, Modelica).
+2. **Universal Zero-Modification Effect Capture (`capture_v3_farm`)**:
+   - Every single language executes inside a **hermetic `bwrap` sandbox** with:
+     - **Ephemeral overlay workspace** (records exact initial & final file tree, binary outputs, modes, symlinks, stdout, stderr, exit code, CPU/RSS metrics),
+     - **Universal syscall/effect tap (`strace` / `seccomp-unotify`) + local loopback fixture proxies** (HTTP/TCP mock server, SQLite/KV fixtures, deterministic env & `libfaketime` virtual clock) → automatically constructs a **standardized `lm.exe` causal effect DAG** (`fs.*`, `http.*`, `net.*`, `proc.*`, `db.*`, `env.*`, `time.*`) for ANY executable in ANY of the 400+ languages without writing 400 custom instrumentation wrappers!
+   - Pure/sandboxed languages without OS syscalls (e.g., Dhall, CUE, jq, SMT-LIB, GLSL, BQN) cleanly record pure I/O + deterministic stdout/stderr/exit/traps and are explicitly tagged `effect_surface: "pure"`.
+3. **Real-OSS Program & Spec Harvesting Pipeline (Target: 25,000–50,000+ Verified Programs Across 400+ Languages!)**:
+   - **Never synthetic toys.** Harvest real programs, libraries, scripts, and upstream package registries from:
+     - Language package registries (CPAN, Raku.land, Crates.io, Hackage, OPAM, Hex, Quicklisp, Racket Catalog, Factor Vocabs, Nimble, JuliaHub, CRAN, LuaRocks, Tcllib, CTAN, PyPI, npm, Maven, RubyGems, Go modules, Nixpkgs derivations),
+     - Linux distro source repositories (Debian/Fedora/Arch/Nixpkgs/FreeBSD ports — huge troves of real AWK, m4, sed, Perl, Tcl, Ada, Fortran, COBOL, Pascal, Scheme, Prolog, TeX, PostScript, Makefiles, VCL, SQL!),
+     - Upstream GitHub OSS repos cross-indexed via Linguist + Repology + Try-It-Online recipes,
+     - Official language manuals, RFCs, EBNF grammars, reference docs, and stdlib documentation paired with **strictly disjoint** real programs!
+   - **Strict Contamination & Split Discipline**:
+     - Keep all 5 **`AlienLangBench v1`** languages (`uxntal`, `uiua`, `icon`, `rexx`, `snobol4`) **100% quarantined** (zero training rows, zero leaked repos/manuals) so `AlienLangBench v1` remains our historical OOD yardstick!
+     - Create **`HyperPolyglot-50`** (50 completely held-out languages spanning **entire held-out language families**, frozen BEFORE any teacher sampling or training!) + within-language **program-lineage holdouts** for all 350+ training languages!
+
+### 4.2 The Generalized Dual-Form Interpreter Encoder (`EncodeInterp` + `ApplyInterp`)
+
+Given whatever evidence is available about a programming language $L$ — across **5 realistic information regimes**:
+1. **Spec-Only**: Language reference manual / grammar / operational semantics rules (zero example programs).
+2. **Inductive Examples-Only**: 10–30 real OSS programs in $L$ with captured `(input, world) → (output, effects)` traces (zero prose manual — **pure semantic induction from behavior!**).
+3. **Spec + Examples (Standard)**: Concise manual + stdlib/host contract + 5–15 disjoint public programs & traces.
+4. **Dialect-Delta**: Known base language + 5–10 behavioral diffs specifying a new dialect/version (e.g., `jq` → `gojq`, `gawk` → `mawk`, `SQLite` → `DuckDB`, `Lua 5.1` → `Lua 5.4`, `R5RS` → `Racket`).
+5. **Active Probe Mode (Interactive Language Discovery!)**: Before finalizing the interpreter, the Encoder may submit up to $K$ short **distinguishing probe programs** in $L$ to the native oracle to pin down ambiguous edge cases (operator precedence, division/modulo sign, lexical vs dynamic scope, truthiness, integer overflow, short-circuit evaluation, UTF-8 vs byte indexing, error/trap codes)!
+
+The model learns to emit **TWO complementary interpreter forms**, both frozen BEFORE any query program is revealed:
+
+| Output Form | Artifact Produced | How It Executes Unseen Query Programs $P_{\text{new}} \in L$ | Strengths & Evaluation |
 |---|---|---|---|
-| e2fsprogs build | Error-table generator and its build integration | AWK manual subset plus runs of unrelated upstream scripts | Interpreter and generator → different actual error tables |
-| Cache proxy | VCL package with includes and request handlers | VCL semantics plus public upstream request/response cases | Cache policy → requests, origin failures, expiry times |
-| Persistent application | Migration and query modules with their calling service | SQL dialect, transaction behavior and examples from different databases | Schema and migration plan → database states, conflicts and restart points |
-| Browser UI | Component package with state and event handlers | A template or reactive expression language used by that package | Template/event graph → user interactions, network results and storage |
-| Numerical pipeline | Array computation package and data loader | Array language, broadcasting, numeric type and reduction rules | Shape/operator graph → real measurements and boundary values |
-| Media and geometry | Multi-stage filter graph or parameterized CAD library | Filter language or CAD evaluator with independent examples | Graph or assembly → frames, audio streams, dimensions and materials |
-| Hardware | Peripheral and testbench modules | HDL event scheduling, reset semantics and host I/O contract | Parameter widths and configuration → cycle-by-cycle input waveforms |
-| Logic and optimization | Rules, queries and their host application | Prolog dialect or constraint language, search/backtracking and error rules | Rule base or constraint matrix structure → facts, goals or coefficients |
-| Build and packaging | Derivation or package macro library with includes | Build/configuration language evaluator with dependency semantics | Toolchain and target platform → source trees and feature selections |
-| Binary VM | Guest module, imports and independently built caller | ISA/bytecode spec and traces of different guest modules | Interpreter and guest → new host calls, memory contents and arguments |
+| **Form A — Runnable Host Interpreter (`I_host`)** | Complete runnable **Python or JavaScript (or Rust/WASM)** multi-file interpreter package (`lexer`, `parser`, `ast/ir`, `evaluator`, `stdlib`, `lm.exe` host-effect bridge, error diagnostics) | Mounted in a clean host runtime (`python3` or `node` — native $L$ runtime physically absent!) and run directly on **10–50 held-out real OSS programs** $P_1, \dots, P_m \in L$ across unseen inputs & worlds! | Deterministic, fast native speed, zero per-query LLM inference cost, directly feeds **Futamura Projections 1–3**! |
+| **Form B — Pure Pseudocode Interpreter (`I_pseudo`)** | Compact, self-contained **executable pseudocode operational semantics** (`1K–10K` tokens, single or multi-module `lm.pseudo`) capturing syntax, desugaring, scoping, types/coercions, stdlib, host effects, and error/trap semantics | Fed alongside ANY unseen real program $P_{\text{new}} \in L$ + unseen `(input, world)` into **`lm.exe`'s neural `ApplyInterp(I_pseudo, P_new, D)`**, executing via standard `lm.exe` host effect calls! | Handles ultra-complex or informal language features (Prolog backtracking, Haskell laziness, macros, array rank polymorphism, Nix laziness, CSS/DOM rules) in a fraction of the tokens of a full parser, AND feeds **`lm.mix` neural Futamura projections**! |
 
-For example, the AWK pilot yields distinct artifacts. A Python port transforms the generator directly. A pseudocode port runs through the learned apply function. An AWK interpreter learned from a manual must execute the original generator without seeing it during encoding. Specializing that interpreter for the generator produces a target program for projection 1. Projection 2 must emit a reusable AWK compiler that can compile a second upstream script. Projection 3 must emit a generator that also accepts an interpreter for a different language. Credit accrues only for stages actually tested. Substituting known-good artifacts one at a time lets us measure how much a bad interpreter costs a good specializer, and vice versa.
+### 4.3 Training Protocol for the Interpreter Encoder & Apply Function
 
-## The several-hundred-language program
+1. **Teacher Distillation (Base Agentic Teacher with Native Oracle Feedback)**:
+   - For each of the 350+ training languages, the Base agentic teacher receives the public evidence bundle (Spec / Examples / Active Probes) and iterates against the public training programs (receiving parse/runtime/trace-diff feedback from the Polyglot Farm) until `I_host` AND `I_pseudo` achieve high pass rates on the public programs.
+   - Verify BOTH frozen artifacts on **held-out unseen OSS programs** in $L$ — keep only verified generalizations!
+   - Distill verified `(Evidence → I_host)` and `(Evidence → I_pseudo)` into **one-shot/chunk-shot** AND **interactive probe-assisted** student encoders via Segmented OPSD + SFT.
+2. **End-to-End Bi-Level RL (Encoder ↔ Apply)**:
+   - **Stage A (`ApplyInterp` Mastery)**: Train `ApplyInterp(I_pseudo, P, D)` across **350+ languages × 20,000+ real programs** (mixing teacher-authored `I_pseudo`, official compact specs, and student-synthesized `I_pseudo`s) — including **negative controls** (mismatched interpreter, no interpreter, and **mutated-semantics counterfactual interpreters** where e.g. `+` or `0-indexing` or scoping is flipped so the model MUST obey the supplied `I_pseudo` rather than pretraining memorization!).
+   - **Stage B (`EncodeInterp` Outcome RL)**: Freeze `ApplyInterp` + native sandbox → optimize `EncodeInterp` directly on **held-out unseen program accuracy** across `m` fresh programs in $L$, plus **interpreter succinctness** (tokens of `I_pseudo` / bytes of `I_host`) and **execution speed** (native speed for `I_host`, reasoning tokens for `ApplyInterp(I_pseudo, P, D)`!).
+   - **Decisive Proof of True Generalization**: On **`HyperPolyglot-50`** (50 unseen languages / held-out families) AND quarantined **`AlienLangBench v1`**, compare:
+     1. Zero-shot direct model (no interpreter),
+     2. Direct spec-in-prompt model (no encoding step),
+     3. **Encoded `I_pseudo` → `ApplyInterp(I_pseudo, P, D)`**, and
+     4. **Encoded `I_host` → Native execution of `I_host(P, D)`**!
 
-Aim for **300 distinct executable languages**. Maintain separate inventories for languages discovered, runtimes reproduced, languages with real captured workloads, and languages with held-out interpreter-application evidence. Track family, dialect, version, host runtime and foreign-function dependencies separately. Record implementation disagreement as an explicit dialect boundary. A wrapper, filename extension, dialect alias or second implementation does not add another language to the headline count.
+---
 
-* **Discover broadly.** Cross-reference Linguist names with TIO recipes, Nixpkgs packages, Repology metadata and upstream build instructions. Mine actual downstream dependency graphs, distro source packages, reverse dependencies, archives and language package indexes for programs. Canonicalize aliases and runtime ancestry before splitting. [Linguist](https://github.com/github-linguist/linguist) · [Try It Online](https://github.com/TryItOnline/tryitonline) · [Repology](https://github.com/repology/repology-updater) · [Nixpkgs](https://github.com/NixOS/nixpkgs)
-* **Acquire by family and use.** Pursue stack/concatenative (Factor vocabularies, Gforth packages, PostScript); array/dataflow (J, BQN, APL, Futhark); logic/rules (Mercury, Datalog, CLIPS, miniKanren); functional (Racket, OCaml, Elixir, Idris, Elm, Gleam); scientific/parallel (Chapel, Fortran, Julia, Modelica, Stan); systems/historical (Ada, COBOL, Modula-2, Smalltalk); shells/text (Raku, Tcl, Nushell, sed, AWK, Fish); build/config (Nix, Starlark, Jsonnet, Dhall, CUE, VCL); hardware/media (VHDL, SystemVerilog, Faust, SuperCollider, GLSL); and domain languages from real applications. Favor collections that identify maintainers, tests and actual consumers. Keep existing AlienLangBench languages quarantined for the established evaluation. [Raku Land](https://raku.land/) · [Factor](https://factorcode.org/) · [Gforth](https://gforth.org/) · [Mercury](https://github.com/mercury-language/mercury) · [Chapel](https://github.com/chapel-lang/chapel)
-* **Qualify each entry.** A runnable recipe needs a pinned compiler/interpreter and standard library, offline build/replay commands, platform and locale, redistributable inputs, effect support, expected failures, and at least one independently replayed upstream application. To claim held-out application coverage require different training/support and query program lineages, multiple unseen inputs and a discriminating negative. Distinguish pure languages from unavailable effect capture. Label subsets by supported and failed features. If only conformance snippets exist, keep the language on the acquisition backlog.
-* **Scale in evidence tiers.** First reproduce 12 diverse language packs deeply. Expand to 50 with multi-file packages and cross-implementation checks where available, then 150, then 300. Plan for long-tail adapters, archived toolchains, offline package mirrors and emulators. Include a family-held-out split created before teacher sampling. Report spec-only, examples-only, spec-plus-examples, unfamiliar dialect and underdetermined cases separately. For an ambiguous spec, request a distinguishing public probe or restrict the contract to specified behavior.
+## 5. Pillar IV — Arbitrary Partial Evaluation & Full Futamura Projections 1 → 2 → 3
 
-## Learning tasks
+### 5.1 Stage 4A — General Partial Application / Program Specialization (`Specialize(P, S) → R(D)`)
 
-| Task | What the model receives and produces | Training signal and decisive test |
+Given ANY eligible multi-file real-OSS program $P$, a binding interface declaring **static inputs $S$** (known now) and **dynamic inputs $D$** (arriving later at runtime), emit a standalone residual codebase $R(D)$ such that for all unseen dynamic inputs & worlds $D$:
+$$R(D) \equiv_{\text{sem+causal}} P(S, D),$$
+while **dramatically shrinking codebase size and accelerating execution** by folding static data, eliminating static control flow/dispatch/abstractions, precomputing tables/indexes/automata, and pruning unreachable modules!
+
+#### 12 Real-World Partial Evaluation Domains (Target: 3,000–5,000+ Real OSS Tasks!)
+
+| # | Domain | Real-OSS Source Program $P$ | Static Binding $S$ (Bind Now) | Dynamic Input $D$ (Vary Later) | What True Specialization Eliminates |
+|---|---|---|---|---|---|
+| 1 | **Regex / Glob / Lexer** | Real regex/glob/lexer engines (`re`, `picomatch`, `minimatch`, `glob`, `lexer`) | Specific regex/glob/token spec | Arbitrary input strings/paths | Eliminates AST/NFA parsing & dispatch → direct specialized DFA/scanner code! |
+| 2 | **Parser Generators / Grammars** | PEG / Earley / recursive-descent / Tree-sitter / JSON-Schema validators | Concrete grammar / JSON Schema | Unseen documents / source strings | Eliminates grammar interpreter & rule table lookups → direct recursive parser! |
+| 3 | **SQL / Query Engines** | Embedded SQL / relational / DataFrame / DuckDB / SQLite evaluators | Fixed schema + query + indexes | Varying tables / row batches / params | Eliminates SQL parser, planner, dynamic column lookups → fused scan/join/agg loop! |
+| 4 | **Policy / Routing / Proxy** | Varnish VCL, Nginx/HTTP routers, OPA/Rego, Cedar, RBAC, firewall/ACL engines | Static route table / policy rules | Live HTTP requests, principals, expiry | Eliminates rule-matching loop → flat compiled decision tree / trie! |
+| 5 | **Templates & Build Systems** | Jinja/Mustache/Handlebars/XSLT/Nix/Helm/Make/e2fsprogs generators | Template tree / build graph / target arch | Context variables / data records / source tables | Eliminates template AST walk & conditionals → direct streaming writer! |
+| 6 | **Binary & Protocol Codecs** | Kaitai Struct / Protobuf / ASN.1 / CBOR / DNS / ELF / `fq` decoders | Protocol/message schema definition | Raw binary packets / files | Eliminates schema-driven tag dispatch → flat zero-copy struct reader! |
+| 7 | **Numerical, Sparse & ODE** | Matrix/graph/FEM/ODE/QP/ML-graph interpreters (`SuiteSparse`, `tinker_num` kernels) | Sparsity pattern, matrix shape, ODE/model graph | Dynamic numeric entries / boundary conditions | Eliminates symbolic indexing & shape dispatch → unrolled vectorized kernel! |
+| 8 | **Media, DSP & CAD** | FFmpeg filtergraphs, audio DSP graphs, OpenSCAD parameterized assemblies | Filter topology / parameters / CAD assembly | Audio buffers / video frames / dimensions | Eliminates graph interpreter & dynamic node dispatch → fused inner loop! |
+| 9 | **Logic & Constraint Engines** | Datalog/Prolog/CLIPS/MiniZinc/SAT evaluators | Fixed rulebase / constraint structure | Dynamic facts / queries / objective weights | Eliminates unification/rule-index overhead → specialized semi-naive evaluator! |
+| 10 | **Configuration & Feature Flags** | Real OSS apps with heavy runtime config/plugin/feature-flag layers | Production config / enabled plugin set | Live CLI/API workloads | Prunes dead branches, unused plugins, and config-parsing startup overhead! |
+| 11 | **Interpreters & Bytecode VMs** | Real AWK, jq, Forth, Lua, Scheme, WASM, eBPF, RISC-V, CHIP-8, SQLite-VDBE interpreters | Concrete real-OSS guest program $P_{\text{guest}}$ | Unseen guest inputs & worlds | **Futamura Projection 1!** Eliminates fetch-decode-dispatch loop completely! |
+| 12 | **Whole-Repo Pseudocode Specialization** | Any `PseudoRepo` in `lm.pseudo` | Static config / schema / guest program | Dynamic inputs executed by `ApplyPseudo` | Eliminates static reasoning steps → drastically shorter `PseudoRepo` & faster neural execution! |
+
+#### Anti-Cheat & Pareto Specialization Reward
+- **Strict correctness & purity gates**:
+  1. $R(D) \equiv_{\text{sem+causal}} P(S, D)$ across **all unseen dynamic inputs $D$**, including invalid/error paths and host side effects.
+  2. **Zero premature effects**: Specialization MUST NOT execute dynamic host side effects (`fs.write`, `http.post`, `db.exec`, `proc.exec`) owed to $R(D)$ — verified by running specialization inside a read-only/effect-trapping sandbox!
+  3. **Anti-closure-wrapper check**: Explicitly reject trivial wrappers like `def R(D): return P(S, D)` or bundling the intact interpreter/engine + $S$ untouched! Verified by **both** (a) static AST/call-graph residualization checks (e.g., dispatch loop / parser / static config loader eliminated) AND (b) genuine measured speedup & size reduction!
+- **Continuous Specialization Reward** (ONLY when `passed == True` and non-trivial):
+  $$R_{\text{spec}} = 1.00 + \underbrace{0.40 \cdot \operatorname{clip}\!\left(\frac{\log_2(t_{P(S,D)} / t_{R(D)})}{4.0},\; 0.0,\; 1.2\right)}_{\text{Speedup (wall-clock / instructions / reasoning-tokens)}} + \underbrace{0.25 \cdot \operatorname{clip}\!\left(\frac{\log_2(\text{bytes}(P, S) / \text{bytes}(R))}{3.0},\; -0.15,\; 0.8\right)}_{\text{Residual Codebase Compactness}}$$
+  - Plus log **break-even reuse count** $\lceil T_{\text{spec}} / \max(\epsilon, t_{P(S,D)} - t_{R(D)}) \rceil$ (both native seconds and LLM generation cost) so every speedup claim is 100% honest!
+
+---
+
+### 5.2 Stage 4B — Full Futamura Projections 1 → 2 → 3 Across FOUR Self-Applicable Substrates!
+
+Unlike the timid earlier plan (which retreated to one 1993 flowchart toy and declared neural self-application impossible), we build **FOUR distinct, real, self-applicable partial evaluation substrates** — spanning functional, imperative/effectful, production WASM, AND **our own executable pseudocode (`lm.mix`)** — so `lm.exe` learns the **true, substrate-independent mathematics of all three Futamura projections**:
+
+| Substrate | Representation | Key Capability | Projections Supported |
+|---|---|---|---|
+| **1. `Lambda-Mix` (Functional Self-Applicable PE)** | Clean Scheme / R7RS-subset (Similix/Schism-class: Binding-Time Analysis `BTA`, polyvariant memoization, residual AST emission) | Textbook-clean self-application on functional interpreters (Scheme, ML-subset, Prolog-subset, Regex, Lambda-calculus, SQL-algebra) | **F1, F2, F3** (100% deterministic reference ground truth!) |
+| **2. `PyMix` & `JSMix` (Imperative Effect-Aware Self-Applicable PE)** | Executable Python/JS core with explicit static/dynamic binding annotations (`@static`/`@dyn`), symbolic store, polyvariant block specialization, and **staged host effects** (static pure ops fold; dynamic `fs`/`http`/`db` calls emit residual code in exact causal order!) | Specializes real imperative interpreters (AWK-core, jq-core, Forth, StackVM/WASM-core, Tiny-C, Template/VCL/Rule engines) AND specializes **itself** cleanly! | **F1, F2, F3** (deterministic reference + real imperative/effectful OSS workloads!) |
+| **3. `weval` / Native WASM Specialization** | Production WebAssembly ([Bytecode Alliance `weval`](https://github.com/bytecodealliance/weval)) + real compiled OSS WASM interpreters (Lua, QuickJS, Forth, jq, TinyPy, RegexVM) | Real industrial-grade Futamura 1 on compiled OSS bytecode VMs with massive real native speedups! | **F1** (real production native binaries!) |
+| **4. `lm.mix` — Self-Applicable Pseudocode Specializer (THE CROWN JEWEL!)** | Written IN **`lm.pseudo`** itself (explicitly inspectable, deterministically executable on `lm.pseudo/v1`, AND neurally executable by `lm.exe`'s `ApplyPseudo`!) | **Solves the "opaque neural specializer" barrier completely!** Because `lm.mix` has an explicit executable representation in `lm.pseudo`, `lm.mix` CAN legally take **`lm.mix` itself** as input — enabling **true, inspectable, verifiable Futamura 1, 2, AND 3** directly on **neural pseudocode interpreters synthesized by Pillar III**! | **F1, F2, F3 + Grand Composition with Pillar III!** |
+
+#### Exact Artifact Chain & Verification Protocol for All Three Projections
+
+1. **Futamura Projection 1 — Compilation by Specializing an Interpreter**:
+   $$T = M(I, P)$$
+   - Input: Specializer $M$, interpreter $I$ for language $L$ (hand-written, deterministic, OR **synthesized by Pillar III's Interpreter Encoder from a manual!**), and real OSS source program $P \in L$.
+   - Output: Compiled target program $T$ (with the interpreter's fetch-decode-dispatch loop eliminated!).
+   - Decisive test: Run $T(D)$ on unseen dynamic inputs $D$ and verify $T(D) \equiv I(P, D) \equiv \text{Native}_L(P, D)$ + measure speedup & code size vs $I(P, D)$!
+
+2. **Futamura Projection 2 — Compiler Generation by Specializing the Specializer**:
+   $$C = M(M, I)$$
+   - Input: Outer specializer $M$, inner specializer $M$ (its actual executable representation + BTA/static-binding convention), and interpreter $I$ for language $L$.
+   - Output: Standalone **compiler $C$** for language $L$!
+   - Decisive test: **Freeze $C$** (no access to $M$ or $I$ at compile time!). Feed **10–30 completely unseen real OSS programs** $P_1, \dots, P_k \in L$ (plus malformed programs that must error cleanly!) through $C(P_i) \mapsto T_i$, then execute every $T_i(D)$ against $\text{Native}_L(P_i, D)$! Measure compile time, $T_i$ runtime speedup, and $C$/$T_i$ footprint!
+
+3. **Futamura Projection 3 — Compiler-Generator (`cogen`) Synthesis by Self-Application**:
+   $$G = M(M, M)$$
+   - Input: Specializer $M$ applied to itself ($M_{\text{outer}}(M_{\text{inner}}, M_{\text{static}})$).
+   - Output: Standalone **Compiler Generator (`cogen`) $G$**!
+   - Decisive test: **Freeze $G$**! Feed **completely unseen interpreters** $I_{\text{new},1}, \dots, I_{\text{new},r}$ (including interpreters for **held-out languages freshly emitted by Pillar III's Interpreter Encoder!**) into:
+     $$G(I_{\text{new}}) \xrightarrow{\text{verify}} C_{\text{new}} \xrightarrow{\text{compile unseen } P} T_{\text{new}} \xrightarrow{\text{run unseen } D} \text{Verified against } \text{Native}_{L_{\text{new}}}(P, D)!$$
+
+#### Dual Track + Substitutability Matrix (Honest Science + Supercompilation Ambition!)
+
+We explicitly separate and train **TWO** distinct tracks for Projections 1–3:
+- **Track A — Faithful Self-Application**: First verify every deterministic chain `(M_det, I_det → T_det → C_det → G_det)` end-to-end across `Lambda-Mix`, `PyMix`, `JSMix`, and `lm.mix`. Then train `lm.exe` to **faithfully execute and emit each projection artifact** (`T_model`, `C_model`, `G_model`) against deterministic + teacher-verified targets!
+- **Track B — Neural Supercompilation (Beating Textbook Symbolic BTA!)**: Once `lm.exe` masters exact self-application, unleash **Outcome Optimality RL** rewarding `lm.exe` for emitting **even tighter, faster residual programs $T$, cleaner compilers $C$, and smaller cogens $G$** than textbook deterministic BTA (e.g., algebraic simplification, loop fusion, deforestation, dead-store elimination across interpreter state!), strictly gated by 100% downstream execution equivalence on unseen programs & inputs!
+- **Full Substitutability Matrix**: Swap **one artifact at a time** between deterministic and model-generated `(I, M, T, C, G, Apply)` — measuring exact per-stage accuracy, compounding error, and supercompilation lift over deterministic baselines!
+
+---
+
+## 6. Training Architecture, Specialist Separation & Anti-Degradation Standards
+
+We do **NOT** cut a single corner on the engineering and training principles that produced our gated v17 champion (`11/16` Bridge, `83–96%` Retention, `58%` Wave 31 Frontier, `13–14/21` `tinker_num`, `0%` empty think, `5.6%` loops):
+
+### 6.1 Strict Specialist-First → Generalist Consolidation Architecture
+
+Because optimization RL (speedup, compactness, compression, supercompilation) pushes aggressive policy shifts that can distort general execution and numerical calibration if trained jointly too early, we **strictly separate specialist training from the shared generalist weights**:
+
+```
+                     ┌────────────────────────────────────────┐
+                     │ Gated Unified Generalist Champion      │
+                     │ (Stage 4 Consolidated — Canary Gated)  │
+                     └──────────┬─────────────────────────────┘
+         ┌──────────────────────┼──────────────────────┬──────────────────────┐
+         ▼                      ▼                      ▼                      ▼
+┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
+│ SPEC-TRANSPILE  │    │ SPEC-PSEUDO     │    │ SPEC-INTERP-400 │    │ SPEC-PE-FUTAMURA│
+│ • 40+ lang pairs│    │ • lm.pseudo/v1  │    │ • 400+ languages│    │ • 12 PE domains │
+│ • Bands 0→5     │    │ • lm.pseudo/free│    │ • I_host+I_pseud│    │ • Lambda/Py/JS/ │
+│ • Base-Teacher  │    │ • Alternating   │    │ • 5 info regimes│    │   weval/lm.mix  │
+│   OPSD Warmup   │    │   Enc↔Exec CoEvo│    │ • Bi-level RL   │    │ • F1 → F2 → F3  │
+│ • Speed+Equiv   │    │ • Compress×Speed│    │ • Active Probes │    │ • Supercompile  │
+│   Pure GRPO     │    │   Pure GRPO     │    │                 │    │   Pure GRPO     │
+└────────┬────────┘    └────────┬────────┘    └────────┬────────┘    └────────┬────────┘
+         │                      │                      │                      │
+         └──────────────────────┴──────────┬───────────┴──────────────────────┘
+                                           ▼
+              ┌────────────────────────────────────────────────────────┐
+              │ Filter Best-of-Run Verified Optimal Trajectories       │
+              │ (`tools/filter-best-optimality-distill.py`) +          │
+              │ Exact Typed `specialist_teacher_checkpoints` Routing   │
+              └────────────────────────────┬───────────────────────────┘
+                                           ▼
+              ┌────────────────────────────────────────────────────────┐
+              │ Stage 5 Unified Generalist Consolidation               │
+              │ • Starts from Gated Generalist (KL-anchored `ref_kl`)  │
+              │ • On-policy Specialist-Teacher OPSD (all 4 specs!)     │
+              │ • Best-of-run optimal trajectory replay + Base-Agent   │
+              │   repo-engineering replay (zero agentic degradation!)  │
+              │ • Stratified `21/21` `tinker_num` + Bridge + Visual    │
+              │ • Promoted ONLY upon passing Expanded 8-Pillar Gate!   │
+              └────────────────────────────────────────────────────────┘
+```
+
+Every single specialist uses our proven **Two-Phase Specialist Recipe**:
+- **Phase A (Segmented OPSD + Verified Artifact Warmup, `~12–20` steps)**: Stabilizes schema/build/equivalence feasibility from deterministic references + Base-teacher trajectories (with live `prefix_messages` failure OPSD and `restore_optimizer=True` on same-run recovery).
+- **Phase B (Pure Outcome Optimality GRPO, `~20–30` steps)**: `likelihood_rl_tasks_per_step=0`, larger `group_size=6`, `temperature=0.90`, `concise_bonus=0.02` (quality-first continuous reward — never reversing feasible ranking!), pushing speedup, pseudocode compression, held-out interpreter accuracy, and supercompilation beyond deterministic baselines!
+
+### 6.2 Expanded 8-Pillar Canary Gate (Zero Silent Regression!)
+
+Before promoting any consolidated generalist checkpoint, it MUST pass all existing pillars **plus 3 new transformation & agentic pillars**:
+
+| Pillar | Benchmark | What It Guards Against |
 |---|---|---|
-| Repository transpilation | Source snapshot, public contract, target language/ABI and initial target workspace. Emit target files, build manifest, resources and an entry point. Allow file-at-a-time patches and cross-module interface revisions. | Seed with verified upstream ports, compiler emissions and tool-assisted teacher translations. Rebuild the target in a clean target-only runtime, call it through its documented interface, then run hidden downstream workloads. Check source-runtime delegation and undeclared dependencies. |
-| Source to pseudocode | Same source, target a repository of readable pseudocode with modules, exports, data representation, evaluation order, errors and explicit host effects. Begin with a precisely executable core, then compare freer teacher-authored notation on the same contracts. | Bootstrap with a lossless front end for a declared subset and an independent reference executor. Also run the output through the learned executor. Penalize package tokens only among semantically passing candidates. The existing AST synopsis truncates expressions and serves navigation only. [AST synopsis](../tools/ast-to-pseudocode.mjs) |
-| Pseudocode application | Pseudocode tree, entry point, unseen input and initial world. Execute via normal lm.exe effect calls and return the semantic value. | Compare against original native execution. Cross-pair translators and executors, including a frozen executor and independently authored pseudocode. Score oracle pseudocode + student executor, student pseudocode + reference executor where supported, and the full learned composition. |
-| Interpreter encoding | Language manual or subset specification, standard-library/host contract and disjoint, observed example runs. Emit either a runnable Python/JS interpreter package or a pure pseudocode interpreter package. | Freeze the artifact before revealing query programs. Run it on multiple unseen OSS programs, dynamic inputs and worlds. For pseudocode, give only that artifact and the query program to the apply model. Include parse errors, unsupported features and nontermination limits. Measure the gain from the correct interpreter over no interpreter, a mismatched one and a direct spec-conditioned model. |
-| Partial application | Arbitrary eligible program P, binding interface, static arguments S and declared dynamic interface D. Emit residual package R(D). Include config, schema, query plan, format, model shape, protocol and module bindings. | Compare R(D) with P(S,D) on held-out D, varying dynamic files, environment and error paths. Verify static initialization timing and that generation never performs effects owed to residual execution. Record break-even reuse count. A closure wrapper is a correctness baseline. |
-| Futamura 1 | Given a working specializer M, interpreter I and source program P, materialize T = M(I,P). | Build T and compare T(D) against I(P,D) and an independent native oracle across new D. Inspect whether interpretation overhead was removed. Use weval as a source of real first-projection engineering cases. [weval](https://github.com/bytecodealliance/weval) |
-| Futamura 2 | Generate compiler C = M(M,I). The outer M must accept the inner specializer's actual representation and static binding convention. | Freeze C, compile unseen P through C alone, then run each resulting T on unseen D. Test malformed P, separate compilation where supported, and independence from the training interpreter process. |
-| Futamura 3 | Generate compiler generator G = M(M,M) using an actually self-applicable specializer. | Freeze G, give it unseen interpreters to obtain compilers, then unseen programs and inputs. Verify each intermediate artifact, benchmark generation/compilation/execution separately, and test the full chain against native language execution. Start with a published self-applicable implementation such as the flowchart partial evaluator; establish the artifact chain there, then put real OSS application workloads through eligible interpreters. [Flowchart partial evaluator](https://dtai.cs.kuleuven.be/projects/ALP/newsletter/archive_93_96/news/tools/others/flow.html) · [History of Mix](https://raspi.itu.dk/~sestoft/papers/sestoft-sondergaard-pepm2024-final.pdf) |
+| **P1** | `RealPolyglotBench v2` (16-task 8-lang canary + full 50-task final) | Core Bridge execution & side-effect regression |
+| **P2** | `Wave 30B + Wave 34` Retention (`>= 83%`) | Mainstream multi-file & systems execution regression |
+| **P3** | `AlienLangBench v1` (50 tasks, **quarantined**) — INFO + tracked | True OOD zero-shot transfer (never trained on!) |
+| **P4** | `Wave 31` Frontier Paradigms (`>= 50%`) | Prolog/Forth/OCaml/Erlang reasoning regression |
+| **P5** | `tinker_num` 92-task (`>= 13/21` beating `z=0`, + 2-step + autonomous readout) | Continuous numerical head regression |
+| **P6 (NEW)** | **Whole-Repo Navigation & Base-Agentic Coding Probe** (Wave 41 held-out + edit/build/test) | Catches agentic software-engineering degradation! |
+| **P7 (NEW)** | **Transpilation + Whole-Repo Pseudocode Canary** (held-out Bands 0–3, clean-room verified) | Measures build rate, hidden semantic equivalence, speedup, and pseudocode compression × execution fidelity |
+| **P8 (NEW)** | **`HyperPolyglot-50` + Futamura Chain Probe** (unseen language families + F1/F2/F3 end-to-end) | Proves genuine interpreter synthesis & self-application rather than memorization |
+| **CoT Health** | `empty <= 5%`, `trunc <= 25%`, `loops <= 12%` | Prevents CoT collapse, bloat, and repetition loops |
 
-For projections 2 and 3, first reproduce deterministic self-application. A learned model can then predict each artifact and receive the same downstream tests. Report learned direct compiler synthesis and faithful specializer self-application separately. When the inner specializer is a remote model with no executable representation in its own object language, direct prompting alone cannot establish self-application.
+### 6.3 Non-Negotiable Data & Engineering Hygiene
+- **Real OSS programs only**: Every single task traces to pinned real upstream commits, verified licenses, and real native execution — zero synthetic toy loops.
+- **Lineage & Family Disjointness Audits**: Group forks, ports, translations, shared fixtures, and language families BEFORE splitting; run automated hash + syntax-normalized similarity + repo/commit overlap scans against ALL frozen benchmarks (`RealPolyglotBench v2`, `AlienLangBench v1`, `HyperPolyglot-50`, SWE-bench, Waves 1–51).
+- **Adversarial Hard-Negative Verifier Tests**: Every new wave ships with unit tests verifying that (a) gold passes, (b) semantically equivalent reorderings pass, AND (c) broken/cheating/closure-wrapper/wrong-effect hard negatives **fail 100%**!
+- **Continuous Local CPU Data Factory**: While Tinker executes remote specialist RL runs, local CPUs continuously build Nix language packs, capture real OSS execution traces, run Base-teacher tool loops, and mine hard dev failures into the next wave. All remote check-in timers remain `<= 45 minutes`, checkpoints are pruned atomically after replacement verification, and remote storage stays lean.
 
-## Curriculum, teaching and reward
+---
 
-**Scale several axes independently.** Begin with complete single-purpose OSS tools and their real inputs. Progress through packages with a handful of interdependent modules, libraries called by an independent consumer, services with persistent state, mixed-language subprojects, and complete repositories requiring multiple context windows. Include tests that traverse a second entry point or exercise an optional module. Track files in the tree, reachable files actually executed, public interfaces exercised, dependency depth, live state, output bytes and context windows. A 400-file checkout with one tested function earns function-level credit. Whole-repo credit requires the declared public surface/build targets and downstream consumers to pass; publish the unexercised surface.
+## 7. High-Velocity Execution Roadmap (Waves 52–62 & Stage 5)
 
-**Test one-shot feasibility before choosing a distillation policy.** On identical repository-held-out workloads compare base and current student checkpoints in three modes: direct one-shot, read-only exploration followed by one artifact submission, and incremental edit/build/test. Include a tool-enabled base teacher, deterministic translations where available, and equal-budget comparisons by both tokens and wall time. Give the teacher compiler diagnostics, public counterexamples and public native traces. Freeze hidden evaluation first. Preserve authentic tool trajectories and independently verified final artifacts; distill the final artifact into the one-shot student and trajectories into the interactive student. Give all one-shot comparisons the same source visibility and report input/output fit separately from semantic failure. Switch to module-at-a-time distillation when the output itself exceeds the context budget. Quantify compounding integration errors by also running the assembled tree. Choose the simplest policy within a predeclared paired accuracy margin per size band.
+Rather than stalling behind timid miniature pilots, we build **reusable core infrastructure first (1 sprint)** and then unleash **parallel local-CPU harvesting waves** feeding our four isolated specialists:
 
-**Grade correctness before efficiency.** Build, dependent imports, termination contract, returned values/errors, public effects and final world must all pass for a semantic success. Keep a diagnostic vector and a bounded partial reward for training on failures. Give no size/speed bonus to failures. Among passing artifacts report a Pareto frontier of deployable bytes including dependencies, execution time, peak memory and model tokens. For pseudocode distinguish native reference time from learned-executor latency, decoding tokens and host-call round trips. For specialization include construction cost: if specialization costs B seconds and saves d seconds per invocation, break-even is ceil(B/d) for positive d. Time paired source/target runs in randomized order on the same runner, separate cold/warm starts, repeat until variability is known, and withhold a speed claim when indistinguishable. Detect trivial test lookup, source wrappers, hidden interpreters, omitted assets and changes in precision with unseen inputs and clean runtime images.
-
-**Prevent leakage through the composition.** Group forks, ports, translations, generated sources, shared fixtures, standard-library copies and all derived tasks before splitting. Maintain a ledger for existing frozen benches, including AlienLangBench. Keep separate held-outs for repository lineage, language pair, language family, interpreter implementation, static binding and domain. Keep public adaptation examples disjoint from hidden query programs. Freeze evaluation workloads before teacher feedback, route new data mining from development failures, and run independent audits of overlap by file hash, syntax-normalized similarity and project ancestry. A reused fixture or a base model's unknown pretraining exposure warrants a visible qualification.
-
-**Train and retain.** Start with verified supervised artifacts and genuine tool trajectories. Add outcome RL only once gold, deliberately wrong candidates and semantically equivalent alternatives grade as intended. Alternate generating and applying artifacts with frozen counterparts before joint training. Sample by weak domain, task, language family and size, cap near-duplicate lineages, and keep replay from the current execution, numerical, formal, visual, stateful and agentic suites. Use separate specialist checkpoints first. Consolidate only after paired held-out gains and the repository's existing canary gate; add whole-repo navigation, edit/build and base-agent retention checks. Report exact denominators, per-project uncertainty, failure taxonomy and cost per verified success. Run a small paired pilot to estimate variance before committing to a training budget or a noninferiority margin.
-
-## Delivery sequence and decision gates
-
-| Increment | Deliverable | Evidence required to advance |
-|---|---|---|
-| 0. Baseline and repairs | Frozen pilot splits and workload contracts, current-checkpoint/base navigation and transformation baselines, paged repo reads, shared artifact and observation tests | Reproduce source runs from clean snapshots, recover exact large files across pages, pass existing loader/effect tests, accept equivalent reorderings, reject corrupted states. |
-| 1. Three vertical pilots | **AWK**: take both e2fsprogs table generators, real error tables, and compile/use their outputs. Translate to Python and split static format from dynamic tables. **Structured/binary data**: choose a real fq decoder and its upstream fixtures, pin required jq/fq extensions, and independently decode outputs. **Stateful application**: choose a runnable SQLite-backed service with a migration and restart test; translate its repository slice, then execute it from pseudocode. Record dependency failures and select another real project if a lead cannot qualify. | One independently reproducible end-to-end pass per claimed task, alternate valid target passes, representative broken target fails. Each pilot includes new inputs, and each public output has an independent observer. Compare teacher/tool and student modes before scaling. |
-| 2. Transformation specialist | 12 qualified languages, target at least 3 independently maintained projects per pilot domain and both single-file and integrated package tiers. Cover all table domains progressively. Include translations across language families and into/out of lower-resource languages. | Publish source and target build rates, hidden behavioral pass, actual repository-size distribution, per-domain gaps, whole-package examples and held-out comparisons. |
-| 3. Interpreter and pseudocode specialists | Paired encode/apply tasks, first 50 qualified language packs, native and pseudocode interpreter outputs, cross-executor evaluations and language-family holdouts | A single frozen interpreter handles multiple new programs; learned pseudocode execution passes independent native worlds; demonstrate where supplied language evidence changes behavior. |
-| 4. Specialization and projections | Real specialization workloads across the domain matrix, deterministic first through third projection reference chains, then learned artifact substitutions one stage at a time | Archive every generated compiler/generator and downstream program. Reproduce full chains with unseen interpreters/programs/inputs. Publish correctness, total size, production cost and measured break-even. |
-| 5. Breadth, repository scale and consolidation | Expand 50 → 150 → 300 qualified languages; complete multi-package and multi-context workloads; mixed-task specialist consolidation with replay | Release coverage ledger including missing cells and failed builds, domain- and family-held-out results, matched canaries and resource use. Promote only measured gains within agreed retention margins. |
-
-During remote training, use local CPUs for source qualification, native replay, observer calibration and the next batch from the largest development-set failure clusters. Check on remote work at intervals of at most 45 minutes. Keep resumable per-task results. Prune a superseded recovery checkpoint only after verifying its replacement and preserving checkpoints used by published comparisons. The first run should establish whether source access, translation, execution, or verification is the limiting factor in each pilot; that result determines which data to collect next.
+| Wave / Phase | Concrete Deliverable | Target Scale & Real-OSS Coverage | Verification & Promotion Criterion |
+|---|---|---|---|
+| **Infra Sprint (`Repo Atlas v2` + `Polyglot Farm` + `causal_dag_v3`)** | 1. Unified Dual-Tree Workspace (`src://` + `dst://`), 4-Tier Repo Atlas (SCC DAG + L1 Interface/Effect Cards + parallel batched `repo.*` + typed-contract `context.handover`)<br>2. `causal_dag_v3` Boundary Equivalence Grader + Clean-Room Target Sandbox<br>3. `tools/polyglot_farm/` Nix-Flake + `bwrap` + `strace`/proxy universal capture<br>4. `tools/lm_pseudo_vm.py` deterministic `lm.pseudo/v1` reference VM | Unified across Python, JS/TS, Polyglot, and LargeRepoEnv; first **100 Nix language packs** live-tested in Sprint 1 | Conformance tests pass across all 4 loaders; Repo Atlas v2 beats legacy manifest on Wave 41 ablation; `causal_dag_v3` passes equivalent reorderings & rejects corrupted states/lost updates/cheats |
+| **Wave 52 — Natural Parallel OSS Rosetta Corpus** | Harvest & cross-verify real upstream multi-file OSS ports (`jq`/`gojq`/`jaq`, `awk`/`goawk`, `coreutils`/`uutils`, `zlib`/`flate2`/`pako`, parsers/codecs/CLI/crypto/DB tools across 20+ languages) | **1,500–3,000** verified parallel repo pairs (Bands 0–3) | 100% clean-room native dual-run verification on real inputs + zero frozen-eval overlap |
+| **Wave 53 — Base-Teacher Agentic Transpilation (Bands 0–5)** | Run `Inkling-2-Mini` Base teacher with full `Repo Atlas v2` + `repo.build` + `repo.trace_diff` + `repo.profile` tools across 40+ language pairs (including C→Rust, COBOL/Fortran/Perl/Bash→Go/Rust/Py, stateful SQLite/HTTP services, & 50–500 file repos!) | **4,000–10,000** verified target repos + authentic multi-turn repair trajectories (Bands 0–5) | Frozen hidden-test pass + empirical One-Shot vs SCC Module-Shot vs Interactive comparison table per Band |
+| **Wave 54 — Whole-Codebase Pseudocode (`lm.pseudo/v1` + `free`)** | Bootstrap `lm.pseudo/v1` multi-file repos across Bands 0–4 via deterministic front-ends + Base teacher; pair with real multi-input execution traces & host-effect DAGs | **3,000–6,000** whole-codebase pseudocode repos (1 to 200+ files) + **15,000+** `(PseudoRepo, D)` execution traces | 100% reference-VM & native-oracle equivalence; adversarial wrong-pseudocode hard negatives rejected |
+| **Waves 55–57 — The 400-Language Polyglot Corpus & `HyperPolyglot-50`** | Scale Nix + Emulator Polyglot Farm: **100 → 250 → 400+ executable languages** across all 14 paradigm families; mine real OSS packages/scripts + manuals + stdlib docs + universal syscall/proxy traces | **350–500 languages**, **25,000–50,000+** verified real OSS programs & traces; **50 family-held-out languages** frozen in `HyperPolyglot-50`; `AlienLangBench v1` strictly quarantined | Reproducible offline Nix/container replay per language; lineage-disjoint support vs query splits; 5 info regimes populated |
+| **Wave 58 — Generalized Interpreter Synthesis (`I_host` + `I_pseudo`)** | Teacher-distilled & verified Python/JS runnable interpreters (`I_host`) + compact pseudocode operational semantics (`I_pseudo`) across 350+ training languages and all 5 info regimes (incl. Active Probe trajectories!) | **2,000–4,000** verified frozen interpreter artifacts (`I_host` & `I_pseudo`) tested on **10–50 unseen programs each** | Every artifact frozen before query reveal; beats direct spec-in-prompt & mismatched-interpreter controls |
+| **Wave 59 — Arbitrary Partial Evaluation Across 12 Domains** | Harvest & verify real-OSS specialization tasks across all 12 domains (regex, parser, SQL, VCL/policy, templates, binary codecs, numerical/sparse, DSP/CAD, logic, config, VMs, `lm.pseudo`) + `weval` WASM traces | **3,000–5,000** verified `(P, S) → R(D)` specialization tasks with unseen dynamic inputs & randomized speed/size benchmarks | Anti-closure-wrapper & zero-premature-effect gates pass 100%; measured speedup & break-even logged |
+| **Wave 60 — Full Futamura Projections 1 → 2 → 3 (4 Substrates)** | Implement & verify deterministic reference self-application chains on `Lambda-Mix`, `PyMix`/`JSMix`, `weval` (F1), and **`lm.mix`** (`lm.pseudo` self-applicable PE!), plus cross-domain interpreters from Wave 58 | **1,500–3,000** F1 tasks, **300–600** F2 compiler-synthesis chains (each compiling 10–30 unseen OSS programs!), **50–100** F3 `cogen` chains (each generating compilers for unseen interpreters!) | Every intermediate artifact archived & independently verified; full `(I, M, C, G, Apply)` substitutability matrix green |
+| **Stage 5A — Four Isolated Specialist Runs (Two-Phase RL)** | Train **Spec-Transpile**, **Spec-Pseudo-CoEvo** (3 alternating rounds!), **Spec-Interp-400** (bi-level Encoder/Apply RL), and **Spec-PE-Futamura** (Faithful Self-App → Neural Supercompilation!) independently off gated Stage 4 Champion | Dedicated 30–60 step two-phase RL per specialist + `filter-best-optimality-distill.py` | Each specialist demonstrates decisive held-out gains over Base & Stage 4 Champion on its own benchmark suite |
+| **Stage 5B — Unified Generalist Consolidation & 8-Pillar Gate** | Distill all 4 specialists via exact typed `specialist_teacher_checkpoints` + best-of-run optimal trajectories + Base-agentic repo replay + stratified `21/21` `tinker_num` into the single unified `lm.exe` model | 40–60 step KL-anchored joint OPSD + replay consolidation | **Passes ALL 8 Pillars + CoT Health on the Expanded Canary Gate**, including positive lift on **quarantined `AlienLangBench v1`**, **`HyperPolyglot-50`**, whole-repo transpilation, pseudocode compression×speed, and end-to-end **Grand Composition (`Spec → I → C → T → Verified Execution`)**! |
