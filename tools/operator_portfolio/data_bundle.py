@@ -21,6 +21,7 @@ BUNDLE = HERE / "data"
 POLICY = HERE / "portfolio.json"
 SCHEMA = "lm.exe/stage5-train-sources/1"
 LIMIT = 128 * 1024 * 1024
+JSONL_LINE = re.compile(rb"[^\r\n]+")
 HASH = re.compile(r"[a-f0-9]{64}\Z")
 REVISION = re.compile(r"[a-f0-9]{40}\Z")
 NOTICE = re.compile(r"(licen[cs]e|copying|notice|copyright|unlicense)(?:[._-].*)?\Z", re.I)
@@ -104,10 +105,12 @@ def compress(raw):
 
 
 def rows(raw, name):
+    """Validate training rows while retaining only the identities within a shard."""
     from ledger import lineages, require_training_lineages
 
-    result = []
-    for line in raw.splitlines():
+    identities = set()
+    for match in JSONL_LINE.finditer(raw):
+        line = match.group()
         if line.strip():
             row = json.loads(line)
             if not isinstance(row, dict) or row.get("split") != "train":
@@ -116,10 +119,12 @@ def rows(raw, name):
                 raise ValueError(f"{name}: missing row identity")
             pins = lineages(row)
             require_training_lineages(pins, row)
-            result.append(row)
-    if not result or len({row["id"] for row in result}) != len(result):
+            if row["id"] in identities:
+                raise ValueError(f"{name}: missing or duplicate training rows")
+            identities.add(row["id"])
+            yield row
+    if not identities:
         raise ValueError(f"{name}: missing or duplicate training rows")
-    return result
 
 
 def selection(policy):
@@ -264,7 +269,7 @@ def scoped_inventory(policy, selected, runs, add, source_entries):
             if PurePosixPath(parent).name != "train.jsonl":
                 continue
             raw_parent = read(safe(runs, parent))
-            rows(raw_parent, parent)
+            sum(1 for _ in rows(raw_parent, parent))
             add(parent, raw_parent, "inventory_parent")
             parents.append(parent)
         if "parent_rows" in spec and not parents:
@@ -466,22 +471,40 @@ def pack(args):
         materials.setdefault(digest, compressed)
 
     inventory_index = {entry["id"]: entry for entry in policy["inventory"]}
-    primary, checkout, workspace_notices = [], {}, defaultdict(dict)
+    inline_notice_rows, checkout, workspace_notices = [], {}, defaultdict(dict)
+    supporting = {(repo_slug(item["repo"]), item["revision"], item["license"]): item
+                  for spec in policy["inventory"] if spec["id"] in inventories
+                  for item in spec.get("supporting_notices", [])}
+    fixture_paths = {pin: set() for pin, item in supporting.items() if item.get("checkout_map")}
+    lineage_pins = set(supporting)
     for registry in (REGISTRY, PROJECT_REGISTRY):
         registry_raw = read(registry)
         checkout[registry.relative_to(ROOT).as_posix()] = {"sha256": sha(registry_raw), "bytes": len(registry_raw)}
     for name in sorted(selected):
         raw = read(safe(args.runs, name))
-        parsed = rows(raw, name)
-        row_counts[name] = len(parsed)
-        primary.extend(parsed)
+        row_counts[name] = 0
         add(name, raw, "training_source")
         notice_spec = inventory_index[selected[name]["inventory"]].get("workspace_notice")
-        for record in parsed:
+        for record in rows(raw, name):
+            row_counts[name] += 1
             require_train_language(record)
             pins = lineages(record)
             if not pins or any(not license for _, _, license in pins):
                 raise ValueError(f"{name}: missing pinned, licensed provenance for {record['id']}")
+            lineage_pins.update(pins)
+            for pin in pins:
+                if pin in fixture_paths:
+                    fixture_paths[pin].add(record["source_path"])
+            files = (record.get("verifier") or {}).get("workspace_files")
+            if isinstance(files, dict):
+                schema = record.get("upstream_schema")
+                notice_files = {path: content for path, content in files.items() if isinstance(content, str)
+                                and (path == schema or NOTICE.fullmatch(PurePosixPath(path).name))}
+                if notice_files:
+                    fields = ("id", "oss_repo", "oss_commit", "oss_license", "upstream_schema", "provenance")
+                    notice_row = {key: record[key] for key in fields if key in record}
+                    notice_row["verifier"] = {"workspace_files": notice_files}
+                    inline_notice_rows.append(notice_row)
             for scope, dependency, data in row_dependencies(record, args.runs):
                 if scope == "runs":
                     digest = sha(data)
@@ -510,17 +533,13 @@ def pack(args):
     repositories = git_repositories(cache_roots, repo_slug)
     notices = []
     contents = {}
-    supporting = {(repo_slug(item["repo"]), item["revision"], item["license"]): item
-                  for spec in policy["inventory"] if spec["id"] in inventories
-                  for item in spec.get("supporting_notices", [])}
-    lineages_seen = sorted({pin for row in primary for pin in lineages(row)} | supporting.keys())
     already_staged = staged_notice_catalog(args.runs, repo_slug)
     existing_notices = previous_notices(Path(__file__).parent / "data")
     if archive.resolve() != (Path(__file__).parent / "data").resolve():
         existing_notices.update({pin: notices for pin, notices in previous_notices(archive).items() if notices})
     farm_pins = json.loads(read(ROOT / "tools/operational_semantics/farm/pins.json"))
     farm_notices = {(repo_slug(pin["repo"]), pin["commit"]): pin["notice"] for pin in farm_pins.values()}
-    for repo, revision, license in lineages_seen:
+    for repo, revision, license in sorted(lineage_pins):
         pin = (repo, revision)
         explicit = [farm_notices[pin]] if pin in farm_notices else []
         if repo == "jqlang/jq" and license == "CC-BY-3.0":
@@ -537,8 +556,7 @@ def pack(args):
             if sha(raw) != supplement["sha256"]:
                 raise ValueError(f"{local}: pinned notice catalog digest changed")
             fixture_notices = json.loads(gzip.decompress(raw))
-            paths = sorted({row["source_path"] for row in primary
-                            if (repo, revision, license) in lineages(row)})
+            paths = sorted(fixture_paths[repo, revision, license])
             for path in paths:
                 text = fixture_notices[path].encode()
                 if not text.strip():
@@ -564,7 +582,7 @@ def pack(args):
             records.append({"upstream_path": path, "sha256": key, "bytes": len(raw), "origin": origin,
                             **({"notice_revision": notice_revision} if notice_revision != revision else {})})
         if not records:
-            for path, raw, row_id in row_notices(primary, (repo, revision, license)):
+            for path, raw, row_id in row_notices(inline_notice_rows, (repo, revision, license)):
                 key = sha(raw)
                 contents[key] = raw
                 records.append({"upstream_path": path, "sha256": key, "bytes": len(raw),
@@ -631,8 +649,8 @@ def verified(args):
         path_relative(path)
         raw = payload(args.bundle, entry)
         if entry["kind"] in {"training_source", "inventory_parent"}:
-            records = rows(raw, path)
-            if entry["kind"] == "training_source" and len(records) != content["sources"][path]["rows"]:
+            count = sum(1 for _ in rows(raw, path))
+            if entry["kind"] == "training_source" and count != content["sources"][path]["rows"]:
                 raise ValueError(f"{path}: manifest row count differs")
     for path, expected in content["checkout_dependencies"].items():
         raw = read(safe(ROOT, path))
