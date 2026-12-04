@@ -34,6 +34,25 @@ The following are acquisition leads. For each, pin a revision, verify licensing 
 
 **Make the cross-product real.** For each domain select at least two unrelated OSS workload families before claiming domain coverage. For each family identify (1) a source and target implementation boundary, (2) a pseudocode package and an unseen execution, (3) a relevant language with specification and independent consumers, and (4) a useful static/dynamic split. Apply all four learning tasks where these exist. For projections 2 and 3, the domain enters through the interpreter, its source programs and its dynamic workload. Count a domain only after the generated compiler chain runs that workload. Publish the domain-by-task matrix including empty and inapplicable cells with reasons. Report macro averages and worst populated cells separately from volume-weighted totals.
 
+### How a domain becomes several different training tasks
+
+Choose a reusable static object and vary what arrives after generation. Each proposed binding needs a real consuming project and a source run before it enters the curriculum.
+
+| Workload | Package to translate and execute as pseudocode | Interpreter evidence to encode and apply | Bind now → vary later |
+|---|---|---|---|
+| e2fsprogs build | Error-table generator and its build integration | AWK manual subset plus runs of unrelated upstream scripts | Interpreter and generator → different actual error tables |
+| Cache proxy | VCL package with includes and request handlers | VCL semantics plus public upstream request/response cases | Cache policy → requests, origin failures, expiry times |
+| Persistent application | Migration and query modules with their calling service | SQL dialect, transaction behavior and examples from different databases | Schema and migration plan → database states, conflicts and restart points |
+| Browser UI | Component package with state and event handlers | A template or reactive expression language used by that package | Template/event graph → user interactions, network results and storage |
+| Numerical pipeline | Array computation package and data loader | Array language, broadcasting, numeric type and reduction rules | Shape/operator graph → real measurements and boundary values |
+| Media and geometry | Multi-stage filter graph or parameterized CAD library | Filter language or CAD evaluator with independent examples | Graph or assembly → frames, audio streams, dimensions and materials |
+| Hardware | Peripheral and testbench modules | HDL event scheduling, reset semantics and host I/O contract | Parameter widths and configuration → cycle-by-cycle input waveforms |
+| Logic and optimization | Rules, queries and their host application | Prolog dialect or constraint language, search/backtracking and error rules | Rule base or constraint matrix structure → facts, goals or coefficients |
+| Build and packaging | Derivation or package macro library with includes | Build/configuration language evaluator with dependency semantics | Toolchain and target platform → source trees and feature selections |
+| Binary VM | Guest module, imports and independently built caller | ISA/bytecode spec and traces of different guest modules | Interpreter and guest → new host calls, memory contents and arguments |
+
+For example, the AWK pilot yields distinct artifacts. A Python port transforms the generator directly. A pseudocode port runs through the learned apply function. An AWK interpreter learned from a manual must execute the original generator without seeing it during encoding. Specializing that interpreter for the generator produces a target program for projection 1. Projection 2 must emit a reusable AWK compiler that can compile a second upstream script. Projection 3 must emit a generator that also accepts an interpreter for a different language. Credit accrues only for stages actually tested. Substituting known-good artifacts one at a time lets us measure how much a bad interpreter costs a good specializer, and vice versa.
+
 ## The several-hundred-language program
 
 Aim for **300 distinct executable languages**. Maintain separate inventories for languages discovered, runtimes reproduced, languages with real captured workloads, and languages with held-out interpreter-application evidence. Track family, dialect, version, host runtime and foreign-function dependencies separately. Record implementation disagreement as an explicit dialect boundary. A wrapper, filename extension, dialect alias or second implementation does not add another language to the headline count.
