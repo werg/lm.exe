@@ -7,7 +7,7 @@ def source_packet(env, task):
     if not marker:
         raise ValueError("unrecognized transformation task packet")
     v = task["verifier"]
-    if not isinstance(v.get("workspace_files"), dict) or v.get("workspace_tar_gz"):
+    if not isinstance(v.get("workspace_files"), dict) or v.get("workspace_tar_gz") or v.get("target_starter_tar_gz"):
         raise ValueError("complete-source writing requires an inline text closure; use paged navigation for archives")
     if v.get("target_edit_files"):
         public += "\nEditable target files: " + json.dumps(v["target_edit_files"])

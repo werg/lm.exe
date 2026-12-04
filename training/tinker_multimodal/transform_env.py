@@ -11,7 +11,7 @@ import tempfile
 from . import repo_snapshot
 from .large_repo_env import (
     LargeRepoExecLoopEnv, _check_edit_allowed, _extract_final_edits_patch, _normalize_rel_path,
-    _safe_resolve_path, build_compact_repo_tree,
+    _resolve_repo_or_abs, _safe_extract_tar_gz, _safe_resolve_path, build_compact_repo_tree,
 )
 from .repo_artifact import publish
 from .transform_cli import verify
@@ -56,6 +56,8 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             materialize(root / "public", self.verifier["public_cases"])
         destination = root / "dst"
         destination.mkdir()
+        if archive := self.verifier.get("target_starter_tar_gz"):
+            _safe_extract_tar_gz(_resolve_repo_or_abs(archive), destination)
         starter = self.verifier.get("target_starter_files", {})
         if not isinstance(starter, dict) or any(
             not isinstance(name, str) or not isinstance(content, str) for name, content in starter.items()
@@ -130,7 +132,7 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                        "Append field names or list indices to node to descend. View text returns lossless instruction text. "
                        "Replace a subtree with repo.edit edits [{file,ir_replace:{node,nodeSha256,text}}] "
                        "using its last read digest.\n" + module_reference())
-        if self.verifier.get("target_starter_files"):
+        if self.verifier.get("target_starter_files") or self.verifier.get("target_starter_tar_gz"):
             tree, _ = build_compact_repo_tree(root / "dst", max_files=80, max_chars=3600)
             prompt += "\nSupplied target files, relative to dst://\n" + tree
         if self.verifier.get("target_edit_files"):
