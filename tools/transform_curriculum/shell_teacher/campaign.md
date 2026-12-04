@@ -63,3 +63,16 @@ tasks and four paged tasks spanning the three measured source-size bands.
 Each proposed sampler session is capped at ten turns and 8,192 generated
 tokens. The optional paged command also inherits its 131,072-token cumulative
 prompt limit.
+
+## Bounded sampling and native adjudication
+
+`sample_batch.py plan` prints a fixed selection and the generated-token allocation without connecting to a sampler. The `sample` action runs it one task at a time, saves each result independently, and reuses a saved response when resuming an interrupted job. An issued call with no recoverable response stays unresolved so that a retry cannot silently double-charge its allowance. Use a fresh campaign output to compare different sampling protocols. The main model receives no optimizer updates from this collector.
+
+```bash
+.venv-tinker/bin/python tools/transform_curriculum/shell_teacher/sample_batch.py plan \
+    --campaign runs/shell-teacher-campaign-final --tasks 8 --generated-tokens 64000
+```
+
+By default the batch includes the complete-context shell routes and limits individual replies to 1,800 tokens. A truncated script leaves the workspace intact. The teacher can issue a shorter command with its remaining budget. Use `--include-paged` on a campaign prepared for paged shell projection to include larger closures. The budget counts generated tokens. Prompt processing and provider prices are separate.
+
+After a run, `sampled_results.py --campaign DIR --out RESULTS --check-last-tree` reconciles the actual returned samples with their prompt digests and verifies the last recorded filesystem in a fresh replay. A passing workspace reached without a teacher submission is labeled separately. The output contains one row per verified view, and it emits a registry fragment when it finds qualifying work.

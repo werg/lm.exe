@@ -42,3 +42,13 @@ def test_reloading_a_shell_receipt_preserves_prompt_bytes():
     assert visible_feedback(archived) == before
     reply = {"feedback": feedback, "kind": "shell", "visible_feedback": before}
     assert visible_feedback(json.loads(json.dumps(reply, sort_keys=True))) == before
+
+
+def test_only_a_per_turn_truncation_with_budget_left_can_retry():
+    from sample_shell import chunk_feedback
+
+    assert chunk_feedback(None, 8000, 0) is None
+    assert chunk_feedback(1500, 700, 0) is None
+    assert chunk_feedback(1500, 650, 200) is None
+    feedback = chunk_feedback(1500, 1500, 3000)
+    assert feedback["remaining_generated_tokens"] == 3000

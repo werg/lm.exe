@@ -82,6 +82,9 @@ def qualify(session, item, check_last_tree):
             from project import grade
             feedback = grade(staging, state, "public", final)
             if not feedback["passed"]:
+                item["public_failure"] = str(feedback.get("reason", ""))[:1000]
+                if "mismatch" in feedback:
+                    item["mismatch"] = feedback["mismatch"]
                 return [], "last_tree_failed_public"
             state["sealed"] = final
         assessed, views = qualification(staging, row, state)

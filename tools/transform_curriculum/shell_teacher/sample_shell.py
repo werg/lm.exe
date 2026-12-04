@@ -72,6 +72,14 @@ def shell_action(content, *, paged=False):
     return {"shell": content}
 
 
+def chunk_feedback(step_tokens, cap, remaining):
+    if not step_tokens or cap != step_tokens or remaining <= 0:
+        return None
+    return {"remaining_generated_tokens": remaining,
+            "error": "The last reply reached the per-turn output cap before a complete command was received. "
+                     "The workspace is unchanged. Write a smaller file or append one complete section, then check it."}
+
+
 def visible_feedback(reply):
     if "visible_feedback" in reply:
         return reply["visible_feedback"]
@@ -104,10 +112,16 @@ def learn(args, session):
     protocol = dict(task=task["id"], row_sha256=sha(task), checkpoint=args.checkpoint if args.checkpoint != "base" else "base:" + model,
                     model=model, turns=args.turns, tokens=args.tokens, seed=31,
                     guide_sha256=sha(guide), instruction=args.instruction, expose_public_worlds=args.expose_public_worlds)
+    step_tokens = getattr(args, "step_tokens", None)
+    if step_tokens is not None:
+        if not 0 < step_tokens <= args.tokens:
+            raise ValueError("per-turn cap must be positive and within the task's total budget")
+        protocol["step_tokens"] = step_tokens
     if args.paged_writing_context:
         protocol["source_context"] = "paged"
-    from turn_extension import bind_protocol
+    from turn_extension import bind_protocol, continuation_caps
     boundary = bind_protocol(session, protocol, allow=getattr(args, "extend_turns", False))
+    caps = continuation_caps(session, boundary, protocol["tokens"])
     if not (session / "state.json").exists():
         context_flag = "--paged-writing-context" if args.paged_writing_context else "--complete-writing-context"
         init = record(session, "init", "--rows", str(args.rows), "--task", args.task, context_flag,
@@ -130,11 +144,17 @@ def learn(args, session):
     tokens = 0
     for i in range(args.turns):
         if i in boundary:
-            messages.append({"role": "user", "content": boundary[i]})
+            message = boundary[i]
+            if i in caps:
+                step_tokens = caps[i]
+                message += f" Each response has a {step_tokens}-token cap. Use small complete writes."
+            messages.append({"role": "user", "content": message})
         prompt = renderer.build_generation_prompt(messages, effort=0)
         if prefix:
             prompt = tinker.ModelInput.from_ints(prompt.to_ints() + prefix)
         budget = min(65536 - int(prompt.length) - 16, args.tokens - tokens)
+        if step_tokens is not None:
+            budget = min(budget, step_tokens)
         if budget <= 0:
             break
         saved = session / f"model-{i:02d}.private.json"
@@ -143,13 +163,27 @@ def learn(args, session):
             if sample["prompt_sha256"] != sha(prompt.to_ints()) or sample["cap"] != budget:
                 raise ValueError(f"saved turn {i} differs from its frozen public prompt or token budget")
         else:
+            issued = session / f"model-{i:02d}.issued.json"
+            if issued.exists():
+                raise ValueError(f"unreconciled remote call for turn {i} (up to {budget} tokens); "
+                                 "recover its response before reissuing")
+            save(issued, {"prompt_sha256": sha(prompt.to_ints()), "reserved_tokens": budget})
             sample = sample_turn(sampler, renderer, prompt, budget, prefix, 31 + i)
             save(saved, sample)
         tokens += sample["tokens"]
         turn = {"tokens": sample["tokens"], "stop": sample["stop_reason"], "prompt_sha256": sample["prompt_sha256"]}
         actions.append(turn)
         if sample["stop_reason"] in {"length", "max_tokens", "max_length"}:
-            break
+            warning = chunk_feedback(step_tokens, budget, args.tokens - tokens)
+            if warning is None:
+                break
+            reply = {"kind": "truncated", "feedback": warning,
+                     "visible_feedback": json.dumps(warning, ensure_ascii=False)}
+            save(session / f"action-{i:02d}.json", reply)
+            turn["action"] = reply["kind"]
+            messages.extend([{"role": "assistant", "content": sample["visible"]},
+                             {"role": "user", "content": visible_feedback(reply)}])
+            continue
         request = shell_action(sample["visible"], paged=args.paged_writing_context)
         receipt = session / f"action-{i:02d}.json"
         before_path = session / f"before-{i:02d}.json"
@@ -228,6 +262,8 @@ def learn(args, session):
     result = json.loads((session / "result.json").read_bytes()) if (session / "result.json").exists() else {}
     output = {**protocol, "tokens_used": tokens, "actions": actions, "submitted": bool(result),
               "passed": bool(result.get("passed")), "native": result}
+    if caps:
+        output["continuation_response_caps"] = caps
     save(summary, output)
     return output
 
@@ -240,6 +276,7 @@ if __name__ == "__main__":
     cli.add_argument("--checkpoint", default="base")
     cli.add_argument("--turns", type=int, default=10)
     cli.add_argument("--extend-turns", action="store_true", help="Continue a turn-limited session inside its original generated-token cap.")
+    cli.add_argument("--step-tokens", type=int, help="Limit each response and preserve space to retry a truncated write.")
     cli.add_argument("--tokens", type=int, default=4096)
     cli.add_argument("--instruction", default="")
     cli.add_argument("--expose-public-worlds", action="store_true")

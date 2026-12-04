@@ -35,3 +35,11 @@ def bind_protocol(session: Path, protocol, *, allow):
         save(ledger, history)
     save(meta, protocol)
     return {int(i): text for i, text in history.items()}
+
+
+def continuation_caps(session, boundary, total):
+    path = session / "continuation-caps.json"
+    caps = {int(i): n for i, n in read(path).items()} if path.exists() else {}
+    if set(caps) - set(boundary) or any(type(n) is not int or not 0 < n <= total for n in caps.values()):
+        raise ValueError("per-response caps must start at a recorded continuation and fit the task budget")
+    return caps
