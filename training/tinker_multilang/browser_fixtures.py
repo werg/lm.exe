@@ -127,9 +127,15 @@ class BrowserFixtureServer:
         if kind == "ws_frame":
             await target.send_str(p["data"])
         else:
-            encoded = (
-                "".join("data: " + line + "\n" for line in p["data"].split("\n")) + "\n"
-            )
+            lines = []
+            for key, field in (("id", "id"), ("event", "event")):
+                if key in p:
+                    value = str(p[key])
+                    if any(ch in value for ch in "\r\n\0"):
+                        raise ValueError(f"invalid SSE {key}")
+                    lines.append(f"{field}: {value}\n")
+            lines.extend(f"data: {line}\n" for line in p["data"].split("\n"))
+            encoded = "".join(lines) + "\n"
             await target.write(encoded.encode())
 
     async def main(self):

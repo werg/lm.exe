@@ -62,11 +62,12 @@ def family(row, repo, specs):
     if track in ("mujoco", "sqlite_migration"):
         return track
     pair = str(spec.get("pair_id", "")).lower()
-    if "expectedDisplay" in spec or "calculator" in pair:
+    slug = repo.rsplit("/", 1)[-1]
+    if "expectedDisplay" in spec or "calculator" in pair or "calculator" in slug:
         return "calculator"
-    if "moves" in spec or "tic-tac-toe" in pair:
+    if "moves" in spec or "tic-tac-toe" in pair or "tictactoe" in slug.replace("-", ""):
         return "tic_tac_toe"
-    if "expectedText" in spec or "todo" in pair:
+    if "expectedText" in spec or "todo" in pair or "todo" in slug:
         return "todo"
     return repo
 
