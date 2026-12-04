@@ -885,7 +885,7 @@ def extract_turn_targets_from_row(
 
     turns: list[dict[str, Any]] = []
     for idx, msg in enumerate(hydrated):
-        if msg.get("role") != "assistant":
+        if msg.get("role") != "assistant" or msg.get("trainable") is False:
             continue
         prefix_msgs = [_strip_thinking_from_msg(m) for m in hydrated[:idx]]
         action_msg = _strip_thinking_from_msg(msg)

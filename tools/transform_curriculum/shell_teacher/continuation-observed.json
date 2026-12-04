@@ -1,0 +1,42 @@
+{
+  "artifact": {
+    "artifact_id": "sha256:220b4a2e632493270ad8e0c769f87456a7f4eb58d813674af29968d1aa537d4a",
+    "build_cmd": [
+      "/tool/go/bin/go",
+      "build",
+      "-o",
+      "/out/program",
+      "."
+    ],
+    "entry": "main.go",
+    "kind": "runnable_repo",
+    "language": "go",
+    "run_interface": {
+      "exports": [
+        "program"
+      ],
+      "kind": "cli"
+    },
+    "tree_sha256": "b212b54b816b1272e28cf894c5e264aba1ff587ad8d479274fe56d248667f70e"
+  },
+  "exports": {
+    "train": "f1c14bf5bfdb2e323e9f046481c6b67f92a544bab207385dde5b3c4dac79f1a1"
+  },
+  "initial_target": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+  "masked_student_actions": 8,
+  "native_private_fixtures": 5,
+  "native_public_fixtures": 2,
+  "scope": "Archived normal-shell teacher replay on a frozen sampled prefix. No fresh model call.",
+  "shell_history_sha256": "b2d770007fcbbda0de13bac92aee0ee852dadde37797d124a5e5c154d43f2f2a",
+  "source_workspace_sha256": "6cfc72bd1e4d3cd445e06b0880295955974cdadf551661a0c031f156d271c961",
+  "student": {
+    "checkpoint": "572854586d2f73f8b467c253a9edb66cfee05eaede77c5b1b78365cf21e0a785",
+    "context": "stored",
+    "observation_role": "tool",
+    "sampler": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+    "student_max_turns": 9,
+    "student_turns": 8,
+    "task": "bulk-ports/csv/ruby-csv-to-go"
+  },
+  "supervised_suffix_actions": 4
+}

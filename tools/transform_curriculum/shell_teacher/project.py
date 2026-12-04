@@ -101,10 +101,16 @@ def qualification(s, row, state):
         if event["kind"] != "public" and event["before"] != event["after"]:
             key = event["before"], event["after"]
             transitions[key] = edits(s, sources, *key)
+    prefix_file = s / "student-prefix.json"
+    prefix = json.loads(prefix_file.read_bytes()) if prefix_file.exists() else None
     structural = any(STRUCTURAL_FIELDS & edit.keys() for group in transitions.values() for edit in group)
     with episode(row, s) as env:
-        env.messages[0]["content"] += "\n" + state["instruction"] + (STRUCTURAL_GUIDE if structural else "")
-        checked_call(env, "repo.read", {"path": "src://" + row["source_entry"], "mode": "file"})
+        if prefix:
+            if state["instruction"] or structural:
+                env.messages.append({"role": "user", "content": state["instruction"] + (STRUCTURAL_GUIDE if structural else "")})
+        else:
+            env.messages[0]["content"] += "\n" + state["instruction"] + (STRUCTURAL_GUIDE if structural else "")
+            checked_call(env, "repo.read", {"path": "src://" + row["source_entry"], "mode": "file"})
         if repo_snapshot.snapshot(env._require_ws() / "dst") != baseline:
             raise ValueError("different initial target")
         current = baseline
@@ -137,30 +143,42 @@ def qualification(s, row, state):
                 raise ValueError("published tree differs from shell submission")
         messages = env.messages
 
-    common = {key: row[key] for key in ("split", "language", "oss_repo", "oss_commit", "oss_license",
-                                          "source_language", "target_oss_repo", "target_oss_commit", "target_oss_license")}
+    common = {key: row[key] for key in ("split", "language", "oss_repo", "oss_commit", "oss_license")}
+    for key in ("source_language", "target_oss_repo", "target_oss_commit", "target_oss_license", "provenance"):
+        if key in row and (key != "provenance" or prefix):
+            common[key] = row[key]
+    if pin := state.get("teacher_dependency"):
+        common["provenance"] = {**common.get("provenance", {}), "teacher_dependency": pin}
+        if not set(pin["notices"].values()) <= {v for _, _, kind, v in repo_snapshot.load_json(s / "trees", final) if kind == "file"}:
+            raise ValueError("vendored library notices are missing from the sealed target")
     common.update(passed=True, task_id=row["id"], artifact=handle, artifact_id=handle["artifact_id"], source="verified_shell_effect_projection",
                   mechanistic_trace="Observed ordinary-shell workspace transitions:\n" + "\n".join(trace))
     examples = [{**common, "id": row["id"] + "/shell-incremental", "view": "incremental", "messages": messages}]
-    with episode(row, s) as env:
-        # The one-shot view includes the same bounded entry read as input, before the sole student action.
-        env.messages[0]["content"] += "\n" + state["instruction"] + (STRUCTURAL_GUIDE if structural else "")
-        source = checked_call(env, "repo.read", {"path": "src://" + row["source_entry"], "mode": "file"})
-        prompt = one_shot_prompt(env.messages[0]["content"], state["instruction"], source, structural=structural)
-        answer = json.dumps({"edits": edits(s, sources, baseline, final)}, ensure_ascii=False)
-        env.messages[:] = [{"role": "user", "content": prompt}]
-        one_shot = env.step(answer)
-        if not one_shot.passed or one_shot.metrics["artifact"] != handle:
-            raise ValueError("one-shot student action differs from verified teacher tree")
-        examples.append({**common, "id": row["id"] + "/shell-one-shot", "view": "one_shot",
-                         "messages": [{"role": "user", "content": prompt}, {"role": "assistant", "content": answer}]})
+    if prefix:
+        variant = "dependency_supplied_student_suffix" if state.get("teacher_dependency") else "student_suffix"
+        suffix = "/" + state["teacher_dependency"]["tree"] if state.get("teacher_dependency") else ""
+        examples[0].update(view=variant, student_prefix=prefix,
+                           id=row["id"] + "/shell-continuation/" + prefix["checkpoint"] + suffix)
+    else:
+        with episode(row, s) as env:
+            # The one-shot view includes the same bounded entry read as input, before the sole student action.
+            env.messages[0]["content"] += "\n" + state["instruction"] + (STRUCTURAL_GUIDE if structural else "")
+            source = checked_call(env, "repo.read", {"path": "src://" + row["source_entry"], "mode": "file"})
+            prompt = one_shot_prompt(env.messages[0]["content"], state["instruction"], source, structural=structural)
+            answer = json.dumps({"edits": edits(s, sources, baseline, final)}, ensure_ascii=False)
+            env.messages[:] = [{"role": "user", "content": prompt}]
+            one_shot = env.step(answer)
+            if not one_shot.passed or one_shot.metrics["artifact"] != handle:
+                raise ValueError("one-shot student action differs from verified teacher tree")
+            examples.append({**common, "id": row["id"] + "/shell-one-shot", "view": "one_shot",
+                             "messages": [{"role": "user", "content": prompt}, {"role": "assistant", "content": answer}]})
     summary = {"passed": True, "task": row["id"], "source": row["oss_repo"], "revision": row["oss_commit"],
                "tree_sha256": final, "artifact": handle, "changed_shell_steps": changed_steps,
                "shell_steps": sum(e["kind"] == "shell" for e in state["events"]),
                "files": [p for p, _, k, _ in repo_snapshot.load_json(s / "trees", final) if k == "file"],
                "public_batches": len(ver["public_cases"]), "private_batches": len(ver["private_cases"]),
-               "public_fixture_count": sum(len(c.get("lineage", [])) for c in ver["public_cases"]),
-               "private_fixture_count": sum(len(c.get("lineage", [])) for c in ver["private_cases"]),
+               "public_fixture_count": sum(len(c["lineage"]) if "lineage" in c else 1 for c in ver["public_cases"]),
+               "private_fixture_count": sum(len(c["lineage"]) if "lineage" in c else 1 for c in ver["private_cases"]),
                "views": len(examples)}
     return summary, examples
 

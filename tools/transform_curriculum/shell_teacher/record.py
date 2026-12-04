@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 from base64 import b64encode
 import fcntl
 import json
@@ -25,9 +26,30 @@ def save(path, value):
     Path(out.name).replace(path)
 
 
+@contextmanager
 def episode(row, session):
-    return create_interactive_env(row, artifact_dir=session / "episode", repo_store=session / "artifacts",
-                                  max_turns=256, repo_context="stored", obs_role="tool")
+    from student_prefix import mask_prefix
+    prefix_path = session / "student-prefix.json"
+    prefix = json.loads(prefix_path.read_bytes()) if prefix_path.exists() else {}
+    with create_interactive_env(row, artifact_dir=session / "episode", repo_store=session / "artifacts",
+                                max_turns=prefix.get("student_max_turns", 256), repo_context=prefix.get("context", "stored"),
+                                obs_role=prefix.get("observation_role", "tool")) as env:
+        if prefix:
+            env.restore_checkpoint(prefix["checkpoint"])
+            # Preserve the frozen student's boundary; the new teacher has its own continuation budget.
+            env.max_turns = env.turn + 256
+            mask_prefix(env.messages)
+            state_path = session / "state.json"
+            state = json.loads(state_path.read_bytes()) if state_path.exists() else {}
+            if pin := state.get("teacher_dependency"):
+                from dependency import amendment, install
+                source = env._require_ws() / "src"
+                rel = install(session, source, pin)
+                env.source_digest = repo_snapshot.snapshot(source)
+                instruction = amendment(pin, f"src://{rel}/")
+                env.messages.append({"role": "user", "content": instruction})
+                env._initial_messages[0]["content"] += "\n" + instruction
+        yield env
 
 
 def initialize(args, s):
@@ -38,11 +60,28 @@ def initialize(args, s):
     if row["split"] != "train" or row["verifier"]["kind"] != "repo_transform_cli":
         raise ValueError("expected native CLI training task")
     save(s / "row.private.json", row)
+    student_run = getattr(args, "student_run", None)
+    if student_run:
+        from student_prefix import import_checkpoint
+        save(s / "student-prefix.json", import_checkpoint(student_run, s, row))
     with episode(row, s) as env:
         root = env._require_ws()
         for src, dst in (("src", "src"), ("dst", "work")):
-            shutil.copytree(root / src, s / dst, symlinks=True, dirs_exist_ok=True)
+            digest = repo_snapshot.snapshot(root / src, s / "trees")
+            dest = s / dst
+            if dest.exists():
+                if repo_snapshot.snapshot(dest) != digest:
+                    raise ValueError(f"{dest}: partial session belongs to another workspace")
+            else:
+                with tempfile.TemporaryDirectory(dir=s) as staging:
+                    restored = Path(staging) / "tree"
+                    repo_snapshot.restore(restored, s / "trees", digest)
+                    restored.rename(dest)
         public_task = env.messages[0]["content"].split("\nUse <tool_call>", 1)[0]
+        if student_run:
+            save(s / "student-public.json", env.messages)
+            public_task += "\n" + "\n".join(str(m["content"]) for m in env.messages[1:] if m["role"] == "user")
+            public_task += "\nThe student's target is mounted at /work. Its prior visible conversation is at /student.json."
     (s / "task.txt").write_text(public_task + "\n" + args.instruction + "\n")
     initial = repo_snapshot.snapshot(s / "work", s / "trees")
     save(s / "state.json", {"initial": initial, "events": [], "instruction": args.instruction,
@@ -77,8 +116,16 @@ def shell(s, state, before):
     if len(command) > 1_048_576:
         raise ValueError("shell script exceeds input limit")
     mounts = compiler_mounts()
-    mounts += ["--ro-bind", str(s / "src"), "/src", "--ro-bind", str(s / "task.txt"), "/task.txt",
+    task = s / "task.txt"
+    if pin := state.get("teacher_dependency"):
+        from dependency import amendment
+        mounts += ["--ro-bind", str(s / "src/_teacher_deps" / pin["name"]), "/deps"]
+        task = s / "amended-task.txt"
+        task.write_text((s / "task.txt").read_text() + "\n" + amendment(pin, "/deps") + "\n")
+    mounts += ["--ro-bind", str(s / "src"), "/src", "--ro-bind", str(task), "/task.txt",
                "--bind", str(s / "work"), "/work"]
+    if (s / "student-public.json").exists():
+        mounts += ["--ro-bind", str(s / "student-public.json"), "/student.json"]
     env = {"HOME": "/tmp"}
     if shutil.which("go"):
         go_mounts, env = go_toolchain()
@@ -107,11 +154,13 @@ def shell(s, state, before):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["init", "exec", "public", "finish"])
+    parser.add_argument("action", choices=["init", "dependency", "exec", "public", "finish"])
     parser.add_argument("--session", required=True, type=Path)
     parser.add_argument("--rows", type=Path)
     parser.add_argument("--task")
     parser.add_argument("--instruction", default="")
+    parser.add_argument("--dependency", type=Path, help="pinned Git source/notice descriptor for a shared library")
+    parser.add_argument("--student-run", type=Path, help="restore the sampled student checkpoint before opening the normal shell")
     args = parser.parse_args()
     s = args.session.resolve()
     s.mkdir(parents=True, exist_ok=True)
@@ -125,8 +174,15 @@ def main():
         if state.get("sealed") and args.action != "finish":
             raise ValueError("frozen submission")
         before = state["events"][-1]["after"] if state["events"] else state["initial"]
-        if before != repo_snapshot.snapshot(s / "work") or state["source"] != repo_snapshot.snapshot(s / "src"):
+        if (before != repo_snapshot.snapshot(s / "work") or
+                args.action != "dependency" and state["source"] != repo_snapshot.snapshot(s / "src")):
             raise ValueError("workspace changed outside recorded history")
+        if args.action == "dependency":
+            from dependency import attach
+            if not args.dependency:
+                parser.error("dependency action requires --dependency")
+            attach(s, args.dependency, state)
+            return
         if args.action == "exec":
             return shell(s, state, before)
         from project import grade
