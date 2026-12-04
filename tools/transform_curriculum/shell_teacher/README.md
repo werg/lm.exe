@@ -1,0 +1,36 @@
+# Ordinary-shell teachers for multi-file transformations
+
+A teacher receives a read-only upstream source tree, the task packet and public examples, and a writable target directory. Bash and the compiler run in a fresh network-isolated namespace. Only the target persists between commands. The recorder keeps command output, exit status, and before/after content-addressed trees outside the episode. The teacher can request the public verifier. The first submitted tree is sealed before private grading.
+
+The projector derives student actions from the observed filesystem changes. It translates source-identical text to copy operations, emits explicit file permissions, and checks tree equality after each mutating step. A separate checkout rebuilds the published artifact against public and concealed native observations. Changes that the current text-edit interface cannot express, such as deletion or creation of a symbolic link, fail qualification. The archived teacher actions remain available to extend the interface.
+
+The real pilot translates the decoder workload of ruby/csv at revision 6ec77254a8cbd429185a3777d751f48c76031e57. The teacher saw 12 source files and public CSV Spectrum examples. It used the Go standard library, wrote four files in two mutating shell commands, and corrected the entry point. The target passed two public and five private documents. Removing either main.go or decoder.go causes a clean build failure. The upstream license is byte-identical. This establishes behavior for the selected decoder workload. The Ruby library exposes additional APIs outside this task.
+
+The incremental SFT view includes a bounded source entry read followed by actual projected edits, public feedback and final submission. The single-response view gives the student the entry page and a file-edit output schema. Both publish the same runnable artifact. Both expose a teacher-only summary of measured writes and public-test outcomes for the existing OPSD path. These supervised targets come from replay. On-policy distillation requires sampling the student's actions and scoring them with the privileged teacher.
+
+The frozen Tier3C checkpoint made seven reads and one search in its eight-turn incremental sample. The one-shot sample requested an atlas and produced no final edit object. The latter prompt still displayed the interactive contract before directing the model to emit a final object. The released one-shot training prompt presents only the final-object interface. No checkpoint has been evaluated on the revised prompt. [Shell and incremental receipts](observed.json) · [One-shot receipt](one-shot-observed.json)
+
+Run the frozen independent replay with the native bulk-ports training rows restored. It checks the original incremental and one-shot artifact, native behavior, exact license and removal of each required Go file.
+
+```bash
+.venv-tinker/bin/python tools/transform_curriculum/shell_teacher/evidence.py verify
+```
+
+To collect another train-split native CLI task, use a fresh session directory. The host chooses the task and the teacher receives only the exec and public wrappers. Commands read from standard input with files rooted at /src and /work. Public tests use the row's trusted native compiler and fresh worlds.
+
+```bash
+recorder=tools/transform_curriculum/shell_teacher/record.py
+session=runs/new-shell-teacher
+.venv-tinker/bin/python "$recorder" init --session "$session" \
+  --rows runs/bulk-ports/curriculum/train.jsonl --task bulk-ports/csv/ruby-csv-to-go \
+  --instruction 'Implement the Go CLI entry main.go and the CSV decoder in separate .go files, both used by the build. Preserve the upstream LICENSE in the target.'
+.venv-tinker/bin/python "$recorder" exec --session "$session" <<'SHELL'
+cat /task.txt
+cat /src/main.rb
+SHELL
+# The teacher makes additional exec calls to implement and test the target.
+.venv-tinker/bin/python "$recorder" public --session "$session"
+.venv-tinker/bin/python "$recorder" finish --session "$session"
+```
+
+The train export, sealed history and grading receipt are written inside the chosen session. The included CSV archive holds the public-only teacher transcript and tree history. The trusted grader reads its row and concealed fixtures from the separate bulk-ports release.

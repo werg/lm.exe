@@ -1,0 +1,158 @@
+"""Translate observed mutations into canonical edits and qualify the resulting artifact."""
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+from record import episode, save
+from tinker_multimodal import repo_snapshot
+from tinker_multimodal.large_repo_env import format_tool_call
+from tinker_multimodal.repo_artifact import checkout, publish
+from tinker_multimodal.transform_cli import verify
+
+
+def edits(s, sources, before, after):
+    store = s / "trees"
+    old = {item[0]: item[1:] for item in repo_snapshot.load_json(store, before)}
+    new = {item[0]: item[1:] for item in repo_snapshot.load_json(store, after)}
+    if old.keys() - new.keys():
+        raise ValueError("deletion requires an edit operation supported by the student")
+    result = []
+    for path, (mode, kind, digest) in new.items():
+        if old.get(path) == new[path] or kind == "directory":
+            continue
+        if kind != "file" or mode & 0o7000:
+            raise ValueError(f"unrepresentable file type or mode: {path}")
+        edit = {"file": "dst://" + path, "file_mode": mode & 0o777}
+        if digest in sources:
+            edit["copy_from"] = "src://" + sources[digest]
+        else:
+            body = (store / digest).read_bytes()
+            if hashlib.sha256(body).hexdigest() != digest:
+                raise ValueError("recorded blob digest mismatch")
+            edit["content"] = body.decode("utf8")
+        result.append(edit)
+    return result
+
+
+def checked_call(env, name, args):
+    reply = env.step(format_tool_call(name, args))
+    if not reply.tool_result or not reply.tool_result["ok"] or reply.done:
+        raise ValueError(f"{name} failed during replay: {reply.tool_result}")
+    return reply.tool_result
+
+
+def public_view(result):
+    return {k: result[k] for k in ("passed", "reason", "case_index", "mismatch", "public_diff")
+            if k in result}
+
+
+def one_shot_prompt(public_prompt, instruction, source):
+    task, separator, _ = public_prompt.partition("\nUse <tool_call>")
+    if not separator:
+        raise ValueError("missing public transformation packet boundary")
+    return (task + "\n" + instruction + "\nSource entry view: " + json.dumps(source, ensure_ascii=False)
+            + '\nReturn a single final JSON object {"edits":[...]} containing every changed file. '
+            + 'Each edit has "file":"dst://path" and either "content" with complete text or '
+            + '"copy_from":"src://path" for an existing source file. Optional file_mode takes integer POSIX permission bits.')
+
+
+def qualification(s, row, state):
+    src_records = repo_snapshot.load_json(s / "trees", repo_snapshot.snapshot(s / "src", s / "trees"))
+    sources = {digest: path for path, _, kind, digest in src_records if kind == "file"}
+    baseline = state["initial"]
+    final = state["sealed"]
+    ver = row["verifier"]
+    trace = []
+    changed_steps = 0
+    with episode(row, s) as env:
+        env.messages[0]["content"] += "\n" + state["instruction"]
+        checked_call(env, "repo.read", {"path": "src://" + row["source_entry"], "mode": "file"})
+        if repo_snapshot.snapshot(env._require_ws() / "dst") != baseline:
+            raise ValueError("different initial target")
+        current = baseline
+        for event in state["events"]:
+            if event["before"] != current:
+                raise ValueError("discontinuous teacher history")
+            if event["kind"] == "public":
+                public = checked_call(env, "repo.run_test", {})
+                if public_view(public) != event["public"]:
+                    raise ValueError("native public observation changed on replay")
+                trace.append(f'Public build and verification passed={public["passed"]}.')
+            elif event["after"] != current:
+                operations = edits(s, sources, current, event["after"])
+                if operations:
+                    checked_call(env, "repo.edit", {"edits": operations})
+                paths = ", ".join(edit["file"][6:] for edit in operations)
+                trace.append(f'Process exit {event["exit"]}. Changed paths: {paths}.')
+                changed_steps += 1
+            current = repo_snapshot.snapshot(env._require_ws() / "dst")
+            if current != event["after"]:
+                raise ValueError("student tree differs from teacher snapshot")
+        if current != final:
+            raise ValueError("frozen teacher tree changed")
+        result = env.step("Submit the verified target workspace.")
+        if not result.passed or not result.metrics.get("submitted_final"):
+            return {"passed": False, "reason": "concealed verification failed", "tree_sha256": final}, []
+        handle = result.metrics["artifact"]
+        with checkout(env.store, handle["artifact_id"]) as (_, restored):
+            if repo_snapshot.snapshot(restored) != final:
+                raise ValueError("published tree differs from shell submission")
+        messages = env.messages
+
+    common = {key: row[key] for key in ("split", "language", "oss_repo", "oss_commit", "oss_license",
+                                          "source_language", "target_oss_repo", "target_oss_commit", "target_oss_license")}
+    common.update(passed=True, task_id=row["id"], artifact=handle, artifact_id=handle["artifact_id"], source="verified_shell_effect_projection",
+                  mechanistic_trace="Observed ordinary-shell workspace transitions:\n" + "\n".join(trace))
+    examples = [{**common, "id": row["id"] + "/shell-incremental", "view": "incremental", "messages": messages}]
+    with episode(row, s) as env:
+        # The one-shot view includes the same bounded entry read as input, before the sole student action.
+        env.messages[0]["content"] += "\n" + state["instruction"]
+        source = checked_call(env, "repo.read", {"path": "src://" + row["source_entry"], "mode": "file"})
+        prompt = one_shot_prompt(env.messages[0]["content"], state["instruction"], source)
+        answer = json.dumps({"edits": edits(s, sources, baseline, final)}, ensure_ascii=False)
+        env.messages[:] = [{"role": "user", "content": prompt}]
+        one_shot = env.step(answer)
+        if not one_shot.passed or one_shot.metrics["artifact"] != handle:
+            raise ValueError("one-shot student action differs from verified teacher tree")
+        examples.append({**common, "id": row["id"] + "/shell-one-shot", "view": "one_shot",
+                         "messages": [{"role": "user", "content": prompt}, {"role": "assistant", "content": answer}]})
+    summary = {"passed": True, "task": row["id"], "source": row["oss_repo"], "revision": row["oss_commit"],
+               "tree_sha256": final, "artifact": handle, "changed_shell_steps": changed_steps,
+               "shell_steps": sum(e["kind"] == "shell" for e in state["events"]),
+               "files": [p for p, _, k, _ in repo_snapshot.load_json(s / "trees", final) if k == "file"],
+               "public_batches": len(ver["public_cases"]), "private_batches": len(ver["private_cases"]),
+               "public_fixture_count": sum(len(c.get("lineage", [])) for c in ver["public_cases"]),
+               "private_fixture_count": sum(len(c.get("lineage", [])) for c in ver["private_cases"]),
+               "views": len(examples)}
+    return summary, examples
+
+
+def grade(s, state, action, before):
+    row = json.loads((s / "row.private.json").read_text())
+    if action == "public":
+        ver = row["verifier"]
+        try:
+            handle = publish(s / "work", s / "artifacts", **ver["target_contract"])
+            view = public_view(verify(s / "artifacts", handle, ver["public_cases"], public_feedback=True))
+        except (OSError, ValueError, RuntimeError) as exc:
+            view = {"passed": False, "reason": str(exc)[:2400]}
+        state["events"].append({"kind": "public", "before": before, "after": before, "public": view})
+        save(s / "state.json", state)
+        return view
+    if (s / "result.json").exists():
+        return json.loads((s / "result.json").read_text())
+    if not any(e["kind"] == "public" and e["after"] == before and e["public"]["passed"] for e in state["events"]):
+        raise ValueError("frozen target needs a recorded successful public verification")
+    state["sealed"] = before
+    save(s / "state.json", state)
+    result, rows = qualification(s, row, state)
+    output = "".join(json.dumps(r, sort_keys=True, ensure_ascii=True) + "\n" for r in rows).encode()
+    tmp = s / "train.jsonl.tmp"
+    tmp.write_bytes(output)
+    tmp.replace(s / "train.jsonl")
+    result["train_sha256"] = hashlib.sha256(output).hexdigest()
+    result["exports"] = {"train": result["train_sha256"]}
+    save(s / "result.json", result)
+    return result

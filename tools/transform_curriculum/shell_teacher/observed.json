@@ -1,0 +1,79 @@
+{
+  "artifact": {
+    "artifact_id": "sha256:220b4a2e632493270ad8e0c769f87456a7f4eb58d813674af29968d1aa537d4a",
+    "build_cmd": [
+      "/tool/go/bin/go",
+      "build",
+      "-o",
+      "/out/program",
+      "."
+    ],
+    "entry": "main.go",
+    "kind": "runnable_repo",
+    "language": "go",
+    "run_interface": {
+      "exports": [
+        "program"
+      ],
+      "kind": "cli"
+    },
+    "tree_sha256": "b212b54b816b1272e28cf894c5e264aba1ff587ad8d479274fe56d248667f70e"
+  },
+  "changed_shell_steps": 2,
+  "exports": {
+    "train": "3fc38fe19eac5a3f8705040c8c14fb32aa456a1e5a93b4c92866465f348599d5"
+  },
+  "files": [
+    "LICENSE",
+    "decoder.go",
+    "go.mod",
+    "main.go"
+  ],
+  "passed": true,
+  "private_batches": 1,
+  "private_fixture_count": 5,
+  "public_batches": 2,
+  "public_fixture_count": 2,
+  "revision": "6ec77254a8cbd429185a3777d751f48c76031e57",
+  "shell_steps": 10,
+  "source": "ruby/csv",
+  "task": "bulk-ports/csv/ruby-csv-to-go",
+  "train_sha256": "3fc38fe19eac5a3f8705040c8c14fb32aa456a1e5a93b4c92866465f348599d5",
+  "tree_sha256": "b212b54b816b1272e28cf894c5e264aba1ff587ad8d479274fe56d248667f70e",
+  "views": 2,
+  "teacher": {
+    "model": "gpt-6.2-sol",
+    "interface": "isolated Bash",
+    "exposure": "pinned source tree, public task and examples, public verifier only"
+  },
+  "incremental_checkpoint": {
+    "sampler": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+    "task_id": "bulk-ports/csv/ruby-csv-to-go",
+    "budget": {
+      "context": 16384,
+      "generated": 7000,
+      "prompt": 48000,
+      "step": 1800,
+      "turns": 8
+    },
+    "usage": {
+      "generated": 862,
+      "prompt": 40011
+    },
+    "edited_files": [],
+    "actions": [
+      "repo.read",
+      "repo.read",
+      "repo.search",
+      "repo.read",
+      "repo.read",
+      "repo.read",
+      "repo.read",
+      "repo.read"
+    ],
+    "submitted": false,
+    "passed": false,
+    "stop": "turn_budget"
+  },
+  "history_sha256": "b2d770007fcbbda0de13bac92aee0ee852dadde37797d124a5e5c154d43f2f2a"
+}

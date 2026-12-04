@@ -1,0 +1,11 @@
+{
+  "tree_sha256": "b212b54b816b1272e28cf894c5e264aba1ff587ad8d479274fe56d248667f70e",
+  "views": 2,
+  "history_sha256": "b2d770007fcbbda0de13bac92aee0ee852dadde37797d124a5e5c154d43f2f2a",
+  "required_go_files": [
+    "decoder.go",
+    "main.go"
+  ],
+  "license_matches": true,
+  "private_fixture_count": 5
+}
