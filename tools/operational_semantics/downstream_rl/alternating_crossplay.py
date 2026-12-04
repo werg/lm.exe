@@ -156,7 +156,7 @@ def evaluate(cases, requests, runtime, evidence, *, min_cases=12, min_repos=3):
         # model response is scored as an incorrect answer.
         if result.get("status", "ok") == "unavailable":
             continue
-        answer = result["prediction"]
+        answer = result["prediction"] if result.get("status", "ok") == "ok" else ""
         final = composed_reward(case["native"], machine, answer)
         if arm == WRONG:
             controls[executor][ident] = {

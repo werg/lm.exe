@@ -160,3 +160,15 @@ slice of the prepared matrix, use `--sample-limit`, `--model`, and
 `--evidence` with the existing bundle. The sampler freezes its settings
 and appends each response receipt atomically. Request selectors limit new
 calls while the full readiness denominator remains in force.
+
+The [captured train request and response](captures/is-plain-object-guards)
+produce an IR tree distinct from the original compiler reference. Copy the
+two capture files to the example output directory to rerun its verification
+without sampling. [Observed handoff and held diagnostics](handoff-observed.json)
+distinguish the sampled IR, VM agreement, and actual executor responses.
+
+The focused held Path Root diagnostic uses two frozen executor identities
+and a real producer capture. Its altered return also runs in native Node,
+so the wrong-artifact oracle is independent of the IR runtime. The held VM
+panel includes four authored calls and the sampled cross-play uses one.
+This focused check leaves the full readiness and advancement gates closed.

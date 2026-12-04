@@ -69,6 +69,8 @@ def executor_prompt(modules, entry, fixture, *, files=None):
     return (
         "Execute the supplied lm.pseudo/1 CommonJS package on the ordered calls. Begin in a fresh "
         "filesystem with root mode 448 (0700) and umask 022. Await promises and Node-style callbacks. "
+        "The package modules are mounted separately from the observed working filesystem. "
+        "For world, report only the final state of the working filesystem, including files created by the calls. "
         "A saveAs call returns a slot marker {\"$slot\":\"name\"}, and receiver selects that stored value. "
         "Environment observations request the initial/final environment semantics of the fixture. "
         "Return only a JSON object with calls, world, and root_mode. Each call is "

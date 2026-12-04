@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 import tempfile
 
-from alternating import MODEL, ROOT, digest, file_digest, lineage, row_lineages, rows, validate_public, write
+from alternating import MODEL, ROOT, digest, file_digest, row_lineages, rows, validate_public, write
 from alternating_crossplay import frozen_sampler, observation_verdict
 from tinker_multimodal.encoder_downstream import package_inputs, validate_encoder_row
 from tinker_multimodal.pseudo_notation import module_document, module_reference, named_control_reference, restore_module
