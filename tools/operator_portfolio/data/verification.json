@@ -1,9 +1,9 @@
 {
-  "bundle_id": "sha256:187d73349261241e9c0b58fbb52198df1e6eec5aa37ad3e8f6959b78b764345a",
+  "bundle_id": "sha256:87aa3677b4f3a78742fc159d6cfdb47a0c8f7151121b844e2c3367c9330cfe8d",
   "clean_restore": {
-    "files": 829,
-    "new_files": 829,
-    "notice_pins": 225,
+    "files": 854,
+    "new_files": 854,
+    "notice_pins": 239,
     "preserved_files": 0
   },
   "external_runtime_requirements_unavailable": {},
@@ -74,6 +74,24 @@
       "pool": "visual_loop_sources",
       "sampled_rows": 7
     },
+    "esolang-native-units/release/train-apply.jsonl": {
+      "loaded": 91,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 91
+    },
+    "esolang-native-units/release/train-encode.jsonl": {
+      "loaded": 28,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 28
+    },
+    "esolang-native-units/release/train-write.jsonl": {
+      "loaded": 28,
+      "materialized": 28,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 28
+    },
     "expansion-datalog/train.jsonl": {
       "loaded": 15,
       "materialized": 0,
@@ -128,6 +146,12 @@
       "pool": "likelihood_rl_sources",
       "sampled_rows": 50
     },
+    "futamura-m4-course/train.jsonl": {
+      "loaded": 9,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 9
+    },
     "futamura-supervision-verified/train.jsonl": {
       "loaded": 4,
       "materialized": 0,
@@ -139,6 +163,30 @@
       "materialized": 0,
       "pool": "single_turn_sources",
       "sampled_rows": 1
+    },
+    "guest-encoder-campaign-batched/course-views/apply.jsonl": {
+      "loaded": 86,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 86
+    },
+    "guest-encoder-campaign-batched/course-views/encode.jsonl": {
+      "loaded": 10,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 10
+    },
+    "guest-encoder-campaign-registers/course-views/apply.jsonl": {
+      "loaded": 8,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 8
+    },
+    "guest-encoder-campaign-registers/course-views/encode.jsonl": {
+      "loaded": 4,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 4
     },
     "independent-native-runtimes-gap/train.jsonl": {
       "loaded": 9,
@@ -266,6 +314,18 @@
       "pool": "visual_loop_sources",
       "sampled_rows": 14
     },
+    "jsonlogic-paired/course-views/apply.jsonl": {
+      "loaded": 314,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 314
+    },
+    "jsonlogic-paired/course-views/encode.jsonl": {
+      "loaded": 4,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 4
+    },
     "large-ir-train/release-typed/train.jsonl": {
       "loaded": 2,
       "materialized": 2,
@@ -361,6 +421,18 @@
       "materialized": 0,
       "pool": "likelihood_rl_sources",
       "sampled_rows": 54
+    },
+    "operational-model-handoff/is-plain-object-guards/encoder.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
+    },
+    "operational-model-handoff/is-plain-object-guards/executor.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
     },
     "operational-semantics-farm/train.jsonl": {
       "loaded": 8,
@@ -493,6 +565,18 @@
       "materialized": 0,
       "pool": "single_turn_sources",
       "sampled_rows": 228
+    },
+    "sqlite-diffable-ports/release/interactive.jsonl": {
+      "loaded": 4,
+      "materialized": 4,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 4
+    },
+    "sqlite-diffable-ports/release/teacher.jsonl": {
+      "loaded": 2,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 2
     },
     "standalone-schema/train.jsonl": {
       "loaded": 239,

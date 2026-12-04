@@ -71,6 +71,7 @@ def main():
     mix_effect = load(TOOLS / "futamura/lm_mix/effect/evidence/observed.json")["subjects"]
     scaffold = load(TOOLS / "futamura/scaffold/evidence/release.json")
     effect_course = load(TOOLS / "futamura/effect-course-observed.json")
+    m4_course = load(TOOLS / "futamura/m4_frozen/evidence/course.json")
     wasm = load(TOOLS / "futamura/weval/evidence/observed.json")
     temporal = load(HERE / "temporal/observed.json")
     round1 = load(TOOLS / "operational_semantics/downstream_rl/round1/observed.json")
@@ -80,6 +81,11 @@ def main():
     python_packages = load(TOOLS / "universal_ir/python_packages/observed.json")
     independent = TOOLS / "polyglot_farm/breadth/independent"
     independent_receipts = [load(independent / name) for name in ("observed.json", "gap-observed.json")]
+    guest_campaign = TOOLS / "polyglot_farm/breadth/encoder_campaign"
+    guest_receipts = [load(guest_campaign / name) for name in ("observed.json", "register-observed.json")]
+    sampled_package = load(TOOLS / "operational_semantics/downstream_rl/handoff-observed.json")["is-plain-object-guards"]
+    js_guests = load(TOOLS / "polyglot_farm/breadth/native_host_packages/observed.json")
+    sqlite_ports = load(TOOLS / "transform_curriculum/sqlite_diffable/observed.json")
     diff = load(TOOLS / "transform_curriculum/unified_diff/evidence/observed.json")
     held = load(HERE / "hyperpolyglot/audited.json")
     if len(large["packages"]) != 2 or warm["upstream_source_sha256"] != large["exports"]["train"]:
@@ -103,6 +109,39 @@ def main():
                                                    "concealed_fixtures", "native_errors")},
                    "omitted_module_controls_rejected": len(project["module_omission_rejected"])}
             for name, project in python_packages["projects"].items()
+        },
+        "paired_guest_campaign": {
+            "training_rows": sum(receipt["train_rows"] for receipt in guest_receipts),
+            "encode_rows": sum(receipt["rows_per_mode"]["interpreter_encode"] for receipt in guest_receipts),
+            "answer_free_dev_prompts": sum(receipt["dev_prompts"] for receipt in guest_receipts),
+            "verified_families": sum(family["qualified"] for receipt in guest_receipts
+                                     for family in receipt["families"].values()),
+            "behavior_changing_substitutions": sum(len(family["substitutions"]) for receipt in guest_receipts
+                                                  for family in receipt["families"].values()),
+        },
+        "native_js_interpreter_suite": {
+            "train_rows_by_task": js_guests["train_counts"],
+            "native_languages": len(js_guests["native_languages"]),
+            "native_cases": sum(row["verified_cases"] for row in js_guests["native_languages"].values()),
+            "independent_upstream_suites": 1,
+            "starter_boundary": course["host_starter_boundary"],
+            "rendered_context_tokens": {
+                key.rsplit("/", 1)[-1]: {
+                    field: source[field] for field in ("maximum_rendered_tokens", "maximum_privileged_tokens")
+                    if field in source
+                }
+                for key, source in course["sources"].items() if key.startswith("esolang-native-units/release/")
+            },
+        },
+        "sqlite_diffable_port": {
+            "public_training_worlds": sqlite_ports["teacher"]["public_fixture_count"],
+            "concealed_training_worlds": sqlite_ports["teacher"]["private_fixture_count"],
+            "held_worlds": len(sqlite_ports["held"]),
+            "omitted_module_controls": len(sqlite_ports["removed_module_controls"]),
+        },
+        "sampled_package_handoff": {
+            key: sampled_package[key] for key in ("public_rows_per_role", "concealed_cases_verified",
+                                                  "native_repeat_and_vm_verified")
         },
         "independent_language_tranche": {
             "training_rows_by_language": {
@@ -146,6 +185,9 @@ def main():
             name: {"rows": record["rows"], "substitution_effect_loss": record["substitution_effect_loss"]}
             for name, record in effect_course.items()
         },
+        "frozen_m4_course": {k: m4_course[k] for k in (
+            "rows", "snapshot_bytes", "shell_worlds", "native_macros", "wrong_snapshot_rejections", "wrong_guest_control"
+        )},
         "release_change_development": {k: temporal[k] for k in ("distinct_inputs", "version_sensitive", "matched_native_ir")},
     }
     text = json.dumps(result, indent=2, sort_keys=True) + "\n"

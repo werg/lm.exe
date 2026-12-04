@@ -89,8 +89,8 @@ when every input qualifies. The ledger never starts training.
 
 ## Current receipt
 
-In the December 4 inventory, 103 manifests yielded 1,757 cells. The source
-counts include 293 native-reference, two native semantic-Apply, 398 native
+In the December 4 inventory, 110 manifests yielded 1,855 cells. The source
+counts include 302 native-reference, two native semantic-Apply, 398 native
 structural-query and 409 structural acquisition repository lineages.
 These categories can overlap. Tier3C satisfies the documented core checks.
 Expanded reports and specialist qualification receipts remain unscored,
@@ -122,6 +122,10 @@ The EditorConfig course adds seven repository translation tasks and 14 one-shot 
 The guest suite adds 1,073 verified native rows from Lox, Luau, Starlark and Wren. The Lox expression course separately supplies two interpreter-producing likelihood demonstrations and 76 executable single-turn Apply cases. The effectful specialization shard adds 50 scaffold rows and five shared-IR rows. Its Compile target emits an actual module, and the grader compares its deferred filesystem effects and caller-owned tape on additional native worlds. [Effectful course and controls](../futamura/effect-course.md)
 
 The independent language tranche adds 133 training rows for Elvish, Teal, PARI/GP and GAP, from 212 native checks that included 78 authored negative controls. Seven Elvish cases changed filesystem state. The Python package cohort adds four training views of one pinned wcwidth package. All four source modules are represented, and its executable IR matches 46 authored calls across eight fixtures. The independently held durationpy package matches 83 authored calls across 15 fixtures. The portable training bundle leaves the held package and its fixtures outside its inputs. [Native language evidence](../polyglot_farm/breadth/independent/README.md) · [Python package evidence](../universal_ir/python_packages/README.md)
+
+The paired guest course adds 14 Encode and 94 Apply rows across seven native-verified families. The paired JSON Logic and CertLogic course adds four Encode and 314 Apply rows from 116 authored workloads. Its independent held native contrast distinguishes the two dialects when the condition is an empty object. The JavaScript interpreter suite adds 147 rows, including 28 interactive repository tasks, 28 supervised Encode views and 91 exact Apply cases. Its 52 language witnesses and 212 native cases come from one pinned upstream suite. The shared starter omits all 86 protected implementation files across the training tasks and all 23 across seven held packages. Student contexts stay within 21,237 tokens in the production renderer. The sampled package handoff adds one Encode and one Apply row tied to the exact model-produced package, which passed native and concealed verification on its qualified task.
+
+The SQLite application port adds four interactive translation tasks and two views of a shell-written target. The port passed 46 native training worlds and eight project-held worlds after a WAL-state repair. Removing any one of its five required modules fails the paired control. The frozen GNU M4 course adds nine rows over M4sugar and M4sh, with native shell filesystem effects and a runnable wrong-guest control. [Paired guest course](../polyglot_farm/breadth/encoder_campaign/README.md) · [SQLite verification](../transform_curriculum/sqlite_diffable/observed.json) · [Frozen M4 evidence](../futamura/m4_frozen/README.md)
 
 The opt-in free-pseudocode pool has a separate portable release and inventory entry. Its 80 objectives across 79 pinned root projects and 754 concealed native verifier worlds are available to the gated two-executor phase. The regular specialist recipe uses the shared-vocabulary course.
 

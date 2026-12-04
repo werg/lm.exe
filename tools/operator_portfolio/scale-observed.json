@@ -1,5 +1,5 @@
 {
-  "bundle_id": "sha256:187d73349261241e9c0b58fbb52198df1e6eec5aa37ad3e8f6959b78b764345a",
+  "bundle_id": "sha256:87aa3677b4f3a78742fc159d6cfdb47a0c8f7151121b844e2c3367c9330cfe8d",
   "document_port_panel": {
     "directed_language_pairs": 12,
     "distinct_directed_repository_pairs": 34,
@@ -52,6 +52,26 @@
     },
     "root_projects": 20
   },
+  "frozen_m4_course": {
+    "native_macros": 10,
+    "rows": {
+      "dev": 6,
+      "train": 9
+    },
+    "shell_worlds": 8,
+    "snapshot_bytes": {
+      "shell": 74858,
+      "sugar": 30939,
+      "wrong-empty": 966
+    },
+    "wrong_guest_control": {
+      "reference": "shell/mkdir",
+      "return_matches": true,
+      "substitution": "shell/catfile",
+      "tree_matches": false
+    },
+    "wrong_snapshot_rejections": 10
+  },
   "independent_language_tranche": {
     "native_verified_cases": 212,
     "training_rows_by_language": {
@@ -64,8 +84,8 @@
     "world_changes": 7
   },
   "language_farm": {
-    "native_labels": 130,
-    "native_non_reserved_labels": 127,
+    "native_labels": 182,
+    "native_non_reserved_labels": 179,
     "registry_ecosystems": [
       "emacs-lisp",
       "haskell",
@@ -94,6 +114,36 @@
       "verified_cases": 98
     }
   },
+  "native_js_interpreter_suite": {
+    "independent_upstream_suites": 1,
+    "native_cases": 212,
+    "native_languages": 52,
+    "rendered_context_tokens": {
+      "train-apply.jsonl": {
+        "maximum_rendered_tokens": 20805
+      },
+      "train-encode.jsonl": {
+        "maximum_privileged_tokens": 21345,
+        "maximum_rendered_tokens": 21237
+      },
+      "train-write.jsonl": {
+        "maximum_rendered_tokens": 2482
+      }
+    },
+    "starter_boundary": {
+      "distinct_substrates": 1,
+      "held_packages": 7,
+      "held_protected_edit_files_absent": 23,
+      "packages": 28,
+      "private_traces_outside_student_messages": 119,
+      "protected_edit_files_absent": 86
+    },
+    "train_rows_by_task": {
+      "apply": 91,
+      "encode": 28,
+      "write": 28
+    }
+  },
   "paged_executor_warmup": {
     "actions": {
       "read": 261,
@@ -106,6 +156,13 @@
     "episodes": 35,
     "max_rendered_input_tokens": 16054,
     "rows": 376
+  },
+  "paired_guest_campaign": {
+    "answer_free_dev_prompts": 30,
+    "behavior_changing_substitutions": 30,
+    "encode_rows": 14,
+    "training_rows": 108,
+    "verified_families": 7
   },
   "projection_reference": {
     "lm_mix_cogen_shared_ir": 96,
@@ -147,23 +204,34 @@
     "matched_native_ir": 238,
     "version_sensitive": 7
   },
+  "sampled_package_handoff": {
+    "concealed_cases_verified": 1,
+    "native_repeat_and_vm_verified": true,
+    "public_rows_per_role": 1
+  },
+  "sqlite_diffable_port": {
+    "concealed_training_worlds": 41,
+    "held_worlds": 8,
+    "omitted_module_controls": 5,
+    "public_training_worlds": 5
+  },
   "stateful_diff_port_panel": {
     "directed_routes": 6,
     "native_comparisons": 9,
     "native_implementations": 3
   },
   "train": {
-    "distinct_upstream_repositories": 213,
-    "interactive_environment_resets": 4408,
-    "raw_rows": 34472,
-    "recipe_rows": 3223,
+    "distinct_upstream_repositories": 222,
+    "interactive_environment_resets": 4440,
+    "raw_rows": 35062,
+    "recipe_rows": 3813,
     "rows_by_specialist": {
-      "interpreter": 21363,
-      "pseudo": 8485,
-      "specialize": 4508,
-      "transpile": 116
+      "interpreter": 21936,
+      "pseudo": 8487,
+      "specialize": 4517,
+      "transpile": 122
     },
-    "shards": 95,
+    "shards": 109,
     "trainer_modes": {
       "interpreter": "dry_run",
       "pseudo": "dry_run",

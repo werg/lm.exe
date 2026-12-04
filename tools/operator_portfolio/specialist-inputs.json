@@ -1,11 +1,17 @@
 {
-  "policy_sha256": "6ff31d1af146f05153f426f0809f26cb34c4573e90652a4af5c1d24e09c87e8c",
+  "policy_sha256": "18b9fccfb73c6c0bf5c3d731ed8dae1673df22197b76ee20e094e09ff3f3de3a",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
         {
           "path": "runs/wave53-native-closures/train.jsonl",
           "sha256": "e283d95b5c98a0237aff3bc4a22b08fd99f446e252bdff95ecdabbf18ad05dc8",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/sqlite-diffable-ports/release/interactive.jsonl",
+          "sha256": "eeebc6704d80f2e290033e8425cd22e1cdbbc868a62b56ea59322cec38e53b7d",
           "required": true,
           "name": "stage5_transpile"
         },
@@ -59,6 +65,12 @@
         }
       ],
       "likelihood_rl_sources": [
+        {
+          "path": "runs/sqlite-diffable-ports/release/teacher.jsonl",
+          "sha256": "7eea741dccaa78daf9848b712c6e050a82a8d201fd83b5e9ba44628bef4f58b5",
+          "required": true,
+          "name": "stage5_transpile"
+        },
         {
           "path": "runs/editorconfig-blind-sol/train.jsonl",
           "sha256": "e85a2a42cefc8a5d74c147da5715593f2935a41734055bd2f074416c50a790f7",
@@ -215,6 +227,22 @@
       ],
       "likelihood_rl_sources": [
         {
+          "path": "runs/operational-model-handoff/is-plain-object-guards/encoder.jsonl",
+          "sha256": "5553268720a1c5758c5e148dc79f68120e2ddc490189e450aac97af90aa1ec64",
+          "required": true,
+          "dedup_group": "shared-vocabulary-encoder-artifact",
+          "dedup_fields": [
+            "artifact_sha256"
+          ],
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/operational-model-handoff/is-plain-object-guards/executor.jsonl",
+          "sha256": "88231fe25bca93f11626f6278b3de638cbf25109ad583b83d846b8d589b4ac33",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
           "path": "runs/python-package-ir/release/encoder.jsonl",
           "sha256": "b49a82c52fd3611c1f780d66fadbd398764d2326597add41aefc2beb5da4fbd5",
           "required": true,
@@ -361,6 +389,42 @@
           "name": "stage5_interpreter"
         },
         {
+          "path": "runs/jsonlogic-paired/course-views/encode.jsonl",
+          "sha256": "a625d7902b08fb654099ad346e72e2871752a8a6c9c105fb3570ebea995f5cc2",
+          "required": true,
+          "balance_by": [
+            "family",
+            "track"
+          ],
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/esolang-native-units/release/train-encode.jsonl",
+          "sha256": "8b1601d8874a456b85f0d889545dc9cc05f952b6e4f8e69fe01f1c28b42ced87",
+          "required": true,
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/guest-encoder-campaign-registers/course-views/encode.jsonl",
+          "sha256": "ed3667d82e1f89f1c017f499c28e3da6824576faa429f7ee4e77fc0a32338f50",
+          "required": true,
+          "balance_by": [
+            "family",
+            "track"
+          ],
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/guest-encoder-campaign-batched/course-views/encode.jsonl",
+          "sha256": "4e1fd6b2a27705dcd756158aeaed99162178278b72f4fb192ea394abfa5962b4",
+          "required": true,
+          "balance_by": [
+            "family",
+            "track"
+          ],
+          "name": "stage5_interpreter"
+        },
+        {
           "path": "runs/lox-expression-interpreter/encode-train.jsonl",
           "sha256": "cafaa32c5e4cb7a790b111174024490da30f1ae4b9d2fd6d2e858c265ae621d6",
           "required": true,
@@ -440,6 +504,42 @@
         }
       ],
       "single_turn_sources": [
+        {
+          "path": "runs/jsonlogic-paired/course-views/apply.jsonl",
+          "sha256": "5874b37f8119c7b2fbcdae8e80f1921346ea79fd568e62bd508f9ae75958c2a8",
+          "required": true,
+          "balance_by": [
+            "family",
+            "track"
+          ],
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/esolang-native-units/release/train-apply.jsonl",
+          "sha256": "5a6ac6bf3608fada8987f792fa57c821f02bd351b56220fb29a8caa733a59493",
+          "required": true,
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/guest-encoder-campaign-registers/course-views/apply.jsonl",
+          "sha256": "8d7c6cda5476ca1428e67e5fb2c7f2512332082009361af2af8fb8bb4269eb6d",
+          "required": true,
+          "balance_by": [
+            "family",
+            "track"
+          ],
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/guest-encoder-campaign-batched/course-views/apply.jsonl",
+          "sha256": "14d81ce9403bfd02d03df6c8c62e2770d0d58b84db4aef3b8943741111f8a940",
+          "required": true,
+          "balance_by": [
+            "family",
+            "track"
+          ],
+          "name": "stage5_interpreter"
+        },
         {
           "path": "runs/independent-native-runtimes-gap/train.jsonl",
           "sha256": "8530e636f3407e00720cdf583421072d76e34c8b9c6a8de1185cffc3b103f2c7",
@@ -635,6 +735,12 @@
       ],
       "visual_loop_sources": [
         {
+          "path": "runs/esolang-native-units/release/train-write.jsonl",
+          "sha256": "94a64042b373ee34a624e474494d41176bd3106b999e8223d8882d922799ad7d",
+          "required": true,
+          "name": "stage5_interpreter"
+        },
+        {
           "path": "runs/jq-interpreter-ladder-final/train.jsonl",
           "sha256": "b1c6730423e9be571cc5c6543308caaee42904172cefe8cc58d403e1240336b1",
           "required": true,
@@ -647,6 +753,12 @@
         {
           "path": "runs/futamura-supervision-verified/train.jsonl",
           "sha256": "d44006ed48bb6aa3ca08b351d86f0a23179cf9b67f8ccb3fedc256b4000ee8a8",
+          "required": true,
+          "name": "stage5_specialize"
+        },
+        {
+          "path": "runs/futamura-m4-course/train.jsonl",
+          "sha256": "177b75e04730b7bb6c17561103e120b9134ac58a6c07ede1925e849a917e3ff5",
           "required": true,
           "name": "stage5_specialize"
         },

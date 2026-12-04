@@ -25,11 +25,11 @@
   "target_languages": 50,
   "training_scope": {
     "collisions": [],
-    "policy_sha256": "6ff31d1af146f05153f426f0809f26cb34c4573e90652a4af5c1d24e09c87e8c",
-    "rows_checked": 34472,
-    "rows_with_pinned_repository_attribution": 34472,
+    "policy_sha256": "18b9fccfb73c6c0bf5c3d731ed8dae1673df22197b76ee20e094e09ff3f3de3a",
+    "rows_checked": 35062,
+    "rows_with_pinned_repository_attribution": 35062,
     "rows_without_declared_language_field": 314,
-    "selected_stage5_sources": 95,
+    "selected_stage5_sources": 109,
     "source_records": {
       "augeas-workloads/train.jsonl": {
         "rows": 11,
@@ -75,6 +75,18 @@
         "rows": 7,
         "sha256": "42051d77708ef4f1ae23cccefbf56f792b7bac5cc306430b43d150b916f30f42"
       },
+      "esolang-native-units/release/train-apply.jsonl": {
+        "rows": 91,
+        "sha256": "5a6ac6bf3608fada8987f792fa57c821f02bd351b56220fb29a8caa733a59493"
+      },
+      "esolang-native-units/release/train-encode.jsonl": {
+        "rows": 28,
+        "sha256": "8b1601d8874a456b85f0d889545dc9cc05f952b6e4f8e69fe01f1c28b42ced87"
+      },
+      "esolang-native-units/release/train-write.jsonl": {
+        "rows": 28,
+        "sha256": "94a64042b373ee34a624e474494d41176bd3106b999e8223d8882d922799ad7d"
+      },
       "expansion-datalog/train.jsonl": {
         "rows": 15,
         "sha256": "3f784a1b08516813449aefa09a41643057026bff81692988b7fe53094b260ffd"
@@ -111,6 +123,10 @@
         "rows": 50,
         "sha256": "337a6aaa9280eecd0e24b90f41910bcfbbed62ca048b4e6a2cc8ca2753b23f6b"
       },
+      "futamura-m4-course/train.jsonl": {
+        "rows": 9,
+        "sha256": "177b75e04730b7bb6c17561103e120b9134ac58a6c07ede1925e849a917e3ff5"
+      },
       "futamura-supervision-verified/train.jsonl": {
         "rows": 4,
         "sha256": "d44006ed48bb6aa3ca08b351d86f0a23179cf9b67f8ccb3fedc256b4000ee8a8"
@@ -118,6 +134,22 @@
       "generated-package-apply/train.jsonl": {
         "rows": 1,
         "sha256": "b9e315d583fa70b44f456db2bcd1bf93cfdc0b8be9e23d2b220973c6c97a93fb"
+      },
+      "guest-encoder-campaign-batched/course-views/apply.jsonl": {
+        "rows": 86,
+        "sha256": "14d81ce9403bfd02d03df6c8c62e2770d0d58b84db4aef3b8943741111f8a940"
+      },
+      "guest-encoder-campaign-batched/course-views/encode.jsonl": {
+        "rows": 10,
+        "sha256": "4e1fd6b2a27705dcd756158aeaed99162178278b72f4fb192ea394abfa5962b4"
+      },
+      "guest-encoder-campaign-registers/course-views/apply.jsonl": {
+        "rows": 8,
+        "sha256": "8d7c6cda5476ca1428e67e5fb2c7f2512332082009361af2af8fb8bb4269eb6d"
+      },
+      "guest-encoder-campaign-registers/course-views/encode.jsonl": {
+        "rows": 4,
+        "sha256": "ed3667d82e1f89f1c017f499c28e3da6824576faa429f7ee4e77fc0a32338f50"
       },
       "independent-native-runtimes-gap/train.jsonl": {
         "rows": 9,
@@ -203,6 +235,14 @@
         "rows": 14,
         "sha256": "b1c6730423e9be571cc5c6543308caaee42904172cefe8cc58d403e1240336b1"
       },
+      "jsonlogic-paired/course-views/apply.jsonl": {
+        "rows": 314,
+        "sha256": "5874b37f8119c7b2fbcdae8e80f1921346ea79fd568e62bd508f9ae75958c2a8"
+      },
+      "jsonlogic-paired/course-views/encode.jsonl": {
+        "rows": 4,
+        "sha256": "a625d7902b08fb654099ad346e72e2871752a8a6c9c105fb3570ebea995f5cc2"
+      },
       "large-ir-train/release-typed/train.jsonl": {
         "rows": 2,
         "sha256": "1fd958b5fca1a6c22327e548a648944179a0317e834abdee1fade12176d0311f"
@@ -266,6 +306,14 @@
       "operational-jmespath/execution-supervision/train.jsonl": {
         "rows": 54,
         "sha256": "26979d5bada6a932b5381bdc0ea9e8f638139dd0033348c66891a5351f6435f7"
+      },
+      "operational-model-handoff/is-plain-object-guards/encoder.jsonl": {
+        "rows": 1,
+        "sha256": "5553268720a1c5758c5e148dc79f68120e2ddc490189e450aac97af90aa1ec64"
+      },
+      "operational-model-handoff/is-plain-object-guards/executor.jsonl": {
+        "rows": 1,
+        "sha256": "88231fe25bca93f11626f6278b3de638cbf25109ad583b83d846b8d589b4ac33"
       },
       "operational-semantics-farm/train.jsonl": {
         "rows": 8,
@@ -354,6 +402,14 @@
       "sql-logic-collection/train.jsonl": {
         "rows": 228,
         "sha256": "0f3f21d4118d9e991d065463a9285649714ecb9e5d02831e3ab7d4da79104c8c"
+      },
+      "sqlite-diffable-ports/release/interactive.jsonl": {
+        "rows": 4,
+        "sha256": "eeebc6704d80f2e290033e8425cd22e1cdbbc868a62b56ea59322cec38e53b7d"
+      },
+      "sqlite-diffable-ports/release/teacher.jsonl": {
+        "rows": 2,
+        "sha256": "7eea741dccaa78daf9848b712c6e050a82a8d201fd83b5e9ba44628bef4f58b5"
       },
       "standalone-schema/train.jsonl": {
         "rows": 239,
