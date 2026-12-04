@@ -66,7 +66,8 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             "\nTarget contract " + json.dumps(self.target_contract) +
             "\nPublic examples (CLI byte prefixes use base64) " + json.dumps(public) +
             "\nUse <tool_call> on its own line, then a JSON object with name and arguments, then </tool_call>. "
-            "Read source with repo.read, repo.list and repo.search. Use src:// and dst:// paths. "
+            'Use repo.atlas {"tree":"src"} for dependency-first components, or {"path":"dst://file"} for an interface. '
+            "Read source with repo.read, repo.list and repo.search. Batch up to 12 related views in repo.read.requests. Use src:// and dst:// paths. "
             'Write target files with repo.edit {"edits":[{"file":"dst://' + self.target_contract["entry"] +
             '","content":"..."}]}. Preserve upstream notices or text assets with ' +
             '{"file":"dst://LICENSE","copy_from":"src://LICENSE"} in the same edits list. '
@@ -77,6 +78,37 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         self.messages = [{"role": "user", "content": prompt}]
         self._initial_messages = copy.deepcopy(self.messages)
         return self.messages
+
+    def _atlas_location(self, args):
+        path = args.get("path")
+        tree = args.get("tree", "src")
+        if isinstance(path, str) and path.startswith(("src://", "dst://")):
+            tree, path = path.split("://", 1)
+        if tree not in ("src", "dst"):
+            raise ValueError("atlas tree must be src or dst")
+        recipe = self.row.get("source_cmd") if tree == "src" else self.target_contract
+        flags = recipe.get("build_cmd", []) if isinstance(recipe, dict) else []
+        includes = tuple(flag[2:] for flag in flags if flag.startswith("-I") and len(flag) > 2)
+        return self._require_ws() / tree, tree, path, includes
+
+    def _workspace_state(self):
+        state = super()._workspace_state()
+        _, _, (revision, atlas) = self._atlas({"tree":"dst"})
+        # The durable checkpoint still holds full files. Only a bounded set of
+        # exact declaration signatures travels into the next model window.
+        state["target_revision"] = revision
+        interfaces = []
+        size = 0
+        for card in atlas["cards"].values():
+            if not card.get("signatures"):
+                continue
+            entry = {"path":card["path"], "signatures":card["signatures"][:4]}
+            size += len(json.dumps(entry).encode())
+            if size > 2000:
+                break
+            interfaces.append(entry)
+        state["target_interfaces"] = interfaces
+        return state
 
     def _read_one(self, args, budget):
         return super()._read_one({**args, "path": workspace_path(args.get("path") or args.get("file"))}, budget)
@@ -137,6 +169,7 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             return {"ok": False, "error": "public verification takes no arguments"}
         result = self._grade(self.public_cases, public_feedback=True)
         self._last_test = {k: result[k] for k in ("passed", "reason")}
+        self._last_test["target_revision"] = repo_snapshot.snapshot(self._require_ws() / "dst")
         return {"ok": True, **result, "score": float(result["passed"])}
 
     def _run_final_verification(self, assistant_text):

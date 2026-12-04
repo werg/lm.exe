@@ -73,12 +73,14 @@ ALLOWED_LARGE_REPO_TOOLS: tuple[str, ...] = (
     "repo.edit",
     "repo.run_test",
     "repo.build_graph",
+    "repo.atlas",
     "context.handover",
     "artifact.inspect",
     "artifact.slice",
 )
 
 REPO_NAVIGATION = (
+    "Use repo.atlas to page the dependency-first component map or request a path for its interface. "
     "Use repo.list with offset=next_offset to page. For large sources use repo.read with mode "
     "imports or outline, then read the indicated lines. For exact text use mode=file with "
     "maxBytes and repeat the same request with cursor=nextCursor. For binary files use "
@@ -1098,6 +1100,41 @@ class LargeRepoExecLoopEnv:
             "next_offset": offset + len(matched) if total_matched > offset + len(matched) else None,
             "files": matched,
         }
+
+    def _atlas_location(self, args):
+        return self._require_ws(), "workspace", args.get("path"), ()
+
+    def _atlas(self, args):
+        from .repo_atlas import build
+        root, scope, path, includes = self._atlas_location(args)
+        revision = repo_snapshot.snapshot(root)
+        if not hasattr(self, "_atlas_cache"):
+            self._atlas_cache = {}
+        previous = self._atlas_cache.get(scope)
+        if previous is None or previous[0] != revision:
+            previous = revision, build(_iter_workspace_files(root), includes)
+            self._atlas_cache[scope] = previous
+        return scope, path, previous
+
+    def _tool_atlas(self, args):
+        from tinker_py.repo_pages import page_view
+        try:
+            scope, path, (revision, atlas) = self._atlas(args)
+            if path:
+                if path not in atlas["cards"]:
+                    raise ValueError(f"unknown atlas path: {path}")
+                content = json.dumps(atlas["cards"][path], ensure_ascii=False)
+            else:
+                summary = {"scope":scope, "revision":revision, "files":len(atlas["cards"]),
+                           "components":len(atlas["components"]), "edges":"static resolved imports, dependency-first"}
+                content = "\n".join(json.dumps(obj, ensure_ascii=False) for obj in [summary, *atlas["components"]])
+            item = {"path":scope + "/" + (path or ""), "mode":"atlas", "content":content}
+            page = page_view(item, args, revision, self.max_output_chars)
+            if not page or "error" in page:
+                return {"ok":False, **(page or {"error":"atlas response budget too small"})}
+            return {"ok":True, **page}
+        except (ValueError, OSError, TypeError) as err:
+            return {"ok":False, "error":str(err)}
 
     def _tool_build_graph(self, args):
         from tinker_py.repo_pages import page_view
@@ -2256,6 +2293,8 @@ class LargeRepoExecLoopEnv:
                 payload = self._tool_list(args)
             elif name == "repo.search":
                 payload = self._tool_search(args)
+            elif name == "repo.atlas":
+                payload = self._tool_atlas(args)
             elif name == "repo.build_graph":
                 payload = self._tool_build_graph(args)
             elif name == "repo.read":
