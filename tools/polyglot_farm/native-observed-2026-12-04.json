@@ -1,7 +1,7 @@
 {
   "scope": "Native upstream suite observations from multiple isolated CPU runs",
-  "native_cases": 31,
-  "native_languages": 31,
+  "native_cases": 33,
+  "native_languages": 33,
   "inventory_leads": 400,
   "results": [
     {
@@ -1766,6 +1766,122 @@
       },
       "source_world": {
         "created_or_changed": 21,
+        "removed": 0,
+        "checked_artifacts": {}
+      }
+    },
+    {
+      "id": "jq-jq",
+      "language": "jq",
+      "source": "https://github.com/jqlang/jq.git",
+      "revision": "4467af7068b1bcd7f882defff6e7ea674c5357f4",
+      "license": "MIT",
+      "license_path": "COPYING",
+      "license_sha256": "ad2b4a266b2268939c1446979759706077421cf906a203aa188c6f396e8cfd74",
+      "command": [
+        "sh",
+        "tests/jqtest"
+      ],
+      "case_hash": "010d1ea3394996b030053fc222939bced4ee19b4c86914d4f65b713b8f1abb42",
+      "status": "verified",
+      "exit_code": 0,
+      "trace_sha256": "92f1ab426641c1e1acfc899f45d8b5f48de5d93b8d440d957adfc6833f972825",
+      "recorded_at_unix": 1796379536.5961971,
+      "runtime": {
+        "git": {
+          "path": "/usr/bin/git",
+          "sha256": "d568b97d259381d6dc350a67339e62f1043b8136a08783e1a956e0b80907aac7"
+        },
+        "bwrap": {
+          "path": "/usr/bin/bwrap",
+          "sha256": "523da3e7399044be5163aee6f57a77a6bef7454376e28f0a0627920bae1b76b6"
+        },
+        "strace": {
+          "path": "/usr/bin/strace",
+          "sha256": "f47342683309e807bca57d6d89b82f94a9b39aa614e9c28c2b67cefbc35eee58"
+        },
+        "sh": {
+          "path": "/usr/bin/dash",
+          "sha256": "c626229526bb58ec2d0f585f3c3ae1412e6f973b4353385042d11c38d8426917"
+        },
+        "jq": {
+          "path": "/usr/bin/jq",
+          "sha256": "fcc50f65bfc1f1a2bfec08147ebd4203198477e4832b74856d8e72d4eedcd5a8"
+        }
+      },
+      "output_checks_observed": [
+        "522 of 522 tests passed (0 malformed, 0 skipped)"
+      ],
+      "syscalls": {
+        "execve": 5,
+        "mkdir": 1,
+        "openat": 67,
+        "unlinkat": 1
+      },
+      "source_world": {
+        "created_or_changed": 0,
+        "removed": 0,
+        "checked_artifacts": {}
+      }
+    },
+    {
+      "id": "awk-translate-shell",
+      "language": "awk",
+      "source": "https://github.com/soimort/translate-shell.git",
+      "revision": "dc67af4e66ca7b33381e5013204d954c86a6fe37",
+      "license": "Unlicense",
+      "license_path": "LICENSE",
+      "license_sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+      "command": [
+        "make",
+        "test"
+      ],
+      "case_hash": "62a13f649f87427aa343c99ab5259c7de8aafe246b2f0df92281336c1d0f25fb",
+      "status": "verified",
+      "exit_code": 0,
+      "trace_sha256": "b7c4c2e5cc025817cd572dce8b621581fe95124034f8df692ae16a5121f0ae4d",
+      "recorded_at_unix": 1796379505.4604514,
+      "runtime": {
+        "git": {
+          "path": "/usr/bin/git",
+          "sha256": "d568b97d259381d6dc350a67339e62f1043b8136a08783e1a956e0b80907aac7"
+        },
+        "bwrap": {
+          "path": "/usr/bin/bwrap",
+          "sha256": "523da3e7399044be5163aee6f57a77a6bef7454376e28f0a0627920bae1b76b6"
+        },
+        "strace": {
+          "path": "/usr/bin/strace",
+          "sha256": "f47342683309e807bca57d6d89b82f94a9b39aa614e9c28c2b67cefbc35eee58"
+        },
+        "make": {
+          "path": "/usr/bin/make",
+          "sha256": "27c9f6d806aee15882b01c2c61848f7aa75caa14bc7b6f608ba422f9e46a7d49"
+        },
+        "gawk": {
+          "path": "/nix/store/f0jgqrblv8pzpqgi4ixr4wjm4dz2k9kc-gawk-5.4.1/bin/gawk",
+          "sha256": "7b3f35ea207716684f0205092db90622992f6c331a4d025d379e9115c4563958"
+        },
+        "emacs": {
+          "path": "/nix/store/rip180ndxg796s1y6nqnkc57fdr2v272-emacs-nox-31.1/bin/emacs-31.1",
+          "sha256": "a70d88610f05cb6c08bd9a33b27e18246764db72a6c9083a68ce51aac10603fc"
+        },
+        "rlwrap": {
+          "path": "/nix/store/rx36l5xz6xlbg8q28rcrihasqnyhnxcz-rlwrap-0.48/bin/rlwrap",
+          "sha256": "481f4d2ab9d2251f90367ffadf8abc0392fc6b9f8a62b44aa41460fa7a293760"
+        }
+      },
+      "output_checks_observed": [
+        "COMPLETED. PERFECT!"
+      ],
+      "syscalls": {
+        "execve": 71,
+        "mkdir": 1,
+        "openat": 977,
+        "connect": 6
+      },
+      "source_world": {
+        "created_or_changed": 1,
         "removed": 0,
         "checked_artifacts": {}
       }

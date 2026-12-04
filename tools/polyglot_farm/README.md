@@ -18,7 +18,7 @@ Each case writes a result JSON file and a raw strace log. The JSON file records 
 
 The verdict combines upstream assertions, checked CLI output, and any case-specific filesystem or syscall requirements. For example, gorilla/mux exercises real loopback listeners and clients, and Sqlean's upstream SQL suites check return values, touch native files and databases, and remove temporary state. Syscall tracing captures calls and arguments selected by strace's file, process and network groups. It provides limited evidence about file content, HTTP bodies, and process-local state. The farm's outputs are suite observations. Building evaluation or training trajectories from them still requires per-task semantic oracles and a leakage audit.
 
-`native-observed-2026-12-04.json` records 31 independently verified cases across 31 language families. Sqlean checked 578 SQL assertions, with 33 additional blank setup-result lines in the define suite log. Fortran CSV's three upstream raw comparisons have stale fixtures for the pinned commit. Its farm case checks both generated CSV files semantically against upstream CSV references augmented by the additional records in the pinned Fortran driver.
+`native-observed-2026-12-04.json` records 33 independently verified cases across 33 language families. Sqlean checked 578 SQL assertions, with 33 additional blank setup-result lines in the define suite log. Fortran CSV's three upstream raw comparisons have stale fixtures for the pinned commit. Its farm case checks both generated CSV files semantically against upstream CSV references augmented by the additional records in the pinned Fortran driver.
 
 ## Package leads
 
