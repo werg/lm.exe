@@ -1,0 +1,138 @@
+{
+  "bundle_id": "sha256:1268c7d01a4e1afc0b2abdce2e97b4d02953c9b434f56c639d74ed2b92bc07d9",
+  "document_port_panel": {
+    "directed_language_pairs": 12,
+    "distinct_directed_repository_pairs": 34,
+    "distinct_document_inputs": 1134,
+    "distinct_unordered_repository_pairs": 17,
+    "implementation_repositories": 14,
+    "pair_input_comparisons": 9812
+  },
+  "end_to_end_pointer_composition": {
+    "case_count": 45,
+    "distinct_static_references": 15,
+    "encoded_interpreter_executions": 45,
+    "native_example_validation_passes": 35,
+    "native_example_validation_rejections": 10,
+    "target_executions": 45
+  },
+  "executor_development_panel": {
+    "cases": 205,
+    "initialized_module_bands": {
+      "1": 66,
+      "10-49": 34,
+      "2-9": 4,
+      "50+": 101
+    },
+    "root_projects": 20
+  },
+  "language_farm": {
+    "native_labels": 122,
+    "native_non_reserved_labels": 119,
+    "registry_ecosystems": [
+      "emacs-lisp",
+      "haskell",
+      "lua",
+      "ocaml",
+      "perl",
+      "python",
+      "r",
+      "vim"
+    ],
+    "registry_package_leads": 400
+  },
+  "large_train_closures": {
+    "date-fns": {
+      "initialized_ir": 313,
+      "initialized_native": 313,
+      "modules": 313,
+      "unique_verified_methods": 217,
+      "verified_cases": 1000
+    },
+    "remeda": {
+      "initialized_ir": 115,
+      "initialized_native": 115,
+      "modules": 115,
+      "unique_verified_methods": 34,
+      "verified_cases": 98
+    }
+  },
+  "paged_executor_warmup": {
+    "actions": {
+      "read": 261,
+      "read_getter": 15,
+      "read_import": 15,
+      "search": 35,
+      "search_import": 15,
+      "submit": 35
+    },
+    "episodes": 35,
+    "max_rendered_input_tokens": 16054,
+    "rows": 376
+  },
+  "projection_reference": {
+    "lm_mix_cogen_shared_ir": 96,
+    "lm_mix_mixwell_shared_ir": 24,
+    "lm_mix_model_written_pointer_shared_ir": 18,
+    "similix_larceny_shared_ir": 180,
+    "weval_lua_wasm_f1": 384
+  },
+  "prospective_family_panel": {
+    "historically_unseen_families_established": 0,
+    "native_verified_languages": 5,
+    "public_native_witness_programs": 7,
+    "target_languages": 50
+  },
+  "release_change_development": {
+    "distinct_inputs": 119,
+    "matched_native_ir": 238,
+    "version_sensitive": 7
+  },
+  "stateful_diff_port_panel": {
+    "directed_routes": 6,
+    "native_comparisons": 9,
+    "native_implementations": 3
+  },
+  "train": {
+    "distinct_upstream_repositories": 170,
+    "interactive_environment_resets": 4384,
+    "raw_rows": 33050,
+    "recipe_rows": 2748,
+    "rows_by_specialist": {
+      "interpreter": 20079,
+      "pseudo": 8425,
+      "specialize": 4453,
+      "transpile": 93
+    },
+    "shards": 71,
+    "trainer_modes": {
+      "interpreter": "dry_run",
+      "pseudo": "dry_run",
+      "specialize": "dry_run",
+      "transpile": "dry_run"
+    }
+  },
+  "whole_commonjs_package_train": {
+    "cohorts": {
+      "ir-bulk-packages/consumer-dynamic/train.jsonl": 1,
+      "ir-bulk-packages/consumer-expansion-frozen/train.jsonl": 19,
+      "ir-bulk-packages/control-syntax-qualified/train.jsonl": 14,
+      "ir-bulk-packages/debian/merged/train.jsonl": 21,
+      "ir-bulk-packages/lexical-for-frozen/train.jsonl": 1,
+      "ir-bulk-packages/merged/train.jsonl": 17,
+      "large-ir-train/release-typed/train.jsonl": 2,
+      "lm-pseudo-parsers-routes/train.jsonl": 1,
+      "universal-ir-package-expansion/train.jsonl": 2,
+      "universal-ir-package-routes-v2/train.jsonl": 4
+    },
+    "root_projects": 81,
+    "root_revisions": 81,
+    "source_module_counts": {
+      "2-8": 19,
+      "33+": 2,
+      "one": 61
+    },
+    "train_rows": 82,
+    "unique_project_revision_entry_fixtures": 870
+  }
+}
