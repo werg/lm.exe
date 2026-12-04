@@ -1,0 +1,36 @@
+{
+  "exports": {
+    "teacher": "35315e485074043bfeba98d39e16431e7ec9aad21a5a85e8cba591031c7bb4b9",
+    "train": "e03624197c538b2147cdf6bc37ab7309d597f2acd97d73dd1c25b7db267170d0"
+  },
+  "languages": {
+    "Circute": {
+      "artifact": "sha256:ad1b6d45e08330e74d1cbd7fc37c8e05d199e28909a6e5f6bba1bbffd2648aac",
+      "concealed": 5,
+      "concealed_substitution_failures": 5,
+      "correct_reference_reply": "ok",
+      "public": 1,
+      "wrong_artifact": "machine_mismatch",
+      "wrong_downstream_reply": "executor_mismatch"
+    },
+    "URI Template": {
+      "artifact": "sha256:e58e54d9c41fecb9115616ebfd675ac87f6ca697f2ff4aa3311c6fe74d97313c",
+      "concealed": 7,
+      "concealed_substitution_failures": 1,
+      "correct_reference_reply": "ok",
+      "public": 1,
+      "wrong_artifact": "machine_mismatch",
+      "wrong_downstream_reply": "executor_mismatch"
+    },
+    "Wireworld": {
+      "artifact": "sha256:9334e18d5a5b261009be1bad15827aeb6863c881309a816d58be9ea5153a67b0",
+      "concealed": 5,
+      "concealed_substitution_failures": 5,
+      "correct_reference_reply": "ok",
+      "public": 1,
+      "wrong_artifact": "machine_mismatch",
+      "wrong_downstream_reply": "executor_mismatch"
+    }
+  },
+  "scope": "Native fixtures and deterministic downstream response controls; no model inference."
+}
