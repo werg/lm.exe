@@ -28,3 +28,18 @@ In downstream model execution, the unaided arm got 73/86 correct and the shared-
 The initial component got 131/151 public and 74/86 blind, with 11/15 complete consumer outcomes. The feedback-retried component and its composition each got 151/151 public, 86/86 blind, and 15/15 full consumer outcomes. The single-pass sampled full fragment got 145/151 public, 80/86 blind, and 15/15 full consumer outcomes. The comparison gives the component an extra feedback stage, and the full-fragment baseline handles recursion from raw inputs.
 
 On the cross-draft stress, both reference artifacts got 17/17, the sampled component and its composition got 7/17, and the sampled full fragment got 9/17. The sampled component read modern cardinality fields in draft-07, where both native runtimes ignored them. The [live receipt](live-observed.json) preserves the separate scores and artifact identities.
+
+## Direct shared-IR dialect repair
+
+`direct_ir.py` elicits one compact reversible `lm.pseudo/1` expression. Its validated edit inserts the expression into both existing bound checks in the previously sampled instructor. The model generates the shared tree expression itself. The edit accepts only Boolean expressions that compare the supplied dialect with one of the supported dialect identifiers. The full patched tree round-trips through the shared text codec and runs in the isolated interpreter worker.
+
+The public repair uses disjoint upstream Suite groups 11 and 15 and replays each case in all three dialects with both native validators. The earlier failed cross-draft aggregate informed the repair topic. The previous 86-case panel and the previous 17-case cross-draft panel are reused regression checks. Their individual programs, inputs, and outcomes were withheld during encoding.
+
+```sh
+PYTHONPATH="$PWD/training:/usr/lib/python3/dist-packages" .venv-tinker/bin/python tools/operational_semantics/json_schema/direct_ir.py prepare
+PYTHONPATH=training .venv-tinker/bin/python tools/operational_semantics/json_schema/direct_ir.py encode
+PYTHONPATH=training .venv-tinker/bin/python tools/operational_semantics/json_schema/direct_ir.py apply
+PYTHONPATH="$PWD/training:/usr/lib/python3/dist-packages" .venv-tinker/bin/python tools/operational_semantics/json_schema/direct_ir.py grade
+```
+
+The Apply phase reuses the saved unaided predictions only when every prompt digest and generation bound matches. The new arm interprets the compact text of the patched tree, without running it. The machine comparison runs the previous artifact, the sampled edit, and a hand-written guard.
