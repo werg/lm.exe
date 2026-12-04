@@ -63,3 +63,22 @@ test('array spread preserves iterator order, materializes sparse input and leave
   assert.deepEqual(fn(sparse, '😀a'), [, undefined, 1, '😀', 'a', , 7]);
   assert.throws(() => fn(null, []), TypeError);
 });
+
+test('large literal tables remain data with fresh mutable objects and exact JSON values', () => {
+  const values = Array.from({length: 36}, (_, i) => ({name: 'id' + i, keys: ['ä', 0, true, null]}));
+  const source = 'module.exports = () => ' + JSON.stringify(values);
+  const legacy = compile(source);
+  const module = compile(source, {compactData: true});
+  assert.ok(!JSON.stringify(legacy).includes('"op":"jsonData"'));
+  assert.deepEqual(instantiate({entry: legacy}, 'entry').exports(), values);
+  assert.ok(JSON.stringify(module).includes('"op":"jsonData"'));
+  const load = instantiate({entry: module}, 'entry').exports;
+  const first = load();
+  first[0].keys[0] = 'changed';
+  assert.deepEqual(load(), values);
+  const sparse = compile('module.exports = () => [,' + Array(34).fill('1').join(',') + ']', {compactData: true});
+  assert.ok(!JSON.stringify(sparse).includes('"op":"jsonData"'));
+  assert.ok(!(0 in instantiate({entry:sparse}, 'entry').exports()));
+  const computed = compile('module.exports = x => [' + Array(33).fill('1').join(',') + ', x]', {compactData: true});
+  assert.equal(instantiate({entry:computed}, 'entry').exports(9).at(-1), 9);
+});

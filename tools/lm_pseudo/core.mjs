@@ -19,8 +19,48 @@ function binding(node) {
   return unsupported(node);
 }
 
+// A closed JSON literal can travel as data. Each evaluation must still allocate fresh guest objects.
+const parseStaticData = JSON.parse.bind(JSON);
+function literalData(node) {
+  if (node?.type === 'Literal' && !node.regex && !node.bigint) {
+    const value = node.value;
+    if (value === null || typeof value === 'string' || typeof value === 'boolean' ||
+        (typeof value === 'number' && Number.isFinite(value) && !Object.is(value, -0))) return value;
+  }
+  if (node?.type === 'ArrayExpression') {
+    const items = [];
+    for (const element of node.elements) {
+      const value = literalData(element);
+      if (value === undefined) return undefined;
+      items.push(value);
+    }
+    return items;
+  }
+  if (node?.type === 'ObjectExpression') {
+    const data = Object.create(null);
+    for (const p of node.properties) {
+      if (p.type !== 'Property' || p.kind !== 'init' || p.method || p.computed || p.shorthand) return undefined;
+      const key = p.key.name ?? p.key.value;
+      if (key === '__proto__') return undefined;
+      const value = literalData(p.value);
+      if (value === undefined) return undefined;
+      data[key] = value;
+    }
+    return data;
+  }
+  return undefined;
+}
+
+const compactDataNodes = new WeakSet();
+
 function lower(node) {
   if (!node) return null;
+  if (compactDataNodes.has(node) &&
+      ((node.type === 'ArrayExpression' && node.elements.length >= 32) ||
+       (node.type === 'ObjectExpression' && node.properties.length >= 32))) {
+    const data = literalData(node);
+    if (data !== undefined) return {op: 'jsonData', json: JSON.stringify(data)};
+  }
   switch (node.type) {
     case 'Literal':
       if (node.regex) return {op: 'regex', ...node.regex};
@@ -109,22 +149,25 @@ function lower(node) {
   }
 }
 
-function markDeleteMode(node, strict = false) {
+function markLoweringOptions(node, strict, compactData) {
   if (!node || typeof node.type !== 'string') return;
+  if (compactData && (node.type === 'ArrayExpression' || node.type === 'ObjectExpression')) {
+    compactDataNodes.add(node);
+  }
   const statements = node.type === 'Program' ? node.body :
     (node.type === 'FunctionDeclaration' || node.type === 'FunctionExpression' || node.type === 'ArrowFunctionExpression')
       ? node.body?.body : undefined;
   strict ||= Array.isArray(statements) && statements.some(statement => statement.directive === 'use strict');
   if (node.type === 'UnaryExpression' && node.operator === 'delete') node.strictDelete = strict;
   for (const child of Object.values(node)) {
-    if (Array.isArray(child)) child.forEach(item => markDeleteMode(item, strict));
-    else markDeleteMode(child, strict);
+    if (Array.isArray(child)) child.forEach(item => markLoweringOptions(item, strict, compactData));
+    else markLoweringOptions(child, strict, compactData);
   }
 }
 
-export function compile(source) {
+export function compile(source, {compactData = false} = {}) {
   const ast = parse(source, {ecmaVersion: 2022, sourceType: 'script'});
-  markDeleteMode(ast);
+  markLoweringOptions(ast, false, compactData === true);
   return {format: 'lm.pseudo/1', body: ast.body.map(lower)};
 }
 
@@ -270,6 +313,7 @@ function condition(node, env, state) {
 function evaluate(node, env, state) {
   if (!node) return undefined;
   switch (node.op) {
+    case 'jsonData': return parseStaticData(node.json);
     case 'literal': return node.value;
     case 'regex': return new RegExp(node.pattern, node.flags);
     case 'get': return env.get(node.name);

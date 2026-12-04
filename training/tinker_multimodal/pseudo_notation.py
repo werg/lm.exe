@@ -4,7 +4,7 @@ from __future__ import annotations
 # The first item names an IR opcode. Ordinary arrays beginning with a reserved
 # name use the 'list' escape. Unrecognized or extended objects stay as mappings.
 FIELDS = {
-    "literal": ("value",), "get": ("name",), "member": ("object", "property"),
+    "jsonData": ("json",), "literal": ("value",), "get": ("name",), "member": ("object", "property"),
     "unary": ("operator", "arg"), "binary": ("operator", "left", "right"),
     "logical": ("operator", "left", "right"), "conditional": ("test", "yes", "no"),
     "call": ("callee", "args"), "new": ("callee", "args"), "return": ("value",),
@@ -65,8 +65,15 @@ def restore_module(document):
     return {"format": document["format"], "body": unpack(document["body"])}
 
 
-def module_reference():
-    forms = " ".join(f"{op}({','.join(args)})" for op, args in FIELDS.items())
+def module_reference(*, compact_data=False):
+    forms = " ".join(
+        f"{op}({','.join(args)})" for op, args in FIELDS.items()
+        if compact_data or op != "jsonData"
+    )
+    compact_description = (
+        'jsonData(json) evaluates a serialized JSON literal, allocating fresh arrays and objects on every call. '
+        if compact_data else ''
+    )
     return (
         'IR reference. A module is {"format":"lm.pseudo/1","notation":"positional","body":[STATEMENT,...]}. '
         'In the forms below, op(a,b) means the JSON array ["op",a,b]. Arrays of instructions or arguments '
@@ -77,6 +84,7 @@ def module_reference():
         'Export by assigning to member(get("module"),literal("exports")) in an expression statement, with '
         'operator "=" and prefix false. Assign and return the values specified by the task contract. '
         'Use conditional for lazy branch selection. Numeric comparisons return booleans. '
+        + compact_description +
         'Expanded modules omit notation and use {"op":"opcode",...} with the named fields below. '
         'Opcode fields in order: ' + forms
     )

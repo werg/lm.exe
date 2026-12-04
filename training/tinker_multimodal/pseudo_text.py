@@ -167,8 +167,11 @@ def parse(source):
     return result
 
 
-def reference():
-    forms = " ".join(f"{opcode}({','.join(fields)})" for opcode, fields in FIELDS.items())
+def reference(*, compact_data=False):
+    forms = " ".join(
+        f"{opcode}({','.join(fields)})" for opcode, fields in FIELDS.items()
+        if compact_data or opcode != "jsonData"
+    )
     return (
         "Text rendering of the shared lm.pseudo/1 JSON tree. A module is lm.pseudo/1 followed by "
         "its instruction list. OPCODE(args) gives fields in the order shown below. "

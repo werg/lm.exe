@@ -89,7 +89,7 @@ int main(void) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = JSON.parse(readFileSync(0, 'utf8'));
   if (args.action === 'compile') {
-    console.log(JSON.stringify(compile(args.source)));
+    console.log(JSON.stringify(compile(args.source, {compactData: args.compactData === true})));
   } else if (args.action === 'apply-one') {
     const fn = instantiate({entry: args.ir}, 'entry').exports;
     console.log(JSON.stringify(fn(...args.args)));
