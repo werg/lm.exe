@@ -1,0 +1,457 @@
+{
+  "protocol": {
+    "gate": {
+      "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010"
+    },
+    "effort": 0.1,
+    "tokens": 8192,
+    "probe_slots": 2,
+    "fixed_examples": 2,
+    "conditions": [
+      "prose",
+      "fixed",
+      "active"
+    ],
+    "prompts_sha256": "2c1338c3539e17a09860df9e8f2fc96cc723589ef0b9c442bdbb0fa3c22ecf2f",
+    "probe_code_sha256": "257eaed0bb226f2a1d37655109e9840b16108bbd7929a6375d47bbbe189ce1a6"
+  },
+  "observed_cases": 6,
+  "conditions": {
+    "prose": {
+      "passed": 1,
+      "valid_answers": 3,
+      "cases": 6,
+      "native_examples_received": {
+        "0": 6
+      },
+      "languages": {
+        "gnu-make": {
+          "passed": 0,
+          "total": 1
+        },
+        "vimscript": {
+          "passed": 0,
+          "total": 2
+        },
+        "webassembly": {
+          "passed": 1,
+          "total": 1
+        },
+        "dot": {
+          "passed": 0,
+          "total": 2
+        }
+      },
+      "results": [
+        {
+          "id": "make/fennel/invalidation",
+          "language": "gnu-make",
+          "passed": false,
+          "has_answer": true,
+          "successful_probes": 0,
+          "probe_names": [],
+          "probe_arguments": [],
+          "public_observation_sha256": [],
+          "output_tokens": 2782,
+          "prompt_tokens": 4335,
+          "stop_reasons": [
+            "stop"
+          ],
+          "error": null
+        },
+        {
+          "id": "vim/surround/change-delimiters",
+          "language": "vimscript",
+          "passed": false,
+          "has_answer": false,
+          "successful_probes": 0,
+          "probe_names": [],
+          "probe_arguments": [],
+          "public_observation_sha256": [],
+          "output_tokens": 8192,
+          "prompt_tokens": 8901,
+          "stop_reasons": [
+            "length"
+          ],
+          "error": "no_final_json"
+        },
+        {
+          "id": "vim/surround/add-delimiters",
+          "language": "vimscript",
+          "passed": false,
+          "has_answer": false,
+          "successful_probes": 0,
+          "probe_names": [],
+          "probe_arguments": [],
+          "public_observation_sha256": [],
+          "output_tokens": 8192,
+          "prompt_tokens": 8895,
+          "stop_reasons": [
+            "length"
+          ],
+          "error": "no_final_json"
+        },
+        {
+          "id": "wasm/spec/memory-trap",
+          "language": "webassembly",
+          "passed": true,
+          "has_answer": true,
+          "successful_probes": 0,
+          "probe_names": [],
+          "probe_arguments": [],
+          "public_observation_sha256": [],
+          "output_tokens": 1888,
+          "prompt_tokens": 802,
+          "stop_reasons": [
+            "stop"
+          ],
+          "error": null
+        },
+        {
+          "id": "dot/ruby-graphviz/JSP",
+          "language": "dot",
+          "passed": false,
+          "has_answer": false,
+          "successful_probes": 0,
+          "probe_names": [],
+          "probe_arguments": [],
+          "public_observation_sha256": [],
+          "output_tokens": 8192,
+          "prompt_tokens": 791,
+          "stop_reasons": [
+            "length"
+          ],
+          "error": "no_final_json"
+        },
+        {
+          "id": "dot/ruby-graphviz/genetic",
+          "language": "dot",
+          "passed": false,
+          "has_answer": true,
+          "successful_probes": 0,
+          "probe_names": [],
+          "probe_arguments": [],
+          "public_observation_sha256": [],
+          "output_tokens": 5198,
+          "prompt_tokens": 1839,
+          "stop_reasons": [
+            "stop"
+          ],
+          "error": null
+        }
+      ]
+    },
+    "fixed": {
+      "passed": 1,
+      "valid_answers": 4,
+      "cases": 6,
+      "native_examples_received": {
+        "2": 6
+      },
+      "languages": {
+        "gnu-make": {
+          "passed": 0,
+          "total": 1
+        },
+        "vimscript": {
+          "passed": 0,
+          "total": 2
+        },
+        "webassembly": {
+          "passed": 1,
+          "total": 1
+        },
+        "dot": {
+          "passed": 0,
+          "total": 2
+        }
+      },
+      "results": [
+        {
+          "id": "make/fennel/invalidation",
+          "language": "gnu-make",
+          "passed": false,
+          "has_answer": false,
+          "successful_probes": 0,
+          "probe_names": [],
+          "probe_arguments": [],
+          "public_observation_sha256": [],
+          "output_tokens": 3375,
+          "prompt_tokens": 5387,
+          "stop_reasons": [
+            "stop"
+          ],
+          "error": "no_final_json"
+        },
+        {
+          "id": "vim/surround/change-delimiters",
+          "language": "vimscript",
+          "passed": false,
+          "has_answer": false,
+          "successful_probes": 0,
+          "probe_names": [],
+          "probe_arguments": [],
+          "public_observation_sha256": [],
+          "output_tokens": 8192,
+          "prompt_tokens": 9414,
+          "stop_reasons": [
+            "length"
+          ],
+          "error": "no_final_json"
+        },
+        {
+          "id": "vim/surround/add-delimiters",
+          "language": "vimscript",
+          "passed": false,
+          "has_answer": true,
+          "successful_probes": 0,
+          "probe_names": [],
+          "probe_arguments": [],
+          "public_observation_sha256": [],
+          "output_tokens": 3896,
+          "prompt_tokens": 9408,
+          "stop_reasons": [
+            "stop"
+          ],
+          "error": null
+        },
+        {
+          "id": "wasm/spec/memory-trap",
+          "language": "webassembly",
+          "passed": true,
+          "has_answer": true,
+          "successful_probes": 0,
+          "probe_names": [],
+          "probe_arguments": [],
+          "public_observation_sha256": [],
+          "output_tokens": 1498,
+          "prompt_tokens": 2301,
+          "stop_reasons": [
+            "stop"
+          ],
+          "error": null
+        },
+        {
+          "id": "dot/ruby-graphviz/JSP",
+          "language": "dot",
+          "passed": false,
+          "has_answer": true,
+          "successful_probes": 0,
+          "probe_names": [],
+          "probe_arguments": [],
+          "public_observation_sha256": [],
+          "output_tokens": 6545,
+          "prompt_tokens": 3863,
+          "stop_reasons": [
+            "stop"
+          ],
+          "error": null
+        },
+        {
+          "id": "dot/ruby-graphviz/genetic",
+          "language": "dot",
+          "passed": false,
+          "has_answer": true,
+          "successful_probes": 0,
+          "probe_names": [],
+          "probe_arguments": [],
+          "public_observation_sha256": [],
+          "output_tokens": 6662,
+          "prompt_tokens": 4911,
+          "stop_reasons": [
+            "stop"
+          ],
+          "error": null
+        }
+      ]
+    },
+    "active": {
+      "passed": 1,
+      "valid_answers": 4,
+      "cases": 6,
+      "native_examples_received": {
+        "1": 6
+      },
+      "languages": {
+        "gnu-make": {
+          "passed": 0,
+          "total": 1
+        },
+        "vimscript": {
+          "passed": 0,
+          "total": 2
+        },
+        "webassembly": {
+          "passed": 1,
+          "total": 1
+        },
+        "dot": {
+          "passed": 0,
+          "total": 2
+        }
+      },
+      "results": [
+        {
+          "id": "make/fennel/invalidation",
+          "language": "gnu-make",
+          "passed": false,
+          "has_answer": true,
+          "successful_probes": 1,
+          "probe_names": [
+            "make.order_only"
+          ],
+          "probe_arguments": [
+            {
+              "warm": true
+            }
+          ],
+          "public_observation_sha256": [
+            "c2513e709d2a6135c6435a1fdc96d11b07d0bc429f56e46f83b040362228dc07"
+          ],
+          "output_tokens": 1647,
+          "prompt_tokens": 9388,
+          "stop_reasons": [
+            "stop",
+            "stop"
+          ],
+          "error": null
+        },
+        {
+          "id": "vim/surround/change-delimiters",
+          "language": "vimscript",
+          "passed": false,
+          "has_answer": true,
+          "successful_probes": 1,
+          "probe_names": [
+            "vim.comment"
+          ],
+          "probe_arguments": [
+            {
+              "line": "heading",
+              "repetitions": 1,
+              "style": "slash"
+            }
+          ],
+          "public_observation_sha256": [
+            "4fccd47d82f9b8128458ddf804b60eb785dc61eea9b919ee7e87cf5f9f5d116c"
+          ],
+          "output_tokens": 11323,
+          "prompt_tokens": 27501,
+          "stop_reasons": [
+            "stop",
+            "stop",
+            "stop"
+          ],
+          "error": null
+        },
+        {
+          "id": "vim/surround/add-delimiters",
+          "language": "vimscript",
+          "passed": false,
+          "has_answer": false,
+          "successful_probes": 1,
+          "probe_names": [
+            "vim.comment"
+          ],
+          "probe_arguments": [
+            {
+              "line": "heading",
+              "repetitions": 1,
+              "style": "slash"
+            }
+          ],
+          "public_observation_sha256": [
+            "4fccd47d82f9b8128458ddf804b60eb785dc61eea9b919ee7e87cf5f9f5d116c"
+          ],
+          "output_tokens": 8694,
+          "prompt_tokens": 27483,
+          "stop_reasons": [
+            "stop",
+            "stop",
+            "length"
+          ],
+          "error": "no_final_json"
+        },
+        {
+          "id": "wasm/spec/memory-trap",
+          "language": "webassembly",
+          "passed": true,
+          "has_answer": true,
+          "successful_probes": 1,
+          "probe_names": [
+            "wasm.trap"
+          ],
+          "probe_arguments": [
+            {}
+          ],
+          "public_observation_sha256": [
+            "cbd89b7a6ba0fcc4b9a0b8d7dd219df33ee966b75beab4975635a962e4ad2b09"
+          ],
+          "output_tokens": 1805,
+          "prompt_tokens": 2279,
+          "stop_reasons": [
+            "stop",
+            "stop"
+          ],
+          "error": null
+        },
+        {
+          "id": "dot/ruby-graphviz/JSP",
+          "language": "dot",
+          "passed": false,
+          "has_answer": false,
+          "successful_probes": 1,
+          "probe_names": [
+            "dot.defaults"
+          ],
+          "probe_arguments": [
+            {
+              "graph": "compound"
+            }
+          ],
+          "public_observation_sha256": [
+            "e8b22e8ab02847db21e8e6e45608fe48c84f3e7510b582ec0ce5ad063824a89a"
+          ],
+          "output_tokens": 6996,
+          "prompt_tokens": 5269,
+          "stop_reasons": [
+            "stop",
+            "stop",
+            "stop"
+          ],
+          "error": "no_final_json"
+        },
+        {
+          "id": "dot/ruby-graphviz/genetic",
+          "language": "dot",
+          "passed": false,
+          "has_answer": true,
+          "successful_probes": 1,
+          "probe_names": [
+            "dot.defaults"
+          ],
+          "probe_arguments": [
+            {
+              "color": "default",
+              "graph": "compound",
+              "shape": "default"
+            }
+          ],
+          "public_observation_sha256": [
+            "d6b3398fe14fdbbe99496d55c2c78a6b3b1f41c967005a31d7ef974b86dde5a4"
+          ],
+          "output_tokens": 9350,
+          "prompt_tokens": 9756,
+          "stop_reasons": [
+            "stop",
+            "stop",
+            "stop"
+          ],
+          "error": null
+        }
+      ]
+    }
+  },
+  "independently_replayed_public_observations": 14
+}

@@ -58,7 +58,11 @@ def read_rows(path):
 def decoded(text):
     text = text.strip()
     fence = re.fullmatch(r"```[^\n]*\n(.*?)\n```", text, re.S)
-    return json.loads(fence[1] if fence else text)
+    def unique(items):
+        if len({key for key, _ in items}) != len(items):
+            raise ValueError("duplicate JSON object key")
+        return dict(items)
+    return json.loads(fence[1] if fence else text, object_pairs_hook=unique)
 
 
 def display(result):

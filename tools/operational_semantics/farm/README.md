@@ -43,3 +43,13 @@ PYTHONPATH=training .venv-tinker/bin/python tools/operational_semantics/farm/liv
   --gate runs/eval-v17-tier3c-final-canary-gate/canary_gate.json
 python3 tools/operational_semantics/farm/active_report.py
 ```
+
+The [live run receipt](live-observed-2026-12-04.json) covers all 18 episodes for the gated Inkling checkpoint. The independent replay reproduced all eight fixed observations and six active observations.
+
+| Condition | Native observations per episode | Parseable final answers | Exact blind passes |
+| --- | ---: | ---: | ---: |
+| Prose | 0 | 3/6 | 1/6 |
+| Fixed | 2 | 4/6 | 1/6 |
+| Active | 1 | 4/6 | 1/6 |
+
+Every active episode used one successful probe. All three conditions passed the same WebAssembly memory-trap case. Five episodes hit the generation length limit and two more stopped without a parseable final answer. This run provides no evidence of improved exact accuracy from either example condition. The active and fixed conditions received different numbers of native examples.
