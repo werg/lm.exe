@@ -1,5 +1,6 @@
 """Preserve student-prefix target transitions and reproduce native outcomes in independent workspaces."""
 import argparse
+import copy
 import hashlib
 from io import BytesIO
 import json
@@ -107,7 +108,7 @@ def main():
         previous = None
     else:
         previous = json.loads(receipt.read_bytes())
-        arms = previous["arms"]
+        arms = copy.deepcopy(previous["arms"])
         if hashlib.sha256(file.read_bytes()).hexdigest() != previous["archive_sha256"]:
             raise ValueError("continuation archive digest differs")
     replay(file, arms)

@@ -36,6 +36,8 @@ def episode(row, session):
                                 obs_role=prefix.get("observation_role", "tool")) as env:
         if prefix:
             env.restore_checkpoint(prefix["checkpoint"])
+            if repo_snapshot.snapshot(env._require_ws() / "src") != env.source_digest:
+                raise ValueError("restored student source differs from the original protected checkout")
             # Preserve the frozen student's boundary; the new teacher has its own continuation budget.
             env.max_turns = env.turn + 256
             mask_prefix(env.messages)
@@ -46,6 +48,8 @@ def episode(row, session):
                 source = env._require_ws() / "src"
                 rel = install(session, source, pin)
                 env.source_digest = repo_snapshot.snapshot(source)
+                if state["source"] != env.source_digest:
+                    raise ValueError("learner and teacher dependency views differ")
                 instruction = amendment(pin, f"src://{rel}/")
                 env.messages.append({"role": "user", "content": instruction})
                 env._initial_messages[0]["content"] += "\n" + instruction
