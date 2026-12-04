@@ -1,8 +1,8 @@
 {
   "mode": "dry_run",
-  "bridge_pool": 233,
+  "bridge_pool": 805,
   "single_pool": 0,
-  "vloop_pool": 53,
+  "vloop_pool": 61,
   "likelihood_rl_pool": 0,
   "replay_pool": 0,
   "num_train": 0,

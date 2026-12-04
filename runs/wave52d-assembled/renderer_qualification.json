@@ -1,10 +1,19 @@
 {
   "bridge": {
-    "rows": 233,
-    "max_tokens": 56058
+    "rows": 805,
+    "max_tokens": 56058,
+    "repos": 125
   },
   "vloop": {
-    "rows": 53,
-    "max_tokens": 19838
+    "rows": 61,
+    "max_tokens": 19838,
+    "repos": 14
+  },
+  "legacy_family_counts": {
+    "calculator": 81,
+    "kconfig": 81,
+    "protobuf": 81,
+    "scpi": 81,
+    "tic_tac_toe": 80
   }
 }

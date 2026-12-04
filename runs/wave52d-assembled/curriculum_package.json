@@ -1,11 +1,11 @@
 {
   "archive": "runs/wave52d-assembled/curriculum.tar.zst",
-  "sha256": "935abfca7de8c0480b9afa2a882ffa2e6d6b5888c57d196831591f2f8398251e",
-  "members": 695,
-  "bytes": 11777178,
+  "sha256": "27bb16342a5a951e9bc691b2e149d852b99eaf76cea3301541ff7354ed0bcb80",
+  "members": 755,
+  "bytes": 13293228,
   "datasets": {
-    "runs/curriculum-v17/wave52_balanced_bridge_train.jsonl": "3c36f6255a37370982a776baadf81def6d20c1ccc5718716a5784ec30bdee561",
-    "runs/curriculum-v17/wave52_balanced_vloop_train.jsonl": "c1e974d44d85c3099a68c6727090e13907dd13999cf5eefc636c0fde915e4c52",
-    "runs/wave52d-assembled/eval.jsonl": "7f5e8497354a52378b390f3686360300b05cee22c40d7051e505b701cf3af758"
+    "runs/curriculum-v17/wave52_balanced_bridge_train.jsonl": "f9885087f7114996b5b261cd91e3566905b3b305b228a82c724f18dcfc6f5f4e",
+    "runs/curriculum-v17/wave52_balanced_vloop_train.jsonl": "a71e1f92976a7595ccc2d0ef9e5459fd7e15d1dbd8dac7e49aa63ebb1b109f32",
+    "runs/wave52d-assembled/eval.jsonl": "5748de81aa980bd720378da159daa5ed3815ae64274871ee81b62c6ac3ad5d84"
   }
 }

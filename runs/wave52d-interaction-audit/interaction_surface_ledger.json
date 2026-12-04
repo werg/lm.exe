@@ -5,24 +5,24 @@
     "runs/wave52d-assembled/eval.jsonl"
   ],
   "interaction_modes": {
-    "live_bridge_pull": 283,
-    "live_reactive_push": 401,
-    "live_closed_loop_env": 165
+    "live_bridge_pull": 486,
+    "live_reactive_push": 628,
+    "live_closed_loop_env": 321
   },
   "classes": {
     "browser_inverted_execution": {
-      "total_calls": 3529,
-      "distinct_rows": 396,
-      "distinct_oss_repos": 79,
+      "total_calls": 5307,
+      "distinct_rows": 623,
+      "distinct_oss_repos": 140,
       "distinct_languages": 1,
       "fault_injected_rows": 2,
       "multi_turn_push_events": 0,
       "train_vs_eval_disjoint_ok": true
     },
     "closed_loop_ui_and_physical": {
-      "total_calls": 937,
-      "distinct_rows": 165,
-      "distinct_oss_repos": 27,
+      "total_calls": 1721,
+      "distinct_rows": 321,
+      "distinct_oss_repos": 28,
       "distinct_languages": 5,
       "fault_injected_rows": 0,
       "multi_turn_push_events": 0,
@@ -38,35 +38,35 @@
       "train_vs_eval_disjoint_ok": true
     },
     "interactive_streams_and_pipes": {
-      "total_calls": 892,
-      "distinct_rows": 134,
-      "distinct_oss_repos": 9,
+      "total_calls": 1185,
+      "distinct_rows": 211,
+      "distinct_oss_repos": 10,
       "distinct_languages": 5,
       "fault_injected_rows": 0,
       "multi_turn_push_events": 0,
       "train_vs_eval_disjoint_ok": true
     },
     "outbound_v2_effects": {
-      "total_calls": 432,
-      "distinct_rows": 151,
-      "distinct_oss_repos": 17,
+      "total_calls": 829,
+      "distinct_rows": 277,
+      "distinct_oss_repos": 18,
       "distinct_languages": 8,
       "fault_injected_rows": 0,
       "multi_turn_push_events": 0,
       "train_vs_eval_disjoint_ok": true
     },
     "reactive_push_and_signals": {
-      "total_calls": 2780,
-      "distinct_rows": 401,
-      "distinct_oss_repos": 83,
+      "total_calls": 4346,
+      "distinct_rows": 628,
+      "distinct_oss_repos": 144,
       "distinct_languages": 4,
       "fault_injected_rows": 2,
-      "multi_turn_push_events": 2770,
+      "multi_turn_push_events": 4336,
       "train_vs_eval_disjoint_ok": true
     },
     "static_pull": {
-      "total_calls": 119,
-      "distinct_rows": 117,
+      "total_calls": 188,
+      "distinct_rows": 186,
       "distinct_oss_repos": 6,
       "distinct_languages": 4,
       "fault_injected_rows": 0,
@@ -94,9 +94,9 @@
       "train_vs_eval_disjoint_ok": true
     },
     "browser.console": {
-      "total_calls": 470,
-      "distinct_rows": 67,
-      "distinct_oss_repos": 18,
+      "total_calls": 543,
+      "distinct_rows": 99,
+      "distinct_oss_repos": 23,
       "distinct_languages": 1,
       "fault_injected_rows": 2,
       "multi_turn_push_events": 0,
@@ -130,9 +130,9 @@
       "train_vs_eval_disjoint_ok": true
     },
     "browser.timerSchedule": {
-      "total_calls": 303,
-      "distinct_rows": 52,
-      "distinct_oss_repos": 18,
+      "total_calls": 447,
+      "distinct_rows": 100,
+      "distinct_oss_repos": 21,
       "distinct_languages": 1,
       "fault_injected_rows": 0,
       "multi_turn_push_events": 0,
@@ -148,17 +148,17 @@
       "train_vs_eval_disjoint_ok": true
     },
     "channel.portPost": {
-      "total_calls": 200,
-      "distinct_rows": 37,
-      "distinct_oss_repos": 12,
+      "total_calls": 268,
+      "distinct_rows": 47,
+      "distinct_oss_repos": 13,
       "distinct_languages": 1,
       "fault_injected_rows": 0,
       "multi_turn_push_events": 0,
       "train_vs_eval_disjoint_ok": true
     },
     "db.exec": {
-      "total_calls": 82,
-      "distinct_rows": 26,
+      "total_calls": 335,
+      "distinct_rows": 77,
       "distinct_oss_repos": 2,
       "distinct_languages": 1,
       "fault_injected_rows": 0,
@@ -175,17 +175,17 @@
       "train_vs_eval_disjoint_ok": true
     },
     "dom.commit": {
-      "total_calls": 2047,
-      "distinct_rows": 396,
-      "distinct_oss_repos": 79,
+      "total_calls": 3306,
+      "distinct_rows": 623,
+      "distinct_oss_repos": 140,
       "distinct_languages": 1,
       "fault_injected_rows": 2,
       "multi_turn_push_events": 0,
       "train_vs_eval_disjoint_ok": true
     },
     "epics.get": {
-      "total_calls": 141,
-      "distinct_rows": 47,
+      "total_calls": 180,
+      "distinct_rows": 60,
       "distinct_oss_repos": 5,
       "distinct_languages": 1,
       "fault_injected_rows": 0,
@@ -193,8 +193,8 @@
       "train_vs_eval_disjoint_ok": true
     },
     "epics.put": {
-      "total_calls": 94,
-      "distinct_rows": 47,
+      "total_calls": 120,
+      "distinct_rows": 60,
       "distinct_oss_repos": 5,
       "distinct_languages": 1,
       "fault_injected_rows": 0,
@@ -202,12 +202,12 @@
       "train_vs_eval_disjoint_ok": true
     },
     "event.recv": {
-      "total_calls": 2770,
-      "distinct_rows": 401,
-      "distinct_oss_repos": 83,
+      "total_calls": 4336,
+      "distinct_rows": 628,
+      "distinct_oss_repos": 144,
       "distinct_languages": 4,
       "fault_injected_rows": 2,
-      "multi_turn_push_events": 2770,
+      "multi_turn_push_events": 4336,
       "train_vs_eval_disjoint_ok": true
     },
     "event.reply": {
@@ -238,8 +238,8 @@
       "train_vs_eval_disjoint_ok": true
     },
     "fs.readBytes": {
-      "total_calls": 98,
-      "distinct_rows": 97,
+      "total_calls": 167,
+      "distinct_rows": 166,
       "distinct_oss_repos": 3,
       "distinct_languages": 2,
       "fault_injected_rows": 0,
@@ -283,8 +283,8 @@
       "train_vs_eval_disjoint_ok": true
     },
     "fs.writeBytes": {
-      "total_calls": 96,
-      "distinct_rows": 96,
+      "total_calls": 165,
+      "distinct_rows": 165,
       "distinct_oss_repos": 2,
       "distinct_languages": 1,
       "fault_injected_rows": 0,
@@ -292,8 +292,8 @@
       "train_vs_eval_disjoint_ok": true
     },
     "fs.writeText": {
-      "total_calls": 112,
-      "distinct_rows": 112,
+      "total_calls": 181,
+      "distinct_rows": 181,
       "distinct_oss_repos": 3,
       "distinct_languages": 1,
       "fault_injected_rows": 0,
@@ -301,17 +301,17 @@
       "train_vs_eval_disjoint_ok": true
     },
     "http.request": {
-      "total_calls": 52,
-      "distinct_rows": 12,
-      "distinct_oss_repos": 5,
+      "total_calls": 56,
+      "distinct_rows": 16,
+      "distinct_oss_repos": 6,
       "distinct_languages": 2,
       "fault_injected_rows": 2,
       "multi_turn_push_events": 0,
       "train_vs_eval_disjoint_ok": true
     },
     "io.readLine": {
-      "total_calls": 368,
-      "distinct_rows": 125,
+      "total_calls": 449,
+      "distinct_rows": 194,
       "distinct_oss_repos": 5,
       "distinct_languages": 2,
       "fault_injected_rows": 0,
@@ -319,8 +319,8 @@
       "train_vs_eval_disjoint_ok": true
     },
     "io.write": {
-      "total_calls": 470,
-      "distinct_rows": 127,
+      "total_calls": 620,
+      "distinct_rows": 196,
       "distinct_oss_repos": 7,
       "distinct_languages": 4,
       "fault_injected_rows": 0,
@@ -328,8 +328,8 @@
       "train_vs_eval_disjoint_ok": true
     },
     "mujoco.observe": {
-      "total_calls": 22,
-      "distinct_rows": 22,
+      "total_calls": 88,
+      "distinct_rows": 88,
       "distinct_oss_repos": 2,
       "distinct_languages": 1,
       "fault_injected_rows": 0,
@@ -337,8 +337,8 @@
       "train_vs_eval_disjoint_ok": true
     },
     "mujoco.step": {
-      "total_calls": 88,
-      "distinct_rows": 22,
+      "total_calls": 352,
+      "distinct_rows": 88,
       "distinct_oss_repos": 2,
       "distinct_languages": 1,
       "fault_injected_rows": 0,
@@ -454,45 +454,45 @@
       "train_vs_eval_disjoint_ok": true
     },
     "proc.exec": {
-      "total_calls": 5,
-      "distinct_rows": 2,
-      "distinct_oss_repos": 1,
-      "distinct_languages": 1,
+      "total_calls": 11,
+      "distinct_rows": 8,
+      "distinct_oss_repos": 2,
+      "distinct_languages": 2,
       "fault_injected_rows": 0,
       "multi_turn_push_events": 0,
       "train_vs_eval_disjoint_ok": true
     },
     "proc.read": {
-      "total_calls": 20,
-      "distinct_rows": 7,
-      "distinct_oss_repos": 2,
+      "total_calls": 43,
+      "distinct_rows": 15,
+      "distinct_oss_repos": 3,
       "distinct_languages": 1,
       "fault_injected_rows": 0,
       "multi_turn_push_events": 0,
       "train_vs_eval_disjoint_ok": true
     },
     "proc.spawn": {
-      "total_calls": 7,
-      "distinct_rows": 7,
-      "distinct_oss_repos": 2,
+      "total_calls": 15,
+      "distinct_rows": 15,
+      "distinct_oss_repos": 3,
       "distinct_languages": 1,
       "fault_injected_rows": 0,
       "multi_turn_push_events": 0,
       "train_vs_eval_disjoint_ok": true
     },
     "proc.wait": {
-      "total_calls": 7,
-      "distinct_rows": 7,
-      "distinct_oss_repos": 2,
+      "total_calls": 15,
+      "distinct_rows": 15,
+      "distinct_oss_repos": 3,
       "distinct_languages": 1,
       "fault_injected_rows": 0,
       "multi_turn_push_events": 0,
       "train_vs_eval_disjoint_ok": true
     },
     "proc.write": {
-      "total_calls": 20,
-      "distinct_rows": 7,
-      "distinct_oss_repos": 2,
+      "total_calls": 43,
+      "distinct_rows": 15,
+      "distinct_oss_repos": 3,
       "distinct_languages": 1,
       "fault_injected_rows": 0,
       "multi_turn_push_events": 0,
@@ -508,8 +508,8 @@
       "train_vs_eval_disjoint_ok": true
     },
     "scpi.query": {
-      "total_calls": 36,
-      "distinct_rows": 12,
+      "total_calls": 243,
+      "distinct_rows": 81,
       "distinct_oss_repos": 1,
       "distinct_languages": 1,
       "fault_injected_rows": 0,
@@ -517,8 +517,8 @@
       "train_vs_eval_disjoint_ok": true
     },
     "scpi.write": {
-      "total_calls": 24,
-      "distinct_rows": 12,
+      "total_calls": 162,
+      "distinct_rows": 81,
       "distinct_oss_repos": 1,
       "distinct_languages": 1,
       "fault_injected_rows": 0,
@@ -562,9 +562,9 @@
       "train_vs_eval_disjoint_ok": true
     },
     "storage.cookieSet": {
-      "total_calls": 24,
-      "distinct_rows": 4,
-      "distinct_oss_repos": 2,
+      "total_calls": 36,
+      "distinct_rows": 8,
+      "distinct_oss_repos": 3,
       "distinct_languages": 1,
       "fault_injected_rows": 0,
       "multi_turn_push_events": 0,
@@ -616,9 +616,9 @@
       "train_vs_eval_disjoint_ok": true
     },
     "storage.localSet": {
-      "total_calls": 130,
-      "distinct_rows": 69,
-      "distinct_oss_repos": 26,
+      "total_calls": 336,
+      "distinct_rows": 160,
+      "distinct_oss_repos": 60,
       "distinct_languages": 1,
       "fault_injected_rows": 0,
       "multi_turn_push_events": 0,
@@ -724,9 +724,9 @@
       "train_vs_eval_disjoint_ok": true
     },
     "ui.click": {
-      "total_calls": 103,
-      "distinct_rows": 46,
-      "distinct_oss_repos": 9,
+      "total_calls": 115,
+      "distinct_rows": 54,
+      "distinct_oss_repos": 10,
       "distinct_languages": 2,
       "fault_injected_rows": 0,
       "multi_turn_push_events": 0,
@@ -742,9 +742,9 @@
       "train_vs_eval_disjoint_ok": true
     },
     "ui.press": {
-      "total_calls": 44,
-      "distinct_rows": 18,
-      "distinct_oss_repos": 5,
+      "total_calls": 52,
+      "distinct_rows": 26,
+      "distinct_oss_repos": 6,
       "distinct_languages": 1,
       "fault_injected_rows": 0,
       "multi_turn_push_events": 0,
@@ -760,36 +760,36 @@
       "train_vs_eval_disjoint_ok": true
     },
     "ui.reload": {
-      "total_calls": 22,
-      "distinct_rows": 22,
-      "distinct_oss_repos": 11,
+      "total_calls": 26,
+      "distinct_rows": 26,
+      "distinct_oss_repos": 12,
       "distinct_languages": 1,
       "fault_injected_rows": 0,
       "multi_turn_push_events": 0,
       "train_vs_eval_disjoint_ok": true
     },
     "ui.type": {
-      "total_calls": 267,
-      "distinct_rows": 80,
-      "distinct_oss_repos": 18,
+      "total_calls": 287,
+      "distinct_rows": 88,
+      "distinct_oss_repos": 19,
       "distinct_languages": 2,
       "fault_injected_rows": 0,
       "multi_turn_push_events": 0,
       "train_vs_eval_disjoint_ok": true
     },
     "worker.postMessage": {
-      "total_calls": 26,
-      "distinct_rows": 11,
-      "distinct_oss_repos": 3,
+      "total_calls": 34,
+      "distinct_rows": 15,
+      "distinct_oss_repos": 4,
       "distinct_languages": 1,
       "fault_injected_rows": 0,
       "multi_turn_push_events": 0,
       "train_vs_eval_disjoint_ok": true
     },
     "worker.spawn": {
-      "total_calls": 11,
-      "distinct_rows": 11,
-      "distinct_oss_repos": 3,
+      "total_calls": 15,
+      "distinct_rows": 15,
+      "distinct_oss_repos": 4,
       "distinct_languages": 1,
       "fault_injected_rows": 0,
       "multi_turn_push_events": 0,
@@ -815,51 +815,51 @@
     }
   },
   "browser_surfaces": {
-    "dom_mutations": 2047,
+    "dom_mutations": 3306,
     "shadow_dom": 25,
-    "aria_focus": 2047,
-    "local_storage": 143,
+    "aria_focus": 3306,
+    "local_storage": 349,
     "session_storage": 26,
     "indexeddb": 32,
-    "cookies": 24,
+    "cookies": 36,
     "cache_api": 42,
     "opfs": 21,
-    "web_worker": 37,
-    "shared_worker": 3,
+    "web_worker": 49,
+    "shared_worker": 7,
     "service_worker": 28,
     "broadcast_channel": 6,
-    "post_message": 200,
-    "fetch_xhr": 49,
+    "post_message": 268,
+    "fetch_xhr": 53,
     "websocket": 8,
     "sse": 18,
     "send_beacon": 7,
     "history_nav": 25,
     "downloads_blob": 3,
     "clipboard": 16,
-    "timers_raf": 317,
-    "console_errors": 470,
+    "timers_raf": 461,
+    "console_errors": 543,
     "dialogs": 10
   },
   "lineage_overlap": [],
   "event_kinds": {
-    "playwright_action": 2047,
-    "eof": 401,
-    "timer_tick": 192,
+    "playwright_action": 3306,
+    "eof": 628,
+    "timer_tick": 252,
     "http_req": 6,
-    "SIGINT": 1,
     "SIGTERM": 2,
-    "worker_inbound": 26,
+    "SIGINT": 1,
+    "worker_inbound": 42,
     "rpc_req": 2,
     "SIGHUP": 1,
     "mq_msg": 1,
     "sw_fetch": 15,
+    "network_response": 23,
     "sse_inbound": 32,
     "SIGPIPE": 1,
     "ws_inbound": 7,
     "broadcast_msg": 8,
     "fs_change": 1,
-    "storage_event": 8,
-    "network_response": 19
+    "storage_event": 8
   },
   "metric_summaries": [],
   "errors": [],
@@ -867,9 +867,9 @@
     "classes": {
       "browser_inverted_execution": {
         "train": {
-          "calls": 1489,
-          "rows": 103,
-          "repos": 38
+          "calls": 3267,
+          "rows": 330,
+          "repos": 99
         },
         "eval": {
           "calls": 2040,
@@ -879,9 +879,9 @@
       },
       "closed_loop_ui_and_physical": {
         "train": {
-          "calls": 609,
-          "rows": 107,
-          "repos": 18
+          "calls": 1393,
+          "rows": 263,
+          "repos": 19
         },
         "eval": {
           "calls": 328,
@@ -903,9 +903,9 @@
       },
       "interactive_streams_and_pipes": {
         "train": {
-          "calls": 188,
-          "rows": 32,
-          "repos": 7
+          "calls": 481,
+          "rows": 109,
+          "repos": 8
         },
         "eval": {
           "calls": 704,
@@ -915,21 +915,21 @@
       },
       "outbound_v2_effects": {
         "train": {
-          "calls": 134,
-          "rows": 41,
+          "calls": 525,
+          "rows": 161,
           "repos": 12
         },
         "eval": {
-          "calls": 298,
-          "rows": 110,
-          "repos": 5
+          "calls": 304,
+          "rows": 116,
+          "repos": 6
         }
       },
       "reactive_push_and_signals": {
         "train": {
-          "calls": 907,
-          "rows": 108,
-          "repos": 42
+          "calls": 2473,
+          "rows": 335,
+          "repos": 103
         },
         "eval": {
           "calls": 1873,
@@ -939,8 +939,8 @@
       },
       "static_pull": {
         "train": {
-          "calls": 19,
-          "rows": 17,
+          "calls": 88,
+          "rows": 86,
           "repos": 5
         },
         "eval": {
@@ -953,9 +953,9 @@
     "browser_surfaces": {
       "aria_focus": {
         "train": {
-          "calls": 544,
-          "rows": 103,
-          "repos": 38
+          "calls": 1803,
+          "rows": 330,
+          "repos": 99
         },
         "eval": {
           "calls": 1503,
@@ -1001,9 +1001,9 @@
       },
       "console_errors": {
         "train": {
-          "calls": 254,
-          "rows": 28,
-          "repos": 11
+          "calls": 327,
+          "rows": 60,
+          "repos": 16
         },
         "eval": {
           "calls": 216,
@@ -1013,9 +1013,9 @@
       },
       "cookies": {
         "train": {
-          "calls": 9,
-          "rows": 3,
-          "repos": 1
+          "calls": 21,
+          "rows": 7,
+          "repos": 2
         },
         "eval": {
           "calls": 15,
@@ -1037,9 +1037,9 @@
       },
       "dom_mutations": {
         "train": {
-          "calls": 544,
-          "rows": 103,
-          "repos": 38
+          "calls": 1803,
+          "rows": 330,
+          "repos": 99
         },
         "eval": {
           "calls": 1503,
@@ -1061,9 +1061,9 @@
       },
       "fetch_xhr": {
         "train": {
-          "calls": 10,
-          "rows": 1,
-          "repos": 1
+          "calls": 14,
+          "rows": 5,
+          "repos": 2
         },
         "eval": {
           "calls": 39,
@@ -1097,9 +1097,9 @@
       },
       "local_storage": {
         "train": {
-          "calls": 76,
-          "rows": 24,
-          "repos": 13
+          "calls": 282,
+          "rows": 115,
+          "repos": 47
         },
         "eval": {
           "calls": 67,
@@ -1121,9 +1121,9 @@
       },
       "post_message": {
         "train": {
-          "calls": 176,
-          "rows": 28,
-          "repos": 8
+          "calls": 244,
+          "rows": 38,
+          "repos": 9
         },
         "eval": {
           "calls": 24,
@@ -1181,9 +1181,9 @@
       },
       "shared_worker": {
         "train": {
-          "calls": 1,
-          "rows": 1,
-          "repos": 1
+          "calls": 5,
+          "rows": 5,
+          "repos": 2
         },
         "eval": {
           "calls": 2,
@@ -1205,9 +1205,9 @@
       },
       "timers_raf": {
         "train": {
-          "calls": 262,
-          "rows": 36,
-          "repos": 12
+          "calls": 406,
+          "rows": 84,
+          "repos": 15
         },
         "eval": {
           "calls": 55,
@@ -1217,9 +1217,9 @@
       },
       "web_worker": {
         "train": {
-          "calls": 25,
-          "rows": 7,
-          "repos": 2
+          "calls": 37,
+          "rows": 11,
+          "repos": 3
         },
         "eval": {
           "calls": 12,
@@ -1267,9 +1267,9 @@
       },
       "browser.console": {
         "train": {
-          "calls": 254,
-          "rows": 28,
-          "repos": 11
+          "calls": 327,
+          "rows": 60,
+          "repos": 16
         },
         "eval": {
           "calls": 216,
@@ -1315,9 +1315,9 @@
       },
       "browser.timerSchedule": {
         "train": {
-          "calls": 256,
-          "rows": 36,
-          "repos": 12
+          "calls": 400,
+          "rows": 84,
+          "repos": 15
         },
         "eval": {
           "calls": 47,
@@ -1339,9 +1339,9 @@
       },
       "channel.portPost": {
         "train": {
-          "calls": 176,
-          "rows": 28,
-          "repos": 8
+          "calls": 244,
+          "rows": 38,
+          "repos": 9
         },
         "eval": {
           "calls": 24,
@@ -1351,8 +1351,8 @@
       },
       "db.exec": {
         "train": {
-          "calls": 34,
-          "rows": 12,
+          "calls": 287,
+          "rows": 63,
           "repos": 1
         },
         "eval": {
@@ -1375,9 +1375,9 @@
       },
       "dom.commit": {
         "train": {
-          "calls": 544,
-          "rows": 103,
-          "repos": 38
+          "calls": 1803,
+          "rows": 330,
+          "repos": 99
         },
         "eval": {
           "calls": 1503,
@@ -1387,8 +1387,8 @@
       },
       "epics.get": {
         "train": {
-          "calls": 90,
-          "rows": 30,
+          "calls": 129,
+          "rows": 43,
           "repos": 3
         },
         "eval": {
@@ -1399,8 +1399,8 @@
       },
       "epics.put": {
         "train": {
-          "calls": 60,
-          "rows": 30,
+          "calls": 86,
+          "rows": 43,
           "repos": 3
         },
         "eval": {
@@ -1411,9 +1411,9 @@
       },
       "event.recv": {
         "train": {
-          "calls": 897,
-          "rows": 108,
-          "repos": 42
+          "calls": 2463,
+          "rows": 335,
+          "repos": 103
         },
         "eval": {
           "calls": 1873,
@@ -1459,8 +1459,8 @@
       },
       "fs.readBytes": {
         "train": {
-          "calls": 14,
-          "rows": 13,
+          "calls": 83,
+          "rows": 82,
           "repos": 2
         },
         "eval": {
@@ -1519,8 +1519,8 @@
       },
       "fs.writeBytes": {
         "train": {
-          "calls": 12,
-          "rows": 12,
+          "calls": 81,
+          "rows": 81,
           "repos": 1
         },
         "eval": {
@@ -1531,8 +1531,8 @@
       },
       "fs.writeText": {
         "train": {
-          "calls": 12,
-          "rows": 12,
+          "calls": 81,
+          "rows": 81,
           "repos": 2
         },
         "eval": {
@@ -1543,9 +1543,9 @@
       },
       "http.request": {
         "train": {
-          "calls": 13,
-          "rows": 2,
-          "repos": 2
+          "calls": 17,
+          "rows": 6,
+          "repos": 3
         },
         "eval": {
           "calls": 39,
@@ -1555,8 +1555,8 @@
       },
       "io.readLine": {
         "train": {
-          "calls": 65,
-          "rows": 23,
+          "calls": 146,
+          "rows": 92,
           "repos": 3
         },
         "eval": {
@@ -1567,8 +1567,8 @@
       },
       "io.write": {
         "train": {
-          "calls": 69,
-          "rows": 25,
+          "calls": 219,
+          "rows": 94,
           "repos": 5
         },
         "eval": {
@@ -1579,8 +1579,8 @@
       },
       "mujoco.observe": {
         "train": {
-          "calls": 12,
-          "rows": 12,
+          "calls": 78,
+          "rows": 78,
           "repos": 1
         },
         "eval": {
@@ -1591,8 +1591,8 @@
       },
       "mujoco.step": {
         "train": {
-          "calls": 48,
-          "rows": 12,
+          "calls": 312,
+          "rows": 78,
           "repos": 1
         },
         "eval": {
@@ -1752,16 +1752,16 @@
           "repos": 1
         },
         "eval": {
-          "calls": 0,
-          "rows": 0,
-          "repos": 0
+          "calls": 6,
+          "rows": 6,
+          "repos": 1
         }
       },
       "proc.read": {
         "train": {
-          "calls": 20,
-          "rows": 7,
-          "repos": 2
+          "calls": 43,
+          "rows": 15,
+          "repos": 3
         },
         "eval": {
           "calls": 0,
@@ -1771,9 +1771,9 @@
       },
       "proc.spawn": {
         "train": {
-          "calls": 7,
-          "rows": 7,
-          "repos": 2
+          "calls": 15,
+          "rows": 15,
+          "repos": 3
         },
         "eval": {
           "calls": 0,
@@ -1783,9 +1783,9 @@
       },
       "proc.wait": {
         "train": {
-          "calls": 7,
-          "rows": 7,
-          "repos": 2
+          "calls": 15,
+          "rows": 15,
+          "repos": 3
         },
         "eval": {
           "calls": 0,
@@ -1795,9 +1795,9 @@
       },
       "proc.write": {
         "train": {
-          "calls": 20,
-          "rows": 7,
-          "repos": 2
+          "calls": 43,
+          "rows": 15,
+          "repos": 3
         },
         "eval": {
           "calls": 0,
@@ -1819,8 +1819,8 @@
       },
       "scpi.query": {
         "train": {
-          "calls": 36,
-          "rows": 12,
+          "calls": 243,
+          "rows": 81,
           "repos": 1
         },
         "eval": {
@@ -1831,8 +1831,8 @@
       },
       "scpi.write": {
         "train": {
-          "calls": 24,
-          "rows": 12,
+          "calls": 162,
+          "rows": 81,
           "repos": 1
         },
         "eval": {
@@ -1891,9 +1891,9 @@
       },
       "storage.cookieSet": {
         "train": {
-          "calls": 9,
-          "rows": 3,
-          "repos": 1
+          "calls": 21,
+          "rows": 7,
+          "repos": 2
         },
         "eval": {
           "calls": 15,
@@ -1963,9 +1963,9 @@
       },
       "storage.localSet": {
         "train": {
-          "calls": 63,
-          "rows": 24,
-          "repos": 13
+          "calls": 269,
+          "rows": 115,
+          "repos": 47
         },
         "eval": {
           "calls": 67,
@@ -2107,9 +2107,9 @@
       },
       "ui.click": {
         "train": {
-          "calls": 81,
-          "rows": 31,
-          "repos": 7
+          "calls": 93,
+          "rows": 39,
+          "repos": 8
         },
         "eval": {
           "calls": 22,
@@ -2131,9 +2131,9 @@
       },
       "ui.press": {
         "train": {
-          "calls": 4,
-          "rows": 2,
-          "repos": 1
+          "calls": 12,
+          "rows": 10,
+          "repos": 2
         },
         "eval": {
           "calls": 40,
@@ -2155,9 +2155,9 @@
       },
       "ui.reload": {
         "train": {
-          "calls": 14,
-          "rows": 14,
-          "repos": 7
+          "calls": 18,
+          "rows": 18,
+          "repos": 8
         },
         "eval": {
           "calls": 8,
@@ -2167,9 +2167,9 @@
       },
       "ui.type": {
         "train": {
-          "calls": 186,
-          "rows": 49,
-          "repos": 12
+          "calls": 206,
+          "rows": 57,
+          "repos": 13
         },
         "eval": {
           "calls": 81,
@@ -2179,9 +2179,9 @@
       },
       "worker.postMessage": {
         "train": {
-          "calls": 18,
-          "rows": 7,
-          "repos": 2
+          "calls": 26,
+          "rows": 11,
+          "repos": 3
         },
         "eval": {
           "calls": 8,
@@ -2191,9 +2191,9 @@
       },
       "worker.spawn": {
         "train": {
-          "calls": 7,
-          "rows": 7,
-          "repos": 2
+          "calls": 11,
+          "rows": 11,
+          "repos": 3
         },
         "eval": {
           "calls": 4,
@@ -2309,16 +2309,14 @@
     "failures": [
       "browser_surfaces/broadcast_channel: 3 train calls across 1 repos",
       "browser_surfaces/cache_api: 14 train calls across 1 repos",
-      "browser_surfaces/cookies: 9 train calls across 1 repos",
       "browser_surfaces/downloads_blob: 1 train calls across 1 repos",
-      "browser_surfaces/fetch_xhr: 10 train calls across 1 repos",
       "browser_surfaces/history_nav: 15 train calls across 1 repos",
       "browser_surfaces/opfs: 12 train calls across 1 repos",
       "browser_surfaces/send_beacon: 1 train calls across 1 repos",
       "browser_surfaces/service_worker: 8 train calls across 1 repos",
       "browser_surfaces/session_storage: 25 train calls across 1 repos",
       "browser_surfaces/shadow_dom: 15 train calls across 1 repos",
-      "browser_surfaces/shared_worker: 1 train calls across 1 repos",
+      "browser_surfaces/shared_worker: 5 train calls across 2 repos",
       "browser_surfaces/websocket: 2 train calls across 1 repos"
     ]
   }

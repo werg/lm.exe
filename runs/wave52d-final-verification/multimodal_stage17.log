@@ -4,9 +4,9 @@
     "wave52d_balanced_bridge",
     "wave52d_balanced_visual"
   ],
-  "sft_pool_size": 286,
+  "sft_pool_size": 866,
   "sft_checked": 2,
-  "max_sft_len": 5642,
+  "max_sft_len": 5203,
   "num_train_size": 0,
   "num_eval_size": 0,
   "num_checked": 0,

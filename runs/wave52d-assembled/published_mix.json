@@ -1,0 +1,80 @@
+{
+  "train": {
+    "rows": 866,
+    "published_by_source": {
+      "legacy": 688,
+      "wave52d-browser-rich": 53,
+      "wave52d-ui-control": 102,
+      "wave52d-native-reactive": 23
+    },
+    "collected_by_source": {
+      "wave52d-browser-rich": 56,
+      "wave52d-native-reactive": 23,
+      "wave52d-ui-control": 102
+    },
+    "rows_by_track": {
+      "browser_counterfactual_pair": 201,
+      "browser_exec_reactive": 129,
+      "busy_migration": 4,
+      "child_pipes": 6,
+      "coreutils_runtime": 2,
+      "epics": 43,
+      "filelock_contention": 1,
+      "git_attributes": 11,
+      "git_object_header": 1,
+      "install_file": 2,
+      "java_digest": 1,
+      "kconfig_oldconfig": 81,
+      "local_command_pipes": 8,
+      "memcache_reads": 2,
+      "mujoco": 78,
+      "nats_requests": 1,
+      "node_watch": 1,
+      "posix_links": 2,
+      "protobuf_descriptor": 81,
+      "reactive_http_daemon": 2,
+      "retry_clock": 6,
+      "scpi": 81,
+      "sqlite_migration": 59,
+      "stale_webdav": 1,
+      "ulid_native": 1,
+      "wave42-browser-ui-debug": 18,
+      "wave42-browser-ui-drive": 21,
+      "wave42-desktop-ui-debug": 9,
+      "wave42-desktop-ui-drive": 13
+    }
+  },
+  "eval": {
+    "rows": 569,
+    "published_by_source": {
+      "legacy": 490,
+      "wave52d-browser-rich": 3,
+      "wave52d-native-reactive": 19,
+      "wave52d-ui-control": 57
+    },
+    "collected_by_source": {
+      "wave52d-browser-rich": 3,
+      "wave52d-native-reactive": 19,
+      "wave52d-ui-control": 57
+    },
+    "rows_by_track": {
+      "browser_counterfactual_pair": 232,
+      "browser_exec_reactive": 61,
+      "busy_migration": 2,
+      "cache_client": 4,
+      "command_wrapper": 6,
+      "epics": 17,
+      "git_attributes": 2,
+      "kconfig_oldconfig": 100,
+      "lock_file": 4,
+      "mujoco": 10,
+      "protobuf_descriptor": 84,
+      "retry_clock": 4,
+      "sqlite_migration": 12,
+      "wave42-browser-ui-debug": 8,
+      "wave42-browser-ui-drive": 8,
+      "wave42-desktop-ui-debug": 7,
+      "wave42-desktop-ui-drive": 8
+    }
+  }
+}

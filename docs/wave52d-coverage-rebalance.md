@@ -1,28 +1,28 @@
 # Wave 52D coverage rebalance
 
-The Wave 52 reactive recipe and the Stage 4 consolidation recipe load the pruned Bridge and visual-loop pools. The resulting curriculum has 286 training rows and 563 held-out rows. The release preserves all 490 earlier Wave 52 held-out rows and adds 73 qualified held-out rows. [Selection receipt](../runs/wave52d-assembled/selection.json)
+The Wave 52 reactive recipe and the Stage 4 consolidation recipe load 866 training rows and 569 held-out rows. The original source datasets remain available. The first Wave 52D selection contained 286 training rows. The follow-up retains more of the verified long tail and adds 24 training episodes and six held-out subprocess episodes. The trainer pools now include 178 new Wave 52D training rows. Evaluation retains the original 490 Wave 52 held-out rows and adds 79. [Published mix](../runs/wave52d-assembled/published_mix.json)
 
 | Trainer pool | Earlier Wave 52 rows | Published rows | Repositories | Longest Inkling example |
 |---|---:|---:|---:|---:|
-| Bridge | 3,079 | 233 | 63 | 56,058 tokens |
-| Visual loop | 264 | 53 | 13 | 19,838 tokens |
+| Bridge | 3,079 | 805 | 125 | 56,058 tokens |
+| Visual loop | 264 | 61 | 14 | 19,838 tokens |
 
-The selector ranks rows by the rarity of their settled operations and browser surfaces, deduplicates IDs, and caps each repository. It removed all 262 calculator UI rows. It kept at most 12 rows each for Protobuf, Kconfig, and SCPI and at most eight each for calculators and Tic-Tac-Toe. The largest of those families accounts for 4.2% of the published mix. Three worker journeys exceeded the context limit, leaving 286 rows from the 289 selected before rendering. [Renderer qualification](../runs/wave52d-assembled/renderer_qualification.json)
+The selector retains distinct, qualified rows outside the five repetitive legacy families. It ranks the repetitive rows by the rarity of their settled operations and browser surfaces, then fills their combined allocation across the five families. The 15% individual family limit remains in effect. The largest of those families accounts for 9.4% of the published mix. The visual-loop selection excludes the 262 calculator UI rows. Three worker journeys exceeded the context limit, leaving 866 rows from 869 selected before rendering. [Selection receipt](../runs/wave52d-assembled/selection.json) · [Renderer qualification](../runs/wave52d-assembled/renderer_qualification.json)
 
 ## Coverage and remaining gaps
 
 | Track | Train rows | Held-out rows |
 |---|---:|---:|
-| Non-calculator browser UI | 31 | 16 |
+| Non-calculator browser UI | 39 | 16 |
 | Desktop UI | 22 | 15 |
-| EPICS | 30 | 17 |
-| MuJoCo | 12 | 10 |
+| EPICS | 43 | 17 |
+| MuJoCo | 78 | 10 |
 
-Browser UI evaluation exercises eight drive journeys and eight repairs. The repairs passed after the pinned application was restored and failed with the injected control fault. Desktop rows include native Xvfb drive and repair journeys. Native additions cover child pipes, Memcached loopback exchanges, advisory lock contention, SQLite competing writers, and retry timing. [Pinned browser journeys](../catalog/wave52d-browser-journeys.jsonl) · [Native sources](../catalog/wave52d-native.jsonl) · [Desktop sources](../catalog/wave52d-desktop.jsonl) · [Control sources](../catalog/wave52d-control.jsonl)
+Browser UI evaluation exercises eight drive journeys and eight repairs. The repairs passed after the pinned application was restored and failed with the injected control fault. The follow-up added native Chromium rows for cookie consent, Fetch/XHR, and a shared notes application, including four drive journeys and four repairs for that application. Native additions cover child pipes, subprocess exit status and output, Memcached loopback exchanges, advisory lock contention, SQLite competing writers, and retry timing. [Pinned browser journeys](../catalog/wave52d-browser-journeys.jsonl) · [Native sources](../catalog/wave52d-native.jsonl) · [Desktop sources](../catalog/wave52d-desktop.jsonl) · [Control sources](../catalog/wave52d-control.jsonl)
 
-All seven interaction classes meet the split floor. All 24 browser surfaces have training calls. Thirteen browser surfaces still miss the required call count or independent repository count, so the strict coverage gate exits with status 1. Browser and desktop UI training volume, native collection volume, and repository breadth remain below the brief's targets. The requested SCPI held-out quota remains open because the brief prohibits further SCPI collection. The audit found zero train/eval collisions and zero collisions against the 73 frozen inputs. [Split scoreboard](../runs/wave52d-interaction-audit/interaction_surface_scoreboard.md)
+All seven interaction classes meet the split floor. All 24 browser surfaces have training calls. Cookie and Fetch/XHR coverage now meet the split floor. Eleven browser surfaces still miss the required call count or independent repository count, so the strict coverage gate exits with status 1. Browser and desktop UI training volume, native collection volume, and repository breadth remain below the brief's targets. The requested SCPI held-out quota remains open because the brief prohibits further SCPI collection. The audit found zero train/eval collisions and zero collisions against the 73 frozen inputs. [Split scoreboard](../runs/wave52d-interaction-audit/interaction_surface_scoreboard.md)
 
-Collection ran one worker per pass. The final desktop and browser UI collectors peaked at 98 MiB and 179 MiB RSS, respectively. The EPICS retry pass peaked at 79 MiB. Two early pilots exceeded the 250 MiB collector target, one during UI startup and one during a broad conformance checkout. The UI capture path now loads independently of the model renderer. A live proportional-memory reading for the full Chromium process tree was about 280 MiB.
+Collection ran one worker per pass. The follow-up browser and browser UI collectors peaked at 177 MiB and 180 MiB RSS, respectively. Follow-up native passes peaked at 78 MiB. Two early pilots exceeded the 250 MiB collector target, one during UI startup and one during a broad conformance checkout. The UI capture path now loads independently of the model renderer. A live proportional-memory reading for the full Chromium process tree during the earlier collection was about 280 MiB.
 
 ## Restore the published files
 
@@ -48,4 +48,4 @@ install -D runs/wave52d-assembled/vloop_sft.jsonl runs/curriculum-v17/wave52_bal
 
 ## Verification
 
-Bridge replay passed for all 765 Bridge rows. The verifier checked all 84 native UI receipts and their screenshot files. Both trainer dry runs and the evaluation canary dry run passed on the published inputs. The reactive, pinned-browser, and split-audit regression suites passed 15 tests. The archive was extracted separately and its three JSONL checksums and 692 screenshot references matched. [Replay receipt](../runs/wave52d-final-verification/replay.json) · [RL dry run](../runs/wave52d-final-verification/stage17b_unified_rl.log) · [SFT dry run](../runs/wave52d-final-verification/multimodal_stage17.log) · [Canary dry run](../runs/wave52d-final-verification/canary.log) · [Test output](../runs/wave52d-final-verification/pytest.log)
+Bridge replay passed for all 1,343 Bridge rows. The verifier checked all 92 UI receipts and their screenshot files. Both trainer dry runs and the evaluation canary dry run passed on the expanded inputs. All 16 regression tests passed. The archive was extracted separately and its three JSONL checksums and 752 screenshot references matched. [Replay receipt](../runs/wave52d-final-verification/replay.json) · [RL dry run](../runs/wave52d-final-verification/stage17b_unified_rl.log) · [SFT dry run](../runs/wave52d-final-verification/multimodal_stage17.log) · [Canary dry run](../runs/wave52d-final-verification/canary.log) · [Test output](../runs/wave52d-final-verification/pytest.log)

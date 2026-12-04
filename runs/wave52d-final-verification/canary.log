@@ -5,7 +5,7 @@
     "closed_loop_ui_and_physical": 328,
     "concurrent_external_mutations": 14,
     "interactive_streams_and_pipes": 704,
-    "outbound_v2_effects": 317,
+    "outbound_v2_effects": 323,
     "reactive_push_and_signals": 1873,
     "static_pull": 152
   },
