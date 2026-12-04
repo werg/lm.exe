@@ -196,6 +196,65 @@
       }
     ]
   },
+  "earlier_specialist_sample": [
+    {
+      "changed_tree": false,
+      "checkpoint": "tinker://b6725496-6ecd-5af8-8f5f-72e6a3c807e4:train:0/sampler_weights/stage17b-rl-final-000008",
+      "concealed_semantics_only": {
+        "unrunnable": "entry must identify a file in the submitted tree"
+      },
+      "mode": "one_shot",
+      "passed": false,
+      "source_packet_sha256": "8d23a55945cf4a83057d7bd5a5a88a1cb41dd6b3d209d256882d492883126858",
+      "spent_tokens": 3072,
+      "submitted": false,
+      "task": "editorconfig/python-to-ruby/entry/dev"
+    },
+    {
+      "changed_tree": false,
+      "checkpoint": "tinker://b6725496-6ecd-5af8-8f5f-72e6a3c807e4:train:0/sampler_weights/stage17b-rl-final-000008",
+      "concealed_semantics_only": {
+        "unrunnable": "entry must identify a file in the submitted tree"
+      },
+      "mode": "incremental",
+      "passed": false,
+      "source_packet_sha256": "8d23a55945cf4a83057d7bd5a5a88a1cb41dd6b3d209d256882d492883126858",
+      "spent_tokens": 405,
+      "submitted": false,
+      "task": "editorconfig/python-to-ruby/entry/dev"
+    },
+    {
+      "changed_tree": false,
+      "checkpoint": "tinker://b6725496-6ecd-5af8-8f5f-72e6a3c807e4:train:0/sampler_weights/stage17b-rl-final-000008",
+      "concealed_semantics_only": {
+        "unrunnable": "entry must identify a file in the submitted tree"
+      },
+      "mode": "one_shot",
+      "passed": false,
+      "source_packet_sha256": "a80a30eaa6bf72b63cee074a57a4de91cf2d774029e0ae1688c003742d56449e",
+      "spent_tokens": 3072,
+      "submitted": false,
+      "task": "editorconfig/python-to-ruby/whole/dev"
+    },
+    {
+      "changed_tree": false,
+      "checkpoint": "tinker://b6725496-6ecd-5af8-8f5f-72e6a3c807e4:train:0/sampler_weights/stage17b-rl-final-000008",
+      "concealed_semantics_only": {
+        "unrunnable": "entry must identify a file in the submitted tree"
+      },
+      "mode": "incremental",
+      "passed": false,
+      "source_packet_sha256": "a80a30eaa6bf72b63cee074a57a4de91cf2d774029e0ae1688c003742d56449e",
+      "spent_tokens": 3072,
+      "submitted": false,
+      "task": "editorconfig/python-to-ruby/whole/dev"
+    }
+  ],
+  "evaluation_budget": {
+    "max_incremental_turns": 6,
+    "output_tokens_per_episode": 3072,
+    "seed": 19
+  },
   "gated_sample": [
     {
       "changed_tree": true,
@@ -380,6 +439,10 @@
       "tracked_queries": 196,
       "upstream_disagreements": 27
     }
+  },
+  "transfer_sft_pilot": {
+    "status": "Local client stopped after remote admission was paused by the concurrent training client limit.",
+    "steps_completed": 0
   },
   "verified_exports": {
     "dev": "dc713a5ab76c372971a3b3bb3a7f3675068a5bd1fd7540cc87a05d6e162c590b",
