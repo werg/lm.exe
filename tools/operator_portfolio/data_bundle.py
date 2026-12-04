@@ -33,6 +33,7 @@ CACHE_DIRS = (
     "polyglot-farm-cache", "operational-json-schema", "operational-jmespath",
     "universal-ir", "universal-ir-kaitai-routes", "universal-ir-package-routes",
     "operational-sqlite/cache",
+    "universal-ir-package-expansion-cache", "sql-logic-collection/cache",
 )
 
 
@@ -340,6 +341,27 @@ def row_notices(records, pin):
                         break
 
 
+def prune(archive, manifest):
+    """Remove obsolete managed payloads after an explicit bundle refresh."""
+    current = {
+        "blobs": {f"{entry['sha256']}.gz" for entry in manifest["entries"].values()},
+        "notices": {f"{notice['sha256']}.txt" for source in manifest["notices"] for notice in source["notices"]},
+    }
+    removed = 0
+    for folder, keep in current.items():
+        directory = safe(archive, folder)
+        if not directory.exists():
+            continue
+        extension = ".gz" if folder == "blobs" else ".txt"
+        for path in directory.iterdir():
+            if path.name not in keep and path.suffix == extension and HASH.fullmatch(path.stem):
+                if not path.is_file() or path.is_symlink():
+                    raise ValueError(f"obsolete bundle payload is not a regular file: {path}")
+                path.unlink()
+                removed += 1
+    return removed
+
+
 def pack(args):
     from ledger import lineages, repo_slug
 
@@ -425,6 +447,8 @@ def pack(args):
         atomic(safe(archive, f"notices/{fingerprint}.txt"), text)
     display = json.dumps(manifest, sort_keys=True, indent=2, allow_nan=False)
     atomic(safe(archive, "manifest.json"), (display + "\n").encode(), replace=True)
+    if args.prune:
+        print(f"removed {prune(archive, manifest)} unreferenced managed payloads")
     print(f"{manifest['bundle_id']} {len(selected)} sources, {sum(row_counts.values())} rows, {len(entries)} files")
     print(f"OSS notices available for {sum(bool(x['notices']) for x in notices)}/{len(notices)} provenance pins")
 
@@ -567,11 +591,14 @@ def main():
     parser.add_argument("--runs", type=Path, default=ROOT / "runs")
     parser.add_argument("--policy", type=Path, help="override or verify against this full registry")
     parser.add_argument("--notice-cache", type=Path, action="append", default=[])
+    parser.add_argument("--prune", action="store_true", help="on pack, remove obsolete managed payloads")
     args = parser.parse_args()
     args.bundle = args.bundle.absolute()
     args.runs = args.runs.absolute()
     if args.bundle.resolve() != args.bundle or args.runs.resolve() != args.runs:
         raise ValueError("bundle and runs roots must not traverse symlinks or parent paths")
+    if args.prune and args.command != "pack":
+        parser.error("--prune requires pack")
     if args.command == "pack" and args.policy is None:
         args.policy = POLICY
     sys.path.insert(0, str(ROOT / "training"))

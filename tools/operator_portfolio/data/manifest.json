@@ -1,12 +1,12 @@
 {
-  "bundle_id": "sha256:96ef74448a892ec78a802176c37d6f8f1e42bbf63d0c787d32a9ea9d54bffd0c",
+  "bundle_id": "sha256:824af4dee1f1b2caff358775e03be3cfcaff615c56350e3efbaefd9c2d6c627e",
   "checkout_dependencies": {},
   "entries": {
     ".stage5-bundle/portfolio.train.json": {
-      "bytes": 11636,
-      "gzip_sha256": "db4f650c894bf30d2b76720850eae7959eb9aa99dc6da77ce3712fc195d5286b",
+      "bytes": 12633,
+      "gzip_sha256": "f28296ec977f9b83b3e019cd703135e645facdb3445e53644d4945243c9807f1",
       "kind": "inventory_policy",
-      "sha256": "423d9db3c6af27e06a737058fb8613aa9ae9c4eeaea11a5857f52af052a8d404"
+      "sha256": "9dcc6359b476492b8030a7b5a414954ba63b39eef242d8d6fad26a5cb7c08e48"
     },
     ".stage5-bundle/receipts/balanced-course-ir.json": {
       "bytes": 202,
@@ -146,11 +146,23 @@
       "kind": "inventory_receipt",
       "sha256": "920576600f6d861d518af0e752969b777dc77fcefc242df57a1296978c38eef6"
     },
+    ".stage5-bundle/receipts/sql-source-execution.json": {
+      "bytes": 481,
+      "gzip_sha256": "d6131ace6b5e7a8ea370c82f0c204008fe921ad0d4d08f2c70326a6517d4a1ca",
+      "kind": "inventory_receipt",
+      "sha256": "e29bf9adef9fc63d8b5a6eaf86072f291fa4a58c9700a2bdf0067bfbaa504f26"
+    },
     ".stage5-bundle/receipts/sqlite-continuation.json": {
       "bytes": 451,
       "gzip_sha256": "02b3c15f3726d3783416ff5717bad647529fe2275ed353734366e1accfe08e2c",
       "kind": "inventory_receipt",
       "sha256": "a14be05e416919ac816815a2d3f00316c7306e06bde6241b30e655874ada24de"
+    },
+    ".stage5-bundle/receipts/stateful-package-expansion.json": {
+      "bytes": 202,
+      "gzip_sha256": "01800bfa11680a51b25e301da2daae457ec11612213119364e423359e676642a",
+      "kind": "inventory_receipt",
+      "sha256": "1e0400c3483cf920e6231b2f034f783cd7f02232487c8e7a77d932ffda1cb87a"
     },
     ".stage5-bundle/receipts/toml-closure-rungs.json": {
       "bytes": 1152,
@@ -296,6 +308,12 @@
       "kind": "training_source",
       "sha256": "8e462993ab25833f0af22a6a5acc7340bd7a110d03862bca3fe4dbc9c4a8602e"
     },
+    "sql-logic-collection/train.jsonl": {
+      "bytes": 2012584,
+      "gzip_sha256": "ca809bd657e28c8fb9d14cc6fd5313c248bd815a865e66f27c4d8dcb0f84fffb",
+      "kind": "training_source",
+      "sha256": "0f3f21d4118d9e991d065463a9285649714ecb9e5d02831e3ab7d4da79104c8c"
+    },
     "translation-toml-ladder/train.jsonl": {
       "bytes": 1451636,
       "gzip_sha256": "4dba34255a361a29f6bbc00823f669a0212654b68c91ce081941f2056d45d4c4",
@@ -319,6 +337,18 @@
       "gzip_sha256": "8f86c709a30487b923a3d56444163050df2de5a8d82cb1f52c8e6fe8c9faa44d",
       "kind": "inventory_parent",
       "sha256": "ce88a2e2b9ca9a164e821b2d40df9afa5947328d2b332801556ab2a73f2609c3"
+    },
+    "universal-ir-package-expansion/reference-train.jsonl": {
+      "bytes": 71792,
+      "gzip_sha256": "ba0c8ebd887daff808c9c5eb5c5738e6834c70c2894b88d550d551068538f355",
+      "kind": "training_source",
+      "sha256": "ee71a643a18036a0bbd43b116e052d906eb8561c3b056c56c66b88c502d76db6"
+    },
+    "universal-ir-package-expansion/train.jsonl": {
+      "bytes": 35687,
+      "gzip_sha256": "a413dd39a62fdf9b874e0d7e31adbe86849e38382e4b8e37f914c36e10db23cf",
+      "kind": "training_source",
+      "sha256": "20e147592ada478f54f836d93a5278f96d9f544f81ac7cb18599ce3abfb2cb79"
     },
     "universal-ir-package-routes-v2/train.jsonl": {
       "bytes": 32355,
@@ -467,10 +497,20 @@
       "original": "futamura-similix-verified/manifest.json",
       "original_sha256": "dd8efc706517592228dac435fe180ebab67eadfa29cf67b38427585aecc7105c"
     },
+    "sql-source-execution": {
+      "bundled": ".stage5-bundle/receipts/sql-source-execution.json",
+      "original": "sql-logic-collection/verification.json",
+      "original_sha256": "667ecec70b49fd510bc95f51f41c580d40adc8466044a98f7f774aea5be07099"
+    },
     "sqlite-continuation": {
       "bundled": ".stage5-bundle/receipts/sqlite-continuation.json",
       "original": "operational-sqlite/report.json",
       "original_sha256": "954e528a9933b0f32ef723dadd646ac21155cf42bf8f2cab0b2fe6f319cdc4d5"
+    },
+    "stateful-package-expansion": {
+      "bundled": ".stage5-bundle/receipts/stateful-package-expansion.json",
+      "original": "universal-ir-package-expansion/report.json",
+      "original_sha256": "5e404a5e011936b08daa42cf8f4b85f7097a9d2acce1feb3f978b44116dc7b21"
     },
     "toml-closure-rungs": {
       "bundled": ".stage5-bundle/receipts/toml-closure-rungs.json",
@@ -673,6 +713,20 @@
       "license": "MIT",
       "notices": [
         {
+          "bytes": 1087,
+          "origin": "pinned_git_object",
+          "sha256": "73b5283588baa142c5baaef5f56d3e8fdea7a30b214e8c5737e87640f882453a",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jonschlinkert/is-extglob",
+      "revision": "10a74787acbe79abf02141c5d487950d1b197b15",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
           "bytes": 1088,
           "origin": "repository_vendored_notice",
           "sha256": "e70ff771504ba41f2be55de812a017ff46433d7a250c862e38fc419159e44500",
@@ -843,6 +897,48 @@
       ],
       "repo": "madler/zlib",
       "revision": "a28e8d5acad59823917e4e556a87584a803ac15e",
+      "status": "copied"
+    },
+    {
+      "license": "ISC",
+      "notices": [
+        {
+          "bytes": 765,
+          "origin": "pinned_git_object",
+          "sha256": "c3367f6d01a79d368fc4fbb41b3615fcd92f243d6597ab96742f6f976f9325af",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "mcollina/fastq",
+      "revision": "a864e24338f6aea1b47dc7e36e9bceebbf3af90a",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1082,
+          "origin": "pinned_git_object",
+          "sha256": "db0054e6418412e4a265236c94d1d8935057c67f367240b01bb2b0b2f9091812",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "mcollina/reusify",
+      "revision": "89420d4369258d0b768aaebfb1843951193d315d",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1088,
+          "origin": "pinned_git_object",
+          "sha256": "4cd903859549d4b20b571041f96dfae1136ed079c476126268f9d7cc1b611150",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "micromatch/is-glob",
+      "revision": "627ca7e552c69e8d62d620b4715a2658267b3d17",
       "status": "copied"
     },
     {
@@ -1106,7 +1202,7 @@
       "status": "copied"
     }
   ],
-  "policy_sha256": "81d6f0e5667700cc9ca73432731cf67aa3b1f6eb2c8cf49569ba5daeac5878be",
+  "policy_sha256": "5ff9edf9f99796fad26eaff2d62739dd44ff2409ad3615e55a7737626217d482",
   "schema": "lm.exe/stage5-train-sources/1",
   "sources": {
     "dialect-artifact-apply/train.jsonl": {
@@ -1235,6 +1331,12 @@
       "rows": 1,
       "specialist": "pseudo"
     },
+    "sql-logic-collection/train.jsonl": {
+      "inventory": "sql-source-execution",
+      "pool": "single_turn_sources",
+      "rows": 228,
+      "specialist": "interpreter"
+    },
     "translation-toml-ladder/train.jsonl": {
       "inventory": "toml-closure-rungs",
       "pool": "visual_loop_sources",
@@ -1251,6 +1353,18 @@
       "inventory": "kaitai-shared-ir",
       "pool": "visual_loop_sources",
       "rows": 22,
+      "specialist": "pseudo"
+    },
+    "universal-ir-package-expansion/reference-train.jsonl": {
+      "inventory": "stateful-package-expansion",
+      "pool": "likelihood_rl_sources",
+      "rows": 2,
+      "specialist": "pseudo"
+    },
+    "universal-ir-package-expansion/train.jsonl": {
+      "inventory": "stateful-package-expansion",
+      "pool": "visual_loop_sources",
+      "rows": 2,
       "specialist": "pseudo"
     },
     "universal-ir-package-routes-v2/train.jsonl": {

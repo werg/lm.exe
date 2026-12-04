@@ -1,12 +1,17 @@
 {
-  "bundle_id": "sha256:96ef74448a892ec78a802176c37d6f8f1e42bbf63d0c787d32a9ea9d54bffd0c",
+  "bundle_id": "sha256:824af4dee1f1b2caff358775e03be3cfcaff615c56350e3efbaefd9c2d6c627e",
   "clean_restore": {
-    "git_worktree_smoke": true,
+    "excluded_development_shards": [
+      "sql-logic-collection/dev.jsonl",
+      "sql-logic-collection/dev-oracles.private.jsonl",
+      "universal-ir-package-expansion/dev.jsonl"
+    ],
     "independent_pack_byte_identical": true,
     "refused_conflicting_destination_before_writing": true,
     "refused_corrupt_gzip": true,
-    "restored_files": 58,
-    "second_restore_changed": 0
+    "restored_files": 63,
+    "second_restore_changed": 0,
+    "unreferenced_managed_payloads": 0
   },
   "external_runtime_requirements_unavailable": {},
   "sources": {
@@ -115,6 +120,11 @@
       "materialized": 1,
       "pool": "visual_loop_sources"
     },
+    "sql-logic-collection/train.jsonl": {
+      "loaded": 228,
+      "materialized": 0,
+      "pool": "single_turn_sources"
+    },
     "translation-toml-ladder/train.jsonl": {
       "loaded": 6,
       "materialized": 6,
@@ -128,6 +138,16 @@
     "universal-ir-kaitai-routes-v2/train.jsonl": {
       "loaded": 22,
       "materialized": 22,
+      "pool": "visual_loop_sources"
+    },
+    "universal-ir-package-expansion/reference-train.jsonl": {
+      "loaded": 2,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources"
+    },
+    "universal-ir-package-expansion/train.jsonl": {
+      "loaded": 2,
+      "materialized": 2,
       "pool": "visual_loop_sources"
     },
     "universal-ir-package-routes-v2/train.jsonl": {
