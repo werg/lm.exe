@@ -1,0 +1,261 @@
+{
+  "direct_positional_attempt": {
+    "binding": {
+      "held_sha256": "125cb34fdb0cd5efc59ff8af7bd6db05050ffc84aa17754feb2148b0be191d4b",
+      "producer_mode": "full",
+      "source_sha256": "d16a59118002e995b92e7330c558f2cee336ad3fee09a6171abc0d8457abcd7d",
+      "task_file_sha256": "534396ab22d9723de43afcd445d293a0809f9ab3d9e7b551a028c6702dd4ae1d",
+      "task_sha256": "514c5d2346a134d6d536266c22603145464c462a8f11ec89fd155b2024b1404a"
+    },
+    "reason": "Incorrect operand count for logical"
+  },
+  "held_initial_crossplay": {
+    "advance_candidate": false,
+    "all_replies_truncated": true,
+    "altered_native_sha256": "2a4e1b9ebbcba53c937f06907dda83ae23b75fc4339aec159183099e85b5db9f",
+    "cases": 1,
+    "cells": {
+      "anchor/anchor": {
+        "scored": 0
+      },
+      "anchor/current": {
+        "scored": 0
+      },
+      "anchor/previous": {
+        "scored": 0
+      },
+      "current/anchor": {
+        "scored": 1,
+        "vm_matches_native": 1
+      },
+      "current/current": {
+        "scored": 1,
+        "vm_matches_native": 1
+      },
+      "current/previous": {
+        "scored": 0
+      },
+      "previous/anchor": {
+        "scored": 0
+      },
+      "previous/current": {
+        "scored": 0
+      },
+      "previous/previous": {
+        "scored": 0
+      }
+    },
+    "controlled_switches": {
+      "current_encoder_vs_previous_with_current_executor": {
+        "gains": 0,
+        "losses": 0,
+        "matched_cases": 0
+      },
+      "current_executor_vs_previous_with_current_encoder": {
+        "gains": 0,
+        "losses": 0,
+        "matched_cases": 0
+      },
+      "current_pair_vs_independent_anchor_pair": {
+        "gains": 0,
+        "losses": 0,
+        "matched_cases": 0
+      }
+    },
+    "current_wrong_artifact_gate_passed": false,
+    "executors": {
+      "anchor": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "current": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010"
+    },
+    "held_sha256": "125cb34fdb0cd5efc59ff8af7bd6db05050ffc84aa17754feb2148b0be191d4b",
+    "independent_projects": [
+      "jonschlinkert/path-root"
+    ],
+    "matrix_complete": false,
+    "measurement_ready": false,
+    "minimum_cases": 12,
+    "minimum_projects": 3,
+    "previous_to_current_paired": {
+      "gains": [],
+      "losses": [],
+      "matched_cases": 0
+    },
+    "producer_capture_sha256": "7a399207ac79decda9a7f9501a15d2e3fbb0c821810c11bbe8a2604a37b1cd17",
+    "producer_checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+    "reference_native_sha256": "4368916f7047e2952993b5630949211bebd701fb8c46125aefb68084d945ef67",
+    "request_sha256": "3184974c9f2120910f6e46fc805e45d79f20e732a290ffbdc00e17d37a2b25a9",
+    "sampled_predictions": 4,
+    "wrong_artifact_controls": {
+      "anchor": {
+        "scored": 1
+      },
+      "current": {
+        "scored": 1
+      },
+      "previous": {
+        "scored": 0
+      }
+    }
+  },
+  "held_path_root_vm": {
+    "artifact_sha256": "52829ea3932d8a7c2cc4ada68713cda8a4e9a34a5c27daecda3b1ca2e8f8bf3b",
+    "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+    "checks": [
+      {
+        "case_id": "bulk-package/path-root/0c1d4b8db4d7f0b352fc",
+        "matches_native": true,
+        "native_sha256": "4368916f7047e2952993b5630949211bebd701fb8c46125aefb68084d945ef67",
+        "vm_sha256": "4368916f7047e2952993b5630949211bebd701fb8c46125aefb68084d945ef67"
+      },
+      {
+        "case_id": "bulk-package/path-root/3a40f54f1acc1c8a0eb9",
+        "matches_native": true,
+        "native_sha256": "8b3af4528901eb156a20ba4dd32eb818ea56f92692460cf0a56a4482119f7e44",
+        "vm_sha256": "8b3af4528901eb156a20ba4dd32eb818ea56f92692460cf0a56a4482119f7e44"
+      },
+      {
+        "case_id": "bulk-package/path-root/3c09d124a08eb22c00a6",
+        "matches_native": true,
+        "native_sha256": "1aaa833997d5c06c6ba7c467d6acecb5fec2d1ae3f3c72a22d214835e10a2e46",
+        "vm_sha256": "1aaa833997d5c06c6ba7c467d6acecb5fec2d1ae3f3c72a22d214835e10a2e46"
+      },
+      {
+        "case_id": "bulk-package/path-root/43d2c25eaa0ecb03c44e",
+        "matches_native": true,
+        "native_sha256": "0b685039134dbe76d7182b332bbd44d7c817f02afdab832022cada222af8b9d5",
+        "vm_sha256": "0b685039134dbe76d7182b332bbd44d7c817f02afdab832022cada222af8b9d5"
+      }
+    ],
+    "form": "commonjs",
+    "package_id": "bulk-package/path-root",
+    "request_sha256": "b8c4dc794da0e1fa1a2632fdb105a86a5b7225acd835a5fac7f298fef3a33853",
+    "response_sha256": "86b09f21a48a4da21c6bbb5174e99427d38e1fbb3f22d2726dc8dce056e1c8cc",
+    "source_equal_after_trimming": true
+  },
+  "is-plain-object-commonjs": {
+    "artifact": {
+      "artifact_id": "sha256:ed3593fb4166723d892df814cb9f687b8ca4a12ee630a1a5c04895fb252a7177",
+      "build_cmd": [],
+      "entry": "is-plain-object/index.js.ir.json",
+      "kind": "runnable_repo",
+      "language": "lm.pseudo/1",
+      "run_interface": {
+        "exports": [
+          "commonjs"
+        ],
+        "kind": "pseudo_apply"
+      },
+      "tree_sha256": "56e6ddfd02d7fb1e8c0c1aa5ded22f5333989b7ad4fa1a45d6bb769994af49b4"
+    },
+    "artifact_sha256": "9fdfaf091db05d9beced4e042a2fd4059a83e19b9df40614d33de00f47b744f4",
+    "binding": {
+      "held_sha256": "125cb34fdb0cd5efc59ff8af7bd6db05050ffc84aa17754feb2148b0be191d4b",
+      "producer_mode": "full",
+      "source_sha256": "d16a59118002e995b92e7330c558f2cee336ad3fee09a6171abc0d8457abcd7d",
+      "task_file_sha256": "534396ab22d9723de43afcd445d293a0809f9ab3d9e7b551a028c6702dd4ae1d",
+      "task_sha256": "514c5d2346a134d6d536266c22603145464c462a8f11ec89fd155b2024b1404a"
+    },
+    "concealed_cases_verified": 1,
+    "exports": {
+      "encoder": "290a2027b3e6be55abbe39e3198a0b8b3228fc98aff410bd1dd4950841c3bcb2",
+      "executor": "bd4356e2bbfa91dc86d3f078c380770acd0bf7f40927f0fe2d9bc52034b8e02d"
+    },
+    "native_repeat_and_vm_verified": true,
+    "producer": {
+      "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "form": "commonjs",
+      "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "reference_ir_equal": true,
+      "request_sha256": "fc9a27cae3ad258d9acac68abb563df43866a118f0696ec13b7c74ea6b08bb31",
+      "response_sha256": "21b469f23212f9da00caba8f66cacea0eb86b1d34a61cb446e28c1f4d0f3cff0",
+      "scope": "full_package_sample"
+    },
+    "public_rows_per_role": 1
+  },
+  "is-plain-object-guards": {
+    "artifact": {
+      "artifact_id": "sha256:b0ae9f9b85b8147ce82e3c785f2c6804ca4df137ad072d7434e4438859ce0385",
+      "build_cmd": [],
+      "entry": "is-plain-object/index.js.ir.json",
+      "kind": "runnable_repo",
+      "language": "lm.pseudo/1",
+      "run_interface": {
+        "exports": [
+          "commonjs"
+        ],
+        "kind": "pseudo_apply"
+      },
+      "tree_sha256": "98fe0afc26c8114400ab3432f8c5d6237c0d42de00c07eb83ec026782afa3ac5"
+    },
+    "artifact_sha256": "978278fb3d7f6bc38a81fb66190016b5af67fc4a2aaea4dd41025c03c8337644",
+    "binding": {
+      "held_sha256": "125cb34fdb0cd5efc59ff8af7bd6db05050ffc84aa17754feb2148b0be191d4b",
+      "producer_mode": "full",
+      "source_sha256": "d16a59118002e995b92e7330c558f2cee336ad3fee09a6171abc0d8457abcd7d",
+      "task_file_sha256": "534396ab22d9723de43afcd445d293a0809f9ab3d9e7b551a028c6702dd4ae1d",
+      "task_sha256": "514c5d2346a134d6d536266c22603145464c462a8f11ec89fd155b2024b1404a"
+    },
+    "concealed_cases_verified": 1,
+    "exports": {
+      "encoder": "5553268720a1c5758c5e148dc79f68120e2ddc490189e450aac97af90aa1ec64",
+      "executor": "88231fe25bca93f11626f6278b3de638cbf25109ad583b83d846b8d589b4ac33"
+    },
+    "native_repeat_and_vm_verified": true,
+    "producer": {
+      "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "form": "commonjs-guards",
+      "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "reference_ir_equal": false,
+      "request_sha256": "c998a8d2f614bc3b95e332d04d98c77487c7403cdf10405bdfaeaa7d1c462cde",
+      "response_sha256": "13dae6ad90b76e446bc6b1aec060c98da83f680d390e34d8dcff8e8eb47acb67",
+      "scope": "full_package_sample"
+    },
+    "public_rows_per_role": 1
+  },
+  "jsonfile": {
+    "artifact": {
+      "artifact_id": "sha256:0bd9f0283ceb4162cc75983714487736fcd254f4b2f1b74bb9fa351e51dbadf9",
+      "build_cmd": [],
+      "entry": "jsonfile/index.js.ir.json",
+      "kind": "runnable_repo",
+      "language": "lm.pseudo/1",
+      "run_interface": {
+        "exports": [
+          "commonjs"
+        ],
+        "kind": "pseudo_apply"
+      },
+      "tree_sha256": "68887f5821bfca921f8a45a01a528f5ce52b8d96d3bb8fc538bdf7c161d4e26a"
+    },
+    "artifact_sha256": "a1cc92c62dc2d1c9f842499d1777b4f8bda7f5615215e14c60e93a4618c22f3b",
+    "binding": {
+      "held_sha256": "125cb34fdb0cd5efc59ff8af7bd6db05050ffc84aa17754feb2148b0be191d4b",
+      "producer_mode": "component",
+      "source_sha256": "48fb5466802cc1e7ca52318916374fd569d2c042039bea4e97f0860a43ab6648",
+      "task_file_sha256": "534396ab22d9723de43afcd445d293a0809f9ab3d9e7b551a028c6702dd4ae1d",
+      "task_sha256": "8e375a39237b8cf3db24893e14ddb875e72205decfb91d06cc6fda03e1e975bf"
+    },
+    "concealed_cases_verified": 5,
+    "exports": {
+      "encoder": "20d007a6089897fa65a59b23117f107f5b2b35465406ab593378e02093832b5b",
+      "executor": "645bc3b3d60737e46b269c00cd5f821e376e5949c8d054f3d0c1b6c4d6b67d7d"
+    },
+    "native_repeat_and_vm_verified": true,
+    "producer": {
+      "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "component": "stringify",
+      "component_equals_original": true,
+      "input_sha256": {
+        "frozen-ir.json": "dff1a63a7ff4404a63c85464c7f71d0967f9899987d2f9d0d17761e615426660",
+        "producer.json": "a557eca44077d333034767430e9045789a834a7ed12ae52224f0c9a7da084b97",
+        "protocol.json": "c17d5b1f7f2df343f83c493eabcd9ef028a37850613f43f6136cea44ee4d7a05",
+        "report.json": "d873c02656b145efcaf586b9dece3c1082e7a1fc914a2b5861a57bad054921d8"
+      },
+      "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "prompt_tokens_sha256": "2217b5eb687422603ce04894fe9cd66b6b9cca3df361274f41d6f10da3090c52",
+      "sample_sha256": "a557eca44077d333034767430e9045789a834a7ed12ae52224f0c9a7da084b97",
+      "scope": "sampled_component_in_upstream_package"
+    },
+    "public_rows_per_role": 1
+  }
+}

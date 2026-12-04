@@ -1,0 +1,10 @@
+{
+  "request_sha256": "c998a8d2f614bc3b95e332d04d98c77487c7403cdf10405bdfaeaa7d1c462cde",
+  "response_sha256": "13dae6ad90b76e446bc6b1aec060c98da83f680d390e34d8dcff8e8eb47acb67",
+  "reply": {
+    "text": "{\"is-plain-object/index.js\":\"/*!\\n * is-plain-object <https://github.com/jonschlinkert/is-plain-object>\\n *\\n * Copyright (c) 2014-2017, Jon Schlinkert.\\n * Released under the MIT License.\\n */\\n\\n'use strict';\\n\\nvar isObject = require('isobject');\\n\\nfunction isObjectObject(o) {\\n  if (isObject(o) === false) return false;\\n  if (Object.prototype.toString.call(o) !== '[object Object]') return false;\\n  return true;\\n}\\n\\nmodule.exports = function isPlainObject(o) {\\n  var ctor,prot;\\n\\n  if (isObjectObject(o) === false) return false;\\n\\n  // If has modified constructor\\n  ctor = o.constructor;\\n  if (typeof ctor !== 'function') return false;\\n\\n  // If has modified prototype\\n  prot = ctor.prototype;\\n  if (isObjectObject(prot) === false) return false;\\n\\n  // If constructor does not have an Object-specific method\\n  if (prot.hasOwnProperty('isPrototypeOf') === false) {\\n    return false;\\n  }\\n\\n  // Most likely a plain Object\\n  return true;\\n};\",\"isobject/index.js\":\"/*!\\n * isobject <https://github.com/jonschlinkert/isobject>\\n *\\n * Copyright (c) 2014-2017, Jon Schlinkert.\\n * Released under the MIT License.\\n */\\n\\n'use strict';\\n\\nmodule.exports = function isObject(val) {\\n  if (val == null) return false;\\n  if (typeof val !== 'object') return false;\\n  if (Array.isArray(val) === false) return true;\\n  return false;\\n};\"}",
+    "status": "ok",
+    "prompt_tokens": 519,
+    "output_tokens": 505
+  }
+}

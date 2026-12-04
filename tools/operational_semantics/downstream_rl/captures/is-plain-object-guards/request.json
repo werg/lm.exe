@@ -1,0 +1,15 @@
+{
+  "task_sha256": "514c5d2346a134d6d536266c22603145464c462a8f11ec89fd155b2024b1404a",
+  "source_sha256": "d16a59118002e995b92e7330c558f2cee336ad3fee09a6171abc0d8457abcd7d",
+  "held_sha256": "125cb34fdb0cd5efc59ff8af7bd6db05050ffc84aa17754feb2148b0be191d4b",
+  "task_file_sha256": "534396ab22d9723de43afcd445d293a0809f9ab3d9e7b551a028c6702dd4ae1d",
+  "producer_mode": "full",
+  "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "seed": 19,
+  "max_output": 1150,
+  "max_context": 65536,
+  "prompt_sha256": "c0fd5a3b1b0e478f13f8d22ea1db952ea219be27bbb559d4c19406a4768bc05d",
+  "prompt": "Rewrite this whole real package in the executable CommonJS subset of a shared IR frontend. Return only a JSON object mapping every original module path to its entire rewritten JavaScript source string. Keep module boundaries, paths, dependencies, use strict directives, exports, return values, prototype checks and error semantics. No dynamic code generation or additional libraries. Rewrite conjunctions of boolean checks into explicit sequential early-return guards while preserving short-circuit order.\nEntry: is-plain-object/index.js\nis-plain-object/index.js\n/*!\n * is-plain-object <https://github.com/jonschlinkert/is-plain-object>\n *\n * Copyright (c) 2014-2017, Jon Schlinkert.\n * Released under the MIT License.\n */\n\n'use strict';\n\nvar isObject = require('isobject');\n\nfunction isObjectObject(o) {\n  return isObject(o) === true\n    && Object.prototype.toString.call(o) === '[object Object]';\n}\n\nmodule.exports = function isPlainObject(o) {\n  var ctor,prot;\n\n  if (isObjectObject(o) === false) return false;\n\n  // If has modified constructor\n  ctor = o.constructor;\n  if (typeof ctor !== 'function') return false;\n\n  // If has modified prototype\n  prot = ctor.prototype;\n  if (isObjectObject(prot) === false) return false;\n\n  // If constructor does not have an Object-specific method\n  if (prot.hasOwnProperty('isPrototypeOf') === false) {\n    return false;\n  }\n\n  // Most likely a plain Object\n  return true;\n};\n\nisobject/index.js\n/*!\n * isobject <https://github.com/jonschlinkert/isobject>\n *\n * Copyright (c) 2014-2017, Jon Schlinkert.\n * Released under the MIT License.\n */\n\n'use strict';\n\nmodule.exports = function isObject(val) {\n  return val != null && typeof val === 'object' && Array.isArray(val) === false;\n};\n",
+  "form": "commonjs-guards"
+}
