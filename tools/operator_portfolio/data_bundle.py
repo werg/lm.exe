@@ -1,0 +1,580 @@
+#!/usr/bin/env python3
+"""Pack, verify, and restore the Stage5 train-only source bundle."""
+import argparse
+from collections import defaultdict
+import gzip
+import hashlib
+import io
+import json
+import os
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+HERE = Path(__file__).resolve().parent
+BUNDLE = HERE / "data"
+POLICY = HERE / "portfolio.json"
+SCHEMA = "lm.exe/stage5-train-sources/1"
+LIMIT = 128 * 1024 * 1024
+HASH = re.compile(r"[a-f0-9]{64}\Z")
+REVISION = re.compile(r"[a-f0-9]{40}\Z")
+NOTICE = re.compile(r"(licen[cs]e|copying|notice|copyright|unlicense)(?:[._-].*)?\Z", re.I)
+FILES = {"workspace_tar_gz", "repo_archive_path", "artifact_file", "image_path"}
+NON_TRAIN = {"blind", "eval", "dev", "test", "validation", "sealed", "promotion", "holdout", "heldout", "hidden"}
+TEMPLATE_DIR = ".stage5-bundle"
+CACHE_DIRS = (
+    "transform-sources", "polyglot-expansion-cache", "operational-jq/sources",
+    "interpreter-encoder/upstream-cache", "interpreter-encoder-languages",
+    "futamura-similix-verified/upstream", "grammar-navigation/sources",
+    "polyglot-farm-cache", "operational-json-schema", "operational-jmespath",
+    "universal-ir", "universal-ir-kaitai-routes", "universal-ir-package-routes",
+    "operational-sqlite/cache",
+)
+
+
+def canonical(data):
+    return json.dumps(data, ensure_ascii=True, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def path_relative(name):
+    if not isinstance(name, str) or not name or "\\" in name or "\0" in name:
+        raise ValueError(f"invalid relative path {name!r}")
+    path = PurePosixPath(name)
+    if path.is_absolute() or path.as_posix() != name or any(bit in {".", ".."} for bit in name.split("/")):
+        raise ValueError(f"unsafe or noncanonical relative path {name!r}")
+    return name
+
+
+def safe(root, name):
+    """Reject symlink traversal, including existing parent components."""
+    path_relative(name)
+    here = root
+    for bit in PurePosixPath(name).parts:
+        here = here / bit
+        if here.is_symlink():
+            raise ValueError(f"symlink in bundle path: {here}")
+    return here
+
+
+def read(path):
+    if not path.is_file() or path.is_symlink():
+        raise ValueError(f"missing regular file {path}")
+    if path.stat().st_size > LIMIT:
+        raise ValueError(f"file exceeds bundle member limit: {path}")
+    return path.read_bytes()
+
+
+def atomic(path, content, *, replace=False):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as handle:
+        temporary = Path(handle.name)
+        handle.write(content)
+    try:
+        temporary.chmod(0o644)
+        if replace:
+            os.replace(temporary, path)
+        else:
+            try:
+                os.link(temporary, path)
+            except FileExistsError:
+                if read(path) != content:
+                    raise ValueError(f"refusing to overwrite {path}")
+    finally:
+        temporary.unlink(missing_ok=True)
+
+
+def compress(raw):
+    buffer = io.BytesIO()
+    with gzip.GzipFile(fileobj=buffer, mode="wb", filename="", mtime=0, compresslevel=9) as stream:
+        stream.write(raw)
+    return buffer.getvalue()
+
+
+def rows(raw, name):
+    result = []
+    for line in raw.splitlines():
+        if line.strip():
+            row = json.loads(line)
+            if not isinstance(row, dict) or row.get("split") != "train":
+                raise ValueError(f"{name}: all rows must explicitly declare split=train")
+            if not isinstance(row.get("id"), str) or not row["id"]:
+                raise ValueError(f"{name}: missing row identity")
+            result.append(row)
+    if not result or len({row["id"] for row in result}) != len(result):
+        raise ValueError(f"{name}: missing or duplicate training rows")
+    return result
+
+
+def selection(policy):
+    selected, inventory_paths = {}, defaultdict(list)
+    for specialist, spec in sorted(policy["specialists"].items()):
+        paths = [{"path": spec["source"], "inventory": spec["inventory"]}, *spec.get("auxiliary_sources", [])]
+        for entry in paths:
+            name = path_relative(entry["path"])
+            item = {"specialist": specialist, "inventory": entry["inventory"], "pool": entry.get("pool", spec["pool"])}
+            if name in selected and selected[name] != item:
+                raise ValueError(f"{name}: conflicting source declarations")
+            selected[name] = item
+            inventory_paths[item["inventory"]].append(name)
+    return selected, inventory_paths
+
+
+def children(value):
+    if isinstance(value, dict):
+        for key, child in value.items():
+            yield key, child
+            yield from children(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from children(child)
+
+
+def row_dependencies(record, runs):
+    for key, value in children(record):
+        if key not in FILES or not isinstance(value, str) or not value:
+            continue
+        name = path_relative(value)
+        if name.startswith("runs/"):
+            relative = name.removeprefix("runs/")
+            if set(PurePosixPath(relative).parts) & NON_TRAIN:
+                raise ValueError(f"forbidden nontraining dependency {value}")
+            yield "runs", relative, read(safe(runs, relative))
+        else:
+            source = safe(ROOT, name)
+            if not source.is_file():
+                raise ValueError(f"dependency must be repo-relative or under runs/: {value}")
+            yield "checkout", name, read(source)
+
+
+def train_summary(value):
+    """Keep ledger summary fields while removing explicitly non-train receipt records."""
+    skip = object()
+
+    def clean(item):
+        if isinstance(item, dict):
+            if isinstance(item.get("split"), str) and item["split"] in NON_TRAIN:
+                return skip
+            return {key: member for key, child in item.items() if key not in NON_TRAIN
+                    and (member := clean(child)) is not skip}
+        if isinstance(item, list):
+            return [member for child in item if (member := clean(child)) is not skip]
+        return item
+
+    return clean(value)
+
+
+def scoped_inventory(policy, selected, runs, add):
+    specs = {spec["id"]: spec for spec in policy["inventory"]}
+    projection = {**policy, "inventory": []}
+    audit = {}
+    for key, paths in sorted(selected.items()):
+        spec = specs[key]
+        original_path = path_relative(spec["path"])
+        original_root = ROOT if spec.get("repository_relative") else runs
+        raw = read(safe(original_root, original_path))
+        data = json.loads(raw)
+        allowed = train_summary({key: data[key] for key in spec.get("select", []) if key in data})
+        if "records" in spec:
+            position = allowed
+            raw_position = data
+            for field in spec["records"][:-1]:
+                position = position.setdefault(field, {})
+                raw_position = raw_position[field]
+            leaf = spec["records"][-1]
+            record_set = raw_position[leaf]
+            if isinstance(record_set, list):
+                position[leaf] = [r for r in record_set if isinstance(r, dict) and r.get("split") == "train"]
+            elif isinstance(record_set, dict):
+                position[leaf] = {k: r for k, r in record_set.items() if isinstance(r, dict) and r.get("split") == "train"}
+            else:
+                raise ValueError(f"{key}: unsupported inventory record shape")
+        if any(field == "split" and isinstance(value, str) and value in NON_TRAIN for field, value in children(allowed)):
+            raise ValueError(f"{key}: selected inventory fields contain non-train row payloads")
+        locator = f"{TEMPLATE_DIR}/receipts/{path_relative(key)}.json"
+        add(locator, canonical(allowed) + b"\n", "inventory_receipt")
+        included = sorted(set(paths))
+        originals = set(spec.get("rows", []))
+        if not set(included) <= originals:
+            raise ValueError(f"{key}: selected sources absent from the inventory")
+        projected = {k: v for k, v in spec.items() if k not in {"repository_relative", "parent_rows", "rows", "path"}}
+        projected.update(path=locator, rows=included)
+        parents = []
+        for parent in spec.get("parent_rows", []):
+            path_relative(parent)
+            if PurePosixPath(parent).name != "train.jsonl":
+                continue
+            raw_parent = read(safe(runs, parent))
+            rows(raw_parent, parent)
+            add(parent, raw_parent, "inventory_parent")
+            parents.append(parent)
+        if "parent_rows" in spec and not parents:
+            raise ValueError(f"{key}: no explicit train parent path")
+        if parents:
+            projected["parent_rows"] = parents
+        audit[key] = {"original": original_path, "original_sha256": sha(raw), "bundled": locator}
+        projection["inventory"].append(projected)
+    add(f"{TEMPLATE_DIR}/portfolio.train.json", canonical(projection) + b"\n", "inventory_policy")
+    return audit
+
+
+def git(cwd, *args):
+    return subprocess.run(["git", "-C", str(cwd), *args], stdout=subprocess.PIPE,
+                          stderr=subprocess.DEVNULL, check=False, timeout=30)
+
+
+def git_repositories(roots, repo_slug):
+    indexed = defaultdict(list)
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for directory, dirs, files in os.walk(root, followlinks=False):
+            if ".git" not in dirs and ".git" not in files and not (
+                "objects" in dirs and "refs" in dirs and "HEAD" in files
+            ):
+                if len(Path(directory).relative_to(root).parts) >= 4:
+                    dirs[:] = []
+                continue
+            dirs[:] = []
+            path = Path(directory)
+            result = git(path, "config", "--get", "remote.origin.url")
+            identity = repo_slug(result.stdout.decode().strip()) if result.returncode == 0 else None
+            indexed[identity].append(path)
+    return {name: sorted(set(paths)) for name, paths in indexed.items()}
+
+
+def notice_paths(repos, commit, *, explicit=()):
+    for repo in repos:
+        listing = git(repo, "ls-tree", "-z", "-r", "--name-only", commit)
+        if listing.returncode:
+            continue
+        matches = []
+        for raw in listing.stdout.split(b"\0"):
+            name = raw.decode("utf-8", errors="replace")
+            path = PurePosixPath(name)
+            if name not in explicit and (len(path.parts) > 3 or not NOTICE.fullmatch(path.name)):
+                continue
+            if name not in explicit and len(path.parts) > 1 and path.parts[0] not in {"docs", "doc", "src", "licenses"}:
+                continue
+            result = git(repo, "show", f"{commit}:{name}")
+            if result.returncode == 0 and result.stdout and len(result.stdout) <= 256 * 1024:
+                matches.append((name, result.stdout))
+        if matches:
+            return matches
+    return []
+
+
+def archive_notices(roots, revision):
+    """Find notices in existing source archives extracted under their pinned revision."""
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for directory, dirs, names in os.walk(root, followlinks=False):
+            path = Path(directory)
+            if path.name == revision or path.name.endswith("-" + revision):
+                for name in sorted(n for n in names if NOTICE.fullmatch(n)):
+                    file = path / name
+                    if file.is_file() and not file.is_symlink() and file.stat().st_size <= 256 * 1024:
+                        yield name, file.read_bytes()
+                dirs[:] = []
+            elif ".git" in dirs or len(path.relative_to(root).parts) >= 2:
+                dirs[:] = []
+
+
+def staged_notice_catalog(runs, repo_slug):
+    """Notices already recorded by earlier audited upstream collectors."""
+    known = defaultdict(list)
+    js = ROOT / "tools/lm_pseudo"
+    for package, record in json.loads(read(js / "provenance.json")).items():
+        fixture = js / "fixtures" / package
+        for path in sorted(fixture.glob("*")):
+            if path.is_file() and NOTICE.fullmatch(path.name):
+                known[(repo_slug(record["repository"]), record["revision"])].append(
+                    (path.name, read(path), "repository_vendored_notice"))
+    sqlite_receipt = runs / "operational-sqlite/report.json"
+    if sqlite_receipt.is_file():
+        for key, record in json.loads(read(sqlite_receipt))["sources"].items():
+            notice = runs / f"operational-sqlite/licenses/{key}.txt"
+            if notice.is_file():
+                raw = read(notice)
+                if sha(raw) != record["license_sha256"]:
+                    raise ValueError(f"{notice}: license checksum differs from the original source receipt")
+                known[(repo_slug(record["repo"]), record["revision"])].append(
+                    (record["license_path"], raw, "upstream_notice_with_receipt"))
+    return known
+
+
+def row_notices(records, pin):
+    """Use a notice recorded inline in a training row's own pinned workspace."""
+    repo, commit, license = pin
+    from ledger import repo_slug
+
+    for row in records:
+        verifier = row.get("verifier") or {}
+        if not isinstance(row.get("oss_repo"), str) or (repo_slug(row["oss_repo"]), row.get("oss_commit")) != (repo, commit):
+            continue
+        files = verifier.get("workspace_files", {})
+        if not isinstance(files, dict):
+            continue
+        for path, content in files.items():
+            if (isinstance(content, str) and NOTICE.fullmatch(PurePosixPath(path).name)
+                    and len(PurePosixPath(path).parts) == 1 and content.strip()):
+                # Preserve the recorded source text verbatim.
+                yield path, content.encode(), row["id"]
+        # Kaitai format files often publish their SPDX declaration in the schema itself.
+        schema = row.get("upstream_schema")
+        if isinstance(schema, str) and schema.endswith(".ksy") and schema in files and row.get("oss_license") == license:
+            text = files[schema]
+            if isinstance(text, str):
+                for line in text.splitlines(keepends=True):
+                    match = re.fullmatch(r"  license:\s*([^#\n]+)(?:\s*#.*)?\n?", line)
+                    if match and match[1].strip() == license:
+                        yield schema, line.encode(), row["id"]
+                        break
+
+
+def pack(args):
+    from ledger import lineages, repo_slug
+
+    policy_raw = read(args.policy)
+    policy = json.loads(policy_raw)
+    selected, inventories = selection(policy)
+    entries, materials, row_counts = {}, {}, {}
+    archive = args.bundle
+    archive.mkdir(parents=True, exist_ok=True)
+
+    def add(name, raw, kind):
+        path_relative(name)
+        digest = sha(raw)
+        compressed = compress(raw)
+        entry = {"sha256": digest, "bytes": len(raw), "gzip_sha256": sha(compressed), "kind": kind}
+        if name in entries and entries[name] != entry:
+            raise ValueError(f"duplicate bundle destination {name}")
+        entries[name] = entry
+        materials.setdefault(digest, compressed)
+
+    primary, checkout = [], {}
+    for name in sorted(selected):
+        raw = read(safe(args.runs, name))
+        parsed = rows(raw, name)
+        row_counts[name] = len(parsed)
+        primary.extend(parsed)
+        add(name, raw, "training_source")
+        for record in parsed:
+            pins = lineages(record)
+            if not pins or any(not license for _, _, license in pins):
+                raise ValueError(f"{name}: missing pinned, licensed provenance for {record['id']}")
+            for scope, dependency, data in row_dependencies(record, args.runs):
+                if scope == "runs":
+                    add(dependency, data, "workspace_dependency")
+                else:
+                    checkout[dependency] = {"sha256": sha(data), "bytes": len(data)}
+    audit = scoped_inventory(policy, inventories, args.runs, add)
+
+    cache_roots = [args.runs / name for name in CACHE_DIRS] + args.notice_cache
+    repositories = git_repositories(cache_roots, repo_slug)
+    notices = []
+    contents = {}
+    lineages_seen = sorted({pin for row in primary for pin in lineages(row)})
+    already_staged = staged_notice_catalog(args.runs, repo_slug)
+    farm_pins = json.loads(read(ROOT / "tools/operational_semantics/farm/pins.json"))
+    farm_notices = {(repo_slug(pin["repo"]), pin["commit"]): pin["notice"] for pin in farm_pins.values()}
+    for repo, revision, license in lineages_seen:
+        pin = (repo, revision)
+        explicit = [farm_notices[pin]] if pin in farm_notices else []
+        known = notice_paths([*repositories.get(repo, []), *repositories.get(None, [])], revision, explicit=explicit)
+        matched = [(path, raw, "pinned_git_object") for path, raw in known]
+        if not matched:
+            matched.extend(already_staged.get(pin, []))
+        if not matched:
+            matched.extend((path, raw, "pinned_source_archive") for path, raw in archive_notices(cache_roots, revision))
+        records = []
+        for path, raw, origin in matched:
+            key = sha(raw)
+            contents[key] = raw
+            records.append({"upstream_path": path, "sha256": key, "bytes": len(raw), "origin": origin})
+        if not records:
+            for path, raw, row_id in row_notices(primary, (repo, revision, license)):
+                key = sha(raw)
+                contents[key] = raw
+                records.append({"upstream_path": path, "sha256": key, "bytes": len(raw),
+                                "origin": "schema_license_declaration" if path.endswith(".ksy") else "pinned_inline_workspace", "row": row_id})
+        unique = {item["sha256"]: item for item in records}
+        notices.append({"repo": repo, "revision": revision, "license": license,
+                        "status": "copied" if records else "not_found_in_supplied_cache",
+                        "notices": list(unique.values())})
+
+    manifest = {
+        "schema": SCHEMA, "policy_sha256": sha(policy_raw),
+        "sources": {name: {**selection, "rows": row_counts[name]} for name, selection in selected.items()},
+        "inventory": audit, "entries": entries, "checkout_dependencies": checkout, "notices": notices,
+    }
+    manifest["bundle_id"] = "sha256:" + sha(canonical(manifest))
+    for fingerprint, compressed in materials.items():
+        atomic(safe(archive, f"blobs/{fingerprint}.gz"), compressed)
+    for fingerprint, text in contents.items():
+        atomic(safe(archive, f"notices/{fingerprint}.txt"), text)
+    display = json.dumps(manifest, sort_keys=True, indent=2, allow_nan=False)
+    atomic(safe(archive, "manifest.json"), (display + "\n").encode(), replace=True)
+    print(f"{manifest['bundle_id']} {len(selected)} sources, {sum(row_counts.values())} rows, {len(entries)} files")
+    print(f"OSS notices available for {sum(bool(x['notices']) for x in notices)}/{len(notices)} provenance pins")
+
+
+def payload(archive, entry):
+    name = entry["sha256"]
+    if not HASH.fullmatch(name) or not HASH.fullmatch(entry["gzip_sha256"]) or not 0 <= entry["bytes"] <= LIMIT:
+        raise ValueError("invalid blob identity or size")
+    compressed = read(safe(archive, f"blobs/{name}.gz"))
+    if sha(compressed) != entry["gzip_sha256"]:
+        raise ValueError(f"gzip blob checksum mismatch for {name}")
+    with gzip.GzipFile(fileobj=io.BytesIO(compressed), mode="rb") as stream:
+        raw = stream.read(entry["bytes"] + 1)
+    if len(raw) != entry["bytes"] or sha(raw) != name:
+        raise ValueError(f"uncompressed blob checksum mismatch for {name}")
+    return raw
+
+
+def verified(args):
+    content = json.loads(read(safe(args.bundle, "manifest.json")))
+    checksum = content.pop("bundle_id")
+    if content["schema"] != SCHEMA or "sha256:" + sha(canonical(content)) != checksum:
+        raise ValueError("invalid version or content-addressed bundle identity")
+    content["bundle_id"] = checksum
+    if args.policy is not None and sha(read(args.policy)) != content["policy_sha256"]:
+        raise ValueError("bundle does not match the specified full registry")
+    declared_sources = {name for name, entry in content["entries"].items() if entry["kind"] == "training_source"}
+    if declared_sources != content["sources"].keys():
+        raise ValueError("the bundle entry table differs from the declared training sources")
+    for path, entry in content["entries"].items():
+        path_relative(path)
+        raw = payload(args.bundle, entry)
+        if entry["kind"] in {"training_source", "inventory_parent"}:
+            records = rows(raw, path)
+            if entry["kind"] == "training_source" and len(records) != content["sources"][path]["rows"]:
+                raise ValueError(f"{path}: manifest row count differs")
+    for path, expected in content["checkout_dependencies"].items():
+        raw = read(safe(ROOT, path))
+        if sha(raw) != expected["sha256"] or len(raw) != expected["bytes"]:
+            raise ValueError(f"checkout dependency differs: {path}")
+    for source in content["notices"]:
+        if not REVISION.fullmatch(source["revision"]):
+            raise ValueError("invalid notice revision")
+        for notice in source["notices"]:
+            digest = notice["sha256"]
+            if not HASH.fullmatch(digest):
+                raise ValueError("invalid notice digest")
+            text = read(safe(args.bundle, f"notices/{digest}.txt"))
+            if sha(text) != digest or len(text) != notice["bytes"]:
+                raise ValueError(f"unexpected notice bytes for {source['repo']}")
+    return content
+
+
+def verify(args):
+    content = verified(args)
+    print(f"verified {content['bundle_id']} ({len(content['entries'])} files)")
+
+
+def restore(args):
+    data = verified(args)
+    destination = args.runs
+    todo = {}
+    for name, entry in data["entries"].items():
+        path = safe(destination, name)
+        if path.exists():
+            existing = read(path)
+            if len(existing) != entry["bytes"] or sha(existing) != entry["sha256"]:
+                raise ValueError(f"refusing to overwrite {path}")
+        else:
+            if any(parent.exists() and not parent.is_dir() for parent in path.parents):
+                raise ValueError(f"invalid existing parent for {path}")
+            todo[path] = entry
+    for path, entry in todo.items():
+        atomic(path, payload(args.bundle, entry))
+    print(f"restored {len(todo)} files; preserved {len(data['entries']) - len(todo)} matching files")
+
+
+def check_loader(args):
+    data = verified(args)
+    from ledger import admitted_pool, inventory
+    from tinker_js.multimodal_stage17 import load_weighted_sft_pool
+    from tinker_multimodal.multi_env import classify_interactive_env, create_interactive_env
+
+    projection = json.loads(read(safe(args.runs, f"{TEMPLATE_DIR}/portfolio.train.json")))
+    audited = inventory(projection, args.runs)["sources"]
+    result = {}
+    missing = defaultdict(set)
+    for name, record in sorted(data["sources"].items()):
+        item = audited[record["inventory"]]
+        if item["status"] != "observed":
+            raise ValueError(f"{name}: fresh ledger inventory failed: {item}")
+        fingerprint = item["row_sources"][name]["sha256"]
+        if fingerprint != data["entries"][name]["sha256"]:
+            raise ValueError(f"{name}: fresh ledger rows changed")
+        admission = admitted_pool({"path": name, "sha256": fingerprint}, args.runs, {}, verified=False)
+        loaded = load_weighted_sft_pool([{"path": admission["path"], "required": True, "name": name}])
+        if len(loaded) != record["rows"] or any(row["split"] != "train" for row in loaded):
+            raise ValueError(f"{name}: normal Stage17 loader did not preserve the training rows")
+        materialized = 0
+        for row in loaded:
+            verifier = row.get("verifier") or {}
+            target = verifier.get("target_contract") or {}
+            kind = classify_interactive_env(row)
+            if record["pool"] == "visual_loop_sources" and kind is None:
+                raise ValueError(f"{name}: Stage17 would drop noninteractive row {row['id']}")
+            if record["pool"] == "single_turn_sources" and not isinstance(row.get("verifier"), dict):
+                raise ValueError(f"{name}: Stage17 would drop row without verifier {row['id']}")
+            if record["pool"] == "visual_loop_sources":
+                with tempfile.TemporaryDirectory() as work, create_interactive_env(row, artifact_dir=Path(work)):
+                    materialized += 1
+            for cmd in (row.get("source_cmd"), target.get("build_cmd")):
+                if not isinstance(cmd, list) or not cmd:
+                    continue
+                executable = cmd[0]
+                present = shutil.which("go") if executable == "/tool/go/bin/go" else shutil.which(executable)
+                if not present:
+                    missing[name].add(str(executable))
+            if verifier.get("kind") == "native_language_probe_encode":
+                host = shutil.which("jq")
+                if not host or sha(read(Path(host))) != verifier.get("jq_sha256"):
+                    missing[name].add("jq binary matching the pinned probe SHA-256")
+            if kind == "large_repo_loop":
+                for tool in ("bwrap", "prlimit"):
+                    if not shutil.which(tool):
+                        missing[name].add(tool)
+            if target.get("run_interface", {}).get("kind") == "pseudo_apply" and (
+                not shutil.which("node") or not (ROOT / "node_modules/acorn").exists()
+            ):
+                missing[name].add("Node and repository acorn package")
+        result[name] = {"loaded": len(loaded), "materialized": materialized, "pool": record["pool"]}
+    print(json.dumps({"bundle_id": data["bundle_id"], "sources": result,
+                      "external_runtime_requirements_unavailable": {k: sorted(v) for k, v in missing.items()}},
+                     indent=2, sort_keys=True))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("command", choices=("pack", "verify", "restore", "check-loader"))
+    parser.add_argument("--bundle", type=Path, default=BUNDLE)
+    parser.add_argument("--runs", type=Path, default=ROOT / "runs")
+    parser.add_argument("--policy", type=Path, help="override or verify against this full registry")
+    parser.add_argument("--notice-cache", type=Path, action="append", default=[])
+    args = parser.parse_args()
+    args.bundle = args.bundle.absolute()
+    args.runs = args.runs.absolute()
+    if args.bundle.resolve() != args.bundle or args.runs.resolve() != args.runs:
+        raise ValueError("bundle and runs roots must not traverse symlinks or parent paths")
+    if args.command == "pack" and args.policy is None:
+        args.policy = POLICY
+    sys.path.insert(0, str(ROOT / "training"))
+    {"pack": pack, "verify": verify, "restore": restore, "check-loader": check_loader}[args.command](args)
+
+
+if __name__ == "__main__":
+    main()

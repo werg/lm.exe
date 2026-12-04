@@ -1,0 +1,148 @@
+{
+  "bundle_id": "sha256:4a28ded21b51fdf22b722700f38f0478d0bedfd05f0f07a6c3bd99e49130d8a2",
+  "clean_restore": {
+    "independent_pack_byte_identical": true,
+    "refused_conflicting_destination_before_writing": true,
+    "refused_corrupt_gzip": true,
+    "restored_files": 58,
+    "second_restore_changed": 0
+  },
+  "external_runtime_requirements_unavailable": {},
+  "sources": {
+    "dialect-artifact-apply/train.jsonl": {
+      "loaded": 14,
+      "materialized": 0,
+      "pool": "single_turn_sources"
+    },
+    "expansion-datalog/train.jsonl": {
+      "loaded": 15,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources"
+    },
+    "expansion-declarative/train.jsonl": {
+      "loaded": 20,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources"
+    },
+    "fcl-pe-gen/train.jsonl": {
+      "loaded": 6,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources"
+    },
+    "futamura-cross-ir/train.jsonl": {
+      "loaded": 13,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources"
+    },
+    "futamura-supervision-verified/train.jsonl": {
+      "loaded": 4,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources"
+    },
+    "interpreter-encoder-languages/train.jsonl": {
+      "loaded": 78,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources"
+    },
+    "interpreter-encoder/train.jsonl": {
+      "loaded": 12,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources"
+    },
+    "jq-interpreter-ladder-final/train.jsonl": {
+      "loaded": 14,
+      "materialized": 14,
+      "pool": "visual_loop_sources"
+    },
+    "lm-pseudo-parsers-routes/train.jsonl": {
+      "loaded": 1,
+      "materialized": 1,
+      "pool": "visual_loop_sources"
+    },
+    "neural-interpreter-apply/train.jsonl": {
+      "loaded": 37,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources"
+    },
+    "neural-ir-apply-pilot/course-train.jsonl": {
+      "loaded": 30,
+      "materialized": 0,
+      "pool": "single_turn_sources"
+    },
+    "operational-course/effectful.jsonl": {
+      "loaded": 2,
+      "materialized": 2,
+      "pool": "visual_loop_sources"
+    },
+    "operational-course/esoteric.jsonl": {
+      "loaded": 49,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources"
+    },
+    "operational-course/jq-dialects.jsonl": {
+      "loaded": 7,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources"
+    },
+    "operational-course/jq.jsonl": {
+      "loaded": 242,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources"
+    },
+    "operational-course/performance.jsonl": {
+      "loaded": 3,
+      "materialized": 3,
+      "pool": "visual_loop_sources"
+    },
+    "operational-jmespath/execution-supervision/train.jsonl": {
+      "loaded": 54,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources"
+    },
+    "operational-semantics-farm/train.jsonl": {
+      "loaded": 8,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources"
+    },
+    "operational-sqlite/train.jsonl": {
+      "loaded": 2,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources"
+    },
+    "repo-ir-repair/train.jsonl": {
+      "loaded": 1,
+      "materialized": 1,
+      "pool": "visual_loop_sources"
+    },
+    "translation-toml-ladder/train.jsonl": {
+      "loaded": 6,
+      "materialized": 6,
+      "pool": "visual_loop_sources"
+    },
+    "typed-ir-edits/train.jsonl": {
+      "loaded": 2,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources"
+    },
+    "universal-ir-kaitai-routes-v2/train.jsonl": {
+      "loaded": 22,
+      "materialized": 22,
+      "pool": "visual_loop_sources"
+    },
+    "universal-ir-package-routes-v2/train.jsonl": {
+      "loaded": 4,
+      "materialized": 4,
+      "pool": "visual_loop_sources"
+    },
+    "universal-ir-positional/train.jsonl": {
+      "loaded": 15,
+      "materialized": 15,
+      "pool": "visual_loop_sources"
+    },
+    "wave53-native-closures/train.jsonl": {
+      "loaded": 8,
+      "materialized": 8,
+      "pool": "visual_loop_sources"
+    }
+  }
+}

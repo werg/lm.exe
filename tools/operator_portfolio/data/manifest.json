@@ -1,0 +1,1269 @@
+{
+  "bundle_id": "sha256:4a28ded21b51fdf22b722700f38f0478d0bedfd05f0f07a6c3bd99e49130d8a2",
+  "checkout_dependencies": {},
+  "entries": {
+    ".stage5-bundle/portfolio.train.json": {
+      "bytes": 11636,
+      "gzip_sha256": "db4f650c894bf30d2b76720850eae7959eb9aa99dc6da77ce3712fc195d5286b",
+      "kind": "inventory_policy",
+      "sha256": "423d9db3c6af27e06a737058fb8613aa9ae9c4eeaea11a5857f52af052a8d404"
+    },
+    ".stage5-bundle/receipts/balanced-course-ir.json": {
+      "bytes": 202,
+      "gzip_sha256": "af0ca61da6453f5234b64c820e14e67496a0ee5f258055b160c9b1e0ec75d4f6",
+      "kind": "inventory_receipt",
+      "sha256": "83946cd1132291882542cca8a79d38c3f78589b2e4fb12832150ef7cb8006b58"
+    },
+    ".stage5-bundle/receipts/catalog-shared-ir.json": {
+      "bytes": 6152,
+      "gzip_sha256": "aa50929f66931c770ed90856fce0dd095ed108198f317b5f9fa6601867fce559",
+      "kind": "inventory_receipt",
+      "sha256": "29d923eb8b243fded137d30c1a50b9f1d356455a41d2994e364d51bdab320efb"
+    },
+    ".stage5-bundle/receipts/course-effectful.json": {
+      "bytes": 3,
+      "gzip_sha256": "8b0b8749aba12de93f3cf5d86f9fac9d6de7cac400a17473718f182a34ebb7e9",
+      "kind": "inventory_receipt",
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    ".stage5-bundle/receipts/course-esoteric.json": {
+      "bytes": 3,
+      "gzip_sha256": "8b0b8749aba12de93f3cf5d86f9fac9d6de7cac400a17473718f182a34ebb7e9",
+      "kind": "inventory_receipt",
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    ".stage5-bundle/receipts/course-jq-dialects.json": {
+      "bytes": 3,
+      "gzip_sha256": "8b0b8749aba12de93f3cf5d86f9fac9d6de7cac400a17473718f182a34ebb7e9",
+      "kind": "inventory_receipt",
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    ".stage5-bundle/receipts/course-jq.json": {
+      "bytes": 3,
+      "gzip_sha256": "8b0b8749aba12de93f3cf5d86f9fac9d6de7cac400a17473718f182a34ebb7e9",
+      "kind": "inventory_receipt",
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    ".stage5-bundle/receipts/course-performance.json": {
+      "bytes": 3,
+      "gzip_sha256": "8b0b8749aba12de93f3cf5d86f9fac9d6de7cac400a17473718f182a34ebb7e9",
+      "kind": "inventory_receipt",
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    ".stage5-bundle/receipts/datalog-apply.json": {
+      "bytes": 86,
+      "gzip_sha256": "def4dffe7e02007bab06061c8d10c4982b3c3089d3318df3354e363e8b1b00dd",
+      "kind": "inventory_receipt",
+      "sha256": "662dbc99c1f8a39c2a241bb915e7fe3f2ad0f14f7bbdc184cb8bf547ad1dc06b"
+    },
+    ".stage5-bundle/receipts/declarative-languages.json": {
+      "bytes": 142,
+      "gzip_sha256": "b9cdf579287697696664b82f0a80d45046e30b15e91cacb2e238d1aba9801403",
+      "kind": "inventory_receipt",
+      "sha256": "698f7e637180af130e359e2251b6f3b12a9309e4de4460652440cbd56bd413f3"
+    },
+    ".stage5-bundle/receipts/direct-operand.json": {
+      "bytes": 412,
+      "gzip_sha256": "3aae974108b2e2ff61ec2343a2db509901a9df79847809f24da72ff572c30ec9",
+      "kind": "inventory_receipt",
+      "sha256": "e358dc83e3424c20f50a9586ae3db796e2c4f8e4b40c4552b6d0850d24f65247"
+    },
+    ".stage5-bundle/receipts/dotenv-preload.json": {
+      "bytes": 328,
+      "gzip_sha256": "296d4d06fa48c1dcf6d2ce73cc1269debef3a9387939279318017c803cb51a72",
+      "kind": "inventory_receipt",
+      "sha256": "530a145fc7c0d110190ecd8b73e13fc05d04bd053c1291d6dd2c8a61f0f96eaa"
+    },
+    ".stage5-bundle/receipts/futamura-residual-ir.json": {
+      "bytes": 4326,
+      "gzip_sha256": "8b4daab23fe282692b1ba078046de00bd24df828ae7d5c2748c762abede35aa6",
+      "kind": "inventory_receipt",
+      "sha256": "8cd54d02d36888c56bf1f1e52731b78f322fdeb083ec9b7a76bcd12225ead780"
+    },
+    ".stage5-bundle/receipts/gettext-encoder.json": {
+      "bytes": 3,
+      "gzip_sha256": "8b0b8749aba12de93f3cf5d86f9fac9d6de7cac400a17473718f182a34ebb7e9",
+      "kind": "inventory_receipt",
+      "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    ".stage5-bundle/receipts/jmespath-step-supervision.json": {
+      "bytes": 972,
+      "gzip_sha256": "b8ee7a0d074b6f17c2f60d24a12cd1c9aa1099138a8cbc2d343c7ea3126c8957",
+      "kind": "inventory_receipt",
+      "sha256": "95d825e0911d621738b0660e1b494a0296cf75ae60ed938e7ed6498f3bc0b28c"
+    },
+    ".stage5-bundle/receipts/jq-reconstruction.json": {
+      "bytes": 16,
+      "gzip_sha256": "e9dd36c0805a13a603dbf82c27915807dc05332d52832c04d5929a24debe8f13",
+      "kind": "inventory_receipt",
+      "sha256": "fed46c732b0877563e9070a5421332ed83ffbb93270c63f9b6e942906da0825b"
+    },
+    ".stage5-bundle/receipts/kaitai-shared-ir.json": {
+      "bytes": 7909,
+      "gzip_sha256": "6a77e28a6f230e6b850ed2edf7cb6d1ca33098c7d8290ae2e1d39364389d799e",
+      "kind": "inventory_receipt",
+      "sha256": "59f59c2ac430e1715c165ca6ee919f7e176b02de549d6e602738381e1efd5b7c"
+    },
+    ".stage5-bundle/receipts/native-dialect-substitution.json": {
+      "bytes": 99,
+      "gzip_sha256": "d7d67ef5593c8f6dd41b878150ab11ca3f6e2aa4321af8218fa008a19411d32c",
+      "kind": "inventory_receipt",
+      "sha256": "0c2b76314e26e59e2d2216dafb087e63512aaa27efeaf68b754753807deae49d"
+    },
+    ".stage5-bundle/receipts/native-fcl.json": {
+      "bytes": 11290,
+      "gzip_sha256": "d98e145909d2ec2c573966b6893c8b6bda5fece5f3d7df856927ed86f42ed7a7",
+      "kind": "inventory_receipt",
+      "sha256": "f351c13a83e7bf176786c576dcda5f19f7ab0391c5b3971bfae6eafb2cda7689"
+    },
+    ".stage5-bundle/receipts/neural-ir-apply.json": {
+      "bytes": 822,
+      "gzip_sha256": "03b3756801e1233eeb031dd2019388c69fcf762a94fb1b7de338cb6aa722cdf6",
+      "kind": "inventory_receipt",
+      "sha256": "e76c1c523bbbcb4dd71292bfade37d8b458ad76daf4bd23849ceb9c2d538aced"
+    },
+    ".stage5-bundle/receipts/openapi-attributes.json": {
+      "bytes": 115,
+      "gzip_sha256": "be702964302e76d1ac672c27cba4abfb2d31c9ddda4520de403200fd7447dad7",
+      "kind": "inventory_receipt",
+      "sha256": "6d1a8275ca67a61c7abd12813776de42cf6d878781ef92b07db2042509c93226"
+    },
+    ".stage5-bundle/receipts/package-pseudo.json": {
+      "bytes": 1685,
+      "gzip_sha256": "c1b2c89829da1cd01660925cfbd9017aacda45f37e953bff2c983a66a770611f",
+      "kind": "inventory_receipt",
+      "sha256": "c319ac40dad8a7038104a8ec2e87501e98e1ee90888c5923ee9f652027951e97"
+    },
+    ".stage5-bundle/receipts/repo-ir-repair.json": {
+      "bytes": 527,
+      "gzip_sha256": "d699707933ab950e7a6b29aaf4092ea60e207674fd62d0976a73858475008077",
+      "kind": "inventory_receipt",
+      "sha256": "ba183339ed9548fa6679a9286fc75412686cd1643e31b95361ccf223acbcfad1"
+    },
+    ".stage5-bundle/receipts/similix-chain.json": {
+      "bytes": 4110,
+      "gzip_sha256": "1bec7199f9602bba6eef3b7c83b432d39b4c38f803b785479fbb80056dd17e4c",
+      "kind": "inventory_receipt",
+      "sha256": "920576600f6d861d518af0e752969b777dc77fcefc242df57a1296978c38eef6"
+    },
+    ".stage5-bundle/receipts/sqlite-continuation.json": {
+      "bytes": 451,
+      "gzip_sha256": "02b3c15f3726d3783416ff5717bad647529fe2275ed353734366e1accfe08e2c",
+      "kind": "inventory_receipt",
+      "sha256": "a14be05e416919ac816815a2d3f00316c7306e06bde6241b30e655874ada24de"
+    },
+    ".stage5-bundle/receipts/toml-closure-rungs.json": {
+      "bytes": 1152,
+      "gzip_sha256": "cecf818e91e098c3e557cd2e79613d5cc5de32c64c9951575c88d76d1448cb84",
+      "kind": "inventory_receipt",
+      "sha256": "baa1bfe43b0f8406cf763e62f03a0e6dc52ce92ce6e44fd0a51e03cadee6134c"
+    },
+    ".stage5-bundle/receipts/wave53-native-closures.json": {
+      "bytes": 26,
+      "gzip_sha256": "947bdd8bd9b83ecedcb56bd9fb6c38390d371321e36a75e14c07f5e23685e914",
+      "kind": "inventory_receipt",
+      "sha256": "8946d7054731819bd57f7e03d3175a6b36e846bb7e45b1938dc1b11b0a29f1e1"
+    },
+    ".stage5-bundle/receipts/witnessed-four-families.json": {
+      "bytes": 471,
+      "gzip_sha256": "81233bd2dfb49e15328c8c4f63b97b21c2c7678c75bece46fd228fc3ac8b0086",
+      "kind": "inventory_receipt",
+      "sha256": "ee96b3192003efe7c8273c9c0c567b413a68b7086a35d1cbed188e33f7575f58"
+    },
+    "dialect-artifact-apply/train.jsonl": {
+      "bytes": 97688,
+      "gzip_sha256": "c75d0efb51833670ecb089e7951111cfbf792fe899a24b1ad321f0d48cc1de30",
+      "kind": "training_source",
+      "sha256": "af552e701b1894becfd7ed7960f43aafc44cc9abe2c14e779be9fcfa668b060d"
+    },
+    "expansion-datalog/train.jsonl": {
+      "bytes": 13100,
+      "gzip_sha256": "701d33529a531edc0e022de7129af3eddf7f9913bbdcfbc2153b35610760d1bc",
+      "kind": "training_source",
+      "sha256": "3f784a1b08516813449aefa09a41643057026bff81692988b7fe53094b260ffd"
+    },
+    "expansion-declarative/train.jsonl": {
+      "bytes": 49152,
+      "gzip_sha256": "678af325fd0300a8060f489b50ac9c0fbdf1406d07706624b600dc811ff7857b",
+      "kind": "training_source",
+      "sha256": "654365382c4e8443dea4f1e6121ecdefc52f90d6af72dfd68b2245f0127cbe90"
+    },
+    "fcl-pe-gen/train.jsonl": {
+      "bytes": 13863,
+      "gzip_sha256": "ac5dc70620b8aeb1ef73599b41644930337b01e1b2151f59f64bb5167a44d680",
+      "kind": "training_source",
+      "sha256": "0037b58f38daa53932d48007ebd549493fd3742cbad02e23b20840d31030b8f7"
+    },
+    "futamura-cross-ir/train.jsonl": {
+      "bytes": 96860,
+      "gzip_sha256": "d6989dcb97205d8887fd38696e4ffe9aac8729151164095bbdf6851eea8ed341",
+      "kind": "training_source",
+      "sha256": "93fb941fcd9bdc2b600ca33dc7449fc5073bae21201bacff2731aae62688b935"
+    },
+    "futamura-supervision-verified/train.jsonl": {
+      "bytes": 119725,
+      "gzip_sha256": "78a651a84a2a84fb859744426b7b12cb8918057eec30333fac7a86ff57c04fcd",
+      "kind": "training_source",
+      "sha256": "d44006ed48bb6aa3ca08b351d86f0a23179cf9b67f8ccb3fedc256b4000ee8a8"
+    },
+    "interpreter-encoder-languages/train.jsonl": {
+      "bytes": 254399,
+      "gzip_sha256": "8fb1103b7b2c6c3a430a4a4e66646ce9042842dee4798d6288ac6dabfcb33935",
+      "kind": "training_source",
+      "sha256": "ab66e378671722e155c40a0a4358e40609f57b9d9e6d6109f8d72f9c804cc1bc"
+    },
+    "interpreter-encoder/train.jsonl": {
+      "bytes": 55085,
+      "gzip_sha256": "7b93141be1845732f39817725e8ac245b5b0d399c4fa7baf5f39590813dd5a32",
+      "kind": "training_source",
+      "sha256": "e283b4262cc5d30a763be8d491ec4e0b996c1582d14ba8b46ed9b080794495e8"
+    },
+    "jq-interpreter-ladder-final/train.jsonl": {
+      "bytes": 239614,
+      "gzip_sha256": "3118c18de11399366a4a27ab2fdc5faa4eff31eb501b3e2712f828ac7c6f4f92",
+      "kind": "training_source",
+      "sha256": "b1c6730423e9be571cc5c6543308caaee42904172cefe8cc58d403e1240336b1"
+    },
+    "lm-pseudo-parsers-routes/train.jsonl": {
+      "bytes": 33563,
+      "gzip_sha256": "fc05eeea4c96edda3ce3860d21467326929e67cf5327e9b8750052cd9b93f1e6",
+      "kind": "training_source",
+      "sha256": "79d126d51c6bf1a1e307f2c7d9962cafe11d22ba51de7f9012c386d621f3bc3c"
+    },
+    "neural-interpreter-apply/train.jsonl": {
+      "bytes": 553744,
+      "gzip_sha256": "97f6b8c05ed6b2240317b44b91ad4e5d942fe55b1a380d309ed2a52429d94e84",
+      "kind": "training_source",
+      "sha256": "0d951d6813421472377c3b2088d33c1cff1fdc4b6006e1c7d68ba3e21d929b4a"
+    },
+    "neural-ir-apply-pilot/course-train.jsonl": {
+      "bytes": 322493,
+      "gzip_sha256": "0b77f8a597c2d6634c7127960c6800605caf56a0b1ae69584b2ea4083ed6cab3",
+      "kind": "training_source",
+      "sha256": "1f62e9bdf76ab9122310f82ecfc8586ecd5befd19dcb35bbd6887adeb6a5de49"
+    },
+    "operational-course/effectful.jsonl": {
+      "bytes": 543236,
+      "gzip_sha256": "af52d4bb20daa5fe9eb135103e539bf3348ba82e8eedbfa0a48e707a2df2039f",
+      "kind": "training_source",
+      "sha256": "7025a8fdcbb13c9c093e7bd01a0c5e7440b39a2fbf4fd32d8d32c47f31a0a27f"
+    },
+    "operational-course/esoteric.jsonl": {
+      "bytes": 197459,
+      "gzip_sha256": "e4dc891d34df1b8e7a53ce98a22cebc9a40f741e3ca28d54e3d6c58701d56ae6",
+      "kind": "training_source",
+      "sha256": "f65a65a9c9318ad84f16d1b9c65ed08710ef1fa1265d00883e2d4d1d612bbfd1"
+    },
+    "operational-course/jq-dialects.jsonl": {
+      "bytes": 9487,
+      "gzip_sha256": "8d73e5dc798784e45ecafb4e5e9e373277e9c5c0e7aed352a593e79e040be586",
+      "kind": "training_source",
+      "sha256": "2d8c252cf64627ddf6682b5305021f148512986a1c5565003fe97a56d711956c"
+    },
+    "operational-course/jq.jsonl": {
+      "bytes": 241503,
+      "gzip_sha256": "b66d34190e22d28a6ecf38d5f870d12aec13b35c6a8f23c665a8cf25ff78f6d5",
+      "kind": "training_source",
+      "sha256": "cb2bffdd10fc93954b01e94b9afca0943e13edf25a335cadfc17214282e50e63"
+    },
+    "operational-course/performance.jsonl": {
+      "bytes": 256509,
+      "gzip_sha256": "0b854d3cbead1d8a148bd63cb9e4b74f9642004991cdfb8462fa6b9c9a484c59",
+      "kind": "training_source",
+      "sha256": "70a9b96879755f51d2e266b0d24898d2ef9b9a43d7b5185eef07c86b5be6c0ad"
+    },
+    "operational-jmespath/execution-supervision/train.jsonl": {
+      "bytes": 518430,
+      "gzip_sha256": "f6163338fcb41539f179326c7188235235f259f8e7e6092f4d6fff52a86b9cc8",
+      "kind": "training_source",
+      "sha256": "26979d5bada6a932b5381bdc0ea9e8f638139dd0033348c66891a5351f6435f7"
+    },
+    "operational-semantics-farm/train.jsonl": {
+      "bytes": 28098,
+      "gzip_sha256": "889ad37ff590e26ebfeba63d493cafb252591aaff7b59a28cb97f09d269754de",
+      "kind": "training_source",
+      "sha256": "d5956cc5f7bc605c9b73c9e29effc7e2dde793fcc047dc27dc0141f1f8a2b44c"
+    },
+    "operational-sqlite/train.jsonl": {
+      "bytes": 13914,
+      "gzip_sha256": "05c49b03dcf910550d815c82c7380f1ac2c9072829cf7497d507ba4e00613141",
+      "kind": "training_source",
+      "sha256": "e6a66df54f719251c74afd7c7cfe28691d09f66402610209bdaa49a2a2537e64"
+    },
+    "repo-ir-repair/train.jsonl": {
+      "bytes": 20328,
+      "gzip_sha256": "11a8bf577a39256cd9bb868d6d0844c6be251db5f30fca87e761ffb2492db3be",
+      "kind": "training_source",
+      "sha256": "8e462993ab25833f0af22a6a5acc7340bd7a110d03862bca3fe4dbc9c4a8602e"
+    },
+    "translation-toml-ladder/train.jsonl": {
+      "bytes": 1451636,
+      "gzip_sha256": "4dba34255a361a29f6bbc00823f669a0212654b68c91ce081941f2056d45d4c4",
+      "kind": "training_source",
+      "sha256": "a9204517339abfd38e67c111faa0a1a08f79d8cddd7c9139d8624d27ea62ae46"
+    },
+    "typed-ir-edits/train.jsonl": {
+      "bytes": 2729,
+      "gzip_sha256": "8bcfa80180407271f3e184b499e1948645b4d582408e507f54424b9dfb5b6690",
+      "kind": "training_source",
+      "sha256": "f64966a94c577b5bf5170acabf5978b9e5d513bb45162754d465a40a48412600"
+    },
+    "universal-ir-kaitai-routes-v2/train.jsonl": {
+      "bytes": 179750,
+      "gzip_sha256": "986e10b946559c5f3434b131b1c0904698424fd3fc1a772ac98451e2e1fa34ff",
+      "kind": "training_source",
+      "sha256": "fd5eba8d1e25db157a4ce5aceba9fdfd736647963bbd207c7b0b303764b41ba9"
+    },
+    "universal-ir-kaitai-routes/train.jsonl": {
+      "bytes": 196723,
+      "gzip_sha256": "8f86c709a30487b923a3d56444163050df2de5a8d82cb1f52c8e6fe8c9faa44d",
+      "kind": "inventory_parent",
+      "sha256": "ce88a2e2b9ca9a164e821b2d40df9afa5947328d2b332801556ab2a73f2609c3"
+    },
+    "universal-ir-package-routes-v2/train.jsonl": {
+      "bytes": 32355,
+      "gzip_sha256": "863bea783dd66429632ced03aeddaebd0651bde7fa46cdb83df890c2972272d4",
+      "kind": "training_source",
+      "sha256": "534396ab22d9723de43afcd445d293a0809f9ab3d9e7b551a028c6702dd4ae1d"
+    },
+    "universal-ir-package-routes/train.jsonl": {
+      "bytes": 31761,
+      "gzip_sha256": "c7418db0d6b99e1bf21c3bb2c7b5a4f47465ea39ca0ed467d41d362eb82f2c21",
+      "kind": "inventory_parent",
+      "sha256": "932a05304ad0aada465101f49eefc54c7085dd3c657cdc19c4de165aac33c298"
+    },
+    "universal-ir-positional/train.jsonl": {
+      "bytes": 32761,
+      "gzip_sha256": "740061ad29e08cefc659abf80c7f4022243756bc9756dba2544f2b600efad4f7",
+      "kind": "training_source",
+      "sha256": "e032796889e4a72856cd953d5b5d3e1f989ef530ead4c23a18a3132c9d4ab01d"
+    },
+    "universal-ir/train.jsonl": {
+      "bytes": 38464,
+      "gzip_sha256": "a7dc613da1918fbd405df5e4199afe6ae500d8b5898d2a1eb3f5453159ebafd4",
+      "kind": "inventory_parent",
+      "sha256": "c5e85b47241537f0c4f5de01b7072cb3276df8150608f86cd3621d0f6a5139e9"
+    },
+    "wave53-native-closures/train.jsonl": {
+      "bytes": 3728324,
+      "gzip_sha256": "aadd48298637e31824ce23fe1296ed3f888d96788f7da9d81d05bc9024f632f5",
+      "kind": "training_source",
+      "sha256": "e283d95b5c98a0237aff3bc4a22b08fd99f446e252bdff95ecdabbf18ad05dc8"
+    }
+  },
+  "inventory": {
+    "balanced-course-ir": {
+      "bundled": ".stage5-bundle/receipts/balanced-course-ir.json",
+      "original": "tools/operational_semantics/neural_pilot/course-receipt.json",
+      "original_sha256": "b3bb47909469eee84e83f2642ff3402f18bfb55d45b6fc2cf48bfcf9af999737"
+    },
+    "catalog-shared-ir": {
+      "bundled": ".stage5-bundle/receipts/catalog-shared-ir.json",
+      "original": "universal-ir-positional/audit.json",
+      "original_sha256": "b479a24a86df68a5f7739efad2f9e081fbf5182b51a57de323f5e4fd162c4b6e"
+    },
+    "course-effectful": {
+      "bundled": ".stage5-bundle/receipts/course-effectful.json",
+      "original": "operational-course/report.json",
+      "original_sha256": "be7ee5130dde0d1da523aea769f19a3b6bbdc923458a2b2b303c92ae1a539cc4"
+    },
+    "course-esoteric": {
+      "bundled": ".stage5-bundle/receipts/course-esoteric.json",
+      "original": "operational-course/report.json",
+      "original_sha256": "be7ee5130dde0d1da523aea769f19a3b6bbdc923458a2b2b303c92ae1a539cc4"
+    },
+    "course-jq": {
+      "bundled": ".stage5-bundle/receipts/course-jq.json",
+      "original": "operational-course/report.json",
+      "original_sha256": "be7ee5130dde0d1da523aea769f19a3b6bbdc923458a2b2b303c92ae1a539cc4"
+    },
+    "course-jq-dialects": {
+      "bundled": ".stage5-bundle/receipts/course-jq-dialects.json",
+      "original": "operational-course/report.json",
+      "original_sha256": "be7ee5130dde0d1da523aea769f19a3b6bbdc923458a2b2b303c92ae1a539cc4"
+    },
+    "course-performance": {
+      "bundled": ".stage5-bundle/receipts/course-performance.json",
+      "original": "operational-course/report.json",
+      "original_sha256": "be7ee5130dde0d1da523aea769f19a3b6bbdc923458a2b2b303c92ae1a539cc4"
+    },
+    "datalog-apply": {
+      "bundled": ".stage5-bundle/receipts/datalog-apply.json",
+      "original": "expansion-datalog/verification.json",
+      "original_sha256": "2840350f36dbf521f736fd9e3df806aaf709759889b53de7f35850a6e82ced54"
+    },
+    "declarative-languages": {
+      "bundled": ".stage5-bundle/receipts/declarative-languages.json",
+      "original": "expansion-declarative/verification.json",
+      "original_sha256": "05a7c05c543edcc7277fa125972c1f4aa5e12d23cf1d625a8971f42ca724bf6a"
+    },
+    "direct-operand": {
+      "bundled": ".stage5-bundle/receipts/direct-operand.json",
+      "original": "typed-ir-edits/report.json",
+      "original_sha256": "f76956a5cd700478424115ec32c5485bf1182dca8555085a5700bca409345d24"
+    },
+    "dotenv-preload": {
+      "bundled": ".stage5-bundle/receipts/dotenv-preload.json",
+      "original": "lm-pseudo-parsers-routes/audit.json",
+      "original_sha256": "ad007b50577ede57c1b911a81a71b398136240f007a5ee8496d697368f826ccb"
+    },
+    "futamura-residual-ir": {
+      "bundled": ".stage5-bundle/receipts/futamura-residual-ir.json",
+      "original": "futamura-cross-ir/report.json",
+      "original_sha256": "e8f96d31a58b9cfa917f62386feff5d4f0e43c2c2225f553fce06f57a7fe459a"
+    },
+    "gettext-encoder": {
+      "bundled": ".stage5-bundle/receipts/gettext-encoder.json",
+      "original": "interpreter-encoder/controls.json",
+      "original_sha256": "e8634d3bc0392ab6df797295f35c4901c8ce3e8e179084b69b49dc2e2d19f377"
+    },
+    "jmespath-step-supervision": {
+      "bundled": ".stage5-bundle/receipts/jmespath-step-supervision.json",
+      "original": "tools/operational_semantics/jmespath/execution-observed.json",
+      "original_sha256": "b0d53c397c27f8b51a3c131f213cf71748f09a45f78bcbdb3ed39ea0f559ba70"
+    },
+    "jq-reconstruction": {
+      "bundled": ".stage5-bundle/receipts/jq-reconstruction.json",
+      "original": "jq-interpreter-ladder-final/audit.json",
+      "original_sha256": "bfbc9a5ef529002f1bb44724429b9bd50050a1adcef8bb4382fa9caa34b829a8"
+    },
+    "kaitai-shared-ir": {
+      "bundled": ".stage5-bundle/receipts/kaitai-shared-ir.json",
+      "original": "universal-ir-kaitai-routes-v2/audit.json",
+      "original_sha256": "5f567bda982dbe0fe6a745b36445ba92f1aa1e95d2cac7b96b303d6f5d6e93f7"
+    },
+    "native-dialect-substitution": {
+      "bundled": ".stage5-bundle/receipts/native-dialect-substitution.json",
+      "original": "dialect-artifact-apply/report.json",
+      "original_sha256": "f98566f2ae22973c7dc3a94015c511c63cf5dbf6317e3b4948fe54384356b7bf"
+    },
+    "native-fcl": {
+      "bundled": ".stage5-bundle/receipts/native-fcl.json",
+      "original": "tools/futamura/fcl/evidence/proof.json",
+      "original_sha256": "949aaf481e73103c515a3a965e0a6cb61a6e16caded74b0a24aeacb541dc61fd"
+    },
+    "neural-ir-apply": {
+      "bundled": ".stage5-bundle/receipts/neural-ir-apply.json",
+      "original": "neural-interpreter-apply/gated/report.json",
+      "original_sha256": "fe7dd2aad8ce3db71af4850514b946006390a57e26f85aafe9c7b2a8c0bc844b"
+    },
+    "openapi-attributes": {
+      "bundled": ".stage5-bundle/receipts/openapi-attributes.json",
+      "original": "interpreter-encoder-languages/report.json",
+      "original_sha256": "48bdd267be09827b3b33a2416a4b8e1c45b8cc8ef61c182b5cc2681d2c7e0343"
+    },
+    "package-pseudo": {
+      "bundled": ".stage5-bundle/receipts/package-pseudo.json",
+      "original": "universal-ir-package-routes-v2/audit.json",
+      "original_sha256": "0728ecb4d04b137ea3a1dd449fb912ba9f807d6292d4c6eb29fd79f5af3827c8"
+    },
+    "repo-ir-repair": {
+      "bundled": ".stage5-bundle/receipts/repo-ir-repair.json",
+      "original": "repo-ir-repair/report.json",
+      "original_sha256": "ae656b740c3ecd91232d4514338026aa933366a9d87e1d17b1a89d9b92ced06b"
+    },
+    "similix-chain": {
+      "bundled": ".stage5-bundle/receipts/similix-chain.json",
+      "original": "futamura-similix-verified/manifest.json",
+      "original_sha256": "dd8efc706517592228dac435fe180ebab67eadfa29cf67b38427585aecc7105c"
+    },
+    "sqlite-continuation": {
+      "bundled": ".stage5-bundle/receipts/sqlite-continuation.json",
+      "original": "operational-sqlite/report.json",
+      "original_sha256": "954e528a9933b0f32ef723dadd646ac21155cf42bf8f2cab0b2fe6f319cdc4d5"
+    },
+    "toml-closure-rungs": {
+      "bundled": ".stage5-bundle/receipts/toml-closure-rungs.json",
+      "original": "translation-toml-ladder/report.json",
+      "original_sha256": "6f099f2f8f4b6de877f046fb1794efd0fe00f578b5d8e54ac06e04435f3071ca"
+    },
+    "wave53-native-closures": {
+      "bundled": ".stage5-bundle/receipts/wave53-native-closures.json",
+      "original": "wave53-native-closures/audit.json",
+      "original_sha256": "6e5c8e54ef404ecd7a69e6c6a735fa5e6684b688456b7bbbef699e76046f32bf"
+    },
+    "witnessed-four-families": {
+      "bundled": ".stage5-bundle/receipts/witnessed-four-families.json",
+      "original": "tools/operational_semantics/farm/observed-2026-12-04.json",
+      "original_sha256": "8ddcb453e8317b1fcaf006601200bef53b0c7cb9f26c2278c332f483c4ba74c9"
+    }
+  },
+  "notices": [
+    {
+      "license": "GPL-3.0-only",
+      "notices": [
+        {
+          "bytes": 35149,
+          "origin": "pinned_git_object",
+          "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "bangyen/esolangs",
+      "revision": "203bf6fcd8f1bea0f73b2fba61d17aee0086aae6",
+      "status": "copied"
+    },
+    {
+      "license": "GPL-3.0-or-later",
+      "notices": [
+        {
+          "bytes": 35147,
+          "origin": "pinned_git_object",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "upstream_path": "COPYING"
+        }
+      ],
+      "repo": "bonii/pe-gen",
+      "revision": "2a99b7cf27ee075ae4e5129a8e4ed23424c8b104",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1079,
+          "origin": "pinned_git_object",
+          "sha256": "d21cb1c60785d6d3a84a7059323ccafc45c645b1bbda281c76a62d66ad2d7dc3",
+          "upstream_path": "COPYING"
+        }
+      ],
+      "repo": "burntsushi/toml",
+      "revision": "1e2c053f442c0ac99df1f5b56bae3feab98caa4f",
+      "status": "copied"
+    },
+    {
+      "license": "curl",
+      "notices": [
+        {
+          "bytes": 1088,
+          "origin": "pinned_git_object",
+          "sha256": "82f2f4427d6545ee5aaac4f0b80428da6cc8ba41c2cf5da3a03680ec327b9681",
+          "upstream_path": "COPYING"
+        }
+      ],
+      "repo": "curl/curl",
+      "revision": "264991c1ca7398141d5d603e792ca0974cea0854",
+      "status": "copied"
+    },
+    {
+      "license": "BSD-3-Clause",
+      "notices": [
+        {
+          "bytes": 7404,
+          "origin": "pinned_source_archive",
+          "sha256": "a15e12253cf8544ac67f84e2d6732f0a4fe21fdd8217db80ce05ff6125d0d5bf",
+          "upstream_path": "COPYING"
+        }
+      ],
+      "repo": "cvc5/cvc5",
+      "revision": "6107a711af2c1537e05c36cead9f677f07c9291c",
+      "status": "copied"
+    },
+    {
+      "license": "GPL-3.0",
+      "notices": [
+        {
+          "bytes": 35117,
+          "origin": "pinned_git_object",
+          "sha256": "b11effc026bf58eac690e822d736fe2e2fc9e5e09ebae287214948fa69584f3c",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "darius/cogen",
+      "revision": "8aef5822bb49b22b840a8f7ac0f9b27d7112e1cf",
+      "status": "copied"
+    },
+    {
+      "license": "BSD-3-Clause",
+      "notices": [
+        {
+          "bytes": 1552,
+          "origin": "pinned_source_archive",
+          "sha256": "b846415d1b514e9c1dff14a22deb906d794bc546ca6129f950a18cd091e2a669",
+          "upstream_path": "LICENSE"
+        },
+        {
+          "bytes": 14256,
+          "origin": "pinned_source_archive",
+          "sha256": "765e2b1e339fef8d3e9f12892e7e072a8be309996a0be43ffc5796398ec4e7d4",
+          "upstream_path": "LICENSE.python"
+        }
+      ],
+      "repo": "django/django",
+      "revision": "bc833e8883db4a333a6485d91637b78c85e2b13b",
+      "status": "copied"
+    },
+    {
+      "license": "public-domain (selected files)",
+      "notices": [
+        {
+          "bytes": 252,
+          "origin": "pinned_git_object",
+          "sha256": "0613408568889f5739e5ae252b722a2659c02002839ad970a63dc5e9174b27cf",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "eggert/tz",
+      "revision": "115529ec750b60d9e1f29212f1cb9b842c83ef82",
+      "status": "copied"
+    },
+    {
+      "license": "BSD-2-Clause",
+      "notices": [
+        {
+          "bytes": 5738,
+          "origin": "pinned_source_archive",
+          "sha256": "653dba5082cb1e3e8968afe4cef7399ddb8e51cce1566d879a299c8d8ad3e121",
+          "upstream_path": "LICENSE.md"
+        }
+      ],
+      "repo": "gavinhoward/bc",
+      "revision": "c4a2f49e9da86288167eae8df51080a209e0875b",
+      "status": "copied"
+    },
+    {
+      "license": "GPL-2.0-only",
+      "notices": [
+        {
+          "bytes": 18765,
+          "origin": "pinned_git_object",
+          "sha256": "5b2198d1645f767585e8a88ac0499b04472164c0d2da22e75ecf97ef443ab32e",
+          "upstream_path": "COPYING"
+        }
+      ],
+      "repo": "git/git",
+      "revision": "566b6997dd4710b625c0882cf10a7443bf52d183",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1072,
+          "origin": "pinned_git_object",
+          "sha256": "b80816b0d530b8accb4c2211783790984a6e3b61922c2b5ee92f3372ab2742fe",
+          "upstream_path": "LICENSE"
+        },
+        {
+          "bytes": 121,
+          "origin": "pinned_git_object",
+          "sha256": "97ce9330905a172dde870ee0361d89beb95ba3bd0f4545796aa91a8c01a43531",
+          "upstream_path": "LICENSE-HEADER"
+        }
+      ],
+      "repo": "hukkin/tomli",
+      "revision": "73c3d102eb81fe0d2b87f905df4f740f8878d8da",
+      "status": "copied"
+    },
+    {
+      "license": "Apache-2.0",
+      "notices": [
+        {
+          "bytes": 559,
+          "origin": "pinned_git_object",
+          "sha256": "c2b65c29d1f0b1b5126304d8cd040a86121f58b3b51f52cdd7ad2cfbaec370c8",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jmespath/jmespath.js",
+      "revision": "f5f85697449b517f3f41969192a1d9367c4a0465",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1088,
+          "origin": "repository_vendored_notice",
+          "sha256": "e70ff771504ba41f2be55de812a017ff46433d7a250c862e38fc419159e44500",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jonschlinkert/is-number",
+      "revision": "b0953635829711e7dceec0eaa92bc56521a546eb",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1091,
+          "origin": "pinned_git_object",
+          "sha256": "e7d1fee7347ffddccc5fd03327ffdb50f8c112be0d5016d62388a92c4ae6e7a9",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jonschlinkert/is-odd",
+      "revision": "a80ee0d831a8ee69f1fad5b4673491847975eb26",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1088,
+          "origin": "repository_vendored_notice",
+          "sha256": "4cd903859549d4b20b571041f96dfae1136ed079c476126268f9d7cc1b611150",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jonschlinkert/is-plain-object",
+      "revision": "81345df0d1700a5c285f379cbdca0e273388910d",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1087,
+          "origin": "repository_vendored_notice",
+          "sha256": "0ead7e8cd8b0bc66a981ee69acaf1297ffa838cfce1b156a039bb24f997c0a27",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jonschlinkert/isobject",
+      "revision": "7ad1fc405d19f144a21e2bfe947fa82801baa7aa",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1110,
+          "origin": "repository_vendored_notice",
+          "sha256": "a9801fb52ba22ef808682a094da8a7a480584b7ed0dfd0d888ab543616335031",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jprichardson/node-jsonfile",
+      "revision": "5f647af41a77b8283927bb5872ab99dbf8e35dbc",
+      "status": "copied"
+    },
+    {
+      "license": "CC-BY-3.0",
+      "notices": [
+        {
+          "bytes": 7887,
+          "origin": "pinned_git_object",
+          "sha256": "ad2b4a266b2268939c1446979759706077421cf906a203aa188c6f396e8cfd74",
+          "upstream_path": "COPYING"
+        }
+      ],
+      "repo": "jqlang/jq",
+      "revision": "2b0e51cfb1cc8b6608c0caf4aab299944317a99f",
+      "status": "copied"
+    },
+    {
+      "license": "see upstream COPYING",
+      "notices": [
+        {
+          "bytes": 7887,
+          "origin": "pinned_git_object",
+          "sha256": "ad2b4a266b2268939c1446979759706077421cf906a203aa188c6f396e8cfd74",
+          "upstream_path": "COPYING"
+        }
+      ],
+      "repo": "jqlang/jq",
+      "revision": "2b0e51cfb1cc8b6608c0caf4aab299944317a99f",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1057,
+          "origin": "pinned_git_object",
+          "sha256": "837402bd25fad9b704265801ca3f92566a98157c1f9a7acd6f446299ba1c305a",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "json-schema-org/json-schema-test-suite",
+      "revision": "e2a68a15cd490750fd6b95e604e4054d7d978d1f",
+      "status": "copied"
+    },
+    {
+      "license": "CC0-1.0",
+      "notices": [
+        {
+          "bytes": 19,
+          "origin": "schema_license_declaration",
+          "row": "dbf-schema-to-ir",
+          "sha256": "24160036778fa585fa2e91f0e7b66e7891d924a38699ec773ed6bb51a909569e",
+          "upstream_path": "database/dbf.ksy"
+        }
+      ],
+      "repo": "kaitai-io/kaitai_struct_formats",
+      "revision": "7b411518edba02593a4a0d675156118b6a86a6a5",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 15,
+          "origin": "schema_license_declaration",
+          "row": "ttf-schema-to-ir",
+          "sha256": "79d12d8277b9ef529605602da2b7589d00a9047d3807acc057d0f1fca5ec569f",
+          "upstream_path": "font/ttf.ksy"
+        }
+      ],
+      "repo": "kaitai-io/kaitai_struct_formats",
+      "revision": "7b411518edba02593a4a0d675156118b6a86a6a5",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1144,
+          "origin": "pinned_git_object",
+          "sha256": "73cc92f80889ab23c7287b1a11dd50fdec190c3f26ebe5938c579043817d651e",
+          "upstream_path": "COPYING"
+        }
+      ],
+      "repo": "libexpat/libexpat",
+      "revision": "33aca750d7b18cd35dab4f231ed3b1b78e0e4ae0",
+      "status": "copied"
+    },
+    {
+      "license": "Zlib",
+      "notices": [
+        {
+          "bytes": 1002,
+          "origin": "pinned_git_object",
+          "sha256": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "madler/zlib",
+      "revision": "a28e8d5acad59823917e4e556a87584a803ac15e",
+      "status": "copied"
+    },
+    {
+      "license": "GPL-3.0-or-later",
+      "notices": [
+        {
+          "bytes": 35151,
+          "origin": "pinned_git_object",
+          "sha256": "e79e9c8a0c85d735ff98185918ec94ed7d175efc377012787aebcf3b80f0d90b",
+          "upstream_path": "COPYING"
+        }
+      ],
+      "repo": "mirror/make",
+      "revision": "c63a5bc6a2881d515bb3020ed477fcba08fb2f3d",
+      "status": "copied"
+    },
+    {
+      "license": "BSD-2-Clause",
+      "notices": [
+        {
+          "bytes": 1294,
+          "origin": "pinned_git_object",
+          "sha256": "74b629b24865e1e83c5277ee84590b7937644d6fd959d0c7bdce758676cd2ced",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "motdotla/dotenv",
+      "revision": "f7f7df4ff2de97f39d22de8170e33666bdb69338",
+      "status": "copied"
+    },
+    {
+      "license": "BSD-2-Clause",
+      "notices": [
+        {
+          "bytes": 1295,
+          "origin": "pinned_git_object",
+          "sha256": "3726b9470c3a6b54e1ebcc1d802d37089b5a5fc97273b52b2cee578a4421ec45",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "motdotla/dotenv-expand",
+      "revision": "ddb73d02322fe8522b4e05b73e1c1ad24ea7c14a",
+      "status": "copied"
+    },
+    {
+      "license": "LGPL-2.1-or-later",
+      "notices": [
+        {
+          "bytes": 26419,
+          "origin": "pinned_source_archive",
+          "sha256": "20e50fe7aae3e56378ebf0417d9de904f55a0e61e4df315333e632a4d3555d95",
+          "upstream_path": "COPYING"
+        }
+      ],
+      "repo": "nixos/nix",
+      "revision": "06a0bfb7e76c26dce81083685028a9592a6c1b45",
+      "status": "copied"
+    },
+    {
+      "license": "Apache-2.0",
+      "notices": [
+        {
+          "bytes": 11401,
+          "origin": "pinned_inline_workspace",
+          "row": "repo-effect-sqlitedict",
+          "sha256": "cdd7d728f5708aee708eab1e394f9beef6cec9584d0bb8ea8449acc35d80e766",
+          "upstream_path": "LICENSE.md"
+        }
+      ],
+      "repo": "piskvorky/sqlitedict",
+      "revision": "96e81621fd6ab094efdd86e70fd57efe9d40ca12",
+      "status": "copied"
+    },
+    {
+      "license": "Apache-2.0 OR MIT",
+      "notices": [
+        {
+          "bytes": 461,
+          "origin": "pinned_source_archive",
+          "sha256": "82b9c2896115a90d58ff9f23bafc05d55158d1403d5d6a30147befd48964721a",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "racket/datalog",
+      "revision": "3a30258c7a11f6f1836f52590e26542c11865714",
+      "status": "copied"
+    },
+    {
+      "license": "EPL-1.0",
+      "notices": [
+        {
+          "bytes": 11,
+          "origin": "pinned_git_object",
+          "sha256": "2ab3d95db12b219307688f163e8488a78c07566a52092c598e17fefcac97a225",
+          "upstream_path": "COPYING"
+        },
+        {
+          "bytes": 11514,
+          "origin": "pinned_git_object",
+          "sha256": "cc07bd2bd6ba843a9a2865ed891d5a3b5835a64bab6fa90945403ee53965d46f",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "rossbar/graphviz",
+      "revision": "c50674b82582171aae78ea629f2d7c1891010101",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1100,
+          "origin": "repository_vendored_notice",
+          "sha256": "3fda5977c0904e226190b4e21d64340c1731e2142d6fe5f3dee0090a216b8b63",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "ryanzim/universalify",
+      "revision": "ab4b5cd7e962c4915da68bdf0e5b8f9aa677f8f6",
+      "status": "copied"
+    },
+    {
+      "license": "GPL-2.0-or-later",
+      "notices": [
+        {
+          "bytes": 17982,
+          "origin": "pinned_git_object",
+          "sha256": "91df39d1816bfb17a4dda2d3d2c83b1f6f2d38d53e53e41e8f97ad5ac46a0cad",
+          "upstream_path": "COPYING"
+        }
+      ],
+      "repo": "shih-liang/similix",
+      "revision": "44ac2d70fbb1367bb6029d1267a7adc282b5415a",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1119,
+          "origin": "repository_vendored_notice",
+          "sha256": "6fb9754611c20f6649f68805e8c990e83261f29316e29de9e6cedae607b8634c",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "sindresorhus/strip-json-comments",
+      "revision": "1aef99eaa70d07981156e8aaa722e750c3b4eaf9",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1065,
+          "origin": "pinned_git_object",
+          "sha256": "5fca42e1431e247c120ab9c787ff16a26a538633852821e4865d05fe4cfea98e",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "slackapi/slack-api-specs",
+      "revision": "bc08db49625630e3585bf2f1322128ea04f2a7f3",
+      "status": "copied"
+    },
+    {
+      "license": "public-domain",
+      "notices": [
+        {
+          "bytes": 263,
+          "origin": "pinned_git_object",
+          "sha256": "9c6479123f32a1ed50d9a0af203dfe8972e65035b0cdeef436b5f8d0924517fe",
+          "upstream_path": "LICENSE.md"
+        }
+      ],
+      "repo": "sqlite/sqlite",
+      "revision": "f3d536d37825302e31ed0eddd811c689f38f85a3",
+      "status": "copied"
+    },
+    {
+      "license": "GPL-2.0-or-later",
+      "notices": [
+        {
+          "bytes": 17984,
+          "origin": "pinned_git_object",
+          "sha256": "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6",
+          "upstream_path": "COPYING"
+        }
+      ],
+      "repo": "thomasdickey/mawk-snapshots",
+      "revision": "cbefe06ea693a204ebf73f5fe0e1259326339265",
+      "status": "copied"
+    },
+    {
+      "license": "Vim",
+      "notices": [
+        {
+          "bytes": 1300,
+          "origin": "pinned_git_object",
+          "sha256": "40a11fa19100f5c286e67b350bb514062029636edc6e88a3a7a728e257b7e548",
+          "upstream_path": "doc/commentary.txt"
+        }
+      ],
+      "repo": "tpope/vim-commentary",
+      "revision": "64a654ef4a20db1727938338310209b6a63f60c9",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1093,
+          "origin": "pinned_inline_workspace",
+          "row": "repo-effect-urllib3",
+          "sha256": "130e3a64d5fdd5d096a752694634a7d9df284469de86e5732100268041e3d686",
+          "upstream_path": "LICENSE.txt"
+        }
+      ],
+      "repo": "urllib3/urllib3",
+      "revision": "a5ff7ac3bbb8659e2ec3ed41dd43889f06a7d7bc",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1103,
+          "origin": "pinned_git_object",
+          "sha256": "29b68325fe026047d13e187b44c33b2acacf7dc647dec4583702e59f235e13b5",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "vitejs/vite",
+      "revision": "cf50e548d4ae7f6ed9ade507d70acbd39b4e0b93",
+      "status": "copied"
+    },
+    {
+      "license": "Apache-2.0",
+      "notices": [
+        {
+          "bytes": 11358,
+          "origin": "pinned_git_object",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "webassembly/wabt",
+      "revision": "48c46a456d48105e726a45c496ce5c1734393cfb",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1101,
+          "origin": "pinned_git_object",
+          "sha256": "c40112449f254b9753045925248313e9270efa36d226b22d82d4cc6c43c57f29",
+          "upstream_path": "License"
+        }
+      ],
+      "repo": "yaml/libyaml",
+      "revision": "1ebd83d894d4fc476a23977e85a2164c28aadf6b",
+      "status": "copied"
+    }
+  ],
+  "policy_sha256": "81d6f0e5667700cc9ca73432731cf67aa3b1f6eb2c8cf49569ba5daeac5878be",
+  "schema": "lm.exe/stage5-train-sources/1",
+  "sources": {
+    "dialect-artifact-apply/train.jsonl": {
+      "inventory": "native-dialect-substitution",
+      "pool": "single_turn_sources",
+      "rows": 14,
+      "specialist": "interpreter"
+    },
+    "expansion-datalog/train.jsonl": {
+      "inventory": "datalog-apply",
+      "pool": "likelihood_rl_sources",
+      "rows": 15,
+      "specialist": "interpreter"
+    },
+    "expansion-declarative/train.jsonl": {
+      "inventory": "declarative-languages",
+      "pool": "likelihood_rl_sources",
+      "rows": 20,
+      "specialist": "interpreter"
+    },
+    "fcl-pe-gen/train.jsonl": {
+      "inventory": "native-fcl",
+      "pool": "likelihood_rl_sources",
+      "rows": 6,
+      "specialist": "specialize"
+    },
+    "futamura-cross-ir/train.jsonl": {
+      "inventory": "futamura-residual-ir",
+      "pool": "likelihood_rl_sources",
+      "rows": 13,
+      "specialist": "specialize"
+    },
+    "futamura-supervision-verified/train.jsonl": {
+      "inventory": "similix-chain",
+      "pool": "likelihood_rl_sources",
+      "rows": 4,
+      "specialist": "specialize"
+    },
+    "interpreter-encoder-languages/train.jsonl": {
+      "inventory": "openapi-attributes",
+      "pool": "likelihood_rl_sources",
+      "rows": 78,
+      "specialist": "interpreter"
+    },
+    "interpreter-encoder/train.jsonl": {
+      "inventory": "gettext-encoder",
+      "pool": "likelihood_rl_sources",
+      "rows": 12,
+      "specialist": "interpreter"
+    },
+    "jq-interpreter-ladder-final/train.jsonl": {
+      "inventory": "jq-reconstruction",
+      "pool": "visual_loop_sources",
+      "rows": 14,
+      "specialist": "interpreter"
+    },
+    "lm-pseudo-parsers-routes/train.jsonl": {
+      "inventory": "dotenv-preload",
+      "pool": "visual_loop_sources",
+      "rows": 1,
+      "specialist": "pseudo"
+    },
+    "neural-interpreter-apply/train.jsonl": {
+      "inventory": "neural-ir-apply",
+      "pool": "likelihood_rl_sources",
+      "rows": 37,
+      "specialist": "interpreter"
+    },
+    "neural-ir-apply-pilot/course-train.jsonl": {
+      "inventory": "balanced-course-ir",
+      "pool": "single_turn_sources",
+      "rows": 30,
+      "specialist": "interpreter"
+    },
+    "operational-course/effectful.jsonl": {
+      "inventory": "course-effectful",
+      "pool": "visual_loop_sources",
+      "rows": 2,
+      "specialist": "transpile"
+    },
+    "operational-course/esoteric.jsonl": {
+      "inventory": "course-esoteric",
+      "pool": "likelihood_rl_sources",
+      "rows": 49,
+      "specialist": "interpreter"
+    },
+    "operational-course/jq-dialects.jsonl": {
+      "inventory": "course-jq-dialects",
+      "pool": "likelihood_rl_sources",
+      "rows": 7,
+      "specialist": "interpreter"
+    },
+    "operational-course/jq.jsonl": {
+      "inventory": "course-jq",
+      "pool": "likelihood_rl_sources",
+      "rows": 242,
+      "specialist": "interpreter"
+    },
+    "operational-course/performance.jsonl": {
+      "inventory": "course-performance",
+      "pool": "visual_loop_sources",
+      "rows": 3,
+      "specialist": "transpile"
+    },
+    "operational-jmespath/execution-supervision/train.jsonl": {
+      "inventory": "jmespath-step-supervision",
+      "pool": "likelihood_rl_sources",
+      "rows": 54,
+      "specialist": "interpreter"
+    },
+    "operational-semantics-farm/train.jsonl": {
+      "inventory": "witnessed-four-families",
+      "pool": "likelihood_rl_sources",
+      "rows": 8,
+      "specialist": "interpreter"
+    },
+    "operational-sqlite/train.jsonl": {
+      "inventory": "sqlite-continuation",
+      "pool": "likelihood_rl_sources",
+      "rows": 2,
+      "specialist": "interpreter"
+    },
+    "repo-ir-repair/train.jsonl": {
+      "inventory": "repo-ir-repair",
+      "pool": "visual_loop_sources",
+      "rows": 1,
+      "specialist": "pseudo"
+    },
+    "translation-toml-ladder/train.jsonl": {
+      "inventory": "toml-closure-rungs",
+      "pool": "visual_loop_sources",
+      "rows": 6,
+      "specialist": "transpile"
+    },
+    "typed-ir-edits/train.jsonl": {
+      "inventory": "direct-operand",
+      "pool": "likelihood_rl_sources",
+      "rows": 2,
+      "specialist": "interpreter"
+    },
+    "universal-ir-kaitai-routes-v2/train.jsonl": {
+      "inventory": "kaitai-shared-ir",
+      "pool": "visual_loop_sources",
+      "rows": 22,
+      "specialist": "pseudo"
+    },
+    "universal-ir-package-routes-v2/train.jsonl": {
+      "inventory": "package-pseudo",
+      "pool": "visual_loop_sources",
+      "rows": 4,
+      "specialist": "pseudo"
+    },
+    "universal-ir-positional/train.jsonl": {
+      "inventory": "catalog-shared-ir",
+      "pool": "visual_loop_sources",
+      "rows": 15,
+      "specialist": "pseudo"
+    },
+    "wave53-native-closures/train.jsonl": {
+      "inventory": "wave53-native-closures",
+      "pool": "visual_loop_sources",
+      "rows": 8,
+      "specialist": "transpile"
+    }
+  }
+}
