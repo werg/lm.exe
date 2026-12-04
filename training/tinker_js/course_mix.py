@@ -2,12 +2,20 @@
 from pathlib import PurePosixPath
 
 
-COURSE_OPTIONS = ("max_rows", "balance_by", "dedup_group", "dedup_fields")
+COURSE_OPTIONS = ("max_rows", "balance_by", "dedup_group", "dedup_fields", "training_row_ids")
 AXES = {"language", "track", "domain", "feature", "family", "complexity", "workspace_scale", "operation", "form"}
 
 
 def source_options(source):
     options = {key: source[key] for key in COURSE_OPTIONS if key in source}
+    if "training_row_ids" in options:
+        identifiers = options["training_row_ids"]
+        if (not isinstance(identifiers, list) or not identifiers
+                or any(not isinstance(value, str) or not value.strip() for value in identifiers)
+                or len(set(identifiers)) != len(identifiers)):
+            raise ValueError("course training_row_ids must list distinct row IDs")
+        if any(key in source for key in ("max_rows", "dedup_group", "dedup_fields")):
+            raise ValueError("course training_row_ids cannot be downsampled or deduplicated")
     cap = options.get("max_rows")
     if "max_rows" in options and (type(cap) is not int or cap <= 0):
         raise ValueError("course max_rows must be a positive integer")

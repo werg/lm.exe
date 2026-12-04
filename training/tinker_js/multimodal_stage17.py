@@ -823,7 +823,7 @@ class Stage17MixConfig:
 
 
 _NON_TRAIN_SPLITS = frozenset({"validation", "val", "eval", "test", "holdout", "heldout", "held-out",
-                               "dev", "development", "blind", "promotion", "sealed"})
+                               "dev", "development", "blind", "promotion", "sealed", "hidden"})
 
 
 def _reserved_evaluation_split(row):
@@ -918,22 +918,27 @@ def load_weighted_sft_pool(
     When `max_rows` downsamples a source, selection is round-robin stratified across
     `language`/`track` buckets so minority languages (e.g. Java, Go, Rust, Racket) are never starved.
     Course sources can declare balancing axes and a shared deduplication identity to select disjoint
-    renderings of the same upstream programs.
+    renderings of the same upstream programs. A staged source can declare exact
+    `training_row_ids`, each of which must resolve to one eligible training row.
     """
     rng = np.random.default_rng(seed)
     rows: list[dict[str, Any]] = []
     seen_groups: dict[str, tuple[tuple[str, ...], set[tuple[str, ...]]]] = {}
     for src in sources:
+        mix = source_options(src) if any(
+            key in src for key in ("balance_by", "dedup_group", "dedup_fields", "training_row_ids")
+        ) else {}
+        selected_ids = set(mix.get("training_row_ids", ()))
         p = Path(src["path"])
         if not p.is_absolute():
             p = repo_root / p
         if not p.is_file():
-            if src.get("required"):
+            if src.get("required") or selected_ids:
                 raise ValueError(f"Missing required training source: {p}")
             continue
         weight = max(1, int(src.get("repeat", 1)))
         max_rows = src.get("max_rows")
-        src_allow_non_train = bool(allow_non_train or src.get("allow_non_train", False))
+        src_allow_non_train = not selected_ids and bool(allow_non_train or src.get("allow_non_train", False))
         with p.open("rb") as fh:
             if "sha256" in src:
                 actual = hashlib.file_digest(fh, "sha256").hexdigest()
@@ -941,7 +946,7 @@ def load_weighted_sft_pool(
                     raise ValueError(f"Training source digest mismatch: {p}")
                 fh.seek(0)
             loaded = [json.loads(ln) for ln in fh if ln.strip()]
-        src_allow_failed = bool(src.get("allow_failed", False))
+        src_allow_failed = not selected_ids and bool(src.get("allow_failed", False))
         raw_langs = src.get("languages")
         allowed_langs = (
             {str(x).strip().lower() for x in raw_langs if str(x).strip()}
@@ -962,9 +967,16 @@ def load_weighted_sft_pool(
                         continue
                 filtered.append(r)
             loaded = filtered
+        if selected_ids:
+            loaded = [row for row in loaded if row.get("split") == "train"
+                      and isinstance(row.get("id"), str) and row["id"] in selected_ids]
+            actual_ids = {row["id"] for row in loaded}
+            if actual_ids != selected_ids:
+                raise ValueError(f"{p}: missing or ineligible training row IDs: {sorted(selected_ids - actual_ids)[:5]}")
+            if len(loaded) != len(actual_ids):
+                raise ValueError(f"{p}: duplicate selected training row ID")
         if not loaded and src.get("required"):
             raise ValueError(f"No eligible rows in required training source: {p}")
-        mix = source_options(src) if any(key in src for key in ("balance_by", "dedup_group", "dedup_fields")) else {}
         if group := mix.get("dedup_group"):
             if weight != 1:
                 raise ValueError(f"{group}: repeated sources break course deduplication")

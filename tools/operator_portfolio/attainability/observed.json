@@ -1,0 +1,683 @@
+{
+  "all_rows_rendered": {
+    "by_phase": {
+      "effects": {
+        "likelihood_rows_with_targets": 10,
+        "max_context_tokens": 15104
+      },
+      "full": {
+        "likelihood_rows_with_targets": 5,
+        "max_context_tokens": 15102
+      },
+      "returns": {
+        "likelihood_rows_with_targets": 5,
+        "max_context_tokens": 10891
+      },
+      "whole": {
+        "likelihood_rows_with_targets": 16,
+        "max_context_tokens": 15102
+      }
+    },
+    "distinct_likelihood_rows": 26,
+    "distinct_sft_rows": 98
+  },
+  "artifact_handoffs": [
+    {
+      "additional_apply": "m4-frozen/generated-child/apply",
+      "apply": "operator-graduated/full/m4-frozen/generated-child/apply",
+      "artifact_sha256": "77280daf8c8410c5dd3e89f21c98ba17a96dd08c2b4f6e3cb1991877870a79b9",
+      "produce": "m4-frozen/generated-child/compile"
+    },
+    {
+      "additional_apply": "m4-frozen/clean-directory/apply",
+      "apply": "operator-graduated/full/m4-frozen/clean-directory/apply",
+      "artifact_sha256": "ceb66295ef40e28cc526403f6414abcd7c5be772dda435a8dff174cbe954bef5",
+      "produce": "m4-frozen/clean-directory/compile"
+    },
+    {
+      "apply": "shared-vocabulary/executor/package-to-ir-jsonfile/pretty-crlf",
+      "artifact_sha256": "a1cc92c62dc2d1c9f842499d1777b4f8bda7f5615215e14c60e93a4618c22f3b",
+      "produce": "shared-vocabulary/encoder/package-to-ir-jsonfile/pretty-crlf"
+    },
+    {
+      "apply": "shared-vocabulary/executor/jsonfile-sync-5.0.0/upstream-finalEOL-false",
+      "artifact_sha256": "db5b91045f60f8beef13e62715b316ad38d7e10b0329bb74393ac4cdbf3ebf8e",
+      "produce": "shared-vocabulary/encoder/jsonfile-sync-5.0.0/upstream-finalEOL-false"
+    },
+    {
+      "apply": "shared-vocabulary/executor/jsonfile-sync-6.1.0/upstream-finalEOL-false",
+      "artifact_sha256": "ee28a800d99a2c5276895b7509fb508c22a8ed0e0e8c7587e4081927ed4bcdba",
+      "produce": "shared-vocabulary/encoder/jsonfile-sync-6.1.0/upstream-finalEOL-false"
+    },
+    {
+      "apply": "shared-vocabulary/executor/bulk-package/giturl/b43a47248b47f5637d03",
+      "artifact_sha256": "26d0414501bea5fb5702e5a0bb584990b4c16b644ece2478a16ef4ae66316359",
+      "produce": "shared-vocabulary/encoder/bulk-package/giturl/b43a47248b47f5637d03"
+    },
+    {
+      "apply": "shared-vocabulary/executor/bulk-package/parse-author/25bc51669c682f22662a",
+      "artifact_sha256": "0b76f62f488fce7c17ff27526636ad00990eba5c3c390892f16d0a39ae211171",
+      "produce": "shared-vocabulary/encoder/bulk-package/parse-author/25bc51669c682f22662a"
+    }
+  ],
+  "bundle_id": "sha256:a841caa54000da4b5b69ae17adc37483ff91654bfaf1719667144fa2ac69f565",
+  "bundle_manifest_sha256": "a00b8b6746654bb0e249bea92327ab7aa267b0c7410f0657139f785057c5bb41",
+  "local_receipt_sha256": "123609eb8340d3f7e28de296f828d99bad23bec6b7e3f24d49b08708dbfb93e2",
+  "phases": {
+    "effects": {
+      "focus_row_ids": [
+        "faulty-native-apply-curriculum/ae7fda5a4b890f3ac1f202a2",
+        "faulty-native-apply-curriculum/0ee2f665274d317b6b34c61c",
+        "faulty-native-apply-curriculum/840f9e5b4e48432cfaeb868f",
+        "faulty-native-apply-curriculum/88793049fb9629bb54e8dd42",
+        "faulty-native-apply-curriculum/fcf5823c46f8617a8fb59ef4",
+        "faulty-native-apply-curriculum/8e563f66376be1e1394fc020",
+        "faulty-native-apply-curriculum/42bece35a4dcbe799b86eb79",
+        "faulty-native-apply-curriculum/85cb3d8a22c3e8939ef2e7b6",
+        "faulty-native-apply-curriculum/772a8000549b5b667a662352",
+        "faulty-native-apply-curriculum/9bb7bfc50f9a199f3962ecd1",
+        "faulty-native-apply-curriculum/a3539924b4cc02624ddefcf3",
+        "faulty-native-apply-curriculum/4101633fd735a48fd068f3c4",
+        "faulty-native-apply-curriculum/04a85481cb9ce1105701befc",
+        "faulty-native-apply-curriculum/bafa0862c49c0f9f5a3e0914",
+        "partial-native-apply/git/mixed/atomic/filesystem_delta",
+        "partial-native-apply/git/mixed/reject/filesystem_delta",
+        "partial-native-apply/git/mixed-rename/atomic/filesystem_delta",
+        "partial-native-apply/git/mixed-rename/reject/filesystem_delta",
+        "partial-native-apply/git/clean/atomic/filesystem_delta",
+        "partial-native-apply/git/clean/reject/filesystem_delta",
+        "partial-native-coreutils/copy/plain_copy/filesystem_delta",
+        "partial-native-coreutils/copy/numbered_copy/filesystem_delta",
+        "partial-native-coreutils/move/current/filesystem_delta",
+        "partial-native-coreutils/move/historical/filesystem_delta",
+        "operator-graduated/effects/m4-frozen/generated-child/apply",
+        "operator-graduated/effects/m4-frozen/clean-directory/apply",
+        "operator-graduated/effects/shared-vocabulary/executor/package-to-ir-jsonfile/pretty-crlf",
+        "operator-graduated/effects/shared-vocabulary/executor/jsonfile-sync-5.0.0/upstream-finalEOL-false",
+        "operator-graduated/effects/shared-vocabulary/executor/jsonfile-sync-6.1.0/upstream-finalEOL-false"
+      ],
+      "full_anchor_row_ids": [
+        "faulty-native-apply-curriculum/8881c711d841680587c41908",
+        "faulty-native-apply-curriculum/ad052572c9c05b3461aa4632",
+        "faulty-native-apply-curriculum/d8401a477c025adc9d20ab51",
+        "faulty-native-apply-curriculum/1f0420a99d041d1892a8d04c",
+        "faulty-native-apply-curriculum/3ca01c54ad985a2bfb394c26",
+        "faulty-native-apply-curriculum/5e4dc246aedbdc047cddcbdc",
+        "faulty-native-apply-curriculum/7e1c45f92063b82cdef76572",
+        "faulty-native-apply-curriculum/9c3d84adb000e598a17f8388",
+        "faulty-port-native-apply/mawk/0/faulty",
+        "faulty-port-native-apply/mawk/0/corrected",
+        "faulty-port-native-apply/mawk/1/faulty",
+        "faulty-port-native-apply/mawk/1/corrected",
+        "faulty-port-native-apply/mustache/0/faulty",
+        "faulty-port-native-apply/mustache/0/corrected",
+        "partial-native-apply/git/mixed/atomic/complete",
+        "partial-native-apply/git/mixed/reject/complete",
+        "partial-native-apply/git/mixed-rename/atomic/complete",
+        "partial-native-apply/git/mixed-rename/reject/complete",
+        "partial-native-apply/git/clean/atomic/complete",
+        "partial-native-apply/git/clean/reject/complete",
+        "partial-native-coreutils/copy/plain_copy/complete",
+        "partial-native-coreutils/copy/numbered_copy/complete",
+        "partial-native-coreutils/move/current/complete",
+        "partial-native-coreutils/move/historical/complete",
+        "operator-graduated/full/m4-frozen/generated-child/apply",
+        "operator-graduated/full/m4-frozen/clean-directory/apply",
+        "shared-vocabulary/executor/package-to-ir-jsonfile/pretty-crlf",
+        "shared-vocabulary/executor/jsonfile-sync-5.0.0/upstream-finalEOL-false",
+        "shared-vocabulary/executor/jsonfile-sync-6.1.0/upstream-finalEOL-false"
+      ],
+      "rl": {
+        "config_sha256": "42828aee015cd88851ee06c22f17e1c255c139276d7fa1d151a609a0e9c4275b",
+        "rows": 58,
+        "trainer_dry_run": {
+          "bridge_pool": 0,
+          "candidate_pool_size": 17,
+          "checked_bridge": 0,
+          "checked_likelihood": 6,
+          "checked_replay": 0,
+          "checked_single": 4,
+          "checked_vloop": 0,
+          "likelihood_rl_pool": 10,
+          "mode": "dry_run",
+          "num_eval": 0,
+          "num_train": 0,
+          "replay_pool": 0,
+          "shared_candidate_ids": true,
+          "single_pool": 48,
+          "vloop_pool": 0
+        }
+      },
+      "sft": {
+        "config_sha256": "3c643d35f9d75cf27dc95d96e39166a295be373560aa47b271ddc73b0676f0bf",
+        "rows": 58,
+        "trainer_dry_run": {
+          "calib_tasks": 0,
+          "candidate_pool_max_id": 200056,
+          "candidate_pool_min_id": 199998,
+          "candidate_pool_size": 17,
+          "max_sft_len": 15104,
+          "mode": "dry_run",
+          "num_checked": 0,
+          "num_eval_size": 0,
+          "num_train_size": 0,
+          "sft_checked": 7,
+          "sft_pool_size": 58,
+          "sft_sources_checked": [
+            "faulty-apply-curriculum/apply-train.jsonl",
+            "faulty-apply/apply-train.jsonl",
+            "operator-graduated/m4.jsonl",
+            "operator-graduated/pseudo.jsonl",
+            "partial-native-apply/train.jsonl",
+            "partial-native-coreutils/train.jsonl",
+            "shared-vocabulary-control/executor.jsonl"
+          ]
+        }
+      }
+    },
+    "full": {
+      "focus_row_ids": [
+        "faulty-native-apply-curriculum/8881c711d841680587c41908",
+        "faulty-native-apply-curriculum/ad052572c9c05b3461aa4632",
+        "faulty-native-apply-curriculum/d8401a477c025adc9d20ab51",
+        "faulty-native-apply-curriculum/1f0420a99d041d1892a8d04c",
+        "faulty-native-apply-curriculum/3ca01c54ad985a2bfb394c26",
+        "faulty-native-apply-curriculum/5e4dc246aedbdc047cddcbdc",
+        "faulty-native-apply-curriculum/7e1c45f92063b82cdef76572",
+        "faulty-native-apply-curriculum/9c3d84adb000e598a17f8388",
+        "faulty-port-native-apply/mawk/0/faulty",
+        "faulty-port-native-apply/mawk/0/corrected",
+        "faulty-port-native-apply/mawk/1/faulty",
+        "faulty-port-native-apply/mawk/1/corrected",
+        "faulty-port-native-apply/mustache/0/faulty",
+        "faulty-port-native-apply/mustache/0/corrected",
+        "partial-native-apply/git/mixed/atomic/complete",
+        "partial-native-apply/git/mixed/reject/complete",
+        "partial-native-apply/git/mixed-rename/atomic/complete",
+        "partial-native-apply/git/mixed-rename/reject/complete",
+        "partial-native-apply/git/clean/atomic/complete",
+        "partial-native-apply/git/clean/reject/complete",
+        "partial-native-coreutils/copy/plain_copy/complete",
+        "partial-native-coreutils/copy/numbered_copy/complete",
+        "partial-native-coreutils/move/current/complete",
+        "partial-native-coreutils/move/historical/complete",
+        "operator-graduated/full/m4-frozen/generated-child/apply",
+        "operator-graduated/full/m4-frozen/clean-directory/apply",
+        "shared-vocabulary/executor/package-to-ir-jsonfile/pretty-crlf",
+        "shared-vocabulary/executor/jsonfile-sync-5.0.0/upstream-finalEOL-false",
+        "shared-vocabulary/executor/jsonfile-sync-6.1.0/upstream-finalEOL-false"
+      ],
+      "full_anchor_row_ids": [
+        "faulty-native-apply-curriculum/8881c711d841680587c41908",
+        "faulty-native-apply-curriculum/ad052572c9c05b3461aa4632",
+        "faulty-native-apply-curriculum/d8401a477c025adc9d20ab51",
+        "faulty-native-apply-curriculum/1f0420a99d041d1892a8d04c",
+        "faulty-native-apply-curriculum/3ca01c54ad985a2bfb394c26",
+        "faulty-native-apply-curriculum/5e4dc246aedbdc047cddcbdc",
+        "faulty-native-apply-curriculum/7e1c45f92063b82cdef76572",
+        "faulty-native-apply-curriculum/9c3d84adb000e598a17f8388",
+        "faulty-port-native-apply/mawk/0/faulty",
+        "faulty-port-native-apply/mawk/0/corrected",
+        "faulty-port-native-apply/mawk/1/faulty",
+        "faulty-port-native-apply/mawk/1/corrected",
+        "faulty-port-native-apply/mustache/0/faulty",
+        "faulty-port-native-apply/mustache/0/corrected",
+        "partial-native-apply/git/mixed/atomic/complete",
+        "partial-native-apply/git/mixed/reject/complete",
+        "partial-native-apply/git/mixed-rename/atomic/complete",
+        "partial-native-apply/git/mixed-rename/reject/complete",
+        "partial-native-apply/git/clean/atomic/complete",
+        "partial-native-apply/git/clean/reject/complete",
+        "partial-native-coreutils/copy/plain_copy/complete",
+        "partial-native-coreutils/copy/numbered_copy/complete",
+        "partial-native-coreutils/move/current/complete",
+        "partial-native-coreutils/move/historical/complete",
+        "operator-graduated/full/m4-frozen/generated-child/apply",
+        "operator-graduated/full/m4-frozen/clean-directory/apply",
+        "shared-vocabulary/executor/package-to-ir-jsonfile/pretty-crlf",
+        "shared-vocabulary/executor/jsonfile-sync-5.0.0/upstream-finalEOL-false",
+        "shared-vocabulary/executor/jsonfile-sync-6.1.0/upstream-finalEOL-false"
+      ],
+      "rl": {
+        "config_sha256": "7efc785db68117a39fd1cb4f952ecab619c0988520b1efdd79f9db7637f56d77",
+        "rows": 29,
+        "trainer_dry_run": {
+          "bridge_pool": 0,
+          "candidate_pool_size": 17,
+          "checked_bridge": 0,
+          "checked_likelihood": 4,
+          "checked_replay": 0,
+          "checked_single": 4,
+          "checked_vloop": 0,
+          "likelihood_rl_pool": 5,
+          "mode": "dry_run",
+          "num_eval": 0,
+          "num_train": 0,
+          "replay_pool": 0,
+          "shared_candidate_ids": true,
+          "single_pool": 24,
+          "vloop_pool": 0
+        }
+      },
+      "sft": {
+        "config_sha256": "0c5ca16f991a908b25dc97d7a0dea75080a781ec73dabee0fd5e9883c18e7fb1",
+        "rows": 29,
+        "trainer_dry_run": {
+          "calib_tasks": 0,
+          "candidate_pool_max_id": 200056,
+          "candidate_pool_min_id": 199998,
+          "candidate_pool_size": 17,
+          "max_sft_len": 15102,
+          "mode": "dry_run",
+          "num_checked": 0,
+          "num_eval_size": 0,
+          "num_train_size": 0,
+          "sft_checked": 6,
+          "sft_pool_size": 29,
+          "sft_sources_checked": [
+            "faulty-apply-curriculum/apply-train.jsonl",
+            "faulty-apply/apply-train.jsonl",
+            "operator-graduated/m4.jsonl",
+            "partial-native-apply/train.jsonl",
+            "partial-native-coreutils/train.jsonl",
+            "shared-vocabulary-control/executor.jsonl"
+          ]
+        }
+      }
+    },
+    "returns": {
+      "focus_row_ids": [
+        "faulty-native-apply-curriculum/c7cd6d0df5262118859fc029",
+        "faulty-native-apply-curriculum/c8b9a6125890712731f59af1",
+        "faulty-native-apply-curriculum/72dbd080e729e29131929656",
+        "faulty-native-apply-curriculum/94c4101ad71aa47c6e59f072",
+        "faulty-native-apply-curriculum/630ae05d7e0dd4dfce19e0a4",
+        "faulty-native-apply-curriculum/2e6d34509d3e4dbaceb17526",
+        "faulty-native-apply-curriculum/a103bbff08392b4d610c8595",
+        "faulty-native-apply-curriculum/8e0d406f7774be86e7baf14b",
+        "faulty-native-apply-curriculum/3711bef2dad7bd0e4e5e8ba7",
+        "faulty-native-apply-curriculum/9a876a001d52519f1a1f988b",
+        "faulty-native-apply-curriculum/7f84267fa442ab44393fe07a",
+        "faulty-native-apply-curriculum/f387354410f115b58bed7934",
+        "faulty-native-apply-curriculum/47c92159a77da4cf449e7232",
+        "faulty-native-apply-curriculum/55a91e09f41ca568b68f5102",
+        "partial-native-apply/git/mixed/atomic/status",
+        "partial-native-apply/git/mixed/reject/status",
+        "partial-native-apply/git/mixed-rename/atomic/status",
+        "partial-native-apply/git/mixed-rename/reject/status",
+        "partial-native-apply/git/clean/atomic/status",
+        "partial-native-apply/git/clean/reject/status",
+        "partial-native-coreutils/copy/plain_copy/status",
+        "partial-native-coreutils/copy/numbered_copy/status",
+        "partial-native-coreutils/move/current/status",
+        "partial-native-coreutils/move/historical/status",
+        "operator-graduated/streams/m4-frozen/generated-child/apply",
+        "operator-graduated/streams/m4-frozen/clean-directory/apply",
+        "operator-graduated/calls/shared-vocabulary/executor/package-to-ir-jsonfile/pretty-crlf",
+        "operator-graduated/calls/shared-vocabulary/executor/jsonfile-sync-5.0.0/upstream-finalEOL-false",
+        "operator-graduated/calls/shared-vocabulary/executor/jsonfile-sync-6.1.0/upstream-finalEOL-false"
+      ],
+      "full_anchor_row_ids": [],
+      "rl": {
+        "config_sha256": "376f066d2085cea072c0465eda0ddcfd30d513049bf366285f542de74a4361aa",
+        "rows": 29,
+        "trainer_dry_run": {
+          "bridge_pool": 0,
+          "candidate_pool_size": 17,
+          "checked_bridge": 0,
+          "checked_likelihood": 4,
+          "checked_replay": 0,
+          "checked_single": 4,
+          "checked_vloop": 0,
+          "likelihood_rl_pool": 5,
+          "mode": "dry_run",
+          "num_eval": 0,
+          "num_train": 0,
+          "replay_pool": 0,
+          "shared_candidate_ids": true,
+          "single_pool": 24,
+          "vloop_pool": 0
+        }
+      },
+      "sft": {
+        "config_sha256": "18a8ad2cdb52bbeafc715482b7e1fca5df8389056ff5fb7c7539d505a9d6d368",
+        "rows": 29,
+        "trainer_dry_run": {
+          "calib_tasks": 0,
+          "candidate_pool_max_id": 200056,
+          "candidate_pool_min_id": 199998,
+          "candidate_pool_size": 17,
+          "max_sft_len": 10491,
+          "mode": "dry_run",
+          "num_checked": 0,
+          "num_eval_size": 0,
+          "num_train_size": 0,
+          "sft_checked": 5,
+          "sft_pool_size": 29,
+          "sft_sources_checked": [
+            "faulty-apply-curriculum/apply-train.jsonl",
+            "operator-graduated/m4.jsonl",
+            "operator-graduated/pseudo.jsonl",
+            "partial-native-apply/train.jsonl",
+            "partial-native-coreutils/train.jsonl"
+          ]
+        }
+      }
+    },
+    "whole": {
+      "focus_row_ids": [
+        "m4-frozen/generated-child/compile",
+        "m4-frozen/generated-child/apply",
+        "m4-frozen/clean-directory/compile",
+        "m4-frozen/clean-directory/apply",
+        "shared-vocabulary/encoder/package-to-ir-jsonfile/pretty-crlf",
+        "shared-vocabulary/encoder/jsonfile-sync-5.0.0/upstream-finalEOL-false",
+        "shared-vocabulary/encoder/jsonfile-sync-6.1.0/upstream-finalEOL-false",
+        "shared-vocabulary/encoder/bulk-package/giturl/b43a47248b47f5637d03",
+        "shared-vocabulary/executor/bulk-package/giturl/b43a47248b47f5637d03",
+        "shared-vocabulary/encoder/bulk-package/parse-author/25bc51669c682f22662a",
+        "shared-vocabulary/executor/bulk-package/parse-author/25bc51669c682f22662a"
+      ],
+      "full_anchor_row_ids": [
+        "faulty-native-apply-curriculum/8881c711d841680587c41908",
+        "faulty-native-apply-curriculum/ad052572c9c05b3461aa4632",
+        "faulty-native-apply-curriculum/d8401a477c025adc9d20ab51",
+        "faulty-native-apply-curriculum/1f0420a99d041d1892a8d04c",
+        "faulty-native-apply-curriculum/3ca01c54ad985a2bfb394c26",
+        "faulty-native-apply-curriculum/5e4dc246aedbdc047cddcbdc",
+        "faulty-native-apply-curriculum/7e1c45f92063b82cdef76572",
+        "faulty-native-apply-curriculum/9c3d84adb000e598a17f8388",
+        "faulty-port-native-apply/mawk/0/faulty",
+        "faulty-port-native-apply/mawk/0/corrected",
+        "faulty-port-native-apply/mawk/1/faulty",
+        "faulty-port-native-apply/mawk/1/corrected",
+        "faulty-port-native-apply/mustache/0/faulty",
+        "faulty-port-native-apply/mustache/0/corrected",
+        "partial-native-apply/git/mixed/atomic/complete",
+        "partial-native-apply/git/mixed/reject/complete",
+        "partial-native-apply/git/mixed-rename/atomic/complete",
+        "partial-native-apply/git/mixed-rename/reject/complete",
+        "partial-native-apply/git/clean/atomic/complete",
+        "partial-native-apply/git/clean/reject/complete",
+        "partial-native-coreutils/copy/plain_copy/complete",
+        "partial-native-coreutils/copy/numbered_copy/complete",
+        "partial-native-coreutils/move/current/complete",
+        "partial-native-coreutils/move/historical/complete",
+        "operator-graduated/full/m4-frozen/generated-child/apply",
+        "operator-graduated/full/m4-frozen/clean-directory/apply",
+        "shared-vocabulary/executor/package-to-ir-jsonfile/pretty-crlf",
+        "shared-vocabulary/executor/jsonfile-sync-5.0.0/upstream-finalEOL-false",
+        "shared-vocabulary/executor/jsonfile-sync-6.1.0/upstream-finalEOL-false"
+      ],
+      "rl": {
+        "config_sha256": "a428fc35af6cc9eaeb759b606d2a1d0323d15ee9a69d47d4ae6757b8ac0f86c0",
+        "rows": 40,
+        "trainer_dry_run": {
+          "bridge_pool": 0,
+          "candidate_pool_size": 17,
+          "checked_bridge": 0,
+          "checked_likelihood": 6,
+          "checked_replay": 0,
+          "checked_single": 4,
+          "checked_vloop": 0,
+          "likelihood_rl_pool": 16,
+          "mode": "dry_run",
+          "num_eval": 0,
+          "num_train": 0,
+          "replay_pool": 0,
+          "shared_candidate_ids": true,
+          "single_pool": 24,
+          "vloop_pool": 0
+        }
+      },
+      "sft": {
+        "config_sha256": "9f4b886bf59eb7a868154df098ccbff125b82be05a06205914b19bcf1b5cc246",
+        "rows": 40,
+        "trainer_dry_run": {
+          "calib_tasks": 0,
+          "candidate_pool_max_id": 200056,
+          "candidate_pool_min_id": 199998,
+          "candidate_pool_size": 17,
+          "max_sft_len": 15102,
+          "mode": "dry_run",
+          "num_checked": 0,
+          "num_eval_size": 0,
+          "num_train_size": 0,
+          "sft_checked": 10,
+          "sft_pool_size": 40,
+          "sft_sources_checked": [
+            "faulty-apply-curriculum/apply-train.jsonl",
+            "faulty-apply/apply-train.jsonl",
+            "inkling-v17-stage5-m4-filesystem/train.jsonl",
+            "operator-graduated/m4.jsonl",
+            "partial-native-apply/train.jsonl",
+            "partial-native-coreutils/train.jsonl",
+            "shared-vocabulary-control/encoder.jsonl",
+            "shared-vocabulary-control/executor.jsonl",
+            "shared-vocabulary-multifile/encoder.jsonl",
+            "shared-vocabulary-multifile/executor.jsonl"
+          ]
+        }
+      }
+    }
+  },
+  "policy_sha256": "39a56b587523ff6501bb252e1acc345bd713a420305a325dac61f4b2568b1b3b",
+  "same_input_observations": [
+    {
+      "artifact_sha256": "5cfda1a43f32feef4c93172fca36d5d1f9a5e33c27db846d549a1a1293147150",
+      "effects": "faulty-native-apply-curriculum/ae7fda5a4b890f3ac1f202a2",
+      "full": "faulty-port-native-apply/mawk/0/faulty",
+      "native_input_sha256": "86ce245d68ee06ed95df2d323dcf5e1e9939bc3cbb0372a3f478063113f171e8",
+      "projected": "faulty-native-apply-curriculum/c7cd6d0df5262118859fc029"
+    },
+    {
+      "artifact_sha256": "74d5469647963362208a064bc3d428e2826afa2b5df974c62caf15ae032996a6",
+      "effects": "faulty-native-apply-curriculum/0ee2f665274d317b6b34c61c",
+      "full": "faulty-port-native-apply/mawk/0/corrected",
+      "native_input_sha256": "86ce245d68ee06ed95df2d323dcf5e1e9939bc3cbb0372a3f478063113f171e8",
+      "projected": "faulty-native-apply-curriculum/c8b9a6125890712731f59af1"
+    },
+    {
+      "artifact_sha256": "5cfda1a43f32feef4c93172fca36d5d1f9a5e33c27db846d549a1a1293147150",
+      "effects": "faulty-native-apply-curriculum/840f9e5b4e48432cfaeb868f",
+      "full": "faulty-port-native-apply/mawk/1/faulty",
+      "native_input_sha256": "eecbb70fc285e4c98d441b28c32fdb02ba21e425849698baa630095cc9f74776",
+      "projected": "faulty-native-apply-curriculum/72dbd080e729e29131929656"
+    },
+    {
+      "artifact_sha256": "74d5469647963362208a064bc3d428e2826afa2b5df974c62caf15ae032996a6",
+      "effects": "faulty-native-apply-curriculum/88793049fb9629bb54e8dd42",
+      "full": "faulty-port-native-apply/mawk/1/corrected",
+      "native_input_sha256": "eecbb70fc285e4c98d441b28c32fdb02ba21e425849698baa630095cc9f74776",
+      "projected": "faulty-native-apply-curriculum/94c4101ad71aa47c6e59f072"
+    },
+    {
+      "artifact_sha256": "320807c42071e762e36694b873b5daef9208369fda0436cfcfd4b1c8045033d0",
+      "effects": "faulty-native-apply-curriculum/fcf5823c46f8617a8fb59ef4",
+      "full": "faulty-port-native-apply/mustache/0/faulty",
+      "native_input_sha256": "dfcd80da883052727b0e138da7fb88d52eef80d98c7bea74e803397e3bd2c462",
+      "projected": "faulty-native-apply-curriculum/630ae05d7e0dd4dfce19e0a4"
+    },
+    {
+      "artifact_sha256": "0daac1a2d72a89e817c0858e77490ab615218578e24f97dc36609df16095beaa",
+      "effects": "faulty-native-apply-curriculum/8e563f66376be1e1394fc020",
+      "full": "faulty-port-native-apply/mustache/0/corrected",
+      "native_input_sha256": "dfcd80da883052727b0e138da7fb88d52eef80d98c7bea74e803397e3bd2c462",
+      "projected": "faulty-native-apply-curriculum/2e6d34509d3e4dbaceb17526"
+    },
+    {
+      "artifact_sha256": "20cbc7f41485e0ef1f08b8a209130329f630be9715e3e83ec75dec13afacce1a",
+      "effects": "faulty-native-apply-curriculum/42bece35a4dcbe799b86eb79",
+      "full": "faulty-native-apply-curriculum/8881c711d841680587c41908",
+      "native_input_sha256": "2116458826079c9eb21b0d40e091322382d053c605b3ab2cd96c2a7dd532ffbf",
+      "projected": "faulty-native-apply-curriculum/a103bbff08392b4d610c8595"
+    },
+    {
+      "artifact_sha256": "3e5ad20cda9d804205e08f45bf873cb128ae0e6851b6f3116f680133ba17b1f6",
+      "effects": "faulty-native-apply-curriculum/85cb3d8a22c3e8939ef2e7b6",
+      "full": "faulty-native-apply-curriculum/ad052572c9c05b3461aa4632",
+      "native_input_sha256": "2116458826079c9eb21b0d40e091322382d053c605b3ab2cd96c2a7dd532ffbf",
+      "projected": "faulty-native-apply-curriculum/8e0d406f7774be86e7baf14b"
+    },
+    {
+      "artifact_sha256": "20cbc7f41485e0ef1f08b8a209130329f630be9715e3e83ec75dec13afacce1a",
+      "effects": "faulty-native-apply-curriculum/772a8000549b5b667a662352",
+      "full": "faulty-native-apply-curriculum/d8401a477c025adc9d20ab51",
+      "native_input_sha256": "141eef9d09e1c2c3ca010e22c6eea12b4d6aa886aaf797f328fa79b00cb369ed",
+      "projected": "faulty-native-apply-curriculum/3711bef2dad7bd0e4e5e8ba7"
+    },
+    {
+      "artifact_sha256": "3e5ad20cda9d804205e08f45bf873cb128ae0e6851b6f3116f680133ba17b1f6",
+      "effects": "faulty-native-apply-curriculum/9bb7bfc50f9a199f3962ecd1",
+      "full": "faulty-native-apply-curriculum/1f0420a99d041d1892a8d04c",
+      "native_input_sha256": "141eef9d09e1c2c3ca010e22c6eea12b4d6aa886aaf797f328fa79b00cb369ed",
+      "projected": "faulty-native-apply-curriculum/9a876a001d52519f1a1f988b"
+    },
+    {
+      "artifact_sha256": "20cbc7f41485e0ef1f08b8a209130329f630be9715e3e83ec75dec13afacce1a",
+      "effects": "faulty-native-apply-curriculum/a3539924b4cc02624ddefcf3",
+      "full": "faulty-native-apply-curriculum/3ca01c54ad985a2bfb394c26",
+      "native_input_sha256": "285a53bb139a5804831457e27697af07cd45dd8caba5ae9d8d8619dea6f5ddc5",
+      "projected": "faulty-native-apply-curriculum/7f84267fa442ab44393fe07a"
+    },
+    {
+      "artifact_sha256": "3e5ad20cda9d804205e08f45bf873cb128ae0e6851b6f3116f680133ba17b1f6",
+      "effects": "faulty-native-apply-curriculum/4101633fd735a48fd068f3c4",
+      "full": "faulty-native-apply-curriculum/5e4dc246aedbdc047cddcbdc",
+      "native_input_sha256": "285a53bb139a5804831457e27697af07cd45dd8caba5ae9d8d8619dea6f5ddc5",
+      "projected": "faulty-native-apply-curriculum/f387354410f115b58bed7934"
+    },
+    {
+      "artifact_sha256": "20cbc7f41485e0ef1f08b8a209130329f630be9715e3e83ec75dec13afacce1a",
+      "effects": "faulty-native-apply-curriculum/04a85481cb9ce1105701befc",
+      "full": "faulty-native-apply-curriculum/7e1c45f92063b82cdef76572",
+      "native_input_sha256": "4f0d143d7643aaffe44052f154fe3d39cf7c4ba9772e09287377eb530427d77e",
+      "projected": "faulty-native-apply-curriculum/47c92159a77da4cf449e7232"
+    },
+    {
+      "artifact_sha256": "3e5ad20cda9d804205e08f45bf873cb128ae0e6851b6f3116f680133ba17b1f6",
+      "effects": "faulty-native-apply-curriculum/bafa0862c49c0f9f5a3e0914",
+      "full": "faulty-native-apply-curriculum/9c3d84adb000e598a17f8388",
+      "native_input_sha256": "4f0d143d7643aaffe44052f154fe3d39cf7c4ba9772e09287377eb530427d77e",
+      "projected": "faulty-native-apply-curriculum/55a91e09f41ca568b68f5102"
+    },
+    {
+      "artifact_sha256": "d568b97d259381d6dc350a67339e62f1043b8136a08783e1a956e0b80907aac7",
+      "effects": "partial-native-apply/git/mixed/atomic/filesystem_delta",
+      "full": "partial-native-apply/git/mixed/atomic/complete",
+      "native_input_sha256": "d7c2d52aa77b945f96bf6c7fa45957b3002e4591a4adfe9cc55b69ac60b7dccd",
+      "projected": "partial-native-apply/git/mixed/atomic/status"
+    },
+    {
+      "artifact_sha256": "d568b97d259381d6dc350a67339e62f1043b8136a08783e1a956e0b80907aac7",
+      "effects": "partial-native-apply/git/mixed/reject/filesystem_delta",
+      "full": "partial-native-apply/git/mixed/reject/complete",
+      "native_input_sha256": "d7c2d52aa77b945f96bf6c7fa45957b3002e4591a4adfe9cc55b69ac60b7dccd",
+      "projected": "partial-native-apply/git/mixed/reject/status"
+    },
+    {
+      "artifact_sha256": "d568b97d259381d6dc350a67339e62f1043b8136a08783e1a956e0b80907aac7",
+      "effects": "partial-native-apply/git/mixed-rename/atomic/filesystem_delta",
+      "full": "partial-native-apply/git/mixed-rename/atomic/complete",
+      "native_input_sha256": "66a29836331d2ff7f96860aed1324270a6acce1e147db7c19405e4c04c8aeadf",
+      "projected": "partial-native-apply/git/mixed-rename/atomic/status"
+    },
+    {
+      "artifact_sha256": "d568b97d259381d6dc350a67339e62f1043b8136a08783e1a956e0b80907aac7",
+      "effects": "partial-native-apply/git/mixed-rename/reject/filesystem_delta",
+      "full": "partial-native-apply/git/mixed-rename/reject/complete",
+      "native_input_sha256": "66a29836331d2ff7f96860aed1324270a6acce1e147db7c19405e4c04c8aeadf",
+      "projected": "partial-native-apply/git/mixed-rename/reject/status"
+    },
+    {
+      "artifact_sha256": "d568b97d259381d6dc350a67339e62f1043b8136a08783e1a956e0b80907aac7",
+      "effects": "partial-native-apply/git/clean/atomic/filesystem_delta",
+      "full": "partial-native-apply/git/clean/atomic/complete",
+      "native_input_sha256": "acc330291e0b382bb41530277253bc623d35a3593840c109de584076d124c912",
+      "projected": "partial-native-apply/git/clean/atomic/status"
+    },
+    {
+      "artifact_sha256": "d568b97d259381d6dc350a67339e62f1043b8136a08783e1a956e0b80907aac7",
+      "effects": "partial-native-apply/git/clean/reject/filesystem_delta",
+      "full": "partial-native-apply/git/clean/reject/complete",
+      "native_input_sha256": "acc330291e0b382bb41530277253bc623d35a3593840c109de584076d124c912",
+      "projected": "partial-native-apply/git/clean/reject/status"
+    },
+    {
+      "artifact_sha256": "88dbc37da09913523598d490c18fd58bdceea0e70e8bd922f6131b64e6fedbfa",
+      "effects": "partial-native-coreutils/copy/plain_copy/filesystem_delta",
+      "full": "partial-native-coreutils/copy/plain_copy/complete",
+      "native_input_sha256": "8e968eedde8d46eb2732607133ac0a417549e80a1ffe580e2c407174248d2df4",
+      "projected": "partial-native-coreutils/copy/plain_copy/status"
+    },
+    {
+      "artifact_sha256": "88dbc37da09913523598d490c18fd58bdceea0e70e8bd922f6131b64e6fedbfa",
+      "effects": "partial-native-coreutils/copy/numbered_copy/filesystem_delta",
+      "full": "partial-native-coreutils/copy/numbered_copy/complete",
+      "native_input_sha256": "8e968eedde8d46eb2732607133ac0a417549e80a1ffe580e2c407174248d2df4",
+      "projected": "partial-native-coreutils/copy/numbered_copy/status"
+    },
+    {
+      "artifact_sha256": "88dbc37da09913523598d490c18fd58bdceea0e70e8bd922f6131b64e6fedbfa",
+      "effects": "partial-native-coreutils/move/current/filesystem_delta",
+      "full": "partial-native-coreutils/move/current/complete",
+      "native_input_sha256": "8e968eedde8d46eb2732607133ac0a417549e80a1ffe580e2c407174248d2df4",
+      "projected": "partial-native-coreutils/move/current/status"
+    },
+    {
+      "artifact_sha256": "bc8074484da609f40497d0ff1d438cc1ba12e738dffe4489c11e0200b5dc4d72",
+      "effects": "partial-native-coreutils/move/historical/filesystem_delta",
+      "full": "partial-native-coreutils/move/historical/complete",
+      "native_input_sha256": "8e968eedde8d46eb2732607133ac0a417549e80a1ffe580e2c407174248d2df4",
+      "projected": "partial-native-coreutils/move/historical/status"
+    },
+    {
+      "artifact_sha256": "77280daf8c8410c5dd3e89f21c98ba17a96dd08c2b4f6e3cb1991877870a79b9",
+      "effects": "operator-graduated/effects/m4-frozen/generated-child/apply",
+      "full": "operator-graduated/full/m4-frozen/generated-child/apply",
+      "native_input_sha256": "0cf0c58d1c4ea9b2241f1a8001712a6173a5eaafd2adde75dde07409dc6ca3df",
+      "projected": "operator-graduated/streams/m4-frozen/generated-child/apply"
+    },
+    {
+      "artifact_sha256": "ceb66295ef40e28cc526403f6414abcd7c5be772dda435a8dff174cbe954bef5",
+      "effects": "operator-graduated/effects/m4-frozen/clean-directory/apply",
+      "full": "operator-graduated/full/m4-frozen/clean-directory/apply",
+      "native_input_sha256": "58cb37eb3c42a3fd127a97dcf71ea5636ef8d8220b9f4d575f8036b863526fc6",
+      "projected": "operator-graduated/streams/m4-frozen/clean-directory/apply"
+    },
+    {
+      "artifact_sha256": "a1cc92c62dc2d1c9f842499d1777b4f8bda7f5615215e14c60e93a4618c22f3b",
+      "effects": "operator-graduated/effects/shared-vocabulary/executor/package-to-ir-jsonfile/pretty-crlf",
+      "full": "shared-vocabulary/executor/package-to-ir-jsonfile/pretty-crlf",
+      "native_input_sha256": "aa8b37ee0c651f26ad739575ad72b73313ecbb4ced375e07b0f718255fd162a8",
+      "projected": "operator-graduated/calls/shared-vocabulary/executor/package-to-ir-jsonfile/pretty-crlf"
+    },
+    {
+      "artifact_sha256": "db5b91045f60f8beef13e62715b316ad38d7e10b0329bb74393ac4cdbf3ebf8e",
+      "effects": "operator-graduated/effects/shared-vocabulary/executor/jsonfile-sync-5.0.0/upstream-finalEOL-false",
+      "full": "shared-vocabulary/executor/jsonfile-sync-5.0.0/upstream-finalEOL-false",
+      "native_input_sha256": "de12a571c5f86aa537ee840b2e41a37191bd29a291bbc0f1701a2fb0d9411ebf",
+      "projected": "operator-graduated/calls/shared-vocabulary/executor/jsonfile-sync-5.0.0/upstream-finalEOL-false"
+    },
+    {
+      "artifact_sha256": "ee28a800d99a2c5276895b7509fb508c22a8ed0e0e8c7587e4081927ed4bcdba",
+      "effects": "operator-graduated/effects/shared-vocabulary/executor/jsonfile-sync-6.1.0/upstream-finalEOL-false",
+      "full": "shared-vocabulary/executor/jsonfile-sync-6.1.0/upstream-finalEOL-false",
+      "native_input_sha256": "b645f9b0cee3065595090edbea57dd40116f0d6aa2822c557ab1422199b09bdc",
+      "projected": "operator-graduated/calls/shared-vocabulary/executor/jsonfile-sync-6.1.0/upstream-finalEOL-false"
+    }
+  ],
+  "source_sha256": {
+    "faulty-apply-curriculum/apply-train.jsonl": "39a33e9142dd1f48815948b96850d7ba41a5039ea02f51ca42829f108024476a",
+    "faulty-apply/apply-train.jsonl": "55fa68f3f875354729cb1a3237090d9e74c5ec422975941689902b33386f7195",
+    "inkling-v17-stage5-m4-filesystem/train.jsonl": "4e34146e4f760333e225abee2924e68f12d946f4486c356292d31ab9d206961b",
+    "operator-graduated/m4.jsonl": "e5df5bc38e1f79cf8fc2cb7f983b808d495cf944814dd8664fad0d42fddb8638",
+    "operator-graduated/pseudo.jsonl": "9d06fbae7971c8ec5ff49a7bca00b7f72721dea102ff7ca269451a1117fe799d",
+    "partial-native-apply/train.jsonl": "0eb220a913b993e55c72847715696cdcb12767797518d07f58d2acf6bf0349cb",
+    "partial-native-coreutils/train.jsonl": "9d93395754bb24192339d397f2adeefea011161f61cd6fd42b2049ae018fcf8a",
+    "shared-vocabulary-control/encoder.jsonl": "b443ef862501de1855841f7510f3fbdec6b79ca51e613d1ddf3a66b9df080475",
+    "shared-vocabulary-control/executor.jsonl": "9a618c458e0ed59577d16da434e6eee023e7fe39989f2f2696d99cbf08170270",
+    "shared-vocabulary-multifile/encoder.jsonl": "ec0b524d324a59b0e61ba7deb3c9db10a8da64a4456d6e11e87fe5e4313895df",
+    "shared-vocabulary-multifile/executor.jsonl": "d5ddc766d5013e92ede32c0296246f3e67a0f2f8ca80b2aa2427c8a61a88551e"
+  }
+}
