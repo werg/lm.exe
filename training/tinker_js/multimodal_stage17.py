@@ -41,6 +41,8 @@ for _p in (str(_REPO_ROOT / "training"), str(_REPO_ROOT / "tools")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
+from tinker_js.course_mix import axes_for_row, dedup_identity, source_options  # noqa: E402
+
 from tinker_num.autonomous_protocol import (  # noqa: E402
     format_num_readout_trigger,
 )
@@ -850,19 +852,29 @@ def _stratified_downsample_rows(
     loaded: list[dict[str, Any]],
     max_rows: int,
     rng: np.random.Generator,
+    axes: list[str] | None = None,
 ) -> list[dict[str, Any]]:
     """Deterministically downsample `loaded` to `max_rows` via round-robin stratification across language/track buckets."""
     if len(loaded) <= max_rows:
         return loaded
-    buckets: dict[str, list[int]] = {}
+    buckets: dict[tuple[str, ...], list[int]] = {}
     for idx, row in enumerate(loaded):
-        buckets.setdefault(_row_stratification_bucket(row), []).append(idx)
+        if axes:
+            coordinates = axes_for_row(row)
+            key = tuple(coordinates[axis] for axis in axes)
+        else:
+            key = (_row_stratification_bucket(row),)
+        buckets.setdefault(key, []).append(idx)
     if len(buckets) <= 1:
         sel = sorted(rng.choice(len(loaded), size=max_rows, replace=False).tolist())
         return [loaded[i] for i in sel]
     # Shuffle deterministically within each bucket, then pull round-robin across sorted bucket names
-    ordered_keys = sorted(buckets.keys())
-    shuffled: dict[str, list[int]] = {}
+    ordered_keys = sorted(buckets)
+    if axes:
+        # Seed the bucket order too, so caps smaller than the number of families do
+        # not systematically favor alphabetically early names.
+        ordered_keys = [ordered_keys[i] for i in rng.permutation(len(ordered_keys))]
+    shuffled: dict[tuple[str, ...], list[int]] = {}
     for k in ordered_keys:
         arr = list(buckets[k])
         perm = rng.permutation(len(arr)).tolist()
@@ -898,9 +910,12 @@ def load_weighted_sft_pool(
     `"allow_non_train": true`, preventing accidental holdout leakage into SFT/RL pools.
     When `max_rows` downsamples a source, selection is round-robin stratified across
     `language`/`track` buckets so minority languages (e.g. Java, Go, Rust, Racket) are never starved.
+    Course sources can declare balancing axes and a shared deduplication identity to select disjoint
+    renderings of the same upstream programs.
     """
     rng = np.random.default_rng(seed)
     rows: list[dict[str, Any]] = []
+    seen_groups: dict[str, tuple[tuple[str, ...], set[tuple[str, ...]]]] = {}
     for src in sources:
         p = Path(src["path"])
         if not p.is_absolute():
@@ -940,10 +955,26 @@ def load_weighted_sft_pool(
                         continue
                 filtered.append(r)
             loaded = filtered
+        mix = source_options(src) if any(key in src for key in ("balance_by", "dedup_group", "dedup_fields")) else {}
+        if group := mix.get("dedup_group"):
+            if weight != 1:
+                raise ValueError(f"{group}: repeated sources break course deduplication")
+            fields = tuple(mix["dedup_fields"])
+            group_fields, selected = seen_groups.setdefault(group, (fields, set()))
+            if fields != group_fields:
+                raise ValueError(f"course deduplication fields differ for group {group!r}")
+            unique = {}
+            for row in loaded:
+                identity = dedup_identity(row, fields)
+                if identity not in selected:
+                    unique.setdefault(identity, row)
+            loaded = list(unique.values())
         if not loaded and src.get("required"):
             raise ValueError(f"No eligible rows in required training source: {p}")
         if max_rows is not None and len(loaded) > int(max_rows):
-            loaded = _stratified_downsample_rows(loaded, int(max_rows), rng)
+            loaded = _stratified_downsample_rows(loaded, int(max_rows), rng, mix.get("balance_by"))
+        if group:
+            selected.update(dedup_identity(row, fields) for row in loaded)
         strip_thinking = bool(src.get("strip_thinking", False))
         for _ in range(weight):
             for r in loaded:

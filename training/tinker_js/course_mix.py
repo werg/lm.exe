@@ -1,0 +1,53 @@
+"""Opt-in balancing keys for the Stage17 source loader and course audit."""
+from pathlib import PurePosixPath
+
+
+COURSE_OPTIONS = ("max_rows", "balance_by", "dedup_group", "dedup_fields")
+AXES = {"language", "track", "domain", "family", "complexity"}
+
+
+def source_options(source):
+    options = {key: source[key] for key in COURSE_OPTIONS if key in source}
+    cap = options.get("max_rows")
+    if "max_rows" in options and (type(cap) is not int or cap <= 0):
+        raise ValueError("course max_rows must be a positive integer")
+    axes = options.get("balance_by", [])
+    if (not isinstance(axes, list) or any(not isinstance(axis, str) or axis not in AXES for axis in axes)
+            or len(set(axes)) != len(axes)):
+        raise ValueError("course balance_by must contain distinct supported axes")
+    fields = options.get("dedup_fields", [])
+    group = options.get("dedup_group")
+    if (bool(group) != bool(fields) or (group and not isinstance(group, str))
+            or not isinstance(fields, list) or any(not isinstance(field, str) or not field for field in fields)
+            or len(set(fields)) != len(fields)):
+        raise ValueError("course deduplication requires a group and nonempty source identity fields")
+    return options
+
+
+def axes_for_row(row):
+    task = row.get("task") if isinstance(row.get("task"), dict) else {}
+    language = row.get("language") or row.get("lang") or task.get("language") or "unknown"
+    track = row.get("track") or row.get("task_mode") or task.get("track") or "unknown"
+    path = row.get("source_path") or row.get("font_path") or row.get("source")
+    if isinstance(path, str) and path:
+        parts = PurePosixPath(path).parts[:-1]
+        count = 3 if parts[:1] == ("test",) else 2
+        domain = "/".join(parts[:count]) or str(track)
+    else:
+        domain = str(track)
+    text = row.get("prompt") or task.get("prompt")
+    if not text:
+        text = next((msg.get("content") for msg in row.get("messages", []) if msg["role"] == "user"), "")
+    if isinstance(text, list):
+        text = "".join(str(part.get("text", "")) for part in text if isinstance(part, dict))
+    size = len(str(text).encode("utf-8", errors="surrogatepass"))
+    return {"language": str(language).casefold(), "track": str(track), "domain": domain,
+            "family": str(row.get("family") or row.get("oss_repo") or "unknown"),
+            "complexity": "small" if size <= 512 else "medium" if size <= 2048 else "large" if size <= 8192 else "extra_large"}
+
+
+def dedup_identity(row, fields):
+    identity = tuple(row.get(field) for field in fields)
+    if any(not isinstance(value, str) or not value for value in identity):
+        raise ValueError(f"{row.get('id')}: missing a declared course deduplication field")
+    return identity
