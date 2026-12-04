@@ -1,0 +1,116 @@
+{
+  "counts": {
+    "dev": 1,
+    "encoder": 1,
+    "executor": 1,
+    "interactive": 1,
+    "train": 1
+  },
+  "exports": {
+    "dev": "51e6a5f9f9c75812c3b01d9e86f81ff920bde087ca639a20f5a0ab46c5964fa9",
+    "encoder": "b49a82c52fd3611c1f780d66fadbd398764d2326597add41aefc2beb5da4fbd5",
+    "executor": "d24f5a1e41abb5d95b801d89386acf2691df403625e3e306a44b93f6aa57cde9",
+    "interactive": "b80e19df0246682b9be0b88a415f6ebc3a804a8fe7ec684cc8c3377ca4463964",
+    "train": "3db32ada641d91a7f15058bead22374f51f3693c31e08dd934b6d3dd26e91e97"
+  },
+  "failures": {},
+  "projects": {
+    "durationpy": {
+      "artifact": {
+        "artifact_id": "sha256:c9c9c12335cad64a7a300dd7180a443406b4b3e0fa063d0812006bfa14ba2696",
+        "build_cmd": [],
+        "entry": "durationpy/__init__.py.ir.json",
+        "kind": "runnable_repo",
+        "language": "lm.pseudo/1",
+        "run_interface": {
+          "exports": [
+            "commonjs"
+          ],
+          "kind": "pseudo_apply"
+        },
+        "tree_sha256": "9f5f15f3cae544578b799a6d77c9f3acab0657540b125b1f360f826cf704526c"
+      },
+      "authored_calls": 83,
+      "concealed_fixtures": 14,
+      "fixtures": 15,
+      "module_omission_rejected": {
+        "durationpy/__init__.py": "parse-0",
+        "durationpy/duration.py": "parse-0"
+      },
+      "modules": 2,
+      "native_errors": 21,
+      "native_fixture_sha256": "a6c14ee8a91e09dd44623d5b73e617279bcf79b4aba9252d51979330bc1cc687",
+      "pin": {
+        "license": "MIT",
+        "license_path": "LICENSE",
+        "notice_sha256": "b6c5adfeed4ba4385ea6ab33c4e9b730fd22937350b2e17f862ae169f8d90dc9",
+        "repository": "https://github.com/icholy/durationpy",
+        "revision": "98eb26b1d33747a0a119c277fbb9d6124b7f3e45"
+      },
+      "source_sha256": {
+        "durationpy/__init__.py": "a01a13a0f7f717c89a363bdd7c28875b2a70eba7facea5753c38c0aa6776ea20",
+        "durationpy/duration.py": "88b149bb63d5620cfe79513243ad0ac92b1aa7082019a68fcb210db7f961abbf"
+      },
+      "split": "dev",
+      "wrong_runnable_wide_table_rejected": false
+    },
+    "wcwidth": {
+      "artifact": {
+        "artifact_id": "sha256:f1e891e3a6498fc9d95eca5d094342b1fbd5318b4c5de22b756e546fdf63c5fc",
+        "build_cmd": [],
+        "entry": "wcwidth/__init__.py.ir.json",
+        "kind": "runnable_repo",
+        "language": "lm.pseudo/1",
+        "run_interface": {
+          "exports": [
+            "commonjs"
+          ],
+          "kind": "pseudo_apply"
+        },
+        "tree_sha256": "8561d5cdfacc77578b241279ceea6a4459891a70dfe7d79dfcf232613d0d4fc9"
+      },
+      "authored_calls": 46,
+      "concealed_fixtures": 7,
+      "fixtures": 8,
+      "module_omission_rejected": {
+        "wcwidth/__init__.py": "test_hello_jp",
+        "wcwidth/table_wide.py": "test_hello_jp",
+        "wcwidth/table_zero.py": "test_hello_jp",
+        "wcwidth/wcwidth.py": "test_hello_jp"
+      },
+      "modules": 4,
+      "native_errors": 0,
+      "native_fixture_sha256": "801691f1bdd5bf65aad6ae6f1a4f5f013d1e5b5d806842b992ecc7e9fc023be4",
+      "pin": {
+        "license": "MIT",
+        "license_path": "LICENSE.txt",
+        "notice_sha256": "0eddcc52cd3ef5d30798b8d43a14d3f0f1dcf0a6e4c1d0f2e177c44ce85bb69c",
+        "repository": "https://github.com/jquast/wcwidth",
+        "revision": "c71459ea91af86f3bbcdac2c8ed5e7773da2d848"
+      },
+      "source_sha256": {
+        "wcwidth/__init__.py": "f7cfe85049e589b7ca057e89c0d58e217fd5dfd424fbec8be4817c069e13e360",
+        "wcwidth/table_wide.py": "dd1ab51ac8a1d57da5513fb55d84f403e6d3b8375159348b6e5a66249ce53170",
+        "wcwidth/table_zero.py": "3beb540ab62e526dd5f78c5d07454bb8fc2e2d47ed7395213e414c2578c19945",
+        "wcwidth/wcwidth.py": "74702e4cea5ab40ca82da910153958269a0e1eaf7b446ca936a9c7c9412d46b1"
+      },
+      "split": "train",
+      "wrong_runnable_wide_table_rejected": true
+    }
+  },
+  "stage17": {
+    "counts": {
+      "encoder": 1,
+      "executor": 1,
+      "interactive": 1,
+      "train": 1
+    },
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "prompt_tokens": {
+      "encoder": 15572,
+      "executor": 6871,
+      "interactive": 32107
+    },
+    "same_artifact_and_native_case": true
+  }
+}
