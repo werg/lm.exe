@@ -1,0 +1,24 @@
+{
+  "source_groups": [
+    {"rows": "runs/bulk-ports/curriculum/train.jsonl", "evidence": "runs/bulk-ports/curriculum/reference-train.jsonl", "match_task_id": true, "domain": "data formats and patches"},
+    {"rows": "runs/wave53-native-closures/train.jsonl", "evidence": "runs/transform-reference-closures/train.jsonl", "match_task_id": true, "domain": "native systems tools"},
+    {"rows": "runs/unified-diff-ports/train.jsonl", "evidence": "runs/unified-diff-ports/report.json", "domain": "unified diff"},
+    {"rows": "runs/mustache-course/release/train-ports.jsonl", "evidence": "runs/mustache-course/release/report.json", "domain": "template rendering"},
+    {"rows": "runs/sqlite-diffable-ports/release/interactive.jsonl", "evidence": "runs/sqlite-diffable-ports/release/report.json", "domain": "database export", "task_ids": ["sqlite-diffable/whole/wal-public/train"]},
+    {"rows": "runs/mustache-course/blind-interactive/train.jsonl", "evidence": "runs/mustache-course/blind-interactive/report.json", "domain": "template rendering", "task_ids": ["mustache/chevron-to-javascript/source-faithful/train/public-repair/public-fixtures"]},
+    {"rows": "runs/transform-upstream-ports/row.json", "evidence": "runs/transform-upstream-ports/full-reference.json", "match_task_id": true, "domain": "TOML"}
+  ],
+  "existing_shell_repositories": [
+    "ruby/csv",
+    "yaml/libyaml",
+    "https://github.com/noahmorrison/chevron",
+    "https://github.com/simonw/sqlite-diffable"
+  ],
+  "max_selected": 12,
+  "ordinary_shell_target": 8,
+  "turns": 10,
+  "generated_tokens": 8192,
+  "reserved_one_shot_answer_tokens": 8192,
+  "one_shot_context": 32768,
+  "shell_context": 65536
+}

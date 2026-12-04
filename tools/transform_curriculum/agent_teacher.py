@@ -45,8 +45,8 @@ def sha(value):
 
 
 def source_notices(row):
-    files = row["verifier"]["workspace_files"]
-    return sorted(path for path in files if Path(path).name.casefold() in {"license", "copying", "copyright", "notice", "license.txt"})
+    paths = row["verifier"].get("workspace_files", {}) or row.get("source_files", ())
+    return sorted(path for path in paths if Path(path).name.casefold() in {"license", "copying", "copyright", "notice", "license.txt"})
 
 
 def create_episode(row, output, budget):
@@ -57,7 +57,7 @@ def create_episode(row, output, budget):
 
 
 def add_navigation_contract(env, row):
-    files = row["source_files"]
+    files = row.get("source_files", ())
     notice = source_notices(row)
     entry = row["verifier"]["target_contract"]["entry"]
     addition = (
@@ -73,7 +73,7 @@ def add_navigation_contract(env, row):
         "Use repo.run_test to observe public build and behavior feedback. Repair in place and rerun. "
         "Use context.handover with a work note before leaving a nearly full window. The filesystem persists. "
         "Return a single tool call each turn. Submit final text only after the current target has passed public tests. "
-        f"Declared source closure contains {len(files)} files."
+        + (f"Declared source closure contains {len(files)} files." if files else "Use repo.atlas to inspect the archived source closure.")
     )
     env.messages[0]["content"] += addition
     env._initial_messages[0]["content"] += addition
@@ -240,7 +240,9 @@ def main():
     parser.add_argument("--rows", type=Path, default=ROOT / "runs/wave53-native-closures/train.jsonl")
     parser.add_argument("--id", default="w53-libyaml-0")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--base", action="store_true")
+    sampler_source = parser.add_mutually_exclusive_group()
+    sampler_source.add_argument("--base", action="store_true")
+    sampler_source.add_argument("--checkpoint", help="Immutable sampler checkpoint to use instead of the recorded gate checkpoint")
     parser.add_argument("--effort", type=float, default=0.0)
     parser.add_argument("--visible-channel", action="store_true")
     parser.add_argument("--turns", type=int, default=14)
@@ -270,10 +272,12 @@ def main():
         raise ValueError("Missing passing Tier3C control")
     model = gate["model"]
     renderer = renderers.get_renderer(model_info.get_recommended_renderer_name(model), tokenizer_utils.get_tokenizer(model))
+    checkpoint = args.checkpoint or gate["checkpoint"]
     protocol = {
-        "model": model, "sampler": model if args.base else gate["checkpoint"],
-        "id": row["id"], "row_sha256": sha(row), "source_files": len(row["source_files"]),
-        "source_bytes": sum(len(row["verifier"]["workspace_files"][path].encode()) for path in row["source_files"]),
+        "model": model, "sampler": model if args.base else checkpoint,
+        "id": row["id"], "row_sha256": sha(row), "source_files": len(row.get("source_files", ())),
+        "source_bytes": (sum(len(body.encode()) for body in row["verifier"]["workspace_files"].values())
+                         if "workspace_files" in row["verifier"] else None),
         "effort": args.effort, "budget": asdict(budget), "visible_prefix": visible_prefix(renderer, args.effort) if args.visible_channel else [],
         "teacher_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
     }
@@ -288,7 +292,7 @@ def main():
             return
         client = tinker.ServiceClient()
         sampler = (client.create_sampling_client(base_model=model) if args.base else
-                   client.create_sampling_client(model_path=gate["checkpoint"])).result(timeout=90)
+                   client.create_sampling_client(model_path=checkpoint)).result(timeout=90)
         report = run(row, args.output, protocol, budget, renderer, sampler)
         print(json_text(report), flush=True)
 

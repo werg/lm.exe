@@ -57,6 +57,17 @@ def episode(row, session):
         yield env
 
 
+def public_task_text(env, row, instruction, *, student_run=False):
+    task = env.messages[0]["content"].split("\nUse <tool_call>", 1)[0]
+    if row["verifier"].get("expose_public_cli_worlds"):
+        task += ("\n/public contains numbered public fixtures. Inspect stdin, stdout, stderr and case.json; "
+                 "world/ contains the exact input files. Copy a world to /tmp for a writable test.")
+    if student_run:
+        task += "\n" + "\n".join(str(m["content"]) for m in env.messages[1:] if m["role"] == "user")
+        task += "\nThe student's target is mounted at /work. Its prior visible conversation is at /student.json."
+    return task + "\n" + instruction + "\n"
+
+
 def initialize(args, s):
     if (s / "state.json").exists():
         raise ValueError("session already initialized")
@@ -86,16 +97,12 @@ def initialize(args, s):
                     restored = Path(staging) / "tree"
                     repo_snapshot.restore(restored, s / "trees", digest)
                     restored.rename(dest)
-        public_task = env.messages[0]["content"].split("\nUse <tool_call>", 1)[0]
         if row["verifier"].get("expose_public_cli_worlds"):
             shutil.copytree(root / "public", s / "public", dirs_exist_ok=True)
-            public_task += ("\n/public contains numbered public fixtures. Inspect stdin, stdout, stderr and case.json; "
-                            "world/ contains the exact input files. Copy a world to /tmp for a writable test.")
         if student_run:
             save(s / "student-public.json", env.messages)
-            public_task += "\n" + "\n".join(str(m["content"]) for m in env.messages[1:] if m["role"] == "user")
-            public_task += "\nThe student's target is mounted at /work. Its prior visible conversation is at /student.json."
-    (s / "task.txt").write_text(public_task + "\n" + args.instruction + "\n")
+        text = public_task_text(env, row, args.instruction, student_run=student_run)
+    (s / "task.txt").write_text(text)
     initial = repo_snapshot.snapshot(s / "work", s / "trees")
     save(s / "state.json", {"initial": initial, "events": [], "instruction": args.instruction,
                              "complete_writing_context": getattr(args, "complete_writing_context", False),
