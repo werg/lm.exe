@@ -1,0 +1,19 @@
+{
+  "normal": {
+    "changed_workspace_handoff": true,
+    "handoffs": 4,
+    "prompt_history_sha256": "45dca992054d38e60164f4f6ba5a35350e203fb6ee81e672c9a6c3a6d89a1a74",
+    "prompt_tokens": 107120,
+    "rendered_calls": 28,
+    "stop": null
+  },
+  "prompt_limited": {
+    "changed_workspace_handoff": false,
+    "handoffs": 1,
+    "prompt_history_sha256": "0f32e0f45a1c0b3816197cb1e47c4ec4b8e1b94a8e53e1533778e9446e5938f9",
+    "prompt_tokens": 22694,
+    "rendered_calls": 8,
+    "stop": "prompt_budget"
+  },
+  "remote_samples": 0
+}

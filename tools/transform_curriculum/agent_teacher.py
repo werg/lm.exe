@@ -16,6 +16,7 @@ from tinker_js.spec_to_exec import _read_tinker_api_key
 from tinker_multimodal import repo_snapshot
 from tinker_multimodal.large_repo_env import _extract_final_edits_patch, parse_tool_call
 from tinker_multimodal.multi_env import create_interactive_env
+from tinker_multimodal.transform_env import missing_source_copy
 
 
 @dataclass(frozen=True)
@@ -58,8 +59,13 @@ def create_episode(row, output, budget):
 
 def add_navigation_contract(env, row):
     files = row.get("source_files", ())
-    notice = source_notices(row)
-    entry = row["verifier"]["target_contract"]["entry"]
+    contract = row["verifier"]["target_contract"]
+    copies = row["verifier"].get("required_source_copies")
+    if copies is None:
+        copies = {path: path for path in source_notices(row)}
+    notice_steps = " ".join(f"Copy src://{src} to dst://{dst}." for dst, src in sorted(copies.items()))
+    build = ("The offline Go builder has GO111MODULE=off and cannot fetch dependencies. "
+             if contract["language"] == "go" else "")
     addition = (
         "\n\nWork in stages. The complete source closure is too large to include in a single model prompt. "
         f"In a fresh window without saved progress, begin with repo.read.requests for the entry src://{row['source_entry']} and one related interface. "
@@ -67,9 +73,7 @@ def add_navigation_contract(env, row):
         "Use mode 'file', maxBytes between 1200 and 3200, and reopen truncated pages with their nextCursor. "
         "Use repo.atlas for dependency components, repo.search to locate routines and repo.read.requests to batch small related views. "
         "Write the target incrementally in dst:// using repo.edit. "
-        f"The verified target entry is dst://{entry}. "
-        "If the offline build is Go, add go.mod with a self-contained module and use only the Go standard library. "
-        f"Copy the exact upstream notices from these src:// paths into corresponding dst:// paths: {json.dumps(notice)}. "
+        f"The verified target entry is dst://{contract['entry']}. {build}{notice_steps} "
         "Use repo.run_test to observe public build and behavior feedback. Repair in place and rerun. "
         "Use context.handover with a work note before leaving a nearly full window. The filesystem persists. "
         "Return a single tool call each turn. Submit final text only after the current target has passed public tests. "
@@ -110,11 +114,36 @@ def sample_turn(sampler, renderer, prompt, cap, prefix, seed):
     }
 
 
+def recorded_sample(path, sampler, renderer, prompt, cap, prefix, seed):
+    """Reserve each call under the session lock, then reuse its exact response on restart."""
+    digest = sha(prompt.to_ints())
+    issued = path.with_name(path.name.removesuffix(".private.json") + ".issued.json")
+    reservation = {"prompt_sha256": digest, "reserved_tokens": cap, "prompt_tokens": int(prompt.length)}
+    if path.exists():
+        sample = json.loads(path.read_bytes())
+        if issued.exists():
+            saved = json.loads(issued.read_bytes())
+            if any(reservation.get(key) != value for key, value in saved.items()):
+                raise ValueError(f"{path.name}: recovered call differs from its reservation")
+    else:
+        if issued.exists():
+            raise ValueError(f"{issued.name}: unreconciled remote call; recover its response before reissuing")
+        save(issued, reservation)
+        sample = sample_turn(sampler, renderer, prompt, cap, prefix, seed)
+        save(path, sample)
+    if ((sample["prompt_sha256"], sample["prompt_tokens"], sample["cap"]) != (digest, int(prompt.length), cap)
+            or not 0 <= sample["tokens"] <= cap):
+        raise ValueError(f"{path.name}: response differs from its public prompt or token budget")
+    return sample
+
+
 def final_ready(env, row):
     root = env._require_ws()
     last = env._last_test or {}
     if last.get("passed") is not True or last.get("target_revision") != repo_snapshot.snapshot(root / "dst"):
         return False
+    if (copies := row["verifier"].get("required_source_copies")) is not None:
+        return missing_source_copy(root / "src", root / "dst", copies) is None
     source_files = [root / "src" / path for path in source_notices(row)]
     names = {path.name.casefold() for path in source_files}
     notices = {(path.name.casefold(), path.read_bytes()) for path in (root / "dst").rglob("*")
@@ -199,13 +228,7 @@ def run(row, output, protocol, budget, renderer, sampler):
                 stop = "token_budget"
                 break
             pending = output / "samples" / f"{index:03d}.private.json"
-            if pending.exists():
-                sample = json.loads(pending.read_text())
-                if (sample["prompt_sha256"], sample["cap"]) != (sha(prompt.to_ints()), cap):
-                    raise ValueError("A recovered completion belongs to a different prompt")
-            else:
-                sample = sample_turn(sampler, renderer, prompt, cap, prefix, 17 + index)
-                save(pending, sample)
+            sample = recorded_sample(pending, sampler, renderer, prompt, cap, prefix, 17 + index)
             state["spent"]["prompt"] += sample["prompt_tokens"]
             state["spent"]["generated"] += sample["tokens"]
             final, trace = execute_turn(env, row, sample)

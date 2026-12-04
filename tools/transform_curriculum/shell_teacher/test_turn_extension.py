@@ -1,4 +1,5 @@
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -84,3 +85,48 @@ def test_unreconciled_remote_call_keeps_other_task_receipts(tmp_path, monkeypatc
     assert report["calls"] == 1 and report["generated"] == 2
     assert report["prompt_tokens"] == report["largest_prompt_tokens"] == 12
     assert not (out / "registry.json").exists()
+
+
+def test_paged_and_shell_teachers_reuse_responses_and_reserve_interrupted_calls(tmp_path, monkeypatch):
+    import agent_teacher as teacher
+
+    prompt = SimpleNamespace(length=3, to_ints=lambda: [1, 2, 3])
+    args = (None, None, prompt, 7, [], 31)
+    sample = {"prompt_sha256": teacher.sha(prompt.to_ints()), "prompt_tokens": 3, "tokens": 2, "cap": 7}
+    path = tmp_path / "model-00.private.json"
+    monkeypatch.setattr(teacher, "sample_turn", lambda *args: dict(sample))
+    assert teacher.recorded_sample(path, *args) == sample
+
+    def timeout(*args):
+        raise TimeoutError("no response")
+
+    monkeypatch.setattr(teacher, "sample_turn", timeout)
+    assert teacher.recorded_sample(path, *args) == sample
+    with pytest.raises(ValueError, match="reservation"):
+        teacher.recorded_sample(path, None, None, prompt, 8, [], 31)
+    second = tmp_path / "model-01.private.json"
+    with pytest.raises(TimeoutError):
+        teacher.recorded_sample(second, *args)
+    with pytest.raises(ValueError, match="unreconciled remote call"):
+        teacher.recorded_sample(second, *args)
+
+
+def test_teacher_shows_and_checks_the_contracts_exact_notice_destination(tmp_path):
+    import agent_teacher as teacher
+
+    (tmp_path / "src").mkdir()
+    (tmp_path / "src/LICENSE").write_text("upstream notice")
+    (tmp_path / "dst/notices").mkdir(parents=True)
+    (tmp_path / "dst/LICENSE").write_text("upstream notice")
+    row = {"source_entry": "main", "verifier": {"target_contract": {"entry": "main.go", "language": "go"},
+                                                "required_source_copies": {"notices/upstream.txt": "LICENSE"}}}
+    env = SimpleNamespace(_require_ws=lambda: tmp_path, messages=[{"content": "task"}],
+                          _initial_messages=[{"content": "task"}], _last_test={"passed": True})
+    teacher.add_navigation_contract(env, row)
+    assert "Copy src://LICENSE to dst://notices/upstream.txt." in env.messages[0]["content"]
+    assert "GO111MODULE=off" in env.messages[0]["content"]
+    env._last_test["target_revision"] = teacher.repo_snapshot.snapshot(tmp_path / "dst")
+    assert not teacher.final_ready(env, row)
+    (tmp_path / "dst/notices/upstream.txt").write_text("upstream notice")
+    env._last_test["target_revision"] = teacher.repo_snapshot.snapshot(tmp_path / "dst")
+    assert teacher.final_ready(env, row)

@@ -97,8 +97,8 @@ def record(session, action, *args, script=""):
                           input=script.encode(), capture_output=True, timeout=300)
 
 
-def learn(args, session):
-    from agent_teacher import sample_turn, sha, visible_prefix
+def learn(args, session, *, replay_only=False):
+    from agent_teacher import recorded_sample, sha, visible_prefix
     from tinker_js.spec_to_exec import _read_tinker_api_key
     import tinker
     from tinker_cookbook import model_info, renderers, tokenizer_utils
@@ -122,9 +122,17 @@ def learn(args, session):
         protocol["source_context"] = "paged"
         protocol["paged_prompt"] = limits(args)
     from turn_extension import bind_protocol, continuation_caps
-    boundary = bind_protocol(session, protocol, allow=getattr(args, "extend_turns", False))
+    if replay_only:
+        if json.loads((session / "teacher-protocol.json").read_bytes()) != protocol:
+            raise ValueError("the archived sampling protocol changed")
+        history = session / "extensions.json"
+        boundary = {int(i): v for i, v in json.loads(history.read_bytes()).items()} if history.exists() else {}
+    else:
+        boundary = bind_protocol(session, protocol, allow=getattr(args, "extend_turns", False))
     caps = continuation_caps(session, boundary, protocol["tokens"])
     if not (session / "state.json").exists():
+        if replay_only:
+            raise ValueError("missing recorder workspace")
         context_flag = "--paged-writing-context" if args.paged_writing_context else "--complete-writing-context"
         init = record(session, "init", "--rows", str(args.rows), "--task", args.task, context_flag,
                       "--instruction", args.instruction, *(["--expose-public-worlds"] if args.expose_public_worlds else []))
@@ -136,12 +144,14 @@ def learn(args, session):
     if args.paged_writing_context and initial_state["events"] and not (session / "model-00.private.json").exists():
         raise ValueError("paged sampling requires a fresh recorder or its own saved conversation")
     summary = session / "teacher-result.json"
-    if summary.exists() and json.loads(summary.read_bytes()).get("turns") == protocol["turns"]:
+    if not replay_only and summary.exists() and json.loads(summary.read_bytes()).get("turns") == protocol["turns"]:
         return json.loads(summary.read_bytes())
-    os.environ["TINKER_API_KEY"] = _read_tinker_api_key()
-    sc = tinker.ServiceClient()
-    sampler = (sc.create_sampling_client(base_model=model) if args.checkpoint == "base"
-               else sc.create_sampling_client(model_path=args.checkpoint)).result(timeout=90)
+    sampler = None
+    if not replay_only:
+        os.environ["TINKER_API_KEY"] = _read_tinker_api_key()
+        sc = tinker.ServiceClient()
+        sampler = (sc.create_sampling_client(base_model=model) if args.checkpoint == "base"
+                   else sc.create_sampling_client(model_path=args.checkpoint)).result(timeout=90)
     renderer = renderers.get_renderer(model_info.get_recommended_renderer_name(model), tokenizer_utils.get_tokenizer(model))
     prefix = visible_prefix(renderer, 0)
     messages = [{"role": "user", "content": guide + "\n" + (session / "task.txt").read_text()}]
@@ -176,26 +186,12 @@ def learn(args, session):
         if budget <= 0:
             break
         saved = session / f"model-{i:02d}.private.json"
-        if saved.is_file():
-            sample = json.loads(saved.read_bytes())
-            if sample["prompt_sha256"] != sha(prompt.to_ints()) or sample["cap"] != budget:
-                raise ValueError(f"saved turn {i} differs from its frozen public prompt or token budget")
-        else:
-            issued = session / f"model-{i:02d}.issued.json"
-            if issued.exists():
-                raise ValueError(f"unreconciled remote call for turn {i} (up to {budget} tokens); "
-                                 "recover its response before reissuing")
-            reservation = {"prompt_sha256": sha(prompt.to_ints()), "reserved_tokens": budget}
-            if paged:
-                reservation["prompt_tokens"] = int(prompt.length)
-            save(issued, reservation)
-            sample = sample_turn(sampler, renderer, prompt, budget, prefix, 31 + i)
-            save(saved, sample)
+        if replay_only and not saved.is_file():
+            raise ValueError(f"missing sampled response for turn {i}")
+        sample = recorded_sample(saved, sampler, renderer, prompt, budget, prefix, 31 + i)
         tokens += sample["tokens"]
         turn = {"tokens": sample["tokens"], "stop": sample["stop_reason"], "prompt_sha256": sample["prompt_sha256"]}
         if paged:
-            if sample["prompt_tokens"] != int(prompt.length):
-                raise ValueError(f"saved turn {i} differs from its metered public prompt length")
             paged.charge(prompt)
             turn.update(prompt_tokens=int(prompt.length), window=paged.handoffs)
         actions.append(turn)
@@ -205,7 +201,12 @@ def learn(args, session):
                 break
             reply = {"kind": "truncated", "feedback": warning,
                      "visible_feedback": json.dumps(warning, ensure_ascii=False)}
-            save(session / f"action-{i:02d}.json", reply)
+            path = session / f"action-{i:02d}.json"
+            if replay_only:
+                if json.loads(path.read_bytes()) != reply:
+                    raise ValueError(f"truncation feedback changed on turn {i}")
+            else:
+                save(path, reply)
             turn["action"] = reply["kind"]
             if paged:
                 paged.exchange(sample["visible"], visible_feedback(reply), paged.events)
@@ -220,6 +221,8 @@ def learn(args, session):
         if receipt.is_file():
             reply = json.loads(receipt.read_bytes())
         else:
+            if replay_only:
+                raise ValueError(f"missing action receipt for turn {i}")
             before = len(state["events"])
             if before_path.is_file():
                 before = json.loads(before_path.read_bytes())["events"]
@@ -302,7 +305,11 @@ def learn(args, session):
         output["continuation_response_caps"] = caps
     if paged:
         output.update(prompt_tokens_used=paged.prompt_tokens, handoffs=paged.handoffs, budget_stop=paged.stop)
-    save(summary, output)
+    if replay_only:
+        if json.loads(json.dumps(output)) != json.loads(summary.read_bytes()):
+            raise ValueError("replayed turns differ from the frozen result")
+    else:
+        save(summary, output)
     return output
 
 

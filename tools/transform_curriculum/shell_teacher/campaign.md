@@ -42,6 +42,22 @@ paged_replay_dir=$(mktemp -d)
 Publication checks the shard against the verified receipt and writes the train
 rows, report, and registry under `runs/shell-paged-native-release`.
 
+The paged ordinary-shell sampler binds its context and cumulative input budget
+to the session. Its defaults are 16,384 tokens per window and 131,072 input
+tokens across calls. A handover retains the task, changed paths, recent source
+pages and the last public result for the recorded target tree. The teacher can
+reopen any source page or target file. A local production-renderer replay of
+the CSV archive exercised four handovers across 28 turns using a 9,000-token
+test window. It reproduced every prompt digest when resumed against the final
+workspace. Lowering the cumulative input budget to 24,000 stopped the replay
+at 22,694 tokens. [Handover receipt](paged-prompt-observed.json)
+
+```bash
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONPATH=training \
+  .venv-tinker/bin/python tools/transform_curriculum/shell_teacher/paged_prompt_replay.py \
+  --session "$paged_replay_dir"
+```
+
 The initializer opens the ordinary shell recorder with its mounted public
 fixtures. Its status file lists the session and optional standalone sampling
 commands for ordinary shell and paged routes. These commands require separate
@@ -75,7 +91,7 @@ prompt limit.
 
 By default the batch includes the complete-context shell routes and limits individual replies to 1,800 tokens. A truncated script leaves the workspace intact. The teacher can issue a shorter command with its remaining budget. Use `--include-paged` on a campaign prepared for paged shell projection to include larger closures. The budget counts generated tokens. Prompt processing and provider prices are separate.
 
-After a run, `sampled_results.py --campaign DIR --out RESULTS --check-last-tree` reconciles the actual returned samples with their prompt digests and verifies the last recorded filesystem in a fresh replay. A passing workspace reached without a teacher submission is labeled separately. The output contains one row per verified view, and it emits a registry fragment when it finds qualifying work.
+After a run, `sampled_results.py --campaign DIR --out RESULTS --check-last-tree --replay-prompts` renders the prompts again with the cached tokenizer, checks each actual response against its original input and budget, and verifies the last recorded filesystem in a fresh replay. A passing workspace reached without a teacher submission is labeled separately. The output contains one row per verified view, and it emits a registry fragment when it finds qualifying work.
 
 ## Eight-task base-model pilot
 

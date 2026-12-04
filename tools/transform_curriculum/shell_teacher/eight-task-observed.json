@@ -9,6 +9,7 @@
   "largest_prompt_tokens": 28068,
   "pending": [],
   "prompt_tokens": 1509552,
+  "replayed_prompt_count": 174,
   "tasks": 8,
   "tasks_observed": [
     {
@@ -25,6 +26,7 @@
       "largest_prompt_tokens": 22489,
       "prompt_tokens": 132446,
       "reason": "no_workspace_write",
+      "replayed_prompt_count": 9,
       "result_sha256": "d3901e09d33d0528b9ba3070ae358fff75ff365161f68dd41e2b451aca76d247",
       "row_sha256": "81d60592e4d84cf3ca58e4ea4c7f4f12f70abaceb3283cedb6c84fa6311ba42e",
       "stops": {
@@ -54,6 +56,7 @@
       "prompt_tokens": 211646,
       "public_failure": "dst://source-notices/LICENSE must contain the exact bytes of src://LICENSE",
       "reason": "last_tree_failed_public",
+      "replayed_prompt_count": 26,
       "result_sha256": "9a7e9c24b25b5356d05c044d22317aa6e68d50cb0494a2bfcb5ed7472b2f3b70",
       "row_sha256": "c4bc187d89abfd989fe0be8a502fb5c3a7d583348d8eac6349b0fb35d12ae757",
       "stops": {
@@ -84,6 +87,7 @@
       "largest_prompt_tokens": 6192,
       "prompt_tokens": 50258,
       "reason": "no_workspace_write",
+      "replayed_prompt_count": 18,
       "result_sha256": "c68fd608f8f540c11b2e848dff20381f62a09e1fe588ec7c0b41d3d9f3890b15",
       "row_sha256": "57ea5e8aa37b994211b1c7c233c9a38219cac362e3ca17ec1313c453d940ed00",
       "stops": {
@@ -115,6 +119,7 @@
       "prompt_tokens": 273628,
       "public_failure": "entry must identify a file in the submitted tree",
       "reason": "last_tree_failed_public",
+      "replayed_prompt_count": 25,
       "result_sha256": "7830b51c90f59bfed45cc0d00b05c8fb8c4369ad980e016d56f72c54f0ab8f36",
       "row_sha256": "8cad7d28f217a7ab9d45ef8a9d10da981d37092d7b4fe96de759a639ec2d2ae3",
       "stops": {
@@ -145,6 +150,7 @@
       "prompt_tokens": 180694,
       "public_failure": "dst://source-notices/LICENSE must contain the exact bytes of src://LICENSE",
       "reason": "last_tree_failed_public",
+      "replayed_prompt_count": 22,
       "result_sha256": "5d4f5ba98c5869d73b22ef31321dd92088fc70eaeaf3a4c12c467945c5f24e0b",
       "row_sha256": "8822ba544baa9e225e65688956f328e68f5e8e60cfd4e89705cca937dab04287",
       "stops": {
@@ -175,6 +181,7 @@
       "prompt_tokens": 168449,
       "public_failure": "build_failed:# _/target\n./puff.go:322:9: syntax error: unexpected :=, expected name\n./puff.go:324:7: syntax error: unexpected keyword type, expected expression\n./puff.go:326:14: syntax error: unexpected keyword type, expected expression\n./puff.go:328:14: syntax error: unexpected keyword type, expected expression\n",
       "reason": "last_tree_failed_public",
+      "replayed_prompt_count": 21,
       "result_sha256": "697262d35282706c0a829745668dbb1e4adba9ca58da8fae54d14b43e3e7623e",
       "row_sha256": "7a33e097d7426c99caf22b1a0e9ef13b874c754250aca7eb66ab8ce5e5d4c2d0",
       "stops": {
@@ -205,6 +212,7 @@
       "prompt_tokens": 99818,
       "public_failure": "build_failed:# _/target\n./main.go:4:2: \"encoding/json\" imported and not used\n./main.go:5:2: \"fmt\" imported and not used\n",
       "reason": "last_tree_failed_public",
+      "replayed_prompt_count": 16,
       "result_sha256": "d021519f26336cfbb40b1ed5b3946ca7c8ca97c8bab4e62b3bcf703de9cfc462",
       "row_sha256": "66ca278c432fc5fdf569067ee84aeb7549c3e716a339361dcaa51d8d342a660b",
       "stops": {
@@ -237,6 +245,7 @@
       "prompt_tokens": 392613,
       "public_failure": "dst://source-notices/LICENSE must contain the exact bytes of src://LICENSE",
       "reason": "last_tree_failed_public",
+      "replayed_prompt_count": 37,
       "result_sha256": "55e16da8a48107965e3cf8a9c9ffad0f87c2133a276ac2ee5766b14a71306683",
       "row_sha256": "76f66b8b25da5c4ff50e142ade63d9acaff77012bb2ab044d1be8d8ed42674ff",
       "stops": {

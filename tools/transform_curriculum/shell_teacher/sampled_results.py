@@ -6,6 +6,7 @@ import json
 import shutil
 from pathlib import Path
 import tempfile
+from types import SimpleNamespace
 
 from record import ROOT, save
 
@@ -118,11 +119,25 @@ def qualify(session, item, check_last_tree):
         return views, "passed"
 
 
+def replay_prompts(campaign, session):
+    from sample_shell import learn
+
+    p = read(session / "teacher-protocol.json")
+    paged = p.get("paged_prompt", {})
+    args = SimpleNamespace(rows=campaign / "candidates.jsonl", task=p["task"], instruction=p["instruction"],
+                           checkpoint="base" if p["checkpoint"] == "base:" + p["model"] else p["checkpoint"],
+                           tokens=p["tokens"], turns=p["turns"], step_tokens=p.get("step_tokens"),
+                           expose_public_worlds=p["expose_public_worlds"], paged_writing_context=bool(paged),
+                           paged_context_tokens=paged.get("context_tokens"), paged_prompt_tokens=paged.get("prompt_tokens"))
+    learn(args, session, replay_only=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--campaign", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--check-last-tree", action="store_true")
+    parser.add_argument("--replay-prompts", action="store_true", help="Render and verify each frozen prompt and response budget offline.")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     manifest = read(args.campaign / "manifest.json")
@@ -136,6 +151,9 @@ def main():
             continue
         try:
             item = sampled_session(session, job)
+            if args.replay_prompts:
+                replay_prompts(args.campaign, session)
+                item["replayed_prompt_count"] = item["calls"]
         except (ValueError, KeyError, OSError) as exc:
             audit_errors[job["task"]] = str(exc)
             continue
@@ -165,6 +183,8 @@ def main():
               "exports": {"teacher": digest(shard)}, "tasks_observed": receipts}
     if audit_errors:
         report["unreconciled_tasks"] = audit_errors
+    if args.replay_prompts:
+        report["replayed_prompt_count"] = sum(r["replayed_prompt_count"] for r in receipts)
     save(args.out / "report.json", report)
     if views:
         prefix = args.out.resolve().relative_to(ROOT / "runs").as_posix()
