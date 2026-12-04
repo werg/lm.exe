@@ -1,0 +1,18 @@
+{
+  "ready": true,
+  "roles": {
+    "encoder": 68,
+    "executor": 68
+  },
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "source_sha256": {
+    "encoder": "4e65e9e5150ae7bfb2ddb5c40e597e628eaf5751ba72d431bf1c7f43cbb16715",
+    "executor": "4a4b279ea6b80d856999d0bd590461ec2095462918914e2d14345859392181bd"
+  },
+  "pair_failures": [],
+  "max_sft": {
+    "encoder": 43967,
+    "executor": 21598
+  },
+  "min_teacher_budget": 2048
+}

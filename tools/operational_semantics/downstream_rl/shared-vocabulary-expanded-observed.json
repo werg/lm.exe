@@ -1,0 +1,40 @@
+{
+  "added_paired_objectives": 21,
+  "added_root_projects": 20,
+  "base_exports": {
+    "encoder": "4e7ff39e640babe4e22f42029bc30a7f304577339c983ab549f0e148b81b8151",
+    "executor": "18f1e589b9572f462aaf219e66b6805e9edf1c63c00790612100a82b18859923"
+  },
+  "distinct_added_public_worlds": 21,
+  "distinct_native_outcomes": 44,
+  "exports": {
+    "encoder": "4e65e9e5150ae7bfb2ddb5c40e597e628eaf5751ba72d431bf1c7f43cbb16715",
+    "executor": "4a4b279ea6b80d856999d0bd590461ec2095462918914e2d14345859392181bd"
+  },
+  "held_manifest_sha256": "125cb34fdb0cd5efc59ff8af7bd6db05050ffc84aa17754feb2148b0be191d4b",
+  "native_checked_hidden_worlds": 162,
+  "omissions": [],
+  "release_pair": [
+    {
+      "artifact": "db5b91045f60f8beef13e62715b316ad38d7e10b0329bb74393ac4cdbf3ebf8e",
+      "id": "shared-vocabulary/executor/jsonfile-sync-5.0.0/upstream-finalEOL-false",
+      "outcome": "931790d32fedac56a06a2408314b0596f4bb0f282de9120720cf5ac0d2bd0a3c"
+    },
+    {
+      "artifact": "ee28a800d99a2c5276895b7509fb508c22a8ed0e0e8c7587e4081927ed4bcdba",
+      "id": "shared-vocabulary/executor/jsonfile-sync-6.1.0/upstream-finalEOL-false",
+      "outcome": "a7e5e453466d6843e65be6f61aa1f58796448dc4fc3c976b03edd095ca2caf79"
+    }
+  ],
+  "root_projects": 65,
+  "rows": {
+    "encoder": 68,
+    "executor": 68
+  },
+  "sources": {
+    "runs/ir-bulk-packages/consumer-dynamic/train.jsonl": "1e290ee4172fe6dfc0f3df2ac12ea8848bab76359b006053caeb6aa69c809da7",
+    "runs/ir-bulk-packages/consumer-expansion-frozen/train.jsonl": "95058dd6afaf2a7632e567bd3da6b4ece6c7aaadd7f0bda69f2129b62fd3c990",
+    "runs/ir-bulk-packages/lexical-for-frozen/train.jsonl": "92d7389a76560a96e69d99e81594c4121762e3a60d382aef0f84e65217f46eed"
+  },
+  "unique_encoder_artifacts": 67
+}

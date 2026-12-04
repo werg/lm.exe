@@ -1,0 +1,21 @@
+{
+  "added_native_worlds": 183,
+  "added_objectives": 21,
+  "base_exports": {
+    "train": "261b4932e742e2ffb4ce943d496cea7022d5e1b854fd339e710d54e585a16ebb"
+  },
+  "distinct_added_source_worlds": 183,
+  "excluded": [],
+  "exports": {
+    "train": "6d19c71f31d28bbab4efb86367d6f9f715ab9544668e85f2deab6db19071c1a3"
+  },
+  "held_manifest_sha256": "125cb34fdb0cd5efc59ff8af7bd6db05050ffc84aa17754feb2148b0be191d4b",
+  "packages": 66,
+  "private_native_worlds": 580,
+  "root_projects": 65,
+  "sources": {
+    "runs/ir-bulk-packages/consumer-dynamic/train.jsonl": "1e290ee4172fe6dfc0f3df2ac12ea8848bab76359b006053caeb6aa69c809da7",
+    "runs/ir-bulk-packages/consumer-expansion-frozen/train.jsonl": "95058dd6afaf2a7632e567bd3da6b4ece6c7aaadd7f0bda69f2129b62fd3c990",
+    "runs/ir-bulk-packages/lexical-for-frozen/train.jsonl": "92d7389a76560a96e69d99e81594c4121762e3a60d382aef0f84e65217f46eed"
+  }
+}

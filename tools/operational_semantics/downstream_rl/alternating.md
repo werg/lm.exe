@@ -69,3 +69,38 @@ advancement indicator additionally requires at least three paired gains
 over previous/previous, gains across two projects, and no paired loss. These
 are prespecified collection criteria. They do not establish population
 accuracy or a learned gain.
+
+## Expanded public release
+
+The canonical course provides 68 aligned role pairs over 65 root repositories.
+The original 47 examples per role retain their exact bytes. The new cohort adds
+20 independent roots, including the signed `npm/ini` loop workload, and one
+separate downstream application of the already represented `is-path-inside`
+artifact. Canonical encoder sampling keeps one row per artifact. Executor
+sampling keeps both distinct public worlds. The joined files preserve both role
+records for paired auditing and replay. Native execution and the shared IR agree
+on all 21 added public scenarios and 162 concealed training worlds. Native
+outcome summaries and VM control counters from the public run are visible to
+the privileged teacher. The role prompts contain no concealed cases or answers.
+
+Restore the Stage 5 data bundle to obtain `runs/shared-vocabulary-expanded-final`.
+Use it as `--public` with a fresh `--out` for the recipe builder. The published
+renderer receipt covers all 68 pairs with both visible-target SFT and privileged
+OPSD. Existing held projects and the reserved temporal project stay excluded.
+[Native receipt](shared-vocabulary-expanded-observed.json) ·
+[Renderer receipt](shared-vocabulary-expanded-context.json).
+
+To regenerate from the immutable original `runs/shared-vocabulary` release
+and the already verified task files:
+
+```bash
+PYTHONPATH=training .venv-tinker/bin/python tools/operational_semantics/downstream_rl/shared_vocabulary.py \
+  --out runs/shared-vocabulary-expanded-final \
+  --extend runs/ir-bulk-packages/consumer-expansion-frozen/train.jsonl \
+  --extend runs/ir-bulk-packages/consumer-dynamic/train.jsonl \
+  --extend runs/ir-bulk-packages/lexical-for-frozen/train.jsonl
+```
+
+The same `--extend` arguments drive `free_course.py` with its own output
+directory. Both commands check the previously frozen holdout digest and reject
+overlapping source or dependency lineages.

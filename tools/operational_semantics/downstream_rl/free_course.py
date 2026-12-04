@@ -7,7 +7,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from shared_vocabulary import ROOT, package_rows
+from shared_vocabulary import ROOT, expansion_inputs, file_sha, fixture_inputs, frozen_write, wire, package_rows
 from tinker_multimodal.free_pseudo import INTERFACE, LANGUAGE, validate
 from tinker_multimodal.downstream_package import verify_downstream
 from tinker_multimodal.pseudo_package import execute
@@ -78,6 +78,51 @@ def build(out):
     return report
 
 
+def extend(out, paths, holdout):
+    base = gzip.decompress((HERE / "free-train.jsonl.gz").read_bytes())
+    original = json.loads((HERE / "free-observed.json").read_bytes())
+    if hashlib.sha256(base).hexdigest() != original["exports"]["train"]:
+        raise ValueError("base opt-in free dataset digest changed")
+    items, held = expansion_inputs(paths, holdout)
+    from tinker_multimodal import pseudo_package
+    identity = hashlib.sha256(Path(__file__).read_bytes() + Path(pseudo_package.__file__).read_bytes()
+                              + (ROOT / "tools/lm_pseudo/worker.mjs").read_bytes()).hexdigest()
+    cache = out / "qualified" / identity
+    cache.mkdir(parents=True, exist_ok=True)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(partial(checked, cache=cache), items))
+    failures = [error for _, error in results if error]
+    if failures:
+        print(json.dumps({"failures": failures}))
+        raise ValueError("new native free qualification failed")
+    rows = [row for row, _ in results]
+    old = [json.loads(line) for line in base.splitlines()]
+    if len({r["id"] for r in old + rows}) != len(old) + len(rows):
+        raise ValueError("duplicate opt-in free objective")
+    identities = []
+    for item in items:
+        row, source, _, entry, _ = item
+        for case in row["verifier"]["public_cases"] + row["verifier"]["private_cases"]:
+            identities.append(wire([source, entry, fixture_inputs(case["fixture"])]))
+    blob = base + "".join(wire(row) + "\n" for row in rows).encode()
+    report = {
+        "exports": {"train": hashlib.sha256(blob).hexdigest()},
+        "base_exports": original["exports"],
+        "packages": len(old + rows),
+        "added_objectives": len(rows),
+        "root_projects": len({r["oss_repo"].lower().removeprefix("https://github.com/") for r in old + rows}),
+        "private_native_worlds": sum(len(r["verifier"]["private_cases"]) for r in old + rows),
+        "added_native_worlds": len(identities),
+        "distinct_added_source_worlds": len(set(identities)),
+        "held_manifest_sha256": held,
+        "sources": {str(path.relative_to(ROOT)): file_sha(path) for path in paths},
+        "excluded": [],
+    }
+    frozen_write(out / "train.jsonl", blob)
+    frozen_write(out / "observed.json", (json.dumps(report, indent=2, sort_keys=True) + "\n").encode())
+    return report
+
+
 def config(out, baseline, executor, anchor):
     path = out / "train.jsonl"
     name = "free_pseudocode_producer"
@@ -100,14 +145,27 @@ def main():
     parser.add_argument("--executor")
     parser.add_argument("--anchor", default="base")
     parser.add_argument("--restore", action="store_true", help="restore the frozen checked-in native task pool")
+    parser.add_argument("--restore-expanded", action="store_true", help="restore the expanded opt-in release")
+    parser.add_argument("--extend", type=Path, action="append", default=[])
+    parser.add_argument("--holdout", type=Path, default=ROOT / "runs/shared-vocabulary-holdout/cases.private.jsonl")
     args = parser.parse_args()
+    if sum(map(bool, (args.restore, args.restore_expanded, args.extend))) > 1:
+        parser.error("choose one restore or extension mode")
+    if (args.extend or args.restore_expanded) and args.out.resolve() == ROOT / "runs/free-pseudo":
+        parser.error("the expanded opt-in release requires a distinct --out directory")
     args.out.mkdir(exist_ok=True, parents=True)
-    if args.restore:
-        raw = gzip.decompress((HERE / "free-train.jsonl.gz").read_bytes())
-        expected = json.loads((HERE / "free-observed.json").read_bytes())["exports"]["train"]
+    if args.restore or args.restore_expanded:
+        prefix = "free-expanded" if args.restore_expanded else "free"
+        raw = gzip.decompress((HERE / (prefix + "-train.jsonl.gz")).read_bytes())
+        expected = json.loads((HERE / (prefix + "-observed.json")).read_bytes())["exports"]["train"]
         if hashlib.sha256(raw).hexdigest() != expected:
             raise ValueError("free-pseudocode pool digest mismatch")
-        (args.out / "train.jsonl").write_bytes(raw)
+        if args.restore_expanded:
+            frozen_write(args.out / "train.jsonl", raw)
+        else:
+            (args.out / "train.jsonl").write_bytes(raw)
+    elif args.extend:
+        print(json.dumps(extend(args.out, [path.resolve() for path in args.extend], args.holdout)), flush=True)
     else:
         print(json.dumps(build(args.out)), flush=True)
     executor = args.executor or json.loads(args.baseline.read_text())["downstream_executor_checkpoint"]

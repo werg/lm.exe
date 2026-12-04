@@ -1,4 +1,5 @@
 """Generate paired producer and executor SFT/OPSD examples from observed public OSS scenarios."""
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -26,9 +27,11 @@ def git(repo,rev,name):
     return subprocess.check_output(["git","-C",str(ROOT/"runs/collection-deps"/repo),"show",rev+":"+name]).decode()
 
 
-def package_rows():
-    for src in REPOS:
-        with (ROOT/"runs"/src/"train.jsonl").open() as file:
+def package_rows(paths=None):
+    if paths is None:
+        paths = [ROOT / "runs" / src / "train.jsonl" for src in REPOS]
+    for path in paths:
+        with path.open() as file:
             for line in file:
                 row=json.loads(line)
                 v=row["verifier"]
@@ -73,7 +76,7 @@ def versions():
         yield r,source,{entry:projected},entry,{"fixture":fx,"observable":native}
 
 
-def prepare(item):
+def prepare(item, *, qualify_hidden=False):
     row,sources,projection,entry,case=item
     fx=case["fixture"]
     ir={name:run("compile",source=code,compactData=True) for name,code in projection.items()}
@@ -84,6 +87,12 @@ def prepare(item):
     vm,_=execute("pseudo",ir,entry,fx,trace=trace)
     if not (native==repeat==case["observable"]==vm) or not trace:
         raise ValueError("native, upstream, and VM disagree or control trace missing")
+    if qualify_hidden:
+        for hidden in row["verifier"]["private_cases"]:
+            observed, _ = execute("pseudo", ir, entry, hidden["fixture"])
+            hidden_native, _ = execute("native", sources, entry, hidden["fixture"])
+            if observed != hidden_native or hidden_native != hidden["observable"]:
+                raise ValueError("IR disagrees with a reserved native training world")
     if len(wire(student).encode())>130000:
         raise ValueError("large positional target requires interactive route")
     hint="Shared IR VM counters sampled after each exported call, in order (cumulative).\n"
@@ -94,6 +103,14 @@ def prepare(item):
     cohort=row["id"]+"/"+fx["id"]
     common.update(passed=True,native_corpus_id=cohort,native_output_sha256=sha(native),artifact_sha256=sha(ir),mechanistic_trace=hint)
     interface=fx if "id" not in fx else {k:v for k,v in fx.items() if k!="id"}
+    if qualify_hidden:
+        kinds = ["return" if "return" in call else "error" for call in native["calls"]]
+        common["mechanistic_trace"] += (
+            f"\nIndependent native public replay: call outcomes {', '.join(kinds)}; "
+            f"{len(native['world'])} final filesystem entries, root mode {native['root_mode']}."
+        )
+        common["parent_task_id"] = row["id"]
+        common["public_input_sha256"] = sha(interface)
     upstream_text="\n".join(name+"\n"+source for name,source in sorted(projection.items()))
     if len(upstream_text)>95000:
         raise ValueError("source requires repository navigation")
@@ -112,13 +129,131 @@ def prepare(item):
         if role=="executor":
             record["verifier"]={"kind":"neural_package_apply","expected_json":answer}
         # Encoder output is a reference for SFT and on-policy likelihood; outcome RL uses repo_transform_cli.
-        if hint in prompt or "<mechanistic_trace>" not in build_privileged_hint_text(row=record,messages=record["messages"],turn_msg_index=1):
+        if common["mechanistic_trace"] in prompt or "<mechanistic_trace>" not in build_privileged_hint_text(row=record,messages=record["messages"],turn_msg_index=1):
             raise ValueError("privileged teacher/student view separation failed")
         rows.append(record)
     return rows
 
 
+def file_sha(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def read_rows(path):
+    return [json.loads(line) for line in path.read_bytes().splitlines() if line]
+
+
+def frozen_write(path, data):
+    if path.exists():
+        if path.read_bytes() != data:
+            raise ValueError(f"{path}: existing frozen release differs")
+        return
+    temp = path.with_suffix(".tmp")
+    temp.write_bytes(data)
+    temp.replace(path)
+
+
+def expansion_inputs(paths, holdout):
+    from alternating import row_lineages
+
+    held = json.loads((HERE / "held-projects-observed.json").read_bytes())
+    if file_sha(holdout) != held["held_manifest_sha256"]:
+        raise ValueError("existing held-out manifest changed")
+    restricted = set().union(*(row_lineages(row) for row in read_rows(holdout)))
+    items = list(package_rows(paths))
+    expected = sum(len(read_rows(path)) for path in paths)
+    if len(items) != expected or len({item[0]["id"] for item in items}) != expected:
+        raise ValueError("expansion input is missing a source workspace or repeats a task")
+    hidden = set()
+    for row, source, _, entry, _ in items:
+        if row.get("split") != "train" or row_lineages(row) & (restricted | {"sindresorhus/camelcase"}):
+            raise ValueError("expansion source crosses an existing holdout")
+        for case in row["verifier"]["private_cases"]:
+            hidden.add(sha([source, entry, fixture_inputs(case["fixture"])]))
+    for row, source, _, entry, _ in items:
+        for case in row["verifier"]["public_cases"]:
+            if sha([source, entry, fixture_inputs(case["fixture"])]) in hidden:
+                raise ValueError("a public scenario repeats a hidden input for identical source")
+    return items, held["held_manifest_sha256"]
+
+
+def fixture_inputs(fixture):
+    return {key: value for key, value in fixture.items() if key != "id"}
+
+
+def expand(base, out, paths, holdout):
+    from alternating import validate_public
+
+    out.mkdir(parents=True, exist_ok=True)
+    metadata = json.loads((HERE / "shared-vocabulary-observed.json").read_bytes())
+    items, held_digest = expansion_inputs(paths, holdout)
+    outputs, previous = {}, {}
+    for role, expected in metadata["exports"].items():
+        previous[role] = (base / f"{role}.jsonl").read_bytes()
+        if hashlib.sha256(previous[role]).hexdigest() != expected:
+            raise ValueError(f"frozen base {role} changed")
+        outputs[role] = read_rows(base / f"{role}.jsonl")
+    failures = []
+
+    def attempt(item):
+        try:
+            return prepare(item, qualify_hidden=True), None
+        except (ValueError, TypeError, KeyError, RuntimeError, subprocess.SubprocessError) as exc:
+            return None, {"id": item[0]["id"], "reason": str(exc)[:240]}
+
+    additions = {role: [] for role in outputs}
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for result, error in pool.map(attempt, items):
+            if error:
+                failures.append(error)
+            else:
+                for role, row in zip(outputs, result, strict=True):
+                    additions[role].append(row)
+    if failures:
+        print(json.dumps({"failures": failures}))
+        raise ValueError("one or more shared-IR extension tasks failed qualification")
+    joined = {role: outputs[role] + additions[role] for role in outputs}
+    if validate_public(joined["encoder"], "encoder") != validate_public(joined["executor"], "executor"):
+        raise ValueError("paired role identity changed")
+    raw = {role: previous[role] + "".join(wire(row) + "\n" for row in additions[role]).encode()
+           for role in outputs}
+    new = additions["executor"]
+    from alternating import lineage
+    report = {
+        "exports": {role: hashlib.sha256(blob).hexdigest() for role, blob in raw.items()},
+        "base_exports": metadata["exports"],
+        "rows": {role: len(rows) for role, rows in joined.items()},
+        "root_projects": len({lineage(r["oss_repo"]) for r in joined["encoder"]}),
+        "distinct_native_outcomes": len({r["native_output_sha256"] for r in joined["executor"]}),
+        "unique_encoder_artifacts": len({r["artifact_sha256"] for r in joined["encoder"]}),
+        "added_paired_objectives": len(new),
+        "added_root_projects": len({lineage(r["oss_repo"]) for r in new} - {lineage(r["oss_repo"]) for r in outputs["encoder"]}),
+        "distinct_added_public_worlds": len({(r["artifact_sha256"], r["public_input_sha256"]) for r in new}),
+        "native_checked_hidden_worlds": sum(len(item[0]["verifier"]["private_cases"]) for item in items),
+        "sources": {str(path.relative_to(ROOT)): file_sha(path) for path in paths},
+        "held_manifest_sha256": held_digest,
+        "release_pair": metadata["release_pair"],
+        "omissions": [],
+    }
+    for role, blob in raw.items():
+        frozen_write(out / f"{role}.jsonl", blob)
+    frozen_write(out / "report.json", (json.dumps(report, indent=2, sort_keys=True) + "\n").encode())
+    print(json.dumps(report), flush=True)
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--extend", type=Path, action="append", default=[])
+    parser.add_argument("--holdout", type=Path, default=ROOT / "runs/shared-vocabulary-holdout/cases.private.jsonl")
+    args = parser.parse_args()
+    if args.extend:
+        if args.out is None or args.out.resolve() == OUT:
+            parser.error("--extend requires a distinct --out directory")
+        expand(OUT, args.out, [path.resolve() for path in args.extend], args.holdout)
+        return
+    if args.out is not None:
+        parser.error("--out requires --extend")
     OUT.mkdir(exist_ok=True,parents=True)
     items=[*package_rows(),*versions()]
     seen=set()

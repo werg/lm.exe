@@ -1,0 +1,18 @@
+{
+  "mode": "dry_run",
+  "bridge_pool": 0,
+  "single_pool": 0,
+  "vloop_pool": 66,
+  "likelihood_rl_pool": 0,
+  "replay_pool": 0,
+  "num_train": 0,
+  "num_eval": 0,
+  "checked_bridge": 0,
+  "checked_single": 0,
+  "checked_vloop": 2,
+  "checked_likelihood": 0,
+  "checked_replay": 0,
+  "downstream_encoder_rows": 66,
+  "shared_candidate_ids": true,
+  "candidate_pool_size": 17
+}

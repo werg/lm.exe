@@ -14,3 +14,22 @@ PYTHONPATH=training .venv-tinker/bin/python -m tinker_js.stage17b_unified_rl --d
 ```
 
 A base-model writer encoded the two-module is-plain-object package using only the source. Its first application under each frozen model failed the output contract. With the same artifact and a prompt specifying the filesystem array, both executors passed the public batch. Both matched the filesystem but missed a concealed return value. When given the upstream isobject dependency as a control, both reproduced that dependency's native outputs and disagreed with the original package on the discriminating input. These are repeated measurements on one training package. The hidden observations were withheld from all model prompts. [Original pilot](free-pilot-observed.json) · [Same-artifact schema comparison](free-schema-pilot-observed.json)
+
+## Expanded opt-in release
+
+The expanded archive adds 21 native-checked objectives across 20 independent
+roots and one new world family for an existing root. It contains 66 objectives
+over 65 roots and 580 concealed native worlds. All 183 new source-and-world
+combinations passed native replay. The original 45 rows retain their exact bytes.
+These are native task qualifications. The regular Stage 5 optimizer pools
+exclude both free-form archives.
+
+```bash
+PYTHONPATH=training .venv-tinker/bin/python tools/operational_semantics/downstream_rl/free_course.py \
+  --restore-expanded --out runs/free-pseudo-expanded-restored
+PYTHONPATH=training .venv-tinker/bin/python -m tinker_js.stage17b_unified_rl \
+  --dry-run --config runs/free-pseudo-expanded-restored/stage17.json
+```
+
+[Native receipt](free-expanded-observed.json) ·
+[Separate trainer dry run](free-expanded-dry-run.json).
