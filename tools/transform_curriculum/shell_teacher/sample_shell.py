@@ -15,7 +15,35 @@ from agent_teacher import sample_turn, sha, visible_prefix
 from tinker_js.spec_to_exec import _read_tinker_api_key
 
 RECORDER = Path(__file__).with_name("record.py")
-GUIDE = """You are an engineer working in an ordinary Bash shell. /src is the original source and /work is the persistent target (current directory). Inspect and modify real files with normal commands. You can use Python, sed, cat, cp and other shell tools. Your target ships alone and must use its target runtime. Use build or public feedback to diagnose and repair your implementation. Finish by submitting the workspace. Respond with a Bash script (a fenced bash block is accepted), or the single word PUBLIC to run the public tests, or SUBMIT to seal the target. A successful public verification on the current bytes is required before submission."""
+GUIDE = """You are an engineer working in an ordinary Bash shell. /src is the original source and /work is the persistent target (current directory). Inspect and modify real files with normal commands. You can use Python, sed, cat, cp and other shell tools. Your target ships alone and must use its target runtime. Use build or public feedback to diagnose and repair your implementation. Finish by submitting the workspace. Respond with a Bash script (a fenced bash block is accepted), or the single word PUBLIC to run the public tests, or SUBMIT to seal the target. A JSON bash tool call with arguments.raw containing a script is also accepted. A successful public verification on the current bytes is required before submission."""
+
+
+def shell_action(content):
+    content = content.strip()
+    fenced = re.fullmatch(r"```(?:bash|sh)?\s*\n(.*?)\n```", content, re.S)
+    if fenced:
+        content = fenced.group(1)
+    else:
+        # Some base renderers emit an ordinary bash call along with a prose preamble.
+        if "<tool_call>" in content and content.endswith("</tool_call>"):
+            if content.count("<tool_call>") != 1:
+                return None
+            content = content.split("<tool_call>", 1)[1].removesuffix("</tool_call>").strip()
+        if content.startswith("{"):
+            try:
+                call = json.loads(content)
+            except ValueError:
+                call = None
+            if isinstance(call, dict):
+                args = call.get("arguments")
+                if call.get("name") != "bash" or not isinstance(args, dict) or set(args) != {"raw"}:
+                    return None
+                content = args["raw"]
+                if not isinstance(content, str):
+                    return None
+    if content.strip().upper() in {"PUBLIC", "SUBMIT"}:
+        return {content.strip().lower(): True}
+    return {"shell": content}
 
 
 def record(session, action, *args, script=""):
@@ -74,12 +102,7 @@ def learn(args, session):
         actions.append(turn)
         if sample["stop_reason"] in {"length", "max_tokens", "max_length"}:
             break
-        content = sample["visible"].strip()
-        fenced = re.fullmatch(r"```(?:bash|sh)?\s*\n(.*?)\n```", content, re.S)
-        command = fenced.group(1) if fenced else content
-        request = {"shell": command}
-        if command.strip().upper() in {"PUBLIC", "SUBMIT"}:
-            request = {command.strip().lower(): True}
+        request = shell_action(sample["visible"])
         receipt = session / f"action-{i:02d}.json"
         before_path = session / f"before-{i:02d}.json"
         state = json.loads((session / "state.json").read_bytes())
@@ -96,8 +119,10 @@ def learn(args, session):
             if isinstance(request, dict) and set(request) == {"shell"} and isinstance(request["shell"], str):
                 kind = "shell"
                 if len(state["events"]) == before:
-                    record(session, "exec", script=request["shell"])
+                    invocation = record(session, "exec", script=request["shell"])
                     state = json.loads((session / "state.json").read_bytes())
+                    if len(state["events"]) == before:
+                        raise ValueError(f"Shell recorder failed: {invocation.stderr.decode()[-1500:]}")
                 event = state["events"][before]
                 log = json.loads((session / "logs" / event["transcript"]).read_bytes())
                 if event["kind"] != "shell" or base64.b64decode(log["script"]).decode() != request["shell"]:
