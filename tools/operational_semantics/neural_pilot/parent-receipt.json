@@ -1,0 +1,129 @@
+{
+  "status": "parent_evaluated_training_pending",
+  "native_case_count": 15,
+  "sampling_protocol": {
+    "effort": 0.0,
+    "visible_output_prefix": true,
+    "completion_cap": 2048
+  },
+  "parent_report_sha256": "33b694ed7375c7dfa29cc5ce0e061b03b305f5ef5a7d7f80767bf52718a8e1e8",
+  "parent": {
+    "jq/positional_json": {
+      "cases": 5,
+      "passed": 0,
+      "valid_json": 5,
+      "vm_matches_native": 5,
+      "prompt_tokens": 39092,
+      "completion_tokens": 55,
+      "sampling_errors": 0
+    },
+    "jq/shared_text": {
+      "cases": 5,
+      "passed": 1,
+      "valid_json": 5,
+      "vm_matches_native": 5,
+      "prompt_tokens": 19632,
+      "completion_tokens": 51,
+      "sampling_errors": 0
+    },
+    "pointer/positional_json": {
+      "cases": 5,
+      "passed": 0,
+      "valid_json": 4,
+      "vm_matches_native": 5,
+      "prompt_tokens": 11723,
+      "completion_tokens": 954,
+      "sampling_errors": 0
+    },
+    "pointer/shared_text": {
+      "cases": 5,
+      "passed": 1,
+      "valid_json": 4,
+      "vm_matches_native": 5,
+      "prompt_tokens": 7333,
+      "completion_tokens": 1590,
+      "sampling_errors": 0
+    },
+    "gettext/positional_json": {
+      "cases": 5,
+      "passed": 2,
+      "valid_json": 5,
+      "vm_matches_native": 5,
+      "prompt_tokens": 31218,
+      "completion_tokens": 277,
+      "sampling_errors": 0
+    },
+    "gettext/shared_text": {
+      "cases": 5,
+      "passed": 3,
+      "valid_json": 5,
+      "vm_matches_native": 5,
+      "prompt_tokens": 16653,
+      "completion_tokens": 295,
+      "sampling_errors": 0
+    }
+  },
+  "training_plan": {
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "parent_training_checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/weights/stage17b-rl-final-000010",
+    "parent_sampler": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+    "rendered_tokens_per_pass": {
+      "jq/positional_json": 39138,
+      "jq/shared_text": 19678,
+      "pointer/positional_json": 12979,
+      "pointer/shared_text": 8589,
+      "gettext/positional_json": 31241,
+      "gettext/shared_text": 16676
+    },
+    "source_sha256": "8b33691b33e553b67f5599c63e2db6a349b82aac253a745107a75341aba4f9d7",
+    "artifacts": {
+      "pointer": {
+        "path": "/home/werg/lm.exe/runs/neural-interpreter-apply/ir/8bf70f4fbd5e087c5ba50d29e05f675726e347e8b707f5f22755adc20c3ef134.json",
+        "sha256": "8bf70f4fbd5e087c5ba50d29e05f675726e347e8b707f5f22755adc20c3ef134"
+      },
+      "jq": {
+        "path": "/home/werg/lm.exe/runs/neural-interpreter-apply/ir/45795d196547ace40e1a040a640a3a8eb52edb2a7c0148e9c60156bdd7c491e4.json",
+        "sha256": "45795d196547ace40e1a040a640a3a8eb52edb2a7c0148e9c60156bdd7c491e4"
+      },
+      "gettext": {
+        "path": "/home/werg/lm.exe/runs/interpreter-encoder-neural-ir/frozen-interpreter.json",
+        "sha256": "6007f9d98c5b6517dd9c8b2be0f90101bcd6c5f1bd8d93f61bebad5cd7029a0b"
+      }
+    },
+    "training_rows": 30,
+    "evaluation_rows": 30,
+    "per_language_per_rendering": 5,
+    "training_steps": 2,
+    "learn_rate": 1.5e-05,
+    "training_max_context": 16384,
+    "apply_completion_cap": 2048,
+    "source_partitions": {
+      "jq": {
+        "train": [
+          "jqlang/jq"
+        ],
+        "heldout": [
+          "itchyny/gojq"
+        ]
+      },
+      "pointer": {
+        "train": [
+          "https://github.com/slackapi/slack-api-specs.git"
+        ],
+        "heldout": [
+          "https://github.com/twilio/twilio-oai.git"
+        ]
+      },
+      "gettext": {
+        "train": [
+          "https://github.com/django/django"
+        ],
+        "heldout": [
+          "https://github.com/git/git"
+        ]
+      }
+    },
+    "train_sha256": "699d5c95f5ef46bb39dd2477a504d692ada20f183f3c2d34a1f0b68456f0609e",
+    "heldout_sha256": "4d96b7441f8c93f438e879e74ae8563849d3e9985340d6beb16411430aab0414"
+  }
+}
