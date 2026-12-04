@@ -1,0 +1,125 @@
+{
+  "archive_sha256": "3c984612613cb0ae6dcc58a6523053650f79642c25e3170072ba5ff7e001341b",
+  "exports": {
+    "teacher": "852abbd76167939355c0fff6edeb0faaa17e128993925da2300ffe4f417e95a7"
+  },
+  "held": {
+    "library-tests/0": {
+      "passed": true,
+      "queries": 10,
+      "reason": "ok"
+    },
+    "library-tests/10": {
+      "passed": true,
+      "queries": 10,
+      "reason": "ok"
+    },
+    "library-tests/20": {
+      "passed": true,
+      "queries": 10,
+      "reason": "ok"
+    },
+    "library-tests/30": {
+      "passed": true,
+      "queries": 8,
+      "reason": "ok"
+    },
+    "library-tests/public": {
+      "passed": true,
+      "queries": 1,
+      "reason": "ok"
+    }
+  },
+  "held_panel_sha256": "2473aff6b55a3b62d9dbab31478c0a11dcd3b0e4830a65e2d57a31db31ba0161",
+  "public_feedback": [
+    {
+      "case_index": 6,
+      "mismatch": [
+        "world_sha256"
+      ],
+      "passed": false,
+      "public_diff": {
+        "world_sha256": {
+          "actual": "a68778c47212dd6f5defa9b23b4ee9ff74fdb13090b21adc456580ee072a5184",
+          "expected": "afef7529fd77a133990a8665f192e096358ef5dffe463f881b1e5be60668114a"
+        }
+      },
+      "reason": "semantic_mismatch"
+    },
+    {
+      "passed": true,
+      "reason": "ok"
+    }
+  ],
+  "removed_module_controls": {
+    "engine/data.mjs": {
+      "mismatch": [
+        "exit",
+        "stderr",
+        "world_sha256"
+      ],
+      "passed": false,
+      "reason": "semantic_mismatch"
+    },
+    "engine/renderer.mjs": {
+      "mismatch": [
+        "exit",
+        "stderr",
+        "world_sha256"
+      ],
+      "passed": false,
+      "reason": "semantic_mismatch"
+    },
+    "engine/tokenizer.mjs": {
+      "mismatch": [
+        "exit",
+        "stderr",
+        "world_sha256"
+      ],
+      "passed": false,
+      "reason": "semantic_mismatch"
+    }
+  },
+  "replay": {
+    "artifact": {
+      "artifact_id": "sha256:22a91182b26fd5883f9dd1b00b41621532fad066d53044b806bbab6cd11ada17",
+      "build_cmd": [],
+      "entry": "main.mjs",
+      "kind": "runnable_repo",
+      "language": "javascript",
+      "run_interface": {
+        "exports": [
+          "program"
+        ],
+        "kind": "cli"
+      },
+      "tree_sha256": "6829be5167f0507beb38a4609f1491245bf4104db9eb141c6600046b8572a76e"
+    },
+    "changed_shell_steps": 3,
+    "files": [
+      "main.mjs",
+      "engine/data.mjs",
+      "engine/renderer.mjs",
+      "engine/tokenizer.mjs",
+      "source-notices/LICENSE"
+    ],
+    "passed": true,
+    "private_batches": 16,
+    "private_fixture_count": 16,
+    "public_batches": 7,
+    "public_fixture_count": 7,
+    "revision": "5e1c12827b7fc3db30cb3b24cae9a7ee3092822b",
+    "shell_steps": 5,
+    "source": "https://github.com/noahmorrison/chevron",
+    "task": "mustache/chevron-to-javascript/source-faithful/train/public-repair/public-fixtures",
+    "tree_sha256": "6829be5167f0507beb38a4609f1491245bf4104db9eb141c6600046b8572a76e",
+    "views": 2
+  },
+  "train_queries": {
+    "private_cases": 114,
+    "public_cases": 16
+  },
+  "training": {
+    "teacher": 2
+  }
+}
