@@ -1,12 +1,12 @@
 {
-  "bundle_id": "sha256:7e3dc0d87e601f8e88728b6ac5ff035728df3f5866b24dd480f37d46dc9ca693",
+  "bundle_id": "sha256:f86f8c78393cc8d99c494e21ff2ffa8878cf09e77a145499423edfdd937a3c64",
   "checkout_dependencies": {},
   "entries": {
     ".stage5-bundle/portfolio.train.json": {
-      "bytes": 38907,
-      "gzip_sha256": "26eb67ae7d5cec2c6ad0e8e5c912afda5e37b7c5af283de0b1c28400bf7002b0",
+      "bytes": 39738,
+      "gzip_sha256": "79b71c336aaffc23f50d3249790ee892514e27e4efc818017517144c594d56fa",
       "kind": "inventory_policy",
-      "sha256": "6e382af4787f694f02b63234f9ddd22875e939f4016418030126d3f654f4d4db"
+      "sha256": "f2ec53f5880b472c03c02c7541827db5d775a0f15e57a2d1a7b850ad97ad4f6e"
     },
     ".stage5-bundle/receipts/balanced-course-ir.json": {
       "bytes": 202,
@@ -106,9 +106,9 @@
     },
     ".stage5-bundle/receipts/free-pseudo-opt-in.json": {
       "bytes": 164,
-      "gzip_sha256": "12154abb0ed6d7c4664af88b86319b0296e1b22e1e708be9f30da8c41fcc2970",
+      "gzip_sha256": "b87528bdf0bf50084f5cbb0cea0aa1cb8450caa2e34c692aa1b3b39c590cccfe",
       "kind": "inventory_receipt",
-      "sha256": "3338960a086e7e0063aa9c8897aedfe5d13006e1813e4d05a152164773f61fc5"
+      "sha256": "e79ae732a02bbf8a10acc980e35a73b8a80f7cafce126e60ee64f8fc53436481"
     },
     ".stage5-bundle/receipts/futamura-residual-ir.json": {
       "bytes": 4326,
@@ -224,6 +224,12 @@
       "kind": "inventory_receipt",
       "sha256": "9888010804c99a84f3fd489f408a77c63630fff2019efa6b5af30b3280a3191f"
     },
+    ".stage5-bundle/receipts/native-package-lexical-for.json": {
+      "bytes": 176,
+      "gzip_sha256": "7a7f289b1439fc8650dcaaf895d6f8802f0bdb2bec7a7662f51adcdab2c96127",
+      "kind": "inventory_receipt",
+      "sha256": "8c9bfbc191005d4af2660ab6e98ff0283102eef02e17301be0e64c51fe66784d"
+    },
     ".stage5-bundle/receipts/native-thue-rewrite.json": {
       "bytes": 2443,
       "gzip_sha256": "e7eae789a53e372cd9dea03b1c07284b268d4b0048ecaf362abeaaffb0f59131",
@@ -273,10 +279,10 @@
       "sha256": "ba183339ed9548fa6679a9286fc75412686cd1643e31b95361ccf223acbcfad1"
     },
     ".stage5-bundle/receipts/shared-vocabulary-package-roles.json": {
-      "bytes": 756,
-      "gzip_sha256": "da44a71e5d7bd28764370086fa1647f86fb305b78a7081fee75bd3a7da528dd3",
+      "bytes": 1102,
+      "gzip_sha256": "e1064226429ab77a228ca71c1515d8b75d094bae9faa9127f577377297056184",
       "kind": "inventory_receipt",
-      "sha256": "fe3d7812f0d56ec5fa9243c02591a47d1ecae65eae2f7d359749ceba5d6b6477"
+      "sha256": "30820474930b84b0512ed5b044c7a54f6919fcb24b9ebe996e43da921677a3fb"
     },
     ".stage5-bundle/receipts/shell-writing-projection.json": {
       "bytes": 1416,
@@ -4376,6 +4382,12 @@
       "kind": "training_source",
       "sha256": "5787c79b6aaa4d3ddf16340eba94ba048c8a0d018d8c86a07763d3b02f39a2dd"
     },
+    "ir-bulk-packages/lexical-for-frozen/train.jsonl": {
+      "bytes": 10724,
+      "gzip_sha256": "8882292f515f6449e6c789baa0feb179ebcb28dd81058641d034b2f28946d7ca",
+      "kind": "training_source",
+      "sha256": "92d7389a76560a96e69d99e81594c4121762e3a60d382aef0f84e65217f46eed"
+    },
     "ir-bulk-packages/merged/train.jsonl": {
       "bytes": 236612,
       "gzip_sha256": "b0c0def7c48b188b62fa2e3168884749dd1ad4d4c69a42a1e366871480e9ab7f",
@@ -4514,17 +4526,17 @@
       "kind": "training_source",
       "sha256": "8e462993ab25833f0af22a6a5acc7340bd7a110d03862bca3fe4dbc9c4a8602e"
     },
-    "shared-vocabulary/encoder.jsonl": {
-      "bytes": 679549,
-      "gzip_sha256": "dfaf49e93e19218822977ee2181200f042c605191d70eecdd968cdf034299c2e",
+    "shared-vocabulary-expanded-final/encoder.jsonl": {
+      "bytes": 887059,
+      "gzip_sha256": "2521ad736dfbaf8fe2c3af315b7e102ba827db3452b6637430839960365bfc58",
       "kind": "training_source",
-      "sha256": "4e7ff39e640babe4e22f42029bc30a7f304577339c983ab549f0e148b81b8151"
+      "sha256": "4e65e9e5150ae7bfb2ddb5c40e597e628eaf5751ba72d431bf1c7f43cbb16715"
     },
-    "shared-vocabulary/executor.jsonl": {
-      "bytes": 317423,
-      "gzip_sha256": "1d2ef1f17fd2db7a1f4d4970855f806364ff7e02be6eafe5384786ad5b19dbd7",
+    "shared-vocabulary-expanded-final/executor.jsonl": {
+      "bytes": 421468,
+      "gzip_sha256": "d8ee582bbf64795f7b3f3a8e2a1f83351584bcc0dfd5fbfad7cae89b59567982",
       "kind": "training_source",
-      "sha256": "18f1e589b9572f462aaf219e66b6805e9edf1c63c00790612100a82b18859923"
+      "sha256": "4a4b279ea6b80d856999d0bd590461ec2095462918914e2d14345859392181bd"
     },
     "shell-teacher-csv/train.jsonl": {
       "bytes": 22843,
@@ -4718,8 +4730,8 @@
     },
     "free-pseudo-opt-in": {
       "bundled": ".stage5-bundle/receipts/free-pseudo-opt-in.json",
-      "original": "tools/operational_semantics/downstream_rl/free-observed.json",
-      "original_sha256": "560f932b78b37a1f56f48ace98e26578cdb5099eca6d44475f49dc79fd27670a"
+      "original": "tools/operational_semantics/downstream_rl/free-expanded-observed.json",
+      "original_sha256": "8c717f458ecd45e9b83dc446e7e8aa1abbcaf66effe9747d28feb81155a7d965"
     },
     "futamura-residual-ir": {
       "bundled": ".stage5-bundle/receipts/futamura-residual-ir.json",
@@ -4816,6 +4828,11 @@
       "original": "ir-bulk-packages/consumer-dynamic/report.json",
       "original_sha256": "73f1e76777fb862fbe2cb313e06fe8984f6bf3d8c7da04d05747a3b88ac048d8"
     },
+    "native-package-lexical-for": {
+      "bundled": ".stage5-bundle/receipts/native-package-lexical-for.json",
+      "original": "ir-bulk-packages/lexical-for-frozen/report.json",
+      "original_sha256": "d8f90ad0e852f72c7caafc2b78aa5f0b4165521587aaed1f32f5363b2f73df27"
+    },
     "native-thue-rewrite": {
       "bundled": ".stage5-bundle/receipts/native-thue-rewrite.json",
       "original": "thue-guest-apply/report.json",
@@ -4858,8 +4875,8 @@
     },
     "shared-vocabulary-package-roles": {
       "bundled": ".stage5-bundle/receipts/shared-vocabulary-package-roles.json",
-      "original": "tools/operational_semantics/downstream_rl/shared-vocabulary-observed.json",
-      "original_sha256": "398cfa191e0a82be0fb22ebc31aa29b40e2d22bb1998c59ab5ff91d63d806d61"
+      "original": "tools/operational_semantics/downstream_rl/shared-vocabulary-expanded-observed.json",
+      "original_sha256": "3b5bfc34372b6a3fe10864e115a0fe90f4cc081dd369ee8c921655908fe4a32f"
     },
     "shell-writing-projection": {
       "bundled": ".stage5-bundle/receipts/shell-writing-projection.json",
@@ -11944,6 +11961,21 @@
       "status": "copied"
     },
     {
+      "license": "ISC",
+      "notices": [
+        {
+          "bytes": 765,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/ini",
+          "sha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "npm/ini",
+      "revision": "153678b91f53c1827c1e8e089f721fe7dcc33cd4",
+      "status": "copied"
+    },
+    {
       "license": "Apache-2.0",
       "notices": [
         {
@@ -12655,7 +12687,7 @@
       "status": "copied"
     }
   ],
-  "policy_sha256": "01fd5b89a7bf2595cc2c6082b2116fd557627264ef721e79b029c2b3a1b8105d",
+  "policy_sha256": "eca7d739d3a00867d905220eb391fd888bbd676351daa3231ac9d832ebb778e1",
   "schema": "lm.exe/stage5-train-sources/1",
   "sources": {
     "augeas-workloads/train.jsonl": {
@@ -12827,6 +12859,12 @@
       "rows": 21,
       "specialist": "pseudo"
     },
+    "ir-bulk-packages/lexical-for-frozen/train.jsonl": {
+      "inventory": "native-package-lexical-for",
+      "pool": "visual_loop_sources",
+      "rows": 1,
+      "specialist": "pseudo"
+    },
     "ir-bulk-packages/merged/train.jsonl": {
       "inventory": "bulk-npm-merged",
       "pool": "visual_loop_sources",
@@ -12980,16 +13018,20 @@
       "rows": 1,
       "specialist": "pseudo"
     },
-    "shared-vocabulary/encoder.jsonl": {
+    "shared-vocabulary-expanded-final/encoder.jsonl": {
+      "dedup_fields": [
+        "artifact_sha256"
+      ],
+      "dedup_group": "shared-vocabulary-encoder-artifact",
       "inventory": "shared-vocabulary-package-roles",
       "pool": "likelihood_rl_sources",
-      "rows": 47,
+      "rows": 68,
       "specialist": "pseudo"
     },
-    "shared-vocabulary/executor.jsonl": {
+    "shared-vocabulary-expanded-final/executor.jsonl": {
       "inventory": "shared-vocabulary-package-roles",
       "pool": "likelihood_rl_sources",
-      "rows": 47,
+      "rows": 68,
       "specialist": "pseudo"
     },
     "shell-teacher-csv/train.jsonl": {

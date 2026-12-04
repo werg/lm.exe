@@ -141,16 +141,16 @@
           },
           "bulk-ports/curriculum/train.jsonl": {
             "pinned_repo": {
-              "stefankoegl/python-json-patch": 1,
-              "evanphx/json-patch": 3,
               "stefankoegl/python-json-pointer": 1,
+              "evanphx/json-patch": 3,
+              "stefankoegl/python-json-patch": 1,
               "starcounter-jack/json-patch": 1,
               "tenderlove/hana": 1,
               "golang/go": 2,
               "ruby/csv": 1,
               "adaltas/node-csv": 1,
-              "go-yaml/yaml": 2,
               "yaml/pyyaml": 1,
+              "go-yaml/yaml": 2,
               "eemeli/yaml": 1
             },
             "language": {
@@ -218,24 +218,24 @@
           },
           "directed-native-ports/additional-train.jsonl": {
             "pinned_repo": {
-              "golang/go": 2,
-              "adaltas/node-csv": 3,
               "max-mapper/csv-spectrum": 4,
+              "adaltas/node-csv": 3,
+              "golang/go": 2,
               "ruby/csv": 3,
               "evanphx/json-patch": 3,
               "json-patch/json-patch-tests": 9,
               "starcounter-jack/json-patch": 5,
-              "stefankoegl/python-json-patch": 5,
               "stefankoegl/python-json-pointer": 5,
+              "stefankoegl/python-json-patch": 5,
               "tenderlove/hana": 5,
-              "toml-lang/toml-test": 10,
               "squirrelchat/smol-toml": 6,
               "burntsushi/toml": 4,
+              "toml-lang/toml-test": 10,
               "hukkin/tomli": 6,
               "pelletier/go-toml": 4,
-              "go-yaml/yaml": 2,
-              "yaml/yaml-test-suite": 4,
               "eemeli/yaml": 3,
+              "yaml/yaml-test-suite": 4,
+              "go-yaml/yaml": 2,
               "yaml/pyyaml": 3
             },
             "language": {
@@ -294,15 +294,15 @@
         "source_composition": {
           "bulk-ports/curriculum/bounded-reference-train.jsonl": {
             "pinned_repo": {
-              "golang/go": 2,
               "adaltas/node-csv": 1,
+              "golang/go": 2,
               "ruby/csv": 1,
               "evanphx/json-patch": 3,
               "starcounter-jack/json-patch": 1,
               "stefankoegl/python-json-patch": 1,
               "tenderlove/hana": 1,
-              "go-yaml/yaml": 2,
               "eemeli/yaml": 1,
+              "go-yaml/yaml": 2,
               "yaml/pyyaml": 1
             },
             "language": {
@@ -362,9 +362,9 @@
           },
           "multifile-window-teacher/train.jsonl": {
             "pinned_repo": {
-              "yaml/yaml-test-suite": 19,
               "eemeli/yaml": 19,
-              "yaml/pyyaml": 19
+              "yaml/pyyaml": 19,
+              "yaml/yaml-test-suite": 19
             },
             "language": {
               "javascript": 19
@@ -398,7 +398,7 @@
     "pseudo": {
       "visual_loop_sources": {
         "seed": 23,
-        "rows": 103,
+        "rows": 104,
         "source_rows": {
           "universal-ir-package-routes-v2/train.jsonl": 4,
           "universal-ir-positional/train.jsonl": 15,
@@ -407,6 +407,7 @@
           "lm-pseudo-parsers-routes/train.jsonl": 1,
           "universal-ir-package-expansion/train.jsonl": 2,
           "ir-bulk-packages/merged/train.jsonl": 17,
+          "ir-bulk-packages/lexical-for-frozen/train.jsonl": 1,
           "ir-bulk-packages/consumer-expansion-frozen/train.jsonl": 19,
           "ir-bulk-packages/consumer-dynamic/train.jsonl": 1,
           "ir-bulk-packages/debian/merged/train.jsonl": 21
@@ -416,11 +417,11 @@
             "pinned_repo": {
               "jonschlinkert/is-odd": 1,
               "jonschlinkert/is-number": 1,
-              "jprichardson/node-jsonfile": 1,
               "ryanzim/universalify": 1,
+              "jprichardson/node-jsonfile": 1,
               "sindresorhus/strip-json-comments": 1,
-              "jonschlinkert/is-plain-object": 1,
-              "jonschlinkert/isobject": 1
+              "jonschlinkert/isobject": 1,
+              "jonschlinkert/is-plain-object": 1
             },
             "language": {
               "lm.pseudo/1": 4
@@ -539,9 +540,9 @@
           },
           "lm-pseudo-parsers-routes/train.jsonl": {
             "pinned_repo": {
-              "vitejs/vite": 1,
               "motdotla/dotenv": 1,
-              "motdotla/dotenv-expand": 1
+              "motdotla/dotenv-expand": 1,
+              "vitejs/vite": 1
             },
             "language": {
               "lm.pseudo/1": 1
@@ -567,8 +568,8 @@
           },
           "universal-ir-package-expansion/train.jsonl": {
             "pinned_repo": {
-              "mcollina/fastq": 1,
               "mcollina/reusify": 1,
+              "mcollina/fastq": 1,
               "jonschlinkert/is-extglob": 1,
               "micromatch/is-glob": 1
             },
@@ -653,6 +654,32 @@
               "small": 17
             }
           },
+          "ir-bulk-packages/lexical-for-frozen/train.jsonl": {
+            "pinned_repo": {
+              "npm/ini": 1
+            },
+            "language": {
+              "lm.pseudo/1": 1
+            },
+            "track": {
+              "whole_package_to_ir": 1
+            },
+            "domain": {
+              "whole_package_to_ir": 1
+            },
+            "feature": {
+              "whole_package_to_ir": 1
+            },
+            "family": {
+              "https://github.com/npm/ini": 1
+            },
+            "workspace_scale": {
+              "files_2_8": 1
+            },
+            "complexity": {
+              "small": 1
+            }
+          },
           "ir-bulk-packages/consumer-expansion-frozen/train.jsonl": {
             "pinned_repo": {
               "component/array-equal": 1,
@@ -665,8 +692,8 @@
               "jonschlinkert/is-negated-glob": 1,
               "sindresorhus/is-obj": 1,
               "sindresorhus/is-path-cwd": 1,
-              "sindresorhus/is-path-inside": 2,
               "sindresorhus/is-path-in-cwd": 1,
+              "sindresorhus/is-path-inside": 2,
               "jamestalmage/node-modules-regexp": 1,
               "jamestalmage/normalize-range": 1,
               "mariocasciaro/object-path": 1,
@@ -717,8 +744,8 @@
           },
           "ir-bulk-packages/consumer-dynamic/train.jsonl": {
             "pinned_repo": {
-              "sindresorhus/is-path-inside": 1,
-              "sindresorhus/is-path-in-cwd": 1
+              "sindresorhus/is-path-in-cwd": 1,
+              "sindresorhus/is-path-inside": 1
             },
             "language": {
               "lm.pseudo/1": 1
@@ -755,11 +782,11 @@
               "sindresorhus/escape-string-regexp": 1,
               "epoberezkin/fast-json-stable-stringify": 1,
               "sindresorhus/indent-string": 1,
-              "jonschlinkert/is-absolute": 1,
-              "jonschlinkert/is-windows": 1,
-              "jonschlinkert/is-relative": 2,
-              "jonschlinkert/is-unc-path": 3,
               "regexhq/unc-path-regex": 3,
+              "jonschlinkert/is-unc-path": 3,
+              "jonschlinkert/is-absolute": 1,
+              "jonschlinkert/is-relative": 2,
+              "jonschlinkert/is-windows": 1,
               "jshttp/media-typer": 1,
               "browserify/path-browserify": 1,
               "darsain/remove-trailing-separator": 1,
@@ -813,22 +840,22 @@
           }
         },
         "distinct_dedup_identities": {},
-        "selection_sha256": "1783aae7cc6e12a6067e630be2dd8330cd86a72685ea518c036324a284b6887b"
+        "selection_sha256": "4aef8f5503f80ebca84991b7a580a82560b74d8c6d454d1b3a2abf5fb162fd6f"
       },
       "likelihood_rl_sources": {
         "seed": 31,
-        "rows": 100,
+        "rows": 141,
         "source_rows": {
           "universal-ir-package-expansion/reference-train.jsonl": 2,
-          "shared-vocabulary/encoder.jsonl": 47,
-          "shared-vocabulary/executor.jsonl": 47,
+          "shared-vocabulary-expanded-final/encoder.jsonl": 67,
+          "shared-vocabulary-expanded-final/executor.jsonl": 68,
           "multifile-window-teacher-fastq/train.jsonl": 4
         },
         "source_composition": {
           "universal-ir-package-expansion/reference-train.jsonl": {
             "pinned_repo": {
-              "mcollina/fastq": 1,
               "mcollina/reusify": 1,
+              "mcollina/fastq": 1,
               "jonschlinkert/is-extglob": 1,
               "micromatch/is-glob": 1
             },
@@ -855,20 +882,20 @@
               "large": 2
             }
           },
-          "shared-vocabulary/encoder.jsonl": {
+          "shared-vocabulary-expanded-final/encoder.jsonl": {
             "pinned_repo": {
               "jonschlinkert/is-odd": 1,
               "jonschlinkert/is-number": 1,
-              "jprichardson/node-jsonfile": 3,
               "ryanzim/universalify": 3,
+              "jprichardson/node-jsonfile": 3,
               "sindresorhus/strip-json-comments": 1,
-              "jonschlinkert/is-plain-object": 1,
               "jonschlinkert/isobject": 1,
-              "vitejs/vite": 1,
+              "jonschlinkert/is-plain-object": 1,
               "motdotla/dotenv": 1,
               "motdotla/dotenv-expand": 1,
-              "mcollina/fastq": 1,
+              "vitejs/vite": 1,
               "mcollina/reusify": 1,
+              "mcollina/fastq": 1,
               "jonschlinkert/is-extglob": 1,
               "micromatch/is-glob": 1,
               "jonschlinkert/array-slice": 1,
@@ -899,30 +926,50 @@
               "sindresorhus/escape-string-regexp": 1,
               "epoberezkin/fast-json-stable-stringify": 1,
               "sindresorhus/indent-string": 1,
-              "jonschlinkert/is-absolute": 1,
-              "jonschlinkert/is-windows": 1,
-              "jonschlinkert/is-relative": 2,
-              "jonschlinkert/is-unc-path": 3,
               "regexhq/unc-path-regex": 3,
+              "jonschlinkert/is-unc-path": 3,
+              "jonschlinkert/is-absolute": 1,
+              "jonschlinkert/is-relative": 2,
+              "jonschlinkert/is-windows": 1,
               "jshttp/media-typer": 1,
               "browserify/path-browserify": 1,
               "darsain/remove-trailing-separator": 1,
               "component/toidentifier": 1,
               "sindresorhus/trim-newlines": 1,
               "matt-esch/x-is-array": 1,
-              "matt-esch/x-is-string": 1
+              "matt-esch/x-is-string": 1,
+              "component/array-equal": 1,
+              "blakeembrey/array-flatten": 1,
+              "jonschlinkert/array-unique": 1,
+              "jshttp/content-type": 1,
+              "hiddentao/fast-levenshtein": 1,
+              "qix-/node-is-arrayish": 1,
+              "sindresorhus/is-finite": 1,
+              "jonschlinkert/is-negated-glob": 1,
+              "sindresorhus/is-obj": 1,
+              "sindresorhus/is-path-cwd": 1,
+              "sindresorhus/is-path-in-cwd": 1,
+              "sindresorhus/is-path-inside": 2,
+              "jamestalmage/node-modules-regexp": 1,
+              "jamestalmage/normalize-range": 1,
+              "mariocasciaro/object-path": 1,
+              "sindresorhus/path-is-absolute": 1,
+              "domenic/path-is-inside": 1,
+              "sindresorhus/shebang-regex": 1,
+              "matt-esch/string-template": 1,
+              "npm/ini": 1
             },
             "language": {
-              "lm.pseudo/1": 47
+              "lm.pseudo/1": 67
             },
             "track": {
-              "encoder_sft_opsd": 47
+              "encoder_sft_opsd": 67
             },
             "domain": {
-              "encoder_sft_opsd": 47
+              "encoder_sft_opsd": 67
             },
             "feature": {
-              "encoder_sft_opsd": 47
+              "encoder_sft_opsd": 67
             },
             "family": {
               "https://github.com/jonschlinkert/is-odd": 1,
@@ -969,30 +1016,51 @@
               "https://github.com/component/toidentifier": 1,
               "https://github.com/sindresorhus/trim-newlines": 1,
               "https://github.com/matt-esch/x-is-array": 1,
-              "https://github.com/matt-esch/x-is-string": 1
+              "https://github.com/matt-esch/x-is-string": 1,
+              "https://github.com/component/array-equal": 1,
+              "https://github.com/blakeembrey/array-flatten": 1,
+              "https://github.com/jonschlinkert/array-unique": 1,
+              "https://github.com/jshttp/content-type": 1,
+              "https://github.com/hiddentao/fast-levenshtein": 1,
+              "https://github.com/qix-/node-is-arrayish": 1,
+              "https://github.com/sindresorhus/is-finite": 1,
+              "https://github.com/jonschlinkert/is-negated-glob": 1,
+              "https://github.com/sindresorhus/is-obj": 1,
+              "https://github.com/sindresorhus/is-path-cwd": 1,
+              "https://github.com/sindresorhus/is-path-in-cwd": 1,
+              "https://github.com/sindresorhus/is-path-inside": 1,
+              "https://github.com/jamestalmage/node-modules-regexp": 1,
+              "https://github.com/jamestalmage/normalize-range": 1,
+              "https://github.com/mariocasciaro/object-path": 1,
+              "https://github.com/sindresorhus/path-is-absolute": 1,
+              "https://github.com/domenic/path-is-inside": 1,
+              "https://github.com/sindresorhus/shebang-regex": 1,
+              "https://github.com/matt-esch/string-template": 1,
+              "https://github.com/npm/ini": 1
             },
             "workspace_scale": {
-              "inline": 47
+              "inline": 67
             },
             "complexity": {
-              "large": 40,
-              "extra_large": 7
+              "large": 58,
+              "extra_large": 8,
+              "medium": 1
             }
           },
-          "shared-vocabulary/executor.jsonl": {
+          "shared-vocabulary-expanded-final/executor.jsonl": {
             "pinned_repo": {
               "jonschlinkert/is-odd": 1,
               "jonschlinkert/is-number": 1,
-              "jprichardson/node-jsonfile": 3,
               "ryanzim/universalify": 3,
+              "jprichardson/node-jsonfile": 3,
               "sindresorhus/strip-json-comments": 1,
-              "jonschlinkert/is-plain-object": 1,
               "jonschlinkert/isobject": 1,
-              "vitejs/vite": 1,
+              "jonschlinkert/is-plain-object": 1,
               "motdotla/dotenv": 1,
               "motdotla/dotenv-expand": 1,
-              "mcollina/fastq": 1,
+              "vitejs/vite": 1,
               "mcollina/reusify": 1,
+              "mcollina/fastq": 1,
               "jonschlinkert/is-extglob": 1,
               "micromatch/is-glob": 1,
               "jonschlinkert/array-slice": 1,
@@ -1023,30 +1091,50 @@
               "sindresorhus/escape-string-regexp": 1,
               "epoberezkin/fast-json-stable-stringify": 1,
               "sindresorhus/indent-string": 1,
-              "jonschlinkert/is-absolute": 1,
-              "jonschlinkert/is-windows": 1,
-              "jonschlinkert/is-relative": 2,
-              "jonschlinkert/is-unc-path": 3,
               "regexhq/unc-path-regex": 3,
+              "jonschlinkert/is-unc-path": 3,
+              "jonschlinkert/is-absolute": 1,
+              "jonschlinkert/is-relative": 2,
+              "jonschlinkert/is-windows": 1,
               "jshttp/media-typer": 1,
               "browserify/path-browserify": 1,
               "darsain/remove-trailing-separator": 1,
               "component/toidentifier": 1,
               "sindresorhus/trim-newlines": 1,
               "matt-esch/x-is-array": 1,
-              "matt-esch/x-is-string": 1
+              "matt-esch/x-is-string": 1,
+              "component/array-equal": 1,
+              "blakeembrey/array-flatten": 1,
+              "jonschlinkert/array-unique": 1,
+              "jshttp/content-type": 1,
+              "hiddentao/fast-levenshtein": 1,
+              "qix-/node-is-arrayish": 1,
+              "sindresorhus/is-finite": 1,
+              "jonschlinkert/is-negated-glob": 1,
+              "sindresorhus/is-obj": 1,
+              "sindresorhus/is-path-cwd": 1,
+              "sindresorhus/is-path-in-cwd": 2,
+              "sindresorhus/is-path-inside": 3,
+              "jamestalmage/node-modules-regexp": 1,
+              "jamestalmage/normalize-range": 1,
+              "mariocasciaro/object-path": 1,
+              "sindresorhus/path-is-absolute": 1,
+              "domenic/path-is-inside": 1,
+              "sindresorhus/shebang-regex": 1,
+              "matt-esch/string-template": 1,
+              "npm/ini": 1
             },
             "language": {
-              "lm.pseudo/1": 47
+              "lm.pseudo/1": 68
             },
             "track": {
-              "executor_sft_opsd": 47
+              "executor_sft_opsd": 68
             },
             "domain": {
-              "executor_sft_opsd": 47
+              "executor_sft_opsd": 68
             },
             "feature": {
-              "executor_sft_opsd": 47
+              "executor_sft_opsd": 68
             },
             "family": {
               "https://github.com/jonschlinkert/is-odd": 1,
@@ -1093,21 +1181,41 @@
               "https://github.com/component/toidentifier": 1,
               "https://github.com/sindresorhus/trim-newlines": 1,
               "https://github.com/matt-esch/x-is-array": 1,
-              "https://github.com/matt-esch/x-is-string": 1
+              "https://github.com/matt-esch/x-is-string": 1,
+              "https://github.com/component/array-equal": 1,
+              "https://github.com/blakeembrey/array-flatten": 1,
+              "https://github.com/jonschlinkert/array-unique": 1,
+              "https://github.com/jshttp/content-type": 1,
+              "https://github.com/hiddentao/fast-levenshtein": 1,
+              "https://github.com/qix-/node-is-arrayish": 1,
+              "https://github.com/sindresorhus/is-finite": 1,
+              "https://github.com/jonschlinkert/is-negated-glob": 1,
+              "https://github.com/sindresorhus/is-obj": 1,
+              "https://github.com/sindresorhus/is-path-cwd": 1,
+              "https://github.com/sindresorhus/is-path-in-cwd": 1,
+              "https://github.com/sindresorhus/is-path-inside": 2,
+              "https://github.com/jamestalmage/node-modules-regexp": 1,
+              "https://github.com/jamestalmage/normalize-range": 1,
+              "https://github.com/mariocasciaro/object-path": 1,
+              "https://github.com/sindresorhus/path-is-absolute": 1,
+              "https://github.com/domenic/path-is-inside": 1,
+              "https://github.com/sindresorhus/shebang-regex": 1,
+              "https://github.com/matt-esch/string-template": 1,
+              "https://github.com/npm/ini": 1
             },
             "workspace_scale": {
-              "inline": 47
+              "inline": 68
             },
             "complexity": {
-              "medium": 25,
-              "large": 15,
-              "extra_large": 7
+              "medium": 40,
+              "large": 19,
+              "extra_large": 9
             }
           },
           "multifile-window-teacher-fastq/train.jsonl": {
             "pinned_repo": {
-              "mcollina/fastq": 4,
-              "mcollina/reusify": 4
+              "mcollina/reusify": 4,
+              "mcollina/fastq": 4
             },
             "language": {
               "lm.pseudo/1": 4
@@ -1132,8 +1240,10 @@
             }
           }
         },
-        "distinct_dedup_identities": {},
-        "selection_sha256": "f82a951defee7192be2168c0b2c9cc10e5457d70e793ae6a47627b15c37c6e3a"
+        "distinct_dedup_identities": {
+          "shared-vocabulary-encoder-artifact": 67
+        },
+        "selection_sha256": "8a4ae75e8632a685415f504ffd48d3b1d7530c96d03e783818b195a139ba8769"
       },
       "single_turn_sources": {
         "seed": 17,
@@ -1145,8 +1255,8 @@
         "source_composition": {
           "font-specialization/apply-train.jsonl": {
             "pinned_repo": {
-              "google/fonts": 192,
-              "googlefonts/lang": 192
+              "googlefonts/lang": 192,
+              "google/fonts": 192
             },
             "language": {
               "opentype hvar": 192
@@ -1747,8 +1857,8 @@
           },
           "generated-package-apply/train.jsonl": {
             "pinned_repo": {
-              "jprichardson/node-jsonfile": 1,
-              "ryanzim/universalify": 1
+              "ryanzim/universalify": 1,
+              "jprichardson/node-jsonfile": 1
             },
             "language": {
               "lm.pseudo/1": 1
@@ -3616,8 +3726,8 @@
           },
           "futamura-cross-ir/train.jsonl": {
             "pinned_repo": {
-              "shih-liang/similix": 13,
-              "darius/cogen": 13
+              "darius/cogen": 13,
+              "shih-liang/similix": 13
             },
             "language": {
               "scheme": 13
@@ -3787,8 +3897,8 @@
         "source_composition": {
           "font-specialization/train.jsonl": {
             "pinned_repo": {
-              "google/fonts": 192,
-              "googlefonts/lang": 192
+              "googlefonts/lang": 192,
+              "google/fonts": 192
             },
             "language": {
               "opentype hvar": 192
@@ -4394,7 +4504,7 @@
       }
     }
   },
-  "policy_sha256": "01fd5b89a7bf2595cc2c6082b2116fd557627264ef721e79b029c2b3a1b8105d",
+  "policy_sha256": "eca7d739d3a00867d905220eb391fd888bbd676351daa3231ac9d832ebb778e1",
   "model_renderer": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
   "sources": {
     "wave53-native-closures/train.jsonl": {
@@ -4697,6 +4807,18 @@
       ],
       "maximum_rendered_tokens": 1221
     },
+    "ir-bulk-packages/lexical-for-frozen/train.jsonl": {
+      "specialist": "pseudo",
+      "pool": "visual_loop_sources",
+      "inventory": "native-package-lexical-for",
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "92d7389a76560a96e69d99e81594c4121762e3a60d382aef0f84e65217f46eed",
+      "upstream": [
+        "npm/ini"
+      ],
+      "maximum_rendered_tokens": 1126
+    },
     "ir-bulk-packages/consumer-expansion-frozen/train.jsonl": {
       "specialist": "pseudo",
       "pool": "visual_loop_sources",
@@ -4800,31 +4922,39 @@
       ],
       "maximum_rendered_tokens": 3241
     },
-    "shared-vocabulary/encoder.jsonl": {
+    "shared-vocabulary-expanded-final/encoder.jsonl": {
       "specialist": "pseudo",
       "pool": "likelihood_rl_sources",
       "inventory": "shared-vocabulary-package-roles",
-      "rows": 47,
-      "sampled_rows": 47,
-      "sha256": "4e7ff39e640babe4e22f42029bc30a7f304577339c983ab549f0e148b81b8151",
+      "rows": 68,
+      "sampled_rows": 67,
+      "sha256": "4e65e9e5150ae7bfb2ddb5c40e597e628eaf5751ba72d431bf1c7f43cbb16715",
       "upstream": [
         "andrewrk/node-diacritics",
         "astur/arrgv",
         "base62/base62.js",
+        "blakeembrey/array-flatten",
         "browserify/path-browserify",
+        "component/array-equal",
         "component/toidentifier",
         "darsain/remove-trailing-separator",
+        "domenic/path-is-inside",
         "doowb/detect-file",
         "epoberezkin/fast-json-stable-stringify",
         "fastify/secure-json-parse",
         "goto-bus-stop/wrap-comment",
+        "hiddentao/fast-levenshtein",
         "inspect-js/defined",
         "isaacs/own-or",
         "isaacs/own-or-env",
+        "jamestalmage/node-modules-regexp",
+        "jamestalmage/normalize-range",
         "jonschlinkert/arr-flatten",
         "jonschlinkert/array-slice",
+        "jonschlinkert/array-unique",
         "jonschlinkert/is-absolute",
         "jonschlinkert/is-extglob",
+        "jonschlinkert/is-negated-glob",
         "jonschlinkert/is-number",
         "jonschlinkert/is-odd",
         "jonschlinkert/is-plain-object",
@@ -4835,12 +4965,15 @@
         "jonschlinkert/isobject",
         "jonschlinkert/pascalcase",
         "jprichardson/node-jsonfile",
+        "jshttp/content-type",
         "jshttp/media-typer",
         "juliangruber/isarray",
         "ljharb/camelize",
         "lpinca/forwarded-parse",
+        "mariocasciaro/object-path",
         "mathiasbynens/cssesc",
         "mathiasbynens/jsesc",
+        "matt-esch/string-template",
         "matt-esch/x-is-array",
         "matt-esch/x-is-string",
         "mattdesl/require-package-name",
@@ -4849,12 +4982,21 @@
         "micromatch/is-glob",
         "motdotla/dotenv",
         "motdotla/dotenv-expand",
+        "npm/ini",
         "pvorb/node-clone",
+        "qix-/node-is-arrayish",
         "regexhq/unc-path-regex",
         "ryanzim/universalify",
         "sindresorhus/detect-newline",
         "sindresorhus/escape-string-regexp",
         "sindresorhus/indent-string",
+        "sindresorhus/is-finite",
+        "sindresorhus/is-obj",
+        "sindresorhus/is-path-cwd",
+        "sindresorhus/is-path-in-cwd",
+        "sindresorhus/is-path-inside",
+        "sindresorhus/path-is-absolute",
+        "sindresorhus/shebang-regex",
         "sindresorhus/strip-json-comments",
         "sindresorhus/trim-newlines",
         "thlorenz/ansistyles",
@@ -4864,34 +5006,42 @@
         "vitejs/vite"
       ],
       "maximum_rendered_tokens": 43967,
-      "privileged_likelihood_turns": 47,
+      "privileged_likelihood_turns": 68,
       "maximum_privileged_tokens": 44071
     },
-    "shared-vocabulary/executor.jsonl": {
+    "shared-vocabulary-expanded-final/executor.jsonl": {
       "specialist": "pseudo",
       "pool": "likelihood_rl_sources",
       "inventory": "shared-vocabulary-package-roles",
-      "rows": 47,
-      "sampled_rows": 47,
-      "sha256": "18f1e589b9572f462aaf219e66b6805e9edf1c63c00790612100a82b18859923",
+      "rows": 68,
+      "sampled_rows": 68,
+      "sha256": "4a4b279ea6b80d856999d0bd590461ec2095462918914e2d14345859392181bd",
       "upstream": [
         "andrewrk/node-diacritics",
         "astur/arrgv",
         "base62/base62.js",
+        "blakeembrey/array-flatten",
         "browserify/path-browserify",
+        "component/array-equal",
         "component/toidentifier",
         "darsain/remove-trailing-separator",
+        "domenic/path-is-inside",
         "doowb/detect-file",
         "epoberezkin/fast-json-stable-stringify",
         "fastify/secure-json-parse",
         "goto-bus-stop/wrap-comment",
+        "hiddentao/fast-levenshtein",
         "inspect-js/defined",
         "isaacs/own-or",
         "isaacs/own-or-env",
+        "jamestalmage/node-modules-regexp",
+        "jamestalmage/normalize-range",
         "jonschlinkert/arr-flatten",
         "jonschlinkert/array-slice",
+        "jonschlinkert/array-unique",
         "jonschlinkert/is-absolute",
         "jonschlinkert/is-extglob",
+        "jonschlinkert/is-negated-glob",
         "jonschlinkert/is-number",
         "jonschlinkert/is-odd",
         "jonschlinkert/is-plain-object",
@@ -4902,12 +5052,15 @@
         "jonschlinkert/isobject",
         "jonschlinkert/pascalcase",
         "jprichardson/node-jsonfile",
+        "jshttp/content-type",
         "jshttp/media-typer",
         "juliangruber/isarray",
         "ljharb/camelize",
         "lpinca/forwarded-parse",
+        "mariocasciaro/object-path",
         "mathiasbynens/cssesc",
         "mathiasbynens/jsesc",
+        "matt-esch/string-template",
         "matt-esch/x-is-array",
         "matt-esch/x-is-string",
         "mattdesl/require-package-name",
@@ -4916,12 +5069,21 @@
         "micromatch/is-glob",
         "motdotla/dotenv",
         "motdotla/dotenv-expand",
+        "npm/ini",
         "pvorb/node-clone",
+        "qix-/node-is-arrayish",
         "regexhq/unc-path-regex",
         "ryanzim/universalify",
         "sindresorhus/detect-newline",
         "sindresorhus/escape-string-regexp",
         "sindresorhus/indent-string",
+        "sindresorhus/is-finite",
+        "sindresorhus/is-obj",
+        "sindresorhus/is-path-cwd",
+        "sindresorhus/is-path-in-cwd",
+        "sindresorhus/is-path-inside",
+        "sindresorhus/path-is-absolute",
+        "sindresorhus/shebang-regex",
         "sindresorhus/strip-json-comments",
         "sindresorhus/trim-newlines",
         "thlorenz/ansistyles",
@@ -4931,7 +5093,7 @@
         "vitejs/vite"
       ],
       "maximum_rendered_tokens": 21598,
-      "privileged_likelihood_turns": 47,
+      "privileged_likelihood_turns": 68,
       "maximum_privileged_tokens": 21702
     },
     "multifile-window-teacher-fastq/train.jsonl": {
@@ -5404,13 +5566,13 @@
   },
   "rows_per_specialist": {
     "transpile": 85,
-    "pseudo": 7962,
+    "pseudo": 8005,
     "interpreter": 19915,
     "specialize": 4453
   },
-  "total_rows": 32415,
-  "sampled_rows": 2432,
-  "distinct_upstream_repositories": 144,
+  "total_rows": 32458,
+  "sampled_rows": 2474,
+  "distinct_upstream_repositories": 145,
   "failures": [],
   "scope": "Training data admission and local loader checks. Does not assess promotion or learning."
 }

@@ -1,5 +1,5 @@
 {
-  "policy_sha256": "01fd5b89a7bf2595cc2c6082b2116fd557627264ef721e79b029c2b3a1b8105d",
+  "policy_sha256": "eca7d739d3a00867d905220eb391fd888bbd676351daa3231ac9d832ebb778e1",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
@@ -117,6 +117,12 @@
           "name": "stage5_pseudo"
         },
         {
+          "path": "runs/ir-bulk-packages/lexical-for-frozen/train.jsonl",
+          "sha256": "92d7389a76560a96e69d99e81594c4121762e3a60d382aef0f84e65217f46eed",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
           "path": "runs/ir-bulk-packages/consumer-expansion-frozen/train.jsonl",
           "sha256": "95058dd6afaf2a7632e567bd3da6b4ece6c7aaadd7f0bda69f2129b62fd3c990",
           "required": true,
@@ -143,14 +149,18 @@
           "name": "stage5_pseudo"
         },
         {
-          "path": "runs/shared-vocabulary/encoder.jsonl",
-          "sha256": "4e7ff39e640babe4e22f42029bc30a7f304577339c983ab549f0e148b81b8151",
+          "path": "runs/shared-vocabulary-expanded-final/encoder.jsonl",
+          "sha256": "4e65e9e5150ae7bfb2ddb5c40e597e628eaf5751ba72d431bf1c7f43cbb16715",
           "required": true,
+          "dedup_group": "shared-vocabulary-encoder-artifact",
+          "dedup_fields": [
+            "artifact_sha256"
+          ],
           "name": "stage5_pseudo"
         },
         {
-          "path": "runs/shared-vocabulary/executor.jsonl",
-          "sha256": "18f1e589b9572f462aaf219e66b6805e9edf1c63c00790612100a82b18859923",
+          "path": "runs/shared-vocabulary-expanded-final/executor.jsonl",
+          "sha256": "4a4b279ea6b80d856999d0bd590461ec2095462918914e2d14345859392181bd",
           "required": true,
           "name": "stage5_pseudo"
         },

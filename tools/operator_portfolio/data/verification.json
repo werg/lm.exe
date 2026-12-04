@@ -1,5 +1,5 @@
 {
-  "bundle_id": "sha256:7e3dc0d87e601f8e88728b6ac5ff035728df3f5866b24dd480f37d46dc9ca693",
+  "bundle_id": "sha256:f86f8c78393cc8d99c494e21ff2ffa8878cf09e77a145499423edfdd937a3c64",
   "clean_restore": {
     "excluded_development_shards": [
       "sql-logic-collection/dev.jsonl",
@@ -22,12 +22,14 @@
       "free-pseudo/train.jsonl",
       "augeas-workloads/dev.jsonl",
       "ir-bulk-packages/consumer-expansion-frozen/dev.jsonl",
-      "ir-bulk-packages/consumer-dynamic/dev.jsonl"
+      "ir-bulk-packages/consumer-dynamic/dev.jsonl",
+      "free-pseudo-expanded/train.jsonl",
+      "ir-bulk-packages/lexical-for-frozen/dev.jsonl"
     ],
     "independent_pack_byte_identical": true,
     "refused_conflicting_destination_before_writing": true,
     "refused_corrupt_gzip": true,
-    "restored_files": 772,
+    "restored_files": 774,
     "second_restore_changed": 0
   },
   "external_runtime_requirements_unavailable": {},
@@ -43,19 +45,22 @@
   },
   "language_audit": "tools/polyglot_farm/breadth/evidence/coverage.json",
   "notices": {
-    "pins": 153,
-    "verified": 153,
+    "pins": 154,
+    "verified": 154,
     "verified_braille_fixture_notices": 46,
     "verified_workspace_members": 646
   },
   "shared_vocabulary_and_markup_ports": {
+    "added_pairs_from_independent_roots": 20,
+    "added_same_root_world_objectives": 1,
     "markdown_dev_private_document_overlap": 0,
     "markdown_dev_public_document_reuse": 4,
     "markdown_train_private_verifier_document_reuse": 29,
-    "native_package_pairs": 47,
+    "native_package_pairs": 68,
     "package_held_cases": 70,
     "package_held_course_lineage_overlap": 0,
-    "package_held_pinned_lineages": 20
+    "package_held_pinned_lineages": 20,
+    "unique_encoder_artifacts": 67
   },
   "shell_writing_projection": {
     "artifact_id": "sha256:220b4a2e632493270ad8e0c769f87456a7f4eb58d813674af29968d1aa537d4a",
@@ -210,6 +215,12 @@
       "pool": "visual_loop_sources",
       "sampled_rows": 21
     },
+    "ir-bulk-packages/lexical-for-frozen/train.jsonl": {
+      "loaded": 1,
+      "materialized": 1,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 1
+    },
     "ir-bulk-packages/merged/train.jsonl": {
       "loaded": 17,
       "materialized": 17,
@@ -348,17 +359,17 @@
       "pool": "visual_loop_sources",
       "sampled_rows": 1
     },
-    "shared-vocabulary/encoder.jsonl": {
-      "loaded": 47,
+    "shared-vocabulary-expanded-final/encoder.jsonl": {
+      "loaded": 68,
       "materialized": 0,
       "pool": "likelihood_rl_sources",
-      "sampled_rows": 47
+      "sampled_rows": 67
     },
-    "shared-vocabulary/executor.jsonl": {
-      "loaded": 47,
+    "shared-vocabulary-expanded-final/executor.jsonl": {
+      "loaded": 68,
       "materialized": 0,
       "pool": "likelihood_rl_sources",
-      "sampled_rows": 47
+      "sampled_rows": 68
     },
     "shell-teacher-csv/train.jsonl": {
       "loaded": 2,
