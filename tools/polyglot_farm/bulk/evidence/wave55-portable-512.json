@@ -1,0 +1,15 @@
+{
+  "attempted": 512,
+  "eligible": 512,
+  "native_pair_statuses": {
+    "PASSED/PASSED": 512
+  },
+  "preflight_exclusions": {
+    "ambient dependency guard": 296,
+    "harness-dependent diagnostic": 11,
+    "harness-expanded input": 2
+  },
+  "train_sha256": "9695a55e15ebf2bc7b1d8d9f52644c516f37b1ea93ba575a79f611719a35c3b2",
+  "upstream_train_sha256": "e5e5ee1f165833851038202719e7045b3cdf8d6bb95f2f596d86ae0a7fc05fce",
+  "verified": 512
+}

@@ -1,0 +1,6 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "context_cap": 24576,
+  "row_count": 512,
+  "maximum_tokens": 2311
+}

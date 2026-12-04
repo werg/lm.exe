@@ -25,3 +25,15 @@ The held-out lane uses separate pinned PEAR projects under permissive licenses. 
 PHPT status receipts persist after each batch. A restart reuses completed statuses and retries missing entries in smaller chunks. The snapshot command publishes a new immutable local directory after checking native receipt counts and dataset hashes. Release names must be distinct. The 3,652-pair increment is staged under `runs/polyglot-bulk/releases/wave55-first/`. No training job was started or release registry updated.
 
 [Release manifest](evidence/wave55-first.json) · [Native breadth observations](evidence/report.json) · [Verified breadth programs and inputs](evidence/programs.jsonl) · [Independent held-out PHP prompts](evidence/dev.jsonl) · [PEAR native receipt](evidence/pear-report.json)
+
+## Self-contained PHP course shard
+
+The portable collector additionally checks cases in bare native worlds containing only the selected original PHPT files and upstream harness. It excludes cases with declared ambient dependencies, harness-expanded inputs or path-dependent diagnostics. All 512 selected cases passed both replays without the php-src companion tree. The Stage17 renderer accepted all 512 rows, with a maximum length of 2,311 tokens. The existing strict JSON verifier accepted each native answer and rejected a changed string.
+
+Use `runs/polyglot-bulk/releases/wave55-portable-512/train.jsonl` for the self-contained train-only task source. It is a verified subset of the earlier PHP shard. Its cases are included in the earlier counts.
+
+```sh
+.venv-tinker/bin/python tools/polyglot_farm/bulk/portable_php.py --limit 512
+```
+
+[Portable native receipt](evidence/wave55-portable-512.json) · [Stage17 renderer receipt](evidence/wave55-portable-renderer.json)
