@@ -1,5 +1,5 @@
 {
-  "bundle_id": "sha256:c52dfd91f166f485b6072c688a2553e0fccc429f9114766d5b4277e3a79f6936",
+  "bundle_id": "sha256:60c1ece94bb2adb8803ee36d182d14af51ba0e6f20058eca02605931d84bc5f4",
   "catseye_guest_course": {
     "languages_by_split": {
       "dev": 5,
@@ -343,16 +343,16 @@
   },
   "train": {
     "distinct_upstream_repositories": 239,
-    "interactive_environment_resets": 4473,
-    "raw_rows": 35227,
-    "recipe_rows": 3978,
+    "interactive_environment_resets": 4476,
+    "raw_rows": 35247,
+    "recipe_rows": 3998,
     "rows_by_specialist": {
-      "interpreter": 22033,
+      "interpreter": 22045,
       "pseudo": 8487,
       "specialize": 4543,
-      "transpile": 164
+      "transpile": 172
     },
-    "shards": 121,
+    "shards": 129,
     "trainer_modes": {
       "interpreter": "dry_run",
       "pseudo": "dry_run",

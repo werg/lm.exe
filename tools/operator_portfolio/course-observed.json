@@ -689,9 +689,9 @@
         "distinct_dedup_identities": {
           "test262-source-ir": 256
         },
-        "rows": 2111,
+        "rows": 2123,
         "seed": 17,
-        "selection_sha256": "d126bc6b55cb0f2e7a9d763c167d87f6694e6cb473ae1ea1809934ea5de062f5",
+        "selection_sha256": "f768b1db1e055d14f4c1fd21430a480417fd537f0d0c753061edaaed2c8911ef",
         "source_composition": {
           "augeas-workloads/train.jsonl": {
             "complexity": {
@@ -1824,6 +1824,37 @@
               "inline": 128
             }
           },
+          "mustache-course/sampled-component/apply-train.jsonl": {
+            "complexity": {
+              "extra_large": 12
+            },
+            "domain": {
+              "sampled_artifact_apply": 12
+            },
+            "family": {
+              "https://github.com/twitter/hogan.js": 12
+            },
+            "feature": {
+              "sampled_artifact_apply": 12
+            },
+            "language": {
+              "javascript": 6,
+              "python": 6
+            },
+            "operation": {
+              "unknown": 12
+            },
+            "pinned_repo": {
+              "mustache/spec": 12,
+              "twitter/hogan.js": 12
+            },
+            "track": {
+              "sampled_artifact_apply": 12
+            },
+            "workspace_scale": {
+              "inline": 12
+            }
+          },
           "neural-ir-apply-pilot/course-train.jsonl": {
             "complexity": {
               "extra_large": 15,
@@ -2953,6 +2984,7 @@
           "jsonlogic-paired/course-views/apply.jsonl": 314,
           "lox-expression-interpreter/apply-train.jsonl": 76,
           "markup-semantics/train.jsonl": 128,
+          "mustache-course/sampled-component/apply-train.jsonl": 12,
           "neural-ir-apply-pilot/course-train.jsonl": 30,
           "polyglot-breadth/cue/train.jsonl": 18,
           "polyglot-breadth/futhark/train.jsonl": 32,
@@ -6434,9 +6466,9 @@
         "distinct_dedup_identities": {
           "shell-writing-view": 1
         },
-        "rows": 49,
+        "rows": 54,
         "seed": 31,
-        "selection_sha256": "c02e91e6d89cfcf19e48a38e5bf8504c172d5c65c5b72d4df2b1c3c228def8b2",
+        "selection_sha256": "4270a7f4b93630676d0541d02963eaaedd822a3d6d9c0d53da292e1068db8e43",
         "source_composition": {
           "bulk-ports/curriculum/bounded-reference-train.jsonl": {
             "complexity": {
@@ -6637,6 +6669,96 @@
               "inline": 2
             }
           },
+          "mustache-course/repaired-component/teacher.jsonl": {
+            "complexity": {
+              "large": 1
+            },
+            "domain": {
+              "offline_agent_assisted_component_repair": 1
+            },
+            "family": {
+              "https://github.com/twitter/hogan.js": 1
+            },
+            "feature": {
+              "offline_agent_assisted_component_repair": 1
+            },
+            "language": {
+              "python": 1
+            },
+            "operation": {
+              "unknown": 1
+            },
+            "pinned_repo": {
+              "mustache/spec": 1,
+              "twitter/hogan.js": 1
+            },
+            "track": {
+              "offline_agent_assisted_component_repair": 1
+            },
+            "workspace_scale": {
+              "inline": 1
+            }
+          },
+          "mustache-course/repaired-ruby/teacher.jsonl": {
+            "complexity": {
+              "large": 1
+            },
+            "domain": {
+              "offline_agent_assisted_renderer_repair": 1
+            },
+            "family": {
+              "https://github.com/janl/mustache.js": 1
+            },
+            "feature": {
+              "offline_agent_assisted_renderer_repair": 1
+            },
+            "language": {
+              "ruby": 1
+            },
+            "operation": {
+              "unknown": 1
+            },
+            "pinned_repo": {
+              "janl/mustache.js": 1,
+              "mustache/mustache": 1,
+              "mustache/spec": 1
+            },
+            "track": {
+              "offline_agent_assisted_renderer_repair": 1
+            },
+            "workspace_scale": {
+              "inline": 1
+            }
+          },
+          "sampled-zlib-repair/teacher.jsonl": {
+            "complexity": {
+              "large": 1
+            },
+            "domain": {
+              "unknown": 1
+            },
+            "family": {
+              "madler/zlib": 1
+            },
+            "feature": {
+              "offline_native_verified_repair": 1
+            },
+            "language": {
+              "go": 1
+            },
+            "operation": {
+              "unknown": 1
+            },
+            "pinned_repo": {
+              "madler/zlib": 1
+            },
+            "track": {
+              "unknown": 1
+            },
+            "workspace_scale": {
+              "inline": 1
+            }
+          },
           "shell-from-sampled-csv-verified/train.jsonl": {
             "complexity": {
               "large": 1
@@ -6695,6 +6817,36 @@
             },
             "workspace_scale": {
               "inline": 1
+            }
+          },
+          "shell-paged-native-release/train.jsonl": {
+            "complexity": {
+              "large": 2
+            },
+            "domain": {
+              "unknown": 2
+            },
+            "family": {
+              "ruby/csv": 2
+            },
+            "feature": {
+              "verified_shell_effect_projection": 2
+            },
+            "language": {
+              "go": 2
+            },
+            "operation": {
+              "unknown": 2
+            },
+            "pinned_repo": {
+              "golang/go": 2,
+              "ruby/csv": 2
+            },
+            "track": {
+              "unknown": 2
+            },
+            "workspace_scale": {
+              "inline": 2
             }
           },
           "shell-teacher-csv/train.jsonl": {
@@ -6768,8 +6920,12 @@
           "editorconfig-ports/paired-train.jsonl": 14,
           "multifile-window-teacher/train.jsonl": 19,
           "mustache-course/blind-release/teacher.jsonl": 2,
+          "mustache-course/repaired-component/teacher.jsonl": 1,
+          "mustache-course/repaired-ruby/teacher.jsonl": 1,
+          "sampled-zlib-repair/teacher.jsonl": 1,
           "shell-from-sampled-csv-verified/train.jsonl": 1,
           "shell-libyaml-student-continuation/train.jsonl": 1,
+          "shell-paged-native-release/train.jsonl": 2,
           "shell-teacher-csv/train.jsonl": 1,
           "sqlite-diffable-ports/release/teacher.jsonl": 2
         }
@@ -6819,9 +6975,9 @@
       },
       "visual_loop_sources": {
         "distinct_dedup_identities": {},
-        "rows": 92,
+        "rows": 95,
         "seed": 23,
-        "selection_sha256": "b5cc9f33c35a02aa37dfd7063bd2ddb80fc74121ace90f8cb765344385c6544e",
+        "selection_sha256": "039698f1f3394e3dbdbd61667a669e6c835bb88546a57f733284fe23a7c122e9",
         "source_composition": {
           "bulk-ports/curriculum/train.jsonl": {
             "complexity": {
@@ -7093,6 +7249,67 @@
               "files_9_32": 7
             }
           },
+          "mustache-course/repaired-component/interactive.jsonl": {
+            "complexity": {
+              "medium": 1
+            },
+            "domain": {
+              "offline_agent_assisted_component_repair": 1
+            },
+            "family": {
+              "https://github.com/twitter/hogan.js": 1
+            },
+            "feature": {
+              "offline_agent_assisted_component_repair": 1
+            },
+            "language": {
+              "python": 1
+            },
+            "operation": {
+              "unknown": 1
+            },
+            "pinned_repo": {
+              "mustache/spec": 1,
+              "twitter/hogan.js": 1
+            },
+            "track": {
+              "offline_agent_assisted_component_repair": 1
+            },
+            "workspace_scale": {
+              "files_2_8": 1
+            }
+          },
+          "mustache-course/repaired-ruby/interactive.jsonl": {
+            "complexity": {
+              "medium": 1
+            },
+            "domain": {
+              "offline_agent_assisted_renderer_repair": 1
+            },
+            "family": {
+              "https://github.com/janl/mustache.js": 1
+            },
+            "feature": {
+              "offline_agent_assisted_renderer_repair": 1
+            },
+            "language": {
+              "ruby": 1
+            },
+            "operation": {
+              "unknown": 1
+            },
+            "pinned_repo": {
+              "janl/mustache.js": 1,
+              "mustache/mustache": 1,
+              "mustache/spec": 1
+            },
+            "track": {
+              "offline_agent_assisted_renderer_repair": 1
+            },
+            "workspace_scale": {
+              "files_2_8": 1
+            }
+          },
           "operational-course/effectful.jsonl": {
             "complexity": {
               "medium": 2
@@ -7159,6 +7376,35 @@
             },
             "workspace_scale": {
               "files_2_8": 3
+            }
+          },
+          "sampled-zlib-repair/train.jsonl": {
+            "complexity": {
+              "small": 1
+            },
+            "domain": {
+              "whole_workload_translation_repair": 1
+            },
+            "family": {
+              "madler/zlib": 1
+            },
+            "feature": {
+              "whole_workload_translation_repair": 1
+            },
+            "language": {
+              "go": 1
+            },
+            "operation": {
+              "unknown": 1
+            },
+            "pinned_repo": {
+              "madler/zlib": 1
+            },
+            "track": {
+              "whole_workload_translation_repair": 1
+            },
+            "workspace_scale": {
+              "files_2_8": 1
             }
           },
           "sqlite-diffable-ports/release/interactive.jsonl": {
@@ -7311,8 +7557,11 @@
           "markup-ports-release-1/train.jsonl": 4,
           "mustache-course/blind-interactive/train.jsonl": 2,
           "mustache-course/release/train-ports.jsonl": 16,
+          "mustache-course/repaired-component/interactive.jsonl": 1,
+          "mustache-course/repaired-ruby/interactive.jsonl": 1,
           "operational-course/effectful.jsonl": 2,
           "operational-course/performance.jsonl": 3,
+          "sampled-zlib-repair/train.jsonl": 1,
           "sqlite-diffable-ports/release/interactive.jsonl": 4,
           "translation-toml-ladder/train.jsonl": 6,
           "unified-diff-ports/train.jsonl": 6,
@@ -7322,22 +7571,18 @@
     }
   },
   "digest_verified_reuse": {
-    "commit": "190897d",
+    "commit": "d784ae1",
     "native_course_delta": [
-      "catseye-breadth/expanded/train.jsonl",
-      "catseye-breadth/host-course/train-apply.jsonl",
-      "catseye-breadth/host-course/train-encode.jsonl",
-      "catseye-breadth/host-course/train-write.jsonl",
-      "lm-mix-gettext/teacher.jsonl",
-      "lm-mix-gettext/train.jsonl",
-      "mustache-course/blind-interactive/train.jsonl",
-      "mustache-course/blind-release/teacher.jsonl",
-      "mustache-course/f1/teacher.jsonl",
-      "mustache-course/f1/train.jsonl",
-      "mustache-course/release/train-dialects.jsonl",
-      "mustache-course/release/train-ports.jsonl"
+      "mustache-course/repaired-component/interactive.jsonl",
+      "mustache-course/repaired-component/teacher.jsonl",
+      "mustache-course/repaired-ruby/interactive.jsonl",
+      "mustache-course/repaired-ruby/teacher.jsonl",
+      "mustache-course/sampled-component/apply-train.jsonl",
+      "sampled-zlib-repair/teacher.jsonl",
+      "sampled-zlib-repair/train.jsonl",
+      "shell-paged-native-release/train.jsonl"
     ],
-    "sources": 109
+    "sources": 121
   },
   "distinct_upstream_repositories": 239,
   "failures": [],
@@ -7350,14 +7595,14 @@
     "protected_edit_files_absent": 86
   },
   "model_renderer": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
-  "policy_sha256": "737813b4b58993662ad11eeb6349efd56534765cffa18007e4da5e443bc221ae",
+  "policy_sha256": "50834ba4b6f1b50e5aa5d4b0329b119be6ba8ef3fbb02ade8d0a34e68430e14a",
   "rows_per_specialist": {
-    "interpreter": 22033,
+    "interpreter": 22045,
     "pseudo": 8487,
     "specialize": 4543,
-    "transpile": 164
+    "transpile": 172
   },
-  "sampled_rows": 3978,
+  "sampled_rows": 3998,
   "scope": "Training data admission and local loader checks. Does not assess promotion or learning.",
   "sources": {
     "augeas-workloads/train.jsonl": {
@@ -8536,6 +8781,77 @@
         "twitter/hogan.js"
       ]
     },
+    "mustache-course/repaired-component/interactive.jsonl": {
+      "inventory": "native-offline-sampled-hogan-component",
+      "maximum_rendered_tokens": 934,
+      "pool": "visual_loop_sources",
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "956bbc1f1c53c13d72cf6614fa9333c07f0cf61c6bcc3751dd1895a7c4efdf6e",
+      "specialist": "transpile",
+      "upstream": [
+        "mustache/spec",
+        "twitter/hogan.js"
+      ]
+    },
+    "mustache-course/repaired-component/teacher.jsonl": {
+      "inventory": "native-offline-sampled-hogan-component",
+      "maximum_privileged_tokens": 9923,
+      "maximum_rendered_tokens": 9765,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 7,
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "7a3e9c0ca8aac83e5320f12a7aadb8302ba2b7071012fb2be6001a140233f690",
+      "specialist": "transpile",
+      "upstream": [
+        "mustache/spec",
+        "twitter/hogan.js"
+      ]
+    },
+    "mustache-course/repaired-ruby/interactive.jsonl": {
+      "inventory": "native-offline-sampled-ruby-renderer",
+      "maximum_rendered_tokens": 967,
+      "pool": "visual_loop_sources",
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "1f14efb2b569b972a1a63bdb17f30507d210763899db24c22badfa5ff6858bdd",
+      "specialist": "transpile",
+      "upstream": [
+        "janl/mustache.js",
+        "mustache/mustache",
+        "mustache/spec"
+      ]
+    },
+    "mustache-course/repaired-ruby/teacher.jsonl": {
+      "inventory": "native-offline-sampled-ruby-renderer",
+      "maximum_privileged_tokens": 9302,
+      "maximum_rendered_tokens": 9140,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 7,
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "0e6bfe5dc19d5b5012da5f996f7a6ef94f3d04f49fa82f23c34eb0f503b5e4ad",
+      "specialist": "transpile",
+      "upstream": [
+        "janl/mustache.js",
+        "mustache/mustache",
+        "mustache/spec"
+      ]
+    },
+    "mustache-course/sampled-component/apply-train.jsonl": {
+      "inventory": "native-sampled-hogan-artifact-apply",
+      "maximum_rendered_tokens": 5955,
+      "pool": "single_turn_sources",
+      "rows": 12,
+      "sampled_rows": 12,
+      "sha256": "817b3cbb6599db0c8ecd747f92e7125f4c4e7ea4e78a6906a92bda28540c3497",
+      "specialist": "interpreter",
+      "upstream": [
+        "mustache/spec",
+        "twitter/hogan.js"
+      ]
+    },
     "neural-interpreter-apply/train.jsonl": {
       "inventory": "neural-ir-apply",
       "maximum_rendered_tokens": 7853,
@@ -8875,6 +9191,32 @@
         "jqlang/jq"
       ]
     },
+    "sampled-zlib-repair/teacher.jsonl": {
+      "inventory": "native-sampled-zlib-repair",
+      "maximum_privileged_tokens": 11901,
+      "maximum_rendered_tokens": 11747,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 9,
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "d4fefd561c8692631e8015631b8190f9e499ac0485acf2cbdcba46b700a2c791",
+      "specialist": "transpile",
+      "upstream": [
+        "madler/zlib"
+      ]
+    },
+    "sampled-zlib-repair/train.jsonl": {
+      "inventory": "native-sampled-zlib-repair",
+      "maximum_rendered_tokens": 1178,
+      "pool": "visual_loop_sources",
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "69f2c8bee388fc4d1b13480555ca600fb3127bae97053ff30411e2eb12999590",
+      "specialist": "transpile",
+      "upstream": [
+        "madler/zlib"
+      ]
+    },
     "shared-vocabulary-control/encoder.jsonl": {
       "inventory": "shared-vocabulary-package-roles",
       "maximum_privileged_tokens": 44071,
@@ -9111,6 +9453,21 @@
       "upstream": [
         "go-yaml/yaml",
         "yaml/libyaml"
+      ]
+    },
+    "shell-paged-native-release/train.jsonl": {
+      "inventory": "native-paged-shell-ruby-csv",
+      "maximum_privileged_tokens": 14677,
+      "maximum_rendered_tokens": 14500,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 24,
+      "rows": 2,
+      "sampled_rows": 2,
+      "sha256": "8dbc487db29661445f6c3dac76f6d1e7b6d3ec3e94a38b238a2381a43185b2d8",
+      "specialist": "transpile",
+      "upstream": [
+        "golang/go",
+        "ruby/csv"
       ]
     },
     "shell-teacher-csv/train.jsonl": {
@@ -9368,5 +9725,5 @@
       ]
     }
   },
-  "total_rows": 35227
+  "total_rows": 35247
 }

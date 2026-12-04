@@ -25,7 +25,7 @@ sealed panels. No model-scored panel has been frozen.
 
 The Stage 5 audit found 5 selectable languages, 5 acquired with pinned source
 and notices, 5 with native behavior, and 5 prospective families with no
-recorded overlap in the 35,227 current training rows. All rows have repository
+recorded overlap in the 35,247 current training rows. All rows have repository
 pins. Of those, 313 lack an explicit language field and are checked by their
 other declared attribution. This evidence establishes zero historically unseen
 families. It cannot certify unknown training data, undeclared source

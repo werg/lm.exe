@@ -25,11 +25,11 @@
   "target_languages": 50,
   "training_scope": {
     "collisions": [],
-    "policy_sha256": "737813b4b58993662ad11eeb6349efd56534765cffa18007e4da5e443bc221ae",
-    "rows_checked": 35227,
-    "rows_with_pinned_repository_attribution": 35227,
+    "policy_sha256": "50834ba4b6f1b50e5aa5d4b0329b119be6ba8ef3fbb02ade8d0a34e68430e14a",
+    "rows_checked": 35247,
+    "rows_with_pinned_repository_attribution": 35247,
     "rows_without_declared_language_field": 314,
-    "selected_stage5_sources": 121,
+    "selected_stage5_sources": 129,
     "source_records": {
       "augeas-workloads/train.jsonl": {
         "rows": 11,
@@ -323,6 +323,26 @@
         "rows": 16,
         "sha256": "5135c416ae3e6f82d2fccc803ce6d5d5c74298337ed1127769b2fcfb864ea192"
       },
+      "mustache-course/repaired-component/interactive.jsonl": {
+        "rows": 1,
+        "sha256": "956bbc1f1c53c13d72cf6614fa9333c07f0cf61c6bcc3751dd1895a7c4efdf6e"
+      },
+      "mustache-course/repaired-component/teacher.jsonl": {
+        "rows": 1,
+        "sha256": "7a3e9c0ca8aac83e5320f12a7aadb8302ba2b7071012fb2be6001a140233f690"
+      },
+      "mustache-course/repaired-ruby/interactive.jsonl": {
+        "rows": 1,
+        "sha256": "1f14efb2b569b972a1a63bdb17f30507d210763899db24c22badfa5ff6858bdd"
+      },
+      "mustache-course/repaired-ruby/teacher.jsonl": {
+        "rows": 1,
+        "sha256": "0e6bfe5dc19d5b5012da5f996f7a6ef94f3d04f49fa82f23c34eb0f503b5e4ad"
+      },
+      "mustache-course/sampled-component/apply-train.jsonl": {
+        "rows": 12,
+        "sha256": "817b3cbb6599db0c8ecd747f92e7125f4c4e7ea4e78a6906a92bda28540c3497"
+      },
       "neural-interpreter-apply/train.jsonl": {
         "rows": 37,
         "sha256": "0d951d6813421472377c3b2088d33c1cff1fdc4b6006e1c7d68ba3e21d929b4a"
@@ -427,6 +447,14 @@
         "rows": 1,
         "sha256": "8e462993ab25833f0af22a6a5acc7340bd7a110d03862bca3fe4dbc9c4a8602e"
       },
+      "sampled-zlib-repair/teacher.jsonl": {
+        "rows": 1,
+        "sha256": "d4fefd561c8692631e8015631b8190f9e499ac0485acf2cbdcba46b700a2c791"
+      },
+      "sampled-zlib-repair/train.jsonl": {
+        "rows": 1,
+        "sha256": "69f2c8bee388fc4d1b13480555ca600fb3127bae97053ff30411e2eb12999590"
+      },
       "shared-vocabulary-control/encoder.jsonl": {
         "rows": 82,
         "sha256": "b443ef862501de1855841f7510f3fbdec6b79ca51e613d1ddf3a66b9df080475"
@@ -442,6 +470,10 @@
       "shell-libyaml-student-continuation/train.jsonl": {
         "rows": 1,
         "sha256": "09e755e303e50ee393e6af7d22919c07eb2ea332bade383a355965ad1c3e6991"
+      },
+      "shell-paged-native-release/train.jsonl": {
+        "rows": 2,
+        "sha256": "8dbc487db29661445f6c3dac76f6d1e7b6d3ec3e94a38b238a2381a43185b2d8"
       },
       "shell-teacher-csv/train.jsonl": {
         "rows": 2,

@@ -1,11 +1,29 @@
 {
-  "policy_sha256": "737813b4b58993662ad11eeb6349efd56534765cffa18007e4da5e443bc221ae",
+  "policy_sha256": "50834ba4b6f1b50e5aa5d4b0329b119be6ba8ef3fbb02ade8d0a34e68430e14a",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
         {
           "path": "runs/wave53-native-closures/train.jsonl",
           "sha256": "e283d95b5c98a0237aff3bc4a22b08fd99f446e252bdff95ecdabbf18ad05dc8",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/mustache-course/repaired-ruby/interactive.jsonl",
+          "sha256": "1f14efb2b569b972a1a63bdb17f30507d210763899db24c22badfa5ff6858bdd",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/sampled-zlib-repair/train.jsonl",
+          "sha256": "69f2c8bee388fc4d1b13480555ca600fb3127bae97053ff30411e2eb12999590",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/mustache-course/repaired-component/interactive.jsonl",
+          "sha256": "956bbc1f1c53c13d72cf6614fa9333c07f0cf61c6bcc3751dd1895a7c4efdf6e",
           "required": true,
           "name": "stage5_transpile"
         },
@@ -76,15 +94,31 @@
           "name": "stage5_transpile"
         }
       ],
-      "single_turn_sources": [
+      "likelihood_rl_sources": [
         {
-          "path": "runs/mustache-course/release/train-dialects.jsonl",
-          "sha256": "e16c15e4cb095206228f179bf431c2a7c5dd5ef2b6a9f0e0b54c93f247ff04c9",
+          "path": "runs/mustache-course/repaired-ruby/teacher.jsonl",
+          "sha256": "0e6bfe5dc19d5b5012da5f996f7a6ef94f3d04f49fa82f23c34eb0f503b5e4ad",
           "required": true,
           "name": "stage5_transpile"
-        }
-      ],
-      "likelihood_rl_sources": [
+        },
+        {
+          "path": "runs/sampled-zlib-repair/teacher.jsonl",
+          "sha256": "d4fefd561c8692631e8015631b8190f9e499ac0485acf2cbdcba46b700a2c791",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/mustache-course/repaired-component/teacher.jsonl",
+          "sha256": "7a3e9c0ca8aac83e5320f12a7aadb8302ba2b7071012fb2be6001a140233f690",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/shell-paged-native-release/train.jsonl",
+          "sha256": "8dbc487db29661445f6c3dac76f6d1e7b6d3ec3e94a38b238a2381a43185b2d8",
+          "required": true,
+          "name": "stage5_transpile"
+        },
         {
           "path": "runs/mustache-course/blind-release/teacher.jsonl",
           "sha256": "852abbd76167939355c0fff6edeb0faaa17e128993925da2300ffe4f417e95a7",
@@ -141,6 +175,14 @@
         {
           "path": "runs/multifile-window-teacher/train.jsonl",
           "sha256": "fa4e100e02a2d78e335987cbb5a6512374eaf500ade668d4f1a89d510bea6456",
+          "required": true,
+          "name": "stage5_transpile"
+        }
+      ],
+      "single_turn_sources": [
+        {
+          "path": "runs/mustache-course/release/train-dialects.jsonl",
+          "sha256": "e16c15e4cb095206228f179bf431c2a7c5dd5ef2b6a9f0e0b54c93f247ff04c9",
           "required": true,
           "name": "stage5_transpile"
         }
@@ -541,27 +583,13 @@
           "name": "stage5_interpreter"
         }
       ],
-      "visual_loop_sources": [
-        {
-          "path": "runs/catseye-breadth/host-course/train-write.jsonl",
-          "sha256": "526c82000716a1a24057009355e0849610058d21809b927396ab165ff59d2257",
-          "required": true,
-          "name": "stage5_interpreter"
-        },
-        {
-          "path": "runs/esolang-native-units/release/train-write.jsonl",
-          "sha256": "94a64042b373ee34a624e474494d41176bd3106b999e8223d8882d922799ad7d",
-          "required": true,
-          "name": "stage5_interpreter"
-        },
-        {
-          "path": "runs/jq-interpreter-ladder-final/train.jsonl",
-          "sha256": "b1c6730423e9be571cc5c6543308caaee42904172cefe8cc58d403e1240336b1",
-          "required": true,
-          "name": "stage5_interpreter"
-        }
-      ],
       "single_turn_sources": [
+        {
+          "path": "runs/mustache-course/sampled-component/apply-train.jsonl",
+          "sha256": "817b3cbb6599db0c8ecd747f92e7125f4c4e7ea4e78a6906a92bda28540c3497",
+          "required": true,
+          "name": "stage5_interpreter"
+        },
         {
           "path": "runs/catseye-breadth/expanded/train.jsonl",
           "sha256": "bfa5ac80b5ea7a224806a62f29dc1ad851befc1ea263349920d633423aabc946",
@@ -793,6 +821,26 @@
         {
           "path": "runs/polyglot-breadth/koka/train.jsonl",
           "sha256": "bdf279bccef8b68247a8c31a8efed290bfb4bb5490042767175530b87fa5d94e",
+          "required": true,
+          "name": "stage5_interpreter"
+        }
+      ],
+      "visual_loop_sources": [
+        {
+          "path": "runs/catseye-breadth/host-course/train-write.jsonl",
+          "sha256": "526c82000716a1a24057009355e0849610058d21809b927396ab165ff59d2257",
+          "required": true,
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/esolang-native-units/release/train-write.jsonl",
+          "sha256": "94a64042b373ee34a624e474494d41176bd3106b999e8223d8882d922799ad7d",
+          "required": true,
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/jq-interpreter-ladder-final/train.jsonl",
+          "sha256": "b1c6730423e9be571cc5c6543308caaee42904172cefe8cc58d403e1240336b1",
           "required": true,
           "name": "stage5_interpreter"
         }

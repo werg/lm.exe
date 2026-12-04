@@ -1,8 +1,8 @@
 {
-  "bundle_id": "sha256:c52dfd91f166f485b6072c688a2553e0fccc429f9114766d5b4277e3a79f6936",
+  "bundle_id": "sha256:60c1ece94bb2adb8803ee36d182d14af51ba0e6f20058eca02605931d84bc5f4",
   "clean_restore": {
-    "files": 874,
-    "new_files": 874,
+    "files": 887,
+    "new_files": 887,
     "notice_pins": 256,
     "preserved_files": 0
   },
@@ -446,6 +446,36 @@
       "pool": "visual_loop_sources",
       "sampled_rows": 16
     },
+    "mustache-course/repaired-component/interactive.jsonl": {
+      "loaded": 1,
+      "materialized": 1,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 1
+    },
+    "mustache-course/repaired-component/teacher.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
+    },
+    "mustache-course/repaired-ruby/interactive.jsonl": {
+      "loaded": 1,
+      "materialized": 1,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 1
+    },
+    "mustache-course/repaired-ruby/teacher.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
+    },
+    "mustache-course/sampled-component/apply-train.jsonl": {
+      "loaded": 12,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 12
+    },
     "neural-interpreter-apply/train.jsonl": {
       "loaded": 37,
       "materialized": 0,
@@ -602,6 +632,18 @@
       "pool": "visual_loop_sources",
       "sampled_rows": 1
     },
+    "sampled-zlib-repair/teacher.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
+    },
+    "sampled-zlib-repair/train.jsonl": {
+      "loaded": 1,
+      "materialized": 1,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 1
+    },
     "shared-vocabulary-control/encoder.jsonl": {
       "loaded": 82,
       "materialized": 0,
@@ -625,6 +667,12 @@
       "materialized": 0,
       "pool": "likelihood_rl_sources",
       "sampled_rows": 1
+    },
+    "shell-paged-native-release/train.jsonl": {
+      "loaded": 2,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 2
     },
     "shell-teacher-csv/train.jsonl": {
       "loaded": 2,

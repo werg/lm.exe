@@ -1,5 +1,5 @@
 {
-  "bundle_id": "sha256:c52dfd91f166f485b6072c688a2553e0fccc429f9114766d5b4277e3a79f6936",
+  "bundle_id": "sha256:60c1ece94bb2adb8803ee36d182d14af51ba0e6f20058eca02605931d84bc5f4",
   "checkout_dependencies": {
     "tools/operator_portfolio/hyperpolyglot/project-holdouts.json": {
       "bytes": 902,
@@ -12,10 +12,10 @@
   },
   "entries": {
     ".stage5-bundle/portfolio.train.json": {
-      "bytes": 104538,
-      "gzip_sha256": "a2c000b915f8c3d676a5f76613507039f82c6e65b76fecfc1c049e23f2c36876",
+      "bytes": 109372,
+      "gzip_sha256": "7502ea62f0cefa6143da3fad30bfdbe843fc077e713a656d23ec6a52ce1d68e1",
       "kind": "inventory_policy",
-      "sha256": "401e325d9a5c8461584dfd1ed0ff0386394c3aad315712056f51a8262fd4f421"
+      "sha256": "85a0baad4cc70b26548cf3a31acbdad153db6f5ffc5019dc8e619426985af2dc"
     },
     ".stage5-bundle/receipts/balanced-course-ir.json": {
       "bytes": 202,
@@ -353,6 +353,18 @@
       "kind": "inventory_receipt",
       "sha256": "81ad0deb586f39027c5b29679b1da2d8b4a3c67c8e775be48195cbc84fe85775"
     },
+    ".stage5-bundle/receipts/native-offline-sampled-hogan-component.json": {
+      "bytes": 1839,
+      "gzip_sha256": "824afa57d270d9117ecd72ee220be1c2c6a8384639663aed6079539924749b5d",
+      "kind": "inventory_receipt",
+      "sha256": "9692b2b8f329a80605a18b7f265ec9eeb9b7bd1827ad42c0858e282f0f8b8681"
+    },
+    ".stage5-bundle/receipts/native-offline-sampled-ruby-renderer.json": {
+      "bytes": 1321,
+      "gzip_sha256": "fc06141c71b078a2941a5b0644c83c4ae8df25aa5f6016bdc5ee0ab3a42b51d7",
+      "kind": "inventory_receipt",
+      "sha256": "29cdb38e32a6244fae977d2a6c7f88de79211fc56086ac188290b5aebeb40576"
+    },
     ".stage5-bundle/receipts/native-oss-sibling-routing.json": {
       "bytes": 9435,
       "gzip_sha256": "4512a199f8c2f3f52dab550d99c46ea7d36d17828a9945a391a2d9f3a03f17c7",
@@ -401,6 +413,12 @@
       "kind": "inventory_receipt",
       "sha256": "a236ce8e56c42554c54f605d3ae2cfc75a9be32625f9081268bae9c8a977182d"
     },
+    ".stage5-bundle/receipts/native-paged-shell-ruby-csv.json": {
+      "bytes": 619,
+      "gzip_sha256": "60df6dcd6bdf3abe80cb90a4dab6851cfc3b3d24046f8fd7178ada0ea5c1ccf9",
+      "kind": "inventory_receipt",
+      "sha256": "e04f6bced553dd4a5cef7ae250f5025cfcbf97bc09c796ee11059f3d300c7c54"
+    },
     ".stage5-bundle/receipts/native-paired-guest-encoder-batched.json": {
       "bytes": 492,
       "gzip_sha256": "42d5c0b823c1f4a2ec199cd1695390bc5c8ab63eebedd9da38bd22886bb02db6",
@@ -442,6 +460,18 @@
       "gzip_sha256": "38903bfd39a35925a17661d601271580fe2a5b4a9f3cc4be2954b4ab381ee774",
       "kind": "inventory_receipt",
       "sha256": "7af9ea267bb59fa14e89db34fc295593bde9f1a4351582b3f2e790dc1f6f8b03"
+    },
+    ".stage5-bundle/receipts/native-sampled-hogan-artifact-apply.json": {
+      "bytes": 4219,
+      "gzip_sha256": "930569372963d17f15da7a4dd47e6c4686f47fac0d7311ab30eb0e86c987f587",
+      "kind": "inventory_receipt",
+      "sha256": "6179601a0fa5e1c4a6bb0704478503021d91b8912cf7e15bda15385da1a4200e"
+    },
+    ".stage5-bundle/receipts/native-sampled-zlib-repair.json": {
+      "bytes": 887,
+      "gzip_sha256": "9cb2f7ec693ffbbd8aee4fc3c2061e96302175db2387e67875c37c2605396113",
+      "kind": "inventory_receipt",
+      "sha256": "59b7ed3f25491007ac8c82e2393686bc7d33923d8c7e4366f9f6783018f9ef19"
     },
     ".stage5-bundle/receipts/native-scaffold-specialization.json": {
       "bytes": 2088,
@@ -4949,6 +4979,36 @@
       "kind": "training_source",
       "sha256": "5135c416ae3e6f82d2fccc803ce6d5d5c74298337ed1127769b2fcfb864ea192"
     },
+    "mustache-course/repaired-component/interactive.jsonl": {
+      "bytes": 170818,
+      "gzip_sha256": "38a4c6d707748d32e9e6e2c10d70ff540fe82f57963e56b058ee3089b0aa66bf",
+      "kind": "training_source",
+      "sha256": "956bbc1f1c53c13d72cf6614fa9333c07f0cf61c6bcc3751dd1895a7c4efdf6e"
+    },
+    "mustache-course/repaired-component/teacher.jsonl": {
+      "bytes": 28486,
+      "gzip_sha256": "4033a94dc2407285ebc7b12cacf6f49b31908947a9c4e6a77aadebd003e9831a",
+      "kind": "training_source",
+      "sha256": "7a3e9c0ca8aac83e5320f12a7aadb8302ba2b7071012fb2be6001a140233f690"
+    },
+    "mustache-course/repaired-ruby/interactive.jsonl": {
+      "bytes": 92108,
+      "gzip_sha256": "6e76dca2ce4b5ddeed07d45c02ffd47152269bd8852e7bfdcdf2a6ce27193cd9",
+      "kind": "training_source",
+      "sha256": "1f14efb2b569b972a1a63bdb17f30507d210763899db24c22badfa5ff6858bdd"
+    },
+    "mustache-course/repaired-ruby/teacher.jsonl": {
+      "bytes": 27921,
+      "gzip_sha256": "eda41dfb4b456273c900ea880e35f39f04dd5fc239dd79acb9057a0b60c79986",
+      "kind": "training_source",
+      "sha256": "0e6bfe5dc19d5b5012da5f996f7a6ef94f3d04f49fa82f23c34eb0f503b5e4ad"
+    },
+    "mustache-course/sampled-component/apply-train.jsonl": {
+      "bytes": 197232,
+      "gzip_sha256": "e9541576398a521790c97ca93796b5b7c6991397adcf424d62c6615b27541452",
+      "kind": "training_source",
+      "sha256": "817b3cbb6599db0c8ecd747f92e7125f4c4e7ea4e78a6906a92bda28540c3497"
+    },
     "neural-interpreter-apply/train.jsonl": {
       "bytes": 553744,
       "gzip_sha256": "97f6b8c05ed6b2240317b44b91ad4e5d942fe55b1a380d309ed2a52429d94e84",
@@ -5105,6 +5165,18 @@
       "kind": "training_source",
       "sha256": "8e462993ab25833f0af22a6a5acc7340bd7a110d03862bca3fe4dbc9c4a8602e"
     },
+    "sampled-zlib-repair/teacher.jsonl": {
+      "bytes": 28745,
+      "gzip_sha256": "d9514c6884015e631a835bec0f7f78196ee9af6daaaeecdad5116f036883f52b",
+      "kind": "training_source",
+      "sha256": "d4fefd561c8692631e8015631b8190f9e499ac0485acf2cbdcba46b700a2c791"
+    },
+    "sampled-zlib-repair/train.jsonl": {
+      "bytes": 90081,
+      "gzip_sha256": "13c8f3615b52780865a90941e1856837e606f7e4a8c426bd4cabe54b9e625982",
+      "kind": "training_source",
+      "sha256": "69f2c8bee388fc4d1b13480555ca600fb3127bae97053ff30411e2eb12999590"
+    },
     "shared-vocabulary-control/encoder.jsonl": {
       "bytes": 1244295,
       "gzip_sha256": "0049cdd69db92b38b18c05b4d2bb70904e0a1b3dd318cc4ba1aeeeee0e89ea63",
@@ -5128,6 +5200,12 @@
       "gzip_sha256": "aff76b30704f8cc182d587a1e61d81baea5908d3879781dc144bdd7c9874adb1",
       "kind": "training_source",
       "sha256": "09e755e303e50ee393e6af7d22919c07eb2ea332bade383a355965ad1c3e6991"
+    },
+    "shell-paged-native-release/train.jsonl": {
+      "bytes": 60317,
+      "gzip_sha256": "ce0c5865b556ded05a4d3167b9b36a489ea5dfcde9fff3a37424db6f39f976ac",
+      "kind": "training_source",
+      "sha256": "8dbc487db29661445f6c3dac76f6d1e7b6d3ec3e94a38b238a2381a43185b2d8"
     },
     "shell-teacher-csv/train.jsonl": {
       "bytes": 22843,
@@ -5537,6 +5615,16 @@
       "original": "sqlite-diffable-ports/release/report.json",
       "original_sha256": "eda563804aaf7d0388d3314b576fed7a1c248ca561e456b7738b4fed6dab3d25"
     },
+    "native-offline-sampled-hogan-component": {
+      "bundled": ".stage5-bundle/receipts/native-offline-sampled-hogan-component.json",
+      "original": "mustache-course/repaired-component/report.json",
+      "original_sha256": "f9c07134cc3135ff431967ea1fc6d66f6b651679d8f253826d2bd9d03f5b0854"
+    },
+    "native-offline-sampled-ruby-renderer": {
+      "bundled": ".stage5-bundle/receipts/native-offline-sampled-ruby-renderer.json",
+      "original": "mustache-course/repaired-ruby/report.json",
+      "original_sha256": "29cdb38e32a6244fae977d2a6c7f88de79211fc56086ac188290b5aebeb40576"
+    },
     "native-oss-sibling-routing": {
       "bundled": ".stage5-bundle/receipts/native-oss-sibling-routing.json",
       "original": "ir-sibling-routing-final/report.json",
@@ -5577,6 +5665,11 @@
       "original": "paged-apply-warmup/report.json",
       "original_sha256": "16c6ac4e674b445c70683fb8e3e8a81dc449eff35481d425e5751b139d37e098"
     },
+    "native-paged-shell-ruby-csv": {
+      "bundled": ".stage5-bundle/receipts/native-paged-shell-ruby-csv.json",
+      "original": "shell-paged-native-release/report.json",
+      "original_sha256": "fabe943f7356085889f9a950816a9cfff4bf9bb80113c8cb7c130ea26481053a"
+    },
     "native-paired-guest-encoder-batched": {
       "bundled": ".stage5-bundle/receipts/native-paired-guest-encoder-batched.json",
       "original": "guest-encoder-campaign-batched/course-views/report.json",
@@ -5611,6 +5704,16 @@
       "bundled": ".stage5-bundle/receipts/native-r6rs-operational.json",
       "original": "r6rs-operational/report.json",
       "original_sha256": "68950964e4fdfc4ba6b576ce687f4785c414a35d262c6b82d300768d1ee8ee62"
+    },
+    "native-sampled-hogan-artifact-apply": {
+      "bundled": ".stage5-bundle/receipts/native-sampled-hogan-artifact-apply.json",
+      "original": "mustache-course/sampled-component/apply-report.json",
+      "original_sha256": "3784ac6c13cf30293582ad409a0f7cc69741755017ff8f815463c5be7f112554"
+    },
+    "native-sampled-zlib-repair": {
+      "bundled": ".stage5-bundle/receipts/native-sampled-zlib-repair.json",
+      "original": "sampled-zlib-repair/course.json",
+      "original_sha256": "c52cf23bcefb072efd758818f4cca585d06354c1432d35db274e73ed2dd7bfc3"
     },
     "native-scaffold-specialization": {
       "bundled": ".stage5-bundle/receipts/native-scaffold-specialization.json",
@@ -13414,6 +13517,12 @@
           "origin": "pinned_git_object",
           "sha256": "e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2",
           "upstream_path": "LICENSE"
+        },
+        {
+          "bytes": 1415,
+          "origin": "pinned_git_object",
+          "sha256": "969b7be2a930db0cdcb19b0e5b29ae6741f5a8f663b6dba6d647e12ec60cfa8e",
+          "upstream_path": "contrib/puff/puff.h"
         }
       ],
       "repo": "madler/zlib",
@@ -14998,7 +15107,7 @@
       "status": "copied"
     }
   ],
-  "policy_sha256": "737813b4b58993662ad11eeb6349efd56534765cffa18007e4da5e443bc221ae",
+  "policy_sha256": "50834ba4b6f1b50e5aa5d4b0329b119be6ba8ef3fbb02ade8d0a34e68430e14a",
   "schema": "lm.exe/stage5-train-sources/1",
   "sources": {
     "augeas-workloads/train.jsonl": {
@@ -15526,6 +15635,36 @@
       "rows": 16,
       "specialist": "transpile"
     },
+    "mustache-course/repaired-component/interactive.jsonl": {
+      "inventory": "native-offline-sampled-hogan-component",
+      "pool": "visual_loop_sources",
+      "rows": 1,
+      "specialist": "transpile"
+    },
+    "mustache-course/repaired-component/teacher.jsonl": {
+      "inventory": "native-offline-sampled-hogan-component",
+      "pool": "likelihood_rl_sources",
+      "rows": 1,
+      "specialist": "transpile"
+    },
+    "mustache-course/repaired-ruby/interactive.jsonl": {
+      "inventory": "native-offline-sampled-ruby-renderer",
+      "pool": "visual_loop_sources",
+      "rows": 1,
+      "specialist": "transpile"
+    },
+    "mustache-course/repaired-ruby/teacher.jsonl": {
+      "inventory": "native-offline-sampled-ruby-renderer",
+      "pool": "likelihood_rl_sources",
+      "rows": 1,
+      "specialist": "transpile"
+    },
+    "mustache-course/sampled-component/apply-train.jsonl": {
+      "inventory": "native-sampled-hogan-artifact-apply",
+      "pool": "single_turn_sources",
+      "rows": 12,
+      "specialist": "interpreter"
+    },
     "neural-interpreter-apply/train.jsonl": {
       "inventory": "neural-ir-apply",
       "pool": "likelihood_rl_sources",
@@ -15715,6 +15854,18 @@
       "rows": 1,
       "specialist": "pseudo"
     },
+    "sampled-zlib-repair/teacher.jsonl": {
+      "inventory": "native-sampled-zlib-repair",
+      "pool": "likelihood_rl_sources",
+      "rows": 1,
+      "specialist": "transpile"
+    },
+    "sampled-zlib-repair/train.jsonl": {
+      "inventory": "native-sampled-zlib-repair",
+      "pool": "visual_loop_sources",
+      "rows": 1,
+      "specialist": "transpile"
+    },
     "shared-vocabulary-control/encoder.jsonl": {
       "dedup_fields": [
         "artifact_sha256"
@@ -15741,6 +15892,12 @@
       "inventory": "shell-libyaml-dependency-continuation",
       "pool": "likelihood_rl_sources",
       "rows": 1,
+      "specialist": "transpile"
+    },
+    "shell-paged-native-release/train.jsonl": {
+      "inventory": "native-paged-shell-ruby-csv",
+      "pool": "likelihood_rl_sources",
+      "rows": 2,
       "specialist": "transpile"
     },
     "shell-teacher-csv/train.jsonl": {
