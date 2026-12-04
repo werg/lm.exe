@@ -40,3 +40,15 @@ Extract the archive into a fresh directory to read the self-contained JSONL trai
 PYTHONPATH=training .venv-tinker/bin/python tools/transform_curriculum/bulk_ports/archive.py \
     tools/transform_curriculum/bulk_ports/training-export.tar.gz
 ```
+
+## Directed runtime targets
+
+The full direction audit exercises all 12 ordered pairs among Go, JavaScript, Python and Ruby. It covers 34 implementation routes across 14 pinned repositories and 1,134 unique conformance inputs. All 9,812 route–fixture combinations agreed on native source and target execution in fresh worlds. The release adds 27 routes beyond the seven previously registered Go targets. The TOML cases preserve tag type and numeric value across serialization differences. Rejected documents compare the rejection status across language-specific exception names. TypeScript-authored implementations in this cohort are represented by their compiled CommonJS modules. [Route evidence](directed-observed.json)
+
+Run the collector from the prepared upstream source caches, then pack the route archive. To verify the checked-in references using only the restored additional training rows, run the replay command. Replay restores each target, re-executes its public and private cases, and swaps the order of discriminating requests in a hidden batch. All 27 additional routes rejected the swapped control. [Independent replay](directed-replay.json)
+
+```bash
+PYTHONPATH=training .venv-tinker/bin/python tools/transform_curriculum/bulk_ports/directions.py
+PYTHONPATH=training .venv-tinker/bin/python tools/transform_curriculum/bulk_ports/directed_release.py pack
+PYTHONPATH=training .venv-tinker/bin/python tools/transform_curriculum/bulk_ports/directed_release.py replay
+```
