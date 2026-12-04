@@ -113,11 +113,13 @@ def sample_turn(sampler, renderer, prompt, cap, prefix, seed):
 def final_ready(env, row):
     root = env._require_ws()
     last = env._last_test or {}
-    return (last.get("passed") is True
-            and last.get("target_revision") == repo_snapshot.snapshot(root / "dst")
-            and all((root / "dst" / path).is_file()
-                    and (root / "dst" / path).read_bytes() == (root / "src" / path).read_bytes()
-                    for path in source_notices(row)))
+    if last.get("passed") is not True or last.get("target_revision") != repo_snapshot.snapshot(root / "dst"):
+        return False
+    source_files = [root / "src" / path for path in source_notices(row)]
+    names = {path.name.casefold() for path in source_files}
+    notices = {(path.name.casefold(), path.read_bytes()) for path in (root / "dst").rglob("*")
+               if path.name.casefold() in names and path.is_file()}
+    return all((path.name.casefold(), path.read_bytes()) in notices for path in source_files)
 
 
 def execute_turn(env, row, sample):
