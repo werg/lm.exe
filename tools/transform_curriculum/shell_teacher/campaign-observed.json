@@ -1,0 +1,62 @@
+{
+  "archive_replay": {
+    "archive_sha256": "3c984612613cb0ae6dcc58a6523053650f79642c25e3170072ba5ff7e001341b",
+    "artifact": {
+      "artifact_id": "sha256:22a91182b26fd5883f9dd1b00b41621532fad066d53044b806bbab6cd11ada17",
+      "build_cmd": [],
+      "entry": "main.mjs",
+      "kind": "runnable_repo",
+      "language": "javascript",
+      "run_interface": {
+        "exports": [
+          "program"
+        ],
+        "kind": "cli"
+      },
+      "tree_sha256": "6829be5167f0507beb38a4609f1491245bf4104db9eb141c6600046b8572a76e"
+    },
+    "calls_made_by_launcher": 0,
+    "export_sha256": "852abbd76167939355c0fff6edeb0faaa17e128993925da2300ffe4f417e95a7",
+    "fresh_attempts": 0,
+    "qualified_views": 2
+  },
+  "candidate_routes": {
+    "ordinary_shell": 20,
+    "paged": 16
+  },
+  "candidate_source_bands": {
+    "large": 12,
+    "medium": 23,
+    "small": 1
+  },
+  "historical_collection_rehearsal": {
+    "accepted": 1,
+    "attempted": 2,
+    "calls_made_by_launcher": 0,
+    "export_sha256": "852abbd76167939355c0fff6edeb0faaa17e128993925da2300ffe4f417e95a7",
+    "failed": 0,
+    "results": [
+      {
+        "state": "rejected",
+        "task": "mustache/chevron-to-javascript/source-faithful/train"
+      },
+      {
+        "state": "accepted",
+        "task": "mustache/chevron-to-javascript/source-faithful/train/public-repair"
+      }
+    ],
+    "shell_archive_sha256": "5b5b2773f2218f6def7e6753cf8feea2022ffd1abe20d05574af94c10970ae1a"
+  },
+  "manifest_sha256": "fe8ef23164b74d20338e729ea05a980080f8a9632176dfd9e874618d881b6b88",
+  "new_campaign": {
+    "accepted": 0,
+    "attempted": 0,
+    "calls_made_by_launcher": 0,
+    "failed": 0,
+    "jobs": {
+      "awaiting_paged_learner": 4,
+      "initialized": 8
+    }
+  },
+  "selection_distinct_source_repositories": 12
+}
