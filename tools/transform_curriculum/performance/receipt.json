@@ -1,0 +1,360 @@
+{
+  "measurement": "sandboxed_fresh_process_wall_seconds",
+  "qualify": {
+    "report_sha256": "30e4597ccb5013acde6663dd0b0658f2cd8a83b6e28aaf4c9ed1bc752d9f3b47",
+    "tasks": {
+      "w53-mawk-snapshots-0": {
+        "original_row_sha256": "133f77f29047f34f5a3bcd031d50cce89f8b62c450ca39c450f9d9516386b7e6",
+        "reference_record_sha256": "f934d2df664f8d5225b0e26c34dd4ef39f8325dbbed5ecb95cdf3f98c7a5117a",
+        "artifact": "sha256:dcb1fb626ee8358e2cd7a7489e3f9c0e4878bdf4d6c8141e440973024697a9fe",
+        "repo": "ThomasDickey/mawk-snapshots",
+        "commit": "cbefe06ea693a204ebf73f5fe0e1259326339265",
+        "source_tree_sha256": "3de5513f6d759b9488f7178125e91bd9688d7deee36e9e56059c037535545a55",
+        "source_binary_sha256": null,
+        "source_runtime_sha256": "438ac087e52c691608650661eaa63e08036a8ac504b69a826a4d722deaa2962d",
+        "target_binary_sha256": "d6da5639e0e83d6d595c17688287b24ba91a4b283e46af0be30b5cc90d6048a2",
+        "native_cases": 4,
+        "paired_trials": 32,
+        "bonus": 0.0,
+        "cpu": 0,
+        "architecture": "x86_64",
+        "kernel": "7.0.0-44-generic",
+        "per_case": [
+          {
+            "case_index": 0,
+            "median_ratio": 0.9607205108442933,
+            "median_seconds_saved": 0.000954116003413219,
+            "faster_pairs": 5,
+            "source_median_s": 0.017870947500341572,
+            "target_median_s": 0.015421516494825482
+          },
+          {
+            "case_index": 1,
+            "median_ratio": 0.9544003058558981,
+            "median_seconds_saved": 0.0007932264925329946,
+            "faster_pairs": 5,
+            "source_median_s": 0.018728824499703478,
+            "target_median_s": 0.01658007149671903
+          },
+          {
+            "case_index": 2,
+            "median_ratio": 0.9517731799382864,
+            "median_seconds_saved": 0.0011423364994698204,
+            "faster_pairs": 4,
+            "source_median_s": 0.019293024495709687,
+            "target_median_s": 0.018788383997161873
+          },
+          {
+            "case_index": 3,
+            "median_ratio": 0.9785646915535988,
+            "median_seconds_saved": 0.0005105979944346473,
+            "faster_pairs": 5,
+            "source_median_s": 0.018339330999879166,
+            "target_median_s": 0.01925691500218818
+          }
+        ]
+      },
+      "w53-zlib-0": {
+        "original_row_sha256": "9e3c4361e5359c3110d058d490b19945063bb711786f3613a789eb64ca23ca4f",
+        "reference_record_sha256": "afe417edb772be5371a2ded1de50be927693df32324d63cf6c70c7cba3c44d87",
+        "artifact": "sha256:d1b16a185bef9376ddb6d3dbb63d241bd42f4089c4cc630451c14750e475151c",
+        "repo": "madler/zlib",
+        "commit": "a28e8d5acad59823917e4e556a87584a803ac15e",
+        "source_tree_sha256": "53581d93ecf08f28dab649a64532e98b621d21c38b46322ad803155219b21859",
+        "source_binary_sha256": "8f32d3c5113237c9d75d96af816651c0a9dc1c17e6e8cd31cda4619c20911865",
+        "source_runtime_sha256": null,
+        "target_binary_sha256": "aa68eb4abc46b340e8e201147bb2356ccf78c2ce4029f044869173d1fc9dd866",
+        "native_cases": 5,
+        "paired_trials": 40,
+        "bonus": 0.0,
+        "cpu": 0,
+        "architecture": "x86_64",
+        "kernel": "7.0.0-44-generic",
+        "per_case": [
+          {
+            "case_index": 0,
+            "median_ratio": 1.2226037344094571,
+            "median_seconds_saved": -0.002308998999069445,
+            "faster_pairs": 2,
+            "source_median_s": 0.01097388900234364,
+            "target_median_s": 0.013915707997512072
+          },
+          {
+            "case_index": 1,
+            "median_ratio": 1.042220606109408,
+            "median_seconds_saved": -0.0004458505136426538,
+            "faster_pairs": 3,
+            "source_median_s": 0.01362202649761457,
+            "target_median_s": 0.013567474001320079
+          },
+          {
+            "case_index": 2,
+            "median_ratio": 1.0644087629295036,
+            "median_seconds_saved": -0.000886437002918683,
+            "faster_pairs": 3,
+            "source_median_s": 0.013093415494950023,
+            "target_median_s": 0.013458859000820667
+          },
+          {
+            "case_index": 3,
+            "median_ratio": 1.024212347591329,
+            "median_seconds_saved": -0.0005901440017623827,
+            "faster_pairs": 4,
+            "source_median_s": 0.028502200002549216,
+            "target_median_s": 0.02473281249694992
+          },
+          {
+            "case_index": 4,
+            "median_ratio": 0.9974279327174587,
+            "median_seconds_saved": 0.0001262560108443722,
+            "faster_pairs": 4,
+            "source_median_s": 0.017863260007288773,
+            "target_median_s": 0.017181874507514294
+          }
+        ]
+      },
+      "upstream-toml-python-to-go": {
+        "original_row_sha256": "6df599644a5f3e9078aba93b68712115bd054d90cde2c52b5625efc16e8f2b4d",
+        "reference_record_sha256": "973763d0fe691144a2445df458c5afaaf647d0ab63f8215d8bc9b4572ecc6eaa",
+        "artifact": "sha256:7cb1fc7126b6d69a8c375acf557244f5e0688436a16ed3d579ffbc4e2a3460a8",
+        "repo": "hukkin/tomli",
+        "commit": "73c3d102eb81fe0d2b87f905df4f740f8878d8da",
+        "source_tree_sha256": "2161a0a2b9773f4bfa68775e40d9414dce0d9f84ac396ebc64c36dc54f21fd9f",
+        "source_binary_sha256": null,
+        "source_runtime_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+        "target_binary_sha256": "3606a676e4d13a953766e836bdeb1d00f996c9eb2153433ee2a457f0dda91bc7",
+        "native_cases": 135,
+        "paired_trials": 40,
+        "bonus": 0.5,
+        "cpu": 0,
+        "architecture": "x86_64",
+        "kernel": "7.0.0-44-generic",
+        "per_case": [
+          {
+            "case_index": 8,
+            "median_ratio": 0.17044464661503989,
+            "median_seconds_saved": 0.06193933049507905,
+            "faster_pairs": 8,
+            "source_median_s": 0.07319397199171362,
+            "target_median_s": 0.012323198992817197
+          },
+          {
+            "case_index": 9,
+            "median_ratio": 0.1504629877438221,
+            "median_seconds_saved": 0.06648242499068147,
+            "faster_pairs": 8,
+            "source_median_s": 0.07963401649612933,
+            "target_median_s": 0.011897484000655822
+          },
+          {
+            "case_index": 18,
+            "median_ratio": 0.17175048641644014,
+            "median_seconds_saved": 0.07826497650239617,
+            "faster_pairs": 8,
+            "source_median_s": 0.09380893900379306,
+            "target_median_s": 0.015774092498759273
+          },
+          {
+            "case_index": 43,
+            "median_ratio": 0.15551540956804707,
+            "median_seconds_saved": 0.06844893599190982,
+            "faster_pairs": 8,
+            "source_median_s": 0.08220107699889923,
+            "target_median_s": 0.012613279002835043
+          },
+          {
+            "case_index": 129,
+            "median_ratio": 0.15574292129273948,
+            "median_seconds_saved": 0.06917461599368835,
+            "faster_pairs": 8,
+            "source_median_s": 0.08397786800196627,
+            "target_median_s": 0.012231166496349033
+          }
+        ]
+      }
+    }
+  },
+  "replay": {
+    "report_sha256": "436315a0bcb757f84ddec7e97efc4f5dee02cbb0be41764c83ce32212c72fffd",
+    "tasks": {
+      "w53-mawk-snapshots-0": {
+        "original_row_sha256": "133f77f29047f34f5a3bcd031d50cce89f8b62c450ca39c450f9d9516386b7e6",
+        "reference_record_sha256": "f934d2df664f8d5225b0e26c34dd4ef39f8325dbbed5ecb95cdf3f98c7a5117a",
+        "artifact": "sha256:dcb1fb626ee8358e2cd7a7489e3f9c0e4878bdf4d6c8141e440973024697a9fe",
+        "repo": "ThomasDickey/mawk-snapshots",
+        "commit": "cbefe06ea693a204ebf73f5fe0e1259326339265",
+        "source_tree_sha256": "3de5513f6d759b9488f7178125e91bd9688d7deee36e9e56059c037535545a55",
+        "source_binary_sha256": null,
+        "source_runtime_sha256": "438ac087e52c691608650661eaa63e08036a8ac504b69a826a4d722deaa2962d",
+        "target_binary_sha256": "d6da5639e0e83d6d595c17688287b24ba91a4b283e46af0be30b5cc90d6048a2",
+        "native_cases": 4,
+        "paired_trials": 32,
+        "bonus": 0.0,
+        "cpu": 0,
+        "architecture": "x86_64",
+        "kernel": "7.0.0-44-generic",
+        "per_case": [
+          {
+            "case_index": 0,
+            "median_ratio": 0.8706653805677478,
+            "median_seconds_saved": 0.002141996505088173,
+            "faster_pairs": 4,
+            "source_median_s": 0.01252718799514696,
+            "target_median_s": 0.011709708000125829
+          },
+          {
+            "case_index": 1,
+            "median_ratio": 0.9538559562028417,
+            "median_seconds_saved": 0.0006766285005141981,
+            "faster_pairs": 4,
+            "source_median_s": 0.015484088500670623,
+            "target_median_s": 0.013145169497875031
+          },
+          {
+            "case_index": 2,
+            "median_ratio": 0.9497824315806217,
+            "median_seconds_saved": 0.0006757459996151738,
+            "faster_pairs": 5,
+            "source_median_s": 0.014221287005057093,
+            "target_median_s": 0.01606314800301334
+          },
+          {
+            "case_index": 3,
+            "median_ratio": 0.9871363074201545,
+            "median_seconds_saved": 0.00017930250760400668,
+            "faster_pairs": 5,
+            "source_median_s": 0.014035346503078472,
+            "target_median_s": 0.013907950997236185
+          }
+        ]
+      },
+      "w53-zlib-0": {
+        "original_row_sha256": "9e3c4361e5359c3110d058d490b19945063bb711786f3613a789eb64ca23ca4f",
+        "reference_record_sha256": "afe417edb772be5371a2ded1de50be927693df32324d63cf6c70c7cba3c44d87",
+        "artifact": "sha256:d1b16a185bef9376ddb6d3dbb63d241bd42f4089c4cc630451c14750e475151c",
+        "repo": "madler/zlib",
+        "commit": "a28e8d5acad59823917e4e556a87584a803ac15e",
+        "source_tree_sha256": "53581d93ecf08f28dab649a64532e98b621d21c38b46322ad803155219b21859",
+        "source_binary_sha256": "8f32d3c5113237c9d75d96af816651c0a9dc1c17e6e8cd31cda4619c20911865",
+        "source_runtime_sha256": null,
+        "target_binary_sha256": "aa68eb4abc46b340e8e201147bb2356ccf78c2ce4029f044869173d1fc9dd866",
+        "native_cases": 5,
+        "paired_trials": 40,
+        "bonus": 0.0,
+        "cpu": 0,
+        "architecture": "x86_64",
+        "kernel": "7.0.0-44-generic",
+        "per_case": [
+          {
+            "case_index": 0,
+            "median_ratio": 1.015041134845646,
+            "median_seconds_saved": -0.00029843799711670727,
+            "faster_pairs": 4,
+            "source_median_s": 0.012400713996612467,
+            "target_median_s": 0.012801832999684848
+          },
+          {
+            "case_index": 1,
+            "median_ratio": 0.8897552652626861,
+            "median_seconds_saved": 0.0015382365018012933,
+            "faster_pairs": 5,
+            "source_median_s": 0.013855549499567132,
+            "target_median_s": 0.012442421502782963
+          },
+          {
+            "case_index": 2,
+            "median_ratio": 1.0064608533402102,
+            "median_seconds_saved": -0.0001271485016332008,
+            "faster_pairs": 4,
+            "source_median_s": 0.01465122849913314,
+            "target_median_s": 0.017873441996925976
+          },
+          {
+            "case_index": 3,
+            "median_ratio": 0.9899685735280814,
+            "median_seconds_saved": 0.0002411639943602495,
+            "faster_pairs": 4,
+            "source_median_s": 0.010750804503913969,
+            "target_median_s": 0.010937483995803632
+          },
+          {
+            "case_index": 4,
+            "median_ratio": 0.978287286708658,
+            "median_seconds_saved": 0.00022638999507762492,
+            "faster_pairs": 5,
+            "source_median_s": 0.011438512497988995,
+            "target_median_s": 0.011825693502032664
+          }
+        ]
+      },
+      "upstream-toml-python-to-go": {
+        "original_row_sha256": "6df599644a5f3e9078aba93b68712115bd054d90cde2c52b5625efc16e8f2b4d",
+        "reference_record_sha256": "973763d0fe691144a2445df458c5afaaf647d0ab63f8215d8bc9b4572ecc6eaa",
+        "artifact": "sha256:7cb1fc7126b6d69a8c375acf557244f5e0688436a16ed3d579ffbc4e2a3460a8",
+        "repo": "hukkin/tomli",
+        "commit": "73c3d102eb81fe0d2b87f905df4f740f8878d8da",
+        "source_tree_sha256": "2161a0a2b9773f4bfa68775e40d9414dce0d9f84ac396ebc64c36dc54f21fd9f",
+        "source_binary_sha256": null,
+        "source_runtime_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+        "target_binary_sha256": "3606a676e4d13a953766e836bdeb1d00f996c9eb2153433ee2a457f0dda91bc7",
+        "native_cases": 135,
+        "paired_trials": 40,
+        "bonus": 0.5,
+        "cpu": 0,
+        "architecture": "x86_64",
+        "kernel": "7.0.0-44-generic",
+        "per_case": [
+          {
+            "case_index": 8,
+            "median_ratio": 0.15667478752492597,
+            "median_seconds_saved": 0.06806133049394703,
+            "faster_pairs": 8,
+            "source_median_s": 0.07924132099287817,
+            "target_median_s": 0.011318621996906586
+          },
+          {
+            "case_index": 9,
+            "median_ratio": 0.15023413188909757,
+            "median_seconds_saved": 0.06907280299492413,
+            "faster_pairs": 8,
+            "source_median_s": 0.08016316450812155,
+            "target_median_s": 0.012664000503718853
+          },
+          {
+            "case_index": 18,
+            "median_ratio": 0.17308008983504913,
+            "median_seconds_saved": 0.06580895851220703,
+            "faster_pairs": 8,
+            "source_median_s": 0.07894694150309078,
+            "target_median_s": 0.014005511991854291
+          },
+          {
+            "case_index": 43,
+            "median_ratio": 0.1945078220186473,
+            "median_seconds_saved": 0.08003655149514088,
+            "faster_pairs": 8,
+            "source_median_s": 0.09982812600355828,
+            "target_median_s": 0.0195885089924559
+          },
+          {
+            "case_index": 129,
+            "median_ratio": 0.16504719848593513,
+            "median_seconds_saved": 0.06539278850686969,
+            "faster_pairs": 8,
+            "source_median_s": 0.07868680249521276,
+            "target_median_s": 0.012706727997283451
+          }
+        ]
+      }
+    }
+  },
+  "final_environment_submission": {
+    "task": "upstream-toml-python-to-go",
+    "verified_cases": 135,
+    "paired_trials": 40,
+    "bonus": 0.5,
+    "score": 1.5,
+    "binary_sha256": "3606a676e4d13a953766e836bdeb1d00f996c9eb2153433ee2a457f0dda91bc7",
+    "report_sha256": "775b4878db518511be5641d965d78ebfd82e75e66258f21a7279cef1c8322e2e"
+  }
+}
