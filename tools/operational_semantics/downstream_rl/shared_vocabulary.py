@@ -81,10 +81,12 @@ def versions():
         yield r,source,{entry:projected},entry,{"fixture":fx,"observable":native}
 
 
-def prepare(item, *, qualify_hidden=False):
+def prepare(item, *, qualify_hidden=False, compiled=None):
     row,sources,projection,entry,case=item
     fx=case["fixture"]
-    ir={name:run("compile",source=code,compactData=True) for name,code in projection.items()}
+    ir = compiled if compiled is not None else {
+        name: run("compile", source=code, compactData=True) for name, code in projection.items()
+    }
     student={name:module_document(module) for name,module in ir.items()}
     native,_=execute("native",sources,entry,fx)
     repeat,_=execute("native",sources,entry,fx)
@@ -123,10 +125,14 @@ def prepare(item, *, qualify_hidden=False):
     build=("Translate the following CommonJS modules to the executable shared lm.pseudo/1 positional notation. "
            "Return one JSON object mapping module paths to complete module documents. Keep exported behavior and effects for new inputs. "
            "Encode each required module.\n"+module_reference(compact_data=True)+control_reference+"\nEntry: "+entry+"\n"+upstream_text)
+    date_reference = ""
+    if any(step.get("returnType") in {"date", "json-with-dates"} for step in fx["calls"]):
+        date_reference = (' Represent a Date with {"$dateUtc": milliseconds since Unix epoch} '
+                          'and an invalid Date with {"$dateUtc":null}. Input values use the same Date notation.')
     apply=("Execute the following frozen lm.pseudo/1 CommonJS package in a fresh filesystem (root mode 448, umask 022). "
            "Calls, including callbacks and promises, resolve in their given order. Report JSON with ordered calls "
            '(each {"return":value} or {"error":details}), final world entries (relative path, type, decimal mode and text or base64), '
-           'and root_mode. Use {"$undefined":true} for undefined.'+control_reference+'\nEntry: '+entry+"\n"+
+           'and root_mode. Use {"$undefined":true} for undefined.'+date_reference+control_reference+'\nEntry: '+entry+"\n"+
            "\n".join(name+"\n"+render(module) for name,module in sorted(ir.items()))+"\nInitial world and calls: "+wire(interface))
     rows=[]
     for role,prompt,answer in [("encoder",build,wire(student)),("executor",apply,wire(native))]:

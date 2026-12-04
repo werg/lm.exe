@@ -1,0 +1,32 @@
+{
+  "changed_native_calls": 3,
+  "exports": {
+    "encoder": "80548569a19aa7a1cd3d3e874738dd04cb0ac5ba97c02e50fca202dd116ee708",
+    "executor": "f95b4035ec39936ba3f8a48698c0aa4c388ef982a542a2e4504f9242853b7f73"
+  },
+  "held_manifest_sha256": "125cb34fdb0cd5efc59ff8af7bd6db05050ffc84aa17754feb2148b0be191d4b",
+  "input_sha256": "a4fef26ab10c3c8fa7fdbd9d26d929b26870e712cabc821f5b9a2f952cf72fe4",
+  "preserved_native_calls": 1,
+  "primary_source": "https://github.com/date-fns/date-fns",
+  "rows": {
+    "encoder": 2,
+    "executor": 2
+  },
+  "versions": {
+    "1.30.1": {
+      "artifact_sha256": "eded2bba04f0c083331b281d7a8a5946c9b047c25a694bb019393e49c1abf65a",
+      "entry": "add_days/index.js",
+      "modules": 4,
+      "output_sha256": "47bc58056460a965be134d304e1dbb5c97225ce00e80e3026e3d6534af82fd0b",
+      "revision": "67a0329d663f82393261f38c4c47ad65c038bd35"
+    },
+    "2.29.3": {
+      "artifact_sha256": "5c8ebe3ddb92b95c2f7b0c8eaa2918b0940729ff8fc2e1aaba10b202909f0310",
+      "entry": "addDays/index.js",
+      "modules": 4,
+      "output_sha256": "ca3a7baec80d822c8e7725de425ee847305761c5a0ff4a89388b7527f25126a1",
+      "revision": "867360540c66f8fcf004f8aebc8522f7561f0bf2"
+    }
+  },
+  "wrong_release_rejected_both_directions": true
+}

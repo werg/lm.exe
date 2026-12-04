@@ -1,0 +1,58 @@
+{
+  "contrast_pairs": [
+    {
+      "input_sha256": "15870f59618f04b2de2a7907509ed93072ba2973c30e4d55ea8c23bfd7fc5c25",
+      "opposite_outcomes_rejected": true,
+      "outcomes": {
+        "https://github.com/jonschlinkert/is-extglob": "da5425569e0fa327f993c68fb8428ac2cb2bcf2276bf59c5af214f0dcf24f7a7",
+        "https://github.com/micromatch/is-glob": "6113342a99e4dec88568e0a7c02ebbe5c01a38de7e69731615f2e89a9455751a"
+      }
+    },
+    {
+      "input_sha256": "17b29691ca8bd0a51d34a7a0b832e75810f8e34fc9cafae6d7890e0c26339fbb",
+      "opposite_outcomes_rejected": true,
+      "outcomes": {
+        "https://github.com/jonschlinkert/is-extglob": "da5425569e0fa327f993c68fb8428ac2cb2bcf2276bf59c5af214f0dcf24f7a7",
+        "https://github.com/micromatch/is-glob": "6113342a99e4dec88568e0a7c02ebbe5c01a38de7e69731615f2e89a9455751a"
+      }
+    }
+  ],
+  "distinct_apply_public_observations": 4,
+  "distinct_contrast_artifacts": 2,
+  "distinct_paired_artifacts": 2,
+  "exports": {
+    "contrast": "d34db35eca84997d08618eb694b37255dce46e523b03ffb2b43ed6352a820e05",
+    "encoder": "ec0b524d324a59b0e61ba7deb3c9db10a8da64a4456d6e11e87fe5e4313895df",
+    "executor": "d5ddc766d5013e92ede32c0296246f3e67a0f2f8ca80b2aa2427c8a61a88551e"
+  },
+  "held_manifest_sha256": "125cb34fdb0cd5efc59ff8af7bd6db05050ffc84aa17754feb2148b0be191d4b",
+  "held_project_collisions": 0,
+  "new_multifile_root_projects": 2,
+  "parent_exports": {
+    "ir-bulk-packages/consumer-expansion-v2/train.jsonl": "76c9eb18720162506fa1b42deaf964ca1629559a8dad23158c0dd1eec015216d",
+    "ir-npm-example-expansion/deep-frozen-final/train.jsonl": "4a048735f83d7d95e25bcdd05acf13a379ad392afdf9b40ef1ddf1d7c5b1e80e",
+    "ir-npm-example-expansion/frozen-final/train.jsonl": "a98e0d9338debeef016a89a3a93432989c0b4dd545bd1f0ad2f7378831adbc57"
+  },
+  "qualified": {
+    "bulk-package/giturl": {
+      "artifact_sha256": "26d0414501bea5fb5702e5a0bb584990b4c16b644ece2478a16ef4ae66316359",
+      "concealed_worlds_checked": 23,
+      "modules": 2,
+      "public_input_sha256": "2c0e1fb792a0eacdc398bf0e7236642882ca7462e4cc6e6ca7f976cc29322f0a",
+      "repo": "repo-utils/giturl"
+    },
+    "bulk-package/parse-author": {
+      "artifact_sha256": "0b76f62f488fce7c17ff27526636ad00990eba5c3c390892f16d0a39ae211171",
+      "concealed_worlds_checked": 19,
+      "modules": 2,
+      "public_input_sha256": "f31f8d330fa65f6d54d1296a294f44fc935364a77eaab62891065774214744c6",
+      "repo": "jonschlinkert/parse-author"
+    }
+  },
+  "rejected": {},
+  "rows": {
+    "contrast": 4,
+    "encoder": 2,
+    "executor": 2
+  }
+}
