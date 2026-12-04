@@ -1,0 +1,10 @@
+{
+  "operator": "projection",
+  "data": "runs/futamura-supervision-verified",
+  "bundle": "runs/futamura-similix-verified",
+  "output": "runs/inkling-v17-operator-projection",
+  "steps": 2,
+  "learning_rate": 0.000015,
+  "max_context": 24576,
+  "completion_cap": 8192
+}

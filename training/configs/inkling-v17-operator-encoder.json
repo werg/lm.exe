@@ -1,0 +1,9 @@
+{
+  "operator": "encoder",
+  "data": "runs/interpreter-encoder",
+  "output": "runs/inkling-v17-operator-encoder",
+  "steps": 2,
+  "learning_rate": 0.000015,
+  "max_context": 8192,
+  "completion_cap": 4096
+}
