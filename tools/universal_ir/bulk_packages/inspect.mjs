@@ -25,8 +25,8 @@ function walk(node, visit) {
   }
 }
 
-function ast(text) {
-  return parse(text, {ecmaVersion: 2022, sourceType: 'script', allowHashBang: true});
+function ast(text, sourceType = 'script') {
+  return parse(text, {ecmaVersion: 2022, sourceType, allowHashBang: true});
 }
 
 function fileWithin(root, member) {
@@ -104,15 +104,15 @@ function screen(name, catalog) {
     sourceBytes: total, irDigest: sha(JSON.stringify(semantic))};
 }
 
-function literal(node) {
+function literal(node, resolve = literal) {
   if (node?.type === 'Literal' && !node.regex && !node.bigint) return node.value;
   if (node?.type === 'Identifier' && node.name === 'undefined') return {$undefined: true};
   if (node?.type === 'UnaryExpression' && ['-', '+'].includes(node.operator) &&
       typeof node.argument.value === 'number') return node.operator === '-' ? -node.argument.value : node.argument.value;
-  if (node?.type === 'ArrayExpression' && node.elements.every(Boolean)) return node.elements.map(literal);
+  if (node?.type === 'ArrayExpression' && node.elements.every(Boolean)) return node.elements.map(child => resolve(child));
   if (node?.type === 'ObjectExpression' && node.properties.every(property => property.type === 'Property' &&
       !property.computed && !property.shorthand && !property.method && property.kind === 'init')) {
-    return Object.fromEntries(node.properties.map(property => [property.key.name ?? property.key.value, literal(property.value)]));
+    return Object.fromEntries(node.properties.map(property => [property.key.name ?? property.key.value, resolve(property.value)]));
   }
   throw Error('unsupported portable literal');
 }
@@ -122,8 +122,10 @@ function member(node) {
     (!node.computed ? node.property.name : typeof node.property.value === 'string' ? node.property.value : null);
 }
 
-function caseRows(name, main, file, text) {
-  const parsed = ast(text);
+function caseRows(name, main, file, text, files) {
+  let parsed;
+  try { parsed = ast(text); }
+  catch { parsed = ast(text, 'module'); }
   // Only test-local bindings whose initializer explicitly imports this package.
   const bindings = new Map();
   function importsRoot(reference) {
@@ -135,17 +137,44 @@ function caseRows(name, main, file, text) {
   const environment = {};
   const constants = new Map();
   const writes = new Map();
-  function localLiteral(node) {
+  const companions = new Set();
+  function localLiteral(node, active = new Map()) {
+    const reference = requireName(node);
+    if (reference?.startsWith('.') && reference.endsWith('.json')) {
+      const fixturePath = posix.normalize(posix.join(posix.dirname(file), reference));
+      if (!fixturePath.startsWith('../') && Object.hasOwn(files, fixturePath)) {
+        const value = JSON.parse(files[fixturePath]);
+        companions.add(fixturePath);
+        return value;
+      }
+    }
+    if (node?.type === 'Identifier' && active.has(node.name)) return active.get(node.name);
+    if (node?.type === 'MemberExpression') {
+      const key = !node.computed ? node.property.name : localLiteral(node.property, active);
+      const object = localLiteral(node.object, active);
+      if (object !== null && ['object', 'string'].includes(typeof object) &&
+          ['string', 'number'].includes(typeof key) && Object.hasOwn(Object(object), key)) {
+        return object[key];
+      }
+      throw Error('unresolved static fixture member');
+    }
     if (node?.type === 'Identifier' && constants.has(node.name)) {
       const stored = constants.get(node.name);
       if (stored.offset < node.start && !(writes.get(node.name) || []).some(offset => offset < node.start)) return stored.value;
     }
-    return literal(node);
+    return literal(node, child => localLiteral(child, active));
   }
   walk(parsed, node => {
-    if (node.type === 'VariableDeclarator' && node.id.type === 'Identifier') {
+    if (node.type === 'ImportDeclaration' && importsRoot(node.source.value)) {
+      for (const specifier of node.specifiers) {
+        if (specifier.type === 'ImportDefaultSpecifier' || specifier.type === 'ImportSpecifier') {
+          const method = specifier.imported?.name === 'default' ? null : specifier.imported?.name ?? null;
+          bindings.set(specifier.local.name, {method, offset: node.start});
+        }
+      }
+    } else if (node.type === 'VariableDeclarator' && node.id.type === 'Identifier') {
       try {
-        if (!constants.has(node.id.name)) constants.set(node.id.name, {value: literal(node.init), offset: node.start});
+        if (!constants.has(node.id.name)) constants.set(node.id.name, {value: localLiteral(node.init), offset: node.start});
         else writes.set(node.id.name, [...(writes.get(node.id.name) || []), node.start]);
       } catch { }
       const direct = requireName(node.init);
@@ -170,8 +199,52 @@ function caseRows(name, main, file, text) {
         typeof item.right.value !== 'string') continue;
     (environment[field] ??= []).push({offset: item.start, value: item.right.value});
   }
+  const tables = [];
+  function bindTable(pattern, value, names) {
+    if (pattern.type === 'Identifier') names.set(pattern.name, value);
+    else if (pattern.type === 'ArrayPattern' && Array.isArray(value)) {
+      pattern.elements.forEach((element, index) => {
+        if (element && index >= value.length) throw Error('missing fixture table entry');
+        if (element) bindTable(element, value[index], names);
+      });
+    } else if (pattern.type === 'ObjectPattern' && value && typeof value === 'object') {
+      for (const property of pattern.properties) {
+        const key = property.key?.name ?? property.key?.value;
+        if (property.computed || typeof key !== 'string' || !Object.hasOwn(value, key)) {
+          throw Error('unsupported table pattern');
+        }
+        bindTable(property.value, value[key], names);
+      }
+    } else throw Error('unsupported static table binding');
+  }
+  walk(parsed, node => {
+    try {
+      if (node.type === 'CallExpression' && member(node.callee) === 'forEach' &&
+          ['FunctionExpression', 'ArrowFunctionExpression'].includes(node.arguments[0]?.type)) {
+        const items = localLiteral(node.callee.object);
+        const callback = node.arguments[0];
+        if (!Array.isArray(items) || items.length > 128 || !callback.params.length) return;
+        tables.push({body: callback.body, setups: items.map((value, index) => {
+          const names = new Map();
+          bindTable(callback.params[0], value, names);
+          if (callback.params[1]) bindTable(callback.params[1], index, names);
+          return names;
+        })});
+      } else if (node.type === 'ForOfStatement' && node.left.type === 'VariableDeclaration' &&
+          node.left.declarations.length === 1) {
+        const items = localLiteral(node.right);
+        if (!Array.isArray(items) || items.length > 128) return;
+        tables.push({body: node.body, setups: items.map(value => {
+          const names = new Map();
+          bindTable(node.left.declarations[0].id, value, names);
+          return names;
+        })});
+      }
+    } catch { }
+  });
   const result = [];
-  function input(node) {
+  function input(node, active) {
+    if (node?.type === 'AwaitExpression') node = node.argument;
     if (node?.type !== 'CallExpression' || node.optional) throw Error('not a direct fixture call');
     const callee = node.callee;
     let method = null;
@@ -184,7 +257,7 @@ function caseRows(name, main, file, text) {
         available(callee.object.name) && bindings.get(callee.object.name).method === null))) {
       method = member(callee);
     } else if (!importsRoot(requireName(callee))) throw Error('not a package root invocation');
-    return {method, args: node.arguments.map(localLiteral)};
+    return {method, args: node.arguments.map(arg => localLiteral(arg, active))};
   }
   walk(parsed, node => {
     if (node.type !== 'CallExpression' || node.start >= interference) return;
@@ -195,32 +268,37 @@ function caseRows(name, main, file, text) {
     const equal = ['strictEqual','deepStrictEqual','deepEqual','deepEquals','equal','equals','is','same'].includes(assertion);
     const truth = node.callee.name === 'assert' || ['ok','truthy','notOk','falsy'].includes(assertion);
     if (!equal && !truth) return;
-    try {
-      const first = node.arguments[0];
-      const negated = truth && first?.type === 'UnaryExpression' && first.operator === '!';
-      const firstCall = negated ? first.argument : first;
-      let fixture, expected;
-      if (equal) {
-        try {
-          fixture = input(first);
-          expected = {equal: localLiteral(node.arguments[1])};
-        } catch {
-          fixture = input(node.arguments[1]);
-          expected = {equal: localLiteral(first)};
+    const enclosing = tables.filter(table => node.start >= table.body.start && node.end <= table.body.end);
+    if (enclosing.length > 1) return;
+    const table = enclosing[0];
+    for (const active of table?.setups ?? [new Map()]) {
+      try {
+        const first = node.arguments[0];
+        const negated = truth && first?.type === 'UnaryExpression' && first.operator === '!';
+        const firstCall = negated ? first.argument : first;
+        let fixture, expected;
+        if (equal) {
+          try {
+            fixture = input(first, active);
+            expected = {equal: localLiteral(node.arguments[1], active)};
+          } catch {
+            fixture = input(node.arguments[1], active);
+            expected = {equal: localLiteral(first, active)};
+          }
+        } else {
+          fixture = input(firstCall, active);
+          expected = {truth: negated === ['notOk','falsy'].includes(assertion)};
         }
-      } else {
-        fixture = input(firstCall);
-        expected = {truth: negated === ['notOk','falsy'].includes(assertion)};
-      }
-      const env = Object.fromEntries(Object.entries(environment).flatMap(([key, entries]) => {
-        const setting = entries.findLast(entry => entry.offset < node.start);
-        return setting ? [[key, setting.value]] : [];
-      }));
-      if (Buffer.byteLength(JSON.stringify([fixture, expected, env])) > maxFixture) return;
-      result.push({fixture, expected, env, file, offset: node.start});
-    } catch { }
+        const env = Object.fromEntries(Object.entries(environment).flatMap(([key, entries]) => {
+          const setting = entries.findLast(entry => entry.offset < node.start);
+          return setting ? [[key, setting.value]] : [];
+        }));
+        if (Buffer.byteLength(JSON.stringify([fixture, expected, env])) > maxFixture) return;
+        result.push({fixture, expected, env, file, offset: node.start, suite_probe: Boolean(table)});
+      } catch { }
+    }
   });
-  return result;
+  return result.map(row => ({...row, companions: [...companions].sort()}));
 }
 
 if (request.mode === 'screen') {
@@ -232,7 +310,8 @@ if (request.mode === 'screen') {
 } else if (request.mode === 'tests') {
   const records = [];
   for (const [file, text] of Object.entries(request.files)) {
-    try { records.push(...caseRows(request.name, request.main, file, text)); } catch {}
+    if (!/\.(?:js|cjs)$/.test(file)) continue;
+    try { records.push(...caseRows(request.name, request.main, file, text, request.files)); } catch {}
   }
   process.stdout.write(JSON.stringify(records));
 }

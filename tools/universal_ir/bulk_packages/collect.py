@@ -16,7 +16,8 @@ sys.path[:0] = [str(HERE.parent), str(ROOT / "training")]
 
 from build import save
 from receipts import REPO_PROTOCOL, protocol, validate_handles
-from registry import digest, github_archive, github_tests, members, release, test_path
+from distribution_pins import distribution_pins
+from registry import digest, github_archive, github_tests, members, probe_path, release
 from tinker_multimodal.pseudo_notation import module_document
 from tinker_multimodal.pseudo_package import execute, verify_package
 from tinker_multimodal.repo_artifact import checkout, publish
@@ -92,7 +93,7 @@ def source_pins(candidate, cache):
             return any(basename == term or basename.startswith((term + ".", term + "-"))
                        for term in ("license", "licence", "copying"))
 
-        picked = members(raw, lambda file: file in expected or test_path(file) or is_notice(file))
+        picked = members(raw, lambda file: file in expected or probe_path(file) or is_notice(file))
         accepted = [file for file in picked if is_notice(file)]
         origin = "npm-release"
         if not accepted:
@@ -120,15 +121,24 @@ def upstream_cases(candidate, pin, archived, cache):
     main = candidate["entry"].split("/", 1)[1]
 
     def inspect(files, source, source_digest):
-        text = {path: raw.decode(errors="replace") for path, raw in files.items() if test_path(path)}
+        text = {path: raw.decode(errors="replace") for path, raw in files.items() if probe_path(path)}
         for case in node({"mode": "tests", "name": candidate["name"], "main": main, "files": text}):
             yield {**case, "origin": source, "origin_sha256": source_digest,
-                   "fixture_sha256": digest(files[case["file"]])}
+                   "fixture_sha256": digest(files[case["file"]]),
+                   "companion_fixture_sha256": {file: digest(files[file]) for file in case["companions"]}}
 
-    cases = list(inspect(archived, "npm-release", pin["registry_integrity"]))
+    distribution = pin.get("distribution_source")
+    if distribution:
+        cases = list(inspect(archived, "signed-distribution-original-source", distribution["tar_sha256"]))
+    else:
+        cases = list(inspect(archived, "npm-release", pin["registry_integrity"]))
     if len(cases) < 6:
-        tests, archive_sha = github_tests(cache, pin)
-        cases += list(inspect(tests, "github-pinned-commit", archive_sha))
+        try:
+            tests, archive_sha = github_tests(cache, pin)
+            cases += list(inspect(tests, "github-pinned-commit", archive_sha))
+        except OSError:
+            if not cases:
+                raise
     seen = set()
     for case in cases:
         query = key([case["fixture"], case["env"]])
@@ -165,8 +175,14 @@ def qualify(args, candidate, identity):
     stored = read(receipt, identity, lambda value: validate_handles(args.out / "artifacts", [value["artifact"]]))
     if stored:
         return stored
-    pins, archived, notices = source_pins(candidate, args.out / "downloads")
+    if args.distribution is not None:
+        pins, archived, notices = distribution_pins(candidate, args.out / "downloads", args.distribution)
+    else:
+        pins, archived, notices = source_pins(candidate, args.out / "downloads")
     upstream = pins[name]
+    blocked = {pin["repository"].lower().removesuffix(".git") for pin in pins.values()} & getattr(args, "excluded", set())
+    if blocked:
+        raise ValueError(f"prior frozen repository lineage: {', '.join(sorted(blocked))}")
     cases = []
     skipped = Counter()
     for fixture, expected in islice(upstream_cases(candidate, upstream, archived[name], args.out / "downloads"),
@@ -189,7 +205,8 @@ def qualify(args, candidate, identity):
         except (OSError, ValueError, RuntimeError) as err:
             skipped[type(err).__name__] += 1
             continue
-        source = {key: expected[key] for key in ("file", "offset", "origin", "origin_sha256", "fixture_sha256")}
+        source = {key: expected[key] for key in ("file", "offset", "origin", "origin_sha256", "fixture_sha256",
+                                         "companion_fixture_sha256", "suite_probe")}
         cases.append({"fixture": fixture, "observable": native, "upstream_fixture": source})
     if len(cases) < 2:
         raise ValueError(f"fewer than two upstream input observations: {len(cases)}; exclusions={dict(skipped)}")
@@ -297,11 +314,13 @@ def main():
     parser.add_argument("--out", type=Path, default=ROOT / "runs/ir-bulk-packages")
     parser.add_argument("--installed", type=Path, action="append", default=[])
     parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--distribution", type=Path, help="qualify a signed source archive staging directory instead of npm")
+    parser.add_argument("--exclude-report", type=Path, action="append", default=[])
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--band", choices=("all", "multimodule", "single_module"), default="all")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    roots = args.installed or [Path("/usr/share/nodejs")]
+    roots = [args.distribution] if args.distribution else args.installed or [Path("/usr/share/nodejs")]
     catalog = {item.name: str(item) for root in roots for item in sorted(root.iterdir())
                if item.is_dir() and not item.name.startswith(("@", ".")) and (item / "package.json").is_file()}
     names = sorted(catalog)[:args.limit or None]
@@ -311,8 +330,23 @@ def main():
     if prior.is_file():
         for result in json.loads(prior.read_text())["qualified"].values():
             seen.update(value["repository"].lower().removesuffix(".git") for value in result["sources"].values())
+    for path in args.exclude_report:
+        manifest = json.loads(path.read_text())
+        seen.update(record["oss_repo"].lower().removesuffix(".git") for record in manifest["qualified"].values())
+        for split in ("train", "dev"):
+            partition = path.parent / f"{split}.jsonl"
+            if partition.is_file():
+                for line in partition.read_text().splitlines():
+                    row = json.loads(line)
+                    seen.update(pin["repository"].lower().removesuffix(".git") for pin in row["provenance"].values())
+        ancestry = path.parent / "snapshots.json"
+        if ancestry.is_file():
+            known = json.loads(ancestry.read_text()).get("repository_families", {})
+            seen.update(alias for alias, info in known.items() if alias in seen or info["family"] in seen)
+            seen.update(info["family"] for alias, info in known.items() if alias in seen)
+    args.excluded = seen
     fingerprint = protocol((*REPO_PROTOCOL, *(str((HERE / file).relative_to(ROOT)) for file in
-                            ("collect.py", "inspect.mjs", "registry.py"))), (("node", "--version"), ("bwrap", "--version")))
+                            ("collect.py", "inspect.mjs", "registry.py", "distribution_pins.py"))), (("node", "--version"), ("bwrap", "--version")))
     candidates, screening = [], Counter()
     for start in range(0, len(names), 64):
         batch = node({"mode": "screen", "catalog": catalog, "names": names[start:start + 64]})
@@ -330,7 +364,7 @@ def main():
                       "rejections": dict(screening)}), flush=True)
     accepted, failures = {}, {}
     with ThreadPoolExecutor(max_workers=args.workers) as executor:
-        futures = {executor.submit(qualify, args, candidate, key([fingerprint, candidate])): candidate["name"]
+        futures = {executor.submit(qualify, args, candidate, key([fingerprint, candidate, bool(args.distribution)])): candidate["name"]
                    for candidate in candidates}
         for index, future in enumerate(as_completed(futures), 1):
             name = futures[future]

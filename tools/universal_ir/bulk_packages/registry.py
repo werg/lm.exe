@@ -109,6 +109,13 @@ def test_path(path):
     )
 
 
+def probe_path(path):
+    parts = PurePosixPath(path).parts
+    return test_path(path) or (path.endswith(".json") and any(
+        name in {"test", "tests", "__tests__", "spec", "fixtures", "testdata"} for name in parts[:-1]
+    ))
+
+
 def github_archive(cache, pin):
     slug = pin["repository"].removeprefix("https://github.com/")
     return cached(cache, f"https://codeload.github.com/{slug}/tar.gz/{pin['revision']}")
@@ -116,4 +123,4 @@ def github_archive(cache, pin):
 
 def github_tests(cache, pin):
     raw = github_archive(cache, pin)
-    return members(raw, test_path), digest(raw)
+    return members(raw, probe_path), digest(raw)
