@@ -27,7 +27,7 @@ def replay(rows, session):
     session.mkdir(parents=True, exist_ok=True)
     restore_members(session, bundle)
     initialize(SimpleNamespace(rows=rows, task=archived["task"], instruction=archived["instruction"],
-                               paged_writing_context=True), session)
+                               paged_writing_context=True), session, teacher_context=False)
     state = json.loads((session / "state.json").read_text())
     if any(state[key] != archived[key] for key in ("initial", "source", "task")):
         raise ValueError("the archived source or initial target changed")

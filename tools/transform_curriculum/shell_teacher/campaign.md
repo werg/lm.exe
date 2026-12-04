@@ -20,13 +20,28 @@ independently. The one-shot cutoff reserves 8,192 generated tokens inside a
 answer still needs to fit the reserve. Archive-backed workspaces and packets
 over budget go to the paged learner.
 
+Fresh shell sessions put the complete UTF-8 source and starter file contents in
+`/task.txt` when their JSON representation fits 64 KiB. Larger or non-text
+trees include commands for ordered file listings, line ranges and byte ranges.
+The standalone sampler measures its rendered first prompt with the response
+reserve and omits the entire file section when it would exceed the context
+window. All source remains available under `/src`. The teacher gets readable
+worked public examples and exact fixtures under `/public`. The
+`--expose-public-worlds` flag controls fixture access in the projected learner
+episode. Campaign preparation records the starting token counts for both shell
+routes.
+
 To use the ordinary-shell teacher for oversized jobs, pass `--paged-shell`
 to both `init` and `collect` in a separate `--out` campaign directory.
 The eight complete-context jobs retain both writing views. The four oversized
 jobs use the shell recorder's paged mode and export verified incremental
-windows. A paged teacher can issue `PAGE` requests for bounded public listings,
-search matches and read ranges. The recorder requires a successful source read
+windows. A fresh paged teacher can issue `NEXT` for the next source range,
+starting at the source entry and continuing through the remaining files in
+path order. `PAGE` can still request bounded public listings, search matches
+and arbitrary read ranges. The recorder requires a successful source read
 before the first write and reruns the navigation during qualification.
+For a teacher using the recorder directly, pipe `{"tool":"next"}` to
+`record.py page --session SESSION`.
 
 The local paged replay uses the archived Ruby CSV shell writes and reads the
 public source ranges inspected by that teacher. It checks the original artifact
@@ -72,7 +87,7 @@ opened sessions, actual attempts, and accepted submissions. The offline replay
 restores the recorded Chevron archive and checks native qualification, exact
 artifact identity, and the digest of the reproduced views.
 
-The checked [campaign manifest](campaign-manifest.json) measures 36 native
+The historical [campaign manifest](campaign-manifest.json) measures 36 native
 tasks. Of those, 20 fit the complete prompt budget and 16 need paging. The
 first cohort uses 12 distinct source repositories, with eight ordinary-shell
 tasks and four paged tasks spanning the three measured source-size bands.

@@ -10,8 +10,9 @@ import tempfile
 
 from evidence import pack, restore_members
 from project import qualification
-from record import ROOT, episode, save
-from sample_shell import GUIDE, record
+from record import ROOT, episode, save, teacher_task_text
+from sample_shell import GUIDE, NEXT_GUIDANCE, PAGED_GUIDE, initial_prompt, record
+from paged_prompt import RESPONSE_MARGIN
 from writing_guidance import writing_guidance
 from agent_teacher import sha, visible_prefix
 from tinker_multimodal import repo_snapshot
@@ -55,24 +56,32 @@ def checks(row, renderer, plan, directory, *, public_after_write=True):
     band = ("archive" if archive else "small" if source_bytes <= 16_384 else
             "medium" if source_bytes <= 65_536 else "large")
     result = {"source_bytes_inline": source_bytes, "source_files_inline": len(source_files), "band": band,
-              "archive": archive, "route": "paged", "one_shot_prompt_tokens": None, "shell_prompt_tokens": None}
-    if archive:
-        return result | {"reason": "archive_requires_paging"}
-    if not source_files or any(not isinstance(text, str) for text in source_files.values()):
-        return result | {"reason": "non_inline_context_requires_paging"}
+              "archive": archive, "route": "paged", "one_shot_prompt_tokens": None}
     public = with_public(row)
+    prefix_tokens = len(visible_prefix(renderer, 0))
+
+    def count_tokens(messages):
+        return int(renderer.build_generation_prompt(messages, effort=0).length) + prefix_tokens
+
     with episode(public, directory) as env:
-        from record import public_task_text
-        guide = GUIDE + ("\n" + writing_guidance(row) if public_after_write else "")
-        prompt = guide + "\n" + public_task_text(env, public, INSTRUCTION)
-        shell_tokens = renderer.build_generation_prompt([{"role": "user", "content": prompt}], effort=0).length
+        guidance = "\n" + writing_guidance(row) if public_after_write else ""
+        text, mode = teacher_task_text(env, public, INSTRUCTION)
+        _, shell_tokens, mode = initial_prompt(GUIDE + guidance, text, mode, count_tokens,
+                                              context=plan["shell_context"], response_tokens=plan["generated_tokens"])
+        paged_text, _ = teacher_task_text(env, public, INSTRUCTION, paged=True)
+        paged_tokens = count_tokens([{"role": "user", "content": PAGED_GUIDE + guidance + NEXT_GUIDANCE + "\n" + paged_text}])
+        result.update(shell_prompt_tokens=shell_tokens, shell_teacher_source_context=mode,
+                      paged_shell_prompt_tokens=paged_tokens)
+        if archive:
+            return result | {"reason": "archive_requires_paging"}
+        if not source_files or any(not isinstance(text, str) for text in source_files.values()):
+            return result | {"reason": "non_inline_context_requires_paging"}
         install_prompt(env, public, "one_shot")
         env.messages[0]["content"] += "\n" + INSTRUCTION
         prompt_tokens = renderer.build_generation_prompt(env.messages, effort=0).length
-    fit = int(prompt_tokens) + plan["reserved_one_shot_answer_tokens"] + 16 <= plan["one_shot_context"]
-    shell_tokens += len(visible_prefix(renderer, 0))
-    shell_fit = int(shell_tokens) + plan["generated_tokens"] + 16 <= plan["shell_context"]
-    return result | {"one_shot_prompt_tokens": int(prompt_tokens), "shell_prompt_tokens": int(shell_tokens),
+    fit = int(prompt_tokens) + plan["reserved_one_shot_answer_tokens"] + RESPONSE_MARGIN <= plan["one_shot_context"]
+    shell_fit = mode == "inline" and shell_tokens + plan["generated_tokens"] + RESPONSE_MARGIN <= plan["shell_context"]
+    return result | {"one_shot_prompt_tokens": int(prompt_tokens),
                      "route": "ordinary_shell" if fit and shell_fit else "paged",
                      "reason": "complete_prompt_with_answer_reserve" if fit and shell_fit else "context_budget_requires_paging"}
 

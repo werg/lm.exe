@@ -29,7 +29,7 @@ def main():
     opt.task = original["task"]
     opt.instruction = ""
     if not (s / "state.json").exists():
-        initialize(opt, s)
+        initialize(opt, s, teacher_context=False)
     prefix = json.loads((s / "student-prefix.json").read_bytes())
     if prefix["sampler"] != original["incremental_checkpoint"]["sampler"]:
         raise ValueError("unexpected frozen student sampler")

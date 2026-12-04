@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from base64 import b64encode
 import fcntl
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -17,6 +18,16 @@ sys.path.insert(0, str(ROOT / "training"))
 from tinker_multimodal import repo_snapshot
 from tinker_multimodal.transform_script import runtime as script_runtime
 from tinker_multimodal.transform_cli import compiler_mounts, go_toolchain, invoke
+
+INLINE_SOURCE_LIMIT = 65_536
+INLINE_SOURCE_HEADER = "\nComplete initial files (JSON absolute path to UTF-8 text):\n"
+SOURCE_TRAVERSAL = r"""The full original tree is mounted read-only at /src. To list every entry in path order, use
+  find /src -mindepth 1 -print0 | LC_ALL=C sort -z | xargs -0r printf '%q\n' | sed -n '1,80p'
+Advance to lines 81–160 and onward until the listing ends. The paths are shell-quoted.
+Use the same listing under /work for starter or edited files. Read text with sed -n '1,80p' -- "$file", then continue with the next line range.
+If a range contains long lines or binary data, use stat -Lc %s -- "$file" and read byte ranges:
+  dd if="$file" bs=1 skip=0 count=4096 status=none | base64 -w0
+Advance the byte offset by 4096 until you reach the file size. Use small ranges to stay within the shell output window."""
 
 
 def save(path, value):
@@ -57,8 +68,10 @@ def episode(row, session):
         yield env
 
 
-def public_task_text(env, row, instruction, *, student_run=False):
+def public_task_text(env, row, instruction, *, student_run=False, compact_examples=True):
     task = env.messages[0]["content"].split("\nUse <tool_call>", 1)[0]
+    if not compact_examples:
+        task = task.rpartition("\nPublic examples (CLI byte prefixes use base64) ")[0] or task
     if row["verifier"].get("expose_public_cli_worlds"):
         task += ("\n/public contains numbered public fixtures. Inspect stdin, stdout, stderr and case.json; "
                  "world/ contains the exact input files. Copy a world to /tmp for a writable test.")
@@ -68,7 +81,59 @@ def public_task_text(env, row, instruction, *, student_run=False):
     return task + "\n" + instruction + "\n"
 
 
-def initialize(args, s):
+def raise_walk_error(error):
+    raise error
+
+
+def inline_source(env):
+    root = env._require_ws()
+    files = {}
+    remaining = INLINE_SOURCE_LIMIT
+    for folder, mount in (("src", "/src"), ("dst", "/work")):
+        for directory, subdirs, names in os.walk(root / folder, onerror=raise_walk_error):
+            path = Path(directory)
+            if any((path / name).is_symlink() for name in subdirs):
+                return ""
+            for name in names:
+                file = path / name
+                label = mount + "/" + file.relative_to(root / folder).as_posix()
+                if file.is_symlink() or not file.is_file():
+                    return ""
+                remaining -= file.stat().st_size + len(os.fsencode(label))
+                if remaining < 0:
+                    return ""
+                try:
+                    label.encode("utf-8")
+                    files[label] = file.read_bytes().decode("utf-8")
+                except UnicodeError:
+                    return ""
+    if not any(path.startswith("/src/") for path in files):
+        return ""
+    contents = json.dumps(files, ensure_ascii=False, sort_keys=True)
+    if len(contents.encode("utf-8")) > INLINE_SOURCE_LIMIT:
+        return ""
+    return INLINE_SOURCE_HEADER + contents + "\n"
+
+
+def teacher_task_text(env, row, instruction, *, paged=False, student_run=False):
+    from public_example import public_example
+
+    cli = row["verifier"]["target_contract"]["run_interface"]["kind"] == "cli"
+    teacher_row = {**row, "verifier": {**row["verifier"], "expose_public_cli_worlds": cli}}
+    text = public_task_text(env, teacher_row, instruction, student_run=student_run, compact_examples=not cli)
+    text += "\n" + SOURCE_TRAVERSAL + "\n"
+    if paged and cli and not row["verifier"].get("expose_public_cli_worlds"):
+        text += "Inspect /public with Bash. PAGE public:// is available when fixtures are shared with the learner.\n"
+    if paths := row["verifier"].get("target_edit_files"):
+        text += "Editable files relative to /work are " + json.dumps(paths) + ".\n"
+    if example := public_example(teacher_row):
+        text += "\n" + example + "\n"
+    # A restored target can differ from its starter and is already available in /work.
+    inline = "" if paged or student_run else inline_source(env)
+    return text + inline, "inline" if inline else "navigation"
+
+
+def initialize(args, s, *, teacher_context=True):
     if (s / "state.json").exists():
         raise ValueError("session already initialized")
     with args.rows.open() as fp:
@@ -100,16 +165,32 @@ def initialize(args, s):
                     restored = Path(staging) / "tree"
                     repo_snapshot.restore(restored, s / "trees", digest)
                     restored.rename(dest)
-        if row["verifier"].get("expose_public_cli_worlds"):
-            shutil.copytree(root / "public", s / "public", dirs_exist_ok=True)
+        cli = row["verifier"]["target_contract"]["run_interface"]["kind"] == "cli"
+        if teacher_context and cli and not row["verifier"].get("expose_public_cli_worlds"):
+            from tinker_multimodal.public_cli import materialize
+
+            materialize(root / "public", row["verifier"]["public_cases"])
+        if (root / "public").is_dir():
+            dest = s / "public"
+            if dest.exists():
+                if repo_snapshot.snapshot(dest) != repo_snapshot.snapshot(root / "public"):
+                    raise ValueError(f"{dest}: partial session belongs to another public fixture panel")
+            else:
+                with tempfile.TemporaryDirectory(dir=s) as staging:
+                    shutil.copytree(root / "public", Path(staging) / "public").rename(dest)
         if student_run:
             save(s / "student-public.json", env.messages)
-        text = public_task_text(env, row, args.instruction, student_run=student_run)
+        if teacher_context:
+            text, source_context = teacher_task_text(env, row, args.instruction, paged=paged, student_run=student_run)
+        else:
+            text = public_task_text(env, row, args.instruction, student_run=student_run)
     (s / "task.txt").write_text(text)
     initial = repo_snapshot.snapshot(s / "work", s / "trees")
     state = {"initial": initial, "events": [], "instruction": args.instruction,
              "complete_writing_context": getattr(args, "complete_writing_context", False),
              "source": repo_snapshot.snapshot(s / "src"), "task": row["id"]}
+    if teacher_context:
+        state["teacher_source_context"] = source_context
     if paged:
         state["paged_writing_context"] = True
     if getattr(args, "public_after_write", False):
@@ -203,7 +284,8 @@ def main():
     context = parser.add_mutually_exclusive_group()
     context.add_argument("--complete-writing-context", action="store_true", help="Supply both writing views with the complete initial inline text trees.")
     context.add_argument("--paged-writing-context", action="store_true", help="Record teacher-requested source pages and publish incremental views only.")
-    parser.add_argument("--expose-public-worlds", action="store_true", help="Give the teacher and student readable copies of public native CLI fixtures.")
+    parser.add_argument("--expose-public-worlds", action="store_true",
+                        help="Share the teacher's public native CLI fixtures with the projected student.")
     parser.add_argument("--public-after-write", action=argparse.BooleanOptionalAction, default=False,
                         help="Run native public checks after each changed shell tree (set at initialization).")
     parser.add_argument("--dependency", type=Path, help="pinned Git source/notice descriptor for a shared library")
