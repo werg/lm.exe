@@ -1,0 +1,19 @@
+{
+  "mode": "dry_run",
+  "sft_sources_checked": [
+    "wave52d_balanced_bridge",
+    "wave52d_balanced_visual",
+    "wave52e_bridge",
+    "wave52e_visual"
+  ],
+  "sft_pool_size": 904,
+  "sft_checked": 4,
+  "max_sft_len": 9732,
+  "num_train_size": 0,
+  "num_eval_size": 0,
+  "num_checked": 0,
+  "calib_tasks": 0,
+  "candidate_pool_size": 408,
+  "candidate_pool_min_id": 196150,
+  "candidate_pool_max_id": 200021
+}

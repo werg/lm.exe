@@ -1,0 +1,18 @@
+{
+  "wave52e-browser-rich": {
+    "collector.rss": 176216,
+    "debug.rss": 185144,
+    "final-retry.rss": 175828,
+    "last.rss": 172272,
+    "second.rss": 191324,
+    "third.rss": 184488
+  },
+  "wave52e-native-reactive": {
+    "collector.rss": 60924,
+    "go-flock.rss": 185324,
+    "invoke-build.rss": 55348
+  },
+  "wave52e-ui": {
+    "browser-ui.rss": 171652
+  }
+}

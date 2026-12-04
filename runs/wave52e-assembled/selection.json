@@ -1,0 +1,32 @@
+{
+  "retained_by_source": {
+    "train": {
+      "wave52e-browser-rich": 32,
+      "wave52e-native-reactive": 4,
+      "wave52e-ui": 2
+    },
+    "eval": {
+      "wave52e-native-reactive": 14
+    }
+  },
+  "rejected": [
+    {
+      "id": "w52e-sockette-0",
+      "source": "wave52e-browser-rich",
+      "split": "train",
+      "reason": "opposite or frozen lineage"
+    },
+    {
+      "id": "w52e-sockette-1",
+      "source": "wave52e-browser-rich",
+      "split": "train",
+      "reason": "opposite or frozen lineage"
+    },
+    {
+      "id": "w52e-sockette-2",
+      "source": "wave52e-browser-rich",
+      "split": "train",
+      "reason": "opposite or frozen lineage"
+    }
+  ]
+}

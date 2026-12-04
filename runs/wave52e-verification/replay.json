@@ -1,0 +1,23 @@
+{
+  "inputs": {
+    "runs/curriculum-v17/wave52e_bridge_train.jsonl": {
+      "rows": 36,
+      "bridge_replayed": 36,
+      "ui_receipt_checked": 0,
+      "sha256": "77415f82e5ee6da0b16d930b3cb76057cc11ab043a69c271946a778e34400242"
+    },
+    "runs/curriculum-v17/wave52e_vloop_train.jsonl": {
+      "rows": 2,
+      "bridge_replayed": 0,
+      "ui_receipt_checked": 2,
+      "sha256": "7c20da5bccb14b31791bb661b76281caa59a0a20f5bdad6a61d5c33d57d6d8b1"
+    },
+    "runs/wave52e-assembled/eval.jsonl": {
+      "rows": 14,
+      "bridge_replayed": 14,
+      "ui_receipt_checked": 0,
+      "sha256": "8e02a0a7db5821a74aa5223442dd1da62b5be993f93006d9db6faf9f753a5159"
+    }
+  },
+  "errors": []
+}

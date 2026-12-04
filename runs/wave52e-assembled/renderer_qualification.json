@@ -1,0 +1,10 @@
+{
+  "bridge": {
+    "rows": 36,
+    "max_tokens": 64045
+  },
+  "vloop": {
+    "rows": 2,
+    "max_tokens": 8849
+  }
+}

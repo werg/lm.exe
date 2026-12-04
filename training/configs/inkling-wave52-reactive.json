@@ -12,12 +12,22 @@
       "name": "wave52d_balanced_bridge",
       "path": "runs/curriculum-v17/wave52_balanced_bridge_train.jsonl",
       "required": true
+    },
+    {
+      "name": "wave52e_bridge",
+      "path": "runs/curriculum-v17/wave52e_bridge_train.jsonl",
+      "required": true
     }
   ],
   "visual_loop_sources": [
     {
       "name": "wave52d_balanced_visual",
       "path": "runs/curriculum-v17/wave52_balanced_vloop_train.jsonl",
+      "required": true
+    },
+    {
+      "name": "wave52e_visual",
+      "path": "runs/curriculum-v17/wave52e_vloop_train.jsonl",
       "required": true
     }
   ],
@@ -30,6 +40,16 @@
     {
       "name": "wave52d_balanced_visual",
       "path": "runs/curriculum-v17/wave52_balanced_vloop_train.jsonl",
+      "required": true
+    },
+    {
+      "name": "wave52e_bridge",
+      "path": "runs/curriculum-v17/wave52e_bridge_train.jsonl",
+      "required": true
+    },
+    {
+      "name": "wave52e_visual",
+      "path": "runs/curriculum-v17/wave52e_vloop_train.jsonl",
       "required": true
     }
   ],

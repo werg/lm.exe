@@ -80,6 +80,7 @@
   "num_tracks": ["0", "a", "b", "c", "d", "e", "f"],
   "likelihood_rl_sources": [
     {"name": "wave52d_balanced_likelihood", "path": "runs/curriculum-v17/wave52_balanced_bridge_train.jsonl", "repeat": 1},
+    {"name": "wave52e_likelihood", "path": "runs/curriculum-v17/wave52e_bridge_train.jsonl", "repeat": 1},
     { "name": "wave48_c_bash_wasm_ll", "path": "runs/wave48-c-bash-wasm-bridge-exec/train.jsonl", "repeat": 3 },
     { "name": "wave49_dwim_self_healing_ll", "path": "runs/wave49-dwim-self-healing-bridge/train.jsonl", "repeat": 3 },
     { "name": "wave50_optimality_rl_ll", "path": "runs/wave50-end-to-end-optimality-rl/train.jsonl", "repeat": 3 },
@@ -108,6 +109,7 @@
   ],
   "bridge_sources": [
     {"name": "wave52d_balanced_bridge", "path": "runs/curriculum-v17/wave52_balanced_bridge_train.jsonl", "repeat": 1},
+    {"name": "wave52e_bridge", "path": "runs/curriculum-v17/wave52e_bridge_train.jsonl", "repeat": 1},
     { "name": "wave48_c_bash_wasm_bridge", "path": "runs/wave48-c-bash-wasm-bridge-exec/train.jsonl", "repeat": 4 },
     { "name": "wave49_dwim_strict_bridge", "path": "runs/wave49-dwim-self-healing-bridge/train.jsonl", "repeat": 3 },
     { "name": "wave51_bridge_spec_to_exec", "path": "runs/wave51-code-as-reasoning-step/train.jsonl", "repeat": 3 },
@@ -136,6 +138,7 @@
   ],
   "visual_loop_sources": [
     {"name": "wave52d_balanced_visual", "path": "runs/curriculum-v17/wave52_balanced_vloop_train.jsonl", "repeat": 1},
+    {"name": "wave52e_visual", "path": "runs/curriculum-v17/wave52e_vloop_train.jsonl", "repeat": 1},
     { "name": "wave25_visual_loop", "path": "runs/wave25-visual-loop/train.jsonl", "repeat": 3 },
     { "name": "wave29c_comp_workflows", "path": "runs/wave29c-compositional-workflows/train.jsonl", "repeat": 2 },
     { "name": "wave42_browser_desktop_ui", "path": "runs/wave42-browser-desktop-ui/train.jsonl", "repeat": 2 },
