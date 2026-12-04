@@ -1,0 +1,163 @@
+{
+  "assistance": "offline source-based edits; no build manifest",
+  "case_mismatches": {
+    "private": [
+      [],
+      [],
+      []
+    ],
+    "public": [
+      [],
+      []
+    ]
+  },
+  "go_toolchain": "go version go1.24.2 linux/amd64",
+  "independent_cases": {
+    "dynamic_file": {
+      "exit": 0,
+      "fixture_sha256": "8bc926f29ba68530b6bc46b3f9c03d10094d7244e499185ed2ac77c4306e6d09",
+      "mismatch": [],
+      "stderr": "puff() succeeded uncompressing 3668 bytes\n",
+      "stdout_sha256": "04967bf7efd15d1df511c76e443704e270fd6e90784e05ea3454092abbf9bda8",
+      "unchanged_world": true,
+      "world_sha256": "5ff305de27e04839ff9d2413279e7a654782317da670f8393347bc384c38d184"
+    },
+    "empty_stdin": {
+      "exit": 3,
+      "fixture_sha256": "ea1d918d913e8cb8f1ba488b5ed16d2cb85ad6f30f09bb1dafcb04495a70101c",
+      "mismatch": [],
+      "stderr": "could not read <stdin>, or it was empty\n",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unchanged_world": true,
+      "world_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "extra_filename": {
+      "exit": 3,
+      "fixture_sha256": "7b657b95ca9e3bc79b30c8c4abaf4558f996e28b3f83ddcd2a3781f2afb1e9ee",
+      "mismatch": [],
+      "stderr": "only one file name allowed\n",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unchanged_world": true,
+      "world_sha256": "5ff305de27e04839ff9d2413279e7a654782317da670f8393347bc384c38d184"
+    },
+    "fixed_stdin": {
+      "exit": 0,
+      "fixture_sha256": "a7750803d58bde506ac901bb74bddfcac9221806853b005a3ba26a21d85c0513",
+      "mismatch": [],
+      "stderr": "puff() succeeded uncompressing 299 bytes\n",
+      "stdout_sha256": "5afd884f77e6e00c51272c57c4824d6963ae87f7adbf751603f20debfe3b48df",
+      "unchanged_world": true,
+      "world_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "invalid_option": {
+      "exit": 3,
+      "fixture_sha256": "4217c6475355ebbd3e2f8064088076c316ac6513ba1a2069ea065d870f39b921",
+      "mismatch": [],
+      "stderr": "invalid option -\n",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unchanged_world": true,
+      "world_sha256": "5ff305de27e04839ff9d2413279e7a654782317da670f8393347bc384c38d184"
+    },
+    "missing_file": {
+      "exit": 3,
+      "fixture_sha256": "5319a1902becd3dc5ff7e42ad27b5195972bffa1a9331b5ff49da93b1bc50131",
+      "mismatch": [],
+      "stderr": "could not read fixtures/missing.raw, or it was empty\n",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unchanged_world": true,
+      "world_sha256": "5ff305de27e04839ff9d2413279e7a654782317da670f8393347bc384c38d184"
+    },
+    "skip_past_stream": {
+      "exit": 3,
+      "fixture_sha256": "73b58e73dd935bac49d81c8cc9df2df36827b53b7eb9463576fa333307625c24",
+      "mismatch": [],
+      "stderr": "skip request of 1862 leaves no input\n",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unchanged_world": true,
+      "world_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "stored_stdin": {
+      "exit": 0,
+      "fixture_sha256": "1c0730220bea094dece64aac16ff5187bde4d7ca678c45ec9d2ee955f9095088",
+      "mismatch": [],
+      "stderr": "puff() succeeded uncompressing 1000 bytes\n",
+      "stdout_sha256": "31436069fe33b36d43dc217bc009c1915af437bf1587ca1f4fe7d332041b20eb",
+      "unchanged_world": true,
+      "world_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "truncated_input": {
+      "exit": 2,
+      "fixture_sha256": "c6f2d697c10739a9cefbfe816a993c043b78fb393223cfb1620548138b0a4b77",
+      "mismatch": [],
+      "stderr": "puff() failed with return code 2\n",
+      "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "unchanged_world": true,
+      "world_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "wrapped_offset": {
+      "exit": 0,
+      "fixture_sha256": "3a113368bced0a8ae019ffec103a62be7921baa6f116438835fa289f5e0d7483",
+      "mismatch": [],
+      "stderr": "puff() succeeded uncompressing 3668 bytes\n4 compressed bytes unused\n",
+      "stdout_sha256": "04967bf7efd15d1df511c76e443704e270fd6e90784e05ea3454092abbf9bda8",
+      "unchanged_world": true,
+      "world_sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "independent_input_pins": {
+    "huffman-pi.in": "04967bf7efd15d1df511c76e443704e270fd6e90784e05ea3454092abbf9bda8",
+    "huffman-rand-1k.in": "31436069fe33b36d43dc217bc009c1915af437bf1587ca1f4fe7d332041b20eb",
+    "huffman-text.in": "5afd884f77e6e00c51272c57c4824d6963ae87f7adbf751603f20debfe3b48df"
+  },
+  "native_binary_sha256": "8f32d3c5113237c9d75d96af816651c0a9dc1c17e6e8cd31cda4619c20911865",
+  "original": {
+    "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "passed": false,
+    "submitted": false,
+    "task": "w53-zlib-0",
+    "tokens_used": 8000,
+    "turns": 30
+  },
+  "passed": true,
+  "patch_sha256": "e936d97e7a2f14940c20cb658666ee94d7ece317cc746a3ce24bc3094a88c01a",
+  "public_attempts": {
+    "captured": {
+      "files": {
+        "main.go": "091a689b9c858bb3da303e28775ef09243298aa5fe40d5e0b78319da6467e516",
+        "puff.go": "e7187cf3cbc506692bc7eae03ddd6e6770db1eb89d8299d57f2e7f88dbc8e1ec"
+      },
+      "passed": false,
+      "reason": "build_failed:# _/target\n./puff.go:322:9: syntax error: unexpected :=, expected name\n./puff.go:324:7: syntax error: unexpected keyword type, expected expression\n./puff.go:326:14: syntax error: unexpected keyword type, expected expression\n./puff.go:328:14: syntax error: unexpected keyword type, expected expression\n"
+    },
+    "manifest_only": {
+      "files": {
+        "go.mod": "c47fc1e23da60295256c8aadd15aacac0f9d514af77e8814eabb4c9879589094",
+        "main.go": "091a689b9c858bb3da303e28775ef09243298aa5fe40d5e0b78319da6467e516",
+        "puff.go": "e7187cf3cbc506692bc7eae03ddd6e6770db1eb89d8299d57f2e7f88dbc8e1ec"
+      },
+      "passed": false,
+      "reason": "build_failed:# _/target\n./puff.go:322:9: syntax error: unexpected :=, expected name\n./puff.go:324:7: syntax error: unexpected keyword type, expected expression\n./puff.go:326:14: syntax error: unexpected keyword type, expected expression\n./puff.go:328:14: syntax error: unexpected keyword type, expected expression\n"
+    }
+  },
+  "removal_controls": {
+    "main.go": "build_failed:# _/target\nruntime.main_main\u00b7f: function main is undeclared in the main package\n",
+    "puff.go": "build_failed:# _/target\n./main.go:131:28: undefined: puff\n./main.go:145:26: undefined: puff\n"
+  },
+  "repaired_binary_sha256": "bad312b7e3af53bacd5a2c30a727cf4f7f658c4abf3c1e61717eb6e6ffe9ce89",
+  "repaired_files": {
+    "main.go": "a9db1ea96d00754395165a78230cd5e0340438a25027c63042a1db548a6da7e3",
+    "puff.go": "e16e833adfbb92dbd4f64b0237d972e6fa054b34abd28e7c14c3100b15246648"
+  },
+  "sample_session": "ed620880cedb68ff57c2",
+  "source": {
+    "files": {
+      "contrib/puff/puff.c": "4247d373526e74d9ec5ae7a81dee201133d0679f500db9726fe6e54963e7d5ae",
+      "contrib/puff/puff.h": "969b7be2a930db0cdcb19b0e5b29ae6741f5a8f663b6dba6d647e12ec60cfa8e",
+      "contrib/puff/pufftest.c": "69dc7d7d4b9c5e4b2149e37562a21c1c2622b7357b4d7bc6e3ab78e921b75367"
+    },
+    "license": "Zlib",
+    "repo": "madler/zlib",
+    "revision": "a28e8d5acad59823917e4e556a87584a803ac15e"
+  },
+  "zlib_encoder_version": "1.3.1"
+}
