@@ -1,0 +1,145 @@
+{
+  "cases": {
+    "move": {
+      "changes": [
+        "a/f",
+        "c/f"
+      ],
+      "complete_sha256": "bd98d8080388cb12348465c9ba85b708462538293f55b5249b76c16a111090b9",
+      "exit": 1,
+      "world_sha256": "e47de1159d5921de2ebfb9267b7ae5ba30e523f7d49680d03d150e9edfd2a9c6"
+    },
+    "numbered_copy": {
+      "changes": [
+        "c/f",
+        "c/f.~1~"
+      ],
+      "complete_sha256": "953104f58bd9da3d7d350bf7159968fc6843f08ea1ba8a07b7ba594473dbc349",
+      "exit": 0,
+      "world_sha256": "d9ad1973197ab8311044b66d5dfe8ef0b064b481205aaa717bf25e319fd5cd54"
+    },
+    "plain_copy": {
+      "changes": [
+        "c/f"
+      ],
+      "complete_sha256": "0cc72335e12828dfdaa7abbde69bde192697087b342fefa18f072e1655610de9",
+      "exit": 1,
+      "world_sha256": "782cabf8b665b2a4cea3adb85bd0183b76bad91baccec0fa1450e50ed11b630b"
+    }
+  },
+  "controls": {
+    "partial-native-coreutils/copy/numbered_copy/complete": {
+      "context_tokens": 963,
+      "gold_accepted": true,
+      "observed_sha256": "953104f58bd9da3d7d350bf7159968fc6843f08ea1ba8a07b7ba594473dbc349",
+      "opposite_member_accepted": false,
+      "prompt_sha256": "d1bd4d9f43d4b2c361b4ee95d6d645cbdc177a82611de9f840a57351ae74c8de"
+    },
+    "partial-native-coreutils/copy/numbered_copy/filesystem_delta": {
+      "context_tokens": 827,
+      "gold_accepted": true,
+      "observed_sha256": "d2b52ad49e11961d797c21d9413f8f03b4e089d91d41dbfeb0cfdf8d0450f777",
+      "opposite_member_accepted": false,
+      "prompt_sha256": "608d96a155d6bf2db140e3c2e03229e4bfbdb302948de2fbf12476a4a9a43954"
+    },
+    "partial-native-coreutils/copy/numbered_copy/status": {
+      "context_tokens": 597,
+      "gold_accepted": true,
+      "observed_sha256": "0c8e171842f0a35d3d80a16dff110a44968b0359eb3a00be9ff4a26f5f91532e",
+      "opposite_member_accepted": false,
+      "prompt_sha256": "cd6bd7bddcdd1a7784a0829271bf934bc0704e93689aebfc408a192db7879726"
+    },
+    "partial-native-coreutils/copy/plain_copy/complete": {
+      "context_tokens": 943,
+      "gold_accepted": true,
+      "observed_sha256": "0cc72335e12828dfdaa7abbde69bde192697087b342fefa18f072e1655610de9",
+      "opposite_member_accepted": false,
+      "prompt_sha256": "82e07f470bf0f08149209e5d29ebfc7ce25bcf0a88d45f30dd702e557681fea5"
+    },
+    "partial-native-coreutils/copy/plain_copy/filesystem_delta": {
+      "context_tokens": 784,
+      "gold_accepted": true,
+      "observed_sha256": "4d2ae0e639eda764bf7adf2db73723c87c63bc4ee39d9978bf53290e7ac5dba8",
+      "opposite_member_accepted": false,
+      "prompt_sha256": "0546b4d2ba013d6aea683c86c1d46d0290d910904f52bee575946f2706f09005"
+    },
+    "partial-native-coreutils/copy/plain_copy/status": {
+      "context_tokens": 593,
+      "gold_accepted": true,
+      "observed_sha256": "18414a9b0c580b74c06fc23cec456f6101e7f904df44b6ad6346d1508bad2abd",
+      "opposite_member_accepted": false,
+      "prompt_sha256": "55e3f597e6d9aa057cb5f96d280b4fceebe206985266eef9fd3beb10c9ab29ae"
+    },
+    "partial-native-coreutils/move/current/complete": {
+      "context_tokens": 899,
+      "gold_accepted": true,
+      "observed_sha256": "bd98d8080388cb12348465c9ba85b708462538293f55b5249b76c16a111090b9",
+      "opposite_member_accepted": true,
+      "prompt_sha256": "25e794cce973180a221b99113b92c9168101d39b9f2ac95e6e754b74301e802e"
+    },
+    "partial-native-coreutils/move/current/filesystem_delta": {
+      "context_tokens": 783,
+      "gold_accepted": true,
+      "observed_sha256": "cb51998ee8626ec4e44e679fc5139a23d39735be172adcbb2f6ba1dd7af6351d",
+      "opposite_member_accepted": true,
+      "prompt_sha256": "f7e2a49dd212b665a54c6ffc541a3ee3b73f0e7bd375648e61fd71a97c71d483"
+    },
+    "partial-native-coreutils/move/current/status": {
+      "context_tokens": 584,
+      "gold_accepted": true,
+      "observed_sha256": "18414a9b0c580b74c06fc23cec456f6101e7f904df44b6ad6346d1508bad2abd",
+      "opposite_member_accepted": true,
+      "prompt_sha256": "d6d02a73f7b0b8d5ebb2b0dd44fc6008d2236c1384205fb1598300221278e876"
+    },
+    "partial-native-coreutils/move/historical/complete": {
+      "context_tokens": 899,
+      "gold_accepted": true,
+      "observed_sha256": "bd98d8080388cb12348465c9ba85b708462538293f55b5249b76c16a111090b9",
+      "opposite_member_accepted": true,
+      "prompt_sha256": "d71f4c6cf300e0bb9250e2d587a14836eb6c99f2f40e80f61ce4998a13ec90a8"
+    },
+    "partial-native-coreutils/move/historical/filesystem_delta": {
+      "context_tokens": 783,
+      "gold_accepted": true,
+      "observed_sha256": "cb51998ee8626ec4e44e679fc5139a23d39735be172adcbb2f6ba1dd7af6351d",
+      "opposite_member_accepted": true,
+      "prompt_sha256": "fae05feacc1ee6c1f184b007b4a12fc10c54fb969c016caea8430f80f94d1ff5"
+    },
+    "partial-native-coreutils/move/historical/status": {
+      "context_tokens": 584,
+      "gold_accepted": true,
+      "observed_sha256": "18414a9b0c580b74c06fc23cec456f6101e7f904df44b6ad6346d1508bad2abd",
+      "opposite_member_accepted": true,
+      "prompt_sha256": "55608e4f7ec624d9fd6026eefb251ebe1082f46d5aaa303144ba33be08b541a8"
+    }
+  },
+  "exports": {
+    "train": "9d93395754bb24192339d397f2adeefea011161f61cd6fd42b2049ae018fcf8a"
+  },
+  "historic_comparator_agrees": true,
+  "initial_sha256": "3e954759e8fcba8c3ea05eb85a049e8d640c75f02cd2b45f65aa01a0e6d21265",
+  "max_context_tokens": 963,
+  "pairs": {
+    "copy": "status_divergence",
+    "move": "agreement"
+  },
+  "rows": 12,
+  "runs_per_command": 2,
+  "scope": "Native GNU cp and mv behavior on an upstream same-basename regression, including committed partial results.",
+  "source_archive_sha256": "c16998c5def008371ee1a79f94799f80174b4134b9e9cc72b36f6d71884c5385",
+  "tested_runtimes": {
+    "current": {
+      "bin": "/nix/store/g57zg1bh6jvpzvzdpn0x6dlkcdfh55wm-coreutils-9.12/bin",
+      "revision": "c0f8514d989184921d9b12a4d103a7b23abc5af8",
+      "sha256": "88dbc37da09913523598d490c18fd58bdceea0e70e8bd922f6131b64e6fedbfa",
+      "version": "9.12"
+    },
+    "historical": {
+      "bin": "/nix/store/imad8dvhp77h0pjbckp6wvmnyhp8dpgg-coreutils-9.8/bin",
+      "revision": "76e161dc2d70f2d3e0b908e756d62be91bb72c41",
+      "sha256": "bc8074484da609f40497d0ff1d438cc1ba12e738dffe4489c11e0200b5dc4d72",
+      "version": "9.8"
+    }
+  },
+  "upstream_projects": 1
+}
