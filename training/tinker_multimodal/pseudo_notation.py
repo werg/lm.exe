@@ -19,6 +19,44 @@ FIELDS = {
 }
 
 
+NAMED_CONTROL = {
+    "switch": (
+        '{"op":"switch","discriminant":EXPR,"cases":[{"test":EXPR_OR_NULL,"body":[STATEMENT,...]},...]}. '
+        'Evaluate the discriminant once. In the shared switch scope, test clauses in order with strict equality. '
+        'If none matches, start at the clause whose test is null, if present. Execute from that clause through '
+        'later clauses until break or another abrupt completion. A switch consumes its own break.'
+    ),
+    "sequence": (
+        '{"op":"sequence","values":[EXPR,...]}. Evaluate each expression left to right with its effects '
+        'and return the last value.'
+    ),
+    "doWhile": (
+        '{"op":"doWhile","test":EXPR,"body":STATEMENT}. Execute the body before the first test. '
+        'Retest after normal completion or continue, finish on break, and propagate return or throw.'
+    ),
+}
+
+
+def named_control_reference(modules):
+    """Describe only the named control forms present in the supplied module trees."""
+    todo = list(modules.values())
+    found = set()
+    while todo:
+        node = todo.pop()
+        if isinstance(node, dict):
+            op = node.get("op")
+            if isinstance(op, str) and op in NAMED_CONTROL:
+                found.add(op)
+            todo.extend(node.values())
+        elif isinstance(node, list):
+            todo.extend(node)
+    if not found:
+        return ""
+    return "\nNamed control forms use JSON objects inside either module notation. " + " ".join(
+        text for op, text in NAMED_CONTROL.items() if op in found
+    )
+
+
 def pack(value):
     if isinstance(value, dict):
         op = value.get("op")

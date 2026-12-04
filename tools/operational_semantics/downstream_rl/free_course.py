@@ -78,9 +78,9 @@ def build(out):
     return report
 
 
-def extend(out, paths, holdout):
-    base = gzip.decompress((HERE / "free-train.jsonl.gz").read_bytes())
-    original = json.loads((HERE / "free-observed.json").read_bytes())
+def extend(out, paths, holdout, base_prefix):
+    base = gzip.decompress((HERE / (base_prefix + "-train.jsonl.gz")).read_bytes())
+    original = json.loads((HERE / (base_prefix + "-observed.json")).read_bytes())
     if hashlib.sha256(base).hexdigest() != original["exports"]["train"]:
         raise ValueError("base opt-in free dataset digest changed")
     items, held = expansion_inputs(paths, holdout)
@@ -92,16 +92,19 @@ def extend(out, paths, holdout):
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(partial(checked, cache=cache), items))
     failures = [error for _, error in results if error]
-    if failures:
-        print(json.dumps({"failures": failures}))
-        raise ValueError("new native free qualification failed")
-    rows = [row for row, _ in results]
+    rows = [row for row, _ in results if row is not None]
+    if not rows:
+        print(json.dumps({"failures": failures}), flush=True)
+        raise ValueError("no new native free tasks qualified")
+    qualified = {row["id"] for row in rows}
     old = [json.loads(line) for line in base.splitlines()]
     if len({r["id"] for r in old + rows}) != len(old) + len(rows):
         raise ValueError("duplicate opt-in free objective")
     identities = []
     for item in items:
         row, source, _, entry, _ = item
+        if row["id"] + "/free" not in qualified:
+            continue
         for case in row["verifier"]["public_cases"] + row["verifier"]["private_cases"]:
             identities.append(wire([source, entry, fixture_inputs(case["fixture"])]))
     blob = base + "".join(wire(row) + "\n" for row in rows).encode()
@@ -116,7 +119,7 @@ def extend(out, paths, holdout):
         "distinct_added_source_worlds": len(set(identities)),
         "held_manifest_sha256": held,
         "sources": {str(path.relative_to(ROOT)): file_sha(path) for path in paths},
-        "excluded": [],
+        "excluded": failures,
     }
     frozen_write(out / "train.jsonl", blob)
     frozen_write(out / "observed.json", (json.dumps(report, indent=2, sort_keys=True) + "\n").encode())
@@ -147,6 +150,7 @@ def main():
     parser.add_argument("--restore", action="store_true", help="restore the frozen checked-in native task pool")
     parser.add_argument("--restore-expanded", action="store_true", help="restore the expanded opt-in release")
     parser.add_argument("--extend", type=Path, action="append", default=[])
+    parser.add_argument("--base", choices=("free", "free-expanded"), default="free")
     parser.add_argument("--holdout", type=Path, default=ROOT / "runs/shared-vocabulary-holdout/cases.private.jsonl")
     args = parser.parse_args()
     if sum(map(bool, (args.restore, args.restore_expanded, args.extend))) > 1:
@@ -165,7 +169,7 @@ def main():
         else:
             (args.out / "train.jsonl").write_bytes(raw)
     elif args.extend:
-        print(json.dumps(extend(args.out, [path.resolve() for path in args.extend], args.holdout)), flush=True)
+        print(json.dumps(extend(args.out, [path.resolve() for path in args.extend], args.holdout, args.base)), flush=True)
     else:
         print(json.dumps(build(args.out)), flush=True)
     executor = args.executor or json.loads(args.baseline.read_text())["downstream_executor_checkpoint"]

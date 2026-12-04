@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from paired import ROOT, execute, run, sha
 from tinker_multimodal.pseudo_text import render
-from tinker_multimodal.pseudo_notation import module_document, module_reference
+from tinker_multimodal.pseudo_notation import module_document, module_reference, named_control_reference
 from tinker_js.likelihood_opsd_rl import build_privileged_hint_text
 
 HERE=Path(__file__).resolve().parent
@@ -114,13 +114,14 @@ def prepare(item, *, qualify_hidden=False):
     upstream_text="\n".join(name+"\n"+source for name,source in sorted(projection.items()))
     if len(upstream_text)>95000:
         raise ValueError("source requires repository navigation")
+    control_reference = named_control_reference(ir)
     build=("Translate the following CommonJS modules to the executable shared lm.pseudo/1 positional notation. "
            "Return one JSON object mapping module paths to complete module documents. Keep exported behavior and effects for new inputs. "
-           "Encode each required module.\n"+module_reference(compact_data=True)+"\nEntry: "+entry+"\n"+upstream_text)
+           "Encode each required module.\n"+module_reference(compact_data=True)+control_reference+"\nEntry: "+entry+"\n"+upstream_text)
     apply=("Execute the following frozen lm.pseudo/1 CommonJS package in a fresh filesystem (root mode 448, umask 022). "
            "Calls, including callbacks and promises, resolve in their given order. Report JSON with ordered calls "
            '(each {"return":value} or {"error":details}), final world entries (relative path, type, decimal mode and text or base64), '
-           'and root_mode. Use {"$undefined":true} for undefined.\nEntry: '+entry+"\n"+
+           'and root_mode. Use {"$undefined":true} for undefined.'+control_reference+'\nEntry: '+entry+"\n"+
            "\n".join(name+"\n"+render(module) for name,module in sorted(ir.items()))+"\nInitial world and calls: "+wire(interface))
     rows=[]
     for role,prompt,answer in [("encoder",build,wire(student)),("executor",apply,wire(native))]:
@@ -181,11 +182,11 @@ def fixture_inputs(fixture):
     return {key: value for key, value in fixture.items() if key != "id"}
 
 
-def expand(base, out, paths, holdout):
+def expand(base, base_receipt, out, paths, holdout):
     from alternating import validate_public
 
     out.mkdir(parents=True, exist_ok=True)
-    metadata = json.loads((HERE / "shared-vocabulary-observed.json").read_bytes())
+    metadata = json.loads(base_receipt.read_bytes())
     items, held_digest = expansion_inputs(paths, holdout)
     outputs, previous = {}, {}
     for role, expected in metadata["exports"].items():
@@ -209,9 +210,10 @@ def expand(base, out, paths, holdout):
             else:
                 for role, row in zip(outputs, result, strict=True):
                     additions[role].append(row)
-    if failures:
-        print(json.dumps({"failures": failures}))
-        raise ValueError("one or more shared-IR extension tasks failed qualification")
+    if not additions["encoder"]:
+        print(json.dumps({"failures": failures}), flush=True)
+        raise ValueError("no shared-IR extension tasks qualified")
+    qualified = {row["parent_task_id"] for row in additions["executor"]}
     joined = {role: outputs[role] + additions[role] for role in outputs}
     if validate_public(joined["encoder"], "encoder") != validate_public(joined["executor"], "executor"):
         raise ValueError("paired role identity changed")
@@ -229,11 +231,12 @@ def expand(base, out, paths, holdout):
         "added_paired_objectives": len(new),
         "added_root_projects": len({lineage(r["oss_repo"]) for r in new} - {lineage(r["oss_repo"]) for r in outputs["encoder"]}),
         "distinct_added_public_worlds": len({(r["artifact_sha256"], r["public_input_sha256"]) for r in new}),
-        "native_checked_hidden_worlds": sum(len(item[0]["verifier"]["private_cases"]) for item in items),
+        "native_checked_hidden_worlds": sum(len(item[0]["verifier"]["private_cases"]) for item in items
+                                            if item[0]["id"] in qualified),
         "sources": {str(path.relative_to(ROOT)): file_sha(path) for path in paths},
         "held_manifest_sha256": held_digest,
         "release_pair": metadata["release_pair"],
-        "omissions": [],
+        "omissions": failures,
     }
     for role, blob in raw.items():
         frozen_write(out / f"{role}.jsonl", blob)
@@ -244,13 +247,15 @@ def expand(base, out, paths, holdout):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path)
+    parser.add_argument("--base", type=Path, default=OUT)
+    parser.add_argument("--base-receipt", type=Path, default=HERE / "shared-vocabulary-observed.json")
     parser.add_argument("--extend", type=Path, action="append", default=[])
     parser.add_argument("--holdout", type=Path, default=ROOT / "runs/shared-vocabulary-holdout/cases.private.jsonl")
     args = parser.parse_args()
     if args.extend:
-        if args.out is None or args.out.resolve() == OUT:
+        if args.out is None or args.out.resolve() in {args.base.resolve(), OUT}:
             parser.error("--extend requires a distinct --out directory")
-        expand(OUT, args.out, [path.resolve() for path in args.extend], args.holdout)
+        expand(args.base, args.base_receipt, args.out, [path.resolve() for path in args.extend], args.holdout)
         return
     if args.out is not None:
         parser.error("--out requires --extend")
