@@ -3,7 +3,7 @@ import json
 import pytest
 
 from record import save
-from sample_shell import shell_action
+from sample_shell import shell_action, visible_feedback
 from turn_extension import bind_protocol
 
 
@@ -34,3 +34,11 @@ def test_only_completed_turn_cap_preserves_spend_and_archived_feedback(tmp_path)
     assert set(boundary) == {1} and "4 generated tokens left" in boundary[1]
     assert bind_protocol(tmp_path, new, allow=False) == boundary
     assert json.loads((tmp_path / "result-at-1-turns.json").read_bytes())["tokens_used"] == 3
+
+def test_reloading_a_shell_receipt_preserves_prompt_bytes():
+    feedback = {"exit": 1, "stdout": "partial", "stderr": "warning"}
+    before = json.dumps(feedback, ensure_ascii=False)
+    archived = json.loads(json.dumps({"feedback": feedback, "kind": "shell"}, sort_keys=True))
+    assert visible_feedback(archived) == before
+    reply = {"feedback": feedback, "kind": "shell", "visible_feedback": before}
+    assert visible_feedback(json.loads(json.dumps(reply, sort_keys=True))) == before

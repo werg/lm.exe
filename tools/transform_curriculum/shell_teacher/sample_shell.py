@@ -72,6 +72,17 @@ def shell_action(content, *, paged=False):
     return {"shell": content}
 
 
+def visible_feedback(reply):
+    if "visible_feedback" in reply:
+        return reply["visible_feedback"]
+    feedback = reply["feedback"]
+    # Original shell calls rendered streams in this order before save() sorted
+    # their keys on disk. Recreate those bytes for previously sampled turns.
+    if reply["kind"] == "shell" and set(feedback) == {"exit", "stdout", "stderr"}:
+        feedback = {key: feedback[key] for key in ("exit", "stdout", "stderr")}
+    return json.dumps(feedback, ensure_ascii=False)
+
+
 def record(session, action, *args, script=""):
     return subprocess.run([sys.executable, str(RECORDER), action, "--session", str(session), *args],
                           input=script.encode(), capture_output=True, timeout=300)
@@ -130,7 +141,7 @@ def learn(args, session):
         if saved.is_file():
             sample = json.loads(saved.read_bytes())
             if sample["prompt_sha256"] != sha(prompt.to_ints()) or sample["cap"] != budget:
-                raise ValueError("existing sample differs from frozen public conversation")
+                raise ValueError(f"saved turn {i} differs from its frozen public prompt or token budget")
         else:
             sample = sample_turn(sampler, renderer, prompt, budget, prefix, 31 + i)
             save(saved, sample)
@@ -207,10 +218,11 @@ def learn(args, session):
                 choices = "a Bash script, PAGE, PUBLIC, or SUBMIT" if args.paged_writing_context else "a Bash script, PUBLIC, or SUBMIT"
                 feedback = {"error": f"Expected {choices}."}
             reply = {"kind": kind, "feedback": feedback}
+            reply["visible_feedback"] = json.dumps(feedback, ensure_ascii=False)
             save(receipt, reply)
         turn["action"] = reply["kind"]
         messages.extend([{"role": "assistant", "content": sample["visible"]},
-                         {"role": "user", "content": json.dumps(reply["feedback"], ensure_ascii=False)}])
+                         {"role": "user", "content": visible_feedback(reply)}])
         if reply["feedback"].get("sealed"):
             break
     result = json.loads((session / "result.json").read_bytes()) if (session / "result.json").exists() else {}
