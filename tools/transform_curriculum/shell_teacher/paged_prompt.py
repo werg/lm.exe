@@ -26,7 +26,7 @@ def handoff(session, state, event_count):
     files = {entry[0]: entry[1:] for entry in repo_snapshot.load_json(trees, current)}
     edits = sorted(path for path in initial_files.keys() | files.keys()
                    if initial_files.get(path) != files.get(path))
-    public = next((event for event in reversed(events) if event["kind"] == "public"), None)
+    public = next((event for event in reversed(events) if "public" in event), None)
     shell = next((event for event in reversed(events) if event["kind"] == "shell"), None)
     diagnostic = None
     if shell and shell["exit"]:
@@ -43,6 +43,7 @@ def handoff(session, state, event_count):
         "last_public_check": ({
             "passed": public["public"]["passed"], "current_tree": public["after"] == current,
             "feedback": json.dumps(public["public"], sort_keys=True, ensure_ascii=False)[:1200],
+            **({"trigger": public["public_trigger"]} if "public_trigger" in public else {}),
         } if public else None),
         "recent_navigation": [json.dumps(page, sort_keys=True, ensure_ascii=False)[:350] for page in pages[-3:]],
     }
@@ -89,7 +90,10 @@ class PagedPrompt:
             progress = handoff(self.session, state, self.events)
             checkpoint = "Public workspace handoff. /work persists. Inspect current files with ls, sed or cat. "
             checkpoint += "Reopen source and fixtures with PAGE; repeat needed reads using their previous ranges. "
-            checkpoint += "Run PUBLIC after changing /work. Continue from this state: "
+            if state.get("public_after_write"):
+                checkpoint += "Changed shell writes run public checks automatically. Use PUBLIC to check again. Continue from this state: "
+            else:
+                checkpoint += "Run PUBLIC after changing /work. Continue from this state: "
             checkpoint += json.dumps(progress, sort_keys=True, ensure_ascii=False)
             self.messages = [self.initial, {"role": "user", "content": checkpoint}]
             if self.continuation:

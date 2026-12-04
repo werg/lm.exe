@@ -137,6 +137,24 @@ def public_view(result):
             if k in result}
 
 
+def has_current_public_pass(state, tree):
+    return any(event["after"] == tree and event.get("public", {}).get("passed")
+               for event in state["events"])
+
+
+def validate_public_history(state):
+    for event in state["events"]:
+        automatic = (bool(state.get("public_after_write")) and event["kind"] == "shell"
+                     and event["before"] != event["after"])
+        if automatic:
+            if event.get("public_trigger") != "after_write" or "public" not in event:
+                raise ValueError("changed shell event lacks its automatic public observation")
+            if public_view(event["public"]) != event["public"] or type(event["public"].get("passed")) is not bool:
+                raise ValueError("invalid automatic public observation")
+        elif "public_trigger" in event or ("public" in event and event["kind"] != "public"):
+            raise ValueError("unexpected automatic public observation")
+
+
 def one_shot_prompt(public_prompt, instruction, source, *, structural=False):
     task, separator, _ = public_prompt.partition("\nUse <tool_call>")
     if not separator:
@@ -149,6 +167,7 @@ def one_shot_prompt(public_prompt, instruction, source, *, structural=False):
 
 
 def qualification(s, row, state):
+    validate_public_history(state)
     src_records = repo_snapshot.load_json(s / "trees", repo_snapshot.snapshot(s / "src", s / "trees"))
     sources = {digest: path for path, _, kind, digest in src_records if kind == "file"}
     baseline = state["initial"]
@@ -214,18 +233,7 @@ def qualification(s, row, state):
                     raise ValueError(f'public navigation changed during replay: {event["request"]}')
                 if is_source_page(event):
                     trace.append(f'Read a verified source page from {event["request"]["path"]}.')
-            elif event["kind"] == "public":
-                public = checked_call(env, "repo.run_test", {})
-                if public_view(public) != event["public"]:
-                    raise ValueError("native public observation changed on replay")
-                # Shared-host wall times vary across replays of the same workspace.
-                # Retain task-level performance outcomes while keeping the teaching bytes stable.
-                if "run_seconds" in public:
-                    feedback = dict(public)
-                    del feedback["run_seconds"]
-                    env.messages[-1]["content"] = json.dumps(feedback, sort_keys=True)
-                trace.append(f'Public build and verification passed={public["passed"]}.')
-            elif event["after"] != current:
+            elif event["kind"] == "shell" and event["after"] != current:
                 operations = transitions[current, event["after"]]
                 if operations and paged:
                     for operation in operations:
@@ -239,6 +247,19 @@ def qualification(s, row, state):
             current = repo_snapshot.snapshot(env._require_ws() / "dst")
             if current != event["after"]:
                 raise ValueError("student tree differs from teacher snapshot")
+            if "public" in event:
+                if event["kind"] == "shell":
+                    window_for(env, 6000)
+                public = checked_call(env, "repo.run_test", {})
+                if public_view(public) != event["public"]:
+                    raise ValueError("native public observation changed on replay")
+                # Shared-host wall times vary across replays of the same workspace.
+                if "run_seconds" in public:
+                    feedback = dict(public)
+                    del feedback["run_seconds"]
+                    env.messages[-1]["content"] = json.dumps(feedback, sort_keys=True)
+                action = "Automatic public verification after shell write" if event["kind"] == "shell" else "Public build and verification"
+                trace.append(f'{action} passed={public["passed"]}.')
         if current != final:
             raise ValueError("frozen teacher tree changed")
         result = env.step("Submit the verified target workspace.")
@@ -308,25 +329,28 @@ def qualification(s, row, state):
     return summary, examples
 
 
+def native_public(s, row):
+    ver = row["verifier"]
+    try:
+        if reason := missing_source_copy(s / "src", s / "work", ver.get("required_source_copies", {})):
+            return {"passed": False, "reason": reason}
+        handle = publish(s / "work", s / "artifacts", **ver["target_contract"])
+        return public_view(verify(s / "artifacts", handle, ver["public_cases"], public_feedback=True))
+    except (OSError, ValueError, RuntimeError) as exc:
+        return {"passed": False, "reason": str(exc)[:2400]}
+
+
 def grade(s, state, action, before):
-    row = json.loads((s / "row.private.json").read_text())
     if action == "public":
-        ver = row["verifier"]
-        try:
-            if reason := missing_source_copy(s / "src", s / "work", ver.get("required_source_copies", {})):
-                view = {"passed": False, "reason": reason}
-            else:
-                handle = publish(s / "work", s / "artifacts", **ver["target_contract"])
-                view = public_view(verify(s / "artifacts", handle, ver["public_cases"], public_feedback=True))
-        except (OSError, ValueError, RuntimeError) as exc:
-            view = {"passed": False, "reason": str(exc)[:2400]}
+        view = native_public(s, json.loads((s / "row.private.json").read_text()))
         state["events"].append({"kind": "public", "before": before, "after": before, "public": view})
         save(s / "state.json", state)
         return view
     if (s / "result.json").exists():
         return json.loads((s / "result.json").read_text())
-    if not any(e["kind"] == "public" and e["after"] == before and e["public"]["passed"] for e in state["events"]):
+    if not has_current_public_pass(state, before):
         raise ValueError("frozen target needs a recorded successful public verification")
+    row = json.loads((s / "row.private.json").read_text())
     state["sealed"] = before
     save(s / "state.json", state)
     result, rows = qualification(s, row, state)

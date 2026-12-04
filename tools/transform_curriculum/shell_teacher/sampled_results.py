@@ -8,7 +8,7 @@ from pathlib import Path
 import tempfile
 from types import SimpleNamespace
 
-from record import ROOT, save
+from record import ROOT, repo_snapshot, save
 
 
 def read(path):
@@ -21,10 +21,17 @@ def digest(path):
 
 
 def sampled_session(session, job):
+    from project import validate_public_history
+    from sample_shell import shell_feedback, visible_feedback
+
     protocol = read(session / "teacher-protocol.json")
     result = read(session / "teacher-result.json")
     if protocol["task"] != job["task"] or any(result[k] != v for k, v in protocol.items()):
         raise ValueError(f"{session}: different task or sampling protocol")
+    state = read(session / "state.json")
+    if bool(state.get("public_after_write")) != protocol.get("public_after_write", False):
+        raise ValueError(f"{session}: recorder and sampler disagree about automatic public checks")
+    validate_public_history(state)
     costs = []
     prompt_sizes = []
     actions = Counter()
@@ -44,9 +51,19 @@ def sampled_session(session, job):
             raise ValueError(f"{session}: response exceeded its reservation for turn {i}")
         receipt = session / f"action-{i:02d}.json"
         if receipt.is_file():
-            action = read(receipt)["kind"]
+            reply = read(receipt)
+            action = reply["kind"]
             if action != turn.get("action"):
                 raise ValueError(f"{session}: action mismatch {i}")
+            if protocol.get("public_after_write") and action == "shell":
+                index = read(session / f"before-{i:02d}.json")["events"]
+                if not 0 <= index < len(state["events"]) or state["events"][index]["kind"] != "shell":
+                    raise ValueError(f"{session}: missing shell event for turn {i}")
+                event = state["events"][index]
+                feedback = shell_feedback(repo_snapshot.load_json(session / "logs", event["transcript"]), event)
+                if (feedback != reply["feedback"]
+                        or json.dumps(feedback, ensure_ascii=False) != visible_feedback(reply)):
+                    raise ValueError(f"{session}: shell feedback changed on turn {i}")
             actions[action] += 1
         stops[turn["stop"]] += 1
         costs.append(sample["tokens"])
@@ -58,7 +75,6 @@ def sampled_session(session, job):
                   if not p.with_name(p.name.replace(".issued.json", ".private.json")).exists()]
     if unresolved:
         raise ValueError(f"{session}: remote calls still await reconciliation")
-    state = read(session / "state.json")
     return {"task": job["task"], "checkpoint": protocol["checkpoint"], "row_sha256": protocol["row_sha256"],
             "guide_sha256": protocol["guide_sha256"], "budget": protocol["tokens"], "generated": sum(costs),
             "prompt_tokens": sum(prompt_sizes), "largest_prompt_tokens": max(prompt_sizes, default=0),
@@ -68,14 +84,13 @@ def sampled_session(session, job):
             "continuation_response_caps": result.get("continuation_response_caps", {}),
             "actions": dict(actions), "stops": dict(stops),
             "writes": sum(e["kind"] == "shell" and e["before"] != e["after"] for e in state["events"]),
+            "automatic_public_checks": sum(e.get("public_trigger") == "after_write" for e in state["events"]),
             "teacher_submitted": result["submitted"], "teacher_passed": result["passed"],
             "result_sha256": digest(session / "teacher-result.json")}
 
 
 def qualify(session, item, check_last_tree):
     from project import qualification
-    from record import repo_snapshot
-
     if not item["writes"]:
         return [], "no_workspace_write"
     original = read(session / "state.json")
@@ -127,6 +142,7 @@ def replay_prompts(campaign, session):
     args = SimpleNamespace(rows=campaign / "candidates.jsonl", task=p["task"], instruction=p["instruction"],
                            checkpoint="base" if p["checkpoint"] == "base:" + p["model"] else p["checkpoint"],
                            tokens=p["tokens"], turns=p["turns"], step_tokens=p.get("step_tokens"),
+                           public_after_write=p.get("public_after_write", False),
                            expose_public_worlds=p["expose_public_worlds"], paged_writing_context=bool(paged),
                            paged_context_tokens=paged.get("context_tokens"), paged_prompt_tokens=paged.get("prompt_tokens"))
     learn(args, session, replay_only=True)

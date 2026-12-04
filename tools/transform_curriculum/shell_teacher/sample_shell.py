@@ -92,9 +92,31 @@ def visible_feedback(reply):
     return json.dumps(feedback, ensure_ascii=False)
 
 
+def shell_feedback(log, event):
+    def view(key):
+        data = base64.b64decode(log[key])
+        return data[:12000].decode(errors="replace") + ("\n[output truncated]" if len(data) > 12000 else "")
+
+    feedback = {"exit": event["exit"], "stdout": view("stdout"), "stderr": view("stderr")}
+    if event.get("public_trigger") == "after_write":
+        feedback.update(public_trigger=event["public_trigger"], public=event["public"])
+    return feedback
+
+
+def public_after_write_mode(session, requested):
+    path = session / "teacher-protocol.json"
+    if not path.exists():
+        return True if requested is None else requested, True
+    bound = json.loads(path.read_bytes())
+    enabled = bound.get("public_after_write", False)
+    if requested is not None and requested != enabled:
+        raise ValueError("the bound sampler uses a different automatic public check mode")
+    return enabled, "public_after_write" in bound
+
+
 def record(session, action, *args, script=""):
     return subprocess.run([sys.executable, str(RECORDER), action, "--session", str(session), *args],
-                          input=script.encode(), capture_output=True, timeout=300)
+                          input=script.encode(), capture_output=True, timeout=360 if action == "exec" else 300)
 
 
 def learn(args, session, *, replay_only=False):
@@ -102,6 +124,7 @@ def learn(args, session, *, replay_only=False):
     from tinker_js.spec_to_exec import _read_tinker_api_key
     import tinker
     from tinker_cookbook import model_info, renderers, tokenizer_utils
+    from project import has_current_public_pass, validate_public_history
     gate = json.loads((ROOT / "runs/eval-v17-tier3c-final-canary-gate/canary_gate.json").read_bytes())
     model = gate["model"]
     guide = PAGED_GUIDE if args.paged_writing_context else GUIDE
@@ -110,9 +133,15 @@ def learn(args, session, *, replay_only=False):
         guide += "\n" + supplement.read_text()
     with args.rows.open() as fp:
         task, = [r for r in map(json.loads, fp) if r["id"] == args.task and r["split"] == "train"]
+    automatic, bind_automatic = public_after_write_mode(session, getattr(args, "public_after_write", None))
+    if automatic:
+        from writing_guidance import writing_guidance
+        guide += "\n" + writing_guidance(task)
     protocol = dict(task=task["id"], row_sha256=sha(task), checkpoint=args.checkpoint if args.checkpoint != "base" else "base:" + model,
                     model=model, turns=args.turns, tokens=args.tokens, seed=31,
                     guide_sha256=sha(guide), instruction=args.instruction, expose_public_worlds=args.expose_public_worlds)
+    if bind_automatic:
+        protocol["public_after_write"] = automatic
     step_tokens = getattr(args, "step_tokens", None)
     if step_tokens is not None:
         if not 0 < step_tokens <= args.tokens:
@@ -135,12 +164,16 @@ def learn(args, session, *, replay_only=False):
             raise ValueError("missing recorder workspace")
         context_flag = "--paged-writing-context" if args.paged_writing_context else "--complete-writing-context"
         init = record(session, "init", "--rows", str(args.rows), "--task", args.task, context_flag,
+                      "--public-after-write" if automatic else "--no-public-after-write",
                       "--instruction", args.instruction, *(["--expose-public-worlds"] if args.expose_public_worlds else []))
         if init.returncode:
             raise ValueError(init.stderr.decode()[-1500:])
     initial_state = json.loads((session / "state.json").read_bytes())
     if bool(initial_state.get("paged_writing_context")) != args.paged_writing_context:
         raise ValueError("the recorder was initialized with a different context mode")
+    if bool(initial_state.get("public_after_write")) != automatic:
+        raise ValueError("the recorder was initialized with a different automatic public check mode")
+    validate_public_history(initial_state)
     if args.paged_writing_context and initial_state["events"] and not (session / "model-00.private.json").exists():
         raise ValueError("paged sampling requires a fresh recorder or its own saved conversation")
     summary = session / "teacher-result.json"
@@ -243,10 +276,7 @@ def learn(args, session, *, replay_only=False):
                 log = json.loads((session / "logs" / event["transcript"]).read_bytes())
                 if event["kind"] != "shell" or base64.b64decode(log["script"]).decode() != request["shell"]:
                     raise ValueError("recorded command differs from sample")
-                def view(key):
-                    data = base64.b64decode(log[key])
-                    return data[:12000].decode(errors="replace") + ("\n[output truncated]" if len(data) > 12000 else "")
-                feedback = {"exit": event["exit"], "stdout": view("stdout"), "stderr": view("stderr")}
+                feedback = shell_feedback(log, event)
             elif args.paged_writing_context and isinstance(request, dict) and "page" in request:
                 kind = "page"
                 if len(state["events"]) == before:
@@ -272,8 +302,8 @@ def learn(args, session, *, replay_only=False):
                 feedback = event["public"]
             elif request == {"submit": True}:
                 kind = "submit"
-                verified = any(e["kind"] == "public" and e["public"]["passed"] and e["after"] == state["events"][-1]["after"]
-                               for e in state["events"])
+                current = state["events"][-1]["after"] if state["events"] else state["initial"]
+                verified = has_current_public_pass(state, current)
                 if verified:
                     invocation = record(session, "finish")
                     if invocation.returncode:
@@ -326,6 +356,8 @@ if __name__ == "__main__":
     cli.add_argument("--instruction", default="")
     cli.add_argument("--expose-public-worlds", action="store_true")
     cli.add_argument("--paged-writing-context", action="store_true")
+    cli.add_argument("--public-after-write", action=argparse.BooleanOptionalAction, default=None,
+                     help="Run native public checks after each changed shell tree (default for new sessions).")
     cli.add_argument("--paged-context-tokens", type=int, default=DEFAULT_CONTEXT)
     cli.add_argument("--paged-prompt-tokens", type=int, default=DEFAULT_PROMPT_BUDGET)
     args = cli.parse_args()

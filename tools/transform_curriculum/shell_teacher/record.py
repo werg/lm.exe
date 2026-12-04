@@ -112,6 +112,8 @@ def initialize(args, s):
              "source": repo_snapshot.snapshot(s / "src"), "task": row["id"]}
     if paged:
         state["paged_writing_context"] = True
+    if getattr(args, "public_after_write", False):
+        state["public_after_write"] = True
     save(s / "state.json", state)
 
 
@@ -177,8 +179,13 @@ def shell(s, state, before):
     log = {k: b64encode(v).decode("ascii") for k, v in
            (("script", command), ("stdout", stdout), ("stderr", stderr))}
     after = repo_snapshot.snapshot(s / "work", s / "trees")
-    state["events"].append({"kind": "shell", "before": before, "after": after, "exit": code,
-                            "transcript": repo_snapshot.store_json(s / "logs", log)})
+    event = {"kind": "shell", "before": before, "after": after, "exit": code,
+             "transcript": repo_snapshot.store_json(s / "logs", log)}
+    if state.get("public_after_write") and before != after:
+        from project import native_public
+        # Publish one event only after both the shell write and its observation finish.
+        event.update(public=native_public(s, row), public_trigger="after_write")
+    state["events"].append(event)
     save(s / "state.json", state)
     (s / "pending.json").unlink()
     sys.stdout.buffer.write(stdout)
@@ -197,6 +204,8 @@ def main():
     context.add_argument("--complete-writing-context", action="store_true", help="Supply both writing views with the complete initial inline text trees.")
     context.add_argument("--paged-writing-context", action="store_true", help="Record teacher-requested source pages and publish incremental views only.")
     parser.add_argument("--expose-public-worlds", action="store_true", help="Give the teacher and student readable copies of public native CLI fixtures.")
+    parser.add_argument("--public-after-write", action=argparse.BooleanOptionalAction, default=False,
+                        help="Run native public checks after each changed shell tree (set at initialization).")
     parser.add_argument("--dependency", type=Path, help="pinned Git source/notice descriptor for a shared library")
     parser.add_argument("--student-run", type=Path, help="restore the sampled student checkpoint before opening the normal shell")
     args = parser.parse_args()
