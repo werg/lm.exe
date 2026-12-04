@@ -20,7 +20,7 @@ class FarmTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / 'out'
             out.mkdir()
-            digest = farm.hashlib.sha256(json.dumps(case, sort_keys=True).encode()).hexdigest()
+            digest = farm.fingerprint(case)
             (out / (case['id'] + '.json')).write_text(json.dumps({'case_hash': digest, 'status': 'verified'}))
             with patch.object(farm.shutil, 'which', return_value=None):
                 self.assertEqual(farm.execute(case, Path(tmp), out)['status'], 'verified')
