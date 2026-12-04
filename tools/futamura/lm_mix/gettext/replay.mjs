@@ -92,9 +92,8 @@ function stage(name, executable, args) {
 save('jed-lifted', interpreter);
 const independent = stage('f2-compiler', mixer, [mixer, {program: interpreter}]);
 const derived = stage('f3-compiler', generator, [{program: interpreter}]);
-const rows = JSON.parse(command(process.env.PYTHON || 'python3', [path.join(here, 'oracle.py'), out]));
+const {rows, failures} = JSON.parse(command(process.env.PYTHON || 'python3', [path.join(here, 'oracle.py'), out]));
 const cases = {};
-const failures = {};
 const targets = [];
 const controls = [];
 for (const row of rows) {
@@ -138,7 +137,6 @@ for (const row of rows) {
     process.stdout.write(row.id + ' verified\n');
   } catch (error) {
     failures[row.id] = error.message.slice(0, 400);
-    process.stderr.write(row.id + ': ' + failures[row.id] + '\n');
   }
 }
 for (const {row} of targets) {
@@ -152,11 +150,15 @@ for (const {row} of targets) {
     }
   }
 }
-if (!targets.some(item => item.row.split === 'dev') || targets.length < 4 || controls.length < 2) {
-  throw new Error('insufficient verified independent catalogs and wrong-specialization controls');
-}
 const report = {source: {repo, revision: sourcePin, path: 'jed.js', sha256: sourceSha, license: 'MIT'},
   notice: {file: 'notices/jed-source-header.txt', sha256: sha(fs.readFileSync(notice))},
   frozen_generator_sha256: earlier.stages['f3-generator'].sha256, cases, failures, stages, controls,
   compilers_byte_identical: stages['f2-compiler'].sha256 === stages['f3-compiler'].sha256};
 fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+if (Object.keys(failures).length) {
+  for (const [catalog, error] of Object.entries(failures)) process.stderr.write(catalog + ': ' + error + '\n');
+  process.exitCode = 1;
+}
+if (!targets.some(item => item.row.split === 'dev') || targets.length < 4 || controls.length < 2) {
+  throw new Error('insufficient verified independent catalogs and wrong-specialization controls');
+}
