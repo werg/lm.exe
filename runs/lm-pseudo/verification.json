@@ -1,0 +1,876 @@
+{
+  "node": "v22.22.1",
+  "files": {
+    "train.jsonl": {
+      "rows": 11,
+      "sha256": "85a3e550e9a64189c8d1f154f4b4075f2c7f809d1ffb127b51f815fd14bdadce"
+    },
+    "dev.jsonl": {
+      "rows": 16,
+      "sha256": "3eb35418627df02013fa702fcb5772b7d6636e34117a3a545d33d8e161c09051"
+    }
+  },
+  "provenance": {
+    "is-odd": {
+      "repository": "https://github.com/jonschlinkert/is-odd",
+      "revision": "a80ee0d831a8ee69f1fad5b4673491847975eb26",
+      "version": "3.0.1",
+      "license": "MIT"
+    },
+    "is-number": {
+      "repository": "https://github.com/jonschlinkert/is-number",
+      "revision": "b0953635829711e7dceec0eaa92bc56521a546eb",
+      "version": "6.0.0",
+      "license": "MIT"
+    },
+    "jsonfile": {
+      "repository": "https://github.com/jprichardson/node-jsonfile",
+      "revision": "5f647af41a77b8283927bb5872ab99dbf8e35dbc",
+      "version": "5.0.0",
+      "license": "MIT"
+    },
+    "universalify": {
+      "repository": "https://github.com/RyanZim/universalify",
+      "revision": "ab4b5cd7e962c4915da68bdf0e5b8f9aa677f8f6",
+      "version": "0.1.2",
+      "license": "MIT"
+    },
+    "strip-json-comments": {
+      "repository": "https://github.com/sindresorhus/strip-json-comments",
+      "revision": "1aef99eaa70d07981156e8aaa722e750c3b4eaf9",
+      "version": "2.0.1",
+      "license": "MIT"
+    },
+    "mkdirp": {
+      "repository": "https://github.com/isaacs/node-mkdirp",
+      "revision": "b694079b54a0a59ef150c54b29c7c24e90d642f5",
+      "version": "1.0.4",
+      "license": "MIT"
+    },
+    "find-up": {
+      "repository": "https://github.com/sindresorhus/find-up",
+      "revision": "f2d7c1ff74fbac82b2cff038e311ef4b075d9184",
+      "version": "1.1.2",
+      "license": "MIT"
+    },
+    "path-exists": {
+      "repository": "https://github.com/sindresorhus/path-exists",
+      "revision": "3af423661e78466764f87c5712263c5d7a1ce5b7",
+      "version": "2.1.0",
+      "license": "MIT"
+    },
+    "pinkie-promise": {
+      "repository": "https://github.com/floatdrop/pinkie-promise",
+      "revision": "4a936c09c34ad591a25db93f1216d242de0d6184",
+      "version": "2.0.1",
+      "license": "MIT"
+    },
+    "is-plain-object": {
+      "repository": "https://github.com/jonschlinkert/is-plain-object",
+      "revision": "81345df0d1700a5c285f379cbdca0e273388910d",
+      "version": "2.0.4",
+      "license": "MIT"
+    },
+    "isobject": {
+      "repository": "https://github.com/jonschlinkert/isobject",
+      "revision": "7ad1fc405d19f144a21e2bfe947fa82801baa7aa",
+      "version": "3.0.1",
+      "license": "MIT"
+    }
+  },
+  "workloads": [
+    {
+      "workload": "is-odd",
+      "split": "train",
+      "cases": 21,
+      "passed": 21,
+      "failures": [],
+      "profiles": {
+        "operand-0": {
+          "numericRemainder": 1,
+          "calls": 2,
+          "branches": {
+            "taken": 1,
+            "skipped": 4
+          },
+          "caught": 0,
+          "modules": [
+            "is-odd/index.js",
+            "is-number/index.js"
+          ]
+        },
+        "operand-1": {
+          "numericRemainder": 1,
+          "calls": 2,
+          "branches": {
+            "taken": 1,
+            "skipped": 4
+          },
+          "caught": 0,
+          "modules": [
+            "is-odd/index.js",
+            "is-number/index.js"
+          ]
+        },
+        "operand-2": {
+          "numericRemainder": 1,
+          "calls": 2,
+          "branches": {
+            "taken": 1,
+            "skipped": 4
+          },
+          "caught": 0,
+          "modules": [
+            "is-odd/index.js",
+            "is-number/index.js"
+          ]
+        },
+        "operand-3": {
+          "numericRemainder": 1,
+          "calls": 2,
+          "branches": {
+            "taken": 1,
+            "skipped": 4
+          },
+          "caught": 0,
+          "modules": [
+            "is-odd/index.js",
+            "is-number/index.js"
+          ]
+        },
+        "operand-4": {
+          "numericRemainder": 0,
+          "calls": 2,
+          "branches": {
+            "taken": 2,
+            "skipped": 2
+          },
+          "caught": 0,
+          "modules": [
+            "is-odd/index.js",
+            "is-number/index.js"
+          ]
+        },
+        "operand-5": {
+          "numericRemainder": 0,
+          "calls": 2,
+          "branches": {
+            "taken": 2,
+            "skipped": 0
+          },
+          "caught": 0,
+          "modules": [
+            "is-odd/index.js",
+            "is-number/index.js"
+          ]
+        },
+        "operand-6": {
+          "numericRemainder": 0,
+          "calls": 2,
+          "branches": {
+            "taken": 2,
+            "skipped": 0
+          },
+          "caught": 0,
+          "modules": [
+            "is-odd/index.js",
+            "is-number/index.js"
+          ]
+        },
+        "operand-7": {
+          "numericRemainder": 0,
+          "calls": 2,
+          "branches": {
+            "taken": 2,
+            "skipped": 0
+          },
+          "caught": 0,
+          "modules": [
+            "is-odd/index.js",
+            "is-number/index.js"
+          ]
+        },
+        "operand-8": {
+          "numericRemainder": 1,
+          "calls": 2,
+          "branches": {
+            "taken": 1,
+            "skipped": 4
+          },
+          "caught": 0,
+          "modules": [
+            "is-odd/index.js",
+            "is-number/index.js"
+          ]
+        },
+        "operand-9": {
+          "numericRemainder": 0,
+          "calls": 2,
+          "branches": {
+            "taken": 2,
+            "skipped": 3
+          },
+          "caught": 0,
+          "modules": [
+            "is-odd/index.js",
+            "is-number/index.js"
+          ]
+        },
+        "operand-10": {
+          "numericRemainder": 1,
+          "calls": 2,
+          "branches": {
+            "taken": 1,
+            "skipped": 4
+          },
+          "caught": 0,
+          "modules": [
+            "is-odd/index.js",
+            "is-number/index.js"
+          ]
+        },
+        "operand-11": {
+          "numericRemainder": 1,
+          "calls": 2,
+          "branches": {
+            "taken": 1,
+            "skipped": 4
+          },
+          "caught": 0,
+          "modules": [
+            "is-odd/index.js",
+            "is-number/index.js"
+          ]
+        },
+        "operand-12": {
+          "numericRemainder": 0,
+          "calls": 2,
+          "branches": {
+            "taken": 2,
+            "skipped": 0
+          },
+          "caught": 0,
+          "modules": [
+            "is-odd/index.js",
+            "is-number/index.js"
+          ]
+        },
+        "operand-13": {
+          "numericRemainder": 1,
+          "calls": 2,
+          "branches": {
+            "taken": 1,
+            "skipped": 4
+          },
+          "caught": 0,
+          "modules": [
+            "is-odd/index.js",
+            "is-number/index.js"
+          ]
+        },
+        "operand-14": {
+          "numericRemainder": 1,
+          "calls": 2,
+          "branches": {
+            "taken": 1,
+            "skipped": 4
+          },
+          "caught": 0,
+          "modules": [
+            "is-odd/index.js",
+            "is-number/index.js"
+          ]
+        },
+        "operand-15": {
+          "numericRemainder": 0,
+          "calls": 2,
+          "branches": {
+            "taken": 2,
+            "skipped": 0
+          },
+          "caught": 0,
+          "modules": [
+            "is-odd/index.js",
+            "is-number/index.js"
+          ]
+        },
+        "operand-16": {
+          "numericRemainder": 1,
+          "calls": 2,
+          "branches": {
+            "taken": 1,
+            "skipped": 4
+          },
+          "caught": 0,
+          "modules": [
+            "is-odd/index.js",
+            "is-number/index.js"
+          ]
+        },
+        "operand-17": {
+          "numericRemainder": 1,
+          "calls": 2,
+          "branches": {
+            "taken": 1,
+            "skipped": 4
+          },
+          "caught": 0,
+          "modules": [
+            "is-odd/index.js",
+            "is-number/index.js"
+          ]
+        },
+        "operand-18": {
+          "numericRemainder": 0,
+          "calls": 2,
+          "branches": {
+            "taken": 2,
+            "skipped": 0
+          },
+          "caught": 0,
+          "modules": [
+            "is-odd/index.js",
+            "is-number/index.js"
+          ]
+        },
+        "operand-19": {
+          "numericRemainder": 1,
+          "calls": 2,
+          "branches": {
+            "taken": 1,
+            "skipped": 4
+          },
+          "caught": 0,
+          "modules": [
+            "is-odd/index.js",
+            "is-number/index.js"
+          ]
+        },
+        "operand-20": {
+          "numericRemainder": 1,
+          "calls": 2,
+          "branches": {
+            "taken": 1,
+            "skipped": 4
+          },
+          "caught": 0,
+          "modules": [
+            "is-odd/index.js",
+            "is-number/index.js"
+          ]
+        }
+      },
+      "sourceBytes": 1205,
+      "irBytes": 3981,
+      "sourceSha256": {
+        "is-odd/index.js": "0f9e8227a22ef8abaf1aee8f82d7cc802964d44c9347ed4bbbaf8c427d19a995",
+        "is-number/index.js": "b3737d5c585fcc98ef90fbbcce53e69a997c46372411abe56809ace68ac04593"
+      },
+      "controls": {
+        "numeric_remainder_guard_observed": true
+      }
+    },
+    {
+      "workload": "jsonfile",
+      "split": "train",
+      "cases": 6,
+      "passed": 6,
+      "failures": [],
+      "profiles": {
+        "pretty-crlf": {
+          "numericRemainder": 0,
+          "calls": 6,
+          "branches": {
+            "taken": 5,
+            "skipped": 2
+          },
+          "caught": 1,
+          "modules": [
+            "jsonfile/index.js",
+            "universalify/index.js"
+          ]
+        },
+        "callback-and-promise": {
+          "numericRemainder": 0,
+          "calls": 17,
+          "branches": {
+            "taken": 10,
+            "skipped": 12
+          },
+          "caught": 1,
+          "modules": [
+            "jsonfile/index.js",
+            "universalify/index.js"
+          ]
+        },
+        "bom-and-null": {
+          "numericRemainder": 0,
+          "calls": 18,
+          "branches": {
+            "taken": 7,
+            "skipped": 15
+          },
+          "caught": 1,
+          "modules": [
+            "jsonfile/index.js",
+            "universalify/index.js"
+          ]
+        },
+        "bad-and-missing": {
+          "numericRemainder": 0,
+          "calls": 25,
+          "branches": {
+            "taken": 17,
+            "skipped": 21
+          },
+          "caught": 7,
+          "modules": [
+            "jsonfile/index.js",
+            "universalify/index.js"
+          ]
+        },
+        "append-and-overwrite": {
+          "numericRemainder": 0,
+          "calls": 12,
+          "branches": {
+            "taken": 9,
+            "skipped": 10
+          },
+          "caught": 2,
+          "modules": [
+            "jsonfile/index.js",
+            "universalify/index.js"
+          ]
+        },
+        "write-conflicts": {
+          "numericRemainder": 0,
+          "calls": 13,
+          "branches": {
+            "taken": 9,
+            "skipped": 9
+          },
+          "caught": 1,
+          "modules": [
+            "jsonfile/index.js",
+            "universalify/index.js"
+          ]
+        }
+      },
+      "sourceBytes": 3703,
+      "irBytes": 20589,
+      "sourceSha256": {
+        "jsonfile/index.js": "5f9c14ef094a2e9f854d5bb69f34d7ad38086c7e29aea3cd0c7788e6b1b524fc",
+        "universalify/index.js": "d3411ff41b782d91b9cf61daf5a36fa9f2a0383da19be846aa4463f00226e929"
+      }
+    },
+    {
+      "workload": "strip-json-comments",
+      "split": "train",
+      "cases": 4,
+      "passed": 4,
+      "failures": [],
+      "profiles": {
+        "comments-and-string-marker": {
+          "numericRemainder": 0,
+          "calls": 6,
+          "branches": {
+            "taken": 263,
+            "skipped": 645
+          },
+          "caught": 0,
+          "modules": [
+            "strip-json-comments/index.js"
+          ]
+        },
+        "line-ending-variants": {
+          "numericRemainder": 0,
+          "calls": 5,
+          "branches": {
+            "taken": 66,
+            "skipped": 239
+          },
+          "caught": 0,
+          "modules": [
+            "strip-json-comments/index.js"
+          ]
+        },
+        "unterminated": {
+          "numericRemainder": 0,
+          "calls": 4,
+          "branches": {
+            "taken": 49,
+            "skipped": 192
+          },
+          "caught": 0,
+          "modules": [
+            "strip-json-comments/index.js"
+          ]
+        },
+        "quotes": {
+          "numericRemainder": 0,
+          "calls": 3,
+          "branches": {
+            "taken": 63,
+            "skipped": 123
+          },
+          "caught": 0,
+          "modules": [
+            "strip-json-comments/index.js"
+          ]
+        }
+      },
+      "sourceBytes": 1700,
+      "irBytes": 10848,
+      "sourceSha256": {
+        "strip-json-comments/index.js": "3fe8c034bfc649c8e80452f4c7052153a49c89a579f3f87a4df6af8bab5ce2b9"
+      }
+    },
+    {
+      "workload": "is-plain-object",
+      "split": "train",
+      "cases": 2,
+      "passed": 2,
+      "failures": [],
+      "profiles": {
+        "objects-and-arrays": {
+          "numericRemainder": 0,
+          "calls": 21,
+          "branches": {
+            "taken": 2,
+            "skipped": 12
+          },
+          "caught": 0,
+          "modules": [
+            "is-plain-object/index.js",
+            "isobject/index.js"
+          ]
+        },
+        "constructors-and-primitives": {
+          "numericRemainder": 0,
+          "calls": 21,
+          "branches": {
+            "taken": 7,
+            "skipped": 2
+          },
+          "caught": 0,
+          "modules": [
+            "is-plain-object/index.js",
+            "isobject/index.js"
+          ]
+        }
+      },
+      "sourceBytes": 1144,
+      "irBytes": 4125,
+      "sourceSha256": {
+        "is-plain-object/index.js": "d030eee248a77d6dcdebee7249803508b71fc30afaea01db9b13c3e651ee77b1",
+        "isobject/index.js": "731902b060df8562582aa3ed839d28046da64f9c04f2d58027eebce5c8ee5b1c"
+      }
+    },
+    {
+      "workload": "find-up",
+      "split": "dev",
+      "cases": 3,
+      "passed": 3,
+      "failures": [],
+      "profiles": {
+        "nearest-ancestor": {
+          "numericRemainder": 0,
+          "calls": 21,
+          "branches": {
+            "taken": 10,
+            "skipped": 2
+          },
+          "caught": 1,
+          "modules": [
+            "find-up/index.js",
+            "path-exists/index.js",
+            "pinkie-promise/index.js"
+          ]
+        },
+        "miss-and-absolute": {
+          "numericRemainder": 0,
+          "calls": 50,
+          "branches": {
+            "taken": 21,
+            "skipped": 10
+          },
+          "caught": 4,
+          "modules": [
+            "find-up/index.js",
+            "path-exists/index.js",
+            "pinkie-promise/index.js"
+          ]
+        },
+        "deep-and-directory-marker": {
+          "numericRemainder": 0,
+          "calls": 82,
+          "branches": {
+            "taken": 31,
+            "skipped": 14
+          },
+          "caught": 3,
+          "modules": [
+            "find-up/index.js",
+            "path-exists/index.js",
+            "pinkie-promise/index.js"
+          ]
+        }
+      },
+      "sourceBytes": 1510,
+      "irBytes": 9698,
+      "sourceSha256": {
+        "find-up/index.js": "57c27802e01b5400442505a201934274451e5fbdebf5e890d9287657368be0a9",
+        "path-exists/index.js": "68ea04f85c85d10efd354738232306832b8e989c8ccc9aa5b030015aecacaff4",
+        "pinkie-promise/index.js": "101192976ed9972cf8cfe365b6bcff41f7d054560f8dfb861573690f3e7bb421"
+      }
+    },
+    {
+      "workload": "mkdirp",
+      "split": "dev",
+      "cases": 9,
+      "passed": 9,
+      "failures": [],
+      "profiles": {
+        "native-and-repeat": {
+          "numericRemainder": 0,
+          "calls": 14,
+          "branches": {
+            "taken": 8,
+            "skipped": 15
+          },
+          "caught": 2,
+          "modules": [
+            "mkdirp/index.js",
+            "mkdirp/lib/opts-arg.js",
+            "mkdirp/lib/path-arg.js",
+            "mkdirp/lib/mkdirp-native.js",
+            "mkdirp/lib/find-made.js",
+            "mkdirp/lib/mkdirp-manual.js",
+            "mkdirp/lib/use-native.js"
+          ]
+        },
+        "manual-and-normalize": {
+          "numericRemainder": 0,
+          "calls": 10,
+          "branches": {
+            "taken": 3,
+            "skipped": 14
+          },
+          "caught": 2,
+          "modules": [
+            "mkdirp/index.js",
+            "mkdirp/lib/opts-arg.js",
+            "mkdirp/lib/path-arg.js",
+            "mkdirp/lib/mkdirp-native.js",
+            "mkdirp/lib/find-made.js",
+            "mkdirp/lib/mkdirp-manual.js",
+            "mkdirp/lib/use-native.js"
+          ]
+        },
+        "legacy-dispatch": {
+          "numericRemainder": 0,
+          "calls": 14,
+          "branches": {
+            "taken": 6,
+            "skipped": 18
+          },
+          "caught": 3,
+          "modules": [
+            "mkdirp/index.js",
+            "mkdirp/lib/opts-arg.js",
+            "mkdirp/lib/path-arg.js",
+            "mkdirp/lib/mkdirp-native.js",
+            "mkdirp/lib/find-made.js",
+            "mkdirp/lib/mkdirp-manual.js",
+            "mkdirp/lib/use-native.js"
+          ]
+        },
+        "ordinary-file-blocks": {
+          "numericRemainder": 0,
+          "calls": 15,
+          "branches": {
+            "taken": 5,
+            "skipped": 19
+          },
+          "caught": 5,
+          "modules": [
+            "mkdirp/index.js",
+            "mkdirp/lib/opts-arg.js",
+            "mkdirp/lib/path-arg.js",
+            "mkdirp/lib/mkdirp-native.js",
+            "mkdirp/lib/find-made.js",
+            "mkdirp/lib/mkdirp-manual.js",
+            "mkdirp/lib/use-native.js"
+          ]
+        },
+        "invalid-options-and-path": {
+          "numericRemainder": 0,
+          "calls": 12,
+          "branches": {
+            "taken": 5,
+            "skipped": 14
+          },
+          "caught": 1,
+          "modules": [
+            "mkdirp/index.js",
+            "mkdirp/lib/opts-arg.js",
+            "mkdirp/lib/path-arg.js",
+            "mkdirp/lib/mkdirp-native.js",
+            "mkdirp/lib/find-made.js",
+            "mkdirp/lib/mkdirp-manual.js",
+            "mkdirp/lib/use-native.js"
+          ]
+        },
+        "win-path-validation": {
+          "numericRemainder": 0,
+          "calls": 8,
+          "branches": {
+            "taken": 6,
+            "skipped": 8
+          },
+          "caught": 1,
+          "modules": [
+            "mkdirp/index.js",
+            "mkdirp/lib/opts-arg.js",
+            "mkdirp/lib/path-arg.js",
+            "mkdirp/lib/mkdirp-native.js",
+            "mkdirp/lib/find-made.js",
+            "mkdirp/lib/mkdirp-manual.js",
+            "mkdirp/lib/use-native.js"
+          ]
+        },
+        "dispatch-with-native-functions": {
+          "numericRemainder": 0,
+          "calls": 4,
+          "branches": {
+            "taken": 0,
+            "skipped": 2
+          },
+          "caught": 0,
+          "modules": [
+            "mkdirp/lib/use-native.js"
+          ]
+        },
+        "dispatch-under-legacy-version": {
+          "numericRemainder": 0,
+          "calls": 2,
+          "branches": {
+            "taken": 2,
+            "skipped": 0
+          },
+          "caught": 0,
+          "modules": [
+            "mkdirp/lib/use-native.js"
+          ]
+        },
+        "async-manual-and-native": {
+          "numericRemainder": 0,
+          "calls": 44,
+          "branches": {
+            "taken": 14,
+            "skipped": 32
+          },
+          "caught": 0,
+          "modules": [
+            "mkdirp/index.js",
+            "mkdirp/lib/opts-arg.js",
+            "mkdirp/lib/path-arg.js",
+            "mkdirp/lib/mkdirp-native.js",
+            "mkdirp/lib/find-made.js",
+            "mkdirp/lib/mkdirp-manual.js",
+            "mkdirp/lib/use-native.js"
+          ]
+        }
+      },
+      "sourceBytes": 6333,
+      "irBytes": 37311,
+      "sourceSha256": {
+        "mkdirp/index.js": "fd78d08648851e2db1b19e1271a90ad55b640d0b6ae2b20ad11c94aeec847b33",
+        "mkdirp/lib/find-made.js": "743b7fd8fd5ec11dd6a71800650a65079f5bd3f08cbabb5c8dfadf06d138d755",
+        "mkdirp/lib/mkdirp-manual.js": "492bedcd991014695803a3788f6c520df9c9b46fc315c9237debfdb713d75aaf",
+        "mkdirp/lib/mkdirp-native.js": "bb01894bca455d7cc47c4957687293ef0fa740fc50e9af1351517e7ad667d00a",
+        "mkdirp/lib/opts-arg.js": "a9a3e4f1700201c1ecb1d5ebb33d6da69ecf3db23546c4d077c730ae42a0a6a9",
+        "mkdirp/lib/path-arg.js": "93abafb7a89f0fe00c662cd8f4100f4aeef7d5b0a068b8a9af81b38f03d21325",
+        "mkdirp/lib/use-native.js": "fed1e14f4d3a650493666697889e77ebb3be6ccb6054e9f55197566d1cf0eea8"
+      },
+      "controls": {
+        "result_only_mutation_rejected": true,
+        "filesystem_mode_mutation_rejected": true,
+        "always_manual_mutation_rejected": true,
+        "empty_candidate_rejected": true,
+        "all_modules_reached": true,
+        "verified_specialization": true
+      },
+      "specialization": {
+        "profiles": {
+          "current": {
+            "passed": true,
+            "verified": 7,
+            "results": [
+              {
+                "case": "native-and-repeat",
+                "reached": true,
+                "passed": true
+              },
+              {
+                "case": "manual-and-normalize",
+                "reached": true,
+                "passed": true
+              },
+              {
+                "case": "ordinary-file-blocks",
+                "reached": true,
+                "passed": true
+              },
+              {
+                "case": "invalid-options-and-path",
+                "reached": true,
+                "passed": true
+              },
+              {
+                "case": "win-path-validation",
+                "reached": true,
+                "passed": true
+              },
+              {
+                "case": "dispatch-with-native-functions",
+                "reached": true,
+                "passed": true
+              },
+              {
+                "case": "async-manual-and-native",
+                "reached": true,
+                "passed": true
+              }
+            ],
+            "bytesBefore": 3645,
+            "bytesAfter": 2166
+          },
+          "legacy": {
+            "passed": true,
+            "verified": 2,
+            "results": [
+              {
+                "case": "legacy-dispatch",
+                "reached": true,
+                "passed": true
+              },
+              {
+                "case": "dispatch-under-legacy-version",
+                "reached": true,
+                "passed": true
+              }
+            ],
+            "bytesBefore": 3645,
+            "bytesAfter": 1715
+          }
+        },
+        "controls": {
+          "generic_candidate_rejected": true,
+          "incompatible_profile_rejected": true
+        },
+        "passed": true
+      }
+    }
+  ]
+}

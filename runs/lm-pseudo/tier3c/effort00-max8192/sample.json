@@ -1,0 +1,16 @@
+{
+  "id": "mkdirp:lower:mkdirp/lib/use-native.js",
+  "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "max_tokens": 8192,
+  "effort": 0.0,
+  "temperature": 0.0,
+  "prompt_tokens": 570,
+  "completion_tokens": 8192,
+  "stop_reason": "length",
+  "parsed": true,
+  "thinking_chars": 21419,
+  "candidate_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "prompt_sha256": "414f4ac6e693b322fe1463c82f8a60aa84c47bb669e967d6c8ece88d403636e2",
+  "elapsed_seconds": 39.376
+}
