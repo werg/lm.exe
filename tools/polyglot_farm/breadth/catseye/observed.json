@@ -1,0 +1,193 @@
+{
+  "exports": {
+    "dev.jsonl": "5357130ca5d8f3a3bbbecf1fb11566cc5c79ea174b241f532db2a106901b0811",
+    "train.jsonl": "ffb298893bec706ef4bb9e8f0bbd90cc389efce76ddb1c68abfcdb1db5fdd1ba"
+  },
+  "failures": {},
+  "fixture_exclusions": {
+    "ALPACA": {},
+    "Castile": {},
+    "Exanoke": {},
+    "Nhohnhehr": {}
+  },
+  "languages": {
+    "ALPACA": {
+      "authored_fixtures": 12,
+      "error_fixtures": 0,
+      "fixture_sha256": "4f1e4b5f213b572e94fa1c360320baf467d5daa5bb4d2a9ff09501664d6a5155",
+      "notice": {
+        "license": "upstream BSD-compatible licenses",
+        "path": "LICENSE",
+        "repo": "catseye/ALPACA",
+        "revision": "4a2fd5ff09df1c0160f212da9223f8cfe97bcbdb",
+        "runs_copy": "catseye-breadth/release/train-notices/ALPACA",
+        "sha256": "791717b9bca378c928e185d782fcc1b066a86196e5cf205f1a132cb00b4fc903"
+      },
+      "positive_programs": 12,
+      "profile": {
+        "argv": [
+          "-I",
+          "-g1"
+        ],
+        "entry": "bin/alpaca",
+        "fixture": "doc/ALPACA.markdown",
+        "host": "python3",
+        "license": "upstream BSD-compatible licenses",
+        "notice": "LICENSE",
+        "repository": "catseye/ALPACA",
+        "revision": "4a2fd5ff09df1c0160f212da9223f8cfe97bcbdb",
+        "scope": "Evolve ALPACA CA one generation",
+        "split": "train"
+      },
+      "programs": 12,
+      "query_rows": 10,
+      "runtime_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+      "split": "train",
+      "support_programs": [
+        "5a941c540dbb67459601f75c6f6d899e8b4a6ef63ea611f9ee0c9aebd80152ab",
+        "89e3fe10a79672043859c886740d527815b2b9c8e85d13e965175cf064726174"
+      ]
+    },
+    "Castile": {
+      "authored_fixtures": 12,
+      "error_fixtures": 7,
+      "fixture_sha256": "d0b38f7eabc1b744af40a227e0fbb16c57f0e26c356650e4c9bca15ede82dde7",
+      "notice": {
+        "license": "BSD-3-Clause",
+        "path": "LICENSE",
+        "repo": "catseye/Castile",
+        "revision": "5938c1a72e48881de14f3638f4091b36ebf54697",
+        "runs_copy": "catseye-breadth/release/train-notices/Castile",
+        "sha256": "f1906f4a00f069609588c2d100d8607770a3a352d54e856953031637c5972fed"
+      },
+      "positive_programs": 5,
+      "profile": {
+        "argv": [],
+        "entry": "bin/castile",
+        "fixture": "tests/Castile.md",
+        "host": "python3",
+        "license": "BSD-3-Clause",
+        "notice": "LICENSE",
+        "repository": "catseye/Castile",
+        "revision": "5938c1a72e48881de14f3638f4091b36ebf54697",
+        "scope": "Run Castile Program",
+        "split": "train"
+      },
+      "programs": 12,
+      "query_rows": 10,
+      "runtime_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+      "split": "train",
+      "support_programs": [
+        "40bd5bbbb363cb85bd9c956d832368ad2ca973559eac3fd336955cae28313650",
+        "6292dfe822d898e6da86ccbb16dca20fa21652b921c783c058facfccb27ef702"
+      ]
+    },
+    "Exanoke": {
+      "authored_fixtures": 12,
+      "error_fixtures": 4,
+      "fixture_sha256": "cc0e466a36a1a5906fbfbe03785cdecb776e5e46d4f0b8ce84c963a0e7763468",
+      "notice": {
+        "license": "BSD-3-Clause",
+        "path": "LICENSE",
+        "repo": "catseye/Exanoke",
+        "revision": "ec3c47fdf37ace01e94b95b4fbefb6c511cc9b38",
+        "runs_copy": "catseye-breadth/release/dev-notices/Exanoke",
+        "sha256": "f1906f4a00f069609588c2d100d8607770a3a352d54e856953031637c5972fed"
+      },
+      "positive_programs": 8,
+      "profile": {
+        "argv": [],
+        "entry": "src/exanoke.py",
+        "fixture": "README.md",
+        "host": "python3",
+        "license": "BSD-3-Clause",
+        "notice": "LICENSE",
+        "repository": "catseye/Exanoke",
+        "revision": "ec3c47fdf37ace01e94b95b4fbefb6c511cc9b38",
+        "scope": "Evaluate Exanoke program",
+        "split": "dev"
+      },
+      "programs": 12,
+      "query_rows": 10,
+      "runtime_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+      "split": "dev",
+      "support_programs": [
+        "b850c51f252a0e81e3074a9ef1eb91e023f6d5dcdde32fa7b5bdfc4a96ad3acb",
+        "0f965b9fa9a94e414cb5d1b85926f0f908785e851337e71d4f822c043d2aea95"
+      ]
+    },
+    "Nhohnhehr": {
+      "authored_fixtures": 4,
+      "error_fixtures": 0,
+      "fixture_sha256": "615e914878908e0cf86727db09992758e090ce52457a319c19c1bba7e4cc0c23",
+      "notice": {
+        "license": "Unlicense",
+        "path": "UNLICENSE",
+        "repo": "catseye/Nhohnhehr",
+        "revision": "ce54502666f130929230a091f7801a6ac1dba02e",
+        "runs_copy": "catseye-breadth/release/train-notices/Nhohnhehr",
+        "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+      },
+      "positive_programs": 3,
+      "profile": {
+        "argv": [
+          "bits"
+        ],
+        "entry": "src/nhohnhehr.py",
+        "fixture": "tests/Nhohnhehr.md",
+        "host": "python3",
+        "license": "Unlicense",
+        "notice": "UNLICENSE",
+        "repository": "catseye/Nhohnhehr",
+        "revision": "ce54502666f130929230a091f7801a6ac1dba02e",
+        "scope": "Run Nhohnhehr program, outputting at most 80 bits",
+        "split": "train",
+        "stdout_prefix_bytes": 80
+      },
+      "programs": 3,
+      "query_rows": 2,
+      "runtime_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+      "split": "train",
+      "support_programs": [
+        "44f3db40fe9025b8e3cd6b1b4f612af86f5cb1bd6b0ec1c3bcc911494b11d54e",
+        "2aecf2aed8b66ce242bb011db48221ede74cdb04018a1cde0ba3ec86f40d948f"
+      ]
+    }
+  },
+  "native_verified": 40,
+  "pin_exclusions": {
+    "bangyen_archive": "39fcdbd6545f02bec2b81f28ede00bae81ad714f1d3e6de4be18bdb5b521f441",
+    "hakerh400_manifest": "b71cd3a6aa32d0777f642bcf9aa51484e46c00e946ccaa5b9e70827a759d6116",
+    "ple_receipt": "37caa496fa497de89ab5b1f16a484f56e1813d4b03288b89af21c73a2f6ddb64"
+  },
+  "rows": {
+    "dev": 10,
+    "train": 22
+  },
+  "supporting_notices": [
+    {
+      "license": "upstream BSD-compatible licenses",
+      "path": "LICENSE",
+      "repo": "catseye/ALPACA",
+      "revision": "4a2fd5ff09df1c0160f212da9223f8cfe97bcbdb",
+      "runs_copy": "catseye-breadth/release/train-notices/ALPACA",
+      "sha256": "791717b9bca378c928e185d782fcc1b066a86196e5cf205f1a132cb00b4fc903"
+    },
+    {
+      "license": "BSD-3-Clause",
+      "path": "LICENSE",
+      "repo": "catseye/Castile",
+      "revision": "5938c1a72e48881de14f3638f4091b36ebf54697",
+      "runs_copy": "catseye-breadth/release/train-notices/Castile",
+      "sha256": "f1906f4a00f069609588c2d100d8607770a3a352d54e856953031637c5972fed"
+    },
+    {
+      "license": "Unlicense",
+      "path": "UNLICENSE",
+      "repo": "catseye/Nhohnhehr",
+      "revision": "ce54502666f130929230a091f7801a6ac1dba02e",
+      "runs_copy": "catseye-breadth/release/train-notices/Nhohnhehr",
+      "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+    }
+  ]
+}

@@ -1,0 +1,209 @@
+{
+  "ALPACA": {
+    "argv": [
+      "-I",
+      "-g1"
+    ],
+    "entry": "bin/alpaca",
+    "fixture": "doc/ALPACA.markdown",
+    "host": "python3",
+    "license": "upstream BSD-compatible licenses",
+    "notice": "LICENSE",
+    "repository": "catseye/ALPACA",
+    "revision": "4a2fd5ff09df1c0160f212da9223f8cfe97bcbdb",
+    "scope": "Evolve ALPACA CA one generation",
+    "split": "train"
+  },
+  "Burro": {
+    "argv": [
+      "run"
+    ],
+    "entry": "src/Main.hs",
+    "fixture": "Tests.md",
+    "host": "ghc",
+    "license": "BSD-3-Clause",
+    "notice": "LICENSE",
+    "repository": "catseye/Burro",
+    "revision": "c7ff6b3f8e7dc8310d2e49ca5653b109e0eb4cb9",
+    "scope": "Run Burro Program",
+    "split": "train"
+  },
+  "Castile": {
+    "argv": [],
+    "entry": "bin/castile",
+    "fixture": "tests/Castile.md",
+    "host": "python3",
+    "license": "BSD-3-Clause",
+    "notice": "LICENSE",
+    "repository": "catseye/Castile",
+    "revision": "5938c1a72e48881de14f3638f4091b36ebf54697",
+    "scope": "Run Castile Program",
+    "split": "train"
+  },
+  "Emmental": {
+    "argv": [
+      "-r"
+    ],
+    "entry": "src/Main.hs",
+    "fixture": "tests/Emmental.md",
+    "host": "ghc",
+    "license": "Unlicense",
+    "notice": "UNLICENSE",
+    "repository": "catseye/Emmental",
+    "revision": "b75d61afb1059145eecc551be2acaf02889a7877",
+    "scope": "Interpret Emmental Program and Show Final State",
+    "split": "train"
+  },
+  "Exanoke": {
+    "argv": [],
+    "entry": "src/exanoke.py",
+    "fixture": "README.md",
+    "host": "python3",
+    "license": "BSD-3-Clause",
+    "notice": "LICENSE",
+    "repository": "catseye/Exanoke",
+    "revision": "ec3c47fdf37ace01e94b95b4fbefb6c511cc9b38",
+    "scope": "Evaluate Exanoke program",
+    "split": "dev"
+  },
+  "Flobnar": {
+    "argv": [],
+    "entry": "src/Main.hs",
+    "fixture": "README.markdown",
+    "host": "ghc",
+    "license": "BSD-3-Clause",
+    "notice": "LICENSE",
+    "repository": "catseye/Flobnar",
+    "revision": "dd8042ee28d366c2e61e7d97b7138f1e84aac4e9",
+    "scope": "Interpret Flobnar program",
+    "split": "train"
+  },
+  "GraNoLa-M": {
+    "argv": [
+      "run"
+    ],
+    "entry": "src/granolam.erl",
+    "fixture": "doc/GraNoLa-M.markdown",
+    "host": "escript",
+    "license": "Unlicense",
+    "notice": "UNLICENSE",
+    "repository": "catseye/GraNoLa-M",
+    "revision": "6fc87979b3d69d16bd7f85dfa895de3dc9c65a12",
+    "scope": "Interpret Endless GraNoLa/M Program",
+    "split": "train",
+    "stdout_prefix_bytes": 60
+  },
+  "Hev": {
+    "argv": [
+      "run"
+    ],
+    "entry": "src/Main.hs",
+    "fixture": "tests/Hev.markdown",
+    "host": "ghc",
+    "license": "upstream BSD-compatible licenses",
+    "notice": "LICENSE",
+    "repository": "catseye/Hev",
+    "revision": "c6b52a8f438074d36cb5dca62fa97473ea2a3bf9",
+    "scope": "Hev Execution",
+    "split": "dev"
+  },
+  "Iphigeneia": {
+    "argv": [],
+    "entry": "src/Main.hs",
+    "fixture": "tests/Iphigeneia.markdown",
+    "host": "ghc",
+    "license": "BSD-3-Clause",
+    "notice": "src/Main.hs",
+    "repository": "catseye/Iphigeneia",
+    "revision": "ad64b449279985de442c69f6680e66938b7670f3",
+    "scope": "Interpret Iphigeneia program",
+    "split": "train"
+  },
+  "Mascarpone": {
+    "argv": [],
+    "entry": "src/Main.hs",
+    "fixture": "tests/Mascarpone.md",
+    "host": "ghc",
+    "license": "Unlicense",
+    "notice": "UNLICENSE",
+    "repository": "catseye/Mascarpone",
+    "revision": "73456f237b224914f1db1f32b7bc21067a920ade",
+    "scope": "Interpret Mascarpone Program",
+    "split": "train"
+  },
+  "Nhohnhehr": {
+    "argv": [
+      "bits"
+    ],
+    "entry": "src/nhohnhehr.py",
+    "fixture": "tests/Nhohnhehr.md",
+    "host": "python3",
+    "license": "Unlicense",
+    "notice": "UNLICENSE",
+    "repository": "catseye/Nhohnhehr",
+    "revision": "ce54502666f130929230a091f7801a6ac1dba02e",
+    "scope": "Run Nhohnhehr program, outputting at most 80 bits",
+    "split": "train",
+    "stdout_prefix_bytes": 80
+  },
+  "Pail": {
+    "argv": [],
+    "entry": "src/Main.hs",
+    "fixture": "tests/Pail.md",
+    "host": "ghc",
+    "license": "BSD-3-Clause",
+    "notice": "LICENSE",
+    "repository": "catseye/Pail",
+    "revision": "b31db36ddccf3ebd8e28c3ebc6a9417fb36cec6f",
+    "scope": "Evaluate Pail Expression",
+    "split": "dev"
+  },
+  "Quylthulg": {
+    "argv": [],
+    "entry": "src/Main.hs",
+    "fixture": "tests/Quylthulg.md",
+    "host": "ghc",
+    "license": "BSD-3-Clause",
+    "notice": "LICENSE",
+    "repository": "catseye/Quylthulg",
+    "revision": "25bb53fe4311d91d91bc0d2cc92a1586ec857cc4",
+    "scope": "Interpret Quylthulg Program",
+    "split": "dev"
+  },
+  "Velo": {
+    "argv": [],
+    "entry": "bin/velo",
+    "fixture": "README.markdown",
+    "host": "ruby",
+    "license": "upstream BSD-compatible licenses",
+    "notice": "LICENSE",
+    "repository": "catseye/Velo",
+    "revision": "b7550e001b9e0e9c8498a12039f42512ffa33781",
+    "scope": "Interpret Velo Script",
+    "split": "train"
+  },
+  "Xoomonk": {
+    "argv": [],
+    "entry": "src/xoomonk.py",
+    "fixture": "README.md",
+    "host": "python3",
+    "license": "BSD-3-Clause",
+    "notice": "LICENSE",
+    "repository": "catseye/Xoomonk",
+    "revision": "65d7a821c1cf1a0ac53f3702dbd25467c46e3b2b",
+    "scope": "Interpret Xoomonk program",
+    "split": "dev"
+  },
+  "ZOWIE": {
+    "argv": [],
+    "entry": "src/zowie.py",
+    "fixture": "tests/ZOWIE.md",
+    "host": "python3",
+    "license": "Unlicense",
+    "notice": "UNLICENSE",
+    "repository": "catseye/ZOWIE",
+    "revision": "fbaa80cfaad5bb58c4cf7f3e5d64eb5ac65f6776",
+    "scope": "Interpret ZOWIE Program",
+    "split": "train"
+  }
+}
