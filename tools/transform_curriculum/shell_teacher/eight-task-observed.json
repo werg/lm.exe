@@ -1,0 +1,243 @@
+{
+  "calls": 174,
+  "campaign_manifest_sha256": "fe8ef23164b74d20338e729ea05a980080f8a9632176dfd9e874618d881b6b88",
+  "exports": {
+    "teacher": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "generated": 64000,
+  "generated_cap": 64000,
+  "pending": [],
+  "tasks": 8,
+  "tasks_observed": [
+    {
+      "actions": {
+        "shell": 8
+      },
+      "budget": 8000,
+      "calls": 9,
+      "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "continuation_response_caps": {},
+      "final_turn_allowance": 10,
+      "generated": 8000,
+      "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d",
+      "reason": "no_workspace_write",
+      "result_sha256": "d3901e09d33d0528b9ba3070ae358fff75ff365161f68dd41e2b451aca76d247",
+      "row_sha256": "81d60592e4d84cf3ca58e4ea4c7f4f12f70abaceb3283cedb6c84fa6311ba42e",
+      "stops": {
+        "length": 1,
+        "stop": 8
+      },
+      "task": "bulk-ports/patch/js-json-patch-to-go-json-patch",
+      "teacher_passed": false,
+      "teacher_submitted": false,
+      "turns_extended_at": [],
+      "verified_views": 0,
+      "writes": 0
+    },
+    {
+      "actions": {
+        "invalid": 10,
+        "shell": 15
+      },
+      "budget": 8000,
+      "calls": 26,
+      "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "continuation_response_caps": {},
+      "final_turn_allowance": 30,
+      "generated": 8000,
+      "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d",
+      "public_failure": "dst://source-notices/LICENSE must contain the exact bytes of src://LICENSE",
+      "reason": "last_tree_failed_public",
+      "result_sha256": "9a7e9c24b25b5356d05c044d22317aa6e68d50cb0494a2bfcb5ed7472b2f3b70",
+      "row_sha256": "c4bc187d89abfd989fe0be8a502fb5c3a7d583348d8eac6349b0fb35d12ae757",
+      "stops": {
+        "length": 1,
+        "stop": 25
+      },
+      "task": "mustache/hogan.js-to-chevron/shared/train",
+      "teacher_passed": false,
+      "teacher_submitted": false,
+      "turns_extended_at": [
+        10
+      ],
+      "verified_views": 0,
+      "writes": 1
+    },
+    {
+      "actions": {
+        "invalid": 10,
+        "shell": 7
+      },
+      "budget": 8000,
+      "calls": 18,
+      "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "continuation_response_caps": {},
+      "final_turn_allowance": 30,
+      "generated": 8000,
+      "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d",
+      "reason": "no_workspace_write",
+      "result_sha256": "c68fd608f8f540c11b2e848dff20381f62a09e1fe588ec7c0b41d3d9f3890b15",
+      "row_sha256": "57ea5e8aa37b994211b1c7c233c9a38219cac362e3ca17ec1313c453d940ed00",
+      "stops": {
+        "length": 1,
+        "stop": 17
+      },
+      "task": "w53-mawk-snapshots-0",
+      "teacher_passed": false,
+      "teacher_submitted": false,
+      "turns_extended_at": [
+        10
+      ],
+      "verified_views": 0,
+      "writes": 0
+    },
+    {
+      "actions": {
+        "invalid": 10,
+        "shell": 14
+      },
+      "budget": 8000,
+      "calls": 25,
+      "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "continuation_response_caps": {},
+      "final_turn_allowance": 30,
+      "generated": 8000,
+      "guide_sha256": "10180df0d0454518639e4257505b4a0047fb09aac5a72b01cdc2fcb9ced8993d",
+      "public_failure": "entry must identify a file in the submitted tree",
+      "reason": "last_tree_failed_public",
+      "result_sha256": "7830b51c90f59bfed45cc0d00b05c8fb8c4369ad980e016d56f72c54f0ab8f36",
+      "row_sha256": "8cad7d28f217a7ab9d45ef8a9d10da981d37092d7b4fe96de759a639ec2d2ae3",
+      "stops": {
+        "length": 1,
+        "stop": 24
+      },
+      "task": "upstream-toml-python-to-go",
+      "teacher_passed": false,
+      "teacher_submitted": false,
+      "turns_extended_at": [
+        10
+      ],
+      "verified_views": 0,
+      "writes": 1
+    },
+    {
+      "actions": {
+        "shell": 21
+      },
+      "budget": 8000,
+      "calls": 22,
+      "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "continuation_response_caps": {},
+      "final_turn_allowance": 30,
+      "generated": 8000,
+      "guide_sha256": "ada1db007245abb9ed93e712929539827b76ae09ce9c9db782f9e893b3df68ec",
+      "public_failure": "dst://source-notices/LICENSE must contain the exact bytes of src://LICENSE",
+      "reason": "last_tree_failed_public",
+      "result_sha256": "5d4f5ba98c5869d73b22ef31321dd92088fc70eaeaf3a4c12c467945c5f24e0b",
+      "row_sha256": "8822ba544baa9e225e65688956f328e68f5e8e60cfd4e89705cca937dab04287",
+      "stops": {
+        "length": 1,
+        "stop": 21
+      },
+      "task": "mustache/mustache-ruby-to-hogan.js/shared/train",
+      "teacher_passed": false,
+      "teacher_submitted": false,
+      "turns_extended_at": [
+        10
+      ],
+      "verified_views": 0,
+      "writes": 1
+    },
+    {
+      "actions": {
+        "shell": 20
+      },
+      "budget": 8000,
+      "calls": 21,
+      "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "continuation_response_caps": {},
+      "final_turn_allowance": 30,
+      "generated": 8000,
+      "guide_sha256": "ada1db007245abb9ed93e712929539827b76ae09ce9c9db782f9e893b3df68ec",
+      "public_failure": "build_failed:# _/target\n./puff.go:322:9: syntax error: unexpected :=, expected name\n./puff.go:324:7: syntax error: unexpected keyword type, expected expression\n./puff.go:326:14: syntax error: unexpected keyword type, expected expression\n./puff.go:328:14: syntax error: unexpected keyword type, expected expression\n",
+      "reason": "last_tree_failed_public",
+      "result_sha256": "697262d35282706c0a829745668dbb1e4adba9ca58da8fae54d14b43e3e7623e",
+      "row_sha256": "7a33e097d7426c99caf22b1a0e9ef13b874c754250aca7eb66ab8ce5e5d4c2d0",
+      "stops": {
+        "length": 1,
+        "stop": 20
+      },
+      "task": "w53-zlib-0",
+      "teacher_passed": false,
+      "teacher_submitted": false,
+      "turns_extended_at": [
+        10
+      ],
+      "verified_views": 0,
+      "writes": 2
+    },
+    {
+      "actions": {
+        "shell": 15
+      },
+      "budget": 8000,
+      "calls": 16,
+      "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "continuation_response_caps": {},
+      "final_turn_allowance": 30,
+      "generated": 8000,
+      "guide_sha256": "ada1db007245abb9ed93e712929539827b76ae09ce9c9db782f9e893b3df68ec",
+      "public_failure": "build_failed:# _/target\n./main.go:4:2: \"encoding/json\" imported and not used\n./main.go:5:2: \"fmt\" imported and not used\n",
+      "reason": "last_tree_failed_public",
+      "result_sha256": "d021519f26336cfbb40b1ed5b3946ca7c8ca97c8bab4e62b3bcf703de9cfc462",
+      "row_sha256": "66ca278c432fc5fdf569067ee84aeb7549c3e716a339361dcaa51d8d342a660b",
+      "stops": {
+        "length": 1,
+        "stop": 15
+      },
+      "task": "bulk-ports/patch/ruby-hana-to-go-json-patch",
+      "teacher_passed": false,
+      "teacher_submitted": false,
+      "turns_extended_at": [
+        10
+      ],
+      "verified_views": 0,
+      "writes": 2
+    },
+    {
+      "actions": {
+        "shell": 36
+      },
+      "budget": 8000,
+      "calls": 37,
+      "checkpoint": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "continuation_response_caps": {
+        "10": 1800
+      },
+      "final_turn_allowance": 45,
+      "generated": 8000,
+      "guide_sha256": "ada1db007245abb9ed93e712929539827b76ae09ce9c9db782f9e893b3df68ec",
+      "public_failure": "dst://source-notices/LICENSE must contain the exact bytes of src://LICENSE",
+      "reason": "last_tree_failed_public",
+      "result_sha256": "55e16da8a48107965e3cf8a9c9ffad0f87c2133a276ac2ee5766b14a71306683",
+      "row_sha256": "76f66b8b25da5c4ff50e142ade63d9acaff77012bb2ab044d1be8d8ed42674ff",
+      "stops": {
+        "length": 1,
+        "stop": 36
+      },
+      "task": "mustache/mustache.js-to-mustache-ruby/shared/train",
+      "teacher_passed": false,
+      "teacher_submitted": false,
+      "turns_extended_at": [
+        10,
+        30
+      ],
+      "verified_views": 0,
+      "writes": 6
+    }
+  ],
+  "training": {
+    "accepted_tasks": 0,
+    "verified_views": 0
+  }
+}

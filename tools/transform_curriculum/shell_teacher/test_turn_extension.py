@@ -52,3 +52,34 @@ def test_only_a_per_turn_truncation_with_budget_left_can_retry():
     assert chunk_feedback(1500, 650, 200) is None
     feedback = chunk_feedback(1500, 1500, 3000)
     assert feedback["remaining_generated_tokens"] == 3000
+
+
+def test_unreconciled_remote_call_keeps_other_task_receipts(tmp_path, monkeypatch):
+    import sys
+    import sampled_results
+
+    selection = [{"task": name, "key": name} for name in ("interrupted", "completed")]
+    save(tmp_path / "manifest.json", {"selection": selection})
+    for job in selection:
+        session = tmp_path / "sessions" / job["key"]
+        session.mkdir(parents=True)
+        protocol = {"task": job["task"], "checkpoint": "base", "guide_sha256": "guide",
+                    "row_sha256": "row", "turns": 2, "tokens": 4}
+        sample = {"prompt_sha256": "prompt", "tokens": 2, "cap": 4, "stop_reason": "stop"}
+        turn = {"prompt_sha256": "prompt", "tokens": 2, "stop": "stop"}
+        save(session / "teacher-protocol.json", protocol)
+        save(session / "teacher-result.json", {**protocol, "tokens_used": 2, "actions": [turn],
+                                              "submitted": False, "passed": False})
+        save(session / "model-00.private.json", sample)
+        save(session / "state.json", {"events": []})
+    save(tmp_path / "sessions/interrupted/model-01.issued.json",
+         {"prompt_sha256": "unreturned", "reserved_tokens": 2})
+    out = tmp_path / "out"
+    monkeypatch.setattr(sys, "argv", ["audit", "--campaign", str(tmp_path), "--out", str(out)])
+    with pytest.raises(SystemExit, match="unreconciled generation"):
+        sampled_results.main()
+    report = sampled_results.read(out / "report.json")
+    assert set(report["unreconciled_tasks"]) == {"interrupted"}
+    assert [r["task"] for r in report["tasks_observed"]] == ["completed"]
+    assert report["calls"] == 1 and report["generated"] == 2
+    assert not (out / "registry.json").exists()

@@ -76,3 +76,20 @@ prompt limit.
 By default the batch includes the complete-context shell routes and limits individual replies to 1,800 tokens. A truncated script leaves the workspace intact. The teacher can issue a shorter command with its remaining budget. Use `--include-paged` on a campaign prepared for paged shell projection to include larger closures. The budget counts generated tokens. Prompt processing and provider prices are separate.
 
 After a run, `sampled_results.py --campaign DIR --out RESULTS --check-last-tree` reconciles the actual returned samples with their prompt digests and verifies the last recorded filesystem in a fresh replay. A passing workspace reached without a teacher submission is labeled separately. The output contains one row per verified view, and it emits a registry fragment when it finds qualifying work.
+
+## Eight-task base-model pilot
+
+The base Inkling model used its full allowance of 8,000 generated tokens on each of eight pinned OSS tasks. It made 174 sampling calls. Six tasks changed the target workspace, two ended without a write, and none reached a submission. Independent native grading of all six changed workspaces also yielded zero complete ports. The original batch therefore supplied zero positive whole-port demonstrations. [Per-task results and protocol digests](eight-task-observed.json)
+
+The outcomes identify different points where writing broke down.
+
+| Observed last workspace | Tasks |
+| --- | --- |
+| No write | JavaScript JSON Patch → Go and mawk |
+| No runnable entry point | Python TOML → Go |
+| Build failed | C zlib → Go and Ruby Hana → Go |
+| Required source license missing at the first public check | Three Mustache engine ports targeting Python, JavaScript and Ruby |
+
+This pilot changed the harness during collection. The original parser rejected ten consecutive replies on each of three tasks. The corrected parser recognizes the base renderer's literal shell argument envelope. Continuations reused the already sampled tokens, original prompts, and feedback. Four later tasks also received explicit instructions to write one component per command. Seven tasks continued past the initial ten-turn ceiling with their original token budgets. The final Ruby continuation capped individual replies at 1,800 tokens. These differences prevent a controlled comparison of the two prompts. [Per-task continuation boundaries](eight-task-observed.json)
+
+Offline repairs have separate provenance. The Hogan scanner/parser repair reproduces native token positions and syntax trees. The Go zlib repair passes the original public and concealed panels and independent native comparisons, including error exits. Their released starter workspaces preserve the original failure. A passing repair supplies a target for recovering an incomplete workspace. [Hogan component receipt](../mustache/sampled_component.md) · [zlib native comparisons and replay](../zlib_sampled/README.md)

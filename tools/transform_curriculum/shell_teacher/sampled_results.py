@@ -32,6 +32,14 @@ def sampled_session(session, job):
         if (sample["prompt_sha256"] != turn["prompt_sha256"] or sample["tokens"] != turn["tokens"]
                 or sample["stop_reason"] != turn["stop"]):
             raise ValueError(f"{session}: mismatched turn {i}")
+        issued = session / f"model-{i:02d}.issued.json"
+        if issued.exists():
+            reservation = read(issued)
+            if (reservation["prompt_sha256"] != sample["prompt_sha256"]
+                    or reservation["reserved_tokens"] != sample["cap"]):
+                raise ValueError(f"{session}: mismatched remote reservation for turn {i}")
+        if not 0 <= sample["tokens"] <= sample["cap"]:
+            raise ValueError(f"{session}: response exceeded its reservation for turn {i}")
         receipt = session / f"action-{i:02d}.json"
         if receipt.is_file():
             action = read(receipt)["kind"]
@@ -43,10 +51,18 @@ def sampled_session(session, job):
     if (len(costs) != len(list(session.glob("model-*.private.json")))
             or sum(costs) != result["tokens_used"] or sum(costs) > protocol["tokens"]):
         raise ValueError(f"{session}: unreconciled generation")
+    unresolved = [p for p in session.glob("model-*.issued.json")
+                  if not p.with_name(p.name.replace(".issued.json", ".private.json")).exists()]
+    if unresolved:
+        raise ValueError(f"{session}: remote calls still await reconciliation")
     state = read(session / "state.json")
     return {"task": job["task"], "checkpoint": protocol["checkpoint"], "row_sha256": protocol["row_sha256"],
             "guide_sha256": protocol["guide_sha256"], "budget": protocol["tokens"], "generated": sum(costs),
-            "calls": len(costs), "actions": dict(actions), "stops": dict(stops),
+            "calls": len(costs), "final_turn_allowance": protocol["turns"],
+            "turns_extended_at": sorted(int(k) for k in read(session / "extensions.json"))
+                                if (session / "extensions.json").exists() else [],
+            "continuation_response_caps": result.get("continuation_response_caps", {}),
+            "actions": dict(actions), "stops": dict(stops),
             "writes": sum(e["kind"] == "shell" and e["before"] != e["after"] for e in state["events"]),
             "teacher_submitted": result["submitted"], "teacher_passed": result["passed"],
             "result_sha256": digest(session / "teacher-result.json")}
@@ -107,7 +123,7 @@ def main():
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     manifest = read(args.campaign / "manifest.json")
-    views, receipts, pending = [], [], []
+    views, receipts, pending, audit_errors = [], [], [], {}
     for job in manifest["selection"]:
         session = args.campaign / "sessions" / job["key"]
         if not (session / "teacher-protocol.json").is_file():
@@ -115,7 +131,11 @@ def main():
         if not (session / "teacher-result.json").is_file():
             pending.append(job["task"])
             continue
-        item = sampled_session(session, job)
+        try:
+            item = sampled_session(session, job)
+        except (ValueError, KeyError, OSError) as exc:
+            audit_errors[job["task"]] = str(exc)
+            continue
         try:
             fresh, reason = qualify(session, item, args.check_last_tree)
             for view in fresh:
@@ -138,6 +158,8 @@ def main():
               "generated": sum(r["generated"] for r in receipts), "generated_cap": sum(r["budget"] for r in receipts),
               "training": {"accepted_tasks": sum(r["reason"] == "passed" for r in receipts), "verified_views": len(views)},
               "exports": {"teacher": digest(shard)}, "tasks_observed": receipts}
+    if audit_errors:
+        report["unreconciled_tasks"] = audit_errors
     save(args.out / "report.json", report)
     if views:
         prefix = args.out.resolve().relative_to(ROOT / "runs").as_posix()
@@ -151,6 +173,8 @@ def main():
     else:
         (args.out / "registry.json").unlink(missing_ok=True)
     print(json.dumps({k:v for k,v in report.items() if k != "tasks_observed"}))
+    if audit_errors:
+        raise SystemExit("Some tasks have unreconciled generation. Reported token totals cover reconciled tasks only.")
 
 
 if __name__ == "__main__":
