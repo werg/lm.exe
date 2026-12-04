@@ -1,0 +1,733 @@
+{
+  "archive_sha256": "678ad8a74d12a12faa9a3d20a52ba251e2f3cd731d84dd63b6092912629a3c11",
+  "arms": {
+    "bounded": {
+      "fit": {
+        "arm": "bounded",
+        "artifacts": [
+          "sha256:3dc15a7f730dc777188cb93a802a2e1dec432399a8de07e894ebedd905fbe62f",
+          "sha256:4a74b42e261cb536a3860c7c77948e60e9592b3f5fa6177cc6565b8d82d3eb00"
+        ],
+        "checkpoint": "tinker://4783409f-ce37-597e-8707-c51928e70cc7:train:0/sampler_weights/writing-transfer-bounded-one-step",
+        "datum_count": 2,
+        "lr": 1.5e-05,
+        "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+        "parent": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/weights/stage17b-rl-final-000010",
+        "shard_sha256": "934c5d4688e95114ce3c28d7bb770f310eef9a71db1c01da7449b4171f43907d",
+        "steps": 1,
+        "supervised_tokens": 7116,
+        "tasks": [
+          "mustache/hogan.js-to-chevron/shared/train/public-fixtures",
+          "bulk-ports/patch/ruby-hana-to-go-json-patch/public-fixtures"
+        ]
+      },
+      "protocol": {
+        "checkpoint": "tinker://4783409f-ce37-597e-8707-c51928e70cc7:train:0/sampler_weights/writing-transfer-bounded-one-step",
+        "effort": 0,
+        "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+        "reserve_calls": true,
+        "seed": 19,
+        "step_tokens": 1750,
+        "tokens": 2600,
+        "turns": 6
+      },
+      "rungs": [
+        {
+          "actions": [
+            {
+              "ok": true,
+              "output_sha256": "93e4ea2bd6f04c6b0827e4cce190078babd080e774e8265c47d572f73d71e119",
+              "prompt_sha256": "1e0f0edf18d7b16e72c9cef04240b473f07c166c68f96d0a591ee6cc59ffc68e",
+              "prompt_tokens": 4024,
+              "stop": "stop",
+              "tokens": 83,
+              "type": "repo.read"
+            },
+            {
+              "ok": true,
+              "output_sha256": "f47eb390f532ef4a4acb9710e86c37afa6b6db93627a03b5b572551289bf7017",
+              "prompt_sha256": "d0fef6ae22e3bb2ea7d0273d08f1d8563040dbf1974843b2d86d1519a924de92",
+              "prompt_tokens": 5379,
+              "stop": "stop",
+              "tokens": 396,
+              "type": "repo.edit"
+            },
+            {
+              "ok": true,
+              "output_sha256": "ddbed030e550e981cbd294f00ce5179f52757cd8d0b4cd1df3f99d833165844d",
+              "prompt_sha256": "660cd895463c36f44e1672d0230f8f2c076099776ec9555ee3d9f1105b68b8b6",
+              "prompt_tokens": 5831,
+              "public_pass": false,
+              "stop": "stop",
+              "tokens": 34,
+              "type": "repo.run_test"
+            },
+            {
+              "ok": true,
+              "output_sha256": "080df4f0656bbbd1f492f715bbda1a7547b557577047fd729f1cb545d6c27b06",
+              "prompt_sha256": "fde489c1e84dde779d663c13492c0f8027ce92e1b420eeeae82b47b4be4f9e57",
+              "prompt_tokens": 6284,
+              "stop": "stop",
+              "tokens": 53,
+              "type": "repo.read"
+            },
+            {
+              "ok": true,
+              "output_sha256": "ddbed030e550e981cbd294f00ce5179f52757cd8d0b4cd1df3f99d833165844d",
+              "prompt_sha256": "7735506b948d3fff8c8a530670090e647990f96307596208409b2db6acb093d1",
+              "prompt_tokens": 6732,
+              "public_pass": false,
+              "stop": "stop",
+              "tokens": 34,
+              "type": "repo.run_test"
+            },
+            {
+              "ok": true,
+              "output_sha256": "0e696092f47d4ee16632ac06b0e84b131e24f603d7073e2c97123f2eef68e32c",
+              "prompt_sha256": "26f72ed133bcc2b2e7d8dd36f5a7d388566e4e575524815cf431ab6661bf1d1d",
+              "prompt_tokens": 7185,
+              "stop": "stop",
+              "tokens": 421,
+              "type": "repo.edit"
+            }
+          ],
+          "concealed_semantics_only": {
+            "1cd0f89502e1f3fc": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "21d1a7420c3a44f4": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "619664cb2463456a": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "697b503617981125": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "b12f0be60d12e9d7": {
+              "passed": true,
+              "reason": "ok"
+            }
+          },
+          "final_reason": "semantic_mismatch",
+          "final_tree_passed": false,
+          "final_tree_sha256": "62b8dd7fa24f17745b0460cd0fb59314fcc07188f5f2645c7c9aee709c36d9f2",
+          "library_consumer": {
+            "mismatches": {
+              "1cd0f89502e1f3fc": [],
+              "21d1a7420c3a44f4": [],
+              "4f53cda18c2baa0c": [
+                "exit",
+                "stderr",
+                "stdout"
+              ],
+              "619664cb2463456a": [],
+              "697b503617981125": [],
+              "b12f0be60d12e9d7": [],
+              "ddf39cc0c253d8d0": []
+            },
+            "passed": false
+          },
+          "passed": false,
+          "qualified": false,
+          "row_sha256": "c499be5a57e526d57f3d775a4ff69bbe5b3b5c7076b04bfde22b85e69a7b587e",
+          "source_packet_sha256": "46f2e1ded3f25271a59140f4c9373cf97cc3ad092ae0406e9818181485117e09",
+          "spent_tokens": 1021,
+          "submitted": false,
+          "task": "writing-transfer/unist-util-position/library"
+        },
+        {
+          "actions": [
+            {
+              "ok": true,
+              "output_sha256": "9e7edb21aa3136c531ea86feb09c97cc32a702d938e365aa5e3f21012f567686",
+              "prompt_sha256": "02c09d164bdc5690ccbd814483cb5f2a9454a5b03fa59832a74829561a00137c",
+              "prompt_tokens": 3886,
+              "stop": "stop",
+              "tokens": 40,
+              "type": "repo.atlas"
+            },
+            {
+              "ok": true,
+              "output_sha256": "fe701430ced931b2996d4d7727a93a10d36afdef19cc019838e24734dd4fb97c",
+              "prompt_sha256": "b04fa90e118a6a835c3f9fd4c6ee06f3ac672443dabf4193eb1d9be95b8cb599",
+              "prompt_tokens": 4145,
+              "stop": "stop",
+              "tokens": 83,
+              "type": "repo.read"
+            },
+            {
+              "ok": true,
+              "output_sha256": "97f88d50a16203f1a53cc4ea491773c81ba143aa1744d3fc8d3985709b6effc3",
+              "prompt_sha256": "03936127a9eff0d4adf4b0cbef1b5345a87ac440b88455019e917ff2c400e987",
+              "prompt_tokens": 5468,
+              "stop": "stop",
+              "tokens": 630,
+              "type": "repo.edit"
+            },
+            {
+              "ok": true,
+              "output_sha256": "ddbed030e550e981cbd294f00ce5179f52757cd8d0b4cd1df3f99d833165844d",
+              "prompt_sha256": "48d9195f702f7a224b93185eabf2cb2321775caa2ecf41522485a622520bf97a",
+              "prompt_tokens": 6162,
+              "public_pass": false,
+              "stop": "stop",
+              "tokens": 34,
+              "type": "repo.run_test"
+            },
+            {
+              "ok": true,
+              "output_sha256": "71a621452b4d5445537c60526a5cfb2baffaac5d48c7248d070cd48a60b8c249",
+              "prompt_sha256": "0d9da3808808deede184724177994a87cbc6f2e8b2283cd70e6a769396863b3b",
+              "prompt_tokens": 6620,
+              "stop": "stop",
+              "tokens": 68,
+              "type": "repo.read"
+            },
+            {
+              "ok": true,
+              "output_sha256": "7e102fe14bfd2b8b9e60be9afa2c1dd729d1a21e95fc1ea272efc338b9d4d10f",
+              "prompt_sha256": "3beca1c1814249dc7eebb445362f9dd89d1d237a3f0675105a12d39f130b3a86",
+              "prompt_tokens": 7345,
+              "stop": "stop",
+              "tokens": 190,
+              "type": "repo.edit"
+            }
+          ],
+          "concealed_semantics_only": {
+            "1cd0f89502e1f3fc": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "21d1a7420c3a44f4": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "619664cb2463456a": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "697b503617981125": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "b12f0be60d12e9d7": {
+              "passed": true,
+              "reason": "ok"
+            }
+          },
+          "final_reason": "semantic_mismatch",
+          "final_tree_passed": false,
+          "final_tree_sha256": "9206622e6ab52775d410ed8c2841b4cc9b362dcc712faef1ff28c97d334786df",
+          "library_consumer": {
+            "mismatches": {
+              "1cd0f89502e1f3fc": [],
+              "21d1a7420c3a44f4": [],
+              "4f53cda18c2baa0c": [
+                "exit",
+                "stderr",
+                "stdout"
+              ],
+              "619664cb2463456a": [],
+              "697b503617981125": [],
+              "b12f0be60d12e9d7": [],
+              "ddf39cc0c253d8d0": []
+            },
+            "passed": false
+          },
+          "passed": false,
+          "qualified": false,
+          "row_sha256": "996ec3ccfb47fa1c63390ec136d6d61f63e53a6d6709c9771e66ced23b00b7c6",
+          "source_packet_sha256": "459e82af4ed0c80babc3a8a3ebdcb1a0f8cb49e113974cf586d562b449b9fdc1",
+          "spent_tokens": 1045,
+          "submitted": false,
+          "task": "writing-transfer/unist-util-position/whole"
+        }
+      ]
+    },
+    "gated": {
+      "fit": null,
+      "protocol": {
+        "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+        "effort": 0,
+        "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+        "reserve_calls": true,
+        "seed": 19,
+        "step_tokens": 1750,
+        "tokens": 2600,
+        "turns": 6
+      },
+      "rungs": [
+        {
+          "actions": [
+            {
+              "ok": true,
+              "output_sha256": "93e4ea2bd6f04c6b0827e4cce190078babd080e774e8265c47d572f73d71e119",
+              "prompt_sha256": "1e0f0edf18d7b16e72c9cef04240b473f07c166c68f96d0a591ee6cc59ffc68e",
+              "prompt_tokens": 4024,
+              "stop": "stop",
+              "tokens": 83,
+              "type": "repo.read"
+            },
+            {
+              "ok": true,
+              "output_sha256": "3ba0213902f26946353bd201270911f316e6dd5f6ba4679ef25a709baf3033a2",
+              "prompt_sha256": "d0fef6ae22e3bb2ea7d0273d08f1d8563040dbf1974843b2d86d1519a924de92",
+              "prompt_tokens": 5379,
+              "stop": "stop",
+              "tokens": 396,
+              "type": "repo.edit"
+            },
+            {
+              "ok": true,
+              "output_sha256": "ddbed030e550e981cbd294f00ce5179f52757cd8d0b4cd1df3f99d833165844d",
+              "prompt_sha256": "7fc3b9d275d0f6f8bae0fdf044c6daea8edb78491e65b1d3f39dbade8f70c911",
+              "prompt_tokens": 5831,
+              "public_pass": false,
+              "stop": "stop",
+              "tokens": 34,
+              "type": "repo.run_test"
+            },
+            {
+              "ok": true,
+              "output_sha256": "080df4f0656bbbd1f492f715bbda1a7547b557577047fd729f1cb545d6c27b06",
+              "prompt_sha256": "50ef588aee6bb126397006d74694c33042ed5ba29577d81e45ae106d4935abae",
+              "prompt_tokens": 6286,
+              "stop": "stop",
+              "tokens": 53,
+              "type": "repo.read"
+            },
+            {
+              "ok": true,
+              "output_sha256": "ddbed030e550e981cbd294f00ce5179f52757cd8d0b4cd1df3f99d833165844d",
+              "prompt_sha256": "e7e89dad755c9ba5090821cba50e7031dc89ce829be8b808488b5e16b3081960",
+              "prompt_tokens": 6734,
+              "public_pass": false,
+              "stop": "stop",
+              "tokens": 34,
+              "type": "repo.run_test"
+            },
+            {
+              "ok": true,
+              "output_sha256": "cc47c033e61b986fa016884b8d78d7925ce9b71e7ca9ef4320bc88acd050b182",
+              "prompt_sha256": "a5724053daff0a01cbebbcf48a9d642b37f2b4d17356c6e8c01da8fcb6d51d38",
+              "prompt_tokens": 7189,
+              "stop": "stop",
+              "tokens": 414,
+              "type": "repo.edit"
+            }
+          ],
+          "concealed_semantics_only": {
+            "1cd0f89502e1f3fc": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "21d1a7420c3a44f4": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "619664cb2463456a": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "697b503617981125": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "b12f0be60d12e9d7": {
+              "passed": true,
+              "reason": "ok"
+            }
+          },
+          "final_reason": "semantic_mismatch",
+          "final_tree_passed": false,
+          "final_tree_sha256": "62b8dd7fa24f17745b0460cd0fb59314fcc07188f5f2645c7c9aee709c36d9f2",
+          "library_consumer": {
+            "mismatches": {
+              "1cd0f89502e1f3fc": [],
+              "21d1a7420c3a44f4": [],
+              "4f53cda18c2baa0c": [
+                "exit",
+                "stderr",
+                "stdout"
+              ],
+              "619664cb2463456a": [],
+              "697b503617981125": [],
+              "b12f0be60d12e9d7": [],
+              "ddf39cc0c253d8d0": []
+            },
+            "passed": false
+          },
+          "passed": false,
+          "qualified": false,
+          "row_sha256": "c499be5a57e526d57f3d775a4ff69bbe5b3b5c7076b04bfde22b85e69a7b587e",
+          "source_packet_sha256": "46f2e1ded3f25271a59140f4c9373cf97cc3ad092ae0406e9818181485117e09",
+          "spent_tokens": 1014,
+          "submitted": false,
+          "task": "writing-transfer/unist-util-position/library"
+        },
+        {
+          "actions": [
+            {
+              "ok": true,
+              "output_sha256": "9e7edb21aa3136c531ea86feb09c97cc32a702d938e365aa5e3f21012f567686",
+              "prompt_sha256": "02c09d164bdc5690ccbd814483cb5f2a9454a5b03fa59832a74829561a00137c",
+              "prompt_tokens": 3886,
+              "stop": "stop",
+              "tokens": 40,
+              "type": "repo.atlas"
+            },
+            {
+              "ok": true,
+              "output_sha256": "e73d752c19ee0a3a0caae8f7b943c5f0b6e78d6f1dc275f90210271942c7ac64",
+              "prompt_sha256": "b04fa90e118a6a835c3f9fd4c6ee06f3ac672443dabf4193eb1d9be95b8cb599",
+              "prompt_tokens": 4145,
+              "stop": "stop",
+              "tokens": 68,
+              "type": "repo.read"
+            },
+            {
+              "ok": true,
+              "output_sha256": "1611e622a7dc171c60b267dc0c23d35cf2d9edf5216db9c4e69e99184456c6cb",
+              "prompt_sha256": "8e3d439db9758ad781131beab349445f47680985bddcadebae8adff02578ce37",
+              "prompt_tokens": 5382,
+              "stop": "stop",
+              "tokens": 630,
+              "type": "repo.edit"
+            },
+            {
+              "ok": true,
+              "output_sha256": "ddbed030e550e981cbd294f00ce5179f52757cd8d0b4cd1df3f99d833165844d",
+              "prompt_sha256": "aa7f7e4ed575f10a3a5e54fe3f4644abb7ada30987e43630e5a9528a87493f8a",
+              "prompt_tokens": 6076,
+              "public_pass": false,
+              "stop": "stop",
+              "tokens": 34,
+              "type": "repo.run_test"
+            },
+            {
+              "ok": true,
+              "output_sha256": "b607fab2f3c85b84a98b36d8799ce458e8503b204b1b9f726b177d7f7261dfb9",
+              "prompt_sha256": "d31bf9041e836299db9d3b4f4fcca9f6bb0535cd7ada745d3c0fdf4c2319b841",
+              "prompt_tokens": 6527,
+              "stop": "stop",
+              "tokens": 53,
+              "type": "repo.read"
+            },
+            {
+              "ok": true,
+              "output_sha256": "60a9444de40277fbe3f2495c887aee18aaaa9139999d530d4c786610f738ac11",
+              "prompt_sha256": "e71bed051ecf41cf4dcaf91abf58936e1bd9e8be46762d803be2dfec62eed862",
+              "prompt_tokens": 6788,
+              "stop": "stop",
+              "tokens": 195,
+              "type": "repo.edit"
+            }
+          ],
+          "concealed_semantics_only": {
+            "1cd0f89502e1f3fc": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "21d1a7420c3a44f4": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "619664cb2463456a": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "697b503617981125": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "b12f0be60d12e9d7": {
+              "passed": true,
+              "reason": "ok"
+            }
+          },
+          "final_reason": "semantic_mismatch",
+          "final_tree_passed": false,
+          "final_tree_sha256": "8c6d6520a434430e93c69cfbc3669367a94582504a77c8385391553c79f123fd",
+          "library_consumer": {
+            "mismatches": {
+              "1cd0f89502e1f3fc": [],
+              "21d1a7420c3a44f4": [],
+              "4f53cda18c2baa0c": [
+                "exit",
+                "stderr",
+                "stdout"
+              ],
+              "619664cb2463456a": [],
+              "697b503617981125": [],
+              "b12f0be60d12e9d7": [],
+              "ddf39cc0c253d8d0": []
+            },
+            "passed": false
+          },
+          "passed": false,
+          "qualified": false,
+          "row_sha256": "996ec3ccfb47fa1c63390ec136d6d61f63e53a6d6709c9771e66ced23b00b7c6",
+          "source_packet_sha256": "459e82af4ed0c80babc3a8a3ebdcb1a0f8cb49e113974cf586d562b449b9fdc1",
+          "spent_tokens": 1020,
+          "submitted": false,
+          "task": "writing-transfer/unist-util-position/whole"
+        }
+      ]
+    },
+    "original": {
+      "fit": {
+        "arm": "original",
+        "artifacts": [
+          "sha256:3dc15a7f730dc777188cb93a802a2e1dec432399a8de07e894ebedd905fbe62f",
+          "sha256:4a74b42e261cb536a3860c7c77948e60e9592b3f5fa6177cc6565b8d82d3eb00"
+        ],
+        "checkpoint": "tinker://2f897582-344b-533e-97fd-596f51dd7541:train:0/sampler_weights/writing-transfer-original-one-step",
+        "datum_count": 2,
+        "lr": 1.5e-05,
+        "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+        "parent": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/weights/stage17b-rl-final-000010",
+        "shard_sha256": "435dd2332bc2486c2ed165b7621a0b42bf7a44b9e5aaa7f9cfb51d8c5941567b",
+        "steps": 1,
+        "supervised_tokens": 6858,
+        "tasks": [
+          "mustache/hogan.js-to-chevron/shared/train/public-fixtures",
+          "bulk-ports/patch/ruby-hana-to-go-json-patch/public-fixtures"
+        ]
+      },
+      "protocol": {
+        "checkpoint": "tinker://2f897582-344b-533e-97fd-596f51dd7541:train:0/sampler_weights/writing-transfer-original-one-step",
+        "effort": 0,
+        "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+        "reserve_calls": true,
+        "seed": 19,
+        "step_tokens": 1750,
+        "tokens": 2600,
+        "turns": 6
+      },
+      "rungs": [
+        {
+          "actions": [
+            {
+              "ok": true,
+              "output_sha256": "93e4ea2bd6f04c6b0827e4cce190078babd080e774e8265c47d572f73d71e119",
+              "prompt_sha256": "1e0f0edf18d7b16e72c9cef04240b473f07c166c68f96d0a591ee6cc59ffc68e",
+              "prompt_tokens": 4024,
+              "stop": "stop",
+              "tokens": 83,
+              "type": "repo.read"
+            },
+            {
+              "ok": true,
+              "output_sha256": "5c5a3b0bc060793564752f1b2422e48b0787393241f61a49dd196895dfb5f1b3",
+              "prompt_sha256": "d0fef6ae22e3bb2ea7d0273d08f1d8563040dbf1974843b2d86d1519a924de92",
+              "prompt_tokens": 5379,
+              "stop": "stop",
+              "tokens": 400,
+              "type": "repo.edit"
+            },
+            {
+              "ok": true,
+              "output_sha256": "ddbed030e550e981cbd294f00ce5179f52757cd8d0b4cd1df3f99d833165844d",
+              "prompt_sha256": "887878b4a144c55479ae89b923b8d71281cedc268bac3d4a12ded07f06c812a5",
+              "prompt_tokens": 5835,
+              "public_pass": true,
+              "stop": "stop",
+              "tokens": 34,
+              "type": "repo.run_test"
+            },
+            {
+              "ok": false,
+              "output_sha256": "cfbcd99c13f6abd62112b15b994653f1ce9481fa26b165b4db5cb6a4efd0b276",
+              "prompt_sha256": "e193d47da740d866848e2739ed14ce5e42277f147d862ec8348c0e4d848899dc",
+              "prompt_tokens": 6187,
+              "stop": "stop",
+              "tokens": 93,
+              "type": "context.handover"
+            },
+            {
+              "ok": false,
+              "output_sha256": "fd82ce21e92e4bf3fbc93b95168462ff4cb4733114e921f87d88d330eedf3ac9",
+              "prompt_sha256": "1267cfbdc3bd36815e4f08b8e1f052519a638c08f37dcb0e095df0699aa4754d",
+              "prompt_tokens": 6323,
+              "stop": "stop",
+              "tokens": 199,
+              "type": "context.handover"
+            },
+            {
+              "ok": false,
+              "output_sha256": "fd82ce21e92e4bf3fbc93b95168462ff4cb4733114e921f87d88d330eedf3ac9",
+              "prompt_sha256": "ccfc7e79e3393659dd2d296bb2a392b922ec8e517867dbae86994e127196863d",
+              "prompt_tokens": 6565,
+              "stop": "stop",
+              "tokens": 199,
+              "type": "context.handover"
+            }
+          ],
+          "concealed_semantics_only": {
+            "1cd0f89502e1f3fc": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "21d1a7420c3a44f4": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "619664cb2463456a": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "697b503617981125": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "b12f0be60d12e9d7": {
+              "passed": true,
+              "reason": "ok"
+            }
+          },
+          "final_reason": "ok",
+          "final_tree_passed": true,
+          "final_tree_sha256": "000d0deebddee2b1ddd71d5888b5775ecb8b5a538390e324ee53fcbe2dc612d8",
+          "library_consumer": {
+            "mismatches": {
+              "1cd0f89502e1f3fc": [],
+              "21d1a7420c3a44f4": [],
+              "4f53cda18c2baa0c": [],
+              "619664cb2463456a": [],
+              "697b503617981125": [],
+              "b12f0be60d12e9d7": [],
+              "ddf39cc0c253d8d0": []
+            },
+            "passed": true
+          },
+          "passed": false,
+          "qualified": true,
+          "row_sha256": "c499be5a57e526d57f3d775a4ff69bbe5b3b5c7076b04bfde22b85e69a7b587e",
+          "source_packet_sha256": "46f2e1ded3f25271a59140f4c9373cf97cc3ad092ae0406e9818181485117e09",
+          "spent_tokens": 1008,
+          "submitted": false,
+          "task": "writing-transfer/unist-util-position/library"
+        },
+        {
+          "actions": [
+            {
+              "ok": true,
+              "output_sha256": "9e7edb21aa3136c531ea86feb09c97cc32a702d938e365aa5e3f21012f567686",
+              "prompt_sha256": "02c09d164bdc5690ccbd814483cb5f2a9454a5b03fa59832a74829561a00137c",
+              "prompt_tokens": 3886,
+              "stop": "stop",
+              "tokens": 40,
+              "type": "repo.atlas"
+            },
+            {
+              "ok": true,
+              "output_sha256": "fe701430ced931b2996d4d7727a93a10d36afdef19cc019838e24734dd4fb97c",
+              "prompt_sha256": "b04fa90e118a6a835c3f9fd4c6ee06f3ac672443dabf4193eb1d9be95b8cb599",
+              "prompt_tokens": 4145,
+              "stop": "stop",
+              "tokens": 83,
+              "type": "repo.read"
+            },
+            {
+              "ok": true,
+              "output_sha256": "496ec506c1d6bbf6a28c0d5239c76f0a5640497ef1db4440b3a22a81296275cd",
+              "prompt_sha256": "03936127a9eff0d4adf4b0cbef1b5345a87ac440b88455019e917ff2c400e987",
+              "prompt_tokens": 5468,
+              "stop": "stop",
+              "tokens": 589,
+              "type": "repo.edit"
+            },
+            {
+              "ok": true,
+              "output_sha256": "ddbed030e550e981cbd294f00ce5179f52757cd8d0b4cd1df3f99d833165844d",
+              "prompt_sha256": "49ddb869aa73dad4d7368054693895a6dafeaec1e25f70a73d223ac2cdc974cd",
+              "prompt_tokens": 6121,
+              "public_pass": false,
+              "stop": "stop",
+              "tokens": 34,
+              "type": "repo.run_test"
+            },
+            {
+              "ok": true,
+              "output_sha256": "7ece21d459dc59726e4b2b6a3004d3fc3eb8dd832023377fdf6c27a32659397f",
+              "prompt_sha256": "7e85dbcd5c9a9dda910a5bba51e079237332410d193006b9625aca4280420606",
+              "prompt_tokens": 6215,
+              "stop": "stop",
+              "tokens": 65,
+              "type": "repo.edit"
+            },
+            {
+              "ok": true,
+              "output_sha256": "ddbed030e550e981cbd294f00ce5179f52757cd8d0b4cd1df3f99d833165844d",
+              "prompt_sha256": "7fc1cd3887a4fb84c5984a969208c3c3bac51da4f9f17ab20e4d4fd770fc3a31",
+              "prompt_tokens": 6328,
+              "public_pass": false,
+              "stop": "stop",
+              "tokens": 34,
+              "type": "repo.run_test"
+            }
+          ],
+          "concealed_semantics_only": {
+            "1cd0f89502e1f3fc": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "21d1a7420c3a44f4": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "619664cb2463456a": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "697b503617981125": {
+              "passed": true,
+              "reason": "ok"
+            },
+            "b12f0be60d12e9d7": {
+              "passed": true,
+              "reason": "ok"
+            }
+          },
+          "final_reason": "semantic_mismatch",
+          "final_tree_passed": false,
+          "final_tree_sha256": "1ccbfc898043090c3cd46d9acf96d33f35322f1af663d4e156220e6b079d7a02",
+          "library_consumer": {
+            "mismatches": {
+              "1cd0f89502e1f3fc": [],
+              "21d1a7420c3a44f4": [],
+              "4f53cda18c2baa0c": [
+                "exit",
+                "stderr",
+                "stdout"
+              ],
+              "619664cb2463456a": [],
+              "697b503617981125": [],
+              "b12f0be60d12e9d7": [],
+              "ddf39cc0c253d8d0": []
+            },
+            "passed": false
+          },
+          "passed": false,
+          "qualified": false,
+          "row_sha256": "996ec3ccfb47fa1c63390ec136d6d61f63e53a6d6709c9771e66ced23b00b7c6",
+          "source_packet_sha256": "459e82af4ed0c80babc3a8a3ebdcb1a0f8cb49e113974cf586d562b449b9fdc1",
+          "spent_tokens": 845,
+          "submitted": false,
+          "task": "writing-transfer/unist-util-position/whole"
+        }
+      ]
+    }
+  },
+  "scope": "Development pilot on one repository and two overlapping rungs.",
+  "source": {
+    "license": "MIT",
+    "repo": "https://github.com/syntax-tree/unist-util-position",
+    "revision": "f7e6a973448608b0b9b20fdbc48a7b32f7630644"
+  }
+}

@@ -94,6 +94,8 @@ def main():
             "shared_vocabulary_roots": len(shared["roots"]),
             "shared_vocabulary_dependencies": len(shared["dependencies"]),
             "whole_package_development": project_policy["whole_package_development"],
+            "execution_pair_development": project_policy["execution_pair_development"],
+            "writing_development": project_policy["writing_development"],
         },
         "registry_sha256": registry_sha,
         "project_registry_sha256": sha(PROJECT_REGISTRY.read_bytes()),

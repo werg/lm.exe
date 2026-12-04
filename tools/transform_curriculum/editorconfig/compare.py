@@ -18,7 +18,7 @@ from tinker_multimodal.repo_artifact import publish
 from tinker_multimodal.transform_cli import verify
 
 
-def attempt(task, mode, settings, sampler, renderer, out):
+def attempt(task, mode, settings, sampler, renderer, out, *, consumer_check=None):
     directory = out / (task["id"].replace("/", "_") + "-" + mode)
     directory.mkdir(parents=True, exist_ok=True)
     spec = {**settings, "task": task["id"], "row_sha256": digest(dump(task).encode()), "mode": mode}
@@ -40,6 +40,8 @@ def attempt(task, mode, settings, sampler, renderer, out):
         for idx in range(1 if mode == "one_shot" else settings["turns"]):
             prompt = prompt_for(renderer, env, 0, prefix)
             cap = min(settings["tokens"] - tokens, 65536 - int(prompt.length) - 16)
+            if settings.get("step_tokens"):
+                cap = min(cap, settings["step_tokens"])
             if cap <= 0:
                 break
             cache = directory / f"{idx:02d}.private.json"
@@ -48,6 +50,11 @@ def attempt(task, mode, settings, sampler, renderer, out):
                 # In-process build timing in interactive feedback is not model input evidence.
                 if sample["prompt_sha256"] != sha(prompt.to_ints()) or sample["cap"] != cap:
                     raise ValueError("cached prompt or budget differs")
+            elif sampler is None:
+                raise ValueError(f"{cache.name}: missing response for offline replay")
+            elif settings.get("reserve_calls"):
+                from agent_teacher import recorded_sample
+                sample = recorded_sample(cache, sampler, renderer, prompt, cap, prefix, 19 + idx)
             else:
                 sample = sample_turn(sampler, renderer, prompt, cap, prefix, 19 + idx)
                 write(cache, dump(sample).encode())
@@ -93,7 +100,9 @@ def attempt(task, mode, settings, sampler, renderer, out):
                 semantic[case["id"]] = {k: report[k] for k in ("passed", "reason", "mismatch") if k in report}
         except (OSError, ValueError, RuntimeError) as exc:
             semantic = {"unrunnable": str(exc)[:240]}
-        return {**spec, "source_packet_sha256": public_digest, "actions": actions, "spent_tokens": tokens,
+        consumer = consumer_check(env._require_ws() / "dst", [*env.public_cases, *env.private_cases]) if consumer_check else None
+        return {**spec, **({"library_consumer": consumer} if consumer_check else {}),
+                "source_packet_sha256": public_digest, "actions": actions, "spent_tokens": tokens,
                 "changed_tree": initial != final, "submitted": submitted, "passed": passed,
                 "final_tree_sha256": final, "final_tree_passed": grade["passed"], "final_reason": grade.get("reason"),
                 "concealed_semantics_only": semantic}

@@ -465,6 +465,8 @@ SHARED_VOCABULARY_HOLDOUT = PROJECT_POLICY["shared_vocabulary"]
 PROJECT_HOLDOUTS = {
     TEMPORAL_HOLDOUT: "release-change evaluation",
     **{slug: "whole-package development panel" for slug in PROJECT_POLICY["whole_package_development"]},
+    **{slug: "paired execution development panel" for slug in PROJECT_POLICY["execution_pair_development"]},
+    **{slug: "writing transfer development panel" for slug in PROJECT_POLICY["writing_development"]},
     **{slug: "shared-vocabulary project holdout"
        for group in ("roots", "dependencies") for slug in SHARED_VOCABULARY_HOLDOUT[group]},
 }

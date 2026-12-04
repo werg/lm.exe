@@ -28,5 +28,15 @@
   },
   "whole_package_development": [
     "ramda/ramda"
+  ],
+  "execution_pair_development": [
+    "dpranke/pyjson5",
+    "myint/docformatter",
+    "myint/untokenize",
+    "pycqa/docformatter"
+  ],
+  "writing_development": [
+    "syntax-tree/unist-util-position",
+    "wooorm/unist-util-position"
   ]
 }

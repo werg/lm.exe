@@ -173,7 +173,8 @@ def deterministic_capsule(path, files):
 def qualify(name, out, cache):
     pin = PINS[name]
     held = json.loads(HELD.read_text())
-    reserved = set(held["whole_package_development"]) | set(held["shared_vocabulary"]["roots"]) |         set(held["shared_vocabulary"]["dependencies"]) | {"sindresorhus/camelcase"}
+    reserved = {"sindresorhus/camelcase", *held["whole_package_development"], *held["execution_pair_development"],
+                *held["writing_development"], *held["shared_vocabulary"]["roots"], *held["shared_vocabulary"]["dependencies"]}
     if pin["repository"].removeprefix("https://github.com/") in reserved:
         raise ValueError("reserved package lineage")
     evidence_dir = out / name
