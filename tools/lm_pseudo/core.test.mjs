@@ -54,3 +54,12 @@ test('for-in preserves ordered inherited names, removal, lexical closures, and a
   assert.equal(hoisted({}), undefined);
   assert.throws(lower('module.exports = function() { const n = {}; for (const n in n) break; };'), ReferenceError);
 });
+
+test('array spread preserves iterator order, materializes sparse input and leaves elisions absent', () => {
+  const source = 'module.exports = function(a,b) { return [, ...a, ...b, , 7]; }';
+  const module = compile(source);
+  const fn = instantiate({entry: module}, 'entry').exports;
+  const sparse = [, 1];
+  assert.deepEqual(fn(sparse, '😀a'), [, undefined, 1, '😀', 'a', , 7]);
+  assert.throws(() => fn(null, []), TypeError);
+});

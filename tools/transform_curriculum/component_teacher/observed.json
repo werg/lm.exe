@@ -1,0 +1,46 @@
+{
+  "binding": {
+    "candidate_sha256": "dc08226c1b6c81e80b5e39ad0f06a2e8af4a0eb467685e297f698d19c85ca565",
+    "source_sample_prompt_sha256": "731333fb8745c7d97f14f31439ad9e6f33db27616ae720abf47caa1a6dad2889",
+    "teacher": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "row_sha256": "463577a128d8f68e158755608199c2a0a2572e29dcfafec603df31c681c453ba",
+    "core_sha256": "d6ab6759ba0c56df6960a2d0a54ba28561acfc64547f4355fffe7a4c8d6eb550"
+  },
+  "public_matched": 19,
+  "public_affected": 11,
+  "private_matched": 9,
+  "private_programs": 9,
+  "private_affected": 2,
+  "private_regressions": 0,
+  "original_attempts": [
+    {
+      "attempt": 1,
+      "generated_tokens": 120,
+      "prompt_tokens": 3391,
+      "public_passed": false
+    },
+    {
+      "attempt": 2,
+      "generated_tokens": 108,
+      "prompt_tokens": 3542,
+      "public_passed": false
+    }
+  ],
+  "artifact": {
+    "kind": "runnable_repo",
+    "tree_sha256": "e8cc36be60e61b6028b1e6d9b7aa854964dca084be11e0463faa82d35f086ef8",
+    "language": "lm.pseudo/1",
+    "entry": "index.ir.json",
+    "build_cmd": [],
+    "run_interface": {
+      "kind": "pseudo_apply",
+      "exports": [
+        "apply(filter,inputs)"
+      ]
+    },
+    "artifact_id": "sha256:d3b5f1a945fcb7a94dafc80b4166fffe7e716e96826d61e6f2371e3fa915d16e"
+  },
+  "exports": {
+    "train": "3854143ba31edb27df91ce84c060eb12a4db687ed55deef903ed9f2ed7a9d483"
+  }
+}

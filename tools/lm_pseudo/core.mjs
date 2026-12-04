@@ -67,8 +67,8 @@ function lower(node) {
     case 'TemplateLiteral':
       return {op: 'template', strings: node.quasis.map(part => part.value.cooked), values: node.expressions.map(lower)};
     case 'ArrayExpression':
-      if (node.elements.some(element => element?.type === 'SpreadElement')) unsupported(node);
-      return {op: 'array', elements: node.elements.map(lower)};
+      return {op: 'array', elements: node.elements.map(element =>
+        element?.type === 'SpreadElement' ? {spread: lower(element.argument)} : lower(element))};
     case 'ObjectExpression':
       return {op: 'object', properties: node.properties.map(property => {
         if (property.type === 'SpreadElement') return {spread: lower(property.argument)};
@@ -318,10 +318,16 @@ function evaluate(node, env, state) {
     case 'template': return node.values.reduce((text, value, index) =>
       `${text}${evaluate(value, env, state)}${node.strings[index + 1]}`, node.strings[0]);
     case 'array': {
-      const result = new Array(node.elements.length);
-      node.elements.forEach((element, index) => {
-        if (element !== null) result[index] = evaluate(element, env, state);
+      const result = [];
+      const append = value => Object.defineProperty(result, result.length, {
+        value, configurable: true, enumerable: true, writable: true,
       });
+      for (const element of node.elements) {
+        if (element === null) result.length++;
+        else if (element.spread) {
+          for (const value of evaluate(element.spread, env, state)) append(value);
+        } else append(evaluate(element, env, state));
+      }
       return result;
     }
     case 'object': {
