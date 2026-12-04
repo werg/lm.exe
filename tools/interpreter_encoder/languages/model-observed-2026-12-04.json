@@ -1,0 +1,440 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+  "effort": 0.1,
+  "panels": {
+    "pointer": [
+      "twilio/spec/json/twilio_api_v2010.json/#/components/schemas/incoming_phone_number_local_enum_voice_receive_mode",
+      "twilio/spec/json/twilio_messaging_v1.json/#/components/schemas/messaging.v1.external_campaign",
+      "twilio/spec/json/twilio_messaging_v1.json/#/components/schemas/messaging.v1.linkshortening_messaging_service_domain_association",
+      "twilio/spec/json/twilio_messaging_v1.json/#/components/schemas/messaging.v1.service.channel_sender",
+      "twilio/spec/json/twilio_video_v1.json/#/components/schemas/video.v1.room.room_participant",
+      "twilio/spec/json/twilio_messaging_v1.json/#/components/schemas/messaging.v1.domain_cert_v4",
+      "twilio/spec/json/twilio_messaging_v1.json/#/components/schemas/messaging.v1.brand_registrations",
+      "twilio/spec/json/twilio_video_v1.json/#/components/schemas/video.v1.room"
+    ],
+    "attributes": [
+      "psf/.gitattributes/5",
+      "psf/.gitattributes/57",
+      "psf/.gitattributes/71",
+      "psf/.gitattributes/74",
+      "psf/.gitattributes/70",
+      "psf/.gitattributes/35",
+      "psf/.gitattributes/92",
+      "psf/.gitattributes/75"
+    ]
+  },
+  "direct": {
+    "pointer": {
+      "matched": 7,
+      "cases": 8,
+      "failures": [
+        "twilio/spec/json/twilio_messaging_v1.json/#/components/schemas/messaging.v1.service.channel_sender"
+      ]
+    },
+    "attributes": {
+      "matched": 8,
+      "cases": 8,
+      "failures": []
+    }
+  },
+  "encoded": {
+    "pointer": {
+      "host-js": {
+        "artifact_digest": "2001cd0e4de2ccfa0f7af154380a318a022cc7bac3aa85451ba2c3335b5469a7",
+        "public": {
+          "matched": 9,
+          "cases": 9,
+          "failures": []
+        },
+        "blind": {
+          "matched": 8,
+          "cases": 8,
+          "failures": []
+        },
+        "prompt_sha256": "0742f990acd6e53af4e4140355cc0691c420a20225cd33aa2df790e8899def52",
+        "tokens": 1160,
+        "stop_reason": "stop",
+        "full_blind": {
+          "matched": 24,
+          "cases": 24,
+          "failures": []
+        }
+      },
+      "lm.pseudo/1": {
+        "artifact_digest": "be75949c346ce0cc545f2d11e4e0294ba0f3d803b7395c1248d3b6491772f8be",
+        "public": {
+          "matched": 9,
+          "cases": 9,
+          "failures": []
+        },
+        "blind": {
+          "matched": 8,
+          "cases": 8,
+          "failures": []
+        },
+        "prompt_sha256": "2b32c5ce503dd8babaaf888452a2a4a80265bb7c8d6392b8cd6ffcfd74adfea2",
+        "tokens": 1002,
+        "stop_reason": "stop",
+        "full_blind": {
+          "matched": 24,
+          "cases": 24,
+          "failures": []
+        }
+      }
+    },
+    "attributes": {
+      "host-js": {
+        "artifact_digest": null,
+        "public": {
+          "matched": 0,
+          "cases": 28,
+          "failures": [
+            "git/.gitattributes/2",
+            "git/.gitattributes/3",
+            "git/.gitattributes/4",
+            "git/.gitattributes/5",
+            "git/.gitattributes/6",
+            "git/.gitattributes/7",
+            "git/.gitattributes/8",
+            "git/.gitattributes/9",
+            "git/.gitattributes/10",
+            "git/.gitattributes/11",
+            "git/.gitattributes/12",
+            "git/.gitattributes/13",
+            "git/.gitattributes/14",
+            "git/.gitattributes/15",
+            "git/.gitattributes/16",
+            "git/.gitattributes/17",
+            "git/.gitattributes/18",
+            "git/.gitattributes/19",
+            "git/.gitattributes/20",
+            "git/.gitattributes/21",
+            "git/.gitattributes/22",
+            "curl/.gitattributes/5",
+            "curl/.gitattributes/6",
+            "curl/.gitattributes/7",
+            "curl/.gitattributes/8",
+            "curl/.gitattributes/9",
+            "curl/.gitattributes/10",
+            "curl/.gitattributes/14"
+          ]
+        },
+        "blind": {
+          "matched": 0,
+          "cases": 8,
+          "failures": [
+            "psf/.gitattributes/5",
+            "psf/.gitattributes/57",
+            "psf/.gitattributes/71",
+            "psf/.gitattributes/74",
+            "psf/.gitattributes/70",
+            "psf/.gitattributes/35",
+            "psf/.gitattributes/92",
+            "psf/.gitattributes/75"
+          ]
+        },
+        "error": "no visible source",
+        "prompt_sha256": "69eb3cd9f28f70ba19ea1be858ce1a6b5a2d70125cd10c7aa3a0cefbe5bc8799",
+        "tokens": 4096,
+        "stop_reason": "length"
+      },
+      "lm.pseudo/1": {
+        "artifact_digest": null,
+        "public": {
+          "matched": 0,
+          "cases": 28,
+          "failures": [
+            "git/.gitattributes/2",
+            "git/.gitattributes/3",
+            "git/.gitattributes/4",
+            "git/.gitattributes/5",
+            "git/.gitattributes/6",
+            "git/.gitattributes/7",
+            "git/.gitattributes/8",
+            "git/.gitattributes/9",
+            "git/.gitattributes/10",
+            "git/.gitattributes/11",
+            "git/.gitattributes/12",
+            "git/.gitattributes/13",
+            "git/.gitattributes/14",
+            "git/.gitattributes/15",
+            "git/.gitattributes/16",
+            "git/.gitattributes/17",
+            "git/.gitattributes/18",
+            "git/.gitattributes/19",
+            "git/.gitattributes/20",
+            "git/.gitattributes/21",
+            "git/.gitattributes/22",
+            "curl/.gitattributes/5",
+            "curl/.gitattributes/6",
+            "curl/.gitattributes/7",
+            "curl/.gitattributes/8",
+            "curl/.gitattributes/9",
+            "curl/.gitattributes/10",
+            "curl/.gitattributes/14"
+          ]
+        },
+        "blind": {
+          "matched": 0,
+          "cases": 8,
+          "failures": [
+            "psf/.gitattributes/5",
+            "psf/.gitattributes/57",
+            "psf/.gitattributes/71",
+            "psf/.gitattributes/74",
+            "psf/.gitattributes/70",
+            "psf/.gitattributes/35",
+            "psf/.gitattributes/92",
+            "psf/.gitattributes/75"
+          ]
+        },
+        "error": "no visible source",
+        "prompt_sha256": "b6feaf9710068a50e3d891adde86a41e5053773945ddd2293a2014743b19a378",
+        "tokens": 4096,
+        "stop_reason": "length"
+      }
+    }
+  },
+  "attributes_compact": {
+    "host-js": {
+      "artifact_digest": "841f125c96b466cc91b9fab22a6e6889422c192e3e4e0973c419f0f43e0657af",
+      "public": {
+        "matched": 28,
+        "cases": 28,
+        "failures": []
+      },
+      "blind": {
+        "matched": 8,
+        "cases": 8,
+        "failures": []
+      },
+      "prompt_sha256": "a2e0d88d18fd098b9c2d415893b6646486049fbb09cf526f6358a74ec8244a7f",
+      "tokens": 4289,
+      "stop_reason": "stop",
+      "max_tokens": 8192,
+      "full_blind": {
+        "matched": 92,
+        "cases": 92,
+        "failures": []
+      }
+    },
+    "lm.pseudo/1": {
+      "artifact_digest": null,
+      "public": {
+        "matched": 0,
+        "cases": 28,
+        "failures": [
+          "git/.gitattributes/2",
+          "git/.gitattributes/3",
+          "git/.gitattributes/4",
+          "git/.gitattributes/5",
+          "git/.gitattributes/6",
+          "git/.gitattributes/7",
+          "git/.gitattributes/8",
+          "git/.gitattributes/9",
+          "git/.gitattributes/10",
+          "git/.gitattributes/11",
+          "git/.gitattributes/12",
+          "git/.gitattributes/13",
+          "git/.gitattributes/14",
+          "git/.gitattributes/15",
+          "git/.gitattributes/16",
+          "git/.gitattributes/17",
+          "git/.gitattributes/18",
+          "git/.gitattributes/19",
+          "git/.gitattributes/20",
+          "git/.gitattributes/21",
+          "git/.gitattributes/22",
+          "curl/.gitattributes/5",
+          "curl/.gitattributes/6",
+          "curl/.gitattributes/7",
+          "curl/.gitattributes/8",
+          "curl/.gitattributes/9",
+          "curl/.gitattributes/10",
+          "curl/.gitattributes/14"
+        ]
+      },
+      "blind": {
+        "matched": 0,
+        "cases": 8,
+        "failures": [
+          "psf/.gitattributes/5",
+          "psf/.gitattributes/57",
+          "psf/.gitattributes/71",
+          "psf/.gitattributes/74",
+          "psf/.gitattributes/70",
+          "psf/.gitattributes/35",
+          "psf/.gitattributes/92",
+          "psf/.gitattributes/75"
+        ]
+      },
+      "error": "SyntaxError: unsupported VariableDeclaration at 889",
+      "prompt_sha256": "b44d7731d3668c3ad21c74490e8a084a369143e5165806831bebb97870d28b9b",
+      "tokens": 4259,
+      "stop_reason": "stop",
+      "max_tokens": 8192,
+      "full_blind": {
+        "matched": 0,
+        "cases": 92,
+        "failures": [
+          "django/.gitattributes/2",
+          "django/.gitattributes/3",
+          "django/.gitattributes/4",
+          "django/.gitattributes/5",
+          "django/.gitattributes/6",
+          "django/.gitattributes/8",
+          "psf/.gitattributes/3",
+          "psf/.gitattributes/4",
+          "psf/.gitattributes/5",
+          "psf/.gitattributes/6",
+          "psf/.gitattributes/8",
+          "psf/.gitattributes/9",
+          "psf/.gitattributes/10",
+          "psf/.gitattributes/11",
+          "psf/.gitattributes/12",
+          "psf/.gitattributes/14",
+          "psf/.gitattributes/15",
+          "psf/.gitattributes/16",
+          "psf/.gitattributes/17",
+          "psf/.gitattributes/18",
+          "psf/.gitattributes/19",
+          "psf/.gitattributes/27",
+          "psf/.gitattributes/28",
+          "psf/.gitattributes/29",
+          "psf/.gitattributes/30",
+          "psf/.gitattributes/31",
+          "psf/.gitattributes/34",
+          "psf/.gitattributes/35",
+          "psf/.gitattributes/38",
+          "psf/.gitattributes/43",
+          "psf/.gitattributes/44",
+          "psf/.gitattributes/45",
+          "psf/.gitattributes/46",
+          "psf/.gitattributes/47",
+          "psf/.gitattributes/48",
+          "psf/.gitattributes/49",
+          "psf/.gitattributes/50",
+          "psf/.gitattributes/55",
+          "psf/.gitattributes/56",
+          "psf/.gitattributes/57",
+          "psf/.gitattributes/58",
+          "psf/.gitattributes/59",
+          "psf/.gitattributes/60",
+          "psf/.gitattributes/70",
+          "psf/.gitattributes/71",
+          "psf/.gitattributes/72",
+          "psf/.gitattributes/73",
+          "psf/.gitattributes/74",
+          "psf/.gitattributes/75",
+          "psf/.gitattributes/76",
+          "psf/.gitattributes/77",
+          "psf/.gitattributes/78",
+          "psf/.gitattributes/79",
+          "psf/.gitattributes/81",
+          "psf/.gitattributes/82",
+          "psf/.gitattributes/83",
+          "psf/.gitattributes/84",
+          "psf/.gitattributes/85",
+          "psf/.gitattributes/86",
+          "psf/.gitattributes/87",
+          "psf/.gitattributes/88",
+          "psf/.gitattributes/89",
+          "psf/.gitattributes/90",
+          "psf/.gitattributes/91",
+          "psf/.gitattributes/92",
+          "psf/.gitattributes/93",
+          "psf/.gitattributes/94",
+          "psf/.gitattributes/96",
+          "psf/.gitattributes/97",
+          "psf/.gitattributes/98",
+          "psf/.gitattributes/99",
+          "psf/.gitattributes/100",
+          "psf/.gitattributes/101",
+          "psf/.gitattributes/102",
+          "psf/.gitattributes/103",
+          "psf/.gitattributes/104",
+          "psf/.gitattributes/105",
+          "psf/.gitattributes/106",
+          "psf/.gitattributes/107",
+          "psf/.gitattributes/108",
+          "psf/.gitattributes/109",
+          "psf/.gitattributes/110",
+          "psf/.gitattributes/111",
+          "psf/.gitattributes/112",
+          "psf/.gitattributes/113",
+          "psf/.gitattributes/114",
+          "psf/.gitattributes/115",
+          "psf/.gitattributes/116",
+          "psf/.gitattributes/117",
+          "psf/.gitattributes/118",
+          "psf/.gitattributes/119",
+          "psf/.gitattributes/120"
+        ]
+      }
+    }
+  },
+  "attributes_recursive": {
+    "lm.pseudo/1": {
+      "artifact_digest": null,
+      "public": {
+        "matched": 0,
+        "cases": 28,
+        "failures": [
+          "git/.gitattributes/2",
+          "git/.gitattributes/3",
+          "git/.gitattributes/4",
+          "git/.gitattributes/5",
+          "git/.gitattributes/6",
+          "git/.gitattributes/7",
+          "git/.gitattributes/8",
+          "git/.gitattributes/9",
+          "git/.gitattributes/10",
+          "git/.gitattributes/11",
+          "git/.gitattributes/12",
+          "git/.gitattributes/13",
+          "git/.gitattributes/14",
+          "git/.gitattributes/15",
+          "git/.gitattributes/16",
+          "git/.gitattributes/17",
+          "git/.gitattributes/18",
+          "git/.gitattributes/19",
+          "git/.gitattributes/20",
+          "git/.gitattributes/21",
+          "git/.gitattributes/22",
+          "curl/.gitattributes/5",
+          "curl/.gitattributes/6",
+          "curl/.gitattributes/7",
+          "curl/.gitattributes/8",
+          "curl/.gitattributes/9",
+          "curl/.gitattributes/10",
+          "curl/.gitattributes/14"
+        ]
+      },
+      "blind": {
+        "matched": 0,
+        "cases": 8,
+        "failures": [
+          "psf/.gitattributes/5",
+          "psf/.gitattributes/57",
+          "psf/.gitattributes/71",
+          "psf/.gitattributes/74",
+          "psf/.gitattributes/70",
+          "psf/.gitattributes/35",
+          "psf/.gitattributes/92",
+          "psf/.gitattributes/75"
+        ]
+      },
+      "error": "SyntaxError: unsupported ArrayExpression at 1394",
+      "prompt_sha256": "8c8f14dd4e208bb48393b16827bea943553864058ba803ec3e976e93d91b7a9f",
+      "tokens": 5561,
+      "stop_reason": "stop",
+      "max_tokens": 8192
+    }
+  },
+  "scope_notes": [
+    "Direct JSON was scored on the same eight-case blind subset as each generated Apply panel. All eight Git attributes sampling IDs came from CPython.",
+    "Full blind replays were additional local executions of the same captured generated artefacts. Full Git attributes includes Django and CPython.",
+    "The compact and recursive Git attributes attempts used additional public examples and separate prompts and token budgets."
+  ]
+}

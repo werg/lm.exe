@@ -27,3 +27,11 @@ The collector fetches only the pinned commit for each source and verifies its re
 The [reference observation](reference-observed-2026-12-04.json) records 37 public programs, 116 blind programs and 78 public training rows. Both hand-authored formats match every blind observation. The incomplete direct controls perform a single literal lookup for OpenAPI and apply a filesystem glob to the whole pathname for Git attributes. They match 0 of 24 and 91 of 92 blind programs respectively. The high Git control score reflects the predominance of simple patterns in the held-out repositories.
 
 `sample.py` optionally samples direct JSON predictions first and then one Encode candidate per family and format using an explicitly passed checkpoint gate. A stable hash of the provenance-based ID selects the blind sampling panel without reading expected results. Code candidates run only inside the same bounded Apply worker. Sampling outputs and generated data stay under the selected run directory.
+
+## Frozen model run
+
+The [model observation](model-observed-2026-12-04.json) records the existing gated Tier3C checkpoint with effort 0.1. Direct JSON matched 7 of 8 local references and 8 of 8 Git attributes programs. The eight sampled Git programs all came from CPython.
+
+The model produced host JS and pseudo JSON Pointer interpreters. Both passed 9 public programs and all 24 blind programs after local execution. The initial Git attributes Encode attempts reached their 4,096-token cap without emitting source. A separate 8,192-token compact host prompt produced a valid interpreter that passed 28 public and all 92 blind Git attributes programs, including Django. Compact pseudo emitted an unsupported lexical loop declaration. A separate recursion-only prompt then emitted an unsupported array literal. The pseudo compiler rejected both candidates before execution.
+
+The full blind replay used the already captured artifacts. The sampled candidate source and direct prediction receipts remain in the local run directory. The checked-in report carries the checkpoint, prompts' hashes, stop reasons, artifact hashes and complete-match counts.

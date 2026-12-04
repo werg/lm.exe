@@ -11,7 +11,6 @@ import re
 import subprocess
 import tempfile
 
-import jsonpointer
 
 ROOT = Path(__file__).resolve().parent
 PINS = json.loads((ROOT / "pins.json").read_text())
@@ -98,6 +97,8 @@ def project(document, tokens):
 
 
 def pointer_cases(name, pin, source, notice):
+    import jsonpointer
+
     version = command(["jq", "--version"]).decode().strip()
     for file_name in pin["files"]:
         data = blob(source, pin, file_name)
