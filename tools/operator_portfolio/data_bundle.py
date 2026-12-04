@@ -104,6 +104,8 @@ def compress(raw):
 
 
 def rows(raw, name):
+    from ledger import lineages, require_training_lineages
+
     result = []
     for line in raw.splitlines():
         if line.strip():
@@ -112,6 +114,7 @@ def rows(raw, name):
                 raise ValueError(f"{name}: all rows must explicitly declare split=train")
             if not isinstance(row.get("id"), str) or not row["id"]:
                 raise ValueError(f"{name}: missing row identity")
+            require_training_lineages(lineages(row))
             result.append(row)
     if not result or len({row["id"] for row in result}) != len(result):
         raise ValueError(f"{name}: missing or duplicate training rows")

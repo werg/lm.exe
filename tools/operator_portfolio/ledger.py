@@ -455,6 +455,12 @@ def qualified_teacher(name, directory, stage4, plan, plan_sha, lineages, frozen_
 
 
 QUARANTINED_LANGUAGES = frozenset({"uxntal", "uiua", "icon", "rexx", "snobol4"})
+TEMPORAL_HOLDOUT = json.loads((Path(__file__).parent / "temporal/pins.json").read_bytes())["repository"]
+
+
+def require_training_lineages(pins):
+    if any(repo == TEMPORAL_HOLDOUT for repo, _, _ in pins):
+        raise ValueError(f"{TEMPORAL_HOLDOUT} is reserved for the release-change evaluation")
 
 
 def require_train_language(row):
@@ -481,6 +487,7 @@ def admitted_pool(spec, manifest_root, frozen_lineages, *, verified):
     for row in rows:
         require_train_language(row)
         pins = lineages(row)
+        require_training_lineages(pins)
         if (row.get("split") != "train" or (verified and row.get("passed") is not True)
                 or not pins or any(repo in restricted or revision in restricted_revisions or not license_id
                                    for repo, revision, license_id in pins)):

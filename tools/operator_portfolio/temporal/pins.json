@@ -1,0 +1,26 @@
+{
+  "repository": "sindresorhus/camelcase",
+  "entry": "index.js",
+  "test": "test.js",
+  "license": "MIT",
+  "releases": {
+    "5.3.1": {
+      "commit": "cbe5a519ec6745adbb5283d5ee8c5c9889050d74",
+      "files": {
+        "index.js": "c335ea757e3898080795f25093827d97b8fb00d0f3ac04dd56c80eecdac8eef3",
+        "license": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0",
+        "test.js": "9fc83596a73f3a04f7502bfa390bc34260a315b23fcadade9be76ec84158d9a2",
+        "package.json": "b6d533c740d144de4da1493940b541978a77aae9d712dd0d609f60c58c83a73e"
+      }
+    },
+    "6.0.0": {
+      "commit": "5a0d0919eb2228578e1670f42675d1acb5e5c317",
+      "files": {
+        "index.js": "8de533dee752dbd47584a6d954a64d5b1b0e7e44de9bb1a336dca3ba05368da4",
+        "license": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3",
+        "test.js": "a6be68e0a2b83de851a488f20dc77b7dacb40f3e8add0ad8fd8be757e213e210",
+        "package.json": "02fcdf8f327909f1a7b229ff8ef0f8b5f1ff8c274bf880394f8b2e1c0bd55a80"
+      }
+    }
+  }
+}
