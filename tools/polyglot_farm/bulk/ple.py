@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from hashlib import file_digest, sha256
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import sys
@@ -98,7 +99,7 @@ CASES = (
     Case("Io", "io/clockhands.io", "io", "clockhands_expected", ("io", "$file")),
     Case("Uiua", "uiua/clockhands.ua", "uiua", "clockhands_expected", ("uiua", "run", "$file")),
     Case("Factor", "factor/clockhands.factor", "factor", "clockhands_expected", ("factor", "$file")),
-    Case("LOLCODE", "lolcode/clockhands.lol", "lolcode", "clockhands_expected", ("lci", "$file")),
+    Case("LOLCODE", "lolcode/clockhands.lol", "lolcode", "clockhands_expected", ("lolcode-lci", "$file")),
     Case("Squirrel", "squirrel/clockhands.nut", "squirrel", "clockhands_expected", ("sq", "$file")),
     Case("Scala", "scala/clockhands.scala", "scala", "clockhands_expected", ("scala", "$file")),
     Case("Swift", "swift/top_ten_scorers.swift", "swift", "wnba_expected", ("swift", "$file"), stdin="wnba_input"),
@@ -172,7 +173,7 @@ def command(tokens, case, roots):
     return (executable if executable.startswith("/work/") else str(tool_path(roots, executable)), *args)
 
 
-def evaluate(case, repo, logs, receipts, version):
+def evaluate(case, repo, logs, receipts, version, bare=False):
     ident = case.file + (":" + case.stdin if case.stdin else "")
     details = {"id": ident, "guest": case.guest, "path": case.file, "stdin": case.stdin, "expected": case.output}
     try:
@@ -188,7 +189,7 @@ def evaluate(case, repo, logs, receipts, version):
                        stdin_sha256=hash_bytes(stdin), tools={
                            cmd[0]: hash_file(Path(cmd[0])) for cmd in (launch, compile_cmd)
                            if cmd and not cmd[0].startswith("/work/")})
-        key = hash_bytes(json.dumps([details, version], sort_keys=True).encode())
+        key = hash_bytes(json.dumps([details, version, bare], sort_keys=True).encode())
         receipt = receipts / (key + ".json")
         if receipt.is_file():
             return json.loads(receipt.read_text())
@@ -197,8 +198,13 @@ def evaluate(case, repo, logs, receipts, version):
         for _ in range(2):
             with tempfile.TemporaryDirectory(prefix="native-ple-bulk-") as directory:
                 temp = Path(directory)
-                shutil.copytree(repo / relative.parent, temp / relative.parent, symlinks=True)
-                mounts = mounts_for(temp, {}) + ["--ro-bind", str(repo / "test"), "/work/test"]
+                if bare:
+                    (temp / relative.parent).mkdir()
+                    (temp / relative).write_bytes(source)
+                    mounts = mounts_for(temp, {})
+                else:
+                    shutil.copytree(repo / relative.parent, temp / relative.parent, symlinks=True)
+                    mounts = mounts_for(temp, {}) + ["--ro-bind", str(repo / "test"), "/work/test"]
                 java_conf = Path("/etc/java-25-openjdk")
                 if case.guest in {"Clojure", "Kotlin", "Scala"} and java_conf.is_dir():
                     mounts += ["--ro-bind", str(java_conf), str(java_conf)]
@@ -225,10 +231,16 @@ def evaluate(case, repo, logs, receipts, version):
                 status, out, err, duration = invoke(
                     mounts, [*base, *launch], cwd="/work/" + str(relative.parent), stdin=stdin,
                     env=env, seconds=50, memory_mb=6144)
-                visible_stderr = b"\n".join(line for line in err.splitlines() if not line.startswith((b"NOTE: Picked up JAVA_TOOL_OPTIONS", b"Picked up JAVA_TOOL_OPTIONS")))
+                visible_stderr = b"\n".join(line for line in err.splitlines() if not line.startswith(
+                    (b"NOTE: Picked up JAVA_TOOL_OPTIONS", b"Picked up JAVA_TOOL_OPTIONS")))
+                uiua_deprecation = case.guest == "Uiua" and re.fullmatch(
+                    r"Warning: \. duplicate is deprecated[^\n]*\n  at clockhands\.ua:2:14"
+                    r"\n2 \| [^\n]+\n[ +─]+", visible_stderr.decode(errors="replace")) is not None
+                qualified = status == 0 and out == expected and (not visible_stderr or uiua_deprecation)
                 observations.append({"exit": status, "stdout_sha256": hash_bytes(out), "stderr_sha256": hash_bytes(visible_stderr),
-                                     "wall_seconds": round(duration, 3), "matched": status == 0 and out == expected and not visible_stderr})
-                if status or out != expected or visible_stderr:
+                                     "wall_seconds": round(duration, 3), "matched": qualified,
+                                     "diagnostic": visible_stderr.decode(errors="replace") if uiua_deprecation else None})
+                if not qualified:
                     details["failure_excerpt"] = (visible_stderr or out).decode(errors="replace")[-350:]
         result = details | {"passed": all(item["matched"] for item in observations), "runs": observations}
         if result["passed"]:
@@ -246,6 +258,7 @@ def main():
     parser.add_argument("--cache", type=Path, default=ROOT / "runs/polyglot-bulk/cache")
     parser.add_argument("--toolchains", type=Path, default=ROOT / "runs/polyglot-bulk/toolchains")
     parser.add_argument("--guest", action="append")
+    parser.add_argument("--bare", action="store_true", help="Expose only the verified original source file")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     repo = acquire(args.cache)
@@ -255,7 +268,7 @@ def main():
     cases = [case for case in CASES if not args.guest or case.guest in args.guest]
     output = []
     with ThreadPoolExecutor(max_workers=4) as pool:
-        futures = {pool.submit(evaluate, case, repo, args.toolchains, args.out / "native-cache", runtime_key):
+        futures = {pool.submit(evaluate, case, repo, args.toolchains, args.out / "native-cache", runtime_key, args.bare):
                    case for case in cases}
         for future in as_completed(futures):
             result = future.result()
@@ -267,7 +280,7 @@ def main():
               "archive_sha256": ARCHIVE, "nixpkgs_revision": NIX, "attempted": len(output),
               "verified": len(passed), "guests": sorted({row["guest"] for row in passed}),
               "distinct_files": len({row["path"] for row in passed}),
-              "distinct_observations": len({row["expected_sha256"] for row in passed}),
+              "bare_source_only": args.bare, "distinct_observations": len({row["expected_sha256"] for row in passed}),
               "excluded_by_profile": {"GP visual": "PLE supplies a visual project archive requiring its original GUI."},
               "per_guest": Counter(row["guest"] for row in passed), "cases": output}
     target = args.out / "programs.jsonl"
@@ -276,6 +289,25 @@ def main():
             stream.write(json.dumps({key: record[key] for key in ("id", "guest", "path", "input_output")}
                                     | {"oss_repo": REPO, "oss_commit": PIN, "oss_license": "MIT"},
                                     ensure_ascii=False) + "\n")
+    if args.bare:
+        with (args.out / "train.jsonl").open("w") as stream:
+            for record in passed:
+                item = record["input_output"]
+                invocation = list(item["invocation"])
+                invocation[0] = Path(invocation[0]).name
+                invocation = [Path(arg).name if arg.startswith("/nix/store/") else arg for arg in invocation]
+                request = ("Execute the single source file in the stated native guest with the supplied standard input. "
+                           "Return exact stdout as a JSON string including all line breaks.\n\n" +
+                           json.dumps({"language": record["guest"], "source": item["program"], "stdin": item["stdin"],
+                                       "command": invocation}, ensure_ascii=False))
+                expected = json.dumps(item["exact_stdout"], ensure_ascii=False)
+                row = {"id": "ple:" + record["id"], "language": record["guest"], "source": record["path"],
+                       "oss_repo": REPO, "oss_commit": PIN, "oss_license": "MIT", "split": "train",
+                       "task_mode": "neural_interpreter_apply",
+                       "verifier": {"kind": "neural_interpreter_apply", "expected_json": expected},
+                       "messages": [{"role": "user", "content": request},
+                                    {"role": "assistant", "content": expected, "train": True}]}
+                stream.write(json.dumps(row, ensure_ascii=False) + "\n")
     for record in output:
         record.pop("input_output", None)
     write(args.out / "report.json", report)

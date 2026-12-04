@@ -1,0 +1,31 @@
+{
+  "verified": 37,
+  "distinct_bodies": 36,
+  "guests": [
+    "ALGOL 68",
+    "Ada",
+    "COBOL",
+    "Clojure",
+    "CoffeeScript",
+    "Crystal",
+    "D",
+    "Fish",
+    "Haxe",
+    "Io",
+    "Janet",
+    "Julia",
+    "Kotlin",
+    "LOLCODE",
+    "Neko",
+    "Pascal",
+    "Squirrel",
+    "Standard ML",
+    "Uiua",
+    "V",
+    "Vala",
+    "Zsh"
+  ],
+  "sha256": "2df019d2bd93b43c79647098fe207d4bcc85d8d04da93d23b6d6909225d10571",
+  "max_renderer_tokens": 1231,
+  "paired_native": 37
+}

@@ -37,3 +37,21 @@ Use `runs/polyglot-bulk/releases/wave55-portable-512/train.jsonl` for the self-c
 ```
 
 [Portable native receipt](evidence/wave55-portable-512.json) · [Stage17 renderer receipt](evidence/wave55-portable-renderer.json)
+
+## Completed Wave57 sweep
+
+The full sweep produced **29,299 verified source-and-input or query-and-context pairs** in 24 guest languages. The release includes 11,484 PHP source-and-input pairs from 11,484 upstream files, of which 11,443 PHP bodies and 8,670 expected streams are distinct. The entire 13,539-pair eligible PHP sweep completed in 1,676.004 seconds of wall time. Nonmatching, skipped, and incomplete statuses remain outside the verified count.
+
+The SQL lane contributes 17,770 independently verified **queries in nine upstream files**, using eight committed setup contexts and producing 10,740 distinct typed observations. This includes 7,399 queries from the five SELECT suites and 10,371 from four original randomized fixture families. The latter are deterministically sampled by query structure. A SQL template contributes at most twelve released cases. No query programs or expected values were generated locally. Both SQLite builds reproduce the original literal or hash assertion and agree on the typed rows and committed schema/data digest. Their combined native work used 8,736,881,105 and 9,858,388,709 process CPU nanoseconds respectively. The compact SQL representation resolves each program's context digest through a separate JSONL table.
+
+The bare-source polyglot lane adds 37 checked input cases from 36 files in 22 guest languages. Squirrel uses the pinned official MIT interpreter built locally in a separate sandbox, and three upstream programs match the original fixtures. The 3,299-case portable PHP shard passed both bare-world runs and the shared semantic JSON grader. Its maximum Stage17 length was 8,247 tokens. It is an overlapping subset of the PHP collection and is counted once.
+
+```sh
+.venv-tinker/bin/python tools/polyglot_farm/bulk/sqllogic.py --extended
+.venv-tinker/bin/python tools/polyglot_farm/bulk/squirrel.py
+.venv-tinker/bin/python tools/polyglot_farm/bulk/ple.py --bare --out runs/polyglot-bulk/portable-ple
+.venv-tinker/bin/python tools/polyglot_farm/bulk/portable_php.py
+.venv-tinker/bin/python tools/polyglot_farm/bulk/snapshot.py --breadth runs/polyglot-bulk/releases/wave56-portable-ple runs/polyglot-bulk/releases/wave57-sweep
+```
+
+[Wave57 release manifest](evidence/wave57-sweep.json) · [SQL provenance and exclusions](evidence/sqllogic-report.json) · [SQLLogicTest notice](evidence/SQLLOGICTEST-NOTICE.md) · [Portable polyglot manifest](evidence/wave56-portable-ple.json) · [Portable PHP manifest](evidence/wave56-portable-php.json)

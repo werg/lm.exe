@@ -1,0 +1,164 @@
+{
+  "attempted": 6,
+  "cases": [
+    {
+      "expected": "rats_heap_expected",
+      "expected_sha256": "97fb1f6d51b8cab47681dd28770fc41966d8701498763b88643befb2455967eb",
+      "passed": false,
+      "path": "squirrel/anagrams.nut",
+      "runs": [
+        {
+          "exit": 0,
+          "failure_excerpt": "rat\nart\ntra\nrta\natr\ntar\n",
+          "passed": false,
+          "stdout_sha256": "ae70f8dc21c6498e1e7c2bdb2d702dbda2b5376794653ef1248a8e696506c86c",
+          "wall_s": 0.043
+        },
+        {
+          "exit": 0,
+          "failure_excerpt": "rat\nart\ntra\nrta\natr\ntar\n",
+          "passed": false,
+          "stdout_sha256": "ae70f8dc21c6498e1e7c2bdb2d702dbda2b5376794653ef1248a8e696506c86c",
+          "wall_s": 0.06
+        }
+      ],
+      "source_sha256": "5cb113f7665363ee3a0f7d0122ed7f47673c5254b6884c3ae73b14b222aa1c80",
+      "stdin_sha256": "fb8c79767bb9f9e6a2b40a82190048686e046ad122d7eb161bea0c5709b1645e"
+    },
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "passed": true,
+      "path": "squirrel/clockhands.nut",
+      "runs": [
+        {
+          "exit": 0,
+          "failure_excerpt": null,
+          "passed": true,
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_s": 0.034
+        },
+        {
+          "exit": 0,
+          "failure_excerpt": null,
+          "passed": true,
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_s": 0.035
+        }
+      ],
+      "source_sha256": "57a7f2cefb2170a686d643838dd97feb400932fd1c2744ff813147a3d2bbd46d",
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "passed": true,
+      "path": "squirrel/clockhands_time.nut",
+      "runs": [
+        {
+          "exit": 0,
+          "failure_excerpt": null,
+          "passed": true,
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_s": 0.028
+        },
+        {
+          "exit": 0,
+          "failure_excerpt": null,
+          "passed": true,
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_s": 0.026
+        }
+      ],
+      "source_sha256": "e7b5209288fa5b053a41e389adcea8b03c1dfca114e441e3c7ac5dd275e0a7c7",
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "expected": "carrots_expected",
+      "expected_sha256": "1ecbff678a15a8bfb41c4ee186f0cace8438595ba09633c240fa4b1ab6ced29c",
+      "passed": false,
+      "path": "squirrel/permutations.nut",
+      "runs": [
+        {
+          "exit": 0,
+          "failure_excerpt": "I\tlike\tcarrot\nlike\tI\tcarrot\ncarrot\tI\tlike\nI\tcarrot\tlike\nlike\tcarrot\tI\ncarrot\tlike\tI\n",
+          "passed": false,
+          "stdout_sha256": "64670827aeb345adfff82952476c40ca733b005e510c7096980b0215d5d0b766",
+          "wall_s": 0.024
+        },
+        {
+          "exit": 0,
+          "failure_excerpt": "I\tlike\tcarrot\nlike\tI\tcarrot\ncarrot\tI\tlike\nI\tcarrot\tlike\nlike\tcarrot\tI\ncarrot\tlike\tI\n",
+          "passed": false,
+          "stdout_sha256": "64670827aeb345adfff82952476c40ca733b005e510c7096980b0215d5d0b766",
+          "wall_s": 0.03
+        }
+      ],
+      "source_sha256": "f564216ae8c3464fff1c7e7ede8397ce6262899112205633c5268e9e5a3e43fa",
+      "stdin_sha256": "965d393d840a2f4efab12eba97e421270a96b2abf6bdf7fb356b0ca3df2d70b2"
+    },
+    {
+      "expected": "wnba_expected",
+      "expected_sha256": "3c42ac00ba84eb18340568c599ac31098db42514fa086d0590f6b61014fe6347",
+      "passed": false,
+      "path": "squirrel/top_ten_scorers.nut",
+      "runs": [
+        {
+          "exit": 0,
+          "failure_excerpt": "Arike Ogunbowale      DAL    22.00\nA'ja Wilson           LV     20.27\nBreanna Stewart       SEA    19.81\nDeWanna Bonner        CONN   17.81\nKelsey Mitchell       IND    17.50\nBetnijah Laney        ATL    16.44\nNapheesa Collier      MIN    16.38\nSkylar Diggins-Smith  PHX    16.31\nCrystal Dangerfield   MIN    15.88\nKahleah Copper        CHI    15.71\n",
+          "passed": false,
+          "stdout_sha256": "8b889d8dffcd4dd52e393a514d633dccb7cb5e796378071f9920926746f56c14",
+          "wall_s": 0.043
+        },
+        {
+          "exit": 0,
+          "failure_excerpt": "Arike Ogunbowale      DAL    22.00\nA'ja Wilson           LV     20.27\nBreanna Stewart       SEA    19.81\nDeWanna Bonner        CONN   17.81\nKelsey Mitchell       IND    17.50\nBetnijah Laney        ATL    16.44\nNapheesa Collier      MIN    16.38\nSkylar Diggins-Smith  PHX    16.31\nCrystal Dangerfield   MIN    15.88\nKahleah Copper        CHI    15.71\n",
+          "passed": false,
+          "stdout_sha256": "8b889d8dffcd4dd52e393a514d633dccb7cb5e796378071f9920926746f56c14",
+          "wall_s": 0.045
+        }
+      ],
+      "source_sha256": "bfa191da58d871c0070faed38017d4b9727de87962f40c8219c3131540203540",
+      "stdin_sha256": "43e98c91dedcba6c45635a68bd47b9d660cc24c77a9262eafb9f9a37c3ef5d80"
+    },
+    {
+      "expected": "wordcount_ascii_expected",
+      "expected_sha256": "9d8b2c51ef2c020f09c87024c06e0af8c2b3cc61042d8ebb0109ed7aa552a0b4",
+      "passed": true,
+      "path": "squirrel/wordcount.nut",
+      "runs": [
+        {
+          "exit": 0,
+          "failure_excerpt": null,
+          "passed": true,
+          "stdout_sha256": "9d8b2c51ef2c020f09c87024c06e0af8c2b3cc61042d8ebb0109ed7aa552a0b4",
+          "wall_s": 0.027
+        },
+        {
+          "exit": 0,
+          "failure_excerpt": null,
+          "passed": true,
+          "stdout_sha256": "9d8b2c51ef2c020f09c87024c06e0af8c2b3cc61042d8ebb0109ed7aa552a0b4",
+          "wall_s": 0.028
+        }
+      ],
+      "source_sha256": "c3b408dcb4061085a512ddc46a834314ed00775c4f24f8090bc67e3925d7334a",
+      "stdin_sha256": "de5c899939e465fd2fae81da52b51d599bb1a6c489212145763ba07e03657a12"
+    }
+  ],
+  "distinct_observations": 2,
+  "guest": "Squirrel",
+  "license": "MIT",
+  "oss_commit": "eb6af6b549121c3fa39f570624f156548fe2a139",
+  "oss_repo": "https://github.com/rtoal/ple",
+  "runtime_archive_sha256": "722f1a5f271dfb7ac90a42d3789a861b381b4741499de29ce06d238384645f2d",
+  "runtime_build": {
+    "binary_sha256": "7ee6779f83d8a39d030f421ea07ff763fc13de33b57d8521d3cb23c7bc06fb7a",
+    "compile_wall_s": 29.65,
+    "native_tool": "make -j4 sq64",
+    "runtime_license_sha256": "3337d3ab3cb06a0f89ee8676a35cb4930df972c808023e78c27bd149b5a7902a"
+  },
+  "runtime_repo": "https://github.com/albertodemichelis/squirrel",
+  "runtime_revision": "f92bc298784ceea459b12e2de33bdff672bfeb83",
+  "verified": 3
+}

@@ -1,0 +1,156 @@
+{
+  "artifacts": [
+    {
+      "bytes": 10150,
+      "path": "php/report.json",
+      "sha256": "eb8b27ff515420f1708cbe23265086667ead95f2672a064fd4934737fd52103a"
+    },
+    {
+      "bytes": 26863204,
+      "path": "php/train.jsonl",
+      "sha256": "8b6557596d34f04c621fb569a47069293df6b8b0302d16501a089d799719b8be"
+    },
+    {
+      "bytes": 3622678,
+      "path": "php/verified.jsonl",
+      "sha256": "f6ffc81bb5b6ecbe1b1cb631eae4fcf8a62a7852527cc698aab51bfa2c01fcff"
+    },
+    {
+      "bytes": 3204,
+      "path": "php/PHP-LICENSE.txt",
+      "sha256": "b42e4df5e50e6ecda1047d503d6d91d71032d09ed1027ba1ef29eed26f890c5a"
+    },
+    {
+      "bytes": 491,
+      "path": "ple/release.json",
+      "sha256": "37caa496fa497de89ab5b1f16a484f56e1813d4b03288b89af21c73a2f6ddb64"
+    },
+    {
+      "bytes": 39730,
+      "path": "ple/programs.jsonl",
+      "sha256": "e5dfae06b8f517769ec0431083a614f5257cb86fd8b4029c16bf0ddf416638e0"
+    },
+    {
+      "bytes": 58329,
+      "path": "ple/train.jsonl",
+      "sha256": "2df019d2bd93b43c79647098fe207d4bcc85d8d04da93d23b6d6909225d10571"
+    },
+    {
+      "bytes": 53376,
+      "path": "ple/report.json",
+      "sha256": "0647328c991983de9c8bbcf7b3e6d2f121aea1161ee009613f28529247cedb5b"
+    },
+    {
+      "bytes": 6895,
+      "path": "ple/squirrel-report.json",
+      "sha256": "b5891979180d9e83fac5b2cb4ed47f1ef0f30f241f56af845650267aada3e502"
+    },
+    {
+      "bytes": 1076,
+      "path": "ple/PLE-LICENSE.txt",
+      "sha256": "ca9b0f3216d511a3f3e3d06e5d6bf8d14776471af92a6cc88448e44a86299e9e"
+    },
+    {
+      "bytes": 1138,
+      "path": "ple/Squirrel-MIT.txt",
+      "sha256": "3337d3ab3cb06a0f89ee8676a35cb4930df972c808023e78c27bd149b5a7902a"
+    },
+    {
+      "bytes": 15927,
+      "path": "pear/report.json",
+      "sha256": "2167b1e8d132257990528a61272880a05287df173bf6fbd100919020b2ab697d"
+    },
+    {
+      "bytes": 8258,
+      "path": "pear/dev.jsonl",
+      "sha256": "d0f8d6c952ade86b0af7961e1a59f9dceb337a411dd60fb7568d0410cf1899e9"
+    },
+    {
+      "bytes": 1303,
+      "path": "pear/Console_Getopt-LICENSE.txt",
+      "sha256": "676a3871a10dbff49d20f63613cf7500a40055f901b8d68c5079c4d6d2adca67"
+    },
+    {
+      "bytes": 1769,
+      "path": "pear/Archive_Tar-LICENSE.txt",
+      "sha256": "f6cda65f9de5bcf080c48e84f22f8486f0db68c4c0210b52b07978f86e2e197c"
+    },
+    {
+      "bytes": 7093,
+      "path": "sql/report.json",
+      "sha256": "deb588d7d96568a9a6c9603b03f74f0d96340f7d334dc7e849459843ff1a33da"
+    },
+    {
+      "bytes": 24934566,
+      "path": "sql/programs.jsonl",
+      "sha256": "e8260b8652a635929c3cd49b1db971afd7c26d1eef696cebeca7b1ad9475c38b"
+    },
+    {
+      "bytes": 172195,
+      "path": "sql/contexts.jsonl",
+      "sha256": "a57c54acc66c4285e698b0cc6f672cb8270c67980baba69d0b151d02ebd27e15"
+    },
+    {
+      "bytes": 551,
+      "path": "sql/CC0-NOTICE.md",
+      "sha256": "ff72613ed2ee289ae0d8a9d6ba02f8df624ff8dabea04a4d1fa7bb26828ca5c9"
+    }
+  ],
+  "guests": [
+    "ALGOL 68",
+    "Ada",
+    "COBOL",
+    "Clojure",
+    "CoffeeScript",
+    "Crystal",
+    "D",
+    "Fish",
+    "Haxe",
+    "Io",
+    "Janet",
+    "Julia",
+    "Kotlin",
+    "LOLCODE",
+    "Neko",
+    "PHP",
+    "Pascal",
+    "SQLite SQL",
+    "Squirrel",
+    "Standard ML",
+    "Uiua",
+    "V",
+    "Vala",
+    "Zsh"
+  ],
+  "held": {
+    "projects": [
+      "https://github.com/pear/Archive_Tar",
+      "https://github.com/pear/Console_Getopt"
+    ],
+    "verified": 8
+  },
+  "php": {
+    "attempted": 13539,
+    "distinct_observations": 8670,
+    "distinct_php_bodies": 11443,
+    "distinct_program_input_pairs": 11484,
+    "distinct_upstream_files": 11484,
+    "eligible": 13539,
+    "full_collection_complete": true,
+    "verified": 11484
+  },
+  "ple": {
+    "distinct_guest_names": 22,
+    "distinct_observations": 6,
+    "distinct_source_files": 36,
+    "verified": 37
+  },
+  "source": "completed native observations only",
+  "sql": {
+    "contexts": 8,
+    "distinct_outcomes": 10740,
+    "distinct_source_files": 9,
+    "verified": 17770
+  },
+  "verified_native_release": 29299
+}

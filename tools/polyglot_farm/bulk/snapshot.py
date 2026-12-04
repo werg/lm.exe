@@ -20,7 +20,7 @@ def file_record(root, name):
     return {"path": name, "bytes": path.stat().st_size, "sha256": file_sha(path)}
 
 
-def snapshot(run, destination):
+def snapshot(run, destination, breadth=None):
     if destination.exists():
         raise ValueError(f"Release already exists: {destination}")
     destination.parent.mkdir(parents=True, exist_ok=True)
@@ -28,14 +28,18 @@ def snapshot(run, destination):
         "php": ("report.json", "train.jsonl", "verified.jsonl", "PHP-LICENSE.txt"),
         "ple": ("report.json", "programs.jsonl", "PLE-LICENSE.txt"),
         "pear": ("report.json", "dev.jsonl", "Console_Getopt-LICENSE.txt", "Archive_Tar-LICENSE.txt"),
+        "sql": ("report.json", "programs.jsonl", "contexts.jsonl", "CC0-NOTICE.md"),
     }
+    if breadth:
+        windows["ple"] = ("release.json", "programs.jsonl", "train.jsonl", "report.json", "squirrel-report.json",
+                          "PLE-LICENSE.txt", "Squirrel-MIT.txt")
     with tempfile.TemporaryDirectory(dir=destination.parent) as temp:
         cache = Path(temp) / "pending"
         cache.mkdir()
         artifacts = []
         reports = {}
         for lane, names in windows.items():
-            source = run / lane
+            source = breadth if lane == "ple" and breadth else run / lane
             if lane != "php" and not all((source / file).is_file() for file in names):
                 continue
             folder = cache / lane
@@ -43,7 +47,8 @@ def snapshot(run, destination):
             for file in names:
                 shutil.copyfile(source / file, folder / file)
                 artifacts.append(file_record(cache, f"{lane}/{file}"))
-            reports[lane] = json.loads((folder / "report.json").read_text())
+            report_file = "release.json" if lane == "ple" and breadth else "report.json"
+            reports[lane] = json.loads((folder / report_file).read_text())
 
         php_report = reports["php"]
         path = cache / "php/train.jsonl"
@@ -61,9 +66,15 @@ def snapshot(run, destination):
         pear_rows = records(cache / "pear/dev.jsonl") if "pear" in reports else []
         if len(ple_rows) != reports.get("ple", {}).get("verified", 0) or len(pear_rows) != reports.get("pear", {}).get("verified", 0):
             raise ValueError("Breadth or held-out shard mismatches its native receipt")
-        all_names = sorted({"PHP", *(item["guest"] for item in ple_rows)})
+        sql = reports.get("sql", {})
+        if sql and (file_sha(cache / "sql/programs.jsonl") != sql["program_sha256"]
+                    or file_sha(cache / "sql/contexts.jsonl") != sql["contexts_sha256"]):
+            raise ValueError("SQL context or program file mismatches its verified receipt")
+        if breadth and file_sha(cache / "ple/train.jsonl") != reports["ple"]["sha256"]:
+            raise ValueError("Portable PLE train file mismatches its verified receipt")
+        all_names = sorted({"PHP", *(item["guest"] for item in ple_rows), *([sql["runtime"]] if sql else [])})
         summary = {
-            "verified_native_release": len(php_rows) + len(ple_rows) + len(pear_rows),
+            "verified_native_release": len(php_rows) + len(ple_rows) + len(pear_rows) + sql.get("verified", 0),
             "guests": all_names,
             "php": {"attempted": php_report["attempted"], "eligible": php_report["eligible"],
                     "verified": php_report["verified"], "distinct_php_bodies": len(php_source),
@@ -72,7 +83,8 @@ def snapshot(run, destination):
                     "full_collection_complete": php_report["attempted"] == php_report["eligible"]},
             "ple": {"verified": len(ple_rows), "distinct_source_files": len({row["path"] for row in ple_rows}),
                     "distinct_guest_names": len({row["guest"] for row in ple_rows}),
-                    "distinct_observations": reports.get("ple", {}).get("distinct_observations", 0)},
+                    "distinct_observations": len({item["input_output"]["exact_stdout"] for item in ple_rows})},
+            "sql": {key: sql[key] for key in ("verified", "distinct_source_files", "contexts", "distinct_outcomes")} if sql else {},
             "held": {"verified": len(pear_rows), "projects": sorted({row["oss_repo"] for row in pear_rows})},
             "artifacts": artifacts,
             "source": "completed native observations only",
@@ -85,9 +97,10 @@ def snapshot(run, destination):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", type=Path, default=ROOT / "runs/polyglot-bulk")
+    parser.add_argument("--breadth", type=Path, help="Override with independently verified portable PLE release")
     parser.add_argument("destination", type=Path)
     args = parser.parse_args()
-    print(json.dumps(snapshot(args.run, args.destination), indent=2))
+    print(json.dumps(snapshot(args.run, args.destination, args.breadth), indent=2))
 
 
 if __name__ == "__main__":

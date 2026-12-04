@@ -1,0 +1,204 @@
+{
+  "contexts": 8,
+  "contexts_sha256": "a57c54acc66c4285e698b0cc6f672cb8270c67980baba69d0b151d02ebd27e15",
+  "cross_native_exclusions": {
+    "duplicate source program": 105
+  },
+  "distinct_outcomes": 10740,
+  "distinct_source_files": 9,
+  "license": "CC0-1.0",
+  "native_validation_by_file": {
+    "test/random/aggregates/slt_good_0.test": {
+      "original_query_count": 10000,
+      "preselected_queries": 2600,
+      "primary": {
+        "cpu_ns": 253655511,
+        "excluded": {},
+        "source_id": "2024-08-13 09:16:08 c9c2ab54ba1f5f46360f1b4f35d849cd3f080e6fc2b6c60e91b16c63f69aalt1",
+        "version": "3.46.1"
+      },
+      "primary_upstream_assertions": 2600,
+      "reference": {
+        "cpu_ns": 257459808,
+        "excluded": {},
+        "source_id": "2025-07-30 19:33:53 4d8adfb30e03f9cf27f800a2c1ba3c48fb4ca1b08b0f5ed59a4d5ecbf45e20a3",
+        "version": "3.50.4"
+      },
+      "reference_upstream_assertions": 2600,
+      "verified": 2600
+    },
+    "test/random/expr/slt_good_0.test": {
+      "original_query_count": 10000,
+      "preselected_queries": 2600,
+      "primary": {
+        "cpu_ns": 158423028,
+        "excluded": {},
+        "source_id": "2024-08-13 09:16:08 c9c2ab54ba1f5f46360f1b4f35d849cd3f080e6fc2b6c60e91b16c63f69aalt1",
+        "version": "3.46.1"
+      },
+      "primary_upstream_assertions": 2600,
+      "reference": {
+        "cpu_ns": 167507285,
+        "excluded": {},
+        "source_id": "2025-07-30 19:33:53 4d8adfb30e03f9cf27f800a2c1ba3c48fb4ca1b08b0f5ed59a4d5ecbf45e20a3",
+        "version": "3.50.4"
+      },
+      "reference_upstream_assertions": 2600,
+      "verified": 2600
+    },
+    "test/random/groupby/slt_good_0.test": {
+      "original_query_count": 10000,
+      "preselected_queries": 2600,
+      "primary": {
+        "cpu_ns": 249864161,
+        "excluded": {},
+        "source_id": "2024-08-13 09:16:08 c9c2ab54ba1f5f46360f1b4f35d849cd3f080e6fc2b6c60e91b16c63f69aalt1",
+        "version": "3.46.1"
+      },
+      "primary_upstream_assertions": 2600,
+      "reference": {
+        "cpu_ns": 302206108,
+        "excluded": {},
+        "source_id": "2025-07-30 19:33:53 4d8adfb30e03f9cf27f800a2c1ba3c48fb4ca1b08b0f5ed59a4d5ecbf45e20a3",
+        "version": "3.50.4"
+      },
+      "reference_upstream_assertions": 2600,
+      "verified": 2600
+    },
+    "test/random/select/slt_good_0.test": {
+      "original_query_count": 10000,
+      "preselected_queries": 2600,
+      "primary": {
+        "cpu_ns": 553615816,
+        "excluded": {
+          "bounded row count": 17,
+          "storage class or numeric conversion": 12
+        },
+        "source_id": "2024-08-13 09:16:08 c9c2ab54ba1f5f46360f1b4f35d849cd3f080e6fc2b6c60e91b16c63f69aalt1",
+        "version": "3.46.1"
+      },
+      "primary_upstream_assertions": 2571,
+      "reference": {
+        "cpu_ns": 535818743,
+        "excluded": {
+          "bounded row count": 17,
+          "storage class or numeric conversion": 12
+        },
+        "source_id": "2025-07-30 19:33:53 4d8adfb30e03f9cf27f800a2c1ba3c48fb4ca1b08b0f5ed59a4d5ecbf45e20a3",
+        "version": "3.50.4"
+      },
+      "reference_upstream_assertions": 2571,
+      "verified": 2571
+    },
+    "test/select1.test": {
+      "original_query_count": null,
+      "preselected_queries": null,
+      "primary": {
+        "cpu_ns": 455738288,
+        "excluded": {},
+        "source_id": "2024-08-13 09:16:08 c9c2ab54ba1f5f46360f1b4f35d849cd3f080e6fc2b6c60e91b16c63f69aalt1",
+        "version": "3.46.1"
+      },
+      "primary_upstream_assertions": 1000,
+      "reference": {
+        "cpu_ns": 491540398,
+        "excluded": {},
+        "source_id": "2025-07-30 19:33:53 4d8adfb30e03f9cf27f800a2c1ba3c48fb4ca1b08b0f5ed59a4d5ecbf45e20a3",
+        "version": "3.50.4"
+      },
+      "reference_upstream_assertions": 1000,
+      "verified": 978
+    },
+    "test/select2.test": {
+      "original_query_count": null,
+      "preselected_queries": null,
+      "primary": {
+        "cpu_ns": 608206178,
+        "excluded": {},
+        "source_id": "2024-08-13 09:16:08 c9c2ab54ba1f5f46360f1b4f35d849cd3f080e6fc2b6c60e91b16c63f69aalt1",
+        "version": "3.46.1"
+      },
+      "primary_upstream_assertions": 1000,
+      "reference": {
+        "cpu_ns": 610184605,
+        "excluded": {},
+        "source_id": "2025-07-30 19:33:53 4d8adfb30e03f9cf27f800a2c1ba3c48fb4ca1b08b0f5ed59a4d5ecbf45e20a3",
+        "version": "3.50.4"
+      },
+      "reference_upstream_assertions": 1000,
+      "verified": 981
+    },
+    "test/select3.test": {
+      "original_query_count": null,
+      "preselected_queries": null,
+      "primary": {
+        "cpu_ns": 1700310838,
+        "excluded": {},
+        "source_id": "2024-08-13 09:16:08 c9c2ab54ba1f5f46360f1b4f35d849cd3f080e6fc2b6c60e91b16c63f69aalt1",
+        "version": "3.46.1"
+      },
+      "primary_upstream_assertions": 3320,
+      "reference": {
+        "cpu_ns": 1886589401,
+        "excluded": {},
+        "source_id": "2025-07-30 19:33:53 4d8adfb30e03f9cf27f800a2c1ba3c48fb4ca1b08b0f5ed59a4d5ecbf45e20a3",
+        "version": "3.50.4"
+      },
+      "reference_upstream_assertions": 3320,
+      "verified": 3256
+    },
+    "test/select4.test": {
+      "original_query_count": null,
+      "preselected_queries": null,
+      "primary": {
+        "cpu_ns": 3114675978,
+        "excluded": {
+          "bounded observation size": 32,
+          "bounded row count": 379,
+          "storage class or numeric conversion": 969
+        },
+        "source_id": "2024-08-13 09:16:08 c9c2ab54ba1f5f46360f1b4f35d849cd3f080e6fc2b6c60e91b16c63f69aalt1",
+        "version": "3.46.1"
+      },
+      "primary_upstream_assertions": 1452,
+      "reference": {
+        "cpu_ns": 3769220264,
+        "excluded": {
+          "bounded observation size": 32,
+          "bounded row count": 379,
+          "storage class or numeric conversion": 969
+        },
+        "source_id": "2025-07-30 19:33:53 4d8adfb30e03f9cf27f800a2c1ba3c48fb4ca1b08b0f5ed59a4d5ecbf45e20a3",
+        "version": "3.50.4"
+      },
+      "reference_upstream_assertions": 1452,
+      "verified": 1452
+    },
+    "test/select5.test": {
+      "original_query_count": null,
+      "preselected_queries": null,
+      "primary": {
+        "cpu_ns": 1642391307,
+        "excluded": {},
+        "source_id": "2024-08-13 09:16:08 c9c2ab54ba1f5f46360f1b4f35d849cd3f080e6fc2b6c60e91b16c63f69aalt1",
+        "version": "3.46.1"
+      },
+      "primary_upstream_assertions": 732,
+      "reference": {
+        "cpu_ns": 1837862097,
+        "excluded": {},
+        "source_id": "2025-07-30 19:33:53 4d8adfb30e03f9cf27f800a2c1ba3c48fb4ca1b08b0f5ed59a4d5ecbf45e20a3",
+        "version": "3.50.4"
+      },
+      "reference_upstream_assertions": 732,
+      "verified": 732
+    }
+  },
+  "notice_sha256": "ff72613ed2ee289ae0d8a9d6ba02f8df624ff8dabea04a4d1fa7bb26828ca5c9",
+  "program_sha256": "e8260b8652a635929c3cd49b1db971afd7c26d1eef696cebeca7b1ad9475c38b",
+  "repo": "https://github.com/gregrahn/sqllogictest",
+  "revision": "c93ac416f05635ff5cc490009add936d9753d01d",
+  "runtime": "SQLite SQL",
+  "template_cap": 12,
+  "verified": 17770
+}
