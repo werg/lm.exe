@@ -40,14 +40,21 @@ function snapshot(root, prefix = '') {
   });
 }
 
-function flatValue(value) {
+function flatValue(value, typedDates = false) {
   if (value === undefined) return {$undefined: true};
   if (typeof value === 'number' && (!Number.isFinite(value) || Object.is(value, -0))) {
     return {$number: Object.is(value, -0) ? '-0' : String(value)};
   }
-  if (Array.isArray(value)) return value.map(flatValue);
-  if (value instanceof Error) return {name: value.name, message: value.message, ...flatValue({...value})};
-  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, flatValue(v)]));
+  if (typedDates && value instanceof Date) {
+    const time = value.getTime();
+    return {$dateUtc: Number.isFinite(time) ? time : null};
+  }
+  if (Array.isArray(value)) return value.map(item => flatValue(item, typedDates));
+  if (value instanceof Error) return {name: value.name, message: value.message, ...flatValue({...value}, typedDates)};
+  if (value && typeof value === 'object') {
+    if (typedDates && Object.hasOwn(value, '$dateUtc')) throw new TypeError('Reserved Date observation key');
+    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, flatValue(v, typedDates)]));
+  }
   return value;
 }
 
@@ -107,9 +114,9 @@ async function observe(pkg, step) {
     }
     if (step.returnType === 'date') {
       if (!(value instanceof Date)) throw new TypeError('Expected Date result');
-      return {return: {$dateUtc: Number.isFinite(value.getTime()) ? value.getTime() : null}};
+      return {return: flatValue(value, true)};
     }
-    return {return: flatValue(value)};
+    return {return: flatValue(value, step.returnType === 'json-with-dates')};
   } catch (error) {
     return {error: {name: error.name, message: error.message, ...(error.code && {code: error.code})}};
   }

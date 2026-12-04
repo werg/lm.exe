@@ -25,7 +25,7 @@ class ExternalWorld(unittest.TestCase):
         from tinker_multimodal.pseudo_runner import run
 
         sources = {
-            "entry.js": "module.exports = { keep: require('./helper') };",
+            "entry.js": "module.exports = { keep: require('./helper'), plain: () => ({$dateUtc: 42}) };",
             "helper.js": "module.exports = value => value;",
         }
         modules = {name: run("compile", source=body) for name, body in sources.items()}
@@ -33,8 +33,14 @@ class ExternalWorld(unittest.TestCase):
         fixture = {"calls": [
             {"method": "keep", "args": [item["return"]], "returnType": "date"} for item in expected
         ]}
+        fixture["calls"].append({"method": "keep", "args": [[{"when": {"$dateUtc": 42}}]],
+                                 "returnType": "json-with-dates"})
+        fixture["calls"].append({"method": "keep", "args": [{"$dateUtc": 42}]})
+        fixture["calls"].append({"method": "plain", "args": [], "returnType": "json-with-dates"})
+        expected.extend([{"return": [{"when": {"$dateUtc": 42}}]}, {"return": {}},
+                         {"error": {"name": "TypeError", "message": "Reserved Date observation key"}}])
         for engine, files in [("native", sources), ("pseudo", modules)]:
             init = {}
             observed, _ = execute(engine, files, "entry.js", fixture, initialization=init)
             self.assertEqual(observed["calls"], expected)
-            self.assertEqual(init, {"modules": ["entry.js", "helper.js"], "exports": ["keep"]})
+            self.assertEqual(init, {"modules": ["entry.js", "helper.js"], "exports": ["keep", "plain"]})
