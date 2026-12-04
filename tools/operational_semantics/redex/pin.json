@@ -1,0 +1,16 @@
+{
+  "repo": "racket/redex",
+  "revision": "2a68aa08326830d8f4ff8949b097c69c33288f44",
+  "license": "MIT",
+  "path": "redex-examples/redex/examples/r6rs/",
+  "sources": {
+    "r6rs-tests.rkt": "9abfd02fba88ceeef4edeb2e8a08b08056bfa3f927fa4f6cd09ad61822b1613c",
+    "r6rs.rkt": "fc741669d65c747752be33115499f6a8484781bc805337dc3988bcd9cdf98bdd",
+    "test.rkt": "4e70ad21807b362fb7250016c51a9b821ad98fe66896a1ec13077bad1a1f95ae"
+  },
+  "runtime_packages": {
+    "racket_8.18+dfsg1-1ubuntu1_amd64.deb": "5ecab4ff043bd54fa88644322b797c4aa340ea2af22587acdd2b801521c79001",
+    "racket-common_8.18+dfsg1-1ubuntu1_all.deb": "e866a412c9749fbbb4a5e8eaad5a19214117251473f764d47aa59cee36808351"
+  },
+  "racket_sha256": "547433ccc61b8aef0b8fffb19b57f390896eb76a4f9094bd18344e0e76236c8a"
+}

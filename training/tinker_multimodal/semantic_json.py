@@ -55,6 +55,14 @@ def toml_value(value):
 
 def observation(raw, codec="json"):
     content = parse(raw)
+    if codec == "r6rs-reductions":
+        if not isinstance(content, dict) or set(content) != {"first_rules", "allowed_values"}:
+            raise ValueError("expected enabled rule names and complete terminal value sequences")
+        # A reduction relation can produce the same outcome by many paths.
+        # The order of values returned from one particular path remains significant.
+        if not all(isinstance(items, list) for items in content.values()):
+            raise ValueError("expected arrays for both sets")
+        return tuple(frozenset(typed(member) for member in content[key]) for key in ("first_rules", "allowed_values"))
     if codec in ("decoder-batch", "toml-test-batch"):
         if not isinstance(content, list):
             raise ValueError("expected decoder result batch")
@@ -76,9 +84,10 @@ def observation(raw, codec="json"):
 
 def verify_neural_apply(row, prediction):
     """Score the complete answer returned by a model executing the frozen IR."""
-    expected = observation(row["verifier"]["expected_json"].encode())
+    codec = "r6rs-reductions" if row.get("track") == "operational_rules_apply" else "json"
+    expected = observation(row["verifier"]["expected_json"].encode(), codec)
     try:
-        actual = observation(prediction.encode())
+        actual = observation(prediction.encode(), codec)
     except (ValueError, UnicodeError, RecursionError):
         return {"passed": False, "score": 0.0, "reason": "invalid_json"}
     passed = expected == actual
