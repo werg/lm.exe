@@ -193,6 +193,24 @@ def measure(service, checkpoint, jobs, grade, out, renderer, cap):
     return {"checkpoint": checkpoint, "usage": usage, "scores": grade(records, out)}
 
 
+def prune_recovery_samplers(final_sampler, previous_sampler, steps):
+    import tinker
+
+    sampler_directory, _, _ = final_sampler.rpartition("/")
+    paths = {f"{sampler_directory}/stage17-step-{step:06d}" for step in range(1, steps)}
+    if previous_sampler and previous_sampler != final_sampler:
+        paths.add(previous_sampler)
+    if paths:
+        rest = tinker.RestClient()
+        for path in sorted(paths):
+            try:
+                rest.delete_checkpoint_from_tinker_path(path).result(timeout=30)
+                print(f"Pruned superseded recovery sampler {path}", flush=True)
+            except Exception as exc:
+                if getattr(exc, "status_code", None) != 404:
+                    print(f"Recovery sampler cleanup failed for {path}: {type(exc).__name__}", flush=True)
+
+
 def pilot(args, cfg, out):
     import tinker
     from tinker_cookbook import model_info, renderers, tokenizer_utils
@@ -255,6 +273,7 @@ def pilot(args, cfg, out):
     )
     state_path = out / "state.json"
     state = read(state_path) if state_path.exists() else {}
+    previous_sampler = state.get("recovery_sampler_checkpoint")
     if not state.get("final"):
         run_stage17_unified_sft(learner, resume=bool(state))
         state = read(state_path)
@@ -263,12 +282,14 @@ def pilot(args, cfg, out):
         row.get("sft_skipped") != 0 or row.get("sft_datums") != len(train) for row in metrics.values()
     ):
         raise ValueError("Learner did not train all verified rows on each step")
-    after = assess(state["recovery_sampler_checkpoint"], "after")
+    final_sampler = state["recovery_sampler_checkpoint"]
+    prune_recovery_samplers(final_sampler, previous_sampler, cfg["steps"])
+    after = assess(final_sampler, "after")
     write(out / "comparison.json", {
         **protocol, "before": before, "after": after,
         "training": {"steps": cfg["steps"], "rendered_tokens": sum(sizes.values()) * cfg["steps"],
                      "metrics": list(metrics.values()), "checkpoint": state["recovery_training_checkpoint"]},
-        "cost_basis": "Token counts from successful requests; USD billing not attributed by this runner.",
+        "cost_basis": "Token counts from successful requests. USD billing is unavailable in this report.",
     })
 
 
