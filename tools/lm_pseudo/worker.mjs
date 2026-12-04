@@ -126,6 +126,14 @@ if (engine === 'native') {
   throw new Error('Unknown engine');
 }
 const calls = [];
-for (const step of fixture.calls) calls.push(await observe(loaded.exports, step));
+const controlTrace = [];
+for (const step of fixture.calls) {
+  calls.push(await observe(loaded.exports, step));
+  if (request.trace && engine === 'pseudo') {
+    // Capture only VM control-flow counters. Arguments, return values and file bytes stay outside the hint.
+    const {calls, branches, caught, modules} = loaded.stats;
+    controlTrace.push({calls, taken:branches.taken, skipped:branches.skipped, caught, modules:[...modules]});
+  }
+}
 const worldState = snapshot(world);
-process.stdout.write(JSON.stringify({observable: {calls, world: worldState}, profile: loaded.stats}) + '\n');
+process.stdout.write(JSON.stringify({observable: {calls, world: worldState}, profile: loaded.stats, ...(request.trace ? {controlTrace} : {})}) + '\n');

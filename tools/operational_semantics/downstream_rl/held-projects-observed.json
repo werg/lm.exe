@@ -1,0 +1,9 @@
+{
+  "scope": "Package development panel, independent of this Stage 5 train corpus. Native cases only; no model evaluation.",
+  "held_queries": 70,
+  "held_root_projects": 19,
+  "registered_train_sources_checked": 45,
+  "course_source_map_sha256": "babcad827b31105bea9a03eedcc821c80d6f316e48e42dd024c25044e133fca5",
+  "held_manifest_sha256": "125cb34fdb0cd5efc59ff8af7bd6db05050ffc84aa17754feb2148b0be191d4b",
+  "excluded": {}
+}

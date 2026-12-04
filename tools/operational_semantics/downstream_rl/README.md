@@ -1,6 +1,6 @@
 # Reward for executing generated pseudocode
 
-A base-model teacher rewrote the JSON formatting function in the real two-module node-jsonfile package. The other functions are upstream. The collector lowered the resulting package to shared IR, froze its digest, and passed the complete IR and an input world to a separately frozen Stage17 executor. The executor received neither the JavaScript source nor the native answer. An external filesystem observer separately ran the source and the shared IR on fresh worlds.
+A base-model teacher supplied the JSON formatting function in the real two-module node-jsonfile package. Its answer reproduced the original function body after trimming boundary whitespace. This artifact contributes executor evidence and zero novel producer implementations. The other functions are upstream. The collector lowered the resulting package to shared IR, froze its digest, and passed the complete IR and an input world to a separately frozen Stage17 executor. The executor received neither the JavaScript source nor the native answer. An external filesystem observer separately ran the source and the shared IR on fresh worlds.
 
 | Unseen training query | Generated IR on reference VM | Neural call outcomes | Neural final filesystem | End-to-end reward |
 | --- | --- | --- | --- | ---: |

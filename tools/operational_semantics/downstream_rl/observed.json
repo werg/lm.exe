@@ -78,6 +78,8 @@
   },
   "ledger": {
     "native_qualified_model_components": 1,
+    "teacher_body_matches_source": true,
+    "distinct_teacher_component_bodies": 0,
     "complete_model_authored_packages": 0,
     "public_executor_rows": 1,
     "private_training_queries": 2,

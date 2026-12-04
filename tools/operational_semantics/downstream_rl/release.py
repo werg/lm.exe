@@ -55,8 +55,10 @@ def main():
     directory=ROOT/"runs/generated-package-apply"
     directory.mkdir(exist_ok=True,parents=True)
     save(directory/"train.jsonl",example)
+    original_body=sources[ENTRY].split("function stringify (obj, options) {")[1].split("function writeFileWithCallback")[0].rsplit("}",1)[0].strip()
+    copied=body.strip()==original_body
     report={**original,"observations":verified,"protocol":protocol,"exports":{"train":hashlib.sha256((directory/"train.jsonl").read_bytes()).hexdigest()},
-            "ledger":{"native_qualified_model_components":1,"complete_model_authored_packages":0,"public_executor_rows":1,
+            "ledger":{"native_qualified_model_components":1,"teacher_body_matches_source":copied,"distinct_teacher_component_bodies":int(not copied),"complete_model_authored_packages":0,"public_executor_rows":1,
                       "private_training_queries":len(CASES),"swapped_artifact_controls":1}}
     save(directory/"report.json",report)
     (HERE/"observed.json").write_text(json.dumps(report,indent=2)+"\n")
