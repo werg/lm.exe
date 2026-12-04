@@ -41,7 +41,7 @@ Tinker credential in the environment:
 All commands default to `runs/neural-ir-apply-pilot`. Preparation freezes the
 cohort and checks its hashes on every subsequent command. The only dataset fed
 to the trainer is `verified-train.jsonl`. Training updates all 30 answers in
-each of two supervised steps at a learning rate of 0.000015. Evaluation uses the
+each of two supervised steps with a base learning rate of 0.000015. Evaluation uses the
 same visible answer prefix, low reasoning effort, and 2,048-token completion cap
 for both checkpoints and both renderings. The amount of input text varies with
 rendering. Native grading preserves JSON types and nested values. Successful

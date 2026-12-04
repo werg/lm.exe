@@ -26,7 +26,6 @@ from tinker_multimodal.pseudo_text import parse, reference, render
 from tinker_multimodal.semantic_json import observation
 
 LANGUAGES = ("jq", "pointer", "gettext")
-PRESENTATIONS = ("positional_json", "shared_text")
 CASES_PER_LANGUAGE = 5
 TRAIN_STEPS = 2
 LEARNING_RATE = 1.5e-5
@@ -301,8 +300,9 @@ def train(args, gate, parent, protocol):
             datums, tokens = build_multimodal_sft_datums(
                 renderer, renderers.TrainOnWhat.CUSTOMIZED, row, effort=0.0, max_ctx=MAX_CONTEXT
             )
-            if len(datums) != 1 or row["split"] != "train":
-                raise ValueError("Expected exactly one supervised training datum per verified row")
+            if (len(datums) != 1 or row["split"] != "train"
+                    or not any(weight > 0 for weight in datums[0].loss_fn_inputs["weights"].data)):
+                raise ValueError("Expected exactly one nonempty supervised training datum per verified row")
             tally[f"{row['language']}/{row['rendering']}"] += tokens
         receipt = {"model": model, "parent_training_checkpoint": parent, "parent_sampler": gate["checkpoint"],
                    "rendered_tokens_per_pass": dict(tally), **protocol}
@@ -399,6 +399,15 @@ def compare(args):
         "training": receipt,
     }
     write(args.output / "comparison.json", aggregate)
+    archive = {
+        **aggregate,
+        "changes": {name: {direction: len(cases) for direction, cases in bucket.items()}
+                    for name, bucket in changes.items()},
+        "sampling_protocol": {key: before[key] for key in ("effort", "visible_output_prefix", "completion_cap")},
+        "native_case_count": sum(bucket["cases"] for name, bucket in before["scores"].items()
+                                 if name.endswith("/positional_json")),
+    }
+    write(args.output / "public-receipt.json", archive)
     print(json.dumps(aggregate, indent=2))
 
 
