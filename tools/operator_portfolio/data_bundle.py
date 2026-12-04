@@ -443,7 +443,9 @@ def previous_notices(bundle):
     """Reuse previously verified notice bytes when source checkouts have been removed."""
     if not (bundle / "manifest.json").is_file():
         return {}
-    previous = verified(argparse.Namespace(bundle=bundle, policy=None))
+    # Packaging a changed reservation registry can legitimately update checkout
+    # dependencies. The notice bytes come from the old authenticated archive.
+    previous = verified(argparse.Namespace(bundle=bundle, policy=None), check_checkout=False)
     return {(entry["repo"], entry["revision"], entry["license"]): [
         (notice, read(safe(bundle, f"notices/{notice['sha256']}.txt"))) for notice in entry["notices"] if "workspace" not in notice
     ] for entry in previous["notices"]}
@@ -540,6 +542,8 @@ def pack(args):
     farm_pins = json.loads(read(ROOT / "tools/operational_semantics/farm/pins.json"))
     farm_notices = {(repo_slug(pin["repo"]), pin["commit"]): pin["notice"] for pin in farm_pins.values()}
     for repo, revision, license in sorted(lineage_pins):
+        if not REVISION.fullmatch(revision):
+            raise ValueError(f"{repo}: expected an exact upstream revision, got {revision!r}")
         pin = (repo, revision)
         explicit = [farm_notices[pin]] if pin in farm_notices else []
         if repo == "jqlang/jq" and license == "CC-BY-3.0":
@@ -634,7 +638,7 @@ def payload(archive, entry):
     return raw
 
 
-def verified(args):
+def verified(args, *, check_checkout=True):
     content = json.loads(read(safe(args.bundle, "manifest.json")))
     checksum = content.pop("bundle_id")
     if content["schema"] != SCHEMA or "sha256:" + sha(canonical(content)) != checksum:
@@ -653,6 +657,9 @@ def verified(args):
             if entry["kind"] == "training_source" and count != content["sources"][path]["rows"]:
                 raise ValueError(f"{path}: manifest row count differs")
     for path, expected in content["checkout_dependencies"].items():
+        path_relative(path)
+        if not check_checkout:
+            continue
         raw = read(safe(ROOT, path))
         if sha(raw) != expected["sha256"] or len(raw) != expected["bytes"]:
             raise ValueError(f"checkout dependency differs: {path}")
