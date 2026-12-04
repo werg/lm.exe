@@ -16,7 +16,6 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "training"))
 from tinker_multimodal import repo_snapshot
 from tinker_multimodal.transform_script import runtime as script_runtime
-from tinker_multimodal.multi_env import create_interactive_env
 from tinker_multimodal.transform_cli import compiler_mounts, go_toolchain, invoke
 
 
@@ -29,6 +28,7 @@ def save(path, value):
 
 @contextmanager
 def episode(row, session):
+    from tinker_multimodal.multi_env import create_interactive_env
     from student_prefix import mask_prefix
     prefix_path = session / "student-prefix.json"
     prefix = json.loads(prefix_path.read_bytes()) if prefix_path.exists() else {}
