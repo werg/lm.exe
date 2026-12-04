@@ -18,3 +18,5 @@ PYTHONPATH=training .venv-tinker/bin/python tools/operational_semantics/jmespath
 ```
 
 Sampling uses the configured Tinker credentials and the passing Tier3C gate. Encode opens only public examples. The downstream sampler reads the same frozen held-out syntax and inputs in both arms. One arm additionally sees the exact compact shared module. A separate local grader loads the native expected values. The evaluation is scoped to the supported syntax fragment and does not execute the surrounding AWS service or CLI.
+
+Native validation considered 393 positive upstream observations. It retained 191 public conformance cases and all 15 independent consumer cases. The other 187 lie outside the selected fragment. No compared case had a Python/JavaScript outcome disagreement. The 191 public cases include 73 filter, 95 array projection, 30 object value projection, and 45 flatten cases, with overlap. The consumer queries exercise projection and flattening, with filter coverage supplied by conformance fixtures.
