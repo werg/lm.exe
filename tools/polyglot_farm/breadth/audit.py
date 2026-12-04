@@ -48,6 +48,10 @@ def main():
         if path.is_file():
             record(str(path.relative_to(ROOT)), lambda d: [d["guest"]] if d["verified"] else [])
 
+    published_guests = ROOT / "runs/polyglot-breadth/published-guests/report.json"
+    if published_guests.is_file():
+        record(str(published_guests.relative_to(ROOT)), lambda d: d["guests"] if d["train_rows"] else [])
+
     record("tools/operational_semantics/config_lenses/observed.json",
            lambda d: ["systemd-unit"] if d["counts"]["train"] and d["counts"]["dev"] else [])
 

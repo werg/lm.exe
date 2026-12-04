@@ -1,5 +1,5 @@
 {
-  "policy_sha256": "843c892cf5080f3b80dd6e3aeb438f2103c49051d8c23115f52894056a3bdc57",
+  "policy_sha256": "6bc5f03823facd005591cb7ea7178a0c344708acc24f86992117aa65a61ab401",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
@@ -56,6 +56,18 @@
         {
           "path": "runs/bulk-ports/curriculum/bounded-reference-train.jsonl",
           "sha256": "41d24eb9d7512aae984eb642b0ce4575577da2b585dc3e209d37b553e761d7aa",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/shell-libyaml-student-continuation/train.jsonl",
+          "sha256": "09e755e303e50ee393e6af7d22919c07eb2ea332bade383a355965ad1c3e6991",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/shell-from-sampled-csv-verified/train.jsonl",
+          "sha256": "f1c14bf5bfdb2e323e9f046481c6b67f92a544bab207385dde5b3c4dac79f1a1",
           "required": true,
           "name": "stage5_transpile"
         },
@@ -445,6 +457,12 @@
             "feature",
             "complexity"
           ],
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/polyglot-breadth/published-guests/train.jsonl",
+          "sha256": "7912b6f4361c19e47c2568ab0a5ee57045f31729b6fa2304040c4e107d0a2687",
+          "required": true,
           "name": "stage5_interpreter"
         },
         {

@@ -1,5 +1,5 @@
 {
-  "bundle_id": "sha256:ec720eb7d63ccbcae10c4378d507124624d16dbd55efddca1b6673119bb7f8cb",
+  "bundle_id": "sha256:1268c7d01a4e1afc0b2abdce2e97b4d02953c9b434f56c639d74ed2b92bc07d9",
   "checkout_dependencies": {
     "tools/operator_portfolio/hyperpolyglot/project-holdouts.json": {
       "bytes": 902,
@@ -12,10 +12,10 @@
   },
   "entries": {
     ".stage5-bundle/portfolio.train.json": {
-      "bytes": 45399,
-      "gzip_sha256": "fbb0af40e47f776fe18c4414c43dcf9e0a04faf6f97c4ccbe549d243f6056357",
+      "bytes": 48255,
+      "gzip_sha256": "0388024fa354861231e2e2f1af340cadf7f9bbae2c51b46d7d8311f93b59754a",
       "kind": "inventory_policy",
-      "sha256": "914f3f93c4066ad8afc34a8a5a78e1295a85463eb9471804cd413ce9d6f501fb"
+      "sha256": "4ed7bbfba68a62ad160365d2c4609428dc6ed72c12d0dc9fa30537d0b163d669"
     },
     ".stage5-bundle/receipts/balanced-course-ir.json": {
       "bytes": 202,
@@ -263,6 +263,12 @@
       "kind": "inventory_receipt",
       "sha256": "a236ce8e56c42554c54f605d3ae2cfc75a9be32625f9081268bae9c8a977182d"
     },
+    ".stage5-bundle/receipts/native-published-guest-expansion.json": {
+      "bytes": 799,
+      "gzip_sha256": "8dd43a1d9d44224e8a92cbdcfb5268c7897dab39b4a55dcf8ec45bc93226bc11",
+      "kind": "inventory_receipt",
+      "sha256": "cb98add9d370a99fc03d641eb20a043d5fca358055782ffc73c526847f09a938"
+    },
     ".stage5-bundle/receipts/native-r6rs-operational.json": {
       "bytes": 906,
       "gzip_sha256": "38903bfd39a35925a17661d601271580fe2a5b4a9f3cc4be2954b4ab381ee774",
@@ -322,6 +328,18 @@
       "gzip_sha256": "a869117c3e1920191faf266b2ff5fb5155c38ede271564dba0d6c0e8a9d9962b",
       "kind": "inventory_receipt",
       "sha256": "3fe579d93259fb95a2159619eb4596ea8794e2092a3ea507d4e9ac8b155cd3a5"
+    },
+    ".stage5-bundle/receipts/shell-libyaml-dependency-continuation.json": {
+      "bytes": 755,
+      "gzip_sha256": "fdfa4703472809dd1ace36e7cf048704036eeb356a1087f2a8e7c46be56a0b51",
+      "kind": "inventory_receipt",
+      "sha256": "b3993ab6899c483ba7433a35b403c63601410bb34fb306235d41713219bd56c0"
+    },
+    ".stage5-bundle/receipts/shell-student-prefix-repair.json": {
+      "bytes": 1060,
+      "gzip_sha256": "691eabada96f58614394c9ff74ded983945ad899a4ea5e71a8311feae7991649",
+      "kind": "inventory_receipt",
+      "sha256": "3f2c949a0735b3ea5d930d76b9cca500616e0012c10b5c44111c48ccb98da02a"
     },
     ".stage5-bundle/receipts/shell-writing-projection.json": {
       "bytes": 1416,
@@ -4571,6 +4589,12 @@
       "kind": "training_source",
       "sha256": "9d43e244bb7fc1b948d775e6dbf153c82e17c2a9301d1781d729c69d498d2d96"
     },
+    "polyglot-breadth/published-guests/train.jsonl": {
+      "bytes": 48675,
+      "gzip_sha256": "13a663db7849302743f5b06c83a677b85b115a283b8c14dcbf67468c899d01c7",
+      "kind": "training_source",
+      "sha256": "7912b6f4361c19e47c2568ab0a5ee57045f31729b6fa2304040c4e107d0a2687"
+    },
     "polyglot-bulk/releases/wave56-portable-php/train.jsonl": {
       "bytes": 5927800,
       "gzip_sha256": "4869887b9501106d62e01dba4ced423d67cdcaf964f51182278e6f4b97efcc43",
@@ -4600,6 +4624,18 @@
       "gzip_sha256": "f5126f186ca889c497fbf0509bce8b61eb293e4aa22fa5796b31cefee73ae1dc",
       "kind": "training_source",
       "sha256": "9a618c458e0ed59577d16da434e6eee023e7fe39989f2f2696d99cbf08170270"
+    },
+    "shell-from-sampled-csv-verified/train.jsonl": {
+      "bytes": 38475,
+      "gzip_sha256": "ce422b4da4d8250addcef7b904004f9c0708c13a8d35d7a3c0a0bcc5ede3884a",
+      "kind": "training_source",
+      "sha256": "f1c14bf5bfdb2e323e9f046481c6b67f92a544bab207385dde5b3c4dac79f1a1"
+    },
+    "shell-libyaml-student-continuation/train.jsonl": {
+      "bytes": 121985,
+      "gzip_sha256": "aff76b30704f8cc182d587a1e61d81baea5908d3879781dc144bdd7c9874adb1",
+      "kind": "training_source",
+      "sha256": "09e755e303e50ee393e6af7d22919c07eb2ea332bade383a355965ad1c3e6991"
     },
     "shell-teacher-csv/train.jsonl": {
       "bytes": 22843,
@@ -4922,6 +4958,11 @@
       "original": "paged-apply-warmup/report.json",
       "original_sha256": "16c6ac4e674b445c70683fb8e3e8a81dc449eff35481d425e5751b139d37e098"
     },
+    "native-published-guest-expansion": {
+      "bundled": ".stage5-bundle/receipts/native-published-guest-expansion.json",
+      "original": "polyglot-breadth/published-guests/report.json",
+      "original_sha256": "4b9060b0a436e520d9e9d7441a1052db9b47b2f80e2737d7cb50edb26b1b19a1"
+    },
     "native-r6rs-operational": {
       "bundled": ".stage5-bundle/receipts/native-r6rs-operational.json",
       "original": "r6rs-operational/report.json",
@@ -4971,6 +5012,16 @@
       "bundled": ".stage5-bundle/receipts/shared-vocabulary-package-roles.json",
       "original": "tools/operational_semantics/downstream_rl/shared-vocabulary-control-observed.json",
       "original_sha256": "bcff8cbf4ef58826ebad43127aef37242d422b80e2eac96aa598188aa3188228"
+    },
+    "shell-libyaml-dependency-continuation": {
+      "bundled": ".stage5-bundle/receipts/shell-libyaml-dependency-continuation.json",
+      "original": "shell-libyaml-student-continuation/result.json",
+      "original_sha256": "8ce1fd7c30d808cdbaf18008eef6cbd4f2b7a7391a55b2acaa3e80e17823230f"
+    },
+    "shell-student-prefix-repair": {
+      "bundled": ".stage5-bundle/receipts/shell-student-prefix-repair.json",
+      "original": "tools/transform_curriculum/shell_teacher/continuation-observed.json",
+      "original_sha256": "5a5e024bffc50a64cbe4f2ee8a8f07796f2913b6514f6891580f770c95a7befd"
     },
     "shell-writing-projection": {
       "bundled": ".stage5-bundle/receipts/shell-writing-projection.json",
@@ -5666,6 +5717,26 @@
       ],
       "repo": "go-yaml/yaml",
       "revision": "944c86a7d29391925ed6ac33bee98a0516f1287a",
+      "status": "copied"
+    },
+    {
+      "license": "MIT AND Apache-2.0",
+      "notices": [
+        {
+          "bytes": 2151,
+          "origin": "pinned_git_object",
+          "sha256": "d18f6323b71b0b768bb5e9616e36da390fbd39369a81807cca352de4e4e6aa0b",
+          "upstream_path": "LICENSE"
+        },
+        {
+          "bytes": 560,
+          "origin": "pinned_git_object",
+          "sha256": "f6c2dd3a67b576eafb89b80200b8b1627230bf3821a0c14cb99a22ac19107d00",
+          "upstream_path": "NOTICE"
+        }
+      ],
+      "repo": "go-yaml/yaml",
+      "revision": "f6f7691b1fdeb513f56608cd2c32c51f8194bf51",
       "status": "copied"
     },
     {
@@ -13168,7 +13239,7 @@
       "status": "copied"
     }
   ],
-  "policy_sha256": "843c892cf5080f3b80dd6e3aeb438f2103c49051d8c23115f52894056a3bdc57",
+  "policy_sha256": "6bc5f03823facd005591cb7ea7178a0c344708acc24f86992117aa65a61ab401",
   "schema": "lm.exe/stage5-train-sources/1",
   "sources": {
     "augeas-workloads/train.jsonl": {
@@ -13504,6 +13575,12 @@
       "rows": 36,
       "specialist": "interpreter"
     },
+    "polyglot-breadth/published-guests/train.jsonl": {
+      "inventory": "native-published-guest-expansion",
+      "pool": "single_turn_sources",
+      "rows": 30,
+      "specialist": "interpreter"
+    },
     "polyglot-bulk/releases/wave56-portable-php/train.jsonl": {
       "balance_by": [
         "domain",
@@ -13547,6 +13624,18 @@
       "pool": "likelihood_rl_sources",
       "rows": 82,
       "specialist": "pseudo"
+    },
+    "shell-from-sampled-csv-verified/train.jsonl": {
+      "inventory": "shell-student-prefix-repair",
+      "pool": "likelihood_rl_sources",
+      "rows": 1,
+      "specialist": "transpile"
+    },
+    "shell-libyaml-student-continuation/train.jsonl": {
+      "inventory": "shell-libyaml-dependency-continuation",
+      "pool": "likelihood_rl_sources",
+      "rows": 1,
+      "specialist": "transpile"
     },
     "shell-teacher-csv/train.jsonl": {
       "dedup_fields": [
