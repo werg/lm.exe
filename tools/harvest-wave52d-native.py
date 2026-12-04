@@ -373,7 +373,7 @@ print(json.dumps([result, epoch, observed, tries, (time.monotonic_ns()-epoch_sta
             entry,
             {entry: source},
             trace,
-            {"clock": {"initial_epoch_ms": epoch}, "peerMutations": hooks},
+            {"clock": {"initial_epoch_ms": epoch}, "fs": {}, "peerMutations": hooks},
             {
                 **EMPTY,
                 "fs": {"result.txt": native.base64.b64encode(value.encode()).decode()},

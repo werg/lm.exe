@@ -81,28 +81,37 @@ def record(job):
                 workspace_files=source["files"], actions=actions, **kwargs
             )
         files = source["files"]
-        action = spec.get("ui", {}).get("brokenAction") or next(
-            a for a in spec["actions"] if a["name"] in ("fill", "click", "press")
-        )
-        blocked = {"fill": "input", "press": "keydown", "click": "click"}[
-            action["name"]
-        ]
+        action = spec.get("ui", {}).get("brokenAction")
+        if action is None:
+            action_names = (
+                ("press", "click")
+                if "expectedText" in spec
+                else ("fill", "click", "press")
+            )
+            action = next(a for a in spec["actions"] if a["name"] in action_names)
+        blocked = {
+            "fill": ["input"],
+            "press": ["keydown", "keypress", "keyup", "change", "submit"],
+            "click": ["click", "submit"],
+        }[action["name"]]
         selector = action["arguments"]["selector"]
         html = files[spec["entry"]]
         anchor = re.search(r"</body\s*>|</html\s*>", html, re.I)
         old = anchor[0] if anchor else html[-120:]
         blocker = (
-            "<script>document.addEventListener("
+            "<script>for(const kind of "
             + json.dumps(blocked)
-            + ",e=>{if(e.target.closest("
+            + ")document.addEventListener(kind,e=>{const sel="
             + json.dumps(selector)
-            + "))e.stopImmediatePropagation()},true)</script>"
+            + ";const control=document.querySelector(sel);"
+            + "if(e.target.closest?.(sel)||e.target===control?.form)"
+            + "{e.preventDefault();e.stopImmediatePropagation()}},true)</script>"
         )
         mutation = {
             "path": spec["entry"],
             "old_str": old,
             "new_str": blocker + old if anchor else old + blocker,
-            "description": f"A capture-phase {blocked} listener prevents the control's handler from running.",
+            "description": "A capture listener prevents the control's event handlers from running.",
         }
         kwargs["goal"] = "Diagnose and repair the unresponsive control. " + goal
         return build_ui_debug_counterfactual(

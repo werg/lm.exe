@@ -290,7 +290,7 @@ def capture(chrome, folder, spec):
         ctx.grant_permissions(["clipboard-read", "clipboard-write"])
         # A stable virtual time and local origin make independent captures comparable.
         epoch = datetime.datetime(2025, 1, 15, 12, tzinfo=datetime.timezone.utc)
-        page.clock.install(time=epoch)
+        page.clock.install(time=epoch - datetime.timedelta(seconds=60))
         page.clock.pause_at(epoch + datetime.timedelta(seconds=1))
         aliases = spec.get("endpointAliases", {})
         if any(
@@ -853,6 +853,10 @@ def capture(chrome, folder, spec):
             ]
             if not native or native != final.get("net.sendBeacon"):
                 raise ValueError("beacon payloads differ from native loopback requests")
+        if "verifyWebsocketFrames" in spec:
+            actual = [r for r in server.requests if r.get("kind") == "ws.send"]
+            if actual != spec["verifyWebsocketFrames"]:
+                raise ValueError("WebSocket sends differ from native loopback frames")
         if beacon_routes:
             native = [
                 {"url": url, "body": r["body"].decode()}
