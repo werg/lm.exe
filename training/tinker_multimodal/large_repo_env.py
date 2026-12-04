@@ -1362,7 +1362,13 @@ class LargeRepoExecLoopEnv:
                 files[rel] = source
             suffix = resolved.suffix.lower()
             request = {**args, "path": rel}
-            if mode != "file" and suffix in {".js", ".cjs", ".mjs", ".jsx", ".ts", ".cts", ".mts", ".tsx"}:
+            if resolved.name == "grammar.json" and mode in ("outline", "symbol"):
+                from .grammar_env import grammar_page
+                try:
+                    page = grammar_page(source, rel, request, budget)
+                except (KeyError, ValueError, TypeError) as err:
+                    return {"ok":False,"error":f"cannot index grammar: {err}"}
+            elif mode != "file" and suffix in {".js", ".cjs", ".mjs", ".jsx", ".ts", ".cts", ".mts", ".tsx"}:
                 try:
                     node = subprocess.run(
                         ["node", str(REPO_ROOT / "tools/read-repo-js-view.mjs")],
