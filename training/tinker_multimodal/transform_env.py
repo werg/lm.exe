@@ -166,13 +166,15 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                 op["file"] = workspace_path(op["file"])
         return ops
 
-    def _grade(self, cases, *, public_feedback=False):
+    def _grade(self, cases, *, public_feedback=False, measure_performance=False):
         root = self._require_ws()
         if repo_snapshot.snapshot(root / "src") != self.source_digest:
             return {"passed": False, "reason": "source_changed"}
         try:
             handle = publish(root / "dst", self.store, **self.target_contract)
-            result = verify(self.store, handle, cases, public_feedback=public_feedback)
+            specification = self.verifier.get("performance") if measure_performance else None
+            performance = None if specification is None else (root / "src", self.row["source_cmd"], specification)
+            result = verify(self.store, handle, cases, public_feedback=public_feedback, performance=performance)
         except (OSError, ValueError, RuntimeError) as exc:
             return {"passed": False, "reason": str(exc)[:2400]}
         return {**result, "artifact": handle, "candidate_sha256": handle["tree_sha256"]}
@@ -192,6 +194,7 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             if not edit["ok"]:
                 return {"passed": False, "score": 0.0, "reason": edit["error"]}
         # Public success must still hold on the exact artifact submitted for the private cases.
-        result = self._grade([*self.public_cases, *self.private_cases])
-        return {**result, "score": float(result["passed"]), "submitted_final": True,
+        result = self._grade([*self.public_cases, *self.private_cases], measure_performance=True)
+        bonus = result.get("performance", {}).get("bonus", 0.0)
+        return {**result, "score": 1.0 + bonus if result["passed"] else 0.0, "submitted_final": True,
                 "source_sha256": self.source_digest, **self.navigation_metrics()}

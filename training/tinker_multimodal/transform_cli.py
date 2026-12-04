@@ -4,11 +4,14 @@ from __future__ import annotations
 import base64
 import hashlib
 import os
+import platform
+import random
 from pathlib import Path, PurePosixPath
 import selectors
 import shutil
 import signal
 import stat
+import statistics
 import subprocess
 import tempfile
 import time
@@ -30,7 +33,7 @@ def guest_path(value):
     return value
 
 
-def invoke(mounts, argv, *, cwd, stdin=b"", env=None, seconds=5, memory_mb=1024):
+def invoke(mounts, argv, *, cwd, stdin=b"", env=None, seconds=5, memory_mb=1024, cpu=None):
     """Bound CPU, process count, output, address space and per-file size. Kill the group on failure."""
     # RLIMIT_NPROC is charged to the host UID (including unrelated threads).
     # Leave room for the namespace and compiler workers relative to actual usage.
@@ -46,6 +49,8 @@ def invoke(mounts, argv, *, cwd, stdin=b"", env=None, seconds=5, memory_mb=1024)
            "--nofile=128", f"--nproc={tasks+1024}", "--", "bwrap", "--unshare-all", "--die-with-parent",
            "--cap-drop", "ALL", "--clearenv", "--setenv", "PATH", "/usr/bin:/bin",
            "--setenv", "LANG", "C", "--setenv", "TZ", "UTC", *mounts, "--chdir", cwd]
+    if cpu is not None:
+        cmd[:0] = ["taskset", "--cpu-list", str(cpu)]
     for key, value in (env or {}).items():
         cmd.extend(["--setenv", key, value])
     with tempfile.TemporaryFile() as input_file:
@@ -76,8 +81,10 @@ def invoke(mounts, argv, *, cwd, stdin=b"", env=None, seconds=5, memory_mb=1024)
                 if process.poll() is None:
                     os.killpg(process.pid, signal.SIGKILL)
                     process.wait()
-    if status < 0 or buffers[1].startswith((b"bwrap: ", b"prlimit: ")):
-        raise VerificationError(f"runner_or_signal:{status} {bytes(buffers[1][:300])!r}")
+    if buffers[1].startswith((b"bwrap: ", b"prlimit: ", b"taskset: ")):
+        raise VerificationError(f"runner:{status} {bytes(buffers[1][:300])!r}")
+    if status < 0:
+        raise VerificationError(f"signal:{status} {bytes(buffers[1][:300])!r}")
     return status, bytes(buffers[0]), bytes(buffers[1]), time.monotonic() - start
 
 
@@ -119,7 +126,7 @@ def build_native(root, target):
         return program.read_bytes()
 
 
-def observe(case, program, *, runtime=None):
+def observe(case, program, *, runtime=None, cpu=None):
     """Observe the CLI streams and the complete final fixture tree on this invocation."""
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -154,7 +161,7 @@ def observe(case, program, *, runtime=None):
             raise VerificationError("invalid argv")
         status, stdout, stderr, elapsed = invoke(
             mounts, [*cmd, *case.get("argv", [])], cwd="/world",
-            stdin=base64.b64decode(case.get("stdin", ""), validate=True), env=case.get("env"))
+            stdin=base64.b64decode(case.get("stdin", ""), validate=True), env=case.get("env"), cpu=cpu)
         # Special files require a separate declared observer. Never flatten their semantics.
         for directory, dirs, names in os.walk(world):
             for name in [*dirs, *names]:
@@ -166,7 +173,26 @@ def observe(case, program, *, runtime=None):
         return observation, elapsed
 
 
-def verify(store, handle, cases, *, public_feedback=False):
+def mismatches(case, actual):
+    """Match the trusted observation, using exact JSON types when declared."""
+    expected = case["expected"]
+    diff = {k for k in actual if actual[k] != expected.get(k)}
+    if case.get("stdout_codec") == "json":
+        from .semantic_json import observation
+
+        value = observation(base64.b64decode(expected["stdout"], validate=True))
+        try:
+            same = value == observation(base64.b64decode(actual["stdout"], validate=True))
+        except (ValueError, RecursionError):
+            same = False
+        if same:
+            diff.discard("stdout")
+        else:
+            diff.add("stdout")
+    return sorted(diff)
+
+
+def verify(store, handle, cases, *, public_feedback=False, performance=None):
     if not cases:
         raise VerificationError("no independent cases supplied")
     with checkout(store, handle["artifact_id"]) as (target, root):
@@ -180,23 +206,8 @@ def verify(store, handle, cases, *, public_feedback=False):
     for index, case in enumerate(cases):
         actual, elapsed = observe(case, exe)
         durations.append(elapsed)
-        expected = case["expected"]
-        diff = {k for k in actual if actual[k] != expected.get(k)}
-        if case.get("stdout_codec") == "json":
-            from .semantic_json import observation
-            # Validate the oracle even on byte-identical output. Invalid reference
-            # JSON is a broken episode, never a successful comparison.
-            value = observation(base64.b64decode(expected["stdout"], validate=True))
-            try:
-                same = value == observation(base64.b64decode(actual["stdout"], validate=True))
-            except (ValueError, RecursionError):
-                same = False
-            if same:
-                diff.discard("stdout")
-            else:
-                diff.add("stdout")
+        diff = mismatches(case, actual)
         if diff:
-            diff = sorted(diff)
             report = {"passed": False, "reason": "semantic_mismatch", "case_index": index, "mismatch": diff}
             if public_feedback:
                 details = {}
@@ -211,5 +222,89 @@ def verify(store, handle, cases, *, public_feedback=False):
                         details[key] = {"actual": a, "expected": b}
                 report["public_diff"] = details
             return report
-    return {"passed": True, "reason": "ok", "verified_cases": len(cases), "binary_bytes": len(exe),
-            "binary_sha256": hashlib.sha256(exe).hexdigest(), "run_seconds": durations}
+    result = {"passed": True, "reason": "ok", "verified_cases": len(cases), "binary_bytes": len(exe),
+              "binary_sha256": hashlib.sha256(exe).hexdigest(), "run_seconds": durations}
+    if performance is not None:
+        try:
+            timings = compare_performance(cases, exe, *performance)
+        except (OSError, ValueError, RuntimeError, TypeError, KeyError) as exc:
+            timings = {"status": "unavailable", "reason": str(exc)[:300], "bonus": 0.0}
+        if timings["status"] == "candidate_mismatch":
+            result.update(passed=False, reason="performance_repetition_mismatch")
+        result["performance"] = timings
+    return result
+
+
+def fingerprint_source(root, recipe):
+    """Prepare a pinned oracle and return its checkout and execution identities."""
+    head = {"tree_sha256": repo_snapshot.snapshot(root), "recipe": recipe}
+    if isinstance(recipe, dict):
+        program = build_native(root, recipe)
+        head["binary_sha256"] = hashlib.sha256(program).hexdigest()
+        return head, program, None
+    if not isinstance(recipe, list) or not recipe or recipe[0] not in ("/usr/bin/mawk", "/usr/bin/python3"):
+        raise VerificationError("unsupported performance source runtime")
+    with Path(recipe[0]).open("rb") as interpreter:
+        head["runtime_sha256"] = hashlib.file_digest(interpreter, "sha256").hexdigest()
+    return head, root, recipe
+
+
+def compare_performance(cases, candidate, root, recipe, specification):
+    source, program, runtime = fingerprint_source(root, recipe)
+    if source != specification["source"]:
+        raise VerificationError("performance oracle fingerprint changed")
+    indices = specification["case_indices"]
+    if (not indices or len(indices) > 8 or len(set(indices)) != len(indices)
+            or any(type(index) is not int or index < 0 or index >= len(cases) for index in indices)):
+        raise VerificationError("invalid performance case indices")
+    if len(cases) > 1 and len(indices) < 2:
+        raise VerificationError("performance requires distinct workload inputs")
+    repeats = specification["pairs"]
+    if type(repeats) is not int or not 6 <= repeats <= 20 or repeats % 2:
+        raise VerificationError("performance requires 6–20 balanced pairs per case")
+    cpu = min(os.sched_getaffinity(0))
+    rng = random.Random(specification["seed"])
+    records = []
+    summaries = []
+    for index in indices:
+        case = cases[index]
+        # Fixed, randomized AB/BA order. New process and fixture tree for every arm.
+        order = ["AB", "BA"] * (repeats // 2)
+        rng.shuffle(order)
+        for pair in order:
+            elapsed = {}
+            for arm in pair:
+                options = (program, runtime) if arm == "A" else (candidate, None)
+                try:
+                    actual, elapsed[arm] = observe(case, options[0], runtime=options[1], cpu=cpu)
+                except (VerificationError, subprocess.TimeoutExpired) as exc:
+                    if str(exc).startswith("runner:"):
+                        raise
+                    return {"status": "source_mismatch" if arm == "A" else "candidate_mismatch",
+                            "case_index": index, "reason": str(exc)[:300], "bonus": 0.0}
+                diff = mismatches(case, actual)
+                if diff:
+                    return {"status": "source_mismatch" if arm == "A" else "candidate_mismatch",
+                            "case_index": index, "mismatch": diff, "bonus": 0.0}
+            records.append({"case_index": index, "order": pair, "source_s": elapsed["A"], "target_s": elapsed["B"]})
+        pairs = records[-repeats:]
+        ratios = [row["target_s"] / row["source_s"] for row in pairs]
+        deltas = [row["source_s"] - row["target_s"] for row in pairs]
+        summaries.append({
+            "case_index": index, "median_ratio": statistics.median(ratios),
+            "median_seconds_saved": statistics.median(deltas),
+            "faster_pairs": sum(delta > 0 for delta in deltas),
+            "source_median_s": statistics.median(row["source_s"] for row in pairs),
+            "target_median_s": statistics.median(row["target_s"] for row in pairs),
+        })
+    # Guard against fluctuations around the fixed runner overhead and workloads
+    # that improve one convenient case while regressing another.
+    conservative = max(summary["median_ratio"] for summary in summaries)
+    earns_bonus = conservative <= 0.8 and all(
+        summary["median_seconds_saved"] >= 0.001 and summary["faster_pairs"] >= repeats - 1
+        for summary in summaries
+    )
+    return {"status": "measured", "measurement": "sandboxed_fresh_process_wall_seconds",
+            "cpu": cpu, "host": platform.machine(), "kernel": platform.release(),
+            "bonus": min(0.5, 1.0 - conservative) if earns_bonus else 0.0,
+            "summaries": summaries, "paired_trials": records}
