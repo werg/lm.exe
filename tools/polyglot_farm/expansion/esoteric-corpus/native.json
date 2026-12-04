@@ -1,0 +1,589 @@
+{
+  "dev": [
+    {
+      "canonical_source_sha256": "203af1f69bcc76e7805737779773a483a7f10d6790c373aa6592ca660145992f",
+      "expected_upstream_path": "examples/factor.out",
+      "id": "brainfuck:factor",
+      "oracle_sha256": "0c8126f91509dd2d2243897c7398a455224e156ee2ab0b9d5ee1391e3e519d1e",
+      "prefix_sha256": "b862af4d435415f69d37b143c3d070ac2e2d1b44018536a109e7119bb2644c12",
+      "project": "skx/bfcc",
+      "raw_source_sha256": "e95fc1e207cb91753abdd0777514ed0d7bceafca6a6e3b576f05a1163a84a9a7",
+      "reference_sha256": "0c7ad1a0a11dfc6323f219ec870216fdf65e9fae6eb2b445f475402c0008d27a",
+      "revision": "1d2e4a06084a9d54b646a6a04b361e57ccb173af",
+      "snapshots": 8,
+      "source": "examples/factor.bf",
+      "stdin_sha256": "c8facd089ef173e188f40897c829c6610bda090f2b2389e1d6621cdb593ab91e"
+    },
+    {
+      "canonical_source_sha256": "625762f2b8cba91053f49d093bd818b81bdac1080f4f94c1823c49d55d702c6d",
+      "expected_upstream_path": "examples/fibonacci.out",
+      "id": "brainfuck:fibonacci",
+      "oracle_sha256": "9b38d0cafb5135a2dfd423716699ba20773c821bb795f77a1134c8bbadbd3cbf",
+      "prefix_sha256": "ce57ca7dbfca7aee3684ffff20dbc9887ac20b0f33c67834c5e4cfa73d833b40",
+      "project": "skx/bfcc",
+      "raw_source_sha256": "27527117773e4e5ea8ece1bdd488ea30b3b5b948399655c616c2bd76b08a592f",
+      "reference_sha256": "402e8962cf9fbfb6bc53c9ac00ab5bdc13f7ddfc4d84f0fac88c73fbef8d4b54",
+      "revision": "1d2e4a06084a9d54b646a6a04b361e57ccb173af",
+      "snapshots": 8,
+      "source": "examples/fibonacci.bf",
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "canonical_source_sha256": "d497f101e2999aa1065e1dd4e7e45ddae56568f2559c58cbd8118d791f5ccb41",
+      "expected_upstream_path": "examples/bizzfuzz.out",
+      "id": "brainfuck:bizzfuzz",
+      "oracle_sha256": "c10e2f83e88e50d7ffb2414bcdd067ce0e043e00be85f80a0865ae0cc56fe4a6",
+      "prefix_sha256": "ce57ca7dbfca7aee3684ffff20dbc9887ac20b0f33c67834c5e4cfa73d833b40",
+      "project": "skx/bfcc",
+      "raw_source_sha256": "e2c68a29128c1c198fe340a9f6e516e45ab400f1b61acc651fce9195fb5f50a3",
+      "reference_sha256": "f039dc221ad122dda8b7226ad5bc68b8654e9e3a42dcea2b37554cd6f91b56af",
+      "revision": "1d2e4a06084a9d54b646a6a04b361e57ccb173af",
+      "snapshots": 8,
+      "source": "examples/bizzfuzz.bf",
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "canonical_source_sha256": "52a4a2acc629fc2ae9538c2febc941a481bb85435a9763637c90a9182eb84911",
+      "expected_upstream_path": null,
+      "id": "befunge:pangram-yes",
+      "oracle_sha256": "641a7a0c17118708dd65e91c5837b5decf0ad5effb371488da98c006e35ff168",
+      "prefix_sha256": "9e779b720ff1fa2c6ee1db66b8c250be9ac56c4a403e04a95b2cba777971f95a",
+      "project": "catseye/Befunge-93",
+      "raw_source_sha256": "3eb4533f1aaf2cc387c47d6f7a1a129fc20c75893bc018e81fac59493e00cb08",
+      "reference_sha256": "5040625b1fb6fa4af07226683f6e6003b29e5e70b16f8cfb24be7a752393f0ee",
+      "revision": "8fe4065c0415b6f6fa6f699798fa9b64737aadc1",
+      "snapshots": 8,
+      "source": "eg/pangram.bf",
+      "stdin_sha256": "aedce6ec5861abb62645b99830841203d7091cbf1d1afb61fcaa55f1dae690aa"
+    },
+    {
+      "canonical_source_sha256": "52a4a2acc629fc2ae9538c2febc941a481bb85435a9763637c90a9182eb84911",
+      "expected_upstream_path": null,
+      "id": "befunge:pangram-no",
+      "oracle_sha256": "f7c920553d31d1389b5bdebbfd387775da6e4919b90f2494b9159ad96bb47a6d",
+      "prefix_sha256": "33c0622a4d1233201abb72b2b2e4de6741dc04c753c64c5ba67fc8ef560d1764",
+      "project": "catseye/Befunge-93",
+      "raw_source_sha256": "3eb4533f1aaf2cc387c47d6f7a1a129fc20c75893bc018e81fac59493e00cb08",
+      "reference_sha256": "564739ea8fa5926d4fa5c9734fed462061960a22e6b8d5c06e94969d97891bf2",
+      "revision": "8fe4065c0415b6f6fa6f699798fa9b64737aadc1",
+      "snapshots": 8,
+      "source": "eg/pangram.bf",
+      "stdin_sha256": "e664882f8d58bf993afa7ccf35e545055a168c5d83e6a88d252c8787613ac07e"
+    },
+    {
+      "canonical_source_sha256": "07c6df59147dafb2f0868d973562390b815edb5ee78fcf83f62ba878c21e6dd8",
+      "expected_upstream_path": null,
+      "id": "befunge:torus-bridge",
+      "oracle_sha256": "c3c07ad253d6a84a5003ec2eec2a399c5c9650ec0218081acd3783eb04dbdafb",
+      "prefix_sha256": "b3e8b571b64642a5d2cbf55c5a0effaac53340dd78ff568705568fe205f2c167",
+      "project": "catseye/Befunge-93",
+      "raw_source_sha256": "0f6471deb0ff60ccb58e7bd7950269ff603a59263db07398a38531deffd1304d",
+      "reference_sha256": "8a5e8d46b34e957ed6a407ee5c8e638d7b1eabcd0a31b5589ed28df71923dbb1",
+      "revision": "8fe4065c0415b6f6fa6f699798fa9b64737aadc1",
+      "snapshots": 8,
+      "source": "eg/testbrdg.bf",
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "canonical_source_sha256": "92ddcfec6d26b216a40bcdb49b9dbe991e3ed47ec4f0bb21253c147fee841a6f",
+      "expected_upstream_path": null,
+      "id": "thue:inc",
+      "oracle_sha256": "e49ac334c24b0d26db637af7d73dc43fe00137e4143cd5427b0e6c6fc6c78e59",
+      "prefix_sha256": "a389c080fee814e0708132de8bb42fde0de73671ab2c6836a9a5ee9153d84698",
+      "project": "catseye/Thue",
+      "raw_source_sha256": "f67470dcb9c560eb1398e4bef896c4af95d205f7af93284c33763e93022b55d2",
+      "reference_sha256": "213f881de436d60abd5a629fc2d1a745b1aad921e1149831f036fcc5c2feb4d7",
+      "revision": "fe374a58c4529d8e7a9ff2394368c048045b6f24",
+      "snapshots": 8,
+      "source": "eg/inc.t",
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "canonical_source_sha256": "129b24657adc0345f306f145e0e1234edc4c9cde1515a76a95eb18cf154e73b3",
+      "expected_upstream_path": null,
+      "id": "thue:dec",
+      "oracle_sha256": "1ebe7544b16f186990dfa00510a3de3af54cbd946e12c8978da7e858c21bf5a4",
+      "prefix_sha256": "107fae70b4309c9f28a268067cde43b2b6ae1e18143849473583948b5152efb5",
+      "project": "catseye/Thue",
+      "raw_source_sha256": "4a8b409deaca84f0405767682fc031b242b5d9fd82ac5739e19797f0e2bedb15",
+      "reference_sha256": "284916023a5ac45d328b8b76fc290427c162ae761361b01f4d7a523a813e583c",
+      "revision": "fe374a58c4529d8e7a9ff2394368c048045b6f24",
+      "snapshots": 8,
+      "source": "eg/dec.t",
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "error": "C oracle exited 139: ",
+      "expected_upstream_path": null,
+      "id": "thue:add_bin",
+      "project": "catseye/Thue",
+      "revision": "fe374a58c4529d8e7a9ff2394368c048045b6f24",
+      "source": "eg/add_bin.t"
+    }
+  ],
+  "projects": {
+    "catseye/Befunge-93": {
+      "archive_sha256": "2cc6d6d0cb0aa218bd71066bfba6353d4293a0fe1e9e385eeb1bc044c568f7d1",
+      "license_sha256": "e358fdee1a027014a0d103efd34ec4c9d7f60545204410beec3107a91c37a2d1",
+      "revision": "8fe4065c0415b6f6fa6f699798fa9b64737aadc1"
+    },
+    "catseye/Thue": {
+      "archive_sha256": "1fd9f109a12be078d33a4a8a5aead91a00be18e334b5dbb1cfa6b2a9725ed390",
+      "license_sha256": "dbdb27704f16550eceb848fdca1b451d057a54446390f9064a576ef461656682",
+      "revision": "fe374a58c4529d8e7a9ff2394368c048045b6f24"
+    },
+    "skx/bfcc": {
+      "archive_sha256": "eeeaf39a408ab91128e9dce2793cb916d45f51cd23e11545066a87d669aab536",
+      "license_sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+      "revision": "1d2e4a06084a9d54b646a6a04b361e57ccb173af"
+    }
+  },
+  "sha256": {
+    "input-only.dev.jsonl": "56a453bcedcb055b609bbe4fad2f9d94b5b1a8ff358a8653b08775bd37b92615",
+    "native-prefix.dev.jsonl": "938905cf1928ee3e20786b976ec004c5f130c3105f844f301e9eaae3772f99a9",
+    "train.jsonl": "6ee00ed682fe285d5e52172195971cda283c207c429559e308ecc26ebd5288b5"
+  },
+  "train": [
+    {
+      "id": "algebraic_programming_language/floor-ceiling",
+      "interpreter": "src/esolangs/languages/algebraic_programming_language/interpreter/__init__.py",
+      "interpreter_sha256": "f2682a46335777d9253d3a7e086499d42dabd7250abc14a3adc3ed40ff0c537a",
+      "language": "Algebraic Programming Language",
+      "source_sha256": "213ebbd659975f2cb63a16239843f32e2bef26ebce6cc473fd2fef4df3df2617",
+      "steps": 8,
+      "trace_sha256": "067ad4c99189cc06a01eeb4aaffa455b220036a81a34b5932c8848285bbb734d"
+    },
+    {
+      "id": "algebraic_programming_language/input-order",
+      "interpreter": "src/esolangs/languages/algebraic_programming_language/interpreter/__init__.py",
+      "interpreter_sha256": "f2682a46335777d9253d3a7e086499d42dabd7250abc14a3adc3ed40ff0c537a",
+      "language": "Algebraic Programming Language",
+      "source_sha256": "eadc7d5f7c1349afa32d54eb46b0b5fe484810afa3267efd8c1e43f1f23c741f",
+      "steps": 8,
+      "trace_sha256": "46a9c22abece3a3c6e165a47e1f57d705107a69f4d67c187c1271ae67b403d57"
+    },
+    {
+      "id": "algebraic_programming_language/div-mod",
+      "interpreter": "src/esolangs/languages/algebraic_programming_language/interpreter/__init__.py",
+      "interpreter_sha256": "f2682a46335777d9253d3a7e086499d42dabd7250abc14a3adc3ed40ff0c537a",
+      "language": "Algebraic Programming Language",
+      "source_sha256": "4c2ec3a419b7b15b376c8d9b72e803c4bfd5ecbbabe9b618cd056906cd1c9eed",
+      "steps": 8,
+      "trace_sha256": "d9a4b25b8873d95e8dffa371f4fa3fbea39675bfa76c9a5a95720d41e4810c6e"
+    },
+    {
+      "id": "algebraic_programming_language/implied-multiplication",
+      "interpreter": "src/esolangs/languages/algebraic_programming_language/interpreter/__init__.py",
+      "interpreter_sha256": "f2682a46335777d9253d3a7e086499d42dabd7250abc14a3adc3ed40ff0c537a",
+      "language": "Algebraic Programming Language",
+      "source_sha256": "28460972d355a2b57f0b8910e857f96e4a7665da023bda4c50f025b94888ae1c",
+      "steps": 7,
+      "trace_sha256": "3be00a11cbfa2246d622b17511ddb8c02c1d4b28d854c04fbd2f81b89c4e0688"
+    },
+    {
+      "id": "befunge/factorial",
+      "interpreter": "src/esolangs/languages/befunge/interpreter.py",
+      "interpreter_sha256": "155e1996462e626e2e505a197e64188a420d96aadb22cdc670f27fdf6846c23f",
+      "language": "Befunge",
+      "source_sha256": "e7cbc363794c680c5f4e5c765b3b9d409704194505d540038f648f21f1f16ee1",
+      "steps": 8,
+      "trace_sha256": "de2b340f9ffe517e8e99f9391920e190655ebff4dd28e6a101c4203a229f7f69"
+    },
+    {
+      "id": "befunge/calculator",
+      "interpreter": "src/esolangs/languages/befunge/interpreter.py",
+      "interpreter_sha256": "155e1996462e626e2e505a197e64188a420d96aadb22cdc670f27fdf6846c23f",
+      "language": "Befunge",
+      "source_sha256": "f4421785f4a231fdf1a93f631fc89feb082eb1107b88f4148fef25562fc24ec9",
+      "steps": 8,
+      "trace_sha256": "75932a5fa3664d6f0037c9902e35b58b27ab50652aeb3ea53372ea41d7d3288f"
+    },
+    {
+      "id": "befunge/calculator-2",
+      "interpreter": "src/esolangs/languages/befunge/interpreter.py",
+      "interpreter_sha256": "155e1996462e626e2e505a197e64188a420d96aadb22cdc670f27fdf6846c23f",
+      "language": "Befunge",
+      "source_sha256": "235b023c5e3c6b9a27a13e0772297a8dc359c29104cfa6ab7958e372f0914773",
+      "steps": 8,
+      "trace_sha256": "852b2a997567a402d7b282a6a29f42e6d84fcd3d39b5ec9f722431da6a2b7298"
+    },
+    {
+      "id": "befunge/a-plus-b",
+      "interpreter": "src/esolangs/languages/befunge/interpreter.py",
+      "interpreter_sha256": "155e1996462e626e2e505a197e64188a420d96aadb22cdc670f27fdf6846c23f",
+      "language": "Befunge",
+      "source_sha256": "30a942311ae43b0d00b1afd6292ba726bf1074f6bfa9739efb11457337b5009e",
+      "steps": 4,
+      "trace_sha256": "8cfdaa5c2c112a81295d075a70ab3ca0211b0352d5a77d0a609fc1eaca58d5cc"
+    },
+    {
+      "id": "brainfuck/cell-size",
+      "interpreter": "src/esolangs/languages/brainfuck/interpreter.py",
+      "interpreter_sha256": "75d6c3d8d99a92451cd8ac733050799d098a3c791cf6b2c4173063054209f247",
+      "language": "Brainfuck",
+      "source_sha256": "f03159fab7007f209d5da68d8d0553ac8ad33d9347674f231fcb9c31b51312a8",
+      "steps": 8,
+      "trace_sha256": "b862af4d435415f69d37b143c3d070ac2e2d1b44018536a109e7119bb2644c12"
+    },
+    {
+      "id": "chicken/quine",
+      "interpreter": "src/esolangs/languages/chicken/interpreter.py",
+      "interpreter_sha256": "f2105fc21239f5c48c821af2aa19a49b89c820e35f2f6732268dbafb01ce10b2",
+      "language": "Chicken",
+      "source_sha256": "f1ed2aa14136703132a232947b1caee51d992f4d06b174fdd6659755bce63835",
+      "steps": 2,
+      "trace_sha256": "0b985d377a4b9547db37dd93488d9414d0b8ace482fefe379f5c1d62a18af9b6"
+    },
+    {
+      "id": "chicken/a-plus-b",
+      "interpreter": "src/esolangs/languages/chicken/interpreter.py",
+      "interpreter_sha256": "f2105fc21239f5c48c821af2aa19a49b89c820e35f2f6732268dbafb01ce10b2",
+      "language": "Chicken",
+      "source_sha256": "425a7610779fdf7e0557b4e2925f1131965fb20b4cb7c2811efbcedc91e0737d",
+      "steps": 8,
+      "trace_sha256": "a5ed2aa5ea04629dc2e0da840cdb6ab61fd21f935c0f64ea53e94bb7e1b72de6"
+    },
+    {
+      "id": "deadfish/exact-trap",
+      "interpreter": "src/esolangs/languages/deadfish/interpreter.py",
+      "interpreter_sha256": "470236b38ec4a6e621f093543793e9438cad6a9372fb7df24dfad25307cd3b9f",
+      "language": "Deadfish",
+      "source_sha256": "414eafcfc1f6ee06629c29f8047e24efd960a1f5d0c2bcc55a7a47a0f6bc533e",
+      "steps": 6,
+      "trace_sha256": "d6f597ef803f2e7b2f7b5f33df235b175b50ab4af384fa573320c1e9d683e3f0"
+    },
+    {
+      "id": "deadfish/past-trap",
+      "interpreter": "src/esolangs/languages/deadfish/interpreter.py",
+      "interpreter_sha256": "470236b38ec4a6e621f093543793e9438cad6a9372fb7df24dfad25307cd3b9f",
+      "language": "Deadfish",
+      "source_sha256": "9de1b62818bfdf6cdc8b7b8f2d99e072944cbf876983181bd8a8224dc7266e4f",
+      "steps": 8,
+      "trace_sha256": "ca9049031eeb77dfa3a08d6877d78a577281fd82af84614b1dab11b2db8bf4b8"
+    },
+    {
+      "id": "deadfish/underflow",
+      "interpreter": "src/esolangs/languages/deadfish/interpreter.py",
+      "interpreter_sha256": "470236b38ec4a6e621f093543793e9438cad6a9372fb7df24dfad25307cd3b9f",
+      "language": "Deadfish",
+      "source_sha256": "148c323c943d357cc60609be424dd96d7ce192313bd03183c6c3c72a04e2d15e",
+      "steps": 8,
+      "trace_sha256": "2d9058d286a99e12cea219b8338f6e0d46b77a2ebb2857e0827d88a668794dc1"
+    },
+    {
+      "id": "egl/output-grid",
+      "interpreter": "src/esolangs/languages/egl/interpreter.py",
+      "interpreter_sha256": "48fcb164634540dbd2139ca140654d169cdbfdbb3cbcb6903813bdd2406e4f0d",
+      "language": "EGL",
+      "source_sha256": "be5f25d28518fdc96c5dc0e10aa03753937500dd32e2730e82617069153affab",
+      "steps": 7,
+      "trace_sha256": "393fea98fa39313e3bc4a155be0d108258367c714fcddbe84eda61076bec0e6a"
+    },
+    {
+      "id": "egl/loop-sets-cell",
+      "interpreter": "src/esolangs/languages/egl/interpreter.py",
+      "interpreter_sha256": "48fcb164634540dbd2139ca140654d169cdbfdbb3cbcb6903813bdd2406e4f0d",
+      "language": "EGL",
+      "source_sha256": "7d717f009d4349e24f313ef449154cb28fac64ae65b5965d060715b0bf00d177",
+      "steps": 8,
+      "trace_sha256": "1203c364612f7761aaab9f0e63c63c76eb43ec7817a4b220893dec21b21ce376"
+    },
+    {
+      "id": "emblema/double-3",
+      "interpreter": "src/esolangs/languages/emblema/interpreter.py",
+      "interpreter_sha256": "2c460831e1a783f86a59f42ea4c3c77d39e85cb5bf4b01998d739b356d188127",
+      "language": "Emblema",
+      "source_sha256": "85e7be5725832b10366c26645eb0c4854154f8ee448aec64b15a88b95486b3ec",
+      "steps": 8,
+      "trace_sha256": "a2eca57f31986cecc3e5c6091553917a5c62f081c4b405771ce64debe03c0691"
+    },
+    {
+      "id": "emblema/divide-by-3",
+      "interpreter": "src/esolangs/languages/emblema/interpreter.py",
+      "interpreter_sha256": "2c460831e1a783f86a59f42ea4c3c77d39e85cb5bf4b01998d739b356d188127",
+      "language": "Emblema",
+      "source_sha256": "0b5ad3a176717f6d462a36eceba4f71fbfd31ae7abad0a2496cffc11836f4dfd",
+      "steps": 8,
+      "trace_sha256": "a1068bb0595cc6e681c097877979bd6621a5c2278c2b29d0e10bd2aaa9fcef0a"
+    },
+    {
+      "id": "false/factorial-5",
+      "interpreter": "src/esolangs/languages/false/interpreter.py",
+      "interpreter_sha256": "01506471d41459b5c252431cc6454620a894211a10add0b937cc73cfdf3099ec",
+      "language": "FALSE",
+      "source_sha256": "e6ac5e13a67bbe5ac8fd76bdcd369195b4a2ef20ac9372c88d02bb031fec3b8f",
+      "steps": 8,
+      "trace_sha256": "46cbb97f61ade9c0351c9e2be3993330b35dd820bfeaa94c91118b554f4efe0f"
+    },
+    {
+      "id": "false/fibonacci-10",
+      "interpreter": "src/esolangs/languages/false/interpreter.py",
+      "interpreter_sha256": "01506471d41459b5c252431cc6454620a894211a10add0b937cc73cfdf3099ec",
+      "language": "FALSE",
+      "source_sha256": "c9c93d04a396a386cd2426a980631175285caae3079d8e21826ca28a01ecac90",
+      "steps": 8,
+      "trace_sha256": "be16624b8616049fe93b11c7852d019b10d0f41074f2527632c7e21ac7a07345"
+    },
+    {
+      "id": "false/99-bottles",
+      "interpreter": "src/esolangs/languages/false/interpreter.py",
+      "interpreter_sha256": "01506471d41459b5c252431cc6454620a894211a10add0b937cc73cfdf3099ec",
+      "language": "FALSE",
+      "source_sha256": "3a335d97381f044b1fca4ea549ef5175bdc44afe695fff8246ddb63b1c456391",
+      "steps": 8,
+      "trace_sha256": "e07beb95adb028e1e1d7e4a87c2fae58bc918f76ea38d3a1779faafb94cb9589"
+    },
+    {
+      "id": "fish/cat-stdin",
+      "interpreter": "src/esolangs/languages/fish/interpreter.py",
+      "interpreter_sha256": "72927b9974932e03608e4c2422dd8548b26aa4405459eab9acbe32c68b0eabb5",
+      "language": "><>",
+      "source_sha256": "a2b7ff2367fb0178694ba747160bb3b8a562f6e2e6055e6c1020c18ac1a81678",
+      "steps": 8,
+      "trace_sha256": "d050f09d5267c03522e710590b2fe190789abaa5dbb0a3a9586db56ed339ade2"
+    },
+    {
+      "id": "fish/tiny-cat",
+      "interpreter": "src/esolangs/languages/fish/interpreter.py",
+      "interpreter_sha256": "72927b9974932e03608e4c2422dd8548b26aa4405459eab9acbe32c68b0eabb5",
+      "language": "><>",
+      "source_sha256": "4e48f35063bebde563cc1caaf797e563dd3d2705ff3bdff93ccbc709756f8d18",
+      "steps": 6,
+      "trace_sha256": "be09322de888f3c6798430a3f26bee494d6b0a2a2bc8e7eb78031209c3ea7492"
+    },
+    {
+      "id": "fractran/multiply-3-4",
+      "interpreter": "src/esolangs/languages/fractran/interpreter/__init__.py",
+      "interpreter_sha256": "1392b6468bc101257dc015ac700d2a72bacf2548cb513ad57a11488e67139e5a",
+      "language": "FRACTRAN",
+      "source_sha256": "b3b5f01fa4ec575af78ab6841a1a22c727a7a0052e519cc206709a31c5577643",
+      "steps": 8,
+      "trace_sha256": "82a6f90d5acf83b6295b969b2a53b817cb942deb3e89f8eaad93716c03ef73c3"
+    },
+    {
+      "id": "fractran/multiply-6-7",
+      "interpreter": "src/esolangs/languages/fractran/interpreter/__init__.py",
+      "interpreter_sha256": "1392b6468bc101257dc015ac700d2a72bacf2548cb513ad57a11488e67139e5a",
+      "language": "FRACTRAN",
+      "source_sha256": "0c4dab96ed5c48c8604cb6a109628c57012719dbb9b8d4d7f2f38c1afd1c1def",
+      "steps": 8,
+      "trace_sha256": "82a6f90d5acf83b6295b969b2a53b817cb942deb3e89f8eaad93716c03ef73c3"
+    },
+    {
+      "id": "fractran/multiply-0-5",
+      "interpreter": "src/esolangs/languages/fractran/interpreter/__init__.py",
+      "interpreter_sha256": "1392b6468bc101257dc015ac700d2a72bacf2548cb513ad57a11488e67139e5a",
+      "language": "FRACTRAN",
+      "source_sha256": "91929957febf2deab722f713559ef5343e3f037c5ed7f4dd1a58dadf557e9ae5",
+      "steps": 6,
+      "trace_sha256": "0959cb75064da2d2564930e9ee95a19bf13311255da526cdacfb7960db58e47a"
+    },
+    {
+      "id": "nybbleist/ascii-predecessor",
+      "interpreter": "src/esolangs/languages/nybbleist/interpreter.py",
+      "interpreter_sha256": "5728cef90bbdbcfedb375651a10c516db8737aaf7d1328dc2bb26fa419f0f8ab",
+      "language": "Nybbleist",
+      "source_sha256": "9f4c311b22991b2642e63f861cd4a8a52a404985225f97618a42730275678773",
+      "steps": 7,
+      "trace_sha256": "7f5fa85ce5b61f3dd12cddb718b7538ee1e66bcea1e75d03509c083dfd3ff1b8"
+    },
+    {
+      "id": "nybbleist/copy",
+      "interpreter": "src/esolangs/languages/nybbleist/interpreter.py",
+      "interpreter_sha256": "5728cef90bbdbcfedb375651a10c516db8737aaf7d1328dc2bb26fa419f0f8ab",
+      "language": "Nybbleist",
+      "source_sha256": "c5ac6e598ea2a1837918bc77230d19118737c8283c638bb2660128cbe45cc453",
+      "steps": 5,
+      "trace_sha256": "a8eae881594ff9e6087984bf6ecbe87f9b571ab6be254c8bd36ca914ac20c338"
+    },
+    {
+      "id": "shakespeare/truth-machine-zero",
+      "interpreter": "src/esolangs/languages/shakespeare/interpreter.py",
+      "interpreter_sha256": "090960b4a096754b068f38429e0b6ad4ad536a94ace09c30e8a51143c4144300",
+      "language": "Shakespeare Programming Language",
+      "source_sha256": "07da08858147cdece4d465d4d915e0540ab7aa7dcb10e2ec4937626d6cb0519c",
+      "steps": 3,
+      "trace_sha256": "f98a2d18f6861c8b2fb96713f52b6e7825d67e53cdcee99d927c5870b5e68ca1"
+    },
+    {
+      "id": "shakespeare/cat",
+      "interpreter": "src/esolangs/languages/shakespeare/interpreter.py",
+      "interpreter_sha256": "090960b4a096754b068f38429e0b6ad4ad536a94ace09c30e8a51143c4144300",
+      "language": "Shakespeare Programming Language",
+      "source_sha256": "cebf016cbcdd853863b04f41ea689aeeb27df7ae688cff2dac775269a18315e8",
+      "steps": 3,
+      "trace_sha256": "f98a2d18f6861c8b2fb96713f52b6e7825d67e53cdcee99d927c5870b5e68ca1"
+    },
+    {
+      "id": "slashes/roman-calculator",
+      "interpreter": "src/esolangs/languages/slashes/interpreter.py",
+      "interpreter_sha256": "fb27ecaa15f074c0ec34e68b4026325093a502e5b5c956739cb65fb2145e3f49",
+      "language": "///",
+      "source_sha256": "68dce8938b01af27f403177c678c26444eb0cdc2f28d6cad894de016584ac56a",
+      "steps": 1,
+      "trace_sha256": "fd86942f642d5d0055408bacefeb853decbffd3448c420d73ff5d37b243063db"
+    },
+    {
+      "id": "slashes/decimal-to-unary",
+      "interpreter": "src/esolangs/languages/slashes/interpreter.py",
+      "interpreter_sha256": "fb27ecaa15f074c0ec34e68b4026325093a502e5b5c956739cb65fb2145e3f49",
+      "language": "///",
+      "source_sha256": "0a0136b18930895e66a7acc5646e655f9c22298d3076dce760a86b652417edc6",
+      "steps": 8,
+      "trace_sha256": "3812119f079b1aa112361894951d9eb29b4564c13550c281366b4f15fde06569"
+    },
+    {
+      "id": "slashes/unary-to-decimal",
+      "interpreter": "src/esolangs/languages/slashes/interpreter.py",
+      "interpreter_sha256": "fb27ecaa15f074c0ec34e68b4026325093a502e5b5c956739cb65fb2145e3f49",
+      "language": "///",
+      "source_sha256": "03f9cd0897ff30f6f4e192bdf1fd26bc11e047a16400795b1059ae57de2ec31a",
+      "steps": 8,
+      "trace_sha256": "1e482c6676faf454b1c1c29da2ccf673b80c42664e74f22664a52507b81dea16"
+    },
+    {
+      "id": "slashes/thue-morse",
+      "interpreter": "src/esolangs/languages/slashes/interpreter.py",
+      "interpreter_sha256": "fb27ecaa15f074c0ec34e68b4026325093a502e5b5c956739cb65fb2145e3f49",
+      "language": "///",
+      "source_sha256": "74e90f3386cbbb405f76a1962c5a12d7bd1961f5239e967c6b84429e5eb7f054",
+      "steps": 8,
+      "trace_sha256": "5f018b82ceff30ab076005b1d6a55c17da6ce24d57f581e9ca5cb40562ae5a55"
+    },
+    {
+      "id": "slashes/fibonacci",
+      "interpreter": "src/esolangs/languages/slashes/interpreter.py",
+      "interpreter_sha256": "fb27ecaa15f074c0ec34e68b4026325093a502e5b5c956739cb65fb2145e3f49",
+      "language": "///",
+      "source_sha256": "af05654fd3a5955a82481ef04f340d54029e2340fd8303a4c51a9a553687d999",
+      "steps": 8,
+      "trace_sha256": "4aef8784c6735511f827f6e43a4dc46164d9d0d0f851dfafcf57e83c1544129c"
+    },
+    {
+      "id": "sonata/apple",
+      "interpreter": "src/esolangs/languages/sonata/interpreter.py",
+      "interpreter_sha256": "8ed07ad9ac7b2d77dbc7d51e6c6a9596011bf1b80050b738455656de075263c0",
+      "language": "Sonata",
+      "source_sha256": "05bf9d67c05277003e8187f0888915c53354b8c5f8a3616ff5d02fb84541d557",
+      "steps": 2,
+      "trace_sha256": "fe7a7913c3e38d3ae84dfdca47bf52ec06b53e4af0300e1ff68e37f88c8fe37f"
+    },
+    {
+      "id": "sonata/apple-substring",
+      "interpreter": "src/esolangs/languages/sonata/interpreter.py",
+      "interpreter_sha256": "8ed07ad9ac7b2d77dbc7d51e6c6a9596011bf1b80050b738455656de075263c0",
+      "language": "Sonata",
+      "source_sha256": "05bf9d67c05277003e8187f0888915c53354b8c5f8a3616ff5d02fb84541d557",
+      "steps": 1,
+      "trace_sha256": "a0b2c7e616961e0da0d4f1d6d6da565b21e77dc9d2235bc8cff7560fe3c264f1"
+    },
+    {
+      "id": "sonata/two-tag-collatz",
+      "interpreter": "src/esolangs/languages/sonata/interpreter.py",
+      "interpreter_sha256": "8ed07ad9ac7b2d77dbc7d51e6c6a9596011bf1b80050b738455656de075263c0",
+      "language": "Sonata",
+      "source_sha256": "06b466341ab75353a78e14d667da0413374909991e0fd6ed49fc4007f04742ea",
+      "steps": 8,
+      "trace_sha256": "73d7bd8337e43122f76bfe48a8b4da6fcd337822e71b013436505e6a5249abe3"
+    },
+    {
+      "id": "stisp/simple",
+      "interpreter": "src/esolangs/languages/stisp/interpreter.py",
+      "interpreter_sha256": "7ea2e6d876bbaa84bf55c32befaafb97bb00c7a158046f7d1b6ab8be7a0bb2e8",
+      "language": "Stisp",
+      "source_sha256": "5d8c66f0ef18c4ed740b0a6360d174413e12fb9b865276ede5f31155af6e277f",
+      "steps": 2,
+      "trace_sha256": "e7b2e85f37016f5ed067512cf23fec5129df485ac7e050829a44a12dd29da884"
+    },
+    {
+      "id": "stisp/eval-cons",
+      "interpreter": "src/esolangs/languages/stisp/interpreter.py",
+      "interpreter_sha256": "7ea2e6d876bbaa84bf55c32befaafb97bb00c7a158046f7d1b6ab8be7a0bb2e8",
+      "language": "Stisp",
+      "source_sha256": "2818198a990e88084875a31771a1dc9a35ee886fc9b12bf4e517c50bac518ec2",
+      "steps": 6,
+      "trace_sha256": "f47f3f755498a362bea6da251dc481d503d7a48c2f9e9d10efe892f04214ac15"
+    },
+    {
+      "id": "subleq/hi-any-halt",
+      "interpreter": "src/esolangs/languages/subleq/interpreter.py",
+      "interpreter_sha256": "bc68dfef76de35638c49f9143a774e2e0548b09936c468bc28fb98900e47b620",
+      "language": "SUBLEQ",
+      "source_sha256": "9cbb9ef55d9bbc4ac11451f422f725e996857dee334fd8bc78028436fcb49505",
+      "steps": 1,
+      "trace_sha256": "69b008dd3f2a623a7737aeb25e921959b76eddf219f2b73decc57a095f52936e"
+    },
+    {
+      "id": "super_snusp/cat-as-published",
+      "interpreter": "src/esolangs/languages/super_snusp/interpreter.py",
+      "interpreter_sha256": "adc4a87b647b3ed488bf157846c48a12b5cc19dff9424ecf21607ff3d220be3d",
+      "language": "SNUSP",
+      "source_sha256": "fc8e81e5e1a86dc75f1fe0aa3e7f06fdd652681c70497cd4dd9177e6f86d29c3",
+      "steps": 7,
+      "trace_sha256": "ab6c351a03fefad0380165607eb7302b887f0d0a19c69196a163ff1c6d95439e"
+    },
+    {
+      "id": "thue/multiply",
+      "interpreter": "src/esolangs/languages/thue/interpreter.py",
+      "interpreter_sha256": "e1912cabec1b124d23ac36a82454f0b7e398e1238b1417dbc773c70e736cf681",
+      "language": "Thue",
+      "source_sha256": "5e90dd4e5ad5f5f9ad5feb44b6b7541c67eeade2cfa065dc26a07cc077804674",
+      "steps": 8,
+      "trace_sha256": "098c9a958e470197654f539ad4691ba8216b6c59c7ab529cf39be0e05145ec6f"
+    },
+    {
+      "id": "thue/unary-to-decimal",
+      "interpreter": "src/esolangs/languages/thue/interpreter.py",
+      "interpreter_sha256": "e1912cabec1b124d23ac36a82454f0b7e398e1238b1417dbc773c70e736cf681",
+      "language": "Thue",
+      "source_sha256": "5574f02efc622f20a864e56d045ab1d2e735c97fc9ea1687c714498f64afa5e2",
+      "steps": 8,
+      "trace_sha256": "9760b5a3f238a7174103ade480726db2be07cf32a1afecf69f6d76f1258d678e"
+    },
+    {
+      "id": "underload/factorial",
+      "interpreter": "src/esolangs/languages/underload/interpreter.py",
+      "interpreter_sha256": "10ec4b975caadb7205d64eb2d5dd8fb1fe3d35ce8c1ee2b9cf2ddeae1f54bcf1",
+      "language": "Underload",
+      "source_sha256": "4a1c962ab01bc05b9662c193713cd8e9585249fe98278cd10e6391d527992503",
+      "steps": 8,
+      "trace_sha256": "83a05a17d2f3b08cbaa5aeb75deda116d1d7fed20b66637d2765ddd91f621fa2"
+    },
+    {
+      "id": "unlambda/palindrome-e",
+      "interpreter": "src/esolangs/languages/unlambda/interpreter.py",
+      "interpreter_sha256": "581b058f7213fa5d07fbba38e8189885d961549f879fda2db00a2df3d49a030e",
+      "language": "Unlambda",
+      "source_sha256": "629d7e4dbbdeff789c5d9dbc8af19197fc5ea4dc37f509e9dbcf254006652f4f",
+      "steps": 8,
+      "trace_sha256": "cf3363c857c90b9135a7abc00dcd2c1b63b5e17768d1b523ed75afff764a46ba"
+    },
+    {
+      "id": "unlambda/parse-number",
+      "interpreter": "src/esolangs/languages/unlambda/interpreter.py",
+      "interpreter_sha256": "581b058f7213fa5d07fbba38e8189885d961549f879fda2db00a2df3d49a030e",
+      "language": "Unlambda",
+      "source_sha256": "b05dd7a5a1e70153664453ad1f42225f817cd648993836a5b407d2ad58ffb386",
+      "steps": 8,
+      "trace_sha256": "a44899fa054f6baf995376e991ea01cf7f6561d9acdb00670fa8a5262b8a8cdf"
+    },
+    {
+      "id": "unlambda/print-numeral",
+      "interpreter": "src/esolangs/languages/unlambda/interpreter.py",
+      "interpreter_sha256": "581b058f7213fa5d07fbba38e8189885d961549f879fda2db00a2df3d49a030e",
+      "language": "Unlambda",
+      "source_sha256": "85a484c1e7e98a003de9b67d52521dc20725c3c8e07eee8fa859642cb1a8f4bd",
+      "steps": 8,
+      "trace_sha256": "801435145877cd15d4a98604b780b738928ee2fcc388949f47d176025a094314"
+    },
+    {
+      "id": "whitespace/truth-machine-0",
+      "interpreter": "src/esolangs/languages/whitespace/interpreter.py",
+      "interpreter_sha256": "4d42256b85791303df617b82479c75dc1a59addc6ccf9b841bd54d1eb1cdb67c",
+      "language": "Whitespace",
+      "source_sha256": "a3e76901a3851cdc596a5a04c4d353a1a9aa0f6c48ad62bd64425a37ef7f1f62",
+      "steps": 8,
+      "trace_sha256": "5fa11118fb4a80d9abb203275d6254facba3ce856d6dbb8823f5fc2b8b30c4ba"
+    }
+  ]
+}

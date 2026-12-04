@@ -79,3 +79,18 @@ Each case runs twice from a fresh isolated filesystem with no network. The runne
 ```
 
 [Case receipts](esoteric-observed-2026-12-04.json) · [Pinned interpreter family and program fixtures](https://github.com/bangyen/esolangs/tree/203bf6fcd8f1bea0f73b2fba61d17aee0086aae6) · [GPL notice](notices/esolangs-GPL-3.0.txt)
+
+## Operational supervision and independent development programs
+
+The public operational shard has 49 conversations across the 21 qualified guests. Each combines an unchanged program and input from the preceding panel with up to eight actual pre-output VM states and a verified terminal observation. The receipt pins the interpreter entry point used for each trace. Each state includes the instruction position and the applicable tape or stack view. Thue states include the current rewrite string. State snapshots stop before visible output or termination. Stage17 rendered all 49 rows under a 24,576-token limit. The largest used 19,764 tokens.
+
+The independent development panel has eight exact cases from separate projects. BrainFuck Compiler Challenge contributes factorization, Fibonacci and FizzBuzz programs with its existing expected files. The original C Befunge-93 runtime independently verifies the two pangram inputs and the playfield wrapping program. The original C Thue runtime independently verifies binary increment and decrement. The Thue comparison projects away line breaks at the boundaries of final rewrite strings because the two native parsers differ in how they retain input framing. The original C Thue interpreter crashed on the upstream binary addition script, which is recorded and excluded. The other 18 guests have training evidence only.
+
+The two development files contain matching prompts with and without the native prefix. They omit the reference answers. Source hashes and Brainfuck command streams were compared against the public sources before admitting the separate programs. The native receipt carries outcome digests and keeps literal oracle answers in the local rebuild. The two pangram inputs exercise opposite branches of the same upstream source.
+
+```sh
+.venv-tinker/bin/python tools/polyglot_farm/expansion/esoteric_semantics.py
+PYTHONPATH=training .venv-tinker/bin/python tools/polyglot_farm/expansion/esoteric_semantics.py --sample
+```
+
+[Training shard](esoteric-corpus/train.jsonl) · [Input-only dev](esoteric-corpus/input-only.dev.jsonl) · [Native-prefix dev](esoteric-corpus/native-prefix.dev.jsonl) · [Native receipt](esoteric-corpus/native.json) · [Stage17 renderer receipt](esoteric-corpus/renderer.json)
