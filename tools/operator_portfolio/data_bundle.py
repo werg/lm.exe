@@ -114,7 +114,8 @@ def rows(raw, name):
                 raise ValueError(f"{name}: all rows must explicitly declare split=train")
             if not isinstance(row.get("id"), str) or not row["id"]:
                 raise ValueError(f"{name}: missing row identity")
-            require_training_lineages(lineages(row))
+            pins = lineages(row)
+            require_training_lineages(pins, row)
             result.append(row)
     if not result or len({row["id"] for row in result}) != len(result):
         raise ValueError(f"{name}: missing or duplicate training rows")
@@ -440,6 +441,7 @@ def previous_notices(bundle):
 
 
 def pack(args):
+    from hyperpolyglot.registry import PROJECT_REGISTRY, REGISTRY
     from ledger import lineages, repo_slug, require_train_language
 
     policy_raw = read(args.policy)
@@ -461,6 +463,9 @@ def pack(args):
 
     inventory_index = {entry["id"]: entry for entry in policy["inventory"]}
     primary, checkout, workspace_notices = [], {}, defaultdict(dict)
+    for registry in (REGISTRY, PROJECT_REGISTRY):
+        registry_raw = read(registry)
+        checkout[registry.relative_to(ROOT).as_posix()] = {"sha256": sha(registry_raw), "bytes": len(registry_raw)}
     for name in sorted(selected):
         raw = read(safe(args.runs, name))
         parsed = rows(raw, name)

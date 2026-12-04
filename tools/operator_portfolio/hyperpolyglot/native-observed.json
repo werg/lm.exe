@@ -1,0 +1,130 @@
+{
+  "acquired_licensed_languages": 5,
+  "native_verified_languages": 5,
+  "native_verified_programs": 7,
+  "public_qualification": {
+    "csound": {
+      "excluded": {},
+      "qualified": {
+        "tests/soak/expseg.csd": {
+          "fresh_worlds": 2,
+          "guest_sha256": "f3b07cff976e1e82a7e3712060f9ea3eaa1c92e4bc9f3d3a1ec9615971c60193",
+          "observation": {
+            "channels": 1,
+            "file_sha256": "aeb4a9f1e982e6337a1d0ed1fa6a66f2abc8c1194d396afebcf25802b6187c9a",
+            "frame_count": 154350,
+            "pcm_sha256": "ef4b1f658108c5b18d5c70f2518e3a1279bd781d0ba227b9143aaba32e98bce0",
+            "sample_bytes": 2,
+            "sample_rate": 44100
+          }
+        },
+        "tests/soak/subinstr.csd": {
+          "fresh_worlds": 2,
+          "guest_sha256": "9103f0f6159757746a9360542e4bccea477e5d94bbe3343e0ac9f5d928f8a12a",
+          "observation": {
+            "channels": 1,
+            "file_sha256": "c9b6a0138a5c3842330d4a1f15b31420b3adf57f69bdb4088e44c43dd347647e",
+            "frame_count": 44100,
+            "pcm_sha256": "8ac1ae416c0ffdb4c294564a4be76f37dec0a08d1c48256b3adcd8c03304b41a",
+            "sample_bytes": 2,
+            "sample_rate": 44100
+          }
+        }
+      },
+      "runtime_binary_sha256": "a3f82541dc9ac63e7edb4b0c850bf31fbde996deaaec2320f6a4e91cd397ae1a"
+    },
+    "faust": {
+      "excluded": {},
+      "qualified": {
+        "tests/pass-tests/delay01.dsp": {
+          "fresh_worlds": 2,
+          "guest_sha256": "5f5f729494864445e9379dc0b325e9b1d60bbd076c2006df81ce473946a99753",
+          "observation": {
+            "sample_rate": 48000,
+            "samples": [
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0,
+              1.0,
+              0.0,
+              0.0,
+              0.0,
+              0.0
+            ]
+          }
+        }
+      },
+      "runtime_binary_sha256": "3b741de3a22882c150b41b90759934858494e10e8c368017a723053486debff5"
+    },
+    "gnuplot": {
+      "excluded": {},
+      "qualified": {
+        "demo/break_continue.dem": {
+          "fresh_worlds": 2,
+          "guest_sha256": "5457e2a1148db54f078501f7cd7250da09fe71f92a9c8b3a41acc7320660c41d",
+          "observation": {
+            "stderr": "start  1\n   continue if i == 3, break if i > 4\n      still in load file\nend  1\nstart  2\n   continue if i == 3, break if i > 4\n      still in load file\nend  2\nstart  3\n   continue if i == 3, break if i > 4\nstart  4\n   continue if i == 3, break if i > 4\n      still in load file\nend  4\nstart  5\n   continue if i == 3, break if i > 4\ndone with for loop\n",
+            "stdout": ""
+          }
+        }
+      },
+      "runtime_binary_sha256": "f0896412ec6ed9ab4fac524c7c70469b32e3579e9889b6603f03b90acffdaa7f"
+    },
+    "promela": {
+      "excluded": {},
+      "qualified": {
+        "Examples/eratosthenes.pml": {
+          "fresh_worlds": 2,
+          "guest_sha256": "d20fa0ee936b0ce60a0c5e8ae6f7bfca4650a4d3f7ce834defb7da898a004eef",
+          "observation": {
+            "stderr": "",
+            "stdout": "          MSC: 2 is prime\n              MSC: 3 is prime\n          MSC: 4 = 2*2\n          MSC: 6 = 2*3\n                  MSC: 5 is prime\n          MSC: 8 = 2*4\n              MSC: 9 = 3*3\n                      MSC: 7 is prime\n          MSC: 10 = 2*5\n          MSC: 12 = 2*6\n                          MSC: 11 is prime\n          MSC: 14 = 2*7\n                              MSC: 13 is prime\n              MSC: 15 = 3*5\n          MSC: 16 = 2*8\n          MSC: 18 = 2*9\n          MSC: 20 = 2*10\n          MSC: 22 = 2*11\n              MSC: 21 = 3*7\n                                  MSC: 17 is prime\n          MSC: 24 = 2*12\n                  MSC: 25 = 5*5\n                                      MSC: 19 is prime\n                                          MSC: 23 is prime\n10 processes created\n"
+          }
+        },
+        "Examples/for_example.pml": {
+          "fresh_worlds": 2,
+          "guest_sha256": "93823f2b716dd3cfc226f29228a7a7c75dbc5867cb71a4960d3bb9d6b375b9ec",
+          "observation": {
+            "stderr": "",
+            "stdout": "      1: 1 12 1 (len(x)=3)\n      2: 0 10 0 (len(x)=3)\n      3: 0 10 0 (len(x)=3)\n1 process created\n"
+          }
+        }
+      },
+      "runtime_binary_sha256": "4004713e59116e3401290b3323105ff67dbd08f18e39eaa13211fc723b190eaf"
+    },
+    "pure-data": {
+      "excluded": {},
+      "qualified": {
+        "doc/5.reference/bng-help.pd": {
+          "fresh_worlds": 2,
+          "guest_sha256": "be55c5f5a2a74798ddd564a2a4e227659725ea629ab12a5717c537180722ac6a",
+          "observation": {
+            "stderr": "bng-init: bang\n",
+            "stdout": ""
+          }
+        }
+      },
+      "runtime_binary_sha256": "f838e880b6074527f782e65202c42c054ce7e1ec26440062d667b7ce42a554a4"
+    }
+  },
+  "registry_sha256": "9f2c31280cca79c4554c7d439e303bc81390dc6d34c3ce1b264b0c522f1ebe9d",
+  "runtime_packages": {
+    "csound-data_1%3a6.18.1+dfsg-6build2_all.deb": "9a316a9ea81ea9fd9206b48e1a2efa406aa1f05ac390fc53151bca09c2e12809",
+    "csound_1%3a6.18.1+dfsg-6build2_amd64.deb": "58bf5aeb627b9f1bedcdddf971599575d82a4e97379c14c3db8b7187ecc828df",
+    "faust-common_2.81.10+ds-1_all.deb": "d92c334711e7f8c05c1bec7f4fbe143713bebfe96782d6237740adf2ae829aab",
+    "faust_2.81.10+ds-1_amd64.deb": "54ea8f56f24ecb24aac8b16fa9688347963a56dc2ada80e82c94a100c3f13a2b",
+    "gnuplot-data_6.0.2+dfsg1-2ubuntu2_all.deb": "3ea7753590c8fc9b8435e30081581c340e290409ea57dc1f090bef9ef7ca61ae",
+    "gnuplot-nox_6.0.2+dfsg1-2ubuntu2_amd64.deb": "b1f818a86c170763a2ed0cc6ef88b80c427b3891290484afce336894631ada83",
+    "libcsound64-6.0_1%3a6.18.1+dfsg-6build2_amd64.deb": "492985b94b3af2072d621ed47484d3ab5e4a03cf75f664e8aaec4793d7dd4c46",
+    "libfaust2t64_2.81.10+ds-1_amd64.deb": "0f77bebe96cebf10c22eee23c29d4bff75c3ed2e9679142ce5dd383a9062c5bd",
+    "liblo7_0.34-1_amd64.deb": "45a92623a7c595b46c2dda5dab622ac7589198b8201bfb16296ec15ebeb41e54",
+    "liblua5.4-0_5.4.8-1build1_amd64.deb": "ff589ea3f181b89dd76b0240f79c59ac2f13f24e2053f624f774f596c7ef7897",
+    "puredata-core_0.56.2+ds-1_amd64.deb": "eac985c900f28dcc6fb239c0cade01df06d2d315446b2d06512c1b9d75cd3a79",
+    "puredata-doc_0.56.2+ds-1_all.deb": "2722df664d03000a0ba79fd56ff6dc7047cd6138eb19b25f9048a6867f506d6c",
+    "spin_6.5.2+dfsg-2build1_amd64.deb": "293985e67a44b4742b5268821e484cd67bfe9eb44eda093eb6ca7d749838e8f1"
+  }
+}

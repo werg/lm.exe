@@ -14,10 +14,12 @@ import sys
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(ROOT / "training"))
 from tinker_js.course_mix import source_options
 
 from tinker_js.canary_gate import evaluate_gate_verdict, require_passing_canary
+from hyperpolyglot.registry import PROJECT_REGISTRY, declared_repositories, panel_languages, require_family_training
 
 POLICY = Path(__file__).with_name("portfolio.json")
 TEMPLATE = ROOT / "training/configs/inkling-v17-stage4-joint-opsd-consolidate.json"
@@ -288,7 +290,7 @@ def index_frozen(plan, source_ledger):
             declared = [lineages[case["lineage"]] for case in cases.values()]
             if not declared or any(item["partition"] != partition or not item.get("guest_language") for item in declared):
                 raise ValueError("HyperPolyglot-50 requires a named language in every frozen partition")
-            language_sets.append({item["guest_language"] for item in declared})
+            language_sets.append(panel_languages(lineages, cases, partition))
         if sum(map(len, language_sets)) != 50 or len(set.union(*language_sets)) != 50:
             raise ValueError("HyperPolyglot-50 requires 50 distinct languages across disjoint panels")
     return lineages, frozen
@@ -458,9 +460,23 @@ QUARANTINED_LANGUAGES = frozenset({"uxntal", "uiua", "icon", "rexx", "snobol4"})
 TEMPORAL_HOLDOUT = json.loads((Path(__file__).parent / "temporal/pins.json").read_bytes())["repository"]
 
 
-def require_training_lineages(pins):
-    if any(repo == TEMPORAL_HOLDOUT for repo, _, _ in pins):
-        raise ValueError(f"{TEMPORAL_HOLDOUT} is reserved for the release-change evaluation")
+PROJECT_POLICY = json.loads(PROJECT_REGISTRY.read_bytes())
+SHARED_VOCABULARY_HOLDOUT = PROJECT_POLICY["shared_vocabulary"]
+PROJECT_HOLDOUTS = {
+    TEMPORAL_HOLDOUT: "release-change evaluation",
+    **{slug: "whole-package development panel" for slug in PROJECT_POLICY["whole_package_development"]},
+    **{slug: "shared-vocabulary project holdout"
+       for group in ("roots", "dependencies") for slug in SHARED_VOCABULARY_HOLDOUT[group]},
+}
+
+
+def require_training_lineages(pins, row=None):
+    repos = declared_repositories(row, pins, repo_slug)
+    for repo in sorted(repos):
+        if repo in PROJECT_HOLDOUTS:
+            raise ValueError(f"{repo} is reserved for the {PROJECT_HOLDOUTS[repo]}")
+    if row is not None:
+        require_family_training(row, repos)
 
 
 def require_train_language(row):
@@ -487,7 +503,7 @@ def admitted_pool(spec, manifest_root, frozen_lineages, *, verified):
     for row in rows:
         require_train_language(row)
         pins = lineages(row)
-        require_training_lineages(pins)
+        require_training_lineages(pins, row)
         if (row.get("split") != "train" or (verified and row.get("passed") is not True)
                 or not pins or any(repo in restricted or revision in restricted_revisions or not license_id
                                    for repo, revision, license_id in pins)):

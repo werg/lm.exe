@@ -1,0 +1,32 @@
+{
+  "shared_vocabulary": {
+    "case_manifest_sha256": "125cb34fdb0cd5efc59ff8af7bd6db05050ffc84aa17754feb2148b0be191d4b",
+    "dependencies": [
+      "regexhq/path-root-regex"
+    ],
+    "roots": [
+      "iarna/console-control-strings",
+      "inspect-js/is-object",
+      "isaacs/tmatch",
+      "jedwatson/classnames",
+      "jonschlinkert/arr-diff",
+      "jonschlinkert/is-primitive",
+      "jonschlinkert/path-root",
+      "jonschlinkert/split-string",
+      "jonschlinkert/strip-bom-string",
+      "jsdom/xml-name-validator",
+      "justmoon/node-extend",
+      "lautis/unicode-substring",
+      "miguelmota/normalize-hex",
+      "minimistjs/minimist",
+      "npm/npm-normalize-package-bin",
+      "sindresorhus/decamelize",
+      "sindresorhus/object-assign",
+      "sindresorhus/prepend-http",
+      "thejameskyle/min-indent"
+    ]
+  },
+  "whole_package_development": [
+    "ramda/ramda"
+  ]
+}

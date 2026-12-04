@@ -29,3 +29,40 @@ class PortfolioLineages(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "overlapping"):
                 ledger.admitted_pool(spec, root, {"target": {"repo": "example/target", "revision": "b"*40,
                                                            "partition": "sealed"}}, verified=False)
+
+    def test_family_and_project_reservations_apply_to_pack_and_consolidation(self):
+        ledger = module(ROOT / "tools/operator_portfolio/ledger.py")
+        bundle = module(ROOT / "tools/operator_portfolio/data_bundle.py")
+        row = {"id": "test/example", "split": "train", "oss_repo": "example/source",
+               "oss_commit": "a" * 40, "oss_license": "MIT", "language": "javascript"}
+        variants = [
+            ({"metadata": {"source_language": " MAX/MSP "}}, "HyperPolyglot-50"),
+            ({"verifier": {"target_contract": {"language_family": "Music_N"}}}, "HyperPolyglot-50"),
+            ({"provenance": {"dependency": {"repo": "nimble-code/Spin", "revision": "b" * 40,
+                                          "license": "BSD-3-Clause"}}}, "HyperPolyglot-50"),
+            ({"target_oss_repo": "https://github.com/ramda/ramda.git"}, "whole-package development panel"),
+            ({"metadata": {"source": {"repo": "regexhq/path-root-regex"}}}, "shared-vocabulary project holdout"),
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data = root / "train.jsonl"
+            for fields, reason in variants:
+                with self.subTest(fields=fields):
+                    raw = (json.dumps(row | fields) + "\n").encode()
+                    data.write_bytes(raw)
+                    spec = {"path": data.name, "sha256": ledger.sha(raw)}
+                    with self.assertRaisesRegex(ValueError, reason):
+                        bundle.rows(raw, data.name)
+                    with self.assertRaisesRegex(ValueError, reason):
+                        ledger.admitted_pool(spec, root, {}, verified=False)
+
+    def test_known_language_aliases_do_not_inflate_panel_count(self):
+        module(ROOT / "tools/operator_portfolio/ledger.py")
+        from hyperpolyglot.registry import panel_languages
+
+        rows = {name: {"guest_language": alias, "language_family": "max/pd"}
+                for name, alias in [("a", "Pure Data"), ("b", "pd vanilla")]}
+        cases = {name: {"lineage": name} for name in rows}
+        self.assertEqual(panel_languages(rows, cases, "sealed"), {"pure data"})
+        with self.assertRaisesRegex(ValueError, "prospective partition"):
+            panel_languages(rows, cases, "dev")

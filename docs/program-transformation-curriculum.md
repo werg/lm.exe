@@ -496,6 +496,8 @@ Every single specialist uses our proven **Two-Phase Specialist Recipe**:
 
 Keep the existing promotion gates and add the three transformation panels below. Keep AlienLangBench informational. Within HyperPolyglot-50 reserve a sealed language-family partition for the final assessment; use a separate development and promotion panel for repeated checkpoint decisions.
 
+The prospective HyperPolyglot registry currently reserves five language families with pinned sources and seven native-verified public witness programs. No reserved family overlaps the current Stage 5 corpus by declared language, family, repository, or known fixture digest. The 50-language scored panel and claims about historical exposure remain unestablished. [Reservation registry and audit](../tools/operator_portfolio/hyperpolyglot/README.md)
+
 | Pillar | Benchmark | What It Guards Against |
 |---|---|---|
 | **P1** | `RealPolyglotBench v2` (16-task 8-lang canary + full 50-task final) | Core Bridge execution & side-effect regression |

@@ -1,0 +1,141 @@
+{
+  "reservations": {
+    "csound": {
+      "aliases": [
+        "csound",
+        "csound orchestra",
+        "music-n",
+        "music iv",
+        "music v",
+        "cmusic"
+      ],
+      "binary": "csound",
+      "checkout": "csound",
+      "family": "music-n",
+      "family_aliases": [
+        "music-n",
+        "csound/music-n"
+      ],
+      "fixtures": {
+        "tests/soak/expseg.csd": "f3b07cff976e1e82a7e3712060f9ea3eaa1c92e4bc9f3d3a1ec9615971c60193",
+        "tests/soak/subinstr.csd": "9103f0f6159757746a9360542e4bccea477e5d94bbe3343e0ac9f5d928f8a12a"
+      },
+      "language": "Csound",
+      "license": "LGPL-2.1-or-later",
+      "notice": "COPYING",
+      "notice_sha256": "277175daefabde6cff3f6dd8ad7a21a2a346b29d3a7d3762367e4354da2ed77d",
+      "partition": "promotion",
+      "repo": "csound/csound",
+      "revision": "24d9da21b606f1ba1875dd79fec8e99e858ea929"
+    },
+    "faust": {
+      "aliases": [
+        "faust",
+        "faust dsp",
+        "functional audio stream"
+      ],
+      "binary": "faust",
+      "checkout": "faust",
+      "family": "faust-dsp",
+      "family_aliases": [
+        "faust-dsp",
+        "faust"
+      ],
+      "fixtures": {
+        "tests/pass-tests/delay01.dsp": "5f5f729494864445e9379dc0b325e9b1d60bbd076c2006df81ce473946a99753"
+      },
+      "language": "Faust",
+      "license": "LGPL-2.1-or-later",
+      "notice": "COPYING.txt",
+      "notice_sha256": "8826e09151b991eba948e9e0b6b8e7fb2848832d32b7ac27ebb7f0f9033a76a4",
+      "partition": "sealed",
+      "repo": "grame-cncm/faust",
+      "revision": "ba7873735a7168ae2a7492f3a75312c6cbccd917"
+    },
+    "gnuplot": {
+      "aliases": [
+        "gnuplot",
+        "gnuplot script",
+        "gnuplot scripting"
+      ],
+      "binary": "gnuplot-nox",
+      "checkout": "gnuplot",
+      "family": "gnuplot",
+      "family_aliases": [
+        "gnuplot"
+      ],
+      "fixtures": {
+        "demo/break_continue.dem": "5457e2a1148db54f078501f7cd7250da09fe71f92a9c8b3a41acc7320660c41d"
+      },
+      "language": "gnuplot",
+      "license": "gnuplot",
+      "notice": "Copyright",
+      "notice_sha256": "895928ec0735cca1c8cec42656c7e314a065d0242813bb8693c0c1bf61fd4e4d",
+      "partition": "dev",
+      "repo": "gnuplot/gnuplot",
+      "revision": "fbeb88eadedf927a4d778b41dd118e373f33eacb"
+    },
+    "promela": {
+      "aliases": [
+        "promela",
+        "spin promela",
+        "promela/spin"
+      ],
+      "binary": "spin",
+      "checkout": "Spin",
+      "family": "promela",
+      "family_aliases": [
+        "promela",
+        "spin/promela"
+      ],
+      "fixtures": {
+        "Examples/eratosthenes.pml": "d20fa0ee936b0ce60a0c5e8ae6f7bfca4650a4d3f7ce834defb7da898a004eef",
+        "Examples/for_example.pml": "93823f2b716dd3cfc226f29228a7a7c75dbc5867cb71a4960d3bb9d6b375b9ec"
+      },
+      "language": "Promela",
+      "license": "BSD-3-Clause",
+      "notice": "LICENSE",
+      "notice_sha256": "1494b3e005cd1f5d55cb71714fb851ddaebd64389402710ffe87514ee2535f59",
+      "partition": "promotion",
+      "repo": "nimble-code/spin",
+      "revision": "e21106ff7e58afe79275b3ca10179556afa97aa2"
+    },
+    "pure-data": {
+      "aliases": [
+        "pure data",
+        "puredata",
+        "pd",
+        "pd vanilla",
+        "max",
+        "max/msp",
+        "max msp",
+        "purr data",
+        "plugdata"
+      ],
+      "binary": "puredata",
+      "checkout": "pure-data",
+      "companions": {
+        "doc/5.reference/all_guis.pd": "cd93dd89cfe2154dae13351eceb8ff430adf0452f2272c109727a09a5ff5a1e5"
+      },
+      "family": "max-pd",
+      "family_aliases": [
+        "max-pd",
+        "max/pd",
+        "pure data/max"
+      ],
+      "fixtures": {
+        "doc/5.reference/bng-help.pd": "be55c5f5a2a74798ddd564a2a4e227659725ea629ab12a5717c537180722ac6a"
+      },
+      "language": "Pure Data",
+      "license": "BSD-3-Clause",
+      "notice": "LICENSE.txt",
+      "notice_sha256": "a552fb28d0392201422eea6811ef8a744da754adfa732da1779167ce01b19489",
+      "partition": "sealed",
+      "repo": "pure-data/pure-data",
+      "revision": "bfa6db08d00a3eb73fb0ae37264391dc3dcad19c"
+    }
+  },
+  "schema": "lm.exe/hyperpolyglot-reservations/1",
+  "scope": "prospective attribution exclusion; witnessed fixtures are public qualification data, not scored panel cases",
+  "target_languages": 50
+}

@@ -1,0 +1,296 @@
+{
+  "acquired_licensed_languages": 5,
+  "historically_unseen_families_established": 0,
+  "native_receipt_sha256": "bc84191ec3d958a1224338bb3758e8733f1c8ada5c179083e9e3676b1e5dbb8d",
+  "native_verified_languages": 5,
+  "partition_reservations": {
+    "dev": 1,
+    "promotion": 2,
+    "sealed": 2
+  },
+  "project_holdout": {
+    "shared_vocabulary_dependencies": 1,
+    "shared_vocabulary_manifest_sha256": "125cb34fdb0cd5efc59ff8af7bd6db05050ffc84aa17754feb2148b0be191d4b",
+    "shared_vocabulary_roots": 19,
+    "whole_package_development": [
+      "ramda/ramda"
+    ]
+  },
+  "project_registry_sha256": "64a28ba18aee9c8918d7cfeeb26d1096ed6e78687dffa901d6dd1c93c198a31e",
+  "prospectively_reserved_families_with_no_attributed_course_overlap": 5,
+  "public_native_witness_programs": 7,
+  "registry_sha256": "9f2c31280cca79c4554c7d439e303bc81390dc6d34c3ce1b264b0c522f1ebe9d",
+  "scored_holdout_panel_cases_frozen": 0,
+  "selectable_languages": 5,
+  "target_languages": 50,
+  "training_scope": {
+    "collisions": [],
+    "policy_sha256": "23e312487ea99aaf2b09ef545000bdd08f442144c96d3c9c03103d0fa57a7830",
+    "rows_checked": 32634,
+    "rows_with_pinned_repository_attribution": 32634,
+    "rows_without_declared_language_field": 313,
+    "selected_stage5_sources": 65,
+    "source_records": {
+      "augeas-workloads/train.jsonl": {
+        "rows": 11,
+        "sha256": "3687748e006e234c60f50574567712da6848b18208f99160a544f834025a4cd6"
+      },
+      "braille-semantics/train.jsonl": {
+        "rows": 2334,
+        "sha256": "2c1c1d7356d05342c72b0cabb2f3fbfb97cf97f9682f8a3fc78b29e93d8ddc6c"
+      },
+      "bulk-ports/curriculum/bounded-reference-train.jsonl": {
+        "rows": 7,
+        "sha256": "41d24eb9d7512aae984eb642b0ce4575577da2b585dc3e209d37b553e761d7aa"
+      },
+      "bulk-ports/curriculum/train.jsonl": {
+        "rows": 7,
+        "sha256": "6f471c1420dfa81ac489065343734d9aaeb11fbc54800dca9bc2e43db571d7d1"
+      },
+      "dialect-artifact-apply/train.jsonl": {
+        "rows": 14,
+        "sha256": "af552e701b1894becfd7ed7960f43aafc44cc9abe2c14e779be9fcfa668b060d"
+      },
+      "directed-native-ports/additional-train.jsonl": {
+        "rows": 27,
+        "sha256": "e84a7cf9c39240cc86f991579f93ae33aae14b132d079e69d8f1b63b750f9ee2"
+      },
+      "ecma-conformance/ir-train.jsonl": {
+        "rows": 5320,
+        "sha256": "36ee2623563c1cb257f3573586915a7ec18b92416d221b7ab4f3f9b2425ded61"
+      },
+      "ecma-conformance/train.jsonl": {
+        "rows": 6933,
+        "sha256": "aff49a7fac4e401bdc20428c778c52c62550eb8c822fb3edb3d9abedc5f005a7"
+      },
+      "expansion-datalog/train.jsonl": {
+        "rows": 15,
+        "sha256": "3f784a1b08516813449aefa09a41643057026bff81692988b7fe53094b260ffd"
+      },
+      "expansion-declarative/train.jsonl": {
+        "rows": 20,
+        "sha256": "654365382c4e8443dea4f1e6121ecdefc52f90d6af72dfd68b2245f0127cbe90"
+      },
+      "fcl-pe-gen/train.jsonl": {
+        "rows": 6,
+        "sha256": "0037b58f38daa53932d48007ebd549493fd3742cbad02e23b20840d31030b8f7"
+      },
+      "font-specialization/apply-train.jsonl": {
+        "rows": 7758,
+        "sha256": "21f74f3746d2d1405bba49039be2df9402d92d10d50e80efa4a66f6e0b7d5507"
+      },
+      "font-specialization/train.jsonl": {
+        "rows": 4187,
+        "sha256": "9bd67cee120039ea0642d2319db13a2e35859f528d10c979695dc7e7f61722b3"
+      },
+      "futamura-blind-f1/train.jsonl": {
+        "rows": 4,
+        "sha256": "126baa9e0410eafe4c3b1f34e32dd9332688208f7756022afbbc1a018f7515ec"
+      },
+      "futamura-cross-ir/train.jsonl": {
+        "rows": 13,
+        "sha256": "93fb941fcd9bdc2b600ca33dc7449fc5073bae21201bacff2731aae62688b935"
+      },
+      "futamura-supervision-verified/train.jsonl": {
+        "rows": 4,
+        "sha256": "d44006ed48bb6aa3ca08b351d86f0a23179cf9b67f8ccb3fedc256b4000ee8a8"
+      },
+      "generated-package-apply/train.jsonl": {
+        "rows": 1,
+        "sha256": "b9e315d583fa70b44f456db2bcd1bf93cfdc0b8be9e23d2b220973c6c97a93fb"
+      },
+      "interpreter-encoder-languages/train.jsonl": {
+        "rows": 78,
+        "sha256": "ab66e378671722e155c40a0a4358e40609f57b9d9e6d6109f8d72f9c804cc1bc"
+      },
+      "interpreter-encoder/train.jsonl": {
+        "rows": 12,
+        "sha256": "e283b4262cc5d30a763be8d491ec4e0b996c1582d14ba8b46ed9b080794495e8"
+      },
+      "ir-bulk-packages/consumer-dynamic/train.jsonl": {
+        "rows": 1,
+        "sha256": "1e290ee4172fe6dfc0f3df2ac12ea8848bab76359b006053caeb6aa69c809da7"
+      },
+      "ir-bulk-packages/consumer-expansion-frozen/train.jsonl": {
+        "rows": 19,
+        "sha256": "95058dd6afaf2a7632e567bd3da6b4ece6c7aaadd7f0bda69f2129b62fd3c990"
+      },
+      "ir-bulk-packages/control-syntax-qualified/train.jsonl": {
+        "rows": 14,
+        "sha256": "e55c1373e43c98ce3b8aa3a9da93fc05eea2a036adba9f36ad5242d446fecb73"
+      },
+      "ir-bulk-packages/debian/merged/train.jsonl": {
+        "rows": 21,
+        "sha256": "5787c79b6aaa4d3ddf16340eba94ba048c8a0d018d8c86a07763d3b02f39a2dd"
+      },
+      "ir-bulk-packages/lexical-for-frozen/train.jsonl": {
+        "rows": 1,
+        "sha256": "92d7389a76560a96e69d99e81594c4121762e3a60d382aef0f84e65217f46eed"
+      },
+      "ir-bulk-packages/merged/train.jsonl": {
+        "rows": 17,
+        "sha256": "de0e8fa41769f812690bc7d86eea246268c197b078b9efdaf73d24880d46aeeb"
+      },
+      "jq-interpreter-ladder-final/train.jsonl": {
+        "rows": 14,
+        "sha256": "b1c6730423e9be571cc5c6543308caaee42904172cefe8cc58d403e1240336b1"
+      },
+      "lm-pseudo-parsers-routes/train.jsonl": {
+        "rows": 1,
+        "sha256": "79d126d51c6bf1a1e307f2c7d9962cafe11d22ba51de7f9012c386d621f3bc3c"
+      },
+      "markup-ports-release-1/train.jsonl": {
+        "rows": 4,
+        "sha256": "96b5bb12a178ac725242fed3e2b0fc4b7678e282e68165ceeb578a913a668dc6"
+      },
+      "markup-semantics/train.jsonl": {
+        "rows": 960,
+        "sha256": "ab406d187de093a72070c48ba2cb07adb15ba055b5fe5a20ab726a5e593101de"
+      },
+      "multifile-window-teacher-fastq/train.jsonl": {
+        "rows": 4,
+        "sha256": "12080b3fac48bc934a92ec0ef79d1875dbabe3d517b2360cc899ff9ac09640d1"
+      },
+      "multifile-window-teacher/train.jsonl": {
+        "rows": 19,
+        "sha256": "fa4e100e02a2d78e335987cbb5a6512374eaf500ade668d4f1a89d510bea6456"
+      },
+      "neural-interpreter-apply/train.jsonl": {
+        "rows": 37,
+        "sha256": "0d951d6813421472377c3b2088d33c1cff1fdc4b6006e1c7d68ba3e21d929b4a"
+      },
+      "neural-ir-apply-pilot/course-train.jsonl": {
+        "rows": 30,
+        "sha256": "1f62e9bdf76ab9122310f82ecfc8586ecd5befd19dcb35bbd6887adeb6a5de49"
+      },
+      "operational-course/effectful.jsonl": {
+        "rows": 2,
+        "sha256": "7025a8fdcbb13c9c093e7bd01a0c5e7440b39a2fbf4fd32d8d32c47f31a0a27f"
+      },
+      "operational-course/esoteric.jsonl": {
+        "rows": 49,
+        "sha256": "f65a65a9c9318ad84f16d1b9c65ed08710ef1fa1265d00883e2d4d1d612bbfd1"
+      },
+      "operational-course/jq-dialects.jsonl": {
+        "rows": 7,
+        "sha256": "2d8c252cf64627ddf6682b5305021f148512986a1c5565003fe97a56d711956c"
+      },
+      "operational-course/jq.jsonl": {
+        "rows": 242,
+        "sha256": "cb2bffdd10fc93954b01e94b9afca0943e13edf25a335cadfc17214282e50e63"
+      },
+      "operational-course/performance.jsonl": {
+        "rows": 3,
+        "sha256": "70a9b96879755f51d2e266b0d24898d2ef9b9a43d7b5185eef07c86b5be6c0ad"
+      },
+      "operational-jmespath/execution-supervision/train.jsonl": {
+        "rows": 54,
+        "sha256": "26979d5bada6a932b5381bdc0ea9e8f638139dd0033348c66891a5351f6435f7"
+      },
+      "operational-semantics-farm/train.jsonl": {
+        "rows": 8,
+        "sha256": "d5956cc5f7bc605c9b73c9e29effc7e2dde793fcc047dc27dc0141f1f8a2b44c"
+      },
+      "operational-sqlite/train.jsonl": {
+        "rows": 2,
+        "sha256": "e6a66df54f719251c74afd7c7cfe28691d09f66402610209bdaa49a2a2537e64"
+      },
+      "polyglot-breadth/cue/train.jsonl": {
+        "rows": 18,
+        "sha256": "65bb9798290757b479fda481743c4834c34c89c62418c8f4621c565488a5f8d9"
+      },
+      "polyglot-breadth/futhark/train.jsonl": {
+        "rows": 72,
+        "sha256": "ac1a2702ad930835913c0b6012609a5d27900acd1cd8c5302c77eac7d02227cd"
+      },
+      "polyglot-breadth/koka/train.jsonl": {
+        "rows": 5,
+        "sha256": "bdf279bccef8b68247a8c31a8efed290bfb4bb5490042767175530b87fa5d94e"
+      },
+      "polyglot-breadth/portable-ple/train.jsonl": {
+        "rows": 36,
+        "sha256": "9d43e244bb7fc1b948d775e6dbf153c82e17c2a9301d1781d729c69d498d2d96"
+      },
+      "polyglot-bulk/releases/wave56-portable-php/train.jsonl": {
+        "rows": 3299,
+        "sha256": "6466b148a7f54789277c4c1adb1b894376972b831acd8e3414166a96c82c6abd"
+      },
+      "r6rs-operational/train.jsonl": {
+        "rows": 134,
+        "sha256": "9cf63e5935d88678fdd24cafe4cfdee7ecf13ddb3e3b858ed5f2f0f46323685e"
+      },
+      "repo-ir-repair/train.jsonl": {
+        "rows": 1,
+        "sha256": "8e462993ab25833f0af22a6a5acc7340bd7a110d03862bca3fe4dbc9c4a8602e"
+      },
+      "shared-vocabulary-control/encoder.jsonl": {
+        "rows": 82,
+        "sha256": "b443ef862501de1855841f7510f3fbdec6b79ca51e613d1ddf3a66b9df080475"
+      },
+      "shared-vocabulary-control/executor.jsonl": {
+        "rows": 82,
+        "sha256": "9a618c458e0ed59577d16da434e6eee023e7fe39989f2f2696d99cbf08170270"
+      },
+      "shell-teacher-csv/train.jsonl": {
+        "rows": 2,
+        "sha256": "3fc38fe19eac5a3f8705040c8c14fb32aa456a1e5a93b4c92866465f348599d5"
+      },
+      "sql-logic-collection/train.jsonl": {
+        "rows": 228,
+        "sha256": "0f3f21d4118d9e991d065463a9285649714ecb9e5d02831e3ab7d4da79104c8c"
+      },
+      "standalone-schema/train.jsonl": {
+        "rows": 239,
+        "sha256": "ec6afb452a98cf63963493393d3eae176bdb851da97cd05299b382180d006e47"
+      },
+      "teacher-jq-component/train.jsonl": {
+        "rows": 1,
+        "sha256": "3854143ba31edb27df91ce84c060eb12a4db687ed55deef903ed9f2ed7a9d483"
+      },
+      "thue-guest-apply/train.jsonl": {
+        "rows": 10,
+        "sha256": "a63b655f383db4a673075d2061a02349441258dd81c504c07b326dc81fa86f5a"
+      },
+      "translation-toml-ladder/train.jsonl": {
+        "rows": 6,
+        "sha256": "a9204517339abfd38e67c111faa0a1a08f79d8cddd7c9139d8624d27ea62ae46"
+      },
+      "typed-ir-edits/train.jsonl": {
+        "rows": 2,
+        "sha256": "f64966a94c577b5bf5170acabf5978b9e5d513bb45162754d465a40a48412600"
+      },
+      "universal-ir-kaitai-routes-v2/train.jsonl": {
+        "rows": 22,
+        "sha256": "fd5eba8d1e25db157a4ce5aceba9fdfd736647963bbd207c7b0b303764b41ba9"
+      },
+      "universal-ir-package-expansion/reference-train.jsonl": {
+        "rows": 2,
+        "sha256": "ee71a643a18036a0bbd43b116e052d906eb8561c3b056c56c66b88c502d76db6"
+      },
+      "universal-ir-package-expansion/train.jsonl": {
+        "rows": 2,
+        "sha256": "20e147592ada478f54f836d93a5278f96d9f544f81ac7cb18599ce3abfb2cb79"
+      },
+      "universal-ir-package-routes-v2/train.jsonl": {
+        "rows": 4,
+        "sha256": "534396ab22d9723de43afcd445d293a0809f9ab3d9e7b551a028c6702dd4ae1d"
+      },
+      "universal-ir-positional/train.jsonl": {
+        "rows": 15,
+        "sha256": "e032796889e4a72856cd953d5b5d3e1f989ef530ead4c23a18a3132c9d4ab01d"
+      },
+      "utility-ports/coreutils/train.jsonl": {
+        "rows": 92,
+        "sha256": "a8604523212b6c2cb8d6849858d841db9f9d4e3ab03db2f782e08537c4712599"
+      },
+      "wave53-native-closures/train.jsonl": {
+        "rows": 8,
+        "sha256": "e283d95b5c98a0237aff3bc4a22b08fd99f446e252bdff95ecdabbf18ad05dc8"
+      },
+      "weval-lua-apply/train.jsonl": {
+        "rows": 12,
+        "sha256": "bfc305baae9bb2f98f9cd27cf575cd644b5737a3b7197c1d2d6e28ca9d0eb49c"
+      }
+    }
+  }
+}
