@@ -25,9 +25,9 @@ object(properties), where entries are {key: expression, value: expression} or {s
 Statements and keys:
 expression(value); define(name,arrow,params,body); declare(kind,bindings);
 return(value); if(test,yes,no); try(body,handler,finalizer); throw(value); block(body);
-for(init,test,update,body); break(); continue().
+for(init,test,update,body); while(test,body); break(); continue().
 The define and function body is a block. An arrow expression body is a block with one return statement.
-name is null for anonymous functions; arrow and prefix are booleans. Assign value is null for ++.
+name is null for anonymous functions; arrow and prefix are booleans. Assign value is null for ++ and --.
 Declare bindings are {binding, value}. Bindings and parameters are {name}, or {properties: [{key, binding}]}; add default for a default expression.
 A try handler is {binding, body}. Absent expressions and statement arms are null. A noncomputed member property is a literal string.
 Retain JavaScript evaluation order, short-circuiting, closure and CommonJS behavior. Do not return source or markdown.`;
@@ -93,6 +93,13 @@ export function messages(workload, {sources, modules, gold}) {
   row(`${workload.id}:apply`, 'pseudo-apply',
     `${observation}\n\nEntry: ${workload.entry}\nModules: ${JSON.stringify(modules)}\nScenarios: ${JSON.stringify(workload.cases)}`, gold);
   if (workload.id === 'mkdirp') {
+    const currentCases = workload.cases.filter(fixture => !fixture.env?.[versionKey]);
+    const residual = specializeModule(modules[dispatchModule], {version: staticProfiles.current});
+    for (const [variant, graph] of Object.entries({current: modules, specialized: {...modules, [dispatchModule]: residual}})) {
+      row(`mkdirp:apply:${variant}`, 'pseudo-apply',
+        `${observation}\n\nEntry: ${workload.entry}\nModules: ${JSON.stringify(graph)}\nScenarios: ${JSON.stringify(currentCases)}`,
+        undefined);
+    }
     for (const [profile, version] of Object.entries(staticProfiles)) {
       row(`mkdirp:specialize:${profile}`, 'pseudo-specialize',
         `Return one lm.pseudo/1 module after specializing the module below for static version ${JSON.stringify(version)}.` +
@@ -228,19 +235,61 @@ function exportCorpus(output) {
   if (failed) process.exitCode = 1;
 }
 
-function readCandidate(path) {
-  return JSON.parse(readFileSync(path, 'utf8'));
+function gradeCandidate(workload, result, rowId, candidate) {
+  const prefix = `${workload.id}:lower:`;
+  if (rowId.startsWith(prefix)) return gradeLower(workload, rowId.slice(prefix.length), candidate, result.gold, result.modules);
+  if (rowId === `${workload.id}:apply`) return gradeApply(result.gold, candidate);
+  if (workload.id === 'mkdirp' && rowId.startsWith('mkdirp:specialize:')) {
+    return gradeResidual(workload, result, rowId.split(':').at(-1), candidate);
+  }
+  if (['mkdirp:apply:current', 'mkdirp:apply:specialized'].includes(rowId)) {
+    const gold = Object.fromEntries(workload.cases.filter(fixture => !fixture.env?.[versionKey])
+      .map(fixture => [fixture.id, result.gold[fixture.id]]));
+    return gradeApply(gold, candidate);
+  }
+  throw new Error('Unknown row');
+}
+
+function batchGrade(raw) {
+  const verified = new Map();
+  const verdicts = {};
+  for (const [id, text] of Object.entries(raw)) {
+    const workload = workloads.find(w => w.split === 'dev' && id.startsWith(`${w.id}:`));
+    if (!workload) throw new Error('Unknown dev workload');
+    let candidate;
+    try {
+      candidate = JSON.parse(text);
+    } catch {
+      verdicts[id] = {passed: false, error: 'invalid_json'};
+      continue;
+    }
+    if (!verified.has(workload)) {
+      const result = verify(workload, {baseline: false});
+      if (result.failures.length) throw new Error(JSON.stringify(result.failures));
+      verified.set(workload, result);
+    }
+    try {
+      verdicts[id] = gradeCandidate(workload, verified.get(workload), id, candidate);
+    } catch (error) {
+      verdicts[id] = {passed: false, error: error.message};
+    }
+  }
+  return verdicts;
 }
 
 function cli([command, ...args]) {
   if (command === 'export' && args.length === 1) return exportCorpus(resolve(args[0]));
+  if (command === 'grade-batch' && !args.length) {
+    console.log(JSON.stringify(batchGrade(JSON.parse(readFileSync(0, 'utf8')))));
+    return;
+  }
   if (command === 'grade' && args.length === 2) {
     const [rowId, path] = args;
     const workload = workloads.find(w => rowId.startsWith(`${w.id}:`));
     if (!workload) throw new Error('Unknown workload');
     let candidate;
     try {
-      candidate = readCandidate(path);
+      candidate = JSON.parse(readFileSync(path, 'utf8'));
     } catch (error) {
       if (!(error instanceof SyntaxError)) throw error;
       console.log(JSON.stringify({passed: false, error: 'invalid_json'}, null, 2));
@@ -249,13 +298,7 @@ function cli([command, ...args]) {
     }
     const result = verify(workload, {baseline: false});
     if (result.failures.length) throw new Error(JSON.stringify(result.failures));
-    const prefix = `${workload.id}:lower:`;
-    let verdict;
-    if (rowId.startsWith(prefix)) verdict = gradeLower(workload, rowId.slice(prefix.length), candidate, result.gold, result.modules);
-    else if (rowId === `${workload.id}:apply`) verdict = gradeApply(result.gold, candidate);
-    else if (workload.id === 'mkdirp' && rowId.startsWith('mkdirp:specialize:')) {
-      verdict = gradeResidual(workload, result, rowId.split(':').at(-1), candidate);
-    } else throw new Error('Unknown row');
+    const verdict = gradeCandidate(workload, result, rowId, candidate);
     console.log(JSON.stringify(verdict, null, 2));
     if (!verdict.passed) process.exitCode = 1;
     return;

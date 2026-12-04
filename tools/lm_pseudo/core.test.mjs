@@ -9,6 +9,6 @@ test('real upstream packages agree with Node after JSON IR round trip',()=>{
   assert.ok(result.specializedNumericRemainders > 0);
 });
 test('unsupported syntax and missing modules fail explicitly',()=>{
-  assert.throws(()=>compile('while (true) {}'),/unsupported WhileStatement/);
+  assert.throws(()=>compile('function* g() {}'),/unsupported FunctionDeclaration/);
   assert.throws(()=>instantiate({},'missing'),/unknown module missing/);
 });

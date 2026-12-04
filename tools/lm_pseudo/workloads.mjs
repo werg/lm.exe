@@ -65,6 +65,44 @@ export const workloads = [
     ],
   },
   {
+    id: 'is-plain-object', split: 'train', entry: 'is-plain-object',
+    files: {'is-plain-object/index.js': 'is-plain-object/index.js', 'isobject/index.js': 'isobject/index.js'},
+    cases: [
+      {id: 'objects-and-arrays', calls: [call(null, {}), call(null, {x: 1}), call(null, {items: [1]}), call(null, []), call(null, [1])]},
+      {id: 'constructors-and-primitives', calls: [
+        call(null, {constructor: 'Object'}), call(null, {constructor: null}), call(null, null),
+        call(null, {$undefined: true}), call(null, 'text'), call(null, 5), call(null, false),
+      ]},
+    ],
+  },
+  {
+    id: 'find-up', split: 'dev', entry: 'find-up',
+    files: {
+      'find-up/index.js': 'find-up/index.js',
+      'path-exists/index.js': 'path-exists/index.js',
+      'pinkie-promise/index.js': 'pinkie-promise/index.js',
+    },
+    cases: [
+      {id: 'nearest-ancestor', dirs: ['repo/packages/api/deep'], files: [
+        file('repo/package.json', '{"name":"repo"}\n'), file('repo/packages/api/package.json', '{"name":"api"}\n'),
+      ], calls: [
+        call('sync', 'package.json', {cwd: 'repo/packages/api/deep'}),
+        call(null, 'package.json', {cwd: 'repo/packages/api/deep'}),
+      ]},
+      {id: 'miss-and-absolute', dirs: ['disjoint'], files: [file('marker.js', 'module.exports = 1\n')], calls: [
+        call(null, 'never-exists', {cwd: 'disjoint'}), call('sync', 'never-exists', {cwd: 'disjoint'}),
+        call('sync', '/tmp/world/marker.js', {cwd: 'disjoint'}), call(null, '/tmp/world/marker.js', {cwd: 'disjoint'}),
+      ]},
+      {id: 'deep-and-directory-marker', dirs: ['repo/src/current/deep', 'repo/.git'], files: [
+        file('repo/.git/config', '[core]\nrepositoryformatversion = 0\n'),
+      ], calls: [
+        call('sync', '.git', {cwd: 'repo/src/current/deep'}),
+        call(null, '.git/config', {cwd: 'repo/src/current/deep'}),
+        call(null, '.git/does-not-exist', {cwd: 'repo/src/current/deep'}),
+      ]},
+    ],
+  },
+  {
     id: 'mkdirp', split: 'dev', entry: 'mkdirp',
     files: Object.fromEntries(['index.js', 'lib/find-made.js', 'lib/mkdirp-manual.js', 'lib/mkdirp-native.js', 'lib/opts-arg.js', 'lib/path-arg.js', 'lib/use-native.js'].map(path => [`mkdirp/${path}`, `mkdirp/${path}`])),
     cases: [

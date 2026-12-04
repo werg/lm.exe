@@ -232,6 +232,12 @@ def pilot(args, cfg, out):
         train, jobs, grade = encoder_data(data)
     elif cfg["operator"] == "projection":
         train, jobs, grade = projection_data(data, ROOT / cfg["bundle"], renderer)
+    elif cfg["operator"] == "pseudo":
+        sys.path.insert(0, str(ROOT / "tools/lm_pseudo"))
+        # Import by path-specific name because Python already provides operator.
+        from pseudo_operator import load_data
+
+        train, jobs, grade = load_data(data)
     else:
         raise ValueError("Unknown operator")
     if any(row["split"] != "train" for row in train) or not train:
@@ -245,6 +251,11 @@ def pilot(args, cfg, out):
                 "initial_training_checkpoint": base["training_checkpoint"], "rendered_rows": sizes,
                 "train_sha256": hashlib.sha256(train_bytes).hexdigest(),
                 "scope": "specialist-only"}
+    if cfg["operator"] == "pseudo":
+        protocol["sealed_prompt_sha256"] = {
+            job: hashlib.sha256(json.dumps(messages).encode()).hexdigest()
+            for job, messages in jobs.items()
+        }
     inputs = out / "protocol.json"
     if inputs.exists() and read(inputs) != protocol:
         raise ValueError("Output directory belongs to a different training protocol")

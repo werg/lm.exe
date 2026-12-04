@@ -2,7 +2,7 @@
 
 `lm.pseudo/1` is a JSON instruction tree for a bounded JavaScript subset. The compiler lowers CommonJS source with Acorn. The runtime interprets the tree, resolves dependencies from an explicit module map and caches CommonJS initialization. Native packages execute through Node's ordinary CommonJS loader as an independent oracle. The corpus launches both engines in separate Bubblewrap namespaces with fresh temporary filesystems, a cleared environment, disabled networking, runtime and output limits, and read-only mounts for the Node runtime and trusted worker. The interpreter alone does not provide a security boundary.
 
-The subset covers closures, hoisted function and var declarations, block-scoped let and const, destructuring, default parameters, object spread, regular expressions, synchronous calls, callback and Promise APIs, try/catch and for loops with var. Unsupported syntax fails during lowering. The checked cases do not establish JavaScript-wide equivalence. The native oracle and interpreted worker use the installed Linux Node version, recorded in the verification report. The interpreter supplies selected Node builtins directly to the IR. The existing text-only `tools/ast-to-pseudocode.mjs` uses a different representation.
+The subset covers closures, hoisted function and var declarations, block-scoped let and const, destructuring, default parameters, object spread, regular expressions, synchronous calls, callback and Promise APIs, try/catch, while loops and for loops with var. Unsupported syntax fails during lowering. The checked cases do not establish JavaScript-wide equivalence. The native oracle and interpreted worker use the installed Linux Node version, recorded in the verification report. The interpreter supplies selected Node builtins directly to the IR. The existing text-only `tools/ast-to-pseudocode.mjs` uses a different representation.
 
 ## Verified workloads
 
@@ -11,9 +11,11 @@ The subset covers closures, hoisted function and var declarations, block-scoped 
 | is-odd with is-number | Train | 2 | 21 | Coercion, numeric bounds, booleans and error names/messages |
 | jsonfile with universalify | Train | 2 | 6 | JSON returns, errors, byte-exact file contents and final modes through sync, callback and Promise APIs |
 | strip-json-comments | Train | 1 | 4 | Comment stripping, escaped quotes, line endings and whitespace handling |
+| is-plain-object with isobject | Train | 2 | 2 | Object and primitive classification and altered constructors |
+| find-up with path-exists and pinkie-promise | Dev | 3 | 3 | Real filesystem ancestor discovery, misses, absolute paths and directory markers through sync and Promise APIs |
 | mkdirp | Dev | 7 | 9 | Repeated and recursive directory creation, modes, non-directory collisions, async paths, environment-selected dispatch and invalid inputs |
 
-[Provenance](provenance.json) identifies immutable upstream revisions. Each vendored package includes its license. The `jsonfile` scenarios adapt upstream cases for line endings, bad JSON and sync error handling. The `mkdirp` scenarios adapt upstream repeat, native/manual and version-gate checks, and observe full filesystem trees across downstream calls.
+[Provenance](provenance.json) identifies immutable upstream revisions. Each vendored package includes its license. Node provides the native Promise in the supported runtime, so the fallback dependency `pinkie` is never loaded. The `jsonfile` scenarios adapt upstream cases for line endings, bad JSON and sync error handling. The `mkdirp` scenarios adapt upstream repeat, native/manual and version-gate checks, and observe full filesystem trees across downstream calls.
 
 ## Reproduce the corpus and grade candidates
 
@@ -29,4 +31,4 @@ The specializer folds pure immutable initializers inside the original `mkdirp` d
 
 ## Tier3C control samples
 
-Both live samples used the passing Tier3C checkpoint and one sealed held-out source-to-pseudo row for `mkdirp/lib/use-native.js`. The two requests hit their generation caps at 4,096 and 8,192 tokens. The first emitted a truncated JSON answer and the second emitted no visible answer. Both failed strict JSON grading. Request metadata, candidates and grades are under `runs/lm-pseudo/tier3c/`.
+Two initial live samples used the passing Tier3C checkpoint and one sealed held-out source-to-pseudo row for `mkdirp/lib/use-native.js`. The two requests hit their generation caps at 4,096 and 8,192 tokens. The first emitted a truncated JSON answer and the second emitted no visible answer. Both failed strict JSON grading. Request metadata, candidates and grades are under `runs/lm-pseudo/tier3c/`.

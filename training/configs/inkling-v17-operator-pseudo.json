@@ -1,0 +1,9 @@
+{
+  "operator": "pseudo",
+  "data": "runs/lm-pseudo",
+  "output": "runs/inkling-v17-operator-pseudo",
+  "steps": 4,
+  "learning_rate": 0.000015,
+  "max_context": 24576,
+  "completion_cap": 8192
+}

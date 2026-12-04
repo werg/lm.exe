@@ -59,7 +59,7 @@ function lower(node) {
     case 'AssignmentExpression':
     case 'UpdateExpression': {
       const target = node.left ?? node.argument;
-      if (!['Identifier', 'MemberExpression'].includes(target.type) || !['=', '+=', '++'].includes(node.operator)) unsupported(node);
+      if (!['Identifier', 'MemberExpression'].includes(target.type) || !['=', '+=', '++', '--'].includes(node.operator)) unsupported(node);
       return {op: 'assign', operator: node.operator, target: lower(target), value: lower(node.right), prefix: node.prefix ?? false};
     }
     case 'TemplateLiteral':
@@ -83,6 +83,7 @@ function lower(node) {
       // This subset uses var in for loops. Per-iteration lexical bindings are distinct.
       if (node.init?.type === 'VariableDeclaration' && node.init.kind !== 'var') unsupported(node.init);
       return {op: 'for', init: node.init?.type === 'VariableDeclaration' ? lower(node.init) : {op: 'expression', value: lower(node.init)}, test: lower(node.test), update: lower(node.update), body: lower(node.body)};
+    case 'WhileStatement': return {op: 'while', test: lower(node.test), body: lower(node.body)};
     case 'ContinueStatement':
     case 'BreakStatement':
       if (node.label) unsupported(node);
@@ -144,7 +145,8 @@ function reserveVars(node, env) {
   } else if (node.op === 'for') {
     reserveVars(node.init, env);
     reserveVars(node.body, env);
-  } else if (node.op === 'try') {
+  } else if (node.op === 'while') reserveVars(node.body, env);
+  else if (node.op === 'try') {
     reserveVars(node.body, env);
     reserveVars(node.handler?.body, env);
     reserveVars(node.finalizer, env);
@@ -283,17 +285,18 @@ function evaluate(node, env, state) {
       const [object, key] = isMember ? member(target, env, state) : [undefined, target.name];
       let previous;
       if (node.operator !== '=') previous = isMember ? object[key] : env.get(key);
-      if (node.operator === '++') previous = +previous;
+      if (node.operator === '++' || node.operator === '--') previous = +previous;
       let value;
       switch (node.operator) {
         case '=': value = evaluate(node.value, env, state); break;
         case '+=': value = previous + evaluate(node.value, env, state); break;
         case '++': value = previous + 1; break;
+        case '--': value = previous - 1; break;
         default: throw new Error(`unknown assignment operator ${node.operator}`);
       }
       if (isMember) object[key] = value;
       else env.assign(key, value);
-      return node.operator === '++' && !node.prefix ? previous : value;
+      return (node.operator === '++' || node.operator === '--') && !node.prefix ? previous : value;
     }
     default: throw new Error(`unknown expression ${node.op}`);
   }
@@ -334,6 +337,7 @@ function execute(node, env, state) {
     case 'break':
     case 'continue': return {op: node.op};
     case 'for':
+    case 'while':
       execute(node.init, env, state);
       while (!node.test || condition(node.test, env, state)) {
         const result = execute(node.body, env, state);
@@ -383,7 +387,7 @@ export function instantiate(modules, entry, {imports = {}, globals = {}, special
     stats.modules.push(id);
     const env = new Env();
     for (const [key, value] of Object.entries({
-      Math, Number, isFinite, Error, TypeError, Object, JSON, Promise, Buffer, parseInt,
+      Math, Number, isFinite, Error, TypeError, Object, Array, JSON, Promise, Buffer, parseInt,
       undefined, NaN, Infinity, ...globals,
       module, exports: module.exports, require: request => requireModule(request, id), this: module.exports,
     })) env.values.set(key, value);

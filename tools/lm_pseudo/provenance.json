@@ -34,5 +34,35 @@
     "revision": "b694079b54a0a59ef150c54b29c7c24e90d642f5",
     "version": "1.0.4",
     "license": "MIT"
+  },
+  "find-up": {
+    "repository": "https://github.com/sindresorhus/find-up",
+    "revision": "f2d7c1ff74fbac82b2cff038e311ef4b075d9184",
+    "version": "1.1.2",
+    "license": "MIT"
+  },
+  "path-exists": {
+    "repository": "https://github.com/sindresorhus/path-exists",
+    "revision": "3af423661e78466764f87c5712263c5d7a1ce5b7",
+    "version": "2.1.0",
+    "license": "MIT"
+  },
+  "pinkie-promise": {
+    "repository": "https://github.com/floatdrop/pinkie-promise",
+    "revision": "4a936c09c34ad591a25db93f1216d242de0d6184",
+    "version": "2.0.1",
+    "license": "MIT"
+  },
+  "is-plain-object": {
+    "repository": "https://github.com/jonschlinkert/is-plain-object",
+    "revision": "81345df0d1700a5c285f379cbdca0e273388910d",
+    "version": "2.0.4",
+    "license": "MIT"
+  },
+  "isobject": {
+    "repository": "https://github.com/jonschlinkert/isobject",
+    "revision": "7ad1fc405d19f144a21e2bfe947fa82801baa7aa",
+    "version": "3.0.1",
+    "license": "MIT"
   }
 }
