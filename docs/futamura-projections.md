@@ -115,3 +115,5 @@ The Larceny guest panel adds Ackermann, Fibonacci, and Takeuchi with integer and
 ## WebAssembly projection with weval
 
 The separate weval substrate implements F1 over three Lua bitwise kernels from PUC-Rio's source tree. Standalone specialized WebAssembly modules reproduced 384 native Lua results. The verifier checks actual dispatch to each emitted VM function and rejects a runnable module generated for the wrong guest. Warmed V8 runs were 1.26–1.43× faster than generic snapshots in the recorded run. [WebAssembly replay and evidence](../tools/futamura/weval/README.md)
+
+Memoized shared-IR lowering reproduces the same 180 native observations at a 4,096-call budget. The imported cogen List Takeuchi residual reaches all 15 native results, up from 12 at the same higher budget. [Shared-IR replay and budgets](../tools/futamura/blind/README.md#bounded-memoization-in-the-shared-ir)

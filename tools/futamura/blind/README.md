@@ -17,7 +17,13 @@ A submission can replace exactly one generator, compiler, target, or Scheme inte
 
 The interpreter substitution ran the authentic upstream cogen source supplied as a standalone file through fresh G → C → T and passed 15/15 List Takeuchi cases. Lowering its verified T to shared `lm.pseudo/1` and restoring it through the production Apply worker reproduced 12 of those 15 cases using a 65,536-call cap. The other three returned a worker error. This receipt is for deterministic shared IR execution. The gated interpreter encoder inference returned a single 3,784-token response containing prose and multiple incompatible Scheme drafts. The unedited artifact failed before compiler production in Similix's reader. No model-emitted interpreter completed the projection chain in this pilot. [Imported interpreter receipt](evidence/interpreter-substitution.json) · [Shared IR receipt](evidence/shared-ir.json) · [Encoder receipt](evidence/encoder.json)
 
+## Bounded memoization in the shared IR
+
+The optional lowerer caches pure local recursive procedure calls within each defining activation. Each call still consumes fuel. Tables hold at most 4,096 completed results each. The admitted Scheme subset uses value semantics on exact bounded integers, booleans, symbols and immutable proper lists. With the same imported upstream interpreter and 65,536-call budget, memoizing its List Takeuchi residual changes the shared-IR result from 12/15 to 15/15. On the full four-guest panel, 4,096 calls reproduce 180/180 native observations across three routes. At 640 calls the count falls to 174/180. A fresh comparison against the previous lowerer on the current toolchain reproduced byte-identical IR for the nine factor, power and KMP residuals and passed all 51 comparisons. These runs measure call-budget feasibility. [Per-route hashes and counts](evidence/memoized-shared-ir.json)
+
 ## Replay and export
+
+Pass `--memoize --max-calls 4096` to `apply_ir.py` with the full verified reference directory to reproduce the memoized panel.
 
 Use Git, Racket with R5RS and JSON support, Bubblewrap, and the project's Python environment. Shared IR replay also requires Node.js and the installed JavaScript dependencies.
 

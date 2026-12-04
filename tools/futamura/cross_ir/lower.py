@@ -107,9 +107,18 @@ class Binding:
     arity: int | None = None
 
 
+def calls_procedure(node, name):
+    if isinstance(node, dict):
+        if node.get("op") == "call" and node.get("callee") == get(name):
+            return True
+        return any(calls_procedure(v, name) for v in node.values())
+    return isinstance(node, list) and any(calls_procedure(v, name) for v in node)
+
+
 class Lower:
-    def __init__(self):
+    def __init__(self, *, memoize_local_recursion=False):
         self.counter = 0
+        self.memoize_local_recursion = memoize_local_recursion
 
     def unique(self):
         self.counter += 1
@@ -136,7 +145,14 @@ class Lower:
         for form in forms:
             fn = local[symbol(form[1][0])]
             names, inner = self.argument_scope(form[1][1:], scope)
-            out.append(closure(names, [expression(call("tick")), *self.block(form[2:], inner)], name=fn.name))
+            body = self.block(form[2:], inner)
+            if self.memoize_local_recursion and env and calls_procedure(body, fn.name):
+                table = self.unique()
+                out.append(obj("declare", kind="const", bindings=[
+                    {"binding": {"name": table}, "value": call("memoTable")}]))
+                arguments = obj("array", elements=[get(name) for name in names])
+                body = [emit(call("memoCall", get(table), arguments, closure([], body)))]
+            out.append(closure(names, [expression(call("tick")), *body], name=fn.name))
         return out, scope
 
     def block(self, forms, env):
@@ -290,8 +306,8 @@ def read(path, racket):
     return json.loads(result.stdout)
 
 
-def compile_file(path, racket, arity, runtime):
-    return Lower().module(runtime, read(path, racket), arity)
+def compile_file(path, racket, arity, runtime, *, memoize=False):
+    return Lower(memoize_local_recursion=memoize).module(runtime, read(path, racket), arity)
 
 
 def check_cases(path, arity):

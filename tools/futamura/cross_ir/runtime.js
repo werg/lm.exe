@@ -114,3 +114,19 @@ function checkArity(arguments, expected) {
 function output(value) {
     return boundary(value, 0);
 }
+
+// Each local recursive procedure owns one table in its defining activation.
+// The lowered subset uses immutable proper lists, symbols and exact numbers.
+function memoTable() {
+    return {entries: Object.create(null), count: 0};
+}
+function memoCall(table, args, compute) {
+    const key = JSON.stringify(args);
+    if (Object.hasOwn(table.entries, key)) return table.entries[key];
+    const value = compute();
+    if (table.count < 4096) {
+        table.entries[key] = value;
+        table.count = table.count + 1;
+    }
+    return value;
+}
