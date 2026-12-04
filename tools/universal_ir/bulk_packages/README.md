@@ -211,7 +211,7 @@ across the two reports. Both report native rehearsal.
 [Bulk qualification and Stage17 publication](npm-examples-observed.json)
 
 The separate [frozen executor diagnostic](held-dispatch-probe-observed.json)
-used the same unpublished String Convert input under two native-verified
+used the same held String Convert input under two native-verified
 export bindings. The published artifact passed. The model returned the
 published result again after the export was redirected to the sibling
 implementation, whose native result differed. The diagnostic evaluates one
