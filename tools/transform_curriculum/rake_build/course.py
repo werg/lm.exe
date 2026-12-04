@@ -207,20 +207,18 @@ def main():
     }
     save(dest / "report.json", json_bytes(report))
     save(HERE / "observed.json", json_bytes(report))
-    notices = []
-    for pin,path,filename,notice in [
-        (SOURCE,"MIT-LICENSE","LICENSE",source["LICENSE"]), (CONSUMER,"BSDL","RACC-BSDL",content(consumer,CONSUMER,"BSDL")),
-    ]:
-        raw = notice.encode()
-        save(dest / filename, raw)
-        notices.append({**pin, "path":path, "runs_copy":BASE + filename, "sha256":sha256(raw).hexdigest()})
+    license_bytes = source["LICENSE"].encode()
+    save(dest / "LICENSE", license_bytes)
+    save(dest / "RACC-BSDL", content(consumer, CONSUMER, "BSDL").encode())
+    notice = {**SOURCE, "path":"MIT-LICENSE", "runs_copy":BASE + "LICENSE",
+              "sha256":sha256(license_bytes).hexdigest()}
     save(dest / "registry.json", json_bytes({
         "inventory_entry": {
             "id":ID,"operator":"transpile","evidence":"native_reference","path":BASE + "report.json",
-            "select":["counts", "source", "held_consumer", "exports", "artifact"],
+            "select":["counts", "source", "exports", "artifact"],
             "rows":[BASE + kind + ".jsonl" for kind in exports],
             "row_sha256":{BASE + kind + ".jsonl":["exports", kind] for kind in exports},
-            "supporting_notices":notices,
+            "supporting_notices":[notice],
         },
         "sources":[{"path":BASE+"interactive.jsonl", "inventory":ID, "pool":"visual_loop_sources"},
                    {"path":BASE+"teacher.jsonl", "inventory":ID, "pool":"likelihood_rl_sources", "privileged_trace":True}],
