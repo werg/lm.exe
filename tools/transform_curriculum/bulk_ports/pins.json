@@ -1,0 +1,122 @@
+{
+  "python-json-patch": {
+    "repository": "stefankoegl/python-json-patch",
+    "revision": "14c5158018c710841fb7c19a18275bad728af2d2",
+    "license": "BSD-3-Clause",
+    "notice": "LICENSE"
+  },
+  "python-json-pointer": {
+    "repository": "stefankoegl/python-json-pointer",
+    "revision": "72e81d892dcd9dda9596e4b3703cb6286fa53e7f",
+    "license": "BSD-3-Clause",
+    "notice": "LICENSE.txt"
+  },
+  "js-json-patch": {
+    "repository": "Starcounter-Jack/JSON-Patch",
+    "revision": "6a5e87e2d855a7b99807ac16c91e1d3d3d4d851c",
+    "license": "MIT",
+    "notice": "LICENSE.txt"
+  },
+  "go-json-patch": {
+    "repository": "evanphx/json-patch",
+    "revision": "84a4bb100ade42a86fce2647c95a7dbcbf569cb2",
+    "license": "BSD-3-Clause",
+    "notice": "LICENSE"
+  },
+  "ruby-hana": {
+    "repository": "tenderlove/hana",
+    "revision": "8f8883cbc579d22393b64b36e5e949863ef42c32",
+    "license": "MIT",
+    "notice": "LICENSE"
+  },
+  "csv-spectrum": {
+    "repository": "max-mapper/csv-spectrum",
+    "revision": "d30e80f8b99d2eecb3778f1d7b9ed1cb425502ec",
+    "license": "BSD-2-Clause",
+    "notice": "package.json"
+  },
+  "ruby-csv": {
+    "repository": "ruby/csv",
+    "revision": "6ec77254a8cbd429185a3777d751f48c76031e57",
+    "license": "BSD-2-Clause",
+    "notice": "LICENSE.txt"
+  },
+  "js-csv-parse": {
+    "repository": "adaltas/node-csv",
+    "revision": "c72cc6c89923837a38ab1fc7458d5d786ef0f16b",
+    "license": "MIT",
+    "notice": "LICENSE"
+  },
+  "go": {
+    "repository": "golang/go",
+    "revision": "6e676ab2b809d46623acb5988248d95d1eb7939c",
+    "license": "BSD-3-Clause",
+    "notice": "LICENSE"
+  },
+  "toml-go-pelletier": {
+    "repository": "pelletier/go-toml",
+    "revision": "686c980c47581bf19b6119b60e9a59f2aed04170",
+    "license": "MIT",
+    "notice": "LICENSE"
+  },
+  "toml-js": {
+    "repository": "squirrelchat/smol-toml",
+    "revision": "bba6a4bbd29ece3230c1755090b197049e2075ea",
+    "license": "0BSD",
+    "notice": "LICENSE"
+  },
+  "yaml-test-suite": {
+    "repository": "yaml/yaml-test-suite",
+    "revision": "da267a5c4782e7361e82889e76c0dc7df0e1e870",
+    "license": "MIT",
+    "notice": "License",
+    "data_revision": "6ad3d2c62885d82fc349026c136ef560838fdf3d",
+    "data_ref": "data"
+  },
+  "yaml-js": {
+    "repository": "eemeli/yaml",
+    "revision": "528ef30d6ded4bd9f2c3521b670eb2b29d503c5c",
+    "license": "ISC",
+    "notice": "LICENSE"
+  },
+  "yaml-go": {
+    "repository": "go-yaml/yaml",
+    "revision": "944c86a7d29391925ed6ac33bee98a0516f1287a",
+    "license": "MIT AND Apache-2.0",
+    "notice": "LICENSE"
+  },
+  "yaml-python": {
+    "repository": "yaml/pyyaml",
+    "revision": "29d7735966c3dbb9043bb3975a372d12f3e2fe75",
+    "license": "MIT",
+    "notice": "LICENSE"
+  },
+  "json-patch-tests": {
+    "repository": "json-patch/json-patch-tests",
+    "revision": "2a928f9044aad35c74e2788d498bcf2c6b91adea",
+    "license": "Apache-2.0",
+    "notice": "package.json",
+    "cache": "transform-sources/json-patch-tests"
+  },
+  "tomli": {
+    "repository": "hukkin/tomli",
+    "revision": "73c3d102eb81fe0d2b87f905df4f740f8878d8da",
+    "license": "MIT",
+    "notice": "LICENSE",
+    "cache": "transform-sources/upstream-ports/tomli"
+  },
+  "go-toml": {
+    "repository": "BurntSushi/toml",
+    "revision": "1e2c053f442c0ac99df1f5b56bae3feab98caa4f",
+    "license": "MIT",
+    "notice": "COPYING",
+    "cache": "transform-sources/upstream-ports/go-toml"
+  },
+  "toml-test": {
+    "repository": "toml-lang/toml-test",
+    "revision": "96fd088448ec0f4d9f061c730ed7854399c46faf",
+    "license": "MIT",
+    "notice": "LICENSE",
+    "cache": "transform-sources/upstream-ports/toml-test"
+  }
+}
