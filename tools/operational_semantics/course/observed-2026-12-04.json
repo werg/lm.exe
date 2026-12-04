@@ -1,0 +1,78 @@
+{
+  "native_verified_rows": 303,
+  "native_evidence": {
+    "jq": {
+      "operational-jq/report.json": "47bb387bdf3d8f32edbb5dd147e5a160a16d67e0fa233422b22220d57fc08f83"
+    },
+    "jq-dialects": {
+      "jq-dialects/report.json": "49dc69f5f6ea1bae358fbdda6dc4e1fea23d3f3703f157c991d968a4d00ed76a"
+    },
+    "esoteric": {
+      "esoteric-published/verification.json": "bd3690e56a9a4508269f27c12ac54e773a1910a1a9c6b68126c916e186fa8980",
+      "esoteric-semantics-final/native.private.json": "81460fee6c9f372dc940825b665d59b411b641c369b37ca8d833c3f8a2c14472"
+    },
+    "effectful": {
+      "repo-transform-effects/audit.json": "723259ae46eba0a31ef22a2010868b0ee39be32245d9dc0145d2da9949e264b3",
+      "repo-transform-effects-replay/audit.json": "b2686f9722eb05e811b2b1da54472124b481d71d4fa40f6f4120cc18b6762d26"
+    },
+    "performance": {
+      "transform-performance/qualify-report.json": "30e4597ccb5013acde6663dd0b0658f2cd8a83b6e28aaf4c9ed1bc752d9f3b47",
+      "transform-performance/replay-report.json": "436315a0bcb757f84ddec7e97efc4f5dee02cbb0be41764c83ce32212c72fffd"
+    }
+  },
+  "exports": {
+    "jq": {
+      "source": "operational-jq/train.jsonl",
+      "source_sha256": "31a4fb5e0f0bc163e1187c916be01d01a3aae53e83e177bc997b42572b6c4767",
+      "rows": 242,
+      "train_sha256": "cb2bffdd10fc93954b01e94b9afca0943e13edf25a335cadfc17214282e50e63",
+      "licenses": {
+        "CC-BY-3.0": 242
+      }
+    },
+    "jq-dialects": {
+      "source": "jq-dialects/train.jsonl",
+      "source_sha256": "5aa64337e11aa269431549842d080bb60a845706dda2fb0b033564009e50f9fc",
+      "rows": 7,
+      "train_sha256": "2d8c252cf64627ddf6682b5305021f148512986a1c5565003fe97a56d711956c",
+      "licenses": {
+        "CC-BY-3.0": 7
+      }
+    },
+    "esoteric": {
+      "source": "esoteric-semantics-final/train.jsonl",
+      "source_sha256": "6ee00ed682fe285d5e52172195971cda283c207c429559e308ecc26ebd5288b5",
+      "rows": 49,
+      "train_sha256": "f65a65a9c9318ad84f16d1b9c65ed08710ef1fa1265d00883e2d4d1d612bbfd1",
+      "licenses": {
+        "GPL-3.0-only": 49
+      }
+    },
+    "effectful": {
+      "source": "repo-transform-effects/train.jsonl",
+      "source_sha256": "75af28a5d345aca69a1cf36ffedb2ebaf9bc618ee605dd29b7adaac468153450",
+      "rows": 2,
+      "train_sha256": "7025a8fdcbb13c9c093e7bd01a0c5e7440b39a2fbf4fd32d8d32c47f31a0a27f",
+      "licenses": {
+        "MIT": 1,
+        "Apache-2.0": 1
+      }
+    },
+    "performance": {
+      "source": "transform-performance/train.jsonl",
+      "source_sha256": "548f2e8f4a9d4e3eeb1c075266f2bfa18afa30fff8b64e37ade48ff8688b6eb0",
+      "rows": 3,
+      "train_sha256": "70a9b96879755f51d2e266b0d24898d2ef9b9a43d7b5185eef07c86b5be6c0ad",
+      "licenses": {
+        "GPL-2.0-or-later": 1,
+        "Zlib": 1,
+        "MIT": 1
+      }
+    }
+  },
+  "performance_native_ids": [
+    "upstream-toml-python-to-go",
+    "w53-mawk-snapshots-0",
+    "w53-zlib-0"
+  ]
+}
