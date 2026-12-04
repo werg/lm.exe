@@ -24,25 +24,25 @@ PROSE = {
         "timestamps against the target. An order-only prerequisite can run without making its dependent stale. "
         "Query mode returns 0 when up to date, 1 when work is needed, and 2 on error. Recipe commands are printed "
         "unless silenced by @. A leading - ignores failure. Target-specific variables can reach prerequisites; "
-        "an override can defeat a command-line variable.",
+        "an override can defeat a command-line variable."
     ),
     "vimscript": (
         "Editor mappings execute on the current buffer, with positions and mode affecting text objects. "
         "An operator can replace paired delimiters without modifying surrounding content. "
         "A line changed in memory has no disk effect until it is written. Buffer-local options can select "
-        "how transformations format their inserted delimiters.",
+        "how transformations format their inserted delimiters."
     ),
     "webassembly": (
         "WebAssembly i32 values wrap modulo 2^32 and observables use signed i32 representation. "
         "Linear memory pages are 65,536 bytes. A load or store checks the entire requested byte range before "
         "access. A trap terminates that invocation; later independent invocations may continue. "
-        "memory.grow returns the old size on success and i32 -1 on failure. Imported memory is shared with the host.",
+        "memory.grow returns the old size on success and i32 -1 on failure. Imported memory is shared with the host."
     ),
     "dot": (
         "DOT assigns default attributes to graph objects in their scope and expands edges into concrete endpoints. "
         "Subgraphs associate sets of existing node identities. Node names identify nodes across repeated statements. "
         "Edges can inherit attributes and preserve multiplicity in a non-strict graph. "
-        "Layout geometry is outside this semantic view.",
+        "Layout geometry is outside this semantic view."
     ),
 }
 
