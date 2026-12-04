@@ -38,3 +38,21 @@ A Codex Sol teacher ported the pinned Starcounter-Jack JSON Patch workload in a 
 The original Inkling attempt on this workload ended during its first large write. The fresh teacher used a different model and budget, and its first recorded write already passed. This trial establishes that the authoring and distillation path works on this workload. Measuring the change in Inkling completion rate needs matched runs. [Matched campaign procedure](../campaign.md#public-feedback-during-authoring)
 
 After restoring the Stage 5 training bundle, run `.venv-tinker/bin/python tools/transform_curriculum/shell_teacher/diagnostics/replay_json_patch.py`. The replay reconstructs the target from its archived shell transitions, reruns the original verifiers, compares the student views byte for byte and checks that removing either Go module breaks the build. [Public shell archive](json-patch-shell.json.gz)
+
+## Matched Inkling writing feedback trial
+
+The manual and automatic campaigns each allocate 8,000 generated tokens, 30 turns and at most 1,800 tokens per reply on each of the same eight tasks. The automatic campaign adds task-specific writing instructions and a native public check after each changed target tree. The manual campaign gives teachers the same public fixtures and runs the native check when they request it.
+
+Run the prompt audit and independent last-tree grading after sampling either arm. Each arm writes its own export and verification receipts:
+
+```bash
+for arm in manual automatic; do
+  campaign="runs/shell-write-feedback-check/$arm"
+  .venv-tinker/bin/python tools/transform_curriculum/shell_teacher/sampled_results.py \
+    --campaign "$campaign" --out "$campaign/export" --check-last-tree --replay-prompts
+done
+.venv-tinker/bin/python tools/transform_curriculum/shell_teacher/diagnostics/paired_write_feedback.py \
+  --out runs/shell-write-feedback-check/matched-report.json
+```
+
+The matched report binds both frozen plans and counts recorded generation even for unfinished jobs. Unresolved reservations are reported separately from observed responses. First-write and first-verdict measurements include the turn, tokens already spent when the turn began and repair tokens available after the turn.
