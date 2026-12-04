@@ -77,6 +77,9 @@ def main():
     warm = load(TOOLS / "operational_semantics/downstream_rl/paged_warmup/observed.json")
     grand = load(TOOLS / "futamura/lm_mix/held/evidence/observed.json")
     large = load(TOOLS / "universal_ir/large_train/observed.json")
+    python_packages = load(TOOLS / "universal_ir/python_packages/observed.json")
+    independent = TOOLS / "polyglot_farm/breadth/independent"
+    independent_receipts = [load(independent / name) for name in ("observed.json", "gap-observed.json")]
     diff = load(TOOLS / "transform_curriculum/unified_diff/evidence/observed.json")
     held = load(HERE / "hyperpolyglot/audited.json")
     if len(large["packages"]) != 2 or warm["upstream_source_sha256"] != large["exports"]["train"]:
@@ -95,6 +98,23 @@ def main():
                                 "distinct_document_inputs": ports["distinct_fixture_inputs"],
                                 "pair_input_comparisons": ports["pair_fixture_instances"]},
         "whole_commonjs_package_train": package_inventory(bundle),
+        "python_package_course": {
+            name: {**{key: project[key] for key in ("split", "modules", "authored_calls", "fixtures",
+                                                   "concealed_fixtures", "native_errors")},
+                   "omitted_module_controls_rejected": len(project["module_omission_rejected"])}
+            for name, project in python_packages["projects"].items()
+        },
+        "independent_language_tranche": {
+            "training_rows_by_language": {
+                language: rows for receipt in independent_receipts
+                for language, rows in receipt["rows_per_language"].items()
+            },
+            "native_verified_cases": sum(receipt["native_verified"] for receipt in independent_receipts),
+            "upstream_negative_controls": sum(runtime["controls"] for receipt in independent_receipts
+                                              for runtime in receipt["runtimes"].values()),
+            "world_changes": sum(runtime["world_changes"] for receipt in independent_receipts
+                                 for runtime in receipt["runtimes"].values()),
+        },
         "large_train_closures": {name: {k: item[k] for k in ("modules", "initialized_native", "initialized_ir",
                                                               "verified_cases", "unique_verified_methods")}
                                  for name, item in large["packages"].items()},

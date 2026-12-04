@@ -1,9 +1,9 @@
 {
-  "bundle_id": "sha256:e08c28c5cd4ba208c02ca4557c48d9c44f9dff30535f7104a43394ff226f47ab",
+  "bundle_id": "sha256:187d73349261241e9c0b58fbb52198df1e6eec5aa37ad3e8f6959b78b764345a",
   "clean_restore": {
-    "files": 820,
-    "new_files": 820,
-    "notice_pins": 220,
+    "files": 829,
+    "new_files": 829,
+    "notice_pins": 225,
     "preserved_files": 0
   },
   "external_runtime_requirements_unavailable": {},
@@ -139,6 +139,18 @@
       "materialized": 0,
       "pool": "single_turn_sources",
       "sampled_rows": 1
+    },
+    "independent-native-runtimes-gap/train.jsonl": {
+      "loaded": 9,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 9
+    },
+    "independent-native-runtimes/train.jsonl": {
+      "loaded": 124,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 124
     },
     "interpreter-encoder-languages/train.jsonl": {
       "loaded": 78,
@@ -409,6 +421,30 @@
       "materialized": 0,
       "pool": "single_turn_sources",
       "sampled_rows": 128
+    },
+    "python-package-ir/release/encoder.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
+    },
+    "python-package-ir/release/executor.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
+    },
+    "python-package-ir/release/interactive.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
+    },
+    "python-package-ir/release/train.jsonl": {
+      "loaded": 1,
+      "materialized": 1,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 1
     },
     "r6rs-operational/train.jsonl": {
       "loaded": 134,

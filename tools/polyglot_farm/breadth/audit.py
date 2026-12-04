@@ -54,6 +54,9 @@ def main():
 
     record(farm + "breadth/native_suites/observed.json",
            lambda d: [lang for lang, count in d["rows_per_language"].items() if count and d["native_verified"]])
+    for receipt in ("observed.json", "gap-observed.json"):
+        record(farm + "breadth/independent/" + receipt,
+               lambda d: [lang for lang, count in d["rows_per_language"].items() if count and d["native_verified"]])
 
     record("tools/operational_semantics/config_lenses/observed.json",
            lambda d: ["systemd-unit"] if d["counts"]["train"] and d["counts"]["dev"] else [])

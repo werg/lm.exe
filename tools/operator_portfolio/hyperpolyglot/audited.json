@@ -25,11 +25,11 @@
   "target_languages": 50,
   "training_scope": {
     "collisions": [],
-    "policy_sha256": "b5fdb71030ca4d8353ca05e88f78f6d81c224d55cb8d1399a0d628b79d233939",
-    "rows_checked": 34335,
-    "rows_with_pinned_repository_attribution": 34335,
-    "rows_without_declared_language_field": 313,
-    "selected_stage5_sources": 89,
+    "policy_sha256": "6ff31d1af146f05153f426f0809f26cb34c4573e90652a4af5c1d24e09c87e8c",
+    "rows_checked": 34472,
+    "rows_with_pinned_repository_attribution": 34472,
+    "rows_without_declared_language_field": 314,
+    "selected_stage5_sources": 95,
     "source_records": {
       "augeas-workloads/train.jsonl": {
         "rows": 11,
@@ -118,6 +118,14 @@
       "generated-package-apply/train.jsonl": {
         "rows": 1,
         "sha256": "b9e315d583fa70b44f456db2bcd1bf93cfdc0b8be9e23d2b220973c6c97a93fb"
+      },
+      "independent-native-runtimes-gap/train.jsonl": {
+        "rows": 9,
+        "sha256": "8530e636f3407e00720cdf583421072d76e34c8b9c6a8de1185cffc3b103f2c7"
+      },
+      "independent-native-runtimes/train.jsonl": {
+        "rows": 124,
+        "sha256": "fe1116275b48230e9125683ab7100b4664ed16ba952cc2a56164fecf7306b838"
       },
       "interpreter-encoder-languages/train.jsonl": {
         "rows": 78,
@@ -298,6 +306,22 @@
       "polyglot-bulk/releases/wave56-portable-php/train.jsonl": {
         "rows": 3299,
         "sha256": "6466b148a7f54789277c4c1adb1b894376972b831acd8e3414166a96c82c6abd"
+      },
+      "python-package-ir/release/encoder.jsonl": {
+        "rows": 1,
+        "sha256": "b49a82c52fd3611c1f780d66fadbd398764d2326597add41aefc2beb5da4fbd5"
+      },
+      "python-package-ir/release/executor.jsonl": {
+        "rows": 1,
+        "sha256": "d24f5a1e41abb5d95b801d89386acf2691df403625e3e306a44b93f6aa57cde9"
+      },
+      "python-package-ir/release/interactive.jsonl": {
+        "rows": 1,
+        "sha256": "b80e19df0246682b9be0b88a415f6ebc3a804a8fe7ec684cc8c3377ca4463964"
+      },
+      "python-package-ir/release/train.jsonl": {
+        "rows": 1,
+        "sha256": "3db32ada641d91a7f15058bead22374f51f3693c31e08dd934b6d3dd26e91e97"
       },
       "r6rs-operational/train.jsonl": {
         "rows": 134,

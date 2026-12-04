@@ -57,24 +57,24 @@
           },
           "editorconfig-ports/train.jsonl": {
             "pinned_repo": {
+              "chalk/chalk": 7,
+              "chartjs/chart.js": 7,
+              "webpack/webpack": 7,
               "nikic/php-parser": 7,
-              "prettier/prettier-cli": 7,
-              "composer/composer": 7,
-              "fastify/fastify": 7,
               "caolan/async": 7,
+              "pycqa/isort": 7,
+              "prettier/prettier-cli": 7,
+              "laravel/framework": 7,
+              "moment/moment": 7,
+              "fastify/fastify": 7,
+              "editorconfig/editorconfig-core-py": 7,
+              "sindresorhus/slugify": 7,
+              "neovim/neovim": 7,
+              "eslint/eslint": 7,
               "editorconfig/editorconfig-core-ruby": 7,
               "stylelint/stylelint": 7,
-              "chartjs/chart.js": 7,
-              "neovim/neovim": 7,
-              "webpack/webpack": 7,
-              "moment/moment": 7,
-              "pycqa/isort": 7,
-              "eslint/eslint": 7,
-              "chalk/chalk": 7,
-              "junegunn/fzf": 7,
-              "sindresorhus/slugify": 7,
-              "editorconfig/editorconfig-core-py": 7,
-              "laravel/framework": 7
+              "composer/composer": 7,
+              "junegunn/fzf": 7
             },
             "language": {
               "python": 3,
@@ -205,13 +205,13 @@
           },
           "bulk-ports/curriculum/train.jsonl": {
             "pinned_repo": {
-              "evanphx/json-patch": 3,
               "stefankoegl/python-json-pointer": 1,
+              "evanphx/json-patch": 3,
               "stefankoegl/python-json-patch": 1,
               "starcounter-jack/json-patch": 1,
               "tenderlove/hana": 1,
-              "ruby/csv": 1,
               "golang/go": 2,
+              "ruby/csv": 1,
               "adaltas/node-csv": 1,
               "go-yaml/yaml": 2,
               "yaml/pyyaml": 1,
@@ -289,9 +289,9 @@
           "unified-diff-ports/train.jsonl": {
             "pinned_repo": {
               "conan-io/python-patch-ng": 4,
-              "bluekeyes/go-gitdiff": 4,
               "sindresorhus/slugify": 6,
               "pallets/click": 6,
+              "bluekeyes/go-gitdiff": 4,
               "kpdecker/jsdiff": 4
             },
             "language": {
@@ -326,24 +326,24 @@
           },
           "directed-native-ports/additional-train.jsonl": {
             "pinned_repo": {
-              "adaltas/node-csv": 3,
               "golang/go": 2,
               "max-mapper/csv-spectrum": 4,
+              "adaltas/node-csv": 3,
               "ruby/csv": 3,
-              "starcounter-jack/json-patch": 5,
               "json-patch/json-patch-tests": 9,
               "evanphx/json-patch": 3,
+              "starcounter-jack/json-patch": 5,
               "stefankoegl/python-json-pointer": 5,
               "stefankoegl/python-json-patch": 5,
               "tenderlove/hana": 5,
-              "toml-lang/toml-test": 10,
               "burntsushi/toml": 4,
+              "toml-lang/toml-test": 10,
               "squirrelchat/smol-toml": 6,
               "hukkin/tomli": 6,
               "pelletier/go-toml": 4,
-              "yaml/yaml-test-suite": 4,
               "eemeli/yaml": 3,
               "go-yaml/yaml": 2,
+              "yaml/yaml-test-suite": 4,
               "yaml/pyyaml": 3
             },
             "language": {
@@ -409,24 +409,24 @@
         "source_composition": {
           "editorconfig-blind-sol/train.jsonl": {
             "pinned_repo": {
+              "chalk/chalk": 2,
+              "chartjs/chart.js": 2,
+              "webpack/webpack": 2,
               "nikic/php-parser": 2,
-              "prettier/prettier-cli": 2,
-              "composer/composer": 2,
-              "fastify/fastify": 2,
               "caolan/async": 2,
+              "pycqa/isort": 2,
+              "prettier/prettier-cli": 2,
+              "laravel/framework": 2,
+              "moment/moment": 2,
+              "fastify/fastify": 2,
+              "editorconfig/editorconfig-core-py": 2,
+              "sindresorhus/slugify": 2,
+              "neovim/neovim": 2,
+              "eslint/eslint": 2,
               "editorconfig/editorconfig-core-ruby": 2,
               "stylelint/stylelint": 2,
-              "chartjs/chart.js": 2,
-              "neovim/neovim": 2,
-              "webpack/webpack": 2,
-              "moment/moment": 2,
-              "pycqa/isort": 2,
-              "eslint/eslint": 2,
-              "chalk/chalk": 2,
-              "junegunn/fzf": 2,
-              "sindresorhus/slugify": 2,
-              "editorconfig/editorconfig-core-py": 2,
-              "laravel/framework": 2
+              "composer/composer": 2,
+              "junegunn/fzf": 2
             },
             "language": {
               "ruby": 2
@@ -455,24 +455,24 @@
           },
           "editorconfig-ports/paired-train.jsonl": {
             "pinned_repo": {
+              "chalk/chalk": 14,
+              "chartjs/chart.js": 14,
+              "webpack/webpack": 14,
               "nikic/php-parser": 14,
-              "prettier/prettier-cli": 14,
-              "composer/composer": 14,
-              "fastify/fastify": 14,
               "caolan/async": 14,
+              "pycqa/isort": 14,
+              "prettier/prettier-cli": 14,
+              "laravel/framework": 14,
+              "moment/moment": 14,
+              "fastify/fastify": 14,
+              "editorconfig/editorconfig-core-py": 14,
+              "sindresorhus/slugify": 14,
+              "neovim/neovim": 14,
+              "eslint/eslint": 14,
               "editorconfig/editorconfig-core-ruby": 14,
               "stylelint/stylelint": 14,
-              "chartjs/chart.js": 14,
-              "neovim/neovim": 14,
-              "webpack/webpack": 14,
-              "moment/moment": 14,
-              "pycqa/isort": 14,
-              "eslint/eslint": 14,
-              "chalk/chalk": 14,
-              "junegunn/fzf": 14,
-              "sindresorhus/slugify": 14,
-              "editorconfig/editorconfig-core-py": 14,
-              "laravel/framework": 14
+              "composer/composer": 14,
+              "junegunn/fzf": 14
             },
             "language": {
               "python": 6,
@@ -506,8 +506,8 @@
               "golang/go": 2,
               "adaltas/node-csv": 1,
               "ruby/csv": 1,
-              "starcounter-jack/json-patch": 1,
               "evanphx/json-patch": 3,
+              "starcounter-jack/json-patch": 1,
               "stefankoegl/python-json-patch": 1,
               "tenderlove/hana": 1,
               "eemeli/yaml": 1,
@@ -547,8 +547,8 @@
           },
           "shell-libyaml-student-continuation/train.jsonl": {
             "pinned_repo": {
-              "yaml/libyaml": 1,
-              "go-yaml/yaml": 1
+              "go-yaml/yaml": 1,
+              "yaml/libyaml": 1
             },
             "language": {
               "go": 1
@@ -577,8 +577,8 @@
           },
           "shell-from-sampled-csv-verified/train.jsonl": {
             "pinned_repo": {
-              "ruby/csv": 1,
-              "golang/go": 1
+              "golang/go": 1,
+              "ruby/csv": 1
             },
             "language": {
               "go": 1
@@ -607,8 +607,8 @@
           },
           "shell-teacher-csv/train.jsonl": {
             "pinned_repo": {
-              "ruby/csv": 1,
-              "golang/go": 1
+              "golang/go": 1,
+              "ruby/csv": 1
             },
             "language": {
               "go": 1
@@ -637,9 +637,9 @@
           },
           "multifile-window-teacher/train.jsonl": {
             "pinned_repo": {
-              "yaml/yaml-test-suite": 19,
               "eemeli/yaml": 19,
-              "yaml/pyyaml": 19
+              "yaml/pyyaml": 19,
+              "yaml/yaml-test-suite": 19
             },
             "language": {
               "javascript": 19
@@ -676,9 +676,10 @@
     "pseudo": {
       "visual_loop_sources": {
         "seed": 23,
-        "rows": 136,
+        "rows": 137,
         "source_rows": {
           "universal-ir-package-routes-v2/train.jsonl": 4,
+          "python-package-ir/release/train.jsonl": 1,
           "ir-sibling-routing-final/train.jsonl": 7,
           "ir-npm-example-expansion/frozen-final/train.jsonl": 3,
           "ir-npm-example-expansion/deep-frozen-final/train.jsonl": 6,
@@ -700,11 +701,11 @@
             "pinned_repo": {
               "jonschlinkert/is-number": 1,
               "jonschlinkert/is-odd": 1,
-              "jprichardson/node-jsonfile": 1,
               "ryanzim/universalify": 1,
+              "jprichardson/node-jsonfile": 1,
               "sindresorhus/strip-json-comments": 1,
-              "jonschlinkert/isobject": 1,
-              "jonschlinkert/is-plain-object": 1
+              "jonschlinkert/is-plain-object": 1,
+              "jonschlinkert/isobject": 1
             },
             "language": {
               "lm.pseudo/1": 4
@@ -734,18 +735,47 @@
               "small": 4
             }
           },
+          "python-package-ir/release/train.jsonl": {
+            "pinned_repo": {
+              "jquast/wcwidth": 1
+            },
+            "language": {
+              "lm.pseudo/1": 1
+            },
+            "track": {
+              "whole_package_to_ir": 1
+            },
+            "domain": {
+              "whole_package_to_ir": 1
+            },
+            "feature": {
+              "whole_package_to_ir": 1
+            },
+            "family": {
+              "https://github.com/jquast/wcwidth": 1
+            },
+            "workspace_scale": {
+              "files_2_8": 1
+            },
+            "operation": {
+              "unknown": 1
+            },
+            "complexity": {
+              "small": 1
+            }
+          },
           "ir-sibling-routing-final/train.jsonl": {
             "pinned_repo": {
               "huynhsamha/js-convert-case": 3,
               "mattdesl/simplify-path": 1,
               "gozala/querystring": 1,
+              "jonschlinkert/is-unc-path": 1,
               "regexhq/unc-path-regex": 1,
               "jonschlinkert/is-relative": 1,
               "jonschlinkert/is-windows": 1,
               "jonschlinkert/is-absolute": 1,
-              "jonschlinkert/is-unc-path": 1,
-              "jprichardson/node-jsonfile": 1,
-              "ryanzim/universalify": 1
+              "ryanzim/universalify": 1,
+              "jprichardson/node-jsonfile": 1
             },
             "language": {
               "lm.pseudo/1": 7
@@ -814,14 +844,14 @@
           "ir-npm-example-expansion/deep-frozen-final/train.jsonl": {
             "pinned_repo": {
               "jfairbank/combos": 1,
-              "jonschlinkert/parse-author": 1,
               "jonschlinkert/author-regex": 1,
+              "jonschlinkert/parse-author": 1,
               "killmenot/parse-data-url": 1,
               "killmenot/valid-data-url": 1,
               "mattdesl/simplify-path": 1,
               "dlid/text-treeview": 1,
-              "unshiftio/querystringify": 1,
               "unshiftio/requires-port": 1,
+              "unshiftio/querystringify": 1,
               "unshiftio/url-parse": 1
             },
             "language": {
@@ -955,9 +985,9 @@
           },
           "lm-pseudo-parsers-routes/train.jsonl": {
             "pinned_repo": {
+              "motdotla/dotenv-expand": 1,
               "vitejs/vite": 1,
-              "motdotla/dotenv": 1,
-              "motdotla/dotenv-expand": 1
+              "motdotla/dotenv": 1
             },
             "language": {
               "lm.pseudo/1": 1
@@ -1148,9 +1178,9 @@
               "joliss/js-string-escape": 1,
               "moll/js-kindof": 1,
               "jonschlinkert/object.map": 1,
-              "jonschlinkert/for-own": 1,
               "jonschlinkert/make-iterator": 1,
               "jonschlinkert/for-in": 1,
+              "jonschlinkert/for-own": 1,
               "sindresorhus/pretty-bytes": 1,
               "gozala/querystring": 1,
               "jonschlinkert/repeat-string": 1,
@@ -1209,8 +1239,8 @@
               "jonschlinkert/is-negated-glob": 1,
               "sindresorhus/is-obj": 1,
               "sindresorhus/is-path-cwd": 1,
-              "sindresorhus/is-path-inside": 2,
               "sindresorhus/is-path-in-cwd": 1,
+              "sindresorhus/is-path-inside": 2,
               "jamestalmage/node-modules-regexp": 1,
               "jamestalmage/normalize-range": 1,
               "mariocasciaro/object-path": 1,
@@ -1264,8 +1294,8 @@
           },
           "ir-bulk-packages/consumer-dynamic/train.jsonl": {
             "pinned_repo": {
-              "sindresorhus/is-path-inside": 1,
-              "sindresorhus/is-path-in-cwd": 1
+              "sindresorhus/is-path-in-cwd": 1,
+              "sindresorhus/is-path-inside": 1
             },
             "language": {
               "lm.pseudo/1": 1
@@ -1305,11 +1335,11 @@
               "sindresorhus/escape-string-regexp": 1,
               "epoberezkin/fast-json-stable-stringify": 1,
               "sindresorhus/indent-string": 1,
+              "jonschlinkert/is-unc-path": 3,
               "regexhq/unc-path-regex": 3,
               "jonschlinkert/is-relative": 2,
               "jonschlinkert/is-windows": 1,
               "jonschlinkert/is-absolute": 1,
-              "jonschlinkert/is-unc-path": 3,
               "jshttp/media-typer": 1,
               "browserify/path-browserify": 1,
               "darsain/remove-trailing-separator": 1,
@@ -1366,12 +1396,15 @@
           }
         },
         "distinct_dedup_identities": {},
-        "selection_sha256": "80ce5b5fe5bc2985098cb9860d8c40ecac64926a610b43ee30e4052264f5c721"
+        "selection_sha256": "a899a134f523ba7eafc3f795fe22fdc96592afc2a268d2def642d21e2604b58a"
       },
       "likelihood_rl_sources": {
         "seed": 31,
-        "rows": 367,
+        "rows": 370,
         "source_rows": {
+          "python-package-ir/release/encoder.jsonl": 1,
+          "python-package-ir/release/executor.jsonl": 1,
+          "python-package-ir/release/interactive.jsonl": 1,
           "ir-sibling-routing-final/apply.jsonl": 22,
           "ir-cross-file-course/encoder.jsonl": 3,
           "ir-cross-file-course/executor.jsonl": 3,
@@ -1386,18 +1419,105 @@
           "multifile-window-teacher-fastq/train.jsonl": 4
         },
         "source_composition": {
+          "python-package-ir/release/encoder.jsonl": {
+            "pinned_repo": {
+              "jquast/wcwidth": 1
+            },
+            "language": {
+              "lm.pseudo/1": 1
+            },
+            "track": {
+              "encoder_sft_opsd": 1
+            },
+            "domain": {
+              "encoder_sft_opsd": 1
+            },
+            "feature": {
+              "encoder_sft_opsd": 1
+            },
+            "family": {
+              "https://github.com/jquast/wcwidth": 1
+            },
+            "workspace_scale": {
+              "inline": 1
+            },
+            "operation": {
+              "unknown": 1
+            },
+            "complexity": {
+              "extra_large": 1
+            }
+          },
+          "python-package-ir/release/executor.jsonl": {
+            "pinned_repo": {
+              "jquast/wcwidth": 1
+            },
+            "language": {
+              "lm.pseudo/1": 1
+            },
+            "track": {
+              "executor_sft_opsd": 1
+            },
+            "domain": {
+              "executor_sft_opsd": 1
+            },
+            "feature": {
+              "executor_sft_opsd": 1
+            },
+            "family": {
+              "https://github.com/jquast/wcwidth": 1
+            },
+            "workspace_scale": {
+              "inline": 1
+            },
+            "operation": {
+              "unknown": 1
+            },
+            "complexity": {
+              "extra_large": 1
+            }
+          },
+          "python-package-ir/release/interactive.jsonl": {
+            "pinned_repo": {
+              "jquast/wcwidth": 1
+            },
+            "language": {
+              "unknown": 1
+            },
+            "track": {
+              "unknown": 1
+            },
+            "domain": {
+              "unknown": 1
+            },
+            "feature": {
+              "unknown": 1
+            },
+            "family": {
+              "https://github.com/jquast/wcwidth": 1
+            },
+            "workspace_scale": {
+              "inline": 1
+            },
+            "operation": {
+              "unknown": 1
+            },
+            "complexity": {
+              "large": 1
+            }
+          },
           "ir-sibling-routing-final/apply.jsonl": {
             "pinned_repo": {
               "huynhsamha/js-convert-case": 12,
               "mattdesl/simplify-path": 2,
               "gozala/querystring": 2,
+              "jonschlinkert/is-unc-path": 2,
               "regexhq/unc-path-regex": 2,
               "jonschlinkert/is-relative": 2,
               "jonschlinkert/is-windows": 2,
               "jonschlinkert/is-absolute": 2,
-              "jonschlinkert/is-unc-path": 2,
-              "jprichardson/node-jsonfile": 4,
-              "ryanzim/universalify": 4
+              "ryanzim/universalify": 4,
+              "jprichardson/node-jsonfile": 4
             },
             "language": {
               "lm.pseudo/1": 22
@@ -1434,9 +1554,9 @@
               "jonschlinkert/kind-of": 2,
               "jonschlinkert/has-values": 1,
               "jonschlinkert/object.map": 1,
-              "jonschlinkert/for-own": 1,
               "jonschlinkert/make-iterator": 1,
               "jonschlinkert/for-in": 1,
+              "jonschlinkert/for-own": 1,
               "trysound/postcss-value-parser": 1
             },
             "language": {
@@ -1472,9 +1592,9 @@
               "jonschlinkert/kind-of": 2,
               "jonschlinkert/has-values": 1,
               "jonschlinkert/object.map": 1,
-              "jonschlinkert/for-own": 1,
               "jonschlinkert/make-iterator": 1,
               "jonschlinkert/for-in": 1,
+              "jonschlinkert/for-own": 1,
               "trysound/postcss-value-parser": 1
             },
             "language": {
@@ -1570,8 +1690,8 @@
               "killmenot/valid-data-url": 1,
               "mattdesl/simplify-path": 1,
               "dlid/text-treeview": 1,
-              "unshiftio/querystringify": 1,
               "unshiftio/requires-port": 1,
+              "unshiftio/querystringify": 1,
               "unshiftio/url-parse": 1
             },
             "language": {
@@ -1611,8 +1731,8 @@
               "killmenot/valid-data-url": 1,
               "mattdesl/simplify-path": 1,
               "dlid/text-treeview": 1,
-              "unshiftio/querystringify": 1,
               "unshiftio/requires-port": 1,
+              "unshiftio/querystringify": 1,
               "unshiftio/url-parse": 1
             },
             "language": {
@@ -1719,14 +1839,14 @@
             "pinned_repo": {
               "jonschlinkert/is-number": 1,
               "jonschlinkert/is-odd": 1,
-              "jprichardson/node-jsonfile": 3,
               "ryanzim/universalify": 3,
+              "jprichardson/node-jsonfile": 3,
               "sindresorhus/strip-json-comments": 1,
-              "jonschlinkert/isobject": 1,
               "jonschlinkert/is-plain-object": 1,
+              "jonschlinkert/isobject": 1,
+              "motdotla/dotenv-expand": 1,
               "vitejs/vite": 1,
               "motdotla/dotenv": 1,
-              "motdotla/dotenv-expand": 1,
               "mcollina/reusify": 1,
               "mcollina/fastq": 1,
               "micromatch/is-glob": 1,
@@ -1759,11 +1879,11 @@
               "sindresorhus/escape-string-regexp": 1,
               "epoberezkin/fast-json-stable-stringify": 1,
               "sindresorhus/indent-string": 1,
+              "jonschlinkert/is-unc-path": 3,
               "regexhq/unc-path-regex": 3,
               "jonschlinkert/is-relative": 2,
               "jonschlinkert/is-windows": 1,
               "jonschlinkert/is-absolute": 1,
-              "jonschlinkert/is-unc-path": 3,
               "jshttp/media-typer": 1,
               "browserify/path-browserify": 1,
               "darsain/remove-trailing-separator": 1,
@@ -1781,8 +1901,8 @@
               "jonschlinkert/is-negated-glob": 1,
               "sindresorhus/is-obj": 1,
               "sindresorhus/is-path-cwd": 1,
-              "sindresorhus/is-path-inside": 2,
               "sindresorhus/is-path-in-cwd": 1,
+              "sindresorhus/is-path-inside": 2,
               "jamestalmage/node-modules-regexp": 1,
               "jamestalmage/normalize-range": 1,
               "mariocasciaro/object-path": 1,
@@ -1911,14 +2031,14 @@
             "pinned_repo": {
               "jonschlinkert/is-number": 1,
               "jonschlinkert/is-odd": 1,
-              "jprichardson/node-jsonfile": 3,
               "ryanzim/universalify": 3,
+              "jprichardson/node-jsonfile": 3,
               "sindresorhus/strip-json-comments": 1,
-              "jonschlinkert/isobject": 1,
               "jonschlinkert/is-plain-object": 1,
+              "jonschlinkert/isobject": 1,
+              "motdotla/dotenv-expand": 1,
               "vitejs/vite": 1,
               "motdotla/dotenv": 1,
-              "motdotla/dotenv-expand": 1,
               "mcollina/reusify": 1,
               "mcollina/fastq": 1,
               "micromatch/is-glob": 1,
@@ -1951,11 +2071,11 @@
               "sindresorhus/escape-string-regexp": 1,
               "epoberezkin/fast-json-stable-stringify": 1,
               "sindresorhus/indent-string": 1,
+              "jonschlinkert/is-unc-path": 3,
               "regexhq/unc-path-regex": 3,
               "jonschlinkert/is-relative": 2,
               "jonschlinkert/is-windows": 1,
               "jonschlinkert/is-absolute": 1,
-              "jonschlinkert/is-unc-path": 3,
               "jshttp/media-typer": 1,
               "browserify/path-browserify": 1,
               "darsain/remove-trailing-separator": 1,
@@ -1973,8 +2093,8 @@
               "jonschlinkert/is-negated-glob": 1,
               "sindresorhus/is-obj": 1,
               "sindresorhus/is-path-cwd": 1,
-              "sindresorhus/is-path-inside": 3,
               "sindresorhus/is-path-in-cwd": 2,
+              "sindresorhus/is-path-inside": 3,
               "jamestalmage/node-modules-regexp": 1,
               "jamestalmage/normalize-range": 1,
               "mariocasciaro/object-path": 1,
@@ -1991,9 +2111,9 @@
               "joliss/js-string-escape": 1,
               "moll/js-kindof": 1,
               "jonschlinkert/object.map": 1,
-              "jonschlinkert/for-own": 1,
               "jonschlinkert/make-iterator": 1,
               "jonschlinkert/for-in": 1,
+              "jonschlinkert/for-own": 1,
               "sindresorhus/pretty-bytes": 1,
               "gozala/querystring": 1,
               "jonschlinkert/repeat-string": 1,
@@ -2138,9 +2258,9 @@
           }
         },
         "distinct_dedup_identities": {
-          "shared-vocabulary-encoder-artifact": 88
+          "shared-vocabulary-encoder-artifact": 89
         },
-        "selection_sha256": "8c652403289993823ce527c59156aba9f288c0f61db3c65f10687f43e8ccf55e"
+        "selection_sha256": "d3546de468c4a621100b43d66f035356b38d0aae6be4e1c50b14d9b4637fc4ea"
       },
       "single_turn_sources": {
         "seed": 17,
@@ -2152,8 +2272,8 @@
         "source_composition": {
           "font-specialization/apply-train.jsonl": {
             "pinned_repo": {
-              "googlefonts/lang": 192,
-              "google/fonts": 192
+              "google/fonts": 192,
+              "googlefonts/lang": 192
             },
             "language": {
               "opentype hvar": 192
@@ -2757,8 +2877,8 @@
           },
           "generated-package-apply/train.jsonl": {
             "pinned_repo": {
-              "jprichardson/node-jsonfile": 1,
-              "ryanzim/universalify": 1
+              "ryanzim/universalify": 1,
+              "jprichardson/node-jsonfile": 1
             },
             "language": {
               "lm.pseudo/1": 1
@@ -3280,8 +3400,10 @@
       },
       "single_turn_sources": {
         "seed": 17,
-        "rows": 1394,
+        "rows": 1527,
         "source_rows": {
+          "independent-native-runtimes-gap/train.jsonl": 9,
+          "independent-native-runtimes/train.jsonl": 124,
           "lox-expression-interpreter/apply-train.jsonl": 76,
           "polyglot-breadth/native-suites/train.jsonl": 128,
           "dialect-artifact-apply/train.jsonl": 14,
@@ -3304,6 +3426,135 @@
           "polyglot-breadth/koka/train.jsonl": 5
         },
         "source_composition": {
+          "independent-native-runtimes-gap/train.jsonl": {
+            "pinned_repo": {
+              "gap-system/gap": 9
+            },
+            "language": {
+              "gap": 9
+            },
+            "track": {
+              "independent_native_guest": 9
+            },
+            "domain": {
+              "tst/testinstall": 9
+            },
+            "feature": {
+              "upoly": 1,
+              "ring": 1,
+              "tuples": 1,
+              "hashkeybag": 1,
+              "oprtperm": 1,
+              "unbound": 1,
+              "eigen": 1,
+              "stbcbckt": 1,
+              "localvars": 1
+            },
+            "family": {
+              "upoly": 1,
+              "ring": 1,
+              "tuples": 1,
+              "hashkeybag": 1,
+              "oprtperm": 1,
+              "unbound": 1,
+              "eigen": 1,
+              "stbcbckt": 1,
+              "localvars": 1
+            },
+            "workspace_scale": {
+              "inline": 9
+            },
+            "operation": {
+              "unknown": 9
+            },
+            "complexity": {
+              "small": 1,
+              "medium": 8
+            }
+          },
+          "independent-native-runtimes/train.jsonl": {
+            "pinned_repo": {
+              "elves/elvish": 119,
+              "teal-language/tl": 2,
+              "pari.math.u-bordeaux.fr/git/pari": 3
+            },
+            "language": {
+              "elvish": 119,
+              "teal": 2,
+              "pari/gp": 3
+            },
+            "track": {
+              "independent_native_guest": 124
+            },
+            "domain": {
+              "pkg/eval": 112,
+              "pkg/mods": 7,
+              "spec/cli": 2,
+              "src/test": 3
+            },
+            "feature": {
+              "builtin_fn_num_test": 25,
+              "builtin_fn_str_test": 6,
+              "builtin_fn_container_test": 8,
+              "builtin_fn_pred_test": 5,
+              "builtin_fn_stream_test": 7,
+              "os_test": 5,
+              "closure_test": 5,
+              "builtin_fn_io_test": 10,
+              "builtin_special_test": 15,
+              "compile_value_test": 12,
+              "builtin_fn_fs_test": 1,
+              "builtin_fn_misc_test": 1,
+              "compile_effect_test": 6,
+              "builtin_fn_styled_test": 6,
+              "eval_test": 1,
+              "exception_test": 1,
+              "path_test": 2,
+              "ns_test": 1,
+              "builtin_ns_test": 1,
+              "builtin_fn_flow_test": 1,
+              "run_spec": 2,
+              "arith": 1,
+              "addprimes": 1,
+              "round": 1
+            },
+            "family": {
+              "builtin_fn_num_test": 25,
+              "builtin_fn_str_test": 6,
+              "builtin_fn_container_test": 8,
+              "builtin_fn_pred_test": 5,
+              "builtin_fn_stream_test": 7,
+              "os_test": 5,
+              "closure_test": 5,
+              "builtin_fn_io_test": 10,
+              "builtin_special_test": 15,
+              "compile_value_test": 12,
+              "builtin_fn_fs_test": 1,
+              "builtin_fn_misc_test": 1,
+              "compile_effect_test": 6,
+              "builtin_fn_styled_test": 6,
+              "eval_test": 1,
+              "exception_test": 1,
+              "path_test": 2,
+              "ns_test": 1,
+              "builtin_ns_test": 1,
+              "builtin_fn_flow_test": 1,
+              "run_spec": 2,
+              "arith": 1,
+              "addprimes": 1,
+              "round": 1
+            },
+            "workspace_scale": {
+              "inline": 124
+            },
+            "operation": {
+              "unknown": 124
+            },
+            "complexity": {
+              "small": 121,
+              "medium": 3
+            }
+          },
           "lox-expression-interpreter/apply-train.jsonl": {
             "pinned_repo": {
               "munificent/craftinginterpreters": 76
@@ -5139,7 +5390,7 @@
         "distinct_dedup_identities": {
           "test262-source-ir": 256
         },
-        "selection_sha256": "5aad5d24e86e88a849fe755ff0e120f0a9309d5820c6125e7787afb5090ff7b4"
+        "selection_sha256": "baebb0fcd4d227820cf7d8fbf39549808dff999f1ff7f5033385b46bc83e351c"
       },
       "visual_loop_sources": {
         "seed": 23,
@@ -5289,8 +5540,8 @@
           },
           "futamura-cross-ir/train.jsonl": {
             "pinned_repo": {
-              "shih-liang/similix": 13,
-              "darius/cogen": 13
+              "darius/cogen": 13,
+              "shih-liang/similix": 13
             },
             "language": {
               "scheme": 13
@@ -5472,8 +5723,8 @@
         "source_composition": {
           "font-specialization/train.jsonl": {
             "pinned_repo": {
-              "googlefonts/lang": 192,
-              "google/fonts": 192
+              "google/fonts": 192,
+              "googlefonts/lang": 192
             },
             "language": {
               "opentype hvar": 192
@@ -6082,7 +6333,7 @@
       }
     }
   },
-  "policy_sha256": "b5fdb71030ca4d8353ca05e88f78f6d81c224d55cb8d1399a0d628b79d233939",
+  "policy_sha256": "6ff31d1af146f05153f426f0809f26cb34c4573e90652a4af5c1d24e09c87e8c",
   "model_renderer": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
   "sources": {
     "wave53-native-closures/train.jsonl": {
@@ -6413,6 +6664,58 @@
         "sindresorhus/strip-json-comments"
       ],
       "maximum_rendered_tokens": 1339
+    },
+    "python-package-ir/release/train.jsonl": {
+      "specialist": "pseudo",
+      "pool": "visual_loop_sources",
+      "inventory": "native-python-multifile-pseudo",
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "3db32ada641d91a7f15058bead22374f51f3693c31e08dd934b6d3dd26e91e97",
+      "upstream": [
+        "jquast/wcwidth"
+      ],
+      "maximum_rendered_tokens": 1548
+    },
+    "python-package-ir/release/encoder.jsonl": {
+      "specialist": "pseudo",
+      "pool": "likelihood_rl_sources",
+      "inventory": "native-python-multifile-pseudo",
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "b49a82c52fd3611c1f780d66fadbd398764d2326597add41aefc2beb5da4fbd5",
+      "upstream": [
+        "jquast/wcwidth"
+      ],
+      "maximum_rendered_tokens": 24189,
+      "privileged_likelihood_turns": 1,
+      "maximum_privileged_tokens": 25054
+    },
+    "python-package-ir/release/executor.jsonl": {
+      "specialist": "pseudo",
+      "pool": "likelihood_rl_sources",
+      "inventory": "native-python-multifile-pseudo",
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "d24f5a1e41abb5d95b801d89386acf2691df403625e3e306a44b93f6aa57cde9",
+      "upstream": [
+        "jquast/wcwidth"
+      ],
+      "maximum_rendered_tokens": 6992,
+      "privileged_likelihood_turns": 1,
+      "maximum_privileged_tokens": 7857
+    },
+    "python-package-ir/release/interactive.jsonl": {
+      "specialist": "pseudo",
+      "pool": "likelihood_rl_sources",
+      "inventory": "native-python-multifile-pseudo",
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "b80e19df0246682b9be0b88a415f6ebc3a804a8fe7ec684cc8c3377ca4463964",
+      "upstream": [
+        "jquast/wcwidth"
+      ],
+      "maximum_rendered_tokens": 32117
     },
     "ir-sibling-routing-final/train.jsonl": {
       "specialist": "pseudo",
@@ -7117,6 +7420,32 @@
       ],
       "maximum_rendered_tokens": 3523
     },
+    "independent-native-runtimes-gap/train.jsonl": {
+      "specialist": "interpreter",
+      "pool": "single_turn_sources",
+      "inventory": "independent-native-gap-transcripts",
+      "rows": 9,
+      "sampled_rows": 9,
+      "sha256": "8530e636f3407e00720cdf583421072d76e34c8b9c6a8de1185cffc3b103f2c7",
+      "upstream": [
+        "gap-system/gap"
+      ],
+      "maximum_rendered_tokens": 2585
+    },
+    "independent-native-runtimes/train.jsonl": {
+      "specialist": "interpreter",
+      "pool": "single_turn_sources",
+      "inventory": "independent-native-runtime-tranche1",
+      "rows": 124,
+      "sampled_rows": 124,
+      "sha256": "fe1116275b48230e9125683ab7100b4664ed16ba952cc2a56164fecf7306b838",
+      "upstream": [
+        "elves/elvish",
+        "pari.math.u-bordeaux.fr/git/pari",
+        "teal-language/tl"
+      ],
+      "maximum_rendered_tokens": 1298
+    },
     "lox-expression-interpreter/encode-train.jsonl": {
       "specialist": "interpreter",
       "pool": "likelihood_rl_sources",
@@ -7649,13 +7978,25 @@
   },
   "rows_per_specialist": {
     "transpile": 116,
-    "pseudo": 8481,
-    "interpreter": 21230,
+    "pseudo": 8485,
+    "interpreter": 21363,
     "specialize": 4508
   },
-  "total_rows": 34335,
-  "sampled_rows": 3086,
-  "distinct_upstream_repositories": 208,
+  "total_rows": 34472,
+  "sampled_rows": 3223,
+  "distinct_upstream_repositories": 213,
   "failures": [],
-  "scope": "Training data admission and local loader checks. Does not assess promotion or learning."
+  "scope": "Training data admission and local loader checks. Does not assess promotion or learning.",
+  "digest_verified_reuse": {
+    "commit": "ceb0169",
+    "sources": 89,
+    "native_course_delta": [
+      "independent-native-runtimes-gap/train.jsonl",
+      "independent-native-runtimes/train.jsonl",
+      "python-package-ir/release/encoder.jsonl",
+      "python-package-ir/release/executor.jsonl",
+      "python-package-ir/release/interactive.jsonl",
+      "python-package-ir/release/train.jsonl"
+    ]
+  }
 }

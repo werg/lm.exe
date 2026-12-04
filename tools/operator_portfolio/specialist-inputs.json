@@ -1,5 +1,5 @@
 {
-  "policy_sha256": "b5fdb71030ca4d8353ca05e88f78f6d81c224d55cb8d1399a0d628b79d233939",
+  "policy_sha256": "6ff31d1af146f05153f426f0809f26cb34c4573e90652a4af5c1d24e09c87e8c",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
@@ -117,6 +117,12 @@
           "name": "stage5_pseudo"
         },
         {
+          "path": "runs/python-package-ir/release/train.jsonl",
+          "sha256": "3db32ada641d91a7f15058bead22374f51f3693c31e08dd934b6d3dd26e91e97",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
           "path": "runs/ir-sibling-routing-final/train.jsonl",
           "sha256": "ec24387d2223b89e28bf42f49f67d1f7c68749a1a011c858254ddb0f914dcc1c",
           "required": true,
@@ -208,6 +214,28 @@
         }
       ],
       "likelihood_rl_sources": [
+        {
+          "path": "runs/python-package-ir/release/encoder.jsonl",
+          "sha256": "b49a82c52fd3611c1f780d66fadbd398764d2326597add41aefc2beb5da4fbd5",
+          "required": true,
+          "dedup_group": "shared-vocabulary-encoder-artifact",
+          "dedup_fields": [
+            "artifact_sha256"
+          ],
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/python-package-ir/release/executor.jsonl",
+          "sha256": "d24f5a1e41abb5d95b801d89386acf2691df403625e3e306a44b93f6aa57cde9",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/python-package-ir/release/interactive.jsonl",
+          "sha256": "b80e19df0246682b9be0b88a415f6ebc3a804a8fe7ec684cc8c3377ca4463964",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
         {
           "path": "runs/ir-sibling-routing-final/apply.jsonl",
           "sha256": "97cac9b30ee5dfbe679aa1de390d25527d7e895d57c97372ada8d9f5caa35f1a",
@@ -412,6 +440,27 @@
         }
       ],
       "single_turn_sources": [
+        {
+          "path": "runs/independent-native-runtimes-gap/train.jsonl",
+          "sha256": "8530e636f3407e00720cdf583421072d76e34c8b9c6a8de1185cffc3b103f2c7",
+          "required": true,
+          "balance_by": [
+            "family",
+            "complexity"
+          ],
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/independent-native-runtimes/train.jsonl",
+          "sha256": "fe1116275b48230e9125683ab7100b4664ed16ba952cc2a56164fecf7306b838",
+          "required": true,
+          "balance_by": [
+            "language",
+            "family",
+            "complexity"
+          ],
+          "name": "stage5_interpreter"
+        },
         {
           "path": "runs/lox-expression-interpreter/apply-train.jsonl",
           "sha256": "037625b48f3bd0f9c5692632bb63a6d98274b109b883676386df42bc4d41138b",

@@ -89,8 +89,8 @@ when every input qualifies. The ledger never starts training.
 
 ## Current receipt
 
-In the December 4 inventory, 100 manifests yielded 1,749 cells. The source
-counts include 288 native-reference, two native semantic-Apply, 398 native
+In the December 4 inventory, 103 manifests yielded 1,757 cells. The source
+counts include 293 native-reference, two native semantic-Apply, 398 native
 structural-query and 409 structural acquisition repository lineages.
 These categories can overlap. Tier3C satisfies the documented core checks.
 Expanded reports and specialist qualification receipts remain unscored,
@@ -120,6 +120,8 @@ The package IR pool adds 19 signed-source root workspaces and one downstream dep
 The EditorConfig course adds seven repository translation tasks and 14 one-shot and incremental reference views. Its consumer panel compares pinned implementations on 19 downstream repositories. A blind ordinary-shell port contributes two verified views of one artifact that passed one public and 45 concealed fixtures. The new shared-IR cohorts add paired cross-file encoder and executor tasks and sibling-export routing. Native execution checks distinguish the pivoted route by its return, ordered calls and final filesystem state.
 
 The guest suite adds 1,073 verified native rows from Lox, Luau, Starlark and Wren. The Lox expression course separately supplies two interpreter-producing likelihood demonstrations and 76 executable single-turn Apply cases. The effectful specialization shard adds 50 scaffold rows and five shared-IR rows. Its Compile target emits an actual module, and the grader compares its deferred filesystem effects and caller-owned tape on additional native worlds. [Effectful course and controls](../futamura/effect-course.md)
+
+The independent language tranche adds 133 training rows for Elvish, Teal, PARI/GP and GAP, from 212 native checks that included 78 authored negative controls. Seven Elvish cases changed filesystem state. The Python package cohort adds four training views of one pinned wcwidth package. All four source modules are represented, and its executable IR matches 46 authored calls across eight fixtures. The independently held durationpy package matches 83 authored calls across 15 fixtures. The portable training bundle leaves the held package and its fixtures outside its inputs. [Native language evidence](../polyglot_farm/breadth/independent/README.md) · [Python package evidence](../universal_ir/python_packages/README.md)
 
 The opt-in free-pseudocode pool has a separate portable release and inventory entry. Its 80 objectives across 79 pinned root projects and 754 concealed native verifier worlds are available to the gated two-executor phase. The regular specialist recipe uses the shared-vocabulary course.
 

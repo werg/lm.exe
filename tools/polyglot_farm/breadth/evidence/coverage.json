@@ -65,6 +65,20 @@
       ],
       "sha256": "62e6640a50137efadd9df0553a064c9a14bf65ed3754008c54fa9fc8e58b3595"
     },
+    "tools/polyglot_farm/breadth/independent/gap-observed.json": {
+      "languages": [
+        "gap"
+      ],
+      "sha256": "a142cbe2299a84ca5d09455604c041bcdb388d7da6703ad60d4832458eecf9a5"
+    },
+    "tools/polyglot_farm/breadth/independent/observed.json": {
+      "languages": [
+        "elvish",
+        "pari/gp",
+        "teal"
+      ],
+      "sha256": "f4f846d73a2eab4a04e0d9e1166025fb31eb0af60174ed98a43c25050654ce8f"
+    },
     "tools/polyglot_farm/breadth/native_suites/observed.json": {
       "languages": [
         "lox",
@@ -200,8 +214,8 @@
       "sha256": "766035b675dba9007ff87ce4a0f96baeeb2daff77594e9723a28ce028541f346"
     }
   },
-  "native_labels": 126,
-  "native_non_reserved_labels": 123,
+  "native_labels": 130,
+  "native_non_reserved_labels": 127,
   "normalization": {
     "cpp": "c++",
     "gnu awk": "awk",
@@ -211,8 +225,8 @@
     "sqlite sql": "sql",
     "swi-prolog": "prolog"
   },
-  "registered_rows_checked": 34335,
-  "registered_shards_checked": 89,
+  "registered_rows_checked": 34472,
+  "registered_shards_checked": 95,
   "registry_ecosystems": [
     "emacs-lisp",
     "haskell",
@@ -260,6 +274,7 @@
     "djot",
     "egl",
     "elixir",
+    "elvish",
     "emacs-lisp",
     "emblema",
     "erlang",
@@ -273,6 +288,7 @@
     "fortran",
     "fractran",
     "futhark",
+    "gap",
     "go",
     "graphviz dot",
     "gvpr",
@@ -307,6 +323,7 @@
     "nushell",
     "nybbleist",
     "ocaml",
+    "pari/gp",
     "pascal",
     "perl",
     "php",
@@ -336,6 +353,7 @@
     "systemd-unit",
     "taglate",
     "tcl",
+    "teal",
     "thue",
     "uiua",
     "underload",

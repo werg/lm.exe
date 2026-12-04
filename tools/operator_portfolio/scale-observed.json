@@ -1,5 +1,5 @@
 {
-  "bundle_id": "sha256:e08c28c5cd4ba208c02ca4557c48d9c44f9dff30535f7104a43394ff226f47ab",
+  "bundle_id": "sha256:187d73349261241e9c0b58fbb52198df1e6eec5aa37ad3e8f6959b78b764345a",
   "document_port_panel": {
     "directed_language_pairs": 12,
     "distinct_directed_repository_pairs": 34,
@@ -52,9 +52,20 @@
     },
     "root_projects": 20
   },
+  "independent_language_tranche": {
+    "native_verified_cases": 212,
+    "training_rows_by_language": {
+      "Elvish": 119,
+      "GAP": 9,
+      "PARI/GP": 3,
+      "Teal": 2
+    },
+    "upstream_negative_controls": 78,
+    "world_changes": 7
+  },
   "language_farm": {
-    "native_labels": 126,
-    "native_non_reserved_labels": 123,
+    "native_labels": 130,
+    "native_non_reserved_labels": 127,
     "registry_ecosystems": [
       "emacs-lisp",
       "haskell",
@@ -111,6 +122,26 @@
     "public_native_witness_programs": 7,
     "target_languages": 50
   },
+  "python_package_course": {
+    "durationpy": {
+      "authored_calls": 83,
+      "concealed_fixtures": 14,
+      "fixtures": 15,
+      "modules": 2,
+      "native_errors": 21,
+      "omitted_module_controls_rejected": 2,
+      "split": "dev"
+    },
+    "wcwidth": {
+      "authored_calls": 46,
+      "concealed_fixtures": 7,
+      "fixtures": 8,
+      "modules": 4,
+      "native_errors": 0,
+      "omitted_module_controls_rejected": 4,
+      "split": "train"
+    }
+  },
   "release_change_development": {
     "distinct_inputs": 119,
     "matched_native_ir": 238,
@@ -122,17 +153,17 @@
     "native_implementations": 3
   },
   "train": {
-    "distinct_upstream_repositories": 208,
-    "interactive_environment_resets": 4407,
-    "raw_rows": 34335,
-    "recipe_rows": 3086,
+    "distinct_upstream_repositories": 213,
+    "interactive_environment_resets": 4408,
+    "raw_rows": 34472,
+    "recipe_rows": 3223,
     "rows_by_specialist": {
-      "interpreter": 21230,
-      "pseudo": 8481,
+      "interpreter": 21363,
+      "pseudo": 8485,
       "specialize": 4508,
       "transpile": 116
     },
-    "shards": 89,
+    "shards": 95,
     "trainer_modes": {
       "interpreter": "dry_run",
       "pseudo": "dry_run",
@@ -153,18 +184,19 @@
       "ir-sibling-routing-final/train.jsonl": 7,
       "large-ir-train/release-typed/train.jsonl": 2,
       "lm-pseudo-parsers-routes/train.jsonl": 1,
+      "python-package-ir/release/train.jsonl": 1,
       "universal-ir-package-expansion/train.jsonl": 2,
       "universal-ir-package-routes-v2/train.jsonl": 4
     },
-    "root_projects": 90,
-    "root_revisions": 90,
+    "root_projects": 91,
+    "root_revisions": 91,
     "source_module_counts": {
-      "2-8": 31,
+      "2-8": 32,
       "33+": 2,
       "9-32": 4,
       "one": 61
     },
-    "train_rows": 98,
-    "unique_project_revision_entry_fixtures": 967
+    "train_rows": 99,
+    "unique_project_revision_entry_fixtures": 975
   }
 }

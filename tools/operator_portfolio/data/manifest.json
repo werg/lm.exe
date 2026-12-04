@@ -1,5 +1,5 @@
 {
-  "bundle_id": "sha256:e08c28c5cd4ba208c02ca4557c48d9c44f9dff30535f7104a43394ff226f47ab",
+  "bundle_id": "sha256:187d73349261241e9c0b58fbb52198df1e6eec5aa37ad3e8f6959b78b764345a",
   "checkout_dependencies": {
     "tools/operator_portfolio/hyperpolyglot/project-holdouts.json": {
       "bytes": 902,
@@ -12,10 +12,10 @@
   },
   "entries": {
     ".stage5-bundle/portfolio.train.json": {
-      "bytes": 73323,
-      "gzip_sha256": "d28ef07c095a3e5b3e6c824daa461c403639dcf4836c350d52eb4a4488b710fc",
+      "bytes": 77289,
+      "gzip_sha256": "49180121769a73df1932249d13245eae41b8a89765cbf3f4d0318e83a7d752f5",
       "kind": "inventory_policy",
-      "sha256": "1a6291a7c76117fa1ce70b1a10ae49fe1ebfe5be884619d13e4526ec408ac626"
+      "sha256": "78a69fe03abf0d820faad817642cb7bf222411ee171124aa27ea0ce1c3bd5f98"
     },
     ".stage5-bundle/receipts/balanced-course-ir.json": {
       "bytes": 202,
@@ -148,6 +148,18 @@
       "gzip_sha256": "8b0b8749aba12de93f3cf5d86f9fac9d6de7cac400a17473718f182a34ebb7e9",
       "kind": "inventory_receipt",
       "sha256": "ca3d163bab055381827226140568f3bef7eaac187cebd76878e0b63e9e442356"
+    },
+    ".stage5-bundle/receipts/independent-native-gap-transcripts.json": {
+      "bytes": 323,
+      "gzip_sha256": "db09f8b1479a55c394a075e33ab21997c19f045acd89de985227e62c45bc91b0",
+      "kind": "inventory_receipt",
+      "sha256": "b825c49705179ea45994043ab392fbc2bbcd8972a5f8e5826869537b25509cdd"
+    },
+    ".stage5-bundle/receipts/independent-native-runtime-tranche1.json": {
+      "bytes": 352,
+      "gzip_sha256": "7cdb226c7f0c40e4c54e8be608379a0db7d028837a9b4bc60d5143e12e6a2e3d",
+      "kind": "inventory_receipt",
+      "sha256": "d084a031110f8570ed6982c3144a8bcdc4f59aadaecaa29f91533b20c4a992c8"
     },
     ".stage5-bundle/receipts/jmespath-step-supervision.json": {
       "bytes": 972,
@@ -334,6 +346,12 @@
       "gzip_sha256": "8dd43a1d9d44224e8a92cbdcfb5268c7897dab39b4a55dcf8ec45bc93226bc11",
       "kind": "inventory_receipt",
       "sha256": "cb98add9d370a99fc03d641eb20a043d5fca358055782ffc73c526847f09a938"
+    },
+    ".stage5-bundle/receipts/native-python-multifile-pseudo.json": {
+      "bytes": 1807,
+      "gzip_sha256": "8c404c6d66d822a9e828d23bfd09aada2adf489e8fb1a5fd38a9c6e7c5164d00",
+      "kind": "inventory_receipt",
+      "sha256": "a3efe36854f4c8928a50072bad7bd7b574decd6ecf60efd3efd140232db68739"
     },
     ".stage5-bundle/receipts/native-r6rs-operational.json": {
       "bytes": 906,
@@ -4511,6 +4529,18 @@
       "kind": "training_source",
       "sha256": "b9e315d583fa70b44f456db2bcd1bf93cfdc0b8be9e23d2b220973c6c97a93fb"
     },
+    "independent-native-runtimes-gap/train.jsonl": {
+      "bytes": 28077,
+      "gzip_sha256": "9da78c3b521f558fd6dc5609a8dadfcca569e8a4e79296997833d19a142b7739",
+      "kind": "training_source",
+      "sha256": "8530e636f3407e00720cdf583421072d76e34c8b9c6a8de1185cffc3b103f2c7"
+    },
+    "independent-native-runtimes/train.jsonl": {
+      "bytes": 153570,
+      "gzip_sha256": "21ca948446e1368793896c1aff4657e05c64a54c729db0faa807b4894595d68e",
+      "kind": "training_source",
+      "sha256": "fe1116275b48230e9125683ab7100b4664ed16ba952cc2a56164fecf7306b838"
+    },
     "interpreter-encoder-languages/train.jsonl": {
       "bytes": 254399,
       "gzip_sha256": "8fb1103b7b2c6c3a430a4a4e66646ce9042842dee4798d6288ac6dabfcb33935",
@@ -4781,6 +4811,30 @@
       "kind": "training_source",
       "sha256": "6466b148a7f54789277c4c1adb1b894376972b831acd8e3414166a96c82c6abd"
     },
+    "python-package-ir/release/encoder.jsonl": {
+      "bytes": 58693,
+      "gzip_sha256": "14071468c68cfe307a9d1656038cb51aee5bd3adc35b8fca145be01febd3d65b",
+      "kind": "training_source",
+      "sha256": "b49a82c52fd3611c1f780d66fadbd398764d2326597add41aefc2beb5da4fbd5"
+    },
+    "python-package-ir/release/executor.jsonl": {
+      "bytes": 17757,
+      "gzip_sha256": "155bfa3642bb94115cf6aaba8a2859893617a82332ded74c3286c97327032889",
+      "kind": "training_source",
+      "sha256": "d24f5a1e41abb5d95b801d89386acf2691df403625e3e306a44b93f6aa57cde9"
+    },
+    "python-package-ir/release/interactive.jsonl": {
+      "bytes": 75116,
+      "gzip_sha256": "edcd76b9eb7cd25fbf0aceaaed738aa230eb686e219a74aa0d5e6588cea0f707",
+      "kind": "training_source",
+      "sha256": "b80e19df0246682b9be0b88a415f6ebc3a804a8fe7ec684cc8c3377ca4463964"
+    },
+    "python-package-ir/release/train.jsonl": {
+      "bytes": 43675,
+      "gzip_sha256": "431b5ee5431e8908a63a629e750d3a200b2c109ee7f85b2d54a2259f9bd8cda9",
+      "kind": "training_source",
+      "sha256": "3db32ada641d91a7f15058bead22374f51f3693c31e08dd934b6d3dd26e91e97"
+    },
     "r6rs-operational/train.jsonl": {
       "bytes": 5620595,
       "gzip_sha256": "966830eda6575f10637974a009906fce31e32010d1413fd19b07616295209304",
@@ -5021,7 +5075,7 @@
     "editorconfig-workload-translation": {
       "bundled": ".stage5-bundle/receipts/editorconfig-workload-translation.json",
       "original": "editorconfig-ports/observed.json",
-      "original_sha256": "f0a0acb529b26dec0a28eb413a24332d3421f4b777a27a51bf87dce114c77c04"
+      "original_sha256": "20ca617a12395f0fe07538a33cf19acebdde15d7b4581f463ed43b0257a852d8"
     },
     "fastq-multiwindow-reference": {
       "bundled": ".stage5-bundle/receipts/fastq-multiwindow-reference.json",
@@ -5042,6 +5096,16 @@
       "bundled": ".stage5-bundle/receipts/gettext-encoder.json",
       "original": "interpreter-encoder/controls.json",
       "original_sha256": "e8634d3bc0392ab6df797295f35c4901c8ce3e8e179084b69b49dc2e2d19f377"
+    },
+    "independent-native-gap-transcripts": {
+      "bundled": ".stage5-bundle/receipts/independent-native-gap-transcripts.json",
+      "original": "independent-native-runtimes-gap/report.json",
+      "original_sha256": "a142cbe2299a84ca5d09455604c041bcdb388d7da6703ad60d4832458eecf9a5"
+    },
+    "independent-native-runtime-tranche1": {
+      "bundled": ".stage5-bundle/receipts/independent-native-runtime-tranche1.json",
+      "original": "independent-native-runtimes/report.json",
+      "original_sha256": "f4f846d73a2eab4a04e0d9e1166025fb31eb0af60174ed98a43c25050654ce8f"
     },
     "jmespath-step-supervision": {
       "bundled": ".stage5-bundle/receipts/jmespath-step-supervision.json",
@@ -5197,6 +5261,11 @@
       "bundled": ".stage5-bundle/receipts/native-published-guest-expansion.json",
       "original": "polyglot-breadth/published-guests/report.json",
       "original_sha256": "4b9060b0a436e520d9e9d7441a1052db9b47b2f80e2737d7cb50edb26b1b19a1"
+    },
+    "native-python-multifile-pseudo": {
+      "bundled": ".stage5-bundle/receipts/native-python-multifile-pseudo.json",
+      "original": "python-package-ir/release/report.json",
+      "original_sha256": "c105cf7672fdcfb161e162fed7c9c14cd6ebf5d155a56e6f2785f47a7fff80d0"
     },
     "native-r6rs-operational": {
       "bundled": ".stage5-bundle/receipts/native-r6rs-operational.json",
@@ -5929,6 +5998,20 @@
       "status": "copied"
     },
     {
+      "license": "BSD-2-Clause",
+      "notices": [
+        {
+          "bytes": 1300,
+          "origin": "repository_vendored_notice",
+          "sha256": "07847851e9936330e8c486d66dda2993e3c1d8869f73f8cfb72c243c51d4d21b",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "elves/elvish",
+      "revision": "26a8bd5c4ee1eb5c0a2d53578d0368de2b8b3274",
+      "status": "copied"
+    },
+    {
       "license": "MIT",
       "notices": [
         {
@@ -6075,6 +6158,20 @@
       ],
       "repo": "fontello/cubic2quad",
       "revision": "828cff43e0ba6171eac049e94acaa85a0fa1c23c",
+      "status": "copied"
+    },
+    {
+      "license": "GPL-2.0-or-later",
+      "notices": [
+        {
+          "bytes": 17984,
+          "origin": "repository_vendored_notice",
+          "sha256": "edaef632cbb643e4e7a221717a6c441a4c1a7c918e6e4d56debc3d8739b233f6",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "gap-system/gap",
+      "revision": "b390c3bf785efb8674db9c5c87aa816fc95595ac",
       "status": "copied"
     },
     {
@@ -12026,6 +12123,20 @@
       "license": "MIT",
       "notices": [
         {
+          "bytes": 1101,
+          "origin": "repository_vendored_notice",
+          "sha256": "0eddcc52cd3ef5d30798b8d43a14d3f0f1dcf0a6e4c1d0f2e177c44ce85bb69c",
+          "upstream_path": "LICENSE.txt"
+        }
+      ],
+      "repo": "jquast/wcwidth",
+      "revision": "c71459ea91af86f3bbcdac2c8ed5e7773da2d848",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
           "bytes": 1089,
           "origin": "pinned_inline_workspace",
           "row": "bulk-package/content-type",
@@ -13108,6 +13219,20 @@
       "status": "copied"
     },
     {
+      "license": "GPL-2.0-or-later",
+      "notices": [
+        {
+          "bytes": 18092,
+          "origin": "repository_vendored_notice",
+          "sha256": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+          "upstream_path": "COPYING"
+        }
+      ],
+      "repo": "pari.math.u-bordeaux.fr/git/pari",
+      "revision": "708fa90a7dff1a5a7b8bbd3c74b008014fae85d4",
+      "status": "copied"
+    },
+    {
       "license": "MIT",
       "notices": [
         {
@@ -13746,6 +13871,20 @@
       "license": "MIT",
       "notices": [
         {
+          "bytes": 1055,
+          "origin": "repository_vendored_notice",
+          "sha256": "fd7197574a01768847524cdec0c80bdc3b48c22b2057c854adab6b385b3ee69f",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "teal-language/tl",
+      "revision": "28b9e8148adf3aaec029c753c96034adcfd86c6b",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
           "bytes": 1077,
           "origin": "pinned_git_object",
           "sha256": "e4981c185250d6948cc359f5d6fff8a8febba2da4d61df18a26f7a0f877043a5",
@@ -14043,7 +14182,7 @@
       "status": "copied"
     }
   ],
-  "policy_sha256": "b5fdb71030ca4d8353ca05e88f78f6d81c224d55cb8d1399a0d628b79d233939",
+  "policy_sha256": "6ff31d1af146f05153f426f0809f26cb34c4573e90652a4af5c1d24e09c87e8c",
   "schema": "lm.exe/stage5-train-sources/1",
   "sources": {
     "augeas-workloads/train.jsonl": {
@@ -14214,6 +14353,27 @@
       "pool": "single_turn_sources",
       "rows": 1,
       "specialist": "pseudo"
+    },
+    "independent-native-runtimes-gap/train.jsonl": {
+      "balance_by": [
+        "family",
+        "complexity"
+      ],
+      "inventory": "independent-native-gap-transcripts",
+      "pool": "single_turn_sources",
+      "rows": 9,
+      "specialist": "interpreter"
+    },
+    "independent-native-runtimes/train.jsonl": {
+      "balance_by": [
+        "language",
+        "family",
+        "complexity"
+      ],
+      "inventory": "independent-native-runtime-tranche1",
+      "pool": "single_turn_sources",
+      "rows": 124,
+      "specialist": "interpreter"
     },
     "interpreter-encoder-languages/train.jsonl": {
       "inventory": "openapi-attributes",
@@ -14521,6 +14681,34 @@
       "pool": "single_turn_sources",
       "rows": 3299,
       "specialist": "interpreter"
+    },
+    "python-package-ir/release/encoder.jsonl": {
+      "dedup_fields": [
+        "artifact_sha256"
+      ],
+      "dedup_group": "shared-vocabulary-encoder-artifact",
+      "inventory": "native-python-multifile-pseudo",
+      "pool": "likelihood_rl_sources",
+      "rows": 1,
+      "specialist": "pseudo"
+    },
+    "python-package-ir/release/executor.jsonl": {
+      "inventory": "native-python-multifile-pseudo",
+      "pool": "likelihood_rl_sources",
+      "rows": 1,
+      "specialist": "pseudo"
+    },
+    "python-package-ir/release/interactive.jsonl": {
+      "inventory": "native-python-multifile-pseudo",
+      "pool": "likelihood_rl_sources",
+      "rows": 1,
+      "specialist": "pseudo"
+    },
+    "python-package-ir/release/train.jsonl": {
+      "inventory": "native-python-multifile-pseudo",
+      "pool": "visual_loop_sources",
+      "rows": 1,
+      "specialist": "pseudo"
     },
     "r6rs-operational/train.jsonl": {
       "balance_by": [
