@@ -1,0 +1,40 @@
+{
+  "consumers": 15,
+  "oracle_checks": 911,
+  "pins": {
+    "json-schema-suite": {
+      "commit": "e2a68a15cd490750fd6b95e604e4054d7d978d1f",
+      "licenses": {
+        "LICENSE": "837402bd25fad9b704265801ca3f92566a98157c1f9a7acd6f446299ba1c305a"
+      },
+      "repo": "json-schema-org/JSON-Schema-Test-Suite"
+    },
+    "schemastore": {
+      "commit": "58bedbf12e62e6fadb51a27a7b8ba335364653eb",
+      "licenses": {
+        "LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "NOTICE": "8ef971b09c8988fab0872f534432611ba90611ed93da61cb9cf2722c69a570ef"
+      },
+      "repo": "SchemaStore/schemastore"
+    }
+  },
+  "runtimes": {
+    "Ajv": "8.17.1",
+    "python-jsonschema": "4.19.2"
+  },
+  "counts": {
+    "train": {
+      "draft7": 29,
+      "2019-09": 60,
+      "2020-12": 62
+    },
+    "blind": {
+      "draft7": 24,
+      "2019-09": 36,
+      "2020-12": 26
+    }
+  },
+  "native_receipt_sha256": "3c135dd3333fdba66d12079188be0597727f158b8c9746bd64da7941fa63cd1a",
+  "blind_inputs_sha256": "24a8eac31b26afdbc722fadbe3a8bcacd58a72585ed37a02ecdfd6db3d04dc52",
+  "replays": 2
+}
