@@ -14,7 +14,7 @@ from teacher import visible_prefix
 from tinker_js.multimodal_stage17 import extract_tml_thinking_and_text, hydrate_multimodal_messages
 from tinker_js.spec_to_exec import _read_tinker_api_key
 from tinker_multimodal import repo_snapshot
-from tinker_multimodal.large_repo_env import format_tool_call, parse_tool_call
+from tinker_multimodal.large_repo_env import _extract_final_edits_patch, parse_tool_call
 from tinker_multimodal.multi_env import create_interactive_env
 
 
@@ -62,7 +62,8 @@ def add_navigation_contract(env, row):
     entry = row["verifier"]["target_contract"]["entry"]
     addition = (
         "\n\nWork in stages. The complete source closure is too large to include in a single model prompt. "
-        f"Start with repo.read.requests for the upstream entry src://{row['source_entry']} and one relevant header or interface. "
+        f"In a fresh window without saved progress, begin with repo.read.requests for the entry src://{row['source_entry']} and one related interface. "
+        "After handover, use the saved work and continue at its next action. Prioritize a compilable target and public feedback over exhaustive reading. "
         "Use mode 'file', maxBytes between 1200 and 3200, and reopen truncated pages with their nextCursor. "
         "Use repo.atlas for dependency components, repo.search to locate routines and repo.read.requests to batch small related views. "
         "Write the target incrementally in dst:// using repo.edit. "
@@ -129,7 +130,7 @@ def execute_turn(env, row, sample):
     except ValueError:
         # The environment turns malformed tool syntax into public feedback.
         tool = ("malformed", {})
-    if not tool and (not final_ready(env, row) or text.lstrip().startswith(("{", "["))):
+    if not tool and (not final_ready(env, row) or _extract_final_edits_patch(text) is not None):
         env.messages.append({"role": "user", "content": "Publish only after this target passes repo.run_test and includes the notice. Continue with a tool call."})
         return None, {"action": "premature_final"}
     result = env.step(text, thinking=sample.get("thinking"))
@@ -137,7 +138,7 @@ def execute_turn(env, row, sample):
     trace = {
         "action": result.tool_name or "submit", "tool_ok": observation.get("ok"),
         "page_count": len(observation.get("results", [])) if result.tool_name == "repo.read" else None,
-        "more_pages": observation.get("truncated"),
+        "more_pages": observation.get("truncated", any(page.get("truncated") for page in observation.get("results", []))),
         "reason": observation.get("reason", observation.get("error")),
         "public_passed": observation.get("passed") if result.tool_name == "repo.run_test" else None,
     }
@@ -177,6 +178,13 @@ def run(row, output, protocol, budget, renderer, sampler):
             raise RuntimeError("Resume requires an unfinished environment checkpoint")
         while len(state["trail"]) < budget.turns:
             index = len(state["trail"])
+            if index >= 4 and not state.get("build_prompted") and not env.navigation_metrics()["edited_files"]:
+                env.messages.append({
+                    "role": "user",
+                    "content": "The initial reading phase is complete. Your next action should write the first compilable target and copy the upstream notice. Then call repo.run_test and iterate using its actual diagnostics. Read another source page only when a specific implementation question blocks the edit.",
+                })
+                state.update(checkpoint=env.save_checkpoint(), build_prompted=True)
+                save(state_path, state)
             prompt = prompt_for(renderer, env, protocol["effort"], prefix)
             cap = budget.cap(int(prompt.length), state["spent"])
             if int(prompt.length) + budget.step + 16 > budget.context and env.compact_for_budget():
