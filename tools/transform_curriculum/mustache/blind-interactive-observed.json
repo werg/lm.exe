@@ -1,0 +1,85 @@
+{
+  "archive_sha256": "3c984612613cb0ae6dcc58a6523053650f79642c25e3170072ba5ff7e001341b",
+  "artifact": {
+    "artifact_id": "sha256:22a91182b26fd5883f9dd1b00b41621532fad066d53044b806bbab6cd11ada17",
+    "build_cmd": [],
+    "entry": "main.mjs",
+    "kind": "runnable_repo",
+    "language": "javascript",
+    "run_interface": {
+      "exports": [
+        "program"
+      ],
+      "kind": "cli"
+    },
+    "tree_sha256": "6829be5167f0507beb38a4609f1491245bf4104db9eb141c6600046b8572a76e"
+  },
+  "exports": {
+    "interactive": "6586aead623daf54c7d6430b8598a1365593e188f31b916ecc443f1a17a4c68f"
+  },
+  "train_queries_per_task": {
+    "private_cases": 114,
+    "public_cases": 16
+  },
+  "training": {
+    "interactive": 2
+  },
+  "verified_tasks": [
+    "mustache/chevron-to-javascript/source-faithful/train/public-repair/public-fixtures",
+    "mustache/chevron-to-javascript/source-faithful/renderer-module/train"
+  ],
+  "world_divergence_control": {
+    "engine": {
+      "license": "MIT",
+      "repo": "https://github.com/janl/mustache.js",
+      "revision": "972fd2b27a036888acfcb60d6119317744fac7ee"
+    },
+    "rejected_batches": {
+      "comments/0": {
+        "mismatch": [
+          "world_sha256"
+        ],
+        "queries": [
+          "specs/comments.json/Standalone Line Endings"
+        ],
+        "reason": "semantic_mismatch"
+      },
+      "delimiters/0": {
+        "mismatch": [
+          "world_sha256"
+        ],
+        "queries": [
+          "specs/delimiters.json/Standalone Line Endings"
+        ],
+        "reason": "semantic_mismatch"
+      },
+      "inverted/10": {
+        "mismatch": [
+          "world_sha256"
+        ],
+        "queries": [
+          "specs/inverted.json/Standalone Line Endings"
+        ],
+        "reason": "semantic_mismatch"
+      },
+      "partials/0": {
+        "mismatch": [
+          "world_sha256"
+        ],
+        "queries": [
+          "specs/partials.json/Standalone Line Endings"
+        ],
+        "reason": "semantic_mismatch"
+      },
+      "sections/20": {
+        "mismatch": [
+          "world_sha256"
+        ],
+        "queries": [
+          "specs/sections.json/Standalone Line Endings"
+        ],
+        "reason": "semantic_mismatch"
+      }
+    }
+  }
+}
