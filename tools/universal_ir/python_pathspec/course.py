@@ -271,6 +271,7 @@ def main():
     for item in fragment["auxiliary_sources"]:
         item["inventory"] = entry["id"]
         if item["path"].endswith("/encoder.jsonl"):
+            item["dedup_group"] = "shared-vocabulary-encoder-module-group"
             item["dedup_fields"] = ["artifact_sha256", "target_module_group"]
     save(out / "registry-entries.json", json.dumps(fragment, indent=2) + "\n")
     print(report["counts"], flush=True)
