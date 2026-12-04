@@ -811,7 +811,18 @@ class Stage17MixConfig:
     sft_sources: tuple[dict[str, Any], ...] = ()
 
 
-_NON_TRAIN_SPLITS = frozenset({"validation", "val", "eval", "test", "holdout", "dev"})
+_NON_TRAIN_SPLITS = frozenset({"validation", "val", "eval", "test", "holdout", "heldout", "held-out",
+                               "dev", "development", "blind", "promotion", "sealed"})
+
+
+def _reserved_evaluation_split(row):
+    # A train label at the top level cannot override a sealed underlying task.
+    for scope in (row, row.get("task"), row.get("metadata")):
+        if isinstance(scope, dict):
+            for field in ("split", "partition"):
+                if str(scope.get(field) or "").strip().lower().replace("_", "-") in _NON_TRAIN_SPLITS:
+                    return True
+    return False
 
 
 def _row_stratification_bucket(row: dict[str, Any]) -> str:
@@ -881,8 +892,7 @@ def load_weighted_sft_pool(
 ) -> list[dict[str, Any]]:
     """Load and deterministically interleave existing JSONL sources with `max_rows` & `repeat`.
 
-    Automatically excludes rows tagged with non-train splits (`validation`, `val`, `eval`,
-    `test`, `holdout`, `dev`) unless `allow_non_train=True` or the source dict sets
+    Automatically excludes rows tagged with an evaluation split (including blind, promotion, and sealed) unless `allow_non_train=True` or the source dict sets
     `"allow_non_train": true`, preventing accidental holdout leakage into SFT/RL pools.
     When `max_rows` downsamples a source, selection is round-robin stratified across
     `language`/`track` buckets so minority languages (e.g. Java, Go, Rust, Racket) are never starved.
@@ -894,6 +904,8 @@ def load_weighted_sft_pool(
         if not p.is_absolute():
             p = repo_root / p
         if not p.is_file():
+            if src.get("required"):
+                raise ValueError(f"Missing required training source: {p}")
             continue
         weight = max(1, int(src.get("repeat", 1)))
         max_rows = src.get("max_rows")
@@ -911,8 +923,7 @@ def load_weighted_sft_pool(
             filtered: list[dict[str, Any]] = []
             for r in loaded:
                 if not src_allow_non_train:
-                    split_val = str(r.get("split") or (r.get("task") or {}).get("split") or "").strip().lower()
-                    if split_val in _NON_TRAIN_SPLITS:
+                    if _reserved_evaluation_split(r):
                         continue
                 if not src_allow_failed and r.get("passed") is False:
                     continue
@@ -922,6 +933,8 @@ def load_weighted_sft_pool(
                         continue
                 filtered.append(r)
             loaded = filtered
+        if not loaded and src.get("required"):
+            raise ValueError(f"No eligible rows in required training source: {p}")
         if max_rows is not None and len(loaded) > int(max_rows):
             loaded = _stratified_downsample_rows(loaded, int(max_rows), rng)
         strip_thinking = bool(src.get("strip_thinking", False))

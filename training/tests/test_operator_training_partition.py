@@ -1,0 +1,24 @@
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from tinker_js.multimodal_stage17 import load_weighted_sft_pool
+
+
+class OperatorPartitions(unittest.TestCase):
+    def test_reserved_nested_partitions_and_required_sources(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            file = Path(tmp)/"mixed.jsonl"
+            rows = [{"id":"usable","split":"train"}, {"id":"blind","split":"blind"},
+                    {"id":"hidden","split":"train","task":{"partition":"sealed"}},
+                    {"id":"promotion","metadata":{"split":"promotion"}}]
+            file.write_text("".join(json.dumps(r)+"\n" for r in rows))
+            source={"path":str(file),"required":True}
+            self.assertEqual([r["id"] for r in load_weighted_sft_pool([source])],["usable"])
+            file.write_text(json.dumps(rows[1]))
+            with self.assertRaisesRegex(ValueError,"No eligible"):
+                load_weighted_sft_pool([source])
+            file.unlink()
+            with self.assertRaisesRegex(ValueError,"Missing required"):
+                load_weighted_sft_pool([source])
