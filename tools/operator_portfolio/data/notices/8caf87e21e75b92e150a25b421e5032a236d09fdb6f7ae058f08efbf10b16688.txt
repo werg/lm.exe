@@ -1,0 +1,12 @@
+# Test for transliterated Cuneiform
+
+# Copyright © 2024 Matt Yeater and Paul Geoghegan
+# Copyright © 2025 by Eric J. Harvey <eric@blindscholar.com>
+
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+# Variant with UEB diacritics
+# ---------------------------

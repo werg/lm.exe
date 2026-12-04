@@ -47,6 +47,7 @@ def composition(policy, runs, audited):
                 key = row["_source_name"]
                 identities.append((key, row["id"]))
                 counts = histograms.setdefault(key, {})
+                counts.setdefault("pinned_repo", Counter()).update({repo for repo, _, _ in lineages(row)})
                 for axis, value in axes_for_row(row).items():
                     counts.setdefault(axis, Counter())[value] += 1
                 source = options[key]

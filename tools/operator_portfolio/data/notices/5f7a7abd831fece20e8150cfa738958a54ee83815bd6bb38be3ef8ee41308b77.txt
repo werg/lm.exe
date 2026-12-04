@@ -1,0 +1,11 @@
+# Based on http://liblouis.io/braille-specs/polish
+#
+# Copyright © 2019-2021 by Łukasz Golonka <lukasz.golonka@mailbox.org>
+# Copyright © 2026 by paoscripts <https://github.com/paoscripts>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+# ----------------------------------------------------------------------------------------------

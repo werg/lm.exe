@@ -1,0 +1,13 @@
+﻿# Urdu 6 Dot Braille Grade 2
+# Copyright (C) 2018, 2020, 2021, 2023 by Compass Braille <http://www.compassbraille.org>
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+# ----------------------------------------------------------------------------------------------
+# GENERAL COMMENT REGARDING TESTS BELOW
+# You will see many cases where there is expected failure in backwards
+# direction. This is usually because in Urdu vowel signs are often optional
+# so the word may exist in print in alternative spellings but the Braille
+# reader expects it to be rendered the same in Grade 2 Braille.

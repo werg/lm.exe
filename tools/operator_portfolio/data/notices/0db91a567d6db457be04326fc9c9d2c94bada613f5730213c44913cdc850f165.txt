@@ -1,0 +1,9 @@
+# Copyright © 2021 by Imam Kahraman <imam.kahraman@gmail.com>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+
+# See https://github.com/liblouis/liblouis/pull/720 for more details
+# as to how these tests were created.

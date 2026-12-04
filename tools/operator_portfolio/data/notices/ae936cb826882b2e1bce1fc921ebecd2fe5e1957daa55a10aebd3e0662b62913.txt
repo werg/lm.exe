@@ -1,0 +1,12 @@
+# Tests for Ukrainian literary and computer braille
+#
+# Initial version of this test was adapted from ru.yaml
+#
+# Copyright © 2018, 2026 by Sergiy Moskalets <www.trosti.com.ua>
+# Copyright © 2020, 2022, 2024 by Andrey Yakuboy <braille@yakuboy.ru>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+# ----------------------------------------------------------------------------------------------

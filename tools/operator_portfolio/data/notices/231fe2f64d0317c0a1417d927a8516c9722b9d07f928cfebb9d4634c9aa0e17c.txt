@@ -1,0 +1,13 @@
+# Copyright © 2024 by Abby Howell <abby.g.howell@gmail.com>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+#
+# ----------------------------------------------------------------------------------------------
+
+# Yiddish is a Jewish language written in the Hebrew alphabet. Not all
+# Unicode characters used in Yiddish are represented in the Hebrew
+# Braille tables. This table is based on the Hebrew Braille table.
+# It defines braille representations for Yiddish-specific combination letters.

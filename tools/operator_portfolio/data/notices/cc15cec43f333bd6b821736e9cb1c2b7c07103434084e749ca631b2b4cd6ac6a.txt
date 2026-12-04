@@ -1,0 +1,18 @@
+# isiXhosa and isiZulu contracted braille
+#
+# The rule book for the code is still to be developed, though the code
+# itself was created over 30 years ago by a Mr Du Plessis and since
+# then has been maintained by the Authority's Committee for African
+# Languages. The only documentation we have is a braille booklet
+# containing lists of contractions of our ten local languages. The
+# code is so simple that it actually does not really require any rules
+# in addition to UEB rules:
+# <https://liblouis.io/braille-specs/english/ueb/>.
+#
+# Copyright © 2021 by South African Braille Authority
+# <http://www.sabrailleauthority.org.za>
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.

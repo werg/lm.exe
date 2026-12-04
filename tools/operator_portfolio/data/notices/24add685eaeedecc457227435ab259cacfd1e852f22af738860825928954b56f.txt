@@ -1,0 +1,9 @@
+# Tests for Coptic
+
+# Copyright (C) 2020 By Ibraam Nasif, St. Didimous Group  Coptic Bishopric of Youth - Egypt
+# Copyright (C) 2025 by Eric J. Harvey <eric@blindscholar.com>
+
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.

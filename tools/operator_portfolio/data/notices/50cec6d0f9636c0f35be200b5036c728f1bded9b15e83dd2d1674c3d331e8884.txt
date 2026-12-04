@@ -1,0 +1,10 @@
+# encoding: utf-8
+#
+# Tests for Thai braille Grade 2
+# Written by Chatupol Nootatong, Itsawat Banlawanich and proofread by Dr. Wiraman Niyomphol
+# Copyright 2023-2025, Thai braille fund and FOUNDATION FOR THE BLIND IN THAILAND UNDER THE ROYAL PATRONAGE OF H.M. THE QUEEN.
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.

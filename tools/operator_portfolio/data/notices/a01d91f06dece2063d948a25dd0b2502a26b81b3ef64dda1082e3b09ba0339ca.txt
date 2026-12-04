@@ -1,0 +1,11 @@
+# Deutsche Basisschrift
+#
+# Copyright © 2020 by Bue Vester-Andersen <bue@vester-andersen.dk>
+# Copyright © 2020,2021 by Deutsche Blindenstudienanstalt e.V. (blista)
+# Copyright © 2020,2021 by Bert Frees
+#
+# Copying and distribution of this file, with or without modification,
+# are permitted in any medium without royalty provided the copyright
+# notice and this notice are preserved. This file is offered as-is,
+# without any warranty.
+# ----------------------------------------------------------------------------------------------

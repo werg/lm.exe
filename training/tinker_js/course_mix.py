@@ -55,7 +55,7 @@ def axes_for_row(row):
     else:
         scale = "inline"
     return {"language": str(language).casefold(), "track": str(track), "domain": domain, "feature": feature,
-            "family": str(row.get("family") or row.get("oss_repo") or "unknown"), "workspace_scale": scale,
+            "family": str(row.get("family") or row.get("rule_family") or row.get("oss_repo") or "unknown"), "workspace_scale": scale,
             "complexity": "small" if size <= 512 else "medium" if size <= 2048 else "large" if size <= 8192 else "extra_large"}
 
 

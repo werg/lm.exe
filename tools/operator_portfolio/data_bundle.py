@@ -467,10 +467,13 @@ def pack(args):
                 raise ValueError(f"{name}: missing pinned, licensed provenance for {record['id']}")
             for scope, dependency, data in row_dependencies(record, args.runs):
                 if scope == "runs":
+                    digest = sha(data)
                     if dependency not in entries:
                         add(dependency, data, "workspace_dependency")
+                    elif entries[dependency]["sha256"] != digest:
+                        raise ValueError(f"{dependency}: workspace dependency changed during packing")
                     if notice_spec and record["verifier"].get("workspace_tar_gz") == f"runs/{dependency}":
-                        if PurePosixPath(dependency).name != sha(data) + ".tar.gz":
+                        if PurePosixPath(dependency).name != digest + ".tar.gz":
                             raise ValueError(f"{dependency}: workspace archive differs from its address")
                         source_path = PurePosixPath(path_relative(record[notice_spec["row_source_path"]]))
                         upstream = str(source_path.with_name(notice_spec["upstream_basename"]))
@@ -506,17 +509,32 @@ def pack(args):
         if repo == "jqlang/jq" and license == "CC-BY-3.0":
             explicit.append("docs/templates/shared/_footer.html.j2")
         supplement = supporting.get((repo, revision, license), {})
-        if supplement:
+        if "path" in supplement:
             explicit.append(supplement["path"])
         notice_revision = supplement.get("notice_revision", revision)
         known = notice_paths([*repositories.get(repo, []), *repositories.get(None, [])], notice_revision, explicit=explicit)
         matched = [(path, raw, "pinned_git_object") for path, raw in known]
-        if not matched and supplement.get("checkout_copy"):
-            local = path_relative(supplement["checkout_copy"])
+        if supplement.get("checkout_map"):
+            local = path_relative(supplement["checkout_map"])
             raw = read(safe(ROOT, local))
             if sha(raw) != supplement["sha256"]:
-                raise ValueError(f"{local}: pinned notice digest changed")
-            matched.append((supplement["path"], raw, "repository_vendored_notice"))
+                raise ValueError(f"{local}: pinned notice catalog digest changed")
+            fixture_notices = json.loads(gzip.decompress(raw))
+            paths = sorted({row["source_path"] for row in primary
+                            if (repo, revision, license) in lineages(row)})
+            for path in paths:
+                text = fixture_notices[path].encode()
+                if not text.strip():
+                    raise ValueError(f"{path}: missing upstream fixture notice")
+                matched.append((path, text, "repository_vendored_fixture_notice"))
+        if not matched:
+            copies = supplement.get("checkout_copies", [supplement] if "checkout_copy" in supplement else [])
+            for copy in copies:
+                local = path_relative(copy["checkout_copy"])
+                raw = read(safe(ROOT, local))
+                if sha(raw) != copy["sha256"]:
+                    raise ValueError(f"{local}: pinned notice digest changed")
+                matched.append((copy["path"], raw, "repository_vendored_notice"))
         if not matched:
             matched.extend(already_staged.get(pin, []))
         if not matched:
@@ -537,7 +555,9 @@ def pack(args):
             for notice, raw in existing_notices.get((repo, revision, license), []):
                 contents[notice["sha256"]] = raw
                 records.append(notice)
-        unique = {(item["sha256"], item.get("workspace")): item for item in records}
+        unique = {(item["sha256"], item.get("workspace"),
+                   item["upstream_path"] if item["origin"] == "repository_vendored_fixture_notice" else None): item
+                  for item in records}
         notices.append({"repo": repo, "revision": revision, "license": license,
                         "status": "copied" if records else "not_found_in_supplied_cache",
                         "notices": list(unique.values())})

@@ -1,12 +1,12 @@
 {
-  "bundle_id": "sha256:3f07c7edfca4887d0a19dac57cafd938112825f94f1b785587747dcc4235c4f7",
+  "bundle_id": "sha256:27643a35d9dbf4948f429fd300bb143667a5490da76bee89576c127832f68b6a",
   "checkout_dependencies": {},
   "entries": {
     ".stage5-bundle/portfolio.train.json": {
-      "bytes": 19717,
-      "gzip_sha256": "704eeb9b78a4656a2de8c2e4b9d01c7cfc072d03a1eee62e62c52d5c2635cf62",
+      "bytes": 23735,
+      "gzip_sha256": "5e00e27d99bffd771b07bf7ca4f7e05d341b49d8263bfafc945513662ce3a782",
       "kind": "inventory_policy",
-      "sha256": "cbc911a577f453d27473582b5372637667cf7ff87e81b60acf13c6f0da4b5d22"
+      "sha256": "b47f7b784c48bedea1241561e4865d4f9499963fe45421842d81a943eb457419"
     },
     ".stage5-bundle/receipts/balanced-course-ir.json": {
       "bytes": 202,
@@ -116,6 +116,18 @@
       "kind": "inventory_receipt",
       "sha256": "59f59c2ac430e1715c165ca6ee919f7e176b02de549d6e602738381e1efd5b7c"
     },
+    ".stage5-bundle/receipts/native-braille-semantics.json": {
+      "bytes": 556,
+      "gzip_sha256": "78c6603c584ed167e5f3b3991a163e64f393bab43854d2163c14987f0c0d0310",
+      "kind": "inventory_receipt",
+      "sha256": "31b69218d91b7ee645a8b2dbe3299a9582a69a16158118e19ec1abacb6415224"
+    },
+    ".stage5-bundle/receipts/native-debian-package-closures.json": {
+      "bytes": 195,
+      "gzip_sha256": "70105ebe09537e374845adb8e9196c958d49f8eb479507cac4e9ca1a8d73a1d1",
+      "kind": "inventory_receipt",
+      "sha256": "f3b206d7af7f3cf2877124edfe7eca32d03bf23ad78bdb4e3332f5f787378c2c"
+    },
     ".stage5-bundle/receipts/native-dialect-substitution.json": {
       "bytes": 99,
       "gzip_sha256": "d7d67ef5593c8f6dd41b878150ab11ca3f6e2aa4321af8218fa008a19411d32c",
@@ -139,6 +151,12 @@
       "gzip_sha256": "1a2b3cbfb71641d4c4a4f21e5d9b42115de190a0bad014cb2e22e8d53ffd32f5",
       "kind": "inventory_receipt",
       "sha256": "b7c2e1124bc27e9c48429f11081936cb6cfab7b4abdb88110ed2c8fef81b6f09"
+    },
+    ".stage5-bundle/receipts/native-markdown-semantics.json": {
+      "bytes": 414,
+      "gzip_sha256": "55a08ef7d264cebf82f8a39a9e1f0447bc137995fa0d19ff5764f33f607ae105",
+      "kind": "inventory_receipt",
+      "sha256": "3de4669a941316f44f523c7ab728eea6af000f4fcfe692d37e3cc9b2b3b109a2"
     },
     ".stage5-bundle/receipts/neural-ir-apply.json": {
       "bytes": 822,
@@ -235,6 +253,12 @@
       "gzip_sha256": "81233bd2dfb49e15328c8c4f63b97b21c2c7678c75bece46fd228fc3ac8b0086",
       "kind": "inventory_receipt",
       "sha256": "ee96b3192003efe7c8273c9c0c567b413a68b7086a35d1cbed188e33f7575f58"
+    },
+    "braille-semantics/train.jsonl": {
+      "bytes": 3047258,
+      "gzip_sha256": "67f35c67a5ad20e5d31381f577f4f2c1a81df12bdc408e25024f327ddac68f53",
+      "kind": "training_source",
+      "sha256": "2c1c1d7356d05342c72b0cabb2f3fbfb97cf97f9682f8a3fc78b29e93d8ddc6c"
     },
     "bulk-ports/curriculum/bounded-reference-train.jsonl": {
       "bytes": 810236,
@@ -4196,6 +4220,12 @@
       "kind": "training_source",
       "sha256": "e283b4262cc5d30a763be8d491ec4e0b996c1582d14ba8b46ed9b080794495e8"
     },
+    "ir-bulk-packages/debian/distribution-checkpoint/train.jsonl": {
+      "bytes": 90454,
+      "gzip_sha256": "421c35422c633b27ad3b702b267ea04193b5d3a366beaa2ade2a05290991cea5",
+      "kind": "training_source",
+      "sha256": "3fbde6d2ce0ad946b113911967493a4aa84b8db3838cc29df14364a37ae74adc"
+    },
     "ir-bulk-packages/merged/train.jsonl": {
       "bytes": 236612,
       "gzip_sha256": "b0c0def7c48b188b62fa2e3168884749dd1ad4d4c69a42a1e366871480e9ab7f",
@@ -4213,6 +4243,12 @@
       "gzip_sha256": "fc05eeea4c96edda3ce3860d21467326929e67cf5327e9b8750052cd9b93f1e6",
       "kind": "training_source",
       "sha256": "79d126d51c6bf1a1e307f2c7d9962cafe11d22ba51de7f9012c386d621f3bc3c"
+    },
+    "markup-semantics/train.jsonl": {
+      "bytes": 1261847,
+      "gzip_sha256": "60d750fbdd8793488266f5f7978b3179beec09171210ffe51647d337028c4792",
+      "kind": "training_source",
+      "sha256": "ab406d187de093a72070c48ba2cb07adb15ba055b5fe5a20ab726a5e593101de"
     },
     "neural-interpreter-apply/train.jsonl": {
       "bytes": 553744,
@@ -4462,6 +4498,16 @@
       "original": "universal-ir-kaitai-routes-v2/audit.json",
       "original_sha256": "5f567bda982dbe0fe6a745b36445ba92f1aa1e95d2cac7b96b303d6f5d6e93f7"
     },
+    "native-braille-semantics": {
+      "bundled": ".stage5-bundle/receipts/native-braille-semantics.json",
+      "original": "braille-semantics/report.json",
+      "original_sha256": "13ddbe61cbdc61246ff2613e24ee8b6d525cbd364494e1cf7c1abcd07fc7e2e3"
+    },
+    "native-debian-package-closures": {
+      "bundled": ".stage5-bundle/receipts/native-debian-package-closures.json",
+      "original": "ir-bulk-packages/debian/distribution-checkpoint/report.json",
+      "original_sha256": "3180214347c72c33d14b01d2520c751e758db265aacaea9344bfa26fda362b12"
+    },
     "native-dialect-substitution": {
       "bundled": ".stage5-bundle/receipts/native-dialect-substitution.json",
       "original": "dialect-artifact-apply/report.json",
@@ -4481,6 +4527,11 @@
       "bundled": ".stage5-bundle/receipts/native-hvar-specialization.json",
       "original": "font-specialization/exports.json",
       "original_sha256": "35e377e996da8974bb05df89c8dd1899448acd0940dc9dfb7850845cc2651b37"
+    },
+    "native-markdown-semantics": {
+      "bundled": ".stage5-bundle/receipts/native-markdown-semantics.json",
+      "original": "markup-semantics/report.json",
+      "original_sha256": "041dd0895be28753a50ab6cad7ec37d3d8f00d9376a59aace2d222cad216a41b"
     },
     "neural-ir-apply": {
       "bundled": ".stage5-bundle/receipts/neural-ir-apply.json",
@@ -4607,6 +4658,21 @@
       "status": "copied"
     },
     {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1058,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/base62",
+          "sha256": "653ae4646c22e4c911ecd480cdcafbf7fc1b759203b5deb3d271453579fcc647",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "base62/base62.js",
+      "revision": "c92fde7c94cd6dc9a03f223a4d235390cf61bf0b",
+      "status": "copied"
+    },
+    {
       "license": "GPL-3.0-or-later",
       "notices": [
         {
@@ -4624,6 +4690,21 @@
       "license": "MIT",
       "notices": [
         {
+          "bytes": 1071,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/path-browserify",
+          "sha256": "a22b9d5763f574e5db347c30acc0b33eaf4846767c03d2e27d012e864e79a824",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "browserify/path-browserify",
+      "revision": "872fec31a8bac7b9b43be0e54ef3037e0202c5fb",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
           "bytes": 1079,
           "origin": "pinned_git_object",
           "sha256": "d21cb1c60785d6d3a84a7059323ccafc45c645b1bbda281c76a62d66ad2d7dc3",
@@ -4632,6 +4713,20 @@
       ],
       "repo": "burntsushi/toml",
       "revision": "1e2c053f442c0ac99df1f5b56bae3feab98caa4f",
+      "status": "copied"
+    },
+    {
+      "license": "CC-BY-SA-4.0",
+      "notices": [
+        {
+          "bytes": 2792,
+          "origin": "repository_vendored_notice",
+          "sha256": "3e4806ba6f20073e8ce40da5a0c4b59f7f44287965f538e195a4d734d833557b",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "commonmark/commonmark-spec",
+      "revision": "8a5f7646e9f67c3004f023d262b3e6b596afc2ed",
       "status": "copied"
     },
     {
@@ -4739,6 +4834,21 @@
       "status": "copied"
     },
     {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1145,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/fast-json-stable-stringify",
+          "sha256": "a833d366242c298cf1b10263516572fb8dcbe68eb5072cdcac2b4546e2b4eb36",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "epoberezkin/fast-json-stable-stringify",
+      "revision": "b3ab8bdfb91cb182c93475c2c3518d6224672bb4",
+      "status": "copied"
+    },
+    {
       "license": "BSD-3-Clause",
       "notices": [
         {
@@ -4779,6 +4889,20 @@
       ],
       "repo": "gavinhoward/bc",
       "revision": "c4a2f49e9da86288167eae8df51080a209e0875b",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1311,
+          "origin": "repository_vendored_notice",
+          "sha256": "cc29f6a800189c6a0fa61756f52e3d4f0c13dc533a00705482998660f5b36f54",
+          "upstream_path": "COPYING"
+        }
+      ],
+      "repo": "gettalong/kramdown",
+      "revision": "a3667baaf52fd33fab902eeba69cce2405f66255",
       "status": "copied"
     },
     {
@@ -10119,6 +10243,21 @@
         {
           "bytes": 1088,
           "origin": "pinned_inline_workspace",
+          "row": "bulk-package/arr-flatten",
+          "sha256": "4cd903859549d4b20b571041f96dfae1136ed079c476126268f9d7cc1b611150",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jonschlinkert/arr-flatten",
+      "revision": "2f47651a69aa1603b70a3895084952a95791fa7b",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1088,
+          "origin": "pinned_inline_workspace",
           "row": "bulk-package/array-slice",
           "sha256": "4cd903859549d4b20b571041f96dfae1136ed079c476126268f9d7cc1b611150",
           "upstream_path": "LICENSE"
@@ -10277,6 +10416,21 @@
       "status": "copied"
     },
     {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1094,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/media-typer",
+          "sha256": "bd47ce7b88c7759630d1e2b9fcfa170a0f1fde522be09e13fb1581a79d090400",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jshttp/media-typer",
+      "revision": "1332b73ed8584b7b25d556c55b6de9d64fa3ce2c",
+      "status": "copied"
+    },
+    {
       "license": "Apache-2.0",
       "notices": [
         {
@@ -10364,6 +10518,334 @@
       "status": "copied"
     },
     {
+      "license": "FSFAP",
+      "notices": [
+        {
+          "bytes": 35147,
+          "origin": "pinned_git_object",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "upstream_path": "COPYING"
+        },
+        {
+          "bytes": 26530,
+          "origin": "pinned_git_object",
+          "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+          "upstream_path": "COPYING.LESSER"
+        },
+        {
+          "bytes": 26461,
+          "origin": "pinned_git_object",
+          "sha256": "9b872a8a070b8ad329c4bd380fb1bf0000f564c75023ec8e1e6803f15364b9e9",
+          "upstream_path": "License.md"
+        },
+        {
+          "bytes": 427,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "210d36160352a86e309463d488cd64e5b8a166b8f5994353a8babcb7fe9ed1f8",
+          "upstream_path": "tests/braille-specs/afr-za-g2.yaml"
+        },
+        {
+          "bytes": 280,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "7af7e12bbcf0014c4479c5b03467eb659ccfdb4c6d7fb254e966c7ddeace60be",
+          "upstream_path": "tests/braille-specs/akk-borger.yaml"
+        },
+        {
+          "bytes": 253,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "200affd6f50a26a1ad0df96cd419c5372d70d182887c0b8a908a2604b8a2c5dd",
+          "upstream_path": "tests/braille-specs/akk.yaml"
+        },
+        {
+          "bytes": 408,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "24add685eaeedecc457227435ab259cacfd1e852f22af738860825928954b56f",
+          "upstream_path": "tests/braille-specs/cop.yaml"
+        },
+        {
+          "bytes": 444,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "8caf87e21e75b92e150a25b421e5032a236d09fdb6f7ae058f08efbf10b16688",
+          "upstream_path": "tests/braille-specs/cuneiform-transliterated.yaml"
+        },
+        {
+          "bytes": 537,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "a01d91f06dece2063d948a25dd0b2502a26b81b3ef64dda1082e3b09ba0339ca",
+          "upstream_path": "tests/braille-specs/de-g0.yaml"
+        },
+        {
+          "bytes": 292,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "4294c4a848e8cdc8eaedcbf4933b1f4cccafc90460db6dca66b5b69329a0c08e",
+          "upstream_path": "tests/braille-specs/el-forward.yaml"
+        },
+        {
+          "bytes": 605,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "7fed2d5fc09914b0fa1f2f9f98fc2870b5fa147c9134b3a491de41ca96977472",
+          "upstream_path": "tests/braille-specs/en-GB-g2.yaml"
+        },
+        {
+          "bytes": 354,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "12f8208c63e7b94a8f73ef9cb74cfc1a470aef8adfc96d0382bff8589e22cdf8",
+          "upstream_path": "tests/braille-specs/en-ueb-g1_harness.yaml"
+        },
+        {
+          "bytes": 518,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "f189ef252420b10a2645f98e071551cc4f57bd47e756332658c92777c17a843a",
+          "upstream_path": "tests/braille-specs/en-us-comp6.yaml"
+        },
+        {
+          "bytes": 472,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "55952e29e31d90a186361d14a8d4d64175ddc7f06603a5d7c46663db717d80a0",
+          "upstream_path": "tests/braille-specs/eo-g1_harness.yaml"
+        },
+        {
+          "bytes": 299,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "295970094c483cb7f60fdc2fed81b6a91f09ffa351ee49f880d7284beca2b3df",
+          "upstream_path": "tests/braille-specs/ethio-g1_harness.yaml"
+        },
+        {
+          "bytes": 577,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "e3b661bcc528cabdf73f48b1fa2261671e68fff8cba9a3dd326f29d4102fb3bc",
+          "upstream_path": "tests/braille-specs/fr-bfu-comp6.yaml"
+        },
+        {
+          "bytes": 296,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "16d94749d4282df58afc52eeed904b4ee1ef006aa05df7b06f7a5e3b14485577",
+          "upstream_path": "tests/braille-specs/fr-bfu-comp8.yaml"
+        },
+        {
+          "bytes": 579,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "83e7d5ab7b0170c63222c79eb74f24f97dc40ce5b24ed4049989aff7c4022305",
+          "upstream_path": "tests/braille-specs/fr-bfu-g2.yaml"
+        },
+        {
+          "bytes": 499,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "e68374458b130d0cad968464c12e6665bd22cc8410980e68e8c4e87e863bbb30",
+          "upstream_path": "tests/braille-specs/ga-g1_harness.yaml"
+        },
+        {
+          "bytes": 352,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "de4294f5cf5e4698d0d95aa433d61aa5bf9750ca93a87caef78d780bce75e116",
+          "upstream_path": "tests/braille-specs/grc-international-composed.yaml"
+        },
+        {
+          "bytes": 272,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "fc3b6646d909f2556dabcdfc6c424ae1565a1b1d18c8145b6e636ace861f4899",
+          "upstream_path": "tests/braille-specs/hbo.yaml"
+        },
+        {
+          "bytes": 1012,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "68ae3daa3d331cc4df9cf90cec4ecd8dd1664e60256db982177a956e1820eff7",
+          "upstream_path": "tests/braille-specs/he-IL.yaml"
+        },
+        {
+          "bytes": 356,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "3e11f2e9842f643f9b711cc3d2fc443dd559a7575f09e6bdbd0a4448986b7b33",
+          "upstream_path": "tests/braille-specs/ht.yaml"
+        },
+        {
+          "bytes": 705,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "6be1fec6c9298f6b22cad581b7f645743038b72766e681e6f3e4e90a3ac68b22",
+          "upstream_path": "tests/braille-specs/hu-hu-comp8_harness.yaml"
+        },
+        {
+          "bytes": 678,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "ddd66d9c1a65cc149b357082294ccc991455c562f5a47985d877385dc543ea79",
+          "upstream_path": "tests/braille-specs/hu-hu-g1_braille_input_forward.yaml"
+        },
+        {
+          "bytes": 638,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "a49c8d61e7f89661f8f78a0e2301fda0277d4ea4afc993a34426a904028ac634",
+          "upstream_path": "tests/braille-specs/hu-hu-g1_dictionary_numbers.yaml"
+        },
+        {
+          "bytes": 669,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "0584ed5785b3d1be86c661bef94f7e7d415ef63c77bc1194c28f34a684c9d53a",
+          "upstream_path": "tests/braille-specs/hu-hu-g2_dictionary_numbers.yaml"
+        },
+        {
+          "bytes": 777,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "b373eee4ce414c13e9ad705658d81650bd3abb70071bc9512f1b9b6008a49a14",
+          "upstream_path": "tests/braille-specs/ka.yaml"
+        },
+        {
+          "bytes": 405,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "0db91a567d6db457be04326fc9c9d2c94bada613f5730213c44913cdc850f165",
+          "upstream_path": "tests/braille-specs/kmr.yaml"
+        },
+        {
+          "bytes": 342,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "95eb45686e9544e87f54642380e82c3dcca8e02e87e62ebb54ed8d32a05de197",
+          "upstream_path": "tests/braille-specs/ky.yaml"
+        },
+        {
+          "bytes": 471,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "7f0cc99d756a2c4bcb0755d7c96f2491375e278d8d3217dda28f3e1ea0097a3b",
+          "upstream_path": "tests/braille-specs/lv_harness.yaml"
+        },
+        {
+          "bytes": 392,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "5f46f07caaf5defe877764a1182ae5e92b79f2697e2b36fb134d28912cc63084",
+          "upstream_path": "tests/braille-specs/mi.yaml"
+        },
+        {
+          "bytes": 361,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "d7c528b4311588b6e07d159296fabc3b367b157b58ff8d2e0c4ab9fb534dbb0e",
+          "upstream_path": "tests/braille-specs/mk.yaml"
+        },
+        {
+          "bytes": 870,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "c536e2eaa3df1a02b6bd91121390c9b7fb4a0ffd9167d54eb6369fa4f1924575",
+          "upstream_path": "tests/braille-specs/nl-comp8_harness.yaml"
+        },
+        {
+          "bytes": 714,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "6bcc306dded12ebdb932c9d95b9109ebc219c17ba5d150fe156de15aeacb41f0",
+          "upstream_path": "tests/braille-specs/no.yaml"
+        },
+        {
+          "bytes": 525,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "5f7a7abd831fece20e8150cfa738958a54ee83815bd6bb38be3ef8ee41308b77",
+          "upstream_path": "tests/braille-specs/pl-g1.yaml"
+        },
+        {
+          "bytes": 308,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "10f260c1dfe2992f71536e75e21eea502257ab3d0350b804abb1ea4681c432ba",
+          "upstream_path": "tests/braille-specs/pl-pl-comp8_harness.yaml"
+        },
+        {
+          "bytes": 400,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "9fcfbc94768deb728d0e30376df198cbf010c9b5d3f58d8b3c86992f8848774b",
+          "upstream_path": "tests/braille-specs/sk-g1_harness.yaml"
+        },
+        {
+          "bytes": 872,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "fab6eaee9b36fc21550ff81d5cc13f77a69e46e4c6803f8ad94ac4b1360b0098",
+          "upstream_path": "tests/braille-specs/st-g2.yaml"
+        },
+        {
+          "bytes": 251,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "abee33b636b879d42354a1946b986782515df6682e8cb4e0ba85cb8d7c2e73c4",
+          "upstream_path": "tests/braille-specs/syc.yaml"
+        },
+        {
+          "bytes": 506,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "50cec6d0f9636c0f35be200b5036c728f1bded9b15e83dd2d1674c3d331e8884",
+          "upstream_path": "tests/braille-specs/th.yaml"
+        },
+        {
+          "bytes": 884,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "748bb59509bb285d83a91796a8e07769eff0ea7af2a294529cbb239794bc49c5",
+          "upstream_path": "tests/braille-specs/tr.yaml"
+        },
+        {
+          "bytes": 253,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "9e4887e45ae595b2e5b37ea595b036ef8c0a22b8e440bd91c17985c158d0cb8f",
+          "upstream_path": "tests/braille-specs/uga.yaml"
+        },
+        {
+          "bytes": 580,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "ae936cb826882b2e1bce1fc921ebecd2fe5e1957daa55a10aebd3e0662b62913",
+          "upstream_path": "tests/braille-specs/uk.yaml"
+        },
+        {
+          "bytes": 778,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "258fba2f81f285b5fd60045d4492f4d5710ffbb655ba27d015336a83cf876257",
+          "upstream_path": "tests/braille-specs/ur-pk-g2.yaml"
+        },
+        {
+          "bytes": 866,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "1e67eaa72a5f3d91c10b64a7fde2f4d28cf99cccc75a198f949184194974c493",
+          "upstream_path": "tests/braille-specs/ve-g2.yaml"
+        },
+        {
+          "bytes": 866,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "cc15cec43f333bd6b821736e9cb1c2b7c07103434084e749ca631b2b4cd6ac6a",
+          "upstream_path": "tests/braille-specs/xh-g2.yaml"
+        },
+        {
+          "bytes": 679,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "231fe2f64d0317c0a1417d927a8516c9722b9d07f928cfebb9d4634c9aa0e17c",
+          "upstream_path": "tests/braille-specs/yi.yaml"
+        },
+        {
+          "bytes": 614,
+          "origin": "repository_vendored_fixture_notice",
+          "sha256": "f0fa98ad499b902d97112e521cab4720637752f7b05b313430d3831548b40543",
+          "upstream_path": "tests/braille-specs/zhcn-cbs.yaml"
+        }
+      ],
+      "repo": "liblouis/liblouis",
+      "revision": "f1aacd88bcf434e3b218d7dcc955f843c652ad6d",
+      "status": "copied"
+    },
+    {
+      "license": "LGPL-2.1-or-later",
+      "notices": [
+        {
+          "bytes": 35147,
+          "origin": "pinned_git_object",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+          "upstream_path": "COPYING"
+        },
+        {
+          "bytes": 26530,
+          "origin": "pinned_git_object",
+          "sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551",
+          "upstream_path": "COPYING.LESSER"
+        },
+        {
+          "bytes": 26461,
+          "origin": "pinned_git_object",
+          "sha256": "9b872a8a070b8ad329c4bd380fb1bf0000f564c75023ec8e1e6803f15364b9e9",
+          "upstream_path": "License.md"
+        }
+      ],
+      "repo": "liblouis/liblouis",
+      "revision": "f1aacd88bcf434e3b218d7dcc955f843c652ad6d",
+      "status": "copied"
+    },
+    {
       "license": "MIT",
       "notices": [
         {
@@ -10390,6 +10872,34 @@
       ],
       "repo": "madler/zlib",
       "revision": "a28e8d5acad59823917e4e556a87584a803ac15e",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1073,
+          "origin": "repository_vendored_notice",
+          "sha256": "792c48c5a849a15fdf9e37e8bcf9e6d1dd13b32b46c642a748a0a46a9919d473",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "markdown-it/markdown-it",
+      "revision": "a8c00d474ec9b304fad9b71c16d6fa8b4909279e",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 2942,
+          "origin": "repository_vendored_notice",
+          "sha256": "8e3a3f82f59a60958f56ca08f445647c32a4733dc7ca6c2c46f6eb898471ab9c",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "markedjs/marked",
+      "revision": "471f274b62b76f00a2860931ddcf3b4b7ea814f3",
       "status": "copied"
     },
     {
@@ -10582,6 +11092,20 @@
       "license": "MIT",
       "notices": [
         {
+          "bytes": 1089,
+          "origin": "repository_vendored_notice",
+          "sha256": "c4f10f55904bdb9f27d3fbf94c354926d6cfe8b982276e556238c258941b243b",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "pulldown-cmark/pulldown-cmark",
+      "revision": "a9dc6d93641238c5256e6e7a6a6ed072483c6e5e",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
           "bytes": 1070,
           "origin": "pinned_inline_workspace",
           "row": "bulk-package/clone",
@@ -10687,6 +11211,36 @@
       ],
       "repo": "shih-liang/similix",
       "revision": "44ac2d70fbb1367bb6029d1267a7adc282b5415a",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1117,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/escape-string-regexp",
+          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3",
+          "upstream_path": "license"
+        }
+      ],
+      "repo": "sindresorhus/escape-string-regexp",
+      "revision": "71083e89129bcf72a10656508de5442d3f97966d",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1109,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/indent-string",
+          "sha256": "48da2f39e100d4085767e94966b43f4fa95ff6a0698fba57ed460914e35f94a0",
+          "upstream_path": "license"
+        }
+      ],
+      "repo": "sindresorhus/indent-string",
+      "revision": "99280aa24669a3fab303bb231d6caafd7d5029d3",
       "status": "copied"
     },
     {
@@ -10799,6 +11353,21 @@
       ],
       "repo": "tenderlove/hana",
       "revision": "8f8883cbc579d22393b64b36e5e949863ef42c32",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1078,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/ansistyles",
+          "sha256": "1fa6ee8bb95a81ae3d73a5bd074a3ac380ffec13697051063ca1a601921b91db",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "thlorenz/ansistyles",
+      "revision": "50db53e34e9f98391fee72cca2c233216c8bad11",
       "status": "copied"
     },
     {
@@ -10961,9 +11530,20 @@
       "status": "copied"
     }
   ],
-  "policy_sha256": "9b9f9c66d38c4d65dd96d378636a62d2e8ca23def10e5379e4fafe2c957a6a64",
+  "policy_sha256": "fcf36118cadc1262306a82e1897d51b6261fd69bad03a2bc0721ddc2388a1a9e",
   "schema": "lm.exe/stage5-train-sources/1",
   "sources": {
+    "braille-semantics/train.jsonl": {
+      "balance_by": [
+        "family",
+        "complexity"
+      ],
+      "inventory": "native-braille-semantics",
+      "max_rows": 128,
+      "pool": "single_turn_sources",
+      "rows": 2334,
+      "specialist": "interpreter"
+    },
     "bulk-ports/curriculum/bounded-reference-train.jsonl": {
       "inventory": "wave53-bounded-reference",
       "pool": "likelihood_rl_sources",
@@ -11080,6 +11660,12 @@
       "rows": 12,
       "specialist": "interpreter"
     },
+    "ir-bulk-packages/debian/distribution-checkpoint/train.jsonl": {
+      "inventory": "native-debian-package-closures",
+      "pool": "visual_loop_sources",
+      "rows": 8,
+      "specialist": "pseudo"
+    },
     "ir-bulk-packages/merged/train.jsonl": {
       "inventory": "bulk-npm-merged",
       "pool": "visual_loop_sources",
@@ -11097,6 +11683,17 @@
       "pool": "visual_loop_sources",
       "rows": 1,
       "specialist": "pseudo"
+    },
+    "markup-semantics/train.jsonl": {
+      "balance_by": [
+        "family",
+        "complexity"
+      ],
+      "inventory": "native-markdown-semantics",
+      "max_rows": 128,
+      "pool": "single_turn_sources",
+      "rows": 960,
+      "specialist": "interpreter"
     },
     "neural-interpreter-apply/train.jsonl": {
       "inventory": "neural-ir-apply",

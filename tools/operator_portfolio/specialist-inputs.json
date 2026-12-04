@@ -1,5 +1,5 @@
 {
-  "policy_sha256": "9b9f9c66d38c4d65dd96d378636a62d2e8ca23def10e5379e4fafe2c957a6a64",
+  "policy_sha256": "fcf36118cadc1262306a82e1897d51b6261fd69bad03a2bc0721ddc2388a1a9e",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
@@ -84,6 +84,12 @@
         {
           "path": "runs/ir-bulk-packages/merged/train.jsonl",
           "sha256": "de0e8fa41769f812690bc7d86eea246268c197b078b9efdaf73d24880d46aeeb",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/ir-bulk-packages/debian/distribution-checkpoint/train.jsonl",
+          "sha256": "3fbde6d2ce0ad946b113911967493a4aa84b8db3838cc29df14364a37ae74adc",
           "required": true,
           "name": "stage5_pseudo"
         }
@@ -262,6 +268,28 @@
           "path": "runs/polyglot-bulk/releases/wave56-portable-ple/train.jsonl",
           "sha256": "2df019d2bd93b43c79647098fe207d4bcc85d8d04da93d23b6d6909225d10571",
           "required": true,
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/markup-semantics/train.jsonl",
+          "sha256": "ab406d187de093a72070c48ba2cb07adb15ba055b5fe5a20ab726a5e593101de",
+          "required": true,
+          "max_rows": 128,
+          "balance_by": [
+            "family",
+            "complexity"
+          ],
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/braille-semantics/train.jsonl",
+          "sha256": "2c1c1d7356d05342c72b0cabb2f3fbfb97cf97f9682f8a3fc78b29e93d8ddc6c",
+          "required": true,
+          "max_rows": 128,
+          "balance_by": [
+            "family",
+            "complexity"
+          ],
           "name": "stage5_interpreter"
         }
       ]
