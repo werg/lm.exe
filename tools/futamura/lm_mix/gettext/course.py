@@ -122,6 +122,13 @@ def main():
         if data["split"] == "train":
             for notice in data["notices"]:
                 retain(data["provenance"], notice)
+    django = next(data["provenance"] for data in report["cases"].values() if data["split"] == "train")
+    digest = "765e2b1e339fef8d3e9f12892e7e072a8be309996a0be43ffc5796398ec4e7d4"
+    python_notice = directory / "notices" / digest
+    if not python_notice.exists():
+        checkout = ROOT / "runs/interpreter-encoder/upstream-cache/sources" / ("django-" + django["revision"])
+        python_notice.write_bytes((checkout / "LICENSE.python").read_bytes())
+    retain(django, {"path": "LICENSE.python", "file": "notices/" + digest, "sha256": digest})
     summary = {"exports": exports, "rejected": rejected, "stage17_context_tokens": rendered,
                "native_receipt_sha256": hashlib.sha256(report_bytes).hexdigest(),
                "native_catalogs": len(report["cases"]), "wrong_residual_controls": len(contrasted)}
