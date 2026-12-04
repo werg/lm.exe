@@ -1,0 +1,46 @@
+{
+  "urllib3": {
+    "repo": "urllib3/urllib3",
+    "commit": "a5ff7ac3bbb8659e2ec3ed41dd43889f06a7d7bc",
+    "license": "MIT",
+    "license_file": "LICENSE.txt",
+    "split": "train",
+    "family": "http",
+    "runtime": "urllib3",
+    "entry": "src/urllib3/poolmanager.py",
+    "closure": "src/urllib3/",
+    "version": "2.4.0"
+  },
+  "sqlitedict": {
+    "repo": "piskvorky/sqlitedict",
+    "commit": "96e81621fd6ab094efdd86e70fd57efe9d40ca12",
+    "license": "Apache-2.0",
+    "license_file": "LICENSE.md",
+    "split": "train",
+    "family": "sqlite",
+    "runtime": "sqlitedict",
+    "entry": "sqlitedict.py"
+  },
+  "python-http": {
+    "repo": "python/cpython",
+    "commit": "ee1f8ee881d7b2c1cb64d41d06a043bc716f2488",
+    "license": "Python-2.0",
+    "license_file": "LICENSE",
+    "split": "dev",
+    "family": "http",
+    "runtime": "urllib",
+    "entry": "Lib/urllib/request.py",
+    "cache": "cpython"
+  },
+  "python-sqlite": {
+    "repo": "python/cpython",
+    "commit": "ee1f8ee881d7b2c1cb64d41d06a043bc716f2488",
+    "license": "Python-2.0",
+    "license_file": "LICENSE",
+    "split": "dev",
+    "family": "sqlite",
+    "runtime": "dbm",
+    "entry": "Lib/dbm/sqlite3.py",
+    "cache": "cpython"
+  }
+}

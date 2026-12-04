@@ -25,6 +25,7 @@ from .rtl_loop import RtlLoopEnv
 from .solver_loop import SolverLoopEnv
 from .grammar_env import KIND as GRAMMAR_KIND, GrammarEnv
 from .transform_env import KIND as TRANSFORM_KIND, TransformRepoEnv
+from .transform_effects_env import KIND as TRANSFORM_EFFECTS_KIND, TransformEffectsEnv
 from .ui_interaction_env import (
     BROWSER_UI_LOOP_KINDS,
     DESKTOP_UI_LOOP_KINDS,
@@ -106,7 +107,7 @@ def classify_interactive_env(row: dict[str, Any]) -> str | None:
         return "comp_loop"
     if kind in _COMP_SINGLE_TURN_KINDS or row.get("schema") == "wave29c-compositional-workflows/v1":
         return None
-    if kind in (TRANSFORM_KIND, GRAMMAR_KIND) or kind in LARGE_REPO_EXEC_LOOP_KINDS or row.get("schema") == "lm-exe-large-repo/v1":
+    if kind in (TRANSFORM_KIND, TRANSFORM_EFFECTS_KIND, GRAMMAR_KIND) or kind in LARGE_REPO_EXEC_LOOP_KINDS or row.get("schema") == "lm-exe-large-repo/v1":
         return "large_repo_loop"
     if kind in BROWSER_UI_LOOP_KINDS or row.get("schema") == "lm-exe-browser-ui/v1":
         return "browser_ui_loop"
@@ -161,6 +162,9 @@ def create_interactive_env(
     if env_kind == "large_repo_loop":
         if (row.get("verifier") or {}).get("kind") == GRAMMAR_KIND:
             return GrammarEnv(row, artifact_dir=artifact_dir, max_turns=max_turns or 8, obs_role=obs_role, repo_context=repo_context)
+        if (row.get("verifier") or {}).get("kind") == TRANSFORM_EFFECTS_KIND:
+            return TransformEffectsEnv(row, artifact_dir=artifact_dir, max_turns=max_turns or 8, obs_role=obs_role,
+                                       repo_context=repo_context, repo_store=repo_store)
         if (row.get("verifier") or {}).get("kind") == TRANSFORM_KIND:
             return TransformRepoEnv(row, artifact_dir=artifact_dir, max_turns=max_turns or 8, obs_role=obs_role,
                                     repo_context=repo_context, repo_store=repo_store)

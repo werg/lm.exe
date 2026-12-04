@@ -1,0 +1,230 @@
+{
+  "scope": "Pinned native source qualification and train-only Go reference replay",
+  "runtime": {
+    "python": "3.14.4",
+    "sqlite": "3.46.1",
+    "bubblewrap": "bubblewrap 0.11.1",
+    "go": "go version go1.24.2 linux/amd64"
+  },
+  "sources": [
+    {
+      "id": "repo-effect-urllib3",
+      "split": "train",
+      "repo": "urllib3/urllib3",
+      "commit": "a5ff7ac3bbb8659e2ec3ed41dd43889f06a7d7bc",
+      "license": "MIT",
+      "public": 2,
+      "private": 2,
+      "source_closure_sha256": "26a9bd19fae8c311e0a737abdf4eb522fbfa1e82833c8b25e5cb4378c75b2ecf"
+    },
+    {
+      "id": "repo-effect-sqlitedict",
+      "split": "train",
+      "repo": "piskvorky/sqlitedict",
+      "commit": "96e81621fd6ab094efdd86e70fd57efe9d40ca12",
+      "license": "Apache-2.0",
+      "public": 2,
+      "private": 2,
+      "source_closure_sha256": "36500a2cf25e4f280dfb22fbcbccaa3295f6a3397bcf643952bcd819aec9969d"
+    },
+    {
+      "id": "repo-effect-python-http",
+      "split": "dev",
+      "repo": "python/cpython",
+      "commit": "ee1f8ee881d7b2c1cb64d41d06a043bc716f2488",
+      "license": "Python-2.0",
+      "public": 2,
+      "private": 2,
+      "source_closure_sha256": "7c1fc31da2f08a909c5d1fa60ef12e90a6824f5c157a746bf8857d6891f9bf56"
+    },
+    {
+      "id": "repo-effect-python-sqlite",
+      "split": "dev",
+      "repo": "python/cpython",
+      "commit": "ee1f8ee881d7b2c1cb64d41d06a043bc716f2488",
+      "license": "Python-2.0",
+      "public": 2,
+      "private": 2,
+      "source_closure_sha256": "eb499ab3f38be9ed423b140a41cc8d3a5b92a0e93495e0629335701b141c07af"
+    }
+  ],
+  "verified": [
+    {
+      "task_id": "repo-effect-urllib3",
+      "oss_repo": "urllib3/urllib3",
+      "verified_cases": 4,
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "b87a0ef8d42829206865d88cd44a7bd43652c74cc907ff29dc533af694940c77",
+        "language": "go",
+        "entry": "main.go",
+        "build_cmd": [
+          "/tool/go/bin/go",
+          "build",
+          "-trimpath",
+          "-o",
+          "/out/program",
+          "."
+        ],
+        "run_interface": {
+          "kind": "cli",
+          "exports": [
+            "program"
+          ]
+        },
+        "artifact_id": "sha256:53c4a3408506f98ce6f2edfa7076f8b3c7cc5e85505f3198697c4f5336a45c4d"
+      },
+      "controls": {
+        "independent_reads_reversed": {
+          "accepted": true,
+          "components": [],
+          "effect_violation": null
+        },
+        "independent_writes_reversed": {
+          "accepted": true,
+          "components": [],
+          "effect_violation": null
+        },
+        "missing_request": {
+          "accepted": false,
+          "components": [
+            "stdout",
+            "effects"
+          ],
+          "effect_violation": {
+            "kind": "causal_order_violation",
+            "actualIndex": 1,
+            "actualOperation": "http.request",
+            "expectedIndex": 2,
+            "missingPredecessors": [
+              0
+            ],
+            "message": "Causal violation at actual[1] (http.request): matches expected[2], which causally depends on unmet predecessor expected[0] (http.request)"
+          }
+        },
+        "duplicated_request": {
+          "accepted": false,
+          "components": [
+            "state",
+            "stdout",
+            "effects"
+          ],
+          "effect_violation": {
+            "kind": "unexpected_or_mismatched_effect",
+            "actualIndex": 3,
+            "actualOperation": "http.request",
+            "message": "Effect at actual[3] (http.request) does not match any remaining expected effect"
+          }
+        },
+        "same_resource_write_before_read": {
+          "accepted": false,
+          "components": [
+            "stdout",
+            "effects"
+          ],
+          "effect_violation": {
+            "kind": "causal_order_violation",
+            "actualIndex": 0,
+            "actualOperation": "http.request",
+            "expectedIndex": 2,
+            "missingPredecessors": [
+              0
+            ],
+            "message": "Causal violation at actual[0] (http.request): matches expected[2], which causally depends on unmet predecessor expected[0] (http.request)"
+          }
+        }
+      }
+    },
+    {
+      "task_id": "repo-effect-sqlitedict",
+      "oss_repo": "piskvorky/sqlitedict",
+      "verified_cases": 4,
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "9bafbf70deae981627217b56976d89fb128ec87ae38d34a081a3a4f7a9d27e49",
+        "language": "go",
+        "entry": "main.go",
+        "build_cmd": [
+          "/tool/go/bin/go",
+          "build",
+          "-trimpath",
+          "-o",
+          "/out/program",
+          "."
+        ],
+        "run_interface": {
+          "kind": "cli",
+          "exports": [
+            "program"
+          ]
+        },
+        "artifact_id": "sha256:71c2cc496fa90572fd48135765797b13a0c98f3bd3826329e72dac895a3c05fe"
+      },
+      "controls": {
+        "independent_reads_reversed": {
+          "accepted": true,
+          "components": [],
+          "effect_violation": null
+        },
+        "missing_write": {
+          "accepted": false,
+          "components": [
+            "effects"
+          ],
+          "effect_violation": {
+            "kind": "causal_order_violation",
+            "actualIndex": 4,
+            "actualOperation": "db.exec",
+            "expectedIndex": 5,
+            "missingPredecessors": [
+              4
+            ],
+            "message": "Causal violation at actual[4] (db.exec): matches expected[5], which causally depends on unmet predecessor expected[4] (db.exec)"
+          }
+        },
+        "duplicated_write": {
+          "accepted": false,
+          "components": [
+            "effects"
+          ],
+          "effect_violation": {
+            "kind": "unexpected_or_mismatched_effect",
+            "actualIndex": 5,
+            "actualOperation": "db.exec",
+            "message": "Effect at actual[5] (db.exec) does not match any remaining expected effect"
+          }
+        },
+        "same_resource_writes_reversed": {
+          "accepted": false,
+          "components": [
+            "effects"
+          ],
+          "effect_violation": {
+            "kind": "causal_order_violation",
+            "actualIndex": 4,
+            "actualOperation": "db.exec",
+            "expectedIndex": 5,
+            "missingPredecessors": [
+              4
+            ],
+            "message": "Causal violation at actual[4] (db.exec): matches expected[5], which causally depends on unmet predecessor expected[4] (db.exec)"
+          }
+        },
+        "commit_instead_of_rollback": {
+          "accepted": false,
+          "components": [
+            "state",
+            "effects"
+          ],
+          "effect_violation": {
+            "kind": "unexpected_or_mismatched_effect",
+            "actualIndex": 14,
+            "actualOperation": "db.exec",
+            "message": "Effect at actual[14] (db.exec) does not match any remaining expected effect"
+          }
+        }
+      }
+    }
+  ],
+  "failures": {}
+}
