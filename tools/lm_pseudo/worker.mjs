@@ -54,6 +54,13 @@ function flatValue(value) {
 function fromInput(value) {
   if (value?.$undefined === true && Object.keys(value).length === 1) return undefined;
   if (typeof value?.$number === 'string' && Object.keys(value).length === 1) return Number(value.$number);
+  if (Object.hasOwn(value ?? {}, '$dateUtc') && Object.keys(value).length === 1) {
+    if (value.$dateUtc === null) return new Date(NaN);
+    if (!Number.isSafeInteger(value.$dateUtc) || Math.abs(value.$dateUtc) > 8640000000000000) {
+      throw new Error('Unsupported Date fixture');
+    }
+    return new Date(value.$dateUtc);
+  }
   if (typeof value?.$fs === 'string' && Object.keys(value).length === 1) {
     if (!['mkdir', 'mkdirSync', 'stat', 'statSync'].includes(value.$fs)) throw new Error('Unknown fixture filesystem function');
     return fs[value.$fs];
@@ -97,6 +104,10 @@ async function observe(pkg, step) {
       if (!value || !['object', 'function'].includes(typeof value)) throw new Error('Expected continuation object or function');
       slots.set(step.saveAs, value);
       return {return: {$slot: step.saveAs}};
+    }
+    if (step.returnType === 'date') {
+      if (!(value instanceof Date)) throw new TypeError('Expected Date result');
+      return {return: {$dateUtc: Number.isFinite(value.getTime()) ? value.getTime() : null}};
     }
     return {return: flatValue(value)};
   } catch (error) {
@@ -177,6 +188,11 @@ if (engine === 'native') {
 } else {
   throw new Error('Unknown engine');
 }
+const initialization = request.initialization ? {
+  modules: (engine === 'pseudo' ? loaded.stats.modules : Object.keys(Module._cache)
+    .filter(file => file.startsWith(packages + '/')).map(file => path.relative(packages, file))).slice().sort(),
+  exports: Object.keys(loaded.exports).sort(),
+} : undefined;
 const calls = [];
 const controlTrace = [];
 for (const step of fixture.calls) {
@@ -189,5 +205,5 @@ for (const step of fixture.calls) {
   }
 }
 const worldState = snapshot(world);
-process.stdout.write(JSON.stringify({observable: {calls, world: worldState}, profile: loaded.stats, ...(request.trace ? {controlTrace} : {}),
+process.stdout.write(JSON.stringify({observable: {calls, world: worldState}, profile: loaded.stats, initialization, ...(request.trace ? {controlTrace} : {}),
   ...(request.dependencyProbe !== undefined ? {dependencyCalls} : {})}) + '\n');

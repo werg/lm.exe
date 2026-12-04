@@ -35,7 +35,7 @@ def snapshot(root):
     return entries
 
 
-def execute(engine, modules, entry, fixture, *, trace=None, dependency_probe=None):
+def execute(engine, modules, entry, fixture, *, trace=None, dependency_probe=None, initialization=None):
     mounts = ["--ro-bind","/usr/bin/node","/bin/node","--dev","/dev","--proc","/proc","--size","16777216","--tmpfs","/tmp"]
     for directory in ("/lib","/lib64","/usr/share/nodejs"):
         if Path(directory).exists():
@@ -43,6 +43,8 @@ def execute(engine, modules, entry, fixture, *, trace=None, dependency_probe=Non
     for path in ("node_modules/acorn","tools/lm_pseudo/core.mjs","tools/lm_pseudo/worker.mjs"):
         mounts += ["--ro-bind",str(ROOT/path),"/app/"+path]
     payload = {"engine":engine,"modules":modules,"entry":fixture.get("entry",entry),"fixture":fixture,"specialize":True, "trace":trace is not None}
+    if initialization is not None:
+        payload["initialization"] = True
     if dependency_probe is not None:
         payload["dependencyProbe"] = dependency_probe[0]
     with tempfile.TemporaryDirectory() as tmp:
@@ -54,6 +56,11 @@ def execute(engine, modules, entry, fixture, *, trace=None, dependency_probe=Non
         if code:
             raise VerificationError("package execution failed: "+stderr.decode(errors="replace")[-800:])
         report = json.loads(stdout)
+        if initialization is not None:
+            reported = report.get("initialization")
+            if not isinstance(reported, dict) or set(reported) != {"modules", "exports"}:
+                raise VerificationError("missing package initialization observations")
+            initialization.update(reported)
         if trace is not None:
             if engine != "pseudo" or not isinstance(report.get("controlTrace"), list):
                 raise VerificationError("missing shared IR control-flow trace")
