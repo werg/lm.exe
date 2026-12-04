@@ -1,15 +1,14 @@
 """Generate verified Hogan static-input specialization episodes and reference traces."""
 import json
 from pathlib import Path
-import subprocess
 import sys
 import tempfile
 
 import codegen
 from suite import HERE, OUT, ROOT, blob, contract, dump, encode, files, ref, samples, save, sha
-from tinker_multimodal import repo_snapshot
+from tinker_multimodal import transform_script
 from tinker_multimodal.repo_artifact import publish
-from tinker_multimodal.transform_cli import fingerprint_source, verify
+from tinker_multimodal.transform_cli import fingerprint_source, invoke, observe, verify
 
 sys.path.insert(0, str(HERE.parent / "shell_teacher"))
 from project import checked_call
@@ -60,34 +59,38 @@ def materialize(root, content):
         path.write_text(body, encoding="utf-8")
 
 
-def inspect_native(root, data):
-    with tempfile.TemporaryDirectory() as work:
-        world = Path(work)
-        (world / "context.json").write_bytes(dump(data))
-        command = {"context": "context.json", "output": "generated/result"}
-        (world / "generated").mkdir()
-        subprocess.run(["node", str(root / "main.mjs")], cwd=world,
-                       input=dump(command), capture_output=True, check=True, timeout=5)
-        body = (world / command["output"]).read_bytes()
-        manifest = []
-        digest = repo_snapshot.snapshot(world, manifest_out=manifest)
-        return body, {"stdin": encode(dump(command)), "files": {"context.json": encode(dump(data))},
-                      "public_world_manifest": manifest,
-                      "expected": {"exit": 0, "stdout": "", "stderr": "", "world_sha256": digest}}
+def inspect_native(program, data):
+    command = {"context": "context.json", "output": "generated/result"}
+    context = dump(data)
+    case = {"stdin": encode(dump(command)), "files": {"context.json": encode(context)}}
+    manifest = []
+    expected, _ = observe(case, program, manifest_out=manifest)
+    if expected["exit"] != 0:
+        raise ValueError(f"source oracle failed: {expected}")
+    files = {path: digest for path, _, kind, digest in manifest if kind == "file"}
+    if files.keys() != {"context.json", command["output"]} or files["context.json"] != sha(context):
+        raise ValueError("source oracle wrote unexpected files")
+    return files[command["output"]], dict(case, public_world_manifest=manifest, expected=expected)
 
 
 def native_task(root, static, views, upstream):
     source = dict(upstream, **{"main.mjs": SOURCE + ADAPTER, "static.json": dump(static).decode()})
     materialize(root, source)
-    residual = subprocess.check_output(["node", "-e", COMPILE], cwd=root, input=b"", timeout=5).decode()
+    program = transform_script.prepare(root, contract("hogan.js"))
+    status, compiled, stderr, _ = invoke(
+        [*program.mounts, "--dev", "/dev", "--tmpfs", "/tmp"],
+        [*program.argv[:-1], "-e", COMPILE], cwd="/target", memory_mb=1792)
+    if status != 0 or stderr:
+        raise ValueError(f"native static precompiler failed: {stderr.decode(errors='replace')}")
+    residual = compiled.decode()
     accepted = []
     observed = set()
     for example in views:
         try:
-            output, case = inspect_native(root, example["data"])
-        except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            output, case = inspect_native(program, example["data"])
+        except ValueError:
             continue
-        if example.get("expected") is not None and output != example["expected"].encode():
+        if example.get("expected") is not None and output != sha(example["expected"].encode()):
             return None
         if output in observed or (accepted and not any(
                 key in example["data"] and example["data"][key] != views[0]["data"][key]
@@ -210,6 +213,22 @@ def verify_episode(row, residual, work):
         return teacher, result.metrics.get("performance")
 
 
+def compiler_trace(row, observed):
+    static = json.loads(row["verifier"]["workspace_files"]["static.json"])
+    partial_names = json.dumps(sorted(static["partials"]), ensure_ascii=False)
+    return (
+        f"Native Hogan revision {ref('hogan.js')['revision']} read only "
+        f"static.json (SHA-256 {sha(dump(static))}) before the dynamic worlds existed. "
+        f"It called compile(text, {{asString: true}}) for the main template and each named partial {partial_names}. "
+        "The generated module constructs Template instances from those compiled objects using the supplied "
+        "lib/template.js and exports the instance and partial map to the supplied runtime adapter. "
+        "The adapter reads the dynamic context JSON at invocation and writes the generated result into its world. "
+        f"The verified residual was {observed['residual_bytes']} bytes "
+        f"(SHA-256 {observed['residual_sha256']}); the fresh-world verifier checked "
+        f"{len(observed['worlds'])} distinct authored inputs."
+    )
+
+
 def main():
     DEST.mkdir(parents=True, exist_ok=True)
     source = files("hogan.js")
@@ -280,7 +299,10 @@ def main():
     values = {
         "train": [row for row, _, _, _ in qualified if row["split"] == "train"],
         "dev": [row for row, _, _, _ in qualified if row["split"] == "dev"],
-        "teacher": [teacher for row, _, teacher, _ in qualified if row["split"] == "train"],
+        "teacher": [
+            dict(teacher, mechanistic_trace=compiler_trace(row, observed[row["id"]]))
+            for row, _, teacher, _ in qualified if row["split"] == "train"
+        ],
     }
     exports = {}
     for key, rows in values.items():
