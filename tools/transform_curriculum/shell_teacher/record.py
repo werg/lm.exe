@@ -276,7 +276,8 @@ def shell(s, state, before):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["init", "dependency", "exec", "page", "public", "finish"])
+    parser.add_argument("action", choices=["init", "dependency", "exec", "page", "read-next", "public", "finish"])
+    parser.add_argument("--pages", type=int, help="Number of sequential source pages to display with read-next (1–16).")
     parser.add_argument("--session", required=True, type=Path)
     parser.add_argument("--rows", type=Path)
     parser.add_argument("--task")
@@ -291,6 +292,8 @@ def main():
     parser.add_argument("--dependency", type=Path, help="pinned Git source/notice descriptor for a shared library")
     parser.add_argument("--student-run", type=Path, help="restore the sampled student checkpoint before opening the normal shell")
     args = parser.parse_args()
+    if args.pages is not None and (args.action != "read-next" or not 1 <= args.pages <= 16):
+        parser.error("--pages requires read-next and a count from 1 to 16")
     s = args.session.resolve()
     s.mkdir(parents=True, exist_ok=True)
     with (s / "lock").open("a") as lock:
@@ -315,6 +318,16 @@ def main():
         if args.action == "exec":
             return shell(s, state, before)
         from project import grade, record_page
+        if args.action == "read-next":
+            for _ in range(args.pages or 1):
+                page = record_page(s, state, before, {"tool": "next"})
+                print(json.dumps({key: value for key, value in page.items() if key != "content"}, sort_keys=True))
+                if "content" in page:
+                    print(page["content"])
+                sys.stdout.flush()
+                if page.get("done"):
+                    break
+            return
         if args.action == "page":
             print(json.dumps(record_page(s, state, before, json.loads(sys.stdin.buffer.read(8192))), sort_keys=True))
             return

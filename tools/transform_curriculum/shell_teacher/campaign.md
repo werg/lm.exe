@@ -40,6 +40,13 @@ starting at the source entry and continuing through the remaining files in
 path order. `PAGE` can still request bounded public listings, search matches
 and arbitrary read ranges. The recorder requires a successful source read
 before the first write and reruns the navigation during qualification.
+
+An agent using the normal shell can fetch several sequential pages in one call.
+For example, run `.venv-tinker/bin/python tools/transform_curriculum/shell_teacher/record.py read-next --session "$session" --pages 8`.
+The command streams source text directly. Each page has its own replayable read
+in the student trajectory. Repeat the command to continue from the saved
+position or use a targeted read to inspect another file. The recorder accepts
+up to 16 pages per call and reports `"done": true` at the end of the source.
 For a teacher using the recorder directly, pipe `{"tool":"next"}` to
 `record.py page --session SESSION`.
 
