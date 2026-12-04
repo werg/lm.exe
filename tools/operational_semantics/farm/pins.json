@@ -1,0 +1,10 @@
+{
+  "make": {"repo":"mirror/make","commit":"c63a5bc6a2881d515bb3020ed477fcba08fb2f3d","license":"GPL-3.0-or-later","notice":"COPYING","split":"train","language":"gnu-make"},
+  "fennel": {"repo":"bakpakin/Fennel","commit":"d370f8d14236c346ae65c18e1bf3921652b6bbee","license":"MIT","notice":"LICENSE","split":"blind","language":"gnu-make"},
+  "commentary": {"repo":"tpope/vim-commentary","commit":"64a654ef4a20db1727938338310209b6a63f60c9","license":"Vim","notice":"doc/commentary.txt","split":"train","language":"vimscript"},
+  "surround": {"repo":"tpope/vim-surround","commit":"3d188ed2113431cf8dac77be61b842acb64433d9","license":"Vim","notice":"doc/surround.txt","split":"blind","language":"vimscript"},
+  "wabt": {"repo":"WebAssembly/wabt","commit":"48c46a456d48105e726a45c496ce5c1734393cfb","license":"Apache-2.0","notice":"LICENSE","split":"train","language":"webassembly"},
+  "wasm-spec": {"repo":"WebAssembly/spec","commit":"4be0857b2e017869ed4c1e7e834a08bdada5caf8","license":"Apache-2.0","notice":"test/LICENSE","split":"blind","language":"webassembly"},
+  "graphviz": {"repo":"rossbar/graphviz","commit":"c50674b82582171aae78ea629f2d7c1891010101","license":"EPL-1.0","notice":"LICENSE","split":"train","language":"dot"},
+  "ruby-graphviz": {"repo":"glejeune/Ruby-Graphviz","commit":"30c0e4d794a2b3b36b7f47e0509fcd2026d5f530","license":"GPL-2.0-only","notice":"COPYING.md","split":"blind","language":"dot"}
+}

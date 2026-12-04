@@ -1,0 +1,309 @@
+{
+  "counts": {
+    "train": {
+      "gnu-make": 3,
+      "vimscript": 2,
+      "webassembly": 1,
+      "dot": 2
+    },
+    "blind": {
+      "gnu-make": 1,
+      "vimscript": 2,
+      "webassembly": 1,
+      "dot": 2
+    }
+  },
+  "lineages": {
+    "train": [
+      "WebAssembly/wabt",
+      "mirror/make",
+      "rossbar/graphviz",
+      "tpope/vim-commentary"
+    ],
+    "blind": [
+      "WebAssembly/spec",
+      "bakpakin/Fennel",
+      "glejeune/Ruby-Graphviz",
+      "tpope/vim-surround"
+    ]
+  },
+  "native_cases": [
+    "make/gnu/target-scope",
+    "make/gnu/order-only",
+    "make/gnu/recipe-errors",
+    "vim/commentary/toggle-line",
+    "vim/commentary/prefix-width",
+    "wasm/wabt/host-memory",
+    "dot/graphviz/compound",
+    "dot/graphviz/clust2",
+    "make/fennel/invalidation",
+    "vim/surround/change-delimiters",
+    "vim/surround/add-delimiters",
+    "wasm/spec/memory-trap",
+    "dot/ruby-graphviz/JSP",
+    "dot/ruby-graphviz/genetic"
+  ],
+  "failures": {},
+  "native_tools": {
+    "make": "GNU Make 4.4.1",
+    "vim": "VIM - Vi IMproved 9.1 (2024 Jan 02, compiled Aug 24 2026 22:11:12)",
+    "node": "v22.22.1",
+    "wabt": "1.0.36",
+    "dot": "dot - graphviz version 14.1.2 (0)"
+  },
+  "replays_per_case": 2,
+  "cases": [
+    {
+      "id": "make/gnu/target-scope",
+      "language": "gnu-make",
+      "split": "train",
+      "provenance": {
+        "repo": "mirror/make",
+        "commit": "c63a5bc6a2881d515bb3020ed477fcba08fb2f3d",
+        "license": "GPL-3.0-or-later",
+        "notice": "COPYING",
+        "split": "train",
+        "language": "gnu-make",
+        "program_path": "tests/scripts/features/targetvars",
+        "program_sha256": "fb9bfb8b7973121464362d77933088737d4bf1497e354a0284dd14bb0d3d1b13",
+        "license_sha256": "e79e9c8a0c85d735ff98185918ec94ed7d175efc377012787aebcf3b80f0d90b"
+      },
+      "observation_sha256": "b596a9c0ab2179024c40388cb3794cc06867384cee3ec3750be4d3ae458034c0",
+      "proof_sha256": "a76598754763d2f2e870e19d0cfdd8cdb4db5a5321b25292c75e5d8cef722ea8"
+    },
+    {
+      "id": "make/gnu/order-only",
+      "language": "gnu-make",
+      "split": "train",
+      "provenance": {
+        "repo": "mirror/make",
+        "commit": "c63a5bc6a2881d515bb3020ed477fcba08fb2f3d",
+        "license": "GPL-3.0-or-later",
+        "notice": "COPYING",
+        "split": "train",
+        "language": "gnu-make",
+        "program_path": "tests/scripts/features/order_only",
+        "program_sha256": "0b7a09555b607ee2c2841f887a1792902689afb3e9088e3af56408a2e4e02d9a",
+        "license_sha256": "e79e9c8a0c85d735ff98185918ec94ed7d175efc377012787aebcf3b80f0d90b"
+      },
+      "observation_sha256": "7c969b8c7bb0373dc12918f8a67ed0416a2a6bee345781b9f144052599e18218",
+      "proof_sha256": "e9cc63aee8b893aa35e2cafc3fad7fdad22dbdcb4d31b68795537569d44c3a99"
+    },
+    {
+      "id": "make/gnu/recipe-errors",
+      "language": "gnu-make",
+      "split": "train",
+      "provenance": {
+        "repo": "mirror/make",
+        "commit": "c63a5bc6a2881d515bb3020ed477fcba08fb2f3d",
+        "license": "GPL-3.0-or-later",
+        "notice": "COPYING",
+        "split": "train",
+        "language": "gnu-make",
+        "program_path": "tests/scripts/features/errors",
+        "program_sha256": "8b571a7dfb4504076c79456b6b4ed4577aae4b475376e5dc89a321b640601232",
+        "license_sha256": "e79e9c8a0c85d735ff98185918ec94ed7d175efc377012787aebcf3b80f0d90b"
+      },
+      "observation_sha256": "4dc86ab1c470b2f91035ef085b7bf8dc041b7cb596baf2f23d453b4beac2e7cd",
+      "proof_sha256": "c9d22341dd55c3149de87075fefc0ed02a2fc8fa7f7d2cc1c3c14e8f439290a5"
+    },
+    {
+      "id": "vim/commentary/toggle-line",
+      "language": "vimscript",
+      "split": "train",
+      "provenance": {
+        "repo": "tpope/vim-commentary",
+        "commit": "64a654ef4a20db1727938338310209b6a63f60c9",
+        "license": "Vim",
+        "notice": "doc/commentary.txt",
+        "split": "train",
+        "language": "vimscript",
+        "program_path": "plugin/commentary.vim",
+        "program_sha256": "ad49e119b5f081a7a4be7dc8d90ce8ebc5a017c2193f511e42333c5a50c5182b",
+        "license_sha256": "40a11fa19100f5c286e67b350bb514062029636edc6e88a3a7a728e257b7e548"
+      },
+      "observation_sha256": "a842fbecc7e8164f99fbb007f0aecc11f7f063a9591e7632f0a901773f9dc45d",
+      "proof_sha256": "c478ed1d70f7dfd757a8ede55b68f812b74cf2ffd3ba40fd9462396c8e780bdd"
+    },
+    {
+      "id": "vim/commentary/prefix-width",
+      "language": "vimscript",
+      "split": "train",
+      "provenance": {
+        "repo": "tpope/vim-commentary",
+        "commit": "64a654ef4a20db1727938338310209b6a63f60c9",
+        "license": "Vim",
+        "notice": "doc/commentary.txt",
+        "split": "train",
+        "language": "vimscript",
+        "program_path": "plugin/commentary.vim",
+        "program_sha256": "ad49e119b5f081a7a4be7dc8d90ce8ebc5a017c2193f511e42333c5a50c5182b",
+        "license_sha256": "40a11fa19100f5c286e67b350bb514062029636edc6e88a3a7a728e257b7e548"
+      },
+      "observation_sha256": "baec99a849a1a5a97d0601694fd72d54201ec30dd817fbeb61dbe2b977cc13e7",
+      "proof_sha256": "c478ed1d70f7dfd757a8ede55b68f812b74cf2ffd3ba40fd9462396c8e780bdd"
+    },
+    {
+      "id": "wasm/wabt/host-memory",
+      "language": "webassembly",
+      "split": "train",
+      "provenance": {
+        "repo": "WebAssembly/wabt",
+        "commit": "48c46a456d48105e726a45c496ce5c1734393cfb",
+        "license": "Apache-2.0",
+        "notice": "LICENSE",
+        "split": "train",
+        "language": "webassembly",
+        "program_path": "wasm2c/examples/rot13/rot13.wat",
+        "program_sha256": "119434cbca9ecf1e3d7f877b920992d91373fe7da76791d43cc3d6d8b7bd8940",
+        "license_sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+      },
+      "observation_sha256": "88f5a3957a8dd8b0b460d6bf5c70f5d47426a8f122125007e157b7bc2ce8d95f",
+      "proof_sha256": "af997dc4c41daddd760b3ab84d538ec5ad4979baa6c070ff576013f7079da0a6"
+    },
+    {
+      "id": "dot/graphviz/compound",
+      "language": "dot",
+      "split": "train",
+      "provenance": {
+        "repo": "rossbar/graphviz",
+        "commit": "c50674b82582171aae78ea629f2d7c1891010101",
+        "license": "EPL-1.0",
+        "notice": "LICENSE",
+        "split": "train",
+        "language": "dot",
+        "program_path": "doc/dotguide/compound.dot",
+        "program_sha256": "c6133e4c3eea74460c57505c262d732ccff98bf5ff8b44a39b993ff849b49a20",
+        "license_sha256": "cc07bd2bd6ba843a9a2865ed891d5a3b5835a64bab6fa90945403ee53965d46f"
+      },
+      "observation_sha256": "ca3ccc964e6258768c4e867f81fd6b4f19ae3ad0c1415b0537301d39447f741d",
+      "proof_sha256": "4022af84ce16bf652e00cf924c1a94feb28570a360ff3c6ffc6ba99cf3eae236"
+    },
+    {
+      "id": "dot/graphviz/clust2",
+      "language": "dot",
+      "split": "train",
+      "provenance": {
+        "repo": "rossbar/graphviz",
+        "commit": "c50674b82582171aae78ea629f2d7c1891010101",
+        "license": "EPL-1.0",
+        "notice": "LICENSE",
+        "split": "train",
+        "language": "dot",
+        "program_path": "doc/dotguide/clust2.dot",
+        "program_sha256": "a07c286548cec56c6611e3628d76d1205f3505b79c39d97072a24afd3588ffe5",
+        "license_sha256": "cc07bd2bd6ba843a9a2865ed891d5a3b5835a64bab6fa90945403ee53965d46f"
+      },
+      "observation_sha256": "229e278159893fa03352fb4f2328529774aa81db9c0fc163b61fb25debc38e06",
+      "proof_sha256": "4ec370892b7e5ba78481061642a142f6112cf6d07b5946d25f8f229cd572cb14"
+    },
+    {
+      "id": "make/fennel/invalidation",
+      "language": "gnu-make",
+      "split": "blind",
+      "provenance": {
+        "repo": "bakpakin/Fennel",
+        "commit": "d370f8d14236c346ae65c18e1bf3921652b6bbee",
+        "license": "MIT",
+        "notice": "LICENSE",
+        "split": "blind",
+        "language": "gnu-make",
+        "program_path": "Makefile",
+        "program_sha256": "434ad50173e360897aba4c0338dc998ceda3894ea91f1febab410dbcc1277229",
+        "license_sha256": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+      },
+      "observation_sha256": "d16d09624a574aa91fce46c28de2f35beba8d9d5035d017145cc0b58020225e7",
+      "proof_sha256": "3636c9615528ddfeb91e081ad1e4c068a2f7314de6c2adc1a089586ca5e3803d"
+    },
+    {
+      "id": "vim/surround/change-delimiters",
+      "language": "vimscript",
+      "split": "blind",
+      "provenance": {
+        "repo": "tpope/vim-surround",
+        "commit": "3d188ed2113431cf8dac77be61b842acb64433d9",
+        "license": "Vim",
+        "notice": "doc/surround.txt",
+        "split": "blind",
+        "language": "vimscript",
+        "program_path": "plugin/surround.vim",
+        "program_sha256": "e9eef560966b185c0c79ebb3d861c049c7461329845a70fefea0381b1275cabb",
+        "license_sha256": "a6cf9ef36772dfef6ef83082853758370cc8644161e0f4a490ac6502020a029c"
+      },
+      "observation_sha256": "207798bded30fc8edc649d3295438ee6e091227900ef2f997016b719312c6c53",
+      "proof_sha256": "629dc54c1aa362851f953b8c8b955dc6315422d62be479ccd23992b362b22622"
+    },
+    {
+      "id": "vim/surround/add-delimiters",
+      "language": "vimscript",
+      "split": "blind",
+      "provenance": {
+        "repo": "tpope/vim-surround",
+        "commit": "3d188ed2113431cf8dac77be61b842acb64433d9",
+        "license": "Vim",
+        "notice": "doc/surround.txt",
+        "split": "blind",
+        "language": "vimscript",
+        "program_path": "plugin/surround.vim",
+        "program_sha256": "e9eef560966b185c0c79ebb3d861c049c7461329845a70fefea0381b1275cabb",
+        "license_sha256": "a6cf9ef36772dfef6ef83082853758370cc8644161e0f4a490ac6502020a029c"
+      },
+      "observation_sha256": "437ca167a8190eaccc013e0f7a7e6e3dc4402bbe20e0c6c46841907f2a453251",
+      "proof_sha256": "629dc54c1aa362851f953b8c8b955dc6315422d62be479ccd23992b362b22622"
+    },
+    {
+      "id": "wasm/spec/memory-trap",
+      "language": "webassembly",
+      "split": "blind",
+      "provenance": {
+        "repo": "WebAssembly/spec",
+        "commit": "4be0857b2e017869ed4c1e7e834a08bdada5caf8",
+        "license": "Apache-2.0",
+        "notice": "test/LICENSE",
+        "split": "blind",
+        "language": "webassembly",
+        "program_path": "test/core/memory_trap.wast",
+        "program_sha256": "b3209d2a07576a4961c6043b097f26457900a4eaee2b4df96a5359bea2d2ebb5",
+        "license_sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+      },
+      "observation_sha256": "5ca2e7dae91aa6334ffc3f873810e1fbed12ac57b405fbbff954d75406a5eea8",
+      "proof_sha256": "047acaf2948fa2845ca5a664d3f68bccfc128f80ef4cc6e8f9bd10e0e3611e9f"
+    },
+    {
+      "id": "dot/ruby-graphviz/JSP",
+      "language": "dot",
+      "split": "blind",
+      "provenance": {
+        "repo": "glejeune/Ruby-Graphviz",
+        "commit": "30c0e4d794a2b3b36b7f47e0509fcd2026d5f530",
+        "license": "GPL-2.0-only",
+        "notice": "COPYING.md",
+        "split": "blind",
+        "language": "dot",
+        "program_path": "examples/dot/JSP.dot",
+        "program_sha256": "ac3906a4d459eeb302a4d1dd4696271c4ce73f3d78a95c2722ccc1575be54f67",
+        "license_sha256": "74f2180326e19403ee10c1e2156467051eda325dad36df4b64478ca65755d342"
+      },
+      "observation_sha256": "4676b7af9badd84d736ab6dcbdd55fce3e1e8fbd9017c919aaf2e25d1af9b436",
+      "proof_sha256": "884c1cf4295fd1086a3dd3cea61fcd09f5e782d328f649a6e560487a8169448c"
+    },
+    {
+      "id": "dot/ruby-graphviz/genetic",
+      "language": "dot",
+      "split": "blind",
+      "provenance": {
+        "repo": "glejeune/Ruby-Graphviz",
+        "commit": "30c0e4d794a2b3b36b7f47e0509fcd2026d5f530",
+        "license": "GPL-2.0-only",
+        "notice": "COPYING.md",
+        "split": "blind",
+        "language": "dot",
+        "program_path": "examples/dot/genetic.dot",
+        "program_sha256": "04e1dc1daad40de2005285bb47566d51d5fcff10bde6b94e6621554670b9f461",
+        "license_sha256": "74f2180326e19403ee10c1e2156467051eda325dad36df4b64478ca65755d342"
+      },
+      "observation_sha256": "1144190089d2814349c57c356103036dcfddcb5e9bff6e007857a9e89245d784",
+      "proof_sha256": "6acab4c46954149fb780ee145f070f3ae625561c10c5fd9f441660788beac72d"
+    }
+  ]
+}
