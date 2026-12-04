@@ -1,0 +1,83 @@
+{
+  "dynamic_parent_tasks": [
+    "bulk-package/is-path-inside",
+    "bulk-package/is-path-in-cwd"
+  ],
+  "dynamic_reused_lineage": {
+    "bands": {
+      "single_module": 1
+    },
+    "downstream_consumer_repositories": 1,
+    "evidence_origins": {
+      "native-downstream-dependency": 6
+    },
+    "execution_calls": 6,
+    "exports": {
+      "dev.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "train.jsonl": "1e290ee4172fe6dfc0f3df2ac12ea8848bab76359b006053caeb6aa69c809da7"
+    },
+    "qualified_execution_fixtures": 6,
+    "qualified_upstream_assertions": 0,
+    "report_path": "runs/ir-bulk-packages/consumer-dynamic/report.json",
+    "repositories": 1,
+    "rows": {
+      "dev": 0,
+      "train": 1
+    },
+    "stateful_fixtures": 0,
+    "trainer": {
+      "dev_rows_excluded": 0,
+      "max_generation_prompt_tokens": 1100,
+      "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "train_rows": 1
+    }
+  },
+  "fork_ancestry": {
+    "resolved": 114,
+    "unresolved": 0
+  },
+  "frozen_new_roots": {
+    "bands": {
+      "multimodule": 1,
+      "single_module": 30
+    },
+    "downstream_consumer_repositories": 0,
+    "evidence_origins": {
+      "signed-upstream-documentation": 68,
+      "signed-upstream-executable-site": 180
+    },
+    "execution_calls": 252,
+    "exports": {
+      "dev.jsonl": "3eba980e9e5e33506b6694f068efa9520af8772553a7822d6da5aed31da8d071",
+      "train.jsonl": "95058dd6afaf2a7632e567bd3da6b4ece6c7aaadd7f0bda69f2129b62fd3c990"
+    },
+    "qualified_execution_fixtures": 248,
+    "qualified_upstream_assertions": 0,
+    "report_path": "runs/ir-bulk-packages/consumer-expansion-frozen/report.json",
+    "repositories": 31,
+    "rows": {
+      "dev": 12,
+      "train": 19
+    },
+    "stateful_fixtures": 1,
+    "trainer": {
+      "dev_rows_excluded": 12,
+      "max_generation_prompt_tokens": 1305,
+      "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "train_rows": 19
+    }
+  },
+  "multi_module_root": "bulk-package/is-path-in-cwd",
+  "screen": {
+    "lowerable": 302,
+    "packages": 1717,
+    "screened": 1658
+  },
+  "stateful_root": "bulk-package/object-path",
+  "static_input_discovery": {
+    "consumer_source_projects": 178,
+    "indexed_call_sites": 1543,
+    "stateful_sites": 2,
+    "targets_with_calls": 133
+  }
+}
