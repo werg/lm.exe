@@ -1,0 +1,85 @@
+{
+  "native": "commonmark/cmark",
+  "revision": "4bc0a0b7dee3434e340771893d3ae68d3a588763",
+  "native_binary_sha256": "f1404a82eba282ea1f4895a51fd9886d9e45011176fbac2ec8eedcc15986502b",
+  "independent_engine": "markdown-it-py 3.0.0",
+  "html5lib": "1.2",
+  "per_fixture_repository": {
+    "commonmark/commonmark-spec": 579,
+    "markdown-it/markdown-it": 49,
+    "gettalong/kramdown": 28,
+    "pulldown-cmark/pulldown-cmark": 221,
+    "markedjs/marked": 83,
+    "thephpleague/commonmark": 9
+  },
+  "rows": {
+    "train": 960,
+    "dev": 9
+  },
+  "sources": {
+    "commonmark/commonmark-spec": [
+      "8a5f7646e9f67c3004f023d262b3e6b596afc2ed",
+      "LICENSE",
+      "CC-BY-SA-4.0"
+    ],
+    "markdown-it/markdown-it": [
+      "a8c00d474ec9b304fad9b71c16d6fa8b4909279e",
+      "LICENSE",
+      "MIT"
+    ],
+    "gettalong/kramdown": [
+      "a3667baaf52fd33fab902eeba69cce2405f66255",
+      "COPYING",
+      "MIT"
+    ],
+    "pulldown-cmark/pulldown-cmark": [
+      "a9dc6d93641238c5256e6e7a6a6ed072483c6e5e",
+      "LICENSE",
+      "MIT"
+    ],
+    "markedjs/marked": [
+      "471f274b62b76f00a2860931ddcf3b4b7ea814f3",
+      "LICENSE",
+      "MIT"
+    ],
+    "thephpleague/commonmark": [
+      "8ca653ff7bd9c11722f5730c503b49590d19a177",
+      "LICENSE",
+      "BSD-3-Clause"
+    ]
+  },
+  "whole_document_output_digests": 871,
+  "documents_by_element": {
+    "pre": 111,
+    "code": 168,
+    "li": 145,
+    "ul": 110,
+    "p": 783,
+    "blockquote": 101,
+    "h1": 54,
+    "hr": 43,
+    "em": 110,
+    "br": 13,
+    "a": 193,
+    "h2": 46,
+    "h6": 2,
+    "h3": 15,
+    "h5": 3,
+    "h4": 2,
+    "ol": 47,
+    "strong": 75,
+    "img": 32
+  },
+  "exclusions": {
+    "ValueError": 265,
+    "upstream / Python mismatch or empty": 605,
+    "empty, size or content bounds": 53,
+    "upstream / cmark mismatch": 4,
+    "same source text": 3
+  },
+  "exports": {
+    "train": "ab406d187de093a72070c48ba2cb07adb15ba055b5fe5a20ab726a5e593101de",
+    "dev": "d04c70310f1e9fb07d5720f2eb597017b1bf345fd91cdc3ed7eac4bed0124695",
+    "private-dev": "de091f124726def2c9fe358b84dbeaa4995680110d50ce21ec41d09145c07f1c"
+  }
+}

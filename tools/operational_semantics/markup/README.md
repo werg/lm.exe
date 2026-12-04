@@ -1,0 +1,7 @@
+# Markdown document execution
+
+These training queries contain upstream Markdown input. The answer is the parsed HTML fragment, with exact text, list order and attributes. The collector admits a query only when the upstream expected HTML, the native cmark executable and markdown-it-py produce the same tree. This includes nested structures, escaping, links, lists and whitespace-sensitive code. The semantic comparator ignores whitespace-only text directly in block containers as documented in the query. It excludes active content and tags outside the declared profile.
+
+There are 960 training documents from five fixture projects. Nine different documents from a sixth fixture author are reserved for workload development. The six organizations include authors of CommonMark, markdown-it, Kramdown, Pulldown, Marked and the PHP League implementation. They share a markup specification. Each adapted document retains its originating path and license; the official specification examples are CC BY-SA 4.0. [Source pins, individual project counts and checksums](observed.json)
+
+Place each pinned repository in `runs/collection-deps/<repository basename>`, plus commonmark/cmark at the native revision in the receipt. Configure and build cmark with CMake in `runs/collection-deps/cmark-build`. Run `python3 tools/operational_semantics/markup/collect.py` with html5lib 1.2, markdown-it-py 3.0.0 and Bubblewrap. Development answers are written separately.
