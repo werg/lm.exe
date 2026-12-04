@@ -168,7 +168,18 @@ def final_world_digest(world, case):
     if status or stderr:
         raise VerificationError("independent SQLite observer failed")
     digests = json.loads(stdout)
-    return repo_snapshot.snapshot(world, semantic_digests={n: "sqlite:" + digests[n] for n in names})
+    semantic = {name: "sqlite:" + digests[name] for name in names}
+    # The independent connection already read committed WAL content and recovered hot
+    # journals. Preserve the presence, type and permissions of sidecars in the tree.
+    for name in names:
+        for suffix in ("-shm", "-wal", "-journal"):
+            rel = name + suffix
+            path = world / rel
+            if path.exists():
+                if path.resolve() != path or not path.is_file() or path.stat().st_nlink != 1:
+                    raise VerificationError("invalid SQLite sidecar")
+                semantic[rel] = "sqlite-sidecar:" + suffix
+    return repo_snapshot.snapshot(world, semantic_digests=semantic)
 
 
 def observe(case, program, *, runtime=None, cpu=None):

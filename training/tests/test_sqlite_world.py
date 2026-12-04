@@ -36,3 +36,23 @@ def test_sqlite_world_observes_logical_state_and_companion_file(tmp_path):
     (b / "out.db").symlink_to(a / "out.db")
     with pytest.raises(VerificationError):
         final_world_digest(b, case)
+
+
+def test_wal_replay_reads_committed_rows_and_preserves_input(tmp_path):
+    from tinker_multimodal.sqlite_world import database_digest
+
+    path = tmp_path / "output.sqlite"
+    writer = sqlite3.connect(path)
+    try:
+        assert writer.execute("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"
+        writer.execute("CREATE TABLE t(id INTEGER PRIMARY KEY)")
+        writer.commit()
+        first = database_digest(path)
+        writer.execute("INSERT INTO t VALUES(41)")
+        writer.commit()
+        before = {f.name: f.read_bytes() for f in tmp_path.iterdir()}
+        assert database_digest(path) != first
+        assert {f.name: f.read_bytes() for f in tmp_path.iterdir()} == before
+    finally:
+        writer.close()
+    assert database_digest(path) != first

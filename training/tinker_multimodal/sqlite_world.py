@@ -2,7 +2,9 @@
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import sqlite3
+import tempfile
 import sys
 
 
@@ -25,8 +27,20 @@ def database_digest(path):
         digest.update(json.dumps([scalar(v) for v in values], separators=(",", ":"), ensure_ascii=True).encode())
         digest.update(b"\n")
 
-    uri = Path(path).resolve().as_uri() + "?mode=ro"
-    with sqlite3.connect(uri, uri=True) as db:
+    with tempfile.TemporaryDirectory() as work:
+        source = Path(path)
+        # SQLite may need to create shared memory or recover a journal even for a reader.
+        # Let it do that on a private copy without mutating the measured final world.
+        reader = Path(work) / "database"
+        shutil.copyfile(source, reader)
+        for suffix in ("-wal", "-shm", "-journal"):
+            sidecar = Path(str(source) + suffix)
+            if sidecar.exists():
+                if sidecar.is_symlink() or not sidecar.is_file():
+                    raise ValueError("invalid SQLite sidecar")
+                shutil.copyfile(sidecar, Path(str(reader) + suffix))
+        db = sqlite3.connect(reader)
+        db.text_factory = lambda raw: raw.decode("utf-8", "surrogateescape")
         db.execute("PRAGMA trusted_schema = OFF")
         db.execute("PRAGMA query_only = ON")
         for pragma in ("encoding", "application_id", "user_version"):
@@ -53,6 +67,7 @@ def database_digest(path):
                 raise ValueError("all implicit rowid aliases shadowed")
             for row in rows:
                 record(row)
+        db.close()
     return digest.hexdigest()
 
 
