@@ -1,0 +1,12 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "context_cap": 24576,
+  "row_tokens": {
+    "pe-gen:power-fixed-exponent": 314,
+    "pe-gen:power-fixed-base": 2691,
+    "pe-gen:euclid-fixed-first": 425,
+    "pe-gen:euclid-mod-fixed-first": 398,
+    "pe-gen:fibonacci-static": 281,
+    "pe-gen:perfect-static": 757
+  }
+}

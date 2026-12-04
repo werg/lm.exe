@@ -1,0 +1,450 @@
+--- a/fcl_int/include/ast.h
++++ b/fcl_int/include/ast.h
+@@ -42,7 +42,7 @@
+ /**
+  * Binary operations.
+  */
+-typedef enum otype { PLUS, MIN, MUL, DIV, EQ, LT, GT, LTE, GTE } otype;
++typedef enum otype { PLUS, MIN, MUL, DIV, EQ, LT, GT, LTE, GTE, MOD } otype;
+ 
+ typedef struct __op {
+     otype type;
+--- a/fcl_int/src/ast.c
++++ b/fcl_int/src/ast.c
+@@ -59,7 +59,7 @@
+ 
+     result->type = VAR;
+ 
+-    result->id = (char *) malloc(strlen(varname) * sizeof (char));
++    result->id = (char *) malloc(strlen(varname) + 1);
+     strcpy(result->id, varname);
+ 
+     return result;
+@@ -95,7 +95,7 @@
+     result = (jump *) malloc(sizeof (jump));
+ 
+     result->tag = GOTO;
+-    result->label = (char *) malloc(strlen(label) * sizeof(char));
++    result->label = (char *) malloc(strlen(label) + 1);
+     strcpy(result->label, label);
+ 
+     return result;
+@@ -117,12 +117,12 @@
+     result->conditional->condition = cond;
+ 
+     result->conditional->l_then = 
+-        (char *) malloc(strlen(l_then) * sizeof(char));
++        (char *) malloc(strlen(l_then) + 1);
+ 
+     strcpy(result->conditional->l_then, l_then);
+ 
+     result->conditional->l_else = 
+-        (char *) malloc(strlen(l_else) * sizeof(char));
++        (char *) malloc(strlen(l_else) + 1);
+ 
+     strcpy(result->conditional->l_else, l_else);
+ 
+@@ -155,7 +155,7 @@
+ 
+     result = (__assign *) malloc(sizeof (__assign));
+ 
+-    result->variable = malloc(strlen(variable) * sizeof (char));
++    result->variable = malloc(strlen(variable) + 1);
+ 
+     strcpy(result->variable, variable);
+ 
+@@ -174,7 +174,7 @@
+ 
+     result = (varlist *) malloc(sizeof (varlist));
+ 
+-    result->id = (char *) malloc(strlen(variable) * sizeof (char));
++    result->id = (char *) malloc(strlen(variable) + 1);
+     strcpy(result->id, variable);
+ 
+     result->next = NULL;
+@@ -197,7 +197,7 @@
+         exit(1);
+     }
+ 
+-    result->label = (char *) malloc(strlen(l) * sizeof (char));
++    result->label = (char *) malloc(strlen(l) + 1);
+     strcpy(result->label, l);
+ 
+     result->assignments = a;
+@@ -222,7 +222,7 @@
+         exit(1);
+     }
+ 
+-    result->entry_label = (char *) malloc(strlen(entry_label) * sizeof (char));
++    result->entry_label = (char *) malloc(strlen(entry_label) + 1);
+     strcpy(result->entry_label, entry_label);
+ 
+     result->blocks = blocks;
+--- a/fcl_int/src/fcl.l
++++ b/fcl_int/src/fcl.l
+@@ -72,6 +72,7 @@
+ "-"                { return (_MINUS); }
+ "*"                { return (_MUL); }
+ "/"                { return (_DIV); }
++"%"                { return (_MOD); }
+ "="                { return (_EQ); }
+ "<"                { return (_LT); }
+ ">"                { return (_GT); }
+--- a/fcl_int/src/fcl.y
++++ b/fcl_int/src/fcl.y
+@@ -49,7 +49,7 @@
+ }
+ 
+ %token _READ _GOTO _IF _THEN _ELSE _RETURN _ID _NUMBER _ASSIGN _EQ _ADD _MINUS
+-       _MUL _DIV _LT _LTE _GT _GTE _ARROW
++       _MUL _DIV _LT _LTE _GT _GTE _ARROW _MOD
+ 
+ %type <id> _ID
+ %type <num> _NUMBER
+@@ -108,6 +108,7 @@
+ 
+ 
+ expression: '(' operation expressions ')'       { $$ = mkop($2, $3); }
++         | _MINUS _NUMBER                       { $$ = mkint(-$2); }
+           | _NUMBER                             { $$ = mkint($1); }
+           | _ID                                 { $$ = mkvar($1); }
+ 
+@@ -121,6 +122,7 @@
+          | _GT                                  { $$ = GT; }
+          | _LTE                                 { $$ = LTE; }
+          | _GTE                                 { $$ = GTE; }
++         | _MOD                                 { $$ = MOD; }
+ 
+ %%
+ 
+--- a/fcl_int/src/main.c
++++ b/fcl_int/src/main.c
+@@ -83,37 +83,16 @@
+  */
+ int eval_entry_block (basic_block *b, varlist *argn, int argc, int *argv)
+ {
+-    key *curr_key;
+-
+-    value *curr_val;
+-
+     int i;
+ 
+-    curr_key = env_keys;
+-    curr_val = env_values;
+-
+-    /*
+-     * Build the initial store as two concurrent linked lists of keys and
+-     * values.
+-     */
+-    
+-    curr_key = (key *) malloc(sizeof(key));
+-    curr_val = (value *) malloc(sizeof(value));
+-
+-    while (argn != NULL) {
+-
+-        curr_key->id = (char *) malloc(strlen(argn->id) * sizeof(char));
+-
+-        strcpy(curr_key->id, argn->id);
+-        curr_key->next = (key *) malloc(sizeof(key));
+-
+-        curr_val->intval = argv[i++];
+-        curr_val->next = (value *) malloc(sizeof(value));
+-
+-        curr_key = curr_key->next;
+-        curr_val = curr_val->next;
+-
++    i = 0;
++    while (argn != NULL && i < argc) {
++        update(argn->id, argv[i++]);
+         argn = argn->next;
++    }
++    if (argn != NULL || i != argc) {
++        fprintf(stderr, "Incorrect number of arguments!\n");
++        exit(1);
+     }
+ 
+     return eval_block(b);
+@@ -174,6 +153,7 @@
+                 case LTE:
+                 case GT:
+                 case GTE:
++                case MOD:
+                     result = eval_binary_op(e->op->type, e->op->operands);
+                 break;
+             }
+@@ -202,9 +182,9 @@
+     temp = 0;
+     current = operands;
+ 
+-    if (type == MUL || type == DIV) {
++    if (type == MUL) {
+         accumulator = 1;
+-    } else if (type == MIN) {
++    } else if (type == MIN || type == DIV) {
+         accumulator = eval_expression(current);
+ 
+         current = current->next;
+@@ -282,6 +262,14 @@
+ 
+         case GTE:
+             result = (a >= b) ? 1 : 0;
++        break;
++
++        case MOD:
++            if (b == 0) {
++                fprintf(stderr, "Division by zero!\n");
++                exit(1);
++            }
++            result = a % b;
+         break;
+     }
+ 
+--- a/fcl_int/src/util.c
++++ b/fcl_int/src/util.c
+@@ -41,7 +41,7 @@
+ 
+     result = (store *) malloc(sizeof (store));
+ 
+-    result->key = malloc(strlen(key) * sizeof (char));
++    result->key = malloc(strlen(key) + 1);
+     strcpy(result->key, key);
+ 
+     result->value = value;
+@@ -112,19 +112,15 @@
+     new_key = (key *) malloc(sizeof(key));
+     new_value = (value *) malloc(sizeof(value));
+ 
+-    new_key->id = malloc(strlen(key_) * sizeof(char));
++    new_key->id = malloc(strlen(key_) + 1);
+     strcpy(new_key->id, key_);
+ 
+     new_value->intval = value_;
+ 
+-    new_key->next = NULL;
+-    new_value->next = NULL;
+-
+-    /*
+-     * Prepend the new values and update the global pointers.
+-     */
+-    current_key->next = new_key;
+-    current_value->next = new_value;
++    new_key->next = env_keys;
++    new_value->next = env_values;
++    env_keys = new_key;
++    env_values = new_value;
+ }
+ 
+ /**
+@@ -145,7 +141,7 @@
+      */
+     new_key = (key *) malloc(sizeof(key));
+ 
+-    new_key->id = malloc(strlen(key_) * sizeof(char));
++    new_key->id = malloc(strlen(key_) + 1);
+     strcpy(new_key->id, key_);
+ 
+     new_key->next = NULL;
+--- a/fcl_spec/src/ast.c
++++ b/fcl_spec/src/ast.c
+@@ -60,7 +60,7 @@
+ 
+     result->type = VAR;
+ 
+-    result->id = (char *) malloc(strlen(varname) * sizeof (char));
++    result->id = (char *) malloc(strlen(varname) + 1);
+     strcpy(result->id, varname);
+ 
+     return result;
+@@ -96,7 +96,7 @@
+     result = (jump *) malloc(sizeof (jump));
+ 
+     result->tag = GOTO;
+-    result->label = (char *) malloc(strlen(label) * sizeof(char));
++    result->label = (char *) malloc(strlen(label) + 1);
+     strcpy(result->label, label);
+ 
+     return result;
+@@ -118,12 +118,12 @@
+     result->conditional->condition = cond;
+ 
+     result->conditional->l_then = 
+-        (char *) malloc(strlen(l_then) * sizeof(char));
++        (char *) malloc(strlen(l_then) + 1);
+ 
+     strcpy(result->conditional->l_then, l_then);
+ 
+     result->conditional->l_else = 
+-        (char *) malloc(strlen(l_else) * sizeof(char));
++        (char *) malloc(strlen(l_else) + 1);
+ 
+     strcpy(result->conditional->l_else, l_else);
+ 
+@@ -156,7 +156,7 @@
+ 
+     result = (__assign *) malloc(sizeof (__assign));
+ 
+-    result->variable = malloc(strlen(variable) * sizeof (char));
++    result->variable = malloc(strlen(variable) + 1);
+ 
+     strcpy(result->variable, variable);
+ 
+@@ -176,7 +176,7 @@
+ 
+     result = (varlist *) malloc(sizeof (varlist));
+ 
+-    result->variable = (char *) malloc(strlen(variable) * sizeof (char));
++    result->variable = (char *) malloc(strlen(variable) + 1);
+     strcpy(result->variable, variable);
+ 
+     result->next = NULL;
+@@ -199,7 +199,7 @@
+         exit(1);
+     }
+ 
+-    result->label = (char *) malloc(strlen(l) * sizeof (char));
++    result->label = (char *) malloc(strlen(l) + 1);
+     strcpy(result->label, l);
+ 
+     result->assignments = a;
+@@ -225,7 +225,7 @@
+         exit(1);
+     }
+ 
+-    result->entry_label = (char *) malloc(strlen(entry_label) * sizeof (char));
++    result->entry_label = (char *) malloc(strlen(entry_label) + 1);
+     strcpy(result->entry_label, entry_label);
+ 
+     i = 0;
+--- a/fcl_spec/src/fcl.y
++++ b/fcl_spec/src/fcl.y
+@@ -108,6 +108,7 @@
+ 
+ 
+ expression: '(' operation expressions ')'       { $$ = mkop($2, $3); }
++         | _MINUS _NUMBER                       { $$ = mkint(-$2); }
+           | _NUMBER                             { $$ = mkint($1); }
+           | _ID                                 { $$ = mkvar($1); }
+ 
+--- a/fcl_spec/src/main.c
++++ b/fcl_spec/src/main.c
+@@ -396,7 +396,7 @@
+ 
+     result = (store *) malloc(sizeof(store));
+ 
+-    result->key = (char *) malloc(strlen(key) * sizeof(char));
++    result->key = (char *) malloc(strlen(key) + 1);
+     strcpy(result->key, key);
+ 
+     result->value = value;
+@@ -526,20 +526,14 @@
+ {
+     static int program_relocator = 0;
+     char *relocated_name;
+-    
++    size_t size;
++
+     DBUG_ENTER("get_block_relocated_name");
+     DBUG_PRINT("params", ("block_name: %s\n", block_name));
+ 
+-    /* Given a maximum of 10000 labels (0 - 9999, i.e. 4 digits) and an
+-     * underscore we need 5 + length of the block_name characters for the new
+-     * name.
+-     */
+-    relocated_name = (char *) malloc((5 + strlen(block_name)) * sizeof(char)); 
+-
+-    /* The format forces the maximum of 10000 unique labels, padding with 0's
+-     * to always fill up to 4 digits. 
+-     */
+-    sprintf(relocated_name, "%s_%04d", block_name, (++program_relocator));
++    size = strlen(block_name) + sizeof("_2147483647");
++    relocated_name = malloc(size);
++    snprintf(relocated_name, size, "%s_%04d", block_name, ++program_relocator);
+ 
+     DBUG_RETURN(relocated_name);
+ }
+@@ -656,14 +650,12 @@
+     new_block = (basic_block *) malloc(sizeof(basic_block));
+ 
+     if (strlen(relocated_block_name) > 0) {
+-        new_block -> label = (char *) malloc(strlen(relocated_block_name) *
+-                                             sizeof(char));
++        new_block -> label = (char *) malloc(strlen(relocated_block_name) + 1);
+ 
+         strcpy(new_block -> label, relocated_block_name);
+ 
+     } else {
+-        new_block -> label = (char *) malloc(strlen(b -> label) * 
+-                                             sizeof(char));
++        new_block -> label = (char *) malloc(strlen(b -> label) + 1);
+ 
+         strcpy(new_block -> label, b -> label);
+     }
+@@ -808,8 +800,7 @@
+ 
+                     JMP_THEN(new_block) = left_block_name;
+                 } else {
+-                    JMP_THEN(new_block) = (char *) malloc(strlen(JMP_THEN(b)) * 
+-                                                          sizeof(char));
++                    JMP_THEN(new_block) = (char *) malloc(strlen(JMP_THEN(b)) + 1);
+ 
+                     strcpy(JMP_THEN(new_block), JMP_THEN(b));
+                     append_list(&residual_jump_block_name_list,target -> label,target,env);
+@@ -837,8 +828,7 @@
+                     JMP_ELSE(new_block) = right_block_name;
+ 
+                 } else {
+-                    JMP_ELSE(new_block) = (char *) malloc(strlen(JMP_ELSE(b)) * 
+-                                                          sizeof(char));
++                    JMP_ELSE(new_block) = (char *) malloc(strlen(JMP_ELSE(b)) + 1);
+ 
+                     strcpy(JMP_ELSE(new_block), JMP_ELSE(b));
+                     append_list(&residual_jump_block_name_list,target -> label,target, env);
+@@ -892,7 +882,7 @@
+ 
+             } else {
+                 newexpr -> type = VAR;
+-                newexpr -> id = (char *) malloc(strlen(e -> id) * sizeof(char));
++                newexpr -> id = (char *) malloc(strlen(e -> id) + 1);
+                 strcpy(newexpr -> id, e -> id);
+                 newexpr -> next = NULL;
+                 newexpr -> op = NULL;
+@@ -1419,7 +1409,8 @@
+                 *new_residual_block;
+ 
+     varlist *argname, 
+-            *newarg;
++            *newarg,
++            **next_argument;
+ 
+     program *new_program;
+     block_list *residual_jump_printed_block_name_list,*current;
+@@ -1440,15 +1431,17 @@
+      * have not been specified for specialization.
+      */
+ 
++    next_argument = &new_program -> variables;
++    residual_jump_printed_block_name_list = NULL;
+     argname = pgm -> variables;
+     while (argname != NULL) {
+         if (exists_in_env(argname -> variable, env) == -1) {
+             newarg = (varlist *) malloc(sizeof(varlist));
+ 
+             newarg -> variable = argname -> variable;
+-            newarg -> next = new_program -> variables;
+-
+-            new_program -> variables = newarg;
++            newarg -> next = NULL;
++            *next_argument = newarg;
++            next_argument = &newarg -> next;
+         }
+ 
+         argname = argname -> next;
+@@ -1574,7 +1567,7 @@
+             break;
+ 
+             case 'i':
+-                filename = (char *) malloc(strlen(optarg) * sizeof(char));
++                filename = (char *) malloc(strlen(optarg) + 1);
+                 strcpy(filename, optarg);
+             break;
+ 

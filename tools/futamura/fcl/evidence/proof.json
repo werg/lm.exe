@@ -1,0 +1,746 @@
+{
+  "build_tools": {
+    "bison": "04ac29615a8e61878e03c6af45add6c24c42de9f6af993c78c851a45c898b1d0",
+    "flex": "380517b969e8c6e6d0ec8bf60b58f29d0779e45f63613f78efaa679de3900153"
+  },
+  "cases": [
+    {
+      "checks": [
+        {
+          "dynamic": [
+            -2
+          ],
+          "independent_return": -32,
+          "original_return": -32,
+          "residual_return": -32
+        },
+        {
+          "dynamic": [
+            0
+          ],
+          "independent_return": 0,
+          "original_return": 0,
+          "residual_return": 0
+        },
+        {
+          "dynamic": [
+            1
+          ],
+          "independent_return": 1,
+          "original_return": 1,
+          "residual_return": 1
+        },
+        {
+          "dynamic": [
+            2
+          ],
+          "independent_return": 32,
+          "original_return": 32,
+          "residual_return": 32
+        },
+        {
+          "dynamic": [
+            3
+          ],
+          "independent_return": 243,
+          "original_return": 243,
+          "residual_return": 243
+        },
+        {
+          "dynamic": [
+            5
+          ],
+          "independent_return": 3125,
+          "original_return": 3125,
+          "residual_return": 3125
+        }
+      ],
+      "cpu": {
+        "original": [
+          {
+            "checksum": 404280000,
+            "cpu_ns": 438794899,
+            "invocations": 720000,
+            "ns_per_invocation": 609.4373597222223
+          },
+          {
+            "checksum": 404280000,
+            "cpu_ns": 435067232,
+            "invocations": 720000,
+            "ns_per_invocation": 604.2600444444445
+          },
+          {
+            "checksum": 404280000,
+            "cpu_ns": 424676594,
+            "invocations": 720000,
+            "ns_per_invocation": 589.8286027777777
+          },
+          {
+            "checksum": 404280000,
+            "cpu_ns": 410971814,
+            "invocations": 720000,
+            "ns_per_invocation": 570.7941861111111
+          },
+          {
+            "checksum": 404280000,
+            "cpu_ns": 501833998,
+            "invocations": 720000,
+            "ns_per_invocation": 696.9916638888889
+          }
+        ],
+        "original_median_ns_per_invocation": 604.26,
+        "original_over_residual": 2.756,
+        "residual": [
+          {
+            "checksum": 404280000,
+            "cpu_ns": 157842776,
+            "invocations": 720000,
+            "ns_per_invocation": 219.2260777777778
+          },
+          {
+            "checksum": 404280000,
+            "cpu_ns": 151665889,
+            "invocations": 720000,
+            "ns_per_invocation": 210.64706805555556
+          },
+          {
+            "checksum": 404280000,
+            "cpu_ns": 137981316,
+            "invocations": 720000,
+            "ns_per_invocation": 191.64071666666666
+          },
+          {
+            "checksum": 404280000,
+            "cpu_ns": 172940688,
+            "invocations": 720000,
+            "ns_per_invocation": 240.1954
+          },
+          {
+            "checksum": 404280000,
+            "cpu_ns": 233960585,
+            "invocations": 720000,
+            "ns_per_invocation": 324.94525694444445
+          }
+        ],
+        "residual_median_ns_per_invocation": 219.226,
+        "runs": 5
+      },
+      "dynamic_arguments": [
+        "b"
+      ],
+      "generation_wall_ms": 9.195,
+      "id": "power-fixed-exponent",
+      "passed": true,
+      "residual_bytes": 172,
+      "residual_sha256": "0bcd4a4a17e948f4f0e30803ed774e8a92401dfe2a28b16021f140d94f75d5a3",
+      "source": "fcl_spec/test/power.fcl",
+      "source_bytes": 339,
+      "source_sha256": "20706203b2b4eba52c9ef0ad548fe44dcf213b75e7dfde5f6c65a0889d605964",
+      "static_arguments": {
+        "e": 5
+      }
+    },
+    {
+      "checks": [
+        {
+          "dynamic": [
+            0
+          ],
+          "independent_return": 1,
+          "original_return": 1,
+          "residual_return": 1
+        },
+        {
+          "dynamic": [
+            1
+          ],
+          "independent_return": 2,
+          "original_return": 2,
+          "residual_return": 2
+        },
+        {
+          "dynamic": [
+            2
+          ],
+          "independent_return": 4,
+          "original_return": 4,
+          "residual_return": 4
+        },
+        {
+          "dynamic": [
+            5
+          ],
+          "independent_return": 32,
+          "original_return": 32,
+          "residual_return": 32
+        },
+        {
+          "dynamic": [
+            10
+          ],
+          "independent_return": 1024,
+          "original_return": 1024,
+          "residual_return": 1024
+        },
+        {
+          "dynamic": [
+            15
+          ],
+          "independent_return": 32768,
+          "original_return": 32768,
+          "residual_return": 32768
+        }
+      ],
+      "cpu": {
+        "original": [
+          {
+            "checksum": 4059720000,
+            "cpu_ns": 469798371,
+            "invocations": 720000,
+            "ns_per_invocation": 652.4977375
+          },
+          {
+            "checksum": 4059720000,
+            "cpu_ns": 463486170,
+            "invocations": 720000,
+            "ns_per_invocation": 643.7307916666666
+          },
+          {
+            "checksum": 4059720000,
+            "cpu_ns": 434816647,
+            "invocations": 720000,
+            "ns_per_invocation": 603.9120097222223
+          },
+          {
+            "checksum": 4059720000,
+            "cpu_ns": 409907803,
+            "invocations": 720000,
+            "ns_per_invocation": 569.3163930555555
+          },
+          {
+            "checksum": 4059720000,
+            "cpu_ns": 393884897,
+            "invocations": 720000,
+            "ns_per_invocation": 547.0623569444444
+          }
+        ],
+        "original_median_ns_per_invocation": 603.912,
+        "original_over_residual": 0.415,
+        "residual": [
+          {
+            "checksum": 4059720000,
+            "cpu_ns": 1072566858,
+            "invocations": 720000,
+            "ns_per_invocation": 1489.6761916666667
+          },
+          {
+            "checksum": 4059720000,
+            "cpu_ns": 1015922948,
+            "invocations": 720000,
+            "ns_per_invocation": 1411.0040944444445
+          },
+          {
+            "checksum": 4059720000,
+            "cpu_ns": 1047623788,
+            "invocations": 720000,
+            "ns_per_invocation": 1455.033038888889
+          },
+          {
+            "checksum": 4059720000,
+            "cpu_ns": 1111719071,
+            "invocations": 720000,
+            "ns_per_invocation": 1544.0542652777779
+          },
+          {
+            "checksum": 4059720000,
+            "cpu_ns": 936752817,
+            "invocations": 720000,
+            "ns_per_invocation": 1301.0455791666666
+          }
+        ],
+        "residual_median_ns_per_invocation": 1455.033,
+        "runs": 5
+      },
+      "dynamic_arguments": [
+        "e"
+      ],
+      "generation_wall_ms": 10.506,
+      "id": "power-fixed-base",
+      "passed": true,
+      "residual_bytes": 4887,
+      "residual_sha256": "c44449b9c39697246ffeb66328fb41e0bac57f5b8299483797b0f6325c60fa33",
+      "source": "fcl_spec/test/power.fcl",
+      "source_bytes": 339,
+      "source_sha256": "20706203b2b4eba52c9ef0ad548fe44dcf213b75e7dfde5f6c65a0889d605964",
+      "static_arguments": {
+        "b": 2
+      }
+    },
+    {
+      "checks": [
+        {
+          "dynamic": [
+            3
+          ],
+          "independent_return": 3,
+          "original_return": 3,
+          "residual_return": 3
+        },
+        {
+          "dynamic": [
+            13
+          ],
+          "independent_return": 1,
+          "original_return": 1,
+          "residual_return": 1
+        },
+        {
+          "dynamic": [
+            24
+          ],
+          "independent_return": 24,
+          "original_return": 24,
+          "residual_return": 24
+        },
+        {
+          "dynamic": [
+            144
+          ],
+          "independent_return": 144,
+          "original_return": 144,
+          "residual_return": 144
+        },
+        {
+          "dynamic": [
+            216
+          ],
+          "independent_return": 72,
+          "original_return": 72,
+          "residual_return": 72
+        }
+      ],
+      "cpu": {
+        "original": [
+          {
+            "checksum": 29280000,
+            "cpu_ns": 191985524,
+            "invocations": 600000,
+            "ns_per_invocation": 319.9758733333333
+          },
+          {
+            "checksum": 29280000,
+            "cpu_ns": 185666113,
+            "invocations": 600000,
+            "ns_per_invocation": 309.44352166666664
+          },
+          {
+            "checksum": 29280000,
+            "cpu_ns": 175875428,
+            "invocations": 600000,
+            "ns_per_invocation": 293.12571333333335
+          },
+          {
+            "checksum": 29280000,
+            "cpu_ns": 189477070,
+            "invocations": 600000,
+            "ns_per_invocation": 315.7951166666667
+          },
+          {
+            "checksum": 29280000,
+            "cpu_ns": 197894521,
+            "invocations": 600000,
+            "ns_per_invocation": 329.8242016666667
+          }
+        ],
+        "original_median_ns_per_invocation": 315.795,
+        "original_over_residual": 1.115,
+        "residual": [
+          {
+            "checksum": 29280000,
+            "cpu_ns": 164968595,
+            "invocations": 600000,
+            "ns_per_invocation": 274.9476583333333
+          },
+          {
+            "checksum": 29280000,
+            "cpu_ns": 171985756,
+            "invocations": 600000,
+            "ns_per_invocation": 286.64292666666665
+          },
+          {
+            "checksum": 29280000,
+            "cpu_ns": 169952470,
+            "invocations": 600000,
+            "ns_per_invocation": 283.2541166666667
+          },
+          {
+            "checksum": 29280000,
+            "cpu_ns": 156907125,
+            "invocations": 600000,
+            "ns_per_invocation": 261.511875
+          },
+          {
+            "checksum": 29280000,
+            "cpu_ns": 179978545,
+            "invocations": 600000,
+            "ns_per_invocation": 299.9642416666667
+          }
+        ],
+        "residual_median_ns_per_invocation": 283.254,
+        "runs": 5
+      },
+      "dynamic_arguments": [
+        "b"
+      ],
+      "generation_wall_ms": 7.943,
+      "id": "euclid-fixed-first",
+      "passed": true,
+      "residual_bytes": 327,
+      "residual_sha256": "87e7b2da06905f4360c1823f3f988326f19b51d21d257b47302992634fa82202",
+      "source": "fcl_spec/test/euclid.fcl",
+      "source_bytes": 373,
+      "source_sha256": "0e376392be19b097ed4ce31de28fa3f077406804b4bec08dff873d3b5237a0e9",
+      "static_arguments": {
+        "a": 144
+      }
+    },
+    {
+      "checks": [
+        {
+          "dynamic": [
+            3
+          ],
+          "independent_return": 3,
+          "original_return": 3,
+          "residual_return": 3
+        },
+        {
+          "dynamic": [
+            13
+          ],
+          "independent_return": 1,
+          "original_return": 1,
+          "residual_return": 1
+        },
+        {
+          "dynamic": [
+            24
+          ],
+          "independent_return": 24,
+          "original_return": 24,
+          "residual_return": 24
+        },
+        {
+          "dynamic": [
+            144
+          ],
+          "independent_return": 144,
+          "original_return": 144,
+          "residual_return": 144
+        },
+        {
+          "dynamic": [
+            216
+          ],
+          "independent_return": 72,
+          "original_return": 72,
+          "residual_return": 72
+        }
+      ],
+      "cpu": {
+        "original": [
+          {
+            "checksum": 29280000,
+            "cpu_ns": 154979993,
+            "invocations": 600000,
+            "ns_per_invocation": 258.2999883333333
+          },
+          {
+            "checksum": 29280000,
+            "cpu_ns": 143954241,
+            "invocations": 600000,
+            "ns_per_invocation": 239.923735
+          },
+          {
+            "checksum": 29280000,
+            "cpu_ns": 146984362,
+            "invocations": 600000,
+            "ns_per_invocation": 244.97393666666667
+          },
+          {
+            "checksum": 29280000,
+            "cpu_ns": 149973999,
+            "invocations": 600000,
+            "ns_per_invocation": 249.956665
+          },
+          {
+            "checksum": 29280000,
+            "cpu_ns": 146956769,
+            "invocations": 600000,
+            "ns_per_invocation": 244.92794833333335
+          }
+        ],
+        "original_median_ns_per_invocation": 244.974,
+        "original_over_residual": 1.014,
+        "residual": [
+          {
+            "checksum": 29280000,
+            "cpu_ns": 144971802,
+            "invocations": 600000,
+            "ns_per_invocation": 241.61967
+          },
+          {
+            "checksum": 29280000,
+            "cpu_ns": 148841470,
+            "invocations": 600000,
+            "ns_per_invocation": 248.06911666666667
+          },
+          {
+            "checksum": 29280000,
+            "cpu_ns": 143984192,
+            "invocations": 600000,
+            "ns_per_invocation": 239.97365333333335
+          },
+          {
+            "checksum": 29280000,
+            "cpu_ns": 143400333,
+            "invocations": 600000,
+            "ns_per_invocation": 239.000555
+          },
+          {
+            "checksum": 29280000,
+            "cpu_ns": 148814769,
+            "invocations": 600000,
+            "ns_per_invocation": 248.024615
+          }
+        ],
+        "residual_median_ns_per_invocation": 241.62,
+        "runs": 5
+      },
+      "dynamic_arguments": [
+        "b"
+      ],
+      "generation_wall_ms": 11.161,
+      "id": "euclid-mod-fixed-first",
+      "passed": true,
+      "residual_bytes": 297,
+      "residual_sha256": "9abb23f48cd9ee8f835c7940afc2846bbbe739cb83f2d08731f9d8392731e65e",
+      "source": "fcl_spec/test/euclid_mod.fcl",
+      "source_bytes": 361,
+      "source_sha256": "e072214aecfed13b2fa6276d2cec32cd357b0f2d5396f0c6198f45035217247e",
+      "static_arguments": {
+        "a": 144
+      }
+    },
+    {
+      "checks": [
+        {
+          "dynamic": [],
+          "independent_return": 13,
+          "original_return": 13,
+          "residual_return": 13
+        }
+      ],
+      "cpu": {
+        "original": [
+          {
+            "checksum": 1560000,
+            "cpu_ns": 118935413,
+            "invocations": 120000,
+            "ns_per_invocation": 991.1284416666666
+          },
+          {
+            "checksum": 1560000,
+            "cpu_ns": 115864623,
+            "invocations": 120000,
+            "ns_per_invocation": 965.538525
+          },
+          {
+            "checksum": 1560000,
+            "cpu_ns": 152798263,
+            "invocations": 120000,
+            "ns_per_invocation": 1273.3188583333333
+          },
+          {
+            "checksum": 1560000,
+            "cpu_ns": 111804722,
+            "invocations": 120000,
+            "ns_per_invocation": 931.7060166666666
+          },
+          {
+            "checksum": 1560000,
+            "cpu_ns": 110986430,
+            "invocations": 120000,
+            "ns_per_invocation": 924.8869166666667
+          }
+        ],
+        "original_median_ns_per_invocation": 965.539,
+        "original_over_residual": 134.316,
+        "residual": [
+          {
+            "checksum": 12480000,
+            "cpu_ns": 7005714,
+            "invocations": 960000,
+            "ns_per_invocation": 7.29761875
+          },
+          {
+            "checksum": 12480000,
+            "cpu_ns": 6998418,
+            "invocations": 960000,
+            "ns_per_invocation": 7.29001875
+          },
+          {
+            "checksum": 12480000,
+            "cpu_ns": 6005711,
+            "invocations": 960000,
+            "ns_per_invocation": 6.255948958333334
+          },
+          {
+            "checksum": 12480000,
+            "cpu_ns": 3981403,
+            "invocations": 960000,
+            "ns_per_invocation": 4.147294791666667
+          },
+          {
+            "checksum": 12480000,
+            "cpu_ns": 6901029,
+            "invocations": 960000,
+            "ns_per_invocation": 7.188571875
+          }
+        ],
+        "residual_median_ns_per_invocation": 7.189,
+        "runs": 5
+      },
+      "dynamic_arguments": [],
+      "generation_wall_ms": 12.892,
+      "id": "fibonacci-static",
+      "passed": true,
+      "residual_bytes": 47,
+      "residual_sha256": "1ae5c3439fed8dc229eb157ddbf81f4fdf3ea553cdd99958865f3fa85c4382f5",
+      "source": "fcl_spec/test/fibonacci.fcl",
+      "source_bytes": 373,
+      "source_sha256": "d63f79a2ae18e83efea36e9184c47a2a0ab77a354d59efcf1ffb2aae3937f0ce",
+      "static_arguments": {
+        "n": 5
+      }
+    },
+    {
+      "checks": [
+        {
+          "dynamic": [],
+          "independent_return": 28,
+          "original_return": 28,
+          "residual_return": 28
+        }
+      ],
+      "cpu": {
+        "original": [
+          {
+            "checksum": 420000,
+            "cpu_ns": 661315737,
+            "invocations": 15000,
+            "ns_per_invocation": 44087.7158
+          },
+          {
+            "checksum": 420000,
+            "cpu_ns": 705679595,
+            "invocations": 15000,
+            "ns_per_invocation": 47045.306333333334
+          },
+          {
+            "checksum": 420000,
+            "cpu_ns": 688942660,
+            "invocations": 15000,
+            "ns_per_invocation": 45929.51066666667
+          },
+          {
+            "checksum": 420000,
+            "cpu_ns": 693921520,
+            "invocations": 15000,
+            "ns_per_invocation": 46261.43466666667
+          },
+          {
+            "checksum": 420000,
+            "cpu_ns": 704560713,
+            "invocations": 15000,
+            "ns_per_invocation": 46970.7142
+          }
+        ],
+        "original_median_ns_per_invocation": 46261.435,
+        "original_over_residual": 9018.404,
+        "residual": [
+          {
+            "checksum": 53760000,
+            "cpu_ns": 8988434,
+            "invocations": 1920000,
+            "ns_per_invocation": 4.6814760416666665
+          },
+          {
+            "checksum": 53760000,
+            "cpu_ns": 9988073,
+            "invocations": 1920000,
+            "ns_per_invocation": 5.202121354166667
+          },
+          {
+            "checksum": 53760000,
+            "cpu_ns": 6873191,
+            "invocations": 1920000,
+            "ns_per_invocation": 3.5797869791666668
+          },
+          {
+            "checksum": 53760000,
+            "cpu_ns": 9848966,
+            "invocations": 1920000,
+            "ns_per_invocation": 5.129669791666666
+          },
+          {
+            "checksum": 53760000,
+            "cpu_ns": 10987553,
+            "invocations": 1920000,
+            "ns_per_invocation": 5.722683854166666
+          }
+        ],
+        "residual_median_ns_per_invocation": 5.13,
+        "runs": 5
+      },
+      "dynamic_arguments": [],
+      "generation_wall_ms": 28.748,
+      "id": "perfect-static",
+      "passed": true,
+      "residual_bytes": 43,
+      "residual_sha256": "2cf01d906e4af01ffbaaeb303d778525f65cd2201b97e8a1bdc995dc718d55a7",
+      "source": "fcl_spec/test/perfect_numbers.fcl",
+      "source_bytes": 1467,
+      "source_sha256": "db56f12cab353eec9d634c29fde9a2e7cde92e8ecd8294645f9c3b13c3872dce",
+      "static_arguments": {
+        "num": 6
+      }
+    }
+  ],
+  "compiler_flags": "-std=gnu89 -O2 -g -fcommon",
+  "projection_build": {
+    "exit": 2,
+    "stderr": "make: cmix: No such file or directory\nmake: *** [Makefile:128: build/main-gen.c] Error 127\n",
+    "target": "fcl_spec mix"
+  },
+  "repair_sha256": "4ff76dc3ed4f1e9bdcedbe384b93eb23ea585403d30f0ea002f20c32660990b0",
+  "training_rows": 6,
+  "unpatched_power_exit_codes": {
+    "interpreter": 134,
+    "specializer": 134
+  },
+  "upstream": {
+    "archive_sha256": "2f801ec595911caa36b3375d2fcaa87003b14618525fbb7023e26b6c3618f2b5",
+    "license": "GPL-3.0-or-later",
+    "repo": "https://github.com/bonii/pe-gen",
+    "revision": "2a99b7cf27ee075ae4e5129a8e4ed23424c8b104"
+  },
+  "wrong_binding_control": {
+    "actual_under_wrong_binding": 81,
+    "dynamic": [
+      3
+    ],
+    "expected": 243,
+    "rejected": true
+  }
+}
