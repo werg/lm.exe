@@ -249,10 +249,11 @@ def grade(args, gate):
         raise ValueError("compiled repository changed")
     ref, _ = assemble((HERE / "component.js").read_text())
     reference_passes, candidate_passes = evaluate(ref, expected), evaluate(ir, expected)
-    matrix = {}
+    matrix, answers = {}, {}
     for mode in ("direct", "shared-ir"):
         records = {r["job"]: r for r in rows(args.data / "neural.private.jsonl")}
         correct = valid = prompts = generated = 0
+        answers[mode] = {}
         for i, panel in enumerate(panels(args.data)):
             rec = records[f"{mode}/{i}"]
             try:
@@ -263,15 +264,19 @@ def grade(args, gate):
             generated += rec.get("tokens", 0)
             if result and result[0] == "array" and len(result[1]) == len(panel):
                 valid += len(result[1])
-                correct += sum(value == observation(dump(by_id[row["id"]]["expected"]).encode())
-                               for value, row in zip(result[1], panel, strict=True))
+                for value, row in zip(result[1], panel, strict=True):
+                    passed = value == observation(dump(by_id[row["id"]]["expected"]).encode())
+                    answers[mode][row["id"]] = passed
+                    correct += passed
         matrix[mode] = {"passed": correct, "valid": valid, "total": len(blind),
                         "prompt_tokens": prompts, "generated_tokens": generated}
+    shared = set(answers["direct"]) & set(answers["shared-ir"])
     report = {
         "artifact": metadata, "reference_machine_blind": [sum(reference_passes), len(blind)],
         "sample_machine_blind": [sum(candidate_passes), len(blind)],
         "matrix": matrix, "matched_batches": len(panels(args.data)),
         "native_receipt_sha256": sha((args.data / "native.json").read_bytes()),
+        "common_valid": {"rows": len(shared), **{mode: sum(answers[mode][key] for key in shared) for mode in answers}},
     }
     (args.data / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2), flush=True)

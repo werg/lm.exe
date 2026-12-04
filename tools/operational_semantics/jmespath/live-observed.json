@@ -1,0 +1,61 @@
+{
+  "artifact": {
+    "train_examples": 9,
+    "public_passed": 191,
+    "public_total": 191,
+    "initial_public_result": {
+      "artifact_sha256": "b559e536b4d2ab5d7eb6b9756a6f853241a2509a77ff449f4ef885519dab8491",
+      "public_passed": 101,
+      "public_total": 191
+    },
+    "intermediate_public_results": [
+      {
+        "public_passed": 155,
+        "public_total": 191,
+        "artifact_sha256": "0940cf8fa045ed3ce0cc6db2dd8a04e6cc1eeda5d709ca7364e75b184b1af317"
+      },
+      {
+        "public_passed": 163,
+        "public_total": 191,
+        "artifact_sha256": "d1e44363180e487296da68701b782da2b976f44d62f0c43079e0517b818e6bd2"
+      }
+    ],
+    "artifact_sha256": "5e3de94eeafd263b57c5881e4ea1521eaeb9307272f8a06399cbecda6a56aee8",
+    "compact_sha256": "a910a94259e3c33916b4a5eab5abb3f48383baf5acc76e91fa55376be04b8501",
+    "prompt_sha256": "9194b9f291cebb94af9d374c3384a9f1aae1cc2a8c5a539ecb39bbf937b3f854",
+    "generated_tokens": 278,
+    "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+  },
+  "reference_machine_blind": [
+    15,
+    15
+  ],
+  "sample_machine_blind": [
+    15,
+    15
+  ],
+  "matrix": {
+    "direct": {
+      "passed": 6,
+      "valid": 9,
+      "total": 15,
+      "prompt_tokens": 1384,
+      "generated_tokens": 147
+    },
+    "shared-ir": {
+      "passed": 3,
+      "valid": 6,
+      "total": 15,
+      "prompt_tokens": 18519,
+      "generated_tokens": 152
+    }
+  },
+  "matched_batches": 5,
+  "native_receipt_sha256": "95fb8ada211b5764c6d32420750a50a5d4338483de7fbb1f2963ae61d3004859",
+  "common_valid": {
+    "rows": 6,
+    "direct": 6,
+    "shared-ir": 3
+  }
+}
