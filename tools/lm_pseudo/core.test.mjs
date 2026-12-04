@@ -97,3 +97,35 @@ test('large literal tables remain data with fresh mutable objects and exact JSON
   const computed = compile('module.exports = x => [' + Array(33).fill('1').join(',') + ', x]', {compactData: true});
   assert.equal(instantiate({entry:computed}, 'entry').exports(9).at(-1), 9);
 });
+
+test('switch shares clause scope, delays tests, falls through and propagates continue', () => {
+  const lower = source => instantiate({entry: compile(source)}, 'entry').exports;
+  const dispatch = lower(`module.exports = xs => {
+    const found = [];
+    for (const x of xs) {
+      switch (x) {
+        case (found.push('a'), 1): found.push('one'); break;
+        default: found.push('default');
+        case (found.push('b'), 2): found.push('two'); continue;
+      }
+      found.push('end');
+    }
+    return found;
+  };`);
+  assert.deepEqual(dispatch([1, 2, 0]), ['a','one','end','a','b','two','a','b','default','two']);
+  assert.throws(lower('module.exports = () => { const x = 1; switch (1) { case x: break; case 2: let x; } };'), ReferenceError);
+  assert.equal(lower('module.exports = () => { switch (0) { case 1: var skipped = 1; } return skipped; };')(), undefined);
+});
+
+test('post-test loops and compound assignments preserve evaluation order and skipped RHS effects', () => {
+  const source = `module.exports = (n) => {
+    let calls = 0, i = 0; const box = {x: 2};
+    do { ; if (++i === 2) continue; box[(calls++, 'x')] *= i; } while (i < n);
+    box.x ||= ++calls;
+    box.absent ??= ++calls;
+    return [box.x, box.absent, calls];
+  };`;
+  const fn = instantiate({entry: compile(source)}, 'entry').exports;
+  assert.deepEqual(fn(0), [2, 2, 2]);
+  assert.deepEqual(fn(3), [6, 3, 3]);
+});

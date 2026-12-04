@@ -4,6 +4,7 @@ import {posix} from 'node:path';
 
 const binaryOps = new Set(['+', '-', '*', '/', '%', '===', '!==', '==', '!=', '<', '>', '<=', '>=', 'in', 'instanceof', '**', '&', '|', '^', '<<', '>>', '>>>']);
 const unaryOps = new Set(['!', '+', '-', 'typeof', '~', 'void', 'delete']);
+const compoundOps = new Set(['+=', '-=', '*=', '/=', '%=', '**=', '<<=', '>>=', '>>>=', '&=', '|=', '^=']);
 
 function unsupported(node) {
   throw new SyntaxError(`unsupported ${node.type} at ${node.start}`);
@@ -98,10 +99,12 @@ function lower(node) {
       if (!['&&', '||', '??'].includes(node.operator)) unsupported(node);
       return {op: 'logical', operator: node.operator, left: lower(node.left), right: lower(node.right)};
     case 'ConditionalExpression': return {op: 'conditional', test: lower(node.test), yes: lower(node.consequent), no: lower(node.alternate)};
+    case 'SequenceExpression': return {op: 'sequence', values: node.expressions.map(lower)};
     case 'AssignmentExpression':
     case 'UpdateExpression': {
       const target = node.left ?? node.argument;
-      if (!['Identifier', 'MemberExpression'].includes(target.type) || !['=', '+=', '++', '--'].includes(node.operator)) unsupported(node);
+      if (!['Identifier', 'MemberExpression'].includes(target.type) ||
+          (!['=', '++', '--', '&&=', '||=', '??='].includes(node.operator) && !compoundOps.has(node.operator))) unsupported(node);
       return {op: 'assign', operator: node.operator, target: lower(target), value: lower(node.right), prefix: node.prefix ?? false};
     }
     case 'TemplateLiteral':
@@ -116,10 +119,14 @@ function lower(node) {
         return {key: property.computed ? lower(property.key) : {op: 'literal', value: property.key.name ?? property.key.value}, value: lower(property.value)};
       })};
     case 'ExpressionStatement': return {op: 'expression', value: lower(node.expression)};
+    case 'EmptyStatement': return {op: 'expression', value: null};
     case 'VariableDeclaration':
       return {op: 'declare', kind: node.kind, bindings: node.declarations.map(declaration => ({binding: binding(declaration.id), value: lower(declaration.init)}))};
     case 'ReturnStatement': return {op: 'return', value: lower(node.argument)};
     case 'IfStatement': return {op: 'if', test: lower(node.test), yes: lower(node.consequent), no: lower(node.alternate)};
+    case 'SwitchStatement':
+      return {op: 'switch', discriminant: lower(node.discriminant),
+        cases: node.cases.map(item => ({test: lower(item.test), body: item.consequent.map(lower)}))};
     case 'TryStatement':
       return {op: 'try', body: lower(node.block), handler: node.handler && {binding: node.handler.param && binding(node.handler.param), body: lower(node.handler.body)}, finalizer: lower(node.finalizer)};
     case 'ThrowStatement': return {op: 'throw', value: lower(node.argument)};
@@ -139,6 +146,7 @@ function lower(node) {
         iterable: lower(node.right), body: lower(node.body)};
     }
     case 'WhileStatement': return {op: 'while', test: lower(node.test), body: lower(node.body)};
+    case 'DoWhileStatement': return {op: 'doWhile', test: lower(node.test), body: lower(node.body)};
     case 'ContinueStatement':
     case 'BreakStatement':
       if (node.label) unsupported(node);
@@ -222,7 +230,10 @@ function reserveVars(node, env) {
       for (const name of names(node.binding)) if (!env.values.has(name)) env.values.set(name, undefined);
     }
     reserveVars(node.body, env);
-  } else if (node.op === 'while') reserveVars(node.body, env);
+  } else if (node.op === 'while' || node.op === 'doWhile') reserveVars(node.body, env);
+  else if (node.op === 'switch') {
+    for (const clause of node.cases) for (const statement of clause.body) reserveVars(statement, env);
+  }
   else if (node.op === 'try') {
     reserveVars(node.body, env);
     reserveVars(node.handler?.body, env);
@@ -357,6 +368,11 @@ function evaluate(node, env, state) {
       }
     }
     case 'conditional': return evaluate(condition(node.test, env, state) ? node.yes : node.no, env, state);
+    case 'sequence': {
+      let value;
+      for (const item of node.values) value = evaluate(item, env, state);
+      return value;
+    }
     case 'template': return node.values.reduce((text, value, index) =>
       `${text}${evaluate(value, env, state)}${node.strings[index + 1]}`, node.strings[0]);
     case 'array': {
@@ -392,14 +408,17 @@ function evaluate(node, env, state) {
       const [object, key] = isMember ? member(target, env, state) : [undefined, target.name];
       let previous;
       if (node.operator !== '=') previous = isMember ? object[key] : env.get(key);
+      if ((node.operator === '&&=' && !previous) || (node.operator === '||=' && previous) ||
+          (node.operator === '??=' && previous != null)) return previous;
       if (node.operator === '++' || node.operator === '--') previous = +previous;
       let value;
       switch (node.operator) {
-        case '=': value = evaluate(node.value, env, state); break;
-        case '+=': value = previous + evaluate(node.value, env, state); break;
+        case '=': case '&&=': case '||=': case '??=': value = evaluate(node.value, env, state); break;
         case '++': value = previous + 1; break;
         case '--': value = previous - 1; break;
-        default: throw new Error(`unknown assignment operator ${node.operator}`);
+        default:
+          if (!compoundOps.has(node.operator)) throw new Error(`unknown assignment operator ${node.operator}`);
+          value = binary(node.operator.slice(0, -1), previous, evaluate(node.value, env, state), state);
       }
       if (isMember) object[key] = value;
       else env.assign(key, value);
@@ -409,7 +428,7 @@ function evaluate(node, env, state) {
   }
 }
 
-function executeBlock(body, env, state) {
+function prepareBlock(body, env, state) {
   for (const statement of body) {
     if (statement.op === 'declare' && statement.kind !== 'var') {
       for (const {binding} of statement.bindings) for (const name of names(binding)) {
@@ -420,6 +439,10 @@ function executeBlock(body, env, state) {
       env.values.set(statement.name, makeFunction(statement, env, state));
     }
   }
+}
+
+function executeBlock(body, env, state) {
+  prepareBlock(body, env, state);
   for (const statement of body) {
     const result = execute(statement, env, state);
     if (result) return result;
@@ -440,9 +463,38 @@ function execute(node, env, state) {
       return;
     case 'return': return {op: 'return', value: evaluate(node.value, env, state)};
     case 'if': return execute(condition(node.test, env, state) ? node.yes : node.no, env, state);
+    case 'switch': {
+      const input = evaluate(node.discriminant, env, state);
+      const scope = new Env(env);
+      for (const clause of node.cases) prepareBlock(clause.body, scope, state);
+      let fallback = -1;
+      let start = node.cases.findIndex(({test}, index) => {
+        if (test === null) {
+          fallback = index;
+          return false;
+        }
+        return evaluate(test, scope, state) === input;
+      });
+      if (start < 0) start = fallback;
+      for (let i = start; i >= 0 && i < node.cases.length; i++) {
+        for (const statement of node.cases[i].body) {
+          const result = execute(statement, scope, state);
+          if (result?.op === 'break') return;
+          if (result) return result;
+        }
+      }
+      return;
+    }
     case 'throw': throw evaluate(node.value, env, state);
     case 'break':
     case 'continue': return {op: node.op};
+    case 'doWhile':
+      do {
+        const result = execute(node.body, env, state);
+        if (result?.op === 'break') return;
+        if (result?.op === 'return') return result;
+      } while (condition(node.test, env, state));
+      return;
     case 'forOf':
     case 'forIn': {
       // The lexical loop binding remains uninitialized during RHS evaluation.
