@@ -35,7 +35,13 @@ class MujocoHost:
         import mujoco
 
         self.engine = mujoco
-        self.model = mujoco.MjModel.from_xml_string(spec["xml"])
+        self.model = mujoco.MjModel.from_xml_string(
+            spec["xml"],
+            assets={
+                name: contents.encode()
+                for name, contents in spec.get("assets", {}).items()
+            },
+        )
         self.data = mujoco.MjData(self.model)
         mujoco.mj_forward(self.model, self.data)
 

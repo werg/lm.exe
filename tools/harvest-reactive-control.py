@@ -86,8 +86,11 @@ def scpi(source):
                         continue
 
 
-def physics(source):
-    model = mujoco.MjModel.from_xml_string(source)
+def physics(source, assets=None):
+    assets = assets or {}
+    model = mujoco.MjModel.from_xml_string(
+        source, assets={name: contents.encode() for name, contents in assets.items()}
+    )
     for joint in range(min(model.nu, 5)):
         for polarity in (1, -1):
             d = mujoco.MjData(model)
@@ -112,31 +115,43 @@ def physics(source):
                 record(
                     trace, "mujoco.step", {"ctrl": list(ctrl), "steps": 5}, observe()
                 )
-            yield trace, {"mujoco": {"xml": source}}, {
+            yield trace, {
+                "mujoco": {"xml": source, **({"assets": assets} if assets else {})}
+            }, {
                 "mujoco": observe()
             }, f"Observe the initialized model. Pulse actuator {joint} through {[polarity*0.1,0.,-polarity*0.1,0.]} for five steps each. Keep other controls zero, and inspect motion and contact feedback after each action."
 
 
-def epics(source):
+def epics(source, config):
     from tinker_multilang.control_hosts import EpicsHost
 
-    pv = "LOCAL:userCalcGlobalEnable"
-    spec = {"definition": source, "probes": [pv], "macros": "P=LOCAL:"}
-    with tempfile.TemporaryDirectory() as tmp, ExitStack() as cleanup:
-        host = EpicsHost(spec, tmp, cleanup)
-        trace = []
-        initial = host.call("epics.get", {"pv": pv})
-        record(trace, "epics.get", {"pv": pv}, initial)
-        for value in (1 - initial[0], initial[0]):
-            arg = {"pv": pv, "value": value}
-            record(trace, "epics.put", arg, host.call("epics.put", arg))
-            reading = host.call("epics.get", {"pv": pv})
-            if reading != [value]:
-                raise ValueError("native IOC readback mismatch")
-            record(trace, "epics.get", {"pv": pv}, reading)
-        yield trace, {"epics": spec}, {
-            "epics": host.snapshot()
-        }, "Read the global calculation-enable PV, toggle it, verify the readback, then restore and verify its original setting."
+    pvs = config.get("pvs", {"LOCAL:userCalcGlobalEnable": [0, 1]})
+    for pv, choices in pvs.items():
+        spec = {
+            "definition": source,
+            "probes": [pv],
+            "macros": config.get("macros", "P=LOCAL:"),
+        }
+        with tempfile.TemporaryDirectory() as tmp, ExitStack() as cleanup:
+            host = EpicsHost(spec, tmp, cleanup)
+            initial = host.call("epics.get", {"pv": pv})
+            if len(initial) != 1 or not isinstance(initial[0], (float, int)):
+                raise ValueError(f"{pv}: expected a scalar numeric readback")
+            for changed in choices:
+                if changed == initial[0]:
+                    continue
+                trace = []
+                record(trace, "epics.get", {"pv": pv}, initial)
+                for value in (changed, initial[0]):
+                    arg = {"pv": pv, "value": value}
+                    record(trace, "epics.put", arg, host.call("epics.put", arg))
+                    reading = host.call("epics.get", {"pv": pv})
+                    if reading != [value]:
+                        raise ValueError(f"{pv}: native IOC readback mismatch")
+                    record(trace, "epics.get", {"pv": pv}, reading)
+                yield trace, {"epics": spec}, {"epics": host.snapshot()}, (
+                    f"Read {pv}, set it to {changed}, verify the readback, then restore and verify its original setting."
+                )
 
 
 def main():
@@ -148,7 +163,9 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     frozen = index_lineage(frozen_paths(ROOT / "runs"))
     for spec in map(json.loads, args.catalog.read_text().splitlines()):
-        repo = args.sources / spec["repo"].split("/")[-1]
+        repo = args.sources / spec["repo"].replace("/", "__")
+        if not repo.is_dir():
+            repo = args.sources / spec["repo"].split("/")[-1]
         paths = subprocess.check_output(
             ["git", "-C", repo, "ls-tree", "-r", "--name-only", spec["commit"]],
             text=True,
@@ -165,7 +182,26 @@ def main():
                 collect = {"scpi": scpi, "mujoco": physics, "epics": epics}[
                     spec["track"]
                 ]
-                for trace, initial, world, goal in collect(source):
+                pinned_assets = {
+                    path: subprocess.check_output(
+                        ["git", "-C", repo, "show", spec["commit"] + ":" + path],
+                        text=True,
+                    )
+                    for path in spec.get("assets", {}).values()
+                }
+                if spec["track"] == "epics":
+                    observations = collect(source, spec)
+                elif spec["track"] == "mujoco":
+                    observations = collect(
+                        source,
+                        {
+                            key: pinned_assets[path]
+                            for key, path in spec.get("assets", {}).items()
+                        },
+                    )
+                else:
+                    observations = collect(source)
+                for trace, initial, world, goal in observations:
                     uid = (
                         "w52c-"
                         + sha256((spec["commit"] + rel + goal).encode()).hexdigest()[
@@ -178,7 +214,7 @@ def main():
                         id=uid,
                         worldMode="reactive",
                         language=spec["track"],
-                        files={rel: source},
+                        files={rel: source, **pinned_assets},
                         initialWorld=initial,
                         expectedFinalWorld={
                             "stdout": "",

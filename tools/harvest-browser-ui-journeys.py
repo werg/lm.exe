@@ -2,9 +2,7 @@
 """Drive and repair the actual OSS workspaces qualified by the inverted recorder."""
 
 import argparse
-from contextlib import nullcontext
-from itertools import islice
-from concurrent.futures import ProcessPoolExecutor
+from collections import Counter
 import json
 from pathlib import Path
 import re
@@ -17,22 +15,35 @@ from tinker_multimodal.ui_capture import (
     build_ui_debug_counterfactual,
 )
 
+ACTIONS = {
+    "click": "click",
+    "fill": "type",
+    "press": "press",
+    "select": "select",
+    "scroll": "scroll",
+}
+
 
 def record(job):
     spec, source, mode, outdir = job
     eid = spec["id"] + "-" + mode
     try:
-        if "expectedDisplay" in spec:
-            label = spec["expectedDisplay"]
+        if "ui" in spec:
+            check, goal = spec["ui"]["check"], spec["ui"]["goal"]
+            label = spec["ui"].get("label", "the requested result")
+        elif "markdownTitle" in spec:
+            label = spec["markdownTitle"]
+            goal = f"Write Markdown with the heading {label!r}, a Changes subheading, and the Review and Publish list items. Verify the preview."
             check = (
-                "Array.from(document.querySelectorAll('input,output,textarea,div,span,td,p')).some(e=>e.getBoundingClientRect().width&&!e.closest('button')&&(e.value??e.innerText??'').trim()==="
-                + json.dumps(label)
-                + ")"
+                f"Array.from(document.querySelectorAll('h1')).some(e=>e.innerText==={json.dumps(label)})"
+                " && Array.from(document.querySelectorAll('li')).some(e=>e.innerText==='Publish')"
             )
-            goal = (
-                "Use the calculator to evaluate "
-                + source["expression"]
-                + " and verify the displayed result."
+        elif "formattedJson" in spec:
+            label = json.dumps(spec["formattedJson"], separators=(",", ":"))
+            goal = f"Format this JSON and verify that it is indented: {label}"
+            check = (
+                f"Array.from(document.querySelectorAll('textarea,pre,code')).some(e=>"
+                f"{{const t=e.value??e.innerText;return t.includes('\\n') && t.replace(/\\s+/g,'')==={json.dumps(label)}}})"
             )
         else:
             label = ", ".join(spec["expectedText"])
@@ -47,9 +58,11 @@ def record(job):
         )
         actions = [
             {
-                "name": "ui."
-                + {"click": "click", "fill": "type", "press": "press"}[a["name"]],
-                "arguments": a["arguments"],
+                "name": "ui." + ACTIONS[a["name"]],
+                "arguments": {
+                    **a["arguments"],
+                    **({"clear": True} if a["name"] == "fill" else {}),
+                },
             }
             for a in spec["actions"]
         ]
@@ -67,24 +80,29 @@ def record(job):
             return record_browser_ui_episode(
                 workspace_files=source["files"], actions=actions, **kwargs
             )
-        # A broken pointer handler is exercised by the same native click sequence.
         files = source["files"]
-        broken = next(
-            a["arguments"]["selector"] for a in spec["actions"] if a["name"] == "click"
+        action = spec.get("ui", {}).get("brokenAction") or next(
+            a for a in spec["actions"] if a["name"] in ("fill", "click", "press")
         )
-        anchor = re.search(r"</body\s*>", files[spec["entry"]], re.I)
-        if not anchor:
-            raise ValueError("no HTML body insertion point")
+        blocked = {"fill": "input", "press": "keydown", "click": "click"}[
+            action["name"]
+        ]
+        selector = action["arguments"]["selector"]
+        html = files[spec["entry"]]
+        anchor = re.search(r"</body\s*>|</html\s*>", html, re.I)
+        old = anchor[0] if anchor else html[-120:]
         blocker = (
-            "<script>document.addEventListener('click',e=>{if(e.target.closest("
-            + json.dumps(broken)
+            "<script>document.addEventListener("
+            + json.dumps(blocked)
+            + ",e=>{if(e.target.closest("
+            + json.dumps(selector)
             + "))e.stopImmediatePropagation()},true)</script>"
         )
         mutation = {
             "path": spec["entry"],
-            "old_str": anchor[0],
-            "new_str": blocker + anchor[0],
-            "description": "A capture-phase click listener prevents the control's handler from running.",
+            "old_str": old,
+            "new_str": blocker + old if anchor else old + blocker,
+            "description": f"A capture-phase {blocked} listener prevents the control's handler from running.",
         }
         kwargs["goal"] = "Diagnose and repair the unresponsive control. " + goal
         return build_ui_debug_counterfactual(
@@ -92,7 +110,7 @@ def record(job):
             gold_workspace_files=files,
             bug_mutations=[mutation],
             drive_actions=actions,
-            **kwargs
+            **kwargs,
         )
     except Exception as exc:
         return {"error": str(exc)[:600], "id": eid}
@@ -100,92 +118,77 @@ def record(job):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--browser", type=Path, required=True)
+    parser.add_argument("--browser", type=Path, action="append", required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--workers", type=int, default=1)
-    parser.add_argument("--drive", type=int, default=155)
-    parser.add_argument("--debug", type=int, default=105)
+    parser.add_argument("--train-per-mode", type=int, default=25)
+    parser.add_argument("--eval-per-mode", type=int, default=12)
+    parser.add_argument("--per-repo-per-mode", type=int, default=2)
     args = parser.parse_args()
+    if args.workers != 1:
+        parser.error("browser capture requires one worker")
     args.out.mkdir(parents=True, exist_ok=True)
-    specs = {
-        s["id"]: s
-        for s in map(
-            json.loads, (args.browser / "catalog.jsonl").read_text().splitlines()
-        )
-    }
-    done = set()
-    for path in (args.out / "train.jsonl", args.out / "eval.jsonl"):
-        if not path.exists():
-            continue
-        done.update(json.loads(s)["id"] for s in path.open())
-
-    def jobs():
-        for split in ("train", "eval"):
-            path = args.browser / (split + ".jsonl")
-            if not path.exists():
-                continue
-            for line in path.open():
-                row = json.loads(line)
-                spec = specs.get(row["id"])
-                if not spec or not (
-                    "expectedDisplay" in spec or "expectedText" in spec
-                ):
+    seen = set()
+    counts = Counter()
+    repos = Counter()
+    for split in ("train", "eval"):
+        path = args.out / (split + ".jsonl")
+        if path.exists():
+            for row in map(json.loads, path.open()):
+                if row.get("track") not in {
+                    "wave42-browser-ui-drive",
+                    "wave42-browser-ui-debug",
+                }:
                     continue
-                # Use the visible button labels from the initial native DOM for a human-readable goal.
-                selectors = [a["arguments"].get("selector") for a in spec["actions"]]
-                expression = "the requested expression"
-                if "expectedDisplay" in spec:
-                    from bs4 import BeautifulSoup
+                uid = row["id"]
+                mode = uid.rsplit("-", 1)[-1]
+                seen.add(uid)
+                counts[split, mode] += 1
+                repos[split, row["metadata"]["oss_repo"], mode] += 1
 
-                    soup = BeautifulSoup(
-                        row["task"]["files"][spec["entry"]], "html.parser"
-                    )
-                    labels = []
-                    for selector in selectors:
-                        elem = soup.select_one(selector)
-                        if elem is None:
-                            break
-                        labels.append(elem.get("value") or elem.get_text(strip=True))
-                    if len(labels) != len(selectors) or not all(labels):
-                        continue
-                    expression = " ".join(labels)
+    def jobs(split):
+        for root in args.browser:
+            source = root / (split + ".jsonl")
+            if not source.exists():
+                continue
+            specs = {
+                s["id"]: s for s in map(json.loads, (root / "catalog.jsonl").open())
+            }
+            for row in map(json.loads, source.open()):
+                spec = specs.get(row["id"])
+                if not spec or not {
+                    "ui",
+                    "expectedText",
+                    "markdownTitle",
+                    "formattedJson",
+                }.intersection(spec):
+                    continue
+                if any(a["name"] not in ACTIONS for a in spec["actions"]):
+                    continue
                 for mode in ("drive", "debug"):
-                    if row["id"] + "-" + mode not in done:
-                        yield (
-                            spec,
-                            dict(
-                                files=row["task"]["files"],
-                                metadata=row["metadata"],
-                                expression=expression,
-                            ),
-                            mode,
-                            args.out,
-                        )
+                    if spec["id"] + "-" + mode not in seen:
+                        yield spec, {
+                            "files": row["task"]["files"],
+                            "metadata": row["metadata"],
+                        }, mode, args.out
 
-    counts = {
-        "drive": sum(x.endswith("-drive") for x in done),
-        "debug": sum(x.endswith("-debug") for x in done),
-    }
-    with (
-        ProcessPoolExecutor(args.workers) if args.workers > 1 else nullcontext()
-    ) as pool:
-        pending = jobs()
-        while any(counts[k] < getattr(args, k) for k in counts):
-            batch = list(
-                islice(
-                    (j for j in pending if counts[j[2]] < getattr(args, j[2])),
-                    args.workers,
-                )
-            )
-            if not batch:
+    for split, limit in (("train", args.train_per_mode), ("eval", args.eval_per_mode)):
+        for job in jobs(split):
+            spec, _, mode, _ = job
+            if all(counts[split, kind] >= limit for kind in ("drive", "debug")):
                 break
-            results = pool.map(record, batch) if pool else map(record, batch)
-            for row, job in zip(results, batch):
-                file = "errors" if "error" in row else row["split"]
-                with (args.out / (file + ".jsonl")).open("a") as out:
-                    print(json.dumps(row, separators=(",", ":")), file=out)
-                if "error" not in row:
-                    counts[job[2]] += 1
+            if (
+                counts[split, mode] >= limit
+                or repos[split, spec["repo"], mode] >= args.per_repo_per_mode
+            ):
+                continue
+            row = record(job)
+            file = "errors" if "error" in row else split
+            with (args.out / (file + ".jsonl")).open("a") as out:
+                print(json.dumps(row, separators=(",", ":")), file=out)
+            if "error" not in row:
+                counts[split, mode] += 1
+                repos[split, spec["repo"], mode] += 1
 
 
 if __name__ == "__main__":
