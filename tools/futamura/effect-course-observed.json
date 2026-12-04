@@ -1,0 +1,63 @@
+{
+  "scaffold": {
+    "rows": {
+      "train": 50,
+      "dev": 15
+    },
+    "row_sha256": {
+      "train": "337a6aaa9280eecd0e24b90f41910bcfbbed62ca048b4e6a2cc8ca2753b23f6b",
+      "dev": "581b55c469088390101b6fa79a8286b256b9646cb8295a4dbceda5c45d343719"
+    },
+    "source_archive_sha256": "1fadc952fe45ea099ab6d0d301a34640cacafc7d74d6219aa80f66e1cc3729ae",
+    "notice_sha256": {
+      "native/licenses/pypackage": "596ef26fa26eafc406c2a1938a102c7ff8d202f54c09fc95dacba505ea76c52e",
+      "native/licenses/django": "90c2362fde5fa2992fc1932a31dc8c097f0b6bc56eb715fafd1d4a39e89c860d",
+      "native/licenses/data-science": "20417bc3a9e39334ae78dbf86aa8cf50dae4de34b779a1c7420beba8803ea92c"
+    },
+    "native_receipt_sha256": {
+      "native/pypackage/library/receipt.json": "e4f254458cc9fb6e10337ff8b2c782d4e23f9b7b3376b452b927f5cf457e7a5d",
+      "native/pypackage/docs/receipt.json": "c20e9f0bc6e7b33fee2c584679562cbe0c630b6ce0fb085faa5bbd3d18c1c606",
+      "native/pypackage/automation/receipt.json": "a7e3c9992f266a12708922e492a4a2268e5de9137e6701aba91538a9746aa0e6",
+      "native/django/web-entrypoints/receipt.json": "6044f7a3cf08c91d350dbc0f2a907699cd9488da32df0f27228145318254dfdb",
+      "native/django/accounts/receipt.json": "64537ceee0f65cf386314b672357a6fcfc98c2031a225d49aaa0630810576777",
+      "native/django/account-api/receipt.json": "55c8661552f5720d92b2f8d6835a054b44cb37897894eb77042af4f7705ce07d",
+      "native/django/docker-local/receipt.json": "e55a58f4f6af50fe2f6c2dc8ba0be8cc568cb3a0da5b4ee0739383c5eb140289",
+      "native/django/docker-production/receipt.json": "97094d000d55cb7b6b806c4946af49ad49901fdda3e2731a4c71a74570d41df4",
+      "native/django/requirements/receipt.json": "732373e2ede6e8b462121e53a0f717cb6194f0c54bd09fe4cb60abbb4295adba",
+      "native/django/build-config/receipt.json": "7fb141f18fcaad6f2170b49e3d319cad6b875066a28059947d858f34c3269d9d",
+      "native/data-science/pipeline/receipt.json": "4e116b75db8233aa752b46cf17922a9270c7da9ba2c5205760a604f9602c5c0f",
+      "native/data-science/tooling/receipt.json": "54136cbe44559e66a647dd9a17ac2d1acb18fe8c20dab1a4b38dde8958d6d127",
+      "native/data-science/documentation/receipt.json": "c03a7a5f191f9c32528c35b003be85417a76b204537f419e048311608008294b"
+    },
+    "substitution_effect_loss": {
+      "paired_cases": 4,
+      "reference_world_passes": 4,
+      "substituted_world_passes": 0,
+      "substituted_return_passes": 4
+    }
+  },
+  "lm-mix": {
+    "rows": {
+      "train": 4,
+      "dev": 4
+    },
+    "row_sha256": {
+      "train": "8a29c11f9eac556d6b544908e6ed5a2ea6f065044cbd8d8cdb8e712047a822df",
+      "dev": "6cffafa598c7300acd6ca4c556fab096391452fb210a123be855002a2dc73513"
+    },
+    "source_archive_sha256": "1cfe935dbc9fd8084191a6d4bb74bf3d6b53676984fdb56502bf6277ad783c6d",
+    "notice_sha256": {
+      "native/emctague-LICENSE": "0e56b17aad33be67f65f4a7999b96a62d40eb87ea48511b04cb62426795049d0",
+      "native/pablojorge-LICENSE": "68ffa8b51537b1fc1ca38b4ad6bb0c2c7230262d3309d1ef55a3f25de9360d2d"
+    },
+    "native_receipt_sha256": {
+      "native/observed.json": "cc532ef4eeb6ea1f17178b3da35f434a700e0bba899c1890a05cf519c7b6f01d"
+    },
+    "substitution_effect_loss": {
+      "paired_cases": 8,
+      "reference_world_passes": 8,
+      "substituted_world_passes": 0,
+      "substituted_return_passes": 8
+    }
+  }
+}

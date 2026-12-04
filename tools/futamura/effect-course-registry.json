@@ -1,0 +1,32 @@
+{
+  "inventory": [
+    {
+      "id": "native-scaffold-specialization",
+      "operator": "specialize",
+      "evidence": "native_reference",
+      "path": "futamura-effect-course/scaffold/report.json",
+      "rows": ["futamura-effect-course/scaffold/train.jsonl", "futamura-effect-course/scaffold/dev.jsonl"],
+      "select": ["rows", "row_sha256", "source_archive_sha256", "native_receipt_sha256", "notice_sha256", "substitution_effect_loss"],
+      "row_sha256": {
+        "futamura-effect-course/scaffold/train.jsonl": ["row_sha256", "train"],
+        "futamura-effect-course/scaffold/dev.jsonl": ["row_sha256", "dev"]
+      }
+    },
+    {
+      "id": "native-lm-mix-effect-apply",
+      "operator": "specialize",
+      "evidence": "native_reference",
+      "path": "futamura-effect-course/lm-mix/report.json",
+      "rows": ["futamura-effect-course/lm-mix/train.jsonl", "futamura-effect-course/lm-mix/dev.jsonl"],
+      "select": ["rows", "row_sha256", "source_archive_sha256", "native_receipt_sha256", "notice_sha256", "substitution_effect_loss"],
+      "row_sha256": {
+        "futamura-effect-course/lm-mix/train.jsonl": ["row_sha256", "train"],
+        "futamura-effect-course/lm-mix/dev.jsonl": ["row_sha256", "dev"]
+      }
+    }
+  ],
+  "specialize_auxiliary_sources": [
+    {"path": "futamura-effect-course/scaffold/train.jsonl", "inventory": "native-scaffold-specialization", "pool": "likelihood_rl_sources"},
+    {"path": "futamura-effect-course/lm-mix/train.jsonl", "inventory": "native-lm-mix-effect-apply", "pool": "likelihood_rl_sources"}
+  ]
+}
