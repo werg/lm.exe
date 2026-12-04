@@ -1,0 +1,247 @@
+{
+  "catalog": {
+    "catalog_sha256": "a2a5fcdb636759624f2a4d474e4491730b2ea907b08fcf76e7bd2a03c3362ad9",
+    "exact_pins": 4574,
+    "failed_search_pages": 71,
+    "materialization": {
+      "ES modules outside CJS scope": 1064,
+      "archive exceeds download cap": 4,
+      "ready": 2501,
+      "release has no readable package.json": 49,
+      "release lacks a pinned GitHub commit or declared license": 956
+    },
+    "search_pages": 144
+  },
+  "snapshots": {
+    "deep-frozen-final": {
+      "bands": {
+        "multimodule": 7
+      },
+      "evidence_origins": {
+        "github-pinned-commit": 25,
+        "github-pinned-commit-documentation": 2,
+        "github-pinned-commit-executable-site": 17,
+        "npm-release-documentation": 3,
+        "npm-release-executable-site": 2
+      },
+      "execution_calls": 49,
+      "exports": {
+        "dev.jsonl": "ebba08acd2ec6276466f2bda53e4e52697bdd73eae26895d8149cbb291a5919e",
+        "train.jsonl": "4a048735f83d7d95e25bcdd05acf13a379ad392afdf9b40ef1ddf1d7c5b1e80e"
+      },
+      "lowerable_multimodule_candidates": 161,
+      "notice_manifest_sha256": "a46fab1f7131770edd0a5c40d363b6326dea77547b07ce57f016d7a3bb8733ee",
+      "packages": {
+        "bulk-package/combos": {
+          "artifact_id": "sha256:a197858c74593fa9bcd508912985bf9c94cbc0d494e93eed7ccd9242e57e89d4",
+          "cases": 2,
+          "modules": 2,
+          "repository": "https://github.com/jfairbank/combos",
+          "revision": "c453679a163e418f1e9d326ae3b26000a20dbdea",
+          "split": "train"
+        },
+        "bulk-package/parse-author": {
+          "artifact_id": "sha256:deee822fe66f687e5540b4615b4e049c2a71ec6cf28b381f8f90efbd3b1d26b1",
+          "cases": 20,
+          "modules": 2,
+          "repository": "https://github.com/jonschlinkert/parse-author",
+          "revision": "dc5528d371661331006cfb5b8301f151a5071f49",
+          "split": "train"
+        },
+        "bulk-package/parse-data-url": {
+          "artifact_id": "sha256:560dae60f47d22b488dbdccec433d1b4beb7b952c77e0e1cb0b7e10ab4bc209d",
+          "cases": 11,
+          "modules": 2,
+          "repository": "https://github.com/killmenot/parse-data-url",
+          "revision": "6f02282e5077882e995d09c6c64c42b7bd650d6c",
+          "split": "train"
+        },
+        "bulk-package/simplify-path": {
+          "artifact_id": "sha256:36c6a762e9d602db704240193d581ad193645014b7adcb2aea37c7d668a08efd",
+          "cases": 5,
+          "modules": 3,
+          "repository": "https://github.com/mattdesl/simplify-path",
+          "revision": "daabbaedf8456afd84948e123cc56c408d8017d6",
+          "split": "train"
+        },
+        "bulk-package/string-convert": {
+          "artifact_id": "sha256:30d9d4d1d4af12196aff5e189ffcbf87e95d0579e78a0359d461885b5948cc45",
+          "cases": 2,
+          "modules": 3,
+          "repository": "https://github.com/akiran/string-convert",
+          "revision": "34450766e9da1e45aff16aae6da75b99f6d8c1a2",
+          "split": "dev"
+        },
+        "bulk-package/text-treeview": {
+          "artifact_id": "sha256:f3c5679127c98d52f1d46a610ebba1fbc43d263c34080285bcd8ee1ee9abca5f",
+          "cases": 7,
+          "modules": 2,
+          "repository": "https://github.com/dlid/text-treeview",
+          "revision": "5e1a5f65f9db649e141727e78d055b3b826a25cc",
+          "split": "train"
+        },
+        "bulk-package/url-parse": {
+          "artifact_id": "sha256:78446cb047e82badd365a4de49b7b80cc974d77d576682e994e901acfb0ef355",
+          "cases": 2,
+          "modules": 3,
+          "repository": "https://github.com/unshiftio/url-parse",
+          "revision": "8cd4c6c6435c1ea32243ec20c9cfe535251ec524",
+          "split": "train"
+        }
+      },
+      "qualified_execution_fixtures": 49,
+      "qualified_upstream_assertions": 25,
+      "repositories": 7,
+      "rows": {
+        "dev": 1,
+        "train": 6
+      },
+      "screened_candidates": 3276,
+      "stage17": {
+        "cases_verified": 49,
+        "dev_rows_excluded_from_training": 1,
+        "exports": {
+          "dev.jsonl": "ebba08acd2ec6276466f2bda53e4e52697bdd73eae26895d8149cbb291a5919e",
+          "train.jsonl": "4a048735f83d7d95e25bcdd05acf13a379ad392afdf9b40ef1ddf1d7c5b1e80e"
+        },
+        "max_prompt_tokens": 1451,
+        "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+        "rows": [
+          {
+            "artifact_exactly_republished": true,
+            "id": "bulk-package/combos",
+            "prompt_tokens": 1451,
+            "split": "train",
+            "verified_cases": 2
+          },
+          {
+            "artifact_exactly_republished": true,
+            "id": "bulk-package/parse-author",
+            "prompt_tokens": 1117,
+            "split": "train",
+            "verified_cases": 20
+          },
+          {
+            "artifact_exactly_republished": true,
+            "id": "bulk-package/parse-data-url",
+            "prompt_tokens": 1126,
+            "split": "train",
+            "verified_cases": 11
+          },
+          {
+            "artifact_exactly_republished": true,
+            "id": "bulk-package/simplify-path",
+            "prompt_tokens": 1126,
+            "split": "train",
+            "verified_cases": 5
+          },
+          {
+            "artifact_exactly_republished": true,
+            "id": "bulk-package/text-treeview",
+            "prompt_tokens": 1289,
+            "split": "train",
+            "verified_cases": 7
+          },
+          {
+            "artifact_exactly_republished": true,
+            "id": "bulk-package/url-parse",
+            "prompt_tokens": 1278,
+            "split": "train",
+            "verified_cases": 2
+          },
+          {
+            "artifact_exactly_republished": true,
+            "id": "bulk-package/string-convert",
+            "prompt_tokens": 1128,
+            "split": "dev",
+            "verified_cases": 2
+          }
+        ],
+        "train_rows": 6
+      }
+    },
+    "frozen-final": {
+      "bands": {
+        "multimodule": 3
+      },
+      "evidence_origins": {
+        "github-pinned-commit-executable-site": 50
+      },
+      "execution_calls": 50,
+      "exports": {
+        "dev.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "train.jsonl": "a98e0d9338debeef016a89a3a93432989c0b4dd545bd1f0ad2f7378831adbc57"
+      },
+      "lowerable_multimodule_candidates": 91,
+      "notice_manifest_sha256": "c30a66957caad3c0cb552a2f4a18665d150e94e3fa3e1c3bc08ebbd0c76d9e5a",
+      "packages": {
+        "bulk-package/giturl": {
+          "artifact_id": "sha256:1f099e12883d121e7394c059ada966fc421ebd15a1aa13e622c7181de71b700f",
+          "cases": 24,
+          "modules": 2,
+          "repository": "https://github.com/repo-utils/giturl",
+          "revision": "5ca499a0f70b75106ec52c66684d769ad2c1b5d0",
+          "split": "train"
+        },
+        "bulk-package/js-convert-case": {
+          "artifact_id": "sha256:967a7082316688b570f73b78257d888fe95acda7474f796060ef6ec608c45d81",
+          "cases": 24,
+          "modules": 18,
+          "repository": "https://github.com/huynhsamha/js-convert-case",
+          "revision": "ae9c9ffc0c1d73d05500dd214e683b95f516f1b0",
+          "split": "train"
+        },
+        "bulk-package/postcss-value-parser": {
+          "artifact_id": "sha256:9c205736d222223a14b0811236681902d1e852b9dfd4a57b490340ba216863e9",
+          "cases": 2,
+          "modules": 5,
+          "repository": "https://github.com/trysound/postcss-value-parser",
+          "revision": "d4a582692533fc87cbab348136e1dbea365d5a94",
+          "split": "train"
+        }
+      },
+      "qualified_execution_fixtures": 50,
+      "qualified_upstream_assertions": 0,
+      "repositories": 3,
+      "rows": {
+        "dev": 0,
+        "train": 3
+      },
+      "screened_candidates": 1761,
+      "stage17": {
+        "cases_verified": 50,
+        "dev_rows_excluded_from_training": 0,
+        "exports": {
+          "dev.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "train.jsonl": "a98e0d9338debeef016a89a3a93432989c0b4dd545bd1f0ad2f7378831adbc57"
+        },
+        "max_prompt_tokens": 1619,
+        "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+        "rows": [
+          {
+            "artifact_exactly_republished": true,
+            "id": "bulk-package/giturl",
+            "prompt_tokens": 1130,
+            "split": "train",
+            "verified_cases": 24
+          },
+          {
+            "artifact_exactly_republished": true,
+            "id": "bulk-package/js-convert-case",
+            "prompt_tokens": 1619,
+            "split": "train",
+            "verified_cases": 24
+          },
+          {
+            "artifact_exactly_republished": true,
+            "id": "bulk-package/postcss-value-parser",
+            "prompt_tokens": 1377,
+            "split": "train",
+            "verified_cases": 2
+          }
+        ],
+        "train_rows": 3
+      }
+    }
+  }
+}

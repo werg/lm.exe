@@ -196,3 +196,16 @@ replay and the published IR must agree on every ordered outcome and final
 filesystem. Held packages receive replay evidence in the report only. The
 course validates frozen archive hashes and checks that train and development
 share no dependency or fork families.
+
+For the middle size band, pass `--minimum-train-modules 10 --include-reexports`
+and a distinct output directory. A pure forwarding entry qualifies only when
+the public call enters an implementation and the native-backed panel reaches
+multiple separate implementations inside the initialized package. The
+18-module js-convert-case package exercises eight leaf implementations across
+its public input and 23 private inputs. The held Pretty Time workload is
+shared with the cross-file receipt and contributes one independent project
+across the two reports. Both report native rehearsal.
+
+[Cross-file course](cross-file-course-observed.json) ·
+[Middle-band dispatch course](medium-dispatch-course-observed.json) ·
+[Bulk qualification and Stage17 publication](npm-examples-observed.json)

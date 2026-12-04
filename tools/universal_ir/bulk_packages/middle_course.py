@@ -19,7 +19,7 @@ from alternating import validate_public
 from shared_vocabulary import expansion_inputs, fixture_inputs, package_rows, prepare, sha, wire
 
 
-def replay(item, store, receipt):
+def replay(item, store, receipt, *, include_reexports=False):
     row, sources, _, entry, public = item
     artifact = receipt["artifact"]["artifact_id"]
     with checkout(store, artifact) as (_, tree):
@@ -32,6 +32,7 @@ def replay(item, store, receipt):
     if len(inputs) != len(cases) or len(inputs) < 2:
         raise ValueError("public and private fixtures must exercise distinct inputs")
     results = []
+    initialized = set()
     for case in cases:
         fixture = case["fixture"]
         native, _ = execute("native", sources, entry, fixture)
@@ -41,8 +42,14 @@ def replay(item, store, receipt):
         if not all(equivalent(native, other) for other in (repeat, prediction, case["observable"])):
             raise ValueError("published artifact or fresh native replay disagrees")
         invoked = sorted({module for step in trace for module in step["calledModules"]})
+        initialized.update(module for step in trace for module in step["modules"])
         results.append({"input_sha256": key(fixture_inputs(fixture)), "output_sha256": key(native), "invoked_files": invoked})
-    if not any(len(result["invoked_files"]) >= 2 for result in results):
+    invoked = {module for result in results for module in result["invoked_files"]}
+    dispatches_to_separate_modules = (
+        include_reexports and entry in initialized and entry not in invoked
+        and bool(results[0]["invoked_files"]) and len(invoked) >= 2 and invoked <= initialized
+    )
+    if not dispatches_to_separate_modules and not any(len(result["invoked_files"]) >= 2 for result in results):
         raise ValueError("fixture calls do not traverse implementation files")
     if len({result["output_sha256"] for result in results}) < 2:
         raise ValueError("constant public output would pass the private fixtures")
@@ -50,7 +57,10 @@ def replay(item, store, receipt):
               "artifact_id": artifact, "modules": sorted(modules), "public": results[0], "private": results[1:]}
     if row["split"] == "dev":
         return record, {}
-    if len(results[0]["invoked_files"]) < 2:
+    if dispatches_to_separate_modules:
+        record["entry_dispatch"] = {"entry": entry, "initialized_modules": sorted(initialized),
+                                    "invoked_implementations": sorted(invoked)}
+    if len(results[0]["invoked_files"]) < 2 and not dispatches_to_separate_modules:
         raise ValueError("the public training call does not cross implementation files")
     views = prepare(item, qualify_hidden=True)
     for view in views:
@@ -92,6 +102,8 @@ def main():
     parser.add_argument("--source", type=Path, action="append", required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--holdout", type=Path, default=ROOT / "runs/shared-vocabulary-holdout/cases.private.jsonl")
+    parser.add_argument("--minimum-train-modules", type=int, default=2)
+    parser.add_argument("--include-reexports", action="store_true")
     args = parser.parse_args()
     pairs = {}
     families = {"train": set(), "dev": set()}
@@ -115,7 +127,8 @@ def main():
                     if "unresolved" in family:
                         raise ValueError(f"{repo}: unresolved GitHub lineage")
                     families[split].add(family["family"])
-                if receipt["band"] != "multimodule":
+                minimum = args.minimum_train_modules if split == "train" else 2
+                if receipt["band"] != "multimodule" or len(receipt["modules"]) < minimum:
                     continue
                 work_key = split, row["id"]
                 if work_key in pairs:
@@ -130,7 +143,8 @@ def main():
     def attempt(item):
         row = item[0]
         try:
-            return row["id"], replay(item, *pairs[(row["split"], row["id"])]), None
+            result = replay(item, *pairs[(row["split"], row["id"])], include_reexports=args.include_reexports)
+            return row["id"], result, None
         except (ValueError, KeyError, TypeError, RuntimeError, OSError, subprocess.SubprocessError) as error:
             return row["id"], None, str(error)[:350]
 

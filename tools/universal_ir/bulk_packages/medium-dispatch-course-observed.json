@@ -1,0 +1,461 @@
+{
+  "dev_packages": 1,
+  "exports": {
+    "encoder": "12a3b31eefabb04e3f5258ec003c77973f73fbc3273b0556ca3e187ec7239c4b",
+    "executor": "26c8fc2c9ab010fe769c07bac8de654753adf1b46e8ca6f50c6843b26b4f0449"
+  },
+  "omitted": {},
+  "packages": {
+    "bulk-package/js-convert-case": {
+      "artifact_id": "sha256:967a7082316688b570f73b78257d888fe95acda7474f796060ef6ec608c45d81",
+      "entry_dispatch": {
+        "entry": "js-convert-case/index.js",
+        "initialized_modules": [
+          "js-convert-case/index.js",
+          "js-convert-case/lib/index.js",
+          "js-convert-case/lib/modules/extends/camelcase-keys-object/index.js",
+          "js-convert-case/lib/modules/extends/kebabcase-keys-object/index.js",
+          "js-convert-case/lib/modules/extends/lowercase-keys-object/index.js",
+          "js-convert-case/lib/modules/extends/pascalcase-keys-object/index.js",
+          "js-convert-case/lib/modules/extends/snakecase-keys-object/index.js",
+          "js-convert-case/lib/modules/extends/uppercase-keys-object/index.js",
+          "js-convert-case/lib/modules/extends/utils.js",
+          "js-convert-case/lib/modules/js-camelcase/index.js",
+          "js-convert-case/lib/modules/js-dotcase/index.js",
+          "js-convert-case/lib/modules/js-headercase/index.js",
+          "js-convert-case/lib/modules/js-kebabcase/index.js",
+          "js-convert-case/lib/modules/js-pascalcase/index.js",
+          "js-convert-case/lib/modules/js-pathcase/index.js",
+          "js-convert-case/lib/modules/js-sentencecase/index.js",
+          "js-convert-case/lib/modules/js-snakecase/index.js",
+          "js-convert-case/lib/modules/js-textcase/index.js"
+        ],
+        "invoked_implementations": [
+          "js-convert-case/lib/modules/js-camelcase/index.js",
+          "js-convert-case/lib/modules/js-dotcase/index.js",
+          "js-convert-case/lib/modules/js-headercase/index.js",
+          "js-convert-case/lib/modules/js-pascalcase/index.js",
+          "js-convert-case/lib/modules/js-pathcase/index.js",
+          "js-convert-case/lib/modules/js-sentencecase/index.js",
+          "js-convert-case/lib/modules/js-snakecase/index.js",
+          "js-convert-case/lib/modules/js-textcase/index.js"
+        ]
+      },
+      "modules": [
+        "js-convert-case/index.js",
+        "js-convert-case/lib/index.js",
+        "js-convert-case/lib/modules/extends/camelcase-keys-object/index.js",
+        "js-convert-case/lib/modules/extends/kebabcase-keys-object/index.js",
+        "js-convert-case/lib/modules/extends/lowercase-keys-object/index.js",
+        "js-convert-case/lib/modules/extends/pascalcase-keys-object/index.js",
+        "js-convert-case/lib/modules/extends/snakecase-keys-object/index.js",
+        "js-convert-case/lib/modules/extends/uppercase-keys-object/index.js",
+        "js-convert-case/lib/modules/extends/utils.js",
+        "js-convert-case/lib/modules/js-camelcase/index.js",
+        "js-convert-case/lib/modules/js-dotcase/index.js",
+        "js-convert-case/lib/modules/js-headercase/index.js",
+        "js-convert-case/lib/modules/js-kebabcase/index.js",
+        "js-convert-case/lib/modules/js-pascalcase/index.js",
+        "js-convert-case/lib/modules/js-pathcase/index.js",
+        "js-convert-case/lib/modules/js-sentencecase/index.js",
+        "js-convert-case/lib/modules/js-snakecase/index.js",
+        "js-convert-case/lib/modules/js-textcase/index.js"
+      ],
+      "oss_commit": "ae9c9ffc0c1d73d05500dd214e683b95f516f1b0",
+      "oss_repo": "https://github.com/huynhsamha/js-convert-case",
+      "private": [
+        {
+          "input_sha256": "70129242e6cb8d19990210452f450d217598cbe10e14129d9a1ee99058bebf4b",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-camelcase/index.js"
+          ],
+          "output_sha256": "e8b92b180d52db658a6088d5e9741da54597d9d343aa5b26faa943ae3ca1fd2d"
+        },
+        {
+          "input_sha256": "bbc3c9ae649880dafc5eb85573788f250a826362b8cfb29116bb98274f9bb0e1",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-camelcase/index.js"
+          ],
+          "output_sha256": "d44a48970970d02f201cf50cb2d0da23afee30f10ee589d91503b8285e764e9d"
+        },
+        {
+          "input_sha256": "aba0680338cfdeedd2724dd50826101d024f37070d36a6cadd02bc4644b86fd6",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-snakecase/index.js"
+          ],
+          "output_sha256": "4152a6ef78cbc1806698526dc3d7396b5c54f9d17f6871f5abf6625e20c2368a"
+        },
+        {
+          "input_sha256": "9f278c2ae8266904028d5edd7bcd2ac9cbead2e2df6f9b4182705c37b106a527",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-snakecase/index.js"
+          ],
+          "output_sha256": "d9bffd04d4a89fa6711d8c623ac2997dacd7bed47942625420e23d7a87c9b43d"
+        },
+        {
+          "input_sha256": "3b10c02b5c905da1f846574bb978ec80b55c2b9c7b0db898bf7deadc1aecb5f7",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-snakecase/index.js"
+          ],
+          "output_sha256": "02e91f93389316161a0e31379d553866b9aecb4a68d7586dd2000153b5fda36a"
+        },
+        {
+          "input_sha256": "996c58d47961c72260e2f6310d0fc63fb22d147320e5451a8d482a303da65b18",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-pascalcase/index.js"
+          ],
+          "output_sha256": "e1e2bfde657bfa2a7d9925e007a096b22da5a56f10b8f9087d4604b65b8264db"
+        },
+        {
+          "input_sha256": "2870286060f8f7fe409f704b2bb21f0fb622551f5e2c00c4b617657432bd264d",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-pascalcase/index.js"
+          ],
+          "output_sha256": "dd2a31a1ba7b73593ff9dc50df524749753e1914c9c8d1101346a3518f096397"
+        },
+        {
+          "input_sha256": "0884d9d015826905b6d8865275084079a2e923e0670265136791cf7739772ef9",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-pascalcase/index.js"
+          ],
+          "output_sha256": "f9e4335b46fe784d868735b7b7a1c573fa2d98eafb97332ece78dcdb173344fd"
+        },
+        {
+          "input_sha256": "8f55d9b802e9c292c1579a50542d115478f88f92ff1c9c409affe2b0011ed499",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-dotcase/index.js"
+          ],
+          "output_sha256": "65db84c2f82249e33a438733d7a80935cc73835e6c1080dfefd377a9448c3b76"
+        },
+        {
+          "input_sha256": "b6426fd3888daa9ac96f123c13dc69f94ee08073bf77ac48b0e5028d4835ff8c",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-dotcase/index.js"
+          ],
+          "output_sha256": "cdedc2ff179a4ae7651d7d24c11d38046b22ec54b6c0965d5e9da71dec0d1a97"
+        },
+        {
+          "input_sha256": "11c2bd733be29a6677b50569aba0984b76c01e5a427b5c420cbae4c74eb78000",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-dotcase/index.js"
+          ],
+          "output_sha256": "8444d1b233b52eb2dadcaa45de6fcb7b8344b0c0d7ff36a0d919481726080fd6"
+        },
+        {
+          "input_sha256": "07d4ecb714dbc099193698a9651df9d71baab33c9d6b8d2a7cb9c7ec72e9e24f",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-pathcase/index.js"
+          ],
+          "output_sha256": "c51a982bd83cddf42c33c2c92e3c3f28d4cbf3905dbb08bdb2997f7f3fea346a"
+        },
+        {
+          "input_sha256": "f69ee35902b1a0b799e41fe7bcf64eb8679376996dc58701bbbccda4a44387ac",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-pathcase/index.js"
+          ],
+          "output_sha256": "fdb98360b4f12da68c00b0920fca5803e179aff00c199f2cc463730f5e61b7d1"
+        },
+        {
+          "input_sha256": "0a3a3c8889463a1b3ff1459e3bd3e26be6073825cbaa62a8d516405a30b93377",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-pathcase/index.js"
+          ],
+          "output_sha256": "19b69fa29c5a2c9ca16ad6809b9a4b2f326bac6f13988563c715a28433755dfa"
+        },
+        {
+          "input_sha256": "b0ff3d7f47d75ca3320ce71d5687a0d35f774f0049725c09fb31d4b84954720c",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-textcase/index.js"
+          ],
+          "output_sha256": "ffe4c8f63359ae6806e7ca8d45e005cba21d249f3393e7c752ac33bf0db50e12"
+        },
+        {
+          "input_sha256": "6577208238fb82d8dd607447f5a974a7d339a6c2996e4f3ba1e265bdb6a8d5be",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-textcase/index.js"
+          ],
+          "output_sha256": "9c1bf35059179308e228415b093212572dd80d1375c0eff5738ea60edee5b9b2"
+        },
+        {
+          "input_sha256": "b8b378c6bc65c0e2d2db5c2df59f0884b69b34825ed9f2c5239b3ee4a3c5aeaa",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-textcase/index.js"
+          ],
+          "output_sha256": "db04c585757c02d2e296a3d43830045ade2ae59312fbeaee33c8413a41d2bb74"
+        },
+        {
+          "input_sha256": "e89f2baa56c65a93383740278a4e311a3b80d9e1b832800302643b1163449a45",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-sentencecase/index.js"
+          ],
+          "output_sha256": "f07961162e61cd2099698444c6a4538fabcfe00da044e1d54447416cfabb59f9"
+        },
+        {
+          "input_sha256": "0d4cc261df44edeaa7cb7270c314865fcd5c5e2db155b4d9db93e0ff499c92c8",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-sentencecase/index.js"
+          ],
+          "output_sha256": "08917b48d9a8655a34465f58fe2f1669084eb1d8e459413a73494c663e0643e0"
+        },
+        {
+          "input_sha256": "d433d6f4b9939641b4f99c41932e9ad06fd229b97c9eea6dc0ff1b2991b573bd",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-sentencecase/index.js"
+          ],
+          "output_sha256": "f1a2aaba209cb99e1893354d4ffef2df98f497aaa24cda6e23e84f10fe893f7e"
+        },
+        {
+          "input_sha256": "3e1fff4d230ab09101e44c940ee021e625633f456dd9e63547472420f8ea48df",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-headercase/index.js"
+          ],
+          "output_sha256": "c55dee4f96e1dcb60251545ec861deb11db01095ab1cd4a53ca5ce910e5db0ad"
+        },
+        {
+          "input_sha256": "61a18ec4c189a2ca8d9d767f40d0f2a20fa646db75ff03bb29175ab8fc23e203",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-headercase/index.js"
+          ],
+          "output_sha256": "205570640b315bdb61a5bf4c458c1889ba587d834b90f41ca6d10dc0f8c947a8"
+        },
+        {
+          "input_sha256": "63ef50eb395dd568faf5d813c3e09c1f09440051b81144cd5a735a8d9c9e2347",
+          "invoked_files": [
+            "js-convert-case/lib/modules/js-headercase/index.js"
+          ],
+          "output_sha256": "a6527056c8f00ed5630bd0a455c7535a551455adcf26b66d9df922c8545dd87f"
+        }
+      ],
+      "public": {
+        "input_sha256": "8aab9d56e816222b15a38e85edb8f35bc67edfe68e9c9846fa27011f6f9e58f5",
+        "invoked_files": [
+          "js-convert-case/lib/modules/js-camelcase/index.js"
+        ],
+        "output_sha256": "785778496ff03901c4a12b04bd39ef0b84926404d767daf19f4f2ca0c641ec2f"
+      },
+      "split": "train"
+    },
+    "bulk-package/pretty-time": {
+      "artifact_id": "sha256:47a0f6395c571c04aff33f4a55d23afbb86db8b5bc864b1457cf2bd0d6a2fdfa",
+      "modules": [
+        "pretty-time/index.js",
+        "pretty-time/utils.js"
+      ],
+      "oss_commit": "c4b3f79c08adb9a16f6a93152920dd1a63c18f96",
+      "oss_repo": "https://github.com/jonschlinkert/pretty-time",
+      "private": [
+        {
+          "input_sha256": "bd614c8e8858d5629600219876e7f18d96588376aa739909bfe5b39adb0e47bd",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "145569ea473fd0811a9c3c18f241134bab7dcf0e29d464462ac1db3f96396ebf"
+        },
+        {
+          "input_sha256": "cebcc60d04fbb05bce1facf1b9148733990151d2239492d9ab39cafd7de8eae8",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "dc214dd09add2105f75d373a635478c78c38e6be595ebe6e759d6708438ce11b"
+        },
+        {
+          "input_sha256": "f50797014c84e34b70d4e5b3c4c601e1bfd667e26a747b0a2d8dabad52b89e46",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "1b932b04b99b3e444cdd5a7ec4ac4f12eda75cf8da30d6d621b696554e66851a"
+        },
+        {
+          "input_sha256": "f4d42eb927c08e20cacf8191001528ad750fcdb319bbd2d9fdeaf7d8a4230daf",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "f9f7ec961d5df7b32766ec24ad8b8ff04e003ad953947293b11a96ea8dafcee2"
+        },
+        {
+          "input_sha256": "47d9e8f49682ac5821e9516de3ef9cb038e9e7cbf78411dc98d0a70f83df7093",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "04604664a395e3e554a2e7d7c8ae44e25d67042b557bcabe3fa27a8e5d18a7ec"
+        },
+        {
+          "input_sha256": "932d2ce483c68c62031e131ad4fc651c5d92269a38747253b1d438f896f9c93a",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "8fee6a8cf24cf95afd600fbec089ed21d8f940cde716f4a5092d10d466c323f0"
+        },
+        {
+          "input_sha256": "07b13a254fc530c3537951a1294af444a977a439fd1afff8665c337a7ba727b7",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "a5f5b67d231ed9de4f01b975faf9c25c2c42759ec74dfd73146ef279e8b693df"
+        },
+        {
+          "input_sha256": "0c9c792d4599f57622557668ad505d43280649ab1445dfa43effd7ea6cf0df56",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "b99e10f3f515d1f9c2ef8a8904893a41112f54cac8e26d35972085b6f469baa1"
+        },
+        {
+          "input_sha256": "48adae20f3d69342e86f3f7dbd1a8f9a00cdc5dffe9446b75576247c295166f0",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "238924ee386641b3a991d0ccb44cf3ccaae91f861a1c2671b3a9a7f8531aa7fd"
+        },
+        {
+          "input_sha256": "d7bf66288c1f5cb5ac29ac984d9ad758519135f54d29a59ee79f4a10b66c5f79",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "5c7da2cd0c72051fa7b0fc9f4dd3658d8ee8c3978ca5a31b1f76477d04e98627"
+        },
+        {
+          "input_sha256": "f877a6cb4422cc65fd3213f6dc57f342fd7b43648b78ab6a3084b2a10002b8b4",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "d76d53f602674171dc1b069f8897a77a6daf1240d2ea21706a193b9407f4af56"
+        },
+        {
+          "input_sha256": "03ca89e0da4725234ddca24369247f58cd7c63af2df06c4cfac8943194dbc9b5",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "8689c016ef112606c9eba1d0a0222255b9f2bf5c229dff1dcb6a3f308a535e0c"
+        },
+        {
+          "input_sha256": "42655061d25dad057a04b4e5da411ca9b72dcbc2ca7d2862cff4c722ffddcdb3",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "7e6239f5d45845bbcfc623da07b212b108762b564be5e92179fb67c3d69b5e5c"
+        },
+        {
+          "input_sha256": "2c120b9598cdefb34e23395dd764bc9d6f3f3167e3fd02d4c4fa6240359e22fc",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "6e5293853e21f2cc0f29204f66be76166285f849fd8993fb62b6d49c25d6ad5c"
+        },
+        {
+          "input_sha256": "c6a05df5d55fd63d4b26e39a978c6e8d85bacc684b00219ff603c568d287e8c2",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "0698457a5a551cbac2ea63a2ecf27d1168dc55a1992dbc5b8c43c177a8a1b768"
+        },
+        {
+          "input_sha256": "f417c8bde66fcb2a2f052d14590b24e1a56921616ed45aaa056f1368a36b9ca6",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "e9e01a8cbf41ff9757b1edf442f32393993151e0ef18d20fa86c653dd14d8685"
+        },
+        {
+          "input_sha256": "47481af705da96f728d225ed7fb59714cf1a390599dfa280b564b97a801beb68",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "50077e5299893030477002c90cb11ebc2d83f66c98415da8426f470508f4e797"
+        },
+        {
+          "input_sha256": "d251a1f66027cd9da698fb727a44ab117312afa5907a508e09da39ee8e0e9255",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "fc4f1be00070c7084e1f74e82f33bc549917743a020ca4e10e08c0def225b633"
+        },
+        {
+          "input_sha256": "2f880f54e110388557a91a2d4e6e9df143323501d14bc0079fe6120866136553",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "d062951a7b7b1e99069b09db385e78df88f47120c5f5a2b5e25b2e58ce90ca53"
+        },
+        {
+          "input_sha256": "c10785d3ad28d965ce0b9ed15c456309131d41867fa35f2222e8854d1f064c09",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "5a0efb073209d7dede97427dfc8a9ca277c2bfdaf1f468873c40ef82ed35fc6c"
+        },
+        {
+          "input_sha256": "5c1e140e7dc8b71d76cfedad58f1ec54d41fc79acacc13616d6c45ecb30c9460",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "ccbf0db410d4c5a8fb007c46cded2d21891cb2b040ed2524a00692e245ef90f4"
+        },
+        {
+          "input_sha256": "6d5840c77aba071d49542461375a74db6d9c2623e6a5968cd8b87fae98ebf177",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "2b8a60ae7056d80a85525d3a7a7a46818680eeb4f67836c1d34a6620ec8f9980"
+        },
+        {
+          "input_sha256": "e3924ecbdc71a634c5b991ea082a82f7ab4934aeb923245000308bf13321acab",
+          "invoked_files": [
+            "pretty-time/index.js",
+            "pretty-time/utils.js"
+          ],
+          "output_sha256": "7c4a211dd7d1bd4c974ee010f333739d7b3ef5663e440ffb7e5df948981268f1"
+        }
+      ],
+      "public": {
+        "input_sha256": "40f8049e1f81804fd32eabbd86f1071c8ae7ccbf410f98f47b16ca736fda0c94",
+        "invoked_files": [
+          "pretty-time/index.js",
+          "pretty-time/utils.js"
+        ],
+        "output_sha256": "fc4f1be00070c7084e1f74e82f33bc549917743a020ca4e10e08c0def225b633"
+      },
+      "split": "dev"
+    }
+  },
+  "private_worlds": 46,
+  "sources": {
+    "runs/ir-bulk-packages/control-syntax-qualified/dev.jsonl": "bc58b7173944d56e50704471b6c877144152de18f0e50c4737ed21e33dccade0",
+    "runs/ir-bulk-packages/control-syntax-qualified/train.jsonl": "e55c1373e43c98ce3b8aa3a9da93fc05eea2a036adba9f36ad5242d446fecb73",
+    "runs/ir-npm-example-expansion/frozen-final/dev.jsonl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "runs/ir-npm-example-expansion/frozen-final/train.jsonl": "a98e0d9338debeef016a89a3a93432989c0b4dd545bd1f0ad2f7378831adbc57"
+  },
+  "supporting_notices": [
+    {
+      "license": "MIT",
+      "path": "LICENSE",
+      "repo": "huynhsamha/js-convert-case",
+      "revision": "ae9c9ffc0c1d73d05500dd214e683b95f516f1b0",
+      "runs_copy": "ir-npm-example-expansion/frozen-final/train-notices/3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986",
+      "sha256": "3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986"
+    }
+  ],
+  "train_pairs": 1
+}
