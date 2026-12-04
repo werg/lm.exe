@@ -18,3 +18,15 @@ PYTHONPATH=training .venv-tinker/bin/python tools/transform_curriculum/mustache/
 ```
 
 The audit uses the original campaign session and the pinned repository objects from the Mustache workload. The aggregate receipt records the input digests and sample provenance. Per-fixture disagreements stay in `runs/mustache-course/sampled-component/differences.private.json`.
+
+## Artifact-conditioned Apply
+
+The Apply exercise asks what a supplied artifact actually returns. It pairs the same query across pinned native Hogan and the unchanged sampled Python module, and includes one separate demonstrated template per specification group. A fixed hash order selects one query per group whose outputs differ between implementations. Support and query texts are distinct, and neither uses a held library template or partial. Each prompt contains the entire implementation and calls the same two entry points used in the audit.
+
+The 12 train rows passed the normal Stage17 JSON verifier with their own implementation's answer. All 12 failed with the other implementation's answer. The longest rendered trajectory was 5,955 tokens. These observations measure execution of supplied artifacts while preserving the original failed translation grade.
+
+```sh
+PYTHONPATH=training .venv-tinker/bin/python tools/transform_curriculum/mustache/sampled_component_apply.py
+```
+
+The Apply exporter uses the aggregate audit receipt in its output directory and the byte-for-byte archived sampled file. It writes the train shard, receipt and interpreter registry fragment alongside the audit.
