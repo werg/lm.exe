@@ -167,13 +167,30 @@ def stage(args):
     job = "json-schema/draft-guard"
     records = collect(gate, [(job, prompt, 1024)], out / "encode.private.jsonl", args.replay)
     record = records[job]
-    if record.get("stop_reason") != "stop" or len(record.get("text", "")) > 1024:
-        raise ValueError("missing bounded visible IR instruction")
-    guard = parse(record["text"])
-    artifact = install(base, guard)
-    name, observed = apply(artifact, public)
-    if not all(a is r["valid"] for a, r in zip(observed, public, strict=True)):
-        raise ValueError("sampled guard failed public qualification")
+
+    def qualify(sample):
+        if sample.get("stop_reason") != "stop" or len(sample.get("text", "")) > 1024:
+            raise ValueError("missing bounded visible IR instruction")
+        guard = parse(sample["text"])
+        artifact = install(base, guard)
+        name, observed = apply(artifact, public)
+        if not all(a is r["valid"] for a, r in zip(observed, public, strict=True)):
+            raise ValueError("sampled guard failed public qualification")
+        return guard, artifact, name
+
+    initial_error = None
+    try:
+        guard, artifact, name = qualify(record)
+    except ValueError as error:
+        initial_error = str(error)
+        job += "/public-repair"
+        prompt += ("\nPrior public checker rejection: " + initial_error +
+                   ". The hole decides only whether this dialect supports explicit bounds. "
+                   "Both keyword-presence tests already exist outside the hole. "
+                   "Your expression may mention exactly one variable, $draft. "
+                   "Do not use $state, $undefined, or member(). Return the compact expression alone.")
+        record = collect(gate, [(job, prompt, 1024)], out / "encode-repair.private.jsonl", args.replay)[job]
+        guard, artifact, name = qualify(record)
     write_jsonl(out / "train.jsonl", [{
         "id": job, "split": "train", "lang": "json-schema", "task_mode": "encode_shared_ir",
         "verified_artifact_sha256": name, "public_source_receipts": [digest(row) for row in public],
@@ -186,6 +203,7 @@ def stage(args):
         "prompt": record["prompt_sha256"], "tokens": record["tokens"], "prompt_tokens": record["prompt_tokens"],
         "checkpoint": gate["checkpoint"], "model": gate["model"], "public": len(public),
         "public_witness_sha256": digest(public), "mode": "validated shared IR text edit",
+        "initial_public_rejection": initial_error,
     }) + "\n")
     print(render(guard), name, flush=True)
 
