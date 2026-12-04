@@ -1,0 +1,20 @@
+{
+  "guest": "Futhark",
+  "repo": "diku-dk/futhark",
+  "revision": "f547a39abb1f3773f7cdb324ec8ea7cb8cf13ea0",
+  "eligible": 421,
+  "attempted": 80,
+  "verified": 72,
+  "distinct_programs": 61,
+  "distinct_outcomes": 53,
+  "exports": {
+    "train": "ac1a2702ad930835913c0b6012609a5d27900acd1cd8c5302c77eac7d02227cd"
+  },
+  "runtime_sha256": "7ffdd55cf62c3f2ffeb1dfe02dfba34c66a160df8a94f96699d2df6736c0f7fc",
+  "errors": {
+    "status 0: Warning at unknown location:\n  Defaulting ambiguous type to i32.\n\nWarning at unknown location:\n  Defaulting ambiguous type to i32.\n": 3,
+    "status 0: Warning at letshape0.fut:5:12-15:\n  Unused name \"xs'\".\n": 1,
+    "status 0: Warning at unknown location:\n  Defaulting ambiguous type to i32.\n": 3,
+    "status 0: Warning at shape-inside-tuple.fut:6:19-22:\n  Unused name \"arg\".\n": 1
+  }
+}

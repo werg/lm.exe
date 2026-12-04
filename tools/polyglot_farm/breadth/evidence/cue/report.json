@@ -1,0 +1,17 @@
+{
+  "guest": "CUE",
+  "repo": "cue-lang/cue",
+  "revision": "81b90d2963ed1d60b99306e45507fe6d73f37bb5",
+  "eligible": 19,
+  "attempted": 19,
+  "verified": 18,
+  "distinct_programs": 18,
+  "distinct_outcomes": 18,
+  "exports": {
+    "train": "65bb9798290757b479fda481743c4834c34c89c62418c8f4621c565488a5f8d9"
+  },
+  "runtime_sha256": "0e9254e496d1dca99c705d344d9b752cf44c679325a2a95c5666a2c29326bd16",
+  "errors": {
+    "upstream stdout differs": 1
+  }
+}

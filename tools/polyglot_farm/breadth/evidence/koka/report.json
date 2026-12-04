@@ -1,0 +1,18 @@
+{
+  "guest": "Koka",
+  "repo": "koka-lang/koka",
+  "revision": "facb7932ce6871fdb063f762a304bd8238f35fba",
+  "eligible": 78,
+  "attempted": 12,
+  "verified": 5,
+  "distinct_programs": 5,
+  "distinct_outcomes": 5,
+  "exports": {
+    "train": "bdf279bccef8b68247a8c31a8efed290bfb4bb5490042767175530b87fa5d94e"
+  },
+  "runtime_sha256": "67a8c8fca7859ab5b88f5d53733e38040e138057f3eae2663fcfde31f85e5552",
+  "errors": {
+    "timeout": 6,
+    "upstream stdout differs: b'>  a\\n>  a (implicit fields)\\n#    b\\n#    b (implicit fields)\\n$c!\\n'": 1
+  }
+}
