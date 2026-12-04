@@ -1,0 +1,9 @@
+{
+  "language": "racket",
+  "entry": "run.py",
+  "build_cmd": [],
+  "run_interface": {
+    "kind": "cli",
+    "exports": ["replay"]
+  }
+}
