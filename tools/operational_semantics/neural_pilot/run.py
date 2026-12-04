@@ -375,6 +375,30 @@ def evaluate(args, gate, protocol, stage):
                   "scores": dict(totals), "cases": evidence}
         write(directory / "report.json", report)
         print(json.dumps({"stage": stage, "scores": report["scores"]}), flush=True)
+        if stage == "trained" and not any(bucket["sampling_errors"] for bucket in totals.values()):
+            prune_recovery_sampler(args.output, receipt)
+
+
+def prune_recovery_sampler(output, receipt):
+    import tinker
+
+    final = receipt["checkpoint"]
+    directory, name = final.rsplit("/", 1)
+    if name != f"stage17-final-{TRAIN_STEPS:06d}" or directory == receipt["parent_sampler"].rsplit("/", 1)[0]:
+        raise ValueError("Cannot identify the pilot's superseded recovery sampler")
+    path = f"{directory}/stage17-step-000001"
+    log = output / "cleanup.json"
+    if log.exists():
+        return
+    try:
+        tinker.RestClient().delete_checkpoint_from_tinker_path(path).result(timeout=30)
+        status = "pruned"
+    except Exception as exc:
+        if getattr(exc, "status_code", None) != 404:
+            print(f"Recovery sampler cleanup failed: {type(exc).__name__}", flush=True)
+            return
+        status = "already_missing"
+    write(log, {"status": status, "recovery_sampler": path, "preserved_final_sampler": final})
 
 
 def compare(args):
