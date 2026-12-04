@@ -46,7 +46,7 @@ from typing import Any, Callable, Iterable, Mapping, Sequence
 from urllib.parse import urlsplit
 import uuid
 
-from tinker_multilang.causal_dag import build_causal_dag, grade_causal_effect_trace
+from tinker_multilang.causal_dag import build_causal_dag, grade_causal_effect_trace, observable_trace
 from tinker_multilang.effects_v2 import (
     BinaryFsHost,
     DbConstraintError,
@@ -1670,6 +1670,7 @@ class CaptureV2Result:
     stdout_base64: str | None = None
     stderr_base64: str | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
+    observation_boundary: dict[str, Any] | None = None
 
     @property
     def expected_cli(self) -> dict[str, Any]:
@@ -1686,6 +1687,7 @@ class CaptureV2Result:
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            **({"observationBoundary": copy.deepcopy(self.observation_boundary)} if self.observation_boundary is not None else {}),
             "schema": "lm-exe-capture-v2",
             "task_id": self.task_id,
             "pair_id": self.pair_id,
@@ -1712,6 +1714,7 @@ class CaptureV2Result:
     def to_bridge_v2_row(self) -> dict[str, Any]:
         """Emit a canonical ``lm-exe-v2`` Bridge JSONL row."""
         return {
+            **({"observationBoundary": copy.deepcopy(self.observation_boundary)} if self.observation_boundary is not None else {}),
             "schema": "lm-exe-v2",
             "kind": "bridge_v2",
             "id": self.task_id,
@@ -1741,6 +1744,7 @@ class CaptureV2Result:
     def to_single_turn_row(self) -> dict[str, Any]:
         """Emit a canonical ``lm-exe-v2`` Single-Turn JSONL row."""
         return {
+            **({"observationBoundary": copy.deepcopy(self.observation_boundary)} if self.observation_boundary is not None else {}),
             "schema": "lm-exe-v2",
             "kind": "single_turn_v2",
             "id": self.task_id,
@@ -2592,6 +2596,7 @@ def capture_unmodified_program(
     use_strace: bool = True,
     use_det_shim: bool = True,
     compile_cmd: list[str] | None = None,
+    observation_boundary: dict[str, Any] | None = None,
 ) -> CaptureV2Result:
     """Zero-modification OS-level capture engine for any unmodified program.
 
@@ -2630,14 +2635,14 @@ def capture_unmodified_program(
     )
 
     run1 = _execute_single_capture_run(**run_kwargs)
-    deterministic_2x = True
+    deterministic_2x = False
     determinism_diffs: list[str] = []
     if verify_2x_determinism:
         run2 = _execute_single_capture_run(**run_kwargs)
         determinism_diffs = _compare_two_capture_runs(run1, run2)
         deterministic_2x = len(determinism_diffs) == 0
 
-    full_preds, minimal_edges = build_causal_dag(run1["recorded_effects"])
+    full_preds, minimal_edges = build_causal_dag(run1["recorded_effects"], observe_resources=observation_boundary is not None)
 
     mechanistic_trace = ""
     native_trace_events = 0
@@ -2667,6 +2672,40 @@ def capture_unmodified_program(
             stdin=stdin,
         )
 
+    def digest(value):
+        # HTTP fixtures may use (method, path) tuple keys; binary inputs must
+        # retain their exact bytes rather than a platform-specific repr.
+        def canonical(v):
+            if isinstance(v, bytes):
+                return ["bytes", _sha256_bytes(v)]
+            if isinstance(v, dict):
+                pairs = [(canonical(k), canonical(item)) for k, item in v.items()]
+                return ["map", sorted(pairs, key=lambda pair: json.dumps(pair[0]))]
+            if isinstance(v, (list, tuple)):
+                return ["sequence", list(map(canonical, v))]
+            return v
+        return _sha256_bytes(json.dumps(canonical(value), separators=(",", ":")).encode())
+
+    blobs = [(path, _sha256_bytes(data.encode() if isinstance(data, str) else data))
+             for path, data in sorted(files.items())]
+    runner_files = [Path(__file__), Path(sys.modules[grade_causal_effect_trace.__module__].__file__)]
+    for invocation in (cmd, compile_cmd):
+        if invocation and (binary := shutil.which(invocation[0])):
+            runner_files.append(Path(binary))
+    if det_shim_so:
+        runner_files.append(Path(det_shim_so))
+    evidence = {
+        "sourceTreeSha256": digest(blobs),
+        "worldSha256": digest([run1["initial_world"], http_routes, http_canonical_origin, http_base_url_env,
+                               tcp_fixtures, tcp_host_env, tcp_port_env, db_filename]),
+        "oracleSha256": digest([run1["recorded_effects"], run1["final_world"],
+                                run1["exit_code"], run1["stdout_bytes"], run1["stderr_bytes"]]),
+        "invocationSha256": digest([language, cmd, compile_cmd, stdin, env, validated_faults,
+                                    fake_epoch_ms, clock_tick_ms, rng_seed]),
+        "runnerSha256": digest([_sha256_bytes(p.read_bytes()) for p in runner_files]),
+        "boundarySha256": digest(observation_boundary),
+        "nativeRuns": 2 if verify_2x_determinism else 1,
+    }
     resolved_task_id = task_id or f"capv2-{language}-{variant}-{uuid.uuid4().hex[:10]}"
     return CaptureV2Result(
         task_id=resolved_task_id,
@@ -2697,7 +2736,9 @@ def capture_unmodified_program(
         triggered_faults=run1["triggered_faults"],
         stdout_base64=run1.get("stdout_base64"),
         stderr_base64=run1.get("stderr_base64"),
+        observation_boundary=copy.deepcopy(observation_boundary),
         metadata={
+            "evidence": evidence,
             "fakeEpochMs": fake_epoch_ms,
             "clockTickMs": clock_tick_ms,
             "rngSeed": rng_seed,
@@ -2986,12 +3027,34 @@ def grade_v2_episode(
             checks[name] = False
             failures.append(f"Missing expected {name} observation")
 
+    boundary = expected_capture.get("observationBoundary") if isinstance(expected_capture, dict) else expected_capture.observation_boundary
+    private_files = set()
+    if boundary is not None:
+        if not isinstance(boundary, dict) or set(boundary) - {"privateTextFiles"}:
+            raise ValueError("unknown observationBoundary")
+        paths = boundary.get("privateTextFiles", [])
+        if not isinstance(paths, list) or not all(isinstance(p, str) and p for p in paths):
+            raise ValueError("privateTextFiles must be an array of observed paths")
+        private_files = set(paths)
+        expected_fs = (exp_world or {}).get("fs", {})
+        if private_files and (not check_world or not private_files.issubset(expected_fs)):
+            raise ValueError("private writes require a reference final filesystem observation")
+        if private_files:
+            actual_fs = (actual_world or {}).get("fs", {})
+            checks["privateTextFiles"] = all(p in actual_fs and actual_fs[p] == expected_fs[p] for p in paths)
+            if not checks["privateTextFiles"]:
+                failures.append("private output file content mismatch")
+
     # 1. Causal-DAG Effect Trace
     if check_effects and exp_effects is not None and actual_effects is not None:
+        if private_files:
+            actual_effects = observable_trace(actual_effects, private_files)
+            exp_effects = observable_trace(exp_effects, private_files, reference=True)
         eff_res = grade_causal_effect_trace(
             actual_effects,
             list(exp_effects or []),
             strict_http_body_bytes=strict_http_body_bytes,
+            observe_resources=boundary is not None,
             pure_proc_commands=pure_proc_commands,
         )
         checks["effects"] = bool(eff_res["passed"])

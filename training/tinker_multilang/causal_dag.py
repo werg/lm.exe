@@ -908,11 +908,44 @@ def _effects_conflict(earlier: _EffectAccess, later: _EffectAccess) -> bool:
     return False
 
 
+def _boundary_access(effect, access):
+    """Additional dependencies supplied by the trusted reference observer."""
+    footprint = effect.get("observedResources")
+    if footprint is None:
+        if access.op.startswith(("http.", "db.")):
+            access.global_barrier = True
+        return
+    if not isinstance(footprint, dict) or not footprint or footprint.keys() - {"reads", "writes"}:
+        raise ValueError("invalid observedResources")
+    for kind, targets in footprint.items():
+        if not isinstance(targets, list) or not all(isinstance(t, str) and t for t in targets):
+            raise ValueError("resource identifiers must be nonempty strings")
+        getattr(access, kind).update(("observer", t) for t in targets)
+
+
+def observable_trace(effects, private_files, *, reference=False):
+    """Project successful implementation-private text writes out of the public trace."""
+    kept = []
+    for i, effect in enumerate(effects):
+        op, args = _extract_op_args(effect)
+        if (op in {"fs.writeText", "fs.appendText"} and _extract_fs_path(args) in private_files
+                and effect.get("status", "fulfilled") == "fulfilled" and "error" not in effect):
+            continue
+        kept.append(i)
+    if not reference or len(kept) == len(effects):
+        return [effects[i] for i in kept]
+    # Preserve constraints that pass through removed writes, including explicit
+    # synchronization edges indexed in the original trace.
+    preds, _ = build_causal_dag(effects, observe_resources=True)
+    return [{**effects[i], "syncAfter": [j for j, k in enumerate(kept) if k in preds[i]]} for i in kept]
+
+
 def build_causal_dag(
     expected_effects: list[dict[str, Any]],
     *,
     pure_proc_commands: Iterable[str] | None = None,
     sync_edges: Iterable[tuple[int, int]] | None = None,
+    observe_resources: bool = False,
 ) -> tuple[list[set[int]], list[tuple[int, int]]]:
     """Build the causal partial-order DAG over ``expected_effects``.
 
@@ -932,6 +965,10 @@ def build_causal_dag(
         _classify_effect(i, eff, net_conn_keys=net_keys, pure_proc_commands=pure_set)
         for i, eff in enumerate(expected_effects)
     ]
+
+    if observe_resources:
+        for effect, access in zip(expected_effects, accesses):
+            _boundary_access(effect, access)
 
     # Direct conflict edges (u -> v with u < v)
     direct_adj: list[set[int]] = [set() for _ in range(n)]
@@ -986,6 +1023,7 @@ def grade_causal_effect_trace(
     strict_http_body_bytes: bool = False,
     pure_proc_commands: Iterable[str] | None = None,
     sync_edges: Iterable[tuple[int, int]] | None = None,
+    observe_resources: bool = False,
 ) -> dict[str, Any]:
     """Verify whether ``actual_effects`` is a valid linear extension of ``expected_effects``'s causal DAG.
 
@@ -1006,6 +1044,7 @@ def grade_causal_effect_trace(
         expected_effects,
         pure_proc_commands=pure_proc_commands,
         sync_edges=sync_edges,
+        observe_resources=observe_resources,
     )
 
     if n_exp == n_act and all(
