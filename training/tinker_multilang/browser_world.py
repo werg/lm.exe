@@ -11,6 +11,16 @@ from urllib.parse import urljoin
 from .causal_dag import effects_semantically_match
 
 
+def idb_key(key):
+    if isinstance(key, (int, float)):
+        return (0, key)
+    if isinstance(key, str):
+        return (1, key.encode("utf-16-be", errors="surrogatepass"))
+    if isinstance(key, list):
+        return (2, tuple(map(idb_key, key)))
+    raise ValueError("unsupported IndexedDB key")
+
+
 class BrowserWorld:
     def __init__(self, initial, responses=()):
         self.state = copy.deepcopy(initial)
@@ -184,10 +194,64 @@ class BrowserWorld:
             key = json.dumps(
                 command.get("key"), ensure_ascii=False, separators=(",", ":")
             )
-            if action == "get":
-                results.append(records.get(key))
-            elif action == "cursor":
-                results.append([records[k] for k in sorted(records)])
+            if action in ("get", "getKey", "count", "cursor"):
+                entries = [
+                    (json.loads(pk), json.loads(pk), value)
+                    for pk, value in records.items()
+                ]
+                if "index" in command:
+                    definition = next(
+                        (
+                            idx
+                            for idx in stores[name]["schema"]["indexes"]
+                            if idx["name"] == command["index"]
+                        ),
+                        None,
+                    )
+                    if definition is None:
+                        return "rejected", {"code": "NotFoundError"}
+                    entries = [
+                        (v[definition["keyPath"]], pk, v)
+                        for _, pk, v in entries
+                        if definition["keyPath"] in v
+                    ]
+                if "key" in command:
+                    entries = [item for item in entries if item[0] == command["key"]]
+                bounds = command.get("range", {})
+                if "lower" in bounds:
+                    entries = [
+                        item
+                        for item in entries
+                        if item[0] > bounds["lower"]
+                        or not bounds.get("lowerOpen")
+                        and item[0] == bounds["lower"]
+                    ]
+                if "upper" in bounds:
+                    entries = [
+                        item
+                        for item in entries
+                        if item[0] < bounds["upper"]
+                        or not bounds.get("upperOpen")
+                        and item[0] == bounds["upper"]
+                    ]
+                entries.sort(
+                    key=lambda t: (idb_key(t[0]), idb_key(t[1])),
+                    reverse=command.get("direction", "next").startswith("prev"),
+                )
+                if command.get("direction", "").endswith("unique"):
+                    entries = [
+                        item
+                        for i, item in enumerate(entries)
+                        if i == 0 or item[0] != entries[i - 1][0]
+                    ]
+                if action == "cursor":
+                    results.append([item[2] for item in entries])
+                elif action == "count":
+                    results.append(len(entries))
+                else:
+                    results.append(
+                        entries[0][1 if action == "getKey" else 2] if entries else None
+                    )
             elif p.get("mode", "readonly") == "readonly":
                 return "rejected", {"code": "ReadOnlyError"}
             elif action in ("put", "add"):

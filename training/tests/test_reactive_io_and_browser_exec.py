@@ -58,6 +58,49 @@ class ReactiveTests(unittest.TestCase):
             grade_causal_effect_trace([first, first], [first, delta])["passed"]
         )
 
+    def test_final_http_log_uses_semantic_requests(self):
+        from tinker_multilang.reactive import world_matches
+
+        a = {"method": "GET", "url": "/a", "headers": {"Accept": "application/json"}}
+        b = {"method": "GET", "url": "/b"}
+        world = lambda calls: {"browser": {"requests": calls}}
+        self.assertTrue(
+            world_matches(
+                world([b, {**a, "headers": {"accept": "application/json"}}]),
+                world([a, b]),
+            )
+        )
+        self.assertFalse(world_matches(world([b]), world([a, b])))
+        stale = {"url": "/a", "method": "PUT", "headers": {"if-match": "outdated"}}
+        self.assertFalse(
+            world_matches(
+                world([stale]), world([{**stale, "headers": {"if-match": "current"}}])
+            )
+        )
+
+    def test_static_answers_do_not_increment_sampled_metrics(self):
+        from tinker_multilang.interaction_surface import observed_counts
+
+        messages = [
+            {"role": "assistant", "content": '{"operation":"event.recv","result":"e1"}'}
+        ]
+        self.assertFalse(observed_counts(messages))
+        messages = [
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {"id": "a", "function": {"name": "io.write", "arguments": "{}"}}
+                ],
+            }
+        ]
+        self.assertFalse(observed_counts(messages))
+        messages.append(
+            {"role": "tool", "name": "io.write", "tool_call_id": "a", "content": "{}"}
+        )
+        self.assertEqual(
+            observed_counts(messages), {"interactive_streams_and_pipes": 1}
+        )
+
     def test_http_and_messages(self):
         gold = [
             event("http.request", {"url": "/a", "method": "GET"}),
@@ -154,6 +197,23 @@ class ReactiveTests(unittest.TestCase):
         self.assertEqual(
             host.call("db.query", {"sql": "SELECT v FROM t"})[1]["rows"], [[9]]
         )
+
+    def test_external_lock_is_held_until_release_hook(self):
+        hooks = [
+            {
+                "afterCall": "fs.readText",
+                "mutation": {"operation": "fs.lock", "path": "state", "lockId": "peer"},
+            },
+            {
+                "afterCall": "fs.lock",
+                "mutation": {"operation": "fs.unlock", "lockId": "peer"},
+            },
+        ]
+        host = self.host({"fs": {"state": "live"}, "peerMutations": hooks})
+        host.advance_peer(operation="fs.readText")
+        self.assertFalse(host.call("fs.lock", {"path": "state"})["acquired"])
+        host.advance_peer(operation="fs.lock")
+        self.assertTrue(host.call("fs.lock", {"path": "state"})["acquired"])
 
     def test_browser_side_effects(self):
         b = BrowserWorld(

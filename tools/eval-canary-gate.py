@@ -295,6 +295,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--skip-polyglot", action="store_true", help="Diagnostic run only, cannot pass the gate")
     ap.add_argument("--no-enhance-prompts", action="store_true", help="Use legacy bare prompts on Wave/Alien evals")
     ap.add_argument("--allow-state-note", action="store_true", help="Enable optional <state_note> self-interrupt segments")
+    ap.add_argument("--interaction-input", action="append", type=Path, default=[],
+                    help="Include an additional held-out reference JSONL in the interaction-depth report")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
 
@@ -309,7 +311,7 @@ def main(argv: list[str] | None = None) -> int:
         per_track=args.polyglot_per_track,
     )
 
-    surface = compact(summarize([canary_polyglot, *sorted(
+    surface = compact(summarize([canary_polyglot, *args.interaction_input, *sorted(
         path for prefix in ("wave30b-", "wave34-", "wave31-")
         for path in (_REPO_ROOT / "runs").glob(prefix + "*/eval.jsonl"))]))
 

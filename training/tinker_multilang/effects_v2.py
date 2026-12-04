@@ -1148,7 +1148,7 @@ class SqliteDbHost:
             except sqlite3.IntegrityError as exc:
                 raise DbConstraintError("IntegrityError", "SQLITE_CONSTRAINT", str(exc)) from exc
             except sqlite3.OperationalError as exc:
-                raise DbHostError("OperationalError", "SQLITE_ERROR", str(exc)) from exc
+                raise DbHostError("OperationalError", getattr(exc,"sqlite_errorname","SQLITE_ERROR"), str(exc)) from exc
             except sqlite3.DatabaseError as exc:
                 raise DbHostError(type(exc).__name__, "SQLITE_ERROR", str(exc)) from exc
 

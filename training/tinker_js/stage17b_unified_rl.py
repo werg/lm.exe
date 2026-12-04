@@ -1445,6 +1445,9 @@ def run_stage17b_unified_rl(
             warmup_mult = min(1.0, float(step) / float(warmup_steps)) if warmup_steps > 0 else 1.0
             cos_mult = cos_mult * warmup_mult
             step_rec: dict[str, Any] = {"step": step}
+            from collections import Counter
+            from tinker_multilang.interaction_surface import GROUPS, observed_counts
+            observed_interactions = Counter(dict.fromkeys(GROUPS, 0))
 
             # Refresh on-policy sampler weights every step (zero-storage ephemeral snapshot!)
             sampler = _await_rpc(
@@ -1589,6 +1592,7 @@ def run_stage17b_unified_rl(
                         "loop_detected": is_loop,
                         "failure_category": fc,
                         "failure_reason": raw_reason,
+                        "peer_mutations": int(grade.get("peerMutationCount", 0)),
                         "fwt_turn_idx": fwt_turn_idx,
                         "handover_count": int(rec.get("handover_count") or 0),
                         "handover_events": copy.deepcopy(list(rec.get("handover_events") or [])),
@@ -1657,6 +1661,7 @@ def run_stage17b_unified_rl(
                         b_eps, rews, advs, turn_advs_list
                     ):
                         traj["reward"] = round(float(rew), 5)
+                        observed_interactions.update(observed_counts(traj.get("messages", []), traj.get("peer_mutations", 0)))
                         bridge_rewards.append(rew)
                         bridge_passes.append(ok)
                         if is_tr:
@@ -2343,6 +2348,7 @@ def run_stage17b_unified_rl(
                     for (turns_data, rew, fp, is_tr_v, is_lp_v, lift, traj, keep_distill, _td), adv, per_turn_advs in zip(
                         ep_results, advs, turn_advs_list
                     ):
+                        observed_interactions.update(observed_counts(traj.get("messages", [])))
                         vloop_rewards.append(rew)
                         vloop_passes.append(fp)
                         vloop_lifts.append(lift)
@@ -2722,6 +2728,7 @@ def run_stage17b_unified_rl(
 
             if diff_sampler is not None and diff_sampler.track_stats:
                 step_rec["track_ema_pass"] = diff_sampler.summary()
+            step_rec["interaction_surface"] = dict(observed_interactions)
             step_rec["elapsed_s"] = round(time.monotonic() - st0, 2)
             with metrics_file.open("a", encoding="utf-8") as mf:
                 mf.write(json.dumps(step_rec) + "\n")

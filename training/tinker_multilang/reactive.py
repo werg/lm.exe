@@ -21,7 +21,7 @@ from .causal_dag import (
     effects_semantically_match,
     grade_causal_effect_trace,
 )
-from .codebase import serve_multilang_code_load
+from .codebase import serve_code_list, serve_code_search, serve_multilang_code_load
 from .effects_v2 import (
     BinaryFsHost,
     DeterministicClockRngHost,
@@ -39,6 +39,7 @@ class ReactiveHost:
         self.root = Path(self.resources.enter_context(tempfile.TemporaryDirectory()))
         self.spec = spec
         self.children = {}
+        self.peer_locks = {}
         self.hooks = list(spec.get("peerMutations", []))
         self.peer_log = []
         self.call_counts = {}
@@ -168,7 +169,10 @@ class ReactiveHost:
             proc = self.children[p["pid"]]
             timeout = min(10, max(0, p.get("timeoutMs", 5000) / 1000))
             if op == "proc.wait":
-                return {"exitCode": proc.wait(timeout)}
+                try:
+                    return {"exitCode": proc.wait(timeout)}
+                except subprocess.TimeoutExpired as exc:
+                    raise TimeoutError(errno.ETIMEDOUT, "child still running") from exc
             if op == "proc.write":
                 data = p.get("data", "").encode()
                 if (
@@ -208,9 +212,62 @@ class ReactiveHost:
         ):
             if op in ops:
                 return host.execute(op, [p])
+        if op == "fs.lock" and self.peer_locks and not p.get("nonBlocking", True):
+            # A turn cannot unblock its own deterministic peer before it completes.
+            p = {**p, "nonBlocking": True}
         if op.startswith("fs."):
             return self.fs.call(op, p)
         return self.browser.call(op, p)
+
+    def _release_peer_lock(self, name):
+        proc = self.peer_locks.pop(name, None)
+        if proc is None:
+            return
+        proc.stdin.close()
+        try:
+            proc.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+        finally:
+            proc.stdout.close()
+
+    def _acquire_peer_lock(self, mutation):
+        db_lock = mutation["operation"] == "db.lock"
+        name = mutation["lockId"]
+        if name in self.peer_locks:
+            raise ValueError("duplicate peer lock")
+        path = (
+            self.db._db_target
+            if db_lock
+            else self.fs._resolve_followed(mutation["path"])
+        )
+        acquire = (
+            "import sqlite3; c=sqlite3.connect(sys.argv[1],timeout=0); c.execute('BEGIN IMMEDIATE')"
+            if db_lock
+            else "import fcntl; f=open(sys.argv[1],'a+b'); fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)"
+        )
+        proc = subprocess.Popen(
+            [
+                sys.executable,
+                "-c",
+                "import sys;"
+                + acquire
+                + ";print('ready',flush=True);sys.stdin.buffer.read()",
+                str(path),
+            ],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+        )
+        self.peer_locks[name] = proc
+        self.resources.callback(self._release_peer_lock, name)
+        if (
+            not select.select([proc.stdout], [], [], 3)[0]
+            or proc.stdout.readline() != b"ready\n"
+        ):
+            self._release_peer_lock(name)
+            raise ValueError("peer failed to acquire lock")
 
     def advance_peer(self, operation=None, turn=None):
         if operation:
@@ -238,6 +295,22 @@ class ReactiveHost:
                     check=True,
                     timeout=5,
                 )
+            elif op == "fs.rename":
+                subprocess.run(
+                    [
+                        sys.executable,
+                        "-c",
+                        "import os,sys;os.replace(sys.argv[1],sys.argv[2])",
+                        self.fs._resolve_lexical(mutation["src"]),
+                        self.fs._resolve_lexical(mutation["dst"]),
+                    ],
+                    check=True,
+                    timeout=5,
+                )
+            elif op in ("fs.lock", "db.lock"):
+                self._acquire_peer_lock(mutation)
+            elif op in ("fs.unlock", "db.unlock"):
+                self._release_peer_lock(mutation["lockId"])
             elif op == "db.exec":
                 subprocess.run(
                     [
@@ -278,6 +351,22 @@ class ReactiveHost:
         return result
 
 
+def world_matches(actual, expected):
+    """Network logs retain causal constraints while admitting equivalent independent requests."""
+    worlds = []
+    requests = []
+    for world in (actual, expected):
+        browser = dict(world.get("browser", {}))
+        reqs = browser.pop("requests", [])
+        requests.append([{"operation": "http.request", "arguments": [r]} for r in reqs])
+        worlds.append({**world, "browser": browser})
+    return grade_causal_effect_trace(*requests)[
+        "passed"
+    ] and effects_semantically_match(
+        {"op": "world", "args": [worlds[0]]}, {"op": "world", "args": [worlds[1]]}
+    )
+
+
 class ReactiveSession:
     """Expose the next admissible recorded input only after its causal predecessors."""
 
@@ -293,6 +382,10 @@ class ReactiveSession:
         self.reason = "incomplete"
         from .execution import _tool_declaration
 
+        operations = sorted(
+            set(task["declaredTools"])
+            | ({"code.list", "code.search"} if len(task["files"]) > 1 else set())
+        )
         self.messages = [
             {
                 "role": "system",
@@ -301,10 +394,7 @@ class ReactiveSession:
             {
                 "role": "tool_declare",
                 "content": json.dumps(
-                    [
-                        _tool_declaration(op, task["language"])
-                        for op in task["declaredTools"]
-                    ]
+                    [_tool_declaration(op, task["language"]) for op in operations]
                 ),
             },
             {
@@ -314,7 +404,7 @@ class ReactiveSession:
                         "goal": task["prompt"],
                         "files": sorted(task["files"]),
                         "initialWorld": task.get("visibleWorld", {}),
-                        "operations": task["declaredTools"],
+                        "operations": operations,
                     }
                 ),
             },
@@ -333,6 +423,7 @@ class ReactiveSession:
             "reward": float(self.success),
             "generatedTokens": self.tokens,
             "externalCalls": len(self.trace),
+            "peerMutationCount": len(self.host.peer_log),
             "expectedExternalCalls": len(self.gold),
             "matchedExternalCalls": len(self.used),
         }
@@ -356,9 +447,8 @@ class ReactiveSession:
                             {"op": "return", "args": [action["value"]]},
                             {"op": "return", "args": [self.task["expectedReturn"]]},
                         )
-                        and effects_semantically_match(
-                            {"op": "world", "args": [self.host.snapshot()]},
-                            {"op": "world", "args": [self.task["expectedFinalWorld"]]},
+                        and world_matches(
+                            self.host.snapshot(), self.task["expectedFinalWorld"]
                         )
                     )
                     self.reason = (
@@ -371,7 +461,19 @@ class ReactiveSession:
                         action["calls"] if action["type"] == "calls" else [action]
                     ):
                         op, args = call["operation"], call["arguments"]
-                        if op == "code.load":
+                        if (
+                            op in ("code.list", "code.search")
+                            and len(self.task["files"]) > 1
+                        ):
+                            handler = (
+                                serve_code_list
+                                if op == "code.list"
+                                else serve_code_search
+                            )
+                            status, value = "fulfilled", handler(
+                                self.task["files"], args
+                            )
+                        elif op == "code.load":
                             directives = [
                                 {**item, "path": item["path"].removeprefix("src://")}
                                 for item in args
