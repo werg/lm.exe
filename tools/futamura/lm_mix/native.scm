@@ -1,0 +1,10 @@
+(#%require (only racket/base error))
+(load "terp.scm")
+(define (program)
+  (call-with-input-file "guest.scm"
+    (lambda (port)
+      (let read-rest ((form (read port)))
+        (if (eof-object? form) '() (cons form (read-rest (read port))))))))
+(let* ((entry (read)) (inputs (read)) (defs (program)))
+  (write (map (lambda (args) (run defs entry args)) inputs))
+  (newline))

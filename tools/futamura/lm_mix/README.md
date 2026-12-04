@@ -1,0 +1,31 @@
+# Self-application in shared lm.pseudo IR
+
+`lm.mix` is an online partial evaluator for a first-order, effect-free subject subset of `lm.pseudo/1`. Its source notation is compiled once with the normal shared IR compiler. Generation and execution then use the shared IR evaluator in separate Bubblewrap workers. All workers receive just one executable module and its explicit arguments. The specialization and execution stages do not load external Scheme interpreters, Similix, the host implementation of the mixer, or other projection artifacts.
+
+The mixer propagates immutable static JSON data, specializes conditionals, folds a bounded set of primitive operations, and memoizes first-order variants by procedure and static arguments. It emits ordinary shared IR functions and a CommonJS entry. Generated modules carry an `entry` metadata field identifying that entry. A variant removes the bound formals from its signature. An active variant is allocated before its body is processed, so recursive calls refer to the emitted function. The unfolding counter is marked dynamic when the mixer specializes itself to avoid generating a variant for every counter value.
+
+| Stage | Executed module | Bound arguments | Result |
+| --- | --- | --- | --- |
+| F1 | `M` | `I`, then guest definitions and entry | Standalone target `T(args)` |
+| F2 | `M` | `M`, then the interpreter as the inner program | Standalone compiler `C(bindings)` |
+| F3 | `M` | `M`, then `M` as the inner program | Standalone generator `G(bindings)` |
+| F3 continuation | `G` | The interpreter as the inner program | Standalone compiler `C(bindings)` |
+| Compiler application | `C` | Guest definitions and entry | Standalone target `T(args)` |
+
+The verifier reads the pinned upstream cogen Scheme interpreter and guest programs as datums, then mechanically lowers the interpreter's first-order definitions to shared IR. Racket runs the original interpreter independently. The executable port covers the proper-list, symbol, Boolean, and exact bounded integer operations exercised by these guests. Unsupported Scheme primitives surface as errors if reached. The mixer supports local bookkeeping mutations in its own IR and takes immutable bindings. Claims about static data exclude mutable aliases, object identity, foreign effects, arbitrary JS and unsupported Scheme forms.
+
+| Upstream guest | Dynamic inputs | Verified F1/F2/F3 executions | Original IR → target IR | Generic / target IR procedure calls |
+| --- | ---: | ---: | ---: | ---: |
+| Primality tests | 10 | 30 | 96,501 → 20,956 bytes | 26.6× fewer |
+| Integer powers | 11 | 33 | 96,501 → 17,424 bytes | 25.2× fewer |
+| Knuth–Morris–Pratt search | 11 | 33 | 96,501 → 58,351 bytes | 14.4× fewer |
+
+The panel contains 17 upstream observations and 15 additional runtime inputs checked in native Racket. The runner constructs runtime cases after generating all artifacts for that guest. F2 and F3 produce byte-identical compilers, and all three routes produce byte-identical targets per guest. The targets expose only the dynamic argument list. Their largest serialized data literal is two bytes. A compiler generated for the wrong entry, the upstream square function, runs successfully and disagrees with the power oracle on 9 of 11 inputs. Generated compiler and generator code retains generic specialization operations on dynamic data while the fixed program's declaration table is precomputed. Compiler and generator artifacts grow compared to the mixer. The call-count ratios describe shared IR instruction execution and do not estimate wall-clock speedup.
+
+Run from the root with Node.js, the installed Acorn package, Git, Racket with R5RS and JSON support, and Bubblewrap.
+
+```sh
+node tools/futamura/lm_mix/replay.mjs runs/lm-mix
+```
+
+[Archive of the exact generated modules](evidence/artifacts.tar.xz) · [Native and stage receipt](evidence/observed.json) · [Pinned cogen interpreter and guests](https://github.com/darius/cogen/tree/8aef5822bb49b22b840a8f7ac0f9b27d7112e1cf) · [Upstream GPL-3.0 notice](https://github.com/darius/cogen/blob/8aef5822bb49b22b840a8f7ac0f9b27d7112e1cf/LICENSE)

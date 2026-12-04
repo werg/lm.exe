@@ -1,0 +1,380 @@
+{
+  "upstream": "https://github.com/darius/cogen",
+  "commit": "8aef5822bb49b22b840a8f7ac0f9b27d7112e1cf",
+  "sources": {
+    "interpreter": {
+      "bytes": 96501,
+      "sha256": "5edcdf5be6eb1cf485f01c8e443fd0146a96681b56404556f5578165b552533c",
+      "definitions": 19
+    },
+    "mix": {
+      "bytes": 70800,
+      "sha256": "54ae25b8cfbbceb167576ea70adbc75e9dc752a3aa25f428f2f8f23642ab342c",
+      "definitions": 19
+    }
+  },
+  "stages": {
+    "f2-compiler": {
+      "bytes": 188452,
+      "sha256": "073339ca6f4fa5768a9724309ee483b88571f8c2c9b7254990c46fb86485c9b1",
+      "definitions": 19,
+      "elapsed_ms": 808.3860249999999,
+      "calls": 12569,
+      "exports": [
+        "bindings"
+      ],
+      "largest_data_literal_bytes": 96462
+    },
+    "f3-generator": {
+      "bytes": 157455,
+      "sha256": "2c109a791d23a01e5964a2bb1cf615fe1810965bc6e985cda870e3f11858838b",
+      "definitions": 19,
+      "elapsed_ms": 623.4011929999999,
+      "calls": 12569,
+      "exports": [
+        "bindings"
+      ],
+      "largest_data_literal_bytes": 70747
+    },
+    "f3-compiler": {
+      "bytes": 188452,
+      "sha256": "073339ca6f4fa5768a9724309ee483b88571f8c2c9b7254990c46fb86485c9b1",
+      "definitions": 19,
+      "elapsed_ms": 742.709782,
+      "calls": 12546,
+      "exports": [
+        "bindings"
+      ],
+      "largest_data_literal_bytes": 96462
+    },
+    "factor-f1": {
+      "bytes": 20956,
+      "sha256": "183ba0c70a397c1234aff0fc00b51755d4f3a1953121908581ad0ae1d8ca4fc9",
+      "definitions": 74,
+      "elapsed_ms": 1433.519747,
+      "calls": 249288,
+      "exports": [
+        "args"
+      ],
+      "largest_data_literal_bytes": 2
+    },
+    "factor-f2": {
+      "bytes": 20956,
+      "sha256": "183ba0c70a397c1234aff0fc00b51755d4f3a1953121908581ad0ae1d8ca4fc9",
+      "definitions": 74,
+      "elapsed_ms": 1693.542028,
+      "calls": 249265,
+      "exports": [
+        "args"
+      ],
+      "largest_data_literal_bytes": 2
+    },
+    "factor-f3": {
+      "bytes": 20956,
+      "sha256": "183ba0c70a397c1234aff0fc00b51755d4f3a1953121908581ad0ae1d8ca4fc9",
+      "definitions": 74,
+      "elapsed_ms": 1551.0657019999999,
+      "calls": 249265,
+      "exports": [
+        "args"
+      ],
+      "largest_data_literal_bytes": 2
+    },
+    "power-f1": {
+      "bytes": 17424,
+      "sha256": "b666fcab442a090a24eadc0ea787461a94bcb67b1fdabc8ba815c9173cb530a5",
+      "definitions": 60,
+      "elapsed_ms": 1183.111852,
+      "calls": 212963,
+      "exports": [
+        "args"
+      ],
+      "largest_data_literal_bytes": 2
+    },
+    "power-f2": {
+      "bytes": 17424,
+      "sha256": "b666fcab442a090a24eadc0ea787461a94bcb67b1fdabc8ba815c9173cb530a5",
+      "definitions": 60,
+      "elapsed_ms": 1443.0915,
+      "calls": 212940,
+      "exports": [
+        "args"
+      ],
+      "largest_data_literal_bytes": 2
+    },
+    "power-f3": {
+      "bytes": 17424,
+      "sha256": "b666fcab442a090a24eadc0ea787461a94bcb67b1fdabc8ba815c9173cb530a5",
+      "definitions": 60,
+      "elapsed_ms": 1409.9113849999999,
+      "calls": 212940,
+      "exports": [
+        "args"
+      ],
+      "largest_data_literal_bytes": 2
+    },
+    "wrong-entry-control": {
+      "bytes": 3149,
+      "sha256": "728b35b90f34662645414fcccb1c9cb48783af5a5e748e8f8348d82784e57841",
+      "definitions": 11,
+      "elapsed_ms": 355.41973500000006,
+      "calls": 46125,
+      "exports": [
+        "args"
+      ],
+      "largest_data_literal_bytes": 2
+    },
+    "kmp-f1": {
+      "bytes": 58351,
+      "sha256": "e703bbf3c168e53ae76e4c7333754bb07cea168ed41b2bd238ebd2962f9d7ec4",
+      "definitions": 195,
+      "elapsed_ms": 1761.723042,
+      "calls": 307874,
+      "exports": [
+        "args"
+      ],
+      "largest_data_literal_bytes": 2
+    },
+    "kmp-f2": {
+      "bytes": 58351,
+      "sha256": "e703bbf3c168e53ae76e4c7333754bb07cea168ed41b2bd238ebd2962f9d7ec4",
+      "definitions": 195,
+      "elapsed_ms": 1696.890551,
+      "calls": 307851,
+      "exports": [
+        "args"
+      ],
+      "largest_data_literal_bytes": 2
+    },
+    "kmp-f3": {
+      "bytes": 58351,
+      "sha256": "e703bbf3c168e53ae76e4c7333754bb07cea168ed41b2bd238ebd2962f9d7ec4",
+      "definitions": 195,
+      "elapsed_ms": 1318.5259350000001,
+      "calls": 307851,
+      "exports": [
+        "args"
+      ],
+      "largest_data_literal_bytes": 2
+    }
+  },
+  "subjects": {
+    "factor": {
+      "status": "verified",
+      "cases": 10,
+      "genericCalls": [
+        1286,
+        1286,
+        2065,
+        11201,
+        2065,
+        1286,
+        11980,
+        17150,
+        19912,
+        27065
+      ],
+      "routes": {
+        "f1": {
+          "passed": 10,
+          "calls": [
+            53,
+            53,
+            86,
+            418,
+            86,
+            53,
+            451,
+            637,
+            743,
+            1002
+          ]
+        },
+        "f2": {
+          "passed": 10,
+          "calls": [
+            53,
+            53,
+            86,
+            418,
+            86,
+            53,
+            451,
+            637,
+            743,
+            1002
+          ]
+        },
+        "f3": {
+          "passed": 10,
+          "calls": [
+            53,
+            53,
+            86,
+            418,
+            86,
+            53,
+            451,
+            637,
+            743,
+            1002
+          ]
+        }
+      },
+      "guest_sha256": "01e94a0c8a61d4bd43e2c04069ac117faea9f5a15603e80335529640b6809b45",
+      "case_receipt_sha256": "c021b925ba44d0f1b02e0eb93f6574aef26e6fc992dc6c3276e3b33fdac36d6d",
+      "targets_byte_identical": true
+    },
+    "power": {
+      "status": "verified",
+      "cases": 11,
+      "genericCalls": [
+        407,
+        1727,
+        3100,
+        4420,
+        9859,
+        8539,
+        5793,
+        407,
+        8592,
+        5793,
+        11232
+      ],
+      "routes": {
+        "f1": {
+          "passed": 11,
+          "calls": [
+            16,
+            65,
+            122,
+            171,
+            391,
+            342,
+            228,
+            16,
+            350,
+            228,
+            448
+          ]
+        },
+        "f2": {
+          "passed": 11,
+          "calls": [
+            16,
+            65,
+            122,
+            171,
+            391,
+            342,
+            228,
+            16,
+            350,
+            228,
+            448
+          ]
+        },
+        "f3": {
+          "passed": 11,
+          "calls": [
+            16,
+            65,
+            122,
+            171,
+            391,
+            342,
+            228,
+            16,
+            350,
+            228,
+            448
+          ]
+        }
+      },
+      "guest_sha256": "5a9f500ce126c548085ea6d63bc1be0f83a920bba91c0ec1223bd792ad098a02",
+      "case_receipt_sha256": "50eefab6f3fb2988fc8b2942fefa781c2ab98142550f5c521ae1e479a52c4b32",
+      "targets_byte_identical": true
+    },
+    "kmp": {
+      "status": "verified",
+      "cases": 11,
+      "genericCalls": [
+        248,
+        248,
+        39870,
+        37076,
+        45528,
+        43537,
+        558,
+        14323,
+        13204,
+        7886,
+        13148
+      ],
+      "routes": {
+        "f1": {
+          "passed": 11,
+          "calls": [
+            35,
+            35,
+            2771,
+            2548,
+            3305,
+            2882,
+            59,
+            957,
+            976,
+            535,
+            855
+          ]
+        },
+        "f2": {
+          "passed": 11,
+          "calls": [
+            35,
+            35,
+            2771,
+            2548,
+            3305,
+            2882,
+            59,
+            957,
+            976,
+            535,
+            855
+          ]
+        },
+        "f3": {
+          "passed": 11,
+          "calls": [
+            35,
+            35,
+            2771,
+            2548,
+            3305,
+            2882,
+            59,
+            957,
+            976,
+            535,
+            855
+          ]
+        }
+      },
+      "guest_sha256": "b82386e171a50e5a855e1adeb3ef2eaea18ce02fb131dbe1dcedd68246d1d021",
+      "case_receipt_sha256": "82c6bd4b831dbcd9d53ad6db4ad0d488705afefc7bf93f5b5fb24c3a4801f764",
+      "targets_byte_identical": true
+    }
+  },
+  "runtime": "v22.22.1",
+  "native": "Welcome to Racket v8.15 [cs].",
+  "core_sha256": "fedc713f69af221bbee7630ad786875882bcfa213285edc84292498b2bd175fc",
+  "protocol": "fresh-bwrap-module-and-arguments-only",
+  "compilers_byte_identical": true,
+  "wrong_entry": {
+    "compiled": "square",
+    "requested": "power",
+    "rejected": 9,
+    "total": 11
+  }
+}
