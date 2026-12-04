@@ -32,7 +32,9 @@ def teaching_row(row):
 
 def main():
     args = argparse.ArgumentParser(description=__doc__)
-    args.add_argument("--archive-session", action="store_true")
+    modes = args.add_mutually_exclusive_group()
+    modes.add_argument("--archive-session", action="store_true")
+    modes.add_argument("--verify-only", action="store_true", help="Replay into memory and compare with the published course.")
     options = args.parse_args()
     archive = HERE/"teacher.json.gz"
     if options.archive_session:
@@ -59,6 +61,8 @@ def main():
         for c in cases:
             report=verify(root/"artifacts",target,[c])
             assessment[c["id"]]={k:report[k] for k in ("passed","reason","mismatch") if k in report}
+        if not all(report["passed"] for report in assessment.values()):
+            raise ValueError(f"held worlds failed: {assessment}")
         train = [row]
         target_files={p.relative_to(root/"work").as_posix():p.read_text() for p in (root/"work").rglob("*") if p.is_file()}
         for name,scopes in (("dump",{"dump","exclude"}),("load",{"load","replace","exists"}),("objects",{"ndjson-file","array"})):
@@ -93,7 +97,11 @@ def main():
             data=fetch(pin,filename).read_bytes()
             key=sha256(data).hexdigest()
             dest=RELEASE/(pin["split"]+"-notices")/key
-            write(dest,data)
+            if options.verify_only:
+                if dest.read_bytes() != data:
+                    raise ValueError(f"notice differs: {dest}")
+            else:
+                write(dest,data)
             if pin["split"]=="train":
                 notices.append({**ref(pin),"sha256":key,"path":filename,"runs_copy":dest.relative_to(ROOT/"runs").as_posix()})
     exports={k:sha256(data).hexdigest() for k,data in out.items()}
@@ -107,6 +115,13 @@ def main():
               "rows":list(names),"supporting_notices":notices},
               "sources":[{"path":n,"inventory":inv,"pool":"visual_loop_sources" if k=="interactive" else "likelihood_rl_sources",
                           **({"privileged_trace":True} if k=="teacher" else {})} for n,k in names.items()]}
+    if options.verify_only:
+        if any((RELEASE / (k + ".jsonl")).read_bytes() != data for k, data in out.items()):
+            raise ValueError("published training bytes differ from fresh replay")
+        if json.loads((HERE / "observed.json").read_bytes()) != summary or json.loads((RELEASE / "registry.json").read_bytes()) != registry:
+            raise ValueError("published receipt or registration differs from fresh replay")
+        print("Exact archive replay matched", summary["training"], len(assessment), "held worlds", flush=True)
+        return
     for k,data in out.items():write(RELEASE/(k+".jsonl"),data)
     for path in (RELEASE/"report.json",HERE/"observed.json"):
         write(path,(json.dumps(summary,indent=2,sort_keys=True)+"\n").encode())
