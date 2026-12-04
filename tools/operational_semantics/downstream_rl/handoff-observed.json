@@ -97,6 +97,95 @@
       }
     }
   },
+  "held_mount_clarification": {
+    "advance_candidate": false,
+    "altered_native_sha256": "2a4e1b9ebbcba53c937f06907dda83ae23b75fc4339aec159183099e85b5db9f",
+    "cases": 1,
+    "cells": {
+      "anchor/anchor": {
+        "scored": 0
+      },
+      "anchor/current": {
+        "scored": 0
+      },
+      "anchor/previous": {
+        "scored": 0
+      },
+      "current/anchor": {
+        "scored": 0
+      },
+      "current/current": {
+        "scored": 1,
+        "vm_matches_native": 1
+      },
+      "current/previous": {
+        "scored": 0
+      },
+      "previous/anchor": {
+        "scored": 0
+      },
+      "previous/current": {
+        "scored": 0
+      },
+      "previous/previous": {
+        "scored": 0
+      }
+    },
+    "controlled_switches": {
+      "current_encoder_vs_previous_with_current_executor": {
+        "gains": 0,
+        "losses": 0,
+        "matched_cases": 0
+      },
+      "current_executor_vs_previous_with_current_encoder": {
+        "gains": 0,
+        "losses": 0,
+        "matched_cases": 0
+      },
+      "current_pair_vs_independent_anchor_pair": {
+        "gains": 0,
+        "losses": 0,
+        "matched_cases": 0
+      }
+    },
+    "current_wrong_artifact_gate_passed": false,
+    "executors": {
+      "anchor": "base:thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "current": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010"
+    },
+    "held_sha256": "125cb34fdb0cd5efc59ff8af7bd6db05050ffc84aa17754feb2148b0be191d4b",
+    "independent_projects": [
+      "jonschlinkert/path-root"
+    ],
+    "matrix_complete": false,
+    "measurement_ready": false,
+    "minimum_cases": 12,
+    "minimum_projects": 3,
+    "previous_to_current_paired": {
+      "gains": [],
+      "losses": [],
+      "matched_cases": 0
+    },
+    "producer_capture_sha256": "7a399207ac79decda9a7f9501a15d2e3fbb0c821810c11bbe8a2604a37b1cd17",
+    "producer_checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+    "reference_native_sha256": "4368916f7047e2952993b5630949211bebd701fb8c46125aefb68084d945ef67",
+    "request_sha256": "e882119cdbda93f1cd93129a456d86915897e938c1fc941873871861e1e12e0e",
+    "sampled_predictions": 2,
+    "statuses": {
+      "truncated": 2
+    },
+    "wrong_artifact_controls": {
+      "anchor": {
+        "scored": 0
+      },
+      "current": {
+        "scored": 1
+      },
+      "previous": {
+        "scored": 0
+      }
+    }
+  },
   "held_path_root_vm": {
     "artifact_sha256": "52829ea3932d8a7c2cc4ada68713cda8a4e9a34a5c27daecda3b1ca2e8f8bf3b",
     "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
@@ -257,5 +346,60 @@
       "scope": "sampled_component_in_upstream_package"
     },
     "public_rows_per_role": 1
+  },
+  "production_context_preflight": {
+    "max_ctx": 65536,
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "pair_failures": [],
+    "ready": true,
+    "results": {
+      "encoder": [
+        {
+          "artifact_sha256": "978278fb3d7f6bc38a81fb66190016b5af67fc4a2aaea4dd41025c03c8337644",
+          "errors": [],
+          "id": "model-handoff/encoder/package-to-ir-is-plain-object/objects-and-arrays/978278fb3d7f6bc3",
+          "native_corpus_id": "package-to-ir-is-plain-object/objects-and-arrays",
+          "opsd_turns": 1,
+          "sft_context_tokens": 2240,
+          "sft_datums": 1,
+          "teacher_thought_budgets": [
+            2048
+          ]
+        }
+      ],
+      "executor": [
+        {
+          "artifact_sha256": "978278fb3d7f6bc38a81fb66190016b5af67fc4a2aaea4dd41025c03c8337644",
+          "errors": [],
+          "id": "model-handoff/executor/package-to-ir-is-plain-object/objects-and-arrays/978278fb3d7f6bc3",
+          "native_corpus_id": "package-to-ir-is-plain-object/objects-and-arrays",
+          "opsd_turns": 1,
+          "sft_context_tokens": 857,
+          "sft_datums": 1,
+          "teacher_thought_budgets": [
+            2048
+          ]
+        }
+      ]
+    },
+    "roles": {
+      "encoder": 1,
+      "executor": 1
+    },
+    "source_sha256": {
+      "encoder": "5553268720a1c5758c5e148dc79f68120e2ddc490189e450aac97af90aa1ec64",
+      "executor": "88231fe25bca93f11626f6278b3de638cbf25109ad583b83d846b8d589b4ac33"
+    },
+    "thought_tokens": 2048
+  },
+  "training_native_call_counts": {
+    "is-plain-object": {
+      "private_cases": 7,
+      "public_cases": 5
+    },
+    "jsonfile": {
+      "private_cases": 23,
+      "public_cases": 2
+    }
   }
 }

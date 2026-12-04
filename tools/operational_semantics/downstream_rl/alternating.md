@@ -172,3 +172,17 @@ and a real producer capture. Its altered return also runs in native Node,
 so the wrong-artifact oracle is independent of the IR runtime. The held VM
 panel includes four authored calls and the sampled cross-play uses one.
 This focused check leaves the full readiness and advancement gates closed.
+
+In the recorded run, a base-model CommonJS rewrite supplied both modules of
+the training package. The resulting tree differs from the compiler
+reference and passes the original public and concealed native cases. The
+historical JSONFile component and an exact-reference package sample were
+replayed as provenance controls. Only the distinct full-package pair enters
+the incremental training registry.
+
+On the held diagnostic, the sampled producer reproduced all four native VM
+queries and its source was equivalent to the upstream source after
+trimming. The base and Tier 3C executors truncated on both original prompt
+arms. After explicitly separating mounted package files from the observed
+filesystem, the Tier 3C replay still truncated on both arms. These
+measurements provide no advancement evidence.
