@@ -64,6 +64,8 @@ function fromInput(value) {
   return value;
 }
 
+const slots = new Map();
+
 async function observe(pkg, step) {
   if (step.observe === 'environment') {
     return {return: Object.fromEntries(step.args.map(key => [key, flatValue(Object.hasOwn(process.env, key) ? process.env[key] : undefined)]))};
@@ -75,13 +77,27 @@ async function observe(pkg, step) {
   }
   if (step.observe === 'debugLog') return {return: logs.slice()};
   try {
-    const fn = step.method === null ? pkg : pkg[step.method];
-    const receiver = step.method === null ? undefined : pkg;
+    const saved = step.receiver !== undefined ? slots.get(step.receiver) : pkg;
+    if (step.receiver !== undefined && (!slots.has(step.receiver) ||
+        (step.method !== null && !Object.hasOwn(saved, step.method)))) {
+      throw new Error('Unknown continuation receiver or method');
+    }
+    if (step.saveAs !== undefined && (typeof step.saveAs !== 'string' || !/^[a-z][a-z0-9_]{0,31}$/.test(step.saveAs) ||
+        slots.has(step.saveAs) || slots.size >= 16)) {
+      throw new Error('Invalid continuation slot');
+    }
+    const fn = step.method === null ? saved : saved[step.method];
+    const receiver = step.method === null ? undefined : saved;
     const args = step.args.map(fromInput);
     const value = step.callback ? await new Promise((resolve, reject) => {
       args.push((error, result) => error ? reject(error) : resolve(result));
       Reflect.apply(fn, receiver, args);
     }) : await Reflect.apply(fn, receiver, args);
+    if (step.saveAs !== undefined) {
+      if (!value || !['object', 'function'].includes(typeof value)) throw new Error('Expected continuation object or function');
+      slots.set(step.saveAs, value);
+      return {return: {$slot: step.saveAs}};
+    }
     return {return: flatValue(value)};
   } catch (error) {
     return {error: {name: error.name, message: error.message, ...(error.code && {code: error.code})}};

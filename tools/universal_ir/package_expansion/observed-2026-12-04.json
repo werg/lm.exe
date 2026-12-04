@@ -1,0 +1,631 @@
+{
+  "qualified": {
+    "fastq": {
+      "split": "train",
+      "task_id": "package-to-ir-expansion-fastq",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "920bb6bb7cffcda7c5dd0f394815e1f6a96989f5f5d228fff0af4ec98eeee94e",
+        "language": "lm.pseudo/1",
+        "entry": "fastq/queue.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:d52646ba233a13d81f748362f535d8db052f49d2369a1571415eb0c6b2b320a6"
+      },
+      "sources": {
+        "fastq": {
+          "repository": "https://github.com/mcollina/fastq.git",
+          "revision": "a864e24338f6aea1b47dc7e36e9bceebbf3af90a",
+          "license": "ISC",
+          "version": "1.14.0",
+          "license_path": "LICENSE",
+          "notice_sha256": "c3367f6d01a79d368fc4fbb41b3615fcd92f243d6597ab96742f6f976f9325af",
+          "files": {
+            "queue.js": {
+              "upstream_path": "queue.js",
+              "sha256": "5d69c817546fd11c8eefc34080284a8bfbbd26aa72a0bed3fd0ae17b2670fb8a"
+            }
+          }
+        },
+        "reusify": {
+          "repository": "https://github.com/mcollina/reusify.git",
+          "revision": "89420d4369258d0b768aaebfb1843951193d315d",
+          "license": "MIT",
+          "version": "1.0.4",
+          "license_path": "LICENSE",
+          "notice_sha256": "db0054e6418412e4a265236c94d1d8935057c67f367240b01bb2b0b2f9091812",
+          "files": {
+            "index.js": {
+              "upstream_path": "reusify.js",
+              "sha256": "00894a3dd7016e3751560569cc791c15c2e0607c35a91bd3398dab675026fcf3"
+            }
+          }
+        }
+      },
+      "source_bytes": 5967,
+      "max_fixture_bytes": 650,
+      "max_calls": 11,
+      "qualified": [
+        {
+          "id": "paused-order",
+          "calls": 9,
+          "oracle_errors": 0,
+          "world_created_nodes": [],
+          "fixture_bytes": 482,
+          "profile": {
+            "numericRemainder": 0,
+            "calls": 19,
+            "branches": {
+              "taken": 15,
+              "skipped": 8
+            },
+            "caught": 0,
+            "modules": [
+              "fastq/queue.js",
+              "reusify/index.js"
+            ]
+          }
+        },
+        {
+          "id": "kill-only-first-instance",
+          "calls": 11,
+          "oracle_errors": 0,
+          "world_created_nodes": [],
+          "fixture_bytes": 578,
+          "profile": {
+            "numericRemainder": 0,
+            "calls": 24,
+            "branches": {
+              "taken": 6,
+              "skipped": 10
+            },
+            "caught": 0,
+            "modules": [
+              "fastq/queue.js",
+              "reusify/index.js"
+            ]
+          }
+        },
+        {
+          "id": "concurrency-validation",
+          "calls": 5,
+          "oracle_errors": 1,
+          "world_created_nodes": [],
+          "fixture_bytes": 291,
+          "profile": {
+            "numericRemainder": 0,
+            "calls": 8,
+            "branches": {
+              "taken": 3,
+              "skipped": 3
+            },
+            "caught": 0,
+            "modules": [
+              "fastq/queue.js",
+              "reusify/index.js"
+            ]
+          }
+        },
+        {
+          "id": "callback-completes-and-reuses-pool",
+          "calls": 6,
+          "oracle_errors": 1,
+          "world_created_nodes": [
+            "cache",
+            "log"
+          ],
+          "fixture_bytes": 393,
+          "profile": {
+            "numericRemainder": 0,
+            "calls": 25,
+            "branches": {
+              "taken": 9,
+              "skipped": 13
+            },
+            "caught": 0,
+            "modules": [
+              "fastq/queue.js",
+              "reusify/index.js"
+            ]
+          }
+        }
+      ],
+      "modules": [
+        "fastq/queue.js",
+        "reusify/index.js"
+      ],
+      "controls": {
+        "removed_module_rejected": {
+          "fastq/queue.js": true,
+          "reusify/index.js": true
+        },
+        "truncated_call_sequence_rejected": true,
+        "wrong_receiver_rejected": true
+      }
+    },
+    "is-glob": {
+      "split": "train",
+      "task_id": "package-to-ir-expansion-is-glob",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "6ac6276e9851802fab07b114ce4f04ff08e4f6c7496372a1999ac8e5cd238c8b",
+        "language": "lm.pseudo/1",
+        "entry": "is-glob/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:7a4703cc26d6872587e6479165406d8be45980721ed5f6efc915109174265f92"
+      },
+      "sources": {
+        "is-glob": {
+          "repository": "https://github.com/micromatch/is-glob.git",
+          "revision": "627ca7e552c69e8d62d620b4715a2658267b3d17",
+          "license": "MIT",
+          "version": "4.0.3",
+          "license_path": "LICENSE",
+          "notice_sha256": "4cd903859549d4b20b571041f96dfae1136ed079c476126268f9d7cc1b611150",
+          "files": {
+            "index.js": {
+              "upstream_path": "index.js",
+              "sha256": "3d6b458efdfc6c26e196b907ca56f14ee015e7272d46e179e5b6fccfb7b99a39"
+            }
+          }
+        },
+        "is-extglob": {
+          "repository": "https://github.com/jonschlinkert/is-extglob.git",
+          "revision": "10a74787acbe79abf02141c5d487950d1b197b15",
+          "license": "MIT",
+          "version": "2.1.0",
+          "license_path": "LICENSE",
+          "notice_sha256": "73b5283588baa142c5baaef5f56d3e8fdea7a30b214e8c5737e87640f882453a",
+          "files": {
+            "index.js": {
+              "upstream_path": "index.js",
+              "sha256": "68be041dd0379d295d89550d1f6f2e8c29645bdd92d14b427fe2e140b3c8f2f8"
+            }
+          }
+        }
+      },
+      "source_bytes": 4069,
+      "max_fixture_bytes": 12442,
+      "max_calls": 7,
+      "qualified": [
+        {
+          "id": "path-selection",
+          "calls": 5,
+          "oracle_errors": 0,
+          "world_created_nodes": [],
+          "fixture_bytes": 257,
+          "profile": {
+            "numericRemainder": 0,
+            "calls": 15,
+            "branches": {
+              "taken": 47,
+              "skipped": 274
+            },
+            "caught": 0,
+            "modules": [
+              "is-glob/index.js",
+              "is-extglob/index.js"
+            ]
+          }
+        },
+        {
+          "id": "extglob-and-braces",
+          "calls": 4,
+          "oracle_errors": 0,
+          "world_created_nodes": [],
+          "fixture_bytes": 214,
+          "profile": {
+            "numericRemainder": 0,
+            "calls": 10,
+            "branches": {
+              "taken": 38,
+              "skipped": 190
+            },
+            "caught": 0,
+            "modules": [
+              "is-glob/index.js",
+              "is-extglob/index.js"
+            ]
+          }
+        },
+        {
+          "id": "strict-versus-permissive",
+          "calls": 7,
+          "oracle_errors": 0,
+          "world_created_nodes": [],
+          "fixture_bytes": 308,
+          "profile": {
+            "numericRemainder": 0,
+            "calls": 15,
+            "branches": {
+              "taken": 28,
+              "skipped": 113
+            },
+            "caught": 0,
+            "modules": [
+              "is-glob/index.js",
+              "is-extglob/index.js"
+            ]
+          }
+        },
+        {
+          "id": "long-literal-prefix",
+          "calls": 3,
+          "oracle_errors": 0,
+          "world_created_nodes": [],
+          "fixture_bytes": 12428,
+          "profile": {
+            "numericRemainder": 0,
+            "calls": 8,
+            "branches": {
+              "taken": 8197,
+              "skipped": 57359
+            },
+            "caught": 0,
+            "modules": [
+              "is-glob/index.js",
+              "is-extglob/index.js"
+            ]
+          }
+        }
+      ],
+      "modules": [
+        "is-extglob/index.js",
+        "is-glob/index.js"
+      ],
+      "controls": {
+        "removed_module_rejected": {
+          "is-glob/index.js": true,
+          "is-extglob/index.js": true
+        },
+        "truncated_call_sequence_rejected": true
+      }
+    },
+    "once": {
+      "split": "dev",
+      "task_id": "package-to-ir-expansion-once",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "72d0e221508a851da3c029b9ccd0b729fabcf114908ec9fb4718028d97d7bff7",
+        "language": "lm.pseudo/1",
+        "entry": "once/once.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:5d130e6ac19ef1f0cf09026a0ab8dbae9d56bfa145e6fdc88bee3b9ade4c9df7"
+      },
+      "sources": {
+        "once": {
+          "repository": "https://github.com/isaacs/once.git",
+          "revision": "0e614d9f5a7e6f0305c625f6b581f6d80b33b8a6",
+          "license": "ISC",
+          "version": "1.4.0",
+          "license_path": "LICENSE",
+          "notice_sha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b",
+          "files": {
+            "once.js": {
+              "upstream_path": "once.js",
+              "sha256": "3db73e347ecbdbafdf8d0db85145c877e133f5372e767360ef90c09f70ac5103"
+            }
+          }
+        },
+        "wrappy": {
+          "repository": "https://github.com/npm/wrappy.git",
+          "revision": "71d91b6dc5bdeac37e218c2cf03f9ab55b60d214",
+          "license": "ISC",
+          "version": "1.0.2",
+          "license_path": "LICENSE",
+          "notice_sha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b",
+          "files": {
+            "index.js": {
+              "upstream_path": "wrappy.js",
+              "sha256": "153453c4d84a3c2f13589c37055a7daff61d48475dcce554f7eedad15fc7b3e5"
+            }
+          }
+        }
+      },
+      "source_bytes": 1840,
+      "max_fixture_bytes": 334,
+      "max_calls": 5,
+      "qualified": [
+        {
+          "id": "single-write-first-argument-wins",
+          "calls": 4,
+          "oracle_errors": 0,
+          "world_created_nodes": [
+            "cache"
+          ],
+          "fixture_bytes": 261,
+          "profile": {
+            "numericRemainder": 0,
+            "calls": 8,
+            "branches": {
+              "taken": 4,
+              "skipped": 6
+            },
+            "caught": 0,
+            "modules": [
+              "once/once.js",
+              "wrappy/index.js"
+            ]
+          }
+        },
+        {
+          "id": "strict-repeat",
+          "calls": 3,
+          "oracle_errors": 1,
+          "world_created_nodes": [
+            "tmp"
+          ],
+          "fixture_bytes": 196,
+          "profile": {
+            "numericRemainder": 0,
+            "calls": 7,
+            "branches": {
+              "taken": 3,
+              "skipped": 6
+            },
+            "caught": 0,
+            "modules": [
+              "once/once.js",
+              "wrappy/index.js"
+            ]
+          }
+        },
+        {
+          "id": "independent-wrappers",
+          "calls": 5,
+          "oracle_errors": 0,
+          "world_created_nodes": [
+            "left",
+            "right"
+          ],
+          "fixture_bytes": 300,
+          "profile": {
+            "numericRemainder": 0,
+            "calls": 10,
+            "branches": {
+              "taken": 5,
+              "skipped": 8
+            },
+            "caught": 0,
+            "modules": [
+              "once/once.js",
+              "wrappy/index.js"
+            ]
+          }
+        },
+        {
+          "id": "exception-consumes-a-call",
+          "calls": 3,
+          "oracle_errors": 1,
+          "world_created_nodes": [],
+          "fixture_bytes": 221,
+          "profile": {
+            "numericRemainder": 0,
+            "calls": 7,
+            "branches": {
+              "taken": 3,
+              "skipped": 6
+            },
+            "caught": 0,
+            "modules": [
+              "once/once.js",
+              "wrappy/index.js"
+            ]
+          }
+        }
+      ],
+      "modules": [
+        "once/once.js",
+        "wrappy/index.js"
+      ],
+      "controls": {
+        "removed_module_rejected": {
+          "once/once.js": true,
+          "wrappy/index.js": true
+        },
+        "truncated_call_sequence_rejected": true,
+        "wrong_receiver_rejected": true
+      }
+    },
+    "ansi-gray": {
+      "split": "dev",
+      "task_id": "package-to-ir-expansion-ansi-gray",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "b65642d6d2323ba578684fdd08ffe959762b2e0bfb4d1a9f5ec1a11badaddcfa",
+        "language": "lm.pseudo/1",
+        "entry": "ansi-gray/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:f1aa05c1a2d09372a02bfcde2d008aa7d3711825bd5924781f4343d5bfd2b48b"
+      },
+      "sources": {
+        "ansi-gray": {
+          "repository": "https://github.com/jonschlinkert/ansi-gray.git",
+          "revision": "59eee870847ef07fc355192e083c14f1ed13d8f8",
+          "license": "MIT",
+          "version": "0.1.1",
+          "license_path": "LICENSE",
+          "notice_sha256": "1b69954d870127d9fa5db46c163d75e05a7f50a3384ec0cb640215883ed3c13a",
+          "files": {
+            "index.js": {
+              "upstream_path": "index.js",
+              "sha256": "448641fdf9bb3c44a655b1e7925c837de640106cd8994607cd9e188887164205"
+            }
+          }
+        },
+        "ansi-wrap": {
+          "repository": "https://github.com/jonschlinkert/ansi-wrap.git",
+          "revision": "45c711c242b916fe56db9865b955322ca7d5e32e",
+          "license": "MIT",
+          "version": "0.1.0",
+          "license_path": "LICENSE",
+          "notice_sha256": "0798f37cff4a3f438c071316e41f94ffe110116a313ab0fc4f8caa07218f1f0f",
+          "files": {
+            "index.js": {
+              "upstream_path": "index.js",
+              "sha256": "8e706419c90c31b0b2959d6b786e1bc9da8e4958e491efc36cb9fae02b58fbb9"
+            }
+          }
+        }
+      },
+      "source_bytes": 384,
+      "max_fixture_bytes": 4746,
+      "max_calls": 4,
+      "qualified": [
+        {
+          "id": "ordinary-format",
+          "calls": 3,
+          "oracle_errors": 0,
+          "world_created_nodes": [],
+          "fixture_bytes": 138,
+          "profile": {
+            "numericRemainder": 0,
+            "calls": 6,
+            "branches": {
+              "taken": 0,
+              "skipped": 0
+            },
+            "caught": 0,
+            "modules": [
+              "ansi-gray/index.js",
+              "ansi-wrap/index.js"
+            ]
+          }
+        },
+        {
+          "id": "retain-existing-sequences",
+          "calls": 3,
+          "oracle_errors": 0,
+          "world_created_nodes": [],
+          "fixture_bytes": 161,
+          "profile": {
+            "numericRemainder": 0,
+            "calls": 6,
+            "branches": {
+              "taken": 0,
+              "skipped": 0
+            },
+            "caught": 0,
+            "modules": [
+              "ansi-gray/index.js",
+              "ansi-wrap/index.js"
+            ]
+          }
+        },
+        {
+          "id": "coercions",
+          "calls": 4,
+          "oracle_errors": 0,
+          "world_created_nodes": [],
+          "fixture_bytes": 158,
+          "profile": {
+            "numericRemainder": 0,
+            "calls": 8,
+            "branches": {
+              "taken": 0,
+              "skipped": 0
+            },
+            "caught": 0,
+            "modules": [
+              "ansi-gray/index.js",
+              "ansi-wrap/index.js"
+            ]
+          }
+        },
+        {
+          "id": "long-log-line",
+          "calls": 1,
+          "oracle_errors": 0,
+          "world_created_nodes": [],
+          "fixture_bytes": 4740,
+          "profile": {
+            "numericRemainder": 0,
+            "calls": 2,
+            "branches": {
+              "taken": 0,
+              "skipped": 0
+            },
+            "caught": 0,
+            "modules": [
+              "ansi-gray/index.js",
+              "ansi-wrap/index.js"
+            ]
+          }
+        }
+      ],
+      "modules": [
+        "ansi-gray/index.js",
+        "ansi-wrap/index.js"
+      ],
+      "controls": {
+        "removed_module_rejected": {
+          "ansi-gray/index.js": true,
+          "ansi-wrap/index.js": true
+        },
+        "truncated_call_sequence_rejected": true
+      }
+    }
+  },
+  "rows": {
+    "train": 2,
+    "dev": 2
+  },
+  "failures": {},
+  "exports": {
+    "train.jsonl": {
+      "rows": 2,
+      "sha256": "20e147592ada478f54f836d93a5278f96d9f544f81ac7cb18599ce3abfb2cb79"
+    },
+    "dev.jsonl": {
+      "rows": 2,
+      "sha256": "dd7031a830fe8c29eeee11e25f5216d6ed82e12b799a358aba67680ee2b736e4"
+    },
+    "reference-train.jsonl": {
+      "rows": 2,
+      "sha256": "ee71a643a18036a0bbd43b116e052d906eb8561c3b056c56c66b88c502d76db6"
+    }
+  },
+  "disjoint_lineages": {
+    "train": [
+      "jonschlinkert/is-extglob",
+      "mcollina/fastq",
+      "mcollina/reusify",
+      "micromatch/is-glob"
+    ],
+    "dev": [
+      "isaacs/once",
+      "jonschlinkert/ansi-gray",
+      "jonschlinkert/ansi-wrap",
+      "npm/wrappy"
+    ]
+  },
+  "limits": {
+    "source_bytes": 65536,
+    "fixture_bytes": 32768,
+    "calls": 24
+  },
+  "protocol": "064d5caadfea0d5c0661bc82418340f7077ae2c05d2fc649795aabc5f46f9097"
+}
