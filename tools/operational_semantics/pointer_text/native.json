@@ -1,0 +1,40 @@
+{
+  "repo": "json-patch/json-patch-tests",
+  "revision": "2a928f9044aad35c74e2788d498bcf2c6b91adea",
+  "license": "Apache-2.0",
+  "files": {
+    "README.md": "f995d6a6e1babf653444b40783b21420a3840962889cf1c1024a70549e603828",
+    "package.json": "7c808769bf7b0d72976d21273afb43ed44df71dd3e3c31b1cd33430b4ff2f493",
+    "spec_tests.json": "a26b050292207033e5cccc5d6102b7bd6f8add7db0d0680e5d46a7ecf40a8c7b",
+    "tests.json": "de3dce3d0d5029fed83007e50b54607750dd3d1478d3c59ca35fdc18fb1a04ae"
+  },
+  "native": {
+    "json-c": "0.18",
+    "jsonpointer": "2.4"
+  },
+  "distinct_inputs": 20,
+  "errors": [],
+  "panel_sha256": "3cb06181968599b21c5db031ab7db7bd0c1edcba60f3a851bb93bb0664e16956",
+  "paths": [
+    "#/baz",
+    "#/foo/1",
+    "#/~01",
+    "#/1e0",
+    "#/foo",
+    "#/foo",
+    "#/foo",
+    "#/foo",
+    "#/foo",
+    "#/",
+    "#/foo",
+    "#/foo/0",
+    "#/",
+    "#/a~1b",
+    "#/e^f",
+    "#/g|h",
+    "#/i\\j",
+    "#/k\"l",
+    "#/ ",
+    "#/m~0n"
+  ]
+}
