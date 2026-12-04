@@ -55,3 +55,5 @@ node tools/futamura/lm_mix/pointer-replay.mjs runs/lm-mix-pointer
 The reference coverage is two pinned local percent-free fragments and the observed complete documents. The closure conversion is constrained to the hash-bound sampled module layout. This does not qualify a general JavaScript closure converter, arbitrary encoder output, or host effects.
 
 [Frozen model interpreter](evidence/pointer-sampled.ir.json) · [Twilio execution receipt](evidence/pointer-observed.json) · [Generated Pointer modules](evidence/pointer-artifacts.tar.xz) · [Original encoder and native observations](../../../docs/grand-pointer-composition.md)
+
+The held GitHub panel restores the same model interpreter and generator on 15 new response references across three complete upstream documents. It checks all 45 resolved schemas and runs the actual documented payloads through an independent native OpenAPI schema validator. The panel and exact stages are published as development-only artifacts. [Held GitHub consumer replay](held/README.md)

@@ -1,0 +1,261 @@
+{
+  "stages": {
+    "interpreter": {
+      "sha256": "ac2477f4a8d9a5ca07161f53d8a002368a772fad6cb525a7e803654d3b3e44c2",
+      "bytes": 4603
+    },
+    "lifted": {
+      "sha256": "95a84dd39de8156555fcb06dda33e7946d12b5056642452b278ff05dfa7b2586",
+      "bytes": 4496
+    },
+    "f2-compiler": {
+      "sha256": "c8240a86e51665eb972d350874490774f31962238c7b741a0f09ac35497724ed",
+      "bytes": 88225
+    },
+    "f3-compiler": {
+      "sha256": "c8240a86e51665eb972d350874490774f31962238c7b741a0f09ac35497724ed",
+      "bytes": 88225
+    },
+    "app-f1": {
+      "sha256": "092497274fd6d71931a57347ed4045aec5e31983a6a0de6a6cd95b60f7894dca",
+      "bytes": 4813
+    },
+    "app-f2": {
+      "sha256": "092497274fd6d71931a57347ed4045aec5e31983a6a0de6a6cd95b60f7894dca",
+      "bytes": 4813
+    },
+    "app-f3": {
+      "sha256": "092497274fd6d71931a57347ed4045aec5e31983a6a0de6a6cd95b60f7894dca",
+      "bytes": 4813
+    },
+    "caches-f1": {
+      "sha256": "dbce86ed72823e8701d7eedaf8a10f7abc4549fd6c190f092810049f9818eae5",
+      "bytes": 4827
+    },
+    "caches-f2": {
+      "sha256": "dbce86ed72823e8701d7eedaf8a10f7abc4549fd6c190f092810049f9818eae5",
+      "bytes": 4827
+    },
+    "caches-f3": {
+      "sha256": "dbce86ed72823e8701d7eedaf8a10f7abc4549fd6c190f092810049f9818eae5",
+      "bytes": 4827
+    },
+    "gist-f1": {
+      "sha256": "a2027c5729cf29772d26bb687a868ee659eaf1433e371098371d4715c04a4f7a",
+      "bytes": 4813
+    },
+    "gist-f2": {
+      "sha256": "a2027c5729cf29772d26bb687a868ee659eaf1433e371098371d4715c04a4f7a",
+      "bytes": 4813
+    },
+    "gist-f3": {
+      "sha256": "a2027c5729cf29772d26bb687a868ee659eaf1433e371098371d4715c04a4f7a",
+      "bytes": 4813
+    },
+    "git-ref-f1": {
+      "sha256": "82327e61e5adf8c077f9803b219f3e8d333ef7a0a372fe51d257b7b9ac977f4f",
+      "bytes": 4805
+    },
+    "git-ref-f2": {
+      "sha256": "82327e61e5adf8c077f9803b219f3e8d333ef7a0a372fe51d257b7b9ac977f4f",
+      "bytes": 4805
+    },
+    "git-ref-f3": {
+      "sha256": "82327e61e5adf8c077f9803b219f3e8d333ef7a0a372fe51d257b7b9ac977f4f",
+      "bytes": 4805
+    },
+    "issue-f1": {
+      "sha256": "5245822a6a65131a7704ba0516ac6a6232dbec79c9cd0aacac45b968a3ff1d7d",
+      "bytes": 4801
+    },
+    "issue-f2": {
+      "sha256": "5245822a6a65131a7704ba0516ac6a6232dbec79c9cd0aacac45b968a3ff1d7d",
+      "bytes": 4801
+    },
+    "issue-f3": {
+      "sha256": "5245822a6a65131a7704ba0516ac6a6232dbec79c9cd0aacac45b968a3ff1d7d",
+      "bytes": 4801
+    },
+    "language-f1": {
+      "sha256": "b4165567db002385890aa6876381f420f8993db835eafeffa62788f55b5a5686",
+      "bytes": 4807
+    },
+    "language-f2": {
+      "sha256": "b4165567db002385890aa6876381f420f8993db835eafeffa62788f55b5a5686",
+      "bytes": 4807
+    },
+    "language-f3": {
+      "sha256": "b4165567db002385890aa6876381f420f8993db835eafeffa62788f55b5a5686",
+      "bytes": 4807
+    },
+    "license-f1": {
+      "sha256": "0dd2ffc92c8cc1c9a578b11d8908b08c2487d637e1570f26e02db4be4b69372e",
+      "bytes": 4805
+    },
+    "license-f2": {
+      "sha256": "0dd2ffc92c8cc1c9a578b11d8908b08c2487d637e1570f26e02db4be4b69372e",
+      "bytes": 4805
+    },
+    "license-f3": {
+      "sha256": "0dd2ffc92c8cc1c9a578b11d8908b08c2487d637e1570f26e02db4be4b69372e",
+      "bytes": 4805
+    },
+    "meta-f1": {
+      "sha256": "e65e876e99764d89868bf0ec0568dffed352e2533109568596c666cb8468d369",
+      "bytes": 4815
+    },
+    "meta-f2": {
+      "sha256": "e65e876e99764d89868bf0ec0568dffed352e2533109568596c666cb8468d369",
+      "bytes": 4815
+    },
+    "meta-f3": {
+      "sha256": "e65e876e99764d89868bf0ec0568dffed352e2533109568596c666cb8468d369",
+      "bytes": 4815
+    },
+    "organization-f1": {
+      "sha256": "8a55935262828d5955abf378503827a685ee63bfb6c8d664f2a2e463f76f155e",
+      "bytes": 4825
+    },
+    "organization-f2": {
+      "sha256": "8a55935262828d5955abf378503827a685ee63bfb6c8d664f2a2e463f76f155e",
+      "bytes": 4825
+    },
+    "organization-f3": {
+      "sha256": "8a55935262828d5955abf378503827a685ee63bfb6c8d664f2a2e463f76f155e",
+      "bytes": 4825
+    },
+    "rate-limit-f1": {
+      "sha256": "99e456a4fc9c019c97f0660b54a0908dcec3b217d7603bf907f0ba1582c5b1aa",
+      "bytes": 4829
+    },
+    "rate-limit-f2": {
+      "sha256": "99e456a4fc9c019c97f0660b54a0908dcec3b217d7603bf907f0ba1582c5b1aa",
+      "bytes": 4829
+    },
+    "rate-limit-f3": {
+      "sha256": "99e456a4fc9c019c97f0660b54a0908dcec3b217d7603bf907f0ba1582c5b1aa",
+      "bytes": 4829
+    },
+    "readme-f1": {
+      "sha256": "be10e5877be3fd9a3c0191469f17d04e2a1233c7165883465fb9c48dafeeb285",
+      "bytes": 4815
+    },
+    "readme-f2": {
+      "sha256": "be10e5877be3fd9a3c0191469f17d04e2a1233c7165883465fb9c48dafeeb285",
+      "bytes": 4815
+    },
+    "readme-f3": {
+      "sha256": "be10e5877be3fd9a3c0191469f17d04e2a1233c7165883465fb9c48dafeeb285",
+      "bytes": 4815
+    },
+    "release-f1": {
+      "sha256": "8bf732d65488030338a3e51f13713c124f1ec85788451ed1a249ddf25ee3e178",
+      "bytes": 4805
+    },
+    "release-f2": {
+      "sha256": "8bf732d65488030338a3e51f13713c124f1ec85788451ed1a249ddf25ee3e178",
+      "bytes": 4805
+    },
+    "release-f3": {
+      "sha256": "8bf732d65488030338a3e51f13713c124f1ec85788451ed1a249ddf25ee3e178",
+      "bytes": 4805
+    },
+    "repository-f1": {
+      "sha256": "aeb9793c0b6c15210c6f73fbf0ff3afbd6ca9bf2de04a802d635dcd4b4c016f2",
+      "bytes": 4821
+    },
+    "repository-f2": {
+      "sha256": "aeb9793c0b6c15210c6f73fbf0ff3afbd6ca9bf2de04a802d635dcd4b4c016f2",
+      "bytes": 4821
+    },
+    "repository-f3": {
+      "sha256": "aeb9793c0b6c15210c6f73fbf0ff3afbd6ca9bf2de04a802d635dcd4b4c016f2",
+      "bytes": 4821
+    },
+    "root-f1": {
+      "sha256": "55318afe33e1340658447c4640955f0324e76569db65cd404630382046339bb8",
+      "bytes": 4799
+    },
+    "root-f2": {
+      "sha256": "55318afe33e1340658447c4640955f0324e76569db65cd404630382046339bb8",
+      "bytes": 4799
+    },
+    "root-f3": {
+      "sha256": "55318afe33e1340658447c4640955f0324e76569db65cd404630382046339bb8",
+      "bytes": 4799
+    },
+    "thread-f1": {
+      "sha256": "d2e50ba00f8276df7d10d94d60f79c16e3b6d5449858feaa72d6c7cb1b00f928",
+      "bytes": 4803
+    },
+    "thread-f2": {
+      "sha256": "d2e50ba00f8276df7d10d94d60f79c16e3b6d5449858feaa72d6c7cb1b00f928",
+      "bytes": 4803
+    },
+    "thread-f3": {
+      "sha256": "d2e50ba00f8276df7d10d94d60f79c16e3b6d5449858feaa72d6c7cb1b00f928",
+      "bytes": 4803
+    },
+    "wrong-interpreter-compiler": {
+      "sha256": "1d8cd379d92fd5c095be9d557d49d3ea8cdb6e4c63b99bd88a5ffacc7535e580",
+      "bytes": 102562
+    }
+  },
+  "controls": {
+    "compiler_used_as_generator": "unexpected static binding",
+    "wrong_interpreter_through_generator": "unexpected static binding",
+    "wrong_compiler_artifact": "unexpected static binding"
+  },
+  "frozen_generator_sha256": "b73d6c50b69356454ac295e074671c442c7a24eedaa2e95ceaac9d8617a85b95",
+  "description_sha256": "2b32c5ce503dd8babaaf888452a2a4a80265bb7c8d6392b8cd6ffcfd74adfea2",
+  "encoded_source_sha256": "608924320d8236bcf0e03ec6819662fa232d4bd2cfd3cb5f352dbe4a39875f1a",
+  "split": "dev",
+  "repository": "https://github.com/github/rest-api-description",
+  "revision": "1a0299db2bb18ac99a6321d1211d9da8664a9dba",
+  "documents": {
+    "github": [
+      "descriptions/api.github.com/api.github.com.json",
+      "6eb826da17b3cdafa6612c46ef8195a44288b731b755b52031191cc6f23dd171"
+    ],
+    "ghes-3.18": [
+      "descriptions/ghes-3.18/ghes-3.18.json",
+      "8d5e02e375e40f4bc0ce248b59da135837ef7af8d8fcda9c49379538d1013bc6"
+    ],
+    "ghes-3.19": [
+      "descriptions/ghes-3.19/ghes-3.19.json",
+      "eb1b1332bffbefd0d1a90100fa057f4b1248ff2b957427b109ba2d3945ac4501"
+    ]
+  },
+  "distinct_static_references": 15,
+  "case_count": 45,
+  "target_executions": 45,
+  "encoded_interpreter_executions": 45,
+  "native_example_validation_passes": 35,
+  "native_example_validation_rejections": 10,
+  "case_bank_sha256": "b9fc5f37f873ad2d93dabe549c9f14ad7912e82317e076d40db5fb732642c206",
+  "wrong_target_actual_consumer": [
+    {
+      "document": "github",
+      "correct": true,
+      "wrong": false
+    },
+    {
+      "document": "ghes-3.18",
+      "correct": true,
+      "wrong": false
+    },
+    {
+      "document": "ghes-3.19",
+      "correct": true,
+      "wrong": false
+    }
+  ],
+  "consumer": {
+    "package": "openapi-schema-validator",
+    "revision": "140092da18d0c994c7b766a5f0e07d4c795f7c0f",
+    "version": "0.6.3",
+    "wheel_sha256": "f3b9870f4e556b5a62a1c39da72a6b4b16f3ad9c73dc80084b1b11e74ba148a3",
+    "jsonschema_version": "4.19.2",
+    "jsonpointer_version": "2.4"
+  }
+}
