@@ -88,6 +88,11 @@
   }
   const cookie = Object.getOwnPropertyDescriptor(Document.prototype,'cookie');
   if(cookie && cookie.set) Object.defineProperty(Document.prototype,'cookie',{...cookie,set(text){
+    // Chromium uses wall time for Expires while application Date is virtual.
+    // Express the identical duration as Max-Age so native eviction follows the episode clock.
+    const expiry=/(?:^|;)\s*expires=([^;]+)/i.exec(text);
+    if(expiry && !/(?:^|;)\s*max-age=/i.test(text) && Number.isFinite(Date.parse(expiry[1])))
+      text+=';Max-Age='+Math.floor((Date.parse(expiry[1])-Date.now())/1000);
     cookie.set.call(this,text);
     const [pair,...attrs]=String(text).split(';');
     const idx=pair.indexOf('=');
@@ -97,6 +102,7 @@
     for(const attr of attrs){
       const [k,v]=attr.trim().split('=');
       if(k.toLowerCase()==='path')p.path=v;
+      if(k.toLowerCase()==='secure')p.secure=true;
       if(k.toLowerCase()==='samesite')p.sameSite=v.toLowerCase();
       if(k.toLowerCase()==='max-age')p.maxAge=Number(v);
       if(k.toLowerCase()==='domain')p.domain=v;
@@ -136,6 +142,70 @@
       });
     };
   }
+  // Observe only origin-private handles. User-selected file handles have no OPFS path.
+  const getRoot = navigator.storage.getDirectory?.bind(navigator.storage);
+  let opfsRoot, opfsTouched = false;
+  function emitOpfs(op, args) {
+    opfsTouched = true;
+    emit(op, args);
+  }
+  async function fileBytes(handle) {
+    const file = await handle.getFile();
+    if (file.size > 4 * 1024 * 1024) throw new RangeError("OPFS capture size exceeded");
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let text = '';
+    for (let i=0; i<bytes.length; i+=8192) text += String.fromCharCode(...bytes.subarray(i,i+8192));
+    return btoa(text);
+  }
+  async function walkFiles(handle, path, visit) {
+    if (handle.kind === 'file') return visit(handle, path);
+    for await (const [name, child] of handle.entries())
+      await walkFiles(child, [...path, name], visit);
+  }
+  if (getRoot && self.FileSystemFileHandle) {
+    navigator.storage.getDirectory = async function() {
+      opfsRoot = await getRoot();
+      return opfsRoot;
+    };
+    const fileProto = FileSystemFileHandle.prototype;
+    const dirProto = FileSystemDirectoryHandle.prototype;
+    const writable = fileProto.createWritable;
+    fileProto.createWritable = async function(...args) {
+      const stream = await writable.apply(this, args);
+      const path = opfsRoot && await opfsRoot.resolve(this);
+      if (path) {
+        const handle = this, close = stream.close.bind(stream);
+        stream.close = async () => {
+          await close();
+          emitOpfs('storage.opfsWrite', {path:path.join('/'),base64:await fileBytes(handle)});
+        };
+      }
+      return stream;
+    };
+    const getFileHandle = dirProto.getFileHandle;
+    dirProto.getFileHandle = async function(name, options) {
+      const path = options?.create && opfsRoot && await opfsRoot.resolve(this);
+      let existed = true;
+      if (path) {
+        try { await getFileHandle.call(this,name); }
+        catch (error) { if (error.name === 'NotFoundError') existed = false; else throw error; }
+      }
+      const handle = await getFileHandle.call(this,name,options);
+      if (!existed) emitOpfs('storage.opfsWrite',{path:[...path,name].join('/'),base64:''});
+      return handle;
+    };
+    const removeEntry = dirProto.removeEntry;
+    dirProto.removeEntry = async function(name, options) {
+      const path = opfsRoot && await opfsRoot.resolve(this), removed=[];
+      if (path) {
+        for await (const [key,handle] of this.entries()) {
+          if (key === name) await walkFiles(handle,[...path,key],(_,p)=>removed.push(p.join('/')));
+        }
+      }
+      await removeEntry.call(this,name,options);
+      for (const p of removed) emitOpfs('storage.opfsDelete',{path:p});
+    };
+  }
   window.__persistentState=async()=>{
     inspecting=true;
     try {
@@ -167,6 +237,11 @@
         const content={};
         for(const req of await cache.keys())content[href(req)]=await response(await nativeMatch.call(cache,req));
         state.caches[name]=content;
+      }
+      if (opfsRoot) {
+        const files = {};
+        await walkFiles(opfsRoot,[],async (handle,path) => { files[path.join('/')] = await fileBytes(handle); });
+        if (Object.keys(files).length || opfsTouched) state.opfs = files;
       }
       return state;
     }finally{inspecting=false;}

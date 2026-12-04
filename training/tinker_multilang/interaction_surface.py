@@ -263,7 +263,9 @@ def summarize(paths):
                             )
                             if lang:
                                 s["languages"].add(lang)
-                            if (row.get("verifier") or {}).get("triggered_faults"):
+                            if (row.get("verifier") or {}).get("triggered_faults") or (
+                                row.get("metadata") or {}
+                            ).get("fault_injected"):
                                 s["faults"].add(uid)
                             if op == "event.recv":
                                 s["pushes"].add((uid, counts[k]))

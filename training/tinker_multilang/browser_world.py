@@ -11,8 +11,17 @@ from urllib.parse import urljoin
 from .causal_dag import effects_semantically_match
 
 
+def playwright_event(event):
+    """Keep terminal assertions and recorder synchronization private to Chromium."""
+    return {
+        key: event[key]
+        for key in ("eventId", "kind", "name", "arguments")
+        if key in event
+    }
+
+
 def idb_key(key):
-    if isinstance(key, (int, float)):
+    if type(key) in (int, float) and key == key:
         return (0, key)
     if isinstance(key, str):
         return (1, key.encode("utf-16-be", errors="surrogatepass"))
@@ -21,10 +30,37 @@ def idb_key(key):
     raise ValueError("unsupported IndexedDB key")
 
 
+def index_keys(value, definition):
+    def extract(obj, path):
+        if isinstance(path, list):
+            return [extract(obj, part) for part in path]
+        for field in path.split(".") if path else ():
+            obj = obj[field]
+        return obj
+
+    try:
+        candidate = extract(value, definition["keyPath"])
+    except (KeyError, TypeError, IndexError):
+        return []
+    candidates = (
+        candidate
+        if definition.get("multiEntry") and isinstance(candidate, list)
+        else [candidate]
+    )
+    keys = {}
+    for key in candidates:
+        try:
+            keys[idb_key(key)] = key
+        except ValueError:
+            continue
+    return list(keys.values())
+
+
 class BrowserWorld:
-    def __init__(self, initial, responses=()):
+    def __init__(self, initial, responses=(), dialogs=()):
         self.state = copy.deepcopy(initial)
         self.responses = list(responses)
+        self.dialogs = list(dialogs)
 
     def call(self, op, p):
         s = self.state
@@ -54,6 +90,12 @@ class BrowserWorld:
         if op.startswith("storage.idb"):
             return self.indexed_db(op, p)
         if op == "storage.cookieSet":
+            if p["name"].startswith(("__Host-", "__Secure-")) and not p.get("secure"):
+                return
+            if p["name"].startswith("__Host-") and (
+                "domain" in p or p.get("path") != "/"
+            ):
+                return
             jar = s.setdefault("cookies", [])
             key = (p["name"], p.get("domain", ""), p.get("path", "/"))
             jar[:] = [
@@ -177,8 +219,9 @@ class BrowserWorld:
             s.setdefault("timers", {}).pop(p["timerId"], None)
             return
         if op == "browser.dialog":
-            s.setdefault("dialogs", []).append(p)
-            return p.get("response")
+            answer = self.dialogs.pop(0)
+            s.setdefault("dialogs", []).append({**p, "response": answer})
+            return answer
         raise ValueError(f"unknown browser operation {op}")
 
     def indexed_db(self, op, p):
@@ -221,9 +264,9 @@ class BrowserWorld:
                     if definition is None:
                         return "rejected", {"code": "NotFoundError"}
                     entries = [
-                        (v[definition["keyPath"]], pk, v)
+                        (index_key, pk, v)
                         for _, pk, v in entries
-                        if definition["keyPath"] in v
+                        for index_key in index_keys(v, definition)
                     ]
                 if "key" in command:
                     entries = [item for item in entries if item[0] == command["key"]]
@@ -232,7 +275,7 @@ class BrowserWorld:
                     entries = [
                         item
                         for item in entries
-                        if item[0] > bounds["lower"]
+                        if idb_key(item[0]) > idb_key(bounds["lower"])
                         or not bounds.get("lowerOpen")
                         and item[0] == bounds["lower"]
                     ]
@@ -240,7 +283,7 @@ class BrowserWorld:
                     entries = [
                         item
                         for item in entries
-                        if item[0] < bounds["upper"]
+                        if idb_key(item[0]) < idb_key(bounds["upper"])
                         or not bounds.get("upperOpen")
                         and item[0] == bounds["upper"]
                     ]
@@ -267,6 +310,19 @@ class BrowserWorld:
             elif action in ("put", "add"):
                 if key in records and action == "add":
                     return "rejected", {"code": "ConstraintError"}
+                for definition in stores[name].get("schema", {}).get("indexes", []):
+                    if definition.get("unique"):
+                        keys = set(
+                            map(idb_key, index_keys(command["value"], definition))
+                        )
+                        if any(
+                            keys.intersection(
+                                map(idb_key, index_keys(value, definition))
+                            )
+                            for pk, value in records.items()
+                            if pk != key
+                        ):
+                            return "rejected", {"code": "ConstraintError"}
                 records[key] = command["value"]
             elif action == "delete":
                 records.pop(key, None)

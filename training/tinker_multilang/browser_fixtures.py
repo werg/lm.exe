@@ -16,6 +16,7 @@ class BrowserFixtureServer:
         self.directory = Path(directory).resolve()
         self.routes = list(spec.get("fixtures", []))
         self.port = spec.get("port", 0)
+        self.observe_worker = bool(spec.get("serviceWorker"))
         self.ws_paths = set(spec.get("websockets", []))
         self.sse_paths = set(spec.get("eventSources", []))
         self.sockets = {}
@@ -84,6 +85,18 @@ class BrowserFixtureServer:
                 max_size=8 * 1024 * 1024, actual_size=file.stat().st_size
             )
         data = file.read_bytes()
+        # Playwright page init scripts do not run in service workers. Serve the
+        # observer as a separate script before importing the unchanged classic worker.
+        if self.observe_worker and request.headers.get("Service-Worker") == "script":
+            original = str(request.rel_url.with_query({"__upstream_worker": "1"}))
+            import json
+
+            observer = (
+                Path(__file__).parent / "browser_service_worker.js"
+            ).read_bytes()
+            data = (
+                observer + b"\nimportScripts(" + json.dumps(original).encode() + b");\n"
+            )
         etag = '"' + sha256(data).hexdigest() + '"'
         if request.headers.get("If-None-Match") == etag:
             return web.Response(status=304, headers={"ETag": etag})

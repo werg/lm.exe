@@ -24,7 +24,7 @@ from playwright.sync_api import sync_playwright
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "training"))
 from tinker_multilang.reactive import verified_messages
-from tinker_multilang.browser_world import dom_patch
+from tinker_multilang.browser_world import dom_patch, playwright_event
 from tinker_multilang.browser_fixtures import BrowserFixtureServer
 
 INIT = "\n".join(
@@ -204,6 +204,73 @@ def loaded_files(folder, requests):
     return dict(sorted(files.items()))
 
 
+@contextmanager
+def chromium(executable="/usr/bin/google-chrome"):
+    """Own Chromium, including orphaned renderer/crash-handler children, on Linux."""
+    import ctypes
+    import signal
+
+    libc = ctypes.CDLL(None, use_errno=True)
+    old = ctypes.c_int()
+    if libc.prctl(37, ctypes.byref(old), 0, 0, 0) or libc.prctl(36, 1, 0, 0, 0):
+        raise OSError(ctypes.get_errno(), "cannot establish browser subreaper")
+
+    def children():
+        return {
+            int(pid)
+            for task in Path("/proc/self/task").glob("*/children")
+            if task.exists()
+            for pid in task.read_text().split()
+        }
+
+    before = children()
+    browser_group = None
+    try:
+        with sync_playwright() as pw, pw.chromium.launch(
+            executable_path=executable
+        ) as chrome:
+            processes = chrome.new_browser_cdp_session().send(
+                "SystemInfo.getProcessInfo"
+            )
+            pid = next(
+                p["id"] for p in processes["processInfo"] if p["type"] == "browser"
+            )
+            browser_group = os.getpgid(pid)
+            yield chrome
+    finally:
+        try:
+            deadline = time.monotonic() + 3
+            while True:
+                adopted = []
+                for pid in children() - before:
+                    try:
+                        name = Path(f"/proc/{pid}/comm").read_text().strip()
+                        if (
+                            name.startswith(("chrome", "chromium"))
+                            or os.getpgid(pid) == browser_group != os.getpgrp()
+                        ) and not os.waitpid(pid, os.WNOHANG)[0]:
+                            adopted.append(pid)
+                    except (ChildProcessError, ProcessLookupError, FileNotFoundError):
+                        pass
+                if not adopted:
+                    break
+                for pid in adopted:
+                    try:
+                        os.kill(
+                            pid,
+                            (
+                                signal.SIGKILL
+                                if time.monotonic() > deadline
+                                else signal.SIGTERM
+                            ),
+                        )
+                    except ProcessLookupError:
+                        pass
+                time.sleep(0.025)
+        finally:
+            libc.prctl(36, old.value, 0, 0, 0)
+
+
 def capture(chrome, folder, spec):
     files, events, trace = {}, [], []
     with BrowserFixtureServer(folder, spec) as server, chrome.new_context(
@@ -251,14 +318,23 @@ def capture(chrome, folder, spec):
 
         def dialog(d):
             answer = spec.get("dialogs", {}).get(d.message)
+            if d.type == "confirm":
+                answer = bool(answer)
+            elif d.type == "alert":
+                answer = None
             dialogs.append(
                 effect(
                     "browser.dialog",
-                    {"type": d.type, "message": d.message, "response": answer},
+                    {"type": d.type, "message": d.message},
                     answer,
                 )
             )
-            d.accept(str(answer)) if answer is not None else d.dismiss()
+            if d.type == "prompt" and answer is not None:
+                d.accept(str(answer))
+            elif d.type == "alert" or d.type == "confirm" and answer:
+                d.accept()
+            else:
+                d.dismiss()
 
         page.on("dialog", dialog)
         page.on("download", lambda item: downloads.append(item))
@@ -277,7 +353,9 @@ def capture(chrome, folder, spec):
         ]
         prior_storage = {"local": {}, "session": {}}
         for i, action in enumerate(actions):
-            event = {"eventId": f"e{i}", "kind": "playwright_action", **action}
+            event = playwright_event(
+                {"eventId": f"e{i}", "kind": "playwright_action", **action}
+            )
             events.append(event)
             trace.append(effect("event.recv", {"timeoutMs": 5000}, event))
             if action["name"] in ("ws_frame", "sse_event"):
@@ -343,6 +421,8 @@ def capture(chrome, folder, spec):
                         "terminal control text differs from expected value"
                     )
             page.clock.run_for(32)
+            if spec.get("settleMs"):
+                page.wait_for_timeout(min(2000, max(0, int(spec["settleMs"]))))
             page.evaluate("() => Promise.resolve()")
 
             if spec.get("serviceWorker"):
@@ -456,10 +536,13 @@ def capture(chrome, folder, spec):
             trace.extend(dialogs)
             dialogs.clear()
             for item in downloads:
+                path = item.path()
+                if path.stat().st_size > 8 * 1024 * 1024:
+                    raise ValueError("download exceeds the episode asset budget")
                 entry = {
                     "filename": item.suggested_filename,
                     "mime": spec.get("downloadMime", "application/octet-stream"),
-                    "base64": base64.b64encode(item.path().read_bytes()).decode(),
+                    "base64": base64.b64encode(path.read_bytes()).decode(),
                 }
                 check = action.get("download")
                 if check and (
@@ -645,7 +728,11 @@ def capture(chrome, folder, spec):
                         for d in payloads
                     ]
                     if name == "browser.download"
-                    else payloads
+                    else [
+                        {**e["arguments"][0], "response": e["result"]}
+                        for e in trace
+                        if e["operation"] == name
+                    ]
                 )
         files = loaded_files(folder, server.requests)
         final["dom"] = dom
@@ -661,9 +748,19 @@ def capture(chrome, folder, spec):
     return files, events, trace, final
 
 
+def recording_digest(recording):
+    digest = sha256()
+    for chunk in json.JSONEncoder(sort_keys=True, separators=(",", ":")).iterencode(
+        recording
+    ):
+        digest.update(chunk.encode())
+    return digest.digest()
+
+
 def checked_row(chrome, directory, spec):
+    first_digest = recording_digest(capture(chrome, directory, spec))
     files, events, trace, final = capture(chrome, directory, spec)
-    if (files, events, trace, final) != capture(chrome, directory, spec):
+    if recording_digest((files, events, trace, final)) != first_digest:
         raise ValueError("two Chromium recordings diverged")
     previous = None
     for change in trace:
@@ -687,6 +784,9 @@ def checked_row(chrome, directory, spec):
         "initialWorld": {
             "events": events,
             "browser": {"local": {}, "session": {}},
+            "dialogs": [
+                e["result"] for e in trace if e["operation"] == "browser.dialog"
+            ],
             "responses": [
                 {
                     "request": e["arguments"][0],
@@ -717,6 +817,9 @@ def checked_row(chrome, directory, spec):
             "recorder_sha256": sha256(
                 Path(__file__).read_bytes()
                 + INIT.encode()
+                + (
+                    ROOT / "training/tinker_multilang/browser_service_worker.js"
+                ).read_bytes()
                 + Path(
                     sys.modules[BrowserFixtureServer.__module__].__file__
                 ).read_bytes()
@@ -775,11 +878,12 @@ def checkout(spec, cache):
                 continue
             path = target / relative
             path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(
-                subprocess.check_output(
-                    ["git", "-C", str(git), "cat-file", "blob", oid]
+            with path.open("wb") as dest:
+                subprocess.run(
+                    ["git", "-C", str(git), "cat-file", "blob", oid],
+                    stdout=dest,
+                    check=True,
                 )
-            )
         licenses = [
             p
             for p in target.iterdir()
@@ -827,9 +931,7 @@ def main():
         if catalog_path.exists()
         else set()
     )
-    with sync_playwright() as pw, pw.chromium.launch(
-        executable_path=args.chrome
-    ) as chrome:
+    with chromium(args.chrome) as chrome:
         for line in args.catalog.read_text().splitlines():
             try:
                 spec = json.loads(line)

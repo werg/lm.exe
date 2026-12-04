@@ -578,6 +578,11 @@ def effects_semantically_match(
         a_req = _normalize_http_request(a_op, a_args)
         e_req = _normalize_http_request(e_op, e_args)
         if a_req is not None and e_req is not None:
+            defaults = {"credentials": "same-origin", "redirect": "follow", "cache": "default", "mode": "cors"}
+            a_options = a_args[0] if a_args and isinstance(a_args[0], dict) else {}
+            e_options = e_args[0] if e_args and isinstance(e_args[0], dict) else {}
+            if any(a_options.get(key, default) != e_options.get(key, default) for key, default in defaults.items()):
+                return False
             has_body = bool(a_req["body"]) or bool(e_req["body"])
             return (
                 a_req["method"] == e_req["method"]

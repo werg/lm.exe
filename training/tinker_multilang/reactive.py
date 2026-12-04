@@ -48,7 +48,9 @@ class ReactiveHost:
         self.output = {"stdout": "", "stderr": ""}
         self.events = list(spec.get("events", []))
         self.delivered = set()
-        self.browser = BrowserWorld(spec.get("browser", {}), spec.get("responses", []))
+        self.browser = BrowserWorld(
+            spec.get("browser", {}), spec.get("responses", []), spec.get("dialogs", [])
+        )
         self.faults = FaultInjector(spec.get("faultRules"))
         try:
             self.fs = self.resources.enter_context(
@@ -108,6 +110,13 @@ class ReactiveHost:
         domain = op.partition(".")[0]
         if domain in self.controls:
             return self.controls[domain].call(op, p)
+        if op == "http.request":
+            fault = self.faults.check_http(p)
+            if fault is not None:
+                self.browser.state.setdefault("requests", []).append(p)
+                if fault["timeout"]:
+                    return "rejected", {"code": fault["code"]}
+                return {key: fault[key] for key in ("status", "headers", "body")}
         if op == "event.recv":
             if not self.events:
                 raise TimeoutError("no event ready")

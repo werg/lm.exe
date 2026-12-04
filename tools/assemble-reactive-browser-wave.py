@@ -10,6 +10,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "training"))
 from tinker_multilang.interaction_surface import frozen_paths, index_lineage, lineage
+from tinker_multilang.browser_world import playwright_event
 from tinker_multilang.reactive import verified_messages
 
 
@@ -76,6 +77,18 @@ def main():
                                 or not row["metadata"]["deterministic_2x"]
                             ):
                                 raise ValueError("unverified split or recording")
+                            task = row["task"]
+                            events = task["initialWorld"]["events"]
+                            for i, event in enumerate(events):
+                                if event.get("kind") == "playwright_action":
+                                    events[i] = playwright_event(event)
+                            for effect in task["expectedEffects"]:
+                                result = effect.get("result")
+                                if (
+                                    effect["operation"] == "event.recv"
+                                    and result.get("kind") == "playwright_action"
+                                ):
+                                    effect["result"] = playwright_event(result)
                             row["messages"] = verified_messages(
                                 row["task"], spec["entry"]
                             )

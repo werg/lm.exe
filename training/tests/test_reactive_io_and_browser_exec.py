@@ -78,6 +78,19 @@ class ReactiveTests(unittest.TestCase):
             )
         )
 
+    def test_browser_credentials_and_private_dialog_responses(self):
+        browser = BrowserWorld({}, dialogs=[False, True])
+        args = {"type": "confirm", "message": "Discard edits?"}
+        self.assertIs(browser.call("browser.dialog", args), False)
+        self.assertIs(browser.call("browser.dialog", args), True)
+        req = {"url": "/profile", "credentials": "include"}
+        self.assertFalse(
+            grade_causal_effect_trace(
+                [event("http.request", {"url": "/profile"})],
+                [event("http.request", req)],
+            )["passed"]
+        )
+
     def test_static_answers_do_not_increment_sampled_metrics(self):
         from tinker_multilang.interaction_surface import observed_counts
 
@@ -115,6 +128,56 @@ class ReactiveTests(unittest.TestCase):
             self.assertFalse(
                 grade_causal_effect_trace(gold[:i] + gold[i + 1 :], gold)["passed"]
             )
+
+    def test_unique_multi_entry_index_aborts_all_staged_writes(self):
+        browser = BrowserWorld({})
+        schema = {
+            "indexes": [
+                {
+                    "keyPath": "meta.tags",
+                    "multiEntry": True,
+                    "unique": True,
+                    "name": "tags",
+                }
+            ]
+        }
+        browser.call("storage.idbOpen", {"db": "db", "schema": {"rows": schema}})
+        tx = {"db": "db", "stores": ["rows"], "mode": "readwrite"}
+
+        def put(key, tags):
+            return {
+                "op": "put",
+                "store": "rows",
+                "key": key,
+                "value": {"meta": {"tags": tags}},
+            }
+
+        browser.call("storage.idbTx", {**tx, "operations": [put(1, ["a", "a", 3])]})
+        before = copy.deepcopy(browser.state)
+        self.assertEqual(
+            browser.call(
+                "storage.idbTx", {**tx, "operations": [put(2, ["b"]), put(3, ["a"])]}
+            ),
+            ("rejected", {"code": "ConstraintError"}),
+        )
+        self.assertEqual(browser.state, before)
+        self.assertEqual(
+            browser.call(
+                "storage.idbTx",
+                {
+                    **tx,
+                    "operations": [
+                        {
+                            "op": "count",
+                            "store": "rows",
+                            "index": "tags",
+                            "range": {"lower": 2, "upper": "z"},
+                        }
+                    ],
+                },
+            ),
+            {"results": [2]},
+        )
 
     def test_db_transaction_rollback(self):
         browser = BrowserWorld({})

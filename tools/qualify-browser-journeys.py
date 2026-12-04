@@ -13,8 +13,6 @@ import subprocess
 import sys
 import tempfile
 
-from playwright.sync_api import sync_playwright
-
 MODULE = importlib.util.spec_from_file_location(
     "browser_harvest", Path(__file__).with_name("harvest-playwright-browser-exec.py")
 )
@@ -260,9 +258,7 @@ def qualify(job):
         if not entries or any(p.is_symlink() for p in source.rglob("*")):
             raise ValueError("no standalone static checkout")
         entry = entries[0]
-        with sync_playwright() as pw, pw.chromium.launch(
-            executable_path="/usr/bin/google-chrome"
-        ) as chrome:
+        with recorder.chromium() as chrome:
             with recorder.serve(
                 entry.parent
             ) as origin, chrome.new_context() as context:

@@ -110,6 +110,10 @@
     const input=args[0],init=args[1]||{},url=absolute(input.url||input);
     const method=(init.method||input.method||'GET').toUpperCase();
     const p={url,method,headers:normalizeHeaders(init.headers||input.headers),body:init.body ?? null};
+    for (const [key, fallback] of Object.entries({credentials:'same-origin',redirect:'follow',cache:'default',mode:'cors'})) {
+      const value=init[key] ?? input[key];
+      if (value !== undefined && value !== fallback) p[key]=value;
+    }
     const marker={operation:'http.request',arguments:[p],result:null};
     effects.push(marker);
     (output.requests ??= []).push(p);
@@ -132,6 +136,7 @@
   });
   patch(XMLHttpRequest.prototype,'send',function(orig,args){
     const p=xhrInfo.get(this);p.body=args[0]??null;
+    if (this.withCredentials) p.credentials='include';
     effects.push({operation:'http.request',arguments:[p],result:null});
     (output.requests??=[]).push(p);
     this.addEventListener('loadend',()=>inbound('network_response',{url:p.url,status:this.status}));

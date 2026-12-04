@@ -63,9 +63,7 @@ class PinnedBrowserHarvesterTest(unittest.TestCase):
         before = children()
         threads = set(threading.enumerate())
         folder = repo / spec["subdir"]
-        with recorder.sync_playwright() as pw, pw.chromium.launch(
-            executable_path="/usr/bin/google-chrome"
-        ) as chrome:
+        with recorder.chromium() as chrome:
             row = recorder.checked_row(chrome, folder, spec)
             pid_data = chrome.new_browser_cdp_session().send(
                 "SystemInfo.getProcessInfo"
@@ -75,9 +73,7 @@ class PinnedBrowserHarvesterTest(unittest.TestCase):
         self.assertFalse(set(threading.enumerate()) - threads)
         for pid in pids:
             stat = Path(f"/proc/{pid}/stat")
-            self.assertFalse(
-                stat.exists() and stat.read_text().split(") ")[1][0] != "Z"
-            )
+            self.assertFalse(stat.exists(), f"Chromium PID {pid} survived teardown")
         session = ReactiveSession(row["task"])
         try:
             for path, text in row["task"]["files"].items():
