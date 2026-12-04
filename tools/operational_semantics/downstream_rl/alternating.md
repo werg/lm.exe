@@ -104,3 +104,18 @@ PYTHONPATH=training .venv-tinker/bin/python tools/operational_semantics/downstre
 The same `--extend` arguments drive `free_course.py` with its own output
 directory. Both commands check the previously frozen holdout digest and reject
 overlapping source or dependency lineages.
+
+## Named control release
+
+The next release joins 14 independently pinned package roots with the original
+68 pairs. The encoder and executor prompts explain named `switch`, `sequence`,
+and `doWhile` objects when the verified module contains them. This preserves the
+earlier positional encodings and every previously frozen prompt. The 14 new
+public worlds and 174 concealed training worlds agree with native execution.
+The combined role files have 82 aligned pairs across 79 roots and 81 distinct
+encoder artifacts. The canonical Stage 5 pool deduplicates the encoder
+artifact and retains all distinct executor worlds.
+
+Use the restored `runs/shared-vocabulary-control` as the alternating builder's
+`--public` directory. [Native receipt](shared-vocabulary-control-observed.json)
+· [Renderer receipt](shared-vocabulary-control-context.json).

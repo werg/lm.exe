@@ -1,0 +1,19 @@
+{
+  "added_native_worlds": 188,
+  "added_objectives": 14,
+  "base_exports": {
+    "train": "6d19c71f31d28bbab4efb86367d6f9f715ab9544668e85f2deab6db19071c1a3"
+  },
+  "distinct_added_source_worlds": 188,
+  "excluded": [],
+  "exports": {
+    "train": "301ec4feda5b026a67e0269edb6e15df98d6230e3d378977c6657d692c215a6f"
+  },
+  "held_manifest_sha256": "125cb34fdb0cd5efc59ff8af7bd6db05050ffc84aa17754feb2148b0be191d4b",
+  "packages": 80,
+  "private_native_worlds": 754,
+  "root_projects": 79,
+  "sources": {
+    "runs/ir-bulk-packages/control-syntax-qualified/train.jsonl": "e55c1373e43c98ce3b8aa3a9da93fc05eea2a036adba9f36ad5242d446fecb73"
+  }
+}

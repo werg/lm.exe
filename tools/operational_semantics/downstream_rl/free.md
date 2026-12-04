@@ -33,3 +33,10 @@ PYTHONPATH=training .venv-tinker/bin/python -m tinker_js.stage17b_unified_rl \
 
 [Native receipt](free-expanded-observed.json) ·
 [Separate trainer dry run](free-expanded-dry-run.json).
+
+The named control release adds 14 qualified package roots and 188 replayed
+source-and-world combinations to the previous opt-in archive. It contains 80
+objectives across 79 roots and 754 concealed native worlds. Restore it with
+`free_course.py --restore-control --out runs/free-pseudo-control-restored`.
+The canonical course records only its inventory receipt.
+[Native receipt](free-control-observed.json) · [Trainer dry run](free-control-dry-run.json).

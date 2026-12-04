@@ -149,22 +149,23 @@ def main():
     parser.add_argument("--anchor", default="base")
     parser.add_argument("--restore", action="store_true", help="restore the frozen checked-in native task pool")
     parser.add_argument("--restore-expanded", action="store_true", help="restore the expanded opt-in release")
+    parser.add_argument("--restore-control", action="store_true", help="restore the named-control opt-in release")
     parser.add_argument("--extend", type=Path, action="append", default=[])
     parser.add_argument("--base", choices=("free", "free-expanded"), default="free")
     parser.add_argument("--holdout", type=Path, default=ROOT / "runs/shared-vocabulary-holdout/cases.private.jsonl")
     args = parser.parse_args()
-    if sum(map(bool, (args.restore, args.restore_expanded, args.extend))) > 1:
+    if sum(map(bool, (args.restore, args.restore_expanded, args.restore_control, args.extend))) > 1:
         parser.error("choose one restore or extension mode")
-    if (args.extend or args.restore_expanded) and args.out.resolve() == ROOT / "runs/free-pseudo":
+    if (args.extend or args.restore_expanded or args.restore_control) and args.out.resolve() == ROOT / "runs/free-pseudo":
         parser.error("the expanded opt-in release requires a distinct --out directory")
     args.out.mkdir(exist_ok=True, parents=True)
-    if args.restore or args.restore_expanded:
-        prefix = "free-expanded" if args.restore_expanded else "free"
+    if args.restore or args.restore_expanded or args.restore_control:
+        prefix = "free-control" if args.restore_control else "free-expanded" if args.restore_expanded else "free"
         raw = gzip.decompress((HERE / (prefix + "-train.jsonl.gz")).read_bytes())
         expected = json.loads((HERE / (prefix + "-observed.json")).read_bytes())["exports"]["train"]
         if hashlib.sha256(raw).hexdigest() != expected:
             raise ValueError("free-pseudocode pool digest mismatch")
-        if args.restore_expanded:
+        if args.restore_expanded or args.restore_control:
             frozen_write(args.out / "train.jsonl", raw)
         else:
             (args.out / "train.jsonl").write_bytes(raw)
