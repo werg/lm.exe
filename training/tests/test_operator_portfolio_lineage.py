@@ -52,7 +52,7 @@ class PortfolioLineages(unittest.TestCase):
                     data.write_bytes(raw)
                     spec = {"path": data.name, "sha256": ledger.sha(raw)}
                     with self.assertRaisesRegex(ValueError, reason):
-                        bundle.rows(raw, data.name)
+                        list(bundle.rows(raw, data.name))
                     with self.assertRaisesRegex(ValueError, reason):
                         ledger.admitted_pool(spec, root, {}, verified=False)
 
