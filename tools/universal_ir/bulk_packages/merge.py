@@ -4,7 +4,9 @@
 import argparse
 import json
 from concurrent.futures import ThreadPoolExecutor
+from html.parser import HTMLParser
 from pathlib import Path
+import re
 from types import SimpleNamespace
 
 from collect import export, key
@@ -26,6 +28,36 @@ def snapshot(folder):
     raise ValueError(f"{folder} has no consistent snapshot; retry after the current checkpoint write")
 
 
+class RepositoryMetadata(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.fields = {}
+
+    def handle_starttag(self, tag, attrs):
+        if tag != "meta":
+            return
+        attrs = dict(attrs)
+        prefix = "octolytics-dimension-repository_"
+        name = attrs.get("name", "")
+        if name.startswith(prefix) and "content" in attrs:
+            self.fields[name.removeprefix(prefix)] = attrs["content"]
+
+
+def html_family(cache, slug):
+    raw = cached(cache, f"https://github.com/{slug}", max_bytes=2 * 1024 * 1024)
+    parser = RepositoryMetadata()
+    parser.feed(raw.decode("utf8"))
+    project = parser.fields.get("nwo", "")
+    family = parser.fields.get("network_root_nwo", "")
+    fork = parser.fields.get("is_fork")
+    if (not all(re.fullmatch(r"[A-Za-z0-9._-]+/[A-Za-z0-9._-]+", candidate)
+                for candidate in (project, family))
+            or fork not in ("true", "false") or (project.lower() == family.lower()) != (fork == "false")):
+        raise ValueError("repository page lacks a consistent network root")
+    return {"family": "https://github.com/" + family.lower(), "metadata_sha256": digest(raw),
+            "metadata_source": "github-repository-page", "canonical_repository": project.lower()}
+
+
 def family_pins(snapshots, cache):
     all_repos = {pin["repository"].lower().removesuffix(".git")
                  for _, partitions in snapshots.values() for rows in partitions.values() for row in rows
@@ -41,7 +73,10 @@ def family_pins(snapshots, cache):
                 raise ValueError("repository response does not name its fork family")
             return repo, {"family": "https://github.com/" + family.lower(), "metadata_sha256": digest(raw)}
         except (OSError, ValueError) as err:
-            return repo, {"family": repo, "unresolved": str(err)[:160]}
+            try:
+                return repo, html_family(cache, slug)
+            except (OSError, ValueError) as page_error:
+                return repo, {"family": repo, "unresolved": f"{err}; {page_error}"[:220]}
 
     with ThreadPoolExecutor(max_workers=4) as executor:
         return dict(executor.map(upstream, sorted(all_repos)))

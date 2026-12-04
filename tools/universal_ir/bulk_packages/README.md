@@ -159,3 +159,12 @@ A successful static lower produces a candidate. Portable admission requires
 the same exact authored upstream fixtures, native repeats, shared IR equality,
 and module omission control as the canonical collector. The screen report
 records follow-on blockers, representative source modules and AST diagnostics.
+
+For the control-flow and compound-assignment change, pass `--before cb9fcb2`
+and select `SwitchStatement`, `DoWhileStatement`, `SequenceExpression`,
+`EmptyStatement`, and `AssignmentExpression` with repeated `--reason` options.
+The strict freeze checks repository ancestry and earlier normalized IR closures.
+The portable notice manifest records each original and workspace path and the
+digest of its split-specific notice copy. Run `portable_check.py` on a frozen
+snapshot to render its ordinary Stage17 prompts and verify exact artifact
+republication through the normal submission path.
