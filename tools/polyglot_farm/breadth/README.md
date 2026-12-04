@@ -1,6 +1,6 @@
 # Native source breadth
 
-The runner uses prebuilt Nix runtimes and the existing network-isolated, resource-bounded worker. It stages the upstream source cases unchanged, keeps published expectations outside the staged source workspace, and records the exact source revision and runtime digest. The qualified scopes exercise CLI outputs under fixed inputs.
+The runner uses prebuilt Nix runtimes and the existing network-isolated, resource-bounded worker. It stages the upstream source text, normalizing line endings in the CUE archive parser and Koka text reader. It keeps published expectations outside the staged source workspace and records the exact source revision and runtime digest. The qualified scopes exercise CLI outputs under fixed inputs.
 
 | Source language | Attempted | Matched upstream output | Distinct qualified upstream files | Boundary |
 | --- | ---: | ---: | ---: | --- |
