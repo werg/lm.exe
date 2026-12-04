@@ -1,0 +1,648 @@
+{
+  "exports": {
+    "dev.jsonl": "1fa0b6d184f81352b67b59d902bfe3fb70b5a7a39b0611b1f7c2f126895ffaac",
+    "train.jsonl": "bfa5ac80b5ea7a224806a62f29dc1ad851befc1ea263349920d633423aabc946"
+  },
+  "failures": {
+    "GraNoLa-M": "insufficient distinct successful authored programs (0 programs)"
+  },
+  "fixture_exclusions": {
+    "ALPACA": {},
+    "Burro": {},
+    "Castile": {},
+    "Emmental": {},
+    "Exanoke": {},
+    "Flobnar": {},
+    "GraNoLa-M": {},
+    "Hev": {},
+    "Iphigeneia": {},
+    "Mascarpone": {},
+    "Nhohnhehr": {},
+    "Pail": {},
+    "Quylthulg": {},
+    "Velo": {},
+    "Xoomonk": {},
+    "ZOWIE": {}
+  },
+  "languages": {
+    "ALPACA": {
+      "authored_fixtures": 12,
+      "error_fixtures": 0,
+      "fixture_sha256": "4f1e4b5f213b572e94fa1c360320baf467d5daa5bb4d2a9ff09501664d6a5155",
+      "notice": {
+        "license": "upstream BSD-compatible licenses",
+        "path": "LICENSE",
+        "repo": "catseye/ALPACA",
+        "revision": "4a2fd5ff09df1c0160f212da9223f8cfe97bcbdb",
+        "runs_copy": "catseye-breadth/expanded/train-notices/ALPACA",
+        "sha256": "791717b9bca378c928e185d782fcc1b066a86196e5cf205f1a132cb00b4fc903"
+      },
+      "positive_programs": 12,
+      "profile": {
+        "argv": [
+          "-I",
+          "-g1"
+        ],
+        "entry": "bin/alpaca",
+        "fixture": "doc/ALPACA.markdown",
+        "host": "python3",
+        "license": "upstream BSD-compatible licenses",
+        "notice": "LICENSE",
+        "repository": "catseye/ALPACA",
+        "revision": "4a2fd5ff09df1c0160f212da9223f8cfe97bcbdb",
+        "scope": "Evolve ALPACA CA one generation",
+        "split": "train"
+      },
+      "programs": 12,
+      "query_rows": 10,
+      "runtime_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+      "split": "train",
+      "support_programs": [
+        "5a941c540dbb67459601f75c6f6d899e8b4a6ef63ea611f9ee0c9aebd80152ab",
+        "89e3fe10a79672043859c886740d527815b2b9c8e85d13e965175cf064726174"
+      ]
+    },
+    "Burro": {
+      "authored_fixtures": 12,
+      "error_fixtures": 0,
+      "fixture_sha256": "d284beb14e98fea71f68392a8befeb351b24fc9c999ac0cb64628fab7fb2b617",
+      "notice": {
+        "license": "BSD-3-Clause",
+        "path": "LICENSE",
+        "repo": "catseye/Burro",
+        "revision": "c7ff6b3f8e7dc8310d2e49ca5653b109e0eb4cb9",
+        "runs_copy": "catseye-breadth/expanded/train-notices/Burro",
+        "sha256": "37e9e387ea3b2af78ffd38a87ef0a1fe81c1b15a15e83faf84aa3e889b8d8588"
+      },
+      "positive_programs": 12,
+      "profile": {
+        "argv": [
+          "run"
+        ],
+        "entry": "src/Main.hs",
+        "fixture": "Tests.md",
+        "host": "ghc",
+        "license": "BSD-3-Clause",
+        "notice": "LICENSE",
+        "repository": "catseye/Burro",
+        "revision": "c7ff6b3f8e7dc8310d2e49ca5653b109e0eb4cb9",
+        "scope": "Run Burro Program",
+        "split": "train"
+      },
+      "programs": 12,
+      "query_rows": 10,
+      "runtime_sha256": "47cc0894b3496309067c5617056f664a4998c3dab9a5d9982dbb89345c0aed99",
+      "split": "train",
+      "support_programs": [
+        "938ae7638ea683a2ab54aff2db2274f59a33ef18cbe164a99b8e65f0a728d167",
+        "3dc43b779a0d8a5b5410093c5e3b063877d02f28703c6689d489dd62ee3e6109"
+      ]
+    },
+    "Castile": {
+      "authored_fixtures": 12,
+      "error_fixtures": 7,
+      "fixture_sha256": "d0b38f7eabc1b744af40a227e0fbb16c57f0e26c356650e4c9bca15ede82dde7",
+      "notice": {
+        "license": "BSD-3-Clause",
+        "path": "LICENSE",
+        "repo": "catseye/Castile",
+        "revision": "5938c1a72e48881de14f3638f4091b36ebf54697",
+        "runs_copy": "catseye-breadth/expanded/train-notices/Castile",
+        "sha256": "f1906f4a00f069609588c2d100d8607770a3a352d54e856953031637c5972fed"
+      },
+      "positive_programs": 5,
+      "profile": {
+        "argv": [],
+        "entry": "bin/castile",
+        "fixture": "tests/Castile.md",
+        "host": "python3",
+        "license": "BSD-3-Clause",
+        "notice": "LICENSE",
+        "repository": "catseye/Castile",
+        "revision": "5938c1a72e48881de14f3638f4091b36ebf54697",
+        "scope": "Run Castile Program",
+        "split": "train"
+      },
+      "programs": 12,
+      "query_rows": 10,
+      "runtime_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+      "split": "train",
+      "support_programs": [
+        "40bd5bbbb363cb85bd9c956d832368ad2ca973559eac3fd336955cae28313650",
+        "6292dfe822d898e6da86ccbb16dca20fa21652b921c783c058facfccb27ef702"
+      ]
+    },
+    "Emmental": {
+      "authored_fixtures": 7,
+      "error_fixtures": 1,
+      "fixture_sha256": "4e655674e305bd238e159031494925042fb77e306c1ac03faf90682d66e21869",
+      "notice": {
+        "license": "Unlicense",
+        "path": "UNLICENSE",
+        "repo": "catseye/Emmental",
+        "revision": "b75d61afb1059145eecc551be2acaf02889a7877",
+        "runs_copy": "catseye-breadth/expanded/train-notices/Emmental",
+        "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+      },
+      "positive_programs": 6,
+      "profile": {
+        "argv": [
+          "-r"
+        ],
+        "entry": "src/Main.hs",
+        "fixture": "tests/Emmental.md",
+        "host": "ghc",
+        "license": "Unlicense",
+        "notice": "UNLICENSE",
+        "repository": "catseye/Emmental",
+        "revision": "b75d61afb1059145eecc551be2acaf02889a7877",
+        "scope": "Interpret Emmental Program and Show Final State",
+        "split": "train"
+      },
+      "programs": 7,
+      "query_rows": 5,
+      "runtime_sha256": "03f61ccd5e1c291748a320a866eed0fd4d1fabcf225df0e6662b1a7ff4eb27ae",
+      "split": "train",
+      "support_programs": [
+        "4e6993ca642672c7d81f883a7687604cfeacfeb71333230bffc4d9db1b903d3c",
+        "5c98bbde81a1509e9caa0288913dc5ac35a82d78309d41250be1bb2d676b87cf"
+      ]
+    },
+    "Exanoke": {
+      "authored_fixtures": 12,
+      "error_fixtures": 4,
+      "fixture_sha256": "cc0e466a36a1a5906fbfbe03785cdecb776e5e46d4f0b8ce84c963a0e7763468",
+      "notice": {
+        "license": "BSD-3-Clause",
+        "path": "LICENSE",
+        "repo": "catseye/Exanoke",
+        "revision": "ec3c47fdf37ace01e94b95b4fbefb6c511cc9b38",
+        "runs_copy": "catseye-breadth/expanded/dev-notices/Exanoke",
+        "sha256": "f1906f4a00f069609588c2d100d8607770a3a352d54e856953031637c5972fed"
+      },
+      "positive_programs": 8,
+      "profile": {
+        "argv": [],
+        "entry": "src/exanoke.py",
+        "fixture": "README.md",
+        "host": "python3",
+        "license": "BSD-3-Clause",
+        "notice": "LICENSE",
+        "repository": "catseye/Exanoke",
+        "revision": "ec3c47fdf37ace01e94b95b4fbefb6c511cc9b38",
+        "scope": "Evaluate Exanoke program",
+        "split": "dev"
+      },
+      "programs": 12,
+      "query_rows": 10,
+      "runtime_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+      "split": "dev",
+      "support_programs": [
+        "b850c51f252a0e81e3074a9ef1eb91e023f6d5dcdde32fa7b5bdfc4a96ad3acb",
+        "0f965b9fa9a94e414cb5d1b85926f0f908785e851337e71d4f822c043d2aea95"
+      ]
+    },
+    "Flobnar": {
+      "authored_fixtures": 12,
+      "error_fixtures": 2,
+      "fixture_sha256": "1e31f47808083cec1e9012edd18dec94468fd04d48c5e1971e5c88f4c269bd90",
+      "notice": {
+        "license": "BSD-3-Clause",
+        "path": "LICENSE",
+        "repo": "catseye/Flobnar",
+        "revision": "dd8042ee28d366c2e61e7d97b7138f1e84aac4e9",
+        "runs_copy": "catseye-breadth/expanded/train-notices/Flobnar",
+        "sha256": "107ff6fddf4cb0df26d7fcf20840d4e7f619e47b9ef9fd009dcf07159a337473"
+      },
+      "positive_programs": 10,
+      "profile": {
+        "argv": [],
+        "entry": "src/Main.hs",
+        "fixture": "README.markdown",
+        "host": "ghc",
+        "license": "BSD-3-Clause",
+        "notice": "LICENSE",
+        "repository": "catseye/Flobnar",
+        "revision": "dd8042ee28d366c2e61e7d97b7138f1e84aac4e9",
+        "scope": "Interpret Flobnar program",
+        "split": "train"
+      },
+      "programs": 12,
+      "query_rows": 10,
+      "runtime_sha256": "fd11a2bf7f6db2028e6f852831557a0db7aa28fded4b16d0a9b1f3cfe98bc5a1",
+      "split": "train",
+      "support_programs": [
+        "cd19fad32bc3d18fc0f441d180c04cbba76676d1bf2b01b5350864e51304fa94",
+        "e2b1c0c6196f16153528b16c04bcc3f0b7a75d2eb8b51532e2dffab0bc00383c"
+      ]
+    },
+    "Hev": {
+      "authored_fixtures": 5,
+      "error_fixtures": 0,
+      "fixture_sha256": "1e31c8365e6980ff8f4ddd3202c08b30a76a5c37478dc46eba0669b7379c1e86",
+      "notice": {
+        "license": "upstream BSD-compatible licenses",
+        "path": "LICENSE",
+        "repo": "catseye/Hev",
+        "revision": "c6b52a8f438074d36cb5dca62fa97473ea2a3bf9",
+        "runs_copy": "catseye-breadth/expanded/dev-notices/Hev",
+        "sha256": "b88b6f30c47270eec0e546e9043ed9bab2cfba06f7aef278c5746b48c8abacd1"
+      },
+      "positive_programs": 5,
+      "profile": {
+        "argv": [
+          "run"
+        ],
+        "entry": "src/Main.hs",
+        "fixture": "tests/Hev.markdown",
+        "host": "ghc",
+        "license": "upstream BSD-compatible licenses",
+        "notice": "LICENSE",
+        "repository": "catseye/Hev",
+        "revision": "c6b52a8f438074d36cb5dca62fa97473ea2a3bf9",
+        "scope": "Hev Execution",
+        "split": "dev"
+      },
+      "programs": 5,
+      "query_rows": 3,
+      "runtime_sha256": "eada260c6480a565d83364b71f0275b5d9bf77ef6038c9d12f4f82f132d2e3e0",
+      "split": "dev",
+      "support_programs": [
+        "00723698a1d3951b5ff2410952df8e1d5af3dcb16869192e1d254560f80dd3a9",
+        "23feaacfa71510f688a58eb53788ede2d23d89848b1048169c295fce136b65a7"
+      ]
+    },
+    "Iphigeneia": {
+      "authored_fixtures": 12,
+      "error_fixtures": 0,
+      "fixture_sha256": "ec947041d605bc1b577a3589868770d64f62eab6689a469d631ff838faada2e6",
+      "notice": {
+        "license": "BSD-3-Clause",
+        "path": "src/Main.hs",
+        "repo": "catseye/Iphigeneia",
+        "revision": "ad64b449279985de442c69f6680e66938b7670f3",
+        "runs_copy": "catseye-breadth/expanded/train-notices/Iphigeneia",
+        "sha256": "a6624e91ef5b53e20947882332f45179f2e75159072e04bfa88f253cdff62675"
+      },
+      "positive_programs": 12,
+      "profile": {
+        "argv": [],
+        "entry": "src/Main.hs",
+        "fixture": "tests/Iphigeneia.markdown",
+        "host": "ghc",
+        "license": "BSD-3-Clause",
+        "notice": "src/Main.hs",
+        "repository": "catseye/Iphigeneia",
+        "revision": "ad64b449279985de442c69f6680e66938b7670f3",
+        "scope": "Interpret Iphigeneia program",
+        "split": "train"
+      },
+      "programs": 12,
+      "query_rows": 10,
+      "runtime_sha256": "bdf4e432f207be4e97ec4edf1d1defccd11f825b0571da065306ef3f907ce00f",
+      "split": "train",
+      "support_programs": [
+        "76f1b71c2692b60071428167a2a513ff65af09ecbb916d0bbc59710a94859ecb",
+        "97e9d6b05adcdc78733c98bcc69444122976da3c42298326bcb1e2dbce288e2d"
+      ]
+    },
+    "Mascarpone": {
+      "authored_fixtures": 10,
+      "error_fixtures": 0,
+      "fixture_sha256": "c33728b02455fc6be1f88d45dffb04acc2d1efc21165e51285259798dc1b91c9",
+      "notice": {
+        "license": "Unlicense",
+        "path": "UNLICENSE",
+        "repo": "catseye/Mascarpone",
+        "revision": "73456f237b224914f1db1f32b7bc21067a920ade",
+        "runs_copy": "catseye-breadth/expanded/train-notices/Mascarpone",
+        "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+      },
+      "positive_programs": 10,
+      "profile": {
+        "argv": [],
+        "entry": "src/Main.hs",
+        "fixture": "tests/Mascarpone.md",
+        "host": "ghc",
+        "license": "Unlicense",
+        "notice": "UNLICENSE",
+        "repository": "catseye/Mascarpone",
+        "revision": "73456f237b224914f1db1f32b7bc21067a920ade",
+        "scope": "Interpret Mascarpone Program",
+        "split": "train"
+      },
+      "programs": 10,
+      "query_rows": 8,
+      "runtime_sha256": "7b676417b5d25c131093f2be64fa03c7681f8cc0f4a060ea5cc6f528f00650e7",
+      "split": "train",
+      "support_programs": [
+        "615955781ab736a78f164efebb0254d0e1317e1fc7bf0be6afd2aa2af0b9eb99",
+        "6b317e3bb42b40428e54f98228c3688f98ddfff31e82a4d444a481b644637375"
+      ]
+    },
+    "Nhohnhehr": {
+      "authored_fixtures": 4,
+      "error_fixtures": 0,
+      "fixture_sha256": "615e914878908e0cf86727db09992758e090ce52457a319c19c1bba7e4cc0c23",
+      "notice": {
+        "license": "Unlicense",
+        "path": "UNLICENSE",
+        "repo": "catseye/Nhohnhehr",
+        "revision": "ce54502666f130929230a091f7801a6ac1dba02e",
+        "runs_copy": "catseye-breadth/expanded/train-notices/Nhohnhehr",
+        "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+      },
+      "positive_programs": 3,
+      "profile": {
+        "argv": [
+          "bits"
+        ],
+        "entry": "src/nhohnhehr.py",
+        "fixture": "tests/Nhohnhehr.md",
+        "host": "python3",
+        "license": "Unlicense",
+        "notice": "UNLICENSE",
+        "repository": "catseye/Nhohnhehr",
+        "revision": "ce54502666f130929230a091f7801a6ac1dba02e",
+        "scope": "Run Nhohnhehr program, outputting at most 80 bits",
+        "split": "train",
+        "stdout_prefix_bytes": 80
+      },
+      "programs": 3,
+      "query_rows": 2,
+      "runtime_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+      "split": "train",
+      "support_programs": [
+        "44f3db40fe9025b8e3cd6b1b4f612af86f5cb1bd6b0ec1c3bcc911494b11d54e",
+        "2aecf2aed8b66ce242bb011db48221ede74cdb04018a1cde0ba3ec86f40d948f"
+      ]
+    },
+    "Pail": {
+      "authored_fixtures": 11,
+      "error_fixtures": 0,
+      "fixture_sha256": "652ce04d537710e3ed310c4a268c77396120fff19ccb2270884eb185e08dee11",
+      "notice": {
+        "license": "BSD-3-Clause",
+        "path": "LICENSE",
+        "repo": "catseye/Pail",
+        "revision": "b31db36ddccf3ebd8e28c3ebc6a9417fb36cec6f",
+        "runs_copy": "catseye-breadth/expanded/dev-notices/Pail",
+        "sha256": "6d0e1e9bceb5d4b76ba4498b5026bb50afbe87406dd1ff7d0aac73e39483dc30"
+      },
+      "positive_programs": 11,
+      "profile": {
+        "argv": [],
+        "entry": "src/Main.hs",
+        "fixture": "tests/Pail.md",
+        "host": "ghc",
+        "license": "BSD-3-Clause",
+        "notice": "LICENSE",
+        "repository": "catseye/Pail",
+        "revision": "b31db36ddccf3ebd8e28c3ebc6a9417fb36cec6f",
+        "scope": "Evaluate Pail Expression",
+        "split": "dev"
+      },
+      "programs": 11,
+      "query_rows": 9,
+      "runtime_sha256": "ce2f0fd1ae74ca447061a52db76828098b6773520ea88fdd66988e3dba9911dd",
+      "split": "dev",
+      "support_programs": [
+        "6d584ebaf7063cc855ddd27250c5b09fab05a05af3ae0de24daff2036c5a9f45",
+        "f80aedc3446822d9718a3e3afd1a3a79f6f44a8dce8df59dea9837b69ce3b5a7"
+      ]
+    },
+    "Quylthulg": {
+      "authored_fixtures": 12,
+      "error_fixtures": 0,
+      "fixture_sha256": "93cadcd0d0f9c91526d2fbd35f0e595b9e28c8de346d3332e45b78b8d841c151",
+      "notice": {
+        "license": "BSD-3-Clause",
+        "path": "LICENSE",
+        "repo": "catseye/Quylthulg",
+        "revision": "25bb53fe4311d91d91bc0d2cc92a1586ec857cc4",
+        "runs_copy": "catseye-breadth/expanded/dev-notices/Quylthulg",
+        "sha256": "3605b6170e497d8ab51ad363829f2062961af45220b0f364ac7d4ecf8578309b"
+      },
+      "positive_programs": 12,
+      "profile": {
+        "argv": [],
+        "entry": "src/Main.hs",
+        "fixture": "tests/Quylthulg.md",
+        "host": "ghc",
+        "license": "BSD-3-Clause",
+        "notice": "LICENSE",
+        "repository": "catseye/Quylthulg",
+        "revision": "25bb53fe4311d91d91bc0d2cc92a1586ec857cc4",
+        "scope": "Interpret Quylthulg Program",
+        "split": "dev"
+      },
+      "programs": 12,
+      "query_rows": 10,
+      "runtime_sha256": "d6e929acdcfd97991dcd466cddef6217fd29b4b9d3e49838e8847e05bc02c510",
+      "split": "dev",
+      "support_programs": [
+        "f0b5c2c2211c8d67ed15e75e656c7862d086e9245420892a7de62cd9ec582a06",
+        "bafe11b7445f4bf47f9fe4d502f6f8f2a7ea294e9becfae6962d7d5e48c4ba35"
+      ]
+    },
+    "Velo": {
+      "authored_fixtures": 12,
+      "error_fixtures": 0,
+      "fixture_sha256": "4a05b2d42698ec9d72a4957581260531f8f1a3e2e1632480bf1531d82ed07bf3",
+      "notice": {
+        "license": "upstream BSD-compatible licenses",
+        "path": "LICENSE",
+        "repo": "catseye/Velo",
+        "revision": "b7550e001b9e0e9c8498a12039f42512ffa33781",
+        "runs_copy": "catseye-breadth/expanded/train-notices/Velo",
+        "sha256": "4a5254acabba1ba098593f6a51f1b343b30d3030e6bd256a83ae912638e685b2"
+      },
+      "positive_programs": 12,
+      "profile": {
+        "argv": [],
+        "entry": "bin/velo",
+        "fixture": "README.markdown",
+        "host": "ruby",
+        "license": "upstream BSD-compatible licenses",
+        "notice": "LICENSE",
+        "repository": "catseye/Velo",
+        "revision": "b7550e001b9e0e9c8498a12039f42512ffa33781",
+        "scope": "Interpret Velo Script",
+        "split": "train"
+      },
+      "programs": 12,
+      "query_rows": 10,
+      "runtime_sha256": "52d6795c7ca5fb04103a66017cf9fb0cfc211911794165ab56b22f6a999a6cf9",
+      "split": "train",
+      "support_programs": [
+        "fd923f14d9d0d85b5c87223e3a2168646d4e0f54b2fb0695277d3582a45811bd",
+        "9af590edb0a1802dfd8eb3bcae648da4f63da6441b134dd32c422bf38ef18b7c"
+      ]
+    },
+    "Xoomonk": {
+      "authored_fixtures": 12,
+      "error_fixtures": 3,
+      "fixture_sha256": "3a231ca086b86ab22b48e18a347016296a2c99a15fb893bc2e499964b0d74eef",
+      "notice": {
+        "license": "BSD-3-Clause",
+        "path": "LICENSE",
+        "repo": "catseye/Xoomonk",
+        "revision": "65d7a821c1cf1a0ac53f3702dbd25467c46e3b2b",
+        "runs_copy": "catseye-breadth/expanded/dev-notices/Xoomonk",
+        "sha256": "f1906f4a00f069609588c2d100d8607770a3a352d54e856953031637c5972fed"
+      },
+      "positive_programs": 9,
+      "profile": {
+        "argv": [],
+        "entry": "src/xoomonk.py",
+        "fixture": "README.md",
+        "host": "python3",
+        "license": "BSD-3-Clause",
+        "notice": "LICENSE",
+        "repository": "catseye/Xoomonk",
+        "revision": "65d7a821c1cf1a0ac53f3702dbd25467c46e3b2b",
+        "scope": "Interpret Xoomonk program",
+        "split": "dev"
+      },
+      "programs": 12,
+      "query_rows": 10,
+      "runtime_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+      "split": "dev",
+      "support_programs": [
+        "7eb641f407c6c753d70c96f1de2bb2d9bfad2548bacbfc92b11d64af4358c69f",
+        "be91b63a2950731405520e1e722974517702079fabb2db0924e8d613d22b182a"
+      ]
+    },
+    "ZOWIE": {
+      "authored_fixtures": 12,
+      "error_fixtures": 4,
+      "fixture_sha256": "73863be39041cb0923498aa7cc6a7a518caceaa538937a026015a61d0122ce4c",
+      "notice": {
+        "license": "Unlicense",
+        "path": "UNLICENSE",
+        "repo": "catseye/ZOWIE",
+        "revision": "fbaa80cfaad5bb58c4cf7f3e5d64eb5ac65f6776",
+        "runs_copy": "catseye-breadth/expanded/train-notices/ZOWIE",
+        "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+      },
+      "positive_programs": 8,
+      "profile": {
+        "argv": [],
+        "entry": "src/zowie.py",
+        "fixture": "tests/ZOWIE.md",
+        "host": "python3",
+        "license": "Unlicense",
+        "notice": "UNLICENSE",
+        "repository": "catseye/ZOWIE",
+        "revision": "fbaa80cfaad5bb58c4cf7f3e5d64eb5ac65f6776",
+        "scope": "Interpret ZOWIE Program",
+        "split": "train"
+      },
+      "programs": 12,
+      "query_rows": 10,
+      "runtime_sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41",
+      "split": "train",
+      "support_programs": [
+        "e101caf35cac1f166a0bd119b19826bba39e6e85c0128b3fa41008ea1e46b495",
+        "6ea0700f55c4e30b71ab35ffd9094cbc878732ab83c10235cf1f23a6579f23e8"
+      ]
+    }
+  },
+  "native_verified": 157,
+  "pin_exclusions": {
+    "bangyen_archive": "39fcdbd6545f02bec2b81f28ede00bae81ad714f1d3e6de4be18bdb5b521f441",
+    "hakerh400_manifest": "b71cd3a6aa32d0777f642bcf9aa51484e46c00e946ccaa5b9e70827a759d6116",
+    "ple_receipt": "37caa496fa497de89ab5b1f16a484f56e1813d4b03288b89af21c73a2f6ddb64"
+  },
+  "rows": {
+    "dev": 42,
+    "train": 85
+  },
+  "stage17": {
+    "datums": 85,
+    "max_context_tokens": 1021,
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+  },
+  "supporting_notices": [
+    {
+      "license": "upstream BSD-compatible licenses",
+      "path": "LICENSE",
+      "repo": "catseye/ALPACA",
+      "revision": "4a2fd5ff09df1c0160f212da9223f8cfe97bcbdb",
+      "runs_copy": "catseye-breadth/expanded/train-notices/ALPACA",
+      "sha256": "791717b9bca378c928e185d782fcc1b066a86196e5cf205f1a132cb00b4fc903"
+    },
+    {
+      "license": "BSD-3-Clause",
+      "path": "LICENSE",
+      "repo": "catseye/Burro",
+      "revision": "c7ff6b3f8e7dc8310d2e49ca5653b109e0eb4cb9",
+      "runs_copy": "catseye-breadth/expanded/train-notices/Burro",
+      "sha256": "37e9e387ea3b2af78ffd38a87ef0a1fe81c1b15a15e83faf84aa3e889b8d8588"
+    },
+    {
+      "license": "BSD-3-Clause",
+      "path": "LICENSE",
+      "repo": "catseye/Castile",
+      "revision": "5938c1a72e48881de14f3638f4091b36ebf54697",
+      "runs_copy": "catseye-breadth/expanded/train-notices/Castile",
+      "sha256": "f1906f4a00f069609588c2d100d8607770a3a352d54e856953031637c5972fed"
+    },
+    {
+      "license": "Unlicense",
+      "path": "UNLICENSE",
+      "repo": "catseye/Emmental",
+      "revision": "b75d61afb1059145eecc551be2acaf02889a7877",
+      "runs_copy": "catseye-breadth/expanded/train-notices/Emmental",
+      "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+    },
+    {
+      "license": "BSD-3-Clause",
+      "path": "LICENSE",
+      "repo": "catseye/Flobnar",
+      "revision": "dd8042ee28d366c2e61e7d97b7138f1e84aac4e9",
+      "runs_copy": "catseye-breadth/expanded/train-notices/Flobnar",
+      "sha256": "107ff6fddf4cb0df26d7fcf20840d4e7f619e47b9ef9fd009dcf07159a337473"
+    },
+    {
+      "license": "BSD-3-Clause",
+      "path": "src/Main.hs",
+      "repo": "catseye/Iphigeneia",
+      "revision": "ad64b449279985de442c69f6680e66938b7670f3",
+      "runs_copy": "catseye-breadth/expanded/train-notices/Iphigeneia",
+      "sha256": "a6624e91ef5b53e20947882332f45179f2e75159072e04bfa88f253cdff62675"
+    },
+    {
+      "license": "Unlicense",
+      "path": "UNLICENSE",
+      "repo": "catseye/Mascarpone",
+      "revision": "73456f237b224914f1db1f32b7bc21067a920ade",
+      "runs_copy": "catseye-breadth/expanded/train-notices/Mascarpone",
+      "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+    },
+    {
+      "license": "Unlicense",
+      "path": "UNLICENSE",
+      "repo": "catseye/Nhohnhehr",
+      "revision": "ce54502666f130929230a091f7801a6ac1dba02e",
+      "runs_copy": "catseye-breadth/expanded/train-notices/Nhohnhehr",
+      "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+    },
+    {
+      "license": "upstream BSD-compatible licenses",
+      "path": "LICENSE",
+      "repo": "catseye/Velo",
+      "revision": "b7550e001b9e0e9c8498a12039f42512ffa33781",
+      "runs_copy": "catseye-breadth/expanded/train-notices/Velo",
+      "sha256": "4a5254acabba1ba098593f6a51f1b343b30d3030e6bd256a83ae912638e685b2"
+    },
+    {
+      "license": "Unlicense",
+      "path": "UNLICENSE",
+      "repo": "catseye/ZOWIE",
+      "revision": "fbaa80cfaad5bb58c4cf7f3e5d64eb5ac65f6776",
+      "runs_copy": "catseye-breadth/expanded/train-notices/ZOWIE",
+      "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+    }
+  ]
+}

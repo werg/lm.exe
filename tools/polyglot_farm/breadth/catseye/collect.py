@@ -109,7 +109,6 @@ def prepare(name, meta, cache, out, budget, *, cached_only=False):
     build = out / "runtime-cache" / name
     build.mkdir(parents=True, exist_ok=True)
     host_hash = digest(native.read_bytes())
-    identity = digest(wire([rev, host_hash, meta, "serial-ghc-v1"]).encode())
     readme = read_pin(source, meta, meta["notice"])
     letters = out / (meta["split"] + "-notices")
     letters.mkdir(exist_ok=True)
@@ -122,15 +121,24 @@ def prepare(name, meta, cache, out, budget, *, cached_only=False):
     if meta["host"] != "ghc":
         argv = [str(native), "-BS"] if meta["host"] == "python3" else [str(native)]
         return source, argv + ["/source/" + meta["entry"]], tool_mounts, host_hash, notices
+    gmp = next(iter(sorted(Path("/usr/lib").glob("*/libgmp.so.10"))), None)
+    if gmp is None:
+        raise ValueError("the installed native GMP ABI is missing")
+    identity = digest(wire([rev, host_hash, meta, digest(gmp.read_bytes()), "serial-ghc-v2"]).encode())
     marker = build / "pin"
     binary = build / "guest-lang"
     if not marker.exists() or marker.read_text() != identity or not binary.is_file():
         if cached_only:
             raise ValueError("no previously qualified native build")
+        # The system has the versioned runtime library without the development
+        # linker alias. Bind only the exact existing ABI through our build dir.
+        alias = build / "libgmp.so"
+        if not alias.exists():
+            alias.symlink_to(gmp)
         ghc_root = native.parents[1]
         mounts = mounts_for(build, {"tool_roots": [str(ghc_root)]})
         status, _, error, _ = invoke([*mounts, "--ro-bind", str(source), "/source"],
-                                     [str(native), "--make", "-j1", "-i/source/src", "-outputdir", "/work",
+                                     [str(native), "--make", "-j1", "-L/work", "-i/source/src", "-outputdir", "/work",
                                       "/source/" + meta["entry"], "-o", "/work/guest-lang"],
                                      cwd="/work", env=HOST_LIMIT, seconds=38, memory_mb=1024, process_limit=budget)
         if status:
@@ -188,10 +196,25 @@ def training_row(name, meta, record, support, claims):
            "guest_program_sha256": digest(record["program"].encode()),
            "support_program_sha256": [digest(case["program"].encode()) for case, _ in support],
            "messages": [{"role": "user", "content": prompt}, {"role": "assistant", "content": answer, "train": True}],
-           "verifier": {"kind": "exec_json", "expected_json": answer}}
+           "verifier": {"kind": "neural_interpreter_apply", "expected_json": answer}}
     if meta["split"] == "train":
         require_train_language(row)
     return row
+
+
+def release_registry(out, notices):
+    base = out.resolve().relative_to(ROOT / "runs")
+    row_source = str(base / "train.jsonl")
+    ident = "native-catseye-falderal-guests"
+    return {
+        "inventory": [{"id": ident, "operator": "interpreter", "evidence": "native_reference",
+                       "path": str(base / "report.json"), "rows": [row_source],
+                       "row_sha256": {row_source: ["exports", "train.jsonl"]},
+                       "select": ["exports", "rows", "languages", "native_verified", "pin_exclusions", "stage17"],
+                       "workload": "held_support_guest_apply", "effect": "process_streams_and_final_filesystem",
+                       "supporting_notices": notices}],
+        "auxiliary_sources": [{"path": row_source, "inventory": ident, "pool": "single_turn_sources"}],
+    }
 
 
 def main():
@@ -277,6 +300,8 @@ def main():
     if not args.skip_render and shards["train"]:
         result["stage17"] = render(shards["train"])
     write(args.out / "report.json", result)
+    if "stage17" in result:
+        write(args.out / "registry-entries.json", release_registry(args.out, notices))
     print(json.dumps({key: result[key] for key in ("rows", "native_verified", "failures")}), flush=True)
 
 
