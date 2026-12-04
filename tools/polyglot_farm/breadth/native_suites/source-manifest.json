@@ -6,6 +6,84 @@
     "sha256": "c5a6972d13f07af54c2a6f57e9ab3fb1ae4d722292ad7ec57d79b4ac2cd60d53",
     "shares_source_with_training": false
   },
+  "inventory_entry": {
+    "evidence": "native_reference",
+    "id": "native-pinned-guest-suites",
+    "operator": "semantic_apply",
+    "path": "polyglot-breadth/native-suites/report.json",
+    "row_sha256": {
+      "polyglot-breadth/native-suites/train.jsonl": [
+        "sha256",
+        "train"
+      ]
+    },
+    "rows": [
+      "polyglot-breadth/native-suites/train.jsonl"
+    ],
+    "select": [
+      "sha256",
+      "guests",
+      "train_rows",
+      "native_verified",
+      "native_controls",
+      "unique_train_source_hashes",
+      "rows_per_project",
+      "rows_per_language",
+      "lox_java_native_agreements",
+      "trainer"
+    ],
+    "supporting_notices": [
+      {
+        "license": "MIT",
+        "path": "LICENSE",
+        "repo": "wren-lang/wren",
+        "revision": "99d2f0b8fc2686134b32b18166e037639f7e9f2c",
+        "runs_copy": "polyglot-breadth/native-suites/notices/wren",
+        "sha256": "ee3c38d9dc66cfda45018fc828a895efed1dc61cbec4baff4b9a40ad617d03b1"
+      },
+      {
+        "license": "MIT",
+        "path": "LICENSE",
+        "repo": "wren-lang/wren-cli",
+        "revision": "18553636618a4d33f10af9b5ab92da6431784a8c",
+        "runs_copy": "polyglot-breadth/native-suites/notices/wren-cli",
+        "sha256": "2cbdbec65538684ce333132cc883c545ee9020a0a862fbfd1f75136301b6501d"
+      },
+      {
+        "license": "MIT",
+        "path": "LICENSE",
+        "repo": "munificent/craftinginterpreters",
+        "revision": "4a840f70f69c6ddd17cfef4f6964f8e1bcd8c3d4",
+        "runs_copy": "polyglot-breadth/native-suites/notices/craftinginterpreters",
+        "sha256": "a828cc050cf28cc9a019e70669aa9d129db08c5eaaf29b99dedf25d9aba6a598"
+      },
+      {
+        "license": "BSD-3-Clause",
+        "path": "LICENSE",
+        "repo": "google/starlark-go",
+        "revision": "d911e04ae5514dc526e6f45db140f55134d9de14",
+        "runs_copy": "polyglot-breadth/native-suites/notices/starlark-go",
+        "sha256": "6a39e0d3cee7249e7a0d5a16237969f25944335f4b8b36bf1358f55f57cde7d8"
+      },
+      {
+        "license": "MIT",
+        "path": "LICENSE.txt",
+        "repo": "luau-lang/luau",
+        "revision": "b12d1dbfb01546ac4fabcd29722a7272fe5496e3",
+        "runs_copy": "polyglot-breadth/native-suites/notices/luau",
+        "sha256": "c7c6f287cc2594eec205aac1a5561d2a9d12c375483aff6b32f379da99544f84"
+      },
+      {
+        "license": "MIT",
+        "path": "lua_LICENSE.txt",
+        "repo": "luau-lang/luau",
+        "revision": "b12d1dbfb01546ac4fabcd29722a7272fe5496e3",
+        "runs_copy": "polyglot-breadth/native-suites/notices/luau-lua",
+        "sha256": "8fc3b1ad94d6ca69763e5553eed4551dfacfd49785a76680fd4e5f1c1518c656"
+      }
+    ],
+    "workload": "pinned_guest_conformance_and_wren_filesystem"
+  },
   "source": {
     "balance_by": [
       "language",

@@ -1,0 +1,97 @@
+{
+  "counterfactual": {
+    "status": 0,
+    "stdout": "prashortgoodbitlongerettyshort\n",
+    "world_delta": {}
+  },
+  "native": {
+    "status": 0,
+    "stdout": "prashortitlonger\n",
+    "world_delta": {}
+  },
+  "predictions": {
+    "direct": {
+      "insertion_match": false,
+      "job": "direct",
+      "max_tokens": 192,
+      "native_match": false,
+      "prompt_sha256": "d48fb23cb810340a216645d258db195f314ab9af43d18865609c2b4d7d4389a4",
+      "prompt_tokens": 266,
+      "stop_reason": "stop",
+      "text": "{\"status\":0,\"stdout\":\"prettyagoodshort\\n\",\"world_delta\":{\"file.temp\":null}}",
+      "tokens": 38,
+      "verifier_reason": "semantic_mismatch",
+      "visible_prefix": [
+        200001,
+        200004
+      ]
+    },
+    "examples": {
+      "insertion_match": false,
+      "job": "examples",
+      "max_tokens": 192,
+      "native_match": false,
+      "prompt_sha256": "f41c50c7021de66a0fa83f9a6ed71bff2668d45d48a0af141fd8c52b609440bb",
+      "prompt_tokens": 836,
+      "stop_reason": "stop",
+      "text": "{\"status\":0,\"stdout\":\"prettyshortagoodbitlongershort\\n\",\"world_delta\":{}}",
+      "tokens": 33,
+      "verifier_reason": "semantic_mismatch",
+      "visible_prefix": [
+        200001,
+        200004
+      ]
+    },
+    "incorrect_offset_rule": {
+      "insertion_match": false,
+      "job": "incorrect_offset_rule",
+      "max_tokens": 192,
+      "native_match": false,
+      "prompt_sha256": "b9ccc26003ac66704925c15640bcb7ae0e77b7eeef8fd46547fd11161f3fbb82",
+      "prompt_tokens": 987,
+      "stop_reason": "stop",
+      "text": "{\"status\":0,\"stdout\":\"prettyagoodbitlongershort\\n\",\"world_delta\":{}}",
+      "tokens": 32,
+      "verifier_reason": "semantic_mismatch",
+      "visible_prefix": [
+        200001,
+        200004
+      ]
+    },
+    "rules_examples": {
+      "insertion_match": false,
+      "job": "rules_examples",
+      "max_tokens": 192,
+      "native_match": false,
+      "prompt_sha256": "423c7022f73d200ec4ae642945a4ed3e0a955789fe3469b1db7b24f790dd9700",
+      "prompt_tokens": 991,
+      "stop_reason": "stop",
+      "text": "{\"status\":0,\"stdout\":\"prettygoodbitlonger\\n\",\"world_delta\":{}}",
+      "tokens": 30,
+      "verifier_reason": "semantic_mismatch",
+      "visible_prefix": [
+        200001,
+        200004
+      ]
+    }
+  },
+  "protocol": {
+    "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+    "effort": 0.0,
+    "gate_sha256": "5d9fb7788990464cde93cb3e99924f16b9fe55da15292ef75b709a7cf1ff97f2",
+    "max_tokens_per_answer": 192,
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "panel_sha256": "c5a6972d13f07af54c2a6f57e9ab3fb1ae4d722292ad7ec57d79b4ac2cd60d53",
+    "prompt_sha256": {
+      "direct": "d48fb23cb810340a216645d258db195f314ab9af43d18865609c2b4d7d4389a4",
+      "examples": "f41c50c7021de66a0fa83f9a6ed71bff2668d45d48a0af141fd8c52b609440bb",
+      "incorrect_offset_rule": "b9ccc26003ac66704925c15640bcb7ae0e77b7eeef8fd46547fd11161f3fbb82",
+      "rules_examples": "423c7022f73d200ec4ae642945a4ed3e0a955789fe3469b1db7b24f790dd9700"
+    },
+    "query_sha256": "0efa7facee858da6c586f781945827d29673625e70cf963247a1c93604f391a9",
+    "samples_per_condition": 1,
+    "system_sha256": "b9a1c55bf7a0cfaf9431a4aa5196c857a6ecbefa7540c6dd9ed18a7979cb825b",
+    "temperature": 0.0
+  },
+  "samples_sha256": "f11d27f698d48ac71cb771b0fecb82e6ee3073e01b8c8fd21b7c5453e2c798db"
+}

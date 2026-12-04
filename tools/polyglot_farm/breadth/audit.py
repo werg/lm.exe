@@ -52,6 +52,9 @@ def main():
     if published_guests.is_file():
         record(str(published_guests.relative_to(ROOT)), lambda d: d["guests"] if d["train_rows"] else [])
 
+    record(farm + "breadth/native_suites/observed.json",
+           lambda d: [lang for lang, count in d["rows_per_language"].items() if count and d["native_verified"]])
+
     record("tools/operational_semantics/config_lenses/observed.json",
            lambda d: ["systemd-unit"] if d["counts"]["train"] and d["counts"]["dev"] else [])
 

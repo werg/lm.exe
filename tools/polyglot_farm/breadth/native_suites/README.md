@@ -53,8 +53,17 @@ examples-only and rules-plus-examples conditions. The rules cite the Wren
 manual in a different repository from the guest fixtures. A fourth condition
 for the offset query changes one rule to insertion, which would produce
 different bytes with the same authored offsets. Its verifier still grades
-against the native overwrite observation. These are matched inputs for a
-future checkpoint comparison.
+against the native overwrite observation.
+
+The gated Stage17 sampler returned valid complete JSON in all four overwrite
+conditions. Direct, examples-only and rules-plus-examples each missed the
+native stdout. Direct also predicted a deletion from the initially empty
+world. The altered-rule arm missed both native overwrite and the independent
+insertion calculation. Each condition used one response on the same held
+query at temperature zero. [Checkpoint and predictions](overwrite-observed.json)
+
+Use `compare.py --sample` to collect the four frozen responses and
+`compare.py` to rescore the local receipts.
 
 ## Reproduce
 
