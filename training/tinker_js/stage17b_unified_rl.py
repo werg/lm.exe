@@ -2786,6 +2786,7 @@ def run_stage17b_unified_rl(
             "final save_weights_for_sampler",
         )
         final_state_payload: dict[str, Any] = {
+            "pinned_source_digest": pinned_source_digest,
             "completed_step": cfg.rl_steps,
             "completed": True,
             "initial_checkpoint": cfg.initial_checkpoint,
@@ -2830,6 +2831,7 @@ def run_stage17b_unified_rl(
             (out_dir / "num_scoreboard.md").write_text(format_comparison_markdown(eval_num_summary), encoding="utf-8")
 
         summary = {
+            "pinned_source_digest": pinned_source_digest,
             "model": cfg.model,
             "initial_checkpoint": cfg.initial_checkpoint,
             "training_checkpoint": saved.path,
