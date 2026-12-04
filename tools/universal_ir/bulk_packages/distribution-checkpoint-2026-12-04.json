@@ -1,0 +1,396 @@
+{
+  "repositories": 15,
+  "qualified_upstream_assertions": 141,
+  "rows": {
+    "train": 8,
+    "dev": 7
+  },
+  "bands": {
+    "single_module": 13,
+    "multimodule": 2
+  },
+  "exports": {
+    "train.jsonl": "3fbde6d2ce0ad946b113911967493a4aa84b8db3838cc29df14364a37ae74adc",
+    "dev.jsonl": "4f8eeb6d1815d9fc85077a510a6f5e6196f944e33c5fe62bdeb613b31e810c60"
+  },
+  "static_screen": {
+    "unsupported VariableDeclaration": 11,
+    "lowerable_single_module": 134,
+    "dependency unavailable in the pinned catalog": 141,
+    "unsupported AssignmentExpression": 35,
+    "unsupported SwitchStatement": 38,
+    "unsupported SequenceExpression": 16,
+    "unsupported or missing CommonJS module": 179,
+    "unsupported ClassDeclaration": 24,
+    "dependency version outside declared CommonJS package range": 30,
+    "unsupported ArrayExpression": 4,
+    "lowerable_multimodule": 19,
+    "unsupported RestElement": 12,
+    "unsupported DoWhileStatement": 13,
+    "unsupported EmptyStatement": 25,
+    "unsupported FunctionDeclaration": 6,
+    "unsupported source file or size": 16,
+    "unsupported ChainExpression": 4,
+    "unsupported CallExpression": 3,
+    "dynamic require outside supported closure": 1,
+    "nested bare dependency main unsupported": 3,
+    "unsupported Property": 16,
+    "unsupported ArrowFunctionExpression": 8,
+    "unsupported ArrayPattern": 8,
+    "unsupported FunctionExpression": 3,
+    "'import' and 'export' may appear only with 'sourceType": 2,
+    "closure exceeds size limits": 1
+  },
+  "signed_index": {
+    "archive": "https://archive.ubuntu.com/ubuntu",
+    "suite": "resolute",
+    "index": "universe/source/Sources.xz",
+    "index_sha256": "9c732321580ae2824f7d8cb936e12cca435a60a252d0654b8cc2a0011dc82903",
+    "inrelease_sha256": "45f95ce276cdba3e41870516a130e03c58b8b7a79e9546b0efe9e526d255740c",
+    "keyring_sha256": "80a36b0a6de2f69f49d2df75ef473ccde121e9e190b9ea01d20a4f63778d5c31",
+    "candidate_sources": 1559,
+    "component_archives": 813
+  },
+  "fixture_origins": {
+    "signed-distribution-original-source": 141
+  },
+  "fixture_shapes": {
+    "direct": 131,
+    "table": 10
+  },
+  "checkpoint_report_sha256": "3180214347c72c33d14b01d2520c751e758db265aacaea9344bfa26fda362b12",
+  "canonical_overlap_with_merged_npm": [],
+  "unresolved_ancestry": [],
+  "tasks": {
+    "bulk-package/ansistyles": {
+      "oss_repo": "https://github.com/thlorenz/ansistyles",
+      "oss_commit": "50db53e34e9f98391fee72cca2c233216c8bad11",
+      "split": "train",
+      "band": "single_module",
+      "cases": 4,
+      "row_sha256": "20df42990e2cb7ceb315661f7e7e95b5127b5e7ef6e9b698350fc2f3dac296d6",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "b4cb98d1661b3ab1bb1f2baa47d5193693e1bb77f3ebcf22857cc0a58aa1169c",
+        "language": "lm.pseudo/1",
+        "entry": "ansistyles/ansistyles.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:ba68ad6145b5263855e4e780c4361be0699bbfd4289ee250c6727e26108dcd73"
+      }
+    },
+    "bulk-package/arr-diff": {
+      "oss_repo": "https://github.com/jonschlinkert/arr-diff",
+      "oss_commit": "0a04556fb004b3db57f57de2777b1037090f6023",
+      "split": "dev",
+      "band": "single_module",
+      "cases": 11,
+      "row_sha256": "02fa148e7661b0b8884bb3b32976d802beb2ee7a36410852e05081e1adf4e662",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "7e70ad9f553c0f8c4c0675cf3153cd24a583e96b668a360a28b60e9a38407557",
+        "language": "lm.pseudo/1",
+        "entry": "arr-diff/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:20fc885f8a6c93f5c3e1d2568b49112cfc44dee78a3feaa65f4e01d828fe15e2"
+      }
+    },
+    "bulk-package/arr-flatten": {
+      "oss_repo": "https://github.com/jonschlinkert/arr-flatten",
+      "oss_commit": "2f47651a69aa1603b70a3895084952a95791fa7b",
+      "split": "train",
+      "band": "single_module",
+      "cases": 3,
+      "row_sha256": "9beb5c9af57146ff9cd54f0872a42c10dab04382a6991d49d5fedb522b5507ac",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "16023356dc3d35504463db2df93074424a892d786845e45003ecb1c41f06dbf7",
+        "language": "lm.pseudo/1",
+        "entry": "arr-flatten/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:31113b507e9d1f22977be765ba0600c5b382ed42730795f5e6dbe979880b4954"
+      }
+    },
+    "bulk-package/base62": {
+      "oss_repo": "https://github.com/base62/base62.js",
+      "oss_commit": "c92fde7c94cd6dc9a03f223a4d235390cf61bf0b",
+      "split": "train",
+      "band": "multimodule",
+      "cases": 11,
+      "row_sha256": "1530026f12d707ad8531737d6508f8265c2c8fbd87c35619863c98623b71c647",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "7914f573fecd5ca16297a6ebfa1669463e055ee17d50d78b200680fe5586b809",
+        "language": "lm.pseudo/1",
+        "entry": "base62/lib/legacy.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:186d48f59e1d9d61e2a28535e5a69e860a4481dc7e0ddb51d94251be2def27bf"
+      }
+    },
+    "bulk-package/classnames": {
+      "oss_repo": "https://github.com/jedwatson/classnames",
+      "oss_commit": "b6d2a5a7cd8db240523c49ab735ef677ee9dddee",
+      "split": "dev",
+      "band": "single_module",
+      "cases": 15,
+      "row_sha256": "7a13403db83a3ac10a8459d174ae9fa4393f1291d7f1eeb5e91e9142041e15b0",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "008a35428a6397470df46360cb07c3067975fc98f01dcf134f891ade66384adf",
+        "language": "lm.pseudo/1",
+        "entry": "classnames/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:f7d174e3878c4bb9f5884cb69d3a292359568f9cfbd6b52ee76f3d475c2b8d98"
+      }
+    },
+    "bulk-package/escape-string-regexp": {
+      "oss_repo": "https://github.com/sindresorhus/escape-string-regexp",
+      "oss_commit": "71083e89129bcf72a10656508de5442d3f97966d",
+      "split": "train",
+      "band": "single_module",
+      "cases": 2,
+      "row_sha256": "685d0d80686bc3607d29fbcd3f755137c7577228cb0b78a8af939a5948757434",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "ced02b69556c39bb4c902869030953b2ec60e02475e29f6e005bccf7e45c3452",
+        "language": "lm.pseudo/1",
+        "entry": "escape-string-regexp/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:086f71a90da2515bf687dd1053e7e3f5e56b2e2f942ef26045eaff72baa66cbe"
+      }
+    },
+    "bulk-package/extend": {
+      "oss_repo": "https://github.com/justmoon/node-extend",
+      "oss_commit": "8d106d23931c0802e8b88188b0aac433e13358d9",
+      "split": "dev",
+      "band": "single_module",
+      "cases": 9,
+      "row_sha256": "1e1da90906991cef6bde59830b71b7534faba26d482a85030cd3b481e5033152",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "986e7e70e812d79f3538af5884d17e41e6f96e06cb29b7e2aa1c8b1f8371bd60",
+        "language": "lm.pseudo/1",
+        "entry": "extend/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:65b27ed538a9b0409e0527e8d175b0f6f31476d9d9fc66b41ef8d0e7733db3d1"
+      }
+    },
+    "bulk-package/fast-json-stable-stringify": {
+      "oss_repo": "https://github.com/epoberezkin/fast-json-stable-stringify",
+      "oss_commit": "b3ab8bdfb91cb182c93475c2c3518d6224672bb4",
+      "split": "train",
+      "band": "single_module",
+      "cases": 3,
+      "row_sha256": "c325c7a24b032c25028b905310cbf6205bca56b7b4a65e094c52c41b96deff3d",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "d806853ecc25e48547720327aa272023ce59d128b1349048ff06df93e061cfba",
+        "language": "lm.pseudo/1",
+        "entry": "fast-json-stable-stringify/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:456551a020e0e8403484a04fc5fadcfbc7a11aa8ef8dec38dd8e1bc8e5d8a452"
+      }
+    },
+    "bulk-package/indent-string": {
+      "oss_repo": "https://github.com/sindresorhus/indent-string",
+      "oss_commit": "99280aa24669a3fab303bb231d6caafd7d5029d3",
+      "split": "train",
+      "band": "single_module",
+      "cases": 11,
+      "row_sha256": "35738e8f8c0b7031df6c7a32b5a248b3fd367e76483d97982194cae81f987b93",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "1fb7d937151443fbf5c26a994d66b2791f140603e1947d1a4cffc2be6c87642d",
+        "language": "lm.pseudo/1",
+        "entry": "indent-string/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:cf3022fe1be15b58e89d28f20e53d2b4fd7d7c97fa32a78f7c89e1388a29c6c2"
+      }
+    },
+    "bulk-package/is-object": {
+      "oss_repo": "https://github.com/inspect-js/is-object",
+      "oss_commit": "d5fb657bb516d9cb8fba3411cb0aed4b37e8992e",
+      "split": "dev",
+      "band": "single_module",
+      "cases": 8,
+      "row_sha256": "a26465cfec0ba55247211488c641f19a52a5425500fa066aee86aef079852672",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "fd40bd487a7d07edfe67076b9ca9704921c87de6f3cbf9dd4cebea2e1a2c6942",
+        "language": "lm.pseudo/1",
+        "entry": "is-object/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:ade2ccbac75b8d4f504ccef6d215dd592daed1f361d695b68a04232b02a87762"
+      }
+    },
+    "bulk-package/media-typer": {
+      "oss_repo": "https://github.com/jshttp/media-typer",
+      "oss_commit": "1332b73ed8584b7b25d556c55b6de9d64fa3ce2c",
+      "split": "train",
+      "band": "single_module",
+      "cases": 13,
+      "row_sha256": "5eeaadfe7fc470ce821219ddbf2ca3de7845733d2b4eafc9e36e241488e64b4d",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "81f8e90c75f391cbab8bd70fa40740e5b49a84aa81c251c73ce48c8c6f0cbfa3",
+        "language": "lm.pseudo/1",
+        "entry": "media-typer/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:03d6abafe732817f45961d6ebcd9e65a8682ac9ead83ca3fd04ff1f23f12c105"
+      }
+    },
+    "bulk-package/object-assign": {
+      "oss_repo": "https://github.com/sindresorhus/object-assign",
+      "oss_commit": "a89774b252c91612203876984bbd6addbe3b5a0e",
+      "split": "dev",
+      "band": "single_module",
+      "cases": 5,
+      "row_sha256": "92c6922a84782670c60e0d58bc22c81b3aaa4de5bd5835aa61dd9728612770d5",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "737b1bfb484ab9e17ae35071cfebf356e9ad3f8abcfd68c8382322ac2638077c",
+        "language": "lm.pseudo/1",
+        "entry": "object-assign/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:d23ca594b8c52b2e468fc27afccec2a85c60575bfcafb1982cf3b7e52c87331a"
+      }
+    },
+    "bulk-package/path-browserify": {
+      "oss_repo": "https://github.com/browserify/path-browserify",
+      "oss_commit": "872fec31a8bac7b9b43be0e54ef3037e0202c5fb",
+      "split": "train",
+      "band": "single_module",
+      "cases": 24,
+      "row_sha256": "5dab9d396d13e3ccdd385d6b7bb4ee795acdca638002adc045ebc2389b558a61",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "257d5b791bbd91c428490778f1c2c64f5a781a7405217e7ee6c84571616703db",
+        "language": "lm.pseudo/1",
+        "entry": "path-browserify/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:642c1ad8d13338680a9c3c894dd2f2ce9401064cd5415c841a943b5580545030"
+      }
+    },
+    "bulk-package/path-root": {
+      "oss_repo": "https://github.com/jonschlinkert/path-root",
+      "oss_commit": "c967202155d1b02df4c4c77e90450d1d05b62161",
+      "split": "dev",
+      "band": "multimodule",
+      "cases": 7,
+      "row_sha256": "b4214040fc8110b7e4f2dd1aff13dd7180e3dc8b1c8132fae6543ab9aa97bc77",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "1ef6cbe00e21b1331be6269fd69e5b66d0073d9a340f49d382e7e04115c01863",
+        "language": "lm.pseudo/1",
+        "entry": "path-root/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:197e9a7180ea76355b8088c105b8530193a21b35b77fbf8d7ba587a1b5519eda"
+      }
+    },
+    "bulk-package/prepend-http": {
+      "oss_repo": "https://github.com/sindresorhus/prepend-http",
+      "oss_commit": "f4a79ceb9b51a622026e309e60bca987d4775cda",
+      "split": "dev",
+      "band": "single_module",
+      "cases": 15,
+      "row_sha256": "28f84eeb203d349ec5fa65816b9f061e9c3f1e417d8482df089f30d01fb442e4",
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "3682a6b8ae26a800d25f1acb023984abf7a6e35fc8d6d49ff46ecce2ae2cf398",
+        "language": "lm.pseudo/1",
+        "entry": "prepend-http/index.js.ir.json",
+        "build_cmd": [],
+        "run_interface": {
+          "kind": "pseudo_apply",
+          "exports": [
+            "commonjs"
+          ]
+        },
+        "artifact_id": "sha256:388ab6bf73ccf2b158963f7bbfc5dcbd53204b02cb6396ddaf10495b8eb1e6fd"
+      }
+    }
+  }
+}
