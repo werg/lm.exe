@@ -1,12 +1,12 @@
 {
-  "bundle_id": "sha256:f86f8c78393cc8d99c494e21ff2ffa8878cf09e77a145499423edfdd937a3c64",
+  "bundle_id": "sha256:152c5aa6e2d4f3388e3e8866a2788575c9f4d7c8c94cf5e3ff7592ca07fa5e55",
   "checkout_dependencies": {},
   "entries": {
     ".stage5-bundle/portfolio.train.json": {
-      "bytes": 39738,
-      "gzip_sha256": "79b71c336aaffc23f50d3249790ee892514e27e4efc818017517144c594d56fa",
+      "bytes": 41401,
+      "gzip_sha256": "eaf500eebd7ea4cd5a71911bee9f165b4b89134f1e7a5c433305651440bf9c88",
       "kind": "inventory_policy",
-      "sha256": "f2ec53f5880b472c03c02c7541827db5d775a0f15e57a2d1a7b850ad97ad4f6e"
+      "sha256": "3dc6c55e967513ed7bde5a625003e68c1733f5362183bbea38fd68c64ee5fbc9"
     },
     ".stage5-bundle/receipts/balanced-course-ir.json": {
       "bytes": 202,
@@ -106,9 +106,9 @@
     },
     ".stage5-bundle/receipts/free-pseudo-opt-in.json": {
       "bytes": 164,
-      "gzip_sha256": "b87528bdf0bf50084f5cbb0cea0aa1cb8450caa2e34c692aa1b3b39c590cccfe",
+      "gzip_sha256": "dce881bcd8420242f49cd92800263ad488b68dc33dedcdb3ac19e66ed53adc9b",
       "kind": "inventory_receipt",
-      "sha256": "e79ae732a02bbf8a10acc980e35a73b8a80f7cafce126e60ee64f8fc53436481"
+      "sha256": "5c7158ddadc37d3132f110c69262294ae08a94e0fb841961f9dcb7e4d7892da2"
     },
     ".stage5-bundle/receipts/futamura-residual-ir.json": {
       "bytes": 4326,
@@ -218,6 +218,12 @@
       "kind": "inventory_receipt",
       "sha256": "4419e6827cb4ebd8f847307c3669a8baf64abe0a0d289eda19d0b0bba169cecb"
     },
+    ".stage5-bundle/receipts/native-package-control-syntax.json": {
+      "bytes": 341,
+      "gzip_sha256": "26e5cc498a198106573cb3da4440766940acc9d67e132ec283a646e65ce4b444",
+      "kind": "inventory_receipt",
+      "sha256": "ef8fcc5ced5d30dd3995430d88f29426751a6aa79623f9bae7bf1b374048c250"
+    },
     ".stage5-bundle/receipts/native-package-dynamic-consumer.json": {
       "bytes": 271,
       "gzip_sha256": "fd9da7239f197bb51b84b75c9965682d18491dd4ebb2517199cee67c8b707194",
@@ -229,6 +235,12 @@
       "gzip_sha256": "7a7f289b1439fc8650dcaaf895d6f8802f0bdb2bec7a7662f51adcdab2c96127",
       "kind": "inventory_receipt",
       "sha256": "8c9bfbc191005d4af2660ab6e98ff0283102eef02e17301be0e64c51fe66784d"
+    },
+    ".stage5-bundle/receipts/native-r6rs-operational.json": {
+      "bytes": 906,
+      "gzip_sha256": "38903bfd39a35925a17661d601271580fe2a5b4a9f3cc4be2954b4ab381ee774",
+      "kind": "inventory_receipt",
+      "sha256": "7af9ea267bb59fa14e89db34fc295593bde9f1a4351582b3f2e790dc1f6f8b03"
     },
     ".stage5-bundle/receipts/native-thue-rewrite.json": {
       "bytes": 2443,
@@ -280,9 +292,9 @@
     },
     ".stage5-bundle/receipts/shared-vocabulary-package-roles.json": {
       "bytes": 1102,
-      "gzip_sha256": "e1064226429ab77a228ca71c1515d8b75d094bae9faa9127f577377297056184",
+      "gzip_sha256": "a869117c3e1920191faf266b2ff5fb5155c38ede271564dba0d6c0e8a9d9962b",
       "kind": "inventory_receipt",
-      "sha256": "30820474930b84b0512ed5b044c7a54f6919fcb24b9ebe996e43da921677a3fb"
+      "sha256": "3fe579d93259fb95a2159619eb4596ea8794e2092a3ea507d4e9ac8b155cd3a5"
     },
     ".stage5-bundle/receipts/shell-writing-projection.json": {
       "bytes": 1416,
@@ -4376,6 +4388,12 @@
       "kind": "training_source",
       "sha256": "95058dd6afaf2a7632e567bd3da6b4ece6c7aaadd7f0bda69f2129b62fd3c990"
     },
+    "ir-bulk-packages/control-syntax-qualified/train.jsonl": {
+      "bytes": 250225,
+      "gzip_sha256": "5d29a8313591001b2a215482a92632895ec59b5f6cc74954a88f8ba31dd17055",
+      "kind": "training_source",
+      "sha256": "e55c1373e43c98ce3b8aa3a9da93fc05eea2a036adba9f36ad5242d446fecb73"
+    },
     "ir-bulk-packages/debian/merged/train.jsonl": {
       "bytes": 236305,
       "gzip_sha256": "1c0c068f075b6e9e036cd7c7d3bb8085397124ceecdea9d3a38ec2cc1d3715f5",
@@ -4520,23 +4538,29 @@
       "kind": "training_source",
       "sha256": "6466b148a7f54789277c4c1adb1b894376972b831acd8e3414166a96c82c6abd"
     },
+    "r6rs-operational/train.jsonl": {
+      "bytes": 5620595,
+      "gzip_sha256": "966830eda6575f10637974a009906fce31e32010d1413fd19b07616295209304",
+      "kind": "training_source",
+      "sha256": "9cf63e5935d88678fdd24cafe4cfdee7ecf13ddb3e3b858ed5f2f0f46323685e"
+    },
     "repo-ir-repair/train.jsonl": {
       "bytes": 20328,
       "gzip_sha256": "11a8bf577a39256cd9bb868d6d0844c6be251db5f30fca87e761ffb2492db3be",
       "kind": "training_source",
       "sha256": "8e462993ab25833f0af22a6a5acc7340bd7a110d03862bca3fe4dbc9c4a8602e"
     },
-    "shared-vocabulary-expanded-final/encoder.jsonl": {
-      "bytes": 887059,
-      "gzip_sha256": "2521ad736dfbaf8fe2c3af315b7e102ba827db3452b6637430839960365bfc58",
+    "shared-vocabulary-control/encoder.jsonl": {
+      "bytes": 1244295,
+      "gzip_sha256": "0049cdd69db92b38b18c05b4d2bb70904e0a1b3dd318cc4ba1aeeeee0e89ea63",
       "kind": "training_source",
-      "sha256": "4e65e9e5150ae7bfb2ddb5c40e597e628eaf5751ba72d431bf1c7f43cbb16715"
+      "sha256": "b443ef862501de1855841f7510f3fbdec6b79ca51e613d1ddf3a66b9df080475"
     },
-    "shared-vocabulary-expanded-final/executor.jsonl": {
-      "bytes": 421468,
-      "gzip_sha256": "d8ee582bbf64795f7b3f3a8e2a1f83351584bcc0dfd5fbfad7cae89b59567982",
+    "shared-vocabulary-control/executor.jsonl": {
+      "bytes": 565603,
+      "gzip_sha256": "f5126f186ca889c497fbf0509bce8b61eb293e4aa22fa5796b31cefee73ae1dc",
       "kind": "training_source",
-      "sha256": "4a4b279ea6b80d856999d0bd590461ec2095462918914e2d14345859392181bd"
+      "sha256": "9a618c458e0ed59577d16da434e6eee023e7fe39989f2f2696d99cbf08170270"
     },
     "shell-teacher-csv/train.jsonl": {
       "bytes": 22843,
@@ -4730,8 +4754,8 @@
     },
     "free-pseudo-opt-in": {
       "bundled": ".stage5-bundle/receipts/free-pseudo-opt-in.json",
-      "original": "tools/operational_semantics/downstream_rl/free-expanded-observed.json",
-      "original_sha256": "8c717f458ecd45e9b83dc446e7e8aa1abbcaf66effe9747d28feb81155a7d965"
+      "original": "tools/operational_semantics/downstream_rl/free-control-observed.json",
+      "original_sha256": "030af0a1baeef3f74cf596ae0116a525eca47979e2b5386d27ac7c09ff59f323"
     },
     "futamura-residual-ir": {
       "bundled": ".stage5-bundle/receipts/futamura-residual-ir.json",
@@ -4823,6 +4847,11 @@
       "original": "ir-bulk-packages/consumer-expansion-frozen/report.json",
       "original_sha256": "1b50b7033a8d36d783a38bb281b5b5437cd9c7dec7ee4f902e3939aca8f5fd2e"
     },
+    "native-package-control-syntax": {
+      "bundled": ".stage5-bundle/receipts/native-package-control-syntax.json",
+      "original": "ir-bulk-packages/control-syntax-qualified/report.json",
+      "original_sha256": "8beb4266d0a215b7112ee938803bb79312e01486b75bdfb4948bbe076aae9792"
+    },
     "native-package-dynamic-consumer": {
       "bundled": ".stage5-bundle/receipts/native-package-dynamic-consumer.json",
       "original": "ir-bulk-packages/consumer-dynamic/report.json",
@@ -4832,6 +4861,11 @@
       "bundled": ".stage5-bundle/receipts/native-package-lexical-for.json",
       "original": "ir-bulk-packages/lexical-for-frozen/report.json",
       "original_sha256": "d8f90ad0e852f72c7caafc2b78aa5f0b4165521587aaed1f32f5363b2f73df27"
+    },
+    "native-r6rs-operational": {
+      "bundled": ".stage5-bundle/receipts/native-r6rs-operational.json",
+      "original": "r6rs-operational/report.json",
+      "original_sha256": "68950964e4fdfc4ba6b576ce687f4785c414a35d262c6b82d300768d1ee8ee62"
     },
     "native-thue-rewrite": {
       "bundled": ".stage5-bundle/receipts/native-thue-rewrite.json",
@@ -4875,8 +4909,8 @@
     },
     "shared-vocabulary-package-roles": {
       "bundled": ".stage5-bundle/receipts/shared-vocabulary-package-roles.json",
-      "original": "tools/operational_semantics/downstream_rl/shared-vocabulary-expanded-observed.json",
-      "original_sha256": "3b5bfc34372b6a3fe10864e115a0fe90f4cc081dd369ee8c921655908fe4a32f"
+      "original": "tools/operational_semantics/downstream_rl/shared-vocabulary-control-observed.json",
+      "original_sha256": "bcff8cbf4ef58826ebad43127aef37242d422b80e2eac96aa598188aa3188228"
     },
     "shell-writing-projection": {
       "bundled": ".stage5-bundle/receipts/shell-writing-projection.json",
@@ -5453,6 +5487,21 @@
       ],
       "repo": "fastify/secure-json-parse",
       "revision": "b5fc694ae2f1407667da651ec8765335994dbd2a",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1080,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/cubic2quad",
+          "sha256": "be8216e075d8c5938db392673aab0289080179860c388f0822eacc5de38acb5a",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "fontello/cubic2quad",
+      "revision": "828cff43e0ba6171eac049e94acaa85a0fa1c23c",
       "status": "copied"
     },
     {
@@ -10737,6 +10786,36 @@
       "status": "copied"
     },
     {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1059,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/querystring",
+          "sha256": "0e46887a2bda65f076865875685424359794da3b4367ed0c9807a38d315ca69a",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "gozala/querystring",
+      "revision": "2875f763cc23add72c7c848e0c5779fa3a08516e",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1073,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/js-levenshtein",
+          "sha256": "0f57363c43caf754cf943327878c910ce1386c82c029462cf7274c4a50b5961f",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "gustf/js-levenshtein",
+      "revision": "55ca1bf22bd55aa81cb5836c63582da6e9fb5fb0",
+      "status": "copied"
+    },
+    {
       "license": "LGPL-2.1-or-later",
       "notices": [
         {
@@ -10748,6 +10827,21 @@
       ],
       "repo": "hercules-team/augeas",
       "revision": "b993ce902243a6d7b607c3895b4f67789d69e245",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1088,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/snapdragon-util",
+          "sha256": "9e7616f19e362766bf82f54bcb86ad7a26556b74048b751e837e5d6f4464c7f3",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "here-be/snapdragon-util",
+      "revision": "a920514eb3f56241d5840d97636eabea384869db",
       "status": "copied"
     },
     {
@@ -10878,6 +10972,21 @@
       "license": "MIT",
       "notices": [
         {
+          "bytes": 1074,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/js-string-escape",
+          "sha256": "a883e20a0f4f5d3d5fc883ac9b725b05db26c3ea527a0a494770a92201b6b6ae",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "joliss/js-string-escape",
+      "revision": "66d3aff579a45fae65c3d9f8740e44009cdbda26",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
           "bytes": 1088,
           "origin": "pinned_inline_workspace",
           "row": "bulk-package/arr-flatten",
@@ -10917,6 +11026,51 @@
       ],
       "repo": "jonschlinkert/array-unique",
       "revision": "5dd2bcce28a0bb1e02d163003a775d6982675012",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1087,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/object.map",
+          "sha256": "f4a48aa8354a257785aa534bab2ac5ff2c2a98cd59cdf4a637bb68ee185683f7",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jonschlinkert/for-in",
+      "revision": "9e67b23c352fb42c7aaa49cb7e2324afe1b20a8c",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1093,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/object.map",
+          "sha256": "768ad4389c32b8043e2716b25f85a18943613fce0b1a0fecd2f42a24a7ca6a1e",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jonschlinkert/for-own",
+      "revision": "1fc0dd5c4a63a8b5537011e0f65f4bc18e223f67",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1088,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/has-values",
+          "sha256": "e70ff771504ba41f2be55de812a017ff46433d7a250c862e38fc419159e44500",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jonschlinkert/has-values",
+      "revision": "ceb17a3eef912a7cacbf49de607ec164e9f713b0",
       "status": "copied"
     },
     {
@@ -11083,6 +11237,51 @@
       "license": "MIT",
       "notices": [
         {
+          "bytes": 1088,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/snapdragon-util",
+          "sha256": "4cd903859549d4b20b571041f96dfae1136ed079c476126268f9d7cc1b611150",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jonschlinkert/kind-of",
+      "revision": "abab085d65f7ee978011da8f135291892fcd97db",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1088,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/object.map",
+          "sha256": "e70ff771504ba41f2be55de812a017ff46433d7a250c862e38fc419159e44500",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jonschlinkert/make-iterator",
+      "revision": "6594daa503c8dc20d608250bd7aaf6a4dae01a7b",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1081,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/object.map",
+          "sha256": "a0112ee5a4e1ff4f4d51ef015f57284259a19d15a8c014cbd3c5e0101a306ce3",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jonschlinkert/object.map",
+      "revision": "10c1cd70264a65adcbce14ca0f6b718d448e055a",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
           "bytes": 1091,
           "origin": "pinned_inline_workspace",
           "row": "bulk-package/pascalcase",
@@ -11092,6 +11291,21 @@
       ],
       "repo": "jonschlinkert/pascalcase",
       "revision": "64ee9eefbf4ba9e05152a72eb6d59a284af95dd6",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1088,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/repeat-string",
+          "sha256": "82dbf3747ad5848807b32c50e787565e184ced06c1f3385b01e1b7ef4f587d8a",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jonschlinkert/repeat-string",
+      "revision": "4398e75c25f694eae2052cd3d108d6b04913492c",
       "status": "copied"
     },
     {
@@ -11175,6 +11389,21 @@
       "license": "MIT",
       "notices": [
         {
+          "bytes": 1175,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/cookie",
+          "sha256": "c02110eedc16c7114f1a9bdc026c65626ce1d9c7e27fd51a8e0feee8a48a6858",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jshttp/cookie",
+      "revision": "cf4658f492c5bd96aeaf5693c3500f8495031014",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
           "bytes": 1094,
           "origin": "pinned_inline_workspace",
           "row": "bulk-package/media-typer",
@@ -11184,6 +11413,21 @@
       ],
       "repo": "jshttp/media-typer",
       "revision": "1332b73ed8584b7b25d556c55b6de9d64fa3ce2c",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1094,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/vary",
+          "sha256": "bd47ce7b88c7759630d1e2b9fcfa170a0f1fde522be09e13fb1581a79d090400",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jshttp/vary",
+      "revision": "4067e646233fbc8ec9e7a9cd78d6f063c6fdc17e",
       "status": "copied"
     },
     {
@@ -11905,6 +12149,21 @@
       "status": "copied"
     },
     {
+      "license": "LAGPL",
+      "notices": [
+        {
+          "bytes": 933,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/kindof",
+          "sha256": "46671952c0bb2ce82bc2642bd241ef4d3767f49f18b02e954b02d2650f549484",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "moll/js-kindof",
+      "revision": "2303c9bc3edb650f92e435bdee274e4345d7df74",
+      "status": "copied"
+    },
+    {
       "license": "BSD-2-Clause",
       "notices": [
         {
@@ -11930,6 +12189,21 @@
       ],
       "repo": "motdotla/dotenv-expand",
       "revision": "ddb73d02322fe8522b4e05b73e1c1ad24ea7c14a",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1118,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/sqlstring",
+          "sha256": "e5b780d4f38d1d3328e3e53186c4e62d3fa149ea6f2bacd5de5ad0c30ac85343",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "mysqljs/sqlstring",
+      "revision": "5aa85a7ae8ee1c1ace84e4b5d099836712f54275",
       "status": "copied"
     },
     {
@@ -12094,6 +12368,26 @@
       ],
       "repo": "racket/datalog",
       "revision": "3a30258c7a11f6f1836f52590e26542c11865714",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 461,
+          "origin": "repository_vendored_notice",
+          "sha256": "82b9c2896115a90d58ff9f23bafc05d55158d1403d5d6a30147befd48964721a",
+          "upstream_path": "LICENSE"
+        },
+        {
+          "bytes": 1024,
+          "origin": "repository_vendored_notice",
+          "sha256": "6ae314acf8e015716cdfbed46fdc6ded0a599411b8b98cd61c87f9940f85ffc7",
+          "upstream_path": "LICENSE-MIT.txt"
+        }
+      ],
+      "repo": "racket/redex",
+      "revision": "2a68aa08326830d8f4ff8949b097c69c33288f44",
       "status": "copied"
     },
     {
@@ -12340,6 +12634,21 @@
       ],
       "repo": "sindresorhus/path-is-absolute",
       "revision": "339a65c0a372f5f669d23fa12a0f349caa3fbed5",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1117,
+          "origin": "pinned_inline_workspace",
+          "row": "bulk-package/pretty-bytes",
+          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3",
+          "upstream_path": "license"
+        }
+      ],
+      "repo": "sindresorhus/pretty-bytes",
+      "revision": "cdb25d5db75dcc442b747325c5ae0e85875831aa",
       "status": "copied"
     },
     {
@@ -12687,7 +12996,7 @@
       "status": "copied"
     }
   ],
-  "policy_sha256": "eca7d739d3a00867d905220eb391fd888bbd676351daa3231ac9d832ebb778e1",
+  "policy_sha256": "23e312487ea99aaf2b09ef545000bdd08f442144c96d3c9c03103d0fa57a7830",
   "schema": "lm.exe/stage5-train-sources/1",
   "sources": {
     "augeas-workloads/train.jsonl": {
@@ -12853,6 +13162,12 @@
       "rows": 19,
       "specialist": "pseudo"
     },
+    "ir-bulk-packages/control-syntax-qualified/train.jsonl": {
+      "inventory": "native-package-control-syntax",
+      "pool": "visual_loop_sources",
+      "rows": 14,
+      "specialist": "pseudo"
+    },
     "ir-bulk-packages/debian/merged/train.jsonl": {
       "inventory": "native-debian-package-closures",
       "pool": "visual_loop_sources",
@@ -13012,26 +13327,37 @@
       "rows": 3299,
       "specialist": "interpreter"
     },
+    "r6rs-operational/train.jsonl": {
+      "balance_by": [
+        "family",
+        "complexity"
+      ],
+      "inventory": "native-r6rs-operational",
+      "max_rows": 32,
+      "pool": "single_turn_sources",
+      "rows": 134,
+      "specialist": "interpreter"
+    },
     "repo-ir-repair/train.jsonl": {
       "inventory": "repo-ir-repair",
       "pool": "visual_loop_sources",
       "rows": 1,
       "specialist": "pseudo"
     },
-    "shared-vocabulary-expanded-final/encoder.jsonl": {
+    "shared-vocabulary-control/encoder.jsonl": {
       "dedup_fields": [
         "artifact_sha256"
       ],
       "dedup_group": "shared-vocabulary-encoder-artifact",
       "inventory": "shared-vocabulary-package-roles",
       "pool": "likelihood_rl_sources",
-      "rows": 68,
+      "rows": 82,
       "specialist": "pseudo"
     },
-    "shared-vocabulary-expanded-final/executor.jsonl": {
+    "shared-vocabulary-control/executor.jsonl": {
       "inventory": "shared-vocabulary-package-roles",
       "pool": "likelihood_rl_sources",
-      "rows": 68,
+      "rows": 82,
       "specialist": "pseudo"
     },
     "shell-teacher-csv/train.jsonl": {

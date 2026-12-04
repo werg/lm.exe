@@ -1,5 +1,5 @@
 {
-  "policy_sha256": "eca7d739d3a00867d905220eb391fd888bbd676351daa3231ac9d832ebb778e1",
+  "policy_sha256": "23e312487ea99aaf2b09ef545000bdd08f442144c96d3c9c03103d0fa57a7830",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
@@ -123,6 +123,12 @@
           "name": "stage5_pseudo"
         },
         {
+          "path": "runs/ir-bulk-packages/control-syntax-qualified/train.jsonl",
+          "sha256": "e55c1373e43c98ce3b8aa3a9da93fc05eea2a036adba9f36ad5242d446fecb73",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
           "path": "runs/ir-bulk-packages/consumer-expansion-frozen/train.jsonl",
           "sha256": "95058dd6afaf2a7632e567bd3da6b4ece6c7aaadd7f0bda69f2129b62fd3c990",
           "required": true,
@@ -149,8 +155,8 @@
           "name": "stage5_pseudo"
         },
         {
-          "path": "runs/shared-vocabulary-expanded-final/encoder.jsonl",
-          "sha256": "4e65e9e5150ae7bfb2ddb5c40e597e628eaf5751ba72d431bf1c7f43cbb16715",
+          "path": "runs/shared-vocabulary-control/encoder.jsonl",
+          "sha256": "b443ef862501de1855841f7510f3fbdec6b79ca51e613d1ddf3a66b9df080475",
           "required": true,
           "dedup_group": "shared-vocabulary-encoder-artifact",
           "dedup_fields": [
@@ -159,8 +165,8 @@
           "name": "stage5_pseudo"
         },
         {
-          "path": "runs/shared-vocabulary-expanded-final/executor.jsonl",
-          "sha256": "4a4b279ea6b80d856999d0bd590461ec2095462918914e2d14345859392181bd",
+          "path": "runs/shared-vocabulary-control/executor.jsonl",
+          "sha256": "9a618c458e0ed59577d16da434e6eee023e7fe39989f2f2696d99cbf08170270",
           "required": true,
           "name": "stage5_pseudo"
         },
@@ -377,6 +383,17 @@
           "path": "runs/augeas-workloads/train.jsonl",
           "sha256": "3687748e006e234c60f50574567712da6848b18208f99160a544f834025a4cd6",
           "required": true,
+          "name": "stage5_interpreter"
+        },
+        {
+          "path": "runs/r6rs-operational/train.jsonl",
+          "sha256": "9cf63e5935d88678fdd24cafe4cfdee7ecf13ddb3e3b858ed5f2f0f46323685e",
+          "required": true,
+          "max_rows": 32,
+          "balance_by": [
+            "family",
+            "complexity"
+          ],
           "name": "stage5_interpreter"
         },
         {
