@@ -26,7 +26,7 @@ export function apply(artifact, programs) {
   // prlimit protects the caller from unbounded output and excessive CPU use.
   const libraries = ['/lib', '/lib64', '/usr/share/nodejs'].filter(existsSync)
     .flatMap(dir => ['--ro-bind', dir, dir]);
-  const command = ['--cpu=2', '--fsize=1048576', '--nofile=64', '--',
+  const command = ['--cpu=2', '--as=1610612736', '--fsize=1048576', '--nofile=64', '--',
     '/usr/bin/bwrap', '--unshare-all', '--die-with-parent', '--new-session', '--clearenv',
     ...libraries, '--ro-bind', '/usr/bin/node', '/node',
     '--ro-bind', worker, '/app/interpreter_encoder/worker.mjs',
