@@ -116,15 +116,18 @@ report.compilers_byte_identical = JSON.stringify(f2) === JSON.stringify(f3);
 const subjects = {
   cat: {repo: 'emctague', guest: 'cat.bf', inputs: [
     ['The initial log entry\n', {}], ['', {}], ['A\u0000B', {7: 42}], ['café\n', {1: 19}],
+    ['A second line\nwith tabs\t', {5: 99}], ['Ω\r\n', {0: 2, 4: 31}],
   ]},
   '666': {repo: 'pablojorge', guest: 'programs/666.bf', inputs: [
     ['', {}], ['unused', {1: 1}], ['ignored', {0: 2}], ['\n', {0: 1, 1: 3, 5: 31}],
+    ['hidden file', {0: 3, 1: 2, 2: 99}], ['café', {0: 0, 7: 44}],
   ]},
 };
 for (const [name, {repo, guest, inputs}] of Object.entries(subjects)) {
   const program = source(repo, guest);
   const brackets = native(program, {}, '', false);
   const bindings = {input: program, brackets};
+  const bindingArtifact = save(name + '-bindings', bindings);
   const targets = {
     f1: specialize(name + '-f1', mix, [interpreter, bindings]),
     f2: specialize(name + '-f2', f2, [bindings]),
@@ -165,7 +168,7 @@ for (const [name, {repo, guest, inputs}] of Object.entries(subjects)) {
     assert.deepEqual(result.arguments_after[0], expected[index].tape);
     assert.ok(!Object.hasOwn(result.files, 'stdout.txt'));
   }
-  report.subjects[name] = {repo, guest, source_sha256: sha(program), generic, routes, inputs, expected,
+  report.subjects[name] = {repo, guest, source_sha256: sha(program), bindings: bindingArtifact, generic, routes, teaching_cases: 4, inputs, expected,
     targets_byte_identical: new Set(Object.values(targets).map(value => JSON.stringify(value))).size === 1,
     omitted_write_rejected: wrongResults.length, early_io_rejected: true, static_tape_rejected_routes: 3};
 }

@@ -11,8 +11,15 @@ The exporter restores the qualified artifacts and upstream notices, reruns the e
 | Course | Train | Development | Model-visible input and expected output |
 | --- | ---: | ---: | --- |
 | Scaffold | 50 | 15 | Apply receives the residual and resolved runtime config and predicts the generated path list and selected text. Compile receives exact templates, mode bits, and the runtime ABI and emits a Python residual. |
-| Shared-IR effects | 4 | 4 | Apply receives the real F3 residual and the initial tape and input file. It predicts the return, final caller-owned tape, generated output text, and ordered filesystem operations. |
+| Shared-IR effects | 5 | 5 | Compile receives interpreter IR and fixed guest and bracket-table bindings and emits an executable shared-IR module. Apply receives the real F3 residual and the initial tape and input file and predicts the return, final tape, output file text, and ordered effects. |
 
-Development prompts omit assistant completions. Scaffold development uses a held template repository. Shared-IR development uses a held guest repository with the same interpreter used in training. All 54 training rows rendered through the Stage17 datum builder within 24,576 tokens. Maximum contexts were 15,152 for scaffold and 4,154 for shared IR.
+Development prompts omit assistant completions. Scaffold development uses a held template repository. Shared-IR development uses a held guest repository with the same interpreter used in training. All 55 training rows rendered through the Stage17 datum builder within 24,576 tokens.
 
-The paired substitution check runs the same native cases on emitted artifacts. The scaffold's wrong-slice residual keeps all four return passes and loses all four filesystem passes. The shared-IR control removes only the residual's write and keeps all eight return and tape passes while losing all eight filesystem passes. These are execution differences under artifact substitution. [Observed course counts and paired scores](effect-course-observed.json)
+The paired substitution check runs the same native cases on emitted artifacts. The scaffold's wrong-slice residual keeps all four return passes and loses all four filesystem passes. The shared-IR control removes only the residual's write and keeps all twelve return and tape passes while losing all twelve filesystem passes. These are execution differences under artifact substitution. [Observed course counts and paired scores](effect-course-observed.json)
+
+For a sampled Shared-IR Compile completion, pass a complete JSON module to the candidate grader. Runtime contexts and native results are read by the grader from receipts outside the Compile prompt. Each guest has two additional cases that are absent from Apply demonstrations. On those four hidden executions the authentic residuals pass all four, and replacing the static guest binding or removing the deferred write passes zero of four.
+
+```sh
+node tools/futamura/lm_mix/effect/grade.mjs \
+  runs/futamura-effect-course/lm-mix/native 666 candidate.json
+```

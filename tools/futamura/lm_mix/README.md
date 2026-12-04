@@ -60,4 +60,4 @@ The held GitHub panel restores the same model interpreter and generator on 15 ne
 
 ## Imperative programs with dynamic filesystem and tape effects
 
-The Brainfuck panel uses the self-applied mixer to bind real OSS guest source and bracket tables while retaining a caller-owned mutable tape and actual filesystem I/O. All three projections agree with the native interpreter across 24 target executions. Staging controls reject a static tape and distinguish an unchanged return value from a missing output file. [Effectful replay, receipts, and artifact limits](effect/README.md)
+The Brainfuck panel uses the self-applied mixer to bind real OSS guest source and bracket tables while retaining a caller-owned mutable tape and actual filesystem I/O. All three projections agree with the native interpreter across 36 target executions. Staging controls reject a static tape and distinguish an unchanged return value from a missing output file. [Effectful replay, receipts, and artifact limits](effect/README.md)

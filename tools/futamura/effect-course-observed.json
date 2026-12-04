@@ -38,26 +38,38 @@
   },
   "lm-mix": {
     "rows": {
-      "train": 4,
-      "dev": 4
+      "train": 5,
+      "dev": 5
     },
     "row_sha256": {
-      "train": "8a29c11f9eac556d6b544908e6ed5a2ea6f065044cbd8d8cdb8e712047a822df",
-      "dev": "6cffafa598c7300acd6ca4c556fab096391452fb210a123be855002a2dc73513"
+      "train": "55b9bacbcace1541fbde5d8fb60674caf2a5659d0e7cb296b8f0b27235c40520",
+      "dev": "368c26c8882fd85e2f85aa60caf640d713ab797e553a1293b5198aecdfd954eb"
     },
-    "source_archive_sha256": "1cfe935dbc9fd8084191a6d4bb74bf3d6b53676984fdb56502bf6277ad783c6d",
+    "source_archive_sha256": "19ae50eda5beb3718da8f5e92c8db986e14f5d8085c1d5cdbd4526e1e3f34a52",
     "notice_sha256": {
       "native/emctague-LICENSE": "0e56b17aad33be67f65f4a7999b96a62d40eb87ea48511b04cb62426795049d0",
       "native/pablojorge-LICENSE": "68ffa8b51537b1fc1ca38b4ad6bb0c2c7230262d3309d1ef55a3f25de9360d2d"
     },
     "native_receipt_sha256": {
-      "native/observed.json": "cc532ef4eeb6ea1f17178b3da35f434a700e0bba899c1890a05cf519c7b6f01d"
+      "native/observed.json": "2c26c1f106639cd880018eb5a4c606ea3739fcb1a24e110ff41c9589db8d74d4"
     },
     "substitution_effect_loss": {
-      "paired_cases": 8,
-      "reference_world_passes": 8,
+      "paired_cases": 12,
+      "reference_world_passes": 12,
       "substituted_world_passes": 0,
-      "substituted_return_passes": 8
+      "substituted_return_passes": 12
+    },
+    "compile_hidden_controls": {
+      "666": {
+        "hidden_reference": 2,
+        "hidden_wrong_binding": 0,
+        "hidden_omitted_write": 0
+      },
+      "cat": {
+        "hidden_reference": 2,
+        "hidden_wrong_binding": 0,
+        "hidden_omitted_write": 0
+      }
     }
   }
 }

@@ -142,7 +142,32 @@ def mix(directory, renderer):
             "residual_path": "native/" + artifact, "residual_sha256": meta["sha256"],
             "residual_file_sha256": digest(native / artifact),
         }
-        for index, ((stdin, tape), expected) in enumerate(zip(subject["inputs"], subject["expected"], strict=True)):
+        bindings_path = native / f"{guest}-bindings.json"
+        bindings = read(bindings_path)
+        bindings_raw = bindings_path.read_bytes().rstrip(b"\n")
+        assert sha256(bindings_raw).hexdigest() == subject["bindings"]["sha256"]
+        assert sha256(bindings["input"].encode()).hexdigest() == subject["source_sha256"]
+        interpreter = (native / "interpreter.json").read_text().rstrip("\n")
+        compile_prompt = (
+            "Specialize this first-order lm.pseudo/1 interpreter to the supplied static bindings. "
+            "Return one complete executable lm.pseudo/1 JSON module, with a recorded entry field "
+            "and CommonJS export, and a single dynamic parameter named tape. Keep the tape's "
+            "observable identity. Perform the original read of stdin.txt and write of stdout.txt "
+            "at runtime via effects.read and effects.write. Preserve the interpreter's result, "
+            "including tape mutations and effect order, for unseen tapes and input files. "
+            "The original interpreter module and a specializer are unavailable when the result runs. "
+            "The output may retain dynamic instruction dispatch. Return JSON only.\n\n"
+            f"Interpreter IR:\n{interpreter}\nStatic bindings:\n{bindings_raw.decode()}"
+        )
+        rows[split].append(render_row(
+            f"lm-mix-effect/{guest}/compile", split, compile_prompt, raw,
+            {**provenance, "task": "compile", "bindings_sha256": subject["bindings"]["sha256"],
+             "hidden_runtime_cases": len(subject["inputs"]) - subject["teaching_cases"]},
+            renderer,
+        ))
+        teaching = subject["teaching_cases"]
+        examples = zip(subject["inputs"][:teaching], subject["expected"][:teaching], strict=True)
+        for index, ((stdin, tape), expected) in enumerate(examples):
             output = b64decode(expected["files"]["stdout.txt"]).decode()
             assert output == expected["result"]
             target = {
@@ -160,6 +185,7 @@ def mix(directory, renderer):
             rows[split].append(render_row(f"lm-mix-effect/{guest}/apply-{index}", split, prompt, dump(target),
                                            {**provenance, "native_case": index}, renderer))
     for split, contents in rows.items():
+        contents.sort(key=lambda row: row["metadata"]["task"] != "apply")
         atomic_write(directory / f"{split}.jsonl", "".join(dump(row) + "\n" for row in contents))
     return substitutions, archive
 
@@ -208,6 +234,14 @@ def main():
             "substituted_world_passes": sum(case["pass"] for case in control),
             "substituted_return_passes": sum(case["return_matches"] for case in control),
         }
+        if name == "lm-mix":
+            report[name]["compile_hidden_controls"] = {
+                guest: {
+                    condition: values[condition]["passed"]
+                    for condition in ("hidden_reference", "hidden_wrong_binding", "hidden_omitted_write")
+                }
+                for guest, values in substitutions.items()
+            }
         atomic_write(directory / "report.json", json.dumps(report[name], indent=2) + "\n")
     atomic_write(args.out / "report.json", json.dumps(report, indent=2) + "\n")
 

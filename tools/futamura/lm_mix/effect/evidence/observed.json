@@ -20,55 +20,55 @@
     "f2-compiler": {
       "bytes": 96715,
       "sha256": "e63408797a3c24d6c3b2cf40fcb35af5891d10c877898d48a6bdf3f15f59db27",
-      "elapsed_ms": 334.571457,
+      "elapsed_ms": 337.03273899999994,
       "calls": 12725
     },
     "f3-generator": {
       "bytes": 200242,
       "sha256": "658bffd1411e036498758f98d88603b73f26a45fe369e5d7dbf922b4523ff2fb",
-      "elapsed_ms": 1048.298043,
+      "elapsed_ms": 1161.12032,
       "calls": 15709
     },
     "f3-compiler": {
       "bytes": 96715,
       "sha256": "e63408797a3c24d6c3b2cf40fcb35af5891d10c877898d48a6bdf3f15f59db27",
-      "elapsed_ms": 410.159394,
+      "elapsed_ms": 255.879573,
       "calls": 12701
     },
     "666-f1": {
       "bytes": 6622,
       "sha256": "0a54f5fd7fca201644494a5804719601846dc3492982488b34af81d9072c983f",
-      "elapsed_ms": 52.14369899999997,
+      "elapsed_ms": 54.551649999999995,
       "calls": 779
     },
     "666-f2": {
       "bytes": 6622,
       "sha256": "0a54f5fd7fca201644494a5804719601846dc3492982488b34af81d9072c983f",
-      "elapsed_ms": 58.07159300000001,
+      "elapsed_ms": 80.33139,
       "calls": 771
     },
     "666-f3": {
       "bytes": 6622,
       "sha256": "0a54f5fd7fca201644494a5804719601846dc3492982488b34af81d9072c983f",
-      "elapsed_ms": 66.47197299999999,
+      "elapsed_ms": 71.58431000000002,
       "calls": 771
     },
     "cat-f1": {
       "bytes": 6677,
       "sha256": "8383cfbe68b840f960a8e6db34ea74798682ceb8179c5accfe9533916eccb8f3",
-      "elapsed_ms": 45.58675899999997,
+      "elapsed_ms": 73.682726,
       "calls": 779
     },
     "cat-f2": {
       "bytes": 6677,
       "sha256": "8383cfbe68b840f960a8e6db34ea74798682ceb8179c5accfe9533916eccb8f3",
-      "elapsed_ms": 57.255402000000004,
+      "elapsed_ms": 53.605271000000016,
       "calls": 771
     },
     "cat-f3": {
       "bytes": 6677,
       "sha256": "8383cfbe68b840f960a8e6db34ea74798682ceb8179c5accfe9533916eccb8f3",
-      "elapsed_ms": 65.69609699999998,
+      "elapsed_ms": 42.93576600000003,
       "calls": 771
     }
   },
@@ -77,80 +77,117 @@
       "repo": "pablojorge",
       "guest": "programs/666.bf",
       "source_sha256": "f129c8bea2645a81302cb09f352dba284bb08e7cebe327bef5e8cacf5a25646e",
+      "bindings": {
+        "bytes": 103,
+        "sha256": "5ce5e4956788760f5291acfd040d9a7b7fbbac03054757fb059da498c765204d"
+      },
       "generic": [
         {
-          "elapsed_ms": 16.174938999999995,
+          "elapsed_ms": 16.052535000000006,
           "calls": 180
         },
         {
-          "elapsed_ms": 3.880753000000027,
+          "elapsed_ms": 9.393396999999993,
           "calls": 195
         },
         {
-          "elapsed_ms": 5.167036999999993,
+          "elapsed_ms": 11.979164999999966,
           "calls": 180
         },
         {
-          "elapsed_ms": 5.219691999999952,
+          "elapsed_ms": 8.515886999999964,
           "calls": 225
+        },
+        {
+          "elapsed_ms": 6.486469,
+          "calls": 210
+        },
+        {
+          "elapsed_ms": 4.678328999999962,
+          "calls": 180
         }
       ],
       "routes": {
         "f1": [
           {
-            "elapsed_ms": 14.280504999999977,
+            "elapsed_ms": 23.646599999999978,
             "calls": 180
           },
           {
-            "elapsed_ms": 3.609183999999999,
+            "elapsed_ms": 14.114558999999986,
             "calls": 195
           },
           {
-            "elapsed_ms": 4.572938000000022,
+            "elapsed_ms": 9.799937999999997,
             "calls": 180
           },
           {
-            "elapsed_ms": 3.3773680000000468,
+            "elapsed_ms": 3.9338500000000067,
             "calls": 225
+          },
+          {
+            "elapsed_ms": 6.463549999999998,
+            "calls": 210
+          },
+          {
+            "elapsed_ms": 11.41600699999998,
+            "calls": 180
           }
         ],
         "f2": [
           {
-            "elapsed_ms": 18.494256000000007,
+            "elapsed_ms": 44.90453099999996,
             "calls": 180
           },
           {
-            "elapsed_ms": 6.495226000000002,
+            "elapsed_ms": 12.486088999999993,
             "calls": 195
           },
           {
-            "elapsed_ms": 6.75634100000002,
+            "elapsed_ms": 22.670409000000006,
             "calls": 180
           },
           {
-            "elapsed_ms": 5.083100999999999,
+            "elapsed_ms": 5.016462999999931,
             "calls": 225
+          },
+          {
+            "elapsed_ms": 23.324641999999926,
+            "calls": 210
+          },
+          {
+            "elapsed_ms": 30.962751000000026,
+            "calls": 180
           }
         ],
         "f3": [
           {
-            "elapsed_ms": 22.069804999999974,
+            "elapsed_ms": 29.494065999999975,
             "calls": 180
           },
           {
-            "elapsed_ms": 9.910376999999983,
+            "elapsed_ms": 23.112344000000007,
             "calls": 195
           },
           {
-            "elapsed_ms": 6.192183,
+            "elapsed_ms": 13.710778000000005,
             "calls": 180
           },
           {
-            "elapsed_ms": 14.426640999999961,
+            "elapsed_ms": 3.953422000000046,
             "calls": 225
+          },
+          {
+            "elapsed_ms": 10.618592000000035,
+            "calls": 210
+          },
+          {
+            "elapsed_ms": 6.502705999999989,
+            "calls": 180
           }
         ]
       },
+      "teaching_cases": 4,
       "inputs": [
         [
           "",
@@ -174,6 +211,21 @@
             "0": 1,
             "1": 3,
             "5": 31
+          }
+        ],
+        [
+          "hidden file",
+          {
+            "0": 3,
+            "1": 2,
+            "2": 99
+          }
+        ],
+        [
+          "café",
+          {
+            "0": 0,
+            "7": 44
           }
         ]
       ],
@@ -222,10 +274,34 @@
             "stdin.txt": "Cg==",
             "stdout.txt": "SUlJCg=="
           }
+        },
+        {
+          "result": "EEE\n",
+          "tape": {
+            "0": 69,
+            "1": 10,
+            "2": 99
+          },
+          "files": {
+            "stdin.txt": "aGlkZGVuIGZpbGU=",
+            "stdout.txt": "RUVFCg=="
+          }
+        },
+        {
+          "result": "666\n",
+          "tape": {
+            "0": 54,
+            "1": 10,
+            "7": 44
+          },
+          "files": {
+            "stdin.txt": "Y2Fmw6k=",
+            "stdout.txt": "NjY2Cg=="
+          }
         }
       ],
       "targets_byte_identical": true,
-      "omitted_write_rejected": 4,
+      "omitted_write_rejected": 6,
       "early_io_rejected": true,
       "static_tape_rejected_routes": 3
     },
@@ -233,80 +309,117 @@
       "repo": "emctague",
       "guest": "cat.bf",
       "source_sha256": "6ba85b4f8144edba2cd05360b0af2523f8f4376ea1cb8bd28aaefeffd44a33c9",
+      "bindings": {
+        "bytes": 158,
+        "sha256": "9b4cce6ae8e5ee8f9dd211affe2e395f16505edfb3a9e8e59e21f7ae6b6b1175"
+      },
       "generic": [
         {
-          "elapsed_ms": 13.946701999999988,
+          "elapsed_ms": 49.484095000000025,
           "calls": 74
         },
         {
-          "elapsed_ms": 1.6532259999999894,
+          "elapsed_ms": 3.7633220000000165,
           "calls": 8
         },
         {
-          "elapsed_ms": 1.650574000000006,
+          "elapsed_ms": 13.026646000000028,
           "calls": 11
         },
         {
-          "elapsed_ms": 2.513750000000016,
+          "elapsed_ms": 17.194744000000014,
           "calls": 23
+        },
+        {
+          "elapsed_ms": 15.251927000000023,
+          "calls": 80
+        },
+        {
+          "elapsed_ms": 11.280442999999991,
+          "calls": 17
         }
       ],
       "routes": {
         "f1": [
           {
-            "elapsed_ms": 13.722267999999985,
+            "elapsed_ms": 20.448826999999937,
             "calls": 74
           },
           {
-            "elapsed_ms": 1.488808000000006,
+            "elapsed_ms": 18.020549000000074,
             "calls": 8
           },
           {
-            "elapsed_ms": 1.4970180000000255,
+            "elapsed_ms": 12.71902,
             "calls": 11
           },
           {
-            "elapsed_ms": 3.518509999999992,
+            "elapsed_ms": 11.312138000000004,
             "calls": 23
+          },
+          {
+            "elapsed_ms": 10.289817999999968,
+            "calls": 80
+          },
+          {
+            "elapsed_ms": 2.026038999999969,
+            "calls": 17
           }
         ],
         "f2": [
           {
-            "elapsed_ms": 17.037847,
+            "elapsed_ms": 30.00565599999993,
             "calls": 74
           },
           {
-            "elapsed_ms": 3.908848999999975,
+            "elapsed_ms": 8.692318999999998,
             "calls": 8
           },
           {
-            "elapsed_ms": 2.3113559999999893,
+            "elapsed_ms": 2.3414109999999937,
             "calls": 11
           },
           {
-            "elapsed_ms": 8.464892999999961,
+            "elapsed_ms": 5.231293000000051,
             "calls": 23
+          },
+          {
+            "elapsed_ms": 8.751961000000051,
+            "calls": 80
+          },
+          {
+            "elapsed_ms": 2.3912370000000465,
+            "calls": 17
           }
         ],
         "f3": [
           {
-            "elapsed_ms": 15.837992999999983,
+            "elapsed_ms": 18.039005999999972,
             "calls": 74
           },
           {
-            "elapsed_ms": 2.4886660000000234,
+            "elapsed_ms": 3.5888459999999895,
             "calls": 8
           },
           {
-            "elapsed_ms": 2.3890949999999975,
+            "elapsed_ms": 4.256518999999969,
             "calls": 11
           },
           {
-            "elapsed_ms": 3.30865799999998,
+            "elapsed_ms": 5.003968999999984,
             "calls": 23
+          },
+          {
+            "elapsed_ms": 11.655384000000026,
+            "calls": 80
+          },
+          {
+            "elapsed_ms": 4.966790999999944,
+            "calls": 17
           }
         ]
       },
+      "teaching_cases": 4,
       "inputs": [
         [
           "The initial log entry\n",
@@ -326,6 +439,19 @@
           "café\n",
           {
             "1": 19
+          }
+        ],
+        [
+          "A second line\nwith tabs\t",
+          {
+            "5": 99
+          }
+        ],
+        [
+          "Ω\r\n",
+          {
+            "0": 2,
+            "4": 31
           }
         ]
       ],
@@ -371,10 +497,32 @@
             "stdin.txt": "Y2Fmw6kK",
             "stdout.txt": "Y2Fmw6kKAA=="
           }
+        },
+        {
+          "result": "A second line\nwith tabs\t\u0000",
+          "tape": {
+            "0": 0,
+            "5": 99
+          },
+          "files": {
+            "stdin.txt": "QSBzZWNvbmQgbGluZQp3aXRoIHRhYnMJ",
+            "stdout.txt": "QSBzZWNvbmQgbGluZQp3aXRoIHRhYnMJAA=="
+          }
+        },
+        {
+          "result": "©\r\n\u0000",
+          "tape": {
+            "0": 0,
+            "4": 31
+          },
+          "files": {
+            "stdin.txt": "zqkNCg==",
+            "stdout.txt": "wqkNCgA="
+          }
         }
       ],
       "targets_byte_identical": true,
-      "omitted_write_rejected": 4,
+      "omitted_write_rejected": 6,
       "early_io_rejected": true,
       "static_tape_rejected_routes": 3
     }

@@ -18,7 +18,7 @@
       "evidence": "native_reference",
       "path": "futamura-effect-course/lm-mix/report.json",
       "rows": ["futamura-effect-course/lm-mix/train.jsonl", "futamura-effect-course/lm-mix/dev.jsonl"],
-      "select": ["rows", "row_sha256", "source_archive_sha256", "native_receipt_sha256", "notice_sha256", "substitution_effect_loss"],
+      "select": ["rows", "row_sha256", "source_archive_sha256", "native_receipt_sha256", "notice_sha256", "substitution_effect_loss", "compile_hidden_controls"],
       "row_sha256": {
         "futamura-effect-course/lm-mix/train.jsonl": ["row_sha256", "train"],
         "futamura-effect-course/lm-mix/dev.jsonl": ["row_sha256", "dev"]
