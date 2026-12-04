@@ -168,3 +168,31 @@ The portable notice manifest records each original and workspace path and the
 digest of its split-specific notice copy. Run `portable_check.py` on a frozen
 snapshot to render its ordinary Stage17 prompts and verify exact artifact
 republication through the normal submission path.
+
+## Pinned npm examples and cross-file course
+
+`collect.py --npm-examples --band multimodule` accepts calls from released npm
+documentation and executable examples, including files in the exact Git commit
+declared by the release. The collector recovers bounded literal inputs
+without running their enclosing test or example. It records the site hash and
+offset, archive integrity and observation origin. These are execution fixtures,
+counted separately from upstream assertions. Published artifacts still have
+to match repeated native Node execution and pass the module omission check.
+Use a separate output directory and pass previous snapshot reports with
+`--exclude-report`. Apply `freeze_consumers.py --strict-disjoint` before using
+the result in the paired course.
+
+```bash
+.venv-tinker/bin/python tools/universal_ir/bulk_packages/middle_course.py \
+  --source runs/ir-bulk-packages/control-syntax-qualified \
+  --source runs/ir-npm-example-expansion/frozen-final \
+  --out runs/ir-cross-file-course
+```
+
+Each admitted train package produces one encoder and one Apply row tied to the
+same published artifact. Its public call enters functions defined in at least
+two implementation files. Every held fixture has a separate input, and native
+replay and the published IR must agree on every ordered outcome and final
+filesystem. Held packages receive replay evidence in the report only. The
+course validates frozen archive hashes and checks that train and development
+share no dependency or fork families.

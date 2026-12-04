@@ -6,7 +6,8 @@ from pathlib import Path
 import subprocess
 from concurrent.futures import ThreadPoolExecutor
 
-from paired import ROOT, execute, run, sha
+from tinker_multimodal.pseudo_package import execute
+from tinker_multimodal.pseudo_runner import ROOT, run
 from tinker_multimodal.pseudo_text import render
 from tinker_multimodal.pseudo_notation import module_document, module_reference, named_control_reference
 from tinker_js.likelihood_opsd_rl import build_privileged_hint_text
@@ -21,6 +22,10 @@ REPOS=["universal-ir-package-routes-v2","lm-pseudo-parsers-routes","universal-ir
 
 def wire(value):
     return json.dumps(value,ensure_ascii=False,sort_keys=True,separators=(",",":"),allow_nan=False)
+
+
+def sha(value):
+    return hashlib.sha256(json.dumps(value, ensure_ascii=False, sort_keys=True).encode()).hexdigest()
 
 
 def git(repo,rev,name):

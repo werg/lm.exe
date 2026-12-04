@@ -301,7 +301,7 @@ function caseRows(name, main, file, text, files) {
   return result.map(row => ({...row, companions: [...companions].sort()}));
 }
 
-function consumerRows(text, targets, inferred) {
+function consumerRows(text, targets, inferred, file, main) {
   let parsed;
   try { parsed = ast(text, 'module'); }
   catch { parsed = ast(text); }
@@ -320,6 +320,11 @@ function consumerRows(text, targets, inferred) {
   };
   function packageName(raw) {
     if (allowed.has(raw)) return raw;
+    if (main) {
+      if (!raw?.startsWith('.')) return null;
+      const local = posix.normalize(posix.join(posix.dirname(file), raw)).replace(/\/$/, '');
+      return ['.', main, main.replace(/\.(?:js|cjs)$/, '')].includes(local) ? inferred : null;
+    }
     if (inferred && allowed.has(inferred) && ['.', './', '..', '../', './index.js', '../index.js'].includes(raw)) return inferred;
     return null;
   }
@@ -454,14 +459,14 @@ if (request.mode === 'screen') {
   for (const item of request.documents) {
     const {file, consumer, source} = item;
     if (!file.endsWith('.md')) {
-      try { observations.push(...consumerRows(source, request.targets, consumer).map(row => ({...row, consumer, file}))); }
+      try { observations.push(...consumerRows(source, request.targets, consumer, file, request.main).map(row => ({...row, consumer, file}))); }
       catch {}
       continue;
     }
     for (const fence of source.matchAll(/^```(?:javascript|js|node|cjs)?[ \t]*\r?\n([\s\S]*?)^```[ \t]*$/gm)) {
       try {
         const offset = fence.index + fence[0].indexOf(fence[1]);
-        observations.push(...consumerRows(fence[1], request.targets, consumer)
+        observations.push(...consumerRows(fence[1], request.targets, consumer, file, request.main)
           .map(row => ({...row, offset: row.offset + offset, consumer, file})));
       } catch {}
     }

@@ -82,7 +82,17 @@ def fixture_gold(expected, actual):
     return bool_js(call["return"]) == expected["truth"]
 
 
-def source_pins(candidate, cache):
+def example_path(file):
+    path = Path(file)
+    if path.suffix.lower() == ".md":
+        return path.name.lower().startswith(("readme", "usage", "example")) or path.parts[0] == "docs"
+    return path.suffix in (".js", ".cjs", ".mjs") and (
+        probe_path(file) or path.stem.lower().startswith("example")
+        or any(part in {"example", "examples", "demo", "demos"} for part in path.parts[:-1])
+    )
+
+
+def source_pins(candidate, cache, *, include_examples=False):
     pins = {}
     archived = {}
     for name, version in candidate["versions"].items():
@@ -94,6 +104,8 @@ def source_pins(candidate, cache):
                        for term in ("license", "licence", "copying"))
 
         picked = members(raw, lambda file: file in expected or probe_path(file) or is_notice(file))
+        if include_examples and name == candidate["name"]:
+            picked.update(members(raw, example_path))
         accepted = [file for file in picked if is_notice(file)]
         origin = "npm-release"
         if not accepted:
@@ -117,7 +129,7 @@ def source_pins(candidate, cache):
     return pins, archived, notices
 
 
-def upstream_cases(candidate, pin, archived, cache):
+def upstream_cases(candidate, pin, archived, cache, *, include_examples=False):
     main = candidate["entry"].split("/", 1)[1]
 
     def inspect(files, source, source_digest):
@@ -136,16 +148,49 @@ def upstream_cases(candidate, pin, archived, cache):
         try:
             tests, archive_sha = github_tests(cache, pin)
             cases += list(inspect(tests, "github-pinned-commit", archive_sha))
-        except OSError:
-            if not cases:
+        except (OSError, ValueError):
+            if not cases and not include_examples:
                 raise
     seen = set()
     for case in cases:
-        query = key([case["fixture"], case["env"]])
+        query = key([[case["fixture"]], case["env"]])
         if query in seen:
             continue
         seen.add(query)
         yield {"id": query[:20], "calls": [case["fixture"]], "env": case["env"]}, case
+    if include_examples:
+        yield from example_cases(candidate, pin, archived, cache, seen)
+
+
+def example_cases(candidate, pin, archived, cache, seen):
+    name = candidate["name"]
+    main = candidate["entry"].split("/", 1)[1]
+
+    def recover(files, source, source_digest):
+        examples = {file: raw for file, raw in files.items() if example_path(file)}
+        documents = [{"consumer": name, "file": file, "source": raw.decode(errors="replace")}
+                     for file, raw in examples.items()]
+        queries = node({"mode": "consumer", "documents": documents, "targets": [name], "main": main})
+        for case in sorted(queries, key=lambda query: (-len(query["calls"]), query["file"], query["offset"])):
+            calls = case["calls"]
+            query = key([calls, {}])
+            if query in seen:
+                continue
+            seen.add(query)
+            file = case["file"]
+            form = "documentation" if file.endswith(".md") else "executable-site"
+            yield {"id": query[:20], "calls": calls, "env": {}}, {
+                "file": file, "offset": case["offset"], "origin": f"{source}-{form}",
+                "origin_sha256": source_digest, "fixture_sha256": digest(examples[file]),
+                "companion_fixture_sha256": {}, "suite_probe": False,
+            }
+
+    yield from recover(archived, "npm-release", pin["registry_integrity"])
+    try:
+        raw = github_archive(cache, pin)
+    except (OSError, ValueError):
+        return
+    yield from recover(members(raw, example_path), "github-pinned-commit", digest(raw))
 
 
 def negative_control(candidate, cases):
@@ -178,7 +223,8 @@ def qualify(args, candidate, identity, *, external_fixtures=None):
     if args.distribution is not None:
         pins, archived, notices = distribution_pins(candidate, args.out / "downloads", args.distribution)
     else:
-        pins, archived, notices = source_pins(candidate, args.out / "downloads")
+        pins, archived, notices = source_pins(candidate, args.out / "downloads",
+                                              include_examples=getattr(args, "npm_examples", False))
     upstream = pins[name]
     blocked = {pin["repository"].lower().removesuffix(".git") for pin in pins.values()} & getattr(args, "excluded", set())
     if blocked:
@@ -186,7 +232,8 @@ def qualify(args, candidate, identity, *, external_fixtures=None):
     cases = []
     skipped = Counter()
     probes = (external_fixtures if external_fixtures is not None
-              else upstream_cases(candidate, upstream, archived[name], args.out / "downloads"))
+              else upstream_cases(candidate, upstream, archived[name], args.out / "downloads",
+                                  include_examples=getattr(args, "npm_examples", False)))
     for fixture, expected in islice(probes, MAX_ATTEMPTS):
         if len(cases) >= MAX_CASES:
             break
@@ -318,7 +365,9 @@ def export(args, accepted, failures, screening, seen_historical, frozen_splits=N
     for entry in qualified.values():
         origins.update(entry.get("evidence_origins", {"legacy-upstream-assertion": entry["cases"]}))
     external = ("signed-upstream-documentation", "signed-upstream-executable-site",
-                "signed-downstream-consumer", "native-downstream-dependency")
+                "signed-downstream-consumer", "native-downstream-dependency",
+                "npm-release-documentation", "npm-release-executable-site",
+                "github-pinned-commit-documentation", "github-pinned-commit-executable-site")
     external_repositories = {pin["repository"] for rows in partitions.values() for row in rows
                              for name, pin in row["provenance"].items() if name.startswith("consumer:")}
     report = {"repositories": len(qualified), "exports": exports,
@@ -339,10 +388,13 @@ def main():
     parser.add_argument("--installed", type=Path, action="append", default=[])
     parser.add_argument("--workers", type=int, default=8)
     parser.add_argument("--distribution", type=Path, help="qualify a signed source archive staging directory instead of npm")
+    parser.add_argument("--npm-examples", action="store_true", help="recover native inputs from pinned npm and Git examples")
     parser.add_argument("--exclude-report", type=Path, action="append", default=[])
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--band", choices=("all", "multimodule", "single_module"), default="all")
     args = parser.parse_args()
+    if args.npm_examples and args.distribution:
+        parser.error("--npm-examples requires npm source")
     args.out.mkdir(parents=True, exist_ok=True)
     roots = [args.distribution] if args.distribution else args.installed or [Path("/usr/share/nodejs")]
     catalog = {item.name: str(item) for root in roots for item in sorted(root.iterdir())
@@ -388,7 +440,8 @@ def main():
                       "rejections": dict(screening)}), flush=True)
     accepted, failures = {}, {}
     with ThreadPoolExecutor(max_workers=args.workers) as executor:
-        futures = {executor.submit(qualify, args, candidate, key([fingerprint, candidate, bool(args.distribution)])): candidate["name"]
+        futures = {executor.submit(qualify, args, candidate,
+                                   key([fingerprint, candidate, bool(args.distribution), args.npm_examples])): candidate["name"]
                    for candidate in candidates}
         for index, future in enumerate(as_completed(futures), 1):
             name = futures[future]
