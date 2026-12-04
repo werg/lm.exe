@@ -31,11 +31,32 @@ class LanguageProbeEnv(GrammarEnv):
             'Run any public filter on any public input with repo.run_test {"program":i,"input":j}. '
             'Use <tool_call> followed by a JSON object with name and arguments and </tool_call>. '
             'You may run at most '+str(self.verifier["probe_budget"])+' native probes. Submit the interpreter source in your final answer.'}]
+        if "reconstruction" in self.verifier:
+            parts=self.verifier["reconstruction"]
+            if parts["slots"]:
+                self.messages[0]["content"] += ("\nRead the public scaffold.js with repo.read, mode file. "
+                    "Return a JSON object mapping these names to JavaScript body strings, without surrounding braces: "+
+                    ", ".join(parts["slots"])+". The grader installs your bodies into this exact scaffold.")
+            self.messages[0]["content"] += (' Test a submission using repo.run_test {"candidate": ANSWER} for public traces. '
+                'Private results become available only after final submission.')
         self._initial_messages = copy.deepcopy(self.messages)
         return self.messages
 
     def _tool_run_test(self,args):
-        probes = sum(s.tool_name=="repo.run_test" for s in self.history)
+        if set(args)=={"candidate"} and "reconstruction" in self.verifier:
+            try:
+                source=self._submission(args["candidate"])
+                metrics,results=self._evaluate(source,self.verifier["public_checks"])
+                cases=self.verifier["public_checks"]
+                if not metrics["passed"]:
+                    index=next(i for i,ok in enumerate(metrics["matches"]) if not ok)
+                    metrics["public_difference"]={"arguments":cases[index]["arguments"],"expected":cases[index]["expected_array"],
+                                                   "observed":results[index]}
+                metrics.pop("matches")
+                return {"ok":True,"candidate_test":True,**metrics}
+            except (ValueError,TypeError,KeyError,OSError,subprocess.SubprocessError) as error:
+                return {"ok":False,"error":str(error)[:350]}
+        probes = sum(s.tool_name=="repo.run_test" and not (s.tool_result or {}).get("candidate_test") for s in self.history)
         if probes >= self.verifier["probe_budget"]:
             return {"ok":False,"error":"public probe budget exhausted"}
         choices=self.verifier["public"]
@@ -61,27 +82,59 @@ class LanguageProbeEnv(GrammarEnv):
         except (ValueError,OSError) as exc:
             return {"ok":False,"error":str(exc)}
 
+    def _submission(self,answer):
+        from .interpreter_parts import assemble
+        src=answer.strip() if isinstance(answer,str) else answer
+        if isinstance(src,str):
+            fence=re.fullmatch(r"```(?:javascript|js|json)?\s*\n(.*?)\n```",src,re.S)
+            if fence:src=fence[1]
+        parts=self.verifier.get("reconstruction")
+        if parts and parts["slots"]:
+            return assemble(self.verifier["workspace_files"]["scaffold.js"],parts["slots"],src)
+        if not isinstance(src,str):raise ValueError("expected complete interpreter source")
+        return src
+
+    def _evaluate(self,src,cases):
+        if not src or len(src.encode())>16000:raise ValueError("missing or oversized interpreter")
+        payload={"format":self.verifier["interpreter_format"],"source":src,"programs":[c["arguments"] for c in cases]}
+        process=subprocess.run(["node",str(ROOT/"tools/interpreter_encoder/languages/apply.mjs")],
+                    input=json.dumps(payload),text=True,capture_output=True,timeout=3*len(cases)+10)
+        if process.returncode:raise ValueError("interpreter construction failed")
+        result=json.loads(process.stdout)
+        passed=[]
+        for case,out in zip(cases,result["results"],strict=True):
+            value=out.get("value")
+            passed.append(isinstance(value,list) and observation(json.dumps(value).encode())==observation(case["expected_array"].encode()))
+        reached=[ok for case,ok in zip(cases,passed) if case.get("affected",True)]
+        regressions=sum(not ok for case,ok in zip(cases,passed) if not case.get("affected",True))
+        if not reached:raise ValueError("no query exercises this interpreter component")
+        return {"passed":all(passed),"score":0.0 if regressions else sum(reached)/len(reached),"matched":sum(passed),
+                "affected_matched":sum(reached),"affected_cases":len(reached),"regressions":regressions,"matches":passed,
+                "reason":"ok" if all(passed) else "semantic_mismatch"},result["results"]
+
     def _run_final_verification(self,assistant_text):
-        src=assistant_text.strip()
-        fence=re.fullmatch(r"```(?:javascript|js)?\s*\n(.*?)\n```",src,re.S)
-        if fence:src=fence[1]
         cases=self.verifier["query"]
         fmt=self.verifier["interpreter_format"]
         metrics={"submitted_final":True,"score":0.0,"passed":False,"query_programs":len(cases)}
         try:
-            if not src or len(src.encode())>16000:raise ValueError("missing or oversized interpreter")
-            payload={"format":fmt,"source":src,"programs":[c["arguments"] for c in cases]}
-            process=subprocess.run(["node",str(ROOT/"tools/interpreter_encoder/languages/apply.mjs")],
-                        input=json.dumps(payload),text=True,capture_output=True,timeout=3*len(cases)+10)
-            if process.returncode:
-                raise ValueError("interpreter construction failed")
-            result=json.loads(process.stdout)
-            passed=[]
-            for case,out in zip(cases,result["results"],strict=True):
-                value=out.get("value")
-                passed.append(isinstance(value,list) and observation(json.dumps(value).encode())==observation(case["expected_array"].encode()))
-            metrics.update(passed=all(passed),score=sum(passed)/len(cases),matched=sum(passed),reason="ok" if all(passed) else "sealed_semantic_mismatch")
-            if all(passed):
+            src=self._submission(assistant_text)
+            public=self.verifier.get("public_checks",[])
+            assessment,_=self._evaluate(src,public+cases)
+            matches=assessment.pop("matches")
+            public_ok=all(matches[:len(public)])
+            public_regressions=sum(not ok for c,ok in zip(public,matches[:len(public)],strict=True)
+                                   if not c.get("affected",True))
+            sealed=matches[len(public):]
+            affected=[passed for c,passed in zip(cases,sealed,strict=True) if c.get("affected",True)]
+            regressions=sum(not passed for c,passed in zip(cases,sealed,strict=True) if not c.get("affected",True))
+            if not affected:raise ValueError("no sealed query exercises this component")
+            # A final artifact must retain the public behavior after its last edit.
+            assessment.update(passed=all(matches),public_passed=public_ok,matched=sum(sealed),
+                          affected_matched=sum(affected),affected_cases=len(affected),regressions=regressions,
+                          public_regressions=public_regressions,
+                          score=sum(affected)/len(affected) if not (public_regressions or regressions) else 0.0)
+            metrics.update(assessment)
+            if metrics["passed"]:
                 pseudo=fmt=="lm.pseudo/1"
                 name="index.ir.json" if pseudo else "index.js"
                 with tempfile.TemporaryDirectory() as tmp:

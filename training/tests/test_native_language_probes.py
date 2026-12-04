@@ -23,3 +23,15 @@ class LanguageProbe(unittest.TestCase):
             self.assertEqual(probe(0)["emissions_json"],["1","2"])
             self.assertFalse(probe(0)["ok"])
             self.assertFalse(env.step("module.exports = () => [false]").passed)
+
+    def test_scaffold_body_and_private_program_are_not_obtainable_by_probing(self):
+        from tinker_multimodal.interpreter_parts import assemble
+        scaffold="const café = function(x){/* hole project */};"
+        marker="/* hole project */"
+        start=scaffold.index(marker)
+        slots={"project":[start,start+len(marker)]}
+        self.assertEqual(assemble(scaffold,slots,{"project":"return x;"}),scaffold.replace(marker,"return x;"))
+        with self.assertRaises(ValueError):
+            assemble(scaffold,slots,{"other":"return x;"})
+        with self.assertRaises(ValueError):
+            assemble(scaffold,{"project":[0,3]},{"project":"return x;"})
