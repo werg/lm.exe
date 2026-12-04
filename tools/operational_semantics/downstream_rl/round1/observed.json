@@ -1,16 +1,17 @@
 {
-  "cases": 171,
+  "cases": 205,
   "excluded": {},
   "initialized_module_bands": {
     "1": 66,
+    "10-49": 34,
     "2-9": 4,
     "50+": 101
   },
   "max_initialized_modules": 342,
-  "panel_sha256": "493be6309e8027853551260de4a2729dfd41150d508d84a5332d29dbc6811a96",
+  "panel_sha256": "ee43a3dc335f18febda6afcdce1dc3500d297aa08b84429d5df25f526d8cf570",
   "registered_train_repositories_checked": 166,
   "root_projects": 20,
-  "scope": "Development. Native and VM qualification; one fixture per Ramda export. No neural scores.",
+  "scope": "Development. Native and VM qualification; one fixture per Ramda export plus qualifying published subpath imports. No neural scores.",
   "upstream_manifests": {
     "ramda": "2704f775c1ce6eeae70c749d477837984674c9feded868969ca6bb7ba1c63be8",
     "small": "125cb34fdb0cd5efc59ff8af7bd6db05050ffc84aa17754feb2148b0be191d4b"

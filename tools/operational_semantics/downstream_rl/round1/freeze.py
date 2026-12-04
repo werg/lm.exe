@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 import argparse
 import gzip
 import json
+import posixpath
 from pathlib import Path
 import sys
 
@@ -26,6 +27,37 @@ def read(path):
 
 def rows(path):
     return [json.loads(line) for line in path.read_bytes().splitlines() if line]
+
+
+def ramda_subtree(modules, entry):
+    """Follow all statically named CommonJS imports in the published Ramda subpath."""
+    seen = set()
+
+    def visit(path):
+        if path in seen:
+            return
+        seen.add(path)
+
+        def walk(node):
+            if isinstance(node, dict):
+                if node.get("op") == "call" and node["callee"] == {"op": "get", "name": "require"}:
+                    args = node["args"]
+                    if (len(args) != 1 or args[0].get("op") != "literal"
+                            or not str(args[0]["value"]).startswith(".")):
+                        raise ValueError(f"{path}: non-static Ramda require")
+                    target = posixpath.normpath(posixpath.join(posixpath.dirname(path), args[0]["value"]))
+                    if target not in modules:
+                        raise ValueError(f"{path}: unresolved Ramda import {target}")
+                    visit(target)
+                for value in node.values():
+                    walk(value)
+            elif isinstance(node, list):
+                for value in node:
+                    walk(value)
+        walk(modules[path])
+
+    visit(entry)
+    return seen
 
 
 def main():
@@ -71,6 +103,16 @@ def main():
         if method not in methods:
             cases[item["id"]] = (key, item["fixture"], item["observable"], [repo])
             methods.add(method)
+            entry = "src/" + method + ".js"
+            names = ramda_subtree(modules, entry)
+            if 10 <= len(names) < 50:
+                sources_sub = {path: sources[path] for path in names}
+                modules_sub = {path: modules[path] for path in names}
+                subkey = digest(wire([repo, report["revision"], entry, sources_sub]).encode())
+                packages[subkey] = (repo, report["revision"], entry, sources_sub, modules_sub)
+                call, = item["fixture"]["calls"]
+                direct = {"calls": [{**call, "method": None}]}
+                cases[item["id"] + "/published-subpath"] = (subkey, direct, item["observable"], [repo])
 
     def verify(job):
         upstream, (key, fixture, expected, roots) = job
@@ -105,14 +147,14 @@ def main():
         repo, revision, _, _, modules = packages[key]
         projects[key] = {"repo": repo, "revision": revision, "files": {p: render(ir) for p, ir in modules.items()}}
     bands = Counter(size_band(c["initialized"]) for c in accepted.values())
-    if not {"1", "50+"} <= bands.keys():
-        raise ValueError("freeze did not qualify both single and large executable packages")
+    if not {"1", "10-49", "50+"} <= bands.keys():
+        raise ValueError("freeze did not qualify single, intermediate and large executable packages")
     raw = wire({"packages": projects, "cases": accepted}).encode()
     receipt = {"panel_sha256": digest(raw), "upstream_manifests": manifests,
                "registered_train_repositories_checked": len(train), "cases": len(accepted),
                "root_projects": len({p["repo"] for p in projects.values()}), "initialized_module_bands": bands,
                "max_initialized_modules": max(c["initialized"] for c in accepted.values()), "excluded": skipped,
-               "scope": "Development. Native and VM qualification; one fixture per Ramda export. No neural scores."}
+               "scope": "Development. Native and VM qualification; one fixture per Ramda export plus qualifying published subpath imports. No neural scores."}
     (opts.out / "panel.private.json.gz").write_bytes(gzip.compress(raw, mtime=0))
     (opts.out / "observed.json").write_text(json.dumps(receipt, indent=2, sort_keys=True) + "\n")
     print(json.dumps({k: v for k, v in receipt.items() if k != "excluded"}), flush=True)
