@@ -1,5 +1,5 @@
 {
-  "bundle_id": "sha256:152c5aa6e2d4f3388e3e8866a2788575c9f4d7c8c94cf5e3ff7592ca07fa5e55",
+  "bundle_id": "sha256:ec720eb7d63ccbcae10c4378d507124624d16dbd55efddca1b6673119bb7f8cb",
   "clean_restore": {
     "excluded_development_shards": [
       "sql-logic-collection/dev.jsonl",
@@ -27,12 +27,16 @@
       "ir-bulk-packages/lexical-for-frozen/dev.jsonl",
       "free-pseudo-control/train.jsonl",
       "ir-bulk-packages/control-syntax-qualified/dev.jsonl",
-      "ir-bulk-packages/control-syntax-npm-qualified/dev.jsonl"
+      "ir-bulk-packages/control-syntax-npm-qualified/dev.jsonl",
+      "hyperpolyglot/apply-development/requests.private.jsonl",
+      "hyperpolyglot/apply-development/gold.private.jsonl",
+      "hyperpolyglot/apply-packets/requests.private.jsonl",
+      "hyperpolyglot/apply-packets/gold.private.jsonl"
     ],
     "independent_pack_byte_identical": true,
     "refused_conflicting_destination_before_writing": true,
     "refused_corrupt_gzip": true,
-    "restored_files": 778,
+    "restored_files": 784,
     "second_restore_changed": 0
   },
   "external_runtime_requirements_unavailable": {},
@@ -46,12 +50,35 @@
     "schema_train_dev_fixture_repositories": 0,
     "signed_distribution_train_dev_repository_intersection": 0
   },
+  "hyperpolyglot_holdout": {
+    "audited_rows": 33018,
+    "native_packet_queries": 5,
+    "observed_training_collisions": 0,
+    "project_holdout": {
+      "shared_vocabulary_dependencies": 1,
+      "shared_vocabulary_manifest_sha256": "125cb34fdb0cd5efc59ff8af7bd6db05050ffc84aa17754feb2148b0be191d4b",
+      "shared_vocabulary_roots": 19,
+      "whole_package_development": [
+        "ramda/ramda"
+      ]
+    },
+    "project_registry_sha256": "64a28ba18aee9c8918d7cfeeb26d1096ed6e78687dffa901d6dd1c93c198a31e",
+    "prospective_families": 5,
+    "registry_sha256": "905729eca96cd9b1b5be75b1037c93338f12097213b3e6dced6183b21e4a12a4",
+    "rows_without_language_field": 313
+  },
   "language_audit": "tools/polyglot_farm/breadth/evidence/coverage.json",
   "notices": {
-    "pins": 172,
-    "verified": 172,
+    "pins": 180,
+    "verified": 180,
     "verified_braille_fixture_notices": 46,
     "verified_workspace_members": 646
+  },
+  "paged_apply_warmup": {
+    "full_rows": 376,
+    "public_episodes": 35,
+    "selected_rows": 160,
+    "selected_submits": 35
   },
   "shared_vocabulary_and_markup_ports": {
     "added_pairs_from_independent_roots": 34,
@@ -242,6 +269,12 @@
       "pool": "visual_loop_sources",
       "sampled_rows": 14
     },
+    "large-ir-train/release-typed/train.jsonl": {
+      "loaded": 2,
+      "materialized": 2,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 2
+    },
     "lm-pseudo-parsers-routes/train.jsonl": {
       "loaded": 1,
       "materialized": 1,
@@ -331,6 +364,12 @@
       "materialized": 0,
       "pool": "likelihood_rl_sources",
       "sampled_rows": 2
+    },
+    "paged-apply-warmup/train.jsonl": {
+      "loaded": 376,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 160
     },
     "polyglot-breadth/cue/train.jsonl": {
       "loaded": 18,
@@ -427,6 +466,12 @@
       "materialized": 0,
       "pool": "likelihood_rl_sources",
       "sampled_rows": 2
+    },
+    "unified-diff-ports/train.jsonl": {
+      "loaded": 6,
+      "materialized": 6,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 6
     },
     "universal-ir-kaitai-routes-v2/train.jsonl": {
       "loaded": 22,

@@ -1,5 +1,5 @@
 {
-  "policy_sha256": "23e312487ea99aaf2b09ef545000bdd08f442144c96d3c9c03103d0fa57a7830",
+  "policy_sha256": "843c892cf5080f3b80dd6e3aeb438f2103c49051d8c23115f52894056a3bdc57",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
@@ -36,6 +36,12 @@
         {
           "path": "runs/markup-ports-release-1/train.jsonl",
           "sha256": "96b5bb12a178ac725242fed3e2b0fc4b7678e282e68165ceeb578a913a668dc6",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/unified-diff-ports/train.jsonl",
+          "sha256": "1b6945a31871f38f756066f281ac07cc59ac328992c5814aab84d9a9ca9f8125",
           "required": true,
           "name": "stage5_transpile"
         },
@@ -123,6 +129,12 @@
           "name": "stage5_pseudo"
         },
         {
+          "path": "runs/large-ir-train/release-typed/train.jsonl",
+          "sha256": "1fd958b5fca1a6c22327e548a648944179a0317e834abdee1fade12176d0311f",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
           "path": "runs/ir-bulk-packages/control-syntax-qualified/train.jsonl",
           "sha256": "e55c1373e43c98ce3b8aa3a9da93fc05eea2a036adba9f36ad5242d446fecb73",
           "required": true,
@@ -152,6 +164,16 @@
           "path": "runs/universal-ir-package-expansion/reference-train.jsonl",
           "sha256": "ee71a643a18036a0bbd43b116e052d906eb8561c3b056c56c66b88c502d76db6",
           "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/paged-apply-warmup/train.jsonl",
+          "sha256": "41f4cef457e798e833663a9d1785812d5a21f0d15a423b9067f3c5cd86f85bbe",
+          "required": true,
+          "max_rows": 160,
+          "balance_by": [
+            "operation"
+          ],
           "name": "stage5_pseudo"
         },
         {

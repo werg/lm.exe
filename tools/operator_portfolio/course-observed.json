@@ -3,7 +3,7 @@
     "transpile": {
       "visual_loop_sources": {
         "seed": 23,
-        "rows": 57,
+        "rows": 63,
         "source_rows": {
           "wave53-native-closures/train.jsonl": 8,
           "translation-toml-ladder/train.jsonl": 6,
@@ -11,6 +11,7 @@
           "operational-course/performance.jsonl": 3,
           "bulk-ports/curriculum/train.jsonl": 7,
           "markup-ports-release-1/train.jsonl": 4,
+          "unified-diff-ports/train.jsonl": 6,
           "directed-native-ports/additional-train.jsonl": 27
         },
         "source_composition": {
@@ -46,14 +47,17 @@
               "files_2_8": 7,
               "files_9_32": 1
             },
+            "operation": {
+              "unknown": 8
+            },
             "complexity": {
               "small": 8
             }
           },
           "translation-toml-ladder/train.jsonl": {
             "pinned_repo": {
-              "burntsushi/toml": 6,
-              "hukkin/tomli": 6
+              "hukkin/tomli": 6,
+              "burntsushi/toml": 6
             },
             "language": {
               "go": 6
@@ -72,6 +76,9 @@
             },
             "workspace_scale": {
               "files_2_8": 6
+            },
+            "operation": {
+              "unknown": 6
             },
             "complexity": {
               "medium": 6
@@ -102,6 +109,9 @@
               "files_ge_33": 1,
               "files_2_8": 1
             },
+            "operation": {
+              "unknown": 2
+            },
             "complexity": {
               "medium": 2
             }
@@ -110,8 +120,8 @@
             "pinned_repo": {
               "thomasdickey/mawk-snapshots": 1,
               "madler/zlib": 1,
-              "burntsushi/toml": 1,
-              "hukkin/tomli": 1
+              "hukkin/tomli": 1,
+              "burntsushi/toml": 1
             },
             "language": {
               "c": 1,
@@ -134,6 +144,9 @@
             "workspace_scale": {
               "files_2_8": 3
             },
+            "operation": {
+              "unknown": 3
+            },
             "complexity": {
               "small": 2,
               "medium": 1
@@ -141,13 +154,13 @@
           },
           "bulk-ports/curriculum/train.jsonl": {
             "pinned_repo": {
-              "evanphx/json-patch": 3,
               "stefankoegl/python-json-pointer": 1,
+              "evanphx/json-patch": 3,
               "stefankoegl/python-json-patch": 1,
               "starcounter-jack/json-patch": 1,
               "tenderlove/hana": 1,
-              "golang/go": 2,
               "ruby/csv": 1,
+              "golang/go": 2,
               "adaltas/node-csv": 1,
               "go-yaml/yaml": 2,
               "yaml/pyyaml": 1,
@@ -178,6 +191,9 @@
               "files_2_8": 4,
               "files_9_32": 2,
               "files_ge_33": 1
+            },
+            "operation": {
+              "unknown": 7
             },
             "complexity": {
               "small": 7
@@ -212,19 +228,60 @@
               "files_ge_33": 3,
               "files_9_32": 1
             },
+            "operation": {
+              "unknown": 4
+            },
             "complexity": {
               "medium": 4
             }
           },
+          "unified-diff-ports/train.jsonl": {
+            "pinned_repo": {
+              "pallets/click": 6,
+              "bluekeyes/go-gitdiff": 4,
+              "conan-io/python-patch-ng": 4,
+              "sindresorhus/slugify": 6,
+              "kpdecker/jsdiff": 4
+            },
+            "language": {
+              "go": 2,
+              "javascript": 2,
+              "python": 2
+            },
+            "track": {
+              "whole_workload_translation": 6
+            },
+            "domain": {
+              "whole_workload_translation": 6
+            },
+            "feature": {
+              "whole_workload_translation": 6
+            },
+            "family": {
+              "https://github.com/conan-io/python-patch-ng": 2,
+              "https://github.com/bluekeyes/go-gitdiff": 2,
+              "https://github.com/kpdecker/jsdiff": 2
+            },
+            "workspace_scale": {
+              "files_2_8": 2,
+              "files_9_32": 4
+            },
+            "operation": {
+              "unknown": 6
+            },
+            "complexity": {
+              "small": 6
+            }
+          },
           "directed-native-ports/additional-train.jsonl": {
             "pinned_repo": {
+              "adaltas/node-csv": 3,
               "golang/go": 2,
               "max-mapper/csv-spectrum": 4,
-              "adaltas/node-csv": 3,
               "ruby/csv": 3,
+              "json-patch/json-patch-tests": 9,
               "evanphx/json-patch": 3,
               "starcounter-jack/json-patch": 5,
-              "json-patch/json-patch-tests": 9,
               "stefankoegl/python-json-pointer": 5,
               "stefankoegl/python-json-patch": 5,
               "tenderlove/hana": 5,
@@ -233,8 +290,8 @@
               "toml-lang/toml-test": 10,
               "hukkin/tomli": 6,
               "pelletier/go-toml": 4,
-              "yaml/yaml-test-suite": 4,
               "go-yaml/yaml": 2,
+              "yaml/yaml-test-suite": 4,
               "eemeli/yaml": 3,
               "yaml/pyyaml": 3
             },
@@ -274,6 +331,9 @@
               "files_9_32": 14,
               "files_ge_33": 1
             },
+            "operation": {
+              "unknown": 27
+            },
             "complexity": {
               "medium": 8,
               "small": 19
@@ -281,7 +341,7 @@
           }
         },
         "distinct_dedup_identities": {},
-        "selection_sha256": "ff7e21c7589338d957cdd80f82f5fe4abdceb3990d8e4269ea32be2520e9391b"
+        "selection_sha256": "f2a3649c50313b24247bed0ffffe0f9a7562c09435f6102ca3fc21d14a7235a8"
       },
       "likelihood_rl_sources": {
         "seed": 31,
@@ -294,8 +354,8 @@
         "source_composition": {
           "bulk-ports/curriculum/bounded-reference-train.jsonl": {
             "pinned_repo": {
-              "golang/go": 2,
               "adaltas/node-csv": 1,
+              "golang/go": 2,
               "ruby/csv": 1,
               "evanphx/json-patch": 3,
               "starcounter-jack/json-patch": 1,
@@ -329,14 +389,17 @@
             "workspace_scale": {
               "inline": 7
             },
+            "operation": {
+              "unknown": 7
+            },
             "complexity": {
               "large": 7
             }
           },
           "shell-teacher-csv/train.jsonl": {
             "pinned_repo": {
-              "golang/go": 1,
-              "ruby/csv": 1
+              "ruby/csv": 1,
+              "golang/go": 1
             },
             "language": {
               "go": 1
@@ -356,15 +419,18 @@
             "workspace_scale": {
               "inline": 1
             },
+            "operation": {
+              "unknown": 1
+            },
             "complexity": {
               "large": 1
             }
           },
           "multifile-window-teacher/train.jsonl": {
             "pinned_repo": {
+              "yaml/pyyaml": 19,
               "yaml/yaml-test-suite": 19,
-              "eemeli/yaml": 19,
-              "yaml/pyyaml": 19
+              "eemeli/yaml": 19
             },
             "language": {
               "javascript": 19
@@ -384,6 +450,9 @@
             "workspace_scale": {
               "inline": 19
             },
+            "operation": {
+              "unknown": 19
+            },
             "complexity": {
               "large": 19
             }
@@ -398,7 +467,7 @@
     "pseudo": {
       "visual_loop_sources": {
         "seed": 23,
-        "rows": 118,
+        "rows": 120,
         "source_rows": {
           "universal-ir-package-routes-v2/train.jsonl": 4,
           "universal-ir-positional/train.jsonl": 15,
@@ -408,6 +477,7 @@
           "universal-ir-package-expansion/train.jsonl": 2,
           "ir-bulk-packages/merged/train.jsonl": 17,
           "ir-bulk-packages/lexical-for-frozen/train.jsonl": 1,
+          "large-ir-train/release-typed/train.jsonl": 2,
           "ir-bulk-packages/control-syntax-qualified/train.jsonl": 14,
           "ir-bulk-packages/consumer-expansion-frozen/train.jsonl": 19,
           "ir-bulk-packages/consumer-dynamic/train.jsonl": 1,
@@ -418,11 +488,11 @@
             "pinned_repo": {
               "jonschlinkert/is-number": 1,
               "jonschlinkert/is-odd": 1,
-              "ryanzim/universalify": 1,
               "jprichardson/node-jsonfile": 1,
+              "ryanzim/universalify": 1,
               "sindresorhus/strip-json-comments": 1,
-              "jonschlinkert/isobject": 1,
-              "jonschlinkert/is-plain-object": 1
+              "jonschlinkert/is-plain-object": 1,
+              "jonschlinkert/isobject": 1
             },
             "language": {
               "lm.pseudo/1": 4
@@ -444,6 +514,9 @@
             },
             "workspace_scale": {
               "files_2_8": 4
+            },
+            "operation": {
+              "unknown": 4
             },
             "complexity": {
               "small": 4
@@ -478,6 +551,9 @@
             "workspace_scale": {
               "files_1": 15
             },
+            "operation": {
+              "unknown": 15
+            },
             "complexity": {
               "small": 15
             }
@@ -508,6 +584,9 @@
             "workspace_scale": {
               "files_1": 22
             },
+            "operation": {
+              "unknown": 22
+            },
             "complexity": {
               "small": 18,
               "medium": 4
@@ -535,15 +614,18 @@
             "workspace_scale": {
               "files_1": 1
             },
+            "operation": {
+              "unknown": 1
+            },
             "complexity": {
               "small": 1
             }
           },
           "lm-pseudo-parsers-routes/train.jsonl": {
             "pinned_repo": {
-              "vitejs/vite": 1,
               "motdotla/dotenv": 1,
-              "motdotla/dotenv-expand": 1
+              "motdotla/dotenv-expand": 1,
+              "vitejs/vite": 1
             },
             "language": {
               "lm.pseudo/1": 1
@@ -563,6 +645,9 @@
             "workspace_scale": {
               "files_2_8": 1
             },
+            "operation": {
+              "unknown": 1
+            },
             "complexity": {
               "small": 1
             }
@@ -571,8 +656,8 @@
             "pinned_repo": {
               "mcollina/reusify": 1,
               "mcollina/fastq": 1,
-              "micromatch/is-glob": 1,
-              "jonschlinkert/is-extglob": 1
+              "jonschlinkert/is-extglob": 1,
+              "micromatch/is-glob": 1
             },
             "language": {
               "lm.pseudo/1": 2
@@ -592,6 +677,9 @@
             },
             "workspace_scale": {
               "files_2_8": 2
+            },
+            "operation": {
+              "unknown": 2
             },
             "complexity": {
               "small": 2
@@ -651,6 +739,9 @@
             "workspace_scale": {
               "files_2_8": 17
             },
+            "operation": {
+              "unknown": 17
+            },
             "complexity": {
               "small": 17
             }
@@ -677,8 +768,42 @@
             "workspace_scale": {
               "files_2_8": 1
             },
+            "operation": {
+              "unknown": 1
+            },
             "complexity": {
               "small": 1
+            }
+          },
+          "large-ir-train/release-typed/train.jsonl": {
+            "pinned_repo": {
+              "date-fns/date-fns": 1,
+              "remeda/remeda": 1
+            },
+            "language": {
+              "lm.pseudo/1": 2
+            },
+            "track": {
+              "whole_package_to_ir": 2
+            },
+            "domain": {
+              "whole_package_to_ir": 2
+            },
+            "feature": {
+              "whole_package_to_ir": 2
+            },
+            "family": {
+              "https://github.com/date-fns/date-fns": 1,
+              "https://github.com/remeda/remeda": 1
+            },
+            "workspace_scale": {
+              "files_ge_33": 2
+            },
+            "operation": {
+              "unknown": 2
+            },
+            "complexity": {
+              "small": 2
             }
           },
           "ir-bulk-packages/control-syntax-qualified/train.jsonl": {
@@ -690,10 +815,10 @@
               "gustf/js-levenshtein": 1,
               "joliss/js-string-escape": 1,
               "moll/js-kindof": 1,
-              "jonschlinkert/object.map": 1,
-              "jonschlinkert/make-iterator": 1,
-              "jonschlinkert/for-own": 1,
               "jonschlinkert/for-in": 1,
+              "jonschlinkert/make-iterator": 1,
+              "jonschlinkert/object.map": 1,
+              "jonschlinkert/for-own": 1,
               "sindresorhus/pretty-bytes": 1,
               "gozala/querystring": 1,
               "jonschlinkert/repeat-string": 1,
@@ -732,6 +857,9 @@
             "workspace_scale": {
               "files_2_8": 13,
               "files_9_32": 1
+            },
+            "operation": {
+              "unknown": 14
             },
             "complexity": {
               "small": 14
@@ -795,6 +923,9 @@
             "workspace_scale": {
               "files_2_8": 19
             },
+            "operation": {
+              "unknown": 19
+            },
             "complexity": {
               "small": 19
             }
@@ -822,6 +953,9 @@
             "workspace_scale": {
               "files_2_8": 1
             },
+            "operation": {
+              "unknown": 1
+            },
             "complexity": {
               "small": 1
             }
@@ -839,10 +973,10 @@
               "sindresorhus/escape-string-regexp": 1,
               "epoberezkin/fast-json-stable-stringify": 1,
               "sindresorhus/indent-string": 1,
-              "jonschlinkert/is-windows": 1,
-              "jonschlinkert/is-relative": 2,
               "jonschlinkert/is-unc-path": 3,
+              "jonschlinkert/is-windows": 1,
               "regexhq/unc-path-regex": 3,
+              "jonschlinkert/is-relative": 2,
               "jonschlinkert/is-absolute": 1,
               "jshttp/media-typer": 1,
               "browserify/path-browserify": 1,
@@ -891,19 +1025,23 @@
               "files_2_8": 20,
               "files_9_32": 1
             },
+            "operation": {
+              "unknown": 21
+            },
             "complexity": {
               "small": 21
             }
           }
         },
         "distinct_dedup_identities": {},
-        "selection_sha256": "735d8534c66255e6dfa055e0d2103d1e30a7c0e2f0769fc475b0685940acbd58"
+        "selection_sha256": "5c6998e9a88851d433071e2eb8fc6cbb699f6616653188fc0f8ba3f5575eb368"
       },
       "likelihood_rl_sources": {
         "seed": 31,
-        "rows": 169,
+        "rows": 329,
         "source_rows": {
           "universal-ir-package-expansion/reference-train.jsonl": 2,
+          "paged-apply-warmup/train.jsonl": 160,
           "shared-vocabulary-control/encoder.jsonl": 81,
           "shared-vocabulary-control/executor.jsonl": 82,
           "multifile-window-teacher-fastq/train.jsonl": 4
@@ -913,8 +1051,8 @@
             "pinned_repo": {
               "mcollina/reusify": 1,
               "mcollina/fastq": 1,
-              "micromatch/is-glob": 1,
-              "jonschlinkert/is-extglob": 1
+              "jonschlinkert/is-extglob": 1,
+              "micromatch/is-glob": 1
             },
             "language": {
               "unknown": 2
@@ -935,26 +1073,66 @@
             "workspace_scale": {
               "inline": 2
             },
+            "operation": {
+              "unknown": 2
+            },
             "complexity": {
               "large": 2
+            }
+          },
+          "paged-apply-warmup/train.jsonl": {
+            "pinned_repo": {
+              "date-fns/date-fns": 93,
+              "remeda/remeda": 67
+            },
+            "language": {
+              "lm.pseudo/1": 160
+            },
+            "track": {
+              "executor_sft_opsd": 160
+            },
+            "domain": {
+              "executor_sft_opsd": 160
+            },
+            "feature": {
+              "executor_sft_opsd": 160
+            },
+            "family": {
+              "https://github.com/date-fns/date-fns": 93,
+              "https://github.com/remeda/remeda": 67
+            },
+            "workspace_scale": {
+              "inline": 160
+            },
+            "operation": {
+              "search": 35,
+              "read_getter": 15,
+              "search_import": 15,
+              "read_import": 15,
+              "submit": 35,
+              "read": 45
+            },
+            "complexity": {
+              "large": 54,
+              "extra_large": 106
             }
           },
           "shared-vocabulary-control/encoder.jsonl": {
             "pinned_repo": {
               "jonschlinkert/is-number": 1,
               "jonschlinkert/is-odd": 1,
-              "ryanzim/universalify": 3,
               "jprichardson/node-jsonfile": 3,
+              "ryanzim/universalify": 3,
               "sindresorhus/strip-json-comments": 1,
-              "jonschlinkert/isobject": 1,
               "jonschlinkert/is-plain-object": 1,
-              "vitejs/vite": 1,
+              "jonschlinkert/isobject": 1,
               "motdotla/dotenv": 1,
               "motdotla/dotenv-expand": 1,
+              "vitejs/vite": 1,
               "mcollina/reusify": 1,
               "mcollina/fastq": 1,
-              "micromatch/is-glob": 1,
               "jonschlinkert/is-extglob": 1,
+              "micromatch/is-glob": 1,
               "jonschlinkert/array-slice": 1,
               "visionmedia/bytes.js": 1,
               "pvorb/node-clone": 1,
@@ -983,10 +1161,10 @@
               "sindresorhus/escape-string-regexp": 1,
               "epoberezkin/fast-json-stable-stringify": 1,
               "sindresorhus/indent-string": 1,
-              "jonschlinkert/is-windows": 1,
-              "jonschlinkert/is-relative": 2,
               "jonschlinkert/is-unc-path": 3,
+              "jonschlinkert/is-windows": 1,
               "regexhq/unc-path-regex": 3,
+              "jonschlinkert/is-relative": 2,
               "jonschlinkert/is-absolute": 1,
               "jshttp/media-typer": 1,
               "browserify/path-browserify": 1,
@@ -1022,10 +1200,10 @@
               "gustf/js-levenshtein": 1,
               "joliss/js-string-escape": 1,
               "moll/js-kindof": 1,
-              "jonschlinkert/object.map": 1,
-              "jonschlinkert/make-iterator": 1,
-              "jonschlinkert/for-own": 1,
               "jonschlinkert/for-in": 1,
+              "jonschlinkert/make-iterator": 1,
+              "jonschlinkert/object.map": 1,
+              "jonschlinkert/for-own": 1,
               "sindresorhus/pretty-bytes": 1,
               "gozala/querystring": 1,
               "jonschlinkert/repeat-string": 1,
@@ -1129,6 +1307,9 @@
             "workspace_scale": {
               "inline": 81
             },
+            "operation": {
+              "unknown": 81
+            },
             "complexity": {
               "large": 67,
               "extra_large": 13,
@@ -1139,18 +1320,18 @@
             "pinned_repo": {
               "jonschlinkert/is-number": 1,
               "jonschlinkert/is-odd": 1,
-              "ryanzim/universalify": 3,
               "jprichardson/node-jsonfile": 3,
+              "ryanzim/universalify": 3,
               "sindresorhus/strip-json-comments": 1,
-              "jonschlinkert/isobject": 1,
               "jonschlinkert/is-plain-object": 1,
-              "vitejs/vite": 1,
+              "jonschlinkert/isobject": 1,
               "motdotla/dotenv": 1,
               "motdotla/dotenv-expand": 1,
+              "vitejs/vite": 1,
               "mcollina/reusify": 1,
               "mcollina/fastq": 1,
-              "micromatch/is-glob": 1,
               "jonschlinkert/is-extglob": 1,
+              "micromatch/is-glob": 1,
               "jonschlinkert/array-slice": 1,
               "visionmedia/bytes.js": 1,
               "pvorb/node-clone": 1,
@@ -1179,10 +1360,10 @@
               "sindresorhus/escape-string-regexp": 1,
               "epoberezkin/fast-json-stable-stringify": 1,
               "sindresorhus/indent-string": 1,
-              "jonschlinkert/is-windows": 1,
-              "jonschlinkert/is-relative": 2,
               "jonschlinkert/is-unc-path": 3,
+              "jonschlinkert/is-windows": 1,
               "regexhq/unc-path-regex": 3,
+              "jonschlinkert/is-relative": 2,
               "jonschlinkert/is-absolute": 1,
               "jshttp/media-typer": 1,
               "browserify/path-browserify": 1,
@@ -1218,10 +1399,10 @@
               "gustf/js-levenshtein": 1,
               "joliss/js-string-escape": 1,
               "moll/js-kindof": 1,
-              "jonschlinkert/object.map": 1,
-              "jonschlinkert/make-iterator": 1,
-              "jonschlinkert/for-own": 1,
               "jonschlinkert/for-in": 1,
+              "jonschlinkert/make-iterator": 1,
+              "jonschlinkert/object.map": 1,
+              "jonschlinkert/for-own": 1,
               "sindresorhus/pretty-bytes": 1,
               "gozala/querystring": 1,
               "jonschlinkert/repeat-string": 1,
@@ -1325,6 +1506,9 @@
             "workspace_scale": {
               "inline": 82
             },
+            "operation": {
+              "unknown": 82
+            },
             "complexity": {
               "medium": 43,
               "large": 25,
@@ -1354,6 +1538,9 @@
             "workspace_scale": {
               "inline": 4
             },
+            "operation": {
+              "unknown": 4
+            },
             "complexity": {
               "large": 4
             }
@@ -1362,7 +1549,7 @@
         "distinct_dedup_identities": {
           "shared-vocabulary-encoder-artifact": 81
         },
-        "selection_sha256": "4bbf0e4152aada83fad8aa7e97053ede8f39752d2ea20907f4114742c93e18fc"
+        "selection_sha256": "c6e5b18fe05f27792a490ec5430bec8205f0478ef3361841f1ce736d510c6031"
       },
       "single_turn_sources": {
         "seed": 17,
@@ -1374,8 +1561,8 @@
         "source_composition": {
           "font-specialization/apply-train.jsonl": {
             "pinned_repo": {
-              "google/fonts": 192,
-              "googlefonts/lang": 192
+              "googlefonts/lang": 192,
+              "google/fonts": 192
             },
             "language": {
               "opentype hvar": 192
@@ -1968,6 +2155,9 @@
             "workspace_scale": {
               "inline": 192
             },
+            "operation": {
+              "unknown": 192
+            },
             "complexity": {
               "large": 162,
               "extra_large": 18,
@@ -1976,8 +2166,8 @@
           },
           "generated-package-apply/train.jsonl": {
             "pinned_repo": {
-              "ryanzim/universalify": 1,
-              "jprichardson/node-jsonfile": 1
+              "jprichardson/node-jsonfile": 1,
+              "ryanzim/universalify": 1
             },
             "language": {
               "lm.pseudo/1": 1
@@ -1996,6 +2186,9 @@
             },
             "workspace_scale": {
               "inline": 1
+            },
+            "operation": {
+              "unknown": 1
             },
             "complexity": {
               "large": 1
@@ -2056,6 +2249,9 @@
             "workspace_scale": {
               "inline": 78
             },
+            "operation": {
+              "unknown": 78
+            },
             "complexity": {
               "large": 8,
               "medium": 70
@@ -2082,6 +2278,9 @@
             },
             "workspace_scale": {
               "inline": 2
+            },
+            "operation": {
+              "unknown": 2
             },
             "complexity": {
               "medium": 2
@@ -2110,6 +2309,9 @@
             },
             "workspace_scale": {
               "inline": 37
+            },
+            "operation": {
+              "unknown": 37
             },
             "complexity": {
               "large": 9,
@@ -2142,6 +2344,9 @@
             "workspace_scale": {
               "inline": 20
             },
+            "operation": {
+              "unknown": 20
+            },
             "complexity": {
               "small": 9,
               "large": 3,
@@ -2170,6 +2375,9 @@
             "workspace_scale": {
               "inline": 15
             },
+            "operation": {
+              "unknown": 15
+            },
             "complexity": {
               "small": 13,
               "medium": 2
@@ -2196,6 +2404,9 @@
             },
             "workspace_scale": {
               "inline": 54
+            },
+            "operation": {
+              "unknown": 54
             },
             "complexity": {
               "extra_large": 48,
@@ -2224,6 +2435,9 @@
             "workspace_scale": {
               "inline": 2
             },
+            "operation": {
+              "unknown": 2
+            },
             "complexity": {
               "large": 2
             }
@@ -2251,6 +2465,9 @@
             },
             "workspace_scale": {
               "inline": 12
+            },
+            "operation": {
+              "unknown": 12
             },
             "complexity": {
               "medium": 1,
@@ -2285,6 +2502,9 @@
             "workspace_scale": {
               "inline": 8
             },
+            "operation": {
+              "unknown": 8
+            },
             "complexity": {
               "medium": 2,
               "small": 2,
@@ -2313,6 +2533,9 @@
             "workspace_scale": {
               "inline": 242
             },
+            "operation": {
+              "unknown": 242
+            },
             "complexity": {
               "small": 242
             }
@@ -2338,6 +2561,9 @@
             },
             "workspace_scale": {
               "inline": 7
+            },
+            "operation": {
+              "unknown": 7
             },
             "complexity": {
               "small": 7
@@ -2385,6 +2611,9 @@
             "workspace_scale": {
               "inline": 49
             },
+            "operation": {
+              "unknown": 49
+            },
             "complexity": {
               "medium": 43,
               "large": 1,
@@ -2413,6 +2642,9 @@
             },
             "workspace_scale": {
               "inline": 1
+            },
+            "operation": {
+              "unknown": 1
             },
             "complexity": {
               "extra_large": 1
@@ -2450,6 +2682,9 @@
             },
             "workspace_scale": {
               "files_2_8": 14
+            },
+            "operation": {
+              "unknown": 14
             },
             "complexity": {
               "medium": 12,
@@ -2505,6 +2740,9 @@
             "workspace_scale": {
               "inline": 14
             },
+            "operation": {
+              "unknown": 14
+            },
             "complexity": {
               "large": 14
             }
@@ -2536,6 +2774,9 @@
             },
             "workspace_scale": {
               "inline": 30
+            },
+            "operation": {
+              "unknown": 30
             },
             "complexity": {
               "extra_large": 15,
@@ -2641,6 +2882,9 @@
             },
             "workspace_scale": {
               "inline": 228
+            },
+            "operation": {
+              "unknown": 228
             },
             "complexity": {
               "medium": 197,
@@ -2826,6 +3070,9 @@
             "workspace_scale": {
               "inline": 128
             },
+            "operation": {
+              "unknown": 128
+            },
             "complexity": {
               "small": 50,
               "medium": 59,
@@ -3004,6 +3251,9 @@
             },
             "workspace_scale": {
               "inline": 128
+            },
+            "operation": {
+              "unknown": 128
             },
             "complexity": {
               "large": 39,
@@ -3240,6 +3490,9 @@
             "workspace_scale": {
               "inline": 128
             },
+            "operation": {
+              "unknown": 128
+            },
             "complexity": {
               "large": 14,
               "medium": 54,
@@ -3320,6 +3573,9 @@
             },
             "workspace_scale": {
               "inline": 36
+            },
+            "operation": {
+              "unknown": 36
             },
             "complexity": {
               "medium": 23,
@@ -3427,6 +3683,9 @@
             "workspace_scale": {
               "inline": 128
             },
+            "operation": {
+              "unknown": 128
+            },
             "complexity": {
               "small": 97,
               "medium": 31
@@ -3526,6 +3785,9 @@
             "workspace_scale": {
               "inline": 128
             },
+            "operation": {
+              "unknown": 128
+            },
             "complexity": {
               "small": 57,
               "medium": 71
@@ -3533,8 +3795,8 @@
           },
           "augeas-workloads/train.jsonl": {
             "pinned_repo": {
-              "avahi/avahi": 3,
               "hercules-team/augeas": 11,
+              "avahi/avahi": 3,
               "openprinting/cups": 4,
               "networkmanager/networkmanager": 4
             },
@@ -3557,6 +3819,9 @@
             },
             "workspace_scale": {
               "inline": 11
+            },
+            "operation": {
+              "unknown": 11
             },
             "complexity": {
               "large": 2,
@@ -3595,6 +3860,9 @@
             "workspace_scale": {
               "inline": 32
             },
+            "operation": {
+              "unknown": 32
+            },
             "complexity": {
               "extra_large": 32
             }
@@ -3621,6 +3889,9 @@
             },
             "workspace_scale": {
               "inline": 12
+            },
+            "operation": {
+              "unknown": 12
             },
             "complexity": {
               "small": 12
@@ -3660,6 +3931,9 @@
             },
             "workspace_scale": {
               "inline": 92
+            },
+            "operation": {
+              "unknown": 92
             },
             "complexity": {
               "medium": 92
@@ -3703,6 +3977,9 @@
             },
             "workspace_scale": {
               "inline": 18
+            },
+            "operation": {
+              "unknown": 18
             },
             "complexity": {
               "small": 13,
@@ -3772,6 +4049,9 @@
             "workspace_scale": {
               "inline": 32
             },
+            "operation": {
+              "unknown": 32
+            },
             "complexity": {
               "small": 26,
               "medium": 6
@@ -3798,6 +4078,9 @@
             },
             "workspace_scale": {
               "inline": 10
+            },
+            "operation": {
+              "unknown": 10
             },
             "complexity": {
               "large": 10
@@ -3830,6 +4113,9 @@
             },
             "workspace_scale": {
               "inline": 5
+            },
+            "operation": {
+              "unknown": 5
             },
             "complexity": {
               "medium": 3,
@@ -3877,6 +4163,9 @@
             "workspace_scale": {
               "inline": 4
             },
+            "operation": {
+              "unknown": 4
+            },
             "complexity": {
               "large": 1,
               "extra_large": 3
@@ -3906,6 +4195,9 @@
             },
             "workspace_scale": {
               "inline": 13
+            },
+            "operation": {
+              "unknown": 13
             },
             "complexity": {
               "large": 13
@@ -3937,14 +4229,17 @@
             "workspace_scale": {
               "inline": 6
             },
+            "operation": {
+              "unknown": 6
+            },
             "complexity": {
               "medium": 6
             }
           },
           "standalone-schema/train.jsonl": {
             "pinned_repo": {
-              "ajv-validator/ajv": 64,
-              "json-schema-org/json-schema-test-suite": 64
+              "json-schema-org/json-schema-test-suite": 64,
+              "ajv-validator/ajv": 64
             },
             "language": {
               "json schema": 64
@@ -4006,6 +4301,9 @@
             "workspace_scale": {
               "inline": 64
             },
+            "operation": {
+              "unknown": 64
+            },
             "complexity": {
               "small": 59,
               "medium": 5
@@ -4037,6 +4335,9 @@
             "workspace_scale": {
               "inline": 4
             },
+            "operation": {
+              "unknown": 4
+            },
             "complexity": {
               "small": 3,
               "medium": 1
@@ -4055,8 +4356,8 @@
         "source_composition": {
           "font-specialization/train.jsonl": {
             "pinned_repo": {
-              "google/fonts": 192,
-              "googlefonts/lang": 192
+              "googlefonts/lang": 192,
+              "google/fonts": 192
             },
             "language": {
               "opentype hvar": 192
@@ -4652,6 +4953,9 @@
               "glyphs_ge_4096": 5,
               "glyphs_lt_256": 2
             },
+            "operation": {
+              "unknown": 192
+            },
             "complexity": {
               "small": 192
             }
@@ -4662,7 +4966,7 @@
       }
     }
   },
-  "policy_sha256": "23e312487ea99aaf2b09ef545000bdd08f442144c96d3c9c03103d0fa57a7830",
+  "policy_sha256": "843c892cf5080f3b80dd6e3aeb438f2103c49051d8c23115f52894056a3bdc57",
   "model_renderer": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
   "sources": {
     "wave53-native-closures/train.jsonl": {
@@ -4794,6 +5098,22 @@
       "maximum_rendered_tokens": 4734,
       "privileged_likelihood_turns": 6,
       "maximum_privileged_tokens": 4837
+    },
+    "unified-diff-ports/train.jsonl": {
+      "specialist": "transpile",
+      "pool": "visual_loop_sources",
+      "inventory": "directed-unified-diff-ports",
+      "rows": 6,
+      "sampled_rows": 6,
+      "sha256": "1b6945a31871f38f756066f281ac07cc59ac328992c5814aab84d9a9ca9f8125",
+      "upstream": [
+        "bluekeyes/go-gitdiff",
+        "conan-io/python-patch-ng",
+        "kpdecker/jsdiff",
+        "pallets/click",
+        "sindresorhus/slugify"
+      ],
+      "maximum_rendered_tokens": 884
     },
     "directed-native-ports/additional-train.jsonl": {
       "specialist": "transpile",
@@ -4976,6 +5296,34 @@
         "npm/ini"
       ],
       "maximum_rendered_tokens": 1126
+    },
+    "paged-apply-warmup/train.jsonl": {
+      "specialist": "pseudo",
+      "pool": "likelihood_rl_sources",
+      "inventory": "native-paged-apply-warmup",
+      "rows": 376,
+      "sampled_rows": 160,
+      "sha256": "41f4cef457e798e833663a9d1785812d5a21f0d15a423b9067f3c5cd86f85bbe",
+      "upstream": [
+        "date-fns/date-fns",
+        "remeda/remeda"
+      ],
+      "maximum_rendered_tokens": 16087,
+      "privileged_likelihood_turns": 376,
+      "maximum_privileged_tokens": 16243
+    },
+    "large-ir-train/release-typed/train.jsonl": {
+      "specialist": "pseudo",
+      "pool": "visual_loop_sources",
+      "inventory": "native-large-commonjs-ir",
+      "rows": 2,
+      "sampled_rows": 2,
+      "sha256": "1fd958b5fca1a6c22327e548a648944179a0317e834abdee1fade12176d0311f",
+      "upstream": [
+        "date-fns/date-fns",
+        "remeda/remeda"
+      ],
+      "maximum_rendered_tokens": 3628
     },
     "ir-bulk-packages/control-syntax-qualified/train.jsonl": {
       "specialist": "pseudo",
@@ -5797,14 +6145,14 @@
     }
   },
   "rows_per_specialist": {
-    "transpile": 85,
-    "pseudo": 8047,
+    "transpile": 91,
+    "pseudo": 8425,
     "interpreter": 20049,
     "specialize": 4453
   },
-  "total_rows": 32634,
-  "sampled_rows": 2548,
-  "distinct_upstream_repositories": 163,
+  "total_rows": 33018,
+  "sampled_rows": 2716,
+  "distinct_upstream_repositories": 170,
   "failures": [],
   "scope": "Training data admission and local loader checks. Does not assess promotion or learning."
 }

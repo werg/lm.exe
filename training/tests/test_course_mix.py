@@ -50,3 +50,15 @@ def test_under_budget_family_sampling_has_no_alphabetic_prefix(tmp_path):
     selected = load_weighted_sft_pool([{"path": path, "max_rows": 3, "balance_by": ["domain"]}], seed=17)
     assert len(selected) == 3
     assert {r["id"] for r in selected} != {"0", "1", "10"}
+
+
+def test_operation_balancing_keeps_submit_turns_in_a_read_heavy_pool(tmp_path):
+    records = [row(f"read-{i}", str(i), "pkg/index.js") | {"operation": "read"} for i in range(24)]
+    records += [
+        row("search", "search", "pkg/index.js") | {"operation": "search"},
+        row("submit", "submit", "pkg/index.js") | {"operation": "submit"},
+    ]
+    path = save(tmp_path / "paged.jsonl", records)
+    selected = load_weighted_sft_pool([{"path": path, "max_rows": 6, "balance_by": ["operation"]}], seed=17)
+    assert len(selected) == 6
+    assert {item["operation"] for item in selected} == {"read", "search", "submit"}

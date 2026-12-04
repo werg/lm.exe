@@ -25,11 +25,11 @@
   "target_languages": 50,
   "training_scope": {
     "collisions": [],
-    "policy_sha256": "23e312487ea99aaf2b09ef545000bdd08f442144c96d3c9c03103d0fa57a7830",
-    "rows_checked": 32634,
-    "rows_with_pinned_repository_attribution": 32634,
+    "policy_sha256": "843c892cf5080f3b80dd6e3aeb438f2103c49051d8c23115f52894056a3bdc57",
+    "rows_checked": 33018,
+    "rows_with_pinned_repository_attribution": 33018,
     "rows_without_declared_language_field": 313,
-    "selected_stage5_sources": 65,
+    "selected_stage5_sources": 68,
     "source_records": {
       "augeas-workloads/train.jsonl": {
         "rows": 11,
@@ -135,6 +135,10 @@
         "rows": 14,
         "sha256": "b1c6730423e9be571cc5c6543308caaee42904172cefe8cc58d403e1240336b1"
       },
+      "large-ir-train/release-typed/train.jsonl": {
+        "rows": 2,
+        "sha256": "1fd958b5fca1a6c22327e548a648944179a0317e834abdee1fade12176d0311f"
+      },
       "lm-pseudo-parsers-routes/train.jsonl": {
         "rows": 1,
         "sha256": "79d126d51c6bf1a1e307f2c7d9962cafe11d22ba51de7f9012c386d621f3bc3c"
@@ -194,6 +198,10 @@
       "operational-sqlite/train.jsonl": {
         "rows": 2,
         "sha256": "e6a66df54f719251c74afd7c7cfe28691d09f66402610209bdaa49a2a2537e64"
+      },
+      "paged-apply-warmup/train.jsonl": {
+        "rows": 376,
+        "sha256": "41f4cef457e798e833663a9d1785812d5a21f0d15a423b9067f3c5cd86f85bbe"
       },
       "polyglot-breadth/cue/train.jsonl": {
         "rows": 18,
@@ -258,6 +266,10 @@
       "typed-ir-edits/train.jsonl": {
         "rows": 2,
         "sha256": "f64966a94c577b5bf5170acabf5978b9e5d513bb45162754d465a40a48412600"
+      },
+      "unified-diff-ports/train.jsonl": {
+        "rows": 6,
+        "sha256": "1b6945a31871f38f756066f281ac07cc59ac328992c5814aab84d9a9ca9f8125"
       },
       "universal-ir-kaitai-routes-v2/train.jsonl": {
         "rows": 22,
