@@ -1,0 +1,66 @@
+{
+  "distinct_inputs": 119,
+  "matched_native_ir": 238,
+  "oracle_sha256": "601f689b4c2af13b8d01ab7371f83254ed23a7ec8ec54d9979686c33aee7449a",
+  "releases": {
+    "5.3.1": {
+      "artifacts": {
+        "direct": "c335ea757e3898080795f25093827d97b8fb00d0f3ac04dd56c80eecdac8eef3",
+        "pseudo": "79c2d916ea358e064f69b386d3b98f6abceec4599a11cdef2e1c2b684a498148"
+      },
+      "authored_literal_assertions": 110
+    },
+    "6.0.0": {
+      "artifacts": {
+        "direct": "8de533dee752dbd47584a6d954a64d5b1b0e7e44de9bb1a336dca3ba05368da4",
+        "pseudo": "912ceb059b2190fc23638a0a35b01074019ca735007e2ddf94d025c30e099b5c"
+      },
+      "authored_literal_assertions": 123
+    }
+  },
+  "repo": "sindresorhus/camelcase",
+  "tasks_sha256": "49decb1f97f2a5e47381aa8c10c8c463a505ca6759b013bbeb35b2ed32791e93",
+  "version_sensitive": 7,
+  "wrong_release": {
+    "5.3.1/direct/changed": {
+      "cases": 7,
+      "correct": 0,
+      "submitted": 7
+    },
+    "5.3.1/direct/stable": {
+      "cases": 112,
+      "correct": 112,
+      "submitted": 112
+    },
+    "5.3.1/pseudo/changed": {
+      "cases": 7,
+      "correct": 0,
+      "submitted": 7
+    },
+    "5.3.1/pseudo/stable": {
+      "cases": 112,
+      "correct": 112,
+      "submitted": 112
+    },
+    "6.0.0/direct/changed": {
+      "cases": 7,
+      "correct": 0,
+      "submitted": 7
+    },
+    "6.0.0/direct/stable": {
+      "cases": 112,
+      "correct": 112,
+      "submitted": 112
+    },
+    "6.0.0/pseudo/changed": {
+      "cases": 7,
+      "correct": 0,
+      "submitted": 7
+    },
+    "6.0.0/pseudo/stable": {
+      "cases": 112,
+      "correct": 112,
+      "submitted": 112
+    }
+  }
+}

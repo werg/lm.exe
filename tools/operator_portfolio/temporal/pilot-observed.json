@@ -1,0 +1,125 @@
+{
+  "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+  "effort": 0.0,
+  "job_tasks": {
+    "20bc0e3f0b71a6823747f54fcabf256ff6fc97a5df007162739da8d3fb762092": [
+      "18d52d234227ac0975990f92a43c77d9448a68f110f60a92ff525e1a7add3fbc",
+      "4a8397a58ae4aaf24cf391fe8eb2a7ba98116b70168231c0223d2e6f10eff7f0",
+      "f514f531728d3e66aca5340f0f85632fea9b1149dde8215b0cb84d351bb5f9c3"
+    ],
+    "28d96e9bad6807dcea510270e879ded7574e93265bf250031f842195dc44984f": [
+      "973ff7739a3e074030d2e11f1708070bad2f2dd03b986cf34ffd8210b2b67b89",
+      "6f36cdf7b7347469bd676023cfe6d331b1a84d44422b1059530de45af57859e0",
+      "b06840fc11e518af85c162e7997bcb4f585c642105a6899ddb373886537c6f99"
+    ],
+    "b23a359854e2609d02f15e0c583aad9c5dd5bfc7bfd4166dfb8a68186975c87b": [
+      "4d814013b427e08cbfcb7270db7ba2cc6fb94b36809bf865e575dc214e9e2ba0",
+      "aa645e16c8914b91ec68eda03e86c8788bf97fafef9891fa167da631eb2e54b5",
+      "11ada36be5628148b6a67882ca15f7c7bbc11eaf2d1c0cade888a426f1cf07ce"
+    ],
+    "bd04099690ec4423544a57cffa3e7861b4555e9e3fdc4dcc10ec22b180fb4025": [
+      "0b798aee3e8df58b911c7df28a50ccd71dca74d74c0158b219356f345b61b1e8",
+      "d2fcf8539ab667be97573c81b4a0b69ac0f0a130c4ba93af2c526cb8517b4550",
+      "fb4cc263d62b7713caae85078d8d54ddce468dbd12d2747db8c9583400d401b4"
+    ]
+  },
+  "max_tokens_per_job": 384,
+  "metadata": {
+    "20bc0e3f0b71a6823747f54fcabf256ff6fc97a5df007162739da8d3fb762092": {
+      "job": "20bc0e3f0b71a6823747f54fcabf256ff6fc97a5df007162739da8d3fb762092",
+      "max_tokens": 384,
+      "prompt_sha256": "9510a6b0bdcb175e0e5fe395347eded7083ecdde2bf95c4f29983e19772fdc51",
+      "prompt_tokens": 964,
+      "response_sha256": "41f9217a97c186144452469b7ce2319d298d71f3c91ec118f66fcc838b4d43d8",
+      "stop_reason": "stop",
+      "tokens": 113,
+      "visible_prefix": [
+        200001,
+        200004
+      ]
+    },
+    "28d96e9bad6807dcea510270e879ded7574e93265bf250031f842195dc44984f": {
+      "job": "28d96e9bad6807dcea510270e879ded7574e93265bf250031f842195dc44984f",
+      "max_tokens": 384,
+      "prompt_sha256": "d68f9770f4edc05735fa188a4bbf999136f87a1fa372a8935d19a67f5482117f",
+      "prompt_tokens": 981,
+      "response_sha256": "41f9217a97c186144452469b7ce2319d298d71f3c91ec118f66fcc838b4d43d8",
+      "stop_reason": "stop",
+      "tokens": 113,
+      "visible_prefix": [
+        200001,
+        200004
+      ]
+    },
+    "b23a359854e2609d02f15e0c583aad9c5dd5bfc7bfd4166dfb8a68186975c87b": {
+      "job": "b23a359854e2609d02f15e0c583aad9c5dd5bfc7bfd4166dfb8a68186975c87b",
+      "max_tokens": 384,
+      "prompt_sha256": "7f1d285d17c69f39f151f760b7563801cc54587a0c19775ba3740954343a6635",
+      "prompt_tokens": 2295,
+      "response_sha256": "41f9217a97c186144452469b7ce2319d298d71f3c91ec118f66fcc838b4d43d8",
+      "stop_reason": "stop",
+      "tokens": 113,
+      "visible_prefix": [
+        200001,
+        200004
+      ]
+    },
+    "bd04099690ec4423544a57cffa3e7861b4555e9e3fdc4dcc10ec22b180fb4025": {
+      "job": "bd04099690ec4423544a57cffa3e7861b4555e9e3fdc4dcc10ec22b180fb4025",
+      "max_tokens": 384,
+      "prompt_sha256": "6f739197acb9a55ae8874cc02105d41e50451d59d495a7b3fc516b7dcd75b317",
+      "prompt_tokens": 2259,
+      "response_sha256": "41f9217a97c186144452469b7ce2319d298d71f3c91ec118f66fcc838b4d43d8",
+      "stop_reason": "stop",
+      "tokens": 113,
+      "visible_prefix": [
+        200001,
+        200004
+      ]
+    }
+  },
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "scores": {
+    "5.3.1/direct/changed": {
+      "cases": 2,
+      "correct": 0,
+      "submitted": 2
+    },
+    "5.3.1/direct/stable": {
+      "cases": 1,
+      "correct": 1,
+      "submitted": 1
+    },
+    "5.3.1/pseudo/changed": {
+      "cases": 2,
+      "correct": 0,
+      "submitted": 2
+    },
+    "5.3.1/pseudo/stable": {
+      "cases": 1,
+      "correct": 1,
+      "submitted": 1
+    },
+    "6.0.0/direct/changed": {
+      "cases": 2,
+      "correct": 2,
+      "submitted": 2
+    },
+    "6.0.0/direct/stable": {
+      "cases": 1,
+      "correct": 1,
+      "submitted": 1
+    },
+    "6.0.0/pseudo/changed": {
+      "cases": 2,
+      "correct": 2,
+      "submitted": 2
+    },
+    "6.0.0/pseudo/stable": {
+      "cases": 1,
+      "correct": 1,
+      "submitted": 1
+    }
+  },
+  "temperature": 0.0
+}
