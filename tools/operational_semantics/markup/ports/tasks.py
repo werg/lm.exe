@@ -1,5 +1,6 @@
 """Publish native-graded Markdown source-to-C tasks and validate reference and negative artifacts."""
 import argparse
+import base64
 import json
 from pathlib import Path
 
@@ -84,8 +85,6 @@ def pick(cases, maximum, per_fixture=None):
 
 
 def make_case(row):
-    import base64
-
     expected = row["checks"]["cmark"]["observed"]
     return {"stdin": base64.b64encode(row["document"].encode()).decode(),
             "argv": [], "files": {}, "expected": expected,
@@ -123,6 +122,17 @@ def task_for(name, cases, dev_ids):
                          "public_cases": list(map(make_case, public)), "private_cases": list(map(make_case, private))}}
 
 
+def private_mutation(row, original):
+    private = row["verifier"]["private_cases"]
+    sample = min((base64.b64decode(case["stdin"]) for case in private), key=len)
+    anchor = "while ((bytes = fread(buffer, 1, sizeof(buffer), stdin)) > 0) {"
+    if not sample or len(sample) >= 4096 or original.count(anchor) != 1:
+        raise ValueError("could not create private-input negative control")
+    match = "".join(fr"\x{byte:02x}" for byte in sample)
+    injected = f'if (bytes == {len(sample)} && memcmp(buffer, "{match}", bytes) == 0) return 0;'
+    return original.replace(anchor, anchor + "\n      " + injected)
+
+
 def grade(row, c_files, directory, *, negative=False):
     with create_interactive_env(row, artifact_dir=directory, max_turns=20) as env:
         def tool(name, args):
@@ -140,15 +150,16 @@ def grade(row, c_files, directory, *, negative=False):
                          for path, source in [("LICENSE-mdurl", "vendor/mdurl/LICENSE"),
                                               ("LICENSE-markdown-it", "LICENSE.markdown-it")])
         for path, text in c_files.items():
-            body = "int main(void) { return 0; }\n" if negative and path == "src/main.c" else text
+            body = private_mutation(row, text) if negative and path == "src/main.c" else text
             edits.append({"file": "dst://" + path, "content": body})
         for i in range(0, len(edits), 5):
             tool("repo.edit", {"edits": edits[i:i+5]})
         public_result = tool("repo.run_test", {})
         final = env.step("Submit the offline C implementation.")
         if negative:
-            if public_result["passed"] or final.passed or "stdout" not in str(public_result):
-                raise ValueError("empty-output C control did not fail ordinary endpoint grading")
+            if (not public_result["passed"] or final.passed or final.metrics.get("mismatch") != ["stdout"] or
+                    final.metrics.get("case_index", -1) < len(row["verifier"]["public_cases"])):
+                raise ValueError("private-input mutation did not fail ordinary private stdout grading")
         elif not public_result["passed"] or not final.passed:
             raise ValueError(f"ordinary C grading failed: {public_result.get('reason')}, {final.metrics}")
         return {"public_passed": public_result["passed"], "private_passed": final.passed,
