@@ -65,7 +65,7 @@ def test_unreconciled_remote_call_keeps_other_task_receipts(tmp_path, monkeypatc
         session.mkdir(parents=True)
         protocol = {"task": job["task"], "checkpoint": "base", "guide_sha256": "guide",
                     "row_sha256": "row", "turns": 2, "tokens": 4}
-        sample = {"prompt_sha256": "prompt", "tokens": 2, "cap": 4, "stop_reason": "stop"}
+        sample = {"prompt_sha256": "prompt", "prompt_tokens": 12, "tokens": 2, "cap": 4, "stop_reason": "stop"}
         turn = {"prompt_sha256": "prompt", "tokens": 2, "stop": "stop"}
         save(session / "teacher-protocol.json", protocol)
         save(session / "teacher-result.json", {**protocol, "tokens_used": 2, "actions": [turn],
@@ -82,4 +82,5 @@ def test_unreconciled_remote_call_keeps_other_task_receipts(tmp_path, monkeypatc
     assert set(report["unreconciled_tasks"]) == {"interrupted"}
     assert [r["task"] for r in report["tasks_observed"]] == ["completed"]
     assert report["calls"] == 1 and report["generated"] == 2
+    assert report["prompt_tokens"] == report["largest_prompt_tokens"] == 12
     assert not (out / "registry.json").exists()

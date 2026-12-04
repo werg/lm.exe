@@ -25,6 +25,7 @@ def sampled_session(session, job):
     if protocol["task"] != job["task"] or any(result[k] != v for k, v in protocol.items()):
         raise ValueError(f"{session}: different task or sampling protocol")
     costs = []
+    prompt_sizes = []
     actions = Counter()
     stops = Counter()
     for i, turn in enumerate(result["actions"]):
@@ -48,6 +49,7 @@ def sampled_session(session, job):
             actions[action] += 1
         stops[turn["stop"]] += 1
         costs.append(sample["tokens"])
+        prompt_sizes.append(sample["prompt_tokens"])
     if (len(costs) != len(list(session.glob("model-*.private.json")))
             or sum(costs) != result["tokens_used"] or sum(costs) > protocol["tokens"]):
         raise ValueError(f"{session}: unreconciled generation")
@@ -58,6 +60,7 @@ def sampled_session(session, job):
     state = read(session / "state.json")
     return {"task": job["task"], "checkpoint": protocol["checkpoint"], "row_sha256": protocol["row_sha256"],
             "guide_sha256": protocol["guide_sha256"], "budget": protocol["tokens"], "generated": sum(costs),
+            "prompt_tokens": sum(prompt_sizes), "largest_prompt_tokens": max(prompt_sizes, default=0),
             "calls": len(costs), "final_turn_allowance": protocol["turns"],
             "turns_extended_at": sorted(int(k) for k in read(session / "extensions.json"))
                                 if (session / "extensions.json").exists() else [],
@@ -155,6 +158,8 @@ def main():
     Path(tmp.name).replace(shard)
     report = {"campaign_manifest_sha256": digest(args.campaign / "manifest.json"),
               "tasks": len(receipts), "pending": pending, "calls": sum(r["calls"] for r in receipts),
+              "prompt_tokens": sum(r["prompt_tokens"] for r in receipts),
+              "largest_prompt_tokens": max((r["largest_prompt_tokens"] for r in receipts), default=0),
               "generated": sum(r["generated"] for r in receipts), "generated_cap": sum(r["budget"] for r in receipts),
               "training": {"accepted_tasks": sum(r["reason"] == "passed" for r in receipts), "verified_views": len(views)},
               "exports": {"teacher": digest(shard)}, "tasks_observed": receipts}
