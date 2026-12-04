@@ -17,10 +17,11 @@ CURRENT = "67eef840d6932e4cb5f6f43db59cda2bbfcd82bf"
 PRIOR = "1e8e397de6ca2e7ac3a8340a28bf66e80283c603"
 SCHEMA_PATH = "spec/json/twilio_api_v2010.json"
 DOCUMENTS = {
-    "pinned-v2010": (CURRENT, SCHEMA_PATH),
-    "prior-v2010": (PRIOR, SCHEMA_PATH),
-    "pinned-video": (CURRENT, "spec/json/twilio_video_v1.json"),
+    "pinned-v2010": (CURRENT, SCHEMA_PATH, "8f8e40c6f0e3c9bda98cacb0610316ac2f86ceb5ef4cb68486bb2f6c99e37f3b"),
+    "prior-v2010": (PRIOR, SCHEMA_PATH, "2e781b68befdf4b01986dd6ba73243dfcbe017919d7ad0a1e2134b29047e42e0"),
+    "pinned-video": (CURRENT, "spec/json/twilio_video_v1.json", "93c3ab1fe4fe3dbdb5152207b0b62be2a0f3163e61378bbd0e303e1de1217fd4"),
 }
+LICENSE_SHA256 = "282418d5a4ca0a6cd3476637c41bb229e592fc289156d22fbfa188cec1169ff3"
 PROGRAMS = {
     "recording": "#/components/schemas/recording_enum_source",
     "message": "#/components/schemas/message_enum_direction",
@@ -95,16 +96,19 @@ def standalone(path, documents):
     return [json.loads(line) for line in output.splitlines()]
 
 
-def read_pinned(cache, revision, path):
+def read_pinned(cache, revision, path, sha256):
     key = cache / f"{revision}-{Path(path).name}"
     if not key.is_file():
         location = f"https://raw.githubusercontent.com/twilio/twilio-oai/{revision}/{path}"
         with urlopen(location, timeout=45) as response:
             contents = response.read(10 * 1024 * 1024 + 1)
-        if len(contents) > 10 * 1024 * 1024:
-            raise ValueError(f"Oversized pinned document: {path}")
+        if len(contents) > 10 * 1024 * 1024 or digest(contents) != sha256:
+            raise ValueError(f"Unexpected pinned download: {revision}/{path}")
         key.write_bytes(contents)
-    return key.read_bytes()
+    contents = key.read_bytes()
+    if digest(contents) != sha256:
+        raise ValueError(f"Invalid cached document: {key}")
+    return contents
 
 
 def oracle(document, raw, reference):
@@ -158,7 +162,10 @@ def main():
         for tag, reference in PROGRAMS.items()
     }
 
-    raw = {name: read_pinned(args.cache, revision, path) for name, (revision, path) in DOCUMENTS.items()}
+    raw = {name: read_pinned(args.cache, revision, path, sha256)
+           for name, (revision, path, sha256) in DOCUMENTS.items()}
+    notices = [read_pinned(args.cache, revision, "LICENSE", LICENSE_SHA256) for revision in (CURRENT, PRIOR)]
+    (args.output / "TWILIO-LICENSE").write_bytes(notices[0])
     docs = {name: json.loads(contents) for name, contents in raw.items()}
     documents = list(docs.values())
     for tag, row in programs.items():
@@ -238,8 +245,9 @@ def main():
         "sample": {"job": SAMPLE_JOB, "checkpoint": sampler["checkpoint"], "model": sampler["model"],
                    "prompt_sha256": saved["prompt_sha256"], "completion_tokens": saved["tokens"],
                    "stop_reason": saved["stop_reason"]},
-        "documents": {name: {"source": SOURCE, "revision": revision, "path": path, "sha256": digest(raw[name])}
-                      for name, (revision, path) in DOCUMENTS.items()},
+        "documents": {name: {"source": SOURCE, "revision": revision, "path": path, "sha256": sha256,
+                             "license": "MIT", "license_sha256": LICENSE_SHA256}
+                      for name, (revision, path, sha256) in DOCUMENTS.items()},
         "programs": {tag: {"reference": PROGRAMS[tag], "upstream_provenance": row["provenance"]}
                      for tag, row in programs.items()},
         "artifacts": artifacts, "observations": all_observations, "native_oracles": expected,
