@@ -1,0 +1,37 @@
+{
+  "augeas": {
+    "archive_sha256": "778db9eb9a80db809289a344bcf07320d08206daf264bed67e56ede9b85dc0aa",
+    "license": "LGPL-2.1-or-later",
+    "notice": "COPYING",
+    "repo": "hercules-team/augeas",
+    "revision": "b993ce902243a6d7b607c3895b4f67789d69e245"
+  },
+  "avahi": {
+    "archive_sha256": "e155e4ca71227f6da408b0350485c7f6e31e5aa5e9aa86ef30b5749c8e0922c1",
+    "license": "LGPL-2.1-or-later",
+    "notice": "LICENSE",
+    "repo": "avahi/avahi",
+    "revision": "385e086f3f175426811b2cd2055a108e6a86a06d"
+  },
+  "cups": {
+    "archive_sha256": "8b0f66b0b23d9de35c4d4e51a3c74c9807f601adb7babb3587d9afe080d91025",
+    "license": "Apache-2.0",
+    "notice": "LICENSE",
+    "repo": "OpenPrinting/cups",
+    "revision": "4fb4b58a88b9db93b183cd9f7ea7204bd21f9846"
+  },
+  "networkmanager": {
+    "archive_sha256": "e3aa5e9cd61c972f6ecb26d62d2295bef725fb6e95f820b5f34626ae003865a0",
+    "license": "GPL-2.0-or-later",
+    "notice": "COPYING",
+    "repo": "NetworkManager/NetworkManager",
+    "revision": "dd36b36b3e0e8adcf6619ee3bd594a6853478d6d"
+  },
+  "podman": {
+    "archive_sha256": "a215a2b4e6d07e34a7e871e536396292a8d3f80cb49a78178be93144b710c443",
+    "license": "Apache-2.0",
+    "notice": "LICENSE",
+    "repo": "containers/podman",
+    "revision": "3c9097d0836fc330bb8107d07e2a82cd54b2ea54"
+  }
+}

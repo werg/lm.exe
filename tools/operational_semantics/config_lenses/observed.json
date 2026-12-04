@@ -1,0 +1,289 @@
+{
+  "archive_sha256": {
+    "augeas": "778db9eb9a80db809289a344bcf07320d08206daf264bed67e56ede9b85dc0aa",
+    "avahi": "e155e4ca71227f6da408b0350485c7f6e31e5aa5e9aa86ef30b5749c8e0922c1",
+    "cups": "8b0f66b0b23d9de35c4d4e51a3c74c9807f601adb7babb3587d9afe080d91025",
+    "networkmanager": "e3aa5e9cd61c972f6ecb26d62d2295bef725fb6e95f820b5f34626ae003865a0",
+    "podman": "a215a2b4e6d07e34a7e871e536396292a8d3f80cb49a78178be93144b710c443"
+  },
+  "augmentation": {
+    "@@PODMAN@@": "/usr/bin/podman",
+    "@CUPS_SERVERBIN@": "/usr/lib/cups",
+    "@SYSTEMD_WANTED_BY@": "printer.target",
+    "@TIMEOUTSTARTSEC@": "",
+    "@bindir@": "/usr/bin",
+    "@libexecdir@": "/usr/libexec",
+    "@sbindir@": "/usr/sbin"
+  },
+  "commands": {
+    "consumer": [
+      "/usr/bin/systemd-analyze",
+      "verify",
+      "--man=no",
+      "--generators=no"
+    ],
+    "lens": [
+      "/augeas/usr/bin/augtool",
+      "-r",
+      "/work",
+      "-I",
+      "/augeas/usr/share/augeas/lenses/dist",
+      "-A",
+      "-L"
+    ]
+  },
+  "counts": {
+    "dev": 5,
+    "train": 11
+  },
+  "deb_sha256": {
+    "augeas-lenses_1.14.1-1build4_all.deb": "c02753aaf3da9c6c3f6e560afae42ee2d03f46989e9a3ae38879cffd208affdd",
+    "augeas-tools_1.14.1-1build4_amd64.deb": "ae9355dd4d752b1bb166ec7713bd7e3d2345c407147f42b34ac2b0b6ad2e270d",
+    "libaugeas0_1.14.1-1build4_amd64.deb": "63eab1b5c7be3ad9b8653f2f5e4a63aa87300668a680a094ade8c4b79e423c85"
+  },
+  "exports": {
+    "train": "3687748e006e234c60f50574567712da6848b18208f99160a544f834025a4cd6"
+  },
+  "notices_sha256": {
+    "augeas": "ca0061fc1381a3ab242310e4b3f56389f28e3d460eb2fd822ed7a21c6f030532",
+    "avahi": "a9bdde5616ecdd1e980b44f360600ee8783b1f99b8cc83a2beb163a0a390e861",
+    "cups": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "networkmanager": "8177f97513213526df2cf6184d8ff986c675afb514d4e68a404010521b880643",
+    "podman": "62fb8a3a9621dc2388174caaabe9c2317b694bb9a1d46c98bcf5655b68f51be3",
+    "cups-additional": "977206f041b9a6f47ac00531e1242c0fab7063da71178f8d868b167b70866b6d"
+  },
+  "observations": {
+    "augeas-description/avahi/avahi-daemon/avahi-daemon.service.in": {
+      "configured_sha256": "6f50fba59da608e86a2d00185d5a02576163102e2b19776034b01b4b1f51722c",
+      "donor": "avahi-daemon/avahi-daemon.socket.in",
+      "final_sha256": "928f34afda17085609081451ab0880317c62321c6457f8cb307e61da670d9100",
+      "fresh_worlds": 2,
+      "native_result_sha256": "f5152684c2edf0cbd3ebc7bc0f0de1b2f16753512b66f54a538cbea56eb55221",
+      "original_sha256": "25f1da6465b3a805975dc212e84e959b17eef71d0f2afe3f6295b1af35b53da6",
+      "path": "avahi-daemon/avahi-daemon.service.in",
+      "split": "train",
+      "verify_status": [
+        0,
+        0
+      ],
+      "wrong_donor": "avahi-dnsconfd/avahi-dnsconfd.service.in",
+      "wrong_state_detected": true
+    },
+    "augeas-description/avahi/avahi-daemon/avahi-daemon.socket.in": {
+      "configured_sha256": "8262cce6669ad2d89234caba8003a64f7a6a64aca1b45da4d2f99909c9c11988",
+      "donor": "avahi-daemon/avahi-daemon.service.in",
+      "final_sha256": "80f3272f6c94b3e1350919a1d5f16b864b42803aa84a0fd36921ff0f66e22a0f",
+      "fresh_worlds": 2,
+      "native_result_sha256": "3b2fd47c71661a75971d5d2aa0258b0b2345b6878586ace1665650a5d06f37d3",
+      "original_sha256": "8262cce6669ad2d89234caba8003a64f7a6a64aca1b45da4d2f99909c9c11988",
+      "path": "avahi-daemon/avahi-daemon.socket.in",
+      "split": "train",
+      "verify_status": [
+        0,
+        0
+      ],
+      "wrong_donor": "avahi-dnsconfd/avahi-dnsconfd.service.in",
+      "wrong_state_detected": true
+    },
+    "augeas-description/avahi/avahi-dnsconfd/avahi-dnsconfd.service.in": {
+      "configured_sha256": "38f40d7f2d4a73bddf8ba55b11718c9b92dc5bc2e2df7c88aedd114f1b564a63",
+      "donor": "avahi-daemon/avahi-daemon.service.in",
+      "final_sha256": "c31365586d1ecbf0cc2bdd6f2e753459f1bea30a317f76719c3ea9495be054c1",
+      "fresh_worlds": 2,
+      "native_result_sha256": "2f8515aa021ecf07c0f1e90d54543b813200cef181770d357105ccf6994447c5",
+      "original_sha256": "ce0b402437a56771c25bf077f444ecf947b2a7ccf62b138ce7161d0710b393d8",
+      "path": "avahi-dnsconfd/avahi-dnsconfd.service.in",
+      "split": "train",
+      "verify_status": [
+        1,
+        1
+      ],
+      "wrong_donor": "avahi-daemon/avahi-daemon.socket.in",
+      "wrong_state_detected": true
+    },
+    "augeas-description/cups/scheduler/cups-lpd.socket": {
+      "configured_sha256": "ecfe2bb5e0a2cd200b7d407ad13298a0f039e03d8af5355c9d79d830532ba7c9",
+      "donor": "scheduler/cups-lpdAT.service.in",
+      "final_sha256": "edd3aeb02f523023bbe052e0b3f701056014a1e722416987676cab600523e65e",
+      "fresh_worlds": 2,
+      "native_result_sha256": "dbadde07c3f1c998b8f736d7e2d6a98117a1efdb030ac07a13d82a6030908e23",
+      "original_sha256": "ecfe2bb5e0a2cd200b7d407ad13298a0f039e03d8af5355c9d79d830532ba7c9",
+      "path": "scheduler/cups-lpd.socket",
+      "split": "train",
+      "verify_status": [
+        1,
+        1
+      ],
+      "wrong_donor": "scheduler/cups.socket.in",
+      "wrong_state_detected": true
+    },
+    "augeas-description/cups/scheduler/cups-lpdAT.service.in": {
+      "configured_sha256": "f1d3e72fd678fd37ab7895b1de8b5ecb50a131c6e89081af7259be44aca04cee",
+      "donor": "scheduler/cups-lpd.socket",
+      "final_sha256": "2ae949f6b415e0ce78bc3aafea184414ea3c8927fafa6a009e17ac074d785910",
+      "fresh_worlds": 2,
+      "native_result_sha256": "55eacb6de9af48672107ceff8d1ea9670afd82958a0b138deb7ae93b19493a1f",
+      "original_sha256": "d6924a77cf4bc8ff6440546ead05bc3caa7da071fb88e2f306b43fed9f5cd97a",
+      "path": "scheduler/cups-lpdAT.service.in",
+      "split": "train",
+      "verify_status": [
+        0,
+        0
+      ],
+      "wrong_donor": "scheduler/cups.socket.in",
+      "wrong_state_detected": true
+    },
+    "augeas-description/cups/scheduler/cups.service.in": {
+      "configured_sha256": "3a291081369bc5971b16fdf08ab476027ff500717c90f1d928a440fa3a16cd3b",
+      "donor": "scheduler/cups-lpd.socket",
+      "final_sha256": "0a79fc48b27981e735ab824419f88641539a33f29575014d50d6899e0a534eda",
+      "fresh_worlds": 2,
+      "native_result_sha256": "2d09a98ec69f7ed4fdb817dc301ded97bfbc108a4b2cacc208eb4277e5357ade",
+      "original_sha256": "4177c3ce5c5c6f3e17a9a9a004bd95af0b949d1e40bf34fb7a94dff86dfa016e",
+      "path": "scheduler/cups.service.in",
+      "split": "train",
+      "verify_status": [
+        0,
+        0
+      ],
+      "wrong_donor": "scheduler/cups-lpdAT.service.in",
+      "wrong_state_detected": true
+    },
+    "augeas-description/cups/scheduler/cups.socket.in": {
+      "configured_sha256": "1527395183ae5b7a568ee316090b5a2aa5f12051f94781cf1b5ab34fd31b6aa5",
+      "donor": "scheduler/cups-lpd.socket",
+      "final_sha256": "eacd6850f9b900116f8135110681445aacceb07f3ac6575d825adecb40fee825",
+      "fresh_worlds": 2,
+      "native_result_sha256": "78cfb3c824c6d120f997d84e646da0b39295d7e896d0c9ab7d5b0ea18e738bcd",
+      "original_sha256": "1527395183ae5b7a568ee316090b5a2aa5f12051f94781cf1b5ab34fd31b6aa5",
+      "path": "scheduler/cups.socket.in",
+      "split": "train",
+      "verify_status": [
+        0,
+        0
+      ],
+      "wrong_donor": "scheduler/cups-lpdAT.service.in",
+      "wrong_state_detected": true
+    },
+    "augeas-description/networkmanager/data/NetworkManager-dispatcher.service.in": {
+      "configured_sha256": "7c3f412c01d22660e82f9507ed70dab3a90b863094b46c3a9a715eecb92ba8ac",
+      "donor": "data/NetworkManager-wait-online.service.in",
+      "final_sha256": "16521cea198638faf062e8c69c4cc63bb49d436eab1a25bfc7ac4fc70bd5e46b",
+      "fresh_worlds": 2,
+      "native_result_sha256": "0ee663e52105dc37925e02a278c99913d47ed6abe984db019d64c67a770c3046",
+      "original_sha256": "c1f33e688e23a41ed3ed5655900b5b966ba87ec59192bede178feaa5b6b5e32a",
+      "path": "data/NetworkManager-dispatcher.service.in",
+      "split": "train",
+      "verify_status": [
+        0,
+        0
+      ],
+      "wrong_donor": "data/NetworkManager.service.in",
+      "wrong_state_detected": true
+    },
+    "augeas-description/networkmanager/data/NetworkManager-wait-online.service.in": {
+      "configured_sha256": "8a816455b4711821c740bfa676e14b5275dde2d8897bfc96b0c93557df1cb7f6",
+      "donor": "data/NetworkManager-dispatcher.service.in",
+      "final_sha256": "6f1204713f1b03badf2902fc9754ae2add747e7e675caa9af0e1e71e7540eadc",
+      "fresh_worlds": 2,
+      "native_result_sha256": "e44637b96e459f1c0bcb000303a298be1c0880133b91de7a473e890432a0861e",
+      "original_sha256": "74f783465f1f4928b3c1194c5d663094471f7a1902779b52f709c0e372bce153",
+      "path": "data/NetworkManager-wait-online.service.in",
+      "split": "train",
+      "verify_status": [
+        0,
+        0
+      ],
+      "wrong_donor": "data/NetworkManager.service.in",
+      "wrong_state_detected": true
+    },
+    "augeas-description/networkmanager/data/NetworkManager.service.in": {
+      "configured_sha256": "f68460c311d3c8dbe69e3e2dcc7db25fcb252f3bb7b72117d46dc53d3122c346",
+      "donor": "data/NetworkManager-dispatcher.service.in",
+      "final_sha256": "192d9f13dc5df75bb7de8c17f7a17b541f32c69495db926595c96e927f6de050",
+      "fresh_worlds": 2,
+      "native_result_sha256": "ceee5e6c6d6385a72394b858a3a26978f43b8d769cabd0b3218390eb93d2c4a8",
+      "original_sha256": "af0273dc91f93eff0c74500b7c8340d88a693d49ca58a123d1e890e5b5902006",
+      "path": "data/NetworkManager.service.in",
+      "split": "train",
+      "verify_status": [
+        0,
+        0
+      ],
+      "wrong_donor": "data/NetworkManager-wait-online.service.in",
+      "wrong_state_detected": true
+    },
+    "augeas-description/networkmanager/src/nm-cloud-setup/nm-cloud-setup.timer": {
+      "configured_sha256": "22fab51e822fdee6534bf08729b90ce8a28f869fe56eab5f76a6a27299d63602",
+      "donor": "data/NetworkManager-dispatcher.service.in",
+      "final_sha256": "28c111bce9e9565ebfb96c926dcbbbb65100429ddc04c77ca72e204f3a9b2d43",
+      "fresh_worlds": 2,
+      "native_result_sha256": "095595a33f3807d491a180b6291e33bd2703f7e7a5d28b2fcb9f5cdfca65096d",
+      "original_sha256": "22fab51e822fdee6534bf08729b90ce8a28f869fe56eab5f76a6a27299d63602",
+      "path": "src/nm-cloud-setup/nm-cloud-setup.timer",
+      "split": "train",
+      "verify_status": [
+        0,
+        0
+      ],
+      "wrong_donor": "data/NetworkManager-wait-online.service.in",
+      "wrong_state_detected": true
+    }
+  },
+  "pins": {
+    "augeas": {
+      "archive_sha256": "778db9eb9a80db809289a344bcf07320d08206daf264bed67e56ede9b85dc0aa",
+      "license": "LGPL-2.1-or-later",
+      "notice": "COPYING",
+      "repo": "hercules-team/augeas",
+      "revision": "b993ce902243a6d7b607c3895b4f67789d69e245"
+    },
+    "avahi": {
+      "archive_sha256": "e155e4ca71227f6da408b0350485c7f6e31e5aa5e9aa86ef30b5749c8e0922c1",
+      "license": "LGPL-2.1-or-later",
+      "notice": "LICENSE",
+      "repo": "avahi/avahi",
+      "revision": "385e086f3f175426811b2cd2055a108e6a86a06d"
+    },
+    "cups": {
+      "archive_sha256": "8b0f66b0b23d9de35c4d4e51a3c74c9807f601adb7babb3587d9afe080d91025",
+      "license": "Apache-2.0",
+      "notice": "LICENSE",
+      "repo": "OpenPrinting/cups",
+      "revision": "4fb4b58a88b9db93b183cd9f7ea7204bd21f9846"
+    },
+    "networkmanager": {
+      "archive_sha256": "e3aa5e9cd61c972f6ecb26d62d2295bef725fb6e95f820b5f34626ae003865a0",
+      "license": "GPL-2.0-or-later",
+      "notice": "COPYING",
+      "repo": "NetworkManager/NetworkManager",
+      "revision": "dd36b36b3e0e8adcf6619ee3bd594a6853478d6d"
+    },
+    "podman": {
+      "archive_sha256": "a215a2b4e6d07e34a7e871e536396292a8d3f80cb49a78178be93144b710c443",
+      "license": "Apache-2.0",
+      "notice": "LICENSE",
+      "repo": "containers/podman",
+      "revision": "3c9097d0836fc330bb8107d07e2a82cd54b2ea54"
+    }
+  },
+  "rejected": {},
+  "runtime_lens_sha256": "18a2492b476d4d075e6e0cb93310115673318e4104b4932123e4fa5dc914a92a",
+  "systemd": "systemd 259 (259.5-0ubuntu3.4)",
+  "systemd_binary_sha256": "7056ccf8da593ccd9795085d45ef3af92fd27ca8765a3acd8efdc0fbf92fe6dc",
+  "stage17": {
+    "partitions": {
+      "dev": {
+        "grader_controls": 25,
+        "max_tokens": 689,
+        "rows": 5
+      },
+      "train": {
+        "grader_controls": 55,
+        "max_tokens": 1411,
+        "rows": 11
+      }
+    },
+    "renderer": "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+  }
+}
