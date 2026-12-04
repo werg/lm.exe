@@ -113,6 +113,27 @@ class ReactiveHost:
                 raise TimeoutError("no event ready")
             event = self.events.pop(0)
             self.delivered.add(event["eventId"])
+            if event["kind"] == "storage_event" and event.get("area") in (
+                "local",
+                "session",
+            ):
+                storage = self.browser.state.setdefault(event["area"], {})
+                if event["key"] is None:
+                    storage.clear()
+                elif event["newValue"] is None:
+                    storage.pop(event["key"], None)
+                else:
+                    storage[event["key"]] = event["newValue"]
+            if event.get("name") == "popstate" and self.browser.state.get("history"):
+                browser = self.browser.state
+                direction = event.get("arguments", {}).get("direction", "back")
+                browser["historyIndex"] = max(
+                    0,
+                    min(
+                        len(browser["history"]) - 1,
+                        browser["historyIndex"] + (1 if direction == "forward" else -1),
+                    ),
+                )
             if event["kind"] == "timer_tick":
                 timers = self.browser.state.get("timers", {})
                 timer = timers.get(event.get("timerId"))

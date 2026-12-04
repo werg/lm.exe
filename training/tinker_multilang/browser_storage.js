@@ -1,0 +1,174 @@
+(() => {
+  const effects = window.__reactiveEffects;
+  let inspecting = false;
+  const emit = (operation,args,result=null,status="fulfilled") => {
+    if (!inspecting) effects.push({operation,arguments:[args],result,status});
+  };
+  const idbOpen = indexedDB.open.bind(indexedDB);
+  const transaction = IDBDatabase.prototype.transaction;
+  const cursor = IDBObjectStore.prototype.openCursor;
+  function schema(store) {
+    return {keyPath:store.keyPath,autoIncrement:store.autoIncrement,indexes:Array.from(store.indexNames,name=>{
+      const idx=store.index(name);
+      return {name,keyPath:idx.keyPath,unique:idx.unique,multiEntry:idx.multiEntry};
+    })};
+  }
+  function schemas(db,tx) {
+    const result={};
+    for (const name of db.objectStoreNames) result[name]=schema(tx.objectStore(name));
+    return result;
+  }
+  indexedDB.open=function(...args) {
+    const req=idbOpen(...args);
+    req.addEventListener('upgradeneeded',()=>{
+      const tx=req.transaction, db=req.result;
+      tx.addEventListener('complete',()=>{
+        const names=Array.from(db.objectStoreNames);
+        const structure=names.length?schemas(db,transaction.call(db,names,'readonly')):{};
+        emit('storage.idbUpgrade',{db:db.name,version:db.version,schema:structure},{version:db.version});
+      });
+    });
+    req.addEventListener('success',()=>{
+      emit('storage.idbOpen',{db:req.result.name,version:req.result.version},{version:req.result.version});
+    });
+    return req;
+  };
+  const byTx=new WeakMap();
+  IDBDatabase.prototype.transaction=function(...args) {
+    const tx=transaction.apply(this,args);
+    if(inspecting)return tx;
+    const desc={db:this.name,stores:Array.from(tx.objectStoreNames),mode:tx.mode,operations:[]};
+    const results=[];
+    byTx.set(tx,{desc,results});
+    tx.addEventListener('complete',()=>emit('storage.idbTx',desc,{results}));
+    tx.addEventListener('abort',()=>{desc.abort=true;emit('storage.idbTx',desc,{code:tx.error?.name||'AbortError'},'rejected');});
+    return tx;
+  };
+  for (const method of ['put','add','get','clear','delete']) {
+    const original=IDBObjectStore.prototype[method];
+    IDBObjectStore.prototype[method]=function(...args) {
+      const req=original.apply(this,args), rec=byTx.get(this.transaction);
+      if(!rec)return req;
+      const op={store:this.name,op:method};
+      if(method==='put'||method==='add') {
+        op.value=structuredClone(args[0]);
+        op.key=args[1] ?? (this.keyPath && args[0][this.keyPath]) ?? null;
+        req.addEventListener('success',()=>{op.key=req.result;});
+      } else if (method!=='clear') op.key=args[0];
+      if(method==='get')req.addEventListener('success',()=>rec.results.push(req.result ?? null));
+      rec.desc.operations.push(op);
+      return req;
+    };
+  }
+  for (const [proto,method] of [[IDBObjectStore.prototype,'openCursor'],[IDBIndex.prototype,'openCursor'],
+      [IDBIndex.prototype,'get'],[IDBIndex.prototype,'getKey'],[IDBIndex.prototype,'count']]) {
+    const original=proto[method];
+    proto[method]=function(...args) {
+      const req=original.apply(this,args),store=this.objectStore||this,rec=byTx.get(store.transaction);
+      if(!rec)return req;
+      const op={store:store.name,op:method==='openCursor'?'cursor':method};
+      if(this.objectStore)op.index=this.name;
+      if(args[0] instanceof IDBKeyRange) {
+        const r=args[0];
+        op.range={lower:r.lower,upper:r.upper,lowerOpen:r.lowerOpen,upperOpen:r.upperOpen};
+      } else if(args[0]!==undefined && args[0]!==null)op.key=args[0];
+      if(method==='openCursor')op.direction=args[1]||'next';
+      rec.desc.operations.push(op);
+      if(method==='openCursor'){
+        const items=[];
+        rec.results.push(items);
+        req.addEventListener('success',()=>{if(req.result)items.push(structuredClone(req.result.value));});
+      }else{
+        const slot=rec.results.length;
+        rec.results.push(null);
+        req.addEventListener('success',()=>{rec.results[slot]=req.result??null;});
+      }
+      return req;
+    };
+  }
+  const cookie = Object.getOwnPropertyDescriptor(Document.prototype,'cookie');
+  if(cookie && cookie.set) Object.defineProperty(Document.prototype,'cookie',{...cookie,set(text){
+    cookie.set.call(this,text);
+    const [pair,...attrs]=String(text).split(';');
+    const idx=pair.indexOf('=');
+    if(idx<0)return;
+    const p={name:pair.slice(0,idx).trim(),value:pair.slice(idx+1).trim(),
+             path:location.pathname.replace(/\/[^/]*$/,'') || '/'};
+    for(const attr of attrs){
+      const [k,v]=attr.trim().split('=');
+      if(k.toLowerCase()==='path')p.path=v;
+      if(k.toLowerCase()==='samesite')p.sameSite=v.toLowerCase();
+      if(k.toLowerCase()==='max-age')p.maxAge=Number(v);
+      if(k.toLowerCase()==='domain')p.domain=v;
+    }
+    emit('storage.cookieSet',p);
+  }});
+  const nativeOpen=caches.open.bind(caches);
+  const cacheNames=new WeakMap();
+  caches.open=async function(name){
+    const c=await nativeOpen(name);
+    cacheNames.set(c,name);return c;
+  };
+  const href = req => {
+    const u=new URL(req.url || req,location.href);
+    return u.origin===location.origin?u.pathname+u.search:u.href;
+  };
+  const response=async res=>{
+    if(!res)return null;
+    const mime=(res.headers.get('content-type')||'').toLowerCase();
+    if(/^(text\/|application\/(json|javascript|xml))/.test(mime))return {status:res.status,body:await res.clone().text()};
+    const raw=await res.clone().arrayBuffer();
+    const hash=await crypto.subtle.digest('SHA-256',raw);
+    return {status:res.status,body:{mime,bytes:raw.byteLength,sha256:[...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('')}};
+  };
+  const nativeMatch=Cache.prototype.match;
+  for(const name of ['put','match','delete']){
+    const orig=Cache.prototype[name];
+    Cache.prototype[name]=function(...args){
+      const p={cache:cacheNames.get(this),url:href(args[0])};
+      const saved=name==='put'?args[1].clone():null;
+      const promise=orig.apply(this,args);
+      return promise.then(async ret=>{
+        if(name==='put'){p.response=await response(saved);emit('storage.cachePut',p);}
+        if(name==='match')emit('storage.cacheMatch',p,await response(ret));
+        if(name==='delete')emit('storage.cacheDelete',p,ret);
+        return ret;
+      });
+    };
+  }
+  window.__persistentState=async()=>{
+    inspecting=true;
+    try {
+      const state={};
+      const dbs=await indexedDB.databases();
+      if(dbs.length)state.indexedDB={};
+      for(const info of dbs){
+        const req=idbOpen(info.name);
+        const db=await new Promise((ok,no)=>{req.onsuccess=()=>ok(req.result);req.onerror=no;});
+        const item={version:db.version,stores:{}};
+        try{
+          for(const name of db.objectStoreNames){
+            const store=transaction.call(db,name).objectStore(name),records={};
+            await new Promise((ok,no)=>{
+              const r=cursor.call(store);r.onerror=no;r.onsuccess=()=>{
+                const c=r.result;if(!c)return ok();
+                records[JSON.stringify(c.key)]=c.value;c.continue();
+              };
+            });
+            item.stores[name]={schema:schema(store),records};
+          }
+        }finally{db.close();}
+        state.indexedDB[info.name]=item;
+      }
+      const names=await caches.keys();
+      if(names.length)state.caches={};
+      for(const name of names){
+        const cache=await nativeOpen(name);
+        const content={};
+        for(const req of await cache.keys())content[href(req)]=await response(await nativeMatch.call(cache,req));
+        state.caches[name]=content;
+      }
+      return state;
+    }finally{inspecting=false;}
+  };
+})();

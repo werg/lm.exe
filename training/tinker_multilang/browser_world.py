@@ -74,9 +74,19 @@ class BrowserWorld:
                 jar.sort(key=lambda c: (c["name"], c["path"]))
             return
         if op in ("storage.cacheMatch", "storage.cachePut", "storage.cacheDelete"):
-            cache = s.setdefault("caches", {}).setdefault(p["cache"], {})
             if op == "storage.cacheMatch":
-                return cache.get(p["url"])
+                caches = s.get("caches", {})
+                if "cache" in p:
+                    return caches.get(p["cache"], {}).get(p["url"])
+                return next(
+                    (
+                        entries[p["url"]]
+                        for entries in caches.values()
+                        if p["url"] in entries
+                    ),
+                    None,
+                )
+            cache = s.setdefault("caches", {}).setdefault(p["cache"], {})
             if op == "storage.cacheDelete":
                 return cache.pop(p["url"], None) is not None
             cache[p["url"]] = p["response"]
