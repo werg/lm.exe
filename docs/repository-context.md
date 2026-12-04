@@ -1,0 +1,34 @@
+# Repository context and recovery
+
+The bridge starts with a bounded source preload. For a large checkout it supplies a directory summary and lets the model fetch source on demand. A withheld entry stays available to read. A search hit or a path in the manifest does not mean its contents have been loaded.
+
+- Use `code.list` to navigate the bridge manifest and `code.search` to locate source. Use `code.load` for files, ranges, symbols, outlines and imports. For paged text, send the same request with `cursor` set to the last `nextCursor`. The offset is measured in UTF-8 bytes and the revision binds the view to the source. Refresh the view after an edit invalidates its cursor. With a batch, `retryFrom` identifies the first request left to send.
+- In the editable workspace, `repo.list` accepts its previous `next_offset`. Batch up to 12 related views in `repo.read` with `{"requests":[{"path":"src/main.py","mode":"imports"},{"path":"src/model.py","mode":"outline"}]}`. Read a symbol or range to check the implementation. Use `mode=file` for exact UTF-8 text and `artifact.slice` with base64 for binary bytes. Structural indexes have language-specific coverage. Search remains available for unresolved references and opaque build steps.
+- Call `context.handover` with a short work note containing the pending interface, paths and next action. The environment carries the original objective, read and edited paths, test status, remaining turns and working-tree digest across windows. Training and evaluation also compact when the rendered prompt leaves too little room for the next generation. With an artifact directory the manual handover returns a checkpoint that a fresh episode can load with `restore_checkpoint`. Keep that directory for as long as recovery is required. The training loop's per-episode temporary directory expires when the episode exits.
+- Linux Wave 41 runs public and final tests with Bubblewrap. Grading compares the submitted workspace against the row's public and hidden test commands. Capture V2 also accepts an explicit `observationBoundary.privateTextFiles` on tasks that observe final file content. Other visible effects keep their multiplicity and causal ordering. SQL and HTTP need trusted resource evidence before cross-resource reordering is admitted.
+
+## Wave 41 comparison
+
+The frozen split contains two repairs in each of eight upstream repositories. The original workspace at `d2dff67` and the preliminary changes at `5cefbd9` used the same Tier 3C sampler, Linux test isolation, warmed Go standard library, eight turns, 2,048 output tokens per turn, 12,288 context tokens, temperature zero and effort 0.5. Input tokens below sum the rendered prompt across turns, including repeated context.
+
+| Opening context and tools | Passed public and hidden | Input tokens | Generated tokens | Total turns |
+|---|---:|---:|---:|---:|
+| Original stored prompt and original tools | 16/16 | 377,059 | 11,525 | 83 |
+| Stored prompt and new tools | 16/16 | 377,136 | 11,790 | 83 |
+| Expanded prompt and new tools, first run | 14/16 | 410,590 | 10,713 | 86 |
+| Expanded prompt and new tools, repeat | 15/16 | 410,374 | 10,918 | 86 |
+| Inline text of entire checkout | 0/16 fit before generation | 3,140,718 | 0 | 0 |
+
+Inline opening prompts ranged from 85,824 to 489,367 tokens. Both expanded runs missed the coordinated Python repair by exhausting the turn budget. The first also missed a single-file Python repair on hidden verification. Existing stored contracts therefore remain the default. New rows without a stored contract advertise the additional navigation operations. This split measures repair and successful submission. Each known-good coordinated repair also passed after closing the first workspace and restoring a checkpoint in a fresh environment (8/8). That latter measurement is a scripted recovery test.
+
+Reproduce from a populated Wave 41 checkout using the training environment and the same sampler. Select a different output directory for each profile. Add `--resume` in the same directory to reuse completed rows under a matching protocol.
+
+```sh
+.venv-tinker/bin/python tools/eval-wave26-29-suite.py --suites wave41 \
+  --checkpoint 'tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010' \
+  --repo-context stored --max-ctx 12288 --max-turns 8 --max-tokens 2048 \
+  --output-dir runs/prelim-context/stored-final
+.venv-tinker/bin/python tools/eval-repo-handover.py --output runs/prelim-context/handover-final.jsonl
+```
+
+The evaluator accepts `stored`, `expanded` and `inline`, records the row, archive, grader and toolchain digests, and records the candidate digest upon final verification. The local comparison records are under `runs/prelim-context`. Whole-package transformation, model-chosen recovery on longer episodes, generated-source navigation and mixed-language dependency closure require additional held-out measurements.

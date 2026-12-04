@@ -39,6 +39,8 @@ import contextlib
 from dataclasses import dataclass
 import hashlib
 import json
+import platform
+import shutil
 from pathlib import Path
 import sys
 import tempfile
@@ -166,6 +168,7 @@ SUITE_SPECS: tuple[SuiteSpec, ...] = (
         "single-turn",
         "Real-OSS Boundary Checkpoints, Formal Verification (Lean4/Dafny4/Z3/Clingo) & Web/DOM Security+UI",
     ),
+    SuiteSpec("wave41", "runs/wave41-large-repos/eval.jsonl", "interactive", "Large OSS repository repairs"),
     SuiteSpec(
         "wave49",
         "runs/wave49-dwim-self-healing-bridge/eval.jsonl",
@@ -191,7 +194,7 @@ SUITE_ORDER: tuple[str, ...] = tuple(s.name for s in SUITE_SPECS)
 DEFAULT_WAVE26_29_SUITES: tuple[str, ...] = tuple(
     s.name
     for s in SUITE_SPECS
-    if s.name not in ("wave30", "wave30b", "wave31", "wave32", "wave34", "wave35", "wave36", "wave37", "wave38", "wave39", "wave49", "wave50", "wave51")
+    if s.name not in ("wave30", "wave30b", "wave31", "wave32", "wave34", "wave35", "wave36", "wave37", "wave38", "wave39", "wave41", "wave49", "wave50", "wave51")
 )
 
 HYBRID_SUITES: frozenset[str] = frozenset({"wave28b", "wave28c", "wave28e", "wave28f", "wave29c_comp"})
@@ -355,6 +358,8 @@ def normalize_mode(mode: str) -> str:
 
 def should_run_interactive(suite_name: str, row: dict[str, Any], mode: str) -> bool:
     """Decide whether `(suite_name, row)` executes interactively via `create_interactive_env`."""
+    if suite_name == "wave41":
+        return True
     if suite_name == "wave29b_inspect" or row.get("schema") == "wave29b-active-inspection/v1":
         return True
     if mode == "single-turn":
@@ -690,6 +695,7 @@ def evaluate_interactive_row(
     custom_turns: list[tuple[str | None, str]] | None = None,
     enhance_prompts: bool = True,
     allow_state_note: bool = False,
+    repo_context: str = "stored",
 ) -> dict[str, Any]:
     """Run one live multi-turn interactive episode via `create_interactive_env`.
 
@@ -718,6 +724,7 @@ def evaluate_interactive_row(
                 row,
                 artifact_dir=Path(td),
                 max_turns=max_turns,
+                repo_context=repo_context,
                 obs_role="tool",
             )
             env_ctx = env_obj if hasattr(env_obj, "__enter__") else contextlib.nullcontext(env_obj)
@@ -742,8 +749,10 @@ def evaluate_interactive_row(
                             hydrated = enhance_messages_prompts(hydrated, mode="core", allow_state_note=False)
                         prompt_mi = renderer.build_generation_prompt(hydrated, effort=effort)
                         prompt_len = int(prompt_mi.length)
-                        prompt_tokens += prompt_len
                         avail = max_ctx - prompt_len - 16
+                        if avail < max_tokens and env_kind == "large_repo_loop" and env.compact_for_budget():
+                            continue
+                        prompt_tokens += prompt_len
                         if avail < 256:
                             error = f"context_exhausted:{prompt_len}"
                             break
@@ -813,6 +822,10 @@ def evaluate_interactive_row(
         submitted_final=submitted_final,
         tool_calls=tool_calls,
     )
+    if env_kind == "large_repo_loop":
+        for key in ("context_resets", "read_calls", "read_observation_bytes", "candidate_sha256", "read_files", "edited_files"):
+            if key in last_metrics:
+                extra[key] = last_metrics[key]
     extra.update(
         {
             "final_tool_passed": last_passed,
@@ -1446,6 +1459,29 @@ def build_summary_and_markdown(
 # ---------------------------------------------------------------------------
 
 
+def _runner_digest() -> str:
+    """Identify local grader/prompt code, including uncommitted changes."""
+    digest = hashlib.sha256()
+    for pattern in ("tools/*.py", "tools/*.mjs", "training/tinker*/*.py", "src/**/*.js",
+                    "training/uv.lock", "package-lock.json"):
+        for path in sorted(_REPO_ROOT.glob(pattern)):
+            digest.update(str(path.relative_to(_REPO_ROOT)).encode() + b"\0")
+            digest.update(hashlib.sha256(path.read_bytes()).digest())
+    digest.update(sys.version.encode())
+    return digest.hexdigest()
+
+
+def _atomic_text(path: Path, text: str) -> None:
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as out:
+        tmp = Path(out.name)
+        try:
+            out.write(text)
+            out.flush()
+            tmp.replace(path)
+        finally:
+            tmp.unlink(missing_ok=True)
+
+
 def evaluate_wave26_29_suite(
     *,
     model: str = DEFAULT_MODEL,
@@ -1465,6 +1501,7 @@ def evaluate_wave26_29_suite(
     gold_smoke: bool = False,
     enhance_prompts: bool = True,
     allow_state_note: bool = False,
+    repo_context: str = "stored",
 ) -> dict[str, Any]:
     selected_suites = parse_suites_arg(suites)
     norm_mode = normalize_mode(mode)
@@ -1508,6 +1545,7 @@ def evaluate_wave26_29_suite(
         "max_tokens": int(max_tokens),
         "suite_max_tokens": suite_max_tokens,
         "max_turns": int(max_turns),
+        "repo_context": repo_context,
         "max_ctx": int(max_ctx),
         "mode": norm_mode,
         "limit_per_suite": int(limit_per_suite),
@@ -1517,6 +1555,18 @@ def evaluate_wave26_29_suite(
         "allow_state_note": bool(allow_state_note),
     }
 
+    run_protocol["runner_sha256"] = _runner_digest()
+    run_protocol["platform"] = [platform.system(), platform.release(), platform.machine()]
+    if "wave41" in selected_suites:
+        run_protocol["toolchain_sha256s"] = {}
+        for tool in ("bwrap", "python3", "pytest", "node", "go", "ruby", "php", "rustc", "cc", "c++"):
+            exe = shutil.which(tool)
+            run_protocol["toolchain_sha256s"][tool] = hashlib.sha256(Path(exe).read_bytes()).hexdigest() if exe else None
+    archive_paths = {(row.get("verifier") or {}).get("repo_archive_path") for _, row in tasks}
+    run_protocol["archive_sha256s"] = {
+        path: hashlib.sha256((_REPO_ROOT / path).read_bytes()).hexdigest()
+        if (_REPO_ROOT / path).is_file() else None for path in sorted(p for p in archive_paths if p)
+    }
     existing: dict[str, dict[str, Any]] = {}
     if resume and (results_file.is_file() or config_file.is_file()):
         if not config_file.is_file():
@@ -1531,14 +1581,26 @@ def evaluate_wave26_29_suite(
                     f"saved={saved_cfg.get(key)!r} != requested={expected_val!r}"
                 )
         if results_file.is_file():
-            for ln in results_file.read_text(encoding="utf-8").splitlines():
-                if ln.strip():
-                    rec = json.loads(ln)
-                    ck = rec.get("cache_key") or (
-                        f"{rec['suite']}::{rec['id']}" if rec.get("suite") and rec.get("id") else None
-                    )
-                    if ck:
-                        existing[str(ck)] = rec
+            with results_file.open("rb+") as log:
+                while True:
+                    start = log.tell()
+                    line = log.readline()
+                    if not line:
+                        break
+                    if not line.endswith(b"\n"):
+                        # An interrupted append can leave only the final record incomplete.
+                        try:
+                            json.loads(line)
+                        except (ValueError, UnicodeDecodeError):
+                            log.truncate(start)
+                            break
+                        log.seek(0, 2)
+                        log.write(b"\n")
+                    if line.strip():
+                        rec = json.loads(line)
+                        ck = rec.get("cache_key") or f"{rec['suite']}::{rec['id']}"
+                        if not rec.get("error"):
+                            existing[str(ck)] = rec
         print(
             f"[eval-wave26-29] protocol-locked resume: {len(existing)}/{len(tasks)} cached tasks",
             flush=True,
@@ -1546,10 +1608,7 @@ def evaluate_wave26_29_suite(
     elif results_file.is_file() and not resume:
         results_file.unlink()
 
-    config_file.write_text(
-        json.dumps({**run_protocol, "label": label, "suite_paths": suite_paths}, indent=2) + "\n",
-        encoding="utf-8",
-    )
+    _atomic_text(config_file, json.dumps({**run_protocol, "label": label, "suite_paths": suite_paths}, indent=2) + "\n")
 
     t0 = time.monotonic()
     sc = None
@@ -1587,6 +1646,7 @@ def evaluate_wave26_29_suite(
                 row=row,
                 gold_smoke=gold_smoke,
                 max_turns=max_turns,
+                repo_context=repo_context,
                 renderer=renderer,
                 sampler=sampler,
                 stop_seqs=stop_seqs,
@@ -1613,6 +1673,8 @@ def evaluate_wave26_29_suite(
                 allow_state_note=allow_state_note,
             )
 
+        rec["row_sha256"] = hashlib.sha256(json.dumps(row, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+        rec["runner_sha256"] = run_protocol["runner_sha256"]
         with write_lock:
             with results_file.open("a", encoding="utf-8") as fh:
                 fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
@@ -1623,9 +1685,20 @@ def evaluate_wave26_29_suite(
         done = 0
         workers = max(1, min(4, concurrency) if gold_smoke else concurrency)
         with ThreadPoolExecutor(max_workers=workers) as ex:
-            futs = [ex.submit(_run_one, item) for item in tasks]
+            futs = {ex.submit(_run_one, item): item for item in tasks}
             for fut in as_completed(futs):
-                rec = fut.result()
+                try:
+                    rec = fut.result()
+                except Exception as exc:
+                    sname, row = futs[fut]
+                    tid = str(row.get("id", "unknown"))
+                    reason = f"worker_error:{type(exc).__name__}:{str(exc)[:500]}"
+                    rec = {"cache_key": f"{sname}::{tid}", "suite": sname, "id": tid,
+                           "track": row.get("track", "unknown"), "execution_mode": norm_mode,
+                           "passed": False, "score": 0.0, "error": reason, "reason": reason,
+                           "gen_tokens": 0, "elapsed_s": 0.0, "extra": {}}
+                    with write_lock, results_file.open("a", encoding="utf-8") as fh:
+                        fh.write(json.dumps(rec) + "\n")
                 records.append(rec)
                 done += 1
                 if done % 10 == 0 or done == len(tasks) or not rec["passed"]:
@@ -1644,9 +1717,7 @@ def evaluate_wave26_29_suite(
             for sname, row in tasks
             if f"{sname}::{row.get('id', 'unknown')}" in by_ck
         ]
-        with results_file.open("w", encoding="utf-8") as fh:
-            for r in ordered:
-                fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+        _atomic_text(results_file, "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in ordered))
 
         summary, md = build_summary_and_markdown(
             records=ordered,
@@ -1685,6 +1756,7 @@ def main(argv: list[str] | None = None) -> int:
         choices=list(VALID_MODES),
         help="Evaluation mode: 'auto' (default), 'single-turn', or 'interactive'",
     )
+    ap.add_argument("--repo-context", choices=("stored", "expanded", "inline"), default="stored")
     ap.add_argument("--effort", type=float, default=0.5)
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--max-tokens", type=int, default=8192)
@@ -1713,6 +1785,7 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     evaluate_wave26_29_suite(
+        repo_context=args.repo_context,
         model=args.model,
         checkpoint=args.checkpoint,
         suites=args.suites,
