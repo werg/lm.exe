@@ -1,0 +1,1179 @@
+{
+  "archive_sha256": "3bf0ef91fd1b34ab5084e2fb533da71018c8d169e1f91d42b8bb5a6ded6f0f20",
+  "attempted": 40,
+  "cases": [
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "guest": "Ada",
+      "id": "ada/antiparallel_clock_hands.adb",
+      "passed": true,
+      "path": "ada/antiparallel_clock_hands.adb",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.071
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.06
+        }
+      ],
+      "source_sha256": "7998df4fc4fc05a803613328b186ed3ba116775599ffa96fbf195c094098bc1a",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/waidssw8knqr8lllmlfjmnc8hjqdck2q-gnat-wrapper-16.2.0/bin/gnatmake": "29024e1e5ea1c3ab49e2e888e47c763e9f996ea0df5e5c922663d44cd6015357"
+      }
+    },
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "guest": "ALGOL 68",
+      "id": "algol68/clockhands.a68",
+      "passed": true,
+      "path": "algol68/clockhands.a68",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.399
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.168
+        }
+      ],
+      "source_sha256": "d8dbba8989f9be75da1245079fbf1f58cc833e4b62b6af4038f0bd96653e9fba",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/ag59ilim66ss1nd22fg71l9bzzh4mfx3-algol68g-3.14.0/bin/a68g": "8fe93dad39dcddcd07c26ae0be2366d9e25bc4d318d3d9a429337178fb742767"
+      }
+    },
+    {
+      "expected": "rats_heap_expected",
+      "expected_sha256": "97fb1f6d51b8cab47681dd28770fc41966d8701498763b88643befb2455967eb",
+      "guest": "Clojure",
+      "id": "clojure/anagrams.clj",
+      "passed": true,
+      "path": "clojure/anagrams.clj",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "97fb1f6d51b8cab47681dd28770fc41966d8701498763b88643befb2455967eb",
+          "wall_seconds": 6.928
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "97fb1f6d51b8cab47681dd28770fc41966d8701498763b88643befb2455967eb",
+          "wall_seconds": 6.721
+        }
+      ],
+      "source_sha256": "7d4328f54116b84171a6b945e3b36cac0dcd92264a21873247f03707e66637b9",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/usr/lib/jvm/java-25-openjdk-amd64/bin/java": "1eae9b87f97201ad572de780d47277d61f6cc8db1acd426e626a4e364667a094"
+      }
+    },
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "guest": "Clojure",
+      "id": "clojure/clockhands.clj",
+      "passed": true,
+      "path": "clojure/clockhands.clj",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 7.963
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 8.258
+        }
+      ],
+      "source_sha256": "504c0ecf99e94bc66493ad412afdbcf2497480eb33e94963d5a3ac7742117390",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/usr/lib/jvm/java-25-openjdk-amd64/bin/java": "1eae9b87f97201ad572de780d47277d61f6cc8db1acd426e626a4e364667a094"
+      }
+    },
+    {
+      "expected": "carrots_expected",
+      "expected_sha256": "1ecbff678a15a8bfb41c4ee186f0cace8438595ba09633c240fa4b1ab6ced29c",
+      "guest": "Clojure",
+      "id": "clojure/permutations.clj",
+      "passed": true,
+      "path": "clojure/permutations.clj",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "1ecbff678a15a8bfb41c4ee186f0cace8438595ba09633c240fa4b1ab6ced29c",
+          "wall_seconds": 7.568
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "1ecbff678a15a8bfb41c4ee186f0cace8438595ba09633c240fa4b1ab6ced29c",
+          "wall_seconds": 7.528
+        }
+      ],
+      "source_sha256": "d085fcef3c637ce9129b883237ae189c7c2a79b43dc5476622f33fbf09de2b6e",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/usr/lib/jvm/java-25-openjdk-amd64/bin/java": "1eae9b87f97201ad572de780d47277d61f6cc8db1acd426e626a4e364667a094"
+      }
+    },
+    {
+      "expected": "wnba_expected",
+      "expected_sha256": "3c42ac00ba84eb18340568c599ac31098db42514fa086d0590f6b61014fe6347",
+      "guest": "Clojure",
+      "id": "clojure/top_ten_scorers.clj:wnba_input",
+      "passed": true,
+      "path": "clojure/top_ten_scorers.clj",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "3c42ac00ba84eb18340568c599ac31098db42514fa086d0590f6b61014fe6347",
+          "wall_seconds": 9.846
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "3c42ac00ba84eb18340568c599ac31098db42514fa086d0590f6b61014fe6347",
+          "wall_seconds": 7.293
+        }
+      ],
+      "source_sha256": "c2f3b2d3d2a48062cafb8eebbf7f355fbd099608046e471b5fb7bd34efaaeff3",
+      "stdin": "wnba_input",
+      "stdin_sha256": "43e98c91dedcba6c45635a68bd47b9d660cc24c77a9262eafb9f9a37c3ef5d80",
+      "tools": {
+        "/usr/lib/jvm/java-25-openjdk-amd64/bin/java": "1eae9b87f97201ad572de780d47277d61f6cc8db1acd426e626a4e364667a094"
+      }
+    },
+    {
+      "expected": "wordcount_ascii_expected",
+      "expected_sha256": "9d8b2c51ef2c020f09c87024c06e0af8c2b3cc61042d8ebb0109ed7aa552a0b4",
+      "guest": "Clojure",
+      "id": "clojure/word_count.clj:wordcount_ascii_input",
+      "passed": true,
+      "path": "clojure/word_count.clj",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "9d8b2c51ef2c020f09c87024c06e0af8c2b3cc61042d8ebb0109ed7aa552a0b4",
+          "wall_seconds": 8.156
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "9d8b2c51ef2c020f09c87024c06e0af8c2b3cc61042d8ebb0109ed7aa552a0b4",
+          "wall_seconds": 7.555
+        }
+      ],
+      "source_sha256": "e6b9c1ffcfa5fd32ccb518af4ab4fe7c9aaa8c15bfff73071726e45e63e825a1",
+      "stdin": "wordcount_ascii_input",
+      "stdin_sha256": "de5c899939e465fd2fae81da52b51d599bb1a6c489212145763ba07e03657a12",
+      "tools": {
+        "/usr/lib/jvm/java-25-openjdk-amd64/bin/java": "1eae9b87f97201ad572de780d47277d61f6cc8db1acd426e626a4e364667a094"
+      }
+    },
+    {
+      "expected": "wordcount_ascii_expected",
+      "expected_sha256": "9d8b2c51ef2c020f09c87024c06e0af8c2b3cc61042d8ebb0109ed7aa552a0b4",
+      "guest": "Clojure",
+      "id": "clojure/word_count_slurp.clj:wordcount_ascii_input",
+      "passed": true,
+      "path": "clojure/word_count_slurp.clj",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "9d8b2c51ef2c020f09c87024c06e0af8c2b3cc61042d8ebb0109ed7aa552a0b4",
+          "wall_seconds": 8.143
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "9d8b2c51ef2c020f09c87024c06e0af8c2b3cc61042d8ebb0109ed7aa552a0b4",
+          "wall_seconds": 7.573
+        }
+      ],
+      "source_sha256": "34f4e75201d62eaea82c7e5c8cee982f7f5d8f0f1f12f4e996100d8b0d7c1b04",
+      "stdin": "wordcount_ascii_input",
+      "stdin_sha256": "de5c899939e465fd2fae81da52b51d599bb1a6c489212145763ba07e03657a12",
+      "tools": {
+        "/usr/lib/jvm/java-25-openjdk-amd64/bin/java": "1eae9b87f97201ad572de780d47277d61f6cc8db1acd426e626a4e364667a094"
+      }
+    },
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "guest": "COBOL",
+      "id": "cobol/ClockHands.cob",
+      "passed": true,
+      "path": "cobol/ClockHands.cob",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.131
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.069
+        }
+      ],
+      "source_sha256": "de6b4346a2dcac8bcbd4d4926817c1fc7b038c8543a31b824c87d7e5bed3cbb0",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/73ddxky85hm3vwl790zwbmz2ingwgpnj-gnucobol-3.2-bin/bin/cobc": "1910ed90622fc29810c9c37f748ca2feb73fb0d260cc453c4ef5e229dbdce3b3"
+      }
+    },
+    {
+      "expected": "rats_heap_expected",
+      "expected_sha256": "97fb1f6d51b8cab47681dd28770fc41966d8701498763b88643befb2455967eb",
+      "guest": "CoffeeScript",
+      "id": "coffeescript/anagrams.coffee",
+      "passed": true,
+      "path": "coffeescript/anagrams.coffee",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "97fb1f6d51b8cab47681dd28770fc41966d8701498763b88643befb2455967eb",
+          "wall_seconds": 1.079
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "97fb1f6d51b8cab47681dd28770fc41966d8701498763b88643befb2455967eb",
+          "wall_seconds": 0.447
+        }
+      ],
+      "source_sha256": "6a206aa3a80edd2c20f7d24142a3a7c3a0d8f2f5660592b319c68dadd1e3db3d",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/9p0yy45z54rk1yl9r4cfavcfq5ivxzqp-coffeescript-2.7.0/bin/coffee": "872e825979b978f3e44608c62339845cb0a5472f6f603ca29ff05056c66b3f16"
+      }
+    },
+    {
+      "expected": "wordcount_expected",
+      "expected_sha256": "7bb0c4921805c645e0e972fc441fc96e7e3e3efdd38a78fccce835454b88705a",
+      "failure_excerpt": "js/loader:2060:10)\n    at Module.<anonymous> (node:internal/modules/cjs/loader:1651:32)\n    at Module._load (node:internal/modules/cjs/loader:1443:12)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)\n    at node:internal/main/run_main_module:33:47",
+      "guest": "CoffeeScript",
+      "id": "coffeescript/wordcount.coffee:wordcount_input",
+      "passed": false,
+      "path": "coffeescript/wordcount.coffee",
+      "runs": [
+        {
+          "exit": 1,
+          "matched": false,
+          "stderr_sha256": "b10a94264a5949cb80a37ef4aedd955baad9ef324cd84956e2bad2312a32eb83",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "wall_seconds": 1.385
+        },
+        {
+          "exit": 1,
+          "matched": false,
+          "stderr_sha256": "b10a94264a5949cb80a37ef4aedd955baad9ef324cd84956e2bad2312a32eb83",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "wall_seconds": 0.869
+        }
+      ],
+      "source_sha256": "d2566aa4576ec36f2d62664fb4b69fb6c36fdd3911f023b7c7a12372d19461fa",
+      "stdin": "wordcount_input",
+      "stdin_sha256": "ae55a1f13c20b77491236fd55aa1015fcef5cc2c739c89ed37f0c05051333640",
+      "tools": {
+        "/nix/store/9p0yy45z54rk1yl9r4cfavcfq5ivxzqp-coffeescript-2.7.0/bin/coffee": "872e825979b978f3e44608c62339845cb0a5472f6f603ca29ff05056c66b3f16"
+      }
+    },
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "guest": "Crystal",
+      "id": "crystal/clockhands.cr",
+      "passed": true,
+      "path": "crystal/clockhands.cr",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.09
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.056
+        }
+      ],
+      "source_sha256": "1475d3960cb49f8494161c1f3b049e3a4844239dd78806436bfc318599f43892",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/zjvz61rzlmn0g4hbwkvsybprdxi7kfqy-crystal-1.21.1-bin/bin/crystal": "fbdb1b82b87de103a7d504b5959fd9374e29119c63f06f5b4d7500a1c6c8ffaf"
+      }
+    },
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "guest": "D",
+      "id": "d/clockhands.d",
+      "passed": true,
+      "path": "d/clockhands.d",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.075
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.035
+        }
+      ],
+      "source_sha256": "640600d2b3da5c89163a478e4c3a29eab2330c9b10287e7a558f514ce64d4fec",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/60bgh0c6241gyx4bc5qm5x15gv2z4r3h-ldc-1.42.0/bin/ldc2": "091778d5f2973203dfe79318bb5201a7c94933f837c06aca466d118ce53547e5"
+      }
+    },
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "failure_excerpt": "factor: 'clockhands.factor' is not a valid positive integer",
+      "guest": "Factor",
+      "id": "factor/clockhands.factor",
+      "passed": false,
+      "path": "factor/clockhands.factor",
+      "runs": [
+        {
+          "exit": 1,
+          "matched": false,
+          "stderr_sha256": "7e8d899faca59182c266e4567bb92257113d8fb74d7dad96a28dd0418244d1bc",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "wall_seconds": 0.071
+        },
+        {
+          "exit": 1,
+          "matched": false,
+          "stderr_sha256": "7e8d899faca59182c266e4567bb92257113d8fb74d7dad96a28dd0418244d1bc",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "wall_seconds": 0.084
+        }
+      ],
+      "source_sha256": "a5c51a6a12582f0efcc8f34148416de492e91830a2182b3db291c60cbbfd849c",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/usr/lib/cargo/bin/coreutils/factor": "f84e76ea4da1e0c4e92254bd0d7dccdabe2c8b3098e734f27997dae3ee5d8e02"
+      }
+    },
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "guest": "Fish",
+      "id": "fish/clockhands.fish",
+      "passed": true,
+      "path": "fish/clockhands.fish",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.156
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.194
+        }
+      ],
+      "source_sha256": "49288a1df4a8ff08bf82a7a81e362a144327489844682b8769478e4fc81d969a",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/lax3w2cpqfv9lsn6vzkjqf5c9q37qw4i-fish-4.9.3/bin/fish": "a24b70de6ccb8f388451dcdfc39f7dde960d3031198d7a583ea0b87bae765e55"
+      }
+    },
+    {
+      "expected": "rats_heap_expected",
+      "expected_sha256": "97fb1f6d51b8cab47681dd28770fc41966d8701498763b88643befb2455967eb",
+      "guest": "Haxe",
+      "id": "haxe/Anagrams.hx",
+      "passed": true,
+      "path": "haxe/Anagrams.hx",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "97fb1f6d51b8cab47681dd28770fc41966d8701498763b88643befb2455967eb",
+          "wall_seconds": 0.376
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "97fb1f6d51b8cab47681dd28770fc41966d8701498763b88643befb2455967eb",
+          "wall_seconds": 0.791
+        }
+      ],
+      "source_sha256": "4edc1d150b5787942405f963f4dc6a3fbe10d32dfc879e2f808ba9fb0c20bd24",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/78d4bl48n4a79z6gz55djaidsnx1lh3l-haxe-4.3.7/bin/haxe": "5c705ed071108beb5b702e7af27f59a96372cdbf14b0b58f541d86d2b27b61df"
+      }
+    },
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "guest": "Haxe",
+      "id": "haxe/ClockHands.hx",
+      "passed": true,
+      "path": "haxe/ClockHands.hx",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.746
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 1.24
+        }
+      ],
+      "source_sha256": "c58f7cea777e40619e1100a68f4e6b5e74263fd9114ce710dc956217638d6932",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/78d4bl48n4a79z6gz55djaidsnx1lh3l-haxe-4.3.7/bin/haxe": "5c705ed071108beb5b702e7af27f59a96372cdbf14b0b58f541d86d2b27b61df"
+      }
+    },
+    {
+      "expected": "wnba_expected",
+      "expected_sha256": "3c42ac00ba84eb18340568c599ac31098db42514fa086d0590f6b61014fe6347",
+      "guest": "Haxe",
+      "id": "haxe/TopTenScorers.hx:wnba_input",
+      "passed": true,
+      "path": "haxe/TopTenScorers.hx",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "3c42ac00ba84eb18340568c599ac31098db42514fa086d0590f6b61014fe6347",
+          "wall_seconds": 0.913
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "3c42ac00ba84eb18340568c599ac31098db42514fa086d0590f6b61014fe6347",
+          "wall_seconds": 0.998
+        }
+      ],
+      "source_sha256": "1198fb78e6e821319238fa611b649c5da47ffd627ac3d9915a05f363713d3ed6",
+      "stdin": "wnba_input",
+      "stdin_sha256": "43e98c91dedcba6c45635a68bd47b9d660cc24c77a9262eafb9f9a37c3ef5d80",
+      "tools": {
+        "/nix/store/78d4bl48n4a79z6gz55djaidsnx1lh3l-haxe-4.3.7/bin/haxe": "5c705ed071108beb5b702e7af27f59a96372cdbf14b0b58f541d86d2b27b61df"
+      }
+    },
+    {
+      "expected": "wordcount_ascii_expected",
+      "expected_sha256": "9d8b2c51ef2c020f09c87024c06e0af8c2b3cc61042d8ebb0109ed7aa552a0b4",
+      "guest": "Haxe",
+      "id": "haxe/WordCount.hx:wordcount_ascii_input",
+      "passed": true,
+      "path": "haxe/WordCount.hx",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "9d8b2c51ef2c020f09c87024c06e0af8c2b3cc61042d8ebb0109ed7aa552a0b4",
+          "wall_seconds": 0.41
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "9d8b2c51ef2c020f09c87024c06e0af8c2b3cc61042d8ebb0109ed7aa552a0b4",
+          "wall_seconds": 0.298
+        }
+      ],
+      "source_sha256": "493d74621731563053592da30f87778ce7c37b3c262e7ec67fb1f81b568cddd4",
+      "stdin": "wordcount_ascii_input",
+      "stdin_sha256": "de5c899939e465fd2fae81da52b51d599bb1a6c489212145763ba07e03657a12",
+      "tools": {
+        "/nix/store/78d4bl48n4a79z6gz55djaidsnx1lh3l-haxe-4.3.7/bin/haxe": "5c705ed071108beb5b702e7af27f59a96372cdbf14b0b58f541d86d2b27b61df"
+      }
+    },
+    {
+      "expected": "wordcount_expected",
+      "expected_sha256": "7bb0c4921805c645e0e972fc441fc96e7e3e3efdd38a78fccce835454b88705a",
+      "guest": "Haxe",
+      "id": "haxe/WordCount.hx:wordcount_input",
+      "passed": true,
+      "path": "haxe/WordCount.hx",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "7bb0c4921805c645e0e972fc441fc96e7e3e3efdd38a78fccce835454b88705a",
+          "wall_seconds": 1.066
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "7bb0c4921805c645e0e972fc441fc96e7e3e3efdd38a78fccce835454b88705a",
+          "wall_seconds": 0.841
+        }
+      ],
+      "source_sha256": "493d74621731563053592da30f87778ce7c37b3c262e7ec67fb1f81b568cddd4",
+      "stdin": "wordcount_input",
+      "stdin_sha256": "ae55a1f13c20b77491236fd55aa1015fcef5cc2c739c89ed37f0c05051333640",
+      "tools": {
+        "/nix/store/78d4bl48n4a79z6gz55djaidsnx1lh3l-haxe-4.3.7/bin/haxe": "5c705ed071108beb5b702e7af27f59a96372cdbf14b0b58f541d86d2b27b61df"
+      }
+    },
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "guest": "Io",
+      "id": "io/clockhands.io",
+      "passed": true,
+      "path": "io/clockhands.io",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.109
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.215
+        }
+      ],
+      "source_sha256": "ae762a2a97fba1e7bc01184220d108ceb0c5cfa86555eb05d19c0cfb0685b616",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/sg6bcg96c6h6rkfslpan0xwm3z14grl2-io-2019.05.22-alpha/bin/io": "3b89f9b302e975690641c170cc0c22e9df65580dfe075ee675a33b62c7f55636"
+      }
+    },
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "guest": "Janet",
+      "id": "janet/clockhands.janet",
+      "passed": true,
+      "path": "janet/clockhands.janet",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.21
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.069
+        }
+      ],
+      "source_sha256": "a0b0460dab21ae0322e4e5cfdf302cb185457f3628ca5c19974f95f44fae8d18",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/bh5zal7dnshahbgpkk82fgla7ab9wpmj-janet-1.41.2/bin/janet": "1b1b506a76dc67951096faabc0822bc2c67249cf2d4f8cce9a9cc1d0f6474dc7"
+      }
+    },
+    {
+      "expected": "rats_heap_expected",
+      "expected_sha256": "97fb1f6d51b8cab47681dd28770fc41966d8701498763b88643befb2455967eb",
+      "guest": "Julia",
+      "id": "julia/anagrams.jl",
+      "passed": true,
+      "path": "julia/anagrams.jl",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "97fb1f6d51b8cab47681dd28770fc41966d8701498763b88643befb2455967eb",
+          "wall_seconds": 1.594
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "97fb1f6d51b8cab47681dd28770fc41966d8701498763b88643befb2455967eb",
+          "wall_seconds": 1.319
+        }
+      ],
+      "source_sha256": "17e6ecca168db9b5ec00b8c7083b42406e343f51ecf24d2c0895ea73b61f6d1d",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/8yrrrf5zp2vifk1rh406cl0qlwpk6syy-julia-bin-1.13.4/bin/julia": "3d9569671a5a67eb8dd17aeb9dd847966a151fd5ffe131ab1aee7c43ec46b2ad"
+      }
+    },
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "guest": "Julia",
+      "id": "julia/clockhands.jl",
+      "passed": true,
+      "path": "julia/clockhands.jl",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 12.142
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 8.033
+        }
+      ],
+      "source_sha256": "551d04a1033123e64a395a153831b585d2eb177b320475785f87106aa5d4ca1c",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/8yrrrf5zp2vifk1rh406cl0qlwpk6syy-julia-bin-1.13.4/bin/julia": "3d9569671a5a67eb8dd17aeb9dd847966a151fd5ffe131ab1aee7c43ec46b2ad"
+      }
+    },
+    {
+      "expected": "wnba_expected",
+      "expected_sha256": "3c42ac00ba84eb18340568c599ac31098db42514fa086d0590f6b61014fe6347",
+      "guest": "Julia",
+      "id": "julia/top_ten_scorers.jl:wnba_input",
+      "passed": true,
+      "path": "julia/top_ten_scorers.jl",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "3c42ac00ba84eb18340568c599ac31098db42514fa086d0590f6b61014fe6347",
+          "wall_seconds": 10.844
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "3c42ac00ba84eb18340568c599ac31098db42514fa086d0590f6b61014fe6347",
+          "wall_seconds": 6.303
+        }
+      ],
+      "source_sha256": "c9fd227978192a7e62cb4a156b5978ced81c71640eca89ea92e4e92ae3bef292",
+      "stdin": "wnba_input",
+      "stdin_sha256": "43e98c91dedcba6c45635a68bd47b9d660cc24c77a9262eafb9f9a37c3ef5d80",
+      "tools": {
+        "/nix/store/8yrrrf5zp2vifk1rh406cl0qlwpk6syy-julia-bin-1.13.4/bin/julia": "3d9569671a5a67eb8dd17aeb9dd847966a151fd5ffe131ab1aee7c43ec46b2ad"
+      }
+    },
+    {
+      "expected": "wordcount_ascii_expected",
+      "expected_sha256": "9d8b2c51ef2c020f09c87024c06e0af8c2b3cc61042d8ebb0109ed7aa552a0b4",
+      "guest": "Julia",
+      "id": "julia/wordcount.jl:wordcount_ascii_input",
+      "passed": true,
+      "path": "julia/wordcount.jl",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "9d8b2c51ef2c020f09c87024c06e0af8c2b3cc61042d8ebb0109ed7aa552a0b4",
+          "wall_seconds": 7.216
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "9d8b2c51ef2c020f09c87024c06e0af8c2b3cc61042d8ebb0109ed7aa552a0b4",
+          "wall_seconds": 3.719
+        }
+      ],
+      "source_sha256": "99fd325c392b5c5a5622942e2391f7e7b0bc61bb897d833ac9a1e519a46841dd",
+      "stdin": "wordcount_ascii_input",
+      "stdin_sha256": "de5c899939e465fd2fae81da52b51d599bb1a6c489212145763ba07e03657a12",
+      "tools": {
+        "/nix/store/8yrrrf5zp2vifk1rh406cl0qlwpk6syy-julia-bin-1.13.4/bin/julia": "3d9569671a5a67eb8dd17aeb9dd847966a151fd5ffe131ab1aee7c43ec46b2ad"
+      }
+    },
+    {
+      "expected": "carrots_expected",
+      "expected_sha256": "1ecbff678a15a8bfb41c4ee186f0cace8438595ba09633c240fa4b1ab6ced29c",
+      "guest": "Kotlin",
+      "id": "kotlin/permutations.kts",
+      "passed": true,
+      "path": "kotlin/permutations.kts",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "1ecbff678a15a8bfb41c4ee186f0cace8438595ba09633c240fa4b1ab6ced29c",
+          "wall_seconds": 37.346
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "1ecbff678a15a8bfb41c4ee186f0cace8438595ba09633c240fa4b1ab6ced29c",
+          "wall_seconds": 30.875
+        }
+      ],
+      "source_sha256": "096503368bf1d97470baa230b6e6946122d4a7d6b0eea3211165a52e732d62a0",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/51cgkhcjchzrwnxjb35y7g7fn74ln9q2-kotlin-2.4.21/bin/kotlin": "6d192c38f4bd54eaf92291552aac43a76215c51fe299fffbbd28750ff26cc46d"
+      }
+    },
+    {
+      "expected": "wnba_expected",
+      "expected_sha256": "3c42ac00ba84eb18340568c599ac31098db42514fa086d0590f6b61014fe6347",
+      "guest": "Kotlin",
+      "id": "kotlin/top_ten_scorers.kts:wnba_input",
+      "passed": true,
+      "path": "kotlin/top_ten_scorers.kts",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "3c42ac00ba84eb18340568c599ac31098db42514fa086d0590f6b61014fe6347",
+          "wall_seconds": 37.459
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "3c42ac00ba84eb18340568c599ac31098db42514fa086d0590f6b61014fe6347",
+          "wall_seconds": 36.671
+        }
+      ],
+      "source_sha256": "bf086f33fdf2e20d4422f945e56bc489db6844c542ce311d5c02fdfcc885730a",
+      "stdin": "wnba_input",
+      "stdin_sha256": "43e98c91dedcba6c45635a68bd47b9d660cc24c77a9262eafb9f9a37c3ef5d80",
+      "tools": {
+        "/nix/store/51cgkhcjchzrwnxjb35y7g7fn74ln9q2-kotlin-2.4.21/bin/kotlin": "6d192c38f4bd54eaf92291552aac43a76215c51fe299fffbbd28750ff26cc46d"
+      }
+    },
+    {
+      "error": "Native tool unavailable: lci",
+      "expected": "clockhands_expected",
+      "guest": "LOLCODE",
+      "id": "lolcode/clockhands.lol",
+      "passed": false,
+      "path": "lolcode/clockhands.lol",
+      "stdin": null
+    },
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "guest": "Neko",
+      "id": "neko/clockhands.neko",
+      "passed": true,
+      "path": "neko/clockhands.neko",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.068
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.094
+        }
+      ],
+      "source_sha256": "ef252dfeefe00e2563019f9723edc9f91d2e931b2d6058b24c94d02ae7cdf567",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/zkw68iz4fa7y6jnzcw2lpi771zkasd3b-neko-2.4.1/bin/neko": "3acd09aa376bfb43b0924812a6de2761bc2e68ff0a80fd2833308d1ec779f653",
+        "/nix/store/zkw68iz4fa7y6jnzcw2lpi771zkasd3b-neko-2.4.1/bin/nekoc": "3e0ea3c806315c8a0aeda027087288df9fd07b0bdeec474a22197b39659cc8b4"
+      }
+    },
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "guest": "Pascal",
+      "id": "pascal/clockhands.pas",
+      "passed": true,
+      "path": "pascal/clockhands.pas",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.078
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.12
+        }
+      ],
+      "source_sha256": "7356b22174d31dbbc1a62177882613855e69de67449068f556ff8aae747ea4e4",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/cj90fawc6z097h4d0nrgbxhi3c8rkljs-fpc-3.2.2/bin/fpc": "34ff118bea5733140671dba509cacec21e08d5a786d31c66716b808e5dc46c07"
+      }
+    },
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "failure_excerpt": "No such file or directory\nNo such file or directory\nNo such file or directory\nNo such file or directory\nNo such file or directory\nThe shell cannot be started. A failure occurred during initialization:\nNo such file or directory",
+      "guest": "PowerShell",
+      "id": "powershell/clockhands.ps1",
+      "passed": false,
+      "path": "powershell/clockhands.ps1",
+      "runs": [
+        {
+          "exit": 70,
+          "matched": false,
+          "stderr_sha256": "7c7f6151976a9a192ba14a118b1689a3b53afe982b09009652e78bcfb0c2657e",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "wall_seconds": 1.353
+        },
+        {
+          "exit": 70,
+          "matched": false,
+          "stderr_sha256": "7c7f6151976a9a192ba14a118b1689a3b53afe982b09009652e78bcfb0c2657e",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "wall_seconds": 0.626
+        }
+      ],
+      "source_sha256": "15c53d636acc9dd4f90a7dcdb5cc0990c3beb58d937475b55b1d2626970e4d09",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/f7mp0fs1474c9lah7hq1vcspw4hxj5rv-powershell-7.6.9/bin/pwsh": "2147cf9829cf716164c6551c1bf3671ef381fcaa54e1f6fc0594f1593b5316fb"
+      }
+    },
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "failure_excerpt": "ala/bloop-frontend_2.12/2.1.1/bloop-frontend_2.12-2.1.1.pom.sha1\nFailed to download https://repo1.maven.org/maven2/ch/epfl/scala/bloop-frontend_2.12/2.1.1/bloop-frontend_2.12-2.1.1.pom.sha1\nError: java.lang.Exception: Error getting Bloop class path\nFor more details, please see '/work/scala/.scala-build/stacktraces/1796387595-846238548412817636.log'",
+      "guest": "Scala",
+      "id": "scala/clockhands.scala",
+      "passed": false,
+      "path": "scala/clockhands.scala",
+      "runs": [
+        {
+          "exit": 1,
+          "matched": false,
+          "stderr_sha256": "c6cb3c7ac9bcd7d72e3d54d0337df2226507da08d097b231cbca149d5e476a31",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "wall_seconds": 28.75
+        },
+        {
+          "exit": 1,
+          "matched": false,
+          "stderr_sha256": "d0af700d02b4a07fffff404bf6270f20c9bb18e1a5b5f18f54903ce159f2a248",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "wall_seconds": 15.238
+        }
+      ],
+      "source_sha256": "f66b4e333fa66f3ac1f39db7f6d3ed978c6b1a2fba6ab3351bce42accb621fcc",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/076s4813xgaqgr2fgyfbqnmdm9slvn1p-scala-bare-3.9.0/bin/scala": "f71d45cd57c2865a0296bbf42d7dc015eec953e02ab801b773fe0f577900b651"
+      }
+    },
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "guest": "Standard ML",
+      "id": "sml/clockhands.sml",
+      "passed": true,
+      "path": "sml/clockhands.sml",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.033
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.057
+        }
+      ],
+      "source_sha256": "c957a1e7eb597a3bf31fcf0271b318b00ee374d1d978d7ae8ad9f4b62c42a05b",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/fs7lqz3y12bd4xadshp9vibkcc3qpywz-mlton-20241230/bin/mlton": "6ec522c7838d9ebd9e6349c9dc2616f29193390086822a9e026c507eeedca63e"
+      }
+    },
+    {
+      "error": "Native tool unavailable: sq",
+      "expected": "clockhands_expected",
+      "guest": "Squirrel",
+      "id": "squirrel/clockhands.nut",
+      "passed": false,
+      "path": "squirrel/clockhands.nut",
+      "stdin": null
+    },
+    {
+      "error": "Native tool unavailable: swift",
+      "expected": "wnba_expected",
+      "guest": "Swift",
+      "id": "swift/top_ten_scorers.swift:wnba_input",
+      "passed": false,
+      "path": "swift/top_ten_scorers.swift",
+      "stdin": "wnba_input"
+    },
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "failure_excerpt": "Warning: . duplicate is deprecated and will be removed in a future version, use ˙ self, ⊸ by, or ⟜∘ instead\n  at clockhands.ua:2:14\n2 | ⍉⊟₃⊃(⨬(12)∘≠0.⌊÷3600|⌊◿60÷60|◿60)\n                 ─",
+      "guest": "Uiua",
+      "id": "uiua/clockhands.ua",
+      "passed": false,
+      "path": "uiua/clockhands.ua",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": false,
+          "stderr_sha256": "514c944d808b4c162c3b944d3d3612fe5056c12cfcaa3dd0ef4bbae345293b97",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.24
+        },
+        {
+          "exit": 0,
+          "matched": false,
+          "stderr_sha256": "514c944d808b4c162c3b944d3d3612fe5056c12cfcaa3dd0ef4bbae345293b97",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.242
+        }
+      ],
+      "source_sha256": "86f8b7bfc8e6ca1158a542d9f740dca10debc6b3818f0aa9ca517a656a3fdc27",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/vnxw6skbzl1ya2ffqpccwjg0pbnlamni-uiua-0.19.1/bin/uiua": "2fae85b6c5ac59c32e5b76ea99e127a90f7890a5d5836f19956a1776cccce31f"
+      }
+    },
+    {
+      "error": "Native tool unavailable: v",
+      "expected": "clockhands_expected",
+      "guest": "V",
+      "id": "v/clockhands.v",
+      "passed": false,
+      "path": "v/clockhands.v",
+      "stdin": null
+    },
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "guest": "Vala",
+      "id": "vala/clockhands.vala",
+      "passed": true,
+      "path": "vala/clockhands.vala",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.093
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.065
+        }
+      ],
+      "source_sha256": "56cc86b9697dca8ab2c4a530094a4adfbadda8124b272aa3f204d60e9cc09966",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/vjxm5vrg521pbpq2rgqz9zh7dw4pzg94-vala-0.56.19/bin/valac-0.56": "e3d9d6b4816ea6f39c1e8e4accca2b0b04bd9d6462704f2c190eac9c4e31d8de"
+      }
+    },
+    {
+      "expected": "clockhands_expected",
+      "expected_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+      "guest": "Zsh",
+      "id": "zsh/clockhands.zsh",
+      "passed": true,
+      "path": "zsh/clockhands.zsh",
+      "runs": [
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.126
+        },
+        {
+          "exit": 0,
+          "matched": true,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "8662f072d2566ba2b95d12cb8d1b14b8a0d6f853ea3b458d2161cb40eeca705a",
+          "wall_seconds": 0.183
+        }
+      ],
+      "source_sha256": "d9d00c62dc2d51d3fcba21aac0b54314576fc6b9452b3f710e3eb2c0e0215787",
+      "stdin": null,
+      "stdin_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "tools": {
+        "/nix/store/q7vyygxg58qdiz0pz06c93xrfskb32y0-zsh-5.9.2/bin/zsh": "c6399883f3de3fc6292c3baf10d4b0098e018c789f3d11dd94e1baf6878567bf"
+      }
+    }
+  ],
+  "distinct_files": 30,
+  "distinct_observations": 6,
+  "excluded_by_profile": {
+    "GP visual": "PLE supplies a visual project archive requiring its original GUI."
+  },
+  "guests": [
+    "ALGOL 68",
+    "Ada",
+    "COBOL",
+    "Clojure",
+    "CoffeeScript",
+    "Crystal",
+    "D",
+    "Fish",
+    "Haxe",
+    "Io",
+    "Janet",
+    "Julia",
+    "Kotlin",
+    "Neko",
+    "Pascal",
+    "Standard ML",
+    "Vala",
+    "Zsh"
+  ],
+  "license": "MIT",
+  "license_sha256": "ca9b0f3216d511a3f3e3d06e5d6bf8d14776471af92a6cc88448e44a86299e9e",
+  "nixpkgs_revision": "478c8314389ef60a6286b825d8ab363ab62f73bd",
+  "per_guest": {
+    "ALGOL 68": 1,
+    "Ada": 1,
+    "COBOL": 1,
+    "Clojure": 6,
+    "CoffeeScript": 1,
+    "Crystal": 1,
+    "D": 1,
+    "Fish": 1,
+    "Haxe": 5,
+    "Io": 1,
+    "Janet": 1,
+    "Julia": 4,
+    "Kotlin": 2,
+    "Neko": 1,
+    "Pascal": 1,
+    "Standard ML": 1,
+    "Vala": 1,
+    "Zsh": 1
+  },
+  "repository": "https://github.com/rtoal/ple",
+  "revision": "eb6af6b549121c3fa39f570624f156548fe2a139",
+  "verified": 31
+}

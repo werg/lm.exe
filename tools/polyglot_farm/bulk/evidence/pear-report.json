@@ -1,0 +1,301 @@
+{
+  "attempted": 10,
+  "cases": [
+    {
+      "id": "pear:Console_Getopt:tests/001-getopt.phpt",
+      "native": [
+        {
+          "diagnostic": null,
+          "exit": 0,
+          "file_delta": {},
+          "status": "PASSED",
+          "wall_s": 1.953
+        },
+        {
+          "diagnostic": null,
+          "exit": 0,
+          "file_delta": {},
+          "status": "PASSED",
+          "wall_s": 1.193
+        }
+      ],
+      "native_observation_sha256": "df6bb147d4ce7098b8b3360ff0e66d3513bb176ae6eb1383d7ada53e5bab64f8",
+      "package": "Console_Getopt",
+      "passed": true,
+      "path": "tests/001-getopt.phpt",
+      "source_sha256": "625f55a97625e9658d6f2c82501dc0dc0130dbc31be87c0e1561cb8c4118d8f0"
+    },
+    {
+      "id": "pear:Console_Getopt:tests/bug10557.phpt",
+      "native": [
+        {
+          "diagnostic": "ov  6 02:38:04 UTC 2026 x86_64\nINI actual  : /work\nMore .INIs  : /nix/store/yy09fhb266wicj85j1k5ny759qdf976i-php-with-extensions-8.5.13/lib/php.ini\n---------------------------------------------------------------------\nCWD         : /work\nExtra dirs  : \nVALGRIND    : Not used\n=====================================================================\nRunning selected tests.\n\n========DIFF========\n001+ Deprecated: strlen(): Passing null to parameter #1 ($string) of type string is deprecated in /work/Console/Getopt.php on line 313\n     Console_Getopt: option requires an argument --to\n     FATAL\n========DONE========\nFAIL Console_Getopt [bug 10557] [tests/bug10557.phpt] \n=====================================================================\nNumber of tests :     1                 1\nTests skipped   :     0 (  0.0%) --------\nTests warned    :     0 (  0.0%) (  0.0%)\nTests failed    :     1 (100.0%) (100.0%)\nTests passed    :     0 (  0.0%) (  0.0%)\n---------------------------------------------------------------------\nTime taken      : 0.137 seconds\n=====================================================================\n\n=====================================================================\nFAILED TEST SUMMARY\n---------------------------------------------------------------------\nConsole_Getopt [bug 10557] [tests/bug10557.phpt]\n=====================================================================\n",
+          "exit": 1,
+          "file_delta": {
+            "tests/bug10557.diff": "ebe55979a7e0e1339049140fbe074bb0fcf6372df211689c519396dc04a1d6be",
+            "tests/bug10557.exp": "0ef329cc0dad9c6d143560ec28cd1f5d9ab6a8d9081d245bbd01b9b4e9d4a226",
+            "tests/bug10557.log": "022e7bdd5fb26b9d746f9b5e4c4df63d66724fa74492fc30c4cdbec1dd41040e",
+            "tests/bug10557.out": "9b60bf553ae112be556c7f8c4322c4b6dd5806c0e2d5c267c8bf453e398d9ca9",
+            "tests/bug10557.php": "fbbbaf70260fbca8cd71f5cfbd9453387eacfcf1d75871e187332a43de432704",
+            "tests/bug10557.sh": "75037c79f7d5c9d493556aa58e2e5ca584a0ef3b85567fea4f93b5757d6bdd12"
+          },
+          "status": "FAILED",
+          "wall_s": 1.693
+        },
+        {
+          "diagnostic": "ov  6 02:38:04 UTC 2026 x86_64\nINI actual  : /work\nMore .INIs  : /nix/store/yy09fhb266wicj85j1k5ny759qdf976i-php-with-extensions-8.5.13/lib/php.ini\n---------------------------------------------------------------------\nCWD         : /work\nExtra dirs  : \nVALGRIND    : Not used\n=====================================================================\nRunning selected tests.\n\n========DIFF========\n001+ Deprecated: strlen(): Passing null to parameter #1 ($string) of type string is deprecated in /work/Console/Getopt.php on line 313\n     Console_Getopt: option requires an argument --to\n     FATAL\n========DONE========\nFAIL Console_Getopt [bug 10557] [tests/bug10557.phpt] \n=====================================================================\nNumber of tests :     1                 1\nTests skipped   :     0 (  0.0%) --------\nTests warned    :     0 (  0.0%) (  0.0%)\nTests failed    :     1 (100.0%) (100.0%)\nTests passed    :     0 (  0.0%) (  0.0%)\n---------------------------------------------------------------------\nTime taken      : 0.247 seconds\n=====================================================================\n\n=====================================================================\nFAILED TEST SUMMARY\n---------------------------------------------------------------------\nConsole_Getopt [bug 10557] [tests/bug10557.phpt]\n=====================================================================\n",
+          "exit": 1,
+          "file_delta": {
+            "tests/bug10557.diff": "ebe55979a7e0e1339049140fbe074bb0fcf6372df211689c519396dc04a1d6be",
+            "tests/bug10557.exp": "0ef329cc0dad9c6d143560ec28cd1f5d9ab6a8d9081d245bbd01b9b4e9d4a226",
+            "tests/bug10557.log": "022e7bdd5fb26b9d746f9b5e4c4df63d66724fa74492fc30c4cdbec1dd41040e",
+            "tests/bug10557.out": "9b60bf553ae112be556c7f8c4322c4b6dd5806c0e2d5c267c8bf453e398d9ca9",
+            "tests/bug10557.php": "fbbbaf70260fbca8cd71f5cfbd9453387eacfcf1d75871e187332a43de432704",
+            "tests/bug10557.sh": "75037c79f7d5c9d493556aa58e2e5ca584a0ef3b85567fea4f93b5757d6bdd12"
+          },
+          "status": "FAILED",
+          "wall_s": 1.614
+        }
+      ],
+      "native_observation_sha256": "0ef329cc0dad9c6d143560ec28cd1f5d9ab6a8d9081d245bbd01b9b4e9d4a226",
+      "package": "Console_Getopt",
+      "passed": false,
+      "path": "tests/bug10557.phpt",
+      "source_sha256": "010a5997a14d1eeb9baafc3d4406c7da81ca602e38b6002f8f4d0114465e4ce3"
+    },
+    {
+      "id": "pear:Console_Getopt:tests/bug11068.phpt",
+      "native": [
+        {
+          "diagnostic": " PREEMPT_DYNAMIC Fri Nov  6 02:38:04 UTC 2026 x86_64\nINI actual  : /work\nMore .INIs  : /nix/store/yy09fhb266wicj85j1k5ny759qdf976i-php-with-extensions-8.5.13/lib/php.ini\n---------------------------------------------------------------------\nCWD         : /work\nExtra dirs  : \nVALGRIND    : Not used\n=====================================================================\nRunning selected tests.\n\n========DIFF========\n001+ Deprecated: strlen(): Passing null to parameter #1 ($string) of type string is deprecated in /work/Console/Getopt.php on line 313\n     Array\n     (\n         [0] => Array\n--\n========DONE========\nFAIL Console_Getopt [bug 11068] [tests/bug11068.phpt] \n=====================================================================\nNumber of tests :     1                 1\nTests skipped   :     0 (  0.0%) --------\nTests warned    :     0 (  0.0%) (  0.0%)\nTests failed    :     1 (100.0%) (100.0%)\nTests passed    :     0 (  0.0%) (  0.0%)\n---------------------------------------------------------------------\nTime taken      : 0.108 seconds\n=====================================================================\n\n=====================================================================\nFAILED TEST SUMMARY\n---------------------------------------------------------------------\nConsole_Getopt [bug 11068] [tests/bug11068.phpt]\n=====================================================================\n",
+          "exit": 1,
+          "file_delta": {
+            "tests/bug11068.diff": "0dc5e1305c76e92148c51e1b21104f6445a6829c7bcc92fbcc6e365c6a27a1fb",
+            "tests/bug11068.exp": "fc60102d060324e1d866b8f2ff16d45fda99535804eb827a34eb8754ceeceaee",
+            "tests/bug11068.log": "eed49750f938386872255e1d1fe3ba3d92ecae7a131f89bd699a17d8e8717df6",
+            "tests/bug11068.out": "dd340642816d630ef31f2faccd922d61528898e577af132d8c52839d9e7df7a9",
+            "tests/bug11068.php": "6e79e54d3aad4099ae0b1a5664464516aeaef3939d2b04f7480d4a96d564e5c1",
+            "tests/bug11068.sh": "fcf1454978bd9cc30d2c0056c946cdba7b47cf89c53594e485f2885a78ce61a4"
+          },
+          "status": "FAILED",
+          "wall_s": 1.219
+        },
+        {
+          "diagnostic": " PREEMPT_DYNAMIC Fri Nov  6 02:38:04 UTC 2026 x86_64\nINI actual  : /work\nMore .INIs  : /nix/store/yy09fhb266wicj85j1k5ny759qdf976i-php-with-extensions-8.5.13/lib/php.ini\n---------------------------------------------------------------------\nCWD         : /work\nExtra dirs  : \nVALGRIND    : Not used\n=====================================================================\nRunning selected tests.\n\n========DIFF========\n001+ Deprecated: strlen(): Passing null to parameter #1 ($string) of type string is deprecated in /work/Console/Getopt.php on line 313\n     Array\n     (\n         [0] => Array\n--\n========DONE========\nFAIL Console_Getopt [bug 11068] [tests/bug11068.phpt] \n=====================================================================\nNumber of tests :     1                 1\nTests skipped   :     0 (  0.0%) --------\nTests warned    :     0 (  0.0%) (  0.0%)\nTests failed    :     1 (100.0%) (100.0%)\nTests passed    :     0 (  0.0%) (  0.0%)\n---------------------------------------------------------------------\nTime taken      : 0.171 seconds\n=====================================================================\n\n=====================================================================\nFAILED TEST SUMMARY\n---------------------------------------------------------------------\nConsole_Getopt [bug 11068] [tests/bug11068.phpt]\n=====================================================================\n",
+          "exit": 1,
+          "file_delta": {
+            "tests/bug11068.diff": "0dc5e1305c76e92148c51e1b21104f6445a6829c7bcc92fbcc6e365c6a27a1fb",
+            "tests/bug11068.exp": "fc60102d060324e1d866b8f2ff16d45fda99535804eb827a34eb8754ceeceaee",
+            "tests/bug11068.log": "eed49750f938386872255e1d1fe3ba3d92ecae7a131f89bd699a17d8e8717df6",
+            "tests/bug11068.out": "dd340642816d630ef31f2faccd922d61528898e577af132d8c52839d9e7df7a9",
+            "tests/bug11068.php": "6e79e54d3aad4099ae0b1a5664464516aeaef3939d2b04f7480d4a96d564e5c1",
+            "tests/bug11068.sh": "fcf1454978bd9cc30d2c0056c946cdba7b47cf89c53594e485f2885a78ce61a4"
+          },
+          "status": "FAILED",
+          "wall_s": 1.697
+        }
+      ],
+      "native_observation_sha256": "fc60102d060324e1d866b8f2ff16d45fda99535804eb827a34eb8754ceeceaee",
+      "package": "Console_Getopt",
+      "passed": false,
+      "path": "tests/bug11068.phpt",
+      "source_sha256": "65e4e845135d85ea306d35531cb6c1842b1686751c9664b950b604cd86ab5c1e"
+    },
+    {
+      "id": "pear:Console_Getopt:tests/bug13140.phpt",
+      "native": [
+        {
+          "diagnostic": null,
+          "exit": 0,
+          "file_delta": {},
+          "status": "PASSED",
+          "wall_s": 2.419
+        },
+        {
+          "diagnostic": null,
+          "exit": 0,
+          "file_delta": {},
+          "status": "PASSED",
+          "wall_s": 1.409
+        }
+      ],
+      "native_observation_sha256": "175837e86581abce410801eb0be0fdff79d1630a690871de4fc6e74b29d80d6a",
+      "package": "Console_Getopt",
+      "passed": true,
+      "path": "tests/bug13140.phpt",
+      "source_sha256": "c22998e3297cb8f6739dc9934ef60dd499e2c0ee82da79aece99fa166947a03f"
+    },
+    {
+      "id": "pear:Archive_Tar:tests/create.phpt",
+      "native": [
+        {
+          "diagnostic": null,
+          "exit": 0,
+          "file_delta": {},
+          "status": "PASSED",
+          "wall_s": 1.296
+        },
+        {
+          "diagnostic": null,
+          "exit": 0,
+          "file_delta": {},
+          "status": "PASSED",
+          "wall_s": 1.048
+        }
+      ],
+      "native_observation_sha256": "70cd695cc308b447edf2c8a87019a76404ab4595e4a354d1c519a7d236a2f23c",
+      "package": "Archive_Tar",
+      "passed": true,
+      "path": "tests/create.phpt",
+      "source_sha256": "6d3d0d562ab66b3c1d66f7179e690b9cdb077c17493a9a4ba8b4c33369796d44"
+    },
+    {
+      "id": "pear:Archive_Tar:tests/512nbytesfile.phpt",
+      "native": [
+        {
+          "diagnostic": null,
+          "exit": 0,
+          "file_delta": {},
+          "status": "PASSED",
+          "wall_s": 1.818
+        },
+        {
+          "diagnostic": null,
+          "exit": 0,
+          "file_delta": {},
+          "status": "PASSED",
+          "wall_s": 0.769
+        }
+      ],
+      "native_observation_sha256": "0bf2cf19ee49e73afdbe1bc1a2af681afed3bf977b7dcc4c51445ba5c407534a",
+      "package": "Archive_Tar",
+      "passed": true,
+      "path": "tests/512nbytesfile.phpt",
+      "source_sha256": "702d3b6060a05ce28c53f4bcf7f9846a28926fc70d592bf597ef33d6e71c8040"
+    },
+    {
+      "id": "pear:Archive_Tar:tests/dir_permissions.phpt",
+      "native": [
+        {
+          "diagnostic": null,
+          "exit": 0,
+          "file_delta": {},
+          "status": "PASSED",
+          "wall_s": 1.221
+        },
+        {
+          "diagnostic": null,
+          "exit": 0,
+          "file_delta": {},
+          "status": "PASSED",
+          "wall_s": 1.232
+        }
+      ],
+      "native_observation_sha256": "fb4a51fdf1334bb1d1c9aeabc9a54e85150ecb2c66eb76def38ce21577e2132c",
+      "package": "Archive_Tar",
+      "passed": true,
+      "path": "tests/dir_permissions.phpt",
+      "source_sha256": "3dc4485f9e112473d0943fde8f23e99323a3bb0db0c0f9b223e9a939548f4c80"
+    },
+    {
+      "id": "pear:Archive_Tar:tests/permissions.phpt",
+      "native": [
+        {
+          "diagnostic": null,
+          "exit": 0,
+          "file_delta": {},
+          "status": "PASSED",
+          "wall_s": 1.668
+        },
+        {
+          "diagnostic": null,
+          "exit": 0,
+          "file_delta": {},
+          "status": "PASSED",
+          "wall_s": 1.965
+        }
+      ],
+      "native_observation_sha256": "70cd695cc308b447edf2c8a87019a76404ab4595e4a354d1c519a7d236a2f23c",
+      "package": "Archive_Tar",
+      "passed": true,
+      "path": "tests/permissions.phpt",
+      "source_sha256": "d673e71658c971eda32aa64df56fe1ff19dcd1646bdd584ae6ef34e7cc3fd41a"
+    },
+    {
+      "id": "pear:Archive_Tar:tests/longfilename.phpt",
+      "native": [
+        {
+          "diagnostic": null,
+          "exit": 0,
+          "file_delta": {},
+          "status": "PASSED",
+          "wall_s": 2.145
+        },
+        {
+          "diagnostic": null,
+          "exit": 0,
+          "file_delta": {},
+          "status": "PASSED",
+          "wall_s": 2.128
+        }
+      ],
+      "native_observation_sha256": "70cd695cc308b447edf2c8a87019a76404ab4595e4a354d1c519a7d236a2f23c",
+      "package": "Archive_Tar",
+      "passed": true,
+      "path": "tests/longfilename.phpt",
+      "source_sha256": "ec588f40e8c3fd8efddadb58e91d3f3fd0ed2c957db8f432c78a429cc6cc9b34"
+    },
+    {
+      "id": "pear:Archive_Tar:tests/pax.phpt",
+      "native": [
+        {
+          "diagnostic": null,
+          "exit": 0,
+          "file_delta": {},
+          "status": "PASSED",
+          "wall_s": 2.318
+        },
+        {
+          "diagnostic": null,
+          "exit": 0,
+          "file_delta": {},
+          "status": "PASSED",
+          "wall_s": 3.18
+        }
+      ],
+      "native_observation_sha256": "70cd695cc308b447edf2c8a87019a76404ab4595e4a354d1c519a7d236a2f23c",
+      "package": "Archive_Tar",
+      "passed": true,
+      "path": "tests/pax.phpt",
+      "source_sha256": "344c9042396f3ff54f8a477fa40f49621710bb2da73975b4f5e111a1b51d9cac"
+    }
+  ],
+  "guests": [
+    "PHP"
+  ],
+  "packages": {
+    "Archive_Tar": [
+      "a0d2c458a2ff6ee8943ac4271b7f57d613529ae0",
+      "archive.tar.gz",
+      "3e5b9cb102210b7067b88e0800bbff506a04e3b456a15996765df74187594478",
+      "BSD-2-Clause"
+    ],
+    "Console_Getopt": [
+      "a41f8d3e668987609178c7c4a9fe48fecac53fa0",
+      "console-getopt-143.tar.gz",
+      "bc7701d6ab80078c3aa874c188c42c5a47436bc553e8831671a9584e110c6361",
+      "BSD-2-Clause"
+    ],
+    "pear-core-minimal": [
+      "c7b55789d01de0ce090d289b73f1bbd6a2f113b1",
+      "pear-core-minimal.tar.gz",
+      "01f0de8f4a64e2d8522d526f42164df3c60fddd7cdb91c180b4efa866f21d1ca",
+      "BSD-3-Clause"
+    ]
+  },
+  "per_package": {
+    "Archive_Tar": 6,
+    "Console_Getopt": 2
+  },
+  "verified": 8
+}

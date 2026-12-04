@@ -1,0 +1,105 @@
+{
+  "artifacts": [
+    {
+      "bytes": 3955,
+      "path": "php/report.json",
+      "sha256": "c32ca826a475f278775ba3f66cd4e0b3e2e4b7ba5389ddbba51e1de7639779fb"
+    },
+    {
+      "bytes": 6895540,
+      "path": "php/train.jsonl",
+      "sha256": "e5e5ee1f165833851038202719e7045b3cdf8d6bb95f2f596d86ae0a7fc05fce"
+    },
+    {
+      "bytes": 1131709,
+      "path": "php/verified.jsonl",
+      "sha256": "6137f44af8bc45ce85881c5bc90053e4719458c405be96618698718ef34cd41a"
+    },
+    {
+      "bytes": 3204,
+      "path": "php/PHP-LICENSE.txt",
+      "sha256": "b42e4df5e50e6ecda1047d503d6d91d71032d09ed1027ba1ef29eed26f890c5a"
+    },
+    {
+      "bytes": 48789,
+      "path": "ple/report.json",
+      "sha256": "6d66d1511f54676e805e27c22ec3c6dec9d44a9c9fa54b6ebd127d20d298e6da"
+    },
+    {
+      "bytes": 34931,
+      "path": "ple/programs.jsonl",
+      "sha256": "d94bb44f8ce2d2fe9473033a6d6e45f200c4add207fd5426bd1c9373efee8ab8"
+    },
+    {
+      "bytes": 1076,
+      "path": "ple/PLE-LICENSE.txt",
+      "sha256": "ca9b0f3216d511a3f3e3d06e5d6bf8d14776471af92a6cc88448e44a86299e9e"
+    },
+    {
+      "bytes": 15927,
+      "path": "pear/report.json",
+      "sha256": "2167b1e8d132257990528a61272880a05287df173bf6fbd100919020b2ab697d"
+    },
+    {
+      "bytes": 8258,
+      "path": "pear/dev.jsonl",
+      "sha256": "d0f8d6c952ade86b0af7961e1a59f9dceb337a411dd60fb7568d0410cf1899e9"
+    },
+    {
+      "bytes": 1303,
+      "path": "pear/Console_Getopt-LICENSE.txt",
+      "sha256": "676a3871a10dbff49d20f63613cf7500a40055f901b8d68c5079c4d6d2adca67"
+    },
+    {
+      "bytes": 1769,
+      "path": "pear/Archive_Tar-LICENSE.txt",
+      "sha256": "f6cda65f9de5bcf080c48e84f22f8486f0db68c4c0210b52b07978f86e2e197c"
+    }
+  ],
+  "guests": [
+    "ALGOL 68",
+    "Ada",
+    "COBOL",
+    "Clojure",
+    "CoffeeScript",
+    "Crystal",
+    "D",
+    "Fish",
+    "Haxe",
+    "Io",
+    "Janet",
+    "Julia",
+    "Kotlin",
+    "Neko",
+    "PHP",
+    "Pascal",
+    "Standard ML",
+    "Vala",
+    "Zsh"
+  ],
+  "held": {
+    "projects": [
+      "https://github.com/pear/Archive_Tar",
+      "https://github.com/pear/Console_Getopt"
+    ],
+    "verified": 8
+  },
+  "php": {
+    "attempted": 4096,
+    "distinct_observations": 2681,
+    "distinct_php_bodies": 3611,
+    "distinct_program_input_pairs": 3613,
+    "distinct_upstream_files": 3613,
+    "eligible": 13539,
+    "full_collection_complete": false,
+    "verified": 3613
+  },
+  "ple": {
+    "distinct_guest_names": 18,
+    "distinct_observations": 6,
+    "distinct_source_files": 30,
+    "verified": 31
+  },
+  "source": "completed native observations only",
+  "verified_native_release": 3652
+}
