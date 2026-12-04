@@ -1,0 +1,90 @@
+{
+  "counts": {
+    "heldout": {
+      "baselines": {
+        "paired_answer_swap": {
+          "both_members_correct": 11,
+          "correct_rows": 22,
+          "pair_accuracy": 0.4583333333333333,
+          "pairs": 24,
+          "row_accuracy": 0.4583333333333333,
+          "rows": 48
+        },
+        "success_unchanged": {
+          "both_members_correct": 7,
+          "correct_rows": 16,
+          "pair_accuracy": 0.2916666666666667,
+          "pairs": 24,
+          "row_accuracy": 0.3333333333333333,
+          "rows": 48
+        }
+      },
+      "paired_fixtures": 8,
+      "pairs_by_full_relation": {
+        "agreement": 3,
+        "status_divergence": 3,
+        "success_world_divergence": 2
+      },
+      "rows": 48
+    },
+    "train": {
+      "baselines": {
+        "paired_answer_swap": {
+          "both_members_correct": 10,
+          "correct_rows": 20,
+          "pair_accuracy": 0.5555555555555556,
+          "pairs": 18,
+          "row_accuracy": 0.5555555555555556,
+          "rows": 36
+        },
+        "success_unchanged": {
+          "both_members_correct": 8,
+          "correct_rows": 17,
+          "pair_accuracy": 0.4444444444444444,
+          "pairs": 18,
+          "row_accuracy": 0.4722222222222222,
+          "rows": 36
+        }
+      },
+      "paired_fixtures": 7,
+      "pairs_by_full_relation": {
+        "agreement": 2,
+        "status_divergence": 1,
+        "success_stream_divergence": 1,
+        "success_world_divergence": 3
+      },
+      "rows": 36
+    }
+  },
+  "files_sha256": {
+    "apply-held-requests.jsonl": "46d615bbdf8410f842dca0769d2c40289d016e6776c4c5c1034575d2b33c8749",
+    "apply-held.jsonl": "dfc1177ae7e34c1e5ccdb325efb8a39c80b47456c2d20f11e78ddd36453df9e4",
+    "apply-report.json": "0d65826c9c6de7aac956985de39b62350c3adbe0bc7e1cee2fc2c67e22f9890c",
+    "apply-train.jsonl": "aaadc05d08a12c1b2f74567198302c07b4d47107adedc996e1861ebf76c16168",
+    "registry.json": "e5241bdb772e48d39e90ce1dddb3238a5b47a4385bf311f5fdcdd4951c014903"
+  },
+  "max_context_tokens": 19908,
+  "replays_per_artifact_fixture": 2,
+  "repository_sets": {
+    "heldout": [
+      "https://github.com/dpranke/pyjson5",
+      "https://github.com/myint/untokenize",
+      "https://github.com/pycqa/docformatter"
+    ],
+    "train": [
+      "https://github.com/janl/mustache.js",
+      "https://github.com/mustache/mustache",
+      "https://github.com/mustache/spec",
+      "https://github.com/theskumar/python-dotenv",
+      "thomasdickey/mawk-snapshots"
+    ]
+  },
+  "score_control": {
+    "both_members_correct": 22,
+    "correct_rows": 46,
+    "description": "Recorded exact answers with one malformed prediction and one missing prediction",
+    "pair_views": 24,
+    "rows": 48
+  },
+  "skipped": []
+}
