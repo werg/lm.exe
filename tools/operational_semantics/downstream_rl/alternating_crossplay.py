@@ -60,6 +60,35 @@ def frozen_sampler(value):
     return sampler(value)
 
 
+def verify_sampled_producers(bundle, cases):
+    """Reconstruct each claimed held producer artifact from its exact captured response."""
+    from handoff import decode_sample, producer_prompt
+
+    samples = bundle["producer_samples"]
+    packages = {case["package_id"]: case for case in cases.values()}
+    if set(samples) != set(packages):
+        raise ValueError("the sampled producer ledger does not match the held package set")
+    for package_id, records in samples.items():
+        if set(records) != set(ARMS):
+            raise ValueError(f"{package_id}: incomplete sampled producer ledger")
+        case = packages[package_id]
+        for arm, record in records.items():
+            request, envelope = record["request"], record["capture"]
+            form = request.get("form", "positional")
+            if (request["checkpoint"] != bundle["encoders"][arm]
+                    or request["package_id"] != package_id
+                    or request["source_sha256"] != digest(case["sources"])
+                    or request["split"] != "heldout"
+                    or request["prompt"] != producer_prompt(case["sources"], case["entry"], form)
+                    or request["prompt_sha256"] != digest(request["prompt"])
+                    or envelope["request_sha256"] != digest(request)
+                    or envelope["response_sha256"] != digest(envelope["reply"])):
+                raise ValueError(f"{package_id}/{arm}: sampled producer provenance does not match this held task")
+            modules = decode_sample(envelope, case["sources"], form)
+            if modules != bundle["artifacts"][package_id][arm]["modules"]:
+                raise ValueError(f"{package_id}/{arm}: model output differs from supplied artifact")
+
+
 def frozen_artifacts(bundle, cases):
     encoders, executors = bundle["encoders"], bundle["executors"]
     if set(encoders) != set(ARMS) or set(executors) != set(ARMS):
@@ -72,6 +101,8 @@ def frozen_artifacts(bundle, cases):
     packages = {case["package_id"] for case in cases.values()}
     if set(artifacts) != packages or set(bundle["wrong_artifacts"]) != cases.keys():
         raise ValueError("Artifact bundle does not cover exactly this native panel")
+    if "producer_samples" in bundle:
+        verify_sampled_producers(bundle, cases)
     requests, runtime = {}, {}
     public_checkpoint = {}
     for ident, case in cases.items():
@@ -115,6 +146,8 @@ def evaluate(cases, requests, runtime, evidence, *, min_cases=12, min_repos=3):
         public_keys = set(expected) - {"prompt"}
         if any(result.get(key) != expected[key] for key in public_keys):
             raise ValueError("Cross-play receipt revisions, artifact, native case or prompt do not match")
+        if "prediction_sha256" in result and result["prediction_sha256"] != digest(result["prediction"]):
+            raise ValueError("Captured prediction differs from its receipt digest")
         receipts[lookup] = result
         ident, arm, executor = lookup
         case = cases[ident]
@@ -180,6 +213,38 @@ def evaluate(cases, requests, runtime, evidence, *, min_cases=12, min_repos=3):
     }
 
 
+def capture_predictions(requests, evidence_path, existing, *, model, limit, cap, protocol_path, selected):
+    """Capture a bounded new portion of the frozen request matrix, with atomic resume."""
+    from handoff import frozen_write, save_rows
+    from round1.evaluate import sampler as new_sampler
+
+    protocol = {"requests_sha256": digest(list(requests.values())), "model": model, "max_output": cap,
+                "max_context": 65536, "seed": 19}
+    if existing and not protocol_path.exists():
+        raise ValueError("existing predictions have no local sampler settings; score those receipts offline")
+    frozen_write(protocol_path, protocol)
+    receipts = {(r["case_id"], r["encoder"], r["executor"]): r for r in existing}
+    clients = {}
+    captured = 0
+    for handle, request in requests.items():
+        if handle not in selected or handle in receipts and receipts[handle].get("status", "ok") != "unavailable":
+            continue
+        checkpoint = request["executor_checkpoint"]
+        if checkpoint.startswith("base:") and checkpoint != "base:" + model:
+            raise ValueError("the requested base executor differs from the renderer model")
+        if checkpoint not in clients:
+            clients[checkpoint] = new_sampler(model, checkpoint, 65536, cap)
+        reply = clients[checkpoint](request["prompt"])
+        receipt = {key: value for key, value in request.items() if key != "prompt"}
+        receipts[handle] = {**receipt, "prediction": reply.text, "prediction_sha256": digest(reply.text),
+                            "status": reply.status, "prompt_tokens": reply.input_tokens, "output_tokens": reply.output_tokens}
+        save_rows(evidence_path, list(receipts.values()), replace=True)
+        captured += 1
+        if captured >= limit:
+            break
+    return list(receipts.values())
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--public", type=Path, required=True)
@@ -187,11 +252,24 @@ def main():
     parser.add_argument("--bundle", type=Path)
     parser.add_argument("--evidence", type=Path)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--sample-limit", type=int, default=0, help="sample at most this many new held requests")
+    parser.add_argument("--sample-cap", type=int, default=450)
+    parser.add_argument("--model")
+    parser.add_argument("--sample-case", action="append", default=[])
+    parser.add_argument("--sample-encoder", action="append", choices=(*ARMS, WRONG), default=[])
+    parser.add_argument("--sample-executor", action="append", choices=ARMS, default=[])
+    parser.add_argument("--require-sampled-producers", action="store_true")
     parser.add_argument("--min-cases", type=int, default=12)
     parser.add_argument("--min-projects", type=int, default=3)
     args = parser.parse_args()
     if args.min_cases < 12 or args.min_projects < 3:
         parser.error("The held-lineage gate requires at least 12 cases across at least 3 repositories")
+    if args.sample_limit < 0 or not 1 <= args.sample_cap <= 4096:
+        parser.error("Invalid sampling budget")
+    if args.sample_limit and not (args.bundle and args.evidence and args.model):
+        parser.error("Sampling requires a frozen bundle, evidence destination and renderer model")
+    if args.evidence and not args.sample_limit and not args.evidence.is_file():
+        parser.error("The requested offline evidence file does not exist")
     public_paths = {role: args.public / f"{role}.jsonl" for role in ROLES}
     public_hashes = {role: file_digest(path) for role, path in public_paths.items()}
     raw_public = {role: rows(path) for role, path in public_paths.items()}
@@ -213,7 +291,10 @@ def main():
         write(args.out / "panel-readiness.json", result)
         print(json.dumps(result, indent=2))
         return
-    requests, runtime, artifacts = frozen_artifacts(read(args.bundle), cases)
+    bundle = read(args.bundle)
+    if args.require_sampled_producers and "producer_samples" not in bundle:
+        raise ValueError("requested a model-bound matrix without a producer sample ledger")
+    requests, runtime, artifacts = frozen_artifacts(bundle, cases)
     args.out.mkdir(parents=True, exist_ok=True)
     prompt_file = args.out / "requests.private.jsonl"
     raw = "".join(json.dumps(row, ensure_ascii=True) + "\n" for row in requests.values())
@@ -223,14 +304,26 @@ def main():
         with tempfile.NamedTemporaryFile(mode="w", dir=args.out, delete=False) as pending:
             pending.write(raw)
         Path(pending.name).replace(prompt_file)
-    result = evaluate(cases, requests, runtime, rows(args.evidence) if args.evidence else [],
+    evidence = rows(args.evidence) if args.evidence and args.evidence.is_file() else []
+    if args.sample_limit:
+        evaluate(cases, requests, runtime, evidence)
+        if set(args.sample_case) - cases.keys():
+            raise ValueError("requested sample case is outside the frozen held panel")
+        selected = {handle for handle in requests
+                    if all(not selector or key in selector for selector, key in
+                           zip((args.sample_case, args.sample_encoder, args.sample_executor), handle, strict=True))}
+        evidence = capture_predictions(requests, args.evidence, evidence, model=args.model, limit=args.sample_limit,
+                                       cap=args.sample_cap, protocol_path=args.out / "sampling-protocol.json",
+                                       selected=selected)
+    result = evaluate(cases, requests, runtime, evidence,
                       min_cases=args.min_cases, min_repos=args.min_projects)
     filename = "crossplay-evidence.json" if args.evidence else "crossplay-readiness.json"
     write(args.out / filename, {
         **result, "public_sha256": public_hashes, "panel_sha256": file_digest(args.panel),
         "bundle_sha256": file_digest(args.bundle),
+        "sampled_producer_artifacts_bound": "producer_samples" in bundle,
         "requests_sha256": file_digest(prompt_file), "artifact_identities": artifacts,
-        "evidence_sha256": file_digest(args.evidence) if args.evidence else None,
+        "evidence_sha256": file_digest(args.evidence) if args.evidence and args.evidence.is_file() else None,
     })
     print(json.dumps(result, indent=2))
 

@@ -119,3 +119,44 @@ artifact and retains all distinct executor worlds.
 Use the restored `runs/shared-vocabulary-control` as the alternating builder's
 `--public` directory. [Native receipt](shared-vocabulary-control-observed.json)
 · [Renderer receipt](shared-vocabulary-control-context.json).
+
+## Model-produced handoff
+
+The handoff binds each producer response to the pinned source, immutable
+sampler, prompt, and sampling settings. An existing capture can be replayed
+without paid sampling. The default sample format is a complete positional IR
+module map. The CommonJS modes instead deterministically lower every source
+string from the captured model response and preserve what the producer
+actually emitted. The report distinguishes full-package samples, samples
+whose IR equals the reference, and the historical JSONFile component
+reconstructed inside its unchanged upstream package.
+
+```bash
+PYTHONPATH=training .venv-tinker/bin/python tools/operational_semantics/downstream_rl/handoff.py \
+  --tasks runs/universal-ir-package-routes-v2/train.jsonl \
+  --task package-to-ir-is-plain-object --sample-form commonjs-guards \
+  --out runs/operational-model-handoff/is-plain-object-guards --max-output 1150 --sample
+
+PYTHONPATH=training .venv-tinker/bin/python tools/operational_semantics/downstream_rl/alternating.py \
+  --public runs/operational-model-handoff/is-plain-object-guards \
+  --out runs/operational-model-handoff/preflight --preflight-only
+```
+
+Public and concealed cases replay from untouched native source twice. The
+complete sampled IR must match every native call and final filesystem, then
+pass the ordinary artifact verifier. Promotion into the next executor's
+SFT and OPSD pool uses public observations only. The encoder target and
+executor prompt share the exact newly admitted artifact. A rejected sample
+retains its capture and does not create eligible rows. Omit `--sample` to
+recheck the same sealed response.
+
+Use `handoff.py --held-case` with a checkpoint to capture a model's IR for
+a package from the reserved panel. It writes the response, reconstructed
+artifact, and independent native comparisons into its own evaluation
+directory. A full cross-play bundle can supply those exact captured
+requests and responses at `producer_samples[package_id][arm]`. Use
+`--require-sampled-producers` to require this binding. For a live bounded
+slice of the prepared matrix, use `--sample-limit`, `--model`, and
+`--evidence` with the existing bundle. The sampler freezes its settings
+and appends each response receipt atomically. Request selectors limit new
+calls while the full readiness denominator remains in force.
