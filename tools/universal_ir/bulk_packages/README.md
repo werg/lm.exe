@@ -1,0 +1,43 @@
+# Bulk whole-package IR collection
+
+The collector screens installed CommonJS npm packages, resolves reachable
+literal imports, and checks every closure file against the SHA-512-verified npm
+release. Each release must declare its upstream Git commit and license. Every
+dependency must satisfy its importer’s published version range. Source bytes
+and license notices are preserved. Bare dependencies with root-level custom
+main files are placed at the resolver’s `index.js` alias and tracked back to
+their original source path.
+
+Portable assertions are extracted from published tests or tests in the pinned
+GitHub commit. The collector does not run npm scripts or execute upstream test
+files. For each admitted assertion it executes the selected call twice with
+the untouched JavaScript and once with shared IR inside the package sandbox,
+checks the upstream expectation, then verifies published compact IR through
+the standard package verifier. It preserves native calls, errors, subprocess
+status, and world snapshots as enforced by that verifier. This batch's
+extraction accepts strict literal values and known test-local setup. It skips
+cases requiring general test-harness execution.
+
+A package must have at least two distinct input observations and two distinct
+output observations. Dropping every reachable module must cause a mismatch or
+an explicit missing-module error on the admitted panel. Qualification records
+are atomic and resumable. Exports deduplicate root repositories and normalized
+IR closure hashes. Any packages sharing a repository in the dependency graph
+stay in the same split, and repositories from earlier package cohorts are
+excluded. Single-module packages have separate exports and are whole publicly
+exported CommonJS entry closures.
+
+```bash
+.venv-tinker/bin/python tools/universal_ir/bulk_packages/collect.py
+python3 tools/universal_ir/bulk_packages/catalog.py freeze --depth 125 --workers 2
+python3 tools/universal_ir/bulk_packages/catalog.py populate --workers 6
+.venv-tinker/bin/python tools/universal_ir/bulk_packages/collect.py \
+  --installed /usr/share/nodejs --installed runs/ir-bulk-packages/npm-sources
+```
+
+The optional catalog freezes npm search results as exact package/version pairs,
+records failed pages, and extracts bounded source trees without installing
+or executing them. Collection reports distinguish discovery, lowering,
+qualification, and deduplication. The native assertions are verified execution
+observations inside repository tasks, with one repository row per admitted
+project. They are distinct from optimizer-ready model trajectories.

@@ -1,0 +1,323 @@
+#!/usr/bin/env python3
+"""Stream source-pinned upstream CommonJS fixtures into native-verified shared IR."""
+import argparse
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+sys.path[:0] = [str(HERE.parent), str(ROOT / "training")]
+
+from build import save
+from receipts import REPO_PROTOCOL, protocol, validate_handles
+from registry import digest, github_tests, members, release, test_path
+from tinker_multimodal.pseudo_notation import module_document
+from tinker_multimodal.pseudo_package import execute, verify_package
+from tinker_multimodal.repo_artifact import checkout, publish
+from tinker_multimodal.semantic_json import observation
+
+MAX_CASES = 24
+
+
+def lines(values):
+    return "".join(json.dumps(value, ensure_ascii=True) + "\n" for value in values)
+
+
+def key(value):
+    return digest(json.dumps(value, sort_keys=True, ensure_ascii=True, separators=(",", ":")).encode())
+
+
+def read(path, identity, validate):
+    try:
+        record = json.loads(path.read_text())
+        result = record["result"]
+        if record["protocol_input"] != identity or record["sha256"] != key(result):
+            return None
+        validate(result)
+        return result
+    except (OSError, KeyError, TypeError, ValueError):
+        return None
+
+
+def write(path, identity, result):
+    save(path, json.dumps({"protocol_input": identity, "sha256": key(result), "result": result}))
+
+
+def node(payload):
+    return json.loads(subprocess.check_output(
+        ["node", str(HERE / "inspect.mjs")], input=json.dumps(payload).encode(),
+        stderr=subprocess.PIPE, timeout=100,
+    ))
+
+
+def equivalent(left, right):
+    def canonical(value):
+        return observation(json.dumps(value, allow_nan=False).encode())
+    return canonical(left) == canonical(right)
+
+
+def bool_js(value):
+    if isinstance(value, dict) and value.get("$undefined") is True:
+        return False
+    if isinstance(value, dict) and value.get("$number") == "NaN":
+        return False
+    return True if isinstance(value, (dict, list)) else bool(value)
+
+
+def fixture_gold(expected, actual):
+    call = actual["calls"][0]
+    if "return" not in call:
+        return False
+    if "equal" in expected:
+        # Keep strictly matching expectations even for upstream assertions that permit coercion.
+        return equivalent(call["return"], expected["equal"])
+    return bool_js(call["return"]) == expected["truth"]
+
+
+def source_pins(candidate, cache):
+    pins = {}
+    archived = {}
+    for name, version in candidate["versions"].items():
+        pin, raw = release(cache, name, version)
+        expected = {entry["file"] for entry in candidate["members"].values() if entry["package"] == name}
+        picked = members(raw, lambda file: file in expected or test_path(file) or
+                         Path(file).name.lower().split(".")[0] in {"license", "licence", "copying", "notice"})
+        accepted = [file for file in picked if Path(file).name.lower().split(".")[0] in {"license", "licence", "copying"}]
+        if not accepted:
+            raise ValueError(f"{name}: published license notice is missing")
+        notice = min(accepted, key=lambda file: (file.count("/"), file.lower()))
+        pin.update(license_path=notice, notice_sha256=digest(picked[notice]))
+        pins[name] = pin
+        archived[name] = picked
+    for target, member in candidate["members"].items():
+        raw = archived[member["package"]].get(member["file"])
+        if raw is None or raw != candidate["sources"][target].encode():
+            raise ValueError(f"{member['package']}: installed source differs from the exact npm release")
+        member["sha256"] = digest(raw)
+    notices = {name + "/LICENSE": archived[name][pin["license_path"]].decode() for name, pin in pins.items()}
+    return pins, archived, notices
+
+
+def upstream_cases(candidate, pin, archived, cache):
+    main = candidate["entry"].split("/", 1)[1]
+
+    def inspect(files, source, source_digest):
+        text = {path: raw.decode(errors="replace") for path, raw in files.items() if test_path(path)}
+        for case in node({"mode": "tests", "name": candidate["name"], "main": main, "files": text}):
+            yield {**case, "origin": source, "origin_sha256": source_digest,
+                   "fixture_sha256": digest(files[case["file"]])}
+
+    cases = list(inspect(archived, "npm-release", pin["registry_integrity"]))
+    if len(cases) < 6:
+        tests, archive_sha = github_tests(cache, pin)
+        cases += list(inspect(tests, "github-pinned-commit", archive_sha))
+    seen = set()
+    for case in cases:
+        query = key([case["fixture"], case["env"]])
+        if query in seen:
+            continue
+        seen.add(query)
+        yield {"id": query[:20], "calls": [case["fixture"]], "env": case["env"]}, case
+
+
+def negative_control(candidate, cases):
+    # All runtime-only dependency modules must be indispensable on this panel.
+    removed = {}
+    for name in sorted(candidate["modules"]):
+        reduced = {key: value for key, value in candidate["modules"].items() if key != name}
+        for case in cases:
+            try:
+                predicted, _ = execute("pseudo", reduced, candidate["entry"], case["fixture"])
+                rejected = not equivalent(predicted, case["observable"])
+            except (OSError, ValueError, RuntimeError) as err:
+                text = str(err)
+                # Treat inability to launch a sandbox as missing evidence, not a negative control.
+                if text.startswith("runner:") or "timeout" in text:
+                    raise
+                rejected = "unknown module" in text
+            if rejected:
+                removed[name] = case["fixture"]["id"]
+                break
+    return removed
+
+
+def qualify(args, candidate, identity):
+    name = candidate["name"]
+    receipt = args.out / "receipts" / f"{name}.json"
+    stored = read(receipt, identity, lambda value: validate_handles(args.out / "artifacts", [value["artifact"]]))
+    if stored:
+        return stored
+    pins, archived, notices = source_pins(candidate, args.out / "downloads")
+    upstream = pins[name]
+    cases = []
+    skipped = Counter()
+    for fixture, expected in upstream_cases(candidate, upstream, archived[name], args.out / "downloads"):
+        if len(cases) >= MAX_CASES:
+            break
+        try:
+            native, _ = execute("native", candidate["sources"], candidate["entry"], fixture)
+            if not fixture_gold(expected["expected"], native):
+                skipped["native_disagrees_with_upstream"] += 1
+                continue
+            repeat, _ = execute("native", candidate["sources"], candidate["entry"], fixture)
+            if not equivalent(repeat, native):
+                skipped["nondeterministic_native"] += 1
+                continue
+            actual, _ = execute("pseudo", candidate["modules"], candidate["entry"], fixture)
+            if not equivalent(actual, native):
+                skipped["shared_ir_diverges"] += 1
+                continue
+        except (OSError, ValueError, RuntimeError) as err:
+            skipped[type(err).__name__] += 1
+            continue
+        source = {key: expected[key] for key in ("file", "offset", "origin", "origin_sha256", "fixture_sha256")}
+        cases.append({"fixture": fixture, "observable": native, "upstream_fixture": source})
+    if len(cases) < 2:
+        raise ValueError(f"fewer than two upstream input observations: {len(cases)}; exclusions={dict(skipped)}")
+    if len({key(case["observable"]) for case in cases}) < 2:
+        raise ValueError("constant-output observation panel")
+    removed = negative_control(candidate, cases)
+    if set(removed) != set(candidate["modules"]):
+        raise ValueError(f"untested or dispensable modules: {sorted(set(candidate['modules']) - removed.keys())}")
+    contract = {"language": "lm.pseudo/1", "entry": candidate["entry"] + ".ir.json", "build_cmd": [],
+                "run_interface": {"kind": "pseudo_apply", "exports": ["commonjs"]}}
+    with tempfile.TemporaryDirectory() as temp:
+        target = Path(temp)
+        for file, module in candidate["modules"].items():
+            path = target / (file + ".ir.json")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(module_document(module), separators=(",", ":"), ensure_ascii=True))
+        for file, notice in notices.items():
+            (target / file).write_text(notice)
+        handle = publish(target, args.out / "artifacts", **contract)
+    with checkout(args.out / "artifacts", handle["artifact_id"]) as (metadata, target):
+        certification = verify_package(metadata, target, cases, public_feedback=False)
+        if not certification["passed"]:
+            raise ValueError("published compact shared IR did not reproduce native fixtures")
+    result = {
+        "id": f"bulk-package/{name}", "schema": "repo-transform-cli/v1", "track": "whole_package_to_ir",
+        "source_entry": candidate["entry"], "source_files": sorted(candidate["sources"]),
+        "oss_repo": upstream["repository"], "oss_commit": upstream["revision"], "oss_license": upstream["license"],
+        "provenance": pins, "language": "lm.pseudo/1",
+        "prompt": f"Translate the reachable CommonJS closure of {name} into executable lm.pseudo/1. "
+                  "Keep module paths, relative requires, exports, call results, errors and effects. "
+                  "Export each module with .ir.json appended to its original path and preserve notices.",
+        "verifier": {"kind": "repo_transform_cli", "workspace_files": {**candidate["sources"], **notices},
+                     "target_contract": contract, "public_cases": cases[:1], "private_cases": cases[1:]},
+    }
+    receipt_data = {"row": result, "artifact": handle, "ir_digest": candidate["irDigest"], "modules": candidate["members"],
+                    "cases": len(cases), "band": "multimodule" if len(candidate["modules"]) > 1 else "single_module", "controls": {"missing_module": removed, "constant_output_rejected": True},
+                    "exclusions": dict(skipped), "source_bytes": candidate["sourceBytes"]}
+    write(receipt, identity, receipt_data)
+    return receipt_data
+
+
+def export(args, accepted, failures, screening, seen_historical):
+    """Split dependency-connected components together and discard forks and repeated Git releases."""
+    selected, root_repos, source_digests = [], set(), set()
+    exclusions = Counter()
+    for result in sorted(accepted.values(), key=lambda value: value["row"]["id"]):
+        row = result["row"]
+        project = row["oss_repo"].lower().removesuffix(".git")
+        repos = {pin["repository"].lower().removesuffix(".git") for pin in row["provenance"].values()}
+        if repos & seen_historical:
+            exclusions["historical_repository"] += 1
+        elif project in root_repos or result["ir_digest"] in source_digests:
+            exclusions["duplicate_repo_or_ir"] += 1
+        else:
+            selected.append((result, repos))
+            root_repos.add(project)
+            source_digests.add(result["ir_digest"])
+    groups = []
+    for result, repos in selected:
+        linked = [group for group in groups if group[0] & repos]
+        entries = [result]
+        for old_repos, old_entries in linked:
+            repos |= old_repos
+            entries += old_entries
+        groups = [group for group in groups if group not in linked]
+        groups.append((repos, entries))
+    partitions = {"train": [], "dev": []}
+    qualified = {}
+    for repos, entries in groups:
+        split = "dev" if int(key(sorted(repos))[:8], 16) % 4 == 0 else "train"
+        for result in entries:
+            row = {**result["row"], "split": split}
+            partitions[split].append(row)
+            qualified[row["id"]] = {**{k: v for k, v in result.items() if k != "row"}, "split": split,
+                                    "oss_repo": row["oss_repo"], "oss_commit": row["oss_commit"]}
+    for split, rows in partitions.items():
+        total = sorted(rows, key=lambda row: row["id"])
+        save(args.out / f"{split}.jsonl", lines(total))
+        for band in ("multimodule", "single_module"):
+            save(args.out / f"{split}-{band}.jsonl", lines(
+                row for row in total if qualified[row["id"]]["band"] == band
+            ))
+    report = {"repositories": len(qualified), "qualified_upstream_assertions": sum(r["cases"] for r in qualified.values()),
+              "rows": {split: len(rows) for split, rows in partitions.items()}, "static_screen": screening,
+              "rejections": failures, "bands": dict(Counter(row["band"] for row in qualified.values())), "dedup_exclusions": dict(exclusions), "qualified": qualified}
+    save(args.out / "report.json", json.dumps(report, indent=2))
+    print(json.dumps({key: report[key] for key in ("repositories", "qualified_upstream_assertions", "rows")}), flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=ROOT / "runs/ir-bulk-packages")
+    parser.add_argument("--installed", type=Path, action="append", default=[])
+    parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--limit", type=int, default=0)
+    parser.add_argument("--band", choices=("all", "multimodule", "single_module"), default="all")
+    args = parser.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+    roots = args.installed or [Path("/usr/share/nodejs")]
+    catalog = {item.name: str(item) for root in roots for item in sorted(root.iterdir())
+               if item.is_dir() and not item.name.startswith(("@", ".")) and (item / "package.json").is_file()}
+    names = sorted(catalog)[:args.limit or None]
+    historical = json.loads((ROOT / "tools/lm_pseudo/provenance.json").read_text())
+    seen = {value["repository"].lower().removesuffix(".git") for value in historical.values()}
+    prior = HERE.parent / "package_expansion/observed-2026-12-04.json"
+    if prior.is_file():
+        for result in json.loads(prior.read_text())["qualified"].values():
+            seen.update(value["repository"].lower().removesuffix(".git") for value in result["sources"].values())
+    fingerprint = protocol((*REPO_PROTOCOL, *(str((HERE / file).relative_to(ROOT)) for file in
+                            ("collect.py", "inspect.mjs", "registry.py"))), (("node", "--version"), ("bwrap", "--version")))
+    candidates, screening = [], Counter()
+    for start in range(0, len(names), 64):
+        batch = node({"mode": "screen", "catalog": catalog, "names": names[start:start + 64]})
+        for result in batch:
+            if "value" in result:
+                value = result["value"]
+                band = "multimodule" if len(value["modules"]) > 1 else "single_module"
+                screening["lowerable_" + band] += 1
+                if args.band in ("all", band):
+                    candidates.append(value)
+            else:
+                reason = result["error"].split(" at ", 1)[0].split(":", 1)[0]
+                screening[reason[:160]] += 1
+    print(json.dumps({"installed_candidates": len(names), "screened_selected": len(candidates),
+                      "rejections": dict(screening)}), flush=True)
+    accepted, failures = {}, {}
+    with ThreadPoolExecutor(max_workers=args.workers) as executor:
+        futures = {executor.submit(qualify, args, candidate, key([fingerprint, candidate])): candidate["name"]
+                   for candidate in candidates}
+        for index, future in enumerate(as_completed(futures), 1):
+            name = futures[future]
+            try:
+                accepted[name] = future.result()
+                print(f"{name}: {accepted[name]['cases']} verified", flush=True)
+            except Exception as error:
+                failures[name] = str(error)[:450]
+                print(f"{name}: {failures[name]}", flush=True)
+            if index % 20 == 0:
+                export(args, accepted, failures, dict(screening), seen)
+    export(args, accepted, failures, dict(screening), seen)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
