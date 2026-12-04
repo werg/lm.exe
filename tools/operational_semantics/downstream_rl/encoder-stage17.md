@@ -45,3 +45,9 @@ without hidden fixtures or answers. An unavailable executor sample excludes
 the episode from the update. A malformed, truncated or incorrect completion
 earns no semantic reward. A prompt over the configured budget is also
 ineligible. Selected rows do not change the behavior of other pools.
+
+When the complete deterministic IR exceeds the executor's context, Stage17 opens
+the same read-only paged package interface used for Round 1 and free-pseudocode
+Apply. It charges every sampled search/read and observation turn and records
+the page and context-reset counts alongside semantic accuracy. A native/VM
+mismatch still ends the episode before any downstream call.

@@ -7,7 +7,7 @@ from pathlib import Path
 import time
 
 from .downstream_package import verify_downstream
-from .encoder_downstream import package_inputs
+from .encoder_downstream import date_guide, package_inputs
 from .repo_artifact import checkout
 
 LANGUAGE = "lm.pseudo/free"
@@ -28,7 +28,7 @@ def prompt(package, fixture, form):
             'world is an array of final entries and is [] when the initial world is empty and no files change. '
             'Each call yields {"return":value} or {"error":{"name":...,"message":...,"code":... if present}}. '
             'Use {"$undefined":true} for undefined. Include every final file, directory and symlink, '
-            "with exact paths, modes, and contents.\nPackage: " + package + "\nInitial world and calls: " + inputs)
+            "with exact paths, modes, and contents." + date_guide(fixture, inputs) + "\nPackage: " + package + "\nInitial world and calls: " + inputs)
 
 
 def validate(row):
@@ -90,7 +90,7 @@ class PagedPackageExecutor:
             self.cache[key] = item
         return self.cache[key]
 
-    def apply(self, role, package, fixture, form, *, guide="", max_turns=24):
+    def apply(self, role, package, fixture, form, *, guide="", max_turns=24, direct_text=None):
         from .encoder_downstream import ExecutorReply
         from .large_repo_env import parse_tool_call
         from tinker_py.codebase import serve_code_load, serve_code_search
@@ -98,7 +98,7 @@ class PagedPackageExecutor:
         if not 1 <= max_turns <= 24:
             raise ValueError("paged Apply allows 1 through 24 turns")
         preface = guide + "\n" if guide else ""
-        reply, metrics = self.sample(role, preface + prompt(package, fixture, form))
+        reply, metrics = self.sample(role, direct_text if direct_text is not None else preface + prompt(package, fixture, form))
         if reply.status != "context_limit":
             return reply, metrics
         tree = json.loads(package)

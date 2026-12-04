@@ -1,0 +1,537 @@
+{
+  "actions": {
+    "read": 261,
+    "read_getter": 15,
+    "read_import": 15,
+    "search": 35,
+    "search_import": 15,
+    "submit": 35
+  },
+  "episodes": 35,
+  "excluded": {},
+  "exports": {
+    "train": "41f4cef457e798e833663a9d1785812d5a21f0d15a423b9067f3c5cd86f85bbe"
+  },
+  "max_rendered_input_tokens": 16054,
+  "records": {
+    "date-fns/addDays/05a21fd4a7ce37ba": {
+      "artifact": "sha256:5f8f274d03ef10daaf55b09b0f4c5019a90815599154bc11d2bc111ecbb50c95",
+      "entry_getter_and_import_spans": true,
+      "initialized": 313,
+      "invoked_files": [
+        "index.js",
+        "addDays/index.js",
+        "_lib/requiredArgs/index.js",
+        "toDate/index.js",
+        "_lib/toInteger/index.js"
+      ],
+      "method": "addDays",
+      "read_pages": 8,
+      "turns": 10
+    },
+    "date-fns/addDays/106af26c6773ebe2": {
+      "artifact": "sha256:5f8f274d03ef10daaf55b09b0f4c5019a90815599154bc11d2bc111ecbb50c95",
+      "entry_getter_and_import_spans": true,
+      "initialized": 313,
+      "invoked_files": [
+        "index.js",
+        "addDays/index.js",
+        "_lib/requiredArgs/index.js",
+        "toDate/index.js",
+        "_lib/toInteger/index.js"
+      ],
+      "method": "addDays",
+      "read_pages": 8,
+      "turns": 10
+    },
+    "date-fns/addDays/29769a679cf434e0": {
+      "artifact": "sha256:5f8f274d03ef10daaf55b09b0f4c5019a90815599154bc11d2bc111ecbb50c95",
+      "entry_getter_and_import_spans": true,
+      "initialized": 313,
+      "invoked_files": [
+        "index.js",
+        "addDays/index.js",
+        "_lib/requiredArgs/index.js",
+        "toDate/index.js",
+        "_lib/toInteger/index.js"
+      ],
+      "method": "addDays",
+      "read_pages": 8,
+      "turns": 10
+    },
+    "date-fns/addDays/ae85bb209941ce33": {
+      "artifact": "sha256:5f8f274d03ef10daaf55b09b0f4c5019a90815599154bc11d2bc111ecbb50c95",
+      "entry_getter_and_import_spans": true,
+      "initialized": 313,
+      "invoked_files": [
+        "index.js",
+        "addDays/index.js",
+        "_lib/requiredArgs/index.js",
+        "toDate/index.js",
+        "_lib/toInteger/index.js"
+      ],
+      "method": "addDays",
+      "read_pages": 8,
+      "turns": 10
+    },
+    "date-fns/getWeek/0f4d130b1ee52c97": {
+      "artifact": "sha256:5f8f274d03ef10daaf55b09b0f4c5019a90815599154bc11d2bc111ecbb50c95",
+      "entry_getter_and_import_spans": true,
+      "initialized": 313,
+      "invoked_files": [
+        "index.js",
+        "getWeek/index.js",
+        "_lib/requiredArgs/index.js",
+        "toDate/index.js",
+        "startOfWeek/index.js",
+        "_lib/defaultOptions/index.js",
+        "_lib/toInteger/index.js",
+        "startOfWeekYear/index.js",
+        "getWeekYear/index.js"
+      ],
+      "method": "getWeek",
+      "read_pages": 16,
+      "turns": 18
+    },
+    "date-fns/getWeek/4ab1838f6bd8ae88": {
+      "artifact": "sha256:5f8f274d03ef10daaf55b09b0f4c5019a90815599154bc11d2bc111ecbb50c95",
+      "entry_getter_and_import_spans": true,
+      "initialized": 313,
+      "invoked_files": [
+        "index.js",
+        "getWeek/index.js",
+        "_lib/requiredArgs/index.js",
+        "toDate/index.js",
+        "startOfWeek/index.js",
+        "_lib/defaultOptions/index.js",
+        "_lib/toInteger/index.js",
+        "startOfWeekYear/index.js",
+        "getWeekYear/index.js"
+      ],
+      "method": "getWeek",
+      "read_pages": 16,
+      "turns": 18
+    },
+    "date-fns/getWeek/b32f8426ad117f23": {
+      "artifact": "sha256:5f8f274d03ef10daaf55b09b0f4c5019a90815599154bc11d2bc111ecbb50c95",
+      "entry_getter_and_import_spans": true,
+      "initialized": 313,
+      "invoked_files": [
+        "index.js",
+        "getWeek/index.js",
+        "_lib/requiredArgs/index.js",
+        "toDate/index.js",
+        "startOfWeek/index.js",
+        "_lib/defaultOptions/index.js",
+        "_lib/toInteger/index.js",
+        "startOfWeekYear/index.js",
+        "getWeekYear/index.js"
+      ],
+      "method": "getWeek",
+      "read_pages": 16,
+      "turns": 18
+    },
+    "date-fns/getWeek/b7ebcb1d78a7d840": {
+      "artifact": "sha256:5f8f274d03ef10daaf55b09b0f4c5019a90815599154bc11d2bc111ecbb50c95",
+      "entry_getter_and_import_spans": true,
+      "initialized": 313,
+      "invoked_files": [
+        "index.js",
+        "getWeek/index.js",
+        "_lib/requiredArgs/index.js",
+        "toDate/index.js",
+        "startOfWeek/index.js",
+        "_lib/defaultOptions/index.js",
+        "_lib/toInteger/index.js",
+        "startOfWeekYear/index.js",
+        "getWeekYear/index.js"
+      ],
+      "method": "getWeek",
+      "read_pages": 16,
+      "turns": 18
+    },
+    "date-fns/previousSaturday/9b14ed573331bb2f": {
+      "artifact": "sha256:5f8f274d03ef10daaf55b09b0f4c5019a90815599154bc11d2bc111ecbb50c95",
+      "entry_getter_and_import_spans": true,
+      "initialized": 313,
+      "invoked_files": [
+        "index.js",
+        "previousSaturday/index.js",
+        "_lib/requiredArgs/index.js",
+        "previousDay/index.js",
+        "getDay/index.js",
+        "toDate/index.js",
+        "subDays/index.js",
+        "_lib/toInteger/index.js",
+        "addDays/index.js"
+      ],
+      "method": "previousSaturday",
+      "read_pages": 12,
+      "turns": 14
+    },
+    "date-fns/secondsToMilliseconds/07de817146ccb686": {
+      "artifact": "sha256:5f8f274d03ef10daaf55b09b0f4c5019a90815599154bc11d2bc111ecbb50c95",
+      "entry_getter_and_import_spans": true,
+      "initialized": 313,
+      "invoked_files": [
+        "index.js",
+        "secondsToMilliseconds/index.js",
+        "_lib/requiredArgs/index.js"
+      ],
+      "method": "secondsToMilliseconds",
+      "read_pages": 5,
+      "turns": 7
+    },
+    "date-fns/secondsToMilliseconds/eb32985a2c29f6bb": {
+      "artifact": "sha256:5f8f274d03ef10daaf55b09b0f4c5019a90815599154bc11d2bc111ecbb50c95",
+      "entry_getter_and_import_spans": true,
+      "initialized": 313,
+      "invoked_files": [
+        "index.js",
+        "secondsToMilliseconds/index.js",
+        "_lib/requiredArgs/index.js"
+      ],
+      "method": "secondsToMilliseconds",
+      "read_pages": 5,
+      "turns": 7
+    },
+    "date-fns/subDays/21d0925e708344c2": {
+      "artifact": "sha256:5f8f274d03ef10daaf55b09b0f4c5019a90815599154bc11d2bc111ecbb50c95",
+      "entry_getter_and_import_spans": true,
+      "initialized": 313,
+      "invoked_files": [
+        "index.js",
+        "subDays/index.js",
+        "_lib/requiredArgs/index.js",
+        "_lib/toInteger/index.js",
+        "addDays/index.js",
+        "toDate/index.js"
+      ],
+      "method": "subDays",
+      "read_pages": 9,
+      "turns": 11
+    },
+    "date-fns/subDays/4729e291b119eaba": {
+      "artifact": "sha256:5f8f274d03ef10daaf55b09b0f4c5019a90815599154bc11d2bc111ecbb50c95",
+      "entry_getter_and_import_spans": true,
+      "initialized": 313,
+      "invoked_files": [
+        "index.js",
+        "subDays/index.js",
+        "_lib/requiredArgs/index.js",
+        "_lib/toInteger/index.js",
+        "addDays/index.js",
+        "toDate/index.js"
+      ],
+      "method": "subDays",
+      "read_pages": 9,
+      "turns": 11
+    },
+    "date-fns/subDays/4932cca3279bb4a5": {
+      "artifact": "sha256:5f8f274d03ef10daaf55b09b0f4c5019a90815599154bc11d2bc111ecbb50c95",
+      "entry_getter_and_import_spans": true,
+      "initialized": 313,
+      "invoked_files": [
+        "index.js",
+        "subDays/index.js",
+        "_lib/requiredArgs/index.js",
+        "_lib/toInteger/index.js",
+        "addDays/index.js",
+        "toDate/index.js"
+      ],
+      "method": "subDays",
+      "read_pages": 9,
+      "turns": 11
+    },
+    "date-fns/subDays/aef25a957a80f43e": {
+      "artifact": "sha256:5f8f274d03ef10daaf55b09b0f4c5019a90815599154bc11d2bc111ecbb50c95",
+      "entry_getter_and_import_spans": true,
+      "initialized": 313,
+      "invoked_files": [
+        "index.js",
+        "subDays/index.js",
+        "_lib/requiredArgs/index.js",
+        "_lib/toInteger/index.js",
+        "addDays/index.js",
+        "toDate/index.js"
+      ],
+      "method": "subDays",
+      "read_pages": 9,
+      "turns": 11
+    },
+    "remeda/hasAtLeast/cc3900b08c61d776": {
+      "artifact": "sha256:750360a132bd4051cec7379f6e208c6cbb72c76d44cceb9af3f6c6fd040b004a",
+      "entry_getter_and_import_spans": false,
+      "initialized": 115,
+      "invoked_files": [
+        "dist/commonjs/index.js",
+        "dist/commonjs/hasAtLeast.js",
+        "dist/commonjs/purry.js"
+      ],
+      "method": "hasAtLeast",
+      "read_pages": 8,
+      "turns": 9
+    },
+    "remeda/hasAtLeast/ff0819477e65600e": {
+      "artifact": "sha256:750360a132bd4051cec7379f6e208c6cbb72c76d44cceb9af3f6c6fd040b004a",
+      "entry_getter_and_import_spans": false,
+      "initialized": 115,
+      "invoked_files": [
+        "dist/commonjs/index.js",
+        "dist/commonjs/hasAtLeast.js",
+        "dist/commonjs/purry.js"
+      ],
+      "method": "hasAtLeast",
+      "read_pages": 8,
+      "turns": 9
+    },
+    "remeda/intersection/620f67474db35a9f": {
+      "artifact": "sha256:750360a132bd4051cec7379f6e208c6cbb72c76d44cceb9af3f6c6fd040b004a",
+      "entry_getter_and_import_spans": false,
+      "initialized": 115,
+      "invoked_files": [
+        "dist/commonjs/index.js",
+        "dist/commonjs/intersection.js",
+        "dist/commonjs/purry.js",
+        "dist/commonjs/_reduceLazy.js"
+      ],
+      "method": "intersection",
+      "read_pages": 9,
+      "turns": 10
+    },
+    "remeda/keys/c62182eafa96deeb": {
+      "artifact": "sha256:750360a132bd4051cec7379f6e208c6cbb72c76d44cceb9af3f6c6fd040b004a",
+      "entry_getter_and_import_spans": false,
+      "initialized": 115,
+      "invoked_files": [
+        "dist/commonjs/index.js",
+        "dist/commonjs/keys.js"
+      ],
+      "method": "keys",
+      "read_pages": 7,
+      "turns": 8
+    },
+    "remeda/keys/f3d774e9751e3852": {
+      "artifact": "sha256:750360a132bd4051cec7379f6e208c6cbb72c76d44cceb9af3f6c6fd040b004a",
+      "entry_getter_and_import_spans": false,
+      "initialized": 115,
+      "invoked_files": [
+        "dist/commonjs/index.js",
+        "dist/commonjs/keys.js"
+      ],
+      "method": "keys",
+      "read_pages": 7,
+      "turns": 8
+    },
+    "remeda/pick/08b3feeaf48998c9": {
+      "artifact": "sha256:750360a132bd4051cec7379f6e208c6cbb72c76d44cceb9af3f6c6fd040b004a",
+      "entry_getter_and_import_spans": false,
+      "initialized": 115,
+      "invoked_files": [
+        "dist/commonjs/index.js",
+        "dist/commonjs/pick.js",
+        "dist/commonjs/purry.js"
+      ],
+      "method": "pick",
+      "read_pages": 8,
+      "turns": 9
+    },
+    "remeda/pick/f65aadbf1f70e36e": {
+      "artifact": "sha256:750360a132bd4051cec7379f6e208c6cbb72c76d44cceb9af3f6c6fd040b004a",
+      "entry_getter_and_import_spans": false,
+      "initialized": 115,
+      "invoked_files": [
+        "dist/commonjs/index.js",
+        "dist/commonjs/pick.js",
+        "dist/commonjs/purry.js"
+      ],
+      "method": "pick",
+      "read_pages": 8,
+      "turns": 9
+    },
+    "remeda/sortedLastIndex/0e9c5cdcb3d51cc5": {
+      "artifact": "sha256:750360a132bd4051cec7379f6e208c6cbb72c76d44cceb9af3f6c6fd040b004a",
+      "entry_getter_and_import_spans": false,
+      "initialized": 115,
+      "invoked_files": [
+        "dist/commonjs/index.js",
+        "dist/commonjs/sortedLastIndex.js",
+        "dist/commonjs/purry.js",
+        "dist/commonjs/_binarySearchCutoffIndex.js"
+      ],
+      "method": "sortedLastIndex",
+      "read_pages": 9,
+      "turns": 10
+    },
+    "remeda/sortedLastIndex/0e9ff3ec5670f858": {
+      "artifact": "sha256:750360a132bd4051cec7379f6e208c6cbb72c76d44cceb9af3f6c6fd040b004a",
+      "entry_getter_and_import_spans": false,
+      "initialized": 115,
+      "invoked_files": [
+        "dist/commonjs/index.js",
+        "dist/commonjs/sortedLastIndex.js",
+        "dist/commonjs/purry.js",
+        "dist/commonjs/_binarySearchCutoffIndex.js"
+      ],
+      "method": "sortedLastIndex",
+      "read_pages": 9,
+      "turns": 10
+    },
+    "remeda/sortedLastIndex/0f23b87bf38d1c87": {
+      "artifact": "sha256:750360a132bd4051cec7379f6e208c6cbb72c76d44cceb9af3f6c6fd040b004a",
+      "entry_getter_and_import_spans": false,
+      "initialized": 115,
+      "invoked_files": [
+        "dist/commonjs/index.js",
+        "dist/commonjs/sortedLastIndex.js",
+        "dist/commonjs/purry.js",
+        "dist/commonjs/_binarySearchCutoffIndex.js"
+      ],
+      "method": "sortedLastIndex",
+      "read_pages": 9,
+      "turns": 10
+    },
+    "remeda/sortedLastIndex/2f856bae983c3bbd": {
+      "artifact": "sha256:750360a132bd4051cec7379f6e208c6cbb72c76d44cceb9af3f6c6fd040b004a",
+      "entry_getter_and_import_spans": false,
+      "initialized": 115,
+      "invoked_files": [
+        "dist/commonjs/index.js",
+        "dist/commonjs/sortedLastIndex.js",
+        "dist/commonjs/purry.js",
+        "dist/commonjs/_binarySearchCutoffIndex.js"
+      ],
+      "method": "sortedLastIndex",
+      "read_pages": 9,
+      "turns": 10
+    },
+    "remeda/sortedLastIndex/4f0a685d75fa0f52": {
+      "artifact": "sha256:750360a132bd4051cec7379f6e208c6cbb72c76d44cceb9af3f6c6fd040b004a",
+      "entry_getter_and_import_spans": false,
+      "initialized": 115,
+      "invoked_files": [
+        "dist/commonjs/index.js",
+        "dist/commonjs/sortedLastIndex.js",
+        "dist/commonjs/purry.js",
+        "dist/commonjs/_binarySearchCutoffIndex.js"
+      ],
+      "method": "sortedLastIndex",
+      "read_pages": 9,
+      "turns": 10
+    },
+    "remeda/sortedLastIndex/59b6db754b43e539": {
+      "artifact": "sha256:750360a132bd4051cec7379f6e208c6cbb72c76d44cceb9af3f6c6fd040b004a",
+      "entry_getter_and_import_spans": false,
+      "initialized": 115,
+      "invoked_files": [
+        "dist/commonjs/index.js",
+        "dist/commonjs/sortedLastIndex.js",
+        "dist/commonjs/purry.js",
+        "dist/commonjs/_binarySearchCutoffIndex.js"
+      ],
+      "method": "sortedLastIndex",
+      "read_pages": 9,
+      "turns": 10
+    },
+    "remeda/sortedLastIndex/82a2bbecd97aa7e4": {
+      "artifact": "sha256:750360a132bd4051cec7379f6e208c6cbb72c76d44cceb9af3f6c6fd040b004a",
+      "entry_getter_and_import_spans": false,
+      "initialized": 115,
+      "invoked_files": [
+        "dist/commonjs/index.js",
+        "dist/commonjs/sortedLastIndex.js",
+        "dist/commonjs/purry.js",
+        "dist/commonjs/_binarySearchCutoffIndex.js"
+      ],
+      "method": "sortedLastIndex",
+      "read_pages": 9,
+      "turns": 10
+    },
+    "remeda/sortedLastIndex/87b763b984e5000c": {
+      "artifact": "sha256:750360a132bd4051cec7379f6e208c6cbb72c76d44cceb9af3f6c6fd040b004a",
+      "entry_getter_and_import_spans": false,
+      "initialized": 115,
+      "invoked_files": [
+        "dist/commonjs/index.js",
+        "dist/commonjs/sortedLastIndex.js",
+        "dist/commonjs/purry.js",
+        "dist/commonjs/_binarySearchCutoffIndex.js"
+      ],
+      "method": "sortedLastIndex",
+      "read_pages": 9,
+      "turns": 10
+    },
+    "remeda/sortedLastIndex/91f3c0142b646075": {
+      "artifact": "sha256:750360a132bd4051cec7379f6e208c6cbb72c76d44cceb9af3f6c6fd040b004a",
+      "entry_getter_and_import_spans": false,
+      "initialized": 115,
+      "invoked_files": [
+        "dist/commonjs/index.js",
+        "dist/commonjs/sortedLastIndex.js",
+        "dist/commonjs/purry.js",
+        "dist/commonjs/_binarySearchCutoffIndex.js"
+      ],
+      "method": "sortedLastIndex",
+      "read_pages": 9,
+      "turns": 10
+    },
+    "remeda/sortedLastIndex/b4e4bdb1274aa554": {
+      "artifact": "sha256:750360a132bd4051cec7379f6e208c6cbb72c76d44cceb9af3f6c6fd040b004a",
+      "entry_getter_and_import_spans": false,
+      "initialized": 115,
+      "invoked_files": [
+        "dist/commonjs/index.js",
+        "dist/commonjs/sortedLastIndex.js",
+        "dist/commonjs/purry.js",
+        "dist/commonjs/_binarySearchCutoffIndex.js"
+      ],
+      "method": "sortedLastIndex",
+      "read_pages": 9,
+      "turns": 10
+    },
+    "remeda/sortedLastIndex/b9aa77c21f44f512": {
+      "artifact": "sha256:750360a132bd4051cec7379f6e208c6cbb72c76d44cceb9af3f6c6fd040b004a",
+      "entry_getter_and_import_spans": false,
+      "initialized": 115,
+      "invoked_files": [
+        "dist/commonjs/index.js",
+        "dist/commonjs/sortedLastIndex.js",
+        "dist/commonjs/purry.js",
+        "dist/commonjs/_binarySearchCutoffIndex.js"
+      ],
+      "method": "sortedLastIndex",
+      "read_pages": 9,
+      "turns": 10
+    },
+    "remeda/sortedLastIndex/debbbcda9fc790c4": {
+      "artifact": "sha256:750360a132bd4051cec7379f6e208c6cbb72c76d44cceb9af3f6c6fd040b004a",
+      "entry_getter_and_import_spans": false,
+      "initialized": 115,
+      "invoked_files": [
+        "dist/commonjs/index.js",
+        "dist/commonjs/sortedLastIndex.js",
+        "dist/commonjs/purry.js",
+        "dist/commonjs/_binarySearchCutoffIndex.js"
+      ],
+      "method": "sortedLastIndex",
+      "read_pages": 9,
+      "turns": 10
+    },
+    "remeda/sortedLastIndex/e051be198c0c7266": {
+      "artifact": "sha256:750360a132bd4051cec7379f6e208c6cbb72c76d44cceb9af3f6c6fd040b004a",
+      "entry_getter_and_import_spans": false,
+      "initialized": 115,
+      "invoked_files": [
+        "dist/commonjs/index.js",
+        "dist/commonjs/sortedLastIndex.js",
+        "dist/commonjs/purry.js",
+        "dist/commonjs/_binarySearchCutoffIndex.js"
+      ],
+      "method": "sortedLastIndex",
+      "read_pages": 9,
+      "turns": 10
+    }
+  },
+  "rows": 376,
+  "upstream_source_sha256": "1fd958b5fca1a6c22327e548a648944179a0317e834abdee1fade12176d0311f"
+}

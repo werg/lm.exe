@@ -73,6 +73,27 @@ class EncoderDownstreamTest(unittest.TestCase):
         self.assertFalse(failed["cases"][0]["executor_filesystem_matches"])
         self.assertEqual(unavailable["status"], "sampler_unavailable")
 
+    def test_context_limit_falls_back_to_paged_artifact(self):
+        from tinker_multimodal.large_repo_env import format_tool_call
+        seen = []
+
+        def executor(prompt):
+            seen.append(prompt)
+            if len(seen) == 1:
+                return ExecutorReply("", status="context_limit")
+            if len(seen) == 2:
+                return ExecutorReply(format_tool_call("repo.search", {"query": "writeFileSync"}), 200, 15)
+            return ExecutorReply(json.dumps(self.native), 240, 40)
+
+        with tempfile.TemporaryDirectory() as temp:
+            store, handle = self.published(self.modules, Path(temp))
+            score = evaluate_encoder(self.row, store, handle, executor)
+        self.assertEqual(score["score"], 1.0)
+        case, = score["cases"]
+        self.assertEqual((case["paged"], case["turns"], case["input_tokens"], case["output_tokens"]), (True, 2, 440, 55))
+        self.assertIn("totalMatches", seen[-1])
+        self.assertTrue(all("must-not-appear-in-executor-text" not in p for p in seen))
+
     def test_corrupt_valid_package_cannot_earn_reward_even_with_correct_prediction(self):
         source = self.sources[self.entry]
         prefix, rest = source.split("function stringify (obj, options) {")

@@ -7,11 +7,11 @@ import subprocess
 from .downstream_package import composed_reward, verify_downstream
 from .pseudo_notation import restore_module
 from .pseudo_package import execute
-from .pseudo_text import render
+from .pseudo_text import reference, render
 from .repo_artifact import checkout
 
 _INPUT_FIELDS = ("dirs", "files", "env", "argv")
-_STEP_FIELDS = ("method", "args", "callback", "observe", "receiver", "saveAs")
+_STEP_FIELDS = ("method", "args", "callback", "observe", "receiver", "saveAs", "returnType")
 _INTERFACE = {"kind": "pseudo_apply", "exports": ["commonjs"]}
 
 
@@ -54,8 +54,18 @@ def validate_encoder_row(row):
             raise ValueError(f"{row.get('id')}: invalid concealed native observation")
 
 
-def executor_prompt(modules, entry, fixture):
-    ir = "\n".join(f"{name}\n{render(module)}" for name, module in sorted(modules.items()))
+def date_guide(fixture, inputs):
+    if '"$dateUtc"' in inputs or any(step.get("returnType") in {"date", "json-with-dates"} for step in fixture["calls"]):
+        return (' {"$dateUtc":n} encodes a Date at n UTC epoch milliseconds, or null for Invalid Date. '
+                'returnType=date requires a Date result. json-with-dates preserves Date values inside arrays and objects.')
+    return ""
+
+
+def executor_prompt(modules, entry, fixture, *, files=None):
+    if files is None:
+        files = {path: render(ir) for path, ir in modules.items()}
+    ir = "\n".join(f"{name}\n{text}" for name, text in sorted(files.items()))
+    inputs = json.dumps(package_inputs(fixture), ensure_ascii=True, allow_nan=False)
     return (
         "Execute the supplied lm.pseudo/1 CommonJS package on the ordered calls. Begin in a fresh "
         "filesystem with root mode 448 (0700) and umask 022. Await promises and Node-style callbacks. "
@@ -65,9 +75,7 @@ def executor_prompt(modules, entry, fixture):
         "{\"return\":value} or {\"error\":{\"name\":..., \"message\":..., \"code\":... if present}}. "
         "Encode undefined as {\"$undefined\":true}. Include final files and directories even when unchanged. "
         "Use relative paths, types file/dir/symlink, decimal modes where applicable, exact text or base64 bytes, and exact "
-        "symlink targets.\n"
-        f"Entry: {entry}\n{ir}\nInitial inputs and calls: "
-        + json.dumps(package_inputs(fixture), ensure_ascii=True, allow_nan=False)
+        "symlink targets." + date_guide(fixture, inputs) + f"\nEntry: {entry}\n{ir}\nInitial inputs and calls: " + inputs
     )
 
 
@@ -109,9 +117,19 @@ def evaluate_encoder(row, store, handle, sample):
     if machine_failed:
         return {"score": 0.0, "status": "machine_mismatch", "cases": results}
 
+    from .free_pseudo import PagedPackageExecutor, package_text
+    reader = PagedPackageExecutor({"executor": ("frozen-episode-sampler", sample)})
+    files = {path: render(ir) for path, ir in modules.items()}
+    packages = {}
     matches = True
     for fixture, native, machine, result in observations:
-        reply = sample(executor_prompt(modules, fixture.get("entry", entry), fixture))
+        start = fixture.get("entry", entry)
+        if start not in packages:
+            packages[start] = package_text(files, start)
+        reply, meter = reader.apply("executor", packages[start], fixture, "lm.pseudo/1", guide=reference(compact_data=True),
+                                    direct_text=executor_prompt(modules, start, fixture, files=files))
+        if meter.get("paged"):
+            result.update({k: meter[k] for k in ("paged", "turns", "read_pages", "context_resets")})
         result.update(input_tokens=reply.input_tokens, output_tokens=reply.output_tokens, executor_status=reply.status)
         if reply.status == "unavailable":
             return {"score": 0.0, "status": "sampler_unavailable", "cases": results}
