@@ -1,0 +1,101 @@
+{
+  "campaign_manifest_sha256": "fe8ef23164b74d20338e729ea05a980080f8a9632176dfd9e874618d881b6b88",
+  "public_passes_after_notice_only": 0,
+  "tasks": [
+    {
+      "notice_only_target_snapshot": "77e4ade6edcccd44a5e80cd645871eddbb0f22f36fd6b2ba6894b156c79f1f08",
+      "notice_sha256": {
+        "source-notices/LICENSE": "0cec06e0e55fbc3dc5cee4fca9b607f66cb8f4e4dbcf3b3c013594dd156732e9"
+      },
+      "original_files": [
+        "modules/hogan.py"
+      ],
+      "original_target_snapshot": "9f181161770c13d84f6b86df0de58f0a4ce5ae3b03a762f12fcd6d69cc190cbd",
+      "protected_source_snapshot": "dfb340944e6c4c90a5309622bb7ff0b63ce2e920b655ef35a69ef759fadebc0a",
+      "public_batches": 1,
+      "public_notice_only": {
+        "passed": false,
+        "reason": "entry must identify a file in the submitted tree"
+      },
+      "public_original": {
+        "passed": false,
+        "reason": "dst://source-notices/LICENSE must contain the exact bytes of src://LICENSE"
+      },
+      "required_entry": "main.py",
+      "task": "mustache/hogan.js-to-chevron/shared/train/public-fixtures",
+      "teacher_result_sha256": "9a7e9c24b25b5356d05c044d22317aa6e68d50cb0494a2bfcb5ed7472b2f3b70"
+    },
+    {
+      "notice_only_target_snapshot": "d1bdc853d4813b59d420325a05b6232d426046c8fc643cfc0ea447feeca6bc8b",
+      "notice_sha256": {
+        "source-notices/LICENSE": "95cc7738561546e511631983f4d4d8e6fccad9350e0bbc6cf48859d025f23b89"
+      },
+      "original_files": [
+        "modules/parser.mjs"
+      ],
+      "original_target_snapshot": "8f299ede23bad4559f7f39b89103cce28eaf704532591baaf09d997f3737d1b6",
+      "protected_source_snapshot": "41292ce901f789a5ebabe723b53319a04a94c4ebba77bf782762eb798efd01e0",
+      "public_batches": 1,
+      "public_notice_only": {
+        "passed": false,
+        "reason": "entry must identify a file in the submitted tree"
+      },
+      "public_original": {
+        "passed": false,
+        "reason": "dst://source-notices/LICENSE must contain the exact bytes of src://LICENSE"
+      },
+      "required_entry": "main.mjs",
+      "task": "mustache/mustache-ruby-to-hogan.js/shared/train/public-fixtures",
+      "teacher_result_sha256": "5d4f5ba98c5869d73b22ef31321dd92088fc70eaeaf3a4c12c467945c5f24e0b"
+    },
+    {
+      "notice_only_target_snapshot": "32a358998221e17cc2990b9f259f275b1db64ddbac178156bcf6954d79c4bab1",
+      "notice_sha256": {
+        "source-notices/LICENSE": "e60b280838180a70cbb4b934f825c8119cdcf8912259ff4c6da20b284231c832"
+      },
+      "original_files": [
+        "main.rb",
+        "lib/mustache.rb"
+      ],
+      "original_target_snapshot": "a2a629f6b199f8e7b4293e112ffb29ae79a74b74827a3f8a15476c118032795f",
+      "protected_source_snapshot": "b74498bd654a8fc0ae5a607bf0291060d041f199892111cb116eda2ae0a5d891",
+      "public_batches": 1,
+      "public_notice_only": {
+        "case_index": 0,
+        "mismatch": [
+          "world_sha256"
+        ],
+        "passed": false,
+        "public_diff": {
+          "world_sha256": {
+            "actual": "5fe86cc4daaa186e25b88faf886262afd93f6bf3c035341c68174c9318847642",
+            "expected": "9a51bc96e19e5c7e710bb88c0c6b2bfb26892244ae04817672e3ecf9621163a8",
+            "paths": [
+              {
+                "actual": {
+                  "kind": "file",
+                  "mode": "0o664",
+                  "value": "2e38e77b22c314a449e91fafed92a43826ac6aa403ae6a8acb6cf58239fbaf5d"
+                },
+                "expected": {
+                  "kind": "file",
+                  "mode": "0o664",
+                  "value": "ea892be28c4422bfebbc3555433263b9b7c5f2b9d65f93aa41d702a37e792d9a"
+                },
+                "path": "generated/1/result"
+              }
+            ]
+          }
+        },
+        "reason": "semantic_mismatch"
+      },
+      "public_original": {
+        "passed": false,
+        "reason": "dst://source-notices/LICENSE must contain the exact bytes of src://LICENSE"
+      },
+      "required_entry": "main.rb",
+      "task": "mustache/mustache.js-to-mustache-ruby/shared/train/public-fixtures",
+      "teacher_result_sha256": "55e16da8a48107965e3cf8a9c9ffad0f87c2133a276ac2ee5766b14a71306683"
+    }
+  ]
+}
