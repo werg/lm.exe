@@ -35,6 +35,15 @@ class TransformContract(unittest.TestCase):
                 self.assertNotIn(cases[1]["stdin"], str(first.messages))
                 self.assertTrue(first.step(format_tool_call("repo.read", {"path":"src://cat.sh"})).tool_result["ok"])
                 self.assertFalse(first.step(put("src://cat.sh","bad")).tool_result["ok"])
+                batch = format_tool_call("repo.edit", {"edits":[
+                    {"file":"dst://new", "copy_from":"src://cat.sh"},
+                    {"file":"dst://new/child", "content":"invalid parent"}]})
+                self.assertFalse(first.step(batch).tool_result["ok"])
+                self.assertFalse((first.workspace_dir / "dst/new").exists())
+                self.assertFalse(first.step(format_tool_call("repo.edit", {"edits":[
+                    {"file":"dst://bad","copy_from":"src://../dst"}]})).tool_result["ok"])
+                self.assertTrue(first.step(format_tool_call("repo.edit", {"edits":[
+                    {"file":"dst://NOTICE","copy_from":"src://cat.sh"}]})).tool_result["ok"])
                 self.assertTrue(first.step(put("dst://main.c","#include <stdio.h>\nint main(){int c;while((c=getchar())!=EOF)putchar(c);return 0;}")).tool_result["ok"])
                 handover=first.step(format_tool_call("context.handover",{"state":"Test and submit."}))
             with create_interactive_env(row, **args) as env:
@@ -44,7 +53,8 @@ class TransformContract(unittest.TestCase):
                 self.assertTrue(result.passed, result.metrics)
                 self.assertEqual(result.metrics["verified_cases"],2)
             with checkout(args["repo_store"],result.metrics["artifact"]["artifact_id"]) as (_,tree):
-                self.assertEqual([p.name for p in tree.iterdir()],["main.c"])
+                self.assertEqual(sorted(p.name for p in tree.iterdir()),["NOTICE", "main.c"])
+                self.assertEqual((tree/"NOTICE").read_bytes(), b"cat")
             with create_interactive_env(row, **args) as bad:
                 bad.step(put("dst://main.c",'#include <stdio.h>\nint main(){fputs("public",stdout);return 0;}'))
                 self.assertTrue(bad.step(format_tool_call("repo.run_test",{})).tool_result["passed"])

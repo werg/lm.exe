@@ -1603,15 +1603,50 @@ class LargeRepoExecLoopEnv:
                 "edits_applied": 0,
             }
 
-        # Commit all validated files to disk
-        edited_files: list[str] = []
-        for rel in sorted(staged_contents.keys()):
-            target = staged_targets[rel]
-            target.parent.mkdir(parents=True, exist_ok=True)
-            target.write_text(staged_contents[rel], encoding="utf-8")
-            edited_files.append(rel)
-            self._edited_files.add(rel)
-
+        # Within this single-owner episode, keep the previous files until the whole batch
+        # installs. A filesystem error can otherwise leave an earlier edit visible to a retry.
+        edited_files = sorted(staged_contents)
+        created_dirs = []
+        installed = []
+        backups = {}
+        with tempfile.TemporaryDirectory(dir=ws.parent) as tmp:
+            staging = Path(tmp)
+            try:
+                for index, rel in enumerate(edited_files):
+                    target = staged_targets[rel]
+                    if any(parent in staged_targets.values() for parent in target.parents):
+                        raise ValueError(f"file is also a parent directory: {rel}")
+                    if target.exists() and not target.is_file():
+                        raise ValueError(f"target is not a regular file: {rel}")
+                    staged = staging / str(index)
+                    staged.write_text(staged_contents[rel], encoding="utf-8")
+                    if target.exists():
+                        shutil.copymode(target, staged)
+                for index, rel in enumerate(edited_files):
+                    target = staged_targets[rel]
+                    missing = []
+                    parent = target.parent
+                    while not parent.exists():
+                        missing.append(parent)
+                        parent = parent.parent
+                    for parent in reversed(missing):
+                        parent.mkdir()
+                        created_dirs.append(parent)
+                    if target.exists():
+                        backup = staging / f"old-{index}"
+                        target.replace(backup)
+                        backups[target] = backup
+                    (staging / str(index)).replace(target)
+                    installed.append(target)
+            except (OSError, ValueError) as error:
+                for target in reversed(installed):
+                    target.unlink()
+                for target, backup in backups.items():
+                    backup.replace(target)
+                for directory in reversed(created_dirs):
+                    directory.rmdir()
+                return {"ok": False, "error": f"edit_failed:{error}", "edits_applied": 0}
+        self._edited_files.update(edited_files)
         self._applied_valid_edit = True
         return {
             "ok": True,

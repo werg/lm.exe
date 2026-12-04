@@ -5,7 +5,7 @@ import copy
 import json
 
 from . import repo_snapshot
-from .large_repo_env import LargeRepoExecLoopEnv, _extract_final_edits_patch, build_compact_repo_tree
+from .large_repo_env import LargeRepoExecLoopEnv, _extract_final_edits_patch, _safe_resolve_path, build_compact_repo_tree
 from .repo_artifact import publish
 from .transform_cli import verify
 
@@ -64,7 +64,9 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             "\nPublic CLI examples (input and output prefixes are base64) " + json.dumps(public) +
             "\nUse <tool_call> on its own line, then a JSON object with name and arguments, then </tool_call>. "
             "Read source with repo.read, repo.list and repo.search. Use src:// and dst:// paths. "
-            'Write target files with repo.edit {"edits":[{"file":"dst://main.c","content":"..."}]}. '
+            'Write target files with repo.edit {"edits":[{"file":"dst://' + self.target_contract["entry"] +
+            '","content":"..."}]}. Preserve upstream notices or text assets with ' +
+            '{"file":"dst://LICENSE","copy_from":"src://LICENSE"} in the same edits list. '
             "repo.run_test builds a fresh checkout and runs public cases. Use context.handover to retain "
             "progress across windows. Submit a final text response to publish and trigger private verification, "
             "or submit one final JSON edits object."
@@ -92,6 +94,24 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         return super()._tool_build_graph({**args, "manifest": workspace_path(args.get("manifest", "src/build.ninja"))})
 
     def _normalize_edit_requests(self, args):
+        if isinstance(args.get("edits"), list):
+            converted = []
+            for item in args["edits"]:
+                if not isinstance(item, dict) or "copy_from" not in item:
+                    converted.append(item)
+                    continue
+                try:
+                    origin = item["copy_from"]
+                    if not isinstance(origin, str) or not origin.startswith("src://"):
+                        raise ValueError("copy_from requires a src:// text file")
+                    path, _ = _safe_resolve_path(self._require_ws() / "src", origin[6:])
+                    if not path.is_file() or path.stat().st_size > 4 * 1024 * 1024:
+                        raise ValueError("copy_from requires a regular text file up to 4 MiB")
+                    content = path.read_bytes().decode("utf-8")
+                except (ValueError, OSError) as exc:
+                    return [{"mode": "invalid", "error": str(exc)}]
+                converted.append({"file": item.get("file"), "content": content})
+            args = {**args, "edits": converted}
         ops = super()._normalize_edit_requests(args)
         for op in ops:
             if "file" in op:
