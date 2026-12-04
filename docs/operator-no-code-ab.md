@@ -49,3 +49,5 @@ inputs, direct used 14,515 total prompt and generation tokens and explicit
 IR used 16,964. The explicit arm improved the result on `ft06` and reduced
 token use on the shampoo task. Detailed evidence is in
 `runs/operator-no-code-ab/report.json`.
+
+The shared runtime subsequently gained native `String` conversion. Re-executing the identical eight archived model responses recovered the explicit PNG result. The direct and explicit arms each passed 3/4 with unchanged inference token counts. The explicit knapsack attempt still reached the execution limit. The earlier report retains its original runtime hashes. The regrade records its own in `runs/operator-no-code-ab-core2/report.json`.

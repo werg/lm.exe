@@ -255,6 +255,23 @@ $$\text{Spec / Problem} + \text{Data} \;\xrightarrow[\text{inside }\langle\text{
   - Use `lm.pseudo/v1` as a **Phase A OPSD teacher & warmup scaffold only** — **never** as a mandatory syntax requirement during Phase B Pure Outcome GRPO or on frozen no-code evaluation splits (`Waves 50, 51, 28C–F, 32`).
   - Keep all frozen no-code eval prompts untouched (pure problem/spec statements), and A/B test **Direct No-Code** vs **Explicit `Spec → lm.pseudo → ApplyPseudo`** on held-out Waves 50 & 51 so the model adopts `lm.pseudo` inside `<thinking>` strictly when it improves verified accuracy, optimality, and token speed.
 
+### 3.5 Executed transformation routes and measured baselines
+
+The shared executable format is `lm.pseudo/1`. Its compact positional spelling is accepted as a repository artifact, restored through a content-addressed handle, and consumed by the VM or a qualified native backend. When an episode asks the model to read or emit IR, the workspace supplies a public ABI and opcode reference. Reference actions read every source page they depend on. The production SFT renderer accepted all 41 compact transformation replays. The longest spans 11 source pages and 16,740 tokens. [Builders and corpus boundaries](../tools/universal_ir/README.md)
+
+| Transformation | Native evidence and boundary |
+|---|---|
+| gettext catalog → IR → C | Five Django training catalogs and five held-out Git catalogs, with 140 count observations. The same source and native observations also grade direct catalog → C. On the initial interactive comparison both base and gated Tier3C passed 3/15 held-out episodes, all on the direct C route. |
+| Kaitai schema → IR → Go | Eleven fixed-header projections and 33 whole-file native parser observations. Go consumes the restored IR. These 22 transformation episodes share one schema registry. |
+| CommonJS package → IR repository | Six complete packages with 45 scenarios. The independent observer grades returns, errors, working files, modes and symlink targets. Four package families supply training replays and two supply development problems. |
+| Sampled interpreter → IR → static binding → standalone target | Two production Twilio pointers on three document revisions/resources, through a sampled interpreter and a reference. All 12 comparisons agree at each stage. The specialization and backend support the qualified pointer subset. [Pointer composition](grand-pointer-composition.md) |
+| Lua → IR → edited timing function → C | Two real Flux easing curves exercise an intentional playback transformation. Native Lua and compiled C agree at 17 points per curve. A different upstream curve agrees at the three public knots but diverges at every hidden point. [Flux composition](grand-flux-composition.md) |
+| Native HTTP and SQLite transformations | Four pinned source workloads across 16 twice-observed cases. Two train-only Go targets pass eight public/private cases. Independent reordering passes, while repeated, missing, same-resource reordered and rollback-altered effects fail. [Effect evidence](../tools/transform_curriculum/effectful/README.md) |
+
+On the four-case frozen no-code comparison, the direct model passed three and the initial explicit-IR path passed two. Adding the missing standard `String` binding to the shared VM allowed the **same archived candidate** to pass the PNG case. With the updated runtime both arms pass three. Neural inference and the original evaluation prompts were unchanged for this regrade. The size of this panel limits conclusions about using explicit IR as a reasoning step. [Frozen experiment](operator-no-code-ab.md)
+
+The original base and gated whole-codebase translation comparison passed 0/4 on the larger native C development closures. A separate visible-channel base teacher produced compilable candidates and received actual diagnostics but qualified 0/8 train programs, including a libyaml closure that exceeded the one-shot input budget. Two live libyaml agentic runs navigated within a 12,288-token window. The build-first run edited the target and obtained a genuine Go compiler diagnostic. Neither run yielded a verified distillation target. [Repository teacher](../tools/transform_curriculum/agent_teacher.py)
+
 ---
 
 ## 4. Pillar III — The Generalized Interpreter Encoder & The 400-Language Execution Farm
@@ -288,11 +305,15 @@ We already verified on this machine that **`nix`, `nix-shell`, `docker`, `bwrap`
 ### 4.2 The Generalized Dual-Form Interpreter Encoder (`EncodeInterp` + `ApplyInterp`)
 
 Given whatever evidence is available about a programming language $L$ — across **5 realistic information regimes**:
-1. **Spec-Only**: Language reference manual / grammar / operational semantics rules (zero example programs).
+1. **Spec-Only**: Supply operational rules from a language reference or reference implementation, with optional syntax information. A grammar-only trial is a separate ablation measuring what the model can infer from syntax and prior knowledge. Score it by executing the emitted interpreter.
 2. **Inductive Examples-Only**: 10–30 real OSS programs in $L$ with captured `(input, world) → (output, effects)` traces (zero prose manual — **pure semantic induction from behavior!**).
 3. **Spec + Examples (Standard)**: Concise manual + stdlib/host contract + 5–15 disjoint public programs & traces.
 4. **Dialect-Delta**: Known base language + 5–10 behavioral diffs specifying a new dialect/version (e.g., `jq` → `gojq`, `gawk` → `mawk`, `SQLite` → `DuckDB`, `Lua 5.1` → `Lua 5.4`, `R5RS` → `Racket`).
 5. **Active Probe Mode (Interactive Language Discovery!)**: Before finalizing the interpreter, the encoder may choose up to $K$ pinned upstream programs, subcommands or conformance cases and vary permitted inputs or world state on the native oracle to pin down ambiguous edge cases (operator precedence, division/modulo sign, lexical vs dynamic scope, truthiness, integer overflow, short-circuit evaluation, UTF-8 vs byte indexing, error/trap codes)!
+
+A learner-facing **language evidence packet** identifies the dialect and runtime and links each rule to its upstream revision. Start with a small public witness that distinguishes plausible interpretations. For a stream language, an empty stream, one null, and one empty array demand three different answers. For a store, an intermediate write, a rollback, and a durable write can differ even when the last statement returns the same value. Include initialization, inputs, emitted values in order, terminal status, and the observable world where relevant. Supply bounded evaluator transitions, reference-interpreter clauses or a language manual to explain how the state changes. A syntax source is independently selectable. Keep complete query programs, query worlds and query traces outside encoder inputs until the interpreter is frozen.
+
+The first jq evidence bank has 242 verified public examples covering 110 manual entries in eight broad topics. Public native VM traces show binding slots, operand stacks, emissions and backtracking. Both native jq and gojq agree with the upstream expected ordered stream on the admitted cases. A different project's conformance suite supplies 444 blind cases with public filter overlap removed. This measures within-language program transfer. The 414 distinct acquired syntax grammars supply structural exercises on separate accounting. The 33-language native farm measures whether known upstream workloads execute. Each new language needs its own semantic support and independent query cases before entering encoder evaluation. [Operational semantics implementation](../tools/operational_semantics/jq_packets.py) [Native program inventory](../tools/polyglot_farm/README.md)
 
 The model learns to emit **TWO complementary interpreter forms**, both frozen BEFORE any query program is revealed:
 
