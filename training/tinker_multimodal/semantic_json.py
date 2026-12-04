@@ -21,3 +21,14 @@ def observation(raw):
     parsed = json.loads(raw.decode("utf-8"), object_pairs_hook=pairs, parse_float=Decimal, parse_int=Decimal,
                         parse_constant=invalid)
     return typed(parsed)
+
+
+def verify_neural_apply(row, prediction):
+    """Score the complete answer returned by a model executing the frozen IR."""
+    expected = observation(row["verifier"]["expected_json"].encode())
+    try:
+        actual = observation(prediction.encode())
+    except (ValueError, UnicodeError, RecursionError):
+        return {"passed": False, "score": 0.0, "reason": "invalid_json"}
+    passed = expected == actual
+    return {"passed": passed, "score": float(passed), "reason": "ok" if passed else "semantic_mismatch"}

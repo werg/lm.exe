@@ -103,7 +103,9 @@ def sample_jobs(gate, jobs, out, effort, *, visible_channel=False):
     renderer = renderers.get_renderer(model_info.get_recommended_renderer_name(model),
                                       tokenizer_utils.get_tokenizer(model))
     prefix = visible_prefix(renderer, effort) if visible_channel else []
-    sampler = tinker.ServiceClient().create_sampling_client(model_path=gate["checkpoint"]).result(timeout=60)
+    client = tinker.ServiceClient()
+    sampler = (client.create_sampling_client(model_path=gate["checkpoint"]) if gate["checkpoint"] else
+               client.create_sampling_client(base_model=model)).result(timeout=60)
 
     def sample(job, prompt, max_tokens):
         messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": prompt}]
