@@ -1,0 +1,77 @@
+# Native guest suite replay
+
+This collector turns published language tests into semantic Apply rows. It verifies
+the authored stdout, status, assertion or return contract and then reobserves
+the same guest in a fresh network-isolated world. It records stdout precisely,
+JSON-compatible Starlark globals, native Luau return values, and changes to
+the initial working tree. Successful Lox rows additionally require agreement
+between the upstream C bytecode VM and the independently implemented Java
+tree walker. Wren CLI supplies the actual filesystem and stdin observations.
+Each retained case keeps its repository, revision, archive checksum, original
+fixture location and program checksum.
+
+| Runtime | Workload and boundary |
+| --- | --- |
+| Wren | Core and language conformance suites plus the separate CLI I/O test repository |
+| Lox | Authored syntax, runtime error and observable execution tests from Crafting Interpreters |
+| Starlark | Chunks from the Go implementation's evaluator tests, with its native assertion library and JSON conversion |
+| Luau | Small, assertion-bearing Luau conformance modules, including Luau-specific constructs. These share Lua lineage. |
+
+The observed sweep yielded 1,112 qualified native cases, including 522 error
+controls, and 1,073 Stage17 rows from 1,071 distinct source hashes. The Lox
+cross-check covered 123 successful cases. The trainer rendered all rows
+and rejected a corrupted stdout for each. The largest context was 6,521
+tokens. The checked-in report binds the generated shards to the replay.
+[Native receipt](observed.json) · [Trainer source manifest](source-manifest.json)
+
+The fixture files remain pinned in `sources.json`. The bridge only observes
+execution and loads the upstream test modules. Lox and Wren fixture markers
+are removed from prompts before execution, keeping original line numbers.
+The Starlark and Luau sources retain executable assertions. Starlark rows use
+observable globals or stdout, and Luau rows use the full module return and
+stdout. A Luau conformance module reaching its common `OK` return is one
+verified module, regardless of how many assertions it exercises. The scope
+is conformance workloads from five fixture repositories and four language
+labels. Wren and Wren CLI share a language family, and the two Lox implementations
+come from one source repository.
+
+## Wren CLI descriptions and held file programs
+
+The existing interpreter specialist already includes direct source Apply,
+typed IR Apply and a Thue description-to-Apply shard. The Thue rows teach
+rewrite behavior from operational semantics. The Wren comparison brings
+operational rules and worked examples to file lifecycle and byte
+overwrites in a separate guest and runtime.
+
+Two public programs provide the demonstrations. The collector withholds the
+rest of the Wren CLI file family from bulk training. Four held programs
+exercise explicit-offset overwrite, truncation and scoped closure, writing
+after close, and unlinking an open file. The unlink case starts with a file
+seeded from upstream's own text fixture and requires the actual final deletion
+as well as stdout. The same held source and initial world appear in direct,
+examples-only and rules-plus-examples conditions. The rules cite the Wren
+manual in a different repository from the guest fixtures. A fourth condition
+for the offset query changes one rule to insertion, which would produce
+different bytes with the same authored offsets. Its verifier still grades
+against the native overwrite observation. These are matched inputs for a
+future checkpoint comparison.
+
+## Reproduce
+
+From the repository root, use the Stage17 Python environment and local
+`bwrap`, C/C++ and Java toolchains, make, CMake and Go. Go may fetch the
+toolchain and upstream dependencies identified by the pinned checkout's
+`go.mod` and `go.sum` on a clean build.
+
+```bash
+.venv-tinker/bin/python tools/polyglot_farm/breadth/native_suites/collect.py
+```
+
+The default output is `runs/polyglot-breadth/native-suites/`. Use an independent
+`--out` for focused `--only` replays. The cache preserves immutable archives,
+completed builds and per-case receipts. Omitted cases remain visible in
+`native.jsonl`. `report.json` binds the outputs and runtime binaries by SHA-256.
+`train.jsonl` is the Stage17 source with `neural_interpreter_apply` verifiers.
+`native-controls.jsonl` records authored negative executions, including held
+cases where applicable. Keep `transfer.dev.jsonl` and `transfer.json` outside
+training. The collector makes no model calls.

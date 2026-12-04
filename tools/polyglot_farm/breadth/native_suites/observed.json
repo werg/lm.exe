@@ -1,0 +1,174 @@
+{
+  "controls_by_runtime": {
+    "craftinginterpreters": 118,
+    "starlark-go": 28,
+    "wren": 347,
+    "wren-cli": 29
+  },
+  "distinct_changed_worlds": 1,
+  "failures": {},
+  "guests": [
+    "Lox",
+    "Luau",
+    "Starlark",
+    "Wren"
+  ],
+  "lox_java_native_agreements": 123,
+  "native_controls": 522,
+  "native_verified": 1112,
+  "omissions_by_runtime": {
+    "craftinginterpreters": 9,
+    "luau": 13,
+    "starlark-go": 26,
+    "wren": 2,
+    "wren-cli": 9
+  },
+  "rows_per_language": {
+    "Lox": 241,
+    "Luau": 13,
+    "Starlark": 48,
+    "Wren": 771
+  },
+  "rows_per_project": {
+    "https://github.com/google/starlark-go": 48,
+    "https://github.com/luau-lang/luau": 13,
+    "https://github.com/munificent/craftinginterpreters": 241,
+    "https://github.com/wren-lang/wren": 754,
+    "https://github.com/wren-lang/wren-cli": 17
+  },
+  "runtimes": {
+    "craftinginterpreters": {
+      "archive_sha256": "bf8173f246369a6f6ba5faf71db044ee15aad39a159c9ef5080040c0af3402f3",
+      "binary_sha256": "b8f8d983c6749051baefa8f9b08555037e003ccfe45379cfd3060c3008940e4c",
+      "java_class_hashes": {
+        "com/craftinginterpreters/lox/AstPrinter.class": "0507cebd2655e6e3cde902fe406679cdf3f8c6e6211416dda4678dc31237b7a3",
+        "com/craftinginterpreters/lox/Environment.class": "056c8c6ee5436326de67ecd0ce5c3f11f8293b1326d3cfbe3833d4ef4f6b1ab7",
+        "com/craftinginterpreters/lox/Expr$Assign.class": "01cdc304c7f4681a436dd4b6c8fc88125ffcc2adfd143c1e4e0d3045fbdf9e67",
+        "com/craftinginterpreters/lox/Expr$Binary.class": "78335735eaddbbe53b0a937efd3d8859cf30f2527a0b3fda6280badfa151f383",
+        "com/craftinginterpreters/lox/Expr$Call.class": "be0cf55018a0debe16854df848be8b0f15c9bf4c96ba7a71486bc961c4819704",
+        "com/craftinginterpreters/lox/Expr$Get.class": "b198f3dbacb753931314ac0395df37b61a872c187832aacec87a0252c534ee93",
+        "com/craftinginterpreters/lox/Expr$Grouping.class": "49da7a0d9b93dafa8c271febfb34eb01c581daaf28af4698b92edc198321a1ad",
+        "com/craftinginterpreters/lox/Expr$Literal.class": "369105c368d0a4f05da49f495abdab0727895efe898adb3da3e860731a67f537",
+        "com/craftinginterpreters/lox/Expr$Logical.class": "8128523f57d24b0efd67f9cc918aa134c821a9c6bb701f2d5a24a25a5dbffbe1",
+        "com/craftinginterpreters/lox/Expr$Set.class": "56adfc49ede4b517ff82816db600d94419aa8746c9e2dc73bd45d4fe9b1a2f92",
+        "com/craftinginterpreters/lox/Expr$Super.class": "9fec4ab2f830b11408852d86ba23c0c4b7d4b32a698fe77ad7eb268e073c2c45",
+        "com/craftinginterpreters/lox/Expr$This.class": "56623f8118d8cb5bf65de294f9285c6dddaca07829e31a1fea23baf10ef9a742",
+        "com/craftinginterpreters/lox/Expr$Unary.class": "a9a1cf92e40d43c833efe7bc1bc1a721af38edf6a342d3a7b493a2562a81426a",
+        "com/craftinginterpreters/lox/Expr$Variable.class": "28350536700cc8164d55ad620084366bd50e6d23489802d8ba2ae4b449e1226b",
+        "com/craftinginterpreters/lox/Expr$Visitor.class": "30e94ae46420237f1e4e8f86433ab1183b19127a8e6bda183d4056a70e35e840",
+        "com/craftinginterpreters/lox/Expr.class": "6157b647088b53341fe1916055b81470f478730c27c3bea8c54d9ca967073c84",
+        "com/craftinginterpreters/lox/Interpreter$1.class": "5284e6bc6bb98ac72b7a585b2d572fe921739a73a031e56b23e7eea6f7e9f4b2",
+        "com/craftinginterpreters/lox/Interpreter$2.class": "f36505a6c522e42c4374e4cba72281b0b8a705cd7370692ab9d58209bb22a620",
+        "com/craftinginterpreters/lox/Interpreter.class": "264e7f1b39258bc0ab5ef0926eb29f6b6cd0c34e546dda03e40d76810b66cbd7",
+        "com/craftinginterpreters/lox/Lox.class": "042abc39196b7dbddd868ebc587710026eac474bd8a4931243116eb68dffb274",
+        "com/craftinginterpreters/lox/LoxCallable.class": "99487b112e5b08cc3a12bbbafe5bc285f32b9654b3100bb22e98d5aeef11d776",
+        "com/craftinginterpreters/lox/LoxClass.class": "2c0359b1eeebd5afc87d3db6e320eafc8845dfa0b83ab4feb729d3f182ae2526",
+        "com/craftinginterpreters/lox/LoxFunction.class": "bd540c1efe37c269a1af00ab9e29f2b0ec8e93cf58ee3f61d8ba3bcf81ee9131",
+        "com/craftinginterpreters/lox/LoxInstance.class": "7f523e90b57d3e2abbff800f335469c3bd1136db9b4851519e148853de453769",
+        "com/craftinginterpreters/lox/Parser$1.class": "913140547a6ce3ac2ef00eae7a678c4bb86248986496a5c9dcf4317aef648ae9",
+        "com/craftinginterpreters/lox/Parser$ParseError.class": "b27a5086d8b4df2bde7a9fed3a654b84e60602743c9b1b7a5e8facd8b5902f4e",
+        "com/craftinginterpreters/lox/Parser.class": "564ca2318c8e904233c0588e9fed26a1d5b21214c0caacf011c22c4571e29f41",
+        "com/craftinginterpreters/lox/Resolver$ClassType.class": "7f3811bd0a20ec14514b22612136b8af2a57d38cdbe9f6a10bc32be99c494c82",
+        "com/craftinginterpreters/lox/Resolver$FunctionType.class": "506158e0f5000339e8d701e4100e55782d2137dc7d29d04737dbd81478803faa",
+        "com/craftinginterpreters/lox/Resolver.class": "2b6b462d00d719357151c62202b9ce2aa0c98aa4d2a58dbe33fda7800c17c9a6",
+        "com/craftinginterpreters/lox/Return.class": "f39480f561823fb82fcbc39a5966b8c2c0f8e73164e3c5225d087f729a49821f",
+        "com/craftinginterpreters/lox/RuntimeError.class": "dd7bfa654a063600e075b4c56a1412fa133629cf981a431fb930352a4e6ff64e",
+        "com/craftinginterpreters/lox/Scanner.class": "cba98965e1d0b81532a35254660e3111aa23ed6d04489d58f04613325697c8ac",
+        "com/craftinginterpreters/lox/Stmt$Block.class": "32ce1a23edd7ddbd422c1ff8393f7f12fc046888ec3242f3e9c915aafe786ff6",
+        "com/craftinginterpreters/lox/Stmt$Class.class": "4c8e48a4f14571008c9144aa5d10945f6971d2bc9126dd9fc8426ea43a26c58e",
+        "com/craftinginterpreters/lox/Stmt$Expression.class": "26d1600ddf1c040204c5d21552399f933e87e0c7e9eb98ac71a58e42de555edf",
+        "com/craftinginterpreters/lox/Stmt$Function.class": "0f23f878000cd0231bdfeb8d6f27c4f541a375007c438c8244dd43be99662905",
+        "com/craftinginterpreters/lox/Stmt$If.class": "83ccc45b26f0cf355ee21153cdab623edb6a5f0c8abfd32d1db36682a644ed39",
+        "com/craftinginterpreters/lox/Stmt$Print.class": "6bb5716d7def0d0a0c1b6328e4b8d36d20e91cf2adaad8af8162648bd4fb66c4",
+        "com/craftinginterpreters/lox/Stmt$Return.class": "92196b0dce66e88d42663ba4cb790bb68d0ca2890b6b4f51659cbc8bc102757d",
+        "com/craftinginterpreters/lox/Stmt$Var.class": "1576e8897488af10ce9a0ef6b16ed3932a132619da73f1b536ee1564cb1d0fb3",
+        "com/craftinginterpreters/lox/Stmt$Visitor.class": "cb379635913557ffcc0faa3b7829363d1571cb7a78f9f639fad9c94a4d8571dc",
+        "com/craftinginterpreters/lox/Stmt$While.class": "38e5de7dc4d44ad2eb9d37c01c6c8e663ea3709d6ce95cf49523b58a726a3729",
+        "com/craftinginterpreters/lox/Stmt.class": "70ae83269bf6ea687057a5d60b28323370e039af6539ded3e98b6cd846ae4414",
+        "com/craftinginterpreters/lox/Token.class": "a885f22be32872d23b4dca051a0a830c955e184fe419ed8911a1e2901f044f89",
+        "com/craftinginterpreters/lox/TokenType.class": "ca3a9d11abd45a3b66910003c54ea5e904ec8d1a435f8ed487bf3f868d28fd9c",
+        "com/craftinginterpreters/tool/GenerateAst$Beignet.class": "9fd2164cedf734c8008d94d1609a484a2d2e725f8e5410c22284ec8a85f7e789",
+        "com/craftinginterpreters/tool/GenerateAst$Cruller.class": "3322765eeef2c9af412233c3411cdfe11c467b62e40d7209b680824d08958a2d",
+        "com/craftinginterpreters/tool/GenerateAst$Pastry.class": "95596b8c5d1bf8f69b57e5c2f6d05a77b11d83af1faaf17bbb5af337de0bb778",
+        "com/craftinginterpreters/tool/GenerateAst$PastryVisitor.class": "f9a4dddf13f82396fbb0ed83aca74e55815d94bf151fe2d2f1e5550b285fdd91",
+        "com/craftinginterpreters/tool/GenerateAst.class": "5921afc016e4916f35eb9c5af71554ade600637b30511e6ee86805e5c56e5d93"
+      },
+      "java_sha256": "1eae9b87f97201ad572de780d47277d61f6cc8db1acd426e626a4e364667a094"
+    },
+    "luau": {
+      "archive_sha256": "d65192046f85dd428310f17411212a7bfc5d3399fbb79d4247d3551974a8de22",
+      "binary_sha256": "bc3c070d94fcdc5aadfaea2e7343ddeeb5d58d09b33501e9fe1cb62ce1bdb947"
+    },
+    "starlark-go": {
+      "archive_sha256": "45269443108dab9957ec03f381fe2c4265b689de6df5418a690be17c97ac96ca",
+      "binary_sha256": "9a5ff2568c958505d2511b00201ba45e4850c166ce0f4bf7e0f72ef6fa8fee5e"
+    },
+    "wren": {
+      "archive_sha256": "530336e051cda4a4042c41d1e0b401c9dffa16e01513240166f15e4e333cee8f",
+      "binary_sha256": "9340691d192a9a2e969366aae4092bff8d85cc7d9f00957652f65fed798b0a27"
+    },
+    "wren-cli": {
+      "archive_sha256": "4fdbb52bd5a3a5ecbedf20352378618755d2740e184aa441bc109cdd64c8f894",
+      "binary_sha256": "8e4b618a03a3762986855f841144b94c91a53fe51f5a37802a2bfed37d65c195"
+    }
+  },
+  "sha256": {
+    "native": "335e5211184a17830120287ce974b808e78c08b4d113f36e8616ea0131282eb4",
+    "native_controls": "544c78e45200c2066723fe2dc9ebb045f18c229078457a81ae2c24a9eabfaf6d",
+    "train": "6fd86269c9106f2a2385784bf0fa5f23aa1ed077e5579c5ddd07b456a66ab4f6",
+    "transfer": "c5a6972d13f07af54c2a6f57e9ab3fb1ae4d722292ad7ec57d79b4ac2cd60d53"
+  },
+  "sources": {
+    "craftinginterpreters": [
+      "munificent/craftinginterpreters",
+      "4a840f70f69c6ddd17cfef4f6964f8e1bcd8c3d4",
+      "bf8173f246369a6f6ba5faf71db044ee15aad39a159c9ef5080040c0af3402f3",
+      "MIT",
+      "LICENSE"
+    ],
+    "luau": [
+      "luau-lang/luau",
+      "b12d1dbfb01546ac4fabcd29722a7272fe5496e3",
+      "d65192046f85dd428310f17411212a7bfc5d3399fbb79d4247d3551974a8de22",
+      "MIT",
+      "LICENSE.txt"
+    ],
+    "starlark-go": [
+      "google/starlark-go",
+      "d911e04ae5514dc526e6f45db140f55134d9de14",
+      "45269443108dab9957ec03f381fe2c4265b689de6df5418a690be17c97ac96ca",
+      "BSD-3-Clause",
+      "LICENSE"
+    ],
+    "wren": [
+      "wren-lang/wren",
+      "99d2f0b8fc2686134b32b18166e037639f7e9f2c",
+      "530336e051cda4a4042c41d1e0b401c9dffa16e01513240166f15e4e333cee8f",
+      "MIT",
+      "LICENSE"
+    ],
+    "wren-cli": [
+      "wren-lang/wren-cli",
+      "18553636618a4d33f10af9b5ab92da6431784a8c",
+      "4fdbb52bd5a3a5ecbedf20352378618755d2740e184aa441bc109cdd64c8f894",
+      "MIT",
+      "LICENSE"
+    ]
+  },
+  "train_rows": 1073,
+  "trainer": {
+    "datums": 1073,
+    "max_context_tokens": 6521,
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+  },
+  "transfer": {
+    "offset_control": {
+      "derivation": "Pure insertion at the authored byte offsets. No native run used the incorrect rule.",
+      "incorrect_rule_stdout": "prashortgoodbitlongerettyshort\n",
+      "native_stdout": "prashortitlonger\n"
+    },
+    "queries": 4,
+    "rows": 13
+  },
+  "unique_train_source_hashes": 1071
+}

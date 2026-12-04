@@ -1,0 +1,7 @@
+{
+  "wren": ["wren-lang/wren", "99d2f0b8fc2686134b32b18166e037639f7e9f2c", "530336e051cda4a4042c41d1e0b401c9dffa16e01513240166f15e4e333cee8f", "MIT", "LICENSE"],
+  "wren-cli": ["wren-lang/wren-cli", "18553636618a4d33f10af9b5ab92da6431784a8c", "4fdbb52bd5a3a5ecbedf20352378618755d2740e184aa441bc109cdd64c8f894", "MIT", "LICENSE"],
+  "craftinginterpreters": ["munificent/craftinginterpreters", "4a840f70f69c6ddd17cfef4f6964f8e1bcd8c3d4", "bf8173f246369a6f6ba5faf71db044ee15aad39a159c9ef5080040c0af3402f3", "MIT", "LICENSE"],
+  "starlark-go": ["google/starlark-go", "d911e04ae5514dc526e6f45db140f55134d9de14", "45269443108dab9957ec03f381fe2c4265b689de6df5418a690be17c97ac96ca", "BSD-3-Clause", "LICENSE"],
+  "luau": ["luau-lang/luau", "b12d1dbfb01546ac4fabcd29722a7272fe5496e3", "d65192046f85dd428310f17411212a7bfc5d3399fbb79d4247d3551974a8de22", "MIT", "LICENSE.txt"]
+}

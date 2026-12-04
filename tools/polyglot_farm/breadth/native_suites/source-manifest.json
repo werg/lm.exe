@@ -1,0 +1,35 @@
+{
+  "held_development": {
+    "path": "polyglot-breadth/native-suites/transfer.dev.jsonl",
+    "queries": 4,
+    "rows": 13,
+    "sha256": "c5a6972d13f07af54c2a6f57e9ab3fb1ae4d722292ad7ec57d79b4ac2cd60d53",
+    "shares_source_with_training": false
+  },
+  "source": {
+    "balance_by": [
+      "language",
+      "family",
+      "complexity"
+    ],
+    "inventory": "native-pinned-guest-suites",
+    "max_rows": 128,
+    "path": "polyglot-breadth/native-suites/train.jsonl",
+    "pool": "single_turn_sources"
+  },
+  "train_counts": {
+    "Lox": 241,
+    "Luau": 13,
+    "Starlark": 48,
+    "Wren": 771
+  },
+  "train_sha256": "6fd86269c9106f2a2385784bf0fa5f23aa1ed077e5579c5ddd07b456a66ab4f6",
+  "upstream_notices_sha256": {
+    "craftinginterpreters": "a828cc050cf28cc9a019e70669aa9d129db08c5eaaf29b99dedf25d9aba6a598",
+    "luau": "c7c6f287cc2594eec205aac1a5561d2a9d12c375483aff6b32f379da99544f84",
+    "luau-lua": "8fc3b1ad94d6ca69763e5553eed4551dfacfd49785a76680fd4e5f1c1518c656",
+    "starlark-go": "6a39e0d3cee7249e7a0d5a16237969f25944335f4b8b36bf1358f55f57cde7d8",
+    "wren": "ee3c38d9dc66cfda45018fc828a895efed1dc61cbec4baff4b9a40ad617d03b1",
+    "wren-cli": "2cbdbec65538684ce333132cc883c545ee9020a0a862fbfd1f75136301b6501d"
+  }
+}
