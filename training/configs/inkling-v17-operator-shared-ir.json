@@ -1,0 +1,138 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "initial_checkpoint": null,
+  "canary_gate": "runs/eval-v17-tier3c-final-canary-gate/canary_gate.json",
+  "output_dir": "runs/inkling-v17-operator-shared-ir",
+  "max_ctx": 65536,
+  "effort": 0.25,
+  "rl_steps": 6,
+  "likelihood_rl_tasks_per_step": 2,
+  "likelihood_rl_max_turns_per_row": 2,
+  "likelihood_rl_max_thought_tokens": 2048,
+  "likelihood_rl_std_floor": 0.5,
+  "likelihood_rl_concise_nats": 1.5,
+  "relative_concise_bonus_nats": 0.75,
+  "tool_turn_boost": 1.6,
+  "temperature_spread": 0.12,
+  "compress_only_accurate_groups": true,
+  "compression_ll_threshold": -0.6,
+  "target_anchor_weight": 0.25,
+  "tool_turn_anchor_weight": 0.25,
+  "opsd_coef": 0.3,
+  "opsd_clip": 5.0,
+  "opsd_ll_threshold": -0.5,
+  "opsd_center_deltas": false,
+  "opsd_use_base_teacher": false,
+  "failure_opsd_enabled": true,
+  "reference_kl_coef": 0.06,
+  "reference_kl_clip": 20.0,
+  "reference_checkpoint": "base",
+  "loop_penalty": 0.6,
+  "datum_length_norm_power": 1.0,
+  "clamp_fail_positive_adv": true,
+  "filter_clean_replay": true,
+  "enhance_prompts": true,
+  "single_allow_state_note": true,
+  "state_note_tasks_per_step": 0,
+  "state_note_max_tokens": 2048,
+  "bridge_tasks_per_step": 0,
+  "single_tasks_per_step": 1,
+  "vloop_tasks_per_step": 1,
+  "group_size": 4,
+  "max_tokens": 4096,
+  "bridge_max_tokens": 4096,
+  "bridge_max_generated_tokens": 14336,
+  "bridge_max_turns": 20,
+  "bridge_timeout_seconds": 60.0,
+  "temperature": 0.8,
+  "rl_lr": 3e-06,
+  "replay_lr": 4e-07,
+  "replay_batch_size": 4,
+  "replay_every_n_steps": 1,
+  "num_lr": 0.0,
+  "num_batch_size": 0,
+  "num_every_n_steps": 0,
+  "difficulty_weighted_sampling": true,
+  "dual_granularity_grpo": true,
+  "dg_step_weight": 0.2,
+  "paired_counterfactual_bonus": 0.25,
+  "concise_bonus": 0.15,
+  "concise_floor_frac": 0.18,
+  "truncation_penalty": 0.65,
+  "record_trajectories": true,
+  "checkpoint_every": 2,
+  "rpc_timeout_s": 600.0,
+  "concurrency": 6,
+  "likelihood_rl_sources": [
+    {
+      "name": "direct",
+      "path": "runs/operator-shared-ir-inputs/direct.jsonl",
+      "required": true
+    },
+    {
+      "name": "typed",
+      "path": "runs/operator-shared-ir-inputs/typed.jsonl",
+      "required": true
+    },
+    {
+      "name": "schema-edit",
+      "path": "runs/operator-shared-ir-inputs/schema-edit.jsonl",
+      "required": true
+    },
+    {
+      "name": "gettext",
+      "path": "runs/operator-shared-ir-inputs/gettext.jsonl",
+      "required": true
+    },
+    {
+      "name": "dialects",
+      "path": "runs/operator-shared-ir-inputs/dialects.jsonl",
+      "required": true
+    }
+  ],
+  "bridge_sources": [],
+  "single_turn_sources": [
+    {
+      "name": "neural-apply",
+      "path": "runs/operator-shared-ir-inputs/neural-apply.jsonl",
+      "required": true
+    }
+  ],
+  "visual_loop_sources": [
+    {
+      "name": "jq-ladder",
+      "path": "runs/operator-shared-ir-inputs/jq-ladder.jsonl",
+      "required": true
+    },
+    {
+      "name": "repo-edit",
+      "path": "runs/operator-shared-ir-inputs/repo-edit.jsonl",
+      "required": true,
+      "repeat": 2
+    }
+  ],
+  "replay_sources": [
+    {
+      "name": "ladder-replay",
+      "path": "runs/operator-shared-ir-inputs/ladder-replay.jsonl",
+      "required": true
+    },
+    {
+      "name": "repo-edit-replay",
+      "path": "runs/operator-shared-ir-inputs/repo-edit-replay.jsonl",
+      "required": true,
+      "repeat": 2
+    },
+    {
+      "name": "semantic-kernel",
+      "path": "runs/operator-shared-ir-inputs/semantic-kernel.jsonl",
+      "required": true
+    },
+    {
+      "name": "schema-edit",
+      "path": "runs/operator-shared-ir-inputs/schema-edit.jsonl",
+      "required": true
+    }
+  ],
+  "vloop_max_turns": 10
+}

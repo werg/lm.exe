@@ -503,7 +503,10 @@ def verified_consolidation(policy, operators, stage4, ledger, args, template):
             provenance = inventory_source["row_sources"][selection["path"]]
             source = admitted_pool({"path": selection["path"], "sha256": provenance["sha256"]},
                                    args.runs, frozen_lineages, verified=False)
-            config[spec["pool"]].append({"path": source["path"], "name": spec["selector"].split(":", 1)[1]})
+            pool = selection.get("pool",spec["pool"])
+            if pool not in {"visual_loop_sources","likelihood_rl_sources","single_turn_sources"}:
+                raise ValueError(f"{name} has an unknown operator training pool")
+            config[pool].append({"path": source["path"], "name": spec["selector"].split(":", 1)[1]})
     return config, pools, manifest_sha
 
 

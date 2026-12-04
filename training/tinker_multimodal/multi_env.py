@@ -106,7 +106,7 @@ def classify_interactive_env(row: dict[str, Any]) -> str | None:
     kind = str(v.get("kind") or "")
     if kind in _COMP_LOOP_KINDS:
         return "comp_loop"
-    if kind in _COMP_SINGLE_TURN_KINDS or row.get("schema") == "wave29c-compositional-workflows/v1":
+    if kind == "neural_interpreter_apply" or kind in _COMP_SINGLE_TURN_KINDS or row.get("schema") == "wave29c-compositional-workflows/v1":
         return None
     if kind in (TRANSFORM_KIND, TRANSFORM_EFFECTS_KIND, GRAMMAR_KIND, PROBE_KIND) or kind in LARGE_REPO_EXEC_LOOP_KINDS or row.get("schema") == "lm-exe-large-repo/v1":
         return "large_repo_loop"

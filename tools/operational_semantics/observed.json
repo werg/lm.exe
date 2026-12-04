@@ -1,0 +1,341 @@
+{
+  "schema": "lm.exe/operational-semantics-evidence/1",
+  "sources": {
+    "operational-jq/report.json": "47bb387bdf3d8f32edbb5dd147e5a160a16d67e0fa233422b22220d57fc08f83",
+    "operational-jq-traces/report.json": "0a9897a0792c456c4d01aef1ed4508a1d555f5fab8d4d7c66affd564adae4706",
+    "jq-dialects/report.json": "49dc69f5f6ea1bae358fbdda6dc4e1fea23d3f3703f157c991d968a4d00ed76a",
+    "jq-kernel/report.json": "2c94756ed821aa06e67883fd18191884a94b299e264ac5b8be7aa33ffd832094",
+    "jq-interpreter-ladder-final/audit.json": "bfbc9a5ef529002f1bb44724429b9bd50050a1adcef8bb4382fa9caa34b829a8",
+    "direct-ir-encoder-staged/report.json": "3ba3c88e78a6de957a4ff9a0f32f70623a6b44bfa235b59d23e9d6b8de831c83",
+    "typed-ir-edits/report.json": "f76956a5cd700478424115ec32c5485bf1182dca8555085a5700bca409345d24",
+    "repo-ir-repair/report.json": "609144d062040319b1bfc8d890ac275f1af8277e480b00ad250e466850dcb8e2",
+    "neural-interpreter-apply/frozen-encoders.json": "0fc9f48ceab67d758d9803d994e255b39d2dc8adc51ccbbd676f0f573e3890e7",
+    "neural-interpreter-apply/gated/report.json": "fe7dd2aad8ce3db71af4850514b946006390a57e26f85aafe9c7b2a8c0bc844b",
+    "neural-interpreter-apply/base/report.json": "f2b762015ab43edccf67e6b208e4f72d42e75f10dc1d1d358f1370fde18c598a",
+    "inkling-v17-operator-translation-rl/summary.json": "9fcda4ff4b4ad5315a442d870916f7b53f61944f4b0cc622b9128730a06e08c1",
+    "paired-transform-translation/paired.json": "be85c8495870f700b9de6adee7fbab822e048087d53bb6b35d77900bba93bbef"
+  },
+  "neural_apply": {
+    "base": {
+      "downstream": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "protocol": "35f0bf6488ec53639d0951a9841446ff8ddbc74b5d785cce5436cfeeb9d5c4b2",
+      "scores": {
+        "pointer/direct": {
+          "cases": 8,
+          "valid_json": 4,
+          "native_match": 3,
+          "vm_match": null,
+          "vm_native_match": null,
+          "prompt_tokens": 6222,
+          "completion_tokens": 4587
+        },
+        "pointer/qualified": {
+          "cases": 8,
+          "valid_json": 7,
+          "native_match": 3,
+          "vm_match": 3,
+          "vm_native_match": 8,
+          "prompt_tokens": 21262,
+          "completion_tokens": 4380
+        },
+        "jq/direct": {
+          "cases": 19,
+          "valid_json": 19,
+          "native_match": 8,
+          "vm_match": null,
+          "vm_native_match": null,
+          "prompt_tokens": 2013,
+          "completion_tokens": 270
+        },
+        "jq/qualified": {
+          "cases": 19,
+          "valid_json": 19,
+          "native_match": 5,
+          "vm_match": 5,
+          "vm_native_match": 19,
+          "prompt_tokens": 148788,
+          "completion_tokens": 206
+        },
+        "jq/alternative": {
+          "cases": 19,
+          "valid_json": 19,
+          "native_match": 1,
+          "vm_match": 2,
+          "vm_native_match": 14,
+          "prompt_tokens": 145311,
+          "completion_tokens": 220
+        }
+      },
+      "artifact_substitution": {
+        "distinct_results": 5,
+        "follows_both_modules": 0
+      },
+      "training_rows": 37
+    },
+    "gated": {
+      "downstream": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+      "protocol": "3e23337b380185f47a7a83a45ff7f1a031bdd2f61df0d5c1597b73832489f6f4",
+      "scores": {
+        "pointer/direct": {
+          "cases": 8,
+          "valid_json": 4,
+          "native_match": 4,
+          "vm_match": null,
+          "vm_native_match": null,
+          "prompt_tokens": 6222,
+          "completion_tokens": 4591
+        },
+        "pointer/qualified": {
+          "cases": 8,
+          "valid_json": 6,
+          "native_match": 1,
+          "vm_match": 1,
+          "vm_native_match": 8,
+          "prompt_tokens": 21262,
+          "completion_tokens": 3766
+        },
+        "jq/direct": {
+          "cases": 19,
+          "valid_json": 19,
+          "native_match": 8,
+          "vm_match": null,
+          "vm_native_match": null,
+          "prompt_tokens": 2013,
+          "completion_tokens": 246
+        },
+        "jq/qualified": {
+          "cases": 19,
+          "valid_json": 19,
+          "native_match": 3,
+          "vm_match": 3,
+          "vm_native_match": 19,
+          "prompt_tokens": 148788,
+          "completion_tokens": 209
+        },
+        "jq/alternative": {
+          "cases": 19,
+          "valid_json": 19,
+          "native_match": 3,
+          "vm_match": 3,
+          "vm_native_match": 14,
+          "prompt_tokens": 145311,
+          "completion_tokens": 344
+        }
+      },
+      "artifact_substitution": {
+        "distinct_results": 5,
+        "follows_both_modules": 0
+      },
+      "training_rows": 37
+    }
+  },
+  "direct_typed_edit": {
+    "operator": {
+      "artifact": "1650390ec8797a1060d6083e35cde059e37963dbede6b4ee72b5150458b9651c",
+      "public": 25,
+      "public_total": 28
+    },
+    "expression": {
+      "artifact": "6ebc488355108dc504ba07f7ea1423de35d71a834263eb1f02decbec8a173d3c",
+      "public": 24,
+      "public_total": 28
+    },
+    "operator-public-repair": {
+      "artifact": "45795d196547ace40e1a040a640a3a8eb52edb2a7c0148e9c60156bdd7c491e4",
+      "public": 28,
+      "public_total": 28,
+      "blind": 19,
+      "blind_total": 19,
+      "identical_to_downstream_control": true
+    },
+    "expression-public-repair": {
+      "artifact": "6ebc488355108dc504ba07f7ea1423de35d71a834263eb1f02decbec8a173d3c",
+      "public": 24,
+      "public_total": 28
+    }
+  },
+  "graduated_reconstruction": {
+    "replayed": 28,
+    "failed": {},
+    "hidden_reachability": {
+      "jq-fade-lm.pseudo-stream-operation-dev": [
+        13,
+        19
+      ],
+      "jq-fade-lm.pseudo-projection-operation-dev": [
+        12,
+        19
+      ],
+      "jq-fade-lm.pseudo-precedence-dev": [
+        19,
+        19
+      ],
+      "jq-fade-lm.pseudo-semantic-operations-dev": [
+        16,
+        19
+      ],
+      "jq-fade-lm.pseudo-parser-dev": [
+        19,
+        19
+      ],
+      "jq-fade-lm.pseudo-parser-and-semantics-dev": [
+        19,
+        19
+      ],
+      "jq-fade-lm.pseudo-whole-interpreter-dev": [
+        19,
+        19
+      ]
+    }
+  },
+  "repository_transform": {
+    "input": "1650390ec8797a1060d6083e35cde059e37963dbede6b4ee72b5150458b9651c",
+    "output": "45795d196547ace40e1a040a640a3a8eb52edb2a7c0148e9c60156bdd7c491e4",
+    "artifact": {
+      "kind": "runnable_repo",
+      "tree_sha256": "40bf58cc4b6ec3f7cada78741b11f0593478215ba11e86188d9d712935679382",
+      "language": "lm.pseudo/1",
+      "entry": "index.ir.json",
+      "build_cmd": [],
+      "run_interface": {
+        "kind": "pseudo_apply",
+        "exports": [
+          "apply(filter,inputs)"
+        ]
+      },
+      "artifact_id": "sha256:b8dd3a0573c3a0d0de2644670c0dfb9e7d5936b579eb0cd34181af6caf5f332a"
+    },
+    "verified_cases": 28,
+    "public": 2,
+    "inner_queries": 26,
+    "initial_public_passed": false,
+    "task_sha256": "c4652082dcd9e1a046bb3697864f99928a92cd5d6cca266729811edcb7261215",
+    "trajectory_sha256": "dc51e8cbc10bbf526757283b611f3b5dfddf79e6c9b2abf18ccc88589fe2450a"
+  },
+  "frozen_artifacts": {
+    "jq/qualified": {
+      "name": "jq/qualified",
+      "sha256": "45795d196547ace40e1a040a640a3a8eb52edb2a7c0148e9c60156bdd7c491e4",
+      "bytes": 12085,
+      "encoder": {
+        "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+        "job": "rules-witnesses",
+        "prompt_sha256": "5edd270972e8547b67a1dc9ebf5792c5f20363ac5c60c8f4b3e86af2fcd50da2",
+        "scaffold": "parser, primitives and packaging supplied",
+        "public_passed": 13,
+        "public_count": 13
+      }
+    },
+    "jq/alternative": {
+      "name": "jq/alternative",
+      "sha256": "9f575405009b65ffdf36b4fdc6f1d1784f782c37323d002a1873a40ace72f5ab",
+      "bytes": 11777,
+      "encoder": {
+        "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+        "job": "interface",
+        "prompt_sha256": "c63d1d0d40ca0bb5d139ed4a5b9cdc4ff41eb0a2ab08dc5c9f2ea7438a941279",
+        "scaffold": "parser, primitives and packaging supplied",
+        "public_passed": 8,
+        "public_count": 13
+      }
+    },
+    "pointer/qualified": {
+      "name": "pointer/qualified",
+      "sha256": "8bf70f4fbd5e087c5ba50d29e05f675726e347e8b707f5f22755adc20c3ef134",
+      "bytes": 2335,
+      "encoder": {
+        "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+        "job": "pointer/encode/lm.pseudo/1",
+        "prompt_sha256": "2b32c5ce503dd8babaaf888452a2a4a80265bb7c8d6392b8cd6ffcfd74adfea2",
+        "scaffold": "complete interpreter synthesized from public evidence"
+      }
+    }
+  },
+  "direct-ir-encoder-staged": {
+    "fallback-operator": {
+      "public_total": 28,
+      "public_pass": 0,
+      "tokens": 67,
+      "stop": "stop",
+      "error": "the operator field accepts one string, && or ||"
+    },
+    "fallback-predicate": {
+      "public_total": 28,
+      "public_pass": 0,
+      "tokens": 68,
+      "stop": "stop",
+      "error": "Extra data: line 1 column 110 (char 109)"
+    },
+    "stream-operation": {
+      "public_total": 28,
+      "public_pass": 0,
+      "tokens": 2048,
+      "stop": "length",
+      "error": "incomplete sample"
+    },
+    "whole-pointer": {
+      "public_total": 9,
+      "public_pass": 0,
+      "tokens": 4096,
+      "stop": "length",
+      "error": "incomplete sample"
+    },
+    "fallback-predicate/public-repair-1": {
+      "public_total": 28,
+      "public_pass": 0,
+      "tokens": 68,
+      "stop": "stop",
+      "error": "Extra data: line 1 column 110 (char 109)"
+    },
+    "fallback-predicate/public-repair-2": {
+      "public_total": 28,
+      "public_pass": 0,
+      "tokens": 68,
+      "stop": "stop",
+      "error": "Extra data: line 1 column 110 (char 109)"
+    },
+    "fallback-predicate/public-repair-3": {
+      "public_total": 28,
+      "public_pass": 0,
+      "tokens": 68,
+      "stop": "stop",
+      "error": "Extra data: line 1 column 110 (char 109)"
+    }
+  },
+  "jq-dialects": {
+    "counts": {
+      "train": 7,
+      "blind": 54
+    },
+    "phase_pairs": {
+      "(0, 3)": 5,
+      "(0, 5)": 2,
+      "(3, 0)": 4,
+      "(5, 0)": 6,
+      "(0, 0)": 44
+    }
+  },
+  "operational-jq-traces": {
+    "native_transitions": 23203,
+    "backtracks": 1577,
+    "rules": 110,
+    "traces": 242
+  },
+  "whole_repo_translation": {
+    "rl_steps": 8,
+    "held_out": {
+      "gated": {
+        "passed": 0,
+        "cases": 4
+      },
+      "base": {
+        "passed": 0,
+        "cases": 4
+      },
+      "specialist": {
+        "passed": 0,
+        "cases": 4
+      }
+    }
+  }
+}
