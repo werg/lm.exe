@@ -346,6 +346,8 @@ def evaluate(args, gate, protocol, stage):
     with (directory / "sample.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         panel = load_jsonl(args.output / "heldout.private.jsonl")
+        if any(row["messages"][0] != {"role": "system", "content": SYSTEM} for row in panel):
+            raise ValueError("Held-out system prompt differs from the sampler protocol")
         jobs = [(row["id"], row["messages"][1]["content"], GENERATION_CAP) for row in panel]
         records = retain(gate, jobs, directory / "samples.private.jsonl", 0.0, True)
         totals = defaultdict(Counter)
