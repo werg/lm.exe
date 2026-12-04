@@ -1,12 +1,12 @@
 {
-  "bundle_id": "sha256:661a7ecc1856e7be0e7791cbc30a9552e8f2be49821cb2326b7580739960a90c",
+  "bundle_id": "sha256:95e6e3df4df52b977ab6acdba6d55a35ab13180b7af71bfc72713554804406e0",
   "checkout_dependencies": {},
   "entries": {
     ".stage5-bundle/portfolio.train.json": {
-      "bytes": 24884,
-      "gzip_sha256": "6ecfb65212347c8c1f58f6069cd5a2a2d5a16b447c078be1fa9c93b2b1fc1b76",
+      "bytes": 27125,
+      "gzip_sha256": "bc87c4c8c5eb52f12585e11aba8d58fcf32b568e019e04f12850adada30e45d8",
       "kind": "inventory_policy",
-      "sha256": "29280d28cb4187dbf60314bbc88c31634127a14e0e432d5b3f8e76ee0fd02757"
+      "sha256": "b4a5f92c201d41bfebac7fac2574459a05bfd1ebf9e6031dd40125090a4a6e4a"
     },
     ".stage5-bundle/receipts/balanced-course-ir.json": {
       "bytes": 202,
@@ -194,6 +194,12 @@
       "kind": "inventory_receipt",
       "sha256": "ba183339ed9548fa6679a9286fc75412686cd1643e31b95361ccf223acbcfad1"
     },
+    ".stage5-bundle/receipts/shared-vocabulary-package-roles.json": {
+      "bytes": 756,
+      "gzip_sha256": "da44a71e5d7bd28764370086fa1647f86fb305b78a7081fee75bd3a7da528dd3",
+      "kind": "inventory_receipt",
+      "sha256": "fe3d7812f0d56ec5fa9243c02591a47d1ecae65eae2f7d359749ceba5d6b6477"
+    },
     ".stage5-bundle/receipts/similix-chain.json": {
       "bytes": 4110,
       "gzip_sha256": "1bec7199f9602bba6eef3b7c83b432d39b4c38f803b785479fbb80056dd17e4c",
@@ -225,10 +231,10 @@
       "sha256": "1e0400c3483cf920e6231b2f034f783cd7f02232487c8e7a77d932ffda1cb87a"
     },
     ".stage5-bundle/receipts/teacher-generated-ir-apply.json": {
-      "bytes": 449,
-      "gzip_sha256": "d4833fa51ca873544e328821c76f32a332be2d00c58b3ba6ee817e797efd9de6",
+      "bytes": 692,
+      "gzip_sha256": "273eab22e6c6a91005e96b9e7a10eebd9a2d0f90ed116ef2dd917473b5725146",
       "kind": "inventory_receipt",
-      "sha256": "b4b4cc679caee025c835e602b9f871bab0dfeff7e6acea278ba76f17a8ee463e"
+      "sha256": "b4c6d5a0a9c5d91e37f81ce3d17a087f950d46287bffa27060d9c305ac6bd9b8"
     },
     ".stage5-bundle/receipts/teacher-jq-component.json": {
       "bytes": 976,
@@ -259,6 +265,12 @@
       "gzip_sha256": "947bdd8bd9b83ecedcb56bd9fb6c38390d371321e36a75e14c07f5e23685e914",
       "kind": "inventory_receipt",
       "sha256": "8946d7054731819bd57f7e03d3175a6b36e846bb7e45b1938dc1b11b0a29f1e1"
+    },
+    ".stage5-bundle/receipts/whole-markdown-native-ports.json": {
+      "bytes": 1870,
+      "gzip_sha256": "84696566f2ab480a8cb645d0d88f3aa00ebf3ac3d3b95d1bf813947720c7ce68",
+      "kind": "inventory_receipt",
+      "sha256": "24403c6f0656f783cdedd5a47d0b49e2d86ce8e8bae78418b0905401fb2bfbba"
     },
     ".stage5-bundle/receipts/witnessed-four-families.json": {
       "bytes": 471,
@@ -4262,6 +4274,12 @@
       "kind": "training_source",
       "sha256": "79d126d51c6bf1a1e307f2c7d9962cafe11d22ba51de7f9012c386d621f3bc3c"
     },
+    "markup-ports-release-1/train.jsonl": {
+      "bytes": 1570564,
+      "gzip_sha256": "b4a9fbe3239889ea69c6cf8bcac0b31bc73d201ff91e849430fb3f8a763c8020",
+      "kind": "training_source",
+      "sha256": "96b5bb12a178ac725242fed3e2b0fc4b7678e282e68165ceeb578a913a668dc6"
+    },
     "markup-semantics/train.jsonl": {
       "bytes": 1261847,
       "gzip_sha256": "60d750fbdd8793488266f5f7978b3179beec09171210ffe51647d337028c4792",
@@ -4345,6 +4363,18 @@
       "gzip_sha256": "11a8bf577a39256cd9bb868d6d0844c6be251db5f30fca87e761ffb2492db3be",
       "kind": "training_source",
       "sha256": "8e462993ab25833f0af22a6a5acc7340bd7a110d03862bca3fe4dbc9c4a8602e"
+    },
+    "shared-vocabulary/encoder.jsonl": {
+      "bytes": 679549,
+      "gzip_sha256": "dfaf49e93e19218822977ee2181200f042c605191d70eecdd968cdf034299c2e",
+      "kind": "training_source",
+      "sha256": "4e7ff39e640babe4e22f42029bc30a7f304577339c983ab549f0e148b81b8151"
+    },
+    "shared-vocabulary/executor.jsonl": {
+      "bytes": 317423,
+      "gzip_sha256": "1d2ef1f17fd2db7a1f4d4970855f806364ff7e02be6eafe5384786ad5b19dbd7",
+      "kind": "training_source",
+      "sha256": "18f1e589b9572f462aaf219e66b6805e9edf1c63c00790612100a82b18859923"
     },
     "sql-logic-collection/train.jsonl": {
       "bytes": 2012584,
@@ -4587,6 +4617,11 @@
       "original": "repo-ir-repair/report.json",
       "original_sha256": "ae656b740c3ecd91232d4514338026aa933366a9d87e1d17b1a89d9b92ced06b"
     },
+    "shared-vocabulary-package-roles": {
+      "bundled": ".stage5-bundle/receipts/shared-vocabulary-package-roles.json",
+      "original": "tools/operational_semantics/downstream_rl/shared-vocabulary-observed.json",
+      "original_sha256": "398cfa191e0a82be0fb22ebc31aa29b40e2d22bb1998c59ab5ff91d63d806d61"
+    },
     "similix-chain": {
       "bundled": ".stage5-bundle/receipts/similix-chain.json",
       "original": "futamura-similix-verified/manifest.json",
@@ -4615,7 +4650,7 @@
     "teacher-generated-ir-apply": {
       "bundled": ".stage5-bundle/receipts/teacher-generated-ir-apply.json",
       "original": "tools/operational_semantics/downstream_rl/observed.json",
-      "original_sha256": "05890fc42732ae9842416b6e8d23daa7671caba19b730eda2d7feef674de3f59"
+      "original_sha256": "a0196fe88659e775ec7ef2358b90b9dd189d1fc56751e2d6c5c15161c6d691ff"
     },
     "teacher-jq-component": {
       "bundled": ".stage5-bundle/receipts/teacher-jq-component.json",
@@ -4641,6 +4676,11 @@
       "bundled": ".stage5-bundle/receipts/wave53-native-closures.json",
       "original": "wave53-native-closures/audit.json",
       "original_sha256": "6e5c8e54ef404ecd7a69e6c6a735fa5e6684b688456b7bbbef699e76046f32bf"
+    },
+    "whole-markdown-native-ports": {
+      "bundled": ".stage5-bundle/receipts/whole-markdown-native-ports.json",
+      "original": "markup-ports-release-1/manifest.json",
+      "original_sha256": "35b634df449772fb0120af3eb410fb4af88ae76e55429abc1cb1d5b6c36f72c2"
     },
     "witnessed-four-families": {
       "bundled": ".stage5-bundle/receipts/witnessed-four-families.json",
@@ -4777,6 +4817,20 @@
       ],
       "repo": "burntsushi/toml",
       "revision": "1e2c053f442c0ac99df1f5b56bae3feab98caa4f",
+      "status": "copied"
+    },
+    {
+      "license": "see upstream COPYING",
+      "notices": [
+        {
+          "bytes": 7567,
+          "origin": "pinned_git_object",
+          "sha256": "c22e885f33b821bddb24cf007145e5540655b6c0f403e49e6c76a93c28e6d9a9",
+          "upstream_path": "COPYING"
+        }
+      ],
+      "repo": "commonmark/cmark",
+      "revision": "4bc0a0b7dee3434e340771893d3ae68d3a588763",
       "status": "copied"
     },
     {
@@ -4969,6 +5023,40 @@
       ],
       "repo": "evanphx/json-patch",
       "revision": "84a4bb100ade42a86fce2647c95a7dbcbf569cb2",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1078,
+          "origin": "pinned_git_object",
+          "sha256": "4a2260d6e2cd0f5a151a1e86dbfe7d3ed552b1e2beabf9941c1ba5c49cbce484",
+          "upstream_path": "LICENSE"
+        },
+        {
+          "bytes": 1073,
+          "origin": "pinned_git_object",
+          "sha256": "792c48c5a849a15fdf9e37e8bcf9e6d1dd13b32b46c642a748a0a46a9919d473",
+          "upstream_path": "LICENSE.markdown-it"
+        }
+      ],
+      "repo": "executablebooks/markdown-it-py",
+      "revision": "bee6d1953be75717a3f2f6a917da6f464bed421d",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 2338,
+          "origin": "pinned_git_object",
+          "sha256": "7c605df6e28667a9603118e98274f64a49ce3eed0d26fccce9534a345e0ef955",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "executablebooks/mdurl",
+      "revision": "596bf1c8752de45fa576a52c315d6d8cc5bb1a4e",
       "status": "copied"
     },
     {
@@ -10551,6 +10639,20 @@
       "status": "copied"
     },
     {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1110,
+          "origin": "repository_vendored_notice",
+          "sha256": "a9801fb52ba22ef808682a094da8a7a480584b7ed0dfd0d888ab543616335031",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jprichardson/node-jsonfile",
+      "revision": "9c6478a85899a9318547a6e9514b0403166d8c5c",
+      "status": "copied"
+    },
+    {
       "license": "CC-BY-3.0",
       "notices": [
         {
@@ -11425,6 +11527,20 @@
         }
       ],
       "repo": "ryanzim/universalify",
+      "revision": "a853a4aedc63c69fcdc62b77643d75b0d162a098",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1100,
+          "origin": "repository_vendored_notice",
+          "sha256": "3fda5977c0904e226190b4e21d64340c1731e2142d6fe5f3dee0090a216b8b63",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "ryanzim/universalify",
       "revision": "ab4b5cd7e962c4915da68bdf0e5b8f9aa677f8f6",
       "status": "copied"
     },
@@ -11789,7 +11905,7 @@
       "status": "copied"
     }
   ],
-  "policy_sha256": "66fe89fb5b8d3696285252ee32b01138a3aacdb9211d19c388dbf0a82c2092b7",
+  "policy_sha256": "6e44b90e84d5fbf9a7a19d67108e79876b49d26ef2d8ef27b985c0f165f6076c",
   "schema": "lm.exe/stage5-train-sources/1",
   "sources": {
     "braille-semantics/train.jsonl": {
@@ -11949,6 +12065,12 @@
       "rows": 1,
       "specialist": "pseudo"
     },
+    "markup-ports-release-1/train.jsonl": {
+      "inventory": "whole-markdown-native-ports",
+      "pool": "visual_loop_sources",
+      "rows": 4,
+      "specialist": "transpile"
+    },
     "markup-semantics/train.jsonl": {
       "balance_by": [
         "family",
@@ -12041,6 +12163,18 @@
       "inventory": "repo-ir-repair",
       "pool": "visual_loop_sources",
       "rows": 1,
+      "specialist": "pseudo"
+    },
+    "shared-vocabulary/encoder.jsonl": {
+      "inventory": "shared-vocabulary-package-roles",
+      "pool": "likelihood_rl_sources",
+      "rows": 47,
+      "specialist": "pseudo"
+    },
+    "shared-vocabulary/executor.jsonl": {
+      "inventory": "shared-vocabulary-package-roles",
+      "pool": "likelihood_rl_sources",
+      "rows": 47,
       "specialist": "pseudo"
     },
     "sql-logic-collection/train.jsonl": {

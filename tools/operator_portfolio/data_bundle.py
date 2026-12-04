@@ -36,6 +36,7 @@ CACHE_DIRS = (
     "operational-sqlite/cache",
     "universal-ir-package-expansion-cache", "sql-logic-collection/cache",
     "bulk-ports/sources", "collection-deps/test262", "polyglot-bulk/cache",
+    "collection-deps/cmark", "collection-deps/markdown-it-py", "collection-deps/mdurl",
 )
 
 

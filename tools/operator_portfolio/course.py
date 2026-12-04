@@ -68,6 +68,30 @@ def composition(policy, runs, audited):
     return result
 
 
+def privileged_turn_lengths(renderer, thinking_ids, row):
+    from tinker_js.likelihood_opsd_rl import build_privileged_hint_text, extract_turn_targets_from_row
+
+    trace = row.get("mechanistic_trace")
+    if not isinstance(trace, str) or not trace.strip():
+        raise ValueError(f"{row['id']}: native privileged trace is absent")
+    if any(trace in str(msg["content"]) for msg in row["messages"] if msg["role"] == "user"):
+        raise ValueError(f"{row['id']}: native trace is visible in the student prompt")
+    turns = extract_turn_targets_from_row(renderer, row, thinking_ids, effort=0.5, max_ctx=65536)
+    if not turns:
+        raise ValueError(f"{row['id']}: no likelihood targets fit the model window")
+    largest = 0
+    for turn in turns:
+        teacher = turn["teacher_thinking_prompt_mi"]
+        hint = build_privileged_hint_text(row["messages"], turn_msg_index=turn["message_index"], row=row)
+        if teacher is None or "<mechanistic_trace>" not in hint:
+            raise ValueError(f"{row['id']}: no model-ready native trace in the privileged prompt")
+        total = teacher.length + len(turn["target_action_tokens"])
+        if total + 128 > 65536:
+            raise ValueError(f"{row['id']}: the privileged prompt and action exceed the likelihood context")
+        largest = max(largest, total)
+    return len(turns), largest
+
+
 def audit(args):
     from tinker_cookbook import model_info, renderers, tokenizer_utils
     from tinker_cookbook.renderers import TrainOnWhat
@@ -77,10 +101,9 @@ def audit(args):
             ROOT / "training/configs/inkling-v17-stage4-joint-opsd-consolidate.json"
         ).read_bytes()
     )["model"]
-    renderer = renderers.get_renderer(
-        model_info.get_recommended_renderer_name(model),
-        tokenizer_utils.get_tokenizer(model),
-    )
+    tokenizer = tokenizer_utils.get_tokenizer(model)
+    renderer = renderers.get_renderer(model_info.get_recommended_renderer_name(model), tokenizer)
+    thinking_ids = None
     policy, policy_hash = read(POLICY)
     projection = args.runs / ".stage5-bundle/portfolio.train.json"
     evidence_policy = read(projection)[0] if projection.is_file() else policy
@@ -124,6 +147,7 @@ def audit(args):
                     if selected != min(max_rows, len(rows)):
                         raise ValueError("the normal trainer did not enforce the registered sampling cap")
                 refs, loaded, largest = set(), 0, 0
+                privileged_turns = privileged_largest = 0
                 for row in rows:
                     identity = (name, row["id"])
                     if identity in ids:
@@ -148,7 +172,9 @@ def audit(args):
                             if prompt.length >= 65536:
                                 raise ValueError("initial model window is full")
                     else:
-                        if source["pool"] == "single_turn_sources":
+                        if source["pool"] == "single_turn_sources" or (
+                            source.get("privileged_trace") and (row.get("verifier") or {}).get("kind") == "neural_package_apply"
+                        ):
                             expected = row["verifier"]["expected_json"]
                             if (
                                 not dispatch_unified_verifier(row, expected)["passed"]
@@ -172,6 +198,14 @@ def audit(args):
                         ):
                             raise ValueError("rendered example has no assistant target")
                         largest = max(largest, length)
+                        if source.get("privileged_trace"):
+                            if thinking_ids is None:
+                                from tinker_js.likelihood_opsd_rl import resolve_thinking_token_ids
+
+                                thinking_ids = resolve_thinking_token_ids(renderer, tokenizer)
+                            count, maximum = privileged_turn_lengths(renderer, thinking_ids, row)
+                            privileged_turns += count
+                            privileged_largest = max(privileged_largest, maximum)
                     loaded += 1
                 entry.update(
                     rows=loaded,
@@ -180,6 +214,8 @@ def audit(args):
                     upstream=sorted({r for r, _, _ in refs}),
                     maximum_rendered_tokens=largest or None,
                 )
+                if source.get("privileged_trace"):
+                    entry.update(privileged_likelihood_turns=privileged_turns, maximum_privileged_tokens=privileged_largest)
                 counts[name] += loaded
                 seen_pins.update(refs)
                 print(name, key, loaded, flush=True)

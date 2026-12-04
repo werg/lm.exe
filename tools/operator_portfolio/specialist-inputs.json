@@ -1,5 +1,5 @@
 {
-  "policy_sha256": "66fe89fb5b8d3696285252ee32b01138a3aacdb9211d19c388dbf0a82c2092b7",
+  "policy_sha256": "6e44b90e84d5fbf9a7a19d67108e79876b49d26ef2d8ef27b985c0f165f6076c",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
@@ -30,6 +30,12 @@
         {
           "path": "runs/bulk-ports/curriculum/train.jsonl",
           "sha256": "6f471c1420dfa81ac489065343734d9aaeb11fbc54800dca9bc2e43db571d7d1",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/markup-ports-release-1/train.jsonl",
+          "sha256": "96b5bb12a178ac725242fed3e2b0fc4b7678e282e68165ceeb578a913a668dc6",
           "required": true,
           "name": "stage5_transpile"
         }
@@ -98,6 +104,18 @@
         {
           "path": "runs/universal-ir-package-expansion/reference-train.jsonl",
           "sha256": "ee71a643a18036a0bbd43b116e052d906eb8561c3b056c56c66b88c502d76db6",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/shared-vocabulary/encoder.jsonl",
+          "sha256": "4e7ff39e640babe4e22f42029bc30a7f304577339c983ab549f0e148b81b8151",
+          "required": true,
+          "name": "stage5_pseudo"
+        },
+        {
+          "path": "runs/shared-vocabulary/executor.jsonl",
+          "sha256": "18f1e589b9572f462aaf219e66b6805e9edf1c63c00790612100a82b18859923",
           "required": true,
           "name": "stage5_pseudo"
         }

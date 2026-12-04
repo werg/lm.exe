@@ -1,5 +1,5 @@
 {
-  "bundle_id": "sha256:661a7ecc1856e7be0e7791cbc30a9552e8f2be49821cb2326b7580739960a90c",
+  "bundle_id": "sha256:95e6e3df4df52b977ab6acdba6d55a35ab13180b7af71bfc72713554804406e0",
   "clean_restore": {
     "excluded_development_shards": [
       "sql-logic-collection/dev.jsonl",
@@ -12,14 +12,16 @@
       "standalone-schema/dev.jsonl",
       "markup-semantics/dev.jsonl",
       "markup-semantics/private-dev.jsonl",
+      "markup-ports-release-1/dev.jsonl",
       "braille-semantics/dev.jsonl",
       "braille-semantics/private-dev.jsonl",
+      "shared-vocabulary-holdout/cases.private.jsonl",
       "polyglot-bulk/releases/wave55-first/pear/dev.jsonl"
     ],
     "independent_pack_byte_identical": true,
     "refused_conflicting_destination_before_writing": true,
     "refused_corrupt_gzip": true,
-    "restored_files": 738,
+    "restored_files": 743,
     "second_restore_changed": 0
   },
   "external_runtime_requirements_unavailable": {},
@@ -34,10 +36,19 @@
     "signed_distribution_train_dev_repository_intersection": 0
   },
   "notices": {
-    "pins": 114,
-    "verified": 114,
+    "pins": 119,
+    "verified": 119,
     "verified_braille_fixture_notices": 46,
     "verified_workspace_members": 646
+  },
+  "shared_vocabulary_and_markup_ports": {
+    "markdown_dev_private_document_overlap": 0,
+    "markdown_dev_public_document_reuse": 4,
+    "markdown_train_private_verifier_document_reuse": 29,
+    "native_package_pairs": 47,
+    "package_held_cases": 70,
+    "package_held_course_lineage_overlap": 0,
+    "package_held_pinned_lineages": 20
   },
   "sources": {
     "braille-semantics/train.jsonl": {
@@ -160,6 +171,12 @@
       "pool": "visual_loop_sources",
       "sampled_rows": 1
     },
+    "markup-ports-release-1/train.jsonl": {
+      "loaded": 4,
+      "materialized": 4,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 4
+    },
     "markup-semantics/train.jsonl": {
       "loaded": 960,
       "materialized": 0,
@@ -243,6 +260,18 @@
       "materialized": 1,
       "pool": "visual_loop_sources",
       "sampled_rows": 1
+    },
+    "shared-vocabulary/encoder.jsonl": {
+      "loaded": 47,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 47
+    },
+    "shared-vocabulary/executor.jsonl": {
+      "loaded": 47,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 47
     },
     "sql-logic-collection/train.jsonl": {
       "loaded": 228,
