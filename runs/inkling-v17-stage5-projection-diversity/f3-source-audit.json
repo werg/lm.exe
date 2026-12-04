@@ -1,0 +1,71 @@
+{
+  "policy_sha256": "7b2d54a18d6749dd2d4f78ddd0ae3bb2314e4a6b3cd8137390f4d827bf680a2e",
+  "selected_shards": 161,
+  "rows": 36912,
+  "source_digests": {
+    "system/spec.sim": "13d39a1e1ad8e27bc72fc4c6e7e3afee0e9dc5d32d94b0b386a34da00de7deb5",
+    "system/spec.adt": "bdca0c1fe55e67d17dd02efda9c5a6584b8a3cc623a4a35baf453cc1f5da065f",
+    "system/scheme.adt": "74921a8658bdc13a53d2bbd7434e8236cfca3260230690f602704a82b4bcee99"
+  },
+  "held_prompt_sha256": "a112c51bcb16f51555602367149bf36caf5748bb2b4b62965308bf1719a1e809",
+  "held_generator_sha256": "b459ffc3483ec35b1d3c318a5e7cac676b73d67f70609ae4d5307f1f704f0fcf",
+  "prompt_matches": [],
+  "generator_matches": [],
+  "policy_path": "runs/operator-stage5-expansion/portfolio.pending.json",
+  "scope": "Exact prompt text and raw artifact SHA-256 scanned across the selected training files in the named policy snapshot.",
+  "known_construction": {
+    "project": "lm.mix",
+    "receipt": "tools/futamura/lm_mix/transfer/generator-window-observed.json",
+    "generator_sha256": "b73d6c50b69356454ac295e074671c442c7a24eedaa2e95ceaac9d8617a85b95"
+  },
+  "held_reference": {
+    "file": "runs/futamura-supervision-verified/eval.jsonl",
+    "id": "similix-f3-specializer",
+    "context_tokens_with_gold": 58205,
+    "completion_tokens": 46218,
+    "disposition": "Retain the designated evaluation split."
+  },
+  "independent_f3_candidates": [
+    {
+      "candidate": "Unmix 4 Racket",
+      "revision": "e156fb706e52994f86029ac512a79c737d7ee0d8",
+      "source": "https://github.com/annenkov/unmix/blob/e156fb706e52994f86029ac512a79c737d7ee0d8/readme.rst",
+      "disposition": "The implementation exposes double self-application. The upstream grant limits use, copying, modification and distribution to personal or educational use."
+    },
+    {
+      "candidate": "LIX Prolog",
+      "revision": "95c2ee5c97532b939fb41e1ea3ef2a678e2f3434",
+      "source": "https://github.com/leuschel/lix/blob/95c2ee5c97532b939fb41e1ea3ef2a678e2f3434/test.sh",
+      "disposition": "Upstream SICStus test drives genuine double self-application. The pinned project carries no verified open-source license grant."
+    },
+    {
+      "candidate": "LOGEN",
+      "revision": "0ea806f54628162615e25177c3ed98f6b2c27935",
+      "source": "https://github.com/leuschel/logen/tree/0ea806f54628162615e25177c3ed98f6b2c27935",
+      "disposition": "Apache-2.0 cogen construction starts with a hand-written generator. The separate LIX system establishes the self-application route."
+    },
+    {
+      "candidate": "REFAL-SUPERSYSTEM",
+      "revision": "59eef1caf6224d86655870a606f717194ca46b88",
+      "source": "https://github.com/Abhinav-Rust/REFAL-SUPERSYSTEM/blob/59eef1caf6224d86655870a606f717194ca46b88/crates/refal-cli/tests/check_examples.rs#L8770",
+      "disposition": "The project3 gate leaves both interpreter and guest open in the same artifact call. The native test supplies both together and directly receives a target."
+    },
+    {
+      "candidate": "FerrumBrain Flowchart Futamura",
+      "revision": "cd7bcb932c1489b6a07443cd2340a66fb212b8c1",
+      "source": "https://github.com/FerrumBrain/FutamuraProjections/tree/cd7bcb932c1489b6a07443cd2340a66fb212b8c1",
+      "disposition": "The project has a third-projection fixture. The pinned repository carries no verified open-source license grant."
+    },
+    {
+      "candidate": "C-Mix/pe-gen",
+      "source": "https://drops.dagstuhl.de/storage/15dagstuhl-seminar-reports/1996/DagSemRep.134/DagSemRep.134.pdf#page=13",
+      "disposition": "The pe-gen mix target needs C-Mix. The upstream C-Mix distribution terms described by its author limit use to noncommercial research and teaching."
+    },
+    {
+      "candidate": "POPL 2018 specialization-safe normalization",
+      "source": "https://web.cs.ucla.edu/~palsberg/paper/popl18-full.pdf#page=28",
+      "disposition": "The paper reports a real typed self-applicable implementation. The cited source website could not be retrieved and no independently licensed source mirror was located."
+    }
+  ],
+  "independent_new_f3_rows": 0
+}
