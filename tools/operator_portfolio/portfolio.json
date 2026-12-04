@@ -1,0 +1,47 @@
+{
+  "schema": "lm.exe/operator-portfolio-policy/1",
+  "core": {
+    "base_retention_min_acc": 0.83,
+    "wave31_min_acc": 0.50,
+    "num_min_subtracks_beat_zero": 13
+  },
+  "panels": {
+    "p1_full": {"pillar": "P1", "partition": "sealed", "dataset": "real-polyglot-bench-v2", "minimum_cases": 50, "metrics": ["accuracy"]},
+    "p5_two_step": {"pillar": "P5", "partition": "promotion", "metrics": ["accuracy"]},
+    "p5_autonomous": {"pillar": "P5", "partition": "promotion", "metrics": ["accuracy"]},
+    "p6_navigation_edit_build_test": {"pillar": "P6", "partition": "promotion", "dataset": "wave41-large-repos", "metrics": ["navigation_accuracy", "final_hidden_accuracy"]},
+    "p7_cleanroom_transpilation": {"pillar": "P7", "partition": "promotion", "metrics": ["build_rate", "hidden_semantic_accuracy", "paired_speedup"], "bands": [0, 1, 2, 3]},
+    "p7_whole_repo_pseudocode": {"pillar": "P7", "partition": "promotion", "metrics": ["execution_fidelity", "compression_ratio"], "bands": [0, 1, 2, 3]},
+    "p8_hyperpolyglot_promotion": {"pillar": "P8", "partition": "promotion", "metrics": ["host_apply_accuracy", "pseudo_apply_accuracy"], "family_held_out": true},
+    "p8_hyperpolyglot_sealed": {"pillar": "P8", "partition": "sealed", "metrics": ["host_apply_accuracy", "pseudo_apply_accuracy"], "family_held_out": true},
+    "p8_futamura_chain": {"pillar": "P8", "partition": "promotion", "metrics": ["f1_accuracy", "f2_accuracy", "f3_accuracy", "composition_accuracy"]}
+  },
+  "inventory": [
+    {"id": "wave52-native-parallel", "operator": "transpile", "evidence": "native_reference", "path": "wave52-natural-parallel/manifest.json", "select": ["counts"], "records": ["provenance", "implementations"], "workload": "jq_compatible_json_filter"},
+    {"id": "wave53-translation", "operator": "transpile", "evidence": "native_reference", "path": "wave53-repo-transform/audit.json", "select": ["qualified"], "rows": ["wave53-repo-transform/train.jsonl", "wave53-repo-transform/dev.jsonl"], "workload": "repository_cli", "effect": "stdout_stderr_final_filesystem"},
+    {"id": "wave53-native-closures", "operator": "transpile", "evidence": "native_reference", "path": "wave53-native-closures/audit.json", "select": ["qualified"], "rows": ["wave53-native-closures/train.jsonl", "wave53-native-closures/dev.jsonl"], "workload": "repository_cli", "effect": "stdout_stderr_final_filesystem"},
+    {"id": "wave53-model-pair", "operator": "transpile", "evidence": "development_model", "path": "paired-transform-translation/paired.json", "select": ["base", "gated"]},
+    {"id": "package-pseudo", "operator": "pseudo", "evidence": "native_reference", "path": "universal-ir-package-routes-v2/audit.json", "select": ["qualified"], "rows": ["universal-ir-package-routes-v2/train.jsonl", "universal-ir-package-routes-v2/dev.jsonl"], "parent_rows": ["universal-ir-package-routes/train.jsonl", "universal-ir-package-routes/dev.jsonl"], "source_language": "javascript", "runtime": "node", "workload": "package_apply"},
+    {"id": "catalog-shared-ir", "operator": "pseudo", "evidence": "native_reference", "path": "universal-ir-positional/audit.json", "select": ["verified"], "rows": ["universal-ir-positional/train.jsonl", "universal-ir-positional/dev.jsonl"], "parent_rows": ["universal-ir/train.jsonl", "universal-ir/dev.jsonl"], "source_language": "gettext", "workload": "plural_catalog", "effect": "semantic_values"},
+    {"id": "kaitai-shared-ir", "operator": "pseudo", "evidence": "native_reference", "path": "universal-ir-kaitai-routes-v2/audit.json", "select": ["qualified"], "rows": ["universal-ir-kaitai-routes-v2/train.jsonl"], "parent_rows": ["universal-ir-kaitai-routes/train.jsonl"], "source_language": "kaitai", "workload": "schema_parser", "effect": "semantic_records"},
+    {"id": "no-code-pair", "operator": "pseudo", "evidence": "historical_eval", "path": "operator-no-code-ab/report.json", "select": ["passed", "sampling_failures", "checkpoint"]},
+    {"id": "grammar-acquisition", "operator": "interpreter", "evidence": "structural", "path": "language-grammars/audit.json", "select": ["indexed_repository_subpaths", "acquired_repository_subpaths", "unique_grammar_digests", "grammar_rules"], "rows": ["language-grammars/catalog.jsonl"], "workload": "grammar_acquisition"},
+    {"id": "grammar-navigation", "operator": "interpreter", "evidence": "native_structural_query", "path": "grammar-navigation/audit.json", "select": ["rows", "unique_inputs"], "rows": ["grammar-navigation/train.jsonl", "grammar-navigation/dev.jsonl"], "runtime": "jq", "workload": "grammar_rule_navigation", "effect": "structural_query"},
+    {"id": "jq-semantic-apply", "operator": "semantic_apply", "evidence": "native_semantic_apply", "path": "operational-jq/report.json", "select": ["runtimes", "sources", "native_examples", "behaviors", "qualified_scope", "protocol"], "rows": ["operational-jq/train.jsonl", "operational-jq/blind.jsonl"], "source_language": "jq", "workload": "manual_and_go_runtime_differential", "effect": "json_stream_semantics"},
+    {"id": "native-language-suites", "operator": "interpreter", "evidence": "native_reference", "path": "polyglot-farm/manifest.json", "select": ["results"], "records": ["results"], "require_status": "verified", "workload": "upstream_runtime_suite"},
+    {"id": "native-language-archive", "operator": "interpreter", "evidence": "native_reference", "path": "tools/polyglot_farm/native-observed-2026-12-04.json", "repository_relative": true, "select": ["inventory_leads", "native_cases", "native_languages"], "records": ["results"], "require_status": "verified", "workload": "upstream_runtime_suite"},
+    {"id": "gettext-encoder", "operator": "interpreter", "evidence": "native_reference", "path": "interpreter-encoder/controls.json", "select": ["reference/host-js", "reference/lm.pseudo/1"], "rows": ["interpreter-encoder/train.jsonl"], "source_language": "gettext", "workload": "plural_catalog", "effect": "semantic_values"},
+    {"id": "openapi-attributes", "operator": "interpreter", "evidence": "native_reference", "path": "interpreter-encoder-languages/report.json", "select": ["counts", "training_rows"], "rows": ["interpreter-encoder-languages/train.jsonl"], "workload": "spec_interpreter"},
+    {"id": "openapi-attributes-model", "operator": "interpreter", "evidence": "development_model", "path": "interpreter-encoder-languages/model-report.json", "select": ["checkpoint"]},
+    {"id": "similix-chain", "operator": "specialize", "evidence": "native_reference", "path": "futamura-similix-verified/manifest.json", "select": ["upstream", "commit", "subjects"], "rows": ["futamura-supervision-verified/train.jsonl", "futamura-supervision-verified/eval.jsonl"], "source_language": "scheme", "runtime": "racket", "workload": "futamura_chain", "effect": "returns_and_mp_store"},
+    {"id": "jq-natvis-pe", "operator": "specialize", "evidence": "native_reference", "path": "operator-pe/manifest.json", "select": ["reports"], "records": ["reports"], "workload": "static_config_residual"},
+    {"id": "train-corpus-reuse", "operator": "specialize", "evidence": "native_reference", "path": "operator-reuse/manifest.json", "select": ["operators", "reused_lineages"], "rows": ["operator-reuse/train.jsonl"], "workload": "corpus_replay_and_compilation"},
+    {"id": "grand-pointer-composition", "operator": "composition", "evidence": "development_model", "path": "grand-pointer-composition/report.json", "select": ["verified_executions_per_stage", "unsupported"]}
+  ],
+  "specialists": {
+    "transpile": {"selector": "source:stage5_transpile", "pilot": "inkling-v17-operator-translation-rl", "source": "wave53-repo-transform/train.jsonl", "inventory": "wave53-translation", "pool": "visual_loop_sources"},
+    "pseudo": {"selector": "source:stage5_pseudo", "pilot": "inkling-v17-operator-pseudo", "source": "universal-ir-package-routes-v2/train.jsonl", "inventory": "package-pseudo", "pool": "visual_loop_sources", "auxiliary_sources": [{"path": "universal-ir-positional/train.jsonl", "inventory": "catalog-shared-ir"}, {"path": "universal-ir-kaitai-routes-v2/train.jsonl", "inventory": "kaitai-shared-ir"}]},
+    "interpreter": {"selector": "source:stage5_interpreter", "pilot": "inkling-v17-operator-encoder", "source": "interpreter-encoder-languages/train.jsonl", "inventory": "openapi-attributes", "pool": "likelihood_rl_sources"},
+    "specialize": {"selector": "source:stage5_specialize", "pilot": "inkling-v17-operator-projection", "source": "futamura-supervision-verified/train.jsonl", "inventory": "similix-chain", "pool": "likelihood_rl_sources"}
+  }
+}
