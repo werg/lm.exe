@@ -56,8 +56,7 @@ def main():
             records = [json.loads(line) for line in (out/arm/"results.jsonl").read_text().splitlines()]
             if len(records) != len(ids) or {r["id"] for r in records} != ids:
                 raise ValueError(arm+" has incomplete evaluation coverage")
-            return {r["id"]:{"passed":r["passed"], "reason":r["reason"], "tokens":r["generated_tokens"]
-                              if "generated_tokens" in r else r.get("completion_tokens"), "turns":r["turns"]}
+            return {r["id"]:{"passed":r["passed"], "reason":r["reason"], "tokens":r["gen_tokens"], "turns":r["turns"]}
                     for r in records}
         scores = {}
         for arm, checkpoint in (("gated",gate["checkpoint"]),("base",None)):
