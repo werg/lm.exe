@@ -1,0 +1,96 @@
+{
+  "upstream": "https://github.com/shih-liang/Similix",
+  "revision": "44ac2d70fbb1367bb6029d1267a7adc282b5415a",
+  "guest": "examples/app.mw",
+  "source_sha256": "d58a03dcc991f87001d2febc8f00a3dcd4e0800d83754d50b8cc7c46c2e21829",
+  "guest_sha256": "0b5489fb6643e1d1ad7b7109536fe4185b97b2458db14eefc466dacfad790f63",
+  "frozen_generator_sha256": "2c109a791d23a01e5964a2bb1cf615fe1810965bc6e985cda870e3f11858838b",
+  "cases": 8,
+  "compilers_byte_identical": true,
+  "targets_byte_identical": true,
+  "stages": {
+    "mixwell-interpreter": {
+      "sha256": "071d2757bf77582c98feb9b63514f6fab702874d58491b22edf584a05dcf9bca",
+      "bytes": 15902
+    },
+    "mixwell-f2-compiler": {
+      "sha256": "860aa3d7cb618f832b00c07aee2ee915473d8bb3599c02cd1b84fd934df99df6",
+      "bytes": 88688,
+      "calls": 11053
+    },
+    "mixwell-f3-compiler": {
+      "sha256": "860aa3d7cb618f832b00c07aee2ee915473d8bb3599c02cd1b84fd934df99df6",
+      "bytes": 88688,
+      "calls": 11030
+    },
+    "mixwell-f1": {
+      "sha256": "47c955de6a95920b26c65ad15bb93dc2d1a63c6de16b79cf73f26316431f1d3a",
+      "bytes": 13224,
+      "calls": 7945
+    },
+    "mixwell-f2": {
+      "sha256": "47c955de6a95920b26c65ad15bb93dc2d1a63c6de16b79cf73f26316431f1d3a",
+      "bytes": 13224,
+      "calls": 7930
+    },
+    "mixwell-f3": {
+      "sha256": "47c955de6a95920b26c65ad15bb93dc2d1a63c6de16b79cf73f26316431f1d3a",
+      "bytes": 13224,
+      "calls": 7930
+    }
+  },
+  "stats": {
+    "interpreted": {
+      "passed": 8,
+      "calls": [
+        57,
+        57,
+        167,
+        222,
+        167,
+        112,
+        167,
+        167
+      ]
+    },
+    "f1": {
+      "passed": 8,
+      "calls": [
+        35,
+        35,
+        97,
+        128,
+        97,
+        66,
+        97,
+        97
+      ]
+    },
+    "f2": {
+      "passed": 8,
+      "calls": [
+        35,
+        35,
+        97,
+        128,
+        97,
+        66,
+        97,
+        97
+      ]
+    },
+    "f3": {
+      "passed": 8,
+      "calls": [
+        35,
+        35,
+        97,
+        128,
+        97,
+        66,
+        97,
+        97
+      ]
+    }
+  }
+}

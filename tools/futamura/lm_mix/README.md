@@ -29,3 +29,15 @@ node tools/futamura/lm_mix/replay.mjs runs/lm-mix
 ```
 
 [Archive of the exact generated modules](evidence/artifacts.tar.xz) · [Native and stage receipt](evidence/observed.json) · [Pinned cogen interpreter and guests](https://github.com/darius/cogen/tree/8aef5822bb49b22b840a8f7ac0f9b27d7112e1cf) · [Upstream GPL-3.0 notice](https://github.com/darius/cogen/blob/8aef5822bb49b22b840a8f7ac0f9b27d7112e1cf/LICENSE)
+
+## Frozen generator applied to a second interpreter
+
+The Mixwell replay restores the exact generator from the first archive and checks its SHA-256 before supplying a new interpreter. The subject is a direct port of Anders Bondorf's Mixwell interpreter for upstream `examples/app.mw`. The port implements the original pattern dispatch and environment constructors over proper lists. The oracle runs the original Scheme Mixwell implementation with its primitive declarations, using only the Similix runtime loader. The host specialization modules are absent from this oracle directory.
+
+F1, F2, and F3 each match all eight native list observations. This includes the four established witness cases and four additional inputs with nested lists, symbols, and signed integers. The independently produced compilers match byte for byte, and all three residuals match. F3 used the archived shared-IR generator before any Mixwell-specific compiler or target existed.
+
+```sh
+node tools/futamura/lm_mix/mixwell-replay.mjs runs/lm-mix-mixwell
+```
+
+[Mixwell source and examples](https://github.com/shih-liang/Similix/tree/44ac2d70fbb1367bb6029d1267a7adc282b5415a/examples) · [Verification receipt](evidence/mixwell-observed.json) · [Generated modules](evidence/mixwell-artifacts.tar.xz)

@@ -6,6 +6,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {compile} from '../../lm_pseudo/core.mjs';
 import {lowerInterpreter} from './scheme.mjs';
+import {isolated} from './isolate.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '../../..');
@@ -50,24 +51,6 @@ function largestData(node) {
   return Math.max(0, ...Object.values(node).map(largestData));
 }
 
-function isolated(module, cases) {
-  const mounts = [
-    '--unshare-all', '--die-with-parent', '--new-session', '--clearenv', '--cap-drop', 'ALL',
-    '--ro-bind', fs.realpathSync(process.execPath), '/bin/node', '--dev', '/dev', '--proc', '/proc',
-    '--size', '16777216', '--tmpfs', '/tmp', '--setenv', 'TZ', 'UTC', '--setenv', 'LANG', 'C.UTF-8',
-  ];
-  for (const directory of ['/lib', '/lib64', '/usr/share/nodejs']) {
-    if (fs.existsSync(directory)) mounts.push('--ro-bind', directory, directory);
-  }
-  mounts.push(
-    '--ro-bind', path.join(ROOT, 'node_modules/acorn'), '/app/node_modules/acorn',
-    '--ro-bind', path.join(ROOT, 'tools/lm_pseudo/core.mjs'), '/app/tools/lm_pseudo/core.mjs',
-    '--ro-bind', path.join(HERE, 'stage-worker.mjs'), '/app/tools/futamura/lm_mix/stage-worker.mjs',
-  );
-  return JSON.parse(command('/usr/bin/bwrap', [...mounts, '--chdir', '/tmp', '--', '/bin/node',
-    '--no-global-search-paths', '--max-old-space-size=256', '/app/tools/futamura/lm_mix/stage-worker.mjs'],
-    JSON.stringify({module, cases})));
-}
 
 function translateArgs(value) {
   if (Array.isArray(value)) return value.map(translateArgs);
