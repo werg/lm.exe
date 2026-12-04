@@ -1,0 +1,476 @@
+{
+  "exports": {
+    "dev": "d430cd0c90ff9815c9b2c192b544a7ca180e2d8fec23e312e27f0caea5670205",
+    "teacher": "b268e524207ad535b282c07ab67f0ad6a0079eba810a1f4537152a18380d8af6",
+    "train": "caed25c531c01bdce0fa0a6b125bec19fcf02c6e6046c7f3f35a716f82a6d30f"
+  },
+  "observed": {
+    "mustache/f1/mustache.js/library-tests/107b929271b6": {
+      "artifact_id": "sha256:cbe7ee3fc01994dca73cdbbc4f7f2e125a84f4cb4caae613a59a71eaee98cd65",
+      "deployed_bytes": 20309,
+      "performance": null,
+      "residual_bytes": 476,
+      "residual_sha256": "0456e6fdf9162e3a9481a771eb14fc3aa1eb45cab65f6ef981bc8843e286ab61",
+      "static_input_bytes": 68,
+      "worlds": [
+        "af0f3543309f6272ed29d11568438ac728501da7a5dc855891f24dcb7c790e4a",
+        "d55b340ae2a999bd4619897765b510bac7734caf531f45b306e9ab8f3aae981e",
+        "a2524d66ce30dcf5268e89729a487ed6619fe221ca5f565356d84866e5a5b507"
+      ],
+      "wrong_residual": {
+        "artifact_id": "sha256:695d347ecac26fb6ce2d90a8f4bd038e0571ed0df01755790215858c39009b90",
+        "mismatch": [
+          "world_sha256"
+        ],
+        "task": "mustache/f1/mustache.js/library-tests/7f7724639065"
+      }
+    },
+    "mustache/f1/mustache.js/library-tests/737af43d1dd0": {
+      "artifact_id": "sha256:e07743682f835f39029a434179830bb1b91f67f43b182d7e772f4df642ad5340",
+      "deployed_bytes": 20344,
+      "performance": null,
+      "residual_bytes": 511,
+      "residual_sha256": "83963faa923972dbf0930aab88a56394f1cdc79ccd20ffe01a117709ab98bd89",
+      "static_input_bytes": 111,
+      "worlds": [
+        "fc604d2eed0c4319ed600735bdf8c592654b53562071c8d2f714c4cc553dbb7c",
+        "fc27e075fcdfff82182e9c98df88665d8812969826c085e9ac2c99736e0df03a",
+        "baa065529ce32b7ed019a138f93f95ac494c76cb7de18f582c5fcfa17fb5f8b8"
+      ],
+      "wrong_residual": {
+        "artifact_id": "sha256:695d347ecac26fb6ce2d90a8f4bd038e0571ed0df01755790215858c39009b90",
+        "mismatch": [
+          "world_sha256"
+        ],
+        "task": "mustache/f1/mustache.js/library-tests/7f7724639065"
+      }
+    },
+    "mustache/f1/mustache.js/library-tests/7f7724639065": {
+      "artifact_id": "sha256:695d347ecac26fb6ce2d90a8f4bd038e0571ed0df01755790215858c39009b90",
+      "deployed_bytes": 20419,
+      "performance": null,
+      "residual_bytes": 586,
+      "residual_sha256": "2afc5c999b5c33e50023dcfe693e62acfaec1cf5fcfaf619c5f51676a4d63a7d",
+      "static_input_bytes": 111,
+      "worlds": [
+        "7f22719f715cd32c777e0cdb4dd9a77cd0a8bd9c14c7944ed083f6bd38973ae8",
+        "80b558a12b7f9ae2bcff53fc2caa9656402db1aaab8cec7c7a266f63eaa53176"
+      ],
+      "wrong_residual": {
+        "artifact_id": "sha256:cb86bcc68f3453bf964968c60af1abaa3437adf6d8dce7529e6ec5ff46454652",
+        "mismatch": [
+          "world_sha256"
+        ],
+        "task": "mustache/f1/mustache.js/library-tests/f0be563bc49e"
+      }
+    },
+    "mustache/f1/mustache.js/library-tests/f0be563bc49e": {
+      "artifact_id": "sha256:cb86bcc68f3453bf964968c60af1abaa3437adf6d8dce7529e6ec5ff46454652",
+      "deployed_bytes": 20419,
+      "performance": null,
+      "residual_bytes": 586,
+      "residual_sha256": "f4c88835c77b96cb83689b65d6a5636144d9af1125d90b7c15d4c683ebfae47f",
+      "static_input_bytes": 111,
+      "worlds": [
+        "64850aa0a0b3eec8e69b3e61e1bcb4a9c2af0d1d5740dd83696167351613efd5",
+        "790cb95af3f832e625632c200506ecbf42611135f7b8b992efa766b90893755d"
+      ],
+      "wrong_residual": {
+        "artifact_id": "sha256:695d347ecac26fb6ce2d90a8f4bd038e0571ed0df01755790215858c39009b90",
+        "mismatch": [
+          "world_sha256"
+        ],
+        "task": "mustache/f1/mustache.js/library-tests/7f7724639065"
+      }
+    },
+    "mustache/f1/openapi-generator/typescript-model-index/76592c3ffe6c": {
+      "artifact_id": "sha256:636f67b861b73720e35d9d48f154708b41d54152d64de0e01a440a88d40e5765",
+      "deployed_bytes": 29212,
+      "performance": null,
+      "residual_bytes": 9379,
+      "residual_sha256": "3aac58ef08b18251f1f995eda72e51c79fd30b07acaf15789e816dce7fb03f98",
+      "static_input_bytes": 3583,
+      "worlds": [
+        "fa283174a8c41c5cb67ba171c3f1054c3d7982b2bbc6c12cf61e5d0b64c1beb5",
+        "758b1e2b96126f4a02c04535abc0dfd4966397a4d657859a9d1b867ddfb4b337"
+      ],
+      "wrong_residual": {
+        "artifact_id": "sha256:695d347ecac26fb6ce2d90a8f4bd038e0571ed0df01755790215858c39009b90",
+        "mismatch": [
+          "world_sha256"
+        ],
+        "task": "mustache/f1/mustache.js/library-tests/7f7724639065"
+      }
+    },
+    "mustache/f1/spec/interpolation/613065dcb78b": {
+      "artifact_id": "sha256:68d095e3448b932c0cf66d3e1088d36e5b72dbdc80d8a9fd2e685807b30b0aa8",
+      "deployed_bytes": 20123,
+      "performance": null,
+      "residual_bytes": 290,
+      "residual_sha256": "9971def53113f001fbf25a769a13c53520aecfe6e4d1718723ed49ef7013bbf4",
+      "static_input_bytes": 63,
+      "worlds": [
+        "73b0cd2a9e9531cb1963e6eb76a2730a95273322b8086dc85f8883b91db3bc9a",
+        "5be265d63b6d9ead1560c290ca186ce01dee793ec9a47ed733462d8890aba0c5"
+      ],
+      "wrong_residual": {
+        "artifact_id": "sha256:e8c3d57fab4e624882bca17d0e9feb6a19c4051125bf0424f45f9f0cb7120509",
+        "mismatch": [
+          "world_sha256"
+        ],
+        "task": "mustache/f1/spec/partials/1209064197a5"
+      }
+    },
+    "mustache/f1/spec/interpolation/b9f70827da43": {
+      "artifact_id": "sha256:ec05d014e4955e119a232a81598a8ea0b49cfa77b3342ba65c9aca912fb0357a",
+      "deployed_bytes": 20201,
+      "performance": null,
+      "residual_bytes": 368,
+      "residual_sha256": "ea80b70608d5c59ed67859f5e07926f6a1efa2133c918f4d19b58e2249d91d73",
+      "static_input_bytes": 73,
+      "worlds": [
+        "dc0803cd5bb09fddef561e0824d95daa384e126f0e9c17531acb1634ab9ac6eb",
+        "a4546995655e298eb83f58efc5785a7a7078f75384d4b6b18f58f578a82c2249"
+      ],
+      "wrong_residual": {
+        "artifact_id": "sha256:e8c3d57fab4e624882bca17d0e9feb6a19c4051125bf0424f45f9f0cb7120509",
+        "mismatch": [
+          "world_sha256"
+        ],
+        "task": "mustache/f1/spec/partials/1209064197a5"
+      }
+    },
+    "mustache/f1/spec/inverted/22f81afe20e9": {
+      "artifact_id": "sha256:e034087976c4ad9722f3f84d9bcdd8cd453cd5ea462d2921eef5541257a946f0",
+      "deployed_bytes": 20248,
+      "performance": null,
+      "residual_bytes": 415,
+      "residual_sha256": "fc21c65b954d6be5e7e9d2071538f3d64e3a6f8c2bc4eae55d1997cfe83047df",
+      "static_input_bytes": 102,
+      "worlds": [
+        "e71a3fe59f549f9c3c18e765847bc23a50d48d5150d04bb7ec3b3150f3bcb8ad",
+        "e1988a53a4a67289a93ec8586a918f12a75dfe3c921d4cb31e24ea7fc9cd6848",
+        "eb0e80e778020e383e4a626b566dc283c3ae4c319ade4d54d511657064e7edb8"
+      ],
+      "wrong_residual": {
+        "artifact_id": "sha256:e8c3d57fab4e624882bca17d0e9feb6a19c4051125bf0424f45f9f0cb7120509",
+        "mismatch": [
+          "world_sha256"
+        ],
+        "task": "mustache/f1/spec/partials/1209064197a5"
+      }
+    },
+    "mustache/f1/spec/inverted/87caee70ce52": {
+      "artifact_id": "sha256:5b189aef9404c2a6f51fdc4f26afe1eef80a2ddca3ade189b31ab155593184ba",
+      "deployed_bytes": 20163,
+      "performance": null,
+      "residual_bytes": 330,
+      "residual_sha256": "3eba9ae90060799f8407c5d2dfda40b1b4bcb08dd1027307a00328ee331872fd",
+      "static_input_bytes": 92,
+      "worlds": [
+        "f6708413c57d574731f3fba2af6d57d645d815269fa9c9a3bb044dd39d90a95f",
+        "cc2cac8329c9c3d0607f4b8b7d7406f8223c631cf59d9070b3acbdb8a075e2bb"
+      ],
+      "wrong_residual": {
+        "artifact_id": "sha256:e8c3d57fab4e624882bca17d0e9feb6a19c4051125bf0424f45f9f0cb7120509",
+        "mismatch": [
+          "world_sha256"
+        ],
+        "task": "mustache/f1/spec/partials/1209064197a5"
+      }
+    },
+    "mustache/f1/spec/partials/07001efa55c7": {
+      "artifact_id": "sha256:d6ee8796552b1506de972a67fe899915544388e38c11bbda1186ea1dc05ae10b",
+      "deployed_bytes": 20387,
+      "performance": {
+        "bonus": 0.19128380629334624,
+        "cpu": 0,
+        "host": "x86_64",
+        "kernel": "7.0.0-44-generic",
+        "measurement": "sandboxed_fresh_process_wall_seconds",
+        "paired_trials": [
+          {
+            "case_index": 0,
+            "order": "BA",
+            "source_s": 0.20392565199290402,
+            "target_s": 0.21578311099437997
+          },
+          {
+            "case_index": 0,
+            "order": "AB",
+            "source_s": 0.25526804399851244,
+            "target_s": 0.25917011400451884
+          },
+          {
+            "case_index": 0,
+            "order": "AB",
+            "source_s": 0.27326471300330013,
+            "target_s": 0.26847054599784315
+          },
+          {
+            "case_index": 0,
+            "order": "BA",
+            "source_s": 0.32334009199985303,
+            "target_s": 0.4164687849988695
+          },
+          {
+            "case_index": 0,
+            "order": "BA",
+            "source_s": 0.3120965749985771,
+            "target_s": 0.25622877400019206
+          },
+          {
+            "case_index": 0,
+            "order": "AB",
+            "source_s": 0.31569097300234716,
+            "target_s": 0.309928264003247
+          },
+          {
+            "case_index": 1,
+            "order": "AB",
+            "source_s": 0.35124428299604915,
+            "target_s": 0.40034377899428364
+          },
+          {
+            "case_index": 1,
+            "order": "AB",
+            "source_s": 0.30310532299336046,
+            "target_s": 0.22704896099457983
+          },
+          {
+            "case_index": 1,
+            "order": "BA",
+            "source_s": 0.17609472200274467,
+            "target_s": 0.2563066299917409
+          },
+          {
+            "case_index": 1,
+            "order": "BA",
+            "source_s": 0.25271652899391484,
+            "target_s": 0.18217351799830794
+          },
+          {
+            "case_index": 1,
+            "order": "AB",
+            "source_s": 0.2669799950090237,
+            "target_s": 0.28463628501049243
+          },
+          {
+            "case_index": 1,
+            "order": "BA",
+            "source_s": 0.33855454401054885,
+            "target_s": 0.28403890899789985
+          }
+        ],
+        "size_bonus": 0.3825676125866925,
+        "source_deployed_bytes": 33019,
+        "speed_bonus": 0.0,
+        "status": "measured",
+        "summaries": [
+          {
+            "case_index": 0,
+            "faster_pairs": 3,
+            "median_ratio": 0.9988710637006641,
+            "median_seconds_saved": 0.00044604849972529337,
+            "source_median_s": 0.29268064400093863,
+            "target_median_s": 0.263820330001181
+          },
+          {
+            "case_index": 1,
+            "faster_pairs": 3,
+            "median_ratio": 0.9525543541099314,
+            "median_seconds_saved": 0.018429672505590133,
+            "source_median_s": 0.2850426590011921,
+            "target_median_s": 0.2701727694948204
+          }
+        ],
+        "target_deployed_bytes": 20387
+      },
+      "residual_bytes": 554,
+      "residual_sha256": "abec69c77e4ea1314a84ec3cd129abca0bd4236ea516ea1bb51c60e443ea65b0",
+      "static_input_bytes": 84,
+      "worlds": [
+        "5a07a3e962fc94511d2a010f596907c9f4724a9748fd9403d7d78714d550d13f",
+        "65ee6bd96ac0b0c26275399ff367c76d13e240c3e9956ace612c0b66702d63ba"
+      ],
+      "wrong_residual": {
+        "artifact_id": "sha256:e8c3d57fab4e624882bca17d0e9feb6a19c4051125bf0424f45f9f0cb7120509",
+        "mismatch": [
+          "world_sha256"
+        ],
+        "task": "mustache/f1/spec/partials/1209064197a5"
+      }
+    },
+    "mustache/f1/spec/partials/1209064197a5": {
+      "artifact_id": "sha256:e8c3d57fab4e624882bca17d0e9feb6a19c4051125bf0424f45f9f0cb7120509",
+      "deployed_bytes": 20346,
+      "performance": {
+        "bonus": 0.1917926500439301,
+        "cpu": 0,
+        "host": "x86_64",
+        "kernel": "7.0.0-44-generic",
+        "measurement": "sandboxed_fresh_process_wall_seconds",
+        "paired_trials": [
+          {
+            "case_index": 0,
+            "order": "BA",
+            "source_s": 0.32114917899889406,
+            "target_s": 0.22030663899204228
+          },
+          {
+            "case_index": 0,
+            "order": "AB",
+            "source_s": 0.27474257700669114,
+            "target_s": 0.22084517900657374
+          },
+          {
+            "case_index": 0,
+            "order": "AB",
+            "source_s": 0.25552568200509995,
+            "target_s": 0.22652689799724612
+          },
+          {
+            "case_index": 0,
+            "order": "BA",
+            "source_s": 0.22019617300247774,
+            "target_s": 0.24141927900200244
+          },
+          {
+            "case_index": 0,
+            "order": "BA",
+            "source_s": 0.6724135620024754,
+            "target_s": 1.3674222660047235
+          },
+          {
+            "case_index": 0,
+            "order": "AB",
+            "source_s": 0.26775935100158677,
+            "target_s": 0.25911465000535827
+          },
+          {
+            "case_index": 1,
+            "order": "AB",
+            "source_s": 0.21308068200596608,
+            "target_s": 0.16586994400131516
+          },
+          {
+            "case_index": 1,
+            "order": "AB",
+            "source_s": 0.2165172969980631,
+            "target_s": 0.20455484600097407
+          },
+          {
+            "case_index": 1,
+            "order": "BA",
+            "source_s": 0.23948031800682656,
+            "target_s": 0.23988736800674815
+          },
+          {
+            "case_index": 1,
+            "order": "BA",
+            "source_s": 0.16527107899310067,
+            "target_s": 0.2119459130044561
+          },
+          {
+            "case_index": 1,
+            "order": "AB",
+            "source_s": 0.25967422300891485,
+            "target_s": 0.21761547500500455
+          },
+          {
+            "case_index": 1,
+            "order": "BA",
+            "source_s": 0.2795423890056554,
+            "target_s": 0.24749449000228196
+          }
+        ],
+        "size_bonus": 0.3835853000878602,
+        "source_deployed_bytes": 33007,
+        "speed_bonus": 0.0,
+        "status": "measured",
+        "summaries": [
+          {
+            "case_index": 0,
+            "faster_pairs": 4,
+            "median_ratio": 0.9271139468638199,
+            "median_seconds_saved": 0.01882174250204116,
+            "source_median_s": 0.27125096400413895,
+            "target_median_s": 0.23397308849962428
+          },
+          {
+            "case_index": 1,
+            "faster_pairs": 4,
+            "median_ratio": 0.915053225451705,
+            "median_seconds_saved": 0.022005175000231247,
+            "source_median_s": 0.22799880750244483,
+            "target_median_s": 0.21478069400473032
+          }
+        ],
+        "target_deployed_bytes": 20346
+      },
+      "residual_bytes": 513,
+      "residual_sha256": "dd7982d3af57e7c18f98c53b9f9198b062dd9eb63355a827842044e8bb80b7b6",
+      "static_input_bytes": 72,
+      "worlds": [
+        "247c68b853c8e4365d6d6e7ace9726ed77fb78205c6a7b1a99cb44d734024895",
+        "4f038cbdce645d685a68705a4e805ce0f1580e9c561c92e5546a7f2ee98c452b"
+      ],
+      "wrong_residual": {
+        "artifact_id": "sha256:d6ee8796552b1506de972a67fe899915544388e38c11bbda1186ea1dc05ae10b",
+        "mismatch": [
+          "world_sha256"
+        ],
+        "task": "mustache/f1/spec/partials/07001efa55c7"
+      }
+    },
+    "mustache/f1/spec/sections/df93c2e52272": {
+      "artifact_id": "sha256:da0468a4f9ee8b4e141a3e22979520adde56b2ff9439870707262f34ebd00598",
+      "deployed_bytes": 20204,
+      "performance": null,
+      "residual_bytes": 371,
+      "residual_sha256": "29bf79c4f4383eecef29b299ecd22e516b1d5b6d03dddeeb61deb274b0b253f8",
+      "static_input_bytes": 92,
+      "worlds": [
+        "2c210c33d19c313b33ea03e7a2720b2c2e48a5dee1b3cea80114cdec70872ce8",
+        "fcccb8b3530d8484cfe589c8636d8b6e223cd4c27a354dfcf30af95faa8e6872"
+      ],
+      "wrong_residual": {
+        "artifact_id": "sha256:e8c3d57fab4e624882bca17d0e9feb6a19c4051125bf0424f45f9f0cb7120509",
+        "mismatch": [
+          "world_sha256"
+        ],
+        "task": "mustache/f1/spec/partials/1209064197a5"
+      }
+    },
+    "mustache/f1/spec/sections/e905ef0b42ee": {
+      "artifact_id": "sha256:96812fc34d60073b5af3ba6820e0e4f880063f9cbba4757e2ca3401e5cb66d6a",
+      "deployed_bytes": 20329,
+      "performance": null,
+      "residual_bytes": 496,
+      "residual_sha256": "0cf29e8a5f235fb9e48b0eff40338d2a2da7c11fdbc3755e5bfe5ca1e63675e4",
+      "static_input_bytes": 102,
+      "worlds": [
+        "11307c279d950e04c72682a139977bd35964b8664de4c3221e85b82e3f5ba952",
+        "1f87cb3e6971097d9a324ac9ae1a4c5a4a028798f397c92f8a6b371d70f33c6c",
+        "17624a1fc15dbfc40f5ac3d27e48cef7d1ff2dd5708bb5329d8c53f3e5299d43"
+      ],
+      "wrong_residual": {
+        "artifact_id": "sha256:e8c3d57fab4e624882bca17d0e9feb6a19c4051125bf0424f45f9f0cb7120509",
+        "mismatch": [
+          "world_sha256"
+        ],
+        "task": "mustache/f1/spec/partials/1209064197a5"
+      }
+    }
+  },
+  "projects": {
+    "mustache.js": 4,
+    "openapi-generator": 1,
+    "spec": 8
+  },
+  "skipped": {},
+  "training": {
+    "teacher": 8,
+    "train": 8
+  }
+}
