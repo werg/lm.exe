@@ -1,0 +1,231 @@
+{
+  "package": {
+    "repository": "https://github.com/motdotla/dotenv",
+    "revision": "f7f7df4ff2de97f39d22de8170e33666bdb69338",
+    "license": "BSD-2-Clause"
+  },
+  "node": "v22.22.1",
+  "modules": [
+    "dotenv/config.js",
+    "dotenv/lib/main.js",
+    "dotenv/lib/env-options.js",
+    "dotenv/lib/cli-options.js"
+  ],
+  "fileProvenance": {
+    "tests/.env": {
+      "repository": "https://github.com/motdotla/dotenv",
+      "revision": "f7f7df4ff2de97f39d22de8170e33666bdb69338",
+      "license": "BSD-2-Clause",
+      "upstreamPath": "tests/.env",
+      "sha256": "2ae07d938156692f18b4649c316de8e41ad699f40bab6cf8b5e8998250816ab7"
+    },
+    "tests/test-parse.js": {
+      "repository": "https://github.com/motdotla/dotenv",
+      "revision": "f7f7df4ff2de97f39d22de8170e33666bdb69338",
+      "license": "BSD-2-Clause",
+      "upstreamPath": "tests/test-parse.js",
+      "sha256": "d707809cae628dae90b3dc8c8bc030ece225f1bf278e09521c73efe14001dd6a"
+    },
+    "tests/test-config-cli.js": {
+      "repository": "https://github.com/motdotla/dotenv",
+      "revision": "f7f7df4ff2de97f39d22de8170e33666bdb69338",
+      "license": "BSD-2-Clause",
+      "upstreamPath": "tests/test-config-cli.js",
+      "sha256": "29acd1df75695660ee7cd9412e88a2889ff9049e9f4045c6662d581b89fbbcb9"
+    },
+    "examples/typescript/.env.example": {
+      "repository": "https://github.com/motdotla/dotenv",
+      "revision": "f7f7df4ff2de97f39d22de8170e33666bdb69338",
+      "license": "BSD-2-Clause",
+      "upstreamPath": "examples/typescript/.env.example",
+      "sha256": "fc80b703d40b9f7fbf28a6461f724a6e3f9dd755b937e178c3b4f4bfe8da9d87"
+    },
+    "expand/.env": {
+      "repository": "https://github.com/motdotla/dotenv-expand",
+      "revision": "ddb73d02322fe8522b4e05b73e1c1ad24ea7c14a",
+      "license": "BSD-2-Clause",
+      "upstreamPath": "test/.env",
+      "sha256": "9d8fb6f0d67685c2e1518eac3a1d632016c76afcebc547ab8edd3c549da0e0f6"
+    },
+    "test-vite/.env": {
+      "repository": "https://github.com/vitejs/vite",
+      "revision": "cf50e548d4ae7f6ed9ade507d70acbd39b4e0b93",
+      "license": "MIT",
+      "upstreamPath": "playground/env/.env",
+      "sha256": "0aa818d03946407cfec91fc70d602027f210c8d57f5e9623e1b3daaf36b26a3d"
+    },
+    "test-vite/.env.production": {
+      "repository": "https://github.com/vitejs/vite",
+      "revision": "cf50e548d4ae7f6ed9ade507d70acbd39b4e0b93",
+      "license": "MIT",
+      "upstreamPath": "playground/env/.env.production",
+      "sha256": "9adfa34007d45cf219482079b294fd7739b133bcc34b21fc80cdc7bc0c991fc1"
+    }
+  },
+  "verifiedCases": 10,
+  "shards": {
+    "train": {
+      "rows": 5,
+      "sha256": "1cd8e41a14bfe89e1c0d63147afabae27e3e017577b36804223d5f6357dec484",
+      "cases": [
+        "upstream-quoted-lines",
+        "upstream-newline-matrix",
+        "dotenv-config-retains-existing",
+        "dotenv-preload-example"
+      ]
+    },
+    "dev": {
+      "rows": 1,
+      "sha256": "0d4ffd711981071ebc70f52800ca56e507df682d009040bbd1c448adf1d56780",
+      "cases": [
+        "vite-parse-buffer",
+        "vite-preload-prefers-cli",
+        "vite-preload-env-fallback",
+        "dotenv-expand-parse-literal",
+        "dotenv-expand-no-overwrite",
+        "missing-file-typed-error"
+      ]
+    }
+  },
+  "controls": {
+    "overwritten_empty_environment_key_rejected": true,
+    "deleted_cli_option_parser_rejected": true
+  },
+  "profiles": {
+    "upstream-quoted-lines": {
+      "numericRemainder": 0,
+      "calls": 25,
+      "branches": {
+        "taken": 30,
+        "skipped": 25
+      },
+      "caught": 0,
+      "modules": [
+        "dotenv/lib/main.js"
+      ]
+    },
+    "upstream-newline-matrix": {
+      "numericRemainder": 0,
+      "calls": 20,
+      "branches": {
+        "taken": 10,
+        "skipped": 22
+      },
+      "caught": 0,
+      "modules": [
+        "dotenv/lib/main.js"
+      ]
+    },
+    "dotenv-config-retains-existing": {
+      "numericRemainder": 0,
+      "calls": 46,
+      "branches": {
+        "taken": 48,
+        "skipped": 30
+      },
+      "caught": 0,
+      "modules": [
+        "dotenv/lib/main.js"
+      ]
+    },
+    "dotenv-preload-example": {
+      "numericRemainder": 0,
+      "calls": 14,
+      "branches": {
+        "taken": 9,
+        "skipped": 12
+      },
+      "caught": 0,
+      "modules": [
+        "dotenv/config.js",
+        "dotenv/lib/main.js",
+        "dotenv/lib/env-options.js",
+        "dotenv/lib/cli-options.js"
+      ]
+    },
+    "vite-parse-buffer": {
+      "numericRemainder": 0,
+      "calls": 13,
+      "branches": {
+        "taken": 11,
+        "skipped": 13
+      },
+      "caught": 0,
+      "modules": [
+        "dotenv/lib/main.js"
+      ]
+    },
+    "vite-preload-prefers-cli": {
+      "numericRemainder": 0,
+      "calls": 12,
+      "branches": {
+        "taken": 10,
+        "skipped": 6
+      },
+      "caught": 0,
+      "modules": [
+        "dotenv/config.js",
+        "dotenv/lib/main.js",
+        "dotenv/lib/env-options.js",
+        "dotenv/lib/cli-options.js"
+      ]
+    },
+    "vite-preload-env-fallback": {
+      "numericRemainder": 0,
+      "calls": 30,
+      "branches": {
+        "taken": 24,
+        "skipped": 22
+      },
+      "caught": 0,
+      "modules": [
+        "dotenv/config.js",
+        "dotenv/lib/main.js",
+        "dotenv/lib/env-options.js",
+        "dotenv/lib/cli-options.js"
+      ]
+    },
+    "dotenv-expand-parse-literal": {
+      "numericRemainder": 0,
+      "calls": 22,
+      "branches": {
+        "taken": 18,
+        "skipped": 24
+      },
+      "caught": 0,
+      "modules": [
+        "dotenv/lib/main.js"
+      ]
+    },
+    "dotenv-expand-no-overwrite": {
+      "numericRemainder": 0,
+      "calls": 108,
+      "branches": {
+        "taken": 84,
+        "skipped": 64
+      },
+      "caught": 0,
+      "modules": [
+        "dotenv/lib/main.js"
+      ]
+    },
+    "missing-file-typed-error": {
+      "numericRemainder": 0,
+      "calls": 1,
+      "branches": {
+        "taken": 2,
+        "skipped": 2
+      },
+      "caught": 1,
+      "modules": [
+        "dotenv/lib/main.js"
+      ]
+    }
+  },
+  "sourceSha256": {
+    "dotenv/config.js": "0734bc8c73add77c2b8d9890a10769a41f14bc98b90e83c8511679c285bfaca1",
+    "dotenv/lib/main.js": "9af9ce975d4d9d729d535838e15211b85a617474489d3820820b915d554fc09c",
+    "dotenv/lib/env-options.js": "5cfe09b1a069d5f398ab1ee05f49880e9fc0bc03de749b2df15369684f16b78c",
+    "dotenv/lib/cli-options.js": "b0f25299bd4f102d65d4d568a33c7158331fb51b67b6bc0517b26c543fa85bb7"
+  }
+}

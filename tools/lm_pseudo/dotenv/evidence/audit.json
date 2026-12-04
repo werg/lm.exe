@@ -1,0 +1,39 @@
+{
+  "id": "package-to-ir-dotenv",
+  "source_files": [
+    "dotenv/config.js",
+    "dotenv/lib/main.js",
+    "dotenv/lib/env-options.js",
+    "dotenv/lib/cli-options.js"
+  ],
+  "artifact": {
+    "kind": "runnable_repo",
+    "tree_sha256": "a679e1de766ad9d5829012d83522a2abb1e63f493140585d3575f561798d0efa",
+    "language": "lm.pseudo/1",
+    "entry": "dotenv/config.js.ir.json",
+    "build_cmd": [],
+    "run_interface": {
+      "kind": "pseudo_apply",
+      "exports": [
+        "commonjs"
+      ]
+    },
+    "artifact_id": "sha256:83de71cd0596695cd5b8ce4628dca513c98afca47a14664fb3d864b678e65789"
+  },
+  "public_cases": [
+    "dotenv-preload-example"
+  ],
+  "private_cases": [
+    "upstream-quoted-lines",
+    "upstream-newline-matrix",
+    "dotenv-config-retains-existing",
+    "vite-parse-buffer",
+    "vite-preload-prefers-cli",
+    "vite-preload-env-fallback",
+    "dotenv-expand-parse-literal",
+    "dotenv-expand-no-overwrite",
+    "missing-file-typed-error"
+  ],
+  "final_verified": true,
+  "public_replay_rows": 1
+}

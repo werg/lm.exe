@@ -46,6 +46,7 @@ function flatValue(value) {
     return {$number: Object.is(value, -0) ? '-0' : String(value)};
   }
   if (Array.isArray(value)) return value.map(flatValue);
+  if (value instanceof Error) return {name: value.name, message: value.message, ...flatValue({...value})};
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, flatValue(v)]));
   return value;
 }
@@ -57,12 +58,22 @@ function fromInput(value) {
     if (!['mkdir', 'mkdirSync', 'stat', 'statSync'].includes(value.$fs)) throw new Error('Unknown fixture filesystem function');
     return fs[value.$fs];
   }
+  if (typeof value?.$utf8Buffer === 'string' && Object.keys(value).length === 1) return Buffer.from(value.$utf8Buffer);
   if (Array.isArray(value)) return value.map(fromInput);
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fromInput(v)]));
   return value;
 }
 
 async function observe(pkg, step) {
+  if (step.observe === 'environment') {
+    return {return: Object.fromEntries(step.args.map(key => [key, flatValue(Object.hasOwn(process.env, key) ? process.env[key] : undefined)]))};
+  }
+  if (step.observe === 'environmentDelta') {
+    const keys = new Set([...Object.keys(initialEnv), ...Object.keys(process.env)]);
+    const changes = [...keys].sort().filter(key => initialEnv[key] !== process.env[key]);
+    return {return: Object.fromEntries(changes.map(key => [key, {before: flatValue(initialEnv[key]), after: flatValue(process.env[key])}]))};
+  }
+  if (step.observe === 'debugLog') return {return: logs.slice()};
   try {
     const fn = step.method === null ? pkg : pkg[step.method];
     const receiver = step.method === null ? undefined : pkg;
@@ -83,13 +94,18 @@ process.chdir(world);
 for (const [key, value] of Object.entries(fixture.env ?? {})) process.env[key] = value;
 for (const dir of fixture.dirs ?? []) fs.mkdirSync(relativePath(dir), {recursive: true});
 for (const {path: name, text} of fixture.files ?? []) fs.writeFileSync(relativePath(name), text, {flag: 'wx'});
+if (fixture.argv) process.argv = [process.argv[0], '/tmp/entry.cjs', ...fixture.argv];
+const initialEnv = Object.assign(Object.create(null), process.env);
+const logs = [];
+console.log = (...args) => { logs.push(util.format(...args)); };
+const pseudoProcess = {env: process.env, platform: process.platform, version: process.version, argv: process.argv, cwd: process.cwd};
 
 let loaded;
 if (engine === 'native') {
   installSources(modules);
   loaded = {exports: createRequire('/tmp/entry.cjs')(entry)};
 } else if (engine === 'pseudo') {
-  loaded = instantiate(modules, entry, {imports: {fs, path, util}, globals: {process: {env: process.env, platform: process.platform, version: process.version}}, specialize});
+  loaded = instantiate(modules, entry, {imports: {fs, path, util}, globals: {process: pseudoProcess, console: {log: console.log}}, specialize});
 } else {
   throw new Error('Unknown engine');
 }

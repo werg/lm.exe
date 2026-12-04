@@ -1,0 +1,14 @@
+{
+  "context_cap": 24576,
+  "dev_prompt_tokens": {
+    "dotenv:apply:dev": 11719
+  },
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "train_tokens": {
+    "dotenv:apply:train": 13199,
+    "dotenv:lower:dotenv/config.js": 1037,
+    "dotenv:lower:dotenv/lib/cli-options.js": 1396,
+    "dotenv:lower:dotenv/lib/env-options.js": 1881,
+    "dotenv:lower:dotenv/lib/main.js": 7921
+  }
+}

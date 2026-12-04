@@ -1,0 +1,1 @@
+{"kind":"runnable_repo","tree_sha256":"a679e1de766ad9d5829012d83522a2abb1e63f493140585d3575f561798d0efa","language":"lm.pseudo/1","entry":"dotenv/config.js.ir.json","build_cmd":[],"run_interface":{"kind":"pseudo_apply","exports":["commonjs"]}}
