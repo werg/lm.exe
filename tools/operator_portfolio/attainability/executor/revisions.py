@@ -292,15 +292,22 @@ def export(out, upstreams, selected_splits):
             sources[name] = evidence
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             skipped.append({'project': name, 'errors': [str(exc)]})
-    if any(not dataset for dataset in rows.values()):
-        raise ValueError(f'missing data in one or more requested splits: {skipped!r}')
     repositories = {split: sorted({p['repo'].lower() for row in dataset for p in row['provenance']})
                     for split, dataset in rows.items()}
+    missing = {}
     for split, dataset in rows.items():
         expected = {p['repo'].lower() for p in PROJECTS.values() if p['split'] == split}
         actual = {row['oss_repo'].lower() for row in dataset}
         if actual != expected:
-            raise ValueError(f'{split}: incomplete repository coverage: {skipped!r}')
+            missing[split] = sorted(expected - actual)
+    if missing:
+        partial = out / 'incomplete'
+        for split, dataset in rows.items():
+            if dataset:
+                write(partial / f'{split}.jsonl', jsonl(dataset))
+        diagnostics = {'missing_repositories': missing, 'skipped': skipped}
+        write(partial / 'report.json', (json.dumps(diagnostics, indent=2, sort_keys=True) + '\n').encode())
+        raise ValueError(f'incomplete collection preserved under {partial}')
     if set(repositories.get('train', [])) & set(repositories.get('heldout', [])):
         raise ValueError('repository leakage across revision pair splits')
     exports = {}

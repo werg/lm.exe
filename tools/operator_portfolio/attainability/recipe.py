@@ -214,6 +214,40 @@ def training_dry_run(kind, path):
     return json.loads(result.stdout[result.stdout.rfind('\n{') + 1:])
 
 
+def validate_rendered(sources, by_id, selections):
+    from tinker_cookbook import model_info, renderers, tokenizer_utils
+    from tinker_js.likelihood_opsd_rl import extract_turn_targets_from_row, resolve_thinking_token_ids
+    from tinker_js.multimodal_stage17 import build_multimodal_sft_datums
+
+    tokenizer = tokenizer_utils.get_tokenizer(MODEL)
+    renderer = renderers.get_renderer(model_info.get_recommended_renderer_name(MODEL), tokenizer)
+    thinking_ids = resolve_thinking_token_ids(renderer, tokenizer)
+    sft_lengths, likelihood, metrics = {}, set(), {}
+    for phase, identifiers in selections.items():
+        likelihood_count = 0
+        for identifier in identifiers:
+            path, row = by_id[identifier]
+            if identifier not in sft_lengths:
+                datums, length = build_multimodal_sft_datums(
+                    renderer, renderers.TrainOnWhat.CUSTOMIZED, row, max_ctx=24576,
+                )
+                if not datums or length > 24576 or any(
+                    not any(weight > 0 for weight in datum.loss_fn_inputs['weights'].data) for datum in datums
+                ):
+                    raise ValueError(f'{identifier}: missing supervised targets within the context limit')
+                sft_lengths[identifier] = length
+            if sources[path]['pool'] == 'likelihood_rl_sources':
+                if identifier not in likelihood:
+                    turns = extract_turn_targets_from_row(renderer, row, thinking_ids, effort=0.5, max_ctx=24576)
+                    if not turns:
+                        raise ValueError(f'{identifier}: missing likelihood targets within the context limit')
+                    likelihood.add(identifier)
+                likelihood_count += 1
+        metrics[phase] = {'likelihood_rows_with_targets': likelihood_count,
+                          'max_context_tokens': max(sft_lengths[identifier] for identifier in identifiers)}
+    return {'distinct_sft_rows': len(sft_lengths), 'distinct_likelihood_rows': len(likelihood), 'by_phase': metrics}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runs', type=Path, default=ROOT / 'runs')
@@ -242,9 +276,10 @@ def main():
                'source_sha256': {path: src['config']['sha256'] for path, src in sources.items()},
                'same_input_observations': links, 'artifact_handoffs': producers, 'phases': {}}
     failed = []
+    selected_rows = {}
     for stage in (args.phase,) if args.phase else PHASES:
         anchors = [] if stage in ('returns', 'full') else phases['full']
-        identifiers = phases[stage] + anchors
+        identifiers = selected_rows[stage] = phases[stage] + anchors
         evidence = receipt['phases'][stage] = {
             'focus_row_ids': phases[stage], 'full_anchor_row_ids': [] if stage == 'returns' else phases['full'],
         }
@@ -261,6 +296,8 @@ def main():
                 except (ValueError, subprocess.SubprocessError) as exc:
                     failed.append(f'{stage}/{kind}')
                     evidence[kind]['trainer_dry_run_error'] = str(exc)
+    if args.trainer_dry_run and not failed:
+        receipt['all_rows_rendered'] = validate_rendered(sources, by_id, selected_rows)
     write(out / 'receipt.json', receipt)
     print(json.dumps({phase: {kind: evidence[kind]['rows'] for kind in ('sft', 'rl')}
                       for phase, evidence in receipt['phases'].items()}))
