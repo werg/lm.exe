@@ -613,10 +613,10 @@ def _execute_one_polyglot_task(
         wall = time.monotonic() - t0
         rec = {
             "task_id": row["id"],
-            "family": row["family"],
-            "source_hash": row["sourceHash"],
+            "family": row.get("family") or _row_track(row),
+            "source_hash": row.get("sourceHash", ""),
             "task_hash": digest(row["task"]),
-            "split_component": row.get("split_component") or row["family"],
+            "split_component": row.get("split_component") or row.get("family") or _row_track(row),
             "seed": seed,
             "repeat": 0,
             "track": _row_track(row),
@@ -651,10 +651,10 @@ def _execute_one_polyglot_task(
         wall = time.monotonic() - t0
         partial = {
             "task_id": row["id"],
-            "family": row["family"],
-            "source_hash": row["sourceHash"],
+            "family": row.get("family") or _row_track(row),
+            "source_hash": row.get("sourceHash", ""),
             "task_hash": digest(row["task"]),
-            "split_component": row.get("split_component") or row["family"],
+            "split_component": row.get("split_component") or row.get("family") or _row_track(row),
             "seed": seed,
             "repeat": 0,
             "track": _row_track(row),
@@ -1052,10 +1052,10 @@ def evaluate_polyglot_bench(
         gen_toks = int(base.get("generated_tokens") or 0)
         base.update({
             "task_id": row["id"],
-            "family": row["family"],
-            "source_hash": row["sourceHash"],
+            "family": row.get("family") or _row_track(row),
+            "source_hash": row.get("sourceHash", ""),
             "task_hash": digest(row["task"]),
-            "split_component": row.get("split_component") or row["family"],
+            "split_component": row.get("split_component") or row.get("family") or _row_track(row),
             "seed": int(digest([seed, row["id"], 0])[:8], 16) % 2147483647,
             "repeat": 0,
             "track": _row_track(row),
