@@ -170,6 +170,35 @@ class TestStage17bTrainerFixes(unittest.TestCase):
         self.assertNotIn(_WASM_STRATEGY_MARKER, enh_p[0]["content"])
         self.assertNotIn(_OPT_STRATEGY_MARKER, enh_p[0]["content"])
 
+    def test_05_track_balance_power_prevents_large_track_starvation(self):
+        import numpy as np
+
+        pool = (
+            [{"id": f"hvar_{i}", "track": "native_hvar_specialization"} for i in range(192)]
+            + [{"id": f"f1_{i}", "track": "specialization"} for i in range(8)]
+            + [{"id": f"jed_{i}", "track": "lm.pseudo/1"} for i in range(5)]
+        )
+        rng_raw = np.random.default_rng(42)
+        s_raw = DifficultyWeightedSampler(track_balance_power=0.0)
+        minor_raw = sum(
+            1
+            for _ in range(200)
+            for r in s_raw.sample_rows(pool, 4, rng_raw)
+            if r["track"] != "native_hvar_specialization"
+        )
+
+        rng_bal = np.random.default_rng(42)
+        s_bal = DifficultyWeightedSampler(track_balance_power=0.7)
+        minor_bal = sum(
+            1
+            for _ in range(200)
+            for r in s_bal.sample_rows(pool, 4, rng_bal)
+            if r["track"] != "native_hvar_specialization"
+        )
+        # Raw share is ~6.3% (~50/800); balanced share with power=0.7 should be ~42% (~336/800)
+        self.assertLess(minor_raw, 100)
+        self.assertGreater(minor_bal, 250)
+
 
 if __name__ == "__main__":
     unittest.main()

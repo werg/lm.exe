@@ -539,8 +539,9 @@ class DifficultyWeightedSampler:
     boosts weaker sub-tracks within the cluster via an inverse track pass-rate multiplier.
     """
 
-    def __init__(self, ema_alpha: float = 0.35) -> None:
+    def __init__(self, ema_alpha: float = 0.35, track_balance_power: float = 0.0) -> None:
         self.ema_alpha = float(ema_alpha)
+        self.track_balance_power = float(np.clip(track_balance_power, 0.0, 1.0))
         self.task_stats: dict[str, dict[str, float]] = {}
         self.track_stats: dict[str, dict[str, float]] = {}
 
@@ -599,10 +600,22 @@ class DifficultyWeightedSampler:
         if n == 0 or k <= 0:
             return []
         take = min(k, n)
-        weights = np.array(
-            [self.task_weight(self.row_task_key(r), self.row_track_key(r)) for r in pool],
-            dtype=np.float64,
-        )
+        track_keys = [self.row_track_key(r) for r in pool]
+        raw_weights = [
+            self.task_weight(self.row_task_key(r), trk)
+            for r, trk in zip(pool, track_keys)
+        ]
+        if self.track_balance_power > 0.0:
+            track_counts: dict[str, int] = {}
+            for trk in track_keys:
+                track_counts[trk] = track_counts.get(trk, 0) + 1
+            if len(track_counts) > 1:
+                p = self.track_balance_power
+                raw_weights = [
+                    w / (float(max(4, track_counts[trk])) ** p)
+                    for w, trk in zip(raw_weights, track_keys)
+                ]
+        weights = np.array(raw_weights, dtype=np.float64)
         total = float(weights.sum())
         probs = (weights / total) if total > 0.0 else np.full(n, 1.0 / n, dtype=np.float64)
         idxs = rng.choice(n, size=take, replace=False, p=probs)
@@ -819,6 +832,7 @@ class Stage17BRLConfig:
     num_logit_scale: float = 1.0
     num_scaled_corpus: bool = False
     difficulty_weighted_sampling: bool = True
+    track_balance_power: float = 0.0
     dual_granularity_grpo: bool = True
     dg_step_weight: float = 0.20
     paired_counterfactual_bonus: float = 0.25
@@ -1351,7 +1365,11 @@ def run_stage17b_unified_rl(
     prev_rec_train: str | None = None
     prev_rec_sampler: str | None = None
     saved_rng_state: dict[str, Any] | None = None
-    diff_sampler = DifficultyWeightedSampler() if cfg.difficulty_weighted_sampling else None
+    diff_sampler = (
+        DifficultyWeightedSampler(track_balance_power=cfg.track_balance_power)
+        if cfg.difficulty_weighted_sampling
+        else None
+    )
     pinned_source_digest = _pinned_source_digest(cfg)
     if resume and state_file.is_file():
         st = json.loads(state_file.read_text(encoding="utf-8"))
@@ -3146,6 +3164,7 @@ def main(argv: list[str] | None = None) -> int:
         num_logit_scale=float(raw.get("num_logit_scale", 1.0)),
         num_scaled_corpus=bool(raw.get("num_scaled_corpus", False)),
         difficulty_weighted_sampling=bool(raw.get("difficulty_weighted_sampling", True)),
+        track_balance_power=float(raw.get("track_balance_power", 0.0)),
         dual_granularity_grpo=bool(raw.get("dual_granularity_grpo", True)),
         dg_step_weight=float(raw.get("dg_step_weight", 0.20)),
         paired_counterfactual_bonus=float(raw.get("paired_counterfactual_bonus", 0.25)),
