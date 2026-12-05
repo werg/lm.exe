@@ -1,0 +1,261 @@
+{
+  "artifacts": {
+    "host_sha256": "9f2ad7d2f1d6946cc665b61e40226c2841b4c77a41b574c3d13d0529546c27d0",
+    "pseudo_sha256": "3ac99c9c53f5802495d69250b72b73c1e0e594fa42952eaf64c477e62d111a03",
+    "pseudo_text_sha256": "bd894e1cb2b22218785cf9d7cd80e780cb9e8fdd9245f64d02aca82c1ff834b4"
+  },
+  "case_receipt_sha256": "759a28635ce7b9d6820e0c1ecb32d20cd46d4d380fce485e405fed830a521bdd",
+  "encoder_query_verdicts": [
+    {
+      "family": "all",
+      "id": "936833d7da1ccbacaca2",
+      "mutation_detected": true,
+      "passed": true
+    },
+    {
+      "family": "exists_one",
+      "id": "de870b8e041242a5953e",
+      "mutation_detected": false,
+      "passed": true
+    },
+    {
+      "family": "filter",
+      "id": "2ce6216d98890679e72c",
+      "mutation_detected": false,
+      "passed": true
+    }
+  ],
+  "exports": {
+    "answers": "8c48ab1f08f092dd06148595094190d66d12fdaca55e28dc9c93b94b3c5578ab",
+    "apply": "cf7fc69771142ef3a4b5478909df7b5c0662e52f32ff9445d90cdc6c580ef825",
+    "dev": "6f118b424bc2ba79d2e1a9c19a4765820ccabdc7f2a8edaca4d11e884efe33dc",
+    "encode": "27286528efd95127b0c47a3d1a9da4f2bd151132b5a9dcf36b7a5dd01c6a5431"
+  },
+  "held_verdicts": [
+    {
+      "family": "exists",
+      "id": "dfedd8bb5eac1d5cb885",
+      "passed": true,
+      "scope": "suite",
+      "source_location": "exists/list_empty"
+    },
+    {
+      "family": "all",
+      "id": "900a45a4adc32bec3e46",
+      "passed": true,
+      "scope": "suite",
+      "source_location": "all/list_elem_error_shortcircuit"
+    },
+    {
+      "family": "exists_one",
+      "id": "3ef7d36131637d083acb",
+      "passed": true,
+      "scope": "suite",
+      "source_location": "exists_one/list_many"
+    },
+    {
+      "family": "map",
+      "id": "ba49bd7c7aca178af329",
+      "passed": true,
+      "scope": "suite",
+      "source_location": "map/list_many"
+    },
+    {
+      "family": "filter",
+      "id": "9ac8d4c5715c90a5e2fd",
+      "passed": true,
+      "scope": "suite",
+      "source_location": "filter/map_filter_keys"
+    },
+    {
+      "family": "nested",
+      "id": "8ef000aa02376793cb63",
+      "passed": true,
+      "scope": "suite",
+      "source_location": "nested/filter_all"
+    },
+    {
+      "family": "nested",
+      "id": "bb14226da629a3101f66",
+      "passed": true,
+      "scope": "suite",
+      "source_location": "nested/all_all"
+    },
+    {
+      "family": "filter",
+      "id": "01ba06a9b3b64750bd5e",
+      "passed": true,
+      "scope": "policy",
+      "source_location": "valid/matching"
+    },
+    {
+      "family": "filter",
+      "id": "6355d49f75163cbb0cbb",
+      "passed": true,
+      "scope": "policy",
+      "source_location": "missing/env"
+    },
+    {
+      "family": "filter",
+      "id": "370aa13d7f0d188d2095",
+      "passed": true,
+      "scope": "policy",
+      "source_location": "missing/experiment"
+    },
+    {
+      "family": "filter",
+      "id": "081b4138d88367196127",
+      "passed": true,
+      "scope": "policy",
+      "source_location": "invalid/env"
+    },
+    {
+      "family": "all",
+      "id": "64969eb16d84bf06c252",
+      "passed": true,
+      "scope": "policy",
+      "source_location": "restricted_container"
+    },
+    {
+      "family": "filter",
+      "id": "fd3e51687c85c9747084",
+      "passed": true,
+      "scope": "policy",
+      "source_location": "resource1.json"
+    },
+    {
+      "family": "map/filter",
+      "id": "63f117ebb7559d0a6e39",
+      "passed": true,
+      "scope": "policy",
+      "source_location": "TestContextEval"
+    },
+    {
+      "family": "map/filter",
+      "id": "4ee5c51399c69458d900",
+      "passed": true,
+      "scope": "policy",
+      "source_location": "BenchmarkContextEval"
+    },
+    {
+      "family": "nested",
+      "id": "907a34df7d8e8d78e353",
+      "passed": true,
+      "scope": "holdout",
+      "source_location": "line 105"
+    },
+    {
+      "family": "nested",
+      "id": "ed899ec00669d8280da7",
+      "passed": true,
+      "scope": "holdout",
+      "source_location": "line 109"
+    },
+    {
+      "family": "nested",
+      "id": "c8c0b0e8294664a341ee",
+      "passed": true,
+      "scope": "policy",
+      "source_location": "exercise7"
+    },
+    {
+      "family": "exists",
+      "id": "b0cc030f49e2e26ae599",
+      "passed": true,
+      "scope": "suite",
+      "source_location": "exists/list_elem_exists_error"
+    },
+    {
+      "family": "all",
+      "id": "6ba454583141b1fc82f6",
+      "passed": true,
+      "scope": "suite",
+      "source_location": "all/list_elem_type_exhaustive"
+    },
+    {
+      "family": "all",
+      "id": "ae58707654bb3c2600e4",
+      "passed": true,
+      "scope": "suite",
+      "source_location": "all/list_elem_error_exhaustive"
+    },
+    {
+      "family": "exists_one",
+      "id": "641010b6d9d971858274",
+      "passed": true,
+      "scope": "suite",
+      "source_location": "exists_one/list_no_shortcircuit"
+    },
+    {
+      "family": "map",
+      "id": "86a0e9390873b200f4dd",
+      "passed": true,
+      "scope": "suite",
+      "source_location": "map/list_error"
+    },
+    {
+      "family": "filter",
+      "id": "2ba08ba97eee40f944bf",
+      "passed": true,
+      "scope": "suite",
+      "source_location": "filter/list_no_shortcircuit"
+    },
+    {
+      "family": "filter",
+      "id": "91ae7cd5ddaa51df1e6b",
+      "passed": true,
+      "scope": "policy",
+      "source_location": "resource.json"
+    }
+  ],
+  "mutation_witnesses": [
+    "27cbae9794f545e84966",
+    "936833d7da1ccbacaca2",
+    "1163fc3a678f200d020e",
+    "900a45a4adc32bec3e46",
+    "03e141811b64549812c0",
+    "64969eb16d84bf06c252"
+  ],
+  "native_bindings": {
+    "cel_go_binary_sha256": "679f27f362454ddaecf91f2d68ff46e98dc972bee67a474bbc98c267e3c52ae7",
+    "cel_python_modules": {
+      "__init__.py": "10b7d4a345bf8bfcdc2285ee2a560544acf03c929c29150b7c44a9ed7df80618",
+      "__main__.py": "dfa6c895055b279472c46d44e84bed8bde6f350e2274eee0861ea218011c25f6",
+      "adapter.py": "57ad8ebb2e1645f3f29b1caad36c97e3dbb2ae9a9f38e761d136449fd56cca2f",
+      "c7nlib.py": "74a4cf817a334f127718333fca838171ea3149863b1f2515507584a5fb8b6217",
+      "cel.lark": "80b735504fcdf8e98d7e8d16ed4f90b74d29064e6aca668bc2de5a297a50b00f",
+      "celparser.py": "3cb20b83cc308c747814b010c4ffd42f75d9c8508082965b7a47ec195b79f86a",
+      "celtypes.py": "0bb8a4f6129f6ea6d69ed9ebf94b20071d72c979be156024e21e0d95737b8cb5",
+      "evaluation.py": "400449e1fc886a1049328a0bfe37b949c8266a7c8f135d4a82faaba919b00c0b",
+      "py.typed": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    }
+  },
+  "native_driver_sha256": {
+    "native.go": "635c35e5565f7b1dfe8f28b3684be9ca57b04a251342a8a2d2a49d9b0b79acbe",
+    "native.py": "99675cdab09b5cb3d415abdadd20ddcdf56b558c236337066bb86f30972ebc25"
+  },
+  "rows": {
+    "answers": 36,
+    "apply": 38,
+    "dev": 36,
+    "encode": 2
+  },
+  "suite": {
+    "accepted_eval_errors": 7,
+    "accepted_values": 45,
+    "cases": 53,
+    "disagreements": 1,
+    "held_nonempty_activations": 9,
+    "value_partitions": {
+      "dev": 18,
+      "encoder_query": 3,
+      "support": 5,
+      "train": 19
+    }
+  },
+  "trainer": {
+    "datums": 40,
+    "max_context_tokens": 7218,
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+  }
+}
