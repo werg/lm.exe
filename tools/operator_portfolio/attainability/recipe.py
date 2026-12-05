@@ -22,6 +22,7 @@ PHASES = ('returns', 'effects', 'full', 'whole')
 MODEL = 'thinkingmachines/Inkling-2-Mini:peft:65536:free'
 FAULTS = 'faulty-apply-curriculum/apply-train.jsonl'
 ARCHIVED = 'faulty-apply/apply-train.jsonl'
+EXECUTOR = 'executor-revision-pairs/train.jsonl'
 M4 = 'operator-graduated/m4.jsonl'
 M4_PARENT = 'inkling-v17-stage5-m4-filesystem/train.jsonl'
 PACKAGE = 'operator-graduated/pseudo.jsonl'
@@ -39,8 +40,8 @@ def qualified_sources(runs, policy, manifest):
     inventories = {entry['id']: entry for entry in policy['inventory']}
     admitted = {source['path']: source for spec in policy['specialists'].values() for source in selections(spec)}
     partials = sorted(path for path, source in admitted.items() if source['inventory'].startswith('partial-native-'))
-    paths = [FAULTS, ARCHIVED, M4, M4_PARENT, PACKAGE, PACKAGE_PARENT, PACKAGE_ENCODER, WHOLE_ENCODER, WHOLE_EXECUTOR,
-             *partials]
+    paths = [FAULTS, ARCHIVED, EXECUTOR, M4, M4_PARENT, PACKAGE, PACKAGE_PARENT, PACKAGE_ENCODER,
+             WHOLE_ENCODER, WHOLE_EXECUTOR, *partials]
     result = {}
     for path in paths:
         source = admitted[path]
@@ -119,7 +120,7 @@ def build_phases(sources, partials):
         phase[stage].append(row['id'])
 
     cli_stages = {'status': 'returns', 'filesystem_delta': 'effects', 'complete': 'full'}
-    for row in shelf(sources, FAULTS, ARCHIVED, *partials):
+    for row in shelf(sources, FAULTS, ARCHIVED, EXECUTOR, *partials):
         fixture = row['fixture']['input_sha256']
         key = (row['pair_id'], row['artifact_role'], fixture)
         add(key, cli_stages[row.get('apply_view', 'complete')], row)
@@ -163,6 +164,12 @@ def build_phases(sources, partials):
         phase['whole'].extend([encoder['id'], full['id']])
         producers.append({'produce': encoder['id'], 'apply': full['id'], 'artifact_sha256': artifact(full)})
     links = match_observation(groups)
+    for views in groups.values():
+        if by_id[views['full']['id']][0] != EXECUTOR:
+            continue
+        invocation = {user(row).partition('\n\nImplementation\n')[2] for row in views.values()}
+        if len(invocation) != 1 or not next(iter(invocation)):
+            raise ValueError(f"{views['full']['id']}: executor views show different source or input")
     if not all(phase[stage] for stage in PHASES):
         raise ValueError('each warm-up phase requires qualified exercises')
     return by_id, phase, links, producers
