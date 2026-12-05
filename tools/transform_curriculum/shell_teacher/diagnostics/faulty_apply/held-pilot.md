@@ -21,6 +21,8 @@ zero of four rows and zero of two pairs. The pyjson5 guesses filled the
 response budget even though both complete native answers fit. This is a
 two-repository development diagnostic. [Frozen protocol and per-request results](held-pilot-observed.json)
 
+A field-level check of the four hash-bound visible replies isolates two errors. Appending a single closing brace to the faulty docformatter reply makes all five native fields match. The raw reply still fails the verifier. Both pyjson5 replies start copying implementation paths into the output world, although the native final world is empty in both cases. Both predict exit 1 and a null exception. The faulty revision actually raises an uncaught ValueError, and neither reply gives the native stderr. Teaching JSON completion could address the docformatter miss. The pyjson5 pair also requires distinguishing read-only implementation files from the mutable world and following the revision-specific error path.
+
 Run the command below with the original held panel and captures under
 `runs/faulty-apply-curriculum`. Replay checks the panel, public request,
 checkpoint gate, rendered prompts, and reserved calls before
