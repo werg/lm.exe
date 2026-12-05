@@ -872,6 +872,8 @@ class VisualLoopEnv:
         self._cache_mesh: dict[str, Any] = {}
 
         self.turn: int = 0
+        self._best_tool_score: float = -1.0
+        self._best_tool_turn: int = 0
         self.done: bool = False
         self.messages: list[dict[str, Any]] = []
         self.history: list[VisualStepResult] = []
@@ -892,6 +894,8 @@ class VisualLoopEnv:
     def reset(self) -> list[dict[str, Any]]:
         """Reset turn state and return initial conversation prompt messages (`[system, user]`)."""
         self.turn = 0
+        self._best_tool_score = -1.0
+        self._best_tool_turn = 0
         self.done = False
         self.history = []
         self._seen_tool_payloads = set()
@@ -997,10 +1001,20 @@ class VisualLoopEnv:
                 if tool_name == "render_3d"
                 else "cols=TARGET|CANDIDATE|3x_DIFF"
             )
+        sc_now = float(result.get("score") or 0.0)
+        if sc_now >= self._best_tool_score:
+            self._best_tool_score = sc_now
+            self._best_tool_turn = self.turn
         if result.get("passed"):
-            payload["hint"] = "Verification SUCCEEDED! Emit your final answer now with no `<tool_call>`."
+            payload["hint"] = (
+                "VERIFICATION SUCCEEDED! Emit your final verified answer directly NOW with NO `<tool_call>`."
+            )
         elif rem == 1:
-            payload["hint"] = "FINAL TURN NEXT: submit your best final answer directly with no `<tool_call>`."
+            payload["hint"] = (
+                f"FINAL TURN NEXT (1 turn left — DO NOT emit `<tool_call>`!): output ONLY your best final answer "
+                f"directly now (best inspected draft: score={self._best_tool_score:.4f} on turn {self._best_tool_turn}). "
+                f"Calling a tool on the final turn scores 0.0."
+            )
         parts.append({"type": "text", "text": json.dumps(payload, ensure_ascii=False)})
         return {"role": self.obs_role, "content": parts}
 

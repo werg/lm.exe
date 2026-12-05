@@ -137,6 +137,12 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             prompt += "\nSupplied target files, relative to dst://\n" + tree
         if self.verifier.get("target_edit_files"):
             prompt += "\nImplement these target files: " + json.dumps(self.verifier["target_edit_files"])
+        if req_copies := self.verifier.get("required_source_copies"):
+            copy_ops = [{"file": f"dst://{dst}", "copy_from": f"src://{src}"} for dst, src in req_copies.items()]
+            prompt += (
+                "\nRequired upstream notice copies (MUST include via repo.edit before submitting): "
+                + json.dumps(copy_ops)
+            )
         if self.verifier.get("expose_public_cli_worlds"):
             prompt += ("\nRead the public fixtures with repo.read or repo.list under public://0/, public://1/, etc. "
                        "Each has stdin, stdout, stderr, case.json and the original files in world/.")

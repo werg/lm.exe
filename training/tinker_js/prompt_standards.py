@@ -22,10 +22,12 @@ _PSEUDO_STRATEGY_MARKER = "[Shared IR Discipline]"
 TRANSFORM_BOUNDED_VERIFY_STRATEGY = (
     "\n\n[Bounded Transform & Verify Strategy]\n"
     "- Inspect `src://` first with `repo.atlas` and batched `repo.read` calls before writing.\n"
+    "- Always write target files (including `.ir.json` modules and any required `copy_from` notice files) "
+    "into `dst://` via `repo.edit`—never print target file contents only as plain text.\n"
     "- Implement `dst://` in clean, modular `repo.edit` steps rather than one oversized turn; use "
     "`context.handover` before running low on context on large repositories.\n"
     "- Always run `repo.run_test` and fix every reported build or semantic mismatch, then end with a "
-    "concise final text response (never end on a bare tool call once public tests pass)."
+    "concise final text response with NO `<tool_call>` once public tests pass (or on your final turn)."
 )
 
 SHARED_IR_DISCIPLINE_STRATEGY = (
@@ -117,6 +119,14 @@ def _detect_strategy_cues(messages: Sequence[Mapping[str, Any]]) -> tuple[bool, 
             "minimize makespan",
             "maximize cut weight",
             "minimum vertex cover",
+            "2d convex hull",
+            "connected weighted subgraph",
+            "minimum spanning tree",
+            "huffman",
+            "shortest path",
+            "discrete fourier",
+            "spectral",
+            "polyline",
         )
     )
     is_transform = ("target contract" in body and "repo.run_test" in body)

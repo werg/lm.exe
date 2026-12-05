@@ -1526,11 +1526,29 @@ class DeterministicClockRngHost:
             if operation == "time.now":
                 return ("fulfilled", self.time_now())
             if operation == "time.sleep":
-                spec = _unpack_single_arg(args)
-                return ("fulfilled", self.time_sleep(int(spec["ms"])))
+                if isinstance(args, list) and len(args) == 1 and isinstance(args[0], (int, float)) and not isinstance(args[0], bool):
+                    ms_val = int(args[0])
+                else:
+                    spec = _unpack_single_arg(args)
+                    ms_val = int(spec["ms"])
+                return ("fulfilled", self.time_sleep(ms_val))
             if operation == "rand.bytes":
-                spec = _unpack_single_arg(args)
-                return ("fulfilled", self.rand_bytes(int(spec["n"]), str(spec.get("encoding", "hex"))))
+                if isinstance(args, list) and len(args) >= 1 and isinstance(args[0], int) and not isinstance(args[0], bool):
+                    count = int(args[0])
+                    enc = str(args[1]) if len(args) >= 2 and isinstance(args[1], str) else "hex"
+                else:
+                    spec = _unpack_single_arg(args)
+                    raw_n = spec.get("n")
+                    if raw_n is None:
+                        for alias in ("length", "size", "bytes", "count"):
+                            if alias in spec and spec[alias] is not None:
+                                raw_n = spec[alias]
+                                break
+                    if raw_n is None:
+                        raise KeyError("n")
+                    count = int(raw_n)
+                    enc = str(spec.get("encoding", "hex"))
+                return ("fulfilled", self.rand_bytes(count, enc))
             return ("rejected", {"error": "UnsupportedOperation", "message": f"Unknown op {operation!r}"})
         except Exception as exc:
             return ("rejected", {"error": type(exc).__name__, "message": str(exc)})

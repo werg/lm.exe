@@ -555,6 +555,31 @@ def _tool_declaration(operation: str, language: str) -> dict[str, Any]:
             },
         }
     spec = PY_HOST_OPERATIONS.get(operation) or PY_HOST_OPERATIONS.get(canonicalize_operation_name(operation))
+    if spec is None:
+        from .effects_v2 import EFFECTS_V2_OPERATIONS
+
+        v2 = EFFECTS_V2_OPERATIONS.get(operation)
+        if v2 is not None:
+            spec = {"description": f"{v2['description']} Schema: {v2['schema']}"}
+    if spec is None:
+        _REACTIVE_OPS = {
+            "event.recv": "Receive the next pending reactive host event. Schema: {timeoutMs?} -> {eventId, kind, ...}",
+            "event.reply": "Reply to a received reactive RPC event. Schema: {eventId, result?, error?} -> {ok}",
+            "io.read": "Read bytes from stdin stream. Schema: {maxBytes?} -> {data, eof}",
+            "io.readLine": "Read one line from stdin stream. Schema: {} -> {line, eof}",
+            "io.write": "Write text/bytes to stdout/stderr stream. Schema: {stream?, data} -> {written}",
+            "proc.spawn": "Spawn an interactive child process with stdin/stdout pipes. Schema: {cmd, argv?, env?, cwd?} -> {pid}",
+            "proc.write": "Write data to a spawned process stdin pipe (optionally closing stdin). Schema: {pid, data?, close?} -> {written}",
+            "proc.read": "Read available stdout/stderr output from a spawned process. Schema: {pid, maxBytes?} -> {stdout, stderr, eof}",
+            "proc.wait": "Wait for a spawned child process to exit. Schema: {pid} -> {exitCode}",
+            "fs.rename": "Atomically rename a workspace file/path. Schema: {from, to} -> {ok}",
+            "fs.lock": "Acquire an advisory file lock. Schema: {path, mode?, nonBlocking?} -> {locked}",
+            "fs.unlock": "Release an advisory file lock. Schema: {path} -> {unlocked}",
+            "db.lock": "Acquire a database lock. Schema: {name?} -> {locked}",
+            "db.unlock": "Release a database lock. Schema: {name?} -> {unlocked}",
+        }
+        if operation in _REACTIVE_OPS:
+            spec = {"description": _REACTIVE_OPS[operation]}
     label = _LANG_LABELS.get(language, language)
     desc = spec["description"].replace("Python", label) if spec else f"Invoke {label} external operation {operation}."
     return {

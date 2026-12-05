@@ -425,7 +425,11 @@ class ReactiveSession:
         self.messages = [
             {
                 "role": "system",
-                "content": "Execute the supplied program. Inspect source with code.load. Issue host calls, then complete with a semantic return value.",
+                "content": (
+                    "Execute the supplied program. Inspect source with code.load. "
+                    "Issue host calls using each tool's declared schema, then finish with a final JSON completion object: "
+                    '{"type": "complete", "kind": "return", "value": <semantic return value>}.'
+                ),
             },
             {
                 "role": "tool_declare",
@@ -548,10 +552,16 @@ class ReactiveSession:
                                 status, value = "rejected", {
                                     "code": errno.errorcode.get(exc.errno, "EIO")
                                 }
-                            effect.update(status=status, result=value)
-                            self.trace.append(effect)
-                            self.used.add(index)
-                            self.host.advance_peer(operation=op)
+                            is_arg_error = (
+                                status == "rejected"
+                                and isinstance(value, dict)
+                                and value.get("error") in ("TypeError", "KeyError", "ValueError")
+                            )
+                            if not is_arg_error:
+                                effect.update(status=status, result=value)
+                                self.trace.append(effect)
+                                self.used.add(index)
+                                self.host.advance_peer(operation=op)
                         messages.append(
                             _observation(op, status, value, call.get("toolCallId"))
                         )

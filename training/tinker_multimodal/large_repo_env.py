@@ -2355,6 +2355,21 @@ class LargeRepoExecLoopEnv:
                 self._read_calls += 1
                 self._read_bytes += len(json.dumps(payload, ensure_ascii=False).encode())
             payload["remaining_turns"] = rem
+            if name == "repo.run_test" and payload.get("passed"):
+                payload["hint"] = (
+                    "PUBLIC TESTS PASSED! Submit a concise final text response now (NO `<tool_call>`) "
+                    "to publish and run private verification."
+                )
+            elif rem == 1:
+                payload["hint"] = (
+                    "FINAL TURN NEXT (1 turn left — DO NOT emit `<tool_call>`!): emit a concise final "
+                    "text response now so your workspace is verified—ending on a tool call fails."
+                )
+            elif rem == 2:
+                payload["hint"] = (
+                    "2 turns remaining: finish edits/testing now and reserve your last turn for a "
+                    "final text submission (NO `<tool_call>`)."
+                )
             turn_score = self._compute_tool_turn_score(name, payload)
             self.turn_scores.append(turn_score)
 

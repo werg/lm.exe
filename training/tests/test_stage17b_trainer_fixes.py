@@ -274,6 +274,53 @@ class TestStage17bTrainerFixes(unittest.TestCase):
         self.assertEqual(len(hvar), 1)
         self.assertEqual(hvar[0]["max_rows"], 24)
 
+    def test_09_reactive_v2_tool_schemas_and_rand_bytes_aliases(self):
+        from tinker_multilang.effects_v2 import DeterministicClockRngHost
+        from tinker_multilang.execution import _tool_declaration
+
+        decl = _tool_declaration("rand.bytes", "javascript")
+        self.assertIn("{n", decl["function"]["description"])
+        ev_decl = _tool_declaration("event.recv", "javascript")
+        self.assertIn("timeoutMs", ev_decl["function"]["description"])
+
+        host = DeterministicClockRngHost(rng_seed="unit-test-seed")
+        st1, v1 = host.execute("rand.bytes", [16])
+        self.assertEqual(st1, "fulfilled")
+        self.assertEqual(len(bytes.fromhex(v1["data"])), 16)
+        st2, v2 = host.execute("rand.bytes", [{"length": 8}])
+        self.assertEqual(st2, "fulfilled")
+        self.assertEqual(len(bytes.fromhex(v2["data"])), 8)
+        st3, v3 = host.execute("time.sleep", [25])
+        self.assertEqual(st3, "fulfilled")
+        self.assertEqual(v3["sleptMs"], 25)
+
+    def test_10_transform_required_copies_prompt_and_opt_cue_expansion(self):
+        import tempfile
+        from pathlib import Path
+        from tinker_multimodal.multi_env import create_interactive_env
+
+        row = {
+            "prompt": "Port the library.",
+            "verifier": {
+                "kind": "repo_transform_cli",
+                "workspace_files": {"LICENSE": "MIT", "main.py": "print(1)"},
+                "required_source_copies": {"source-notices/LICENSE": "LICENSE"},
+                "public_cases": [{"expected": {"exit": 0, "stdout": "", "stderr": ""}}],
+                "private_cases": [{"expected": {"exit": 0, "stdout": "", "stderr": ""}}],
+                "target_contract": {"language": "python", "entry": "main.py", "build_cmd": [],
+                                    "run_interface": {"kind": "cli", "exports": ["program"]}},
+            },
+        }
+        with tempfile.TemporaryDirectory() as td, create_interactive_env(row, artifact_dir=Path(td)) as env:
+            user_txt = env.messages[0]["content"]
+            self.assertIn("dst://source-notices/LICENSE", user_txt)
+            self.assertIn("src://LICENSE", user_txt)
+
+        # Wave 51b/51c hard math/graph prompts should trigger _OPT_STRATEGY_MARKER
+        w51_msgs = [{"role": "user", "content": "Given 16 2D vertices, compute its 2D convex hull area."}]
+        enh = enhance_messages_prompts(w51_msgs)
+        self.assertIn(_OPT_STRATEGY_MARKER, enh[0]["content"])
+
 
 if __name__ == "__main__":
     unittest.main()
