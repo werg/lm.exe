@@ -249,8 +249,8 @@ def cellular():
         }
 
 
-def check_and_publish(spec):
-    store = OUT / "objects"
+def check_and_publish(spec, out=OUT):
+    store = out / "objects"
     ref = {ENTRY: spec["ref"]}
     wrong = {ENTRY: spec["wrong"]}
     name = spec["name"]

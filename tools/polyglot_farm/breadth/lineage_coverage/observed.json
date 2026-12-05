@@ -1,0 +1,153 @@
+{
+  "paired_execution": {
+    "exports": {
+      "answers": "f6a5ad73c1d5899b077e16b569381dd387ba41c87ce9f2dcea65493c9614147a",
+      "apply": "f61c9c6b76a5c16e5d0d144c2a7146134676b02ff75c0bc2d5e24aacbc32e3cc",
+      "dev": "f2d9f10745142a233cba93ee7122b249a37571ec5a82493af0b03d66e33f1044",
+      "encode": "61b39204a09a19d5588beaa38f68016f8f54601b8833fd5c39a49f22a38857c4",
+      "receipts": "1e0e892913b99909368645f03c6813cf3dcd20d0ea4ce85f210d6e31ea3649d0"
+    },
+    "families": {
+      "cel": {
+        "candidates": 91,
+        "dual_artifact": 80,
+        "dual_native": 80,
+        "engines": [
+          "cel-go",
+          "cel-python"
+        ],
+        "programs_by_partition": {
+          "dev": 16,
+          "encoder_query": 4,
+          "support": 2,
+          "train": 58
+        },
+        "substitution_witnesses": 8,
+        "tested": 91
+      },
+      "dc": {
+        "candidates": 1117,
+        "dual_artifact": 107,
+        "dual_native": 108,
+        "engines": [
+          "GNU dc 1.4.1 (GNU bc 1.07.1)",
+          "bc"
+        ],
+        "programs_by_partition": {
+          "dev": 22,
+          "encoder_query": 4,
+          "support": 2,
+          "train": 79
+        },
+        "substitution_witnesses": 8,
+        "tested": 180
+      },
+      "sed": {
+        "candidates": 23,
+        "dual_artifact": 19,
+        "dual_native": 22,
+        "engines": [
+          "sed",
+          "busybox"
+        ],
+        "programs_by_partition": {
+          "dev": 5,
+          "encoder_query": 5,
+          "support": 2,
+          "train": 7
+        },
+        "substitution_witnesses": 11,
+        "tested": 23
+      },
+      "starlark": {
+        "candidates": 107,
+        "dual_artifact": 102,
+        "dual_native": 107,
+        "engines": [
+          "starlark-go",
+          "starlark-rust"
+        ],
+        "programs_by_partition": {
+          "dev": 21,
+          "encoder_query": 4,
+          "support": 2,
+          "train": 75
+        },
+        "substitution_witnesses": 9,
+        "tested": 107
+      }
+    },
+    "native_binary_sha256": {
+      "busybox": "04bd0358f7f4b9220168d0d6aac3674026847a6598ec0ace6baec0cf93e7ad32",
+      "cel": "b1fe771a0b7ad0752a28b6630226296fa77fb65b3ef2c644b2fa55d216d32261",
+      "dc": "2fa021963af03d90db15cb854095f7e894eba0f4f7ebf8265a1868eeb13a5b00",
+      "gavin": "62a06cefa5363f3f25cedb26d8dc8a58d822678293f78f88a9659ca2cdda33b7",
+      "sed": "e42dd92d4848435b6357af4c4a22691062e8f74869ca6c9f3900b4760d604a2f",
+      "starlark": "9a5ff2568c958505d2511b00201ba45e4850c166ce0f4bf7e0f72ef6fa8fee5e"
+    },
+    "native_bindings": {
+      "cel-python": {
+        "contents_sha256": "213752df3cb753fa02f3bfded6f9f1b64cdbe9dba51c796508b574417b77877b",
+        "version": "0.5.0"
+      },
+      "lark": {
+        "contents_sha256": "933f51cdfe88ea903fc241c37754094fe30d960a863d4ad44bd9a5e7377557e7",
+        "version": "1.3.1"
+      },
+      "starlark-pyo3": {
+        "contents_sha256": "fb9b15f17bdbd455bb2630197e22da8ae27e7805e73723f948a8aacdd6991de8",
+        "version": "2026.1.3"
+      }
+    },
+    "rows": {
+      "answers": 128,
+      "apply": 438,
+      "dev": 128,
+      "encode": 8
+    }
+  },
+  "submitted_interpreters": {
+    "exports": {
+      "teacher": "4052b18e44ae3604c95c5027eaab6093c6a52ceac14e7fd9e64e56fb68ec10d1",
+      "train": "d1d7966453504bd2ebfbd872e710001b69ebb92a2f08fb4e3d3c25b9c33f4013"
+    },
+    "languages": {
+      "cel": {
+        "artifact": "sha256:407c5272e31aa1a71a93120f33d12f7dc34dee1b67af10f9d5005e403a508590",
+        "concealed": 4,
+        "concealed_substitution_failures": 1,
+        "correct_reference_reply": "ok",
+        "public": 2,
+        "wrong_artifact": "machine_mismatch",
+        "wrong_downstream_reply": "executor_mismatch"
+      },
+      "dc": {
+        "artifact": "sha256:61ed0a6ca65472c48269cb3b500ed64e0b5f8500409eb440dd0cf107817f386e",
+        "concealed": 4,
+        "concealed_substitution_failures": 1,
+        "correct_reference_reply": "ok",
+        "public": 2,
+        "wrong_artifact": "machine_mismatch",
+        "wrong_downstream_reply": "executor_mismatch"
+      },
+      "sed": {
+        "artifact": "sha256:d042110f3eb56ef1096e352c46827814d3de13538e429de3e9086788bb406c47",
+        "concealed": 5,
+        "concealed_substitution_failures": 3,
+        "correct_reference_reply": "ok",
+        "public": 2,
+        "wrong_artifact": "machine_mismatch",
+        "wrong_downstream_reply": "executor_mismatch"
+      },
+      "starlark": {
+        "artifact": "sha256:fbbc26e6a3c36d9952e2884ad9fd09c0989d5ac1dcdb8328deb15005d45f6649",
+        "concealed": 4,
+        "concealed_substitution_failures": 1,
+        "correct_reference_reply": "ok",
+        "public": 2,
+        "wrong_artifact": "machine_mismatch",
+        "wrong_downstream_reply": "executor_mismatch"
+      }
+    }
+  }
+}

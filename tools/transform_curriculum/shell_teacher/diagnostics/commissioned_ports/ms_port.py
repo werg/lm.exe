@@ -195,7 +195,7 @@ def release(out, *, record):
                           "select": ["exports", "rows", "complete" if key == "teacher" else "partial"],
                           "supporting_notices": [pin]})
         sources.append({"path": name, "inventory": inv, "pool": "likelihood_rl_sources",
-                        "privileged_trace": True, "dedup_group": "shell-writing-view",
+                        "privileged_trace": True, "dedup_group": "shell-writing-view" if key == "teacher" else "shell-writing-prefix",
                         "dedup_fields": ["task_id", "artifact_id"] if key == "teacher" else ["id"]})
     save(out / "registry.json", {"inventory": inventory[:1], "sources": sources[:1]})
     save(out / "prefix-registry.json", {"inventory": inventory[1:], "sources": sources[1:]})

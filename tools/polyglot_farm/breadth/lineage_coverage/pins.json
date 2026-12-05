@@ -1,0 +1,56 @@
+{
+  "bc": [
+    "gavinhoward/bc",
+    "70c51d95e02d20fc3fc82791dc3f1aa0e9d47f0d",
+    "BSD-2-Clause",
+    "LICENSE.md"
+  ],
+  "busybox": [
+    "mirror/busybox",
+    "1a64f6a20aaf6ea4dbba68bbfa8cc1ab7e5c57c4",
+    "GPL-2.0-only",
+    "LICENSE"
+  ],
+  "cel-go": [
+    "google/cel-go",
+    "1bf2472a30a005c3c3f37c6b58d0576ecfd5e478",
+    "Apache-2.0",
+    "LICENSE"
+  ],
+  "cel-python": [
+    "cloud-custodian/cel-python",
+    "d304c0a3f0d38875dcc73ec265e2de01838ee61f",
+    "Apache-2.0",
+    "LICENSE"
+  ],
+  "cel-spec": [
+    "cel-expr/cel-spec",
+    "7f03cb5d0c005689a4bac8abb6818172b97f1f4b",
+    "Apache-2.0",
+    "LICENSE"
+  ],
+  "sed": [
+    "mirror/sed",
+    "7e2e575a36bc88c0f3f3d6d8083c5f5b0ed44009",
+    "GPL-3.0-or-later",
+    "COPYING"
+  ],
+  "starlark-go": [
+    "google/starlark-go",
+    "d911e04ae5514dc526e6f45db140f55134d9de14",
+    "BSD-3-Clause",
+    "LICENSE"
+  ],
+  "starlark-pyo3": [
+    "inducer/starlark-pyo3",
+    "2f6a799afdc29bdc3f1cbe3429c12e798f580dbb",
+    "Apache-2.0",
+    "LICENSE"
+  ],
+  "starlark-rust": [
+    "facebook/starlark-rust",
+    "db3b090a19f6134f2a79a727f70d80f68f8f7dc6",
+    "Apache-2.0",
+    "LICENSE"
+  ]
+}
