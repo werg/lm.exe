@@ -32,3 +32,11 @@ PYTHONPATH=training .venv-tinker/bin/python tools/futamura/cross_cogen/stage5.py
 ```
 
 [Stage 5 fragment](../../../runs/inkling-v17-stage5-projection-diversity/fragment.json) · [Native and renderer receipt](../../../runs/inkling-v17-stage5-projection-diversity/receipt.json)
+
+## Held list-return guest
+
+The held run adds the unmodified upstream `programs/append.scm`. It reuses six authentic pairs of list arguments from the upstream KMP tests and computes the expected concatenations with Racket's native `append`. The original Scheme interpreter and the F1, F2 and F3 targets match all six flat semantic list returns. All three residuals are byte-identical. The compiler and compiler-generator digests match the earlier three-guest run. [Native receipt](held-append-observed.json)
+
+```sh
+PYTHONPATH=training .venv-tinker/bin/python tools/futamura/cross_cogen/build.py --held-append --out runs/futamura-similix-held-append
+```

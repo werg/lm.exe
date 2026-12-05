@@ -37,9 +37,21 @@
       }
     }
   },
-  "native_report_sha256": "de9cf30c921bbb70c12102a912a79b1b244f81bcbd950e57ca8f7ab3d76134f9",
+  "native_report_sha256": "3e8e5ad6ec6440b34977e37ebae05a4bed92a061b7391a5aa12356f0c93bf19a",
   "generator_sha256": "b73d6c50b69356454ac295e074671c442c7a24eedaa2e95ceaac9d8617a85b95",
   "stages": {
+    "mixer": {
+      "sha256": "50eadb9f21f1ad9e005142a3b7300df04186f5a1f93613b00d769172efebe7c6",
+      "bytes": 84709
+    },
+    "generator": {
+      "sha256": "b73d6c50b69356454ac295e074671c442c7a24eedaa2e95ceaac9d8617a85b95",
+      "bytes": 188706
+    },
+    "rebuilt-generator": {
+      "sha256": "b73d6c50b69356454ac295e074671c442c7a24eedaa2e95ceaac9d8617a85b95",
+      "bytes": 188706
+    },
     "expr-interpreter": {
       "sha256": "6b633c00b308831141233a87840e956139df147623408e2f75f4defc7d690875",
       "bytes": 1593

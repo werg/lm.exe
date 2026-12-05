@@ -12,3 +12,14 @@ node tools/futamura/lm_mix/properties/replay.mjs
 ```
 
 [Course receipt](observed.json) · [Pinned property-expr implementation](https://github.com/jquense/expr/blob/de7d4aa0bcb98209780e5b6a750820e7352604c6/index.js) · [Pinned dlv implementation](https://github.com/developit/dlv/blob/3212139c05647ffe3f1b095acd46afa2f5f635dd/index.js)
+
+## Compiler and generator construction
+
+Three full-answer tasks teach F2 compiler generation, F2 compiler application and F3 generator application. The two compiler answers take 21,519 action tokens in the 65,536-token Stage17 renderer. Eleven bounded F2 construction windows supply the same compiler within the specialist response cap. The largest window uses 2,648 action tokens and 9,350 context tokens. The assembler rejects missing windows and executes the assembled compiler on both concealed selectors and their concealed documents. Its four native results match. The whole `dlv` interpreter stays in the development split. The regenerated F3 artifact matches the archived generator byte for byte and grades on four held observations through fresh compiler and target workers. [Dependent-stage and renderer receipt](dependent-observed.json)
+
+```sh
+.venv-tinker/bin/python tools/futamura/lm_mix/properties/dependent.py
+.venv-tinker/bin/python tools/futamura/lm_mix/properties/dependent.py --assemble responses.json compiler.json
+```
+
+The assembler expects arrays of values in window order. Its output is a complete executable module in the same compact notation accepted by the dependent grader.

@@ -1,0 +1,42 @@
+{
+  "interpreter": "darius/cogen",
+  "commit": "8aef5822bb49b22b840a8f7ac0f9b27d7112e1cf",
+  "specializer": "shih-liang/Similix",
+  "specializer_commit": "44ac2d70fbb1367bb6029d1267a7adc282b5415a",
+  "runtime": "Welcome to Racket v8.15 [cs].",
+  "protocol": "322fa239d67e94b380a355717d4d7bc6ea30865a1b850cfcdeab30845b8a5dab",
+  "shared_generators": {
+    "cogen-derived.sim": "b459ffc3483ec35b1d3c318a5e7cac676b73d67f70609ae4d5307f1f704f0fcf",
+    "f2-compiler.sim": "3f47560fed00bfb9a98a8c957b3454d0347dafa4d0a69300b99fdd054869f3ad",
+    "f3-compiler.sim": "3f47560fed00bfb9a98a8c957b3454d0347dafa4d0a69300b99fdd054869f3ad"
+  },
+  "subjects": {
+    "append": {
+      "status": "verified",
+      "cases": 6,
+      "guest_path": "programs/append.scm",
+      "source": "8065cdd1837d242c8c644b601f105b0d03427d9099e4baf8d443d009c3da7b05",
+      "tests_sha256": "10a23ac76def4ad01dbad5ff540dacfda7b85d52d166759f2395ba19efbad050",
+      "residuals": {
+        "f1": {
+          "bytes": 403,
+          "sha256": "10cf198f90740b77ff1871b84d6f68d36518edc8c110c34e6edf0ba03efdb047"
+        },
+        "f2": {
+          "bytes": 403,
+          "sha256": "10cf198f90740b77ff1871b84d6f68d36518edc8c110c34e6edf0ba03efdb047"
+        },
+        "f3": {
+          "bytes": 403,
+          "sha256": "10cf198f90740b77ff1871b84d6f68d36518edc8c110c34e6edf0ba03efdb047"
+        }
+      },
+      "warm_median_ms_per_case": {
+        "native": 0.0015779749999997724,
+        "f1": 7.656666666662204e-05,
+        "f2": 8.08483333332788e-05,
+        "f3": 7.797333333314782e-05
+      }
+    }
+  }
+}

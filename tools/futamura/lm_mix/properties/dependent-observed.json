@@ -1,0 +1,277 @@
+{
+  "exports": {
+    "train": {
+      "rows": 3,
+      "sha256": "755a88043dd216cbe457dce9a5972cca4ca1a55727eb3cb1cb82cbb01bdca379"
+    },
+    "dev": {
+      "rows": 3,
+      "sha256": "2d4a42744244d7d13c4aff15900226a12fdb8a82b324d1c12123d9cb1bf5a256"
+    },
+    "windows": {
+      "rows": 11,
+      "sha256": "9830cbbad3d86fa11df36e396bf45de25e6bba803f27bea6b375d8d94d412d77"
+    }
+  },
+  "native_receipt_sha256": "3e8e5ad6ec6440b34977e37ebae05a4bed92a061b7391a5aa12356f0c93bf19a",
+  "renderer": {
+    "property-projections/expr/generate-f2": {
+      "context": 44017,
+      "supervised_tokens": 21519,
+      "action_tokens": 21519,
+      "last_token_weight": 0.011896464042365551,
+      "action_sha256": "756627ac8aa168a2c3a53d988376aea64c86564d4cb4b355fa8a3bed45a91729",
+      "teacher_context": 22576,
+      "thought_budget": 4096
+    },
+    "property-projections/expr/apply-f3-generator": {
+      "context": 58435,
+      "supervised_tokens": 21519,
+      "action_tokens": 21519,
+      "last_token_weight": 0.011896464042365551,
+      "action_sha256": "756627ac8aa168a2c3a53d988376aea64c86564d4cb4b355fa8a3bed45a91729",
+      "teacher_context": 36994,
+      "thought_budget": 4096
+    },
+    "property-projections/expr/apply-f2": {
+      "context": 22722,
+      "supervised_tokens": 517,
+      "action_tokens": 517,
+      "last_token_weight": 0.4951644241809845,
+      "action_sha256": "65a1990f290e39c94727ac3447097b19ab987b9557ce52a1227537c521c22299",
+      "teacher_context": 22283,
+      "thought_budget": 4096
+    },
+    "property-projections/expr/generate-f2/window-00": {
+      "context": 9024,
+      "supervised_tokens": 2403,
+      "action_tokens": 2403,
+      "last_token_weight": 0.10653349757194519,
+      "action_sha256": "9c8dacd1890a64529c08853b1bcfcf5679a871f55d43322792164559034f48b0",
+      "teacher_context": 6702,
+      "thought_budget": 4096
+    },
+    "property-projections/expr/generate-f2/window-01": {
+      "context": 9086,
+      "supervised_tokens": 2425,
+      "action_tokens": 2425,
+      "last_token_weight": 0.10556700825691223,
+      "action_sha256": "87290e7a08ac2c1f9ad976f8736c1ee2f01380d950489c653473a7ae16311c1a",
+      "teacher_context": 6742,
+      "thought_budget": 4096
+    },
+    "property-projections/expr/generate-f2/window-02": {
+      "context": 9193,
+      "supervised_tokens": 2568,
+      "action_tokens": 2568,
+      "last_token_weight": 0.09968847036361694,
+      "action_sha256": "702ef23caeb9a500059eccf99201b52d6a91d8efab61165eda8dd139835d356a",
+      "teacher_context": 6706,
+      "thought_budget": 4096
+    },
+    "property-projections/expr/generate-f2/window-03": {
+      "context": 9350,
+      "supervised_tokens": 2553,
+      "action_tokens": 2553,
+      "last_token_weight": 0.10027419030666351,
+      "action_sha256": "c918396292c8a150ac312e92ba0eaec5d463ed9645f5f6fedd667bcbe1b836ad",
+      "teacher_context": 6878,
+      "thought_budget": 4096
+    },
+    "property-projections/expr/generate-f2/window-04": {
+      "context": 9098,
+      "supervised_tokens": 2375,
+      "action_tokens": 2375,
+      "last_token_weight": 0.10778947174549103,
+      "action_sha256": "dbe236ee69029e9855ca8b219af93568e8d4efcee7d08daeb9b4bac1b694add1",
+      "teacher_context": 6804,
+      "thought_budget": 4096
+    },
+    "property-projections/expr/generate-f2/window-05": {
+      "context": 7666,
+      "supervised_tokens": 1113,
+      "action_tokens": 1113,
+      "last_token_weight": 0.23000898957252502,
+      "action_sha256": "405426b5d03b9e87dbecdd049619c3ebabce260df7ba4587145d0975ded35a22",
+      "teacher_context": 6634,
+      "thought_budget": 4096
+    },
+    "property-projections/expr/generate-f2/window-06": {
+      "context": 9201,
+      "supervised_tokens": 2648,
+      "action_tokens": 2648,
+      "last_token_weight": 0.09667673707008362,
+      "action_sha256": "ce74b4efb85e0fcb6a5fa2dbc226afbc903f61ee30272beacd1282f040cfa900",
+      "teacher_context": 6634,
+      "thought_budget": 4096
+    },
+    "property-projections/expr/generate-f2/window-07": {
+      "context": 8766,
+      "supervised_tokens": 2181,
+      "action_tokens": 2181,
+      "last_token_weight": 0.11737734824419022,
+      "action_sha256": "a04e058ac16f1e1fa5633f65f376d08607f24b900185154d999469c36e384db4",
+      "teacher_context": 6666,
+      "thought_budget": 4096
+    },
+    "property-projections/expr/generate-f2/window-08": {
+      "context": 8949,
+      "supervised_tokens": 2376,
+      "action_tokens": 2376,
+      "last_token_weight": 0.10774410516023636,
+      "action_sha256": "2f4c65b2b7e3de01aabf1da31de7d4659b402d258003fd0566287197f08b4514",
+      "teacher_context": 6654,
+      "thought_budget": 4096
+    },
+    "property-projections/expr/generate-f2/window-09": {
+      "context": 9292,
+      "supervised_tokens": 2639,
+      "action_tokens": 2639,
+      "last_token_weight": 0.09700644016265869,
+      "action_sha256": "0c2ab1d03e3aa25c57cfcc32eb0b22593f4c5028efcc3d214ef1f95c267cc217",
+      "teacher_context": 6734,
+      "thought_budget": 4096
+    },
+    "property-projections/expr/generate-f2/window-10": {
+      "context": 8166,
+      "supervised_tokens": 1505,
+      "action_tokens": 1505,
+      "last_token_weight": 0.1700996607542038,
+      "action_sha256": "0f2cc730515d297abb1ac6efc0ec72869ad99bbe022d494f735c5c010ae9c460",
+      "teacher_context": 6742,
+      "thought_budget": 4096
+    }
+  },
+  "controls": {
+    "property-projections/expr/generate-f2": {
+      "positive": {
+        "passed": true,
+        "matched": 4,
+        "total": 4
+      },
+      "substituted": {
+        "passed": false,
+        "error": "wrong stage arity"
+      }
+    },
+    "property-projections/expr/apply-f3-generator": {
+      "positive": {
+        "passed": true,
+        "matched": 4,
+        "total": 4
+      },
+      "substituted": {
+        "passed": false,
+        "error": "wrong stage arity"
+      }
+    },
+    "property-projections/dlv/generate-f2": {
+      "positive": {
+        "passed": true,
+        "matched": 4,
+        "total": 4
+      },
+      "substituted": {
+        "passed": false,
+        "error": "wrong stage arity"
+      }
+    },
+    "property-projections/dlv/apply-f3-generator": {
+      "positive": {
+        "passed": true,
+        "matched": 4,
+        "total": 4
+      },
+      "substituted": {
+        "passed": false,
+        "error": "wrong stage arity"
+      }
+    },
+    "property-projections/expr/apply-f2": {
+      "positive": {
+        "passed": true,
+        "matched": 2,
+        "total": 2
+      },
+      "substituted": {
+        "passed": false,
+        "matched": 1,
+        "total": 2
+      }
+    },
+    "property-projections/regenerate-f3": {
+      "positive": {
+        "passed": true,
+        "matched": 4,
+        "total": 4
+      },
+      "substituted": {
+        "passed": false,
+        "error": "node:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\nunexpected static binding\n(Use `node --trace-uncaught ...` to show where the exception was thrown)\n\nNode.js v22.22.1"
+      }
+    }
+  },
+  "tasks": {
+    "property-projections/expr/generate-f2": {
+      "grade": {
+        "stage": "compiler",
+        "lineage": "expr",
+        "subject": null
+      },
+      "reference": "expr-f2-compiler",
+      "negative": "expr-scriptsTest-f1"
+    },
+    "property-projections/expr/apply-f3-generator": {
+      "grade": {
+        "stage": "compiler",
+        "lineage": "expr",
+        "subject": null
+      },
+      "reference": "expr-f3-compiler",
+      "negative": "expr-scriptsTest-f1"
+    },
+    "property-projections/dlv/generate-f2": {
+      "grade": {
+        "stage": "compiler",
+        "lineage": "dlv",
+        "subject": null
+      },
+      "reference": "dlv-f2-compiler",
+      "negative": "dlv-scriptsTest-f1"
+    },
+    "property-projections/dlv/apply-f3-generator": {
+      "grade": {
+        "stage": "compiler",
+        "lineage": "dlv",
+        "subject": null
+      },
+      "reference": "dlv-f3-compiler",
+      "negative": "dlv-scriptsTest-f1"
+    },
+    "property-projections/expr/apply-f2": {
+      "grade": {
+        "stage": "target",
+        "lineage": "expr",
+        "subject": "scriptsTest"
+      },
+      "reference": "expr-scriptsTest-f2",
+      "negative": "expr-scriptsBuild-f2"
+    },
+    "property-projections/regenerate-f3": {
+      "grade": {
+        "stage": "generator",
+        "lineage": "expr",
+        "subject": null
+      },
+      "reference": "rebuilt-generator",
+      "negative": "expr-f2-compiler"
+    }
+  },
+  "generator_sha256": "b73d6c50b69356454ac295e074671c442c7a24eedaa2e95ceaac9d8617a85b95",
+  "compiler_assembly": {
+    "windows": 11,
+    "complete": true,
+    "missing_window_rejected": true,
+    "held_observations": 4
+  }
+}

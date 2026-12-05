@@ -59,6 +59,7 @@ def main():
     parser.add_argument("--out",type=Path,default=ROOT/"runs/futamura-cross-cogen")
     parser.add_argument("--cogen",type=Path,default=ROOT/"runs/transform-sources/cogen")
     parser.add_argument("--similix",type=Path,default=ROOT/"runs/futamura-similix-verified/upstream")
+    parser.add_argument("--held-append",action="store_true",help="Verify the unselected upstream append guest.")
     opt=parser.parse_args()
     ensure_pin(opt.cogen,"darius/cogen",COGEN)
     ensure_pin(opt.similix,"shih-liang/Similix",SIM)
@@ -136,14 +137,17 @@ def main():
                 compiler=n+"-compiler.sim"
                 stage(dest,"compile-"+n,{compiler:(out/compiler).read_bytes(),"extra.adt":extras,**static},{n+".sim":n+".sim"})
             timing={}
-            def answers(raw):
-                return [json.loads({"#t":"true","#f":"false"}.get(v,v)) for v in raw.decode().split()]
             expected=[c["expected"] for c in cases]
             for n in ("native","f1","f2","f3"):
                 if n!="native":
                     stage(dest,"run-"+n,{n+".sim":(dest/(n+".sim")).read_bytes(),"extra.adt":extras,"inputs.scm":dynamic},
                           {"answers.scm":n+"-answers.scm","timings.scm":n+"-times.scm"})
-                values=answers((dest/("native.scm" if n=="native" else n+"-answers.scm")).read_bytes())
+                with tempfile.TemporaryDirectory() as tmp:
+                    ws=Path(tmp)
+                    (ws/"observations.scm").write_bytes((dest/("native.scm" if n=="native" else n+"-answers.scm")).read_bytes())
+                    (ws/"read.rkt").write_bytes((HERE/"read_observations.rkt").read_bytes())
+                    raw,_=execute(ws,["read.rkt","observations.scm"])
+                    values=json.loads(raw)
                 if observation(json.dumps(expected).encode())!=observation(json.dumps(values).encode()):
                     raise ValueError(n+" disagrees with upstream expectations")
                 timing[n]=statistics.median(map(float,(dest/(n+"-times.scm")).read_text().split()))/(100*len(values))
@@ -152,8 +156,9 @@ def main():
                     "warm_median_ms_per_case":timing}
         except (ValueError,OSError,RuntimeError,subprocess.SubprocessError) as err:
             return {"status":"failed","error":str(err)}
+    selected=("append",) if opt.held_append else GUESTS
     with ThreadPoolExecutor(max_workers=3) as pool:
-        results=dict(zip(GUESTS,pool.map(guest,GUESTS),strict=True))
+        results=dict(zip(selected,pool.map(guest,selected),strict=True))
     report={"interpreter":"darius/cogen","commit":COGEN,"specializer":"shih-liang/Similix","specializer_commit":SIM,
             "runtime":version,"protocol":common,"shared_generators":{n:sha((out/n).read_bytes()) for n in ["cogen-derived.sim","f2-compiler.sim","f3-compiler.sim"]},
             "subjects":results}

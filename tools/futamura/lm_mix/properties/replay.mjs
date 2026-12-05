@@ -60,6 +60,10 @@ function stage(key, module, args) {
   }
   return save(key, result);
 }
+save('mixer', mixer);
+save('generator', generator);
+const rebuiltGenerator = stage('rebuilt-generator', mixer, [mixer, {program: mixer}]);
+if (!isDeepStrictEqual(rebuiltGenerator, generator)) throw new Error('self-application changed the frozen generator');
 
 // Turn each upstream closed-over cursor into an explicit argument. Native code
 // still does property-path parsing and the original entry executes independently.
