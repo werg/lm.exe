@@ -192,7 +192,7 @@ def main():
                                                    windows: ["exports", "windows", "sha256"]},
                                     "supporting_notices": notices},
                 "sources": [{"path": train, "inventory": identifier, "pool": "likelihood_rl_sources"},
-                            {"path": windows, "inventory": identifier, "pool": "likelihood_rl_portfolio_sources",
+                            {"path": windows, "inventory": identifier, "pool": "likelihood_rl_sources",
                              "privileged_trace": True}]}
     (out / "dependent-registry.json").write_text(json.dumps(registry, indent=2) + "\n")
     print(wire({"exports": exports, "renderer": rendered, "controls": controls}))
