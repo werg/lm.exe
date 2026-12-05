@@ -35,3 +35,5 @@ Prediction files contain JSONL objects with `id` and a `prediction` string. The 
 `observation_diagnostics.diagnose_full_observation` inspects a visible reply, the native gold JSON, the read-only implementation paths and the mutable input paths. It uses the same typed JSON comparison as the full observation verifier for the single-brace counterfactual. It never substitutes the counterfactual for the sampled reply. An incomplete world can establish only the read-only keys that are visibly present, even when the last key's value is truncated.
 
 The four original capture hashes reproduce one valid JSON reply, one exact single-brace match on the faulty `docformatter` response, and two truncated `pyjson5` replies that already include read-only implementation files. [Observed replies](observation-diagnostics-observed.json)
+
+The isolated one-step comparison on fresh held pairs records full-observation scores, both-members accuracy, and per-field outcomes from all three checkpoints. The released input enrichment preserves the pilot's native targets. [Transfer results and offline replay](../../../transform_curriculum/shell_teacher/diagnostics/faulty_apply/transfer.md)
