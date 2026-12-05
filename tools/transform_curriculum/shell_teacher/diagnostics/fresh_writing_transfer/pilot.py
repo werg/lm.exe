@@ -112,10 +112,12 @@ def sample(arm, directory, *, extend=False):
     print({k: (r["final_tree_passed"], r["submitted"], r["passed"]) for k, r in results.items()}, flush=True)
 
 
-def capture(directory, *, baseline_only=False):
+def capture(directory, *, allow_incomplete=False):
     data = {}
-    for arm in ("gated",) if baseline_only else ARMS:
+    for arm in ARMS:
         run = directory / arm
+        if arm != "gated" and allow_incomplete and not (run / "observed-extended.json").exists():
+            continue
         observed = json.loads((run / "observed.json").read_bytes())
         if observed["errors"] or len(observed["runs"]) != 2:
             raise ValueError(f"{arm}: incomplete measured pilot")
@@ -154,8 +156,8 @@ def replay():
               "archive_sha256": digest(ARCHIVE.read_bytes()), "held_sources": PINS,
               "native_controls": controls(rows), "fit_protocols": fit_protocols, "arms": {}}
     expected = row_hashes(rows)
-    if set(data) not in ({"gated"}, set(ARMS)):
-        raise ValueError("Archive must contain the gated baseline or all three matched arms")
+    if "gated" not in data or (set(data) - set(ARMS)):
+        raise ValueError("Archive must contain the gated baseline and only defined arms")
     for arm in ARMS:
         if arm not in data:
             continue
@@ -212,7 +214,7 @@ if __name__ == "__main__":
     cli.add_argument("--out", type=Path)
     cli.add_argument("--capture", type=Path, help="Build and verify a visible-only sampler archive")
     cli.add_argument("--controls", action="store_true")
-    cli.add_argument("--baseline-only", action="store_true", help="Capture only the measured gated baseline")
+    cli.add_argument("--allow-incomplete", action="store_true", help="Capture the gated baseline and any measured arms")
     cli.add_argument("--extend", action="store_true", help="Continue the original attempt for one extra turn")
     args = cli.parse_args()
     if args.controls:
@@ -223,7 +225,7 @@ if __name__ == "__main__":
         sample(args.arm, args.out, extend=args.extend)
     else:
         if args.capture:
-            capture(args.capture, baseline_only=args.baseline_only)
+            capture(args.capture, allow_incomplete=args.allow_incomplete)
         result = replay()
         if args.capture:
             write(RECEIPT, (json.dumps(result, indent=2, sort_keys=True) + "\n").encode())
