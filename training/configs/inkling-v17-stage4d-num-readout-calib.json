@@ -1,0 +1,21 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "initial_checkpoint": "tinker://11320c77-107e-5bef-b596-a23ea95ced3e:train:0/weights/stage17-final-000020",
+  "output_dir": "runs/inkling-v17-stage4d-num-readout-calib",
+  "max_ctx": 65536,
+  "effort": 0.5,
+  "total_steps": 24,
+  "sft_batch_size": 0,
+  "num_batch_size": 21,
+  "num_every_n_steps": 1,
+  "calib_warmup_steps": 0,
+  "checkpoint_every": 24,
+  "lr": 0.0,
+  "num_lr": 1.5e-05,
+  "num_grad_clip_norm": 0.20,
+  "num_logit_scale": 0.2,
+  "num_scaled_corpus": true,
+  "shared_candidate_ids": true,
+  "num_tracks": ["0", "a", "b", "c", "d", "e", "f"],
+  "sft_sources": []
+}
