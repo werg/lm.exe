@@ -566,15 +566,19 @@ def pack(args):
                 if not text.strip():
                     raise ValueError(f"{path}: missing upstream fixture notice")
                 matched.append((path, text, "repository_vendored_fixture_notice"))
-        if not matched:
-            copies = supplement.get("checkout_copies", [supplement] if "checkout_copy" in supplement or "runs_copy" in supplement else [])
-            for copy in copies:
-                scope, local = (ROOT, copy["checkout_copy"]) if "checkout_copy" in copy else (args.runs, copy["runs_copy"])
-                local = path_relative(local)
-                raw = read(safe(scope, local))
-                if sha(raw) != copy["sha256"]:
-                    raise ValueError(f"{local}: pinned notice digest changed")
-                matched.append((copy["path"], raw, "repository_vendored_notice"))
+        # A distribution notice can cover the installed copy in addition to the upstream license.
+        copies = supplement.get("checkout_copies", [supplement] if "checkout_copy" in supplement or "runs_copy" in supplement else [])
+        known_digests = {sha(raw) for _, raw, _ in matched}
+        for copy in copies:
+            if copy["sha256"] in known_digests:
+                continue
+            scope, local = (ROOT, copy["checkout_copy"]) if "checkout_copy" in copy else (args.runs, copy["runs_copy"])
+            local = path_relative(local)
+            raw = read(safe(scope, local))
+            if sha(raw) != copy["sha256"]:
+                raise ValueError(f"{local}: pinned notice digest changed")
+            matched.append((copy["path"], raw, "repository_vendored_notice"))
+            known_digests.add(copy["sha256"])
         if not matched:
             matched.extend(already_staged.get(pin, []))
         if not matched:
