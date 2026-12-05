@@ -1,0 +1,422 @@
+#!/usr/bin/env python3
+"""Held-out Stage 5 Higher-Order Operator Benchmark (`transpile`, `pseudo`, `interpreter`, `specialize`).
+
+Evaluates any Tinker checkpoint on a deterministic, zero-leakage 64-task held-out panel
+(16 tasks per operator, drawn exclusively from `split=dev/heldout` files with verified
+native/VM verifiers and zero ID overlap against `tools/operator_portfolio/specialist-inputs.json`).
+"""
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import contextlib
+import json
+import os
+import sys
+import tempfile
+import time
+from pathlib import Path
+from typing import Any
+
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+for _p in (str(_REPO_ROOT / "training"), str(_REPO_ROOT / "tools")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+from tinker_js.likelihood_opsd_rl import detect_repetition_loop, detect_token_repetition_loop
+from tinker_js.multimodal_stage17 import (
+    dispatch_unified_verifier,
+    extract_tml_thinking_and_text,
+    hydrate_multimodal_messages,
+)
+from tinker_js.prompt_standards import enhance_messages_prompts
+from tinker_multimodal.multi_env import classify_interactive_env, create_interactive_env
+
+# Deterministic, zero-leakage held-out Stage 5 operator panel (16 tasks per operator = 64 total).
+STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
+    "transpile": [
+        ("runs/whole-package-ports/semver/held.jsonl", 3, "interactive"),
+        ("runs/whole-package-ports/base58/held.jsonl", 3, "interactive"),
+        ("runs/whole-package-ports/jmespath/held.jsonl", 3, "interactive"),
+        ("runs/mustache-course/release/dev-ports.jsonl", 3, "interactive"),
+        ("runs/editorconfig-ports/dev.jsonl", 2, "interactive"),
+        ("runs/cpython-stateful/dev.private.jsonl", 1, "interactive"),
+        ("runs/dotenv-workload/dev.private.jsonl", 1, "interactive"),
+    ],
+    "pseudo": [
+        ("runs/universal-ir-positional/dev.jsonl", 6, "interactive"),
+        ("runs/ir-bulk-packages/debian/merged/dev.jsonl", 6, "interactive"),
+        ("runs/universal-ir-package-routes-v2/dev.jsonl", 2, "interactive"),
+        ("runs/universal-ir-package-expansion/dev.jsonl", 2, "interactive"),
+    ],
+    "interpreter": [
+        ("runs/esolang-native-units/release/dev-write.jsonl", 4, "interactive"),
+        ("runs/catseye-breadth/host-course/dev-write.jsonl", 2, "interactive"),
+        ("runs/esolang-native-units/release/dev-apply.jsonl", 4, "single"),
+        ("runs/catseye-breadth/host-course/dev-apply.jsonl", 2, "single"),
+        ("runs/executor-revision-pairs/held.jsonl", 4, "single"),
+    ],
+    "specialize": [
+        ("runs/mustache-course/f1/dev.jsonl", 5, "interactive"),
+        ("runs/lm-mix-gettext/dev.jsonl", 4, "interactive"),
+        ("runs/futamura-property-projections/dev.jsonl", 4, "interactive"),
+        ("runs/futamura-cmix/dev.jsonl", 1, "interactive"),
+        ("runs/font-specialization/dev.jsonl", 2, "interactive"),
+    ],
+}
+
+
+def _evenly_spaced(rows: list[dict[str, Any]], k: int) -> list[dict[str, Any]]:
+    if k <= 0 or not rows:
+        return []
+    if len(rows) <= k:
+        return list(rows)
+    idxs = [int(i * len(rows) / k) for i in range(k)]
+    return [rows[i] for i in idxs]
+
+
+def _load_stage5_train_ids() -> set[str]:
+    spec_path = _REPO_ROOT / "tools/operator_portfolio/specialist-inputs.json"
+    spec = json.loads(spec_path.read_text(encoding="utf-8"))
+    ids: set[str] = set()
+    for pools in spec.get("specialists", {}).values():
+        for items in pools.values():
+            for it in items:
+                p = _REPO_ROOT / it["path"]
+                if not p.is_file():
+                    continue
+                for line in p.open(encoding="utf-8"):
+                    if not line.strip():
+                        continue
+                    r = json.loads(line)
+                    for k in ("id", "task_id"):
+                        if r.get(k):
+                            ids.add(str(r[k]))
+    return ids
+
+
+def load_held_panel(operators: list[str]) -> tuple[list[dict[str, Any]], int]:
+    train_ids = _load_stage5_train_ids()
+    tasks: list[dict[str, Any]] = []
+    leak_count = 0
+    for op in operators:
+        for rel_path, take, mode in STAGE5_HELD_PANEL[op]:
+            p = _REPO_ROOT / rel_path
+            if not p.is_file():
+                raise FileNotFoundError(f"Missing Stage 5 held-out file: {p}")
+            rows = [json.loads(l) for l in p.open(encoding="utf-8") if l.strip()]
+            picked = _evenly_spaced(rows, take)
+            for idx, r in enumerate(picked):
+                rid = str(r.get("id") or r.get("task_id") or f"{op}:{p.stem}:{idx}")
+                if rid in train_ids or str(r.get("task_id") or "") in train_ids:
+                    leak_count += 1
+                entry = dict(r)
+                entry["_operator"] = op
+                entry["_mode"] = mode
+                entry["_source_file"] = rel_path
+                entry["_eval_id"] = f"{op}::{rid}"
+                tasks.append(entry)
+    return tasks, leak_count
+
+
+def _eval_one_task(
+    task: dict[str, Any],
+    *,
+    sampler: Any,
+    renderer: Any,
+    stop_seqs: list[Any],
+    max_tokens: int,
+    max_turns: int,
+    max_ctx: int,
+    effort: float,
+    temperature: float,
+    enhance_prompts: bool,
+    artifact_root: Path,
+) -> dict[str, Any]:
+    from tinker import types
+
+    t0 = time.monotonic()
+    op = task["_operator"]
+    mode = task["_mode"]
+    eid = task["_eval_id"]
+    total_toks = 0
+    any_trunc = False
+    any_loop = False
+    turns_used = 0
+    passed = False
+    score = 0.0
+    reason = ""
+    submitted_final = True
+
+    try:
+        if mode == "interactive":
+            env_kind = classify_interactive_env(task)
+            with tempfile.TemporaryDirectory(prefix="s5eval_") as td:
+                env_obj = create_interactive_env(
+                    task,
+                    artifact_dir=Path(td),
+                    max_turns=max_turns,
+                    repo_store=artifact_root / "repo-artifacts",
+                    obs_role="tool",
+                )
+                ctx = env_obj if hasattr(env_obj, "__enter__") else contextlib.nullcontext(env_obj)
+                with ctx as env:
+                    while not env.done:
+                        base_msgs = enhance_messages_prompts(env.messages) if enhance_prompts else env.messages
+                        hmsgs = hydrate_multimodal_messages(base_msgs, repo_root=_REPO_ROOT, training=False)
+                        pmi = renderer.build_generation_prompt(hmsgs, effort=effort)
+                        avail = max_ctx - int(pmi.length) - 16
+                        if avail < min(768, max_tokens) and env_kind == "large_repo_loop" and env.compact_for_budget():
+                            continue
+                        if avail < 512:
+                            any_trunc = True
+                            break
+                        step_max = min(max_tokens, avail)
+                        out = sampler.sample(
+                            prompt=pmi,
+                            num_samples=1,
+                            sampling_params=types.SamplingParams(
+                                max_tokens=step_max,
+                                temperature=temperature,
+                                stop=stop_seqs,
+                            ),
+                        ).result()
+                        seq = out.sequences[0]
+                        toks = list(seq.tokens)
+                        total_toks += len(toks)
+                        turns_used += 1
+                        if len(toks) >= step_max - 2:
+                            any_trunc = True
+                        parsed, _ = renderer.parse_response(toks)
+                        thinking, visible = extract_tml_thinking_and_text(parsed)
+                        if (
+                            detect_token_repetition_loop(toks)[0]
+                            or detect_repetition_loop(thinking or "")["is_loop"]
+                            or detect_repetition_loop(visible or "")["is_loop"]
+                        ):
+                            any_loop = True
+                        step_res = env.step(visible, thinking=thinking)
+                        submitted_final = not bool(step_res.is_tool_call)
+                        passed = bool(step_res.passed) and submitted_final
+                        score = float(
+                            (step_res.metrics or {}).get(
+                                "score",
+                                (step_res.tool_result or {}).get("score", step_res.reward),
+                            )
+                        )
+                        reason = str((step_res.metrics or {}).get("reason") or (step_res.tool_result or {}).get("reason") or "")
+                    if not submitted_final:
+                        score = 0.0
+                        passed = False
+                        reason = reason or "ended_on_tool_call"
+        else:
+            msgs = list(task.get("messages") or [])
+            if msgs and msgs[-1].get("role") == "assistant":
+                msgs = msgs[:-1]
+            if not msgs and task.get("prompt"):
+                msgs = [{"role": "user", "content": str(task["prompt"])}]
+            base_msgs = enhance_messages_prompts(msgs) if enhance_prompts else msgs
+            hmsgs = hydrate_multimodal_messages(base_msgs, repo_root=_REPO_ROOT, training=False)
+            pmi = renderer.build_generation_prompt(hmsgs, effort=effort)
+            avail = max(256, max_ctx - int(pmi.length) - 16)
+            step_max = min(max_tokens, avail)
+            out = sampler.sample(
+                prompt=pmi,
+                num_samples=1,
+                sampling_params=types.SamplingParams(
+                    max_tokens=step_max,
+                    temperature=temperature,
+                    stop=stop_seqs,
+                ),
+            ).result()
+            seq = out.sequences[0]
+            toks = list(seq.tokens)
+            total_toks = len(toks)
+            turns_used = 1
+            if len(toks) >= step_max - 2:
+                any_trunc = True
+            parsed, _ = renderer.parse_response(toks)
+            thinking, visible = extract_tml_thinking_and_text(parsed)
+            if (
+                detect_token_repetition_loop(toks)[0]
+                or detect_repetition_loop(thinking or "")["is_loop"]
+                or detect_repetition_loop(visible or "")["is_loop"]
+            ):
+                any_loop = True
+            vres = dispatch_unified_verifier(task, visible or "")
+            passed = bool(vres.get("passed"))
+            score = float(vres.get("score", 1.0 if passed else 0.0))
+            reason = str(vres.get("reason") or "")
+    except Exception as exc:
+        reason = f"eval_error:{exc}"
+
+    return {
+        "eval_id": eid,
+        "operator": op,
+        "mode": mode,
+        "source_file": task["_source_file"],
+        "language": task.get("language"),
+        "passed": passed,
+        "score": round(float(score), 5),
+        "built_or_loaded": bool(passed or score >= 0.20),
+        "turns": turns_used,
+        "tokens": total_toks,
+        "truncated": any_trunc,
+        "loop_detected": any_loop,
+        "submitted_final": submitted_final,
+        "reason": reason[:240],
+        "elapsed_s": round(time.monotonic() - t0, 2),
+    }
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--label", required=True)
+    ap.add_argument("--model", default="thinkingmachines/Inkling-2-Mini:peft:65536:free")
+    ap.add_argument("--checkpoint", default=None)
+    ap.add_argument("--operators", default="transpile,pseudo,interpreter,specialize")
+    ap.add_argument("--output-dir", type=Path, required=True)
+    ap.add_argument("--max-tokens", type=int, default=8192)
+    ap.add_argument("--max-turns", type=int, default=12)
+    ap.add_argument("--max-ctx", type=int, default=65536)
+    ap.add_argument("--effort", type=float, default=0.5)
+    ap.add_argument("--temperature", type=float, default=0.2)
+    ap.add_argument("--concurrency", type=int, default=6)
+    ap.add_argument("--no-enhance-prompts", action="store_true")
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args()
+
+    ops = [x.strip() for x in args.operators.split(",") if x.strip()]
+    tasks, leak_count = load_held_panel(ops)
+    if leak_count > 0:
+        raise RuntimeError(f"Leakage detected: {leak_count} held-out tasks overlap Stage 5 train IDs!")
+
+    if args.dry_run:
+        opened = 0
+        single_ok = 0
+        for t in tasks:
+            if t["_mode"] == "interactive":
+                with tempfile.TemporaryDirectory(prefix="s5dry_") as td:
+                    env_obj = create_interactive_env(t, artifact_dir=Path(td), max_turns=args.max_turns, obs_role="tool")
+                    ctx = env_obj if hasattr(env_obj, "__enter__") else contextlib.nullcontext(env_obj)
+                    with ctx as env:
+                        _ = env.messages
+                opened += 1
+            else:
+                if not isinstance(t.get("verifier"), dict) or not t["verifier"].get("kind"):
+                    raise ValueError(f"Missing verifier on single-turn held task: {t['_eval_id']}")
+                single_ok += 1
+        by_op = {op: sum(1 for t in tasks if t["_operator"] == op) for op in ops}
+        print(json.dumps({
+            "mode": "dry_run",
+            "total_tasks": len(tasks),
+            "by_operator": by_op,
+            "train_id_leaks": leak_count,
+            "interactive_workspaces_verified": opened,
+            "single_turn_verifiers_verified": single_ok,
+        }, indent=2))
+        return 0
+
+    import tinker
+    from tinker_cookbook import model_info, renderers
+    from tinker_cookbook.tokenizer_utils import get_tokenizer
+
+    args.output_dir.mkdir(parents=True, exist_ok=True)
+    tok = get_tokenizer(args.model)
+    renderer = renderers.get_renderer(model_info.get_recommended_renderer_name(args.model), tok)
+    stop_seqs = list(renderer.get_stop_sequences())
+    client = tinker.ServiceClient()
+    if args.checkpoint:
+        sampler = client.create_sampling_client(model_path=args.checkpoint)
+    else:
+        sampler = client.create_sampling_client(base_model=args.model)
+
+    t_start = time.monotonic()
+    results: list[dict[str, Any]] = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.concurrency)) as ex:
+        futs = [
+            ex.submit(
+                _eval_one_task,
+                t,
+                sampler=sampler,
+                renderer=renderer,
+                stop_seqs=stop_seqs,
+                max_tokens=args.max_tokens,
+                max_turns=args.max_turns,
+                max_ctx=args.max_ctx,
+                effort=args.effort,
+                temperature=args.temperature,
+                enhance_prompts=not args.no_enhance_prompts,
+                artifact_root=args.output_dir,
+            )
+            for t in tasks
+        ]
+        for f in concurrent.futures.as_completed(futs):
+            res = f.result()
+            results.append(res)
+            print(
+                f"[stage5-eval] {len(results):2d}/{len(tasks)} {res['operator']:11s} "
+                f"pass={int(res['passed'])} score={res['score']:.2f} turns={res['turns']} "
+                f"tok={res['tokens']} trunc={int(res['truncated'])} {res['eval_id']}",
+                flush=True,
+            )
+
+    results.sort(key=lambda r: (r["operator"], r["eval_id"]))
+    with (args.output_dir / "results.jsonl").open("w", encoding="utf-8") as fh:
+        for r in results:
+            fh.write(json.dumps(r, ensure_ascii=False) + "\n")
+
+    by_op_summary: dict[str, dict[str, Any]] = {}
+    for op in ops:
+        sub = [r for r in results if r["operator"] == op]
+        n = max(1, len(sub))
+        by_op_summary[op] = {
+            "total": len(sub),
+            "passed": sum(1 for r in sub if r["passed"]),
+            "pass_rate": round(sum(1 for r in sub if r["passed"]) / n, 4),
+            "mean_score": round(sum(r["score"] for r in sub) / n, 4),
+            "built_or_loaded": sum(1 for r in sub if r["built_or_loaded"]),
+            "mean_turns": round(sum(r["turns"] for r in sub) / n, 2),
+            "trunc_rate": round(sum(1 for r in sub if r["truncated"]) / n, 4),
+            "loop_rate": round(sum(1 for r in sub if r["loop_detected"]) / n, 4),
+        }
+
+    tot_n = max(1, len(results))
+    summary = {
+        "label": args.label,
+        "model": args.model,
+        "checkpoint": args.checkpoint,
+        "total": len(results),
+        "passed": sum(1 for r in results if r["passed"]),
+        "pass_rate": round(sum(1 for r in results if r["passed"]) / tot_n, 4),
+        "mean_score": round(sum(r["score"] for r in results) / tot_n, 4),
+        "built_or_loaded": sum(1 for r in results if r["built_or_loaded"]),
+        "trunc_rate": round(sum(1 for r in results if r["truncated"]) / tot_n, 4),
+        "loop_rate": round(sum(1 for r in results if r["loop_detected"]) / tot_n, 4),
+        "elapsed_seconds": round(time.monotonic() - t_start, 1),
+        "by_operator": by_op_summary,
+    }
+    (args.output_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+
+    md_lines = [
+        f"# Stage 5 Held-Out Operator Benchmark — {args.label}",
+        "",
+        f"- **Checkpoint**: `{args.checkpoint or 'base'}`",
+        f"- **Overall**: **{summary['passed']}/{summary['total']} ({summary['pass_rate']*100:.1f}%)** | mean score `{summary['mean_score']:.4f}` | built/loaded `{summary['built_or_loaded']}/{summary['total']}` | trunc `{summary['trunc_rate']*100:.1f}%` | loops `{summary['loop_rate']*100:.1f}%`",
+        "",
+        "| Operator | Pass | Pass Rate | Mean Score | Built/Loaded | Mean Turns | Trunc | Loops |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for op in ops:
+        s = by_op_summary[op]
+        md_lines.append(
+            f"| `{op}` | {s['passed']}/{s['total']} | {s['pass_rate']*100:.1f}% | {s['mean_score']:.4f} | "
+            f"{s['built_or_loaded']}/{s['total']} | {s['mean_turns']:.2f} | {s['trunc_rate']*100:.1f}% | {s['loop_rate']*100:.1f}% |"
+        )
+    (args.output_dir / "scoreboard.md").write_text("\n".join(md_lines) + "\n", encoding="utf-8")
+    print("\n".join(md_lines))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
