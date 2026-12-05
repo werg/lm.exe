@@ -74,3 +74,13 @@ requests. The actual training context grows from 35,961 to 94,901 tokens
 under the same 98,304-token batch limit. The launcher checks every native
 target and verifier against the frozen input shard before it fits the
 isolated checkpoint. The original control and gated measurements are reused.
+
+The dependency-enriched checkpoint matched 2/6 full observations, 3/6 final worlds and 1/3 pairs. The six per-row field verdicts matched the original targeted update. Every reply parsed, and the sole fully correct pair was the agreement fixture. [Grounded checkpoint, replies and scores](grounded-transfer-observed.json)
+
+Replay the enriched checkpoint's answers from the same directory and environment.
+
+```bash
+.venv-tinker/bin/python "$dir/transfer.py" replay --arm targeted --grounded-followup \
+  --train runs/executor-revision-pairs/train.jsonl --held runs/executor-revision-pairs/held.jsonl \
+  --archive "$dir/grounded-transfer-observed.json" --out runs/operator-repair-transfer/grounded-replay
+```

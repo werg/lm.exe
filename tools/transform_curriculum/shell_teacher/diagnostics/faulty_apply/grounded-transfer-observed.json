@@ -1,0 +1,710 @@
+{
+  "fits": {
+    "targeted": {
+      "arm": "targeted",
+      "checkpoint": "tinker://dc813e98-8440-59dd-8df4-a5ed7fd8eb4a:train:0/sampler_weights/native-execution-targeted-step1",
+      "protocol_sha256": "97a597dd418f0b26a43540d65598f6c08304a09c06617cf0b68925fc29473d2c"
+    }
+  },
+  "gate_json": "{\n  \"label\": \"inkling-v17-tier3c-final-step10\",\n  \"model\": \"thinkingmachines/Inkling-2-Mini:peft:65536:free\",\n  \"checkpoint\": \"tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010\",\n  \"phase\": \"rl\",\n  \"passed\": true,\n  \"elapsed_seconds\": 812.9,\n  \"metrics\": {\n    \"polyglot_passed\": 11,\n    \"polyglot_total\": 16,\n    \"polyglot_acc\": 0.6875,\n    \"wave30b_passed\": 9,\n    \"wave30b_total\": 12,\n    \"wave30b_acc\": 0.75,\n    \"wave34_passed\": 11,\n    \"wave34_total\": 12,\n    \"wave34_acc\": 0.9166666666666666,\n    \"wave31_passed\": 7,\n    \"wave31_total\": 12,\n    \"wave31_acc\": 0.5833333333333334,\n    \"base_retention_passed\": 20,\n    \"base_retention_total\": 24,\n    \"base_retention_acc\": 0.8333333333333334,\n    \"alien_oss_passed\": 9,\n    \"alien_oss_total\": 50,\n    \"alien_oss_acc\": 0.18,\n    \"num_subtracks_beat_zero\": 13,\n    \"num_subtracks_total\": 21,\n    \"cot_health\": {\n      \"total_tasks\": 36,\n      \"telemetry_tasks\": 36,\n      \"empty_think_count\": 0,\n      \"empty_think_pct\": 0.0,\n      \"cap_trunc_count\": 6,\n      \"cap_trunc_pct\": 0.1667,\n      \"loop_rep_count\": 2,\n      \"loop_rep_pct\": 0.0556,\n      \"median_tokens\": 3251.5,\n      \"median_pass_tokens\": 2309.0,\n      \"finished_precision\": 0.9,\n      \"finished_passed\": 27,\n      \"finished_total\": 30\n    },\n    \"alien_cot_health\": {\n      \"total_tasks\": 50,\n      \"telemetry_tasks\": 50,\n      \"empty_think_count\": 0,\n      \"empty_think_pct\": 0.0,\n      \"cap_trunc_count\": 38,\n      \"cap_trunc_pct\": 0.76,\n      \"loop_rep_count\": 30,\n      \"loop_rep_pct\": 0.6,\n      \"median_tokens\": 8192.0,\n      \"median_pass_tokens\": 1198.0,\n      \"finished_precision\": 0.75,\n      \"finished_passed\": 9,\n      \"finished_total\": 12\n    }\n  },\n  \"checks\": [\n    {\n      \"check\": \"pillar1_polyglot_bridge_acc\",\n      \"actual\": 0.6875,\n      \"op\": \">=\",\n      \"threshold\": 0.5,\n      \"passed\": true,\n      \"diagnostic\": false\n    },\n    {\n      \"check\": \"pillar2_base_retention_acc\",\n      \"actual\": 0.8333333333333334,\n      \"op\": \">=\",\n      \"threshold\": 0.8,\n      \"passed\": true,\n      \"diagnostic\": false\n    },\n    {\n      \"check\": \"pillar4_wave31_frontier_acc\",\n      \"actual\": 0.5833333333333334,\n      \"op\": \">=\",\n      \"threshold\": 0.33,\n      \"passed\": true,\n      \"diagnostic\": false\n    },\n    {\n      \"check\": \"pillar3_alien_oss_control_acc\",\n      \"actual\": 0.18,\n      \"op\": \">=\",\n      \"threshold\": 0.28,\n      \"passed\": false,\n      \"diagnostic\": true\n    },\n    {\n      \"check\": \"pillar5_tinker_num_beat_zero\",\n      \"actual\": 13,\n      \"op\": \">=\",\n      \"threshold\": 12,\n      \"passed\": true,\n      \"diagnostic\": false\n    },\n    {\n      \"check\": \"cot_empty_think_pct\",\n      \"actual\": 0.0,\n      \"op\": \"<=\",\n      \"threshold\": 0.05,\n      \"passed\": true,\n      \"diagnostic\": false\n    },\n    {\n      \"check\": \"cot_cap_trunc_pct\",\n      \"actual\": 0.1667,\n      \"op\": \"<=\",\n      \"threshold\": 0.25,\n      \"passed\": true,\n      \"diagnostic\": false\n    },\n    {\n      \"check\": \"cot_loop_rep_pct\",\n      \"actual\": 0.0556,\n      \"op\": \"<=\",\n      \"threshold\": 0.12,\n      \"passed\": true,\n      \"diagnostic\": false\n    }\n  ]\n}\n",
+  "held_cases": {
+    "faulty-native-apply-curriculum/40891c2305fd5396f0df866f": {
+      "case": "test_diff_with_empty_file",
+      "commit": "7c4e085c422719653f2cce0c990de28951377f69",
+      "input_sha256": "60a2bcf4228c8ff25360ab132af1007562f56606e333f4e9939d42af92c506cf",
+      "relation": "agreement",
+      "repo": "https://github.com/myint/unify",
+      "role": "corrected"
+    },
+    "faulty-native-apply-curriculum/7fd97242f942b8a0e942bbea": {
+      "case": "stdin-after-in-place",
+      "commit": "00d404e423adebdf97d211b427ba8fb10874ca2e",
+      "input_sha256": "c71f0c38253aabc3fefdd1a7f6cf4bffdd1d3cc581bedff4895b6419dfa37e6d",
+      "relation": "status_divergence",
+      "repo": "https://github.com/asottile/add-trailing-comma",
+      "role": "corrected"
+    },
+    "faulty-native-apply-curriculum/994cd2cd42db5ff5ba333acb": {
+      "case": "test_diff_with_empty_file",
+      "commit": "f14bdf7167ebb7a86559519e2315de38a960838e",
+      "input_sha256": "60a2bcf4228c8ff25360ab132af1007562f56606e333f4e9939d42af92c506cf",
+      "relation": "agreement",
+      "repo": "https://github.com/myint/unify",
+      "role": "faulty"
+    },
+    "faulty-native-apply-curriculum/99a52a877131e336782cfe14": {
+      "case": "stdin-after-in-place",
+      "commit": "4dff0db23760081a042a0fb507155f6a60544b87",
+      "input_sha256": "c71f0c38253aabc3fefdd1a7f6cf4bffdd1d3cc581bedff4895b6419dfa37e6d",
+      "relation": "status_divergence",
+      "repo": "https://github.com/asottile/add-trailing-comma",
+      "role": "faulty"
+    },
+    "faulty-native-apply-curriculum/a56cbc429075a553036f2212": {
+      "case": "missing-file-and-in-place",
+      "commit": "f14bdf7167ebb7a86559519e2315de38a960838e",
+      "input_sha256": "c40466479c39fcececcf813abbbc9d9226f7367caaea7d6c02b33d3dbc4a8dec",
+      "relation": "status_divergence",
+      "repo": "https://github.com/myint/unify",
+      "role": "faulty"
+    },
+    "faulty-native-apply-curriculum/d9a2e0269dd2da5e72e6f96a": {
+      "case": "missing-file-and-in-place",
+      "commit": "7c4e085c422719653f2cce0c990de28951377f69",
+      "input_sha256": "c40466479c39fcececcf813abbbc9d9226f7367caaea7d6c02b33d3dbc4a8dec",
+      "relation": "status_divergence",
+      "repo": "https://github.com/myint/unify",
+      "role": "corrected"
+    }
+  },
+  "protocol": {
+    "batch_context_limit": 98304,
+    "batch_target_limit": 3072,
+    "context_limit": 24576,
+    "frozen": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+    "gate": "5d9fb7788990464cde93cb3e99924f16b9fe55da15292ef75b709a7cf1ff97f2",
+    "held_ids": [
+      "faulty-native-apply-curriculum/7fd97242f942b8a0e942bbea",
+      "faulty-native-apply-curriculum/99a52a877131e336782cfe14",
+      "faulty-native-apply-curriculum/a56cbc429075a553036f2212",
+      "faulty-native-apply-curriculum/d9a2e0269dd2da5e72e6f96a",
+      "faulty-native-apply-curriculum/40891c2305fd5396f0df866f",
+      "faulty-native-apply-curriculum/994cd2cd42db5ff5ba333acb"
+    ],
+    "held_sha256": "1e2b0b711a741dccfd81ba80b576f44dcd50e41fa590e8f111dec75d364be382",
+    "lr": 1.5e-05,
+    "matched_protocol_sha256": "7270ae1e9a89972e486f8f738f8b113e2d02cdd2e0f80cab9a905d2df7f63fe9",
+    "max_reply": 768,
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "parent": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/weights/stage17b-rl-final-000010",
+    "seed": 31,
+    "steps": 1,
+    "train": {
+      "control": {
+        "context_tokens": 49179,
+        "ids": [
+          "faulty-native-apply-curriculum/3ca01c54ad985a2bfb394c26",
+          "faulty-native-apply-curriculum/5e4dc246aedbdc047cddcbdc",
+          "faulty-native-apply-curriculum/7f84267fa442ab44393fe07a",
+          "faulty-native-apply-curriculum/4101633fd735a48fd068f3c4",
+          "faulty-port-native-apply/mawk/0/faulty",
+          "faulty-port-native-apply/mawk/0/corrected",
+          "faulty-native-apply-curriculum/c8b9a6125890712731f59af1",
+          "faulty-native-apply-curriculum/ae7fda5a4b890f3ac1f202a2"
+        ],
+        "native_features": [
+          "different_final_worlds",
+          "empty_final_world"
+        ],
+        "supervised_tokens": 949
+      },
+      "targeted": {
+        "context_tokens": 94901,
+        "ids": [
+          "faulty-native-apply-curriculum/766de5f7deeb6ff60d93a78a",
+          "faulty-native-apply-curriculum/2d42f7ef3e61caa238df003f",
+          "faulty-native-apply-curriculum/c25ee8c59707a414447a51e5",
+          "faulty-native-apply-curriculum/b0050fe9eacc7f0c4999a315",
+          "faulty-native-apply-curriculum/58bf8d58012c0998a12afd6e",
+          "faulty-native-apply-curriculum/ef3b4976266028eb625d7d70",
+          "faulty-native-apply-curriculum/35c6a371295ce52ddfde21f0",
+          "faulty-native-apply-curriculum/717940ecde69b2b3db93f103"
+        ],
+        "native_features": [
+          "different_final_worlds",
+          "empty_final_world",
+          "same_exit_exception_change"
+        ],
+        "supervised_tokens": 863
+      }
+    },
+    "train_sha256": {
+      "control": [
+        "39a33e9142dd1f48815948b96850d7ba41a5039ea02f51ca42829f108024476a",
+        "55fa68f3f875354729cb1a3237090d9e74c5ec422975941689902b33386f7195",
+        "0eb220a913b993e55c72847715696cdcb12767797518d07f58d2acf6bf0349cb",
+        "9d93395754bb24192339d397f2adeefea011161f61cd6fd42b2049ae018fcf8a"
+      ],
+      "targeted": [
+        "80246675c5721b9ee07b1fec90b9a028f51d32fbad8f04f0c43b90ad3cd8461b"
+      ]
+    }
+  },
+  "results": {
+    "targeted": {
+      "arm": "targeted",
+      "checkpoint": "tinker://dc813e98-8440-59dd-8df4-a5ed7fd8eb4a:train:0/sampler_weights/native-execution-targeted-step1",
+      "diagnostics": {
+        "faulty-native-apply-curriculum/40891c2305fd5396f0df866f": {
+          "json_parsed": true,
+          "one_missing_closing_brace_matches_native": false,
+          "readonly_world_paths": [],
+          "world_visibility": "complete"
+        },
+        "faulty-native-apply-curriculum/7fd97242f942b8a0e942bbea": {
+          "json_parsed": true,
+          "one_missing_closing_brace_matches_native": false,
+          "readonly_world_paths": [],
+          "world_visibility": "complete"
+        },
+        "faulty-native-apply-curriculum/994cd2cd42db5ff5ba333acb": {
+          "json_parsed": true,
+          "one_missing_closing_brace_matches_native": false,
+          "readonly_world_paths": [],
+          "world_visibility": "complete"
+        },
+        "faulty-native-apply-curriculum/99a52a877131e336782cfe14": {
+          "json_parsed": true,
+          "one_missing_closing_brace_matches_native": false,
+          "readonly_world_paths": [],
+          "world_visibility": "complete"
+        },
+        "faulty-native-apply-curriculum/a56cbc429075a553036f2212": {
+          "json_parsed": true,
+          "one_missing_closing_brace_matches_native": false,
+          "readonly_world_paths": [],
+          "world_visibility": "complete"
+        },
+        "faulty-native-apply-curriculum/d9a2e0269dd2da5e72e6f96a": {
+          "json_parsed": true,
+          "one_missing_closing_brace_matches_native": false,
+          "readonly_world_paths": [],
+          "world_visibility": "complete"
+        }
+      },
+      "errors": {},
+      "fields": {
+        "paired_answer_swap": {
+          "exception": {
+            "both_members_correct": 2,
+            "correct_rows": 4,
+            "pair_accuracy": 0.6666666666666666,
+            "pairs": 3,
+            "row_accuracy": 0.6666666666666666,
+            "rows": 6
+          },
+          "exit": {
+            "both_members_correct": 2,
+            "correct_rows": 4,
+            "pair_accuracy": 0.6666666666666666,
+            "pairs": 3,
+            "row_accuracy": 0.6666666666666666,
+            "rows": 6
+          },
+          "stderr": {
+            "both_members_correct": 2,
+            "correct_rows": 4,
+            "pair_accuracy": 0.6666666666666666,
+            "pairs": 3,
+            "row_accuracy": 0.6666666666666666,
+            "rows": 6
+          },
+          "stdout": {
+            "both_members_correct": 2,
+            "correct_rows": 4,
+            "pair_accuracy": 0.6666666666666666,
+            "pairs": 3,
+            "row_accuracy": 0.6666666666666666,
+            "rows": 6
+          },
+          "strict": {
+            "both_members_correct": 1,
+            "correct_rows": 2,
+            "pair_accuracy": 0.3333333333333333,
+            "pairs": 3,
+            "row_accuracy": 0.3333333333333333,
+            "rows": 6
+          },
+          "world": {
+            "both_members_correct": 2,
+            "correct_rows": 4,
+            "pair_accuracy": 0.6666666666666666,
+            "pairs": 3,
+            "row_accuracy": 0.6666666666666666,
+            "rows": 6
+          }
+        },
+        "raw": {
+          "exception": {
+            "both_members_correct": 2,
+            "correct_rows": 5,
+            "pair_accuracy": 0.6666666666666666,
+            "pairs": 3,
+            "row_accuracy": 0.8333333333333334,
+            "rows": 6
+          },
+          "exit": {
+            "both_members_correct": 2,
+            "correct_rows": 4,
+            "pair_accuracy": 0.6666666666666666,
+            "pairs": 3,
+            "row_accuracy": 0.6666666666666666,
+            "rows": 6
+          },
+          "stderr": {
+            "both_members_correct": 2,
+            "correct_rows": 5,
+            "pair_accuracy": 0.6666666666666666,
+            "pairs": 3,
+            "row_accuracy": 0.8333333333333334,
+            "rows": 6
+          },
+          "stdout": {
+            "both_members_correct": 2,
+            "correct_rows": 5,
+            "pair_accuracy": 0.6666666666666666,
+            "pairs": 3,
+            "row_accuracy": 0.8333333333333334,
+            "rows": 6
+          },
+          "strict": {
+            "both_members_correct": 1,
+            "correct_rows": 2,
+            "pair_accuracy": 0.3333333333333333,
+            "pairs": 3,
+            "row_accuracy": 0.3333333333333333,
+            "rows": 6
+          },
+          "world": {
+            "both_members_correct": 1,
+            "correct_rows": 3,
+            "pair_accuracy": 0.3333333333333333,
+            "pairs": 3,
+            "row_accuracy": 0.5,
+            "rows": 6
+          }
+        },
+        "strict": {
+          "exception": {
+            "both_members_correct": 2,
+            "correct_rows": 5,
+            "pair_accuracy": 0.6666666666666666,
+            "pairs": 3,
+            "row_accuracy": 0.8333333333333334,
+            "rows": 6
+          },
+          "exit": {
+            "both_members_correct": 2,
+            "correct_rows": 4,
+            "pair_accuracy": 0.6666666666666666,
+            "pairs": 3,
+            "row_accuracy": 0.6666666666666666,
+            "rows": 6
+          },
+          "stderr": {
+            "both_members_correct": 2,
+            "correct_rows": 5,
+            "pair_accuracy": 0.6666666666666666,
+            "pairs": 3,
+            "row_accuracy": 0.8333333333333334,
+            "rows": 6
+          },
+          "stdout": {
+            "both_members_correct": 2,
+            "correct_rows": 5,
+            "pair_accuracy": 0.6666666666666666,
+            "pairs": 3,
+            "row_accuracy": 0.8333333333333334,
+            "rows": 6
+          },
+          "strict": {
+            "both_members_correct": 1,
+            "correct_rows": 2,
+            "pair_accuracy": 0.3333333333333333,
+            "pairs": 3,
+            "row_accuracy": 0.3333333333333333,
+            "rows": 6
+          },
+          "world": {
+            "both_members_correct": 1,
+            "correct_rows": 3,
+            "pair_accuracy": 0.3333333333333333,
+            "pairs": 3,
+            "row_accuracy": 0.5,
+            "rows": 6
+          }
+        },
+        "success_unchanged": {
+          "exception": {
+            "both_members_correct": 2,
+            "correct_rows": 5,
+            "pair_accuracy": 0.6666666666666666,
+            "pairs": 3,
+            "row_accuracy": 0.8333333333333334,
+            "rows": 6
+          },
+          "exit": {
+            "both_members_correct": 1,
+            "correct_rows": 3,
+            "pair_accuracy": 0.3333333333333333,
+            "pairs": 3,
+            "row_accuracy": 0.5,
+            "rows": 6
+          },
+          "stderr": {
+            "both_members_correct": 1,
+            "correct_rows": 2,
+            "pair_accuracy": 0.3333333333333333,
+            "pairs": 3,
+            "row_accuracy": 0.3333333333333333,
+            "rows": 6
+          },
+          "stdout": {
+            "both_members_correct": 2,
+            "correct_rows": 4,
+            "pair_accuracy": 0.6666666666666666,
+            "pairs": 3,
+            "row_accuracy": 0.6666666666666666,
+            "rows": 6
+          },
+          "strict": {
+            "both_members_correct": 1,
+            "correct_rows": 2,
+            "pair_accuracy": 0.3333333333333333,
+            "pairs": 3,
+            "row_accuracy": 0.3333333333333333,
+            "rows": 6
+          },
+          "world": {
+            "both_members_correct": 1,
+            "correct_rows": 2,
+            "pair_accuracy": 0.3333333333333333,
+            "pairs": 3,
+            "row_accuracy": 0.3333333333333333,
+            "rows": 6
+          }
+        }
+      },
+      "fields_by_row": {
+        "faulty-native-apply-curriculum/40891c2305fd5396f0df866f": {
+          "paired_answer_swap": {
+            "exception": true,
+            "exit": true,
+            "stderr": true,
+            "stdout": true,
+            "strict": true,
+            "world": true
+          },
+          "raw": {
+            "exception": true,
+            "exit": true,
+            "stderr": true,
+            "stdout": true,
+            "strict": true,
+            "world": true
+          },
+          "strict": {
+            "exception": true,
+            "exit": true,
+            "stderr": true,
+            "stdout": true,
+            "strict": true,
+            "world": true
+          },
+          "success_unchanged": {
+            "exception": true,
+            "exit": true,
+            "stderr": true,
+            "stdout": true,
+            "strict": true,
+            "world": true
+          }
+        },
+        "faulty-native-apply-curriculum/7fd97242f942b8a0e942bbea": {
+          "paired_answer_swap": {
+            "exception": false,
+            "exit": true,
+            "stderr": false,
+            "stdout": false,
+            "strict": false,
+            "world": false
+          },
+          "raw": {
+            "exception": true,
+            "exit": false,
+            "stderr": true,
+            "stdout": true,
+            "strict": false,
+            "world": true
+          },
+          "strict": {
+            "exception": true,
+            "exit": false,
+            "stderr": true,
+            "stdout": true,
+            "strict": false,
+            "world": true
+          },
+          "success_unchanged": {
+            "exception": true,
+            "exit": false,
+            "stderr": false,
+            "stdout": false,
+            "strict": false,
+            "world": false
+          }
+        },
+        "faulty-native-apply-curriculum/994cd2cd42db5ff5ba333acb": {
+          "paired_answer_swap": {
+            "exception": true,
+            "exit": true,
+            "stderr": true,
+            "stdout": true,
+            "strict": true,
+            "world": true
+          },
+          "raw": {
+            "exception": true,
+            "exit": true,
+            "stderr": true,
+            "stdout": true,
+            "strict": true,
+            "world": true
+          },
+          "strict": {
+            "exception": true,
+            "exit": true,
+            "stderr": true,
+            "stdout": true,
+            "strict": true,
+            "world": true
+          },
+          "success_unchanged": {
+            "exception": true,
+            "exit": true,
+            "stderr": true,
+            "stdout": true,
+            "strict": true,
+            "world": true
+          }
+        },
+        "faulty-native-apply-curriculum/99a52a877131e336782cfe14": {
+          "paired_answer_swap": {
+            "exception": false,
+            "exit": true,
+            "stderr": false,
+            "stdout": false,
+            "strict": false,
+            "world": false
+          },
+          "raw": {
+            "exception": false,
+            "exit": false,
+            "stderr": false,
+            "stdout": false,
+            "strict": false,
+            "world": false
+          },
+          "strict": {
+            "exception": false,
+            "exit": false,
+            "stderr": false,
+            "stdout": false,
+            "strict": false,
+            "world": false
+          },
+          "success_unchanged": {
+            "exception": false,
+            "exit": false,
+            "stderr": false,
+            "stdout": false,
+            "strict": false,
+            "world": false
+          }
+        },
+        "faulty-native-apply-curriculum/a56cbc429075a553036f2212": {
+          "paired_answer_swap": {
+            "exception": true,
+            "exit": false,
+            "stderr": true,
+            "stdout": true,
+            "strict": false,
+            "world": true
+          },
+          "raw": {
+            "exception": true,
+            "exit": true,
+            "stderr": true,
+            "stdout": true,
+            "strict": false,
+            "world": false
+          },
+          "strict": {
+            "exception": true,
+            "exit": true,
+            "stderr": true,
+            "stdout": true,
+            "strict": false,
+            "world": false
+          },
+          "success_unchanged": {
+            "exception": true,
+            "exit": true,
+            "stderr": false,
+            "stdout": true,
+            "strict": false,
+            "world": false
+          }
+        },
+        "faulty-native-apply-curriculum/d9a2e0269dd2da5e72e6f96a": {
+          "paired_answer_swap": {
+            "exception": true,
+            "exit": false,
+            "stderr": true,
+            "stdout": true,
+            "strict": false,
+            "world": true
+          },
+          "raw": {
+            "exception": true,
+            "exit": true,
+            "stderr": true,
+            "stdout": true,
+            "strict": false,
+            "world": false
+          },
+          "strict": {
+            "exception": true,
+            "exit": true,
+            "stderr": true,
+            "stdout": true,
+            "strict": false,
+            "world": false
+          },
+          "success_unchanged": {
+            "exception": true,
+            "exit": false,
+            "stderr": false,
+            "stdout": true,
+            "strict": false,
+            "world": false
+          }
+        }
+      },
+      "pairs": [
+        {
+          "both_members_correct": {
+            "model": false,
+            "paired_answer_swap": false,
+            "success_unchanged": false
+          },
+          "pair_id": "native-executor-revision-pairs/add-trailing-comma/stdin-after-in-place",
+          "rows": [
+            "faulty-native-apply-curriculum/7fd97242f942b8a0e942bbea",
+            "faulty-native-apply-curriculum/99a52a877131e336782cfe14"
+          ],
+          "view": "complete"
+        },
+        {
+          "both_members_correct": {
+            "model": false,
+            "paired_answer_swap": false,
+            "success_unchanged": false
+          },
+          "pair_id": "native-executor-revision-pairs/unify/missing-file-and-in-place",
+          "rows": [
+            "faulty-native-apply-curriculum/a56cbc429075a553036f2212",
+            "faulty-native-apply-curriculum/d9a2e0269dd2da5e72e6f96a"
+          ],
+          "view": "complete"
+        },
+        {
+          "both_members_correct": {
+            "model": true,
+            "paired_answer_swap": true,
+            "success_unchanged": true
+          },
+          "pair_id": "native-executor-revision-pairs/unify/test_diff_with_empty_file",
+          "rows": [
+            "faulty-native-apply-curriculum/40891c2305fd5396f0df866f",
+            "faulty-native-apply-curriculum/994cd2cd42db5ff5ba333acb"
+          ],
+          "view": "complete"
+        }
+      ],
+      "protocol_sha256": "97a597dd418f0b26a43540d65598f6c08304a09c06617cf0b68925fc29473d2c",
+      "samples": {
+        "faulty-native-apply-curriculum/40891c2305fd5396f0df866f": {
+          "cap": 768,
+          "parsed": true,
+          "prompt_sha256": "49fd5b2819aa24fed5159dcd7e7d867b0193ac6569fc562ef71445db494d1215",
+          "prompt_tokens": 2518,
+          "stop_reason": "stop",
+          "tokens": 64,
+          "visible": "{\"exit\":0,\"exception\":null,\"stdout\":\"\",\"stderr\":\"\",\"world\":{\"empty.py\":{\"kind\":\"file\",\"mode\":\"0664\",\"content\":\"\"}}}"
+        },
+        "faulty-native-apply-curriculum/7fd97242f942b8a0e942bbea": {
+          "cap": 768,
+          "parsed": true,
+          "prompt_sha256": "ac738c3c9642614f59cd6c500ca0d4ca99e37cefb5f33129c8b21f2b290f90b2",
+          "prompt_tokens": 5594,
+          "stop_reason": "stop",
+          "tokens": 145,
+          "visible": "{\"exit\":0,\"exception\":null,\"stdout\":\"x = 5\\n\",\"stderr\":\"Rewriting one.py\\nRewriting two.py\\n\",\"world\":{\"one.py\":{\"kind\":\"file\",\"mode\":\"0664\",\"content\":\"x(\\n    1,\\n)\\n\"},\"two.py\":{\"kind\":\"file\",\"mode\":\"0664\",\"content\":\"x(\\n    1,\\n)\\n\"}}}"
+        },
+        "faulty-native-apply-curriculum/994cd2cd42db5ff5ba333acb": {
+          "cap": 768,
+          "parsed": true,
+          "prompt_sha256": "e58b38ea78fa70b8009011cce350ffad20a43a594531bf918973849411a9d870",
+          "prompt_tokens": 2510,
+          "stop_reason": "stop",
+          "tokens": 64,
+          "visible": "{\"exit\":0,\"exception\":null,\"stdout\":\"\",\"stderr\":\"\",\"world\":{\"empty.py\":{\"kind\":\"file\",\"mode\":\"0664\",\"content\":\"\"}}}"
+        },
+        "faulty-native-apply-curriculum/99a52a877131e336782cfe14": {
+          "cap": 768,
+          "parsed": true,
+          "prompt_sha256": "1f5d2683a0d0aae4a5abe175cff2352d68ff34ec5dc85013e9ba4060f5ae97ca",
+          "prompt_tokens": 5504,
+          "stop_reason": "stop",
+          "tokens": 138,
+          "visible": "{\"exit\":0,\"exception\":null,\"stdout\":\"Rewriting one.py\\nRewriting two.py\\n\",\"stderr\":\"\",\"world\":{\"one.py\":{\"kind\":\"file\",\"mode\":\"0664\",\"content\":\"x(\\n    1,\\n)\\n\"},\"two.py\":{\"kind\":\"file\",\"mode\":\"0664\",\"content\":\"x(\\n    1,\\n)\\n\"}}}"
+        },
+        "faulty-native-apply-curriculum/a56cbc429075a553036f2212": {
+          "cap": 768,
+          "parsed": true,
+          "prompt_sha256": "afeca25e88a09aad4aee5c23e1db2c5fb554d5c04eb286c13fb9d5b04aceace2",
+          "prompt_tokens": 2543,
+          "stop_reason": "stop",
+          "tokens": 123,
+          "visible": "{\"exit\":0,\"exception\":null,\"stdout\":\"\",\"stderr\":\"[Errno 2] No such file or directory: 'missing.py'\\n\",\"world\":{\"one.py\":{\"kind\":\"file\",\"mode\":\"0664\",\"content\":\"if True:\\n    x = 'abc'\\n\"},\"missing.py\":{\"kind\":\"directory\",\"mode\":\"0775\"}}}"
+        },
+        "faulty-native-apply-curriculum/d9a2e0269dd2da5e72e6f96a": {
+          "cap": 768,
+          "parsed": true,
+          "prompt_sha256": "742d1571afbb0b5705234faf94cb026536052dc473f1aa28f8a67845a53c1f8f",
+          "prompt_tokens": 2551,
+          "stop_reason": "stop",
+          "tokens": 129,
+          "visible": "{\"exit\":1,\"exception\":null,\"stdout\":\"\",\"stderr\":\"[Errno 2] No such file or directory: 'missing.py'\\n\",\"world\":{\"one.py\":{\"kind\":\"file\",\"mode\":\"0664\",\"content\":\"if True:\\n    x = 'abc'\\n\"},\"missing.py\":{\"kind\":\"file\",\"mode\":\"0664\",\"content\":\"\"}}}"
+        }
+      },
+      "scores": {
+        "model": {
+          "both_members_correct": 1,
+          "correct_rows": 2,
+          "pair_accuracy": 0.3333333333333333,
+          "pairs": 3,
+          "row_accuracy": 0.3333333333333333,
+          "rows": 6
+        },
+        "paired_answer_swap": {
+          "both_members_correct": 1,
+          "correct_rows": 2,
+          "pair_accuracy": 0.3333333333333333,
+          "pairs": 3,
+          "row_accuracy": 0.3333333333333333,
+          "rows": 6
+        },
+        "success_unchanged": {
+          "both_members_correct": 1,
+          "correct_rows": 2,
+          "pair_accuracy": 0.3333333333333333,
+          "pairs": 3,
+          "row_accuracy": 0.3333333333333333,
+          "rows": 6
+        }
+      }
+    }
+  }
+}
