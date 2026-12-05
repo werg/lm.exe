@@ -67,7 +67,7 @@ def controls(rows):
     return receipts
 
 
-def sample(arm, directory):
+def sample(arm, directory, *, extend=False):
     import tinker
     from tinker_js.spec_to_exec import _read_tinker_api_key
 
@@ -91,8 +91,14 @@ def sample(arm, directory):
     os.environ["TINKER_API_KEY"] = key
     client = tinker.ServiceClient().create_sampling_client(model_path=checkpoint).result(timeout=90)
     results, errors = {}, {}
+    observations = "observed-extended.json" if extend else "observed.json"
+    if extend:
+        first = json.loads((directory / "observed.json").read_bytes())
+        if first["errors"] or set(first["runs"]) != set(protocol["rows"]):
+            raise ValueError("Continuation requires a complete initial six-turn measurement")
     with ThreadPoolExecutor(max_workers=2) as pool:
-        pending = {pool.submit(attempt, row, "incremental", settings, client, renderer, directory): row["id"]
+        pending = {pool.submit(attempt, row, "incremental", settings, client, renderer, directory,
+                                     continuation_turn=extend): row["id"]
                    for row in rows}
         for future in as_completed(pending):
             task = pending[future]
@@ -100,22 +106,29 @@ def sample(arm, directory):
                 results[task] = future.result()
             except Exception as exc:
                 errors[task] = f"{type(exc).__name__}: {exc}"
-            write(directory / "observed.json", dump({"runs": results, "errors": errors}).encode())
+            write(directory / observations, dump({"runs": results, "errors": errors}).encode())
     if errors:
         raise ValueError(errors)
     print({k: (r["final_tree_passed"], r["submitted"], r["passed"]) for k, r in results.items()}, flush=True)
 
 
-def capture(directory):
+def capture(directory, *, baseline_only=False):
     data = {}
-    for arm in ARMS:
+    for arm in ("gated",) if baseline_only else ARMS:
         run = directory / arm
         observed = json.loads((run / "observed.json").read_bytes())
         if observed["errors"] or len(observed["runs"]) != 2:
             raise ValueError(f"{arm}: incomplete measured pilot")
+        extended = json.loads((run / "observed-extended.json").read_bytes())
+        if extended["errors"] or set(extended["runs"]) != set(observed["runs"]):
+            raise ValueError(f"{arm}: incomplete continuation")
         proto = json.loads((run / "protocol.json").read_bytes())
-        responses = {}
-        for task, result in observed["runs"].items():
+        responses, prefix_lengths = {}, {}
+        for task, result in extended["runs"].items():
+            prefix = observed["runs"][task]["actions"]
+            prefix_lengths[task] = len(prefix)
+            if result["actions"][:len(prefix)] != prefix or len(result["actions"]) > len(prefix) + 1:
+                raise ValueError("Continuation changed original actions")
             folder = run / (task.replace("/", "_") + "-incremental")
             turns = []
             for n, action in enumerate(result["actions"]):
@@ -125,19 +138,27 @@ def capture(directory):
                 turns.append({k: record[k] for k in RESPONSE_FIELDS})
             responses[task] = turns
         fit = json.loads((run / "fit-result.json").read_bytes()) if arm != "gated" else None
-        data[arm] = {"protocol": proto, "fit": fit, "responses": responses}
-    write(ARCHIVE, gzip.compress(dump(data).encode(), mtime=0))
+        data[arm] = {"protocol": proto, "fit": fit, "responses": responses, "prefix_lengths": prefix_lengths}
+    fit_protocols = {arm: json.loads((directory / arm / "fit-protocol.json").read_bytes())
+                     for arm in ARMS if arm != "gated"}
+    write(ARCHIVE, gzip.compress(dump({"arms": data, "fit_protocols": fit_protocols}).encode(), mtime=0))
 
 
 def replay():
     gate, renderer = setup()
-    data = json.loads(gzip.decompress(ARCHIVE.read_bytes()))
+    archive = json.loads(gzip.decompress(ARCHIVE.read_bytes()))
+    data = archive["arms"]
+    fit_protocols = archive["fit_protocols"]
     rows = make_rows()
     report = {"scope": "Two repository-held direct-import repairs on independent upstream packages.",
               "archive_sha256": digest(ARCHIVE.read_bytes()), "held_sources": PINS,
-              "native_controls": controls(rows), "arms": {}}
+              "native_controls": controls(rows), "fit_protocols": fit_protocols, "arms": {}}
     expected = row_hashes(rows)
+    if set(data) not in ({"gated"}, set(ARMS)):
+        raise ValueError("Archive must contain the gated baseline or all three matched arms")
     for arm in ARMS:
+        if arm not in data:
+            continue
         details = data[arm]
         protocol = details["protocol"].copy()
         if protocol.pop("rows") != expected or {k: v for k, v in protocol.items() if k != "checkpoint"} != (
@@ -159,15 +180,29 @@ def replay():
                 sub.mkdir()
                 for n, record in enumerate(details["responses"][task]):
                     write(sub / f"{n:02d}.private.json", dump(record).encode())
-                r = attempt(row, "incremental", protocol, None, renderer, out)
-                results[task] = {k: r[k] for k in RESULT_FIELDS}
-                results[task]["submitted_passing"] = r["submitted"] and r["passed"]
+                original = attempt(row, "incremental", protocol, None, renderer, out)
+                extended = attempt(row, "incremental", protocol, None, renderer, out, continuation_turn=True)
+                n = details["prefix_lengths"][task]
+                if len(original["actions"]) != n or extended["actions"][:n] != original["actions"]:
+                    raise ValueError("Continuation changed the six-turn measurement")
+                results[task] = {}
+                for name, result in (("six_turns", original), ("continuation", extended)):
+                    record = {k: result[k] for k in RESULT_FIELDS}
+                    record["submitted_passing"] = result["submitted"] and result["passed"]
+                    record["last_action_was_passing_public_test"] = bool(
+                        result["actions"] and result["actions"][-1].get("public_pass")
+                    )
+                    results[task][name] = record
         report["arms"][arm] = {"protocol": protocol, "fit": fit, "results": results}
-    a, b = (data[key]["fit"] for key in ("repair", "completion"))
+    a, b = (fit_protocols[key] for key in ("repair", "completion"))
     for key in ("parent", "model", "steps", "lr", "shard_sha256", "task_ids", "sources",
                 "artifacts", "prompts", "datum_count", "token_cap"):
         if a[key] != b[key]:
             raise ValueError("Training arms changed their matched condition: " + key)
+    for arm, protocol in fit_protocols.items():
+        fit = data.get(arm, {}).get("fit")
+        if fit and {k: v for k, v in fit.items() if k != "checkpoint"} != protocol:
+            raise ValueError("Fit result differs from its protocol")
     return report
 
 
@@ -177,19 +212,22 @@ if __name__ == "__main__":
     cli.add_argument("--out", type=Path)
     cli.add_argument("--capture", type=Path, help="Build and verify a visible-only sampler archive")
     cli.add_argument("--controls", action="store_true")
+    cli.add_argument("--baseline-only", action="store_true", help="Capture only the measured gated baseline")
+    cli.add_argument("--extend", action="store_true", help="Continue the original attempt for one extra turn")
     args = cli.parse_args()
     if args.controls:
         print(dump(controls(make_rows())))
     elif args.arm:
         if not args.out:
             cli.error("--arm requires --out")
-        sample(args.arm, args.out)
+        sample(args.arm, args.out, extend=args.extend)
     else:
         if args.capture:
-            capture(args.capture)
+            capture(args.capture, baseline_only=args.baseline_only)
         result = replay()
         if args.capture:
             write(RECEIPT, (json.dumps(result, indent=2, sort_keys=True) + "\n").encode())
         elif result != json.loads(RECEIPT.read_bytes()):
             raise ValueError("Held writing pilot replay differs from the published receipt")
-        print({a: sum(r["submitted_passing"] for r in s["results"].values()) for a, s in result["arms"].items()})
+        print({a: [sum(r[k]["submitted_passing"] for r in s["results"].values())
+                   for k in ("six_turns", "continuation")] for a, s in result["arms"].items()})

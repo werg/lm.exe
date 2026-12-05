@@ -101,7 +101,10 @@ def fit(arm, directory, source, *, dry_run=False):
     if not key:
         raise ValueError("No current Tinker credential")
     os.environ["TINKER_API_KEY"] = key
-    tc = tinker.ServiceClient().create_training_client_from_state(parent).result(timeout=120)
+    pending = tinker.ServiceClient().create_training_client_from_state(
+        parent, user_metadata={"pilot": "held-api-default-repair", "arm": arm}
+    )
+    tc = pending.result(timeout=360)
     tc.forward_backward(datums, loss_fn="cross_entropy").result(timeout=300)
     write(directory / "update-issued.json", dump(config).encode())
     tc.optim_step(tinker.types.AdamParams(learning_rate=RATE, grad_clip_norm=1.0)).result(timeout=120)

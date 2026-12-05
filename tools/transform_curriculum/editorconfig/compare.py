@@ -18,7 +18,7 @@ from tinker_multimodal.repo_artifact import publish
 from tinker_multimodal.transform_cli import verify
 
 
-def attempt(task, mode, settings, sampler, renderer, out, *, consumer_check=None):
+def attempt(task, mode, settings, sampler, renderer, out, *, consumer_check=None, continuation_turn=False):
     directory = out / (task["id"].replace("/", "_") + "-" + mode)
     directory.mkdir(parents=True, exist_ok=True)
     spec = {**settings, "task": task["id"], "row_sha256": digest(dump(task).encode()), "mode": mode}
@@ -37,7 +37,11 @@ def attempt(task, mode, settings, sampler, renderer, out, *, consumer_check=None
         packet = install_prompt(env, task, mode)
         public_digest = digest(packet.encode())
         initial = repo_snapshot.snapshot(env._require_ws() / "dst")
-        for idx in range(1 if mode == "one_shot" else settings["turns"]):
+        for idx in range(1 if mode == "one_shot" else settings["turns"] + int(continuation_turn)):
+            if idx == settings["turns"]:
+                # Preserve the original prompts and observations, including their remaining-turn count.
+                env.max_turns += 1
+                env.done = False
             prompt = prompt_for(renderer, env, 0, prefix)
             cap = min(settings["tokens"] - tokens, 65536 - int(prompt.length) - 16)
             if settings.get("step_tokens"):

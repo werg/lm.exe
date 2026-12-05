@@ -1,0 +1,480 @@
+{
+  "archive_sha256": "45e4dd60be4b473ed5a2199dfa3fad3906f5c7fb184dcfd167bbbf7c4e25d1e1",
+  "arms": {
+    "gated": {
+      "fit": null,
+      "protocol": {
+        "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+        "effort": 0,
+        "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+        "reserve_calls": true,
+        "seed": 19,
+        "step_tokens": 1750,
+        "tokens": 2600,
+        "turns": 6
+      },
+      "results": {
+        "fresh-writing-transfer/comma-separated-tokens/library": {
+          "continuation": {
+            "actions": [
+              {
+                "ok": true,
+                "output_sha256": "9e7edb21aa3136c531ea86feb09c97cc32a702d938e365aa5e3f21012f567686",
+                "prompt_sha256": "d16792dffec98b3abc75aed14d8c4c6269ef2aacd36f9918289de4c3edadb13e",
+                "prompt_tokens": 3430,
+                "stop": "stop",
+                "tokens": 40,
+                "type": "repo.atlas"
+              },
+              {
+                "ok": true,
+                "output_sha256": "d44c60f90eca8fcada25d063ddb9edc8eec2f106faba5dad585d80c99350d32b",
+                "prompt_sha256": "54e87da1ad3c0b94860ec4207ddb9aa3087f819844896b57c84549a50a5d8c8e",
+                "prompt_tokens": 3648,
+                "stop": "stop",
+                "tokens": 83,
+                "type": "repo.read"
+              },
+              {
+                "ok": true,
+                "output_sha256": "ddbed030e550e981cbd294f00ce5179f52757cd8d0b4cd1df3f99d833165844d",
+                "prompt_sha256": "731fce22d4f466dd482b8c0f43d9932a6e066f1b4e8a44f2dd91a19b2cbc74ea",
+                "prompt_tokens": 4794,
+                "public_pass": false,
+                "stop": "stop",
+                "tokens": 34,
+                "type": "repo.run_test"
+              },
+              {
+                "ok": true,
+                "output_sha256": "adac983aaf9928c975ecf94450b61e683641b060aa5bae174a12109feff44599",
+                "prompt_sha256": "1c24ce3432f492f2c120ced2e3cbaa396d90a690dadecfef75efff89e639ef46",
+                "prompt_tokens": 5251,
+                "stop": "stop",
+                "tokens": 85,
+                "type": "repo.read"
+              },
+              {
+                "ok": true,
+                "output_sha256": "a1c148d46697fdc05d20f89b7d6e5c704ab5ad8e66d74766a4e4e97cab38cccf",
+                "prompt_sha256": "6e71a80805d3dde271115d6f5782b77d27ad197e7700b81cf84969883cb2f531",
+                "prompt_tokens": 5566,
+                "stop": "stop",
+                "tokens": 429,
+                "type": "repo.edit"
+              },
+              {
+                "ok": true,
+                "output_sha256": "ddbed030e550e981cbd294f00ce5179f52757cd8d0b4cd1df3f99d833165844d",
+                "prompt_sha256": "b741e6513f0cc3dc892ab4a91398296507f7e6dd73263d5be61535d9b0fc30c2",
+                "prompt_tokens": 6045,
+                "public_pass": true,
+                "stop": "stop",
+                "tokens": 34,
+                "type": "repo.run_test"
+              },
+              {
+                "output_sha256": "4a2aab021c571f7a0ad0e293448564502225b880023ee7df8dfefefba7de1aeb",
+                "prompt_sha256": "2ff7b4c8a1755c0efc20a79d258ee3ff2d005983cd73da9d2ac6f969b212a8ae",
+                "prompt_tokens": 6416,
+                "reason": "ok",
+                "stop": "stop",
+                "tokens": 178,
+                "type": "submit"
+              }
+            ],
+            "concealed_semantics_only": {
+              "bc8e42bad648bc10": {
+                "passed": true,
+                "reason": "ok"
+              }
+            },
+            "final_reason": "ok",
+            "final_tree_passed": true,
+            "final_tree_sha256": "a5f091b6ac6286d03ae6d1922b8e6e075cbf46c8c6f83f29976ee5d3d076333a",
+            "last_action_was_passing_public_test": false,
+            "passed": true,
+            "row_sha256": "131378d7771f73e917ea6f33cfdfe296eae7925f50c4c47e62dea6fa3c3d8c98",
+            "source_packet_sha256": "979576806fe846eac116ce50b76414c81424541f601164bac4631c0e179c64ca",
+            "spent_tokens": 883,
+            "submitted": true,
+            "submitted_passing": true,
+            "task": "fresh-writing-transfer/comma-separated-tokens/library"
+          },
+          "six_turns": {
+            "actions": [
+              {
+                "ok": true,
+                "output_sha256": "9e7edb21aa3136c531ea86feb09c97cc32a702d938e365aa5e3f21012f567686",
+                "prompt_sha256": "d16792dffec98b3abc75aed14d8c4c6269ef2aacd36f9918289de4c3edadb13e",
+                "prompt_tokens": 3430,
+                "stop": "stop",
+                "tokens": 40,
+                "type": "repo.atlas"
+              },
+              {
+                "ok": true,
+                "output_sha256": "d44c60f90eca8fcada25d063ddb9edc8eec2f106faba5dad585d80c99350d32b",
+                "prompt_sha256": "54e87da1ad3c0b94860ec4207ddb9aa3087f819844896b57c84549a50a5d8c8e",
+                "prompt_tokens": 3648,
+                "stop": "stop",
+                "tokens": 83,
+                "type": "repo.read"
+              },
+              {
+                "ok": true,
+                "output_sha256": "ddbed030e550e981cbd294f00ce5179f52757cd8d0b4cd1df3f99d833165844d",
+                "prompt_sha256": "731fce22d4f466dd482b8c0f43d9932a6e066f1b4e8a44f2dd91a19b2cbc74ea",
+                "prompt_tokens": 4794,
+                "public_pass": false,
+                "stop": "stop",
+                "tokens": 34,
+                "type": "repo.run_test"
+              },
+              {
+                "ok": true,
+                "output_sha256": "adac983aaf9928c975ecf94450b61e683641b060aa5bae174a12109feff44599",
+                "prompt_sha256": "1c24ce3432f492f2c120ced2e3cbaa396d90a690dadecfef75efff89e639ef46",
+                "prompt_tokens": 5251,
+                "stop": "stop",
+                "tokens": 85,
+                "type": "repo.read"
+              },
+              {
+                "ok": true,
+                "output_sha256": "a1c148d46697fdc05d20f89b7d6e5c704ab5ad8e66d74766a4e4e97cab38cccf",
+                "prompt_sha256": "6e71a80805d3dde271115d6f5782b77d27ad197e7700b81cf84969883cb2f531",
+                "prompt_tokens": 5566,
+                "stop": "stop",
+                "tokens": 429,
+                "type": "repo.edit"
+              },
+              {
+                "ok": true,
+                "output_sha256": "ddbed030e550e981cbd294f00ce5179f52757cd8d0b4cd1df3f99d833165844d",
+                "prompt_sha256": "b741e6513f0cc3dc892ab4a91398296507f7e6dd73263d5be61535d9b0fc30c2",
+                "prompt_tokens": 6045,
+                "public_pass": true,
+                "stop": "stop",
+                "tokens": 34,
+                "type": "repo.run_test"
+              }
+            ],
+            "concealed_semantics_only": {
+              "bc8e42bad648bc10": {
+                "passed": true,
+                "reason": "ok"
+              }
+            },
+            "final_reason": "ok",
+            "final_tree_passed": true,
+            "final_tree_sha256": "a5f091b6ac6286d03ae6d1922b8e6e075cbf46c8c6f83f29976ee5d3d076333a",
+            "last_action_was_passing_public_test": true,
+            "passed": false,
+            "row_sha256": "131378d7771f73e917ea6f33cfdfe296eae7925f50c4c47e62dea6fa3c3d8c98",
+            "source_packet_sha256": "979576806fe846eac116ce50b76414c81424541f601164bac4631c0e179c64ca",
+            "spent_tokens": 705,
+            "submitted": false,
+            "submitted_passing": false,
+            "task": "fresh-writing-transfer/comma-separated-tokens/library"
+          }
+        },
+        "fresh-writing-transfer/has-flag/library": {
+          "continuation": {
+            "actions": [
+              {
+                "ok": true,
+                "output_sha256": "9e7edb21aa3136c531ea86feb09c97cc32a702d938e365aa5e3f21012f567686",
+                "prompt_sha256": "924d74624f08a7e4cf5aef4634c73b9d3e8a64b25e6efa6ef7c1965228b53e72",
+                "prompt_tokens": 2596,
+                "stop": "stop",
+                "tokens": 40,
+                "type": "repo.atlas"
+              },
+              {
+                "ok": true,
+                "output_sha256": "d44c60f90eca8fcada25d063ddb9edc8eec2f106faba5dad585d80c99350d32b",
+                "prompt_sha256": "be1ce38b23630b86caf357dce6d63798d1307af2304d75c072128caaa489ca31",
+                "prompt_tokens": 2811,
+                "stop": "stop",
+                "tokens": 83,
+                "type": "repo.read"
+              },
+              {
+                "ok": false,
+                "output_sha256": "ba9501383eb51a1829243055d327be8130af3032c04c4f2f31d468ceafaa9f97",
+                "prompt_sha256": "47158c1dbc4e98422cc6be6f231d933de0e48183f175a360d8f865ff78502991",
+                "prompt_tokens": 3383,
+                "public_pass": null,
+                "stop": "stop",
+                "tokens": 45,
+                "type": "repo.run_test"
+              },
+              {
+                "ok": true,
+                "output_sha256": "ddbed030e550e981cbd294f00ce5179f52757cd8d0b4cd1df3f99d833165844d",
+                "prompt_sha256": "5a049c607b17b5f71d2db5adbb6d04968a5c78b429c48a4060ac0931ea1dd2d1",
+                "prompt_tokens": 3465,
+                "public_pass": false,
+                "stop": "stop",
+                "tokens": 34,
+                "type": "repo.run_test"
+              },
+              {
+                "ok": true,
+                "output_sha256": "e605ca1696ba97d4048790e16353aa2844cc84e928e28411df8efac52656f6e5",
+                "prompt_sha256": "78f260ae039ef8498cd821600ee372a66c60f6d478cec388698928a2546278ff",
+                "prompt_tokens": 3856,
+                "stop": "stop",
+                "tokens": 251,
+                "type": "repo.edit"
+              },
+              {
+                "ok": true,
+                "output_sha256": "ddbed030e550e981cbd294f00ce5179f52757cd8d0b4cd1df3f99d833165844d",
+                "prompt_sha256": "9c6cfd290f50931ca7a90ff240caf47f47c0fdcb3edecef74f632283e25b41d1",
+                "prompt_tokens": 4157,
+                "public_pass": true,
+                "stop": "stop",
+                "tokens": 34,
+                "type": "repo.run_test"
+              },
+              {
+                "output_sha256": "afcf9e04c3f214a0d4df5b7f663cc8f79e54989219250d41afda82b3e54bc6b5",
+                "prompt_sha256": "ccaa32e5a129ce79bc91bc00ac70d357afa1ba27b0565cfe78953c5a72aeaf84",
+                "prompt_tokens": 4500,
+                "reason": "ok",
+                "stop": "stop",
+                "tokens": 129,
+                "type": "submit"
+              }
+            ],
+            "concealed_semantics_only": {
+              "6accb2078557d47b": {
+                "passed": true,
+                "reason": "ok"
+              },
+              "aeab86b9bfce4cf4": {
+                "passed": true,
+                "reason": "ok"
+              }
+            },
+            "final_reason": "ok",
+            "final_tree_passed": true,
+            "final_tree_sha256": "b301f12250228012158510d8cd694cc686ff94a9af5567e55749dd75cc6757b5",
+            "last_action_was_passing_public_test": false,
+            "passed": true,
+            "row_sha256": "f3d5a04940c698d3f4613b54ee0d5ad08878e2092fe3c18e7c07af98cef9fb95",
+            "source_packet_sha256": "e529443ae7400cd51880a38a5952b3f1d1cc869e3339a3d1ae326ac41c3a21bb",
+            "spent_tokens": 616,
+            "submitted": true,
+            "submitted_passing": true,
+            "task": "fresh-writing-transfer/has-flag/library"
+          },
+          "six_turns": {
+            "actions": [
+              {
+                "ok": true,
+                "output_sha256": "9e7edb21aa3136c531ea86feb09c97cc32a702d938e365aa5e3f21012f567686",
+                "prompt_sha256": "924d74624f08a7e4cf5aef4634c73b9d3e8a64b25e6efa6ef7c1965228b53e72",
+                "prompt_tokens": 2596,
+                "stop": "stop",
+                "tokens": 40,
+                "type": "repo.atlas"
+              },
+              {
+                "ok": true,
+                "output_sha256": "d44c60f90eca8fcada25d063ddb9edc8eec2f106faba5dad585d80c99350d32b",
+                "prompt_sha256": "be1ce38b23630b86caf357dce6d63798d1307af2304d75c072128caaa489ca31",
+                "prompt_tokens": 2811,
+                "stop": "stop",
+                "tokens": 83,
+                "type": "repo.read"
+              },
+              {
+                "ok": false,
+                "output_sha256": "ba9501383eb51a1829243055d327be8130af3032c04c4f2f31d468ceafaa9f97",
+                "prompt_sha256": "47158c1dbc4e98422cc6be6f231d933de0e48183f175a360d8f865ff78502991",
+                "prompt_tokens": 3383,
+                "public_pass": null,
+                "stop": "stop",
+                "tokens": 45,
+                "type": "repo.run_test"
+              },
+              {
+                "ok": true,
+                "output_sha256": "ddbed030e550e981cbd294f00ce5179f52757cd8d0b4cd1df3f99d833165844d",
+                "prompt_sha256": "5a049c607b17b5f71d2db5adbb6d04968a5c78b429c48a4060ac0931ea1dd2d1",
+                "prompt_tokens": 3465,
+                "public_pass": false,
+                "stop": "stop",
+                "tokens": 34,
+                "type": "repo.run_test"
+              },
+              {
+                "ok": true,
+                "output_sha256": "e605ca1696ba97d4048790e16353aa2844cc84e928e28411df8efac52656f6e5",
+                "prompt_sha256": "78f260ae039ef8498cd821600ee372a66c60f6d478cec388698928a2546278ff",
+                "prompt_tokens": 3856,
+                "stop": "stop",
+                "tokens": 251,
+                "type": "repo.edit"
+              },
+              {
+                "ok": true,
+                "output_sha256": "ddbed030e550e981cbd294f00ce5179f52757cd8d0b4cd1df3f99d833165844d",
+                "prompt_sha256": "9c6cfd290f50931ca7a90ff240caf47f47c0fdcb3edecef74f632283e25b41d1",
+                "prompt_tokens": 4157,
+                "public_pass": true,
+                "stop": "stop",
+                "tokens": 34,
+                "type": "repo.run_test"
+              }
+            ],
+            "concealed_semantics_only": {
+              "6accb2078557d47b": {
+                "passed": true,
+                "reason": "ok"
+              },
+              "aeab86b9bfce4cf4": {
+                "passed": true,
+                "reason": "ok"
+              }
+            },
+            "final_reason": "ok",
+            "final_tree_passed": true,
+            "final_tree_sha256": "b301f12250228012158510d8cd694cc686ff94a9af5567e55749dd75cc6757b5",
+            "last_action_was_passing_public_test": true,
+            "passed": false,
+            "row_sha256": "f3d5a04940c698d3f4613b54ee0d5ad08878e2092fe3c18e7c07af98cef9fb95",
+            "source_packet_sha256": "e529443ae7400cd51880a38a5952b3f1d1cc869e3339a3d1ae326ac41c3a21bb",
+            "spent_tokens": 487,
+            "submitted": false,
+            "submitted_passing": false,
+            "task": "fresh-writing-transfer/has-flag/library"
+          }
+        }
+      }
+    }
+  },
+  "fit_protocols": {
+    "completion": {
+      "arm": "completion",
+      "artifacts": [
+        "sha256:cd0dc5efabeb44eba5f5c496d023db1fbb2c4dfaa327feb7bbab8b255fca1743",
+        "sha256:0fcb7b5b88756df408f7b991c0bf53bed880239b88d7effdf8b1f6c1b1392882"
+      ],
+      "datum_count": 2,
+      "lr": 1.5e-05,
+      "messages_sha256": [
+        "583468c91b04248ff0b744e32d6fc10916a66a057d6473f771c0e0b8d3c7d3fd",
+        "f2eda18478a8ea6833c7e5eb3675b3f42c0cc440b5a87c71929ee4292126df0e"
+      ],
+      "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "parent": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/weights/stage17b-rl-final-000010",
+      "prompts": [
+        "7a1c41c14154bcfb4f0470bf735a0d1769597ceeae7ccf4ad5897858e633d7ad",
+        "152e01cefbd1c9f64fda6910b9eaf513223c93bdbbf592fe2226473da2b9bc4f"
+      ],
+      "shard_sha256": "87d47582c07d7780148b48e778645bb74b5fe22e644e67cecf5e1f4944e0e919",
+      "sources": [
+        {
+          "license": "MIT",
+          "repo": "https://github.com/jonschlinkert/normalize-path",
+          "revision": "52c3a95ebebc2d98c1ad7606cbafa7e658656899"
+        },
+        {
+          "license": "MIT",
+          "repo": "https://github.com/sindresorhus/indent-string",
+          "revision": "4d37be9198352c1ff458e377d60a88797f0cd666"
+        }
+      ],
+      "steps": 1,
+      "supervised_tokens": 247,
+      "supervised_weight": 512.0000140666962,
+      "task_ids": [
+        "api-default-repair/normalize-path",
+        "api-default-repair/indent-string"
+      ],
+      "token_cap": 1024
+    },
+    "repair": {
+      "arm": "repair",
+      "artifacts": [
+        "sha256:cd0dc5efabeb44eba5f5c496d023db1fbb2c4dfaa327feb7bbab8b255fca1743",
+        "sha256:0fcb7b5b88756df408f7b991c0bf53bed880239b88d7effdf8b1f6c1b1392882"
+      ],
+      "datum_count": 2,
+      "lr": 1.5e-05,
+      "messages_sha256": [
+        "e3d249c22cf0006515ea61a20e4b58e876db2d6d561d60c40cdf6b586961449d",
+        "6ea393a982d7ca514d033311f07e5bbbc1a79859ef3e8ae886fa617b8dc72f81"
+      ],
+      "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+      "parent": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/weights/stage17b-rl-final-000010",
+      "prompts": [
+        "7a1c41c14154bcfb4f0470bf735a0d1769597ceeae7ccf4ad5897858e633d7ad",
+        "152e01cefbd1c9f64fda6910b9eaf513223c93bdbbf592fe2226473da2b9bc4f"
+      ],
+      "shard_sha256": "87d47582c07d7780148b48e778645bb74b5fe22e644e67cecf5e1f4944e0e919",
+      "sources": [
+        {
+          "license": "MIT",
+          "repo": "https://github.com/jonschlinkert/normalize-path",
+          "revision": "52c3a95ebebc2d98c1ad7606cbafa7e658656899"
+        },
+        {
+          "license": "MIT",
+          "repo": "https://github.com/sindresorhus/indent-string",
+          "revision": "4d37be9198352c1ff458e377d60a88797f0cd666"
+        }
+      ],
+      "steps": 1,
+      "supervised_tokens": 564,
+      "supervised_weight": 511.9999997615814,
+      "task_ids": [
+        "api-default-repair/normalize-path",
+        "api-default-repair/indent-string"
+      ],
+      "token_cap": 1024
+    }
+  },
+  "held_sources": {
+    "comma-separated-tokens": {
+      "api": [
+        "parse",
+        "stringify"
+      ],
+      "cases": 11,
+      "contract": "Export parse(value omitted) and stringify(values, options omitted), with omitted values and JSON null handled as the upstream source specifies.",
+      "license": "MIT",
+      "repo": "https://github.com/wooorm/comma-separated-tokens",
+      "revision": "1c089f821008a95b4c001b5c288fa705506ea784"
+    },
+    "has-flag": {
+      "api": [
+        "hasFlag"
+      ],
+      "cases": 11,
+      "contract": "Export hasFlag(flag, argv omitted) and use sys.argv for the omitted argv.",
+      "license": "MIT",
+      "repo": "https://github.com/sindresorhus/has-flag",
+      "revision": "0b718d4ddc93676df1fd79c26161a8a158ed0330"
+    }
+  },
+  "native_controls": {
+    "fresh-writing-transfer/comma-separated-tokens/library": {
+      "control_tree_sha256": "d466d4dc3dad9479960b9c953a0f9bc3b1b93fadb161112187edea2118bb3f50",
+      "repaired_public_passed": true,
+      "starter_public_reason": "semantic_mismatch",
+      "submitted_passed": true
+    },
+    "fresh-writing-transfer/has-flag/library": {
+      "control_tree_sha256": "24471714fb6670579910088824b95f7e06c51428a8d4fdc99b233fcb9b977b5c",
+      "repaired_public_passed": true,
+      "starter_public_reason": "semantic_mismatch",
+      "submitted_passed": true
+    }
+  },
+  "scope": "Two repository-held direct-import repairs on independent upstream packages."
+}
