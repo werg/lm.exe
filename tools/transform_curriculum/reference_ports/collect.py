@@ -11,6 +11,7 @@ import base64
 from collections import Counter
 import hashlib
 import io
+import ipaddress
 import json
 import os
 from pathlib import Path
@@ -398,6 +399,45 @@ def fixtures(homes, family):
         yield from records(name, path, [([ast.literal_eval(a)], {"value": ast.literal_eval(b)}) for a, b in pairs])
 
 
+def reciprocal_callers(homes, family):
+    if family == "html-entities":
+        name, path = "he-js", "tests/tests.js"
+        raw = at(homes[name], name, path)
+        pairs = re.findall(rf"'decoded':\s*({JS_LITERAL}),\s*'encoded':\s*({JS_LITERAL})", raw.decode())
+        for index, (text, encoded) in enumerate(pairs[:32]):
+            yield {"request": [ast.literal_eval(encoded)], "upstream_expected": {"value": ast.literal_eval(text)},
+                   "origin": name, "path": path, "index": index, "fixture_sha256": sha(raw)}
+    elif family == "ip-address":
+        name, path = "ip-caller", "test/data/valid-ipv6-addresses.json"
+        raw = at(homes[name], name, path)
+        for index, row in enumerate(json.loads(raw)[:50]):
+            address = row["address"]
+            if "/" in address or "%" in address:
+                continue
+            try:
+                packed = list(ipaddress.IPv6Address(address).packed)
+            except ValueError:
+                continue
+            yield {"request": [address], "upstream_expected": {"value": packed},
+                   "origin": name, "path": path, "index": index, "fixture_sha256": sha(raw)}
+    else:
+        name, path = "crc-ruby", "spec/crc32_spec.rb"
+        raw = at(homes[name], name, path)
+        driver = at(homes[name], name, "spec/crc_examples.rb")
+        if b"middle = (string.length / 2)" not in driver:
+            raise ValueError("the upstream caller no longer splits at the midpoint")
+        text = re.search(rf"let\(:string\) \{{ ({JS_LITERAL}) \}}", raw.decode()).group(1)
+        checksum = re.search(rf"let\(:expected\) \{{ ({JS_LITERAL}) \}}", raw.decode()).group(1)
+        payload = ast.literal_eval(text).encode()
+        chunk = len(payload) // 2
+        asset = f"inputs/assets/{sha(payload)[:16]}.bin"
+        values = [zlib.crc32(payload[:chunk]), int(ast.literal_eval(checksum), 16)]
+        yield {"request": [asset, chunk], "upstream_expected": {"value": values},
+               "origin": name, "path": path, "index": 0, "fixture_sha256": sha(raw),
+               "driver_path": "spec/crc_examples.rb", "driver_sha256": sha(driver),
+               "assets": {asset: b64(payload)}}
+
+
 def materialize(root, files):
     for path, data in files.items():
         save(root / path, data)
@@ -539,24 +579,38 @@ def replay(task, files, caller_cases=()):
         return teacher, receipt
 
 
-def collect_family(sources, output, family):
-    pair = FAMILIES[family]
+def collect_family(sources, output, family, *, reciprocal=False):
+    pair = tuple(reversed(FAMILIES[family])) if reciprocal else FAMILIES[family]
     support = {"json5": {"json5-tests"}, "dbf-file-read": {"dbf-corp"}}
     names = set(pair) | support.get(family, set())
-    homes = {name: checkout(sources, name) for name in sorted(names)}
+    checkout_names = names | ({"ip-caller"} if reciprocal and family == "ip-address" else set())
+    homes = {name: checkout(sources, name) for name in sorted(checkout_names)}
     unique = {}
     for fixture in fixtures(homes, family):
         unique.setdefault(encode(fixture["request"]), fixture)
     records = list(unique.values())
+    callers = []
+    if reciprocal:
+        callers = [row for row in reciprocal_callers(homes, family) if encode(row["request"]) not in unique]
+        if not callers:
+            raise ValueError(f"{family}: no independently authored caller cases disjoint from training")
     if not records:
         raise ValueError("no upstream tests found")
-    trees, packages, observations, native_reports = {}, [], {}, {}
+    trees, packages, observations, native_reports, caller_observations = {}, [], {}, {}, {}
     with tempfile.TemporaryDirectory() as work:
         for name in pair:
             files, installed = closure(homes[name], name)
+            if reciprocal and name == "crc-ruby":
+                # Digest::CRC32 imports the common accumulator and has a pure Ruby fallback.
+                runtime = {"upstream/lib/digest/crc.rb", "upstream/lib/digest/crc32.rb", "main.rb"}
+                files = {path: raw for path, raw in files.items() if path in runtime or NOTICE.fullmatch(path)}
+                installed["delivered_scope"] = "published pure Ruby CRC32 accumulator and implementation"
+                installed["delivered_runtime_sha256"] = sha(encode({path: sha(raw) for path, raw in files.items()}))
             trees[name] = files
             packages.append(installed)
             observations[name], actual = native(name, Path(work) / name, files, records)
+            if callers:
+                caller_observations[name], _ = native(name, Path(work) / (name + "-caller"), files, callers)
             native_reports[name] = {
                 "executed": len(records), "exit": actual["exit"], "stdout_sha256": sha(base64.b64decode(actual["stdout"])),
                 "stderr_sha256": sha(base64.b64decode(actual["stderr"])), "final_world_sha256": actual["world_sha256"],
@@ -566,9 +620,14 @@ def collect_family(sources, output, family):
     save(output / "native-panel.private.json", encode(shared) + b"\n")
     if len(shared) < 6:
         raise ValueError(f"only {len(shared)} independently matched fixtures")
-    caller = [row for row in shared if family == "dbf-file-read" and row["origin"] == "node-dbf"]
+    caller = []
+    if callers:
+        caller, caller_differences = classify(callers, *(caller_observations[name] for name in pair))
+        save(output / "native-caller-differences.private.json", encode(caller_differences) + b"\n")
+    elif family == "dbf-file-read":
+        caller = [row for row in shared if row["origin"] == "node-dbf"]
     caller_cases = [batch("upstream-caller-private", caller)] if caller else []
-    if family == "dbf-file-read" and not caller:
+    if (family == "dbf-file-read" or reciprocal) and not caller:
         raise ValueError("the package's caller fixture did not independently match")
     order = sorted((row for row in shared if row not in caller), key=lambda row: sha(encode(row["request"])))
     if family == "dbf-file-read":
@@ -583,8 +642,11 @@ def collect_family(sources, output, family):
     concealed = batch("concealed-upstream-fixtures", concealed_set)
     if caller:
         save(output / "native-caller.private.json", encode(caller) + b"\n")
+        for name in {row["origin"] for row in caller} - names:
+            for path, raw in ns_notices(homes[name], name).items():
+                save(output / "caller-notices.private" / name / path, raw)
     routes = [pair]
-    if family in {"levenshtein", "mime-accept", "lz-base64", "crockford-integer", "shell-words", "dbf-file-read"}:
+    if not reciprocal and family in {"levenshtein", "mime-accept", "lz-base64", "crockford-integer", "shell-words", "dbf-file-read"}:
         routes.append(tuple(reversed(pair)))
     rows, teachers, replays, failures = [], [], [], []
     dev_tasks, dev_teachers, dev_replays = [], [], []
@@ -621,7 +683,8 @@ def collect_family(sources, output, family):
         "fixture_count": len(records), "fixture_lineage_counts": Counter(row["origin"] for row in records),
         "shared_count": len(shared), "shared_sha256": sha(encode(shared)),
         "training_scope": {"public_requests": len(public_set), "concealed_requests": len(concealed_set)},
-        **({"caller_requests": len(caller), "caller_fixtures_sha256": sha(encode(caller))} if caller else {}),
+        **({"caller_requests": len(caller), "caller_fixtures_sha256": sha(encode(caller)),
+            "caller_lineages": [pin(name) for name in sorted({row["origin"] for row in caller})]} if caller else {}),
         "difference_counts": Counter(row["reason"] for row in divergences),
         "differences_sha256": sha(encode(divergences)), "replays": replays, "failed_replays": failures,
         "development_replays": dev_replays,
@@ -632,20 +695,29 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sources", type=Path)
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--phase", choices=("package-ports", "native-io"), default="package-ports")
+    parser.add_argument("--phase", choices=("package-ports", "native-io", "reciprocal-native"), default="package-ports")
     parser.add_argument("--family", choices=FAMILIES, action="append")
     args = parser.parse_args()
-    base = "reference-oss-ports" if args.phase == "package-ports" else "reference-native-io"
-    defaults = FIRST_FAMILIES if args.phase == "package-ports" else [name for name in FAMILIES if name not in FIRST_FAMILIES]
+    reciprocal = args.phase == "reciprocal-native"
+    base, defaults, ident = {
+        "package-ports": ("reference-oss-ports", FIRST_FAMILIES, "native-reference-oss-package-ports"),
+        "native-io": ("reference-native-io", [name for name in FAMILIES if name not in FIRST_FAMILIES],
+                      "native-reference-oss-io-ports"),
+        "reciprocal-native": ("reference-reciprocal-ports", ("ip-address", "html-entities", "crc32-stream"),
+                              "native-reference-reciprocal-package-ports"),
+    }[args.phase]
     output = (args.output or ROOT / "runs" / base).resolve()
-    sources = (args.sources or ROOT / "tmp" / base).resolve()
     if args.family and not args.output:
         parser.error("--family requires a separate --output under runs/")
     prefix = output.relative_to(ROOT / "runs").as_posix()
     rows, traces, notices, reports, failures, development = [], [], [], [], [], []
     for family in args.family or defaults:
         try:
-            result = collect_family(sources, output / family, family)
+            cache = base
+            if reciprocal:
+                cache = "reference-native-io" if family == "crc32-stream" else "reference-oss-ports"
+            sources = (args.sources or ROOT / "tmp" / cache).resolve()
+            result = collect_family(sources, output / family, family, reciprocal=reciprocal)
             tasks, teachers, supporting, report = result
             rows.extend(tasks)
             traces.extend(teachers)
@@ -681,7 +753,6 @@ def main():
         key = (notice["repo"], notice["revision"], notice["license"])
         group = grouped_notices.setdefault(key, {field: notice[field] for field in ("repo", "revision", "license")})
         group.setdefault("checkout_copies", []).append({field: notice[field] for field in ("path", "sha256", "runs_copy")})
-    ident = "native-reference-oss-package-ports" if args.phase == "package-ports" else "native-reference-oss-io-ports"
     inputs = {f"{prefix}/{name}.jsonl": name for name in exports}
     registry = {
         "inventory_entry": {
@@ -690,8 +761,7 @@ def main():
             "row_sha256": {path: ["exports", name] for path, name in inputs.items()}, "supporting_notices": list(grouped_notices.values()),
         },
         "sources": [{"path": path, "inventory": ident,
-                     "pool": "visual_loop_sources" if kind == "interactive" else "likelihood_rl_sources",
-                     **({"privileged_trace": True} if kind == "teacher" else {})}
+                     "pool": "visual_loop_sources" if kind == "interactive" else "likelihood_rl_sources"}
                     for path, kind in inputs.items()],
     }
     if rows:

@@ -24,5 +24,6 @@
   "shellquote-js": ["ljharb/shell-quote", "6ecb8aa618ba6dc6c3b087fce6d7660320d2adeb", "MIT", "javascript", "parse.js"],
   "dbf-py": ["olemb/dbfread", "300b2d7d907388cc3578d3fa4472e0419ccd34b9", "MIT", "python", "dbfread/dbf.py"],
   "node-dbf": ["abstractvector/node-dbf", "da672308256eef225676e7d834b3ccc00ce37804", "MIT", "javascript", "src/parser.js"],
-  "dbf-corp": ["yortus/DBFFile", "8d910681a9cd9fbb3d0bf2e67efd86a13078c5a7", "MIT", null, null]
+  "dbf-corp": ["yortus/DBFFile", "8d910681a9cd9fbb3d0bf2e67efd86a13078c5a7", "MIT", null, null],
+  "ip-caller": ["beaugunderson/ip-address", "e28121d83aef6d72d7f540a05c57b386ce1de597", "MIT", null, null]
 }
