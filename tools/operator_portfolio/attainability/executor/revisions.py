@@ -35,6 +35,7 @@ DEPENDENCIES = {
     'tomlrt': {
         'repo': 'https://github.com/dimbleby/tomlrt', 'revision': 'bd475792e244173ae55d7a8a59d44565aa73776e',
         'license': 'MIT', 'tree': 'src/tomlrt', 'strip': 'src/', 'notice': 'LICENSE',
+        'prompt_paths': ('tomlrt/_public.py', 'tomlrt/_parser.py', 'tomlrt/_scanner.py', 'tomlrt/_errors.py'),
     },
 }
 PROJECTS = {
@@ -186,11 +187,23 @@ def run_revision(project, root_sources, dependency_sources, fixtures):
 def dependency_contract(name):
     return {
         None: '',
-        'tomlrt': 'tomlrt 2.2.9 is the TOML parser. For the input \'key = [\\n\' its loads raises '
-                  'TOMLParseError. Valid examples use simple tables and integer keys.',
+        'tomlrt': 'The included tomlrt 2.2.9 files are verbatim from the pinned parser dependency. '
+                  'Source blocks start at line 1.',
         'untokenize': 'untokenize reconstructs Python source from the token stream.',
         'tokenize-rt': 'tokenize_rt converts Python source into lossless tokens and rejoins token text.',
     }[name]
+
+
+def verify_traceback_sources(answer, sources):
+    """Check that the prompt accounts for each target frame and source excerpt."""
+    frames = re.finditer(r'^  File "/target/([^"\n]+)", line (\d+), [^\n]+(?:\n( {4}[^\n]*))?',
+                         answer['stderr'], re.MULTILINE)
+    for frame in frames:
+        path, line, excerpt = frame.groups()
+        source_lines = sources.get(path, '').splitlines()
+        index = int(line) - 1
+        if not 0 <= index < len(source_lines) or (excerpt and source_lines[index].strip() != excerpt.strip()):
+            raise ValueError(f'Traceback frame {path}:{line} does not match public source')
 
 
 def build_rows(name, project, sources, provenance, observations, runtime, test_sha):
@@ -199,6 +212,12 @@ def build_rows(name, project, sources, provenance, observations, runtime, test_s
         prior, fixed = (observations[role][key] for role in ('faulty', 'corrected'))
         if 'error' in prior or 'error' in fixed:
             yield key, None, [result['error'] for result in (prior, fixed) if 'error' in result]
+            continue
+        try:
+            verify_traceback_sources(prior, sources['faulty'])
+            verify_traceback_sources(fixed, sources['corrected'])
+        except ValueError as exc:
+            yield key, None, [str(exc)]
             continue
         fixture = {'argv': native['argv'], 'stdin': base64.b64decode(native['stdin']).decode(),
                    'files': {path: base64.b64decode(body).decode() for path, body in native['files'].items()}}
@@ -240,7 +259,7 @@ def collect_project(name, project, upstreams, out):
     checkout = checked_repository(upstreams, name, project['repo'], project['fix'])
     if git(checkout, 'rev-parse', project['fix'] + '^').decode().strip() != project['parent']:
         raise ValueError('expected a direct parent and fix')
-    dep_sources, dep_pins, notices = {}, [], []
+    dep_sources, prompt_dependencies, dep_pins, notices = {}, {}, [], []
     if dependency_name := project.get('dependency'):
         dependency = DEPENDENCIES[dependency_name]
         revision = dependency['revision']
@@ -251,6 +270,7 @@ def collect_project(name, project, upstreams, out):
         }
         dep_pins.append(pin(dependency, revision))
         notices.append(notice(dep_checkout, dep_pins[0], dependency['notice'], out))
+        prompt_dependencies = {path: dep_sources[path] for path in dependency.get('prompt_paths', ())}
     sources, provenance, observations, runtime = {}, {}, {}, {}
     for role, revision in [('faulty', project['parent']), ('corrected', project['fix'])]:
         ref = pin(project, revision)
@@ -259,8 +279,15 @@ def collect_project(name, project, upstreams, out):
         notices.append(notice(checkout, ref, project['notice'], out))
         observations[role], runtime[role] = run_revision(project, sources[role], dep_sources, cases_for(name))
     test_sha = sha(git(checkout, 'show', f"{project['fix']}:{project['test']}"))
-    return build_rows(name, project, sources, provenance, observations, runtime, test_sha), notices, {
+    public_sources = {role: revision_sources | prompt_dependencies for role, revision_sources in sources.items()}
+    prompt_dependency_pins = [
+        {**dep_pins[0], 'runtime_path': path, 'upstream_path': dependency.get('strip', '') + path,
+         'sha256': sha(body.encode())}
+        for path, body in prompt_dependencies.items()
+    ]
+    return build_rows(name, project, public_sources, provenance, observations, runtime, test_sha), notices, {
         'runtime': runtime, 'dependency_sha256': sha(canonical(dep_sources).encode()), 'test_sha256': test_sha,
+        'public_dependency_files': prompt_dependency_pins,
     }
 
 
@@ -331,13 +358,17 @@ def export(out, upstreams, selected_splits):
         training_shard = PREFIX + 'train.jsonl'
         report['train_rows'] = len(rows['train'])
         report['train_repositories'] = repositories['train']
+        report['train_public_dependency_files'] = [
+            entry for name, source in sources.items() if PROJECTS[name]['split'] == 'train'
+            for entry in source['public_dependency_files']
+        ]
         registry = {
             'inventory_entry': {
                 'id': INVENTORY, 'operator': 'interpreter', 'evidence': 'native_reference',
                 'path': PREFIX + 'train-report.json', 'rows': [training_shard],
                 'row_sha256': {training_shard: ['exports', 'train']},
                 'select': ['exports', 'train_rows', 'train_repositories', 'verified_native_replays',
-                           'renderer_model'],
+                           'renderer_model', 'train_public_dependency_files'],
                 'workload': 'execution_of_pinned_upstream_revisions',
                 'effect': 'process_status_streams_and_complete_final_filesystem',
                 'supporting_notices': notices['train'],
