@@ -2373,7 +2373,12 @@ def run_stage17b_unified_rl(
                                 env.free_evaluator = free_pseudo.FreeEvaluator(row, free_executor, free_anchor,
                                                                                lambda text: len(tokenizer.encode(text)))
                             while not env.done:
-                                hmsgs = hydrate_multimodal_messages(env.messages, repo_root=_REPO_ROOT, training=False)
+                                base_vmsgs = (
+                                    enhance_messages_prompts(env.messages)
+                                    if cfg.enhance_prompts
+                                    else env.messages
+                                )
+                                hmsgs = hydrate_multimodal_messages(base_vmsgs, repo_root=_REPO_ROOT, training=False)
                                 pmi = renderer.build_generation_prompt(hmsgs, effort=cfg.effort)
                                 avail = cfg.max_ctx - int(pmi.length) - 16
                                 if avail < min(768, cfg.max_tokens) and env_kind == "large_repo_loop" and env.compact_for_budget():
@@ -2594,10 +2599,11 @@ def run_stage17b_unified_rl(
                             )
 
                             v_fail_deltas: list[float] | None = None
+                            allow_trunc_opsd_v = (not is_tr_v) or (int(cfg.truncation_opsd_prefix_tokens) > 0)
                             if (
-                                v_turn_i == len(turns_data) - 1
+                                v_turn_i >= max(0, len(turns_data) - 2)
                                 and (not fp)
-                                and (not is_tr_v)
+                                and allow_trunc_opsd_v
                                 and (not is_lp_v)
                                 and cfg.failure_opsd_enabled
                                 and cfg.opsd_coef > 0.0
@@ -2621,6 +2627,7 @@ def run_stage17b_unified_rl(
                                         opsd_coef=cfg.opsd_coef,
                                         opsd_clip=cfg.opsd_clip,
                                         opsd_center_deltas=cfg.opsd_center_deltas,
+                                        truncation_prefix_tokens=int(cfg.truncation_opsd_prefix_tokens),
                                     )
                                     if fd_v is not None:
                                         v_fail_deltas = fd_v
