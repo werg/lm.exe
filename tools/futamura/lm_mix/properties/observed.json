@@ -1,0 +1,282 @@
+{
+  "exports": {
+    "train": {
+      "rows": 2,
+      "sha256": "169af5d1390cd176c6a2b171c880c337db0013d2fb606f401e8ab8f40cf58041"
+    },
+    "dev": {
+      "rows": 6,
+      "sha256": "963656de1218759ba98ca6d143ff21a1ba36d18baeed0a8fa84fcad364d7e55d"
+    },
+    "teacher": {
+      "rows": 2,
+      "sha256": "9849368fd69f7e1981d3e2ab36018d2076f0a7029ff72827d685f685bb188f4c"
+    }
+  },
+  "stage17_context_tokens": {
+    "property-projections/expr/scriptsTest": 3966,
+    "property-projections/expr/scriptsBuild": 3947
+  },
+  "controls": {
+    "expr": {
+      "runnableWrongSelector": {
+        "matched": 1,
+        "total": 2
+      },
+      "compilerAsGenerator": {
+        "error": "\nnode:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\nunexpected static binding\n(Use `node --trace-uncaught ...` to show where the exception was thrown)\n\nNode.js v22.22.1\n"
+      }
+    },
+    "dlv": {
+      "runnableWrongSelector": {
+        "matched": 1,
+        "total": 2
+      },
+      "compilerAsGenerator": {
+        "error": "\nnode:internal/modules/run_main:123\n    triggerUncaughtException(\n    ^\nunexpected static binding\n(Use `node --trace-uncaught ...` to show where the exception was thrown)\n\nNode.js v22.22.1\n"
+      }
+    }
+  },
+  "native_report_sha256": "de9cf30c921bbb70c12102a912a79b1b244f81bcbd950e57ca8f7ab3d76134f9",
+  "generator_sha256": "b73d6c50b69356454ac295e074671c442c7a24eedaa2e95ceaac9d8617a85b95",
+  "stages": {
+    "expr-interpreter": {
+      "sha256": "6b633c00b308831141233a87840e956139df147623408e2f75f4defc7d690875",
+      "bytes": 1593
+    },
+    "expr-f2-compiler": {
+      "sha256": "8d7b1fce38fc074e8707d465738f6359dd92350992b5c7a0b3beedc22c0017aa",
+      "bytes": 84585
+    },
+    "expr-f3-compiler": {
+      "sha256": "8d7b1fce38fc074e8707d465738f6359dd92350992b5c7a0b3beedc22c0017aa",
+      "bytes": 84585
+    },
+    "expr-scriptsTest-f1": {
+      "sha256": "55c33be9d971c0ef7dd35f4b40248ce337ec4ce3caef3df0306b291355618f43",
+      "bytes": 1673
+    },
+    "expr-scriptsTest-f2": {
+      "sha256": "55c33be9d971c0ef7dd35f4b40248ce337ec4ce3caef3df0306b291355618f43",
+      "bytes": 1673
+    },
+    "expr-scriptsTest-f3": {
+      "sha256": "55c33be9d971c0ef7dd35f4b40248ce337ec4ce3caef3df0306b291355618f43",
+      "bytes": 1673
+    },
+    "expr-scriptsBuild-f1": {
+      "sha256": "0e654c10d10ed517ff11e1182d95c401e339e29520868c0e96f199daa1b96389",
+      "bytes": 1674
+    },
+    "expr-scriptsBuild-f2": {
+      "sha256": "0e654c10d10ed517ff11e1182d95c401e339e29520868c0e96f199daa1b96389",
+      "bytes": 1674
+    },
+    "expr-scriptsBuild-f3": {
+      "sha256": "0e654c10d10ed517ff11e1182d95c401e339e29520868c0e96f199daa1b96389",
+      "bytes": 1674
+    },
+    "expr-filesSecond-f1": {
+      "sha256": "52c286b9713c58842522200f9d82e0c5c3293f9d46840bf5c5ffc011bb4837d2",
+      "bytes": 1668
+    },
+    "expr-filesSecond-f2": {
+      "sha256": "52c286b9713c58842522200f9d82e0c5c3293f9d46840bf5c5ffc011bb4837d2",
+      "bytes": 1668
+    },
+    "expr-filesSecond-f3": {
+      "sha256": "52c286b9713c58842522200f9d82e0c5c3293f9d46840bf5c5ffc011bb4837d2",
+      "bytes": 1668
+    },
+    "expr-nodeEngine-f1": {
+      "sha256": "536a02ba80f68061528cf9f7b89e60d92a7871d8511a53d53e73e9fbfc422f90",
+      "bytes": 1673
+    },
+    "expr-nodeEngine-f2": {
+      "sha256": "536a02ba80f68061528cf9f7b89e60d92a7871d8511a53d53e73e9fbfc422f90",
+      "bytes": 1673
+    },
+    "expr-nodeEngine-f3": {
+      "sha256": "536a02ba80f68061528cf9f7b89e60d92a7871d8511a53d53e73e9fbfc422f90",
+      "bytes": 1673
+    },
+    "dlv-interpreter": {
+      "sha256": "e5e1ba8d513cd989700b118c8940745a3cc07cc0370c766d84c98806f6d3dbb1",
+      "bytes": 1496
+    },
+    "dlv-f2-compiler": {
+      "sha256": "b048ac34371a193ed5f7ba7af4b057948ee4db5a49b8a8b93c7d24b2e8eb5f4e",
+      "bytes": 84464
+    },
+    "dlv-f3-compiler": {
+      "sha256": "b048ac34371a193ed5f7ba7af4b057948ee4db5a49b8a8b93c7d24b2e8eb5f4e",
+      "bytes": 84464
+    },
+    "dlv-scriptsTest-f1": {
+      "sha256": "3f12947e369a74da2a24972f16d54ce110bb991f941d395bfd47f39945e405d7",
+      "bytes": 1479
+    },
+    "dlv-scriptsTest-f2": {
+      "sha256": "3f12947e369a74da2a24972f16d54ce110bb991f941d395bfd47f39945e405d7",
+      "bytes": 1479
+    },
+    "dlv-scriptsTest-f3": {
+      "sha256": "3f12947e369a74da2a24972f16d54ce110bb991f941d395bfd47f39945e405d7",
+      "bytes": 1479
+    },
+    "dlv-scriptsBuild-f1": {
+      "sha256": "c52b41ee366274c9bad3f396eebc3b746b4c529a7d6902ca2c63d60519874ff3",
+      "bytes": 1480
+    },
+    "dlv-scriptsBuild-f2": {
+      "sha256": "c52b41ee366274c9bad3f396eebc3b746b4c529a7d6902ca2c63d60519874ff3",
+      "bytes": 1480
+    },
+    "dlv-scriptsBuild-f3": {
+      "sha256": "c52b41ee366274c9bad3f396eebc3b746b4c529a7d6902ca2c63d60519874ff3",
+      "bytes": 1480
+    },
+    "dlv-filesSecond-f1": {
+      "sha256": "719501fce7461a1d0d30f9fc3c07fe391c1b0c33cb3978fa7a48e1b80e8d3023",
+      "bytes": 1474
+    },
+    "dlv-filesSecond-f2": {
+      "sha256": "719501fce7461a1d0d30f9fc3c07fe391c1b0c33cb3978fa7a48e1b80e8d3023",
+      "bytes": 1474
+    },
+    "dlv-filesSecond-f3": {
+      "sha256": "719501fce7461a1d0d30f9fc3c07fe391c1b0c33cb3978fa7a48e1b80e8d3023",
+      "bytes": 1474
+    },
+    "dlv-nodeEngine-f1": {
+      "sha256": "b340c2732f70c0293614adf3712e7e60edcc4a8921c6ead91bc4b37e35394f6d",
+      "bytes": 1479
+    },
+    "dlv-nodeEngine-f2": {
+      "sha256": "b340c2732f70c0293614adf3712e7e60edcc4a8921c6ead91bc4b37e35394f6d",
+      "bytes": 1479
+    },
+    "dlv-nodeEngine-f3": {
+      "sha256": "b340c2732f70c0293614adf3712e7e60edcc4a8921c6ead91bc4b37e35394f6d",
+      "bytes": 1479
+    }
+  },
+  "native_routes": {
+    "expr": {
+      "scriptsTest": {
+        "f1": {
+          "matched": 4,
+          "total": 4
+        },
+        "f2": {
+          "matched": 4,
+          "total": 4
+        },
+        "f3": {
+          "matched": 4,
+          "total": 4
+        }
+      },
+      "scriptsBuild": {
+        "f1": {
+          "matched": 4,
+          "total": 4
+        },
+        "f2": {
+          "matched": 4,
+          "total": 4
+        },
+        "f3": {
+          "matched": 4,
+          "total": 4
+        }
+      },
+      "filesSecond": {
+        "f1": {
+          "matched": 4,
+          "total": 4
+        },
+        "f2": {
+          "matched": 4,
+          "total": 4
+        },
+        "f3": {
+          "matched": 4,
+          "total": 4
+        }
+      },
+      "nodeEngine": {
+        "f1": {
+          "matched": 4,
+          "total": 4
+        },
+        "f2": {
+          "matched": 4,
+          "total": 4
+        },
+        "f3": {
+          "matched": 4,
+          "total": 4
+        }
+      }
+    },
+    "dlv": {
+      "scriptsTest": {
+        "f1": {
+          "matched": 4,
+          "total": 4
+        },
+        "f2": {
+          "matched": 4,
+          "total": 4
+        },
+        "f3": {
+          "matched": 4,
+          "total": 4
+        }
+      },
+      "scriptsBuild": {
+        "f1": {
+          "matched": 4,
+          "total": 4
+        },
+        "f2": {
+          "matched": 4,
+          "total": 4
+        },
+        "f3": {
+          "matched": 4,
+          "total": 4
+        }
+      },
+      "filesSecond": {
+        "f1": {
+          "matched": 4,
+          "total": 4
+        },
+        "f2": {
+          "matched": 4,
+          "total": 4
+        },
+        "f3": {
+          "matched": 4,
+          "total": 4
+        }
+      },
+      "nodeEngine": {
+        "f1": {
+          "matched": 4,
+          "total": 4
+        },
+        "f2": {
+          "matched": 4,
+          "total": 4
+        },
+        "f3": {
+          "matched": 4,
+          "total": 4
+        }
+      }
+    }
+  }
+}

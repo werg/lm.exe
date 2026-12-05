@@ -1,0 +1,148 @@
+{
+  "exports": {
+    "train": {
+      "rows": 4,
+      "sha256": "3e87b2ec04fc6013df300d8608a971ef96d3646b84e1a1fbda81f1b32043e417"
+    },
+    "dev": {
+      "rows": 4,
+      "sha256": "380ed7f4709b7f672b2b292cc2aa5c988911ad50f21eb72d2b6adb059ce42177"
+    }
+  },
+  "stage17_context_tokens": {
+    "weval-lua-apply/lshift/27": 121,
+    "weval-lua-apply/lshift/54": 123,
+    "weval-lua-apply/lshift/74": 122,
+    "weval-lua-apply/lshift/115": 125
+  },
+  "native": {
+    "projection": "F1",
+    "source_revisions": {
+      "lua/lua": "84f4a3763ce47e4a517e719d821275ce2625b20b",
+      "bytecodealliance/weval": "47164ae9e5bacfdcc23ddaeb2fa491c8f61c644d"
+    },
+    "tool_archives": {
+      "wasi-sdk-28.0-x86_64-linux": "c45dc661bf6afefe73dd2ae47ae372c9f90db5d4111febc84c9cf38991a3235d",
+      "weval-v0.5.1-x86_64-linux": "ed36a23a4e7f5fdd72659c68647427ab9aee137278e2439bddd813de7db1e2c8"
+    },
+    "source": "testes/bitwise.lua",
+    "source_sha256": "ea36f2c261483e85a65dffe41b0674fb92869a6372ac744ed7fea8304e6a8a19",
+    "bridge_sha256": "f79d0bf5ebd9c9c6e1e831b2bf80ef54f8fba88a9a68c622dc7042914a8fb9f6",
+    "driver_sha256": "5bb59f98b580aadc55398da446da17a67a2d7811d0d1b1f400c162859cc6ea3e",
+    "observability_sha256": "1fcecd796cb2f10c09be3bde7744ef5f67d91fba0d1c3809a3918a39a997f214",
+    "node": "v22.22.1",
+    "subjects": {
+      "lshift": {
+        "status": "verified",
+        "cases": 128,
+        "guest_sha256": "7619c1dae0defc821486a75a0e16c9c915132dba9dc7f5e60c9191b6f58c01b3",
+        "native_output_sha256": "6c57703b1be3a5038689b9784ff3f068fe9f798f59263e2207cdc735c5aed8a8",
+        "artifacts": {
+          "generic": {
+            "wasm_sha256": "c1763272ac1d707fc708cf5417f7fc0133580b701d540115baea15503cb76143",
+            "wasm_bytes": 196637,
+            "build_wall_ms": 133.647,
+            "ir_sha256": "e265822861964bdf2ac8a05a79fe6126f338960b056b9a5b67abe170dbd25de6",
+            "max_table_entries": 84,
+            "blocks": 849,
+            "instructions": 3981
+          },
+          "target": {
+            "wasm_sha256": "e632f9e487967e502b2401d5c027c226461a340cddb141263d0161a62dd8ac60",
+            "wasm_bytes": 198138,
+            "build_wall_ms": 156.114,
+            "ir_sha256": "c9583d916c7b3408def7d921dfff06b9d9e6fdac4b0323e6191a9cb0418a5ef1",
+            "max_table_entries": 0,
+            "blocks": 100,
+            "instructions": 250
+          }
+        },
+        "specialized_calls": 128,
+        "warm_wasm_timing": {
+          "generic_ns_per_call": 79.733,
+          "residual_ns_per_call": 62.255,
+          "generic_over_residual": 1.281,
+          "observations": [
+            [
+              139.34742,
+              74.04712,
+              77.8091,
+              79.73335,
+              83.48422
+            ],
+            [
+              61.24619,
+              59.5512,
+              62.25508,
+              63.55739,
+              62.83652
+            ]
+          ]
+        }
+      },
+      "rshift": {
+        "status": "verified",
+        "cases": 128,
+        "guest_sha256": "cc0414c7dea1529b8faa2b6ad5792c9c8fcc572488cd2bd9fd02b23b8635ff62",
+        "native_output_sha256": "7c84d1fb462ff3d2d4e0f227e11e777d494097b5b13de9dde684e6056ae08679",
+        "artifacts": {
+          "generic": {
+            "wasm_sha256": "9af0b00f52e4fc5a8ca0e33ae741bef3a6ef8e651b6f32f1130671ed3a5dbb12",
+            "wasm_bytes": 196638,
+            "build_wall_ms": 130.947,
+            "ir_sha256": "e265822861964bdf2ac8a05a79fe6126f338960b056b9a5b67abe170dbd25de6",
+            "max_table_entries": 84,
+            "blocks": 849,
+            "instructions": 3981
+          },
+          "target": {
+            "wasm_sha256": "fd544bf379a82b0fa1e11e129bc1cb8564605883530ed275e786669250d12e38",
+            "wasm_bytes": 198134,
+            "build_wall_ms": 159.68,
+            "ir_sha256": "8c3c055018ec4ddf6d1e4027c296e2f5ad329cbac21c3f6b72736906f043b966",
+            "max_table_entries": 0,
+            "blocks": 99,
+            "instructions": 251
+          }
+        },
+        "specialized_calls": 128,
+        "warm_wasm_timing": {
+          "generic_ns_per_call": 79.576,
+          "residual_ns_per_call": 71.494,
+          "generic_over_residual": 1.113,
+          "observations": [
+            [
+              107.07372,
+              78.64234,
+              74.43761,
+              81.65074,
+              79.57582
+            ],
+            [
+              79.38569,
+              68.88054,
+              62.83204,
+              72.53139,
+              71.4937
+            ]
+          ]
+        }
+      }
+    },
+    "negative_control": {
+      "substituted": "lshift",
+      "expected": "rshift",
+      "mismatches": 36,
+      "rejected": true
+    }
+  },
+  "native_sha256": "91951c2b0976284d369c82b465144687c8d61c9ff6039499288a1503a21ce8ab",
+  "qualified_projections": [
+    "F1"
+  ],
+  "generic_wrong_stage_calls": {
+    "lshift": 0,
+    "rshift": 0
+  },
+  "targets_archive_sha256": "2812db23323ffcc0adc9de743448c20a8563705f71ce29a940ab2ddc82a7ed2b"
+}

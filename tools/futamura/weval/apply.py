@@ -8,7 +8,7 @@ import sys
 import tarfile
 import tempfile
 
-from replay import GUESTS, HERE, REVISIONS, digest, observe_wasm, oracle, panel
+from replay import GUESTS, HELD_GUESTS, HERE, REVISIONS, digest, observe_wasm, oracle, panel
 
 EVIDENCE = HERE / "evidence"
 REFERENCE = EVIDENCE / "observed.json"
@@ -17,8 +17,8 @@ SELECTED = (27, 54, 74, 115)
 LICENSE = "Apache-2.0 WITH LLVM-exception"
 
 
-def read_reference():
-    reference = json.loads(REFERENCE.read_bytes())
+def read_reference(path=REFERENCE):
+    reference = json.loads(path.read_bytes())
     if reference["source_revisions"] != REVISIONS:
         raise ValueError("the reference uses a different interpreter or specializer")
     return reference
@@ -108,10 +108,10 @@ def export(bundle, output):
     print(json.dumps(report))
 
 
-def apply(archive, request):
-    reference = read_reference()
+def apply(archive, request, receipt=REFERENCE):
+    reference = read_reference(receipt)
     guest = request["guest"]
-    if guest not in GUESTS:
+    if guest not in (GUESTS | HELD_GUESTS) or guest not in reference["subjects"]:
         raise ValueError("unknown guest")
     member = f"{guest}.wasm"
     with tarfile.open(archive, "r:xz") as bundle, tempfile.TemporaryDirectory() as work:
@@ -138,11 +138,12 @@ def main():
     train.add_argument("--out", type=Path, default=EVIDENCE)
     grade = modes.add_parser("apply")
     grade.add_argument("--archive", type=Path, default=EVIDENCE / "targets.tar.xz")
+    grade.add_argument("--reference", type=Path, default=REFERENCE)
     args = parser.parse_args()
     if args.mode == "export":
         export(args.bundle, args.out)
         return 0
-    return apply(args.archive, json.load(sys.stdin))
+    return apply(args.archive, json.load(sys.stdin), args.reference)
 
 
 if __name__ == "__main__":

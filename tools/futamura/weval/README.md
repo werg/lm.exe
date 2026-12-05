@@ -39,3 +39,12 @@ JSON
 ```
 
 The published `targets.tar.xz` is tied to the exact native receipt. Exporting it requires the matching run directory from `replay.py`. The archive includes runtime code from wasi-libc and LLVM compiler-rt linked by WASI SDK 28. [Lua license](LUA-LICENSE) · [weval license](WEVAL-LICENSE) · [Linked runtime notices](licenses)
+
+## Additional left and right shift guests
+
+The same independent weval engine specializes two more unmodified upstream Lua closures, `bit.lshift` and `bit.rshift`. Each specialized WebAssembly module matches native Lua and the integer oracle on 128 cases. The left-shift residual disagrees with 36 of the right-shift oracle's cases. The matching generic snapshots execute the original VM with zero specialized calls on the teaching inputs. The native evidence covers F1, with four exact left-shift Apply rows and four prompt-only right-shift development rows. [Receipt](evidence/shift-observed.json)
+
+```sh
+PYTHONPATH=training .venv-tinker/bin/python tools/futamura/weval/replay.py --held-shifts --out runs/weval-lua-held-shifts
+PYTHONPATH=training .venv-tinker/bin/python tools/futamura/weval/stage5.py
+```

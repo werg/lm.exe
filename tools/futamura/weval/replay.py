@@ -39,6 +39,10 @@ GUESTS = {
     "arshift": ("arshift",),
     "rrotate": ("lrotate", "rrotate"),
 }
+HELD_GUESTS = {
+    "lshift": ("lshift",),
+    "rshift": ("rshift",),
+}
 MAIN_SOURCES = (
     "lapi", "lauxlib", "lcode", "lctype", "ldebug", "ldo", "ldump", "lfunc", "lgc",
     "llex", "lmem", "lobject", "lopcodes", "lparser", "lstate", "lstring", "ltable",
@@ -101,7 +105,7 @@ def command(root, args, stdin=b"", *, seconds=45, mounts=(), memory_mb=4096):
 
 def guest_code(upstream, name):
     definitions = []
-    for scoped in GUESTS[name]:
+    for scoped in (GUESTS | HELD_GUESTS)[name]:
         pattern = rf"^function bit\.{scoped}\s*\([^\n]*\).*?^end$"
         [definition] = re.findall(pattern, upstream, flags=re.MULTILINE | re.DOTALL)
         definitions.append(definition)
@@ -117,6 +121,8 @@ def shift(value, distance):
 
 def oracle(name, value, distance):
     value &= MASK
+    if name in HELD_GUESTS:
+        return shift(value, -distance if name == "lshift" else distance) & MASK
     if name == "arshift":
         low = shift(value, distance)
         if distance > 0 and value & (1 << 31):
@@ -246,6 +252,7 @@ def main():
     parser.add_argument("--out", type=Path, default=ROOT / "runs/weval-lua-f1")
     parser.add_argument("--sources", type=Path, default=ROOT / "runs/transform-sources")
     parser.add_argument("--tools", type=Path, default=ROOT / "runs/weval-toolchain")
+    parser.add_argument("--held-shifts", action="store_true", help="Qualify the two additional upstream shift guests.")
     args = parser.parse_args()
     args.out = args.out.resolve()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -263,8 +270,9 @@ def main():
         except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as error:
             return {"status": "failed", "error": str(error)}
 
+    guests = HELD_GUESTS if args.held_shifts else GUESTS
     with ThreadPoolExecutor(max_workers=2) as workers:
-        subjects = dict(zip(GUESTS, workers.map(qualify, GUESTS), strict=True))
+        subjects = dict(zip(guests, workers.map(qualify, guests), strict=True))
     report = {"projection": "F1", "source_revisions": REVISIONS,
               "tool_archives": {name: pin for name, (_, pin) in RELEASES.items()},
               "source": "testes/bitwise.lua", "source_sha256": source_digest,
@@ -277,10 +285,11 @@ def main():
         # Swap two genuine, independently generated residuals and prove semantic rejection.
         cases = panel()
         request = json.dumps({"inputs": [list(map(str, args)) for args in cases]}).encode()
-        [other] = observe_wasm([args.out / "lrotate/target.wasm"], request)
-        disagreements = sum(int(value) != oracle("arshift", *args)
+        substitute, expected = ("lshift", "rshift") if args.held_shifts else ("lrotate", "arshift")
+        [other] = observe_wasm([args.out / substitute / "target.wasm"], request)
+        disagreements = sum(int(value) != oracle(expected, *args)
                             for value, args in zip(other["values"], cases, strict=True))
-        report["negative_control"] = {"substituted": "lrotate", "expected": "arshift",
+        report["negative_control"] = {"substituted": substitute, "expected": expected,
                                       "mismatches": disagreements, "rejected": disagreements > 0}
     (args.out / "report.json").write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps({name: case.get("error", case["status"]) for name, case in subjects.items()}))
