@@ -34,7 +34,7 @@ def main():
             row, artifact_dir=Path(work), repo_store=args.out / 'artifacts', max_turns=32, obs_role='tool',
         ) as env:
             install_prompt(env, row, 'incremental')
-            for i in range(4):
+            for i in range(5):
                 rendered = prompt_for(render.renderer, env, 0, prefix)
                 path = args.out / f'{name}-{i}.private.json'
                 captured = recorded_sample(path, sampler, render.renderer, rendered, 900, prefix, 19 + i)
@@ -42,10 +42,11 @@ def main():
                 public = result.tool_name == 'repo.run_test' and result.is_tool_call
                 samples.append({'visible': captured['visible'], 'prompt_sha256': captured['prompt_sha256'],
                                 'tokens': captured['tokens'], 'stop_reason': captured['stop_reason'],
-                                'tool': result.tool_name, 'native_failure': public and not result.tool_result.get('passed')})
+                                'tool': result.tool_name, 'ok': (result.tool_result or {}).get('ok'),
+                                'native_failure': public and result.tool_result.get('reason') == 'semantic_mismatch'})
                 if public:
                     scrub_test(env)
-                if not result.is_tool_call or result.tool_name not in ('repo.read', 'repo.atlas', 'repo.run_test') or public:
+                if not result.is_tool_call or result.tool_name not in ('repo.read', 'repo.atlas', 'repo.run_test') or samples[-1]['native_failure']:
                     break
         (args.out / f'{name}.json').write_text(json.dumps({'model': gate['model'], 'checkpoint': gate['checkpoint'],
                                                           'samples': samples}, indent=2) + '\n')

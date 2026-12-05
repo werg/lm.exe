@@ -131,7 +131,7 @@ def task(name, upstreams):
     if len(public) != len(public_inputs) or not private:
         raise ValueError(f'{name}: incomplete API fixture coverage')
     ident = f'{BASE}/{name}'
-    verifier = {'kind': 'repo_transform_cli', 'target_contract': contract(), 'workspace_files': files,
+    verifier = {'kind': 'repo_transform_cli', 'target_contract': contract(), 'workspace_files': {path: body for path, body in files.items() if path != 'test.js'},
                 'target_starter_files': {'port.py': starter, 'main.py': CONSUMER.replace('API', api),
                                          license_path: files[license_path]},
                 'required_source_copies': {license_path: license_path}, 'target_edit_files': ['port.py'],
@@ -145,7 +145,9 @@ def task(name, upstreams):
                      'argument behavior, returned values and exception classes and messages. The consumer reads '
                      'the batches from stdin and emits semantic JSON. Preserve empty stderr and the input filesystem. '
                      'Run the public tests to diagnose the defect, repair it, rerun the tests and submit the passing target.'}
-    return row, (license_path, files[license_path]), captured
+    return row, (license_path, files[license_path]), {
+        'upstream_calls_captured': captured, 'upstream_test_sha256': helpers.digest(files['test.js'].encode()),
+    }
 
 
 def scrub_test(env):
@@ -161,13 +163,50 @@ def test(env):
     return result
 
 
-def project(row, out, renderer):
+def replay_prefix(env, receipt, renderer):
+    from student_prefix import mask_prefix
+
+    sys.path.insert(0, str(HERE.parents[2]))
+    from agent_teacher import prompt_for, sha, visible_prefix
+
+    if receipt['model'] != renderer.model or not receipt['samples']:
+        raise ValueError('Student prefix model or samples are missing')
+    raw_prefix = visible_prefix(renderer.renderer, 0)
+    target = env._require_ws() / 'dst'
+    initial_tree = repo_snapshot.snapshot(target)
+    public = None
+    for sample in receipt['samples']:
+        prompt = prompt_for(renderer.renderer, env, 0, raw_prefix)
+        if sample['prompt_sha256'] != sha(prompt.to_ints()):
+            raise ValueError('Student action was sampled against a different prompt')
+        if sample['tool'] not in ('repo.read', 'repo.atlas', 'repo.run_test') or sample['stop_reason'] != 'stop':
+            raise ValueError('Student prefix contains an unexpected action')
+        reply = env.step(sample['visible'])
+        result = reply.tool_result or {}
+        if reply.done or reply.tool_name != sample['tool'] or result.get('ok') != sample['ok']:
+            raise ValueError('Student tool replay changed its outcome')
+        if reply.tool_name == 'repo.run_test':
+            scrub_test(env)
+            if result.get('reason') == 'semantic_mismatch':
+                public = result
+            if (public is not None) != sample['native_failure']:
+                raise ValueError('Student native public failure changed during replay')
+    if repo_snapshot.snapshot(target) != initial_tree:
+        raise ValueError('Read and test student prefix changed the seeded target')
+    mask_prefix(env.messages)
+    return public, {'model': receipt['model'], 'checkpoint': receipt['checkpoint'],
+                    'masked_actions': len(receipt['samples']), 'native_public_failure': public is not None,
+                    'tree_sha256': initial_tree, 'receipt_sha256': helpers.digest(helpers.dump(receipt).encode())}
+
+
+def project(row, out, renderer, prefix):
     with tempfile.TemporaryDirectory() as work, create_interactive_env(
         row, artifact_dir=Path(work), repo_store=out / 'artifacts', max_turns=32, obs_role='tool',
     ) as env:
         packet = install_prompt(env, row, 'incremental')
         name = row['id'].rsplit('/', 1)[-1]
-        public = [test(env)]
+        sampled_failure, prefix_metadata = replay_prefix(env, prefix, renderer) if prefix else (None, None)
+        public = [sampled_failure if sampled_failure is not None else test(env)]
         for case_index, (old, new) in enumerate(REPAIRS[name], start=1):
             failure = public[-1]
             if (failure['passed'] or failure.get('reason') != 'semantic_mismatch'
@@ -185,36 +224,38 @@ def project(row, out, renderer):
         if artifact != after['artifact'] or artifact['tree_sha256'] == before['artifact']['tree_sha256']:
             raise ValueError('Submission differs from the verified repair')
         messages = env.messages
-        if len([m for m in messages if m['role'] == 'assistant']) != 2 * len(REPAIRS[name]) + 2:
+        if len([m for m in messages if m['role'] == 'assistant' and m.get('trainable') is not False]) != (
+                2 * len(REPAIRS[name]) + 2 - int(sampled_failure is not None)):
             raise ValueError('Expected test, repair, retest and final submission messages')
         for message in messages:
-            if message['role'] == 'assistant':
+            if message['role'] == 'assistant' and message.get('trainable') is not False:
                 message['trainable'] = True
         output = {k: v for k, v in row.items() if k not in ('verifier', 'prompt')}
         output.update(passed=True, task_mode='repo_transform_cli', source='native_verified_authored_teacher_repair',
                       artifact=artifact, artifact_id=artifact['artifact_id'], messages=messages,
                       mechanistic_trace='A native public direct-import test rejects the starter. Repair the localized '
                                         'default or argument identity check. Retest the exact tree before submission.')
-        return output, {'public_sequence': [{k: v for k, v in observation.items() if k != 'run_seconds'}
+        if prefix_metadata:
+            output['student_prefix'] = prefix_metadata
+        return output, {'student_prefix': prefix_metadata, 'public_sequence': [{k: v for k, v in observation.items() if k != 'run_seconds'}
                                              for observation in public],
                         'artifact': artifact, 'prompt_sha256': helpers.digest(packet.encode()),
                         'loaders': renderer.verify(output), 'native_private_cases': len(row['verifier']['private_cases'])}
 
 
-def export(out, upstreams):
+def export(out, upstreams, prefixes):
     out.mkdir(parents=True, exist_ok=True)
     renderer = Renderer()
     reports, notices, rows, tasks, skipped = {}, [], [], [], []
     for name in PROJECTS:
         try:
-            row, (license_path, notice), captured = task(name, upstreams)
-            demonstration, result = project(row, out, renderer)
+            row, (license_path, notice), evidence = task(name, upstreams)
+            demonstration, result = project(row, out, renderer, prefixes.get(name))
             notice_file = f'{name}-{license_path}'
             helpers.write(out / notice_file, notice.encode())
             notices.append({**row['provenance'][0], 'path': license_path, 'runs_copy': f'{BASE}/{notice_file}',
                             'sha256': helpers.digest(notice.encode())})
-            reports[name] = {**result, 'upstream_calls_captured': captured,
-                             'upstream_test_sha256': helpers.digest(row['verifier']['workspace_files']['test.js'].encode())}
+            reports[name] = {**result, **evidence}
             rows.append(demonstration)
             tasks.append(row)
         except (ValueError, OSError, RuntimeError, subprocess.SubprocessError) as exc:
@@ -242,5 +283,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, default=ROOT / 'runs' / BASE)
     parser.add_argument('--upstreams', type=Path, default=ROOT / 'tmp' / BASE)
+    parser.add_argument('--authored-only', action='store_true', help='Omit the archived student actions.')
     args = parser.parse_args()
-    export(args.out, args.upstreams)
+    prefixes = {} if args.authored_only else json.loads((HERE / 'visible-prefixes.json').read_bytes())
+    export(args.out, args.upstreams, prefixes)

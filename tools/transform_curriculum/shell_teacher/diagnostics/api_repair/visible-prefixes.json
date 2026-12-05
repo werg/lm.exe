@@ -1,0 +1,68 @@
+{
+  "indent-string": {
+    "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "samples": [
+      {
+        "native_failure": false,
+        "ok": true,
+        "prompt_sha256": "0a4d7f7fec2944c4ebfe5c83be49a4ea1e8d0445d3a88275db769c2c93aabc97",
+        "stop_reason": "stop",
+        "tokens": 40,
+        "tool": "repo.atlas",
+        "visible": "<tool_call>\n{\"name\":\"repo.atlas\",\"arguments\":{\"tree\":\"src\"}}\n</tool_call>"
+      },
+      {
+        "native_failure": false,
+        "ok": true,
+        "prompt_sha256": "0480c435ffe322a6a94a20bdba131c5111be54e40fabbb8def975246c18927b8",
+        "stop_reason": "stop",
+        "tokens": 83,
+        "tool": "repo.read",
+        "visible": "<tool_call>\n{\"name\":\"repo.read\",\"arguments\":{\"requests\":[{\"path\":\"src://index.js\"},{\"path\":\"dst://port.py\"},{\"path\":\"dst://main.py\"}]}}\n</tool_call>"
+      },
+      {
+        "native_failure": true,
+        "ok": true,
+        "prompt_sha256": "e982a62ece172f53ceb2521e3b6ab0205c14c3b770fc77a1fa78d7af2c8a244e",
+        "stop_reason": "stop",
+        "tokens": 34,
+        "tool": "repo.run_test",
+        "visible": "<tool_call>\n{\"name\":\"repo.run_test\",\"arguments\":{}}\n</tool_call>"
+      }
+    ]
+  },
+  "normalize-path": {
+    "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+    "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+    "samples": [
+      {
+        "native_failure": false,
+        "ok": true,
+        "prompt_sha256": "c2819b13465d36e94ccc66e5664312bfc7bbbb0886665402d80b7aae75f2ccbc",
+        "stop_reason": "stop",
+        "tokens": 40,
+        "tool": "repo.atlas",
+        "visible": "<tool_call>\n{\"name\":\"repo.atlas\",\"arguments\":{\"tree\":\"src\"}}\n</tool_call>"
+      },
+      {
+        "native_failure": false,
+        "ok": true,
+        "prompt_sha256": "e0e5d6dff84de0f19785e4e1150799daa447c6f236baef25241b08dc3bb115ef",
+        "stop_reason": "stop",
+        "tokens": 83,
+        "tool": "repo.read",
+        "visible": "<tool_call>\n{\"name\":\"repo.read\",\"arguments\":{\"requests\":[{\"path\":\"src://index.js\"},{\"path\":\"dst://port.py\"},{\"path\":\"dst://main.py\"}]}}\n</tool_call>"
+      },
+      {
+        "native_failure": true,
+        "ok": true,
+        "prompt_sha256": "f360dd5489522cc2d8821ef4625a1eb969c73416a273021dfe743b7546a2d85f",
+        "stop_reason": "stop",
+        "tokens": 34,
+        "tool": "repo.run_test",
+        "visible": "<tool_call>\n{\"name\":\"repo.run_test\",\"arguments\":{}}\n</tool_call>"
+      }
+    ]
+  }
+}

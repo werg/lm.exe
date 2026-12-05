@@ -1,0 +1,89 @@
+{
+  "exports": {
+    "teacher": "827284c6ac50604cabe7ccfb74f00013dbcbc66ff7311b48d69a5d9004f43ead"
+  },
+  "train_rows": 2,
+  "native_replays": 2,
+  "projects": {
+    "indent-string": {
+      "student_prefix": {
+        "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+        "masked_actions": 3,
+        "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+        "native_public_failure": true,
+        "receipt_sha256": "eb1038c7fe741479f1e7cd14c1c09c790beffd5e2789a75cc84ab0e5a030b75d",
+        "tree_sha256": "45c722b171d432315771694c5ddfb8c5c09f90bf2371a47c0babcb67d32ce99e"
+      },
+      "native_private_cases": 50,
+      "upstream_calls_captured": 55,
+      "upstream_test_sha256": "2bbf7712467754e67646d2c293785a82312df105357ebcf42b3533226084c901",
+      "loaders": {
+        "opsd_action_tokens": {
+          "7": 128,
+          "9": 36,
+          "11": 133,
+          "13": 36,
+          "15": 19
+        },
+        "opsd_max_context_tokens": 8242,
+        "sft_context_tokens": 8035,
+        "sft_loss_tokens": 352
+      },
+      "public_sequence": [
+        {
+          "passed": false,
+          "reason": "semantic_mismatch",
+          "case_index": 1
+        },
+        {
+          "passed": false,
+          "reason": "semantic_mismatch",
+          "case_index": 2
+        },
+        {
+          "passed": true,
+          "reason": "ok",
+          "case_index": null
+        }
+      ],
+      "artifact_id": "sha256:0fcb7b5b88756df408f7b991c0bf53bed880239b88d7effdf8b1f6c1b1392882"
+    },
+    "normalize-path": {
+      "student_prefix": {
+        "checkpoint": "tinker://93e45dbb-f195-52d8-81b2-8c05aa1c39b0:train:0/sampler_weights/stage17b-rl-final-000010",
+        "masked_actions": 3,
+        "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+        "native_public_failure": true,
+        "receipt_sha256": "99c93cc62d8accf95fea726478156b67447e12701d69bdbd1007444dc504478c",
+        "tree_sha256": "a96ef653e31a0d78723a9a93919e1d2d64370cac433664231b616d2b5cc8b7d7"
+      },
+      "native_private_cases": 37,
+      "upstream_calls_captured": 40,
+      "upstream_test_sha256": "b60f83e5f9b018217446eaca361e5acde57424e23b85cd2d7eb9d7889c1b0f5a",
+      "loaders": {
+        "opsd_action_tokens": {
+          "7": 85,
+          "9": 36,
+          "11": 19
+        },
+        "opsd_max_context_tokens": 6075,
+        "sft_context_tokens": 5868,
+        "sft_loss_tokens": 140
+      },
+      "public_sequence": [
+        {
+          "passed": false,
+          "reason": "semantic_mismatch",
+          "case_index": 1
+        },
+        {
+          "passed": true,
+          "reason": "ok",
+          "case_index": null
+        }
+      ],
+      "artifact_id": "sha256:cd0dc5efabeb44eba5f5c496d023db1fbb2c4dfaa327feb7bbab8b255fca1743"
+    }
+  },
+  "skipped": []
+}
