@@ -39,6 +39,7 @@ for _p in (str(_REPO_ROOT / "training"), str(_REPO_ROOT / "tools")):
         sys.path.insert(0, _p)
 
 from tinker_js.canary_gate import require_passing_canary  # noqa: E402
+from tinker_js.prompt_standards import enhance_messages_prompts  # noqa: E402
 from tinker_js.multimodal_stage17 import (  # noqa: E402
     SAFE_UNUSED_SPECIAL_IDS,
     _safe_delete_remote_checkpoint,
