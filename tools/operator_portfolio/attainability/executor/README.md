@@ -27,3 +27,9 @@ PYTHONPATH=training python3 tools/operator_portfolio/attainability/executor/fiel
 ```
 
 Prediction files contain JSONL objects with `id` and a `prediction` string. The raw report grades the entire supplied answer string. The strict report also treats a response as absent when the caller excludes it for a sampling or protocol failure. Both reports show exact JSON verifier scores and individual observation fields, including reconstructed final world for delta answers. Every metric reports row accuracy and the fraction of pairs with both revision answers correct. The CLI also reports the success-with-unchanged-world and swapped-answer baselines.
+
+## Visible reply diagnostics
+
+`observation_diagnostics.diagnose_full_observation` inspects a visible reply, the native gold JSON, the read-only implementation paths and the mutable input paths. It uses the same typed JSON comparison as the full observation verifier for the single-brace counterfactual. It never substitutes the counterfactual for the sampled reply. An incomplete world can establish only the read-only keys that are visibly present, even when the last key's value is truncated.
+
+The four original capture hashes reproduce one valid JSON reply, one exact single-brace match on the faulty `docformatter` response, and two truncated `pyjson5` replies that already include read-only implementation files. [Observed replies](observation-diagnostics-observed.json)

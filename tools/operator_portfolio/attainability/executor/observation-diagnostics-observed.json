@@ -1,0 +1,50 @@
+{
+  "held_sha256": "dfc1177ae7e34c1e5ccdb325efb8a39c80b47456c2d20f11e78ddd36453df9e4",
+  "responses": {
+    "faulty-native-apply-curriculum/19b06bd5a9720dcbd079e1eb": {
+      "artifact_role": "faulty",
+      "capture_sha256": "1d3e611e576c9597a849c8754f0da825a45010620e9c4411f256bc77671714cd",
+      "json_parsed": false,
+      "one_missing_closing_brace_matches_native": false,
+      "readonly_world_paths": [
+        "json5/__init__.py",
+        "json5/__main__.py",
+        "json5/host.py"
+      ],
+      "repository": "https://github.com/dpranke/pyjson5",
+      "world_visibility": "prefix"
+    },
+    "faulty-native-apply-curriculum/26694a5faca696564ba0cab7": {
+      "artifact_role": "corrected",
+      "capture_sha256": "7498fbaa87ec28b622795eb376f2658380f2a62548c61fa4ebee22a3d645d07b",
+      "json_parsed": false,
+      "one_missing_closing_brace_matches_native": false,
+      "readonly_world_paths": [
+        "json5",
+        "json5/__init__.py",
+        "json5/__main__.py",
+        "json5/host.py"
+      ],
+      "repository": "https://github.com/dpranke/pyjson5",
+      "world_visibility": "prefix"
+    },
+    "faulty-native-apply-curriculum/72e05f9dbbc614183257b710": {
+      "artifact_role": "faulty",
+      "capture_sha256": "3da527376eaf341dc0b8b2b4411442aa2044bf0b83a0448ce945161c75790227",
+      "json_parsed": false,
+      "one_missing_closing_brace_matches_native": true,
+      "readonly_world_paths": [],
+      "repository": "https://github.com/PyCQA/docformatter",
+      "world_visibility": "complete"
+    },
+    "faulty-native-apply-curriculum/d844fadd4723049b9b2fc803": {
+      "artifact_role": "corrected",
+      "capture_sha256": "6d5524263f4b8c4a5f277451981cc83989dab1155c74e1f08df0a1330790e0ce",
+      "json_parsed": true,
+      "one_missing_closing_brace_matches_native": false,
+      "readonly_world_paths": [],
+      "repository": "https://github.com/PyCQA/docformatter",
+      "world_visibility": "complete"
+    }
+  }
+}
