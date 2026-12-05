@@ -25,6 +25,7 @@ import zlib
 from urllib.request import urlopen
 
 import adapters
+from context_admission import qualify
 from tinker_multimodal import repo_snapshot, transform_cli, transform_script
 from tinker_multimodal.large_repo_env import format_tool_call
 from tinker_multimodal.multi_env import create_interactive_env
@@ -738,13 +739,17 @@ def main():
                 failure["stderr"] = err.stderr.decode(errors="replace")[-2000:]
             failures.append(failure)
             print(failure, flush=True)
+    traces, oversized, teacher_context = qualify(ROOT, traces)
+    save(output / "oversized-teacher.private.jsonl", b"".join(encode(row) + b"\n" for row in oversized))
     exports = {}
     for name, records in (("interactive", rows), ("teacher", traces)):
+        if not records:
+            continue
         raw = b"".join(encode(row) + b"\n" for row in records)
         save(output / f"{name}.jsonl", raw)
         exports[name] = sha(raw)
     report = {"exports": exports, "training": {"interactive": len(rows), "teacher": len(traces)},
-              "routes": reports, "failures": failures}
+              "routes": reports, "failures": failures, "teacher_context": teacher_context}
     if development:
         save(output / "development.private.json", encode(development) + b"\n")
     save(output / "report.json", encode(report) + b"\n")
@@ -757,7 +762,7 @@ def main():
     registry = {
         "inventory_entry": {
             "id": ident, "operator": "transpile", "evidence": "native_reference",
-            "path": f"{prefix}/report.json", "rows": list(inputs), "select": ["exports", "training", "routes"],
+            "path": f"{prefix}/report.json", "rows": list(inputs), "select": ["exports", "training", "routes", "teacher_context"],
             "row_sha256": {path: ["exports", name] for path, name in inputs.items()}, "supporting_notices": list(grouped_notices.values()),
         },
         "sources": [{"path": path, "inventory": ident,
