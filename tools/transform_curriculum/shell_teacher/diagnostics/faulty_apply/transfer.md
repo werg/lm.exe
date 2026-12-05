@@ -64,3 +64,13 @@ for arm in frozen control targeted; do
     --out runs/operator-repair-transfer/portable-replay
 done
 ```
+
+## Matched dependency-context follow-up
+
+The follow-up uses the shipped, dependency-enriched training shard. It fixes
+the original eight training IDs and their order, all 863 supervised tokens,
+the initial checkpoint, learning rate, optimizer step, decoding, and six held
+requests. The actual training context grows from 35,961 to 94,901 tokens
+under the same 98,304-token batch limit. The launcher checks every native
+target and verifier against the frozen input shard before it fits the
+isolated checkpoint. The original control and gated measurements are reused.

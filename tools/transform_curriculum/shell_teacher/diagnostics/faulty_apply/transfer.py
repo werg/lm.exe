@@ -167,6 +167,22 @@ def plan(args, renderer, tokenizer, gate, parent):
                     json.loads(row["messages"][0]["content"].rsplit("\n\nFixture\n", 1)[1])
                 )
     choices = {arm: training_choices(group, renderer) for arm, group in rows.items()}
+    previous = None
+    if args.grounded_followup:
+        previous = json.loads(Path(__file__).with_name("transfer-observed.json").read_bytes())["protocol"]
+        archive = gzip.decompress(Path(__file__).with_name("transfer-train.jsonl.gz").read_bytes())
+        if [hashlib.sha256(archive).hexdigest()] != previous["train_sha256"]["targeted"]:
+            raise ValueError("unbound original inputs")
+
+        def labels(dataset):
+            return {r["id"]: (r["verifier"], target(r)) for r in dataset}
+
+        if labels(rows["targeted"]) != labels(json.loads(line) for line in archive.splitlines()):
+            raise ValueError("grounding changed a native answer or verifier")
+        for arm in ARMS:
+            choices[arm] = [c for c in choices[arm] if c["ids"] == previous["train"][arm]["ids"]]
+            if len(choices[arm]) != 1:
+                raise ValueError(f"{arm}: original examples no longer fit the fixed budget")
     # Prefer targeted batches exercising the native mechanisms, then match the two token budgets.
     # Only training data enters batch selection.
     pair = min(
@@ -221,6 +237,17 @@ def plan(args, renderer, tokenizer, gate, parent):
         "batch_context_limit": MAX_BATCH_CONTEXT,
         "batch_target_limit": MAX_BATCH_TARGET,
     }
+    if previous:
+        for key in previous.keys() - {"train", "train_sha256"}:
+            if protocol[key] != previous[key]:
+                raise ValueError(f"grounded follow-up differs on {key}")
+        if (
+            input_hashes["control"] != previous["train_sha256"]["control"]
+            or protocol["train"]["targeted"]["supervised_tokens"]
+            != previous["train"]["targeted"]["supervised_tokens"]
+        ):
+            raise ValueError("grounding changed the control or supervised-token count")
+        protocol["matched_protocol_sha256"] = sha(previous)
     bind(args.out / "protocol.json", protocol)
     return protocol, rows, chosen
 
@@ -349,6 +376,11 @@ def main():
         nargs="+",
         default=[Path(__file__).with_name("transfer-train.jsonl.gz")],
         help="Targeted pilot inputs, optionally gzip compressed",
+    )
+    parser.add_argument(
+        "--grounded-followup",
+        action="store_true",
+        help="Fix training IDs, targets, held requests and limits to the original experiment",
     )
     parser.add_argument("--held", type=Path, required=True)
     parser.add_argument("--out", type=Path, default=DEFAULT)
