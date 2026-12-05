@@ -1,8 +1,55 @@
 {
   "exports": {
+    "interactive": "7b1f505cfe8ae968622833f35bd070e06256e0120a80d97578af1dba0252e1c9",
     "teacher": "827284c6ac50604cabe7ccfb74f00013dbcbc66ff7311b48d69a5d9004f43ead"
   },
   "train_rows": 2,
+  "interactive_rows": 2,
+  "interactive_replays": {
+    "indent-string": {
+      "artifact_id": "sha256:0fcb7b5b88756df408f7b991c0bf53bed880239b88d7effdf8b1f6c1b1392882",
+      "concealed_cases": 50,
+      "consumer_edit_rejected": true,
+      "initial_prompt_tokens": 1126,
+      "initial_target_sha256": "45c722b171d432315771694c5ddfb8c5c09f90bf2371a47c0babcb67d32ce99e",
+      "public_cases": 4,
+      "public_failure_case_indices": [
+        1,
+        2
+      ],
+      "public_passing_regression_rejected": true,
+      "replays": 2,
+      "starter_submission_rejected": true,
+      "trainer_reward": 1.0,
+      "turns": 6,
+      "visible_source_files": [
+        "index.js",
+        "license",
+        "package.json"
+      ]
+    },
+    "normalize-path": {
+      "artifact_id": "sha256:cd0dc5efabeb44eba5f5c496d023db1fbb2c4dfaa327feb7bbab8b255fca1743",
+      "concealed_cases": 37,
+      "consumer_edit_rejected": true,
+      "initial_prompt_tokens": 953,
+      "initial_target_sha256": "a96ef653e31a0d78723a9a93919e1d2d64370cac433664231b616d2b5cc8b7d7",
+      "public_cases": 3,
+      "public_failure_case_indices": [
+        1
+      ],
+      "public_passing_regression_rejected": true,
+      "replays": 2,
+      "starter_submission_rejected": true,
+      "trainer_reward": 1.0,
+      "turns": 4,
+      "visible_source_files": [
+        "LICENSE",
+        "index.js",
+        "package.json"
+      ]
+    }
+  },
   "native_replays": 2,
   "projects": {
     "indent-string": {

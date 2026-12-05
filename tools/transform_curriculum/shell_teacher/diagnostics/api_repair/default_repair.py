@@ -243,6 +243,111 @@ def project(row, out, renderer, prefix):
                         'loaders': renderer.verify(output), 'native_private_cases': len(row['verifier']['private_cases'])}
 
 
+def verify_interactive(shard, artifacts, renderer, demonstrations):
+    from tinker_js.multimodal_stage17 import hydrate_multimodal_messages, load_weighted_sft_pool
+    from tinker_js.stage17b_unified_rl import _resolve_vloop_max_turns, compute_visual_loop_reward
+    from tinker_multimodal.multi_env import classify_interactive_env
+    from tinker_multimodal.visual_loop import format_tool_call
+
+    rows = load_weighted_sft_pool([{'path': str(shard), 'name': BASE, 'required': True}], seed=23)
+    expected = {row['task_id']: row for row in demonstrations}
+    if len(rows) != len(expected) or {row['task_id'] for row in rows} != set(expected):
+        raise ValueError('Normal Stage17 visual-loop loader changed the interactive task set')
+    results = {}
+    for row in rows:
+        name = row['task_id'].rsplit('/', 1)[-1]
+        if row['split'] != 'train' or classify_interactive_env(row) != 'large_repo_loop':
+            raise ValueError(f'{name}: interactive task was filtered by the trainer')
+        with tempfile.TemporaryDirectory() as work, create_interactive_env(
+            row, artifact_dir=Path(work), repo_store=artifacts, obs_role='tool',
+            max_turns=_resolve_vloop_max_turns(row, 8),
+        ) as env:
+            workspace = env._require_ws()
+            starter = repo_snapshot.snapshot(workspace / 'dst')
+            source = env.source_digest
+            initial = list(env.messages)
+            if env.turn != 0 or len(initial) != 1 or initial[0]['role'] != 'user':
+                raise ValueError(f'{name}: unexpected initial learner conversation')
+            prompt = initial[0]['content']
+            files = sorted(str(path.relative_to(workspace / 'src')) for path in (workspace / 'src').rglob('*'))
+            public = workspace / 'public'
+            if files != sorted(row['verifier']['workspace_files']) or 'test.js' in files:
+                raise ValueError(f'{name}: learner source contains an unexpected file')
+            if {folder.name for folder in public.iterdir()} != {str(i) for i in range(len(env.public_cases))}:
+                raise ValueError(f'{name}: unexpected materialized fixture directories')
+            for i, case in enumerate(env.public_cases):
+                if (public / str(i) / 'stdin').read_bytes() != base64.b64decode(case['stdin']):
+                    raise ValueError(f'{name}: visible fixture input differs')
+            if any(case['stdin'] in prompt or case['id'] in prompt for case in env.private_cases):
+                raise ValueError(f'{name}: concealed fixture appears in the learner prompt')
+            hydrated = hydrate_multimodal_messages(initial, repo_root=ROOT, training=False)
+            tokens = int(renderer.renderer.build_generation_prompt(hydrated, effort=renderer.effort).length)
+            if tokens >= 65536:
+                raise ValueError(f'{name}: initial trainer prompt does not fit')
+            paths = ['src://index.js', 'src://test.js', 'public://0/stdin', f'public://{len(env.public_cases)}/stdin']
+            views = checked_call(env, 'repo.read', {'requests': [{'path': path} for path in paths]})['results']
+            if [view['ok'] for view in views] != [True, False, True, False]:
+                raise ValueError(f'{name}: source and fixture access do not match visibility policy')
+            protected = env.step(format_tool_call('repo.edit', {'edits': [{'file': 'dst://main.py', 'content': ''}]}))
+            if protected.tool_result['ok'] or repo_snapshot.snapshot(workspace / 'dst') != starter:
+                raise ValueError(f'{name}: learner was able to change the independent API consumer')
+            reset_after_denial = env.reset()
+            if reset_after_denial != initial or env.turn != 0:
+                raise ValueError(f'{name}: learner reset changed the initial conversation')
+            rejected = env.step('Submit the initial workspace.')
+            if rejected.passed or rejected.metrics.get('reason') != 'semantic_mismatch' or not env.done:
+                raise ValueError(f'{name}: starter submission failed to reach the native grading branch')
+
+            # Both runs start at the ordinary learner reset and reach the same submitted artifact.
+            repeats = []
+            for _ in range(2):
+                if env.reset() != initial or env.turn != 0 or env.done or env.source_digest != source:
+                    raise ValueError(f'{name}: trainer reset did not restore an initial episode')
+                if repo_snapshot.snapshot(env._require_ws() / 'dst') != starter:
+                    raise ValueError(f'{name}: repaired files carried over to a fresh episode')
+                current = test(env)
+                failed_indices = []
+                for index, (old, new) in enumerate(REPAIRS[name], 1):
+                    if current['passed'] or current.get('reason') != 'semantic_mismatch' or current.get('case_index') != index:
+                        raise ValueError(f'{name}: normal learner path missed a seeded argument failure')
+                    failed_indices.append(index)
+                    checked_call(env, 'repo.edit', {'edits': [{'file': 'dst://port.py', 'old': old, 'new': new}]})
+                    current = test(env)
+                verdict = env.step('Submit the passing target.')
+                artifact = verdict.metrics.get('artifact')
+                if (not current['passed'] or not verdict.passed or not env.done or not verdict.metrics.get('submitted_final')
+                        or artifact != current['artifact'] or artifact != expected[row['task_id']]['artifact']):
+                    raise ValueError(f'{name}: normal learner submission differs from the verified demonstration')
+                reward = compute_visual_loop_reward(final_passed=verdict.passed, final_score=float(verdict.metrics['score']),
+                                                    turn1_score=0, any_truncated=False, used_tool=True)
+                if reward <= 0:
+                    raise ValueError(f'{name}: qualified lesson did not earn positive normal trainer reward')
+                repeats.append({'public_failure_case_indices': failed_indices, 'turns': env.turn,
+                                'artifact_id': artifact['artifact_id'], 'trainer_reward': reward})
+            if repeats[0] != repeats[1]:
+                raise ValueError(f'{name}: normal learner replays diverged')
+            # A public-passing regression must still fail at final submission on the concealed panel.
+            old, new = {
+                'normalize-path': ('if stripTrailing is not False and segments',
+                                   "if stripTrailing is not False and stripTrailing != '' and segments"),
+                'indent-string': ('if count < 0:', 'if count < -1:'),
+            }[name]
+            env.reset()
+            changes = [{'file': 'dst://port.py', 'old': old, 'new': new} for old, new in (*REPAIRS[name], (old, new))]
+            checked_call(env, 'repo.edit', {'edits': changes})
+            public_pass = test(env)
+            private_reject = env.step('Submit the public-passing candidate.')
+            if (not public_pass['passed'] or private_reject.passed or private_reject.metrics.get('reason') != 'semantic_mismatch'
+                    or private_reject.metrics.get('case_index', 0) < len(env.public_cases)):
+                raise ValueError(f'{name}: concealed panel did not reject the public-passing negative control')
+            results[name] = {**repeats[0], 'replays': len(repeats), 'initial_target_sha256': starter,
+                             'initial_prompt_tokens': tokens, 'visible_source_files': files,
+                             'public_cases': len(env.public_cases), 'concealed_cases': len(env.private_cases),
+                             'starter_submission_rejected': True, 'consumer_edit_rejected': True,
+                             'public_passing_regression_rejected': True}
+    return results
+
+
 def export(out, upstreams, prefixes):
     out.mkdir(parents=True, exist_ok=True)
     renderer = Renderer()
@@ -265,15 +370,24 @@ def export(out, upstreams, prefixes):
     data = b''.join(helpers.dump(row).encode() + b'\n' for row in rows)
     helpers.write(out / 'train.jsonl', data)
     helpers.write(out / 'tasks.private.jsonl', b''.join(helpers.dump(row).encode() + b'\n' for row in tasks))
-    report = {'exports': {'teacher': helpers.digest(data)}, 'train_rows': len(rows), 'native_replays': 2,
+    interactive = [{**task, 'id': task['id'] + '/interactive', 'task_mode': 'repo_transform_cli'} for task in tasks]
+    exercises = b''.join(helpers.dump(row).encode() + b'\n' for row in interactive)
+    exercise_path = out / 'interactive-train.jsonl'
+    helpers.write(exercise_path, exercises)
+    learner = verify_interactive(exercise_path, out / 'artifacts', renderer, rows)
+    report = {'exports': {'teacher': helpers.digest(data), 'interactive': helpers.digest(exercises)},
+              'interactive_rows': len(interactive), 'interactive_replays': learner, 'train_rows': len(rows), 'native_replays': 2,
               'projects': reports, 'supporting_notices': notices, 'skipped': skipped}
     shard = f'{BASE}/train.jsonl'
+    exercise_shard = f'{BASE}/{exercise_path.name}'
     registry = {'inventory_entry': {'id': BASE, 'operator': 'transpile', 'evidence': 'development_model',
-                                    'path': f'{BASE}/report.json', 'rows': [shard],
-                                    'row_sha256': {shard: ['exports', 'teacher']},
-                                    'select': ['exports', 'train_rows', 'native_replays', 'supporting_notices'],
+                                    'path': f'{BASE}/report.json', 'rows': [shard, exercise_shard],
+                                    'row_sha256': {shard: ['exports', 'teacher'], exercise_shard: ['exports', 'interactive']},
+                                    'select': ['exports', 'train_rows', 'interactive_rows', 'interactive_replays',
+                                               'native_replays', 'supporting_notices'],
                                     'supporting_notices': notices},
-                'sources': [{'path': shard, 'inventory': BASE, 'pool': 'likelihood_rl_sources', 'privileged_trace': True}]}
+                'sources': [{'path': shard, 'inventory': BASE, 'pool': 'likelihood_rl_sources', 'privileged_trace': True},
+                            {'path': exercise_shard, 'inventory': BASE, 'pool': 'visual_loop_sources'}]}
     for name, value in [('report.json', report), ('registry.json', registry)]:
         helpers.write(out / name, (json.dumps(value, indent=2, sort_keys=True) + '\n').encode())
     print(helpers.dump({'rows': len(rows), 'skipped': skipped, 'sha256': report['exports']['teacher']}))
