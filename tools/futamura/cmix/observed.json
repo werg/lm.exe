@@ -1,0 +1,212 @@
+{
+  "exports": {
+    "train": {
+      "rows": 1,
+      "sha256": "b83c289060b1d77b11d3dc3eac09ce0419d35e45a877c2b7cd7a35a94d56b67f"
+    },
+    "dev": {
+      "rows": 1,
+      "sha256": "96da2a1430d1366bf9081295f42292bf4bffde15b8735d31b12e674d131be460"
+    },
+    "teacher": {
+      "rows": 1,
+      "sha256": "84d3a37a5ae5e76fac8044214685ad89b8631511471216c768a35ba5305c0455"
+    }
+  },
+  "native": {
+    "archives": {
+      "src": {
+        "url": "https://www.ibiblio.org/pub/linux/devel/lang/c/cmix-2.0.12-src.tar.gz",
+        "sha256": "852c2b6283361d479aaa4c856615f619d4b6f8d9e0628dc7e0819ad8a3b90983"
+      },
+      "doc": {
+        "url": "https://www.ibiblio.org/pub/linux/devel/lang/c/cmix-2.0.12-doc.tar.gz",
+        "sha256": "a9be106ac3782b3aff60d00b93810a8559e0071a6b33a025e4c749601fd446cb"
+      }
+    },
+    "interpreter_sha256": "5febfb5e01da37e92202cf78052ae7190f372349319dea4699256ecc929aef2f",
+    "generated_compiler_source_sha256": "c423c2c427efe864158c11737b271ffc4b1463801a0fc9d7e3aa535dd924e139",
+    "source_files": {
+      "answr2.c": "5febfb5e01da37e92202cf78052ae7190f372349319dea4699256ecc929aef2f",
+      "answr2.cmx": "aedd87626c22d0cb5da6b23878ce4d1737d75c2442c90271714d7591b3412479",
+      "cint.h": "a0a55bb2bed3aa051be4c58978f74d50e98c9f111c36d1e2a7cb0305b9c3930d",
+      "construct.c": "e59ab7d3e9bd9345582525c15360a4ddd8a9a65605027b73f8cf4878e4a4b389",
+      "Makefile.in": "1a57aa656b0b1b400499ba3aaa25f7636fc9a9d4f592ad71d3d27bf4f5900b0a"
+    },
+    "license_sha256": "7918a43debac1ad8df8a490afab3b2b6888bc133faa70387b7c26e79e6b0cde7",
+    "projection": "F1",
+    "routes": "direct generating extension construction, followed by separate guest compilation",
+    "observations": {
+      "power": {
+        "guest_sha256": "f783fd8ba1eb03b41e149a2b7d852045bbe235274d7472475f25d17d2043824d",
+        "residual_sha256": "8717d91a176be1d6283f38397abbdd2a485b463c7ae189a0e0d5709445c5f89e",
+        "residual_bytes": 3778,
+        "cases": 8,
+        "inputs": [
+          [
+            2,
+            15
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            7,
+            1
+          ],
+          [
+            12,
+            3
+          ],
+          [
+            6,
+            8
+          ],
+          [
+            9,
+            2
+          ],
+          [
+            25,
+            4
+          ],
+          [
+            13,
+            5
+          ]
+        ],
+        "returns": [
+          32768,
+          243,
+          7,
+          1728,
+          1679616,
+          81,
+          390625,
+          371293
+        ]
+      },
+      "gcd": {
+        "guest_sha256": "bedd2b0146a08588be89f0fdb9f1b7ea64f373f244bfb4d95f384bf5a2139d5e",
+        "residual_sha256": "a8cddff35610b101593d3c659df687080b699eee63d70670d7e64dc7c630108d",
+        "residual_bytes": 4831,
+        "cases": 8,
+        "inputs": [
+          [
+            455,
+            429
+          ],
+          [
+            144,
+            60
+          ],
+          [
+            21,
+            21
+          ],
+          [
+            55,
+            89
+          ],
+          [
+            12,
+            3
+          ],
+          [
+            6,
+            8
+          ],
+          [
+            9,
+            2
+          ],
+          [
+            25,
+            4
+          ]
+        ],
+        "returns": [
+          13,
+          12,
+          21,
+          1,
+          3,
+          2,
+          1,
+          1
+        ]
+      }
+    },
+    "failures": {},
+    "wrong_guest_mismatches": 8
+  },
+  "native_sha256": "c6f986ba094492e7b7690a5f61c17a4cc2a5a8933117b55dd33ca419d2c097e1",
+  "verified": {
+    "cmix-native/power/f1": {
+      "public": 1,
+      "private": 7,
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "981b314b6c825825dbee8bdc8e31ae96b87e4bce961313d02b588c182c4533de",
+        "language": "c",
+        "entry": "residual.c",
+        "build_cmd": [
+          "/usr/bin/cc",
+          "-std=gnu89",
+          "-fcommon",
+          "-O2",
+          "-static",
+          "-DRESIDUAL",
+          "-ffunction-sections",
+          "-Wl,--gc-sections",
+          "driver.c",
+          "construct.c",
+          "residual.c",
+          "-o",
+          "/out/program"
+        ],
+        "run_interface": {
+          "kind": "cli",
+          "exports": [
+            "program"
+          ]
+        },
+        "artifact_id": "sha256:d4e353ddf09c7d0ebb1e5549850d7d1202430eb6fbfe16fa26b880547bc79e6b"
+      },
+      "stage17_context_tokens": 16212
+    },
+    "cmix-native/gcd/f1": {
+      "public": 1,
+      "private": 7,
+      "artifact": {
+        "kind": "runnable_repo",
+        "tree_sha256": "27e1e9b3993b48c681093a84e7c95f9612ce18f05501d7838a8d935e2c2b6e3e",
+        "language": "c",
+        "entry": "residual.c",
+        "build_cmd": [
+          "/usr/bin/cc",
+          "-std=gnu89",
+          "-fcommon",
+          "-O2",
+          "-static",
+          "-DRESIDUAL",
+          "-ffunction-sections",
+          "-Wl,--gc-sections",
+          "driver.c",
+          "construct.c",
+          "residual.c",
+          "-o",
+          "/out/program"
+        ],
+        "run_interface": {
+          "kind": "cli",
+          "exports": [
+            "program"
+          ]
+        },
+        "artifact_id": "sha256:ae34c85602f24bc33d6e913fd6abc4d5062352074e3d2aab4755f05820c8d5f8"
+      }
+    }
+  }
+}
