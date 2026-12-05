@@ -1,13 +1,16 @@
 # Held API-default repair transfer
 
-The gated checkpoint produced passing final trees on both held projects within six turns. Both episodes ended with a successful public retest and had no turn left to submit. Replaying all six original actions and giving each episode one additional action produced two genuine passing submissions. The continuation preserved the original prompts, tool observations and total token budget. [Native replay receipt](observed.json)
+The one-step repair-trace fit matched the gated checkpoint on both held projects. The completion-only fit passed one project. At six turns the three arms made zero passing submissions, even though five of six attempts ended with passing trees. One additional action with the same total token budget converted all five passing trees into genuine passing submissions. [Native replay receipt](observed.json)
 
 | Checkpoint | Passing trees at six turns | Passing submissions at six turns | Passing trees with one extra turn | Passing submissions with one extra turn |
 | --- | ---: | ---: | ---: | ---: |
 | Gated starting checkpoint | 2/2 | 0/2 | 2/2 | 2/2 |
+| One-step repair trace | 2/2 | 0/2 | 2/2 | 2/2 |
 | One-step completion projection | 1/2 | 0/2 | 1/2 | 1/2 |
 
-The completion projection passed and submitted `has-flag` with the extra turn. The `comma-separated-tokens` repair continued to fail the public caller. Both isolated fit requests initially timed out restoring the parent training state, before an optimizer step. With a longer restore window, the completion arm finished its single update. The repair-trace fit was still awaiting the parent restore when this receipt was captured.
+Four of the five passing trees got their first successful public retest on turn six. The repair-trace `has-flag` attempt passed public testing on turn five, then used `context.handover` before submitting on turn seven. The completion-only `comma-separated-tokens` attempt still failed the public caller after the extra turn. The continuation preserved every original prompt, action, tool observation and the total token budget.
+
+Both fit clients started at the gated checkpoint. Their first training-state restore requests timed out before optimization. Both restores succeeded on retry, and each arm saved a sampler after one optimizer step. This single-seed, two-repository development pilot detected no gain over the gated checkpoint and does not justify promoting either pilot checkpoint.
 
 The panel reserves two independent repositories. The supplied Python caller imports the editable port and invokes its API directly. `has-flag` tests the omitted argument against real process arguments from its upstream README, then checks the other documented calls and eleven original test calls. `comma-separated-tokens` tests omitted input to `parse` and conceals ten further upstream parse and stringify calls. Both native suites and reference callers run twice. Their observed exits, stderr, semantic JSON values and fixture-world digests define the grading contract. The original fixtures and README examples used for concealed cases stay outside the model checkout. [has-flag upstream](https://github.com/sindresorhus/has-flag/tree/0b718d4ddc93676df1fd79c26161a8a158ed0330) · [comma-separated-tokens upstream](https://github.com/wooorm/comma-separated-tokens/tree/1c089f821008a95b4c001b5c288fa705506ea784)
 
