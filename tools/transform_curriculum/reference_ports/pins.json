@@ -1,0 +1,19 @@
+{
+  "json5js": ["json5/json5", "6d21f2f86f58379171dbbadc5b00d0ae17ab9919", "MIT", "javascript", "lib/parse.js"],
+  "pyjson5": ["dpranke/pyjson5", "d574bb55269db3db64e6f225df4d094682298f15", "Apache-2.0", "python", "json5/lib.py"],
+  "json5-tests": ["json5/json5-tests", "ceb24d4080137d70833f86c25659c1331b80a387", "MIT", null, null],
+  "punycode-js": ["mathiasbynens/punycode.js", "9e1b2cda98d215d3a73fcbfe93c62e021f4ba768", "MIT", "javascript", "punycode.js"],
+  "simpleidn": ["mmriis/simpleidn", "ec7fb2bf362236de14ce2beaf9859c45f1673d3c", "MIT", "ruby", "lib/simpleidn.rb"],
+  "leven-js": ["sindresorhus/leven", "0c8c7f459c3bf29fcf4a0c679f7cced3c6c28a53", "MIT", "javascript", "index.js"],
+  "leven-go": ["agnivade/levenshtein", "c4a79bf73cac5f1534ba2bd5730d70ee6243ee9a", "MIT", "go", "levenshtein.go"],
+  "falcon-mimeparse": ["Falconry/python-mimeparse", "76d2173365410430e46864ebcbe1c335ad3ef0e3", "MIT", "python", "mimeparse/__init__.py"],
+  "negotiator": ["jshttp/negotiator", "f808e27873670e11022220cbcb61a3eb2810dc01", "MIT", "javascript", "lib/mediaType.js"],
+  "pep440": ["renovatebot/pep440", "50c0a460e3e146d1d87689e4b8c44b6b99b5d40b", "Apache-2.0 OR BSD-2-Clause", "javascript", "lib/version.js"],
+  "he-js": ["mathiasbynens/he", "36afe179392226cf1b6ccdb16ebbb7a5a844d93a", "MIT", "javascript", "he.js"],
+  "html-ruby": ["threedaymonk/htmlentities", "2cffb2702c34d1dbb135d04b1411fa2590a20ef8", "MIT", "ruby", "lib/htmlentities.rb"],
+  "ip-js": ["whitequark/ipaddr.js", "a129a2e242619dd1f4b8c41b2fd2ea216df7341e", "MIT", "javascript", "lib/ipaddr.js"],
+  "ip-py": ["phihag/ipaddress", "d8aef06cc3ca8a6fd8570cda665b2bb879a29390", "PSF-2.0", "python", "ipaddress.py"],
+  "lz-js": ["pieroxy/lz-string", "4a94308c1e684fb98866f7ba1288f3db6d9f8801", "MIT", "javascript", "libs/lz-string.js"],
+  "lz-modern": ["Frank-Hoffmann-Dev/py-lzstring", "6bd6fe7d3a03e9733eabf55dbf89310fed570ede", "MIT", "python", "lzstring/_encodings.py"],
+  "packaging-py": ["pypa/packaging", "1eb66ee0a5259a2f6ffb23735bf9a6757abc1e7b", "Apache-2.0 OR BSD-2-Clause", "python", "packaging/version.py"]
+}
