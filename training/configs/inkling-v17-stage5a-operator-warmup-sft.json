@@ -1,7 +1,7 @@
 {
   "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
-  "initial_checkpoint": null,
-  "canary_gate": "runs/eval-v17-stage4-final-canary-gate/canary_gate.json",
+  "initial_checkpoint": "tinker://e2e70f37-226a-5d65-8c80-c7064c56dc35:train:0/weights/stage17-final-000024",
+  "canary_gate": "runs/eval-v17-stage4d-final-canary-gate/canary_gate.json",
   "output_dir": "runs/inkling-v17-stage5a-operator-warmup-sft",
   "max_ctx": 65536,
   "effort": 0.5,
@@ -20,9 +20,6 @@
   "num_tracks": ["0", "a", "b", "c", "d", "e", "f"],
   "sft_sources": [
     { "name": "stage5a_operator_warmup_sft", "path": "runs/curriculum-v17/stage5a_operator_warmup_sft.jsonl", "repeat": 2 },
-    { "name": "tier3_clean_distill", "path": "runs/curriculum-v17/tier3_clean_distill.jsonl", "repeat": 1 },
-    { "name": "spec1b_best_cbw_distill", "path": "runs/curriculum-v17/spec1b_best_cbw_distill.jsonl", "repeat": 1 },
-    { "name": "spec2_best_visual_distill", "path": "runs/curriculum-v17/spec2_best_visual_distill.jsonl", "repeat": 1 },
-    { "name": "spec3_best_optimality_distill", "path": "runs/curriculum-v17/spec3_best_optimality_distill.jsonl", "repeat": 1 }
+    { "name": "stage4c_clean_antiloop_sft", "path": "runs/curriculum-v17/stage4c_clean_antiloop_sft.jsonl", "repeat": 1 }
   ]
 }
