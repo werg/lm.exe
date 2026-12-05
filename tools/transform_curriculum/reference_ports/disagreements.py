@@ -97,6 +97,8 @@ def main():
             pair = c.FAMILIES[family]
             homes = {name: c.checkout(source_cache, name) for name in pair}
             for row, receipt in rows(family, FIRST_RELEASE / family, homes):
+                c.require_train_language(row)
+                c.require_training_lineages(c.lineages(row), row)
                 examples.append(row)
                 evidence.append({"id": row["id"], "family": family, **receipt})
             for name in pair:

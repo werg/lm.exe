@@ -15,5 +15,14 @@
   "ip-py": ["phihag/ipaddress", "d8aef06cc3ca8a6fd8570cda665b2bb879a29390", "PSF-2.0", "python", "ipaddress.py"],
   "lz-js": ["pieroxy/lz-string", "4a94308c1e684fb98866f7ba1288f3db6d9f8801", "MIT", "javascript", "libs/lz-string.js"],
   "lz-modern": ["Frank-Hoffmann-Dev/py-lzstring", "6bd6fe7d3a03e9733eabf55dbf89310fed570ede", "MIT", "python", "lzstring/_encodings.py"],
-  "packaging-py": ["pypa/packaging", "1eb66ee0a5259a2f6ffb23735bf9a6757abc1e7b", "Apache-2.0 OR BSD-2-Clause", "python", "packaging/version.py"]
+  "packaging-py": ["pypa/packaging", "1eb66ee0a5259a2f6ffb23735bf9a6757abc1e7b", "Apache-2.0 OR BSD-2-Clause", "python", "packaging/version.py"],
+  "crc-js": ["SheetJS/js-crc32", "01cafc98c3785ac15fd36c731e35b660add07898", "Apache-2.0", "javascript", "crc32.js"],
+  "crc-ruby": ["postmodern/digest-crc", "64bad43ba7cc76b014eb92d0800abd9d2ae3a634", "MIT", "ruby", "lib/digest/crc32.rb"],
+  "crockford-py": ["jbittel/base32-crockford", "1ffb6021485b666ea6a562abd0a1ea6f7021188f", "BSD-2-Clause", "python", "base32_crockford.py"],
+  "crockford-ruby": ["iain/crockford", "f9c4600c7a88f582e96bc1c1fe9699d38272797f", "MIT", "ruby", "lib/crockford.rb"],
+  "shellquote-go": ["kballard/go-shellquote", "95032a82bc518f77982ea72343cc1ade730072f0", "MIT", "go", "unquote.go"],
+  "shellquote-js": ["ljharb/shell-quote", "6ecb8aa618ba6dc6c3b087fce6d7660320d2adeb", "MIT", "javascript", "parse.js"],
+  "dbf-py": ["olemb/dbfread", "300b2d7d907388cc3578d3fa4472e0419ccd34b9", "MIT", "python", "dbfread/dbf.py"],
+  "node-dbf": ["abstractvector/node-dbf", "da672308256eef225676e7d834b3ccc00ce37804", "MIT", "javascript", "src/parser.js"],
+  "dbf-corp": ["yortus/DBFFile", "8d910681a9cd9fbb3d0bf2e67efd86a13078c5a7", "MIT", null, null]
 }

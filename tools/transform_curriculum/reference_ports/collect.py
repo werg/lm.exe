@@ -16,9 +16,12 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tarfile
 import tempfile
 import zipfile
+import zlib
+from urllib.request import urlopen
 
 import adapters
 from tinker_multimodal import repo_snapshot, transform_cli, transform_script
@@ -27,6 +30,8 @@ from tinker_multimodal.multi_env import create_interactive_env
 from tinker_multimodal.semantic_json import observation
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools/operator_portfolio"))
+from ledger import lineages, require_training_lineages, require_train_language
 PINS = json.loads(Path(__file__).with_name("pins.json").read_text())
 NOTICE = re.compile(r"(licen[cs]e|copying|notice|copyright)(?:[._-].*)?$", re.I)
 ENTRY = {"javascript": "main.mjs", "python": "main.py", "ruby": "main.rb", "go": "main.go"}
@@ -40,7 +45,28 @@ FAMILIES = {
     "ip-address": ("ip-py", "ip-js"),
     "lz-base64": ("lz-modern", "lz-js"),
 }
+FIRST_FAMILIES = tuple(FAMILIES)
+FAMILIES.update({
+    "crc32-stream": ("crc-ruby", "crc-js"),
+    "crockford-integer": ("crockford-py", "crockford-ruby"),
+    "shell-words": ("shellquote-js", "shellquote-go"),
+    "dbf-file-read": ("dbf-py", "node-dbf"),
+})
 SCOPE = {
+    "dbf-file-read": "Each request contains a dBase table file path, zero-based active record offset, and "
+        "record limit. Read the file, skipping deleted records. Return the ordered active row range as objects keyed "
+        "by native field names. Include only C, N and F fields, with Latin-1 character decoding. Return an error if "
+        "the table cannot be read. The fixture panel is scoped to the common projected results.",
+    "crc32-stream": "Each request contains a binary file path and a positive chunk length in bytes. "
+        "Read that file in binary mode using consecutive chunks up to that length. Preserve CRC-32 "
+        "ISO-HDLC state between reads. Return one unsigned 32-bit rolling checksum after each nonempty read.",
+    "crockford-integer": "Each request contains a method, a string and options. For encode, interpret "
+        "the string as a base 10 nonnegative integer and encode in Crockford Base32 with optional "
+        "right-aligned hyphen grouping via split. For decode, return a base 10 decimal string. "
+        "Normalize maps allowed aliases to uppercase without hyphens. Return an error for invalid values.",
+    "shell-words": "Split each request's one shell word-list string into a JSON array of decoded words. "
+        "Match the shared quoting, adjacency, whitespace and escaping behavior for ordinary words. "
+        "Do not execute the string or expand operators, environment variables, or globs.",
     "json5": "Each request contains one JSON5 document as a string. Parse it with native JSON5 defaults. "
         "Represent arrays as [\"array\", [...recursive members...]], objects as [\"object\", {key: recursiveMember}], "
         "finite scalars as [\"scalar\", value], and nonfinite numbers as [\"nonfinite\", \"NaN\"| \"Infinity\"| \"-Infinity\"]. "
@@ -136,19 +162,36 @@ def closure(home, name):
     with tempfile.TemporaryDirectory() as work:
         work = Path(work)
         if language == "javascript":
-            package = ["@renovatebot/pep440@6.0.1"] if name == "pep440" else ["--offline"]
+            published = {"pep440": "@renovatebot/pep440@6.0.1", "node-dbf": "node-dbf@0.4.0"}
+            package = [published[name]] if name in published else ["--offline"]
             npm = run(["npm", "pack", "--ignore-scripts", "--json", "--pack-destination", str(work), *package], home)
             archive = (work / json.loads(npm)[0]["filename"]).read_bytes()
             files = tar_files(archive, "package/")
             installation = "published npm package verified against tagged source" if name == "pep440" else "npm pack of the pinned tree"
+            if name == "node-dbf":
+                integrity = "8bc727dc6cbea6636357d1bab87fd94aacd7a93a11ed9cb737eed5c67bd3e9deee9a537bc9b9fb4f57c6775abf89c5a8e07291ea29cd2aa37d848239c3310274"
+                if hashlib.sha512(archive).hexdigest() != integrity:
+                    raise ValueError(f"{name}: published npm pack changed")
+                files = {path: raw for path, raw in files.items() if not path.startswith(("test/", "bin/"))}
+                files.update({path: at(home, name, path) for path in ("src/parser.js", "src/header.js")})
+                installation = "published npm reader runtime by registry integrity and gitHead, plus pinned source modules"
         elif language == "python":
-            run(["uv", "build", "--wheel", "--out-dir", str(work), str(home)], work)
-            wheel, = work.glob("*.whl")
-            archive = wheel.read_bytes()
-            with zipfile.ZipFile(wheel) as package:
+            if name == "dbf-py":
+                url = ("https://files.pythonhosted.org/packages/4c/94/51349e43503e30ed7b4ecfe68a8809cdb58f722c0feb79d18b1f1e36fe74/"
+                       "dbfread-2.0.7-py2.py3-none-any.whl")
+                with urlopen(url, timeout=30) as response:
+                    archive = response.read()
+                if sha(archive) != "f604def58c59694fa0160d7be5d0b8d594467278d2bb6a47d46daf7162c84cec":
+                    raise ValueError(f"{name}: published wheel integrity changed")
+                installation = "runtime import of the published wheel, verified against the pinned source"
+            else:
+                run(["uv", "build", "--wheel", "--out-dir", str(work), str(home)], work)
+                wheel, = work.glob("*.whl")
+                archive = wheel.read_bytes()
+                installation = "runtime import of wheel contents built from the pinned tree"
+            with zipfile.ZipFile(io.BytesIO(archive)) as package:
                 files = {path: package.read(path) for path in package.namelist()
                          if not path.endswith("/") and ".dist-info/" not in path}
-            installation = "runtime import of wheel contents built from the pinned tree"
         elif language == "ruby":
             gem = work / "package.gem"
             spec, = home.glob("*.gemspec")
@@ -159,7 +202,8 @@ def closure(home, name):
             installation = "runtime require of gem contents built from the pinned tree"
         else:
             files = {path: at(home, name, path) for path in paths(home, name)
-                     if path in {"go.mod", "go.sum", "levenshtein.go", "License.txt", "README.md"}}
+                     if path in {"go.mod", "go.sum", "License.txt", "LICENSE", "README.md", "README"}
+                     or ("/" not in path and path.endswith(".go") and not path.endswith("_test.go"))}
             installation = "offline native build and import of the pinned runtime source"
     tracked = set(paths(home, name))
     for path, raw in files.items():
@@ -173,6 +217,9 @@ def closure(home, name):
             committed["scripts"].pop("prepare")
             if {**metadata, "version": committed["version"]} == committed:
                 continue
+        if name == "node-dbf" and path in {"lib/parser.js", "lib/header.js"}:
+            # Compiled release files are bound by the distribution integrity above.
+            continue
         if original not in tracked or at(home, name, original) != raw:
             raise ValueError(f"{name}: packed file differs from pinned runtime source: {path}")
     notices = ns_notices(home, name)
@@ -182,7 +229,8 @@ def closure(home, name):
     tree.update(notices)
     if name == "pep440":
         tree.update({"upstream/" + path: raw for path, raw in notices.items()})
-    tree[ENTRY[language]] = adapters.program(name, language).encode()
+    encode_adapter = adapters.program if any(name in FAMILIES[family] for family in FIRST_FAMILIES) else adapters.stateful_program
+    tree[ENTRY[language]] = encode_adapter(name, language).encode()
     return tree, {"name": name, **pin(name), "installation": installation, "files": sorted(files),
                   "runtime_tree_bytes": sum(map(len, tree.values())),
                   "closure_sha256": sha(encode({path: sha(raw) for path, raw in tree.items()}))}
@@ -273,6 +321,73 @@ def fixtures(homes, family):
             yield from records("lz-js", path, [(["encode", fixture("lz-js", path)], None)])
         for path in ("README.md", "pyproject.toml", "src/lzstring/__init__.py"):
             yield from records(name, path, [(["encode", fixture(name, path)], None)])
+    elif family == "dbf-file-read":
+        for name, prefix in (("node-dbf", "test/fixtures/"), ("dbf-corp", "test/fixtures/")):
+            for path in paths(homes[name], name):
+                if not path.startswith(prefix) or not path.endswith(".dbf") or "corrupt" in path:
+                    continue
+                raw = at(homes[name], name, path)
+                if len(raw) > 16000:
+                    continue
+                header_rows = int.from_bytes(raw[4:8], "little")
+                asset = f"inputs/assets/{sha(raw)[:16]}.dbf"
+                batches = [(0, 3)] if header_rows < 6 else [(0, 3), (3, 3)]
+                for skip, count in batches:
+                    for record in records(name, path, [([asset, skip, count], None)]):
+                        yield {**record, "assets": {asset: b64(raw)}}
+    elif family == "crc32-stream":
+        name = "crc-js"
+        files = ("types/tsconfig.json", "types/index.d.ts", "crc32.js", "crc32c.js", "test.js",
+                 "bin/crc32.njs", "misc/bits.js", "misc/table.js", "test_files/uccat.txt", "README.md")
+        for path in files:
+            raw = at(homes[name], name, path)
+            chunk = 1021 if len(raw) > 4000 else 257
+            values = [zlib.crc32(raw[:end]) for end in range(chunk, len(raw), chunk)]
+            values.append(zlib.crc32(raw))
+            asset = f"inputs/assets/{sha(raw)[:16]}.bin"
+            for record in records(name, path, [([asset, chunk], {"value": values})]):
+                yield {**record, "assets": {asset: b64(raw)}}
+    elif family == "crockford-integer":
+        name, path = "crockford-py", "test.py"
+        module = ast.parse(fixture(name, path))
+        for statement in ast.walk(module):
+            if not isinstance(statement, ast.Call) or not isinstance(statement.func, ast.Attribute):
+                continue
+            method = statement.func.attr
+            if method == "assertEqual":
+                candidate, outcome = statement.args
+                if not isinstance(candidate, ast.Call):
+                    continue
+                op, argument, keywords = candidate.func.attr, candidate.args[0], candidate.keywords
+                expected = {"value": str(ast.literal_eval(outcome))}
+            elif method == "assertRaises":
+                error, function, argument = statement.args
+                if error.id != "ValueError":
+                    continue
+                op, keywords = function.attr, statement.keywords
+                expected = {"error": True}
+            else:
+                continue
+            options = {keyword.arg: ast.literal_eval(keyword.value) for keyword in keywords}
+            value = ast.literal_eval(argument)
+            if set(options) - {"split"} or not isinstance(value, (str, int)):
+                continue
+            yield from records(name, path, [([op, str(value), options], expected)])
+        name, path = "crockford-ruby", "spec/crockford_spec.rb"
+        pairs = re.findall(rf"expect\(Crockford.decode_number\(({GO_LITERAL})\)\).to eq\((\d+)\)", fixture(name, path))
+        yield from records(name, path, [(["decode", json.loads(text), {}], {"value": value}) for text, value in pairs])
+        pairs = re.findall(rf"expect\(Crockford.encode_number\((\d+)\)\).to eq\(({GO_LITERAL})\)", fixture(name, path))
+        yield from records(name, path, [(["encode", value, {}], {"value": json.loads(text)}) for value, text in pairs])
+    elif family == "shell-words":
+        name, path = "shellquote-js", "test/parse.js"
+        matches = re.findall(rf"(?:same|deepEqual)\(\s*parse\(({JS_LITERAL}|{GO_LITERAL})\)", fixture(name, path))
+        yield from records(name, path, [([ast.literal_eval(text)], None) for text in matches])
+        name, path = "shellquote-go", "unquote_test.go"
+        text = fixture(name, path)
+        for word, tokens in re.findall(rf"\{{({GO_LITERAL}), \[\]string\{{([^}}]*)\}}\}}", text):
+            yield from records(name, path, [([json.loads(word)], {"value": [json.loads(token) for token in re.findall(GO_LITERAL, tokens)]})])
+        for word in re.findall(rf"\{{({GO_LITERAL}), Unterminated\w+Error\}}", text):
+            yield from records(name, path, [([json.loads(word)], {"error": True})])
     else:
         name, path = "pep440", "test/fixture.js"
         for section in re.split(r"const (?:INVALID_)?VERSIONS = \[", fixture(name, path))[1:]:
@@ -290,7 +405,10 @@ def materialize(root, files):
 
 def batch(name, records, public=False):
     data = {"inputs/cases.json": encode([row["request"] for row in records])}
-    case = {"id": name, "files": {path: b64(raw) for path, raw in data.items()}, "stdin": b64(encode(list(data))),
+    stdin = encode(list(data))
+    for record in records:
+        data.update({path: base64.b64decode(raw) for path, raw in record.get("assets", {}).items()})
+    case = {"id": name, "files": {path: b64(raw) for path, raw in data.items()}, "stdin": b64(stdin),
             "stdout_codec": "json"}
     if "answer" not in records[0]:
         return case
@@ -375,7 +493,7 @@ def lesson(family, source, target, lineage, files, public, concealed):
     }
 
 
-def replay(task, files):
+def replay(task, files, caller_cases=()):
     source_entry = task["source_entry"]
     with tempfile.TemporaryDirectory() as work, create_interactive_env(
         task, artifact_dir=Path(work), max_turns=128,
@@ -407,18 +525,23 @@ def replay(task, files):
         provenance_fields = ("split", "language", "source_language", "oss_repo", "oss_commit", "oss_license",
                              "target_oss_repo", "target_oss_commit", "target_oss_license", "provenance", "track")
         artifact = final.metrics["artifact"]
+        if caller_cases:
+            caller_receipt = transform_cli.verify(env.store, artifact, caller_cases)
+            if not caller_receipt["passed"]:
+                raise ValueError(f"caller replay: {caller_receipt}")
         teacher = {**{field: task[field] for field in provenance_fields}, "task_id": task["id"],
                    "id": task["id"] + "/native-peer-replay", "passed": True, "view": "incremental",
                    "source": "verified_page_conditioned_independent_package_peer",
                    "artifact": artifact, "artifact_id": artifact["artifact_id"], "messages": env.messages}
         receipt = {"task": task["id"], "source_pages": pages, "artifact": artifact,
-                   "source_files": len(task["verifier"]["workspace_files"]), "target_files": len(edits)}
+                   "source_files": len(task["verifier"]["workspace_files"]), "target_files": len(edits),
+                   **({"caller_verified": len(caller_cases)} if caller_cases else {})}
         return teacher, receipt
 
 
 def collect_family(sources, output, family):
     pair = FAMILIES[family]
-    support = {"json5": {"json5-tests"}}
+    support = {"json5": {"json5-tests"}, "dbf-file-read": {"dbf-corp"}}
     names = set(pair) | support.get(family, set())
     homes = {name: checkout(sources, name) for name in sorted(names)}
     unique = {}
@@ -443,24 +566,51 @@ def collect_family(sources, output, family):
     save(output / "native-panel.private.json", encode(shared) + b"\n")
     if len(shared) < 6:
         raise ValueError(f"only {len(shared)} independently matched fixtures")
-    order = sorted(shared, key=lambda row: sha(encode(row["request"])))
-    public = batch("public-upstream-fixtures", order[::4], public=True)
-    concealed = batch("concealed-upstream-fixtures", [row for i, row in enumerate(order) if i % 4])
+    caller = [row for row in shared if family == "dbf-file-read" and row["origin"] == "node-dbf"]
+    caller_cases = [batch("upstream-caller-private", caller)] if caller else []
+    if family == "dbf-file-read" and not caller:
+        raise ValueError("the package's caller fixture did not independently match")
+    order = sorted((row for row in shared if row not in caller), key=lambda row: sha(encode(row["request"])))
+    if family == "dbf-file-read":
+        # Keep each binary document and all of its record windows in a single case partition.
+        documents = sorted({row["request"][0] for row in order})
+        public_docs = set(documents[::4])
+        public_set = [row for row in order if row["request"][0] in public_docs]
+        concealed_set = [row for row in order if row["request"][0] not in public_docs]
+    else:
+        public_set, concealed_set = order[::4], [row for i, row in enumerate(order) if i % 4]
+    public = batch("public-upstream-fixtures", public_set, public=True)
+    concealed = batch("concealed-upstream-fixtures", concealed_set)
+    if caller:
+        save(output / "native-caller.private.json", encode(caller) + b"\n")
     routes = [pair]
-    if family in {"levenshtein", "mime-accept", "lz-base64"}:
+    if family in {"levenshtein", "mime-accept", "lz-base64", "crockford-integer", "shell-words", "dbf-file-read"}:
         routes.append(tuple(reversed(pair)))
     rows, teachers, replays, failures = [], [], [], []
+    dev_tasks, dev_teachers, dev_replays = [], [], []
     for source, target in routes:
         try:
             task = lesson(family, source, target, names, trees[source], public, concealed)
-            teacher, receipt = replay(task, trees[target])
-            rows.append(task)
-            teachers.append(teacher)
-            replays.append(receipt)
+            teacher, receipt = replay(task, trees[target], caller_cases)
+            try:
+                for candidate in (task, teacher):
+                    require_train_language(candidate)
+                    require_training_lineages(lineages(candidate), candidate)
+            except ValueError as restricted:
+                dev_tasks.append({**task, "split": "dev"})
+                dev_teachers.append({**teacher, "split": "dev"})
+                dev_replays.append({**receipt, "reason": str(restricted)})
+            else:
+                rows.append(task)
+                teachers.append(teacher)
+                replays.append(receipt)
         except (ValueError, OSError, subprocess.SubprocessError) as err:
             failures.append({"source": source, "target": target, "error": str(err)[:1500]})
+    for label, held in (("dev-interactive", dev_tasks), ("dev-teacher", dev_teachers)):
+        if held:
+            save(output / f"{label}.jsonl", b"".join(encode(row) + b"\n" for row in held))
     notices = []
-    for name in sorted(names):
+    for name in sorted(names if rows else []):
         for path, raw in ns_notices(homes[name], name).items():
             copy = output / "notices" / name / path
             save(copy, raw)
@@ -470,30 +620,41 @@ def collect_family(sources, output, family):
         "families": family, "scope": SCOPE[family], "packages": packages, "native": native_reports,
         "fixture_count": len(records), "fixture_lineage_counts": Counter(row["origin"] for row in records),
         "shared_count": len(shared), "shared_sha256": sha(encode(shared)),
+        "training_scope": {"public_requests": len(public_set), "concealed_requests": len(concealed_set)},
+        **({"caller_requests": len(caller), "caller_fixtures_sha256": sha(encode(caller))} if caller else {}),
         "difference_counts": Counter(row["reason"] for row in divergences),
         "differences_sha256": sha(encode(divergences)), "replays": replays, "failed_replays": failures,
+        "development_replays": dev_replays,
     }
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sources", type=Path, default=ROOT / "tmp/reference-oss-ports")
-    parser.add_argument("--output", type=Path, default=ROOT / "runs/reference-oss-ports")
+    parser.add_argument("--sources", type=Path)
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--phase", choices=("package-ports", "native-io"), default="package-ports")
     parser.add_argument("--family", choices=FAMILIES, action="append")
     args = parser.parse_args()
-    output = args.output.resolve()
-    if args.family and output == ROOT / "runs/reference-oss-ports":
+    base = "reference-oss-ports" if args.phase == "package-ports" else "reference-native-io"
+    defaults = FIRST_FAMILIES if args.phase == "package-ports" else [name for name in FAMILIES if name not in FIRST_FAMILIES]
+    output = (args.output or ROOT / "runs" / base).resolve()
+    sources = (args.sources or ROOT / "tmp" / base).resolve()
+    if args.family and not args.output:
         parser.error("--family requires a separate --output under runs/")
     prefix = output.relative_to(ROOT / "runs").as_posix()
-    rows, traces, notices, reports, failures = [], [], [], [], []
-    for family in args.family or FAMILIES:
+    rows, traces, notices, reports, failures, development = [], [], [], [], [], []
+    for family in args.family or defaults:
         try:
-            result = collect_family(args.sources.resolve(), output / family, family)
+            result = collect_family(sources, output / family, family)
             tasks, teachers, supporting, report = result
             rows.extend(tasks)
             traces.extend(teachers)
             notices.extend(supporting)
-            reports.append(report)
+            dev_replays = report.pop("development_replays")
+            if dev_replays:
+                development.append({**report, "development_replays": dev_replays})
+            if tasks:
+                reports.append(report)
             for name, records in (("interactive", tasks), ("teacher", teachers)):
                 save(output / family / f"{name}.jsonl", b"".join(encode(row) + b"\n" for row in records))
             print(f"{family}: matched {report['shared_count']}/{report['fixture_count']}, released {len(tasks)}", flush=True)
@@ -512,13 +673,15 @@ def main():
         exports[name] = sha(raw)
     report = {"exports": exports, "training": {"interactive": len(rows), "teacher": len(traces)},
               "routes": reports, "failures": failures}
+    if development:
+        save(output / "development.private.json", encode(development) + b"\n")
     save(output / "report.json", encode(report) + b"\n")
     grouped_notices = {}
     for notice in notices:
         key = (notice["repo"], notice["revision"], notice["license"])
         group = grouped_notices.setdefault(key, {field: notice[field] for field in ("repo", "revision", "license")})
         group.setdefault("checkout_copies", []).append({field: notice[field] for field in ("path", "sha256", "runs_copy")})
-    ident = "native-reference-oss-package-ports"
+    ident = "native-reference-oss-package-ports" if args.phase == "package-ports" else "native-reference-oss-io-ports"
     inputs = {f"{prefix}/{name}.jsonl": name for name in exports}
     registry = {
         "inventory_entry": {

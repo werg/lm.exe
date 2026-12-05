@@ -200,3 +200,134 @@ def program(name, language):
     if language == "ruby":
         return RUBY.replace("IMPORTS", RUBY_IMPORTS[name])
     return GO
+
+
+def stateful_program(name, language):
+    if name == "crc-js":
+        return JAVASCRIPT.replace("ERRORS", "false").replace("IMPORTS", """import CRC32 from './upstream/crc32.js';
+function apply([path, chunkSize]) {
+    const file = fs.openSync(path, 'r');
+    const buffer = Buffer.alloc(chunkSize);
+    const checkpoints = [];
+    let sum = 0;
+    try {
+        let n;
+        while ((n = fs.readSync(file, buffer, 0, chunkSize, null)) > 0) {
+            sum = CRC32.buf(buffer.subarray(0, n), sum);
+            checkpoints.push(sum >>> 0);
+        }
+    } finally {
+        fs.closeSync(file);
+    }
+    return checkpoints;
+}""")
+    if name == "crc-ruby":
+        return RUBY.replace("IMPORTS", """require 'digest/crc32'
+
+def apply(row)
+  path, chunk_size = row
+  crc = Digest::CRC32.new
+  checkpoints = []
+  File.open(path, 'rb') do |file|
+    while (chunk = file.read(chunk_size))
+      crc.update(chunk)
+      checkpoints << crc.checksum
+    end
+  end
+  { value: checkpoints }
+end""")
+    if name == "crockford-py":
+        return PYTHON.replace("ERRORS", "ValueError").replace("IMPORTS", """import base32_crockford as codec
+
+def apply(row):
+    method, value, options = row
+    if method == 'encode':
+        return codec.encode(int(value), **options)
+    if method == 'decode':
+        return str(codec.decode(value, **options))
+    return codec.normalize(value, **options)""")
+    if name == "crockford-ruby":
+        return RUBY.replace("IMPORTS", """require 'crockford'
+
+def apply(row)
+  method, input, options = row
+  value = case method
+          when 'encode' then Crockford.encode_number(Integer(input, 10), **options.transform_keys(&:to_sym))
+          when 'decode' then Crockford.decode_number(input)&.to_s
+          else Crockford.normalize(input)
+          end
+  value.nil? ? { error: true } : { value: value }
+rescue ArgumentError
+  { error: true }
+end""")
+    if name == "dbf-py":
+        return PYTHON.replace("ERRORS", "ValueError").replace("IMPORTS", """from itertools import islice
+from dbfread import DBF
+
+def apply(row):
+    filename, offset, limit = row
+    table = DBF(filename, encoding='latin1', ignore_missing_memofile=True)
+    fields = [field.name for field in table.fields if field.type in 'CNF']
+    return [{key: item[key] for key in fields} for item in islice(table.records, offset, offset + limit)]""")
+    if name == "node-dbf":
+        return JAVASCRIPT.replace("ERRORS", "error instanceof Error").replace("IMPORTS", """import packageParser from './upstream/lib/parser.js';
+const Parser = packageParser.default;
+function apply([filename, offset, limit]) {
+    const parser = new Parser(filename, {encoding: 'latin1'});
+    return new Promise((resolve, reject) => {
+        let fields = [];
+        let seen = 0;
+        const records = [];
+        parser.on('header', header => {
+            fields = header.fields.filter(field => ['C', 'N', 'F'].includes(field.type)).map(field => field.name);
+        });
+        parser.on('record', record => {
+            if (record['@deleted']) return;
+            if (seen >= offset && records.length < limit) {
+                records.push(Object.fromEntries(fields.map(key => [key, record[key]])));
+            }
+            seen++;
+        });
+        parser.on('error', reject);
+        parser.on('end', () => resolve(records));
+        parser.parse();
+    });
+}""").replace(
+            "const results = rows.map(row => {", "const results = await Promise.all(rows.map(async row => {"
+        ).replace(
+            "return {value: apply(row)}", "return {value: await apply(row)}"
+        ).replace(
+            "});\nfs.mkdirSync", "}));\nfs.mkdirSync"
+        )
+    if name == "shellquote-js":
+        return JAVASCRIPT.replace("ERRORS", "error instanceof Error").replace("IMPORTS", """import shellQuote from './upstream/index.js';
+const apply = ([text]) => shellQuote.parse(text);""")
+    if name == "shellquote-go":
+        return GO.replace(
+            'make([]map[string]int, 0)', 'make([]map[string]any, 0)'
+        ).replace(
+            'var rows [][2]string', 'var rows [][1]string'
+        ).replace(
+            'results = append(results, map[string]int{"value": levenshtein.ComputeDistance(row[0], row[1])})',
+            '''words, parseErr := shellquote.Split(row[0])
+            if parseErr != nil {
+                results = append(results, map[string]any{"error": true})
+                continue
+            }
+            if words == nil {
+                words = []string{}
+            }
+            results = append(results, map[string]any{"value": words})'''
+        ).replace(
+            'check(os.WriteFile("generated/processed.txt", []byte(strings.Repeat("ok\\n", len(results))), 0644))',
+            '''var journal strings.Builder
+    for _, result := range results {
+        if result["error"] == true {
+            journal.WriteString("error\\n")
+        } else {
+            journal.WriteString("ok\\n")
+        }
+    }
+    check(os.WriteFile("generated/processed.txt", []byte(journal.String()), 0644))'''
+        )
+    raise ValueError(f"{name}: no native adapter for {language}")
