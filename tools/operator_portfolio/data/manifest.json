@@ -1,9 +1,9 @@
 {
-  "bundle_id": "sha256:a841caa54000da4b5b69ae17adc37483ff91654bfaf1719667144fa2ac69f565",
+  "bundle_id": "sha256:0a2772d0e120cea242eee4f5d01b30bbd1aeebc3817cfd646869fa4cb0a543a6",
   "checkout_dependencies": {
     "tools/operator_portfolio/hyperpolyglot/project-holdouts.json": {
-      "bytes": 1143,
-      "sha256": "8ec20efb1d7cb2daf272cf3038aee0135b9cf5246c877c61e622d28a0d64b0f9"
+      "bytes": 1291,
+      "sha256": "a98b23cd5e56b82e6bba88638e917c08a2c66f3ca1448a9bedb25e18ea0b39ca"
     },
     "tools/operator_portfolio/hyperpolyglot/registry.json": {
       "bytes": 4835,
@@ -12,10 +12,16 @@
   },
   "entries": {
     ".stage5-bundle/portfolio.train.json": {
-      "bytes": 154273,
-      "gzip_sha256": "190323a84d301d7dd3ff53390886add03982cc351a698f32dc08553f427fd34e",
+      "bytes": 157964,
+      "gzip_sha256": "6738b4fdf6ea8ad1a5c45702c8d5c110da2c4028abac41e44ea1752b74e24185",
       "kind": "inventory_policy",
-      "sha256": "39a56b587523ff6501bb252e1acc345bd713a420305a325dac61f4b2568b1b3b"
+      "sha256": "b258dc77c071c527bd78c86ea6f3ae0e86ced1b62e02c2109c798d11fe7cf3ff"
+    },
+    ".stage5-bundle/receipts/api-default-repair.json": {
+      "bytes": 1847,
+      "gzip_sha256": "f4525a02206b444c3009a9d12924dfdb9ead8d4b4635db5b5e83c36cfad131ba",
+      "kind": "inventory_receipt",
+      "sha256": "a0eab395c24bc615dc7e501298bfd5352d653b8e4a1f087c8b637cbacda5c08d"
     },
     ".stage5-bundle/receipts/balanced-course-ir.json": {
       "bytes": 202,
@@ -310,6 +316,12 @@
       "gzip_sha256": "d7d67ef5593c8f6dd41b878150ab11ca3f6e2aa4321af8218fa008a19411d32c",
       "kind": "inventory_receipt",
       "sha256": "0c2b76314e26e59e2d2216dafb087e63512aaa27efeaf68b754753807deae49d"
+    },
+    ".stage5-bundle/receipts/native-executor-revision-pairs.json": {
+      "bytes": 1444,
+      "gzip_sha256": "dcf85abdd91ecb30c1ef261e23362b9a6cf06ef41de00bb9838396a9fe85a9a4",
+      "kind": "inventory_receipt",
+      "sha256": "f1f6b86d6fee38a40debf87a676c14f920740b8171ae05ff96d8b740899a7236"
     },
     ".stage5-bundle/receipts/native-fcl.json": {
       "bytes": 11290,
@@ -839,6 +851,18 @@
       "kind": "inventory_receipt",
       "sha256": "1fcb1192d49d2b7a7790deb541da92fb93b4ede12d6552df11531d3303660e06"
     },
+    "api-default-repair/interactive-train.jsonl": {
+      "bytes": 41676,
+      "gzip_sha256": "f9e50bad6c91d7f176bcb1bc63e671cdc2dc330683f0c6bd4da8bf10baa4f176",
+      "kind": "training_source",
+      "sha256": "7b1f505cfe8ae968622833f35bd070e06256e0120a80d97578af1dba0252e1c9"
+    },
+    "api-default-repair/train.jsonl": {
+      "bytes": 40557,
+      "gzip_sha256": "0efd978cb4034d7e57a494194fc23a09274b669e0b4088ea8a9447e880207112",
+      "kind": "training_source",
+      "sha256": "827284c6ac50604cabe7ccfb74f00013dbcbc66ff7311b48d69a5d9004f43ead"
+    },
     "augeas-workloads/train.jsonl": {
       "bytes": 51386,
       "gzip_sha256": "04014e82e52cf316c09a4a2f815c6d7c146072167efd5c4f2096537a9f11f766",
@@ -1006,6 +1030,12 @@
       "gzip_sha256": "740b89b0a3cd0ce602d043d6ff0a7d912cc3f6e10cb1a5893b197357f065ba7c",
       "kind": "training_source",
       "sha256": "94a64042b373ee34a624e474494d41176bd3106b999e8223d8882d922799ad7d"
+    },
+    "executor-revision-pairs/train.jsonl": {
+      "bytes": 3324540,
+      "gzip_sha256": "1d7f061998534b81256d8968fc744d84fa098f7d43c042145ffcd011d7f8967d",
+      "kind": "training_source",
+      "sha256": "80246675c5721b9ee07b1fec90b9a028f51d32fbad8f04f0c43b90ad3cd8461b"
     },
     "expansion-datalog/train.jsonl": {
       "bytes": 13100,
@@ -5899,6 +5929,11 @@
     }
   },
   "inventory": {
+    "api-default-repair": {
+      "bundled": ".stage5-bundle/receipts/api-default-repair.json",
+      "original": "api-default-repair/report.json",
+      "original_sha256": "7e07621c35461c8591f86b028ca72aea24cbc451eac7a8e46c3b2291b6a800da"
+    },
     "balanced-course-ir": {
       "bundled": ".stage5-bundle/receipts/balanced-course-ir.json",
       "original": "tools/operational_semantics/neural_pilot/course-receipt.json",
@@ -6143,6 +6178,11 @@
       "bundled": ".stage5-bundle/receipts/native-dialect-substitution.json",
       "original": "dialect-artifact-apply/report.json",
       "original_sha256": "f98566f2ae22973c7dc3a94015c511c63cf5dbf6317e3b4948fe54384356b7bf"
+    },
+    "native-executor-revision-pairs": {
+      "bundled": ".stage5-bundle/receipts/native-executor-revision-pairs.json",
+      "original": "executor-revision-pairs/train-report.json",
+      "original_sha256": "a3793e1d7b6cb31de37c650b2f3b7f556896fda7c4f99961f4ab1d713b52b0eb"
     },
     "native-fcl": {
       "bundled": ".stage5-bundle/receipts/native-fcl.json",
@@ -7374,6 +7414,20 @@
       ],
       "repo": "diku-dk/futhark",
       "revision": "f547a39abb1f3773f7cdb324ec8ea7cb8cf13ea0",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1076,
+          "origin": "pinned_git_object",
+          "sha256": "e225a9a6f9cbe6ec24d3ce4fed908c0ea58c0f0a988a95d82525ad643b2d58de",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "dimbleby/tomlrt",
+      "revision": "bd475792e244173ae55d7a8a59d44565aa73776e",
       "status": "copied"
     },
     {
@@ -13265,6 +13319,34 @@
       "status": "copied"
     },
     {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1141,
+          "origin": "pinned_git_object",
+          "sha256": "05991c2e8f070b69ec5b656c2c12fd07cd0153dd157d39b050b82af59b319a01",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "isaacs/node-mkdirp",
+      "revision": "282857b16c699a4b5f0c11c2160344c6049f76b3",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1141,
+          "origin": "pinned_git_object",
+          "sha256": "05991c2e8f070b69ec5b656c2c12fd07cd0153dd157d39b050b82af59b319a01",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "isaacs/node-mkdirp",
+      "revision": "c4bdf27449bf750c89bdb201b162ee659452e01f",
+      "status": "copied"
+    },
+    {
       "license": "ISC",
       "notices": [
         {
@@ -13720,6 +13802,20 @@
       ],
       "repo": "jonschlinkert/make-iterator",
       "revision": "6594daa503c8dc20d608250bd7aaf6a4dae01a7b",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1088,
+          "origin": "repository_vendored_notice",
+          "sha256": "e70ff771504ba41f2be55de812a017ff46433d7a250c862e38fc419159e44500",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "jonschlinkert/normalize-path",
+      "revision": "52c3a95ebebc2d98c1ad7606cbafa7e658656899",
       "status": "copied"
     },
     {
@@ -14509,6 +14605,12 @@
           "origin": "pinned_git_object",
           "sha256": "5e00319e803893f4310b1206394c80b82f03f42609b40ceb306d92a6740d828e",
           "upstream_path": "lua.h"
+        },
+        {
+          "bytes": 1066,
+          "origin": "repository_vendored_notice",
+          "sha256": "d1f51991ae78b089d96ed969246ddaa2b95fccda29a567b4235dfbd3335b81f3",
+          "upstream_path": "lua.h"
         }
       ],
       "repo": "lua/lua",
@@ -15078,9 +15180,15 @@
       "notices": [
         {
           "bytes": 1475,
-          "origin": "repository_vendored_notice",
+          "origin": "pinned_git_object",
           "sha256": "9a8ad106a394e853bfe21f42f4e72d592819a22805d991b5f3275029292b658d",
           "upstream_path": "LICENSE.txt"
+        },
+        {
+          "bytes": 86,
+          "origin": "pinned_git_object",
+          "sha256": "b4aa3a8b0dfd4c8cea97ea65b3f19ef54bd280665533478f35c0a5d205a7d341",
+          "upstream_path": "docs/license.md"
         }
       ],
       "repo": "pallets/click",
@@ -15090,6 +15198,18 @@
     {
       "license": "BSD-3-Clause",
       "notices": [
+        {
+          "bytes": 1475,
+          "origin": "pinned_git_object",
+          "sha256": "9a8ad106a394e853bfe21f42f4e72d592819a22805d991b5f3275029292b658d",
+          "upstream_path": "LICENSE.txt"
+        },
+        {
+          "bytes": 98,
+          "origin": "pinned_git_object",
+          "sha256": "1e07e9c25f2618a040560b70e63f42259eab24e558d0f3532e6163d751cb4eea",
+          "upstream_path": "docs/license.rst"
+        },
         {
           "bytes": 2117,
           "origin": "repository_vendored_notice",
@@ -15113,6 +15233,34 @@
       ],
       "repo": "panzi/panzi-json-logic",
       "revision": "2a505c3f52835356b7d60929838595020bf2f8ab",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1066,
+          "origin": "pinned_git_object",
+          "sha256": "e3f790f5bd904e9131b846a4714023e0a0f30eb4ddf938cead45e9e53e9df3cb",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "pappasam/toml-sort",
+      "revision": "24a2b755cc39b21bc893df71a8581a12db7ddbda",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
+          "bytes": 1066,
+          "origin": "pinned_git_object",
+          "sha256": "e3f790f5bd904e9131b846a4714023e0a0f30eb4ddf938cead45e9e53e9df3cb",
+          "upstream_path": "LICENSE"
+        }
+      ],
+      "repo": "pappasam/toml-sort",
+      "revision": "6bcff12c5d156baa6897ca2a85f6d534af296e7c",
       "status": "copied"
     },
     {
@@ -15576,6 +15724,20 @@
       "license": "MIT",
       "notices": [
         {
+          "bytes": 1117,
+          "origin": "repository_vendored_notice",
+          "sha256": "5c932d88256b4ab958f64a856fa48e8bd1f55bc1d96b8149c65689e0c61789d3",
+          "upstream_path": "license"
+        }
+      ],
+      "repo": "sindresorhus/indent-string",
+      "revision": "4d37be9198352c1ff458e377d60a88797f0cd666",
+      "status": "copied"
+    },
+    {
+      "license": "MIT",
+      "notices": [
+        {
           "bytes": 1109,
           "origin": "pinned_inline_workspace",
           "row": "bulk-package/indent-string",
@@ -15754,9 +15916,9 @@
       "notices": [
         {
           "bytes": 1119,
-          "origin": "repository_vendored_notice",
+          "origin": "pinned_git_object",
           "sha256": "6fb9754611c20f6649f68805e8c990e83261f29316e29de9e6cedae607b8634c",
-          "upstream_path": "LICENSE"
+          "upstream_path": "license"
         }
       ],
       "repo": "sindresorhus/strip-json-comments",
@@ -15979,9 +16141,15 @@
       "notices": [
         {
           "bytes": 1556,
-          "origin": "repository_vendored_notice",
+          "origin": "pinned_git_object",
           "sha256": "80619b7049f08c81683ad0e01f08f257a840652dd71ee83146d36658c7d2c2b9",
           "upstream_path": "LICENSE"
+        },
+        {
+          "bytes": 10,
+          "origin": "pinned_git_object",
+          "sha256": "1e881ecf2862d01e6e5bc2b861e46886d2a6fb01499c0c508a209a7271b13cf2",
+          "upstream_path": "docs/license.md"
         }
       ],
       "repo": "theskumar/python-dotenv",
@@ -15993,9 +16161,15 @@
       "notices": [
         {
           "bytes": 1556,
-          "origin": "repository_vendored_notice",
+          "origin": "pinned_git_object",
           "sha256": "80619b7049f08c81683ad0e01f08f257a840652dd71ee83146d36658c7d2c2b9",
           "upstream_path": "LICENSE"
+        },
+        {
+          "bytes": 10,
+          "origin": "pinned_git_object",
+          "sha256": "1e881ecf2862d01e6e5bc2b861e46886d2a6fb01499c0c508a209a7271b13cf2",
+          "upstream_path": "docs/license.md"
         }
       ],
       "repo": "theskumar/python-dotenv",
@@ -16007,9 +16181,15 @@
       "notices": [
         {
           "bytes": 1556,
-          "origin": "repository_vendored_notice",
+          "origin": "pinned_git_object",
           "sha256": "80619b7049f08c81683ad0e01f08f257a840652dd71ee83146d36658c7d2c2b9",
           "upstream_path": "LICENSE"
+        },
+        {
+          "bytes": 10,
+          "origin": "pinned_git_object",
+          "sha256": "1e881ecf2862d01e6e5bc2b861e46886d2a6fb01499c0c508a209a7271b13cf2",
+          "upstream_path": "docs/license.md"
         }
       ],
       "repo": "theskumar/python-dotenv",
@@ -16379,9 +16559,21 @@
       "status": "copied"
     }
   ],
-  "policy_sha256": "e7482ac80ea0f8a8e5557f16b7149e3f28bdab1d6d84429c59ddc429a2fa673c",
+  "policy_sha256": "fdbe9a2e52a5e4aa6308d1819322bc2a2bb20b8507a50b1793f89cf3677e4dc1",
   "schema": "lm.exe/stage5-train-sources/1",
   "sources": {
+    "api-default-repair/interactive-train.jsonl": {
+      "inventory": "api-default-repair",
+      "pool": "visual_loop_sources",
+      "rows": 2,
+      "specialist": "transpile"
+    },
+    "api-default-repair/train.jsonl": {
+      "inventory": "api-default-repair",
+      "pool": "likelihood_rl_sources",
+      "rows": 2,
+      "specialist": "transpile"
+    },
     "augeas-workloads/train.jsonl": {
       "inventory": "native-augeas-systemd-lens",
       "pool": "single_turn_sources",
@@ -16563,6 +16755,18 @@
       "inventory": "native-js-guest-interpreter-packages",
       "pool": "visual_loop_sources",
       "rows": 28,
+      "specialist": "interpreter"
+    },
+    "executor-revision-pairs/train.jsonl": {
+      "dedup_fields": [
+        "pair_id",
+        "artifact_role",
+        "apply_view"
+      ],
+      "dedup_group": "native-executor-revision-pairs",
+      "inventory": "native-executor-revision-pairs",
+      "pool": "single_turn_sources",
+      "rows": 66,
       "specialist": "interpreter"
     },
     "expansion-datalog/train.jsonl": {

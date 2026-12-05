@@ -912,11 +912,12 @@
         "distinct_dedup_identities": {
           "faulty-native-apply-curriculum": 36,
           "faulty-port-native-apply": 6,
+          "native-executor-revision-pairs": 66,
           "test262-source-ir": 256
         },
-        "rows": 2423,
+        "rows": 2489,
         "seed": 17,
-        "selection_sha256": "e42e4a59b86e25a43be9dc6ffa9ca24e9a71b551e1a47a5f5b36ab6ca2945c35",
+        "selection_sha256": "6129022949ae375ed5aca63c038f58f805b68a0b2d945f131ca9e4ff18a83623",
         "source_composition": {
           "augeas-workloads/train.jsonl": {
             "complexity": {
@@ -1692,6 +1693,44 @@
             },
             "workspace_scale": {
               "inline": 91
+            }
+          },
+          "executor-revision-pairs/train.jsonl": {
+            "complexity": {
+              "extra_large": 42,
+              "large": 20,
+              "medium": 4
+            },
+            "domain": {
+              "sampled_artifact_apply": 66
+            },
+            "family": {
+              "https://github.com/isaacs/node-mkdirp": 24,
+              "https://github.com/pappasam/toml-sort": 42
+            },
+            "feature": {
+              "sampled_artifact_apply": 66
+            },
+            "form": {
+              "unknown": 66
+            },
+            "language": {
+              "javascript": 24,
+              "python": 42
+            },
+            "operation": {
+              "unknown": 66
+            },
+            "pinned_repo": {
+              "dimbleby/tomlrt": 42,
+              "isaacs/node-mkdirp": 24,
+              "pappasam/toml-sort": 42
+            },
+            "track": {
+              "sampled_artifact_apply": 66
+            },
+            "workspace_scale": {
+              "inline": 66
             }
           },
           "faulty-apply-curriculum/apply-train.jsonl": {
@@ -3636,6 +3675,7 @@
           "ecma-conformance/ir-train.jsonl": 128,
           "ecma-conformance/train.jsonl": 128,
           "esolang-native-units/release/train-apply.jsonl": 91,
+          "executor-revision-pairs/train.jsonl": 66,
           "faulty-apply-curriculum/apply-train.jsonl": 36,
           "faulty-apply/apply-train.jsonl": 6,
           "guest-encoder-campaign-batched/course-views/apply.jsonl": 86,
@@ -8145,10 +8185,44 @@
         "distinct_dedup_identities": {
           "shell-writing-view": 9
         },
-        "rows": 164,
+        "rows": 166,
         "seed": 31,
-        "selection_sha256": "665b233d01806860bae1ca1651227aab6bf40f9eb637c2c1680085e37f61bae1",
+        "selection_sha256": "1be1b24327d464c82994e05f1cbe5d86f8449144cfbc23d1aad892b1704eef5a",
         "source_composition": {
+          "api-default-repair/train.jsonl": {
+            "complexity": {
+              "extra_large": 2
+            },
+            "domain": {
+              "repo_transform_cli": 2
+            },
+            "family": {
+              "https://github.com/jonschlinkert/normalize-path": 1,
+              "https://github.com/sindresorhus/indent-string": 1
+            },
+            "feature": {
+              "native_verified_authored_teacher_repair": 2
+            },
+            "form": {
+              "unknown": 2
+            },
+            "language": {
+              "python": 2
+            },
+            "operation": {
+              "unknown": 2
+            },
+            "pinned_repo": {
+              "jonschlinkert/normalize-path": 1,
+              "sindresorhus/indent-string": 1
+            },
+            "track": {
+              "repo_transform_cli": 2
+            },
+            "workspace_scale": {
+              "inline": 2
+            }
+          },
           "bulk-ports/curriculum/bounded-reference-train.jsonl": {
             "complexity": {
               "large": 7
@@ -9104,6 +9178,7 @@
           }
         },
         "source_rows": {
+          "api-default-repair/train.jsonl": 2,
           "bulk-ports/curriculum/bounded-reference-train.jsonl": 7,
           "cpython-stateful/release/teacher.jsonl": 6,
           "dotenv-workload/release/teacher.jsonl": 4,
@@ -9180,10 +9255,44 @@
       },
       "visual_loop_sources": {
         "distinct_dedup_identities": {},
-        "rows": 165,
+        "rows": 167,
         "seed": 23,
-        "selection_sha256": "667383f139724953761aa26a886fcea054a24c2471c58147106af08b470210d6",
+        "selection_sha256": "a02319a5fd2da18cb5dbac6ceb3218b81988ba3359fc7338ae14172f5c876661",
         "source_composition": {
+          "api-default-repair/interactive-train.jsonl": {
+            "complexity": {
+              "small": 2
+            },
+            "domain": {
+              "repo_transform_cli": 2
+            },
+            "family": {
+              "https://github.com/jonschlinkert/normalize-path": 1,
+              "https://github.com/sindresorhus/indent-string": 1
+            },
+            "feature": {
+              "repo_transform_cli": 2
+            },
+            "form": {
+              "unknown": 2
+            },
+            "language": {
+              "python": 2
+            },
+            "operation": {
+              "unknown": 2
+            },
+            "pinned_repo": {
+              "jonschlinkert/normalize-path": 1,
+              "sindresorhus/indent-string": 1
+            },
+            "track": {
+              "repo_transform_cli": 2
+            },
+            "workspace_scale": {
+              "files_2_8": 2
+            }
+          },
           "bulk-ports/curriculum/train.jsonl": {
             "complexity": {
               "small": 7
@@ -10091,6 +10200,7 @@
           }
         },
         "source_rows": {
+          "api-default-repair/interactive-train.jsonl": 2,
           "bulk-ports/curriculum/train.jsonl": 7,
           "cpython-stateful/release/interactive.jsonl": 4,
           "directed-native-ports/additional-train.jsonl": 27,
@@ -10119,20 +10229,16 @@
     }
   },
   "digest_verified_reuse": {
-    "commit": "d0cba9c",
+    "commit": "43fba46",
     "native_course_delta": [
-      "faulty-apply-curriculum/apply-train.jsonl",
-      "operator-graduated/m4.jsonl",
-      "operator-graduated/pseudo.jsonl",
-      "partial-native-apply/train.jsonl",
-      "partial-native-coreutils/train.jsonl",
-      "shell-write-feedback-check/bounded-sol/train.jsonl",
-      "shell-write-feedback-check/inkling-mawk-repair/train.jsonl"
+      "api-default-repair/interactive-train.jsonl",
+      "api-default-repair/train.jsonl",
+      "executor-revision-pairs/train.jsonl"
     ],
     "revalidated_sources": [],
-    "sources": 179
+    "sources": 186
   },
-  "distinct_upstream_repositories": 267,
+  "distinct_upstream_repositories": 271,
   "failures": [],
   "host_starter_boundary": {
     "distinct_substrates": 1,
@@ -10143,16 +10249,44 @@
     "protected_edit_files_absent": 86
   },
   "model_renderer": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
-  "policy_sha256": "e7482ac80ea0f8a8e5557f16b7149e3f28bdab1d6d84429c59ddc429a2fa673c",
+  "policy_sha256": "fdbe9a2e52a5e4aa6308d1819322bc2a2bb20b8507a50b1793f89cf3677e4dc1",
   "rows_per_specialist": {
-    "interpreter": 23673,
+    "interpreter": 23739,
     "pseudo": 8535,
     "specialize": 4591,
-    "transpile": 367
+    "transpile": 371
   },
-  "sampled_rows": 4596,
+  "sampled_rows": 4666,
   "scope": "Training data admission and local loader checks. Does not assess promotion or learning.",
   "sources": {
+    "api-default-repair/interactive-train.jsonl": {
+      "inventory": "api-default-repair",
+      "maximum_rendered_tokens": 1126,
+      "pool": "visual_loop_sources",
+      "rows": 2,
+      "sampled_rows": 2,
+      "sha256": "7b1f505cfe8ae968622833f35bd070e06256e0120a80d97578af1dba0252e1c9",
+      "specialist": "transpile",
+      "upstream": [
+        "jonschlinkert/normalize-path",
+        "sindresorhus/indent-string"
+      ]
+    },
+    "api-default-repair/train.jsonl": {
+      "inventory": "api-default-repair",
+      "maximum_privileged_tokens": 8114,
+      "maximum_rendered_tokens": 8035,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 8,
+      "rows": 2,
+      "sampled_rows": 2,
+      "sha256": "827284c6ac50604cabe7ccfb74f00013dbcbc66ff7311b48d69a5d9004f43ead",
+      "specialist": "transpile",
+      "upstream": [
+        "jonschlinkert/normalize-path",
+        "sindresorhus/indent-string"
+      ]
+    },
     "augeas-workloads/train.jsonl": {
       "inventory": "native-augeas-systemd-lens",
       "maximum_rendered_tokens": 1411,
@@ -10580,6 +10714,20 @@
       "specialist": "interpreter",
       "upstream": [
         "hakerh400/esolangs"
+      ]
+    },
+    "executor-revision-pairs/train.jsonl": {
+      "inventory": "native-executor-revision-pairs",
+      "maximum_rendered_tokens": 23450,
+      "pool": "single_turn_sources",
+      "rows": 66,
+      "sampled_rows": 66,
+      "sha256": "80246675c5721b9ee07b1fec90b9a028f51d32fbad8f04f0c43b90ad3cd8461b",
+      "specialist": "interpreter",
+      "upstream": [
+        "dimbleby/tomlrt",
+        "isaacs/node-mkdirp",
+        "pappasam/toml-sort"
       ]
     },
     "expansion-datalog/train.jsonl": {
@@ -13105,5 +13253,5 @@
       ]
     }
   },
-  "total_rows": 37166
+  "total_rows": 37236
 }

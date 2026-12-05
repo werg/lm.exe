@@ -10,8 +10,11 @@
   },
   "project_holdout": {
     "execution_pair_development": [
+      "asottile/add-trailing-comma",
+      "asottile/tokenize-rt",
       "dpranke/pyjson5",
       "myint/docformatter",
+      "myint/unify",
       "myint/untokenize",
       "pycqa/docformatter"
     ],
@@ -22,11 +25,13 @@
       "ramda/ramda"
     ],
     "writing_development": [
+      "sindresorhus/has-flag",
       "syntax-tree/unist-util-position",
+      "wooorm/comma-separated-tokens",
       "wooorm/unist-util-position"
     ]
   },
-  "project_registry_sha256": "8ec20efb1d7cb2daf272cf3038aee0135b9cf5246c877c61e622d28a0d64b0f9",
+  "project_registry_sha256": "a98b23cd5e56b82e6bba88638e917c08a2c66f3ca1448a9bedb25e18ea0b39ca",
   "prospectively_reserved_families_with_no_attributed_course_overlap": 5,
   "public_native_witness_programs": 7,
   "registry_sha256": "905729eca96cd9b1b5be75b1037c93338f12097213b3e6dced6183b21e4a12a4",
@@ -35,12 +40,20 @@
   "target_languages": 50,
   "training_scope": {
     "collisions": [],
-    "policy_sha256": "e7482ac80ea0f8a8e5557f16b7149e3f28bdab1d6d84429c59ddc429a2fa673c",
-    "rows_checked": 37166,
-    "rows_with_pinned_repository_attribution": 37166,
+    "policy_sha256": "fdbe9a2e52a5e4aa6308d1819322bc2a2bb20b8507a50b1793f89cf3677e4dc1",
+    "rows_checked": 37236,
+    "rows_with_pinned_repository_attribution": 37236,
     "rows_without_declared_language_field": 319,
-    "selected_stage5_sources": 186,
+    "selected_stage5_sources": 189,
     "source_records": {
+      "api-default-repair/interactive-train.jsonl": {
+        "rows": 2,
+        "sha256": "7b1f505cfe8ae968622833f35bd070e06256e0120a80d97578af1dba0252e1c9"
+      },
+      "api-default-repair/train.jsonl": {
+        "rows": 2,
+        "sha256": "827284c6ac50604cabe7ccfb74f00013dbcbc66ff7311b48d69a5d9004f43ead"
+      },
       "augeas-workloads/train.jsonl": {
         "rows": 11,
         "sha256": "3687748e006e234c60f50574567712da6848b18208f99160a544f834025a4cd6"
@@ -140,6 +153,10 @@
       "esolang-native-units/release/train-write.jsonl": {
         "rows": 28,
         "sha256": "94a64042b373ee34a624e474494d41176bd3106b999e8223d8882d922799ad7d"
+      },
+      "executor-revision-pairs/train.jsonl": {
+        "rows": 66,
+        "sha256": "80246675c5721b9ee07b1fec90b9a028f51d32fbad8f04f0c43b90ad3cd8461b"
       },
       "expansion-datalog/train.jsonl": {
         "rows": 15,

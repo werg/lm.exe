@@ -1,13 +1,25 @@
 {
-  "bundle_id": "sha256:a841caa54000da4b5b69ae17adc37483ff91654bfaf1719667144fa2ac69f565",
+  "bundle_id": "sha256:0a2772d0e120cea242eee4f5d01b30bbd1aeebc3817cfd646869fa4cb0a543a6",
   "clean_restore": {
-    "files": 981,
-    "new_files": 981,
-    "notice_pins": 294,
+    "files": 986,
+    "new_files": 986,
+    "notice_pins": 301,
     "preserved_files": 0
   },
   "external_runtime_requirements_unavailable": {},
   "sources": {
+    "api-default-repair/interactive-train.jsonl": {
+      "loaded": 2,
+      "materialized": 2,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 2
+    },
+    "api-default-repair/train.jsonl": {
+      "loaded": 2,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 2
+    },
     "augeas-workloads/train.jsonl": {
       "loaded": 11,
       "materialized": 0,
@@ -157,6 +169,12 @@
       "materialized": 28,
       "pool": "visual_loop_sources",
       "sampled_rows": 28
+    },
+    "executor-revision-pairs/train.jsonl": {
+      "loaded": 66,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 66
     },
     "expansion-datalog/train.jsonl": {
       "loaded": 15,

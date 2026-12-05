@@ -1,11 +1,17 @@
 {
-  "policy_sha256": "e7482ac80ea0f8a8e5557f16b7149e3f28bdab1d6d84429c59ddc429a2fa673c",
+  "policy_sha256": "fdbe9a2e52a5e4aa6308d1819322bc2a2bb20b8507a50b1793f89cf3677e4dc1",
   "specialists": {
     "transpile": {
       "visual_loop_sources": [
         {
           "path": "runs/wave53-native-closures/train.jsonl",
           "sha256": "e283d95b5c98a0237aff3bc4a22b08fd99f446e252bdff95ecdabbf18ad05dc8",
+          "required": true,
+          "name": "stage5_transpile"
+        },
+        {
+          "path": "runs/api-default-repair/interactive-train.jsonl",
+          "sha256": "7b1f505cfe8ae968622833f35bd070e06256e0120a80d97578af1dba0252e1c9",
           "required": true,
           "name": "stage5_transpile"
         },
@@ -143,6 +149,12 @@
         }
       ],
       "likelihood_rl_sources": [
+        {
+          "path": "runs/api-default-repair/train.jsonl",
+          "sha256": "827284c6ac50604cabe7ccfb74f00013dbcbc66ff7311b48d69a5d9004f43ead",
+          "required": true,
+          "name": "stage5_transpile"
+        },
         {
           "path": "runs/shell-write-feedback-check/inkling-mawk-repair/train.jsonl",
           "sha256": "930eced0f1234073c481b86c654d25e6bf7805fb7777915503a215033b25099d",
@@ -910,6 +922,18 @@
         }
       ],
       "single_turn_sources": [
+        {
+          "path": "runs/executor-revision-pairs/train.jsonl",
+          "sha256": "80246675c5721b9ee07b1fec90b9a028f51d32fbad8f04f0c43b90ad3cd8461b",
+          "required": true,
+          "dedup_group": "native-executor-revision-pairs",
+          "dedup_fields": [
+            "pair_id",
+            "artifact_role",
+            "apply_view"
+          ],
+          "name": "stage5_interpreter"
+        },
         {
           "path": "runs/partial-native-coreutils/train.jsonl",
           "sha256": "9d93395754bb24192339d397f2adeefea011161f61cd6fd42b2049ae018fcf8a",

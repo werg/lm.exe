@@ -89,8 +89,8 @@ when every input qualifies. The ledger never starts training.
 
 ## Current receipt
 
-In the December 4 inventory, 156 manifests yielded 2,106 cells. The source
-counts include 346 native-reference, two native semantic-Apply, 398 native
+In the December 4 inventory, 158 manifests yielded 2,111 cells. The source
+counts include 348 native-reference, two native semantic-Apply, 398 native
 structural-query and 409 structural acquisition repository lineages.
 These categories can overlap. Tier3C satisfies the documented core checks.
 Expanded reports and specialist qualification receipts remain unscored,
@@ -100,7 +100,7 @@ so the promotion, sealed and consolidation decisions are all blocked.
 
 The regular Stage17B trainer accepts the configuration field `operator_course_specialist`. Its values are `transpile`, `pseudo`, `interpreter` and `specialize`. It loads that specialist's public datasets into the corresponding interactive, single-turn and likelihood pools alongside the other sources in the chosen configuration. Each reference carries a required file digest. The trainer checks it before reading rows. The Stage 5 consolidation builder also attaches the digests after checking the frozen evaluation lineages and teacher evidence. A permitted pilot, a proposed specialist recipe and a promoted main checkpoint therefore have separate records. [Trainer source map](specialist-inputs.json) · [Local input verification](course-observed.json)
 
-The staged warm-up uses 29 matched native cases to move from return values to sparse filesystem effects and complete observations. Its final phase retains those complete observations and adds 11 linked compile, encode and Apply rows. All four phases passed both the SFT and the RL/OPSD trainer dry runs from a clean restore. [Warm-up recipe and evidence](attainability/README.md)
+The staged warm-up uses 51 matched native cases to move from return values to sparse filesystem effects and complete observations. Its final phase retains those complete observations and adds 11 linked compile, encode and Apply rows. All four phases passed both the SFT and the RL/OPSD trainer dry runs from a clean restore. [Warm-up recipe and evidence](attainability/README.md)
 
 The [portable data bundle](data/README.md) contains the registered source files, their recovery dependencies and upstream notices. From a clean checkout, restore the corpus before loading a recipe.
 
@@ -116,6 +116,8 @@ The shared-vocabulary course has 82 matched encoder and executor examples from 7
 The CSV writing pilot preserves two public views of one semantically verified artifact. The core likelihood mix keeps the incremental view through deterministic task-and-artifact deduplication. The one-shot view stays in the materialized corpus for matched experiments. The ordinary-shell record was replayed on read-only pinned source with the austere repository tools. Both views passed the public and private CSV Spectrum cases. The public transcripts omit the private fixture payloads. The CSV repair view starts from a genuine sampled student prefix. Its eight student actions are excluded from the loss and four archived shell continuation actions are supervised. The view reuses the already counted source program and runnable artifact. The libyaml suffix starts from a genuine nonempty student checkpoint with a pinned Go YAML dependency explicitly supplied. It teaches dependency integration, repository editing, and test-driven continuation. The accepted artifact passed two public and four concealed native cases.
 
 A blind ordinary-shell Codex teacher ported the pinned Starcounter-Jack JSON Patch workload from JavaScript to Go. The sealed artifact passed four public and 36 concealed fixtures. The archive retains the incremental and one-shot views of the same artifact. The transpilation likelihood recipe selects the incremental view through task-and-artifact deduplication. The workload and its upstream projects were already represented. [Teacher receipt](../transform_curriculum/shell_teacher/diagnostics/json-patch-pilot.json)
+
+Two API repair tasks exercise the behavior of omitted arguments, explicit nulls, and falsy values. Each supplies a read-only Python caller and a faulty port. The likelihood pool teaches the repair after three masked student actions. The visual-loop pool lets the student test, edit, retest, and submit its own tree to the same native grader. Together the tasks cover 94 calls. [Repair rows and interactive replay](../transform_curriculum/shell_teacher/diagnostics/api_repair/README.md)
 
 Seven further ordinary-shell Codex ports passed native replay across 36 public and 135 concealed batches. The tasks cover Mustache renderers, AWK, TOML, zlib, and JSON Patch. The archive retains the original demonstrations and one-shot views. The transpilation likelihood recipe selects the bounded demonstrations for all seven artifacts. [Bounded projections and sampled-prefix repair](../transform_curriculum/shell_teacher/diagnostics/bounded_ports/README.md) The new views use upstream projects already represented in the course. [Verified cohort](../transform_curriculum/shell_teacher/diagnostics/ordinary_ports/observed.json)
 

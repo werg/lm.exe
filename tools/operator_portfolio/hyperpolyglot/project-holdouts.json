@@ -30,13 +30,18 @@
     "ramda/ramda"
   ],
   "execution_pair_development": [
+    "asottile/add-trailing-comma",
+    "asottile/tokenize-rt",
     "dpranke/pyjson5",
     "myint/docformatter",
+    "myint/unify",
     "myint/untokenize",
     "pycqa/docformatter"
   ],
   "writing_development": [
+    "sindresorhus/has-flag",
     "syntax-tree/unist-util-position",
+    "wooorm/comma-separated-tokens",
     "wooorm/unist-util-position"
   ]
 }
