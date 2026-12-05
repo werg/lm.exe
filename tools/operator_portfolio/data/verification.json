@@ -1,9 +1,9 @@
 {
-  "bundle_id": "sha256:0a2772d0e120cea242eee4f5d01b30bbd1aeebc3817cfd646869fa4cb0a543a6",
+  "bundle_id": "sha256:13685993de1f7d8ced6ac555c3df9ae99fc7189d262f2fcc4102fc403254351c",
   "clean_restore": {
-    "files": 986,
-    "new_files": 986,
-    "notice_pins": 301,
+    "files": 1027,
+    "new_files": 1027,
+    "notice_pins": 343,
     "preserved_files": 0
   },
   "external_runtime_requirements_unavailable": {},
@@ -66,6 +66,18 @@
       "loaded": 2,
       "materialized": 2,
       "pool": "visual_loop_sources",
+      "sampled_rows": 2
+    },
+    "cel-macro-pairs/apply.jsonl": {
+      "loaded": 38,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 38
+    },
+    "cel-macro-pairs/encode.jsonl": {
+      "loaded": 2,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
       "sampled_rows": 2
     },
     "cellular-guests/course-views/apply.jsonl": {
@@ -224,6 +236,18 @@
       "pool": "likelihood_rl_sources",
       "sampled_rows": 4
     },
+    "futamura-cmix/teacher.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
+    },
+    "futamura-cmix/train.jsonl": {
+      "loaded": 1,
+      "materialized": 1,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 1
+    },
     "futamura-cross-ir/train.jsonl": {
       "loaded": 13,
       "materialized": 0,
@@ -247,6 +271,30 @@
       "materialized": 0,
       "pool": "likelihood_rl_sources",
       "sampled_rows": 9
+    },
+    "futamura-property-projections/dependent-train.jsonl": {
+      "loaded": 3,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 3
+    },
+    "futamura-property-projections/dependent-windows.jsonl": {
+      "loaded": 11,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 11
+    },
+    "futamura-property-projections/teacher.jsonl": {
+      "loaded": 2,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 2
+    },
+    "futamura-property-projections/train.jsonl": {
+      "loaded": 2,
+      "materialized": 2,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 2
     },
     "futamura-supervision-verified/train.jsonl": {
       "loaded": 4,
@@ -469,6 +517,30 @@
       "materialized": 2,
       "pool": "visual_loop_sources",
       "sampled_rows": 2
+    },
+    "lineage-coverage/apply.jsonl": {
+      "loaded": 438,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 160
+    },
+    "lineage-coverage/encode.jsonl": {
+      "loaded": 8,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 8
+    },
+    "lineage-coverage/worlds/teacher.jsonl": {
+      "loaded": 4,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 4
+    },
+    "lineage-coverage/worlds/train.jsonl": {
+      "loaded": 4,
+      "materialized": 4,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 4
     },
     "lm-mix-gettext/teacher.jsonl": {
       "loaded": 5,
@@ -830,6 +902,54 @@
       "pool": "likelihood_rl_sources",
       "sampled_rows": 3
     },
+    "reference-native-io/interactive.jsonl": {
+      "loaded": 7,
+      "materialized": 7,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 7
+    },
+    "reference-native-io/teacher.jsonl": {
+      "loaded": 7,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 7
+    },
+    "reference-oss-disagreements/train.jsonl": {
+      "loaded": 8,
+      "materialized": 0,
+      "pool": "single_turn_sources",
+      "sampled_rows": 8
+    },
+    "reference-oss-ports/interactive.jsonl": {
+      "loaded": 10,
+      "materialized": 10,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 10
+    },
+    "reference-oss-ports/teacher.jsonl": {
+      "loaded": 9,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 9
+    },
+    "reference-port-windows/train.jsonl": {
+      "loaded": 31,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 31
+    },
+    "reference-reciprocal-ports/interactive.jsonl": {
+      "loaded": 3,
+      "materialized": 3,
+      "pool": "visual_loop_sources",
+      "sampled_rows": 3
+    },
+    "reference-reciprocal-ports/teacher.jsonl": {
+      "loaded": 2,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 2
+    },
     "repo-ir-repair/train.jsonl": {
       "loaded": 1,
       "materialized": 1,
@@ -1010,6 +1130,30 @@
       "pool": "visual_loop_sources",
       "sampled_rows": 1
     },
+    "stage5-commissioned-extensions/train.jsonl": {
+      "loaded": 3,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 3
+    },
+    "stage5-commissioned-ms/prefix.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
+    },
+    "stage5-commissioned-ms/train.jsonl": {
+      "loaded": 1,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 1
+    },
+    "stage5-commissioned-ports/train.jsonl": {
+      "loaded": 3,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 3
+    },
     "standalone-schema/train.jsonl": {
       "loaded": 239,
       "materialized": 0,
@@ -1105,6 +1249,12 @@
       "materialized": 0,
       "pool": "single_turn_sources",
       "sampled_rows": 12
+    },
+    "weval-lua-held-shifts/train.jsonl": {
+      "loaded": 4,
+      "materialized": 0,
+      "pool": "likelihood_rl_sources",
+      "sampled_rows": 4
     },
     "whole-package-ports/base58/interactive.jsonl": {
       "loaded": 6,

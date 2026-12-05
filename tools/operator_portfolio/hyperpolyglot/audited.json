@@ -40,11 +40,11 @@
   "target_languages": 50,
   "training_scope": {
     "collisions": [],
-    "policy_sha256": "fdbe9a2e52a5e4aa6308d1819322bc2a2bb20b8507a50b1793f89cf3677e4dc1",
-    "rows_checked": 37236,
-    "rows_with_pinned_repository_attribution": 37236,
+    "policy_sha256": "3dee1e33d1281df4fb9036e4912548812af32dc58b3c359f891068849efd9135",
+    "rows_checked": 37839,
+    "rows_with_pinned_repository_attribution": 37839,
     "rows_without_declared_language_field": 319,
-    "selected_stage5_sources": 189,
+    "selected_stage5_sources": 214,
     "source_records": {
       "api-default-repair/interactive-train.jsonl": {
         "rows": 2,
@@ -85,6 +85,14 @@
       "catseye-breadth/host-course/train-write.jsonl": {
         "rows": 2,
         "sha256": "526c82000716a1a24057009355e0849610058d21809b927396ab165ff59d2257"
+      },
+      "cel-macro-pairs/apply.jsonl": {
+        "rows": 38,
+        "sha256": "cf7fc69771142ef3a4b5478909df7b5c0662e52f32ff9445d90cdc6c580ef825"
+      },
+      "cel-macro-pairs/encode.jsonl": {
+        "rows": 2,
+        "sha256": "27286528efd95127b0c47a3d1a9da4f2bd151132b5a9dcf36b7a5dd01c6a5431"
       },
       "cellular-guests/course-views/apply.jsonl": {
         "rows": 100,
@@ -190,6 +198,14 @@
         "rows": 4,
         "sha256": "126baa9e0410eafe4c3b1f34e32dd9332688208f7756022afbbc1a018f7515ec"
       },
+      "futamura-cmix/teacher.jsonl": {
+        "rows": 1,
+        "sha256": "3eeecb136cfa36c54f10c9eb55a89ddcc47e7de050be84c6786533e93ef96596"
+      },
+      "futamura-cmix/train.jsonl": {
+        "rows": 1,
+        "sha256": "824d5fd0a451fdd47540e24c7f296f9807658cb5d234cd252b5befe968502f59"
+      },
       "futamura-cross-ir/train.jsonl": {
         "rows": 13,
         "sha256": "93fb941fcd9bdc2b600ca33dc7449fc5073bae21201bacff2731aae62688b935"
@@ -205,6 +221,22 @@
       "futamura-m4-course/train.jsonl": {
         "rows": 9,
         "sha256": "177b75e04730b7bb6c17561103e120b9134ac58a6c07ede1925e849a917e3ff5"
+      },
+      "futamura-property-projections/dependent-train.jsonl": {
+        "rows": 3,
+        "sha256": "755a88043dd216cbe457dce9a5972cca4ca1a55727eb3cb1cb82cbb01bdca379"
+      },
+      "futamura-property-projections/dependent-windows.jsonl": {
+        "rows": 11,
+        "sha256": "9830cbbad3d86fa11df36e396bf45de25e6bba803f27bea6b375d8d94d412d77"
+      },
+      "futamura-property-projections/teacher.jsonl": {
+        "rows": 2,
+        "sha256": "9849368fd69f7e1981d3e2ab36018d2076f0a7029ff72827d685f685bb188f4c"
+      },
+      "futamura-property-projections/train.jsonl": {
+        "rows": 2,
+        "sha256": "169af5d1390cd176c6a2b171c880c337db0013d2fb606f401e8ab8f40cf58041"
       },
       "futamura-supervision-verified/train.jsonl": {
         "rows": 4,
@@ -353,6 +385,22 @@
       "large-ir-train/release-typed/train.jsonl": {
         "rows": 2,
         "sha256": "1fd958b5fca1a6c22327e548a648944179a0317e834abdee1fade12176d0311f"
+      },
+      "lineage-coverage/apply.jsonl": {
+        "rows": 438,
+        "sha256": "f61c9c6b76a5c16e5d0d144c2a7146134676b02ff75c0bc2d5e24aacbc32e3cc"
+      },
+      "lineage-coverage/encode.jsonl": {
+        "rows": 8,
+        "sha256": "61b39204a09a19d5588beaa38f68016f8f54601b8833fd5c39a49f22a38857c4"
+      },
+      "lineage-coverage/worlds/teacher.jsonl": {
+        "rows": 4,
+        "sha256": "4052b18e44ae3604c95c5027eaab6093c6a52ceac14e7fd9e64e56fb68ec10d1"
+      },
+      "lineage-coverage/worlds/train.jsonl": {
+        "rows": 4,
+        "sha256": "d1d7966453504bd2ebfbd872e710001b69ebb92a2f08fb4e3d3c25b9c33f4013"
       },
       "lm-mix-gettext/teacher.jsonl": {
         "rows": 5,
@@ -594,6 +642,38 @@
         "rows": 3,
         "sha256": "047e7b84ad5b798cde506a256ba73e622f076e7953687fd3b59169c4020ca263"
       },
+      "reference-native-io/interactive.jsonl": {
+        "rows": 7,
+        "sha256": "8f83ff81852f9d95e75d3978c6dcfc9c231bba22d1cebdc186db2715668be7b4"
+      },
+      "reference-native-io/teacher.jsonl": {
+        "rows": 7,
+        "sha256": "4efb9b5fd6aa98b2059d4ce02b386791efa03be97ec2ee94f4691df31308c93b"
+      },
+      "reference-oss-disagreements/train.jsonl": {
+        "rows": 8,
+        "sha256": "57d67d0264670f678110189faabaee5a208271a0c7a6ad01fc72dcfcc4c82aa4"
+      },
+      "reference-oss-ports/interactive.jsonl": {
+        "rows": 10,
+        "sha256": "177593391df3cafa4e07a5219cb6cf578197dcfb07e1b03a7e68788adcc98543"
+      },
+      "reference-oss-ports/teacher.jsonl": {
+        "rows": 9,
+        "sha256": "5cb24a101810f840d0e6f560b2a17623da16ad7b56852779bac78d723bea1cfc"
+      },
+      "reference-port-windows/train.jsonl": {
+        "rows": 31,
+        "sha256": "f372273028837bc413eb3e7a324954376dbba8448ed45257c534dc6dc5da149a"
+      },
+      "reference-reciprocal-ports/interactive.jsonl": {
+        "rows": 3,
+        "sha256": "33756a3d4c08333a98e0b4e59156f8dc66ab04a1d058903a7eb520762006da58"
+      },
+      "reference-reciprocal-ports/teacher.jsonl": {
+        "rows": 2,
+        "sha256": "c8daf5285208c84b1779a954e8434454b2756a858f809de3dda27f1d102e1763"
+      },
       "repo-ir-repair/train.jsonl": {
         "rows": 1,
         "sha256": "8e462993ab25833f0af22a6a5acc7340bd7a110d03862bca3fe4dbc9c4a8602e"
@@ -714,6 +794,22 @@
         "rows": 1,
         "sha256": "8c9feaa619ae4ca232e3a90730a995c160537997642e6aa270940e19a09849af"
       },
+      "stage5-commissioned-extensions/train.jsonl": {
+        "rows": 3,
+        "sha256": "04bc3b3b42b5c965555bff92c7994f0443de3422499d10d604d95945f50542e5"
+      },
+      "stage5-commissioned-ms/prefix.jsonl": {
+        "rows": 1,
+        "sha256": "66fb600de5adc6e845b84910fc811366197e035c60f99bd4c3df019d03be8a8d"
+      },
+      "stage5-commissioned-ms/train.jsonl": {
+        "rows": 1,
+        "sha256": "921db5fa460c4a466fd0b5dd92c13d4ded1a8c94c679d8c5c0be4a6bdf4ee1ee"
+      },
+      "stage5-commissioned-ports/train.jsonl": {
+        "rows": 3,
+        "sha256": "26d5544d06b69f4f030c69fcfb1e66bf858559a644724b7c1767c09c5cdfaa1b"
+      },
       "standalone-schema/train.jsonl": {
         "rows": 239,
         "sha256": "ec6afb452a98cf63963493393d3eae176bdb851da97cd05299b382180d006e47"
@@ -777,6 +873,10 @@
       "weval-lua-apply/train.jsonl": {
         "rows": 12,
         "sha256": "bfc305baae9bb2f98f9cd27cf575cd644b5737a3b7197c1d2d6e28ca9d0eb49c"
+      },
+      "weval-lua-held-shifts/train.jsonl": {
+        "rows": 4,
+        "sha256": "3e87b2ec04fc6013df300d8608a971ef96d3646b84e1a1fbda81f1b32043e417"
       },
       "whole-package-ports/base58/interactive.jsonl": {
         "rows": 6,

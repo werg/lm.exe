@@ -3,9 +3,9 @@
     "interpreter": {
       "likelihood_rl_sources": {
         "distinct_dedup_identities": {},
-        "rows": 604,
+        "rows": 618,
         "seed": 31,
-        "selection_sha256": "b45d35663bb59e5a165b8a9f9ecaa951132e69f651c271ec26ef910e8b907f82",
+        "selection_sha256": "d917468e812881c0204648cf6f1821da7f741b61bbfe94f22242e87280d78b0c",
         "source_composition": {
           "catseye-breadth/host-course/train-apply.jsonl": {
             "complexity": {
@@ -70,6 +70,42 @@
             },
             "track": {
               "interpreter_host_encode": 2
+            },
+            "workspace_scale": {
+              "inline": 2
+            }
+          },
+          "cel-macro-pairs/encode.jsonl": {
+            "complexity": {
+              "large": 1,
+              "medium": 1
+            },
+            "domain": {
+              "interpreter_encode": 2
+            },
+            "family": {
+              "cel_macros": 2
+            },
+            "feature": {
+              "interpreter_encode": 2
+            },
+            "form": {
+              "host": 1,
+              "pseudo": 1
+            },
+            "language": {
+              "cel": 2
+            },
+            "operation": {
+              "unknown": 2
+            },
+            "pinned_repo": {
+              "cel-expr/cel-spec": 2,
+              "cloud-custodian/cel-python": 2,
+              "google/cel-go": 2
+            },
+            "track": {
+              "interpreter_encode": 2
             },
             "workspace_scale": {
               "inline": 2
@@ -488,6 +524,103 @@
               "inline": 4
             }
           },
+          "lineage-coverage/encode.jsonl": {
+            "complexity": {
+              "medium": 6,
+              "small": 2
+            },
+            "domain": {
+              "starlark/testdata": 2,
+              "tests/dc": 2,
+              "tests/simple": 2,
+              "testsuite": 2
+            },
+            "family": {
+              "cel": 2,
+              "dc": 2,
+              "sed": 2,
+              "starlark": 2
+            },
+            "feature": {
+              "add": 2,
+              "basic": 2,
+              "int": 2,
+              "sed": 2
+            },
+            "form": {
+              "host": 4,
+              "pseudo": 4
+            },
+            "language": {
+              "cel": 2,
+              "dc": 2,
+              "sed": 2,
+              "starlark": 2
+            },
+            "operation": {
+              "unknown": 8
+            },
+            "pinned_repo": {
+              "cel-expr/cel-spec": 2,
+              "cloud-custodian/cel-python": 2,
+              "facebook/starlark-rust": 2,
+              "gavinhoward/bc": 2,
+              "google/cel-go": 2,
+              "google/starlark-go": 2,
+              "inducer/starlark-pyo3": 2,
+              "mirror/busybox": 2,
+              "mirror/sed": 2
+            },
+            "track": {
+              "interpreter_encode": 8
+            },
+            "workspace_scale": {
+              "inline": 8
+            }
+          },
+          "lineage-coverage/worlds/teacher.jsonl": {
+            "complexity": {
+              "large": 4
+            },
+            "domain": {
+              "interpreter_encode_world_repair": 4
+            },
+            "family": {
+              "https://github.com/cel-expr/cel-spec": 1,
+              "https://github.com/gavinhoward/bc": 1,
+              "https://github.com/google/starlark-go": 1,
+              "https://github.com/mirror/busybox": 1
+            },
+            "feature": {
+              "interpreter_encode_world_repair": 4
+            },
+            "form": {
+              "unknown": 4
+            },
+            "language": {
+              "lm.pseudo/1": 4
+            },
+            "operation": {
+              "unknown": 4
+            },
+            "pinned_repo": {
+              "cel-expr/cel-spec": 1,
+              "cloud-custodian/cel-python": 1,
+              "facebook/starlark-rust": 1,
+              "gavinhoward/bc": 1,
+              "google/cel-go": 1,
+              "google/starlark-go": 1,
+              "inducer/starlark-pyo3": 1,
+              "mirror/busybox": 1,
+              "mirror/sed": 1
+            },
+            "track": {
+              "interpreter_encode_world_repair": 4
+            },
+            "workspace_scale": {
+              "inline": 4
+            }
+          },
           "lox-expression-interpreter/encode-train.jsonl": {
             "complexity": {
               "large": 2
@@ -884,6 +1017,7 @@
         "source_rows": {
           "catseye-breadth/host-course/train-apply.jsonl": 8,
           "catseye-breadth/host-course/train-encode.jsonl": 2,
+          "cel-macro-pairs/encode.jsonl": 2,
           "cellular-guests/course-views/encode.jsonl": 8,
           "cellular-guests/crossplay/train.jsonl": 6,
           "esolang-native-units/release/train-encode.jsonl": 28,
@@ -895,6 +1029,8 @@
           "interpreter-encoder-languages/train.jsonl": 78,
           "interpreter-encoder/train.jsonl": 12,
           "jsonlogic-paired/course-views/encode.jsonl": 4,
+          "lineage-coverage/encode.jsonl": 8,
+          "lineage-coverage/worlds/teacher.jsonl": 4,
           "lox-expression-interpreter/encode-train.jsonl": 2,
           "neural-interpreter-apply/train.jsonl": 37,
           "operational-course/esoteric.jsonl": 49,
@@ -915,9 +1051,9 @@
           "native-executor-revision-pairs": 66,
           "test262-source-ir": 256
         },
-        "rows": 2489,
+        "rows": 2687,
         "seed": 17,
-        "selection_sha256": "6129022949ae375ed5aca63c038f58f805b68a0b2d945f131ca9e4ff18a83623",
+        "selection_sha256": "ab59c94e8df0ee1698e916fc328fc445d65f68b25d71f8baf017cb9af606e677",
         "source_composition": {
           "augeas-workloads/train.jsonl": {
             "complexity": {
@@ -959,93 +1095,90 @@
           },
           "braille-semantics/train.jsonl": {
             "complexity": {
-              "medium": 70,
-              "small": 58
+              "medium": 73,
+              "small": 55
             },
             "domain": {
               "tests/braille-specs": 128
             },
             "family": {
-              "afr": 4,
+              "afr": 5,
               "ancient": 5,
               "braille": 1,
               "cop": 3,
               "cuneiform": 3,
               "de": 1,
-              "el": 6,
-              "en": 5,
+              "el": 5,
+              "en": 4,
               "en_gb": 5,
-              "eo": 2,
+              "eo": 3,
               "fr": 3,
               "ga": 1,
               "gez": 2,
-              "hbo": 5,
-              "he": 2,
+              "hbo": 4,
+              "he": 3,
               "ht": 2,
-              "hu": 5,
+              "hu": 6,
               "ka": 3,
-              "kmr": 5,
-              "ky": 4,
+              "kmr": 4,
+              "ky": 3,
               "lv": 5,
               "mao": 2,
               "mk": 3,
               "nl": 2,
-              "no": 6,
-              "nso": 5,
+              "no": 5,
+              "nso": 4,
               "pl": 5,
-              "sk": 4,
+              "sk": 5,
               "th": 6,
               "tr": 2,
               "uk": 1,
               "ur": 5,
-              "ve": 6,
-              "yi": 3,
+              "ve": 5,
+              "yi": 4,
               "zhcn": 2,
-              "zu": 4
+              "zu": 6
             },
             "feature": {
-              "afr-za-g2": 4,
-              "akk": 1,
-              "akk-borger": 1,
+              "afr-za-g2": 5,
+              "akk-borger": 2,
               "cop": 3,
               "cuneiform-transliterated": 3,
               "de-g0": 1,
-              "el-forward": 6,
+              "el-forward": 5,
               "en-GB-g2": 5,
-              "en-ueb-g1_harness": 4,
+              "en-ueb-g1_harness": 3,
               "en-us-comp6": 1,
-              "eo-g1_harness": 2,
+              "eo-g1_harness": 3,
               "ethio-g1_harness": 2,
               "fr-bfu-comp6": 1,
-              "fr-bfu-comp8": 1,
-              "fr-bfu-g2": 1,
+              "fr-bfu-comp8": 2,
               "ga-g1_harness": 1,
               "grc-international-composed": 2,
-              "hbo": 6,
-              "he-IL": 2,
+              "hbo": 5,
+              "he-IL": 3,
               "ht": 2,
-              "hu-hu-g1_braille_input_forward": 1,
-              "hu-hu-g1_dictionary_numbers": 4,
+              "hu-hu-g1_dictionary_numbers": 6,
               "ka": 3,
-              "kmr": 5,
-              "ky": 4,
+              "kmr": 4,
+              "ky": 3,
               "lv_harness": 5,
               "mi": 2,
               "mk": 3,
               "nl-comp8_harness": 2,
-              "no": 6,
+              "no": 5,
               "pl-g1": 3,
               "pl-pl-comp8_harness": 2,
-              "sk-g1_harness": 4,
-              "st-g2": 5,
-              "syc": 1,
+              "sk-g1_harness": 5,
+              "st-g2": 4,
               "th": 6,
               "tr": 2,
+              "uga": 1,
               "uk": 1,
               "ur-pk-g2": 5,
-              "ve-g2": 6,
-              "xh-g2": 4,
-              "yi": 3,
+              "ve-g2": 5,
+              "xh-g2": 6,
+              "yi": 4,
               "zhcn-cbs": 2
             },
             "form": {
@@ -1124,6 +1257,42 @@
             },
             "workspace_scale": {
               "inline": 85
+            }
+          },
+          "cel-macro-pairs/apply.jsonl": {
+            "complexity": {
+              "extra_large": 38
+            },
+            "domain": {
+              "tests/simple": 38
+            },
+            "family": {
+              "cel_macros": 38
+            },
+            "feature": {
+              "macros": 38
+            },
+            "form": {
+              "host": 19,
+              "pseudo": 19
+            },
+            "language": {
+              "cel": 38
+            },
+            "operation": {
+              "unknown": 38
+            },
+            "pinned_repo": {
+              "cel-expr/cel-spec": 38,
+              "cloud-custodian/cel-python": 38,
+              "google/cel-go": 38
+            },
+            "track": {
+              "neural_guest_apply": 19,
+              "neural_interpreter_apply": 19
+            },
+            "workspace_scale": {
+              "inline": 38
             }
           },
           "cellular-guests/course-views/apply.jsonl": {
@@ -1224,172 +1393,170 @@
           },
           "ecma-conformance/ir-train.jsonl": {
             "complexity": {
-              "large": 38,
-              "medium": 88,
+              "large": 40,
+              "medium": 86,
               "small": 2
             },
             "domain": {
               "test/built-ins/Array": 6,
-              "test/built-ins/BigInt": 6,
+              "test/built-ins/BigInt": 5,
               "test/built-ins/Boolean": 3,
               "test/built-ins/Date": 5,
-              "test/built-ins/Error": 3,
-              "test/built-ins/Function": 2,
+              "test/built-ins/Error": 2,
+              "test/built-ins/Function": 3,
               "test/built-ins/JSON": 6,
               "test/built-ins/Map": 5,
               "test/built-ins/Math": 4,
-              "test/built-ins/Number": 5,
-              "test/built-ins/Object": 6,
+              "test/built-ins/Number": 6,
+              "test/built-ins/Object": 5,
               "test/built-ins/Reflect": 3,
-              "test/built-ins/RegExp": 5,
-              "test/built-ins/Set": 3,
+              "test/built-ins/RegExp": 6,
+              "test/built-ins/Set": 4,
               "test/built-ins/String": 6,
               "test/built-ins/Symbol": 4,
               "test/built-ins/WeakMap": 4,
               "test/built-ins/WeakSet": 3,
               "test/built-ins/isFinite": 3,
-              "test/built-ins/isNaN": 4,
-              "test/built-ins/parseFloat": 2,
+              "test/built-ins/isNaN": 3,
+              "test/built-ins/parseFloat": 3,
               "test/built-ins/parseInt": 4,
               "test/language/block-scope": 4,
-              "test/language/comments": 1,
               "test/language/computed-property-names": 2,
-              "test/language/destructuring": 1,
-              "test/language/expressions": 5,
-              "test/language/function-code": 3,
+              "test/language/expressions": 6,
+              "test/language/function-code": 2,
               "test/language/global-code": 2,
-              "test/language/identifiers": 4,
-              "test/language/literals": 5,
-              "test/language/statements": 4,
-              "test/language/types": 3,
-              "test/language/white-space": 2
+              "test/language/identifiers": 5,
+              "test/language/literals": 4,
+              "test/language/statements": 5,
+              "test/language/types": 2,
+              "test/language/white-space": 3
             },
             "family": {
               "tc39/test262": 128
             },
             "feature": {
-              "10.4.3-1-105": 1,
               "10.4.3-1-5-s": 1,
-              "15.1.2.2-2-1": 1,
-              "15.10.2.15-6-1": 1,
+              "11.8.2-1": 1,
               "15.11.4.4-6-2": 1,
-              "15.11.4.4-8-1": 1,
-              "15.12.2-2-10": 1,
+              "15.12.1.1-g6-2": 1,
+              "15.12.1.1-g6-5": 1,
               "15.12.2-2-2": 1,
-              "15.2.3.5-4-120": 1,
-              "15.2.3.5-4-51": 1,
-              "15.2.3.6-4-135": 1,
-              "15.3.4.5-20-3": 1,
-              "15.4.4.15-5-12": 1,
-              "15.4.4.20-3-2": 1,
-              "15.4.4.20-9-c-i-18": 1,
-              "15.5.4.20-2-9": 1,
-              "15.9.5.43-0-12": 1,
-              "15.9.5.43-0-2": 1,
-              "8.7.2-2-s": 1,
-              "S10.2.1_A5.1_T1": 1,
+              "15.12.2-2-9": 1,
+              "15.2.3.12-3-18": 1,
+              "15.2.3.6-3-93-1": 1,
+              "15.2.3.7-6-a-142": 1,
+              "15.3.4.5-8-1": 1,
+              "15.4.4.14-2-18": 1,
+              "15.4.4.17-7-c-i-30": 1,
+              "15.4.4.20-9-b-1": 1,
+              "15.5.4.20-2-13": 1,
+              "15.5.4.20-4-59": 1,
+              "8.7.2-7-s": 1,
+              "Array.prototype.Symbol.iterator": 1,
+              "Array.prototype.keys": 1,
+              "S10.2.1_A5.1_T2": 1,
+              "S11.4.4_A6_T2": 1,
               "S12.14_A18_T5": 1,
-              "S15.1.2.2_A1_T7": 1,
-              "S15.1.2.2_A3.1_T5": 1,
-              "S15.1.2.2_A7.3_T3": 1,
-              "S15.1.2.3_A2_T2": 1,
-              "S15.1.2.5_A2.7": 1,
-              "S15.10.2.10_A4.1_T2": 1,
-              "S15.4.5.1_A1.3_T2": 1,
+              "S15.1.2.2_A3.1_T4": 1,
+              "S15.1.2.2_A3.1_T7": 1,
+              "S15.1.2.2_A6.1_T1": 1,
+              "S15.1.2.2_A7.2_T2": 1,
+              "S15.1.2.3_A2_T1": 1,
+              "S15.1.2.4_A2.7": 1,
+              "S15.10.2.10_A3.1_T2": 1,
+              "S15.10.2.7_A4_T3": 1,
+              "S15.10.2.7_A5_T12": 1,
+              "S15.10.2.8_A4_T1": 1,
+              "S15.11.4_A2": 1,
+              "S15.4.4.5_A2_T2": 1,
+              "S15.4_A1.1_T9": 1,
               "S15.6.1.1_A2": 1,
-              "S15.6.4.2_A1_T2": 1,
-              "S15.6.4.2_A2_T5": 1,
+              "S15.6.4.3_A2_T5": 1,
+              "S15.7.4.2_A2_T29": 1,
+              "S15.8.2.10_A3": 1,
+              "S15.9.3.1_A3_T1.1": 1,
               "S15.9.3.1_A3_T1.2": 1,
-              "S15.9.3.1_A3_T5.2": 1,
-              "S7.4_A1_T1": 1,
-              "S8.6_A2_T2": 1,
-              "S8.6_A3_T2": 1,
+              "S15.9.3.1_A3_T2.1": 1,
+              "S15.9.5_A27_T1": 1,
+              "S8.6_A3_T1": 1,
+              "S9.2_A5_T1": 1,
+              "S9.3.1_A2": 1,
               "S9.3_A5_T1": 1,
               "acquire-properties-from-array": 1,
-              "arg-coercion-order": 1,
-              "arg-is-one": 1,
+              "acquire-properties-from-object": 1,
+              "applying-the-exp-operator_A12": 1,
+              "array-throws": 1,
+              "arrowparameters-bindingidentifier-concisebody-assignmentexpression": 1,
+              "auto-boxing-non-strict": 1,
               "basic": 1,
               "between-form-feed": 1,
               "between-nbsp": 1,
+              "between-vertical-tab": 1,
               "bigint-tobigint-errors": 2,
-              "bigint-tobigint-toprimitive": 1,
-              "block-const": 1,
               "block-decl-strict": 1,
-              "callback-arg": 1,
-              "coerce-symbol-to-prim-return-prim": 1,
+              "catch-parameter-shadowing-var-variable": 1,
+              "coerce-global": 1,
+              "compares-empty-sets": 1,
               "completion-values-fn-finally-return": 1,
-              "constructor-from-string-syntax-errors": 1,
-              "constructor-trailing-leading-spaces": 1,
+              "constructor-coercion": 1,
               "decl-func-dup": 1,
-              "delete-symbol-properties": 1,
               "desc-to-string": 1,
-              "does-not-have-mapdata-internal-slot": 1,
-              "does-not-have-setdata-internal-slot-set.prototype": 1,
-              "does-not-have-weakmapdata-internal-slot-array": 1,
-              "does-not-have-weakmapdata-internal-slot-set": 1,
-              "does-not-have-weaksetdata-internal-slot-set": 1,
-              "g-match-empty-advance-lastindex": 1,
-              "generic-iterable": 1,
-              "get": 1,
-              "getSubstitution-0x0024N": 1,
-              "infinity": 1,
-              "initialization-requires-object-coercible-undefined": 1,
-              "invalid-receiver": 1,
-              "iterator-close-via-return": 1,
+              "does-not-have-weakmapdata-internal-slot": 1,
+              "does-not-have-weaksetdata-internal-slot-weakset-prototype": 1,
+              "emptyList": 1,
+              "first-argument-is-not-callable": 1,
+              "hoisting-var-declarations-out-of-blocks": 1,
+              "infinity-throws-rangeerror": 1,
+              "invalid-callback": 1,
+              "invalid-date": 1,
+              "invoked-with-new": 1,
               "iterator-items-are-not-object-close-iterator": 2,
               "legacy-non-octal-escape-sequence-8-non-strict": 1,
               "legacy-non-octal-escape-sequence-9-non-strict": 1,
-              "lookup-from-closure": 1,
-              "middle-list-many-expr-primitive": 1,
-              "not-callable": 1,
-              "not-same-value-x-y-type": 1,
-              "number-duplicates": 1,
+              "non-unicode-match": 1,
+              "not-nan": 1,
+              "number": 1,
               "numbers-object": 1,
-              "numeric-literal-tostring-radix-28": 1,
-              "numeric-separator-literal-dds-nsl-dd": 1,
-              "numeric-separator-literal-dot-dd-nsl-dd-ep": 1,
-              "numeric-separator-literal-dot-dds-nsl-dd-ep": 1,
+              "numeric-separator-literal-sign-minus-dds-nsl-dd": 1,
+              "order-after-define-property": 1,
               "order-of-evaluation": 2,
               "position-tointeger-wrapped-values": 1,
-              "replacer-array-undefined": 1,
               "results": 1,
-              "return-false-if-search-start-is-less-than-zero": 1,
+              "return-abrupt-tointeger-fractiondigits-symbol": 1,
               "return-values": 1,
-              "returns-false-when-symbol-key-not-present": 1,
+              "returns-code-unit": 1,
+              "returns-false-when-key-cannot-be-held-weakly": 1,
               "returns-iterator": 2,
-              "returns-iterator-empty": 1,
-              "set-iterable-throws-when-add-is-not-callable": 1,
-              "start-dollar-sign": 1,
+              "searchstring-tostring-wrapped-values": 1,
+              "set-iterator-close-after-add-failure": 1,
+              "set-value-on-data-descriptor": 1,
+              "short-circuit-number-string": 1,
               "start-escape-seq": 1,
-              "string-binary-literal": 1,
-              "string-numeric-separator-literal-sign-minus-dds-nsl-dd": 1,
+              "supplementary_plane": 1,
               "symbol-tag-non-str-bigint": 1,
               "symbol-tag-override-instances": 1,
-              "target-is-not-object-throws": 1,
-              "target-is-symbol-throws": 1,
-              "target-member-identifier-reference-null": 1,
+              "target-is-not-object-throws": 2,
               "text-non-string-primitive": 1,
-              "this-is-undefined-throws": 1,
               "this-not-object-throw-boolean": 1,
-              "this-val-non-obj": 1,
-              "this-val-regexp": 1,
-              "this-value-invalid-object-throws": 1,
-              "this-value-tostring-error": 1,
-              "throw-when-value-cannot-be-held-weakly": 1,
+              "this-not-object-throw-number": 1,
+              "this-not-object-throw-symbol": 1,
+              "this-val-bound-target": 1,
+              "this-val-prototype-non-obj": 1,
+              "this-value-invalid-primitive-throws": 1,
               "tolength-length": 1,
-              "tonumber-numeric-separator-literal-dd-dot-dd-ep-sign-plus-dd-nsl-dd": 1,
-              "toprimitive-not-callable-throws": 2,
-              "toprimitive-result-is-object-throws": 1,
+              "tonumber-numeric-separator-literal-dds-dot-dd-nsl-dd-ep-dd": 1,
+              "tonumber-numeric-separator-literal-nzd-nsl-dds": 1,
+              "tonumber-operations": 1,
+              "toprimitive-result-is-object-throws": 2,
               "toprimitive-result-is-symbol-throws": 1,
-              "toprimitive-valid-result": 2,
+              "toprimitive-valid-result": 1,
               "trunc-sampleTests": 1,
               "undefined": 1,
-              "using-fromindex": 1,
-              "vals-eng-alpha-upper-via-escape-hex4": 1,
-              "vals-rus-alpha-upper-via-escape-hex4": 1,
-              "value-positive": 1,
-              "value-symbol": 1,
-              "verify-context-in-finally-block": 1
+              "val-dollar-sign-via-escape-hex": 1,
+              "val-dollar-sign-via-escape-hex4": 1,
+              "vals-rus-alpha-lower-via-escape-hex4": 1,
+              "vals-rus-alpha-upper": 1,
+              "y-assertion-start": 1
             },
             "form": {
               "unknown": 128
@@ -1412,176 +1579,177 @@
           },
           "ecma-conformance/train.jsonl": {
             "complexity": {
-              "extra_large": 3,
+              "extra_large": 2,
               "large": 17,
-              "medium": 59,
-              "small": 49
+              "medium": 55,
+              "small": 54
             },
             "domain": {
-              "test/built-ins/Array": 6,
+              "test/built-ins/Array": 4,
               "test/built-ins/ArrayBuffer": 3,
               "test/built-ins/BigInt": 6,
               "test/built-ins/Boolean": 3,
               "test/built-ins/Date": 3,
-              "test/built-ins/Error": 4,
-              "test/built-ins/Function": 4,
+              "test/built-ins/Error": 3,
+              "test/built-ins/Function": 3,
               "test/built-ins/JSON": 3,
               "test/built-ins/Map": 3,
               "test/built-ins/Math": 4,
-              "test/built-ins/Number": 5,
-              "test/built-ins/Object": 3,
-              "test/built-ins/Reflect": 2,
-              "test/built-ins/RegExp": 7,
-              "test/built-ins/Set": 5,
-              "test/built-ins/String": 5,
+              "test/built-ins/Number": 6,
+              "test/built-ins/Object": 2,
+              "test/built-ins/Reflect": 3,
+              "test/built-ins/RegExp": 6,
+              "test/built-ins/Set": 6,
+              "test/built-ins/String": 6,
               "test/built-ins/Symbol": 4,
               "test/built-ins/WeakMap": 3,
-              "test/built-ins/WeakSet": 3,
+              "test/built-ins/WeakSet": 4,
               "test/built-ins/decodeURIComponent": 1,
               "test/built-ins/isFinite": 3,
               "test/built-ins/isNaN": 4,
-              "test/built-ins/parseFloat": 3,
-              "test/built-ins/parseInt": 5,
+              "test/built-ins/parseFloat": 4,
+              "test/built-ins/parseInt": 4,
               "test/language/asi": 2,
               "test/language/block-scope": 1,
-              "test/language/comments": 2,
+              "test/language/comments": 3,
               "test/language/computed-property-names": 2,
-              "test/language/destructuring": 2,
-              "test/language/expressions": 5,
-              "test/language/function-code": 4,
-              "test/language/global-code": 2,
+              "test/language/destructuring": 4,
+              "test/language/expressions": 6,
+              "test/language/function-code": 2,
+              "test/language/global-code": 1,
               "test/language/identifiers": 3,
-              "test/language/literals": 5,
-              "test/language/statements": 4,
-              "test/language/types": 3,
+              "test/language/literals": 3,
+              "test/language/statements": 5,
+              "test/language/types": 4,
               "test/language/white-space": 1
             },
             "family": {
               "tc39/test262": 128
             },
             "feature": {
+              "10.4.3-1-10-s": 1,
               "10.4.3-1-12-s": 1,
-              "10.4.3-1-35-s": 1,
-              "10.4.3-1-8-s": 1,
-              "15.11.4.4-6-1": 1,
-              "15.12.1.1-g2-3": 1,
-              "15.12.1.1-g5-2": 1,
-              "15.12.2-2-4": 1,
-              "15.2.3.3-4-204": 1,
-              "15.2.3.6-4-274": 1,
-              "15.3.4.5-0-1": 1,
-              "15.3.4.5-2-7": 1,
-              "15.3.5.4_2-27gs": 1,
-              "15.3.5.4_2-71gs": 1,
-              "15.4.3.2-1-7": 1,
-              "15.5.4.20-4-48": 1,
+              "13.2-19-b-3gs": 1,
+              "15.1.2.2-2-1": 1,
+              "15.12.1.1-g5-3": 1,
+              "15.12.1.1-g6-3": 1,
+              "15.2.3.7-6-a-153": 1,
+              "15.3.5.4_2-28gs": 1,
+              "15.4.4.14-9-b-ii-8": 1,
+              "15.4.4.19-2-3": 1,
+              "15.8.2.11-1": 1,
               "8.7.2-3-a-1gs": 1,
-              "Math.hypot_Zero_2": 1,
-              "S10.2.1_A5.2_T1": 1,
-              "S15.1.2.2_A1_T1": 1,
-              "S15.1.2.2_A3.1_T1": 1,
-              "S15.1.2.2_A3.1_T7": 1,
+              "8.7.2-4-s": 1,
+              "8.7.2-8-s": 1,
+              "S11.3.1_A6_T2": 1,
+              "S15.1.2.2_A1_T7": 1,
+              "S15.1.2.2_A4.1_T1": 1,
               "S15.1.2.2_A5.1_T1": 1,
-              "S15.1.2.2_A7.1_T1": 1,
               "S15.1.2.3_A1_T7": 1,
-              "S15.1.2.3_A3_T2": 1,
+              "S15.1.2.3_A2_T10_U180E": 1,
               "S15.1.2.4_A2.6": 1,
-              "S15.1.2.5_A2.6": 1,
-              "S15.10.2.8_A3_T26": 1,
-              "S15.10.6.2_A3_T3": 1,
-              "S15.10.6.2_A3_T4": 1,
-              "S15.4.4.5_A3.2_T2": 1,
-              "S15.4_A1.1_T9": 1,
-              "S15.6.1.1_A1_T1": 1,
-              "S15.7.4.2_A2_T17": 1,
-              "S15.7.4_A3.2": 1,
-              "S15.8.2.7_A1": 1,
-              "S15.8.2.7_A2": 1,
+              "S15.10.2.10_A4.1_T3": 1,
+              "S15.10.6.2_A3_T2": 1,
+              "S15.10.6.3_A1_T20": 1,
+              "S15.3.4.4_A12": 1,
+              "S15.4.4.5_A3.1_T2": 1,
+              "S15.6.2.1_A3": 1,
+              "S15.6.4.2_A2_T2": 1,
+              "S15.8.2.11_A1": 1,
+              "S15.9.5_A16_T1": 1,
+              "S7.4_A1_T1": 1,
               "S7.4_A2_T1": 1,
-              "S7.8.3_A4.1_T1": 1,
               "S7.9_A7_T7": 1,
               "S8.6.2_A7": 1,
-              "S8.6_A2_T1": 1,
               "S9.2_A2_T1": 1,
-              "S9.3_A2_T1": 1,
               "String.prototype.endsWith_Success_2": 1,
-              "acquire-properties-from-object": 1,
-              "asinh-specialVals": 1,
-              "auto-boxing-non-strict": 1,
-              "between-horizontal-tab": 1,
+              "String.prototype.includes_FailMissingLetter": 1,
+              "TimeClip_negative_zero": 1,
+              "allows-set-like-object": 1,
+              "applying-the-exp-operator_A19": 1,
+              "arg-is-arraybuffer": 1,
+              "between-space": 1,
               "bigint-and-number-extremes": 1,
-              "bigint-toprimitive": 1,
-              "bits-toindex-errors": 1,
-              "bits-toindex-wrapped-values": 2,
-              "block-local-use-before-initialization-in-declaration-statement": 1,
-              "built-in-ordinary-objects-no-call": 1,
+              "bigint-tobigint-toprimitive": 1,
+              "bigint-tobigint-wrapped-values": 1,
+              "bits-toindex-wrapped-values": 1,
+              "break-label-from-try": 1,
+              "class-ctor": 1,
+              "class-expression": 1,
+              "class-method-propname-constructor": 1,
+              "clears-all-contents": 1,
               "constructor": 2,
               "constructor-empty-string": 1,
-              "data-allocation-after-object-creation": 1,
-              "decl-lex-configurable-global": 1,
-              "delete-entry-with-object-key": 1,
+              "delete-entry-with-object-key-initial-iterable": 1,
               "desc-to-string-symbol": 1,
+              "destructuring-array-parameters-function-arguments-length": 1,
               "destructuring-object-parameters-function-arguments-length": 1,
               "do-while-same-line": 1,
-              "does-not-have-mapdata-internal-slot": 1,
-              "does-not-have-mapdata-internal-slot-set": 1,
+              "does-not-have-weaksetdata-internal-slot-array": 1,
               "error-message-tostring-symbol": 1,
+              "evenOdd": 1,
               "exponential": 1,
-              "getter-prototype": 1,
-              "hasown_own_property_exists": 1,
+              "g-init-lastindex-err": 1,
+              "getter-duplicates": 1,
               "initialization-requires-object-coercible-null": 1,
-              "int8array-mutate": 1,
+              "initialization-requires-object-coercible-undefined": 1,
               "is-not-own-property": 1,
-              "iter-map-fn-this-strict": 1,
-              "iterable-failure": 1,
+              "iterable-failure": 2,
               "iterator-next-result-done-attr": 1,
-              "length-zero-returns-false": 1,
-              "literal-property-name-bigint": 1,
+              "line-terminator": 1,
               "mongolian-vowel-separator-multi": 1,
-              "negative-infinity-throws.rangeerror": 1,
+              "name": 1,
+              "negative-end": 1,
               "no-arg": 1,
-              "no-error-data": 1,
               "non-octal-decimal-integer": 1,
-              "number": 1,
-              "number-is-out-of-range": 1,
-              "numeric-separator-literal-oil-ods-nsl-ods": 1,
-              "numeric-separator-literal-sign-minus-dds-nsl-dd": 1,
-              "numeric-separator-literal-sign-plus-dds-nsl-dd": 1,
-              "part-digits": 1,
-              "poisoned-underscore-proto": 1,
+              "non-strict": 1,
+              "numeric-literal-tostring-radix-1": 1,
+              "numeric-literal-tostring-radix-36": 1,
+              "numeric-separator-literal-hil-hds-nsl-hds": 1,
+              "octal": 1,
+              "optional-call-preserves-this": 1,
+              "order-of-evaluation": 1,
               "radix-tointegerorinfinity-throws-symbol": 1,
               "return-abrupt-from-tonumber-number-symbol": 2,
-              "return-false-not-nan-numbers": 1,
+              "return-false-on-nan-or-infinities": 1,
+              "return-true-for-valid-finite-numbers": 1,
               "return-values": 1,
-              "returns-true-when-value-present-string": 1,
-              "set-like-class-mutation": 1,
+              "returns-false-when-value-cannot-be-held-weakly": 1,
+              "returns-false-when-value-not-present-number": 1,
+              "returns-false-when-value-not-present-undefined": 1,
+              "returns-undefined": 1,
+              "reviver-array-non-configurable-prop-create": 1,
+              "searchValue-replacer-RegExp-call": 1,
+              "searchstring-tostring-toprimitive": 1,
+              "separator-regexp": 1,
               "set-like-class-order": 2,
-              "species-returns-immutable-arraybuffer": 1,
+              "setter-super": 1,
+              "specific-results": 1,
               "stability-513-elements": 1,
-              "start-underscore": 1,
-              "supplementary_plane": 1,
+              "string-numeric-separator-literal-oil-od-nsl-od": 1,
               "switch-dflt-decl-strict": 1,
-              "symbol-coercion": 1,
-              "syntax-err-arithmetic-modifiers-other-code-point-d": 1,
-              "syntax-err-arithmetic-modifiers-should-not-unicode-case-fold-i": 1,
-              "target-is-not-object-throws": 1,
-              "target-is-symbol-throws": 1,
-              "target-super-computed-reference": 1,
-              "this-not-object-throw-null": 2,
-              "this-not-object-throw-symbol": 1,
-              "this-not-object-throw-undefined": 1,
-              "this-value-invalid-date": 1,
-              "this-value-tostring-throws-toprimitive": 1,
-              "this-value-valid-date-arg-non-finite": 2,
+              "target-is-symbol-throws": 2,
+              "this-not-object-throw-string": 1,
+              "this-val-symbol": 1,
+              "this-value-invalid-object-throws": 1,
+              "this-value-tostring-throws-symbol": 1,
+              "this-value-valid-date": 1,
               "throw-URIError": 1,
-              "tonumber-numeric-separator-literal-nzd-nsl-dd": 1,
-              "tonumber-operations": 1,
-              "toprimitive-result-is-symbol-throws": 1,
-              "tostring-message-throws-symbol": 1,
-              "unicode-property-names-valid": 1,
-              "unicode_restricted_identity_escape_alpha": 1,
-              "val-underscore-via-escape-hex": 1,
-              "wrapper": 1
+              "toString": 1,
+              "tonumber-numeric-separator-literal-dd-dot-dd-ep-sign-minus-dd-nsl-dd": 1,
+              "tonumber-numeric-separator-literal-dd-dot-dd-ep-sign-plus-dds-nsl-dd": 1,
+              "toobject_undefined": 1,
+              "toprimitive-not-callable-throws": 1,
+              "toprimitive-valid-result": 1,
+              "tostring-2": 1,
+              "unicode_restricted_octal_escape": 1,
+              "use-arguments-list": 1,
+              "val-dollar-sign": 1,
+              "val-underscore-via-escape-hex4": 1,
+              "vals-eng-alpha-upper": 1,
+              "value": 1,
+              "verify-context-in-finally-block": 1,
+              "y-fail-return": 1
             },
             "form": {
               "unknown": 128
@@ -2098,6 +2266,76 @@
               "inline": 314
             }
           },
+          "lineage-coverage/apply.jsonl": {
+            "complexity": {
+              "large": 160
+            },
+            "domain": {
+              "starlark/testdata": 48,
+              "tests/dc": 48,
+              "tests/simple": 50,
+              "testsuite": 14
+            },
+            "family": {
+              "cel": 50,
+              "dc": 48,
+              "sed": 14,
+              "starlark": 48
+            },
+            "feature": {
+              "add": 4,
+              "bool": 1,
+              "comparisons": 19,
+              "decimal": 5,
+              "divide": 1,
+              "engineering": 2,
+              "float": 38,
+              "int": 3,
+              "integer_math": 19,
+              "logic": 9,
+              "misc": 8,
+              "modulus": 8,
+              "multiply": 5,
+              "parse": 3,
+              "power": 10,
+              "read": 1,
+              "scientific": 3,
+              "sed": 8,
+              "subtract": 7,
+              "time": 6
+            },
+            "form": {
+              "host": 80,
+              "pseudo": 80
+            },
+            "language": {
+              "cel": 50,
+              "dc": 48,
+              "sed": 14,
+              "starlark": 48
+            },
+            "operation": {
+              "unknown": 160
+            },
+            "pinned_repo": {
+              "cel-expr/cel-spec": 50,
+              "cloud-custodian/cel-python": 50,
+              "facebook/starlark-rust": 48,
+              "gavinhoward/bc": 48,
+              "google/cel-go": 50,
+              "google/starlark-go": 48,
+              "inducer/starlark-pyo3": 48,
+              "mirror/busybox": 14,
+              "mirror/sed": 14
+            },
+            "track": {
+              "neural_guest_apply": 80,
+              "neural_interpreter_apply": 80
+            },
+            "workspace_scale": {
+              "inline": 160
+            }
+          },
           "lox-expression-interpreter/apply-train.jsonl": {
             "complexity": {
               "extra_large": 76
@@ -2180,80 +2418,74 @@
             },
             "domain": {
               "document_tree_execution": 20,
-              "pulldown-cmark/specs": 30,
+              "pulldown-cmark/specs": 31,
               "test/fixtures/markdown-it": 21,
               "test/specs/new": 34,
-              "test/testcases/block": 19,
-              "test/testcases/span": 4
+              "test/testcases/block": 15,
+              "test/testcases/span": 7
             },
             "family": {
               "commonmark/commonmark-spec": 20,
-              "gettalong/kramdown": 23,
+              "gettalong/kramdown": 22,
               "markdown-it/markdown-it": 21,
               "markedjs/marked": 34,
-              "pulldown-cmark/pulldown-cmark": 30
+              "pulldown-cmark/pulldown-cmark": 31
             },
             "feature": {
-              "angle_brackets": 1,
               "atx_header_no_newline_at_end": 1,
               "backtick_precedence": 1,
-              "blockquote_empty_list_item_lazy_line": 1,
-              "blockquote_nested_lazy_outer_continuation": 1,
-              "blockquote_nested_list_lazy_lines": 1,
+              "blockquote_tab_after_space": 1,
               "blockquote_tab_list_item_lazy": 1,
+              "blockquote_whitespace_only_line": 1,
               "case_insensitive_refs": 1,
-              "code_spans": 1,
               "codespan_backslash_emphasis": 1,
               "commonmark_extras": 21,
               "def_duplicate_label": 1,
-              "definition_lists": 1,
+              "def_unbalanced_paren": 1,
+              "definition_at_beginning": 1,
               "del_flanking": 1,
               "em_2char": 1,
-              "em_after_other_delimiter": 1,
-              "em_strong_adjacent": 1,
-              "em_strong_complex_nesting": 1,
+              "em_strong_delimiter_run": 1,
+              "em_strong_multiline": 1,
+              "em_strong_orphaned_nesting": 1,
               "emoji_inline": 1,
               "emphasis_in_link_text_with_link": 1,
-              "errors": 1,
+              "empty": 2,
+              "errors": 2,
               "escape_tick": 1,
               "escape_within_emphasis": 1,
-              "fence_closing_mixed_characters": 1,
               "footnotes": 1,
               "greaterthan": 1,
-              "heading_attrs": 2,
+              "heading_attrs": 1,
               "heading_following_list": 1,
-              "highlight": 1,
-              "ignored": 1,
+              "highlight": 2,
+              "html_invalid_tag_name": 1,
+              "ignored": 2,
               "indented": 1,
+              "lheading_hash_prefix": 1,
               "link_escaped_closer": 1,
-              "link_reference_label_whitespace": 1,
+              "link_in_link_text": 1,
               "links": 1,
-              "list_and_hr": 1,
+              "list_item_empty_trailing_space": 1,
               "list_item_paragraph_interrupt": 1,
               "list_item_tabs": 1,
-              "list_lazy_setext_partial_indent_nested": 1,
+              "list_lazy_setext_partial_indent": 1,
               "lowerthan": 1,
-              "math": 2,
-              "metadata_blocks": 1,
+              "math": 4,
               "nested_blockquote_in_list": 1,
               "nested_code": 1,
               "nested_em": 1,
-              "no_def_list": 1,
-              "no_newline_at_end": 2,
+              "nested_square_link": 1,
               "no_table": 1,
               "normal": 2,
               "one_para": 1,
-              "ref_paren": 1,
+              "ordered_list_after_blockquote": 1,
               "reflink_case_folding": 1,
-              "regression": 20,
+              "regression": 22,
               "sepspaces": 1,
               "septabs": 1,
               "setext_header_no_newline_at_end": 1,
-              "single_item": 1,
               "spec": 20,
-              "substitutions": 1,
-              "super_sub": 1,
-              "tilde_syntax": 1,
               "too_much_space": 1,
               "tricky_list": 1,
               "two_para": 1,
@@ -2272,10 +2504,10 @@
             },
             "pinned_repo": {
               "commonmark/commonmark-spec": 20,
-              "gettalong/kramdown": 23,
+              "gettalong/kramdown": 22,
               "markdown-it/markdown-it": 21,
               "markedjs/marked": 34,
-              "pulldown-cmark/pulldown-cmark": 30
+              "pulldown-cmark/pulldown-cmark": 31
             },
             "track": {
               "document_tree_execution": 128
@@ -2474,55 +2706,55 @@
           },
           "polyglot-breadth/futhark/train.jsonl": {
             "complexity": {
-              "medium": 5,
-              "small": 27
+              "medium": 9,
+              "small": 23
             },
             "domain": {
               "tests": 4,
-              "tests/ad": 1,
-              "tests/flattening": 1,
-              "tests/fusion": 2,
-              "tests/higher-order-functions": 5,
-              "tests/modules": 7,
-              "tests/operator": 2,
-              "tests/shapes": 3,
-              "tests/types": 5,
+              "tests/ad": 2,
+              "tests/constants": 1,
+              "tests/fusion": 1,
+              "tests/higher-order-functions": 3,
+              "tests/modules": 6,
+              "tests/operator": 1,
+              "tests/shapes": 2,
+              "tests/types": 10,
               "tests/update": 2
             },
             "family": {
               "diku-dk/futhark": 32
             },
             "feature": {
+              "ascript-existential": 1,
               "ascription4": 1,
               "binop1": 1,
-              "coerce0": 1,
-              "concatmap": 1,
-              "entryval": 1,
+              "const1": 1,
+              "function1": 1,
               "function3": 1,
-              "functor17": 1,
+              "functor18": 1,
               "functor20": 1,
-              "functor9": 1,
+              "functor31": 1,
+              "functor32": 1,
               "higher-order-entry-point1": 1,
               "higher-order-entry-point2": 1,
               "index-field1": 1,
+              "inference12": 1,
               "inference23": 1,
-              "inference27": 1,
-              "lambda1": 1,
-              "lambda2": 1,
+              "inference29": 1,
+              "issue2239": 1,
+              "localfunction4": 1,
               "loop5": 1,
+              "multinv16": 1,
               "prefix_prec": 1,
               "record4": 1,
-              "records0": 1,
-              "recursion-match": 1,
-              "reshape4": 1,
               "rev_unused": 1,
-              "section1": 1,
               "section3": 1,
-              "shape-params1": 1,
+              "shortcircuit-and": 1,
+              "size-lifted1": 1,
               "sizeparams2": 1,
-              "slice5": 1,
+              "sizeparams4": 1,
+              "sizeparams7": 1,
               "slicemap3": 1,
-              "tabulate2": 1,
               "typeparams2": 1,
               "with2": 1
             },
@@ -2587,280 +2819,274 @@
           "polyglot-breadth/native-suites/train.jsonl": {
             "complexity": {
               "extra_large": 3,
-              "large": 10,
-              "medium": 55,
-              "small": 60
+              "large": 11,
+              "medium": 57,
+              "small": 57
             },
             "domain": {
               "starlark/testdata": 3,
               "test": 2,
-              "test/assignment": 1,
+              "test/assignment": 2,
               "test/block": 1,
-              "test/bool": 1,
-              "test/call": 1,
+              "test/bool": 2,
               "test/class": 2,
               "test/closure": 2,
-              "test/comments": 1,
-              "test/constructor": 1,
+              "test/comments": 2,
+              "test/constructor": 2,
               "test/core/bool": 1,
               "test/core/class": 1,
               "test/core/fiber": 2,
-              "test/core/function": 1,
-              "test/core/list": 1,
-              "test/core/map": 2,
+              "test/core/list": 2,
+              "test/core/map": 1,
               "test/core/map_entry": 1,
               "test/core/null": 1,
               "test/core/number": 1,
-              "test/core/object": 2,
+              "test/core/object": 1,
               "test/core/range": 1,
               "test/core/sequence": 2,
               "test/core/string": 2,
               "test/core/string_byte_sequence": 2,
-              "test/core/string_code_point_sequence": 2,
+              "test/core/string_code_point_sequence": 3,
               "test/core/system": 2,
               "test/field": 3,
-              "test/for": 2,
+              "test/for": 1,
               "test/function": 2,
-              "test/if": 2,
+              "test/if": 1,
               "test/inheritance": 2,
               "test/io/directory": 2,
               "test/io/file": 1,
               "test/io/stat": 2,
               "test/language": 3,
-              "test/language/assignment": 1,
+              "test/language/assignment": 2,
               "test/language/break": 2,
-              "test/language/class": 3,
-              "test/language/closure": 2,
+              "test/language/class": 1,
               "test/language/comments": 2,
               "test/language/conditional": 2,
-              "test/language/constructor": 2,
-              "test/language/continue": 2,
-              "test/language/field": 1,
-              "test/language/for": 1,
+              "test/language/constructor": 1,
+              "test/language/continue": 1,
+              "test/language/field": 2,
+              "test/language/for": 2,
               "test/language/foreign": 1,
-              "test/language/function": 1,
-              "test/language/if": 1,
-              "test/language/implicit_receiver": 1,
+              "test/language/function": 2,
+              "test/language/if": 2,
               "test/language/inheritance": 2,
               "test/language/interpolation": 2,
-              "test/language/list": 1,
               "test/language/logical_operator": 1,
               "test/language/map": 1,
-              "test/language/method": 1,
+              "test/language/method": 3,
               "test/language/module": 2,
-              "test/language/nonlocal": 1,
-              "test/language/return": 2,
-              "test/language/setter": 2,
-              "test/language/shebang": 1,
-              "test/language/static_field": 1,
+              "test/language/nonlocal": 2,
+              "test/language/number": 1,
+              "test/language/return": 1,
+              "test/language/setter": 1,
+              "test/language/static_field": 2,
+              "test/language/string": 1,
               "test/language/super": 2,
               "test/language/this": 2,
-              "test/language/variable": 4,
-              "test/language/while": 1,
-              "test/limit": 2,
+              "test/language/variable": 3,
+              "test/language/while": 2,
+              "test/limit": 1,
               "test/logical_operator": 1,
-              "test/method": 3,
+              "test/method": 2,
+              "test/nil": 1,
+              "test/number": 1,
               "test/operator": 2,
               "test/print": 1,
               "test/regression": 2,
               "test/return": 1,
-              "test/string": 1,
               "test/super": 2,
               "test/this": 2,
               "test/variable": 2,
               "test/while": 1,
-              "tests/conformance": 2
+              "tests/conformance": 3
             },
             "family": {
-              "craftinginterpreters/assignment": 1,
+              "craftinginterpreters/assignment": 2,
               "craftinginterpreters/block": 1,
-              "craftinginterpreters/bool": 1,
-              "craftinginterpreters/call": 1,
+              "craftinginterpreters/bool": 2,
               "craftinginterpreters/class": 2,
               "craftinginterpreters/closure": 2,
-              "craftinginterpreters/comments": 1,
-              "craftinginterpreters/constructor": 1,
+              "craftinginterpreters/comments": 2,
+              "craftinginterpreters/constructor": 2,
               "craftinginterpreters/field": 3,
-              "craftinginterpreters/for": 2,
+              "craftinginterpreters/for": 1,
               "craftinginterpreters/function": 2,
-              "craftinginterpreters/if": 2,
+              "craftinginterpreters/if": 1,
               "craftinginterpreters/inheritance": 2,
-              "craftinginterpreters/limit": 2,
+              "craftinginterpreters/limit": 1,
               "craftinginterpreters/logical_operator": 1,
-              "craftinginterpreters/method": 3,
+              "craftinginterpreters/method": 2,
+              "craftinginterpreters/nil": 1,
+              "craftinginterpreters/number": 1,
               "craftinginterpreters/operator": 2,
               "craftinginterpreters/print": 1,
               "craftinginterpreters/regression": 2,
               "craftinginterpreters/return": 1,
-              "craftinginterpreters/string": 1,
               "craftinginterpreters/super": 2,
               "craftinginterpreters/test": 2,
               "craftinginterpreters/this": 2,
               "craftinginterpreters/variable": 2,
               "craftinginterpreters/while": 1,
-              "luau/conformance": 2,
+              "luau/conformance": 3,
               "starlark-go/testdata": 3,
               "wren-cli/directory": 2,
               "wren-cli/file": 1,
               "wren-cli/stat": 2,
-              "wren/assignment": 1,
-              "wren/attributes": 2,
+              "wren/assignment": 2,
+              "wren/attributes": 1,
               "wren/bool": 1,
               "wren/break": 2,
-              "wren/class": 2,
-              "wren/closure": 2,
+              "wren/class": 1,
               "wren/comments": 2,
               "wren/conditional": 2,
-              "wren/constructor": 2,
-              "wren/continue": 2,
+              "wren/constructor": 1,
+              "wren/continue": 1,
               "wren/fiber": 2,
-              "wren/field": 1,
-              "wren/for": 1,
+              "wren/field": 2,
+              "wren/for": 2,
               "wren/foreign": 1,
               "wren/function": 2,
-              "wren/if": 1,
-              "wren/implicit_receiver": 1,
+              "wren/if": 2,
               "wren/inheritance": 2,
               "wren/interpolation": 2,
               "wren/language": 3,
               "wren/list": 2,
               "wren/logical_operator": 1,
-              "wren/map": 3,
+              "wren/map": 2,
               "wren/map_entry": 1,
-              "wren/method": 1,
+              "wren/method": 3,
               "wren/module": 1,
-              "wren/nonlocal": 1,
+              "wren/nonlocal": 2,
               "wren/null": 1,
-              "wren/number": 1,
-              "wren/object": 2,
+              "wren/number": 2,
+              "wren/object": 1,
               "wren/range": 1,
-              "wren/return": 2,
+              "wren/return": 1,
               "wren/returns": 1,
               "wren/sequence": 2,
-              "wren/setter": 2,
-              "wren/shebang": 1,
-              "wren/static_field": 1,
-              "wren/string": 2,
+              "wren/setter": 1,
+              "wren/static_field": 2,
+              "wren/string": 3,
               "wren/string_byte_sequence": 2,
-              "wren/string_code_point_sequence": 2,
+              "wren/string_code_point_sequence": 3,
               "wren/super": 2,
               "wren/system": 2,
               "wren/this": 2,
-              "wren/variable": 4,
-              "wren/while": 1
+              "wren/variable": 3,
+              "wren/while": 2
             },
             "feature": {
               "394": 1,
               "40": 1,
-              "abort_null": 1,
-              "after_if": 1,
-              "and": 1,
-              "and_truth": 1,
-              "arity": 1,
+              "add": 1,
+              "after_while": 1,
+              "all_non_function_arg": 1,
+              "arity": 2,
               "assign": 1,
-              "attributes": 1,
-              "bound_method": 1,
-              "call_missing_arguments": 1,
+              "associativity": 2,
+              "bitwise_precedence": 1,
+              "block": 1,
               "call_same_method": 1,
-              "cannot_be_infix": 1,
+              "cannot_return_value": 1,
               "chained_newline": 1,
-              "close_over_later_variable": 1,
-              "closed_closure_in_function": 1,
+              "clamp": 1,
               "closure": 1,
-              "closure_in_body": 1,
-              "closure_in_for": 1,
-              "constructor": 1,
-              "constructs": 1,
-              "count": 3,
-              "deeply_nested_gc": 1,
-              "equality": 2,
-              "exists_path_not_string": 1,
-              "exit_local_scopes": 1,
-              "extra_arguments": 1,
-              "foreign_method_with_body": 1,
-              "fun_in_body": 1,
-              "grow_and_shrink": 1,
-              "grow_shrink": 1,
+              "default_arguments": 1,
+              "default_to_null": 1,
+              "dict": 1,
+              "duplicate_keys": 1,
+              "equality": 1,
+              "exists": 1,
+              "explicit_type_instantiations": 1,
+              "foreign_after_static": 1,
+              "fun_in_else": 1,
+              "get_on_class": 1,
+              "global": 1,
               "if": 1,
-              "in_instance_method": 1,
-              "in_method": 2,
+              "in_method": 1,
               "in_middle_of_block": 1,
+              "in_static_method": 1,
               "in_while_loop": 1,
-              "inherit_from_fiber": 1,
-              "inherit_from_function": 1,
-              "inherit_methods": 1,
+              "indirectly_inherited": 1,
+              "infix_operator": 1,
+              "inherit_fields": 1,
+              "inherit_from_class": 1,
+              "inherit_from_nil": 1,
               "inherit_self": 1,
               "inherited_method": 1,
-              "instance_methods": 1,
-              "invalid_toplevel": 1,
-              "is_infinity": 1,
-              "iterator_value_not_num": 1,
-              "key_iterate_iterator_not_int": 1,
-              "key_types": 1,
-              "list": 1,
-              "local_in_middle_of_block": 1,
+              "init_not_method": 1,
+              "instance": 1,
+              "is_file": 1,
+              "iterate": 1,
+              "iterator_value": 2,
+              "iterator_value_incomplete": 1,
+              "iterator_value_not_int": 1,
+              "line_at_eof": 1,
+              "list_wrong_arg_type": 1,
+              "literal": 1,
+              "literals": 1,
+              "local_collide_with_function_parameter": 1,
               "many": 1,
               "many_nonsimultaneous_locals": 1,
               "missing_argument": 1,
-              "missing_arguments": 1,
-              "missing_else": 1,
+              "missing_question": 1,
               "missing_string_after_import": 1,
-              "multiply_num_nonnum": 1,
+              "multiple": 1,
               "mutual_recursion": 2,
-              "nested_class": 1,
-              "nested_closure": 1,
+              "name": 1,
+              "nested_class": 2,
               "nested_for_loop": 1,
-              "new": 1,
-              "newline_after_else": 1,
-              "newline_after_for": 1,
-              "newline_after_static": 1,
-              "no_constructor": 1,
-              "no_reuse_constants": 1,
+              "nested_while_loop": 1,
+              "new": 2,
+              "newline_after_if": 1,
+              "newline_after_while": 1,
+              "newline_before_in": 1,
+              "no_parameters_new_line": 1,
+              "no_superclass_bind": 1,
               "no_superclass_method": 1,
-              "nonclass_on_right": 1,
-              "not": 3,
-              "object": 1,
+              "not": 4,
               "on_instance": 1,
-              "parenthesized": 1,
-              "path_directory": 1,
+              "or_truth": 2,
+              "parameters": 1,
               "path_nonexistent": 1,
               "precedence": 3,
-              "prefix_operator": 2,
-              "print_all": 1,
-              "print_all_not_sequence": 1,
-              "redeclare_global": 1,
+              "print": 1,
+              "print_bad_to_string": 1,
+              "promotion": 1,
               "reference_closure_multiple_times": 1,
-              "return_value": 2,
-              "same_name_as_method": 1,
+              "remove_at": 1,
+              "replace": 1,
+              "return_closure": 2,
+              "return_value": 1,
+              "reuse_closure_slot": 1,
+              "scientific_float_missing_exponent": 1,
               "scope": 1,
               "set": 1,
-              "set_on_nil": 1,
-              "shebang": 1,
-              "static_operators": 1,
+              "set_fields_from_base_class": 1,
+              "statement_initializer": 1,
               "subscript": 1,
-              "subscript_not_int": 1,
-              "subscript_range_to_too_small": 1,
-              "superclass": 1,
+              "subscript_not_num": 1,
+              "subscript_range_to_exclusive_too_large": 1,
               "switch_fiber": 1,
-              "syntax": 3,
-              "this_at_top_level": 2,
-              "to_string": 1,
+              "syntax": 1,
+              "this_at_top_level": 1,
+              "this_in_top_level_function": 1,
+              "to_list": 1,
               "too_many_arguments": 1,
+              "too_many_constants": 1,
               "too_many_locals_nested": 1,
-              "too_many_upvalues": 1,
-              "transfer_error_not_string": 1,
-              "tuple": 1,
-              "type": 2,
-              "undefined": 1,
-              "undefined_local": 1,
-              "unexpected_character": 1,
+              "too_many_parameters": 2,
+              "transfer_indirect_reenter": 1,
+              "transfer_to_done": 1,
+              "truth": 1,
+              "type": 1,
+              "unexpected_character": 2,
               "unicode": 2,
               "unterminated": 1,
-              "unterminated_expression": 1,
-              "unterminated_nested_block": 1,
-              "use_before_set": 1,
+              "unterminated_raw": 1,
+              "use_false_as_var": 1,
+              "use_in_function_before_definition": 1,
               "utf8": 1,
-              "var_in_then": 1,
               "write_bytes": 1
             },
             "form": {
@@ -2868,18 +3094,18 @@
             },
             "language": {
               "lox": 43,
-              "luau": 2,
+              "luau": 3,
               "starlark": 3,
-              "wren": 80
+              "wren": 79
             },
             "operation": {
               "unknown": 128
             },
             "pinned_repo": {
               "google/starlark-go": 3,
-              "luau-lang/luau": 2,
+              "luau-lang/luau": 3,
               "munificent/craftinginterpreters": 43,
-              "wren-lang/wren": 75,
+              "wren-lang/wren": 74,
               "wren-lang/wren-cli": 5
             },
             "track": {
@@ -3025,220 +3251,221 @@
           "polyglot-bulk/releases/wave56-portable-php/train.jsonl": {
             "complexity": {
               "extra_large": 1,
-              "large": 10,
-              "medium": 56,
-              "small": 61
+              "large": 12,
+              "medium": 58,
+              "small": 57
             },
             "domain": {
-              "Zend/tests": 2,
+              "Zend/tests": 1,
               "Zend/tests/ArrayAccess": 2,
               "Zend/tests/access_modifiers": 1,
-              "Zend/tests/anon": 2,
-              "Zend/tests/arg_unpack": 1,
-              "Zend/tests/array_unpack": 2,
+              "Zend/tests/anon": 1,
+              "Zend/tests/arg_unpack": 2,
               "Zend/tests/arrow_functions": 1,
-              "Zend/tests/assert": 1,
+              "Zend/tests/assert": 2,
               "Zend/tests/ast": 2,
-              "Zend/tests/asymmetric_visibility": 1,
+              "Zend/tests/asymmetric_visibility": 3,
               "Zend/tests/attributes": 2,
-              "Zend/tests/autoload": 1,
-              "Zend/tests/backtrace": 2,
-              "Zend/tests/call_user_functions": 1,
-              "Zend/tests/class_alias": 1,
-              "Zend/tests/class_name": 2,
-              "Zend/tests/clone": 2,
-              "Zend/tests/closures": 3,
+              "Zend/tests/autoload": 2,
+              "Zend/tests/backtrace": 1,
+              "Zend/tests/call_user_functions": 3,
+              "Zend/tests/class_alias": 2,
+              "Zend/tests/class_name": 1,
+              "Zend/tests/clone": 1,
+              "Zend/tests/closures": 2,
               "Zend/tests/coalesce": 1,
               "Zend/tests/concat": 1,
               "Zend/tests/constants": 1,
+              "Zend/tests/constexpr": 2,
               "Zend/tests/ctor_promotion": 2,
               "Zend/tests/debug_info": 1,
-              "Zend/tests/dereference": 1,
+              "Zend/tests/declare": 1,
               "Zend/tests/dynamic_call": 1,
-              "Zend/tests/enum": 2,
-              "Zend/tests/errmsg": 1,
+              "Zend/tests/enum": 1,
+              "Zend/tests/errmsg": 2,
               "Zend/tests/error_reporting": 2,
-              "Zend/tests/exceptions": 1,
-              "Zend/tests/exit": 2,
+              "Zend/tests/exit": 1,
               "Zend/tests/fibers": 2,
+              "Zend/tests/first_class_callable": 1,
               "Zend/tests/foreach": 1,
-              "Zend/tests/function_arguments": 1,
+              "Zend/tests/function_arguments": 2,
               "Zend/tests/functions": 1,
               "Zend/tests/gc": 2,
-              "Zend/tests/generators": 2,
               "Zend/tests/get_class_methods": 2,
-              "Zend/tests/get_class_vars": 2,
+              "Zend/tests/get_class_vars": 1,
               "Zend/tests/gh10168": 2,
-              "Zend/tests/grammar": 2,
-              "Zend/tests/heredoc_nowdoc": 2,
-              "Zend/tests/in-de-crement": 1,
+              "Zend/tests/grammar": 1,
+              "Zend/tests/in-de-crement": 2,
               "Zend/tests/indirect_function_call": 2,
-              "Zend/tests/inheritance": 2,
-              "Zend/tests/isset": 1,
+              "Zend/tests/isset": 2,
               "Zend/tests/jump": 2,
-              "Zend/tests/lazy_objects": 3,
+              "Zend/tests/lazy_objects": 2,
               "Zend/tests/list": 2,
               "Zend/tests/lsb": 1,
-              "Zend/tests/magic_methods": 2,
-              "Zend/tests/named_params": 1,
-              "Zend/tests/namespaces": 1,
-              "Zend/tests/new_without_parentheses": 2,
-              "Zend/tests/nullable_types": 1,
-              "Zend/tests/nullsafe_operator": 2,
-              "Zend/tests/numeric_strings": 1,
-              "Zend/tests/objects": 2,
-              "Zend/tests/pipe_operator": 2,
+              "Zend/tests/magic_methods": 3,
+              "Zend/tests/match": 2,
+              "Zend/tests/multibyte": 1,
+              "Zend/tests/named_params": 2,
+              "Zend/tests/namespaces": 2,
+              "Zend/tests/new_without_parentheses": 1,
+              "Zend/tests/nullsafe_operator": 1,
+              "Zend/tests/numeric_literal_separator": 1,
+              "Zend/tests/object_types": 1,
+              "Zend/tests/objects": 1,
+              "Zend/tests/offsets": 1,
+              "Zend/tests/pipe_operator": 3,
               "Zend/tests/prop_const_expr": 1,
-              "Zend/tests/readonly_classes": 2,
-              "Zend/tests/readonly_props": 1,
-              "Zend/tests/return_types": 2,
-              "Zend/tests/serialize": 2,
+              "Zend/tests/property_hooks": 1,
+              "Zend/tests/readonly_props": 3,
+              "Zend/tests/return_types": 1,
+              "Zend/tests/serialize": 1,
+              "Zend/tests/static_variables": 2,
               "Zend/tests/switch": 1,
-              "Zend/tests/temporary_cleaning": 2,
+              "Zend/tests/temporary_cleaning": 1,
               "Zend/tests/this-reserved": 1,
-              "Zend/tests/traits": 2,
-              "Zend/tests/type_declarations": 1,
-              "Zend/tests/unset": 1,
-              "Zend/tests/use_const": 1,
-              "Zend/tests/use_function": 2,
-              "Zend/tests/varSyntax": 1,
+              "Zend/tests/type_declarations": 2,
+              "Zend/tests/typehints": 1,
+              "Zend/tests/unset": 2,
+              "Zend/tests/use_function": 1,
+              "Zend/tests/varSyntax": 2,
+              "Zend/tests/variadic": 1,
               "Zend/tests/weakrefs": 2,
-              "Zend/tests/zend_ini": 1,
               "ext/bcmath/tests": 2,
               "ext/calendar/tests": 2,
               "ext/ctype/tests": 2,
-              "ext/curl/tests": 2,
+              "ext/curl/tests": 1,
               "ext/date/tests": 2,
-              "ext/dom/tests": 3
+              "ext/dom/tests": 4
             },
             "family": {
               "https://github.com/php/php-src": 128
             },
             "feature": {
-              "001": 1,
+              "005": 1,
               "007": 1,
-              "009_doctrine_annotations_example": 1,
-              "014": 1,
-              "016": 2,
+              "008": 1,
+              "024": 2,
+              "025": 1,
               "037": 1,
-              "042": 1,
-              "DOMText_appendData_basic": 1,
-              "access_modifiers_011": 1,
-              "alias": 2,
-              "assign_coalesce_002": 1,
-              "assign_prop": 1,
-              "assign_static_untyped_prop_ref_with_prop_ref": 1,
-              "ast": 2,
-              "ast_print_assert_exit_function": 1,
+              "039": 1,
+              "DOMNode_normalize_advanced": 1,
+              "__unset": 1,
+              "abstract_hook": 1,
+              "access_modifiers_008": 1,
+              "alias": 1,
+              "anonymous_class_access": 1,
+              "array_append_initialization": 1,
+              "array_offset_002": 1,
+              "assign_coalesce_008": 1,
+              "assign_prop_ref_with_prop_ref": 1,
+              "assign_static_prop_with_prop_ref": 1,
+              "ast": 1,
               "ast_serialize_floats": 1,
+              "attributes": 1,
+              "backed-implements-multiple": 1,
               "basic": 1,
-              "bcpow_div_by_zero": 1,
-              "binary": 1,
-              "bug26801": 1,
-              "bug27669": 1,
-              "bug29505": 1,
-              "bug31341": 1,
-              "bug33710": 1,
-              "bug33771": 1,
+              "bcmul_check_overflow": 1,
+              "bcpowmod": 1,
+              "bug26281": 1,
+              "bug32290": 1,
+              "bug32296": 1,
               "bug34358": 1,
-              "bug36071": 1,
-              "bug37616": 1,
-              "bug38146": 1,
-              "bug38772": 1,
+              "bug39297": 1,
               "bug39445": 1,
+              "bug40833": 1,
               "bug42798": 1,
+              "bug42818": 1,
+              "bug43027": 1,
               "bug43344_1": 1,
               "bug43483": 1,
-              "bug43703": 1,
-              "bug44830": 1,
-              "bug47343": 1,
-              "bug50816": 1,
-              "bug55137": 1,
-              "bug55372": 1,
-              "bug62839": 1,
+              "bug46409": 1,
+              "bug53826": 1,
+              "bug54254": 1,
+              "bug61011": 1,
+              "bug61095": 1,
               "bug63217": 1,
               "bug63982": 1,
               "bug66811": 1,
-              "bug69180-backtrace": 1,
-              "bug70187": 1,
-              "bug70557": 1,
-              "bug71030": 1,
+              "bug67938": 1,
+              "bug68665": 1,
+              "bug69832": 1,
+              "bug70277": 1,
               "bug71841": 1,
-              "bug72162": 1,
-              "bug72373": 1,
-              "bug76800": 1,
-              "bug78434": 1,
+              "bug71922": 1,
               "bug79836_3": 1,
-              "bug79934": 1,
-              "by_ref_separation": 1,
-              "call_user_func_array_invalid_type": 1,
+              "bug81377": 1,
+              "bug81652": 1,
+              "c14n_no_nodeset_returned": 1,
+              "call_user_func_array_array_slice_type": 1,
+              "call_user_func_strict_arginfo_check": 1,
+              "class_alias_005": 1,
               "class_alias_011": 1,
-              "class_name_as_scalar_error_007": 1,
-              "closure_048": 1,
-              "closure_call_leak_with_exception": 1,
-              "closure_compare": 1,
-              "complex_ordering": 1,
-              "ctor_promotion_basic": 1,
-              "ctor_promotion_by_ref": 1,
-              "ctype_digit_basic": 1,
-              "ctype_graph_variation3": 1,
-              "curl_share_setopt_basic001": 1,
-              "default_args": 1,
+              "closure_array_offset_error": 1,
+              "closure_bug66622": 1,
+              "constClassMemberAccess": 1,
+              "constant_expressions_classes": 1,
+              "ctor_promotion_attributes": 1,
+              "ctor_promotion_trait": 1,
+              "ctype_alpha_basic": 1,
+              "ctype_alpha_variation2": 1,
+              "curl_copy_handle_variation2": 1,
               "define_class_members_exit_die": 1,
-              "dereference_012": 1,
+              "deprecated_constant_as_message_002": 1,
               "dom_create_element": 1,
-              "dynamic_call_005": 1,
-              "exception_during_by_reference_magic_get": 1,
-              "exit-in-fiber": 1,
-              "expect_020": 1,
-              "function_default_argument_cache": 1,
-              "gc_015": 1,
-              "get_class_methods_002": 1,
-              "get_class_vars_001": 1,
-              "gh10043-009": 1,
-              "gh10377": 1,
-              "gh14652": 1,
-              "gh16892": 1,
-              "gh16978": 1,
-              "gh7821": 1,
-              "indirect_call_array_004": 1,
-              "indirect_method_call_001": 1,
-              "init_trigger_foreach": 1,
-              "issetOnTemp": 1,
-              "jdmonthname": 1,
-              "juliantojd": 1,
-              "jump04": 1,
+              "dynamic_call_to_ref_returning_function": 1,
+              "easter_date_checks_upper_bound_64bit": 1,
+              "errmsg_020": 1,
+              "error_reporting06": 1,
+              "expect_final_abstract_modifiers": 1,
+              "first_class_callable_003": 1,
+              "foreach_list_001": 1,
+              "fq_nullable": 1,
+              "function_arguments_003": 1,
+              "gc_029": 1,
+              "gc_044": 1,
+              "get-return": 1,
+              "get_class_vars_006": 1,
+              "gh13863": 1,
+              "gh18038-008": 1,
+              "gh19044": 1,
+              "gh20073": 1,
+              "incdec_undef": 1,
+              "increment_diagnostic_change_type": 1,
+              "indirectFcall": 1,
+              "indirect_call_string_002": 1,
+              "indirect_method_call_003": 1,
+              "init_trigger_foreach_hooks": 1,
+              "internal": 1,
+              "invalid_type": 1,
+              "isset_001": 1,
               "jump11": 1,
-              "list_keyed": 1,
+              "jump13": 1,
+              "list_004": 1,
+              "list_mixed_nested_keyed_unkeyed": 1,
               "lsb_004": 1,
               "magic_methods_inheritance_rules": 1,
-              "namespace_name_reserved_keywords": 1,
-              "new_class_vs_function_with_same_name": 1,
-              "new_with_ctor_arguments_parentheses": 1,
-              "no-write-properties": 1,
-              "no_conflict_with_classes": 1,
-              "non_integer_keys": 1,
-              "objects_015": 1,
-              "objects_032": 1,
-              "oss-fuzz-61865_predec_declared_property_unset_error_handler": 1,
-              "oss_fuzz_71407": 1,
-              "override_protected_public": 1,
-              "properties_06": 1,
-              "readonly_class_unserialize_error": 1,
+              "new_anon_class": 1,
+              "non_enums_rhs": 1,
+              "ns_020": 1,
+              "ns_054": 1,
+              "numeric_literal_separator_001": 1,
+              "object_handlers": 1,
+              "objects_028": 1,
+              "oss_fuzz_427814452": 1,
+              "precedence_addition": 1,
+              "readonly_trait_match": 1,
               "recursive_debug_info": 1,
-              "rfc-datetime_and_daylight_saving_time-type3-ba": 1,
-              "semi_reserved_009": 1,
-              "serialize_failed_lazy_object": 1,
-              "standalone_nullable_false": 1,
-              "string": 1,
-              "string_keys": 1,
-              "temporary_cleaning_005": 1,
-              "temporary_cleaning_006": 1,
-              "trailling_whitespaces": 1,
-              "unfinished-fiber-with-throw-previous-already-in-chain": 1,
-              "unset_prop_recursion": 1,
-              "variation": 1,
-              "weakmap_nested": 1,
+              "rfc-datetime_and_daylight_saving_time-type3-fs": 1,
+              "sensitive_parameter_value_keeps_object_alive": 1,
+              "static_variable_func_call": 1,
+              "static_variable_in_private_trait_method": 1,
+              "temporary_cleaning_008": 1,
+              "type_hint_reflection": 1,
+              "typed_properties_072": 1,
+              "typed_properties_076": 1,
+              "unfinished-fiber-with-throw-in-finally": 1,
+              "variation": 2,
+              "weakrefs_002": 1,
               "zend-pow-assign": 1
             },
             "form": {
@@ -3447,127 +3674,129 @@
           },
           "uri-guest/course-views/apply.jsonl": {
             "complexity": {
-              "extra_large": 63,
-              "large": 65
+              "extra_large": 60,
+              "large": 68
             },
             "domain": {
-              "neural_guest_apply": 9,
-              "neural_interpreter_apply": 11,
-              "uritemplate-test-additional": 108
+              "neural_guest_apply": 10,
+              "neural_interpreter_apply": 14,
+              "uritemplate-test-additional": 104
             },
             "family": {
+              "2.1 Literals": 1,
+              "3.2.1 Variable Expansion": 1,
+              "3.2.2 Simple String Expansion": 2,
               "3.2.3 Reserved Expansion": 1,
-              "3.2.5 Label Expansion with Dot-Prefix": 2,
-              "3.2.6 Path Segment Expansion": 2,
-              "3.2.7 Path-Style Parameter Expansion": 2,
-              "3.2.8 Form-Style Query Expansion": 1,
+              "3.2.4 Fragment Expansion": 1,
+              "3.2.5 Label Expansion with Dot-Prefix": 1,
+              "3.2.6 Path Segment Expansion": 1,
+              "3.2.8 Form-Style Query Expansion": 2,
               "3.2.9 Form-Style Query Continuation": 1,
               "ASCII punctuation: = encoded in value": 2,
               "ASCII punctuation: NUL simple": 1,
-              "ASCII punctuation: dot unreserved": 1,
-              "ASCII punctuation: gen-delims": 2,
-              "ASCII punctuation: non-reserved ASCII, simple": 2,
+              "ASCII punctuation: control simple": 2,
+              "ASCII punctuation: dot unreserved": 2,
+              "ASCII punctuation: gen-delims": 1,
+              "ASCII punctuation: non-reserved ASCII, simple": 1,
               "ASCII punctuation: reserved kept": 1,
-              "ASCII punctuation: reserved op, unreserved": 2,
-              "ASCII punctuation: sub-delims": 1,
-              "Additional Examples 1": 1,
-              "Additional Examples 2": 1,
-              "Additional Examples 4: Numeric Keys": 2,
-              "Additional Examples 5: Explode Combinations": 1,
-              "Additional Examples 6: Reserved Expansion": 1,
-              "Booleans and null: lowercase in list": 2,
-              "Booleans and null: null top-level skipped": 1,
-              "Characters outside the allowed set in values": 1,
-              "Characters outside the allowed set: range boundaries": 2,
-              "Combined operators: query then continuation": 2,
+              "ASCII punctuation: space never +": 1,
+              "Additional Examples 2": 2,
+              "Additional Examples 3: Empty Variables": 2,
+              "Additional Examples 5: Explode Combinations": 2,
+              "Additional Examples 6: Reserved Expansion": 2,
+              "Additional Examples 7: Prefix Modifiers with Multibyte Characters": 1,
+              "Additional Examples 8: Literal Encoding": 1,
+              "Booleans and null: null top-level skipped": 2,
+              "Characters outside the allowed set in values": 2,
+              "Combined operators: query then continuation": 1,
+              "Combining marks and joiners next to expressions": 1,
               "Commas outside expressions": 1,
+              "Empty collections: empty list": 2,
+              "Empty expressions and numeric variable names": 1,
               "Empty strings in collections: empty key and value": 1,
               "Empty strings in collections: ifemp per item": 2,
               "Empty strings in collections: single empty item": 1,
               "Empty strings in collections: two empties exploded": 1,
               "Exploded map with empty values applies ifemp": 1,
-              "Expression syntax: per-var prefix reset": 1,
-              "Expression syntax: trailing comma": 2,
-              "Failure Tests": 2,
-              "Handling of boolean values": 2,
+              "Expression syntax: per-var prefix reset": 2,
+              "Failure Tests": 1,
               "Integers up to 2^53 - 1 expand as decimal digits": 1,
-              "Level 2 Examples": 1,
               "Level 3 Examples": 1,
               "Level 4 Examples": 1,
               "Lists: continuation exploded": 1,
               "Lists: fragment exploded": 2,
-              "Lists: mixed types": 2,
+              "Lists: mixed types": 1,
               "Lists: non-ASCII items": 1,
-              "Literals: literal UTF-8": 1,
+              "Literals: literal UTF-8": 2,
               "Map keys and values: & and = in key/value": 2,
               "Map keys and values: = in key semicolon": 1,
               "Map keys and values: comma in key/value": 1,
               "Map keys and values: fragment map": 1,
-              "Map keys and values: key encoding": 1,
+              "Map keys and values: key encoding": 2,
               "Map keys and values: keys 0 to n-1 are still a map": 1,
               "Map keys and values: mixed types": 1,
               "Map keys and values: non-ASCII key": 2,
+              "Map keys and values: numeric string keys": 2,
+              "Map keys and values: path map": 2,
               "Map keys and values: pct in map value simple": 1,
-              "Map keys and values: reserved in key under +": 1,
-              "Map keys expand in code point order": 1,
+              "Map keys and values: reserved in key under +": 2,
               "Map keys: leading NUL": 1,
-              "Nested lists and maps are an error": 2,
-              "Nested primitives": 1,
-              "Non-ASCII values: CJK": 2,
+              "Nested lists and maps are an error": 1,
+              "Non-ASCII values: CJK": 1,
               "Non-ASCII values: basic UTF-8": 1,
+              "Non-ASCII values: fragment mixed": 2,
               "Non-ASCII values: non-BMP under +": 1,
-              "Non-ASCII values: ucschar lower bound": 1,
+              "Non-ASCII values: ucschar lower bound": 2,
               "Null list members are skipped": 1,
-              "Null map values are skipped": 1,
-              "Numbers: negative int": 2,
+              "Null map values are skipped": 2,
+              "Numbers: negative int": 1,
               "Numbers: plain float": 2,
-              "Numbers: six digits": 1,
-              "Numbers: zero": 1,
+              "Numbers: shortest round-trip": 1,
+              "Numbers: six digits": 2,
               "Object.prototype names are undefined variables": 1,
-              "Percent in literals: literal triplet": 1,
-              "Percent triplets in exploded map values": 2,
-              "Percent triplets in lists and map keys": 1,
-              "Percent triplets in values": 2,
-              "Percent triplets in values: fragment op, mixed": 1,
+              "Percent in literals: literal triplet": 2,
+              "Percent triplets in exploded map values": 1,
+              "Percent triplets in values": 1,
+              "Percent triplets in values: fragment op, mixed": 2,
               "Percent triplets in values: invalid hex": 1,
               "Percent triplets in values: lone percent": 1,
               "Percent triplets in values: lowercase hex kept": 1,
-              "Percent triplets in values: multibyte after %, buffer length != 3": 1,
-              "Percent triplets in values: second hex invalid": 1,
-              "Percent triplets in values: sign after percent": 2,
-              "Percent triplets in values: valid triplet kept": 2,
-              "Prefix length accepts only ASCII digits": 1,
+              "Percent triplets in values: multibyte after %, buffer length != 3": 2,
+              "Percent triplets in values: sign after percent": 1,
+              "Percent triplets in values: truncated triplet": 1,
+              "Percent triplets in values: valid triplet kept": 1,
+              "Prefix length accepts only ASCII digits": 2,
               "Prefix modifier and code points: ZWJ split at scalar 2": 1,
-              "Prefix modifier and code points: combining mark split": 2,
               "Prefix modifier and code points: flag = 2 scalars": 2,
-              "Prefix modifier and code points: ifemp with prefix": 2,
               "Prefix modifier and code points: non-BMP, must not split surrogate": 1,
+              "Prefix modifier and code points: prefix > length": 2,
               "Prefix modifier and code points: prefix on boolean": 1,
               "Prefix modifier and code points: prefix on number": 1,
-              "Prefix modifier and code points: triplet cut by prefix": 2,
-              "Undefined variables in the middle: simple": 2,
-              "Unicode characters": 2,
-              "Variable names: no decoding of name": 2,
+              "Prefix modifier and code points: triplet cut by prefix": 1,
+              "Unicode characters": 1,
+              "Variable names: digit-first name": 1,
+              "Variable names: no decoding of name": 1,
               "Whitespace at the ends of the template is kept": 2
             },
             "feature": {
+              "combining-marks": 1,
               "composite-members": 4,
-              "edge-cases": 89,
-              "extended-tests": 6,
+              "edge-cases": 87,
+              "empty-expression": 1,
+              "extended-tests": 10,
               "large-integers": 1,
-              "map-key-order": 1,
-              "negative-tests": 2,
-              "prefix-ascii-digits": 1,
+              "negative-tests": 1,
+              "prefix-ascii-digits": 2,
               "prototype-names": 1,
               "semicolon-ifemp": 1,
-              "spec-examples": 3,
-              "spec-examples-by-section": 9,
+              "spec-examples": 2,
+              "spec-examples-by-section": 11,
               "template-whitespace": 2,
-              "value-encoding": 8
+              "value-encoding": 4
             },
             "form": {
-              "host": 65,
-              "pseudo": 63
+              "host": 68,
+              "pseudo": 60
             },
             "language": {
               "uri template": 128
@@ -3577,11 +3806,11 @@
             },
             "pinned_repo": {
               "std-uritemplate/std-uritemplate": 128,
-              "uri-templates/uritemplate-test": 20
+              "uri-templates/uritemplate-test": 24
             },
             "track": {
-              "neural_guest_apply": 63,
-              "neural_interpreter_apply": 65
+              "neural_guest_apply": 60,
+              "neural_interpreter_apply": 68
             },
             "workspace_scale": {
               "inline": 128
@@ -3670,6 +3899,7 @@
           "augeas-workloads/train.jsonl": 11,
           "braille-semantics/train.jsonl": 128,
           "catseye-breadth/expanded/train.jsonl": 85,
+          "cel-macro-pairs/apply.jsonl": 38,
           "cellular-guests/course-views/apply.jsonl": 100,
           "dialect-artifact-apply/train.jsonl": 14,
           "ecma-conformance/ir-train.jsonl": 128,
@@ -3683,6 +3913,7 @@
           "independent-native-runtimes-gap/train.jsonl": 9,
           "independent-native-runtimes/train.jsonl": 124,
           "jsonlogic-paired/course-views/apply.jsonl": 314,
+          "lineage-coverage/apply.jsonl": 160,
           "lox-expression-interpreter/apply-train.jsonl": 76,
           "markup-semantics/train.jsonl": 128,
           "mustache-course/sampled-component/apply-train.jsonl": 12,
@@ -3706,9 +3937,9 @@
       },
       "visual_loop_sources": {
         "distinct_dedup_identities": {},
-        "rows": 47,
+        "rows": 51,
         "seed": 23,
-        "selection_sha256": "54579eba691028723d57250e7b0ea41b334def3111dc5b199569cc2947d1f2ac",
+        "selection_sha256": "fd01939351477a744111f6d76b214752f29fb19f01dbd9e620d5dfefce06497e",
         "source_composition": {
           "catseye-breadth/host-course/train-write.jsonl": {
             "complexity": {
@@ -3850,13 +4081,57 @@
             "workspace_scale": {
               "files_2_8": 14
             }
+          },
+          "lineage-coverage/worlds/train.jsonl": {
+            "complexity": {
+              "small": 4
+            },
+            "domain": {
+              "interpreter_encode_world": 4
+            },
+            "family": {
+              "https://github.com/cel-expr/cel-spec": 1,
+              "https://github.com/gavinhoward/bc": 1,
+              "https://github.com/google/starlark-go": 1,
+              "https://github.com/mirror/busybox": 1
+            },
+            "feature": {
+              "interpreter_encode_world": 4
+            },
+            "form": {
+              "unknown": 4
+            },
+            "language": {
+              "lm.pseudo/1": 4
+            },
+            "operation": {
+              "unknown": 4
+            },
+            "pinned_repo": {
+              "cel-expr/cel-spec": 1,
+              "cloud-custodian/cel-python": 1,
+              "facebook/starlark-rust": 1,
+              "gavinhoward/bc": 1,
+              "google/cel-go": 1,
+              "google/starlark-go": 1,
+              "inducer/starlark-pyo3": 1,
+              "mirror/busybox": 1,
+              "mirror/sed": 1
+            },
+            "track": {
+              "interpreter_encode_world": 4
+            },
+            "workspace_scale": {
+              "files_2_8": 4
+            }
           }
         },
         "source_rows": {
           "catseye-breadth/host-course/train-write.jsonl": 2,
           "esolang-native-units/release/train-write.jsonl": 28,
           "guest-encoder-worlds/train.jsonl": 3,
-          "jq-interpreter-ladder-final/train.jsonl": 14
+          "jq-interpreter-ladder-final/train.jsonl": 14,
+          "lineage-coverage/worlds/train.jsonl": 4
         }
       }
     },
@@ -6881,9 +7156,9 @@
     "specialize": {
       "likelihood_rl_sources": {
         "distinct_dedup_identities": {},
-        "rows": 216,
+        "rows": 237,
         "seed": 31,
-        "selection_sha256": "0ad84afaacbba2046f072c256d7b6e4e35f7c99bf2d223d0e47c9c547645128f",
+        "selection_sha256": "d17dae99a2235a54bb6ad764e13908656261ba57bdd20a77a1e30e7e12a7c29d",
         "source_composition": {
           "fcl-pe-gen/train.jsonl": {
             "complexity": {
@@ -6956,6 +7231,38 @@
             },
             "workspace_scale": {
               "inline": 4
+            }
+          },
+          "futamura-cmix/teacher.jsonl": {
+            "complexity": {
+              "large": 1
+            },
+            "domain": {
+              "unknown": 1
+            },
+            "family": {
+              "https://www.ibiblio.org/pub/linux/devel/lang/c/": 1
+            },
+            "feature": {
+              "native_cmix_futamura_projection": 1
+            },
+            "form": {
+              "unknown": 1
+            },
+            "language": {
+              "c": 1
+            },
+            "operation": {
+              "unknown": 1
+            },
+            "pinned_repo": {
+              "www.ibiblio.org/pub/linux/devel/lang/c": 1
+            },
+            "track": {
+              "unknown": 1
+            },
+            "workspace_scale": {
+              "inline": 1
             }
           },
           "futamura-cross-ir/train.jsonl": {
@@ -7092,6 +7399,105 @@
             },
             "workspace_scale": {
               "inline": 9
+            }
+          },
+          "futamura-property-projections/dependent-train.jsonl": {
+            "complexity": {
+              "extra_large": 3
+            },
+            "domain": {
+              "futamura": 3
+            },
+            "family": {
+              "https://github.com/jquense/expr": 3
+            },
+            "feature": {
+              "futamura": 3
+            },
+            "form": {
+              "unknown": 3
+            },
+            "language": {
+              "lm.pseudo/1": 3
+            },
+            "operation": {
+              "unknown": 3
+            },
+            "pinned_repo": {
+              "jquense/expr": 3
+            },
+            "track": {
+              "futamura": 3
+            },
+            "workspace_scale": {
+              "inline": 3
+            }
+          },
+          "futamura-property-projections/dependent-windows.jsonl": {
+            "complexity": {
+              "extra_large": 11
+            },
+            "domain": {
+              "futamura": 11
+            },
+            "family": {
+              "https://github.com/jquense/expr": 11
+            },
+            "feature": {
+              "futamura": 11
+            },
+            "form": {
+              "unknown": 11
+            },
+            "language": {
+              "lm.pseudo/1": 11
+            },
+            "operation": {
+              "unknown": 11
+            },
+            "pinned_repo": {
+              "jquense/expr": 11
+            },
+            "track": {
+              "futamura": 11
+            },
+            "workspace_scale": {
+              "inline": 11
+            }
+          },
+          "futamura-property-projections/teacher.jsonl": {
+            "complexity": {
+              "large": 2
+            },
+            "domain": {
+              "unknown": 2
+            },
+            "family": {
+              "https://github.com/jquense/expr": 2
+            },
+            "feature": {
+              "native_property_futamura_projection": 2
+            },
+            "form": {
+              "unknown": 2
+            },
+            "language": {
+              "lm.pseudo/1": 2
+            },
+            "operation": {
+              "unknown": 2
+            },
+            "pinned_repo": {
+              "acornjs/acorn": 2,
+              "jquense/expr": 2,
+              "jquense/yup": 2,
+              "npm/node-semver": 2
+            },
+            "track": {
+              "unknown": 2
+            },
+            "workspace_scale": {
+              "inline": 2
             }
           },
           "futamura-supervision-verified/train.jsonl": {
@@ -7470,15 +7876,52 @@
             "workspace_scale": {
               "inline": 64
             }
+          },
+          "weval-lua-held-shifts/train.jsonl": {
+            "complexity": {
+              "small": 4
+            },
+            "domain": {
+              "testes": 4
+            },
+            "family": {
+              "https://github.com/lua/lua": 4
+            },
+            "feature": {
+              "bitwise": 4
+            },
+            "form": {
+              "unknown": 4
+            },
+            "language": {
+              "lua": 4
+            },
+            "operation": {
+              "unknown": 4
+            },
+            "pinned_repo": {
+              "bytecodealliance/weval": 4,
+              "lua/lua": 4
+            },
+            "track": {
+              "interpreter_apply": 4
+            },
+            "workspace_scale": {
+              "inline": 4
+            }
           }
         },
         "source_rows": {
           "fcl-pe-gen/train.jsonl": 6,
           "futamura-blind-f1/train.jsonl": 4,
+          "futamura-cmix/teacher.jsonl": 1,
           "futamura-cross-ir/train.jsonl": 13,
           "futamura-effect-course/lm-mix/train.jsonl": 5,
           "futamura-effect-course/scaffold/train.jsonl": 50,
           "futamura-m4-course/train.jsonl": 9,
+          "futamura-property-projections/dependent-train.jsonl": 3,
+          "futamura-property-projections/dependent-windows.jsonl": 11,
+          "futamura-property-projections/teacher.jsonl": 2,
           "futamura-supervision-verified/train.jsonl": 4,
           "inkling-v17-stage5-flowchart-f3/train.jsonl": 6,
           "inkling-v17-stage5-m4-filesystem/train.jsonl": 4,
@@ -7488,14 +7931,15 @@
           "lm-mix-transfer/train.jsonl": 11,
           "mustache-course/f1/teacher.jsonl": 8,
           "operator-graduated/m4.jsonl": 6,
-          "standalone-schema/train.jsonl": 64
+          "standalone-schema/train.jsonl": 64,
+          "weval-lua-held-shifts/train.jsonl": 4
         }
       },
       "visual_loop_sources": {
         "distinct_dedup_identities": {},
-        "rows": 205,
+        "rows": 208,
         "seed": 23,
-        "selection_sha256": "4a16cc84f3ffa26ae32d3686be19562350845a1b53f94d0079c33f90e392e294",
+        "selection_sha256": "d2fcd97553a9c5a84b807ffcbc6e402d0ce449d97708205034c051a8f69824fb",
         "source_composition": {
           "font-specialization/train.jsonl": {
             "complexity": {
@@ -8106,6 +8550,73 @@
               "glyphs_lt_256": 2
             }
           },
+          "futamura-cmix/train.jsonl": {
+            "complexity": {
+              "small": 1
+            },
+            "domain": {
+              "unknown": 1
+            },
+            "family": {
+              "https://www.ibiblio.org/pub/linux/devel/lang/c/": 1
+            },
+            "feature": {
+              "unknown": 1
+            },
+            "form": {
+              "unknown": 1
+            },
+            "language": {
+              "c": 1
+            },
+            "operation": {
+              "unknown": 1
+            },
+            "pinned_repo": {
+              "www.ibiblio.org/pub/linux/devel/lang/c": 1
+            },
+            "track": {
+              "unknown": 1
+            },
+            "workspace_scale": {
+              "files_2_8": 1
+            }
+          },
+          "futamura-property-projections/train.jsonl": {
+            "complexity": {
+              "small": 2
+            },
+            "domain": {
+              "unknown": 2
+            },
+            "family": {
+              "https://github.com/jquense/expr": 2
+            },
+            "feature": {
+              "unknown": 2
+            },
+            "form": {
+              "unknown": 2
+            },
+            "language": {
+              "lm.pseudo/1": 2
+            },
+            "operation": {
+              "unknown": 2
+            },
+            "pinned_repo": {
+              "acornjs/acorn": 2,
+              "jquense/expr": 2,
+              "jquense/yup": 2,
+              "npm/node-semver": 2
+            },
+            "track": {
+              "unknown": 2
+            },
+            "workspace_scale": {
+              "files_2_8": 2
+            }
+          },
           "lm-mix-gettext/train.jsonl": {
             "complexity": {
               "small": 5
@@ -8175,6 +8686,8 @@
         },
         "source_rows": {
           "font-specialization/train.jsonl": 192,
+          "futamura-cmix/train.jsonl": 1,
+          "futamura-property-projections/train.jsonl": 2,
           "lm-mix-gettext/train.jsonl": 5,
           "mustache-course/f1/train.jsonl": 8
         }
@@ -8183,11 +8696,12 @@
     "transpile": {
       "likelihood_rl_sources": {
         "distinct_dedup_identities": {
-          "shell-writing-view": 9
+          "shell-writing-prefix": 1,
+          "shell-writing-view": 16
         },
-        "rows": 166,
+        "rows": 223,
         "seed": 31,
-        "selection_sha256": "1be1b24327d464c82994e05f1cbe5d86f8449144cfbc23d1aad892b1704eef5a",
+        "selection_sha256": "f381ad18d4b4fec4a0764b26d4ff1494094321d9139f34ca6b17355df67844c1",
         "source_composition": {
           "api-default-repair/train.jsonl": {
             "complexity": {
@@ -8708,6 +9222,184 @@
               "inline": 3
             }
           },
+          "reference-native-io/teacher.jsonl": {
+            "complexity": {
+              "large": 7
+            },
+            "domain": {
+              "paired_independent_upstream_port": 7
+            },
+            "family": {
+              "https://github.com/abstractvector/node-dbf": 1,
+              "https://github.com/iain/crockford": 1,
+              "https://github.com/jbittel/base32-crockford": 1,
+              "https://github.com/kballard/go-shellquote": 1,
+              "https://github.com/ljharb/shell-quote": 1,
+              "https://github.com/olemb/dbfread": 1,
+              "https://github.com/postmodern/digest-crc": 1
+            },
+            "feature": {
+              "verified_page_conditioned_independent_package_peer": 7
+            },
+            "form": {
+              "unknown": 7
+            },
+            "language": {
+              "go": 1,
+              "javascript": 3,
+              "python": 2,
+              "ruby": 1
+            },
+            "operation": {
+              "unknown": 7
+            },
+            "pinned_repo": {
+              "abstractvector/node-dbf": 2,
+              "iain/crockford": 2,
+              "jbittel/base32-crockford": 2,
+              "kballard/go-shellquote": 2,
+              "ljharb/shell-quote": 2,
+              "olemb/dbfread": 2,
+              "postmodern/digest-crc": 1,
+              "sheetjs/js-crc32": 1,
+              "yortus/dbffile": 2
+            },
+            "track": {
+              "paired_independent_upstream_port": 7
+            },
+            "workspace_scale": {
+              "inline": 7
+            }
+          },
+          "reference-oss-ports/teacher.jsonl": {
+            "complexity": {
+              "large": 9
+            },
+            "domain": {
+              "paired_independent_upstream_port": 9
+            },
+            "family": {
+              "https://github.com/Falconry/python-mimeparse": 1,
+              "https://github.com/agnivade/levenshtein": 1,
+              "https://github.com/jshttp/negotiator": 1,
+              "https://github.com/mathiasbynens/he": 1,
+              "https://github.com/mmriis/simpleidn": 1,
+              "https://github.com/phihag/ipaddress": 1,
+              "https://github.com/pieroxy/lz-string": 1,
+              "https://github.com/pypa/packaging": 1,
+              "https://github.com/sindresorhus/leven": 1
+            },
+            "feature": {
+              "verified_page_conditioned_independent_package_peer": 9
+            },
+            "form": {
+              "unknown": 9
+            },
+            "language": {
+              "go": 1,
+              "javascript": 5,
+              "python": 2,
+              "ruby": 1
+            },
+            "operation": {
+              "unknown": 9
+            },
+            "pinned_repo": {
+              "agnivade/levenshtein": 2,
+              "falconry/python-mimeparse": 2,
+              "frank-hoffmann-dev/py-lzstring": 1,
+              "jshttp/negotiator": 2,
+              "mathiasbynens/he": 1,
+              "mathiasbynens/punycode.js": 1,
+              "mmriis/simpleidn": 1,
+              "phihag/ipaddress": 1,
+              "pieroxy/lz-string": 1,
+              "pypa/packaging": 1,
+              "renovatebot/pep440": 1,
+              "sindresorhus/leven": 2,
+              "threedaymonk/htmlentities": 1,
+              "whitequark/ipaddr.js": 1
+            },
+            "track": {
+              "paired_independent_upstream_port": 9
+            },
+            "workspace_scale": {
+              "inline": 9
+            }
+          },
+          "reference-port-windows/train.jsonl": {
+            "complexity": {
+              "large": 31
+            },
+            "domain": {
+              "paired_independent_upstream_port": 31
+            },
+            "family": {
+              "https://github.com/Frank-Hoffmann-Dev/py-lzstring": 17,
+              "https://github.com/threedaymonk/htmlentities": 14
+            },
+            "feature": {
+              "qualified_upstream_reference_window": 31
+            },
+            "form": {
+              "unknown": 31
+            },
+            "language": {
+              "javascript": 31
+            },
+            "operation": {
+              "unknown": 31
+            },
+            "pinned_repo": {
+              "frank-hoffmann-dev/py-lzstring": 17,
+              "mathiasbynens/he": 14,
+              "pieroxy/lz-string": 17,
+              "threedaymonk/htmlentities": 14
+            },
+            "track": {
+              "paired_independent_upstream_port": 31
+            },
+            "workspace_scale": {
+              "inline": 31
+            }
+          },
+          "reference-reciprocal-ports/teacher.jsonl": {
+            "complexity": {
+              "large": 2
+            },
+            "domain": {
+              "paired_independent_upstream_port": 2
+            },
+            "family": {
+              "https://github.com/SheetJS/js-crc32": 1,
+              "https://github.com/whitequark/ipaddr.js": 1
+            },
+            "feature": {
+              "verified_page_conditioned_independent_package_peer": 2
+            },
+            "form": {
+              "unknown": 2
+            },
+            "language": {
+              "python": 1,
+              "ruby": 1
+            },
+            "operation": {
+              "unknown": 2
+            },
+            "pinned_repo": {
+              "phihag/ipaddress": 1,
+              "postmodern/digest-crc": 1,
+              "sheetjs/js-crc32": 1,
+              "whitequark/ipaddr.js": 1
+            },
+            "track": {
+              "paired_independent_upstream_port": 2
+            },
+            "workspace_scale": {
+              "inline": 2
+            }
+          },
           "sampled-zlib-repair/teacher.jsonl": {
             "complexity": {
               "large": 1
@@ -9059,6 +9751,142 @@
               "inline": 2
             }
           },
+          "stage5-commissioned-extensions/train.jsonl": {
+            "complexity": {
+              "large": 3
+            },
+            "domain": {
+              "unknown": 3
+            },
+            "family": {
+              "https://github.com/isaacs/rimraf": 1,
+              "https://github.com/jshttp/content-type": 1,
+              "https://github.com/jshttp/range-parser": 1
+            },
+            "feature": {
+              "verified_shell_effect_projection": 3
+            },
+            "form": {
+              "unknown": 3
+            },
+            "language": {
+              "python": 3
+            },
+            "operation": {
+              "unknown": 3
+            },
+            "pinned_repo": {
+              "isaacs/rimraf": 1,
+              "jshttp/content-type": 1,
+              "jshttp/range-parser": 1
+            },
+            "track": {
+              "unknown": 3
+            },
+            "workspace_scale": {
+              "inline": 3
+            }
+          },
+          "stage5-commissioned-ms/prefix.jsonl": {
+            "complexity": {
+              "large": 1
+            },
+            "domain": {
+              "unknown": 1
+            },
+            "family": {
+              "https://github.com/vercel/ms": 1
+            },
+            "feature": {
+              "verified_public_prefix": 1
+            },
+            "form": {
+              "unknown": 1
+            },
+            "language": {
+              "go": 1
+            },
+            "operation": {
+              "unknown": 1
+            },
+            "pinned_repo": {
+              "vercel/ms": 1
+            },
+            "track": {
+              "unknown": 1
+            },
+            "workspace_scale": {
+              "inline": 1
+            }
+          },
+          "stage5-commissioned-ms/train.jsonl": {
+            "complexity": {
+              "large": 1
+            },
+            "domain": {
+              "unknown": 1
+            },
+            "family": {
+              "https://github.com/vercel/ms": 1
+            },
+            "feature": {
+              "verified_shell_effect_projection": 1
+            },
+            "form": {
+              "unknown": 1
+            },
+            "language": {
+              "go": 1
+            },
+            "operation": {
+              "unknown": 1
+            },
+            "pinned_repo": {
+              "vercel/ms": 1
+            },
+            "track": {
+              "unknown": 1
+            },
+            "workspace_scale": {
+              "inline": 1
+            }
+          },
+          "stage5-commissioned-ports/train.jsonl": {
+            "complexity": {
+              "large": 3
+            },
+            "domain": {
+              "unknown": 3
+            },
+            "family": {
+              "https://github.com/isaacs/node-mkdirp": 1,
+              "https://github.com/npm/ini": 1,
+              "https://github.com/sindresorhus/strip-json-comments": 1
+            },
+            "feature": {
+              "verified_shell_effect_projection": 3
+            },
+            "form": {
+              "unknown": 3
+            },
+            "language": {
+              "python": 3
+            },
+            "operation": {
+              "unknown": 3
+            },
+            "pinned_repo": {
+              "isaacs/node-mkdirp": 1,
+              "npm/ini": 1,
+              "sindresorhus/strip-json-comments": 1
+            },
+            "track": {
+              "unknown": 3
+            },
+            "workspace_scale": {
+              "inline": 3
+            }
+          },
           "whole-package-ports/base58/teacher.jsonl": {
             "complexity": {
               "large": 6
@@ -9192,6 +10020,10 @@
           "mustache-course/repaired-component/teacher.jsonl": 1,
           "mustache-course/repaired-ruby/teacher.jsonl": 1,
           "rake-build/release/teacher.jsonl": 3,
+          "reference-native-io/teacher.jsonl": 7,
+          "reference-oss-ports/teacher.jsonl": 9,
+          "reference-port-windows/train.jsonl": 31,
+          "reference-reciprocal-ports/teacher.jsonl": 2,
           "sampled-zlib-repair/teacher.jsonl": 1,
           "shell-from-sampled-csv-verified/train.jsonl": 1,
           "shell-libyaml-student-continuation/train.jsonl": 1,
@@ -9202,6 +10034,10 @@
           "shell-write-feedback-check/inkling-mawk-repair/train.jsonl": 1,
           "shell-write-feedback-check/inkling-shell-repair/train.jsonl": 1,
           "sqlite-diffable-ports/release/teacher.jsonl": 2,
+          "stage5-commissioned-extensions/train.jsonl": 3,
+          "stage5-commissioned-ms/prefix.jsonl": 1,
+          "stage5-commissioned-ms/train.jsonl": 1,
+          "stage5-commissioned-ports/train.jsonl": 3,
           "whole-package-ports/base58/teacher.jsonl": 6,
           "whole-package-ports/jmespath/teacher.jsonl": 12,
           "whole-package-ports/semver/teacher.jsonl": 6
@@ -9209,9 +10045,9 @@
       },
       "single_turn_sources": {
         "distinct_dedup_identities": {},
-        "rows": 22,
+        "rows": 30,
         "seed": 17,
-        "selection_sha256": "ff0cd86efd1e30de542ffab998a2db371dc31f545fc38779855b061a9c084b99",
+        "selection_sha256": "3621d68d6bec71e02270bf6462536e0a73cb432043b7adf25fd96158bcd24cf0",
         "source_composition": {
           "mustache-course/release/train-dialects.jsonl": {
             "complexity": {
@@ -9247,17 +10083,56 @@
             "workspace_scale": {
               "inline": 22
             }
+          },
+          "reference-oss-disagreements/train.jsonl": {
+            "complexity": {
+              "extra_large": 8
+            },
+            "domain": {
+              "paired_native_disagreement_prediction": 8
+            },
+            "family": {
+              "https://github.com/Falconry/python-mimeparse": 4,
+              "https://github.com/jshttp/negotiator": 2,
+              "https://github.com/renovatebot/pep440": 2
+            },
+            "feature": {
+              "paired_native_disagreement_prediction": 8
+            },
+            "form": {
+              "unknown": 8
+            },
+            "language": {
+              "javascript": 4,
+              "python": 4
+            },
+            "operation": {
+              "unknown": 8
+            },
+            "pinned_repo": {
+              "falconry/python-mimeparse": 6,
+              "jshttp/negotiator": 6,
+              "pypa/packaging": 2,
+              "renovatebot/pep440": 2
+            },
+            "track": {
+              "paired_native_disagreement_prediction": 8
+            },
+            "workspace_scale": {
+              "inline": 8
+            }
           }
         },
         "source_rows": {
-          "mustache-course/release/train-dialects.jsonl": 22
+          "mustache-course/release/train-dialects.jsonl": 22,
+          "reference-oss-disagreements/train.jsonl": 8
         }
       },
       "visual_loop_sources": {
         "distinct_dedup_identities": {},
-        "rows": 167,
+        "rows": 187,
         "seed": 23,
-        "selection_sha256": "a02319a5fd2da18cb5dbac6ceb3218b81988ba3359fc7338ae14172f5c876661",
+        "selection_sha256": "c705c9765d861d112abf4273881ccc7c97e73d17965ae6259fd3117dce15ece4",
         "source_composition": {
           "api-default-repair/interactive-train.jsonl": {
             "complexity": {
@@ -9891,6 +10766,157 @@
               "files_ge_33": 2
             }
           },
+          "reference-native-io/interactive.jsonl": {
+            "complexity": {
+              "medium": 7
+            },
+            "domain": {
+              "paired_independent_upstream_port": 7
+            },
+            "family": {
+              "https://github.com/abstractvector/node-dbf": 1,
+              "https://github.com/iain/crockford": 1,
+              "https://github.com/jbittel/base32-crockford": 1,
+              "https://github.com/kballard/go-shellquote": 1,
+              "https://github.com/ljharb/shell-quote": 1,
+              "https://github.com/olemb/dbfread": 1,
+              "https://github.com/postmodern/digest-crc": 1
+            },
+            "feature": {
+              "paired_independent_upstream_port": 7
+            },
+            "form": {
+              "unknown": 7
+            },
+            "language": {
+              "go": 1,
+              "javascript": 3,
+              "python": 2,
+              "ruby": 1
+            },
+            "operation": {
+              "unknown": 7
+            },
+            "pinned_repo": {
+              "abstractvector/node-dbf": 2,
+              "iain/crockford": 2,
+              "jbittel/base32-crockford": 2,
+              "kballard/go-shellquote": 2,
+              "ljharb/shell-quote": 2,
+              "olemb/dbfread": 2,
+              "postmodern/digest-crc": 1,
+              "sheetjs/js-crc32": 1,
+              "yortus/dbffile": 2
+            },
+            "track": {
+              "paired_independent_upstream_port": 7
+            },
+            "workspace_scale": {
+              "files_2_8": 2,
+              "files_9_32": 3,
+              "files_ge_33": 2
+            }
+          },
+          "reference-oss-ports/interactive.jsonl": {
+            "complexity": {
+              "medium": 10
+            },
+            "domain": {
+              "paired_independent_upstream_port": 10
+            },
+            "family": {
+              "https://github.com/Falconry/python-mimeparse": 1,
+              "https://github.com/Frank-Hoffmann-Dev/py-lzstring": 1,
+              "https://github.com/agnivade/levenshtein": 1,
+              "https://github.com/jshttp/negotiator": 1,
+              "https://github.com/mathiasbynens/he": 1,
+              "https://github.com/mmriis/simpleidn": 1,
+              "https://github.com/phihag/ipaddress": 1,
+              "https://github.com/pieroxy/lz-string": 1,
+              "https://github.com/pypa/packaging": 1,
+              "https://github.com/sindresorhus/leven": 1
+            },
+            "feature": {
+              "paired_independent_upstream_port": 10
+            },
+            "form": {
+              "unknown": 10
+            },
+            "language": {
+              "go": 1,
+              "javascript": 6,
+              "python": 2,
+              "ruby": 1
+            },
+            "operation": {
+              "unknown": 10
+            },
+            "pinned_repo": {
+              "agnivade/levenshtein": 2,
+              "falconry/python-mimeparse": 2,
+              "frank-hoffmann-dev/py-lzstring": 2,
+              "jshttp/negotiator": 2,
+              "mathiasbynens/he": 1,
+              "mathiasbynens/punycode.js": 1,
+              "mmriis/simpleidn": 1,
+              "phihag/ipaddress": 1,
+              "pieroxy/lz-string": 2,
+              "pypa/packaging": 1,
+              "renovatebot/pep440": 1,
+              "sindresorhus/leven": 2,
+              "threedaymonk/htmlentities": 1,
+              "whitequark/ipaddr.js": 1
+            },
+            "track": {
+              "paired_independent_upstream_port": 10
+            },
+            "workspace_scale": {
+              "files_2_8": 5,
+              "files_9_32": 5
+            }
+          },
+          "reference-reciprocal-ports/interactive.jsonl": {
+            "complexity": {
+              "medium": 3
+            },
+            "domain": {
+              "paired_independent_upstream_port": 3
+            },
+            "family": {
+              "https://github.com/SheetJS/js-crc32": 1,
+              "https://github.com/threedaymonk/htmlentities": 1,
+              "https://github.com/whitequark/ipaddr.js": 1
+            },
+            "feature": {
+              "paired_independent_upstream_port": 3
+            },
+            "form": {
+              "unknown": 3
+            },
+            "language": {
+              "javascript": 1,
+              "python": 1,
+              "ruby": 1
+            },
+            "operation": {
+              "unknown": 3
+            },
+            "pinned_repo": {
+              "mathiasbynens/he": 1,
+              "phihag/ipaddress": 1,
+              "postmodern/digest-crc": 1,
+              "sheetjs/js-crc32": 1,
+              "threedaymonk/htmlentities": 1,
+              "whitequark/ipaddr.js": 1
+            },
+            "track": {
+              "paired_independent_upstream_port": 3
+            },
+            "workspace_scale": {
+              "files_2_8": 1,
+              "files_9_32": 2
+            }
+          },
           "sampled-zlib-repair/train.jsonl": {
             "complexity": {
               "small": 1
@@ -10216,6 +11242,9 @@
           "operational-course/effectful.jsonl": 2,
           "operational-course/performance.jsonl": 3,
           "rake-build/release/interactive.jsonl": 2,
+          "reference-native-io/interactive.jsonl": 7,
+          "reference-oss-ports/interactive.jsonl": 10,
+          "reference-reciprocal-ports/interactive.jsonl": 3,
           "sampled-zlib-repair/train.jsonl": 1,
           "sqlite-diffable-ports/release/interactive.jsonl": 4,
           "translation-toml-ladder/train.jsonl": 6,
@@ -10229,16 +11258,38 @@
     }
   },
   "digest_verified_reuse": {
-    "commit": "43fba46",
+    "commit": "12a234f",
     "native_course_delta": [
-      "api-default-repair/interactive-train.jsonl",
-      "api-default-repair/train.jsonl",
-      "executor-revision-pairs/train.jsonl"
+      "cel-macro-pairs/apply.jsonl",
+      "cel-macro-pairs/encode.jsonl",
+      "futamura-cmix/teacher.jsonl",
+      "futamura-cmix/train.jsonl",
+      "futamura-property-projections/dependent-train.jsonl",
+      "futamura-property-projections/dependent-windows.jsonl",
+      "futamura-property-projections/teacher.jsonl",
+      "futamura-property-projections/train.jsonl",
+      "lineage-coverage/apply.jsonl",
+      "lineage-coverage/encode.jsonl",
+      "lineage-coverage/worlds/teacher.jsonl",
+      "lineage-coverage/worlds/train.jsonl",
+      "reference-native-io/interactive.jsonl",
+      "reference-native-io/teacher.jsonl",
+      "reference-oss-disagreements/train.jsonl",
+      "reference-oss-ports/interactive.jsonl",
+      "reference-oss-ports/teacher.jsonl",
+      "reference-port-windows/train.jsonl",
+      "reference-reciprocal-ports/interactive.jsonl",
+      "reference-reciprocal-ports/teacher.jsonl",
+      "stage5-commissioned-extensions/train.jsonl",
+      "stage5-commissioned-ms/prefix.jsonl",
+      "stage5-commissioned-ms/train.jsonl",
+      "stage5-commissioned-ports/train.jsonl",
+      "weval-lua-held-shifts/train.jsonl"
     ],
     "revalidated_sources": [],
-    "sources": 186
+    "sources": 189
   },
-  "distinct_upstream_repositories": 271,
+  "distinct_upstream_repositories": 308,
   "failures": [],
   "host_starter_boundary": {
     "distinct_substrates": 1,
@@ -10249,14 +11300,14 @@
     "protected_edit_files_absent": 86
   },
   "model_renderer": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
-  "policy_sha256": "fdbe9a2e52a5e4aa6308d1819322bc2a2bb20b8507a50b1793f89cf3677e4dc1",
+  "policy_sha256": "3dee1e33d1281df4fb9036e4912548812af32dc58b3c359f891068849efd9135",
   "rows_per_specialist": {
-    "interpreter": 23739,
+    "interpreter": 24233,
     "pseudo": 8535,
-    "specialize": 4591,
-    "transpile": 371
+    "specialize": 4615,
+    "transpile": 456
   },
-  "sampled_rows": 4666,
+  "sampled_rows": 4991,
   "scope": "Training data admission and local loader checks. Does not assess promotion or learning.",
   "sources": {
     "api-default-repair/interactive-train.jsonl": {
@@ -10419,6 +11470,34 @@
       "upstream": [
         "catseye/alpaca",
         "catseye/castile"
+      ]
+    },
+    "cel-macro-pairs/apply.jsonl": {
+      "inventory": "native-cel-macro-policy-pairs",
+      "maximum_rendered_tokens": 6952,
+      "pool": "single_turn_sources",
+      "rows": 38,
+      "sampled_rows": 38,
+      "sha256": "cf7fc69771142ef3a4b5478909df7b5c0662e52f32ff9445d90cdc6c580ef825",
+      "specialist": "interpreter",
+      "upstream": [
+        "cel-expr/cel-spec",
+        "cloud-custodian/cel-python",
+        "google/cel-go"
+      ]
+    },
+    "cel-macro-pairs/encode.jsonl": {
+      "inventory": "native-cel-macro-policy-pairs",
+      "maximum_rendered_tokens": 7218,
+      "pool": "likelihood_rl_sources",
+      "rows": 2,
+      "sampled_rows": 2,
+      "sha256": "27286528efd95127b0c47a3d1a9da4f2bd151132b5a9dcf36b7a5dd01c6a5431",
+      "specialist": "interpreter",
+      "upstream": [
+        "cel-expr/cel-spec",
+        "cloud-custodian/cel-python",
+        "google/cel-go"
       ]
     },
     "cellular-guests/course-views/apply.jsonl": {
@@ -10853,6 +11932,32 @@
         "shih-liang/similix"
       ]
     },
+    "futamura-cmix/teacher.jsonl": {
+      "inventory": "native-cmix-c-interpreter-f1",
+      "maximum_privileged_tokens": 16296,
+      "maximum_rendered_tokens": 16212,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 16,
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "3eeecb136cfa36c54f10c9eb55a89ddcc47e7de050be84c6786533e93ef96596",
+      "specialist": "specialize",
+      "upstream": [
+        "www.ibiblio.org/pub/linux/devel/lang/c"
+      ]
+    },
+    "futamura-cmix/train.jsonl": {
+      "inventory": "native-cmix-c-interpreter-f1",
+      "maximum_rendered_tokens": 772,
+      "pool": "visual_loop_sources",
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "824d5fd0a451fdd47540e24c7f296f9807658cb5d234cd252b5befe968502f59",
+      "specialist": "specialize",
+      "upstream": [
+        "www.ibiblio.org/pub/linux/devel/lang/c"
+      ]
+    },
     "futamura-cross-ir/train.jsonl": {
       "inventory": "futamura-residual-ir",
       "maximum_rendered_tokens": 3325,
@@ -10901,6 +12006,64 @@
       "specialist": "specialize",
       "upstream": [
         "autotools-mirror/autoconf"
+      ]
+    },
+    "futamura-property-projections/dependent-train.jsonl": {
+      "inventory": "native-property-path-dependent-projections",
+      "maximum_rendered_tokens": 58435,
+      "pool": "likelihood_rl_sources",
+      "rows": 3,
+      "sampled_rows": 3,
+      "sha256": "755a88043dd216cbe457dce9a5972cca4ca1a55727eb3cb1cb82cbb01bdca379",
+      "specialist": "specialize",
+      "upstream": [
+        "jquense/expr"
+      ]
+    },
+    "futamura-property-projections/dependent-windows.jsonl": {
+      "inventory": "native-property-path-dependent-projections",
+      "maximum_privileged_tokens": 9431,
+      "maximum_rendered_tokens": 9350,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 11,
+      "rows": 11,
+      "sampled_rows": 11,
+      "sha256": "9830cbbad3d86fa11df36e396bf45de25e6bba803f27bea6b375d8d94d412d77",
+      "specialist": "specialize",
+      "upstream": [
+        "jquense/expr"
+      ]
+    },
+    "futamura-property-projections/teacher.jsonl": {
+      "inventory": "native-property-path-projections",
+      "maximum_privileged_tokens": 4051,
+      "maximum_rendered_tokens": 3966,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 10,
+      "rows": 2,
+      "sampled_rows": 2,
+      "sha256": "9849368fd69f7e1981d3e2ab36018d2076f0a7029ff72827d685f685bb188f4c",
+      "specialist": "specialize",
+      "upstream": [
+        "acornjs/acorn",
+        "jquense/expr",
+        "jquense/yup",
+        "npm/node-semver"
+      ]
+    },
+    "futamura-property-projections/train.jsonl": {
+      "inventory": "native-property-path-projections",
+      "maximum_rendered_tokens": 1932,
+      "pool": "visual_loop_sources",
+      "rows": 2,
+      "sampled_rows": 2,
+      "sha256": "169af5d1390cd176c6a2b171c880c337db0013d2fb606f401e8ab8f40cf58041",
+      "specialist": "specialize",
+      "upstream": [
+        "acornjs/acorn",
+        "jquense/expr",
+        "jquense/yup",
+        "npm/node-semver"
       ]
     },
     "futamura-supervision-verified/train.jsonl": {
@@ -11508,6 +12671,86 @@
       "upstream": [
         "date-fns/date-fns",
         "remeda/remeda"
+      ]
+    },
+    "lineage-coverage/apply.jsonl": {
+      "inventory": "independent-native-semantic-interpreter-pairs",
+      "maximum_rendered_tokens": 2973,
+      "pool": "single_turn_sources",
+      "rows": 438,
+      "sampled_rows": 160,
+      "sha256": "f61c9c6b76a5c16e5d0d144c2a7146134676b02ff75c0bc2d5e24aacbc32e3cc",
+      "specialist": "interpreter",
+      "upstream": [
+        "cel-expr/cel-spec",
+        "cloud-custodian/cel-python",
+        "facebook/starlark-rust",
+        "gavinhoward/bc",
+        "google/cel-go",
+        "google/starlark-go",
+        "inducer/starlark-pyo3",
+        "mirror/busybox",
+        "mirror/sed"
+      ]
+    },
+    "lineage-coverage/encode.jsonl": {
+      "inventory": "independent-native-semantic-interpreter-pairs",
+      "maximum_rendered_tokens": 3087,
+      "pool": "likelihood_rl_sources",
+      "rows": 8,
+      "sampled_rows": 8,
+      "sha256": "61b39204a09a19d5588beaa38f68016f8f54601b8833fd5c39a49f22a38857c4",
+      "specialist": "interpreter",
+      "upstream": [
+        "cel-expr/cel-spec",
+        "cloud-custodian/cel-python",
+        "facebook/starlark-rust",
+        "gavinhoward/bc",
+        "google/cel-go",
+        "google/starlark-go",
+        "inducer/starlark-pyo3",
+        "mirror/busybox",
+        "mirror/sed"
+      ]
+    },
+    "lineage-coverage/worlds/teacher.jsonl": {
+      "inventory": "independent-native-encoder-submitted-worlds",
+      "maximum_rendered_tokens": 17558,
+      "pool": "likelihood_rl_sources",
+      "rows": 4,
+      "sampled_rows": 4,
+      "sha256": "4052b18e44ae3604c95c5027eaab6093c6a52ceac14e7fd9e64e56fb68ec10d1",
+      "specialist": "interpreter",
+      "upstream": [
+        "cel-expr/cel-spec",
+        "cloud-custodian/cel-python",
+        "facebook/starlark-rust",
+        "gavinhoward/bc",
+        "google/cel-go",
+        "google/starlark-go",
+        "inducer/starlark-pyo3",
+        "mirror/busybox",
+        "mirror/sed"
+      ]
+    },
+    "lineage-coverage/worlds/train.jsonl": {
+      "inventory": "independent-native-encoder-submitted-worlds",
+      "maximum_rendered_tokens": 1281,
+      "pool": "visual_loop_sources",
+      "rows": 4,
+      "sampled_rows": 4,
+      "sha256": "d1d7966453504bd2ebfbd872e710001b69ebb92a2f08fb4e3d3c25b9c33f4013",
+      "specialist": "interpreter",
+      "upstream": [
+        "cel-expr/cel-spec",
+        "cloud-custodian/cel-python",
+        "facebook/starlark-rust",
+        "gavinhoward/bc",
+        "google/cel-go",
+        "google/starlark-go",
+        "inducer/starlark-pyo3",
+        "mirror/busybox",
+        "mirror/sed"
       ]
     },
     "lm-mix-gettext/teacher.jsonl": {
@@ -12318,6 +13561,158 @@
         "ruby/rake"
       ]
     },
+    "reference-native-io/interactive.jsonl": {
+      "inventory": "native-reference-oss-io-ports",
+      "maximum_rendered_tokens": 2475,
+      "pool": "visual_loop_sources",
+      "rows": 7,
+      "sampled_rows": 7,
+      "sha256": "8f83ff81852f9d95e75d3978c6dcfc9c231bba22d1cebdc186db2715668be7b4",
+      "specialist": "transpile",
+      "upstream": [
+        "abstractvector/node-dbf",
+        "iain/crockford",
+        "jbittel/base32-crockford",
+        "kballard/go-shellquote",
+        "ljharb/shell-quote",
+        "olemb/dbfread",
+        "postmodern/digest-crc",
+        "sheetjs/js-crc32",
+        "yortus/dbffile"
+      ]
+    },
+    "reference-native-io/teacher.jsonl": {
+      "inventory": "native-reference-oss-io-ports",
+      "maximum_rendered_tokens": 61464,
+      "pool": "likelihood_rl_sources",
+      "rows": 7,
+      "sampled_rows": 7,
+      "sha256": "4efb9b5fd6aa98b2059d4ce02b386791efa03be97ec2ee94f4691df31308c93b",
+      "specialist": "transpile",
+      "upstream": [
+        "abstractvector/node-dbf",
+        "iain/crockford",
+        "jbittel/base32-crockford",
+        "kballard/go-shellquote",
+        "ljharb/shell-quote",
+        "olemb/dbfread",
+        "postmodern/digest-crc",
+        "sheetjs/js-crc32",
+        "yortus/dbffile"
+      ]
+    },
+    "reference-oss-disagreements/train.jsonl": {
+      "inventory": "public-native-oss-disagreement-prediction",
+      "maximum_rendered_tokens": 15123,
+      "pool": "single_turn_sources",
+      "rows": 8,
+      "sampled_rows": 8,
+      "sha256": "57d67d0264670f678110189faabaee5a208271a0c7a6ad01fc72dcfcc4c82aa4",
+      "specialist": "transpile",
+      "upstream": [
+        "falconry/python-mimeparse",
+        "jshttp/negotiator",
+        "pypa/packaging",
+        "renovatebot/pep440"
+      ]
+    },
+    "reference-oss-ports/interactive.jsonl": {
+      "inventory": "native-reference-oss-package-ports",
+      "maximum_rendered_tokens": 1213,
+      "pool": "visual_loop_sources",
+      "rows": 10,
+      "sampled_rows": 10,
+      "sha256": "177593391df3cafa4e07a5219cb6cf578197dcfb07e1b03a7e68788adcc98543",
+      "specialist": "transpile",
+      "upstream": [
+        "agnivade/levenshtein",
+        "falconry/python-mimeparse",
+        "frank-hoffmann-dev/py-lzstring",
+        "jshttp/negotiator",
+        "mathiasbynens/he",
+        "mathiasbynens/punycode.js",
+        "mmriis/simpleidn",
+        "phihag/ipaddress",
+        "pieroxy/lz-string",
+        "pypa/packaging",
+        "renovatebot/pep440",
+        "sindresorhus/leven",
+        "threedaymonk/htmlentities",
+        "whitequark/ipaddr.js"
+      ]
+    },
+    "reference-oss-ports/teacher.jsonl": {
+      "inventory": "native-reference-oss-package-ports",
+      "maximum_rendered_tokens": 52262,
+      "pool": "likelihood_rl_sources",
+      "rows": 9,
+      "sampled_rows": 9,
+      "sha256": "5cb24a101810f840d0e6f560b2a17623da16ad7b56852779bac78d723bea1cfc",
+      "specialist": "transpile",
+      "upstream": [
+        "agnivade/levenshtein",
+        "falconry/python-mimeparse",
+        "frank-hoffmann-dev/py-lzstring",
+        "jshttp/negotiator",
+        "mathiasbynens/he",
+        "mathiasbynens/punycode.js",
+        "mmriis/simpleidn",
+        "phihag/ipaddress",
+        "pieroxy/lz-string",
+        "pypa/packaging",
+        "renovatebot/pep440",
+        "sindresorhus/leven",
+        "threedaymonk/htmlentities",
+        "whitequark/ipaddr.js"
+      ]
+    },
+    "reference-port-windows/train.jsonl": {
+      "inventory": "bounded-reference-oss-package-port-windows",
+      "maximum_rendered_tokens": 11284,
+      "pool": "likelihood_rl_sources",
+      "rows": 31,
+      "sampled_rows": 31,
+      "sha256": "f372273028837bc413eb3e7a324954376dbba8448ed45257c534dc6dc5da149a",
+      "specialist": "transpile",
+      "upstream": [
+        "frank-hoffmann-dev/py-lzstring",
+        "mathiasbynens/he",
+        "pieroxy/lz-string",
+        "threedaymonk/htmlentities"
+      ]
+    },
+    "reference-reciprocal-ports/interactive.jsonl": {
+      "inventory": "native-reference-reciprocal-package-ports",
+      "maximum_rendered_tokens": 1099,
+      "pool": "visual_loop_sources",
+      "rows": 3,
+      "sampled_rows": 3,
+      "sha256": "33756a3d4c08333a98e0b4e59156f8dc66ab04a1d058903a7eb520762006da58",
+      "specialist": "transpile",
+      "upstream": [
+        "mathiasbynens/he",
+        "phihag/ipaddress",
+        "postmodern/digest-crc",
+        "sheetjs/js-crc32",
+        "threedaymonk/htmlentities",
+        "whitequark/ipaddr.js"
+      ]
+    },
+    "reference-reciprocal-ports/teacher.jsonl": {
+      "inventory": "native-reference-reciprocal-package-ports",
+      "maximum_rendered_tokens": 33669,
+      "pool": "likelihood_rl_sources",
+      "rows": 2,
+      "sampled_rows": 2,
+      "sha256": "c8daf5285208c84b1779a954e8434454b2756a858f809de3dda27f1d102e1763",
+      "specialist": "transpile",
+      "upstream": [
+        "phihag/ipaddress",
+        "postmodern/digest-crc",
+        "sheetjs/js-crc32",
+        "whitequark/ipaddr.js"
+      ]
+    },
     "repo-ir-repair/train.jsonl": {
       "inventory": "repo-ir-repair",
       "maximum_rendered_tokens": 1022,
@@ -12943,6 +14338,66 @@
         "hukkin/tomli-w"
       ]
     },
+    "stage5-commissioned-extensions/train.jsonl": {
+      "inventory": "native-commissioned-shell-filesystem-http",
+      "maximum_privileged_tokens": 5712,
+      "maximum_rendered_tokens": 5577,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 30,
+      "rows": 3,
+      "sampled_rows": 3,
+      "sha256": "04bc3b3b42b5c965555bff92c7994f0443de3422499d10d604d95945f50542e5",
+      "specialist": "transpile",
+      "upstream": [
+        "isaacs/rimraf",
+        "jshttp/content-type",
+        "jshttp/range-parser"
+      ]
+    },
+    "stage5-commissioned-ms/prefix.jsonl": {
+      "inventory": "native-commissioned-ms-go-prefix",
+      "maximum_privileged_tokens": 4803,
+      "maximum_rendered_tokens": 4728,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 9,
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "66fb600de5adc6e845b84910fc811366197e035c60f99bd4c3df019d03be8a8d",
+      "specialist": "transpile",
+      "upstream": [
+        "vercel/ms"
+      ]
+    },
+    "stage5-commissioned-ms/train.jsonl": {
+      "inventory": "native-commissioned-ms-go",
+      "maximum_privileged_tokens": 6270,
+      "maximum_rendered_tokens": 6129,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 12,
+      "rows": 1,
+      "sampled_rows": 1,
+      "sha256": "921db5fa460c4a466fd0b5dd92c13d4ded1a8c94c679d8c5c0be4a6bdf4ee1ee",
+      "specialist": "transpile",
+      "upstream": [
+        "vercel/ms"
+      ]
+    },
+    "stage5-commissioned-ports/train.jsonl": {
+      "inventory": "native-commissioned-shell-package-ports",
+      "maximum_privileged_tokens": 8754,
+      "maximum_rendered_tokens": 8592,
+      "pool": "likelihood_rl_sources",
+      "privileged_likelihood_turns": 33,
+      "rows": 3,
+      "sampled_rows": 3,
+      "sha256": "26d5544d06b69f4f030c69fcfb1e66bf858559a644724b7c1767c09c5cdfaa1b",
+      "specialist": "transpile",
+      "upstream": [
+        "isaacs/node-mkdirp",
+        "npm/ini",
+        "sindresorhus/strip-json-comments"
+      ]
+    },
     "standalone-schema/train.jsonl": {
       "inventory": "standalone-schema-specialization",
       "maximum_rendered_tokens": 2825,
@@ -13160,6 +14615,19 @@
         "lua/lua"
       ]
     },
+    "weval-lua-held-shifts/train.jsonl": {
+      "inventory": "native-weval-lua-shift-projections",
+      "maximum_rendered_tokens": 123,
+      "pool": "likelihood_rl_sources",
+      "rows": 4,
+      "sampled_rows": 4,
+      "sha256": "3e87b2ec04fc6013df300d8608a971ef96d3646b84e1a1fbda81f1b32043e417",
+      "specialist": "specialize",
+      "upstream": [
+        "bytecodealliance/weval",
+        "lua/lua"
+      ]
+    },
     "whole-package-ports/base58/interactive.jsonl": {
       "inventory": "native-whole-package-base58-ports",
       "maximum_rendered_tokens": 859,
@@ -13253,5 +14721,5 @@
       ]
     }
   },
-  "total_rows": 37236
+  "total_rows": 37839
 }
