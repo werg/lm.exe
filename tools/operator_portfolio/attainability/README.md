@@ -64,5 +64,5 @@ verifiers and native trace rows retain their existing likelihood routes.
 The clean-restore run passed all eight trainer dry-runs. With
 `--trainer-dry-run`, the recipe also produced nonempty SFT targets for all 164
 unique rows and likelihood targets for all 26 unique rows assigned to that
-pool. The longest rendered context used 15,104 tokens of the 24,576-token limit.
+pool. The longest rendered context used 23,450 tokens of the 24,576-token limit.
 [Dry-run evidence, row IDs, and input mappings](observed.json)

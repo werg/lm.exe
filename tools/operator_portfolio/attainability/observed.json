@@ -3,19 +3,19 @@
     "by_phase": {
       "effects": {
         "likelihood_rows_with_targets": 10,
-        "max_context_tokens": 15104
+        "max_context_tokens": 23450
       },
       "full": {
         "likelihood_rows_with_targets": 5,
-        "max_context_tokens": 15102
+        "max_context_tokens": 23450
       },
       "returns": {
         "likelihood_rows_with_targets": 5,
-        "max_context_tokens": 10891
+        "max_context_tokens": 22796
       },
       "whole": {
         "likelihood_rows_with_targets": 16,
-        "max_context_tokens": 15102
+        "max_context_tokens": 23450
       }
     },
     "distinct_likelihood_rows": 26,
@@ -60,9 +60,9 @@
       "produce": "shared-vocabulary/encoder/bulk-package/parse-author/25bc51669c682f22662a"
     }
   ],
-  "bundle_id": "sha256:f09fa0f6e50f0e8003a40d641e8f12e76b2ee78baf96d555686c7e6b5b13f396",
-  "bundle_manifest_sha256": "b915e7882c530b145a398c4a96818b17a0e7f4ed955362f8538f871fbe985f4c",
-  "local_receipt_sha256": "e04a0f7839c990b886c81a2af7237a9823a9dd921f39a6c9c145d393fe1b920b",
+  "bundle_id": "sha256:0a2772d0e120cea242eee4f5d01b30bbd1aeebc3817cfd646869fa4cb0a543a6",
+  "bundle_manifest_sha256": "892609505daa0dcc7daf0363b7fb81e08ee1d8abef2fab9711dbcd180b39f6b4",
+  "local_receipt_sha256": "c6e54762657c02d7fd63db905795de6fea04fc362f35addb78b705f82a7a468b",
   "phases": {
     "effects": {
       "focus_row_ids": [
@@ -172,7 +172,7 @@
         "shared-vocabulary/executor/jsonfile-sync-6.1.0/upstream-finalEOL-false"
       ],
       "rl": {
-        "config_sha256": "fe6a99fed273db68463772c17c7aa62781c571936fe72dd79539dda015ed3a99",
+        "config_sha256": "a48e6272c658d4bbcf06dfcc99728e734323d40e155da9dd0011068770f2ceb9",
         "rows": 102,
         "trainer_dry_run": {
           "bridge_pool": 0,
@@ -193,7 +193,7 @@
         }
       },
       "sft": {
-        "config_sha256": "e3c303c2ab314c6de2834d2d308e707bd9dd352000b158548f8f90a776ffdf45",
+        "config_sha256": "61b12f363246afcb0c2ad884fd927eea243d62674566dae6fc0627d14dd98657",
         "rows": 102,
         "trainer_dry_run": {
           "calib_tasks": 0,
@@ -328,7 +328,7 @@
         "shared-vocabulary/executor/jsonfile-sync-6.1.0/upstream-finalEOL-false"
       ],
       "rl": {
-        "config_sha256": "e2a2fa0bd17e6bd75b890c6b3575260b88eea5fa6b1cf135054807b6b6c94ee1",
+        "config_sha256": "21d1f1338277fa2ee5389f71ea0d7f08a6c859cc8e9de38f85dd2cddabb35110",
         "rows": 51,
         "trainer_dry_run": {
           "bridge_pool": 0,
@@ -349,7 +349,7 @@
         }
       },
       "sft": {
-        "config_sha256": "6857457c36b0a02a588116526cd5a8d735bfbbc72ae039ef5f608fc004e3b598",
+        "config_sha256": "2d88f98f0dfbfc07429133b7647ac3d5b2df0ff93de1f74809122714e9709a5b",
         "rows": 51,
         "trainer_dry_run": {
           "calib_tasks": 0,
@@ -431,7 +431,7 @@
       ],
       "full_anchor_row_ids": [],
       "rl": {
-        "config_sha256": "856d82af3e92c1b75d9680cfd29280cc6fe5ba6bf93e2b1912dcd42236dba445",
+        "config_sha256": "8072101a63c650ac66af24200d0cb49d08935e2730d73eacb8a01079079e9f99",
         "rows": 51,
         "trainer_dry_run": {
           "bridge_pool": 0,
@@ -452,7 +452,7 @@
         }
       },
       "sft": {
-        "config_sha256": "9947d5642ed3f94b2755c3e47c03d503fc81307bf7fb51dca17bfedca1626b24",
+        "config_sha256": "d612763c85a48ec648f13a2e77c505cb99be04d061500363edb36ae924fe2231",
         "rows": 51,
         "trainer_dry_run": {
           "calib_tasks": 0,
@@ -545,7 +545,7 @@
         "shared-vocabulary/executor/jsonfile-sync-6.1.0/upstream-finalEOL-false"
       ],
       "rl": {
-        "config_sha256": "7a6cd9dc0294acb0b070f72a18bf4c77e0c0c88b8991014f6b5d314193e87bc9",
+        "config_sha256": "5591a46024149f4e0e6f205bd49f79254ede0df10cab39135a17f6716aa2f203",
         "rows": 62,
         "trainer_dry_run": {
           "bridge_pool": 0,
@@ -566,7 +566,7 @@
         }
       },
       "sft": {
-        "config_sha256": "3fb36c220785da6d0f5aa04b543890a9bb8839d9cb42a4c40dd6c658f08e7523",
+        "config_sha256": "397ff779dab9228535db4e3509d916e7ac6ae551c959fad4d315f35145881a29",
         "rows": 62,
         "trainer_dry_run": {
           "calib_tasks": 0,
@@ -597,7 +597,7 @@
       }
     }
   },
-  "policy_sha256": "5d11b4fc5b5256c2c5cc6e675b32111fd6ce122337124873f1e335cc5a02273d",
+  "policy_sha256": "b258dc77c071c527bd78c86ea6f3ae0e86ced1b62e02c2109c798d11fe7cf3ff",
   "same_input_observations": [
     {
       "artifact_sha256": "5cfda1a43f32feef4c93172fca36d5d1f9a5e33c27db846d549a1a1293147150",
@@ -754,98 +754,98 @@
       "projected": "faulty-native-apply-curriculum/55061cb8887d111ac2e79bf8"
     },
     {
-      "artifact_sha256": "4b3f11cc5881e93058474ff1fbe6aadadd20cc4b46ab79aae2eca7092c7dfaca",
+      "artifact_sha256": "daaf71d8a9227de51166c360a21fc1bb6b2ef5b99285f5f1e633f25dbcd3b35c",
       "effects": "faulty-native-apply-curriculum/ad2b8979d9daecc6a862aa3e",
       "full": "faulty-native-apply-curriculum/58bf8d58012c0998a12afd6e",
       "native_input_sha256": "b12fe36a8b44aa4155cca9ff42b58e98456e4fe63d57b66c71038ba2796291d6",
       "projected": "faulty-native-apply-curriculum/35c6a371295ce52ddfde21f0"
     },
     {
-      "artifact_sha256": "a06b772f580edd7cb841b726ce8725def3a0496d8b324ecdc7025f815ae039f7",
+      "artifact_sha256": "d67f43b41a57c38d41f5b9bb56f5e91db51737816ec7dc00318fc97e6e061b5d",
       "effects": "faulty-native-apply-curriculum/717940ecde69b2b3db93f103",
       "full": "faulty-native-apply-curriculum/ef3b4976266028eb625d7d70",
       "native_input_sha256": "b12fe36a8b44aa4155cca9ff42b58e98456e4fe63d57b66c71038ba2796291d6",
       "projected": "faulty-native-apply-curriculum/d20372964c572a7fc9bf221d"
     },
     {
-      "artifact_sha256": "4b3f11cc5881e93058474ff1fbe6aadadd20cc4b46ab79aae2eca7092c7dfaca",
+      "artifact_sha256": "daaf71d8a9227de51166c360a21fc1bb6b2ef5b99285f5f1e633f25dbcd3b35c",
       "effects": "faulty-native-apply-curriculum/66e51f5cdd228329ea7d8278",
       "full": "faulty-native-apply-curriculum/44f39ca362657baf19295e10",
       "native_input_sha256": "53f24c62138b8d85a04198c288820e3870f7cd5969a713bc4b29f5cf83625ff6",
       "projected": "faulty-native-apply-curriculum/315729fb69d53f96a9c330d0"
     },
     {
-      "artifact_sha256": "a06b772f580edd7cb841b726ce8725def3a0496d8b324ecdc7025f815ae039f7",
+      "artifact_sha256": "d67f43b41a57c38d41f5b9bb56f5e91db51737816ec7dc00318fc97e6e061b5d",
       "effects": "faulty-native-apply-curriculum/507fa1ad863084dc601ee3a3",
       "full": "faulty-native-apply-curriculum/06e9be876502705543324dec",
       "native_input_sha256": "53f24c62138b8d85a04198c288820e3870f7cd5969a713bc4b29f5cf83625ff6",
       "projected": "faulty-native-apply-curriculum/e92ad31e84b7cb40a20604d9"
     },
     {
-      "artifact_sha256": "4b3f11cc5881e93058474ff1fbe6aadadd20cc4b46ab79aae2eca7092c7dfaca",
+      "artifact_sha256": "daaf71d8a9227de51166c360a21fc1bb6b2ef5b99285f5f1e633f25dbcd3b35c",
       "effects": "faulty-native-apply-curriculum/afaf1c1fdfb8d534e1fdfed3",
       "full": "faulty-native-apply-curriculum/f06723d02c44d5529bf50450",
       "native_input_sha256": "65e1cc2c317789debdb88aa42f1eca3b998a3c2c706213893af417284ddb9734",
       "projected": "faulty-native-apply-curriculum/8a1bd021c607e03190d654a7"
     },
     {
-      "artifact_sha256": "a06b772f580edd7cb841b726ce8725def3a0496d8b324ecdc7025f815ae039f7",
+      "artifact_sha256": "d67f43b41a57c38d41f5b9bb56f5e91db51737816ec7dc00318fc97e6e061b5d",
       "effects": "faulty-native-apply-curriculum/de6dec408ba3cfe663ef26e5",
       "full": "faulty-native-apply-curriculum/8ebfd0a802b3c972f4caf5c7",
       "native_input_sha256": "65e1cc2c317789debdb88aa42f1eca3b998a3c2c706213893af417284ddb9734",
       "projected": "faulty-native-apply-curriculum/3f90691981ce2583b70b324f"
     },
     {
-      "artifact_sha256": "4b3f11cc5881e93058474ff1fbe6aadadd20cc4b46ab79aae2eca7092c7dfaca",
+      "artifact_sha256": "daaf71d8a9227de51166c360a21fc1bb6b2ef5b99285f5f1e633f25dbcd3b35c",
       "effects": "faulty-native-apply-curriculum/f888f3c80ae384daad3b23b0",
       "full": "faulty-native-apply-curriculum/31d53038e0d5c1a042935cab",
       "native_input_sha256": "26d6895092405422ab1d513b71cad52f8da3865c70f6c6a89bc27f8030f86eb8",
       "projected": "faulty-native-apply-curriculum/726b37e7b1aa6c23a35db1a9"
     },
     {
-      "artifact_sha256": "a06b772f580edd7cb841b726ce8725def3a0496d8b324ecdc7025f815ae039f7",
+      "artifact_sha256": "d67f43b41a57c38d41f5b9bb56f5e91db51737816ec7dc00318fc97e6e061b5d",
       "effects": "faulty-native-apply-curriculum/dfb6f820e539538679994e9e",
       "full": "faulty-native-apply-curriculum/fd1606fccf233b352f9e37b3",
       "native_input_sha256": "26d6895092405422ab1d513b71cad52f8da3865c70f6c6a89bc27f8030f86eb8",
       "projected": "faulty-native-apply-curriculum/7ce14e1571f672be5718905f"
     },
     {
-      "artifact_sha256": "4b3f11cc5881e93058474ff1fbe6aadadd20cc4b46ab79aae2eca7092c7dfaca",
+      "artifact_sha256": "daaf71d8a9227de51166c360a21fc1bb6b2ef5b99285f5f1e633f25dbcd3b35c",
       "effects": "faulty-native-apply-curriculum/7844ec9db37aaf12bb5144eb",
       "full": "faulty-native-apply-curriculum/77219b80d545c33df092cc4a",
       "native_input_sha256": "e2c51a09cdd06cede6f839ff81a59daa2ce9d7cfde7e3f18840c0b7411c82f0c",
       "projected": "faulty-native-apply-curriculum/515c5c3c0674a89cbce07941"
     },
     {
-      "artifact_sha256": "a06b772f580edd7cb841b726ce8725def3a0496d8b324ecdc7025f815ae039f7",
+      "artifact_sha256": "d67f43b41a57c38d41f5b9bb56f5e91db51737816ec7dc00318fc97e6e061b5d",
       "effects": "faulty-native-apply-curriculum/9cd5e3cfe774bc71e2e73acc",
       "full": "faulty-native-apply-curriculum/b3d9fb07baae26fbc543c0c9",
       "native_input_sha256": "e2c51a09cdd06cede6f839ff81a59daa2ce9d7cfde7e3f18840c0b7411c82f0c",
       "projected": "faulty-native-apply-curriculum/29fc5c5cd0099f923ab90721"
     },
     {
-      "artifact_sha256": "4b3f11cc5881e93058474ff1fbe6aadadd20cc4b46ab79aae2eca7092c7dfaca",
+      "artifact_sha256": "daaf71d8a9227de51166c360a21fc1bb6b2ef5b99285f5f1e633f25dbcd3b35c",
       "effects": "faulty-native-apply-curriculum/3d732d5b42e7ebcdc3cf218a",
       "full": "faulty-native-apply-curriculum/93ca46a6ada3b2cff8fe5d35",
       "native_input_sha256": "bbc202edb4f4441f9e89b8593a02b5c9c8959ff53c019d1009195dc6827fc258",
       "projected": "faulty-native-apply-curriculum/2027243eaa0bd420b1b8ae8f"
     },
     {
-      "artifact_sha256": "a06b772f580edd7cb841b726ce8725def3a0496d8b324ecdc7025f815ae039f7",
+      "artifact_sha256": "d67f43b41a57c38d41f5b9bb56f5e91db51737816ec7dc00318fc97e6e061b5d",
       "effects": "faulty-native-apply-curriculum/ed7f1181da4887d13dcba3a9",
       "full": "faulty-native-apply-curriculum/b0e296448370d0797ca838b5",
       "native_input_sha256": "bbc202edb4f4441f9e89b8593a02b5c9c8959ff53c019d1009195dc6827fc258",
       "projected": "faulty-native-apply-curriculum/f3c014209ced9231f7e222fc"
     },
     {
-      "artifact_sha256": "4b3f11cc5881e93058474ff1fbe6aadadd20cc4b46ab79aae2eca7092c7dfaca",
+      "artifact_sha256": "daaf71d8a9227de51166c360a21fc1bb6b2ef5b99285f5f1e633f25dbcd3b35c",
       "effects": "faulty-native-apply-curriculum/fc0d55c0bf22fca0bb09d50d",
       "full": "faulty-native-apply-curriculum/71187e20e8e8ffb64febd964",
       "native_input_sha256": "7b2925454ee12dd0a9afa37275333935187bcd76e616925a695363df098ab9fe",
       "projected": "faulty-native-apply-curriculum/470b598873251e5ad8ccc39c"
     },
     {
-      "artifact_sha256": "a06b772f580edd7cb841b726ce8725def3a0496d8b324ecdc7025f815ae039f7",
+      "artifact_sha256": "d67f43b41a57c38d41f5b9bb56f5e91db51737816ec7dc00318fc97e6e061b5d",
       "effects": "faulty-native-apply-curriculum/63da2478447e9d8abc011ce9",
       "full": "faulty-native-apply-curriculum/bd3a81b515b98b49a2c0406e",
       "native_input_sha256": "7b2925454ee12dd0a9afa37275333935187bcd76e616925a695363df098ab9fe",
@@ -958,7 +958,7 @@
     }
   ],
   "source_sha256": {
-    "executor-revision-pairs/train.jsonl": "6c5e02b9c32dfe11d2a8067a9112a76729e0521ce4a7e682b4d951e8c49947dc",
+    "executor-revision-pairs/train.jsonl": "80246675c5721b9ee07b1fec90b9a028f51d32fbad8f04f0c43b90ad3cd8461b",
     "faulty-apply-curriculum/apply-train.jsonl": "39a33e9142dd1f48815948b96850d7ba41a5039ea02f51ca42829f108024476a",
     "faulty-apply/apply-train.jsonl": "55fa68f3f875354729cb1a3237090d9e74c5ec422975941689902b33386f7195",
     "inkling-v17-stage5-m4-filesystem/train.jsonl": "4e34146e4f760333e225abee2924e68f12d946f4486c356292d31ab9d206961b",
