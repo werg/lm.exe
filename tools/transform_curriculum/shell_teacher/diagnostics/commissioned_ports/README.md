@@ -79,3 +79,36 @@ registry. Registry activation can select either evidence scope.
 The published Go duration port also runs under the actual pinned `pillarjs/send` server. The collector builds the sealed three-file Go artifact, injects it at the server's existing `ms` dependency, and issues six upstream requests to `/name.txt` over a loopback socket. It compares status, all response headers and exact body against the original JavaScript duration implementation. The fixture tree is identical before and after each run. Three requests call the duration parser. A zero-duration substitute fails all three, including the immutable directive and one-year cap. The server disables its clock-derived Date header uniformly for these comparisons.
 
 These are separately held integration observations. The `send` source revision, target tree, package-integrity lock, original requests, responses and control failures are in [the consumer receipt](send_consumer/observed.json). After replaying the ms collection, run `.venv-tinker/bin/python tools/transform_curriculum/shell_teacher/diagnostics/commissioned_ports/send_consumer/collect.py` from the repository root.
+
+## Filesystem removal and HTTP field parsers
+
+Three additional empty-target shell tasks produce independent Python ports.
+They use two recorded writes per task and replay the sealed multi-file artifacts
+through the repository editor.
+
+| Source package | Qualified scope | Public | Concealed | Held |
+| --- | --- | ---: | ---: | ---: |
+| [rimraf](https://github.com/isaacs/rimraf/tree/8c10fb8d685d5cc35708e0ffc4dac9ec5dd5b444) | POSIX literal recursive CLI with absent paths, glob-like filenames and preserved siblings | 2 worlds | 2 worlds | 4 worlds |
+| [content-type](https://github.com/jshttp/content-type/tree/6115a4064e4dfd9845241c3f89c233ee2423deeb) | Header parsing and formatting, quoted values, request and response adapters, and exact diagnostics | 2 calls | 42 calls | 9 calls |
+| [range-parser](https://github.com/jshttp/range-parser/tree/0f56ff8d4b579599f9f225f0a19f4ef1628c585f) | Inclusive bounds, clipping, suffix and open ranges, merge order, and malformed or unsatisfiable fields | 3 calls | 15 calls | 15 calls |
+
+The rimraf fixture captures the real final filesystem. A second native check
+replays removal of a valid link, a dangling link and a repeated operand.
+It checks that the original regular file and its sibling survive. Glob
+expansion and Windows fallbacks are outside the literal POSIX profile.
+
+The HTTP adapters compare the returned JSON values and preserve exact formatted
+field strings and error messages. The Content-Type adapter uses Node's
+`IncomingMessage` and `ServerResponse`. Held inputs use original
+[body-parser headers](https://github.com/expressjs/body-parser/tree/ce0ae132c13fc9d38ee19e4abaa41575408ba3fa)
+and [send Range fields paired with the original fixture sizes](https://github.com/pillarjs/send/tree/4d246b3429f3ea44bb3a3193ef30d4497400f8ef).
+Those caller fixtures exercise the parsed header contract. The original HTTP
+servers are outside this replay. [Qualification receipt](extension-observed.json)
+
+```sh
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONPATH=training \
+  .venv-tinker/bin/python tools/transform_curriculum/shell_teacher/diagnostics/commissioned_ports/extension.py replay
+```
+
+The replay writes the three training rows and their registry under
+`runs/stage5-commissioned-extensions`.
