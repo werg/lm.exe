@@ -73,3 +73,9 @@ HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONPATH=training \
 The replay writes the complete row and its registry in
 `runs/stage5-commissioned-ms`, alongside `prefix.jsonl` and its separate
 registry. Registry activation can select either evidence scope.
+
+### Held HTTP consumer
+
+The published Go duration port also runs under the actual pinned `pillarjs/send` server. The collector builds the sealed three-file Go artifact, injects it at the server's existing `ms` dependency, and issues six upstream requests to `/name.txt` over a loopback socket. It compares status, all response headers and exact body against the original JavaScript duration implementation. The fixture tree is identical before and after each run. Three requests call the duration parser. A zero-duration substitute fails all three, including the immutable directive and one-year cap. The server disables its clock-derived Date header uniformly for these comparisons.
+
+These are separately held integration observations. The `send` source revision, target tree, package-integrity lock, original requests, responses and control failures are in [the consumer receipt](send_consumer/observed.json). After replaying the ms collection, run `.venv-tinker/bin/python tools/transform_curriculum/shell_teacher/diagnostics/commissioned_ports/send_consumer/collect.py` from the repository root.

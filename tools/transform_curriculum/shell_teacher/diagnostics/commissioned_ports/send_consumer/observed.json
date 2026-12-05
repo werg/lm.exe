@@ -1,0 +1,135 @@
+{
+  "fixture_files": 17,
+  "go_target_tree": "20f989c01934c51ca898bf4f58ff2846c83ebf672d5fb2b235bdcd811548aae3",
+  "ms_revision": "1c6264b795492e8fdecbc82cb8802fcfbfc08d26",
+  "runtime_dependencies": "0499a801eff388ba63c139d2e8278828a22f41d338809b1958bc30e6df7f6ac2",
+  "send_revision": "4d246b3429f3ea44bb3a3193ef30d4497400f8ef",
+  "unchanged_after_all_three_runs": true,
+  "upstream_and_go_http": [
+    {
+      "duration_calls": [],
+      "expected": "public, max-age=0",
+      "name": "should default to false",
+      "received": {
+        "body": "dG9iaQ==",
+        "headers": {
+          "accept-ranges": "bytes",
+          "cache-control": "public, max-age=0",
+          "connection": "close",
+          "content-length": "4",
+          "content-type": "text/plain; charset=utf-8",
+          "etag": "W/\"4-1a1c7c98050\"",
+          "last-modified": "Tue, 10 Nov 2026 23:27:14 GMT"
+        },
+        "status": 200
+      },
+      "url": "/name.txt"
+    },
+    {
+      "duration_calls": [
+        "1h"
+      ],
+      "expected": "public, max-age=3600, immutable",
+      "name": "should set immutable directive in Cache-Control",
+      "received": {
+        "body": "dG9iaQ==",
+        "headers": {
+          "accept-ranges": "bytes",
+          "cache-control": "public, max-age=3600, immutable",
+          "connection": "close",
+          "content-length": "4",
+          "content-type": "text/plain; charset=utf-8",
+          "etag": "W/\"4-1a1c7c98050\"",
+          "last-modified": "Tue, 10 Nov 2026 23:27:14 GMT"
+        },
+        "status": 200
+      },
+      "url": "/name.txt"
+    },
+    {
+      "duration_calls": [],
+      "expected": "public, max-age=0",
+      "name": "should default to 0",
+      "received": {
+        "body": "dG9iaQ==",
+        "headers": {
+          "accept-ranges": "bytes",
+          "cache-control": "public, max-age=0",
+          "connection": "close",
+          "content-length": "4",
+          "content-type": "text/plain; charset=utf-8",
+          "etag": "W/\"4-1a1c7c98050\"",
+          "last-modified": "Tue, 10 Nov 2026 23:27:14 GMT"
+        },
+        "status": 200
+      },
+      "url": "/name.txt"
+    },
+    {
+      "duration_calls": [],
+      "expected": "public, max-age=123",
+      "name": "should floor to integer",
+      "received": {
+        "body": "dG9iaQ==",
+        "headers": {
+          "accept-ranges": "bytes",
+          "cache-control": "public, max-age=123",
+          "connection": "close",
+          "content-length": "4",
+          "content-type": "text/plain; charset=utf-8",
+          "etag": "W/\"4-1a1c7c98050\"",
+          "last-modified": "Tue, 10 Nov 2026 23:27:14 GMT"
+        },
+        "status": 200
+      },
+      "url": "/name.txt"
+    },
+    {
+      "duration_calls": [
+        "30d"
+      ],
+      "expected": "public, max-age=2592000",
+      "name": "should accept string",
+      "received": {
+        "body": "dG9iaQ==",
+        "headers": {
+          "accept-ranges": "bytes",
+          "cache-control": "public, max-age=2592000",
+          "connection": "close",
+          "content-length": "4",
+          "content-type": "text/plain; charset=utf-8",
+          "etag": "W/\"4-1a1c7c98050\"",
+          "last-modified": "Tue, 10 Nov 2026 23:27:14 GMT"
+        },
+        "status": 200
+      },
+      "url": "/name.txt"
+    },
+    {
+      "duration_calls": [
+        "2y"
+      ],
+      "expected": "public, max-age=31536000",
+      "name": "should max at 1 year",
+      "received": {
+        "body": "dG9iaQ==",
+        "headers": {
+          "accept-ranges": "bytes",
+          "cache-control": "public, max-age=31536000",
+          "connection": "close",
+          "content-length": "4",
+          "content-type": "text/plain; charset=utf-8",
+          "etag": "W/\"4-1a1c7c98050\"",
+          "last-modified": "Tue, 10 Nov 2026 23:27:14 GMT"
+        },
+        "status": 200
+      },
+      "url": "/name.txt"
+    }
+  ],
+  "zero_control_mismatches": [
+    "should set immutable directive in Cache-Control",
+    "should accept string",
+    "should max at 1 year"
+  ]
+}
