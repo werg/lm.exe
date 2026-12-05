@@ -64,7 +64,7 @@
   "concise_floor_frac": 0.20,
   "truncation_penalty": 0.60,
   "record_trajectories": true,
-  "checkpoint_every": 5,
+  "checkpoint_every": 3,
   "rpc_timeout_s": 600.0,
   "concurrency": 6,
   "replay_sources": [

@@ -6,7 +6,7 @@
   "output_dir": "runs/inkling-v17-stage5-spec-transpile",
   "max_ctx": 65536,
   "effort": 0.5,
-  "rl_steps": 15,
+  "rl_steps": 18,
   "likelihood_rl_tasks_per_step": 6,
   "likelihood_rl_max_turns_per_row": 2,
   "likelihood_rl_max_thought_tokens": 4096,
@@ -64,7 +64,7 @@
   "concise_floor_frac": 0.20,
   "truncation_penalty": 0.60,
   "record_trajectories": true,
-  "checkpoint_every": 5,
+  "checkpoint_every": 3,
   "rpc_timeout_s": 600.0,
   "concurrency": 6,
   "replay_sources": [
