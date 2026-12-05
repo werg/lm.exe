@@ -18,7 +18,7 @@ from project import qualification
 from record import episode, save
 from tinker_multimodal import repo_snapshot
 from tinker_multimodal.repo_artifact import publish
-from tinker_multimodal.transform_cli import VerificationError, verify
+from tinker_multimodal.transform_cli import verify
 
 INVENTORY = "native-commissioned-shell-package-ports"
 ARCHIVES = HERE / "archives"
@@ -48,7 +48,7 @@ def capture(out, name, conf):
     (ARCHIVES / f"{name}-cases.json.gz").write_bytes(gzip.compress(raw, mtime=0))
 
 
-def replay(name, conf, out, renderer):
+def replay(name, conf, out, renderer, *, base=BASE):
     arch = ARCHIVES / f"{name}-shell.json.gz"
     packet = ARCHIVES / f"{name}-cases.json.gz"
     history = arch.read_bytes()
@@ -82,14 +82,15 @@ def replay(name, conf, out, renderer):
             held_evidence.append({"id": case["id"], "lineage": case["lineage"], "outcome": stable})
         if not held_evidence or not all(case["outcome"]["passed"] for case in held_evidence):
             raise ValueError(f"{name}: independent held mismatch {held_evidence}")
-        for candidate in sorted(target.glob("*.py")):
+        suffix = Path(row["verifier"]["target_contract"]["entry"]).suffix
+        for candidate in sorted(target.glob("*" + suffix)):
             saved = root / candidate.name
             candidate.rename(saved)
             try:
                 artifact = publish(target, root / "artifacts", **row["verifier"]["target_contract"])
                 outcome = verify(root / "artifacts", artifact, row["verifier"]["public_cases"])
-            except (ValueError, VerificationError) as exc:
-                if candidate.name != row["verifier"]["target_contract"]["entry"]:
+            except ValueError as exc:
+                if candidate.name != row["verifier"]["target_contract"]["entry"] and not str(exc).startswith("build_failed:"):
                     raise ValueError(f"{candidate.name}: unexpected removal failure") from exc
                 outcome = {"passed": False}
             finally:
@@ -106,7 +107,7 @@ def replay(name, conf, out, renderer):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(notice)
     pin = {**row["provenance"][0], "path": conf["notice"],
-           "runs_copy": f"{BASE}/notices/{path.name}", "sha256": path.name}
+           "runs_copy": f"{base}/notices/{path.name}", "sha256": path.name}
     for external in case_bundle["external_notices"]:
         body = external["text"].encode()
         (out / "notices" / digest(body)).write_bytes(body)

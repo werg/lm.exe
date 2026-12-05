@@ -48,3 +48,28 @@ The replay writes the training shard, package notices and portfolio registry
 fragment under `runs/stage5-commissioned-ports`. Shell and grading archives
 in this directory provide the frozen inputs to the replay. Use `prepare.py`
 and `held.py` to rebuild the grading panels from the pinned upstream sources.
+
+## Duration parsing and formatting in Go
+
+A fourth ordinary-shell teacher port implements [vercel/ms 2.1.3](https://github.com/vercel/ms/tree/1c6264b795492e8fdecbc82cb8802fcfbfc08d26)
+in standard-library Go. The two shell writes first produce a runnable parser,
+then implement both formatting modes. The sealed artifact passes 8 public,
+71 concealed and 11 separately held input operations. The held inputs include
+two original string `maxAge` values from [pillarjs/send](https://github.com/pillarjs/send/tree/4d246b3429f3ea44bb3a3193ef30d4497400f8ef)
+and nine upstream README examples. The replay runs those values through the
+pinned source and port's duration contract.
+
+The parse-only checkpoint passes both parsing batches, covering 31 authored
+operations. The native public formatting failure ends the prefix. This
+trajectory has no final submission or artifact claim in its row. Its optional
+registry has structural evidence and records the exact native scope of the
+checkpoint. [Duration qualification receipt](ms-observed.json)
+
+```sh
+HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 PYTHONPATH=training \
+  .venv-tinker/bin/python tools/transform_curriculum/shell_teacher/diagnostics/commissioned_ports/ms_port.py replay
+```
+
+The replay writes the complete row and its registry in
+`runs/stage5-commissioned-ms`, alongside `prefix.jsonl` and its separate
+registry. Registry activation can select either evidence scope.
