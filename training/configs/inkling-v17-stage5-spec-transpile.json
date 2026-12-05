@@ -1,7 +1,7 @@
 {
   "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
   "initial_checkpoint": null,
-  "canary_gate": "runs/eval-v17-stage4-final-canary-gate/canary_gate.json",
+  "canary_gate": "runs/eval-v17-stage5a-warmup-canary-gate/canary_gate.json",
   "operator_course_specialist": "transpile",
   "output_dir": "runs/inkling-v17-stage5-spec-transpile",
   "max_ctx": 65536,

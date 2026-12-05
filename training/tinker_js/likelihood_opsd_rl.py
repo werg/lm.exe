@@ -698,6 +698,10 @@ def _build_repo_transform_opsd_hint(
         edit_files = verifier.get("target_edit_files")
         if isinstance(edit_files, list) and edit_files:
             lines.append("Required target edit files: " + json.dumps(edit_files, ensure_ascii=False))
+        req_copies = verifier.get("required_source_copies")
+        if isinstance(req_copies, Mapping) and req_copies:
+            copy_ops = [{"file": f"dst://{dst}", "copy_from": f"src://{src}"} for dst, src in req_copies.items()]
+            lines.append("Required repo.edit copy_from ops (MUST execute before submitting): " + json.dumps(copy_ops, ensure_ascii=False))
         priv_cases = verifier.get("private_cases")
         pub_cases = verifier.get("public_cases")
         cases = priv_cases if (isinstance(priv_cases, list) and priv_cases) else (pub_cases if isinstance(pub_cases, list) else [])
