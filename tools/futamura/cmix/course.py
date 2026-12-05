@@ -13,7 +13,7 @@ from build import lines, save, submit
 from tinker_multimodal.repo_snapshot import snapshot
 
 REPO = "https://www.ibiblio.org/pub/linux/devel/lang/c/"
-REVISION = "2.0.12"
+RELEASE = "2.0.12"
 LICENSE = "LicenseRef-CMix"
 TARGET = {"language": "c", "entry": "residual.c", "run_interface": {"kind": "cli", "exports": ["program"]},
           "build_cmd": ["/usr/bin/cc", "-std=gnu89", "-fcommon", "-O2", "-static", "-DRESIDUAL",
@@ -37,6 +37,8 @@ def main():
     native = json.loads(raw_report)
     if native["failures"] or native["wrong_guest_mismatches"] <= 0 or native["projection"] != "F1":
         raise ValueError("Missing native F1 qualification")
+    archive = native["archives"]["doc"]
+    revision = "sha256:" + archive["sha256"]
 
     def verified(file, pin):
         contents = (out / file).read_bytes()
@@ -67,8 +69,8 @@ def main():
         identifier = f"cmix-native/{guest}/f1"
         row = {"id": identifier, "task_id": identifier, "split": split, "language": "c", "operator": "F1",
                "source_entry": source, "source_files": sorted(files), "lineage": "cmix-2.0.12-cint",
-               "oss_repo": REPO, "oss_commit": REVISION, "oss_license": LICENSE,
-               "provenance": {"source_archive": URL.format("doc"), "source_sha256": native["archives"]["doc"]["sha256"],
+               "oss_repo": REPO, "revision": revision, "oss_license": LICENSE, "passed": True,
+               "provenance": {"release": RELEASE, "source_archive": URL.format("doc"), "source_sha256": archive["sha256"],
                               "guest_path": "examples/cint/" + source, "guest_sha256": data["guest_sha256"],
                               "public_case_path": "examples/cint/Makefile.in",
                               "private_cases": "additional integer pairs checked against the pinned interpreter"},
@@ -84,7 +86,7 @@ def main():
         shards[split].append(row)
         grades[identifier] = {"public": 1, "private": len(private), "artifact": artifact}
         if split == "train":
-            teacher = {**{key: row[key] for key in ("task_id", "split", "language", "oss_repo", "oss_commit",
+            teacher = {**{key: row[key] for key in ("task_id", "split", "language", "oss_repo", "revision",
                                                     "oss_license", "provenance")},
                        "id": identifier + "/native-reference", "view": "incremental", "passed": True,
                        "source": "native_cmix_futamura_projection", "artifact": artifact,
@@ -111,7 +113,7 @@ def main():
         "inventory_entry": {"id": identifier, "operator": "specialize", "evidence": "native_reference",
                             "path": f"{base}/course.json", "select": list(receipt), "rows": list(row_hashes),
                             "row_sha256": row_hashes, "supporting_notices": [
-                                {"repo": REPO, "revision": REVISION, "license": LICENSE, "path": "COPYING.cmix",
+                                {"repo": REPO, "revision": revision, "license": LICENSE, "path": "COPYING.cmix",
                                  "runs_copy": f"{base}/COPYING.cmix", "sha256": native["license_sha256"]}]},
         "sources": [{"path": f"{base}/train.jsonl", "inventory": identifier, "pool": "visual_loop_sources"},
                     {"path": f"{base}/teacher.jsonl", "inventory": identifier, "pool": "likelihood_rl_sources",

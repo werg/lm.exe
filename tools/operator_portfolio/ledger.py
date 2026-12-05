@@ -26,6 +26,7 @@ TEMPLATE = ROOT / "training/configs/inkling-v17-stage4-joint-opsd-consolidate.js
 PARTITIONS = {"train", "dev", "promotion", "sealed"}
 REVISION = re.compile(r"[0-9a-f]{40}")
 SHA256 = re.compile(r"[0-9a-f]{64}")
+ARCHIVE_REVISION = re.compile(r"sha256:[0-9a-f]{64}")
 SAMPLER = re.compile(r"tinker://[^/]+/sampler_weights/[^/]+")
 REDUCERS = {"mean": mean, "median": median, "min": min, "max": max}
 
@@ -72,6 +73,10 @@ def repo_slug(repo):
     return value
 
 
+def pinned_revision(value):
+    return isinstance(value, str) and bool(REVISION.fullmatch(value) or ARCHIVE_REVISION.fullmatch(value))
+
+
 def lineages(row):
     metadata = row.get("metadata") or {}
     task = row["task"] if isinstance(row.get("task"), dict) else {}
@@ -93,7 +98,7 @@ def lineages(row):
                 (data.get("target_oss_repo"), data.get("target_oss_commit"), data.get("target_oss_license")),
                 (data.get("specializer_repo"), data.get("specializer_commit"), data.get("specializer_license"))]
         for repo, revision, license_id in pins:
-            if isinstance(repo, str) and isinstance(revision, str) and REVISION.fullmatch(revision):
+            if isinstance(repo, str) and pinned_revision(revision):
                 identities.add((repo_slug(repo), revision, license_id if isinstance(license_id, str) else None))
     return identities
 
@@ -267,7 +272,7 @@ def index_frozen(plan, source_ledger):
     partitions, revisions, families = defaultdict(set), defaultdict(set), defaultdict(set)
     for key, entry in lineages.items():
         repo = repo_slug(entry["repo"])
-        if (not repo or entry["partition"] not in PARTITIONS or not REVISION.fullmatch(entry["revision"])
+        if (not repo or entry["partition"] not in PARTITIONS or not pinned_revision(entry["revision"])
                 or not entry.get("lineage_group")):
             raise ValueError(f"Unpinned frozen lineage {key}")
         partitions[repo].add(entry["partition"])

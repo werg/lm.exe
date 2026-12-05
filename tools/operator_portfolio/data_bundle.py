@@ -453,7 +453,7 @@ def previous_notices(bundle):
 
 def pack(args):
     from hyperpolyglot.registry import PROJECT_REGISTRY, REGISTRY
-    from ledger import lineages, repo_slug, require_train_language
+    from ledger import lineages, pinned_revision, repo_slug, require_train_language
 
     policy_raw = read(args.policy)
     policy = json.loads(policy_raw)
@@ -542,7 +542,7 @@ def pack(args):
     farm_pins = json.loads(read(ROOT / "tools/operational_semantics/farm/pins.json"))
     farm_notices = {(repo_slug(pin["repo"]), pin["commit"]): pin["notice"] for pin in farm_pins.values()}
     for repo, revision, license in sorted(lineage_pins):
-        if not REVISION.fullmatch(revision):
+        if not pinned_revision(revision):
             raise ValueError(f"{repo}: expected an exact upstream revision, got {revision!r}")
         pin = (repo, revision)
         explicit = [farm_notices[pin]] if pin in farm_notices else []
@@ -552,7 +552,8 @@ def pack(args):
         if "path" in supplement:
             explicit.append(supplement["path"])
         notice_revision = supplement.get("notice_revision", revision)
-        known = notice_paths([*repositories.get(repo, []), *repositories.get(None, [])], notice_revision, explicit=explicit)
+        known = (notice_paths([*repositories.get(repo, []), *repositories.get(None, [])], notice_revision,
+                              explicit=explicit) if REVISION.fullmatch(notice_revision) else [])
         matched = [(path, raw, "pinned_git_object") for path, raw in known]
         if supplement.get("checkout_map"):
             local = path_relative(supplement["checkout_map"])
@@ -643,6 +644,8 @@ def payload(archive, entry):
 
 
 def verified(args, *, check_checkout=True):
+    from ledger import pinned_revision
+
     content = json.loads(read(safe(args.bundle, "manifest.json")))
     checksum = content.pop("bundle_id")
     if content["schema"] != SCHEMA or "sha256:" + sha(canonical(content)) != checksum:
@@ -670,7 +673,7 @@ def verified(args, *, check_checkout=True):
     for source in content["notices"]:
         if source["status"] != "copied" or not source["notices"]:
             raise ValueError(f"{source['repo']}: missing portable notice")
-        if not REVISION.fullmatch(source["revision"]):
+        if not pinned_revision(source["revision"]):
             raise ValueError("invalid notice revision")
         for notice in source["notices"]:
             digest = notice["sha256"]

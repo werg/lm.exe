@@ -15,6 +15,29 @@ def module(path):
 
 
 class PortfolioLineages(unittest.TestCase):
+    def test_archive_content_identity_respects_lineage_holdouts(self):
+        ledger = module(ROOT / "tools/operator_portfolio/ledger.py")
+        repo = "https://example.org/historical/dist/"
+        revision = "sha256:" + "a" * 64
+        row = {"id": "test/archive", "split": "train", "passed": True, "oss_repo": repo,
+               "revision": revision, "oss_license": "LicenseRef-Archive"}
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            data = root / "train.jsonl"
+
+            def admit(record, frozen):
+                raw = (json.dumps(record) + "\n").encode()
+                data.write_bytes(raw)
+                return ledger.admitted_pool({"path": data.name, "sha256": ledger.sha(raw)}, root,
+                                            frozen, verified=True)
+
+            self.assertEqual(admit(row, {})["rows"], 1)
+            held = {"archive": {"repo": repo, "revision": revision, "partition": "sealed"}}
+            with self.assertRaisesRegex(ValueError, "overlapping"):
+                admit(row, held)
+            with self.assertRaisesRegex(ValueError, "Unverified"):
+                admit({**row, "revision": "2.0.12"}, {})
+
     def test_independent_target_is_an_evaluation_lineage(self):
         ledger = module(ROOT / "tools/operator_portfolio/ledger.py")
         row = {"task": "translate", "split": "train", "oss_repo": "example/source",
