@@ -16,6 +16,24 @@ _DISCIPLINE_MARKER = "[Execution Discipline]"
 _STATE_NOTE_MARKER = "<state_note>"
 _WASM_STRATEGY_MARKER = "[WASM Lift-First Strategy]"
 _OPT_STRATEGY_MARKER = "[Optimization Budget Strategy]"
+_TRANSFORM_STRATEGY_MARKER = "[Bounded Transform & Verify Strategy]"
+_PSEUDO_STRATEGY_MARKER = "[Shared IR Discipline]"
+
+TRANSFORM_BOUNDED_VERIFY_STRATEGY = (
+    "\n\n[Bounded Transform & Verify Strategy]\n"
+    "- Inspect `src://` first with `repo.atlas` and batched `repo.read` calls before writing.\n"
+    "- Implement `dst://` in clean, modular `repo.edit` steps rather than one oversized turn; use "
+    "`context.handover` before running low on context on large repositories.\n"
+    "- Always run `repo.run_test` and fix every reported build or semantic mismatch, then end with a "
+    "concise final text response (never end on a bare tool call once public tests pass)."
+)
+
+SHARED_IR_DISCIPLINE_STRATEGY = (
+    "\n\n[Shared IR Discipline]\n"
+    "- Follow the exact `lm.pseudo/1` node structure, export ABI, and value types.\n"
+    "- When executing or verifying a shared-IR module, track every return value, exception/exit status, "
+    "stdout/stderr stream, and final filesystem byte/mode delta—never omit the return value."
+)
 
 WASM_LIFT_FIRST_STRATEGY = (
     "\n\n[WASM Lift-First Strategy]\n"
@@ -65,8 +83,8 @@ STATE_NOTE_PROTOCOL_PROMPT = (
 )
 
 
-def _detect_strategy_cues(messages: Sequence[Mapping[str, Any]]) -> tuple[bool, bool]:
-    """Detect whether the prompt is a WebAssembly execution task or a Wave-50 style optimization task."""
+def _detect_strategy_cues(messages: Sequence[Mapping[str, Any]]) -> tuple[bool, bool, bool, bool]:
+    """Detect WASM, Wave-50 optimization, Stage 5 repo-transform, and lm.pseudo/1 IR tasks."""
     chunks: list[str] = []
     for m in messages:
         if m.get("role") == "system":
@@ -101,7 +119,9 @@ def _detect_strategy_cues(messages: Sequence[Mapping[str, Any]]) -> tuple[bool, 
             "minimum vertex cover",
         )
     )
-    return is_wasm, is_opt
+    is_transform = ("target contract" in body and "repo.run_test" in body)
+    is_pseudo = ("lm.pseudo/1" in body or "lm.pseudo" in body)
+    return is_wasm, is_opt, is_transform, is_pseudo
 
 
 def enhance_system_prompt(
@@ -111,6 +131,8 @@ def enhance_system_prompt(
     allow_state_note: bool = False,
     wasm_lift_first: bool = False,
     optimality_budget: bool = False,
+    transform_verify: bool = False,
+    shared_ir: bool = False,
 ) -> Any:
     """Idempotently append execution-discipline (and optional strategy/state-note) guidance to a system message."""
     addon = ""
@@ -129,6 +151,10 @@ def enhance_system_prompt(
         addon += WASM_LIFT_FIRST_STRATEGY
     if optimality_budget and _OPT_STRATEGY_MARKER not in base_txt:
         addon += OPTIMALITY_FEASIBLE_FIRST_STRATEGY
+    if transform_verify and _TRANSFORM_STRATEGY_MARKER not in base_txt:
+        addon += TRANSFORM_BOUNDED_VERIFY_STRATEGY
+    if shared_ir and _PSEUDO_STRATEGY_MARKER not in base_txt:
+        addon += SHARED_IR_DISCIPLINE_STRATEGY
     if allow_state_note and _STATE_NOTE_MARKER not in base_txt:
         addon += STATE_NOTE_PROTOCOL_PROMPT
     if not addon:
@@ -149,7 +175,7 @@ def enhance_messages_prompts(
 ) -> list[dict[str, Any]]:
     """Return a copy of `messages` with upgraded system-prompt discipline applied idempotently."""
     out = [copy.deepcopy(dict(m)) for m in messages]
-    wasm_cue, opt_cue = _detect_strategy_cues(out) if auto_strategy else (False, False)
+    wasm_cue, opt_cue, tf_cue, ir_cue = _detect_strategy_cues(out) if auto_strategy else (False, False, False, False)
     for m in out:
         if m.get("role") == "system":
             m["content"] = enhance_system_prompt(
@@ -158,6 +184,8 @@ def enhance_messages_prompts(
                 allow_state_note=allow_state_note,
                 wasm_lift_first=wasm_cue,
                 optimality_budget=opt_cue,
+                transform_verify=tf_cue,
+                shared_ir=ir_cue,
             )
             return out
     # No system message present — prepend one cleanly
@@ -167,6 +195,8 @@ def enhance_messages_prompts(
         allow_state_note=allow_state_note,
         wasm_lift_first=wasm_cue,
         optimality_budget=opt_cue,
+        transform_verify=tf_cue,
+        shared_ir=ir_cue,
     )
     out.insert(0, {"role": "system", "content": sys_text})
     return out

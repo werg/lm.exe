@@ -3113,14 +3113,28 @@ def _include_operator_course(raw: dict[str, Any], manifest: Path, specialist: st
     frozen = json.loads(manifest.read_bytes())
     if hashlib.sha256(policy.read_bytes()).hexdigest() != frozen["policy_sha256"]:
         raise ValueError("Operator course inputs and registered policy differ")
+    exclude_paths = {
+        (_REPO_ROOT / str(p)).resolve()
+        for p in (raw.get("operator_course_exclude_paths") or ())
+    }
+    max_rows_overrides = {
+        (_REPO_ROOT / str(k)).resolve(): int(v)
+        for k, v in (raw.get("operator_course_max_rows_overrides") or {}).items()
+    }
     for pool, sources in frozen["specialists"][specialist].items():
         existing = raw.setdefault(pool, [])
         paths = {(_REPO_ROOT / item["path"]).resolve() for item in existing}
         for source in sources:
-            if (_REPO_ROOT / source["path"]).resolve() in paths:
+            resolved = (_REPO_ROOT / source["path"]).resolve()
+            if resolved in exclude_paths:
+                continue
+            if resolved in paths:
                 raise ValueError(f"Operator course source already configured: {source['path']}")
-            existing.append(source)
-            paths.add((_REPO_ROOT / source["path"]).resolve())
+            entry = dict(source)
+            if resolved in max_rows_overrides:
+                entry["max_rows"] = max_rows_overrides[resolved]
+            existing.append(entry)
+            paths.add(resolved)
 
 
 def main(argv: list[str] | None = None) -> int:

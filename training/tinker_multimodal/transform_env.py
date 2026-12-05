@@ -419,13 +419,41 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             return {"passed": False, "reason": str(exc)[:2400]}
         return {**result, "artifact": handle, "candidate_sha256": handle["tree_sha256"]}
 
+    @staticmethod
+    def _grade_progress_score(result, total_cases: int, *, applied_valid_edit: bool = False) -> float:
+        """Dense, strictly monotone progress score in [0.0, 1.0 + bonus].
+
+        Preserves binary `passed` semantics (`score >= 1.0` iff `passed=True`), while giving GRPO
+        and Dual-Granularity turn-level credit clean partial gradient for valid target writes (0.05),
+        clean build/IR load (0.20), and verified leading case progress (up to 0.85).
+        """
+        if result.get("passed"):
+            bonus = float(result.get("performance", {}).get("bonus", 0.0))
+            return 1.0 + bonus
+        reason = str(result.get("reason") or "")
+        if reason in ("semantic_mismatch", "apply_mismatch", "performance_repetition_mismatch"):
+            try:
+                ci = max(0, int(result.get("case_index", 0) or 0))
+            except (TypeError, ValueError):
+                ci = 0
+            frac = min(1.0, float(ci) / float(max(1, int(total_cases))))
+            return round(0.20 + 0.65 * frac, 5)
+        if applied_valid_edit:
+            return 0.05
+        return 0.0
+
     def _tool_run_test(self, args):
         if args:
             return {"ok": False, "error": "public verification takes no arguments"}
         result = self._grade(self.public_cases, public_feedback=True)
         self._last_test = {k: result[k] for k in ("passed", "reason")}
         self._last_test["target_revision"] = repo_snapshot.snapshot(self._require_ws() / "dst")
-        return {"ok": True, **result, "score": float(result["passed"])}
+        score = self._grade_progress_score(
+            result,
+            len(self.public_cases),
+            applied_valid_edit=bool(getattr(self, "_applied_valid_edit", False)),
+        )
+        return {"ok": True, **result, "score": score}
 
     def _run_final_verification(self, assistant_text):
         patch = _extract_final_edits_patch(assistant_text)
@@ -434,7 +462,12 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             if not edit["ok"]:
                 return {"passed": False, "score": 0.0, "reason": edit["error"]}
         # Public success must still hold on the exact artifact submitted for the private cases.
-        result = self._grade([*self.public_cases, *self.private_cases], measure_performance=True)
-        bonus = result.get("performance", {}).get("bonus", 0.0)
-        return {**result, "score": 1.0 + bonus if result["passed"] else 0.0, "submitted_final": True,
+        all_cases = [*self.public_cases, *self.private_cases]
+        result = self._grade(all_cases, measure_performance=True)
+        score = self._grade_progress_score(
+            result,
+            len(all_cases),
+            applied_valid_edit=bool(getattr(self, "_applied_valid_edit", False)),
+        )
+        return {**result, "score": score, "submitted_final": True,
                 "source_sha256": self.source_digest, **self.navigation_metrics()}

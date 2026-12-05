@@ -3,6 +3,9 @@
   "initial_checkpoint": null,
   "canary_gate": "runs/eval-v17-stage4-final-canary-gate/canary_gate.json",
   "operator_course_specialist": "pseudo",
+  "operator_course_max_rows_overrides": {
+    "runs/font-specialization/apply-train.jsonl": 20
+  },
   "output_dir": "runs/inkling-v17-stage5-spec-pseudo",
   "max_ctx": 65536,
   "effort": 0.5,
@@ -42,7 +45,7 @@
   "enhance_prompts": true,
   "single_allow_state_note": false,
   "bridge_tasks_per_step": 0,
-  "single_tasks_per_step": 1,
+  "single_tasks_per_step": 2,
   "vloop_tasks_per_step": 4,
   "vloop_max_turns": 12,
   "group_size": 4,
@@ -67,6 +70,22 @@
   "checkpoint_every": 3,
   "rpc_timeout_s": 600.0,
   "concurrency": 6,
+  "single_turn_sources": [
+    { "name": "stage5_pseudo_shared_vocab_apply", "path": "runs/shared-vocabulary-control/executor.jsonl" },
+    { "name": "stage5_pseudo_sibling_routing_apply", "path": "runs/ir-sibling-routing-final/apply.jsonl" },
+    { "name": "stage5_pseudo_graduated_apply", "path": "runs/operator-graduated/pseudo.jsonl" },
+    { "name": "stage5_pseudo_pathspec_apply", "path": "runs/pathspec-ir/windowed/executor.jsonl" },
+    { "name": "stage5_pseudo_tomliw_apply", "path": "runs/stage17-native-non-js/tomli-w/executor.jsonl" },
+    { "name": "stage5_pseudo_nonjs_apply", "path": "runs/stage17-native-non-js/release/executor.jsonl" },
+    { "name": "stage5_pseudo_deep_cross_apply", "path": "runs/ir-deep-cross-file-course/executor.jsonl" },
+    { "name": "stage5_pseudo_multifile_contrast_apply", "path": "runs/shared-vocabulary-multifile/contrast.jsonl" },
+    { "name": "stage5_pseudo_cross_file_apply", "path": "runs/ir-cross-file-course/executor.jsonl" },
+    { "name": "stage5_pseudo_date_release_apply", "path": "runs/shared-vocabulary-date-release/executor.jsonl" },
+    { "name": "stage5_pseudo_multifile_apply", "path": "runs/shared-vocabulary-multifile/executor.jsonl" },
+    { "name": "stage5_pseudo_isplain_apply", "path": "runs/operational-model-handoff/is-plain-object-guards/executor.jsonl" },
+    { "name": "stage5_pseudo_pypkg_apply", "path": "runs/python-package-ir/release/executor.jsonl" },
+    { "name": "stage5_pseudo_med_dispatch_apply", "path": "runs/ir-medium-dispatch-course/executor.jsonl" }
+  ],
   "replay_sources": [
     { "name": "tier3_clean_distill", "path": "runs/curriculum-v17/tier3_clean_distill.jsonl", "repeat": 1 },
     { "name": "spec3_best_optimality_distill", "path": "runs/curriculum-v17/spec3_best_optimality_distill.jsonl", "repeat": 1 }

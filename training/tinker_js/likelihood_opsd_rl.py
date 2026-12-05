@@ -657,6 +657,110 @@ def _build_clean_reference_opsd_hint(
     return "\n".join(parts)
 
 
+def _decode_b64_preview(raw: Any, max_chars: int = 180) -> str:
+    if not isinstance(raw, str) or not raw:
+        return ""
+    try:
+        import base64
+
+        data = base64.b64decode(raw, validate=True)
+        txt = data.decode("utf-8", errors="replace")
+        return _clip_text(txt, max_chars)
+    except Exception:
+        return _clip_text(raw, max_chars)
+
+
+def _build_repo_transform_opsd_hint(
+    row: Mapping[str, Any] | None,
+    verifier: Mapping[str, Any] | None,
+    *,
+    max_chars: int = 3200,
+) -> str:
+    """Build a compact teacher-only oracle hint for Stage 5 interactive transform & interpreter-encode tasks."""
+    if not isinstance(verifier, Mapping):
+        return ""
+    vkind = str(verifier.get("kind") or "")
+    lines: list[str] = []
+    if vkind in ("repo_transform_cli", "repo_transform_effects"):
+        contract = verifier.get("target_contract")
+        if isinstance(contract, Mapping):
+            lines.append(
+                "Target contract: "
+                + json.dumps(
+                    {
+                        k: contract.get(k)
+                        for k in ("language", "entry", "run_interface", "build_cmd")
+                        if k in contract
+                    },
+                    ensure_ascii=False,
+                )
+            )
+        edit_files = verifier.get("target_edit_files")
+        if isinstance(edit_files, list) and edit_files:
+            lines.append("Required target edit files: " + json.dumps(edit_files, ensure_ascii=False))
+        priv_cases = verifier.get("private_cases")
+        pub_cases = verifier.get("public_cases")
+        cases = priv_cases if (isinstance(priv_cases, list) and priv_cases) else (pub_cases if isinstance(pub_cases, list) else [])
+        if cases:
+            lines.append(f"Hidden verification cases ({len(cases)} total; representative edge cases):")
+            for idx, case in enumerate(cases[:4]):
+                if not isinstance(case, Mapping):
+                    continue
+                if isinstance(case.get("expected"), Mapping):
+                    exp = case["expected"]
+                    entry: dict[str, Any] = {"exit": exp.get("exit")}
+                    if case.get("argv"):
+                        entry["argv"] = case["argv"][:8]
+                    st_in = _decode_b64_preview(case.get("stdin"), 120)
+                    if st_in:
+                        entry["stdin"] = st_in
+                    st_out = _decode_b64_preview(exp.get("stdout"), 180)
+                    if st_out:
+                        entry["expected_stdout"] = st_out
+                    st_err = _decode_b64_preview(exp.get("stderr"), 120)
+                    if st_err:
+                        entry["expected_stderr"] = st_err
+                    if isinstance(case.get("files"), Mapping) and case["files"]:
+                        entry["input_files"] = sorted(str(k) for k in case["files"].keys())[:8]
+                    lines.append(f"  case[{idx}]: {json.dumps(entry, ensure_ascii=False)}")
+                elif "arguments" in case and "expected_json" in case:
+                    lines.append(
+                        f"  case[{idx}]: args={_clip_text(json.dumps(case['arguments'], ensure_ascii=False), 160)} -> expected={_clip_text(str(case['expected_json']), 180)}"
+                    )
+                elif "hex" in case and "value" in case:
+                    lines.append(
+                        f"  case[{idx}]: hex={_clip_text(str(case['hex']), 80)} -> value={_clip_text(json.dumps(case['value'], ensure_ascii=False), 200)}"
+                    )
+                elif "counts" in case and "indices" in case:
+                    lines.append(
+                        f"  case[{idx}]: counts={case['counts'][:12]} -> indices={case['indices'][:12]}"
+                    )
+                elif "fixture" in case and "observable" in case:
+                    lines.append(
+                        f"  case[{idx}]: fixture={_clip_text(json.dumps(case['fixture'], ensure_ascii=False), 160)} -> observable={_clip_text(json.dumps(case['observable'], ensure_ascii=False), 200)}"
+                    )
+                else:
+                    brief = {k: case[k] for k in list(case.keys())[:5]}
+                    lines.append(f"  case[{idx}]: {_clip_text(json.dumps(brief, ensure_ascii=False), 220)}")
+    elif vkind == "native_language_probe_encode":
+        if verifier.get("interpreter_format"):
+            lines.append(f"Interpreter format: {verifier['interpreter_format']}")
+        if verifier.get("query") is not None:
+            lines.append("Hidden probe query: " + _clip_text(json.dumps(verifier["query"], ensure_ascii=False), 400))
+        if verifier.get("reconstruction") is not None:
+            lines.append(
+                "Target reconstruction oracle: "
+                + _clip_text(json.dumps(verifier["reconstruction"], ensure_ascii=False), 1200)
+            )
+    else:
+        return ""
+
+    if not lines:
+        return ""
+    body = _clip_text("\n".join(lines), max_chars)
+    return "<privileged_transform_oracle>\n" + body + "\n</privileged_transform_oracle>"
+
+
 def build_privileged_hint_text(
     messages: Sequence[Mapping[str, Any]],
     *,
@@ -782,6 +886,11 @@ def build_privileged_hint_text(
                 sections.append(
                     "<verified_target_reference>\n" + _clip_text(rem_text, rem_cap) + "\n</verified_target_reference>"
                 )
+
+    if not sections and verifier is not None:
+        tf_hint = _build_repo_transform_opsd_hint(row, verifier, max_chars=min(3200, max_hint_chars))
+        if tf_hint:
+            sections.append(tf_hint)
 
     if not sections:
         return ""

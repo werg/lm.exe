@@ -3,6 +3,12 @@
   "initial_checkpoint": null,
   "canary_gate": "runs/eval-v17-stage4-final-canary-gate/canary_gate.json",
   "operator_course_specialist": "specialize",
+  "operator_course_exclude_paths": [
+    "runs/weval-lua-held-shifts/train.jsonl"
+  ],
+  "operator_course_max_rows_overrides": {
+    "runs/font-specialization/train.jsonl": 24
+  },
   "output_dir": "runs/inkling-v17-stage5-spec-specialize",
   "max_ctx": 65536,
   "effort": 0.5,

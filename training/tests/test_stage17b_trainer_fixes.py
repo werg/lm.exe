@@ -199,6 +199,81 @@ class TestStage17bTrainerFixes(unittest.TestCase):
         self.assertLess(minor_raw, 100)
         self.assertGreater(minor_bal, 250)
 
+    def test_06_transform_env_dense_partial_progress_scoring(self):
+        from tinker_multimodal.transform_env import TransformRepoEnv
+
+        # Failed build with no valid edit -> 0.0; with valid edit -> 0.05
+        self.assertEqual(
+            TransformRepoEnv._grade_progress_score({"passed": False, "reason": "build_failed:err"}, 10, applied_valid_edit=False),
+            0.0,
+        )
+        self.assertEqual(
+            TransformRepoEnv._grade_progress_score({"passed": False, "reason": "build_failed:err"}, 10, applied_valid_edit=True),
+            0.05,
+        )
+        # Clean build / IR load with partial cases passed -> monotone in [0.20, 0.85)
+        s0 = TransformRepoEnv._grade_progress_score({"passed": False, "reason": "semantic_mismatch", "case_index": 0}, 10, applied_valid_edit=True)
+        s5 = TransformRepoEnv._grade_progress_score({"passed": False, "reason": "semantic_mismatch", "case_index": 5}, 10, applied_valid_edit=True)
+        s9 = TransformRepoEnv._grade_progress_score({"passed": False, "reason": "apply_mismatch", "case_index": 9}, 10, applied_valid_edit=True)
+        self.assertAlmostEqual(s0, 0.20, places=5)
+        self.assertGreater(s5, s0)
+        self.assertGreater(s9, s5)
+        self.assertLess(s9, 1.0)
+        # Strict pass -> 1.0 + bonus
+        self.assertAlmostEqual(
+            TransformRepoEnv._grade_progress_score({"passed": True, "performance": {"bonus": 0.15}}, 10, applied_valid_edit=True),
+            1.15,
+            places=5,
+        )
+
+    def test_07_stage5_failure_opsd_oracle_hint_and_strategy_cues(self):
+        import base64
+        from tinker_js.likelihood_opsd_rl import build_privileged_hint_text
+        from tinker_js.prompt_standards import (
+            _PSEUDO_STRATEGY_MARKER,
+            _TRANSFORM_STRATEGY_MARKER,
+        )
+
+        row = {
+            "id": "demo-transform",
+            "prompt": "Translate src to dst.\nTarget contract {\"language\":\"lm.pseudo/1\"}\nUse repo.run_test.",
+            "verifier": {
+                "kind": "repo_transform_cli",
+                "target_contract": {"language": "lm.pseudo/1", "entry": "index.ir.json", "build_cmd": []},
+                "target_edit_files": ["index.ir.json"],
+                "private_cases": [
+                    {"stdin": base64.b64encode(b"in1").decode(), "expected": {"exit": 0, "stdout": base64.b64encode(b"out1").decode(), "stderr": ""}},
+                ],
+            },
+        }
+        msgs = [{"role": "user", "content": row["prompt"]}]
+        hint = build_privileged_hint_text(msgs, turn_msg_index=1, row=row)
+        self.assertIn("<privileged_transform_oracle>", hint)
+        self.assertIn("out1", hint)
+
+        enh = enhance_messages_prompts(msgs)
+        self.assertIn(_TRANSFORM_STRATEGY_MARKER, enh[0]["content"])
+        self.assertIn(_PSEUDO_STRATEGY_MARKER, enh[0]["content"])
+        enh2 = enhance_messages_prompts(enh)
+        self.assertEqual(enh2[0]["content"].count(_TRANSFORM_STRATEGY_MARKER), 1)
+        self.assertEqual(enh2[0]["content"].count(_PSEUDO_STRATEGY_MARKER), 1)
+
+    def test_08_operator_course_exclude_and_max_rows_overrides(self):
+        from pathlib import Path
+        from tinker_js.stage17b_unified_rl import _include_operator_course
+
+        raw = {
+            "operator_course_specialist": "specialize",
+            "operator_course_exclude_paths": ["runs/weval-lua-held-shifts/train.jsonl"],
+            "operator_course_max_rows_overrides": {"runs/font-specialization/train.jsonl": 24},
+        }
+        _include_operator_course(raw, Path("/home/werg/lm.exe/tools/operator_portfolio/specialist-inputs.json"), "specialize")
+        ll_paths = [x["path"] for x in raw["likelihood_rl_sources"]]
+        self.assertNotIn("runs/weval-lua-held-shifts/train.jsonl", ll_paths)
+        hvar = [x for x in raw["visual_loop_sources"] if x["path"] == "runs/font-specialization/train.jsonl"]
+        self.assertEqual(len(hvar), 1)
+        self.assertEqual(hvar[0]["max_rows"], 24)
+
 
 if __name__ == "__main__":
     unittest.main()
