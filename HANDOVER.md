@@ -1,86 +1,87 @@
-# `lm.exe` — Session Handover & Next-Stage Plan
+# `lm.exe` — Session Handover & Active Stage 5/6 Plan
 
-*Updated: 2026-12-01 · Repo: `/home/werg/lm.exe` (`https://github.com/werg/lm.exe`)*
+*Updated: 2026-12-06 · Repo: `/home/werg/lm.exe` (`https://github.com/werg/lm.exe`)*
 
-> **New session quickstart**: Read this file and [AGENTS.md](AGENTS.md), then jump straight to [Section 5: Next Steps (Stage 18)](#5-next-steps-stage-18).
+> **New session quickstart**: Read this file and [AGENTS.md](AGENTS.md), then check active detached runs under `runs/inkling-v17-stage5b-v2-turbo-*` and jump straight to [Section 5: Immediate Priorities & Stage 5 Consolidation](#5-immediate-priorities--stage-5-consolidation).
 
-The future Stage 5 operator courses have a [data registry, recovery instructions, and local preflight](tools/operator_portfolio/README.md#registered-specialist-inputs). The current input receipt covers 901 public training rows. Historical specialist checkpoints and main-model promotion have independent records.
+The Stage 5 operator courses have a [data registry, recovery instructions, and local preflight](tools/operator_portfolio/README.md#registered-specialist-inputs). Historical specialist checkpoints and main-model promotion have independent records.
 
 ---
 
 ## 1. North Star & Non-Negotiable Constraints
 
-Train and benchmark a **single unified LoRA adapter** on **`thinkingmachines/Inkling-2-Mini:peft:65536:free`** (strictly free Tinker tier, `65,536`-token context ceiling) across ALL 4 capability worlds simultaneously:
-1. **20-Language Real-OSS Polyglot & Formal Execution**: 18 core languages + **Lean 4 (`v4.36.0`)** & **Dafny (`v4.11.0`)**, with real native stdlib/OS side-effect capture (`strace -f` + `_RecordingHttpProxy`), multi-file `code.load`, parallel tool calls, `context.handover`, natural-language `spec_to_exec`, and native compiler-verified proof/contract repair (Wave 22C).
-2. **Multimodal Vision + HTML/SVG + Multi-File Stateful Web + Code Un-Minification**: Waves 23 / 23B / 23C (`image -> SVG/color-SVG`, `image -> HTML/rich-HTML`, 4-file stateful SPAs over `http.server` + Chromium DOM tests, visual bug fixing, a11y/ARIA, XSS sanitization, interactive widgets, `terser`/Acorn effectful un-minification, color-grade recovery, visual diff, design tokens, chart-to-JSON).
-3. **3D Modeling, Native `trimesh`/`manifold3d`/`shapely` CAD, & Live Multi-Turn Visual-Feedback Loops**: Waves 24 / 24B / 25 (`image -> 3D CAD/SDF`, 3D editing, mesh script ops, 3D pose from image, SVG-to-3D extrude, native `trimesh` + `manifold3d` boolean CSG / mesh repair / `shapely` extrusion, and live multi-turn `VisualLoopEnv` with `render_svg`/`render_html`/`render_3d`/`render_pose` returning `TARGET | CANDIDATE | 3x DIFF` PNGs).
-4. **Unified Differentiable Continuous Numerical Computing (`training/tinker_num/`)**: Exact Log-Odds Cancellation Head using **17 pure `<|unused_*|>` shared unembedding IDs** (`SAFE_UNUSED_SPECIAL_IDS[25:42]`, zero non-unused vocab touch, 1-prefill readout for arbitrary `num_slots` up to 20 slots = 320 continuous floats!), `1.00` token/float `q10(...)` scalar input codec, autonomous `<|num_readout|>` trigger protocol, and Tracks 0 & A–F (linear/QP `n=24..48` + iterative refinement, ODEBench Chebyshev, 2DGS/DCT/affine warp, real-data ML, weight-space programming, and real OSS-mesh 3D pose/SDF/`3dgs`/`3dgs_hd`).
+Train and benchmark a **single unified LoRA adapter** on **`thinkingmachines/Inkling-2-Mini:peft:65536:free`** (Tinker free tier, `65,536`-token context ceiling) across ALL unified execution, transformation, multimodal, and continuous-numeric worlds simultaneously:
+1. **Polyglot Real-OSS Execution (Bridge + `code.load` + `context.handover` + `scratch.mem`)**: 20+ languages including C, C++, Rust, Go, Java, Python, JS/TS, Bash, WASM, SQL, JQ, Prolog, Forth, OCaml, Erlang, Lean 4 (`v4.36.0`), and Dafny (`v4.11.0`), graded 100% semantically against native OS/FS/Env/HTTP/SQLite/socket captures.
+2. **Stage 5 Higher-Order Program Operators (`TransformRepoEnv` + `FrontierS1Env` + `FreePseudoSpecEnv` + `StreamingScratchEnv`)**:
+   - **`transpile`**: whole-package & stateful real-OSS cross-language translation (`src:// -> dst://`),
+   - **`pseudo`**: real codebase ↔ `lm.pseudo/1` shared IR & `lm.pseudo/free` executable pseudocode,
+   - **`specialize` & Futamura F1/F2/F3**: real-OSS partial evaluation, staging, compiler generators (`lm.mix`, Hogan, Jed Gettext, C-Mix, property-projections, speedup-gated compositional specialization),
+   - **`interpreter`**: real-OSS language/DSL runtime synthesis + guest execution (`Apply`).
+3. **Multimodal, Visual/UI Loops, Formal/RTL/Solver Loops**: Waves 23–52 (`VisualLoopEnv`, `WebRepoEnv`, `MeshCadEnv`, `BrowserUiLoopEnv`, `DesktopUiLoopEnv`, `FormalLoopEnv`, `RtlLoopEnv`, `SolverLoopEnv`).
+4. **Hybrid External Scratch Memory (Option 4)**: Private, passive, untracked `scratch://` files in `TransformRepoEnv` + batched `scratch.mem` (`training/tinker_js/scratch_memory.py`) in Bridge, persisted across `context.handover`, excluded from task grading, with 2-phase RL reward shaping (`compute_scratch_reward_delta`: Phase 1 pass-gated encourage bonus → Phase 2 resource discipline cost).
+5. **Continuous Numerical Computing (`training/tinker_num/`)**: Softly maintained via interleaved `num_every_n_steps: 2` (`>= 12/21` subtracks beating zero on Canary Gate) + soft `<|num_readout|>` prep (`tools/frontier_s3/soft_num_bridge.py`); heavier direct continuous I/O optimization deferred to a dedicated later stage.
 
 - **Real OSS programs/assets ONLY**: never fabricate synthetic toy programs for training or evaluation.
-- **100% semantic verification**: flat semantic values, real final OS world state, Chrome SSIM/IoU/DOM execution, real `lean`/`dafny` verifiers, `trimesh`/`manifold3d` geometry invariants, mathematical/physics/ML residuals.
-- **Tinker API key**: `TINKER_API_KEY="$(tr -d '[:space:]' < "$HOME/tinker")"` (never print, log, or commit).
-- **Python env**: `.venv-tinker/bin/python` with `PYTHONPATH=training` and `OMP_NUM_THREADS=1`.
+- **100% semantic verification & honest empirical gating**: never promote a checkpoint without passing the 7/7 Mandatory Canary Gate and verified held-out benchmarks.
+- **Environment**: `TINKER_API_KEY="$(tr -d '[:space:]' < "$HOME/tinker")"` (overflow account in `$HOME/tinker2`; never print/commit), `.venv-tinker/bin/python`, `PYTHONPATH=training:tools`, `OMP_NUM_THREADS=1`, `export PATH="$HOME/.local/bin:$HOME/.local/go/bin:$HOME/.nix-profile/bin:$PATH"`.
 - **Scheduled timers**: ALWAYS **`<= 45 minutes` (`<= 2700s`)** for prompt-cache reasons.
 
 ---
 
-## 2. Unified Multi-Domain Benchmark Leaderboard (All Frozen Real-OSS Suites)
+## 2. Current Gated Champion & Active Runs
 
-| Frozen Real-OSS Benchmark | `Stage16A-SFT50` | `Stage17-v3 Final` (`90` SFT+Num) | **`Stage17B-RL40 Final`** (`40` GRPO RL) | Key Highlights |
-|---|---:|---:|---:|---|
-| **`RealPolyglotBench v2`** (`150`, 15 langs) | **`63.3%`** (`95/150`) | `61.3%` (`92/150`) | **`62.0%` (`93/150`)** | **`wasm 20%`** ★ (2× Stage16A!), `jq`/`sql` **`100%`**, `java` `90%`, `zig` `70%`, `tok/ok 9,796 → 8,560`, `0` malformed |
-| **`FormalExecBench v1` full** (`24`) | **`79.2%`** (`19/24`) | `62.5%` (`15/24`) | **`62.5%` (`15/24`)** | Lean 4 `58.3% → 66.7%`, `tok/ok 9,475 → 8,872`, `0` truncations / `0` malformed |
-| **`FormalExecBench` spec-to-exec** (`16`) | `31.25%` (`5/16`) | **`50.0%` (`8/16`)** ★ | `37.5%` (`6/16`) | Stage 17 v3: **`+18.75 pts`** vs Stage16A (Dafny **`75.0%`**) |
-| **Wave 22C Native Proof-Repair** (`20`) | — | **`65.0%` (`13/20`)** | **`65.0%` (`13/20`)** ★ | Dafny **`80.0%` (`8/10`)** ★, Lean 4 `50–60%`, mean tok `6,265 → 5,227` (zero `sorry`/`assume`) |
-| **`WebVisionBench v1`** (`143`, 13 tracks) | `55.2%` (`0.822`) | `56.6%` (`81/143`) | **`58.0%` (`83/143`)** ★ | **6 tracks at `100%`** (`a11y`, `widget`, `bugfix`, `xss`, `chart-to-json`, `unminify-html-css`); `image-to-html` **`41.7%`** ★ |
-| **`3DModelBench v1`** (`102`, 6 tracks) | `52.0%` (`0.774`) | **`57.8%` (`59/102`, `0.803`)** ★ | `55.9%` (`57/102`, `0.794`) | `mesh-ops`/`model-edit` **`100%`**, `cad` `75%` (`0.856`), `sdf` **`40%`**, **first `3d-pose` pass** (`6.25%`), `2,898` tok |
-| **Wave 24B Native `trimesh`/`manifold3d`** (`38`) | — | **`28.9%` (`0.537`)** | **`28.9%` (`0.515`)** | `native-trimesh-boolean-csg`: **`71.4%` (`mean_score 0.971`)** at `656` tok; `shapely-extrude` `mean_ssim 0.996` |
-| **Wave 25 Live `VisualLoopEnv`** (`40`, 4 turns) | — | `0.446` (`87.5%` tool) | **`0.467` (`95.0%` tool)** ★ | **`100%` tool use** on 3D/Pose/SVG; `3d` **`20% → 30%`** (+10 pts multi-turn pass), `pose` best **`0.706`**, `svg` best **`0.571`** |
-| **`tinker_num` 1-Prefill Multi-Slot** (`92/92`) | `2dgs 0.370`, `3dgs_hd 0.403` | `2dgs 0.599`, `3dgs_hd 0.485` | **`2dgs 0.634`, `3dgs_hd 0.490`** ★ | 17 pure `<|unused_*|>` shared IDs; 1-prefill for 320-float / 20-tok `3dgs_hd`; `wsp_lora` MSE `142.8 → 25.45` (`5.6×`) |
+### Current 7/7 Gated Champion: `Stage 5A-v2c` (`57e807ae`)
+- **Weights**: `tinker://57e807ae-b96e-5a28-8e07-2e40c15c1426:train:0/weights/stage17-final-000012`
+- **Sampler**: `tinker://57e807ae-b96e-5a28-8e07-2e40c15c1426:train:0/sampler_weights/stage17-final-000012`
+- **Mandatory Canary Gate (`runs/eval-v17-stage5a-v2c-canary-gate/canary_gate.json` — 7/7 PASS)**:
+  - Pillar 1 Polyglot Bridge: **`10/16 (62.5%)`** (`cpp/java/rust/jq/sql 2/2`; `c/bash/wasm 0/2`)
+  - Pillar 2 Base Retention: **`21/24 (87.5%)`** (`wave30b 10/12`, `wave34 11/12`)
+  - Pillar 4 Wave 31 Frontier: **`7/12 (58.3%)`** *(all-time high)*
+  - Pillar 5 `tinker_num`: **`12/21`** (`PASS`)
+  - CoT Health (36-task core): `0.0%` empty thinking, `13.9%` trunc (`5/36`), `5.6%` loops (`2/36`), `90.3%` finished precision.
+  - **Known weakness to target**: AlienLangBench control (`12/50 = 24.0%`, diagnostic) has **`66.0%` cap-truncation (`33/50`)** and **`52.0%` repetition loops (`26/50`)** (`median 8,192` tok vs `785.5` for passes).
 
-### Active Checkpoints on Tinker (`19.21 GB / 100 GB` — ultra-clean!)
-- **`Stage17B-RL40 Final`** *(best overall unified multimodal + RL + continuous numeric)*:
-  `tinker://9fda88fe-e7f2-504c-b179-f0935b725511:train:0/{weights,sampler_weights}/stage17b-rl-final-000040`
-- **`Stage17-v3 Final`** *(best unified SFT baseline: 3DModelBench `57.8%`, formal-spec `50.0%`)*:
-  `tinker://40f95ae2-6538-5100-b88a-56880baf63f2:train:0/{weights,sampler_weights}/stage17-final-000090`
-- **`Stage16A-SFT50`** *(pure code-exec anchor)*:
-  `tinker://9779a2f8-11c2-5cb5-9eb8-70637a0534fe:train:0/{weights,sampler_weights}/sft-final-000050`
-- **`Stage15B-RL60`** *(sampler reference)*:
-  `tinker://04caaddc-17b9-5a3e-a6ff-56a88f65c726:train:0/sampler_weights/rl-000060`
+### Active Detached Jobs
+1. **Stage 5B-v2 Turbo Specialist A** (`runs/inkling-v17-stage5b-v2-turbo-spec-pseudo-f23/`): `14` steps (`specialize + pseudo + live interactive futamura_f23` + `scratch://` + Reference-Solution Teacher OPSD), auto-chains 39-task held-out eval (`runs/eval-v17-stage5b-v2-turbo-a-eval`).
+2. **Stage 5B-v2 Turbo Specialist B** (`runs/inkling-v17-stage5b-v2-turbo-transpile-interp-w54/`): `14` steps (`transpile + interpreter + Wave 54 Hard C/Bash/WASM` + `scratch://` + `scratch.mem` + Reference-Solution Teacher OPSD), auto-chains 32-task held-out eval (`runs/eval-v17-stage5b-v2-turbo-b-eval`).
+3. **Post-Ergonomics Baseline Eval on `57e807ae`** (`runs/eval-v17-stage5a-v2c-postergo-stage5-eval/`): 71-task Stage 5 + F2/F3 eval (`--max-tokens 5120`) measuring `57e807ae` with all recent protocol/ergonomics fixes active.
 
 ---
 
-## 3. All 6 Expansion Pillars Shipped & Verified
+## 3. Core System & Harness Upgrades Shipped (Dec 5–6)
 
-1. **Unified Stage 17 SFT+Num & Stage 17B Multi-Domain GRPO RL (`training/tinker_js/multimodal_stage17.py`, `stage17b_unified_rl.py`)**:
-   - Safe pure-`<|unused_*|>` shared 17-ID Log-Odds Head (`SAFE_UNUSED_SPECIAL_IDS[25:42]`), `1.00` tok/float `q10(...)` scalar input codec (`scalar_token_codec.py`), real-data visual/spectral readback calibration (`track_0_calibration.py`), autonomous `<|num_readout|>` trigger protocol (`autonomous_protocol.py`), split-TmlV0 thinking/text parser (`extract_tml_thinking_and_text`), and standalone evaluators (`tools/eval-tinker-num.py`, `tools/eval-visual-loop.py`).
-2. **Wave 25 Live Multi-Turn Visual-Feedback Tool Loop (`training/tinker_multimodal/visual_loop.py`)**:
-   - `120` train (`20` OSS repos) + `40` disjoint eval (`10` OSS repos) with live `render_svg`, `render_html`, `render_3d`, `render_pose` returning `TARGET | CANDIDATE | 3x DIFF` PNG observations.
-3. **Scaled Real-Data `tinker_num` (`track_a_linalg_qp.py`, `track_f_3d.py`)**:
-   - Multi-slot real empirical `n=24..48` SPD systems + 2-step iterative residual refinement (`x0, r0 -> Δx`); 100% real Wave 24 OSS `.obj` meshes (`32` train / `26` eval) + `3dgs_hd` (`32` Gaussians = `320` floats = `20` tokens in 1 prefill).
-4. **Wave 24B Native `trimesh`/`manifold3d`/`shapely` CAD (`tools/wave24b_native_3d.py`)**:
-   - `96` train + `38` disjoint eval (`native-trimesh-boolean-csg`, `native-mesh-repair-export`, `native-svg-shapely-extrude`), fixed sandbox exception builtins (`6f2797f`).
-5. **Wave 23C Multi-File Stateful Web Apps (`tools/wave23c_multifile_web.py`)**:
-   - `72` train + `28` disjoint eval (`index.html`/`styles.css`/`api.js`/`app.js` verified over ephemeral `http.server` in headless Chromium; note eval requires `--max-tokens 16384`).
-6. **Wave 22C Native Lean 4 / Dafny 4 Proof-Repair (`tools/wave22c_formal_native.py`)**:
-   - `48` train + `20` disjoint eval verified natively by `lean v4.36.0` and `dafny verify 4.11.0` with 100% `sorry`/`assume`/spec-tamper rejection.
-
----
-
-## 4. Key Lessons Learned (Preserve for Stage 18!)
-
-- **Never exceed `sft_lr` with `num_lr` on shared `attn/mlp` LoRA**: Stage 17 v2 (`num_lr = 1.5e-5 = 2.5× sft_lr`, `28.8%` core replay, `150` steps) caused `<|content_thinking|>` runaway loops starting between steps 50 and 75. Switching to **`shared_candidate_ids: true` (17 pure `<|unused_*|>` IDs)**, **`54.5%` `stage16a_core_replay`**, **`num_lr <= sft_lr` (`5e-6`)**, and **`num_grad_clip_norm = 0.25`** completely cured it!
-- **`shared_candidate_ids: true` unlocks multi-slot transfer + 1-prefill**: Reusing the same 17 `<|unused_*|>` unembed rows across all slots (differentiated by distinct `<|unused_*|>` input markers) immediately boosted all multi-slot tracks (`2dgs 0.538 → 0.634`, `3dgs_hd 0.452 → 0.490`) and stays under Tinker's `distinct target_prompt_logprobs <= 20` limit in ONE prefill!
-- **Split TmlV0 `<|content_thinking|><|end_message|><|message_model|><|content_text|>`**: Always parse responses with `extract_tml_thinking_and_text()` (Tinker's `TmlV0Renderer.parse_response` returns `ok=malformed` on split message blocks).
+1. **Protocol & Ergonomics Fixes (`249a626`, `d363f47`, `eef914c`, `b97f870`, `2a6b135`)**:
+   - Auto-stage `required_source_copies` (`LICENSE`/`COPYING`) into `dst://` on `TransformRepoEnv.reset()` while keeping tamper/deletion integrity checks active in `_grade()`.
+   - Auto-grade materialized `dst://` artifacts on turn-budget expiry (`AUTO_GRADE_ON_TURN_LIMIT = True` on `TransformRepoEnv`) whenever valid edits were applied (eliminating discarded valid solutions from `ended_on_tool_call`).
+   - **Recoverable Truncation Turns** in both `LargeRepoExecLoopEnv.step(..., truncated=True)` (`eef914c`) and Bridge `runner.rollout()` (`recoverable_truncation_turns`, `2a6b135`).
+   - `repo.edit` `"json_content"` support (eliminating `.ir.json` double-escaping errors) + normalized `repo.read` range aliases (`f8de53b`) + explicit parallel tool-batching discipline in `prompt_standards.py` (`b97f870`).
+   - Wilson 95% confidence intervals + `--expanded` (`162`-task core / `169` with F2/F3) panel in `tools/eval-stage5-operators.py`.
+2. **Hybrid External Scratch Memory (`6facd9f`, `b7e65e8`, `db80745`)**:
+   - `scratch://` private untracked namespace in `TransformRepoEnv` + passive batched `scratch.mem` (`training/tinker_js/scratch_memory.py`) locally intercepted in `runner.py` with `[Scratch Memory Manifest]` handover persistence and 2-phase RL reward shaping.
+3. **True Reference-Solution Teacher OPSD (`9c96138`, `ac8b84e`)**:
+   - `612` strictly train-only reference outlines indexed in `runs/curriculum-v17/stage5_reference_oracles.json` (zero dev/eval overlap).
+4. **Unified Frontier Environments & Causal Concurrency Grader (`effa944`, `8b74eaa`, `ac40068`, `74f69ed`, `c63f72b`, `4f91be3`)**:
+   - `FrontierS1Env` (`training/tinker_multimodal/frontier_s1_env.py`), `FreePseudoSpecEnv` (`free_pseudo_spec_env.py`), `StreamingScratchEnv` (`streaming_scratch_env.py`) wired in `multi_env.py`, plus `causal_concurrency_grader.py` (`12/12` pytest).
 
 ---
 
-## 5. Next Steps (Stage 18)
+## 4. Harvested Real-OSS Corpus Ready for Stage 5 Consolidation & Stage 6 *(Harvesting Frozen Until Model Beats `57e807ae`)*
 
-1. **Compact Wave 23C 4-File Web Responses & Add to RL**: Serve the real OSS CSS framework as static `vendor.css` so the model emits compact `index.html`/`styles.css`/`api.js`/`app.js` (`~2–3K` tokens instead of `10.3K`), rebuild Wave 23C train/eval, and add Wave 23C into Stage 18 RL.
-2. **Fix Remaining Wave 24B Bottlenecks**:
-   - `native-mesh-repair-export`: add explicit `trimesh 5.2.2` in-place API hints (`merge_vertices()` returns `None`, `trimesh.repair.fill_holes(mesh)` returns `bool`) to training/eval prompts and run targeted RL.
-   - `native-svg-shapely-extrude`: already achieving `mean_ssim = 0.996 / mean_iou = 0.998`; calibrate `vol_ok` tolerance or give exact stroke-buffer cap/join convention in prompt.
-3. **Stage 18 Full Joint Bridge + Multimodal + VisualLoop + `tinker_num` RL**:
-   - Add live `Bridge` 20-language + formal `spec_to_exec` GRPO rollouts directly alongside `Stage 17B`'s multimodal/visual-loop/`tinker_num` GRPO (replacing pure SFT replay anchor with active `Bridge` RL + replay) to push `RealPolyglotBench v2` past **`68%+`**, `FormalExecBench` back to **`80%+`**, `formal-spec-bench` past **`65%+`**, `WebVisionBench v1` past **`65%+`**, and `3DModelBench v1` past **`65%+`**!
-4. **Evaluate `SpecExecBench v2` (`208` tasks)** on `Stage17B-RL40 Final` vs `Stage16A-SFT50` (`26.0%`) as the baseline before Stage 18.
+Over **300+ brand-new strictly permissive, 100% live-verified, zero-leakage OSS repos** are already harvested and staged via `tools/build-stage5-consolidation-data.py`:
+- **Live Interactive Futamura F2/F3**: `runs/stage5-futamura-f23-interactive/` (`22` train / `7` dev)
+- **Wave 54 & Wave 55 Hard C/Bash/WASM + Concurrent/Stateful**: `runs/wave54-hard-c-bash-wasm-compressed/` (`96/24`), `runs/wave55-stateful-concurrent-cbw/` (`96/24`)
+- **Stage 6 Frontier Higher-Order**: `runs/stage6-frontier-higher-order/` (`30/9`)
+- **Frontier Sections 1–5**: `runs/frontier-s1-compositional-futamura/` (`28/8`), `runs/frontier-s2-executable-pseudocode/` (`52/16`), `runs/frontier-s3-unified-revival/` (`40/12` + `parallel_batch_demos.jsonl`), `runs/frontier-s4-untouched-frontiers/` (`50/15`), `runs/frontier-s5-stretch-streaming/` (`33/9` + `80` handover-segmented teachers)
+- **On-Policy Data Flywheel**: `runs/stage5-onpolicy-flywheel/` (`94` masked prefix-repair continuations + `160` Encoder↔Executor co-training Apply rows)
+
+---
+
+## 5. Immediate Priorities & Stage 5 Consolidation
+
+1. **DO NOT build new data harvesters** until our unified model decisively beats `57e807ae` on both the expanded Stage 5 benchmark (with Wilson 95% CIs) and the 7/7 Mandatory Canary Gate (with AlienLang trunc/loops sharply reduced).
+2. **Analyze `57e807ae` post-ergonomics Stage 5 baseline** (`runs/eval-v17-stage5a-v2c-postergo-stage5-eval/scoreboard.md`) + **Turbo A & B held-out scoreboards** as they finish. Prune superseded/unpromoted Tinker `/weights/` immediately.
+3. **Refresh clean distill & flywheel** via `tools/build-stage5-consolidation-data.py` and `tools/build-stage5-onpolicy-flywheel.py` using Turbo A & B's final rollouts.
+4. **Launch Stage 5 Unified Multi-Teacher OPSD Consolidation** (`training/configs/inkling-v17-stage5-joint-opsd-consolidate.json`, anchored to `57e807ae`):
+   - **Primary focus: eliminate truncation & repetition loops** — tighter per-turn `max_tokens: 4096–5120`, `bridge_recoverable_truncation_turns: 2`, `loop_penalty: 0.70`, `truncation_penalty: 0.65`, `stage4c_clean_antiloop_sft` + `wasm_lift_then_exec_sft` + `parallel_batch_demos` + strictly loop-free specialist distill replay, and Phase-2 scratch discipline (`scratch_cost_per_call: 0.015`).
+   - Mix ~50% Stage 5/6 operators & Frontier S1–S5 routed to promoted Turbo A/B teachers + `612` Reference-Solution oracles, and ~50% Tiers 1–4 + Waves 52/54/55 + `tinker_num` (`num_every_n_steps: 2`).
+5. **Promotion Gate**: Must pass **7/7 Mandatory Canary Gate** (checking AlienLang trunc/loops!) AND show a statistically clean gain on the **`--expanded` 169-task Stage 5 benchmark** before unlocking extended Stage 6 training.
