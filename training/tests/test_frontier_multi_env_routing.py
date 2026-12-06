@@ -9,6 +9,7 @@ import pytest
 from tinker_multimodal.free_pseudo_spec_env import FreePseudoSpecEnv
 from tinker_multimodal.frontier_s1_env import FrontierS1Env
 from tinker_multimodal.multi_env import classify_interactive_env, create_interactive_env
+from tinker_multimodal.no_crutch_env import NoCrutchTransformEnv
 from tinker_multimodal.rtl_loop import RtlLoopEnv
 from tinker_multimodal.streaming_scratch_env import StreamingScratchEnv
 from tinker_multimodal.transform_env import TransformRepoEnv
@@ -95,3 +96,15 @@ def test_real_frontier_datasets_route_and_reset(tmp_path):
                     env.close()
             assert TransformRepoEnv in seen
             assert RtlLoopEnv in seen
+    p_real = Path("runs/frontier-realism-v1/dev.jsonl")
+    if p_real.is_file():
+        r_rows = [json.loads(line) for line in p_real.read_text(encoding="utf-8").splitlines() if line.strip()]
+        seen_r = set()
+        for r in r_rows:
+            if classify_interactive_env(r) is None:
+                continue
+            env = create_interactive_env(r, repo_store=store)
+            seen_r.add(type(env))
+            env.close()
+        assert NoCrutchTransformEnv in seen_r
+        assert StreamingScratchEnv in seen_r

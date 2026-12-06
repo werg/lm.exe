@@ -93,6 +93,9 @@ STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
     "frontier_s5": [
         ("runs/frontier-s5-stretch-streaming/dev.jsonl", 9, "interactive"),
     ],
+    "realism_v1": [
+        ("runs/frontier-realism-v1/dev.jsonl", 14, "interactive"),
+    ],
 }
 
 # Expanded high-precision held-out panel (~2.5x larger core: 50 transpile + 32 pseudo + 48 interpreter + 32 specialize = 162 core).
