@@ -69,6 +69,21 @@ STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
     "stage6_frontier": [
         ("runs/stage6-frontier-higher-order/dev.jsonl", 9, "interactive"),
     ],
+    "frontier_s1": [
+        ("runs/frontier-s1-compositional-futamura/dev.jsonl", 8, "interactive"),
+    ],
+    "frontier_s2": [
+        ("runs/frontier-s2-executable-pseudocode/dev_interactive.jsonl", 12, "interactive"),
+    ],
+    "frontier_s3": [
+        ("runs/frontier-s3-unified-revival/dev.jsonl", 12, "interactive"),
+    ],
+    "frontier_s4": [
+        ("runs/frontier-s4-untouched-frontiers/dev_interactive.jsonl", 12, "interactive"),
+    ],
+    "frontier_s5": [
+        ("runs/frontier-s5-stretch-streaming/dev.jsonl", 9, "interactive"),
+    ],
 }
 
 
