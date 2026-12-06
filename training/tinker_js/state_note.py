@@ -14,6 +14,7 @@ Provides:
 from __future__ import annotations
 
 import copy
+import math
 import re
 from typing import Any, Mapping, Sequence
 
@@ -41,10 +42,12 @@ def is_state_note_interrupt(visible_text: str) -> bool:
     note = extract_state_note(s)
     if not note:
         return False
-    # Strip the `<state_note>...</state_note>` block(s); if a fenced JSON/code final answer also
-    # appears outside the note, treat the turn as a final completion rather than an interrupt.
+    # Strip the `<state_note>...</state_note>` block(s); if a fenced JSON/code final answer or
+    # tool/file effect also appears outside the note, treat the turn as an action/completion rather than an interrupt.
     outside = _STATE_NOTE_RE.sub("", s).strip()
     if _CODE_FENCE_RE.search(outside):
+        return False
+    if "<tool_call>" in outside or "<write_file" in outside:
         return False
     if outside.startswith("{") and outside.endswith("}") and len(outside) >= 10:
         return False
@@ -234,6 +237,8 @@ def run_state_note_rollout(
         if seg < max_segments - 1 and (not seg_loop) and is_state_note_interrupt(vis):
             note = extract_state_note(vis)
             if note:
+                segments[-1]["note_emitted"] = note
+                segments[-1]["next_segment_idx"] = seg + 1
                 state_notes.append(note)
                 msgs = build_state_note_continuation_messages(
                     msgs, note, segment_idx=seg + 1, max_segments=max_segments
@@ -314,6 +319,8 @@ def run_state_note_rollout(
                         elif len(ck_vis.strip()) >= 24:
                             note = ck_vis.strip()[:4000]
                     if note:
+                        segments[-1]["note_emitted"] = note
+                        segments[-1]["next_segment_idx"] = seg + 1
                         budget_checkpoints += 1
                         state_notes.append(note)
                         msgs = build_state_note_continuation_messages(
@@ -327,6 +334,7 @@ def run_state_note_rollout(
         "state_notes": state_notes,
         "state_note_count": len(state_notes),
         "budget_checkpoints": budget_checkpoints,
+        "max_segments": max(1, int(max_segments)),
         "final_visible": final_visible,
         "final_thinking": final_thinking,
         "final_tokens": final_tokens,
@@ -339,22 +347,158 @@ def run_state_note_rollout(
     }
 
 
+def _format_segment_assistant_message(
+    thinking: str | None,
+    visible: str,
+    *,
+    trainable: bool = True,
+) -> dict[str, Any]:
+    th = str(thinking or "").strip()
+    vis = str(visible or "")
+    if th:
+        msg: dict[str, Any] = {
+            "role": "assistant",
+            "content": [
+                {"type": "thinking", "thinking": th},
+                {"type": "text", "text": vis},
+            ],
+        }
+    else:
+        msg = {"role": "assistant", "content": vis}
+    if not trainable:
+        msg["trainable"] = False
+    return msg
+
+
+def build_state_note_distill_messages(
+    base_prompt_msgs: Sequence[Mapping[str, Any]],
+    sn_res: Mapping[str, Any],
+    *,
+    prompt_mode: str = "core",
+) -> list[dict[str, Any]]:
+    """Build clean multi-segment distill messages preserving intermediate `<state_note>` turns.
+
+    - Single-segment rollouts (no `<state_note>`) produce `base_prompt_msgs + [final_assistant]`.
+    - Spontaneous `<state_note>` rollouts keep all `<state_note>` assistant turns (`trainable=True`)
+      plus their continuation nudges and the final completion so both SFT and Lane 2d train
+      writing AND resuming from `<state_note>`.
+    - Budget-triggered checkpoint rollouts mark the recovered `<state_note>` assistant turn
+      `trainable=False` (excluding the truncated Segment 0 / partial_reasoning wrapper) while
+      keeping the clean post-note continuation segment `trainable=True`.
+    """
+    final_msg = _format_segment_assistant_message(
+        sn_res.get("final_thinking"),
+        str(sn_res.get("final_visible") or ""),
+        trainable=True,
+    )
+    if int(sn_res.get("state_note_count") or 0) <= 0:
+        return [copy.deepcopy(dict(m)) for m in base_prompt_msgs] + [final_msg]
+
+    max_segs = max(2, int(sn_res.get("max_segments") or 3))
+    msgs = enhance_messages_prompts(base_prompt_msgs, mode=prompt_mode, allow_state_note=True)
+    segments = list(sn_res.get("segments") or [])
+    notes_added = 0
+    for sg in segments:
+        note = sg.get("note_emitted")
+        if not note:
+            continue
+        next_idx = int(sg.get("next_segment_idx") or (notes_added + 1))
+        is_ck = bool(sg.get("is_checkpoint_turn"))
+        cont_step = build_state_note_continuation_messages(
+            [], str(note), segment_idx=next_idx, max_segments=max_segs
+        )
+        # cont_step[0] is assistant `<state_note>`, cont_step[1] is continuation user nudge
+        if is_ck:
+            note_msg = dict(cont_step[0])
+            note_msg["trainable"] = False
+        else:
+            note_msg = _format_segment_assistant_message(
+                sg.get("thinking"),
+                str(sg.get("visible") or cont_step[0]["content"]),
+                trainable=True,
+            )
+        msgs.append(note_msg)
+        msgs.append(dict(cont_step[1]))
+        notes_added += 1
+
+    # Fallback if caller supplied an sn_res without `note_emitted` markers on segments
+    if notes_added == 0:
+        for idx, note in enumerate(sn_res.get("state_notes") or []):
+            cont_step = build_state_note_continuation_messages(
+                [], str(note), segment_idx=idx + 1, max_segments=max_segs
+            )
+            note_msg = dict(cont_step[0])
+            if int(sn_res.get("budget_checkpoints") or 0) > 0:
+                note_msg["trainable"] = False
+            msgs.append(note_msg)
+            msgs.append(dict(cont_step[1]))
+
+    msgs.append(final_msg)
+    return msgs
+
+
+def select_state_note_target_turn(
+    turns: Sequence[Mapping[str, Any]],
+    *,
+    rng: Any = None,
+    tool_turn_boost: float = 1.8,
+) -> dict[str, Any] | None:
+    """Pick a substantial non-state-note target turn (favoring heavy tool/effect and synthesis turns)."""
+    candidates = [
+        dict(t)
+        for t in turns
+        if t.get("target_action_tokens")
+        and (not t.get("is_state_note"))
+        and str(t.get("operation") or "") != "state_note"
+    ]
+    if not candidates:
+        return None
+    substantial = [t for t in candidates if len(t.get("target_action_tokens") or ()) >= 16]
+    pool = substantial if substantial else candidates
+    if len(pool) == 1:
+        return pool[0]
+    boost = max(1.0, float(tool_turn_boost))
+    weights = np.array(
+        [
+            (boost if t.get("is_tool_call") else 1.0)
+            * math.log2(2.0 + float(len(t.get("target_action_tokens") or ())))
+            for t in pool
+        ],
+        dtype=np.float64,
+    )
+    if rng is not None:
+        probs = weights / float(weights.sum())
+        idx = int(rng.choice(len(pool), p=probs))
+        return pool[idx]
+    # Deterministic fallback: highest weight, tie-breaking toward later turn
+    best_idx = max(range(len(pool)), key=lambda i: (float(weights[i]), i))
+    return pool[best_idx]
+
+
 def _build_state_note_request_messages(
     prefix_messages: Sequence[Mapping[str, Any]],
+    *,
+    is_tool_turn: bool = False,
+    operation: str = "complete",
 ) -> list[dict[str, Any]]:
     """Ask the student to emit a compact mid-computation `<state_note>...</state_note>` checkpoint."""
     msgs = enhance_messages_prompts(prefix_messages, mode="core", allow_state_note=True)
-    msgs.append(
-        {
-            "role": "user",
-            "content": (
-                "[Mid-Computation Checkpoint] Before producing the final answer, pause and write ONLY a "
-                "concise <state_note>...</state_note> block recording the exact intermediate state, "
-                "key variables/data structures/invariants, and the exact remaining steps needed to finish "
-                "this computation cleanly in the next segment. Do NOT emit the final JSON/code yet."
-            ),
-        }
-    )
+    if is_tool_turn:
+        op_hint = f" (`{operation}`)" if operation and operation != "complete" else ""
+        prompt_text = (
+            f"[Mid-Computation Checkpoint] Before emitting the next tool action / file edit{op_hint}, "
+            "pause and write ONLY a concise <state_note>...</state_note> block recording the exact "
+            "intermediate state, verified findings/invariants/target file paths, and the exact next "
+            "effect to execute in the next segment. Do NOT emit <tool_call>, <write_file>, or final JSON/code yet."
+        )
+    else:
+        prompt_text = (
+            "[Mid-Computation Checkpoint] Before producing the final answer, pause and write ONLY a "
+            "concise <state_note>...</state_note> block recording the exact intermediate state, "
+            "key variables/data structures/invariants, and the exact remaining steps needed to finish "
+            "this computation cleanly in the next segment. Do NOT emit the final JSON/code yet."
+        )
+    msgs.append({"role": "user", "content": prompt_text})
     return msgs
 
 
@@ -370,6 +514,7 @@ def run_state_note_opsd_group(
     max_ctx: int = 65536,
     max_note_tokens: int = 2048,
     temperature: float = 0.85,
+    temperature_spread: float = 0.0,
     opsd_coef: float = 0.20,
     opsd_clip: float = 5.0,
     opsd_center_deltas: bool = False,
@@ -379,18 +524,26 @@ def run_state_note_opsd_group(
     std_floor: float = 0.5,
     length_norm_power: float = 1.0,
     clamp_fail_positive_adv: bool = True,
+    rng: Any = None,
+    tool_turn_boost: float = 1.8,
+    train_continuation: bool = True,
+    continuation_max_thought_tokens: int = 2048,
+    continuation_group_size: int = 2,
+    continuation_concise_bonus_nats: float = 1.0,
+    continuation_target_anchor_weight: float = 0.25,
+    continuation_tool_turn_anchor_weight: float = 0.30,
 ) -> dict[str, Any]:
-    """Train free-form `<state_note>` generation via continuation log-likelihood + privileged OPSD.
+    """Train two-sided `<state_note>` checkpoints via continuation log-likelihood + privileged OPSD.
 
-    For a hard/long real-OSS row:
-    1. Student generates `group_size` candidate `<state_note>...</state_note>` checkpoints.
-    2. For each clean non-looping note, strip the pre-note `<thinking>` and measure exact
-       continuation log-likelihood `log P(gold_target | problem, <state_note>)` using `sampler`.
-    3. Compute GRPO group advantages from continuation log-likelihood (penalizing malformed,
-       truncated, or looping notes, and never assigning positive advantage to invalid notes).
-    4. Optionally apply privileged OPSD token deltas from `teacher_sampler` (conditioned on the
-       globally-prepended `<mechanistic_trace>` / `<clean_reference_implementation>` / `<root_cause_diff>`)
-       plus Base Reference-KL onto the state-note tokens.
+    For a hard/long real-OSS row (single-turn OR multi-turn effect segment):
+    1. Select a substantial non-note target turn (favoring heavy `<write_file>`/tool effect & synthesis turns).
+    2. Side 1 (Writer): Student generates `group_size` candidate `<state_note>...</state_note>` checkpoints;
+       for each valid note, strip pre-note `<thinking>` and score exact continuation log-likelihood
+       `log P(gold_target | prefix, <state_note>)` (effort=0.0) + privileged OPSD + Ref-KL.
+    3. Side 2 (Reader/Resumer, when `train_continuation=True`): Take the highest-scoring valid `<state_note>`
+       and run a fast effect-segment `run_likelihood_opsd_turn_group` on
+       `prefix + <state_note> + continuation_nudge -> <thinking> -> gold_target` so the policy also learns
+       to resume cleanly from `<state_note>` without re-deriving completed steps.
     """
     from tinker import types
     from tinker_js.likelihood_opsd_rl import (
@@ -403,6 +556,7 @@ def run_state_note_opsd_group(
         detect_repetition_loop,
         detect_token_repetition_loop,
         extract_turn_targets_from_row,
+        run_likelihood_opsd_turn_group,
     )
     from tinker_js.multimodal_stage17 import (
         extract_tml_thinking_and_text,
@@ -413,16 +567,22 @@ def run_state_note_opsd_group(
     turns = extract_turn_targets_from_row(renderer, row, thinking_ids, effort=effort, max_ctx=max_ctx)
     if not turns:
         return {"skipped": True, "datums": []}
-    # Focus on the final target action (the hard synthesis/execution outcome)
-    target_turn = turns[-1]
+    target_turn = select_state_note_target_turn(turns, rng=rng, tool_turn_boost=tool_turn_boost)
+    if target_turn is None:
+        return {"skipped": True, "datums": []}
     target_tokens = list(target_turn["target_action_tokens"])
     if not target_tokens:
         return {"skipped": True, "datums": []}
 
     raw_msgs = row.get("messages") or []
     t_msg_idx = int(target_turn["message_index"])
+    is_tool_turn = bool(target_turn.get("is_tool_call"))
+    target_op = str(target_turn.get("operation") or "complete")
     prefix_msgs = hydrate_multimodal_messages(raw_msgs[:t_msg_idx], training=False)
-    note_req_msgs = _build_state_note_request_messages(prefix_msgs)
+    enhanced_prefix_msgs = enhance_messages_prompts(prefix_msgs, mode="core", allow_state_note=True)
+    note_req_msgs = _build_state_note_request_messages(
+        enhanced_prefix_msgs, is_tool_turn=is_tool_turn, operation=target_op
+    )
     note_prompt_mi = renderer.build_generation_prompt(note_req_msgs, effort=effort)
     avail = int(max_ctx) - int(note_prompt_mi.length) - 32
     if avail < 512:
@@ -440,14 +600,15 @@ def run_state_note_opsd_group(
         ),
     ).result()
 
-    # Build globally-prepended teacher prompt for OPSD on the state note tokens
+    # Build globally-prepended teacher prompt for OPSD on the state note tokens (reused for Side 2)
+    hint_text: str = ""
     teacher_note_mi: Any = None
     if teacher_sampler is not None and opsd_coef > 0.0:
-        hint = build_privileged_hint_text(
+        hint_text = build_privileged_hint_text(
             raw_msgs, turn_msg_index=t_msg_idx, row=row, max_hint_chars=4000
         )
-        if hint:
-            t_msgs = _prepend_hint_to_prefix(note_req_msgs, hint)
+        if hint_text:
+            t_msgs = _prepend_hint_to_prefix(note_req_msgs, hint_text)
             cand_t_mi = renderer.build_generation_prompt(t_msgs, effort=effort)
             if int(cand_t_mi.length) + step_max + 32 <= int(max_ctx):
                 teacher_note_mi = cand_t_mi
@@ -480,7 +641,7 @@ def run_state_note_opsd_group(
         if is_valid and note is not None:
             note_lens.append(len(note))
             cont_msgs = build_state_note_continuation_messages(
-                prefix_msgs, note, segment_idx=0, max_segments=2
+                enhanced_prefix_msgs, note, segment_idx=1, max_segments=2
             )
             cont_prompt_mi = renderer.build_generation_prompt(cont_msgs, effort=0.0)
             if int(cont_prompt_mi.length) + len(target_tokens) + 16 <= int(max_ctx):
@@ -585,6 +746,88 @@ def run_state_note_opsd_group(
         if d is not None:
             datums.append(d)
 
+    # Side 2 (Reader/Resumer): train post-`<state_note>` continuation thinking via effect-segment Likelihood RL
+    cont_datums_count = 0
+    cont_terminated_count = 0
+    cont_group_size_actual = 0
+    cont_mean_ll: float | None = None
+    cont_anchor_datums = 0
+    cont_opsd_active = 0
+    valid_recs = [r for r in cand_records if r["is_valid"] and r.get("note")]
+    if train_continuation and valid_recs:
+        best_rec = max(valid_recs, key=lambda r: float(r["cont_ll"]))
+        try:
+            best_cont_msgs = build_state_note_continuation_messages(
+                enhanced_prefix_msgs,
+                str(best_rec["note"]),
+                segment_idx=1,
+                max_segments=2,
+            )
+            cont_prefix_mi = renderer.build_generation_prompt(best_cont_msgs, effort=effort)
+            cont_think_mi = _append_tokens_to_model_input(
+                cont_prefix_mi, [msg_model_id, content_thinking_id]
+            )
+            if int(cont_think_mi.length) + len(target_tokens) + 128 <= int(max_ctx):
+                teacher_cont_think_mi: Any = None
+                if teacher_sampler is not None and opsd_coef > 0.0 and hint_text:
+                    t_cont_msgs = _prepend_hint_to_prefix(best_cont_msgs, hint_text)
+                    t_cont_pref = renderer.build_generation_prompt(t_cont_msgs, effort=effort)
+                    cand_t_cont = _append_tokens_to_model_input(
+                        t_cont_pref, [msg_model_id, content_thinking_id]
+                    )
+                    if int(cand_t_cont.length) + len(target_tokens) + 128 <= int(max_ctx):
+                        teacher_cont_think_mi = cand_t_cont
+
+                cont_turn_target = {
+                    "turn_index": int(target_turn.get("turn_index", 0)),
+                    "message_index": t_msg_idx,
+                    "is_tool_call": is_tool_turn,
+                    "is_state_note": False,
+                    "after_state_note": True,
+                    "operation": target_op,
+                    "thinking_prompt_mi": cont_think_mi,
+                    "target_action_tokens": target_tokens,
+                    "teacher_thinking_prompt_mi": teacher_cont_think_mi,
+                }
+                c_gs = max(2, min(int(group_size), int(continuation_group_size)))
+                cont_res = run_likelihood_opsd_turn_group(
+                    sampler,
+                    cont_turn_target,
+                    thinking_ids,
+                    group_size=c_gs,
+                    max_thought_tokens=min(int(continuation_max_thought_tokens), max(256, int(max_note_tokens))),
+                    temperature=float(temperature),
+                    temperature_spread=float(temperature_spread),
+                    max_ctx=max_ctx,
+                    std_floor=std_floor,
+                    concise_bonus_nats=float(continuation_concise_bonus_nats),
+                    target_anchor_weight=float(continuation_target_anchor_weight),
+                    tool_turn_anchor_weight=float(continuation_tool_turn_anchor_weight),
+                    opsd_coef=opsd_coef,
+                    opsd_clip=opsd_clip,
+                    opsd_center_deltas=opsd_center_deltas,
+                    teacher_sampler=teacher_sampler,
+                    reference_sampler=reference_sampler,
+                    reference_kl_coef=reference_kl_coef,
+                    reference_kl_clip=reference_kl_clip,
+                    datum_length_norm_power=length_norm_power,
+                )
+                if not cont_res.get("skipped"):
+                    c_datums = list(cont_res.get("datums") or [])
+                    datums.extend(c_datums)
+                    cont_datums_count = len(c_datums)
+                    cont_terminated_count = int(cont_res.get("terminated_count", 0))
+                    cont_group_size_actual = int(cont_res.get("group_size", 0))
+                    cont_anchor_datums = int(cont_res.get("anchor_datums", 0))
+                    cont_opsd_active = int(cont_res.get("opsd_active", 0))
+                    loop_count += int(cont_res.get("loop_count", 0))
+                    if cont_terminated_count > 0:
+                        cont_mean_ll = float(cont_res.get("mean_ll", -200.0))
+                    if float(cont_res.get("ref_kl_mean", 0.0)) != 0.0:
+                        ref_kls.append(float(cont_res["ref_kl_mean"]))
+        except Exception:
+            pass
+
     valid_lls = [r["cont_ll"] for r in cand_records if r["is_valid"]]
     return {
         "skipped": False,
@@ -596,4 +839,12 @@ def run_state_note_opsd_group(
         "opsd_active": opsd_active,
         "loop_count": loop_count,
         "ref_kl_mean": float(np.mean(ref_kls)) if ref_kls else 0.0,
+        "target_operation": target_op,
+        "target_is_tool_call": is_tool_turn,
+        "cont_datums_count": cont_datums_count,
+        "cont_terminated_count": cont_terminated_count,
+        "cont_group_size": cont_group_size_actual,
+        "cont_mean_ll": cont_mean_ll,
+        "cont_anchor_datums": cont_anchor_datums,
+        "cont_opsd_active": cont_opsd_active,
     }

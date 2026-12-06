@@ -875,6 +875,9 @@ class Stage17BRLConfig:
     handover_success_bonus: float = 0.15
     state_note_tasks_per_step: int = 0
     state_note_max_tokens: int = 2048
+    state_note_train_continuation: bool = True
+    state_note_continuation_max_tokens: int = 2048
+    state_note_continuation_group_size: int = 2
     enhance_prompts: bool = True
     single_allow_state_note: bool = False
     enable_scratch_memory: bool = False
@@ -1259,7 +1262,11 @@ def run_stage17b_unified_rl(
     else:
         replay_pool = raw_replay_pool
     thinking_ids: tuple[int, int, int] | None = None
-    if (likelihood_rl_pool and cfg.likelihood_rl_tasks_per_step > 0) or (cfg.opsd_coef > 0.0 and cfg.failure_opsd_enabled):
+    if (
+        (likelihood_rl_pool and cfg.likelihood_rl_tasks_per_step > 0)
+        or (cfg.opsd_coef > 0.0 and cfg.failure_opsd_enabled)
+        or cfg.state_note_tasks_per_step > 0
+    ):
         from tinker_js.likelihood_opsd_rl import resolve_thinking_token_ids
         thinking_ids = resolve_thinking_token_ids(renderer, tokenizer)
     candidate_pool = tuple(SAFE_UNUSED_SPECIAL_IDS[25:42])
@@ -1653,6 +1660,10 @@ def run_stage17b_unified_rl(
             sn_total_cnt = 0
             sn_lls: list[float] = []
             sn_loops = 0
+            sn_cont_datums = 0
+            sn_cont_term_cnt = 0
+            sn_cont_total_cnt = 0
+            sn_cont_lls: list[float] = []
             specialist_opsd_hits: dict[str, int] = {}
             step_all_trajs: list[dict[str, Any]] = []
             step_distill_trajs: list[dict[str, Any]] = []
@@ -2007,11 +2018,12 @@ def run_stage17b_unified_rl(
 
                 def _rollout_single_group(
                     row: dict[str, Any],
-                ) -> tuple[Any, list[list[tuple[Any, list[int], list[float]]]], list[float], list[bool], list[float], list[tuple[str | None, str, int, bool, bool]], int, int]:
+                ) -> tuple[Any, list[list[tuple[Any, list[int], list[float]]]], list[float], list[bool], list[float], list[tuple[str | None, str, int, bool, bool, dict[str, Any] | None]], int, int]:
                     from tinker_js.likelihood_opsd_rl import detect_repetition_loop, detect_token_repetition_loop
                     from tinker_js.prompt_standards import enhance_messages_prompts
-                    from tinker_js.state_note import run_state_note_rollout
+                    from tinker_js.state_note import build_state_note_distill_messages, run_state_note_rollout
 
+                    raw_base_prompt_msgs = copy.deepcopy(list(row["messages"][:-1]))
                     pmsgs = hydrate_multimodal_messages(row["messages"][:-1], repo_root=_REPO_ROOT, training=False)
                     if cfg.enhance_prompts:
                         pmsgs = enhance_messages_prompts(
@@ -2028,7 +2040,7 @@ def run_stage17b_unified_rl(
                     rewards: list[float] = []
                     passes: list[bool] = []
                     scores: list[float] = []
-                    parts_list: list[tuple[str | None, str, int, bool, bool]] = []
+                    parts_list: list[tuple[str | None, str, int, bool, bool, dict[str, Any] | None]] = []
                     seg_groups: list[list[tuple[Any, list[int], list[float]]]] = []
                     truncs = 0
                     loops = 0
@@ -2083,11 +2095,19 @@ def run_stage17b_unified_rl(
                                 loop_detected=is_lp,
                                 loop_penalty=cfg.loop_penalty,
                             )
+                            sn_meta = {
+                                "distill_msgs": build_state_note_distill_messages(
+                                    raw_base_prompt_msgs, sn_res, prompt_mode="core"
+                                ),
+                                "final_prompt_msgs": copy.deepcopy(list(sn_res.get("messages") or raw_base_prompt_msgs)),
+                                "state_note_count": int(sn_res.get("state_note_count") or 0),
+                                "budget_checkpoints": int(sn_res.get("budget_checkpoints") or 0),
+                            }
                             seg_groups.append(seg_tuples)
                             rewards.append(r)
                             passes.append(passed)
                             scores.append(score)
-                            parts_list.append((th, visible, tot_toks, is_tr, is_lp))
+                            parts_list.append((th, visible, tot_toks, is_tr, is_lp, sn_meta))
                     else:
                         if cfg.temperature_spread > 0.0 and cfg.group_size > 1:
                             seqs = []
@@ -2151,10 +2171,10 @@ def run_stage17b_unified_rl(
                             rewards.append(r)
                             passes.append(passed)
                             scores.append(score)
-                            parts_list.append((th, visible, len(toks), is_tr, is_lp))
+                            parts_list.append((th, visible, len(toks), is_tr, is_lp, None))
                     return pmi, seg_groups, rewards, passes, scores, parts_list, truncs, loops
 
-                s_batch_raw: list[tuple[dict[str, Any], Any, list[Any], list[float], list[bool], list[float], list[tuple[str | None, str, int, bool, bool]], int, int]] = []
+                s_batch_raw: list[tuple[dict[str, Any], Any, list[Any], list[float], list[bool], list[float], list[tuple[str | None, str, int, bool, bool, dict[str, Any] | None]], int, int]] = []
                 with ThreadPoolExecutor(max_workers=max(1, cfg.concurrency)) as ex:
                     fut_map = {ex.submit(_rollout_single_group, r): r for r in s_rows}
                     for fut in as_completed(fut_map):
@@ -2189,9 +2209,14 @@ def run_stage17b_unified_rl(
                     if diff_sampler is not None and ps:
                         diff_sampler.update(row_r, ps, rews)
                     base_prompt_msgs = copy.deepcopy(list(row_r["messages"][:-1]))
-                    for g_idx, (seg_tuples, adv, r, passed, score, (th, visible, ntok, is_tr, is_lp)) in enumerate(
+                    for g_idx, (seg_tuples, adv, r, passed, score, (th, visible, ntok, is_tr, is_lp, sn_meta)) in enumerate(
                         zip(seqs, advs, rews, ps, scs, parts_l)
                     ):
+                        final_opsd_prompt_msgs = (
+                            sn_meta["final_prompt_msgs"]
+                            if isinstance(sn_meta, dict) and sn_meta.get("final_prompt_msgs")
+                            else base_prompt_msgs
+                        )
                         n_segs = max(1, len(seg_tuples))
                         seg_adv = adv / float(n_segs)
                         for seg_i, (seg_pmi, s_toks, lps) in enumerate(seg_tuples):
@@ -2221,7 +2246,7 @@ def run_stage17b_unified_rl(
                                             row_teacher_s,
                                             renderer,
                                             row_r,
-                                            base_prompt_msgs,
+                                            final_opsd_prompt_msgs,
                                             s_toks,
                                             lps,
                                             thinking_ids,
@@ -2273,7 +2298,10 @@ def run_stage17b_unified_rl(
                                     if d is not None:
                                         rl_datums.append(d)
                         if cfg.record_trajectories:
-                            traj_msgs = base_prompt_msgs + [_format_assistant_distill_message(th, visible)]
+                            if isinstance(sn_meta, dict) and sn_meta.get("distill_msgs"):
+                                traj_msgs = sn_meta["distill_msgs"]
+                            else:
+                                traj_msgs = base_prompt_msgs + [_format_assistant_distill_message(th, visible)]
                             traj = {
                                 "schema": "lm-exe-rl-trajectory/v1",
                                 "step": step,
@@ -2290,6 +2318,8 @@ def run_stage17b_unified_rl(
                                 "generated_tokens": ntok,
                                 "truncated": is_tr,
                                 "loop_detected": is_lp,
+                                "state_note_count": int(sn_meta.get("state_note_count", 0)) if isinstance(sn_meta, dict) else 0,
+                                "budget_checkpoints": int(sn_meta.get("budget_checkpoints", 0)) if isinstance(sn_meta, dict) else 0,
                                 "messages": traj_msgs,
                             }
                             step_all_trajs.append(traj)
@@ -2310,7 +2340,7 @@ def run_stage17b_unified_rl(
                                 t_toks = list(turns_a[-1]["target_action_tokens"])
                                 best_cand = None
                                 cand_is_trunc_prefix = False
-                                for seg_tuples, (th_c, _vis_c, _nt_c, tr_c, lp_c_i) in zip(seqs, parts_l):
+                                for seg_tuples, (th_c, _vis_c, _nt_c, tr_c, lp_c_i, _sn_m_c) in zip(seqs, parts_l):
                                     if (not tr_c) and (not lp_c_i) and th_c and seg_tuples:
                                         best_cand = (seg_tuples[-1][0], th_c)
                                         break
@@ -2318,7 +2348,7 @@ def run_stage17b_unified_rl(
                                     # All-truncated non-looping fallback: take a concise leading prefix of the
                                     # cleanest non-looping rollout's thought and anchor the gold visible answer
                                     # so the model learns to close `</think>` and emit within budget!
-                                    for seg_tuples, (th_c, _vis_c, _nt_c, tr_c, lp_c_i) in zip(seqs, parts_l):
+                                    for seg_tuples, (th_c, _vis_c, _nt_c, tr_c, lp_c_i, _sn_m_c) in zip(seqs, parts_l):
                                         if tr_c and (not lp_c_i) and th_c and seg_tuples:
                                             best_cand = (seg_tuples[-1][0], th_c)
                                             cand_is_trunc_prefix = True
@@ -2854,10 +2884,14 @@ def run_stage17b_unified_rl(
                         diff_sampler=diff_sampler,
                     )
 
-                    def _run_sn_row(row_sn: dict[str, Any]) -> dict[str, Any]:
+                    sn_seeds = [int(rng.integers(0, 2**31 - 1)) for _ in sn_rows]
+
+                    def _run_sn_row(item_sn: tuple[dict[str, Any], int]) -> dict[str, Any]:
+                        row_sn, seed_sn = item_sn
                         row_t_sn, _sk_sn = resolve_specialist_teacher_sampler(
                             row_sn, specialist_teacher_samplers, step_teacher_sampler
                         )
+                        sn_rng = np.random.default_rng(seed_sn)
                         return run_state_note_opsd_group(
                             sampler,
                             row_t_sn,
@@ -2869,6 +2903,7 @@ def run_stage17b_unified_rl(
                             max_ctx=cfg.max_ctx,
                             max_note_tokens=cfg.state_note_max_tokens,
                             temperature=cfg.temperature,
+                            temperature_spread=cfg.temperature_spread,
                             opsd_coef=cfg.opsd_coef,
                             opsd_clip=cfg.opsd_clip,
                             opsd_center_deltas=cfg.opsd_center_deltas,
@@ -2877,10 +2912,17 @@ def run_stage17b_unified_rl(
                             reference_kl_clip=cfg.reference_kl_clip,
                             length_norm_power=cfg.datum_length_norm_power,
                             clamp_fail_positive_adv=cfg.clamp_fail_positive_adv,
+                            rng=sn_rng,
+                            tool_turn_boost=cfg.tool_turn_boost,
+                            train_continuation=cfg.state_note_train_continuation,
+                            continuation_max_thought_tokens=cfg.state_note_continuation_max_tokens,
+                            continuation_group_size=cfg.state_note_continuation_group_size,
+                            continuation_target_anchor_weight=cfg.target_anchor_weight,
+                            continuation_tool_turn_anchor_weight=cfg.tool_turn_anchor_weight,
                         )
 
                     with ThreadPoolExecutor(max_workers=min(len(sn_rows), cfg.concurrency)) as ex:
-                        futs_sn = [ex.submit(_run_sn_row, r_sn) for r_sn in sn_rows]
+                        futs_sn = [ex.submit(_run_sn_row, pair) for pair in zip(sn_rows, sn_seeds)]
                         for fut_sn in as_completed(futs_sn):
                             try:
                                 res_sn = fut_sn.result()
@@ -2893,6 +2935,11 @@ def run_stage17b_unified_rl(
                             sn_valid_cnt += int(res_sn.get("valid_count", 0))
                             sn_total_cnt += int(res_sn.get("group_size", 0))
                             sn_loops += int(res_sn.get("loop_count", 0))
+                            sn_cont_datums += int(res_sn.get("cont_datums_count", 0))
+                            sn_cont_term_cnt += int(res_sn.get("cont_terminated_count", 0))
+                            sn_cont_total_cnt += int(res_sn.get("cont_group_size", 0))
+                            if res_sn.get("cont_mean_ll") is not None:
+                                sn_cont_lls.append(float(res_sn["cont_mean_ll"]))
                             if int(res_sn.get("valid_count", 0)) > 0:
                                 sn_lls.append(float(res_sn.get("mean_cont_ll", -12.0)))
                             if float(res_sn.get("ref_kl_mean", 0.0)) != 0.0:
@@ -2959,6 +3006,11 @@ def run_stage17b_unified_rl(
             if sn_total_cnt > 0:
                 step_rec["sn_valid"] = f"{sn_valid_cnt}/{sn_total_cnt}"
                 step_rec["sn_ll"] = round(float(np.mean(sn_lls)), 4) if sn_lls else -12.0
+                if sn_cont_total_cnt > 0:
+                    step_rec["sn_cont_term"] = f"{sn_cont_term_cnt}/{sn_cont_total_cnt}"
+                    step_rec["sn_cont_datums"] = sn_cont_datums
+                    if sn_cont_lls:
+                        step_rec["sn_cont_ll"] = round(float(np.mean(sn_cont_lls)), 4)
             if specialist_opsd_hits:
                 step_rec["specialist_opsd_hits"] = dict(sorted(specialist_opsd_hits.items()))
             if ref_kl_means:
@@ -3304,6 +3356,9 @@ def main(argv: list[str] | None = None) -> int:
         handover_success_bonus=float(raw.get("handover_success_bonus", 0.15)),
         state_note_tasks_per_step=int(raw.get("state_note_tasks_per_step", 0)),
         state_note_max_tokens=int(raw.get("state_note_max_tokens", 2048)),
+        state_note_train_continuation=bool(raw.get("state_note_train_continuation", True)),
+        state_note_continuation_max_tokens=int(raw.get("state_note_continuation_max_tokens", 2048)),
+        state_note_continuation_group_size=int(raw.get("state_note_continuation_group_size", 2)),
         enhance_prompts=bool(raw.get("enhance_prompts", True)),
         single_allow_state_note=bool(raw.get("single_allow_state_note", False)),
         enable_scratch_memory=bool(raw.get("enable_scratch_memory", False)),

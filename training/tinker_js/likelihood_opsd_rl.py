@@ -1071,9 +1071,12 @@ def extract_turn_targets_from_row(
             max_hint_chars=max_hint_chars,
         )
 
+        from tinker_js.state_note import is_state_note_interrupt
+
         tcs = msg.get("tool_calls") or []
         op_name = "complete"
         is_tc = bool(tcs)
+        is_sn = False
         if tcs and isinstance(tcs[0], Mapping):
             fn = tcs[0].get("function") if isinstance(tcs[0].get("function"), Mapping) else {}
             op_name = str(fn.get("name") or tcs[0].get("name") or "tool")
@@ -1086,12 +1089,22 @@ def extract_turn_targets_from_row(
                 is_tc = True
                 m_op = re.search(r'"name"\s*:\s*"([^"]+)"', vis)
                 op_name = m_op.group(1) if m_op else "tool_call"
+            elif is_state_note_interrupt(vis):
+                is_sn = True
+                op_name = "state_note"
+
+        after_sn = any(
+            m.get("role") == "assistant" and is_state_note_interrupt(_extract_visible_action_summary(m))
+            for m in prefix_msgs
+        )
 
         turns.append(
             {
                 "turn_index": len(turns),
                 "message_index": idx,
                 "is_tool_call": is_tc,
+                "is_state_note": is_sn,
+                "after_state_note": after_sn,
                 "operation": op_name,
                 "thinking_prompt_mi": thinking_prompt_mi,
                 "target_action_tokens": target_action_tokens,
@@ -1108,14 +1121,17 @@ def select_turn_targets(
     *,
     tool_turn_boost: float = 1.8,
 ) -> list[dict[str, Any]]:
-    """Select up to `max_turns` split turns, biasing `tool_turn_boost` toward side-effect tool turns."""
+    """Select up to `max_turns` split turns, biasing `tool_turn_boost` toward side-effect & post-state-note turns."""
     n = len(turns)
     if n == 0 or max_turns <= 0:
         return []
     if n <= max_turns:
         return [dict(t) for t in turns]
     boost = max(1.0, float(tool_turn_boost))
-    weights = np.array([boost if t.get("is_tool_call") else 1.0 for t in turns], dtype=np.float64)
+    weights = np.array(
+        [boost if (t.get("is_tool_call") or t.get("after_state_note")) else 1.0 for t in turns],
+        dtype=np.float64,
+    )
     probs = weights / float(weights.sum())
     picks = sorted(int(i) for i in rng.choice(n, size=min(max_turns, n), replace=False, p=probs))
     return [dict(turns[i]) for i in picks]
