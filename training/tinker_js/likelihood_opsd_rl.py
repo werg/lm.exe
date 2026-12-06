@@ -1073,15 +1073,25 @@ def extract_turn_targets_from_row(
 
         tcs = msg.get("tool_calls") or []
         op_name = "complete"
+        is_tc = bool(tcs)
         if tcs and isinstance(tcs[0], Mapping):
             fn = tcs[0].get("function") if isinstance(tcs[0].get("function"), Mapping) else {}
             op_name = str(fn.get("name") or tcs[0].get("name") or "tool")
+        else:
+            vis = _extract_visible_action_summary(action_msg)
+            if "<write_file" in vis:
+                is_tc = True
+                op_name = "repo.write_file"
+            elif "<tool_call>" in vis:
+                is_tc = True
+                m_op = re.search(r'"name"\s*:\s*"([^"]+)"', vis)
+                op_name = m_op.group(1) if m_op else "tool_call"
 
         turns.append(
             {
                 "turn_index": len(turns),
                 "message_index": idx,
-                "is_tool_call": bool(tcs),
+                "is_tool_call": is_tc,
                 "operation": op_name,
                 "thinking_prompt_mi": thinking_prompt_mi,
                 "target_action_tokens": target_action_tokens,
