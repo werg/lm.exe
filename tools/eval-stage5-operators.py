@@ -79,7 +79,7 @@ STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
         ("runs/frontier-s3-unified-revival/dev.jsonl", 12, "interactive"),
     ],
     "frontier_s4": [
-        ("runs/frontier-s4-untouched-frontiers/dev_interactive.jsonl", 12, "interactive"),
+        ("runs/frontier-s4-untouched-frontiers/dev.jsonl", 14, "interactive"),
     ],
     "frontier_s5": [
         ("runs/frontier-s5-stretch-streaming/dev.jsonl", 9, "interactive"),
@@ -126,6 +126,8 @@ def load_held_panel(operators: list[str]) -> tuple[list[dict[str, Any]], int]:
             if not p.is_file():
                 raise FileNotFoundError(f"Missing Stage 5 held-out file: {p}")
             rows = [json.loads(l) for l in p.open(encoding="utf-8") if l.strip()]
+            if mode == "interactive":
+                rows = [r for r in rows if classify_interactive_env(r) is not None]
             picked = _evenly_spaced(rows, take)
             for idx, r in enumerate(picked):
                 rid = str(r.get("id") or r.get("task_id") or f"{op}:{p.stem}:{idx}")
