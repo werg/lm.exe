@@ -50,7 +50,7 @@ def _row_has_loop(row: dict[str, Any]) -> bool:
         elif isinstance(content, str):
             texts.append(content)
         joined = "\n".join(texts)
-        if joined and detect_repetition_loop(joined):
+        if joined and bool(detect_repetition_loop(joined).get("is_loop")):
             return True
     return False
 
