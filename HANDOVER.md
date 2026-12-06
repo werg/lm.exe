@@ -30,21 +30,26 @@ Train and benchmark a **single unified LoRA adapter** on **`thinkingmachines/Ink
 
 ## 2. Current Gated Champion & Active Runs
 
-### Current 7/7 Gated Champion: `Stage 5A-v2c` (`57e807ae`)
-- **Weights**: `tinker://57e807ae-b96e-5a28-8e07-2e40c15c1426:train:0/weights/stage17-final-000012`
-- **Sampler**: `tinker://57e807ae-b96e-5a28-8e07-2e40c15c1426:train:0/sampler_weights/stage17-final-000012`
-- **Mandatory Canary Gate (`runs/eval-v17-stage5a-v2c-canary-gate/canary_gate.json` — 7/7 PASS)**:
-  - Pillar 1 Polyglot Bridge: **`10/16 (62.5%)`** (`cpp/java/rust/jq/sql 2/2`; `c/bash/wasm 0/2`)
-  - Pillar 2 Base Retention: **`21/24 (87.5%)`** (`wave30b 10/12`, `wave34 11/12`)
-  - Pillar 4 Wave 31 Frontier: **`7/12 (58.3%)`** *(all-time high)*
+### Current 7/7 Gated Champion: `Stage 5A-v3` (`fa9e18ba`)
+- **Weights**: `tinker://fa9e18ba-84c6-5c60-a56f-b947018ffb43:train:0/weights/stage17-final-000028`
+- **Sampler**: `tinker://fa9e18ba-84c6-5c60-a56f-b947018ffb43:train:0/sampler_weights/stage17-final-000028`
+- **Mandatory Canary Gate (`runs/eval-v17-stage5a-v3-canary-gate/canary_gate.json` — 7/7 PASS)**:
+  - Pillar 1 Polyglot Bridge: **`10/16 (62.5%)`** (`PASS`)
+  - Pillar 2 Base Retention: **`21/24 (87.5%)`** (`wave30b 11/12 = 91.7%`, `PASS`)
+  - Pillar 4 Wave 31 Frontier: **`7/12 (58.3%)`** *(tied all-time high, `PASS`)*
   - Pillar 5 `tinker_num`: **`12/21`** (`PASS`)
-  - CoT Health (36-task core): `0.0%` empty thinking, `13.9%` trunc (`5/36`), `5.6%` loops (`2/36`), `90.3%` finished precision.
-  - **Known weakness to target**: AlienLangBench control (`12/50 = 24.0%`, diagnostic) has **`66.0%` cap-truncation (`33/50`)** and **`52.0%` repetition loops (`26/50`)** (`median 8,192` tok vs `785.5` for passes).
+  - CoT Health (36-task core): `0.0%` empty thinking, `16.7%` trunc (`6/36`), `5.6%` loops (`2/36`), **`93.3%` finished precision (`28/30`, all-time high!)**, median tokens **`2,427.5`** (pass median **`2,119.0`**).
+  - AlienLangBench control (`11/50 = 22.0%`, diagnostic): loops dropped `52% -> 46%`, cap-trunc `66%` (`33/50`).
+- **Zero-Overlap 62-Task Stage 5 Benchmark (`runs/eval-v17-stage5a-v3-stage5-eval/scoreboard.md`, `0` ID/workspace/message overlaps)**:
+  - **`pseudo`**: **`5/16 (31.2%)`** *(all-time high; 4 passes in 620–700 tokens via `<write_file>`)*
+  - **`transpile_disjoint`**: **`2/9 (22.2%)`** *(strictly repo-disjoint)*
+  - **`interpreter`**: **`4/16 (25.0%)`** *(`trunc 37.5%`, `loops 25.0%`)*
+  - **`specialize`**: `0/16` *(under-represented in 28-step SFT; explicitly upweighted + routed to promoted Turbo A sampler `73630a82` in Consolidation RL)*
+  - **`futamura_f23`** (`5` clean): `0/5`
+  - **JSON-escaping failures slashed `45% -> 3.9%`** via zero-escape `<write_file>` blocks!
 
-### Active Detached Jobs
-1. **Stage 5B-v2 Turbo Specialist A** (`runs/inkling-v17-stage5b-v2-turbo-spec-pseudo-f23/`): `14` steps (`specialize + pseudo + live interactive futamura_f23` + `scratch://` + Reference-Solution Teacher OPSD), auto-chains 39-task held-out eval (`runs/eval-v17-stage5b-v2-turbo-a-eval`).
-2. **Stage 5B-v2 Turbo Specialist B** (`runs/inkling-v17-stage5b-v2-turbo-transpile-interp-w54/`): `14` steps (`transpile + interpreter + Wave 54 Hard C/Bash/WASM` + `scratch://` + `scratch.mem` + Reference-Solution Teacher OPSD), auto-chains 32-task held-out eval (`runs/eval-v17-stage5b-v2-turbo-b-eval`).
-3. **Post-Ergonomics Baseline Eval on `57e807ae`** (`runs/eval-v17-stage5a-v2c-postergo-stage5-eval/`): 71-task Stage 5 + F2/F3 eval (`--max-tokens 5120`) measuring `57e807ae` with all recent protocol/ergonomics fixes active.
+### Active Detached Run
+- **Stage 5 Unified Multi-Teacher OPSD Consolidation RL** (`runs/inkling-v17-stage5-joint-opsd-consolidate/`, `24` steps anchored to `fa9e18ba` with ALL P0 fixes, `<write_file>`, UTF-8 previews, full `stderr` tracebacks, Phase-2 scratch discipline, Bridge recoverable truncation, promoted Turbo A `73630a82` teacher, and ZERO quarantined Frontier/Stage 6 data). Auto-chains the **zero-overlap expanded Stage 5 benchmark** + **Mandatory 7/7 Canary Gate**.
 
 ---
 
