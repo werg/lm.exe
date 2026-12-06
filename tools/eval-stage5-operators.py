@@ -96,6 +96,10 @@ STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
     "realism_v1": [
         ("runs/frontier-realism-v1/dev.jsonl", 14, "interactive"),
     ],
+    "stage6_unified": [
+        ("runs/stage6-unified-clean/dev_interactive.jsonl", 32, "interactive"),
+        ("runs/stage6-unified-clean/dev_single.jsonl", 5, "single"),
+    ],
 }
 
 # Expanded high-precision held-out panel (~2.5x larger core: 50 transpile + 32 pseudo + 48 interpreter + 32 specialize = 162 core).
@@ -135,6 +139,10 @@ STAGE5_HELD_PANEL_EXPANDED: dict[str, list[tuple[str, int, str]]] = {
         ("runs/futamura-property-projections/dev.jsonl", 6, "interactive"),
         ("runs/futamura-cmix/dev.jsonl", 1, "interactive"),
         ("runs/font-specialization/dev.jsonl", 16, "interactive"),
+    ],
+    "stage6_unified": [
+        ("runs/stage6-unified-clean/dev_interactive.jsonl", 108, "interactive"),
+        ("runs/stage6-unified-clean/dev_single.jsonl", 5, "single"),
     ],
 }
 
