@@ -169,3 +169,26 @@ def test_bridge_recoverable_truncation_turns():
     assert res_strict["grade"]["success"] is False
     assert res_strict["grade"]["reason"] == "truncated_sample"
     assert ad_strict.calls == 1
+
+
+def test_dst_json_write_rejects_broken_json_with_actionable_tip(tmp_path: Path):
+    row = _make_python_transform_row(tmp_path)
+    with create_interactive_env(row, artifact_dir=tmp_path / "j1", repo_store=tmp_path / "store", max_turns=4) as env:
+        bad = env.step(
+            format_tool_call(
+                "repo.edit",
+                {"edits": [{"file": "dst://index.ir.json", "content": '{"format":"lm.pseudo/1" "broken":1}'}]},
+            )
+        )
+        assert not bad.tool_result["ok"]
+        err = bad.tool_result["error"]
+        assert "invalid_json_in_dst://index.ir.json" in err
+        assert "json_content" in err
+        # Structured json_content succeeds cleanly
+        ok = env.step(
+            format_tool_call(
+                "repo.edit",
+                {"edits": [{"file": "dst://index.ir.json", "json_content": {"format": "lm.pseudo/1", "ok": 1}}]},
+            )
+        )
+        assert ok.tool_result["ok"]

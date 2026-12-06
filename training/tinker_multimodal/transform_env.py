@@ -326,6 +326,28 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                 for op in ops:
                     if op["mode"] != "invalid":
                         self._structural_path(destination, op["file"])
+                        if (
+                            op["mode"] == "write"
+                            and str(op["file"]).startswith("dst/")
+                            and str(op["file"]).endswith(".json")
+                            and isinstance(op.get("content"), str)
+                        ):
+                            raw_json = op["content"]
+                            try:
+                                json.loads(raw_json)
+                            except json.JSONDecodeError as jexc:
+                                pos = max(0, int(jexc.pos))
+                                snippet = raw_json[max(0, pos - 40) : pos + 40]
+                                rel_dst = str(op["file"]).removeprefix("dst/")
+                                return {
+                                    "ok": False,
+                                    "error": (
+                                        f"invalid_json_in_dst://{rel_dst}: {jexc.msg} at line {jexc.lineno} "
+                                        f"col {jexc.colno} near {snippet!r}. Tip: pass a JSON object directly "
+                                        f'via {{"file":"dst://{rel_dst}","json_content":{{...}}}} instead of an escaped string.'
+                                    ),
+                                    "edits_applied": 0,
+                                }
             except (ValueError, OSError) as exc:
                 return {"ok": False, "error": str(exc), "edits_applied": 0}
             prev_applied = bool(getattr(self, "_applied_valid_edit", False))
