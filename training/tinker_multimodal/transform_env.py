@@ -410,8 +410,14 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         if repo_snapshot.snapshot(root / "src") != self.source_digest:
             return {"passed": False, "reason": "source_changed"}
         try:
-            if reason := missing_source_copy(root / "src", root / "dst", self.verifier.get("required_source_copies", {})):
-                return {"passed": False, "reason": reason}
+            req_copies = self.verifier.get("required_source_copies", {})
+            if reason := missing_source_copy(root / "src", root / "dst", req_copies):
+                copy_ops = [{"file": f"dst://{d}", "copy_from": f"src://{s}"} for d, s in req_copies.items()]
+                return {
+                    "passed": False,
+                    "reason": reason,
+                    "hint": "Copy required upstream files verbatim via repo.edit: " + json.dumps({"edits": copy_ops}),
+                }
             handle = publish(root / "dst", self.store, **self.target_contract)
             specification = self.verifier.get("performance") if measure_performance else None
             performance = None if specification is None else (root / "src", self.row["source_cmd"], specification)

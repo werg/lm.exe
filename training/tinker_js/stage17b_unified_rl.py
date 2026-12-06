@@ -2508,7 +2508,8 @@ def run_stage17b_unified_rl(
                         traj["encoder_downstream"] = downstream
                     if final_passed and step_res.metrics.get("artifact"):
                         traj["artifact"] = step_res.metrics["artifact"]
-                        traj["source_sha256"] = step_res.metrics["source_sha256"]
+                        if "source_sha256" in step_res.metrics:
+                            traj["source_sha256"] = step_res.metrics["source_sha256"]
                     if cfg.record_trajectories and env_kind == "large_repo_loop" and env.handover_events:
                         traj["handover_events"] = env.handover_events
                     turn_deltas = compute_env_turn_deltas(
