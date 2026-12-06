@@ -63,6 +63,9 @@ STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
         ("runs/futamura-cmix/dev.jsonl", 1, "interactive"),
         ("runs/font-specialization/dev.jsonl", 2, "interactive"),
     ],
+    "futamura_f23": [
+        ("runs/stage5-futamura-f23-interactive/dev.jsonl", 7, "interactive"),
+    ],
 }
 
 
