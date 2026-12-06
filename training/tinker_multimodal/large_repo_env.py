@@ -1347,6 +1347,22 @@ class LargeRepoExecLoopEnv:
             return {"ok": False, "error": f"file_not_found:{rel}"}
         if _is_binary_file(resolved):
             return {"ok": False, "error": f"binary_file_not_readable:{rel}", "use": "artifact.slice"}
+        def _first_int(*keys: str) -> int | None:
+            for k in keys:
+                val = args.get(k)
+                if val is not None and not isinstance(val, bool):
+                    try:
+                        return int(val)
+                    except (TypeError, ValueError):
+                        pass
+            return None
+
+        norm_start = _first_int("start_line", "startLine", "start", "from_line", "offset")
+        norm_end = _first_int("end_line", "endLine", "end", "to_line")
+        norm_limit = _first_int("limit", "max_lines", "count")
+        if norm_end is None and norm_limit is not None and norm_limit > 0:
+            norm_end = max(1, norm_start or 1) + norm_limit - 1
+
         mode = args.get("mode")
         if mode is not None:
             if mode not in ("file", "range", "symbol", "imports", "outline", "ir"):
@@ -1364,6 +1380,12 @@ class LargeRepoExecLoopEnv:
                 files[rel] = source
             suffix = resolved.suffix.lower()
             request = {**args, "path": rel}
+            if norm_start is not None:
+                request["start_line"] = max(1, norm_start)
+                request["startLine"] = max(1, norm_start)
+            if norm_end is not None:
+                request["end_line"] = max(request.get("start_line", 1), norm_end)
+                request["endLine"] = max(request.get("startLine", 1), norm_end)
             if mode == "ir":
                 from . import pseudo_workspace
                 try:
@@ -1403,19 +1425,8 @@ class LargeRepoExecLoopEnv:
                 self._located_target = self._read_target = True
             return {"ok": True, **page}
 
-        try:
-            start_line = int(args.get("start_line", 1))
-        except (TypeError, ValueError):
-            start_line = 1
-        start_line = max(1, start_line)
-
-        if "end_line" in args and args["end_line"] is not None:
-            try:
-                end_line = int(args["end_line"])
-            except (TypeError, ValueError):
-                end_line = start_line + 119
-        else:
-            end_line = start_line + 119
+        start_line = max(1, norm_start if norm_start is not None else 1)
+        end_line = norm_end if norm_end is not None else (start_line + 119)
 
         if end_line < start_line:
             end_line = start_line

@@ -21,7 +21,8 @@ _PSEUDO_STRATEGY_MARKER = "[Shared IR Discipline]"
 
 TRANSFORM_BOUNDED_VERIFY_STRATEGY = (
     "\n\n[Bounded Transform & Verify Strategy]\n"
-    "- Inspect `src://` first with `repo.atlas` and batched `repo.read` calls before writing.\n"
+    "- Inspect `src://` first with `repo.atlas` and batched `repo.read` calls (use `start_line`/`end_line` for slices) before writing.\n"
+    "- NEVER draft full target source files or full `lm.pseudo/1` IR JSON verbatim inside your thinking—keep thinking brief (plan interfaces & edge cases only), then write files directly into `dst://` via `repo.edit` so you never hit the per-turn token cap.\n"
     "- Always write target files (including `.ir.json` modules and any required `copy_from` notice files) "
     "into `dst://` via `repo.edit`—never print target file contents only as plain text.\n"
     "- Implement `dst://` in clean, modular `repo.edit` steps rather than one oversized turn; use "
