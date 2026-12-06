@@ -79,6 +79,17 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         (root / "scratch").mkdir(exist_ok=True)
         if archive := self.verifier.get("target_starter_tar_gz"):
             _safe_extract_tar_gz(_resolve_repo_or_abs(archive), destination)
+            for p in destination.rglob("*"):
+                if p.is_symlink():
+                    continue
+                try:
+                    mode = p.stat().st_mode & 0o777
+                    if p.is_dir():
+                        p.chmod(mode | 0o700)
+                    elif p.is_file():
+                        p.chmod(mode | 0o200)
+                except OSError:
+                    pass
         starter = self.verifier.get("target_starter_files", {})
         if not isinstance(starter, dict) or any(
             not isinstance(name, str) or not isinstance(content, str) for name, content in starter.items()
