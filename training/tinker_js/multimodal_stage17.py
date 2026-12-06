@@ -933,9 +933,11 @@ def load_weighted_sft_pool(
         if not p.is_absolute():
             p = repo_root / p
         if not p.is_file():
+            if src.get("optional") and not (src.get("required") or selected_ids):
+                continue
             if src.get("required") or selected_ids:
                 raise ValueError(f"Missing required training source: {p}")
-            continue
+            raise FileNotFoundError(f"Missing training source: {p}")
         weight = max(1, int(src.get("repeat", 1)))
         max_rows = src.get("max_rows")
         src_allow_non_train = not selected_ids and bool(allow_non_train or src.get("allow_non_train", False))

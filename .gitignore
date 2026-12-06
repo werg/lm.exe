@@ -13,3 +13,5 @@ pytest-of-*/
 *.trace.json
 training-local.jsonl
 training-manifest.json
+tmp/
+MUJOCO_LOG.TXT

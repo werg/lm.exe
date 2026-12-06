@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import contextlib
+import hashlib
 import json
 import math
 import os
@@ -44,6 +45,12 @@ STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
         ("runs/editorconfig-ports/dev.jsonl", 2, "interactive"),
         ("runs/cpython-stateful/dev.private.jsonl", 1, "interactive"),
         ("runs/dotenv-workload/dev.private.jsonl", 1, "interactive"),
+    ],
+    "transpile_disjoint": [
+        ("runs/wave53-native-closures/dev.jsonl", 4, "interactive"),
+        ("runs/wave53-repo-transform/dev.jsonl", 3, "interactive"),
+        ("runs/reference-oss-ports/json5/dev-interactive.jsonl", 1, "interactive"),
+        ("runs/markup-ports-release-1/dev.jsonl", 1, "interactive"),
     ],
     "pseudo": [
         ("runs/universal-ir-positional/dev.jsonl", 6, "interactive"),
@@ -100,6 +107,12 @@ STAGE5_HELD_PANEL_EXPANDED: dict[str, list[tuple[str, int, str]]] = {
         ("runs/cpython-stateful/dev.private.jsonl", 2, "interactive"),
         ("runs/dotenv-workload/dev.private.jsonl", 1, "interactive"),
     ],
+    "transpile_disjoint": [
+        ("runs/wave53-native-closures/dev.jsonl", 4, "interactive"),
+        ("runs/wave53-repo-transform/dev.jsonl", 3, "interactive"),
+        ("runs/reference-oss-ports/json5/dev-interactive.jsonl", 1, "interactive"),
+        ("runs/markup-ports-release-1/dev.jsonl", 1, "interactive"),
+    ],
     "pseudo": [
         ("runs/universal-ir-positional/dev.jsonl", 15, "interactive"),
         ("runs/ir-bulk-packages/debian/merged/dev.jsonl", 13, "interactive"),
@@ -144,10 +157,30 @@ def _evenly_spaced(rows: list[dict[str, Any]], k: int) -> list[dict[str, Any]]:
     return [rows[i] for i in idxs]
 
 
-def _load_stage5_train_ids() -> set[str]:
+def _row_workspace_hash(row: dict[str, Any]) -> str:
+    v = row.get("verifier") or {}
+    wf = v.get("workspace_files")
+    if isinstance(wf, dict) and wf:
+        return hashlib.sha256(json.dumps(sorted(wf.items()), sort_keys=True).encode()).hexdigest()[:16]
+    tar = v.get("workspace_tar_gz") or row.get("workspace_tar_gz")
+    if tar:
+        return f"tar:{tar}"
+    return ""
+
+
+def _row_message_hash(row: dict[str, Any]) -> str:
+    msgs = row.get("messages")
+    if isinstance(msgs, list) and msgs:
+        return hashlib.sha256(json.dumps(msgs[:2], sort_keys=True).encode()).hexdigest()[:16]
+    return ""
+
+
+def _load_stage5_train_fingerprints() -> tuple[set[str], set[str], set[str]]:
     spec_path = _REPO_ROOT / "tools/operator_portfolio/specialist-inputs.json"
     spec = json.loads(spec_path.read_text(encoding="utf-8"))
     ids: set[str] = set()
+    ws_hashes: set[str] = set()
+    msg_hashes: set[str] = set()
     for pools in spec.get("specialists", {}).values():
         for items in pools.values():
             for it in items:
@@ -161,14 +194,21 @@ def _load_stage5_train_ids() -> set[str]:
                     for k in ("id", "task_id"):
                         if r.get(k):
                             ids.add(str(r[k]))
-    return ids
+                    wh = _row_workspace_hash(r)
+                    if wh:
+                        ws_hashes.add(wh)
+                    mh = _row_message_hash(r)
+                    if mh:
+                        msg_hashes.add(mh)
+    return ids, ws_hashes, msg_hashes
 
 
-def load_held_panel(operators: list[str], *, expanded: bool = False) -> tuple[list[dict[str, Any]], int]:
-    train_ids = _load_stage5_train_ids()
+def load_held_panel(operators: list[str], *, expanded: bool = False) -> tuple[list[dict[str, Any]], int, dict[str, int]]:
+    train_ids, train_ws, train_msgs = _load_stage5_train_fingerprints()
     panel = STAGE5_HELD_PANEL_EXPANDED if expanded else STAGE5_HELD_PANEL
     tasks: list[dict[str, Any]] = []
     leak_count = 0
+    overlap_stats: dict[str, int] = {"id_leaks": 0, "workspace_overlaps": 0, "message_overlaps": 0}
     for op in operators:
         for rel_path, take, mode in panel[op]:
             p = _REPO_ROOT / rel_path
@@ -182,13 +222,23 @@ def load_held_panel(operators: list[str], *, expanded: bool = False) -> tuple[li
                 rid = str(r.get("id") or r.get("task_id") or f"{op}:{p.stem}:{idx}")
                 if rid in train_ids or str(r.get("task_id") or "") in train_ids:
                     leak_count += 1
+                    overlap_stats["id_leaks"] += 1
+                wh = _row_workspace_hash(r)
+                ws_hit = bool(wh and wh in train_ws)
+                if ws_hit:
+                    overlap_stats["workspace_overlaps"] += 1
+                mh = _row_message_hash(r)
+                msg_hit = bool(mh and mh in train_msgs)
+                if msg_hit:
+                    overlap_stats["message_overlaps"] += 1
                 entry = dict(r)
                 entry["_operator"] = op
                 entry["_mode"] = mode
                 entry["_source_file"] = rel_path
                 entry["_eval_id"] = f"{op}::{rid}"
+                entry["_workspace_overlap_with_train"] = ws_hit
                 tasks.append(entry)
-    return tasks, leak_count
+    return tasks, leak_count, overlap_stats
 
 
 def _eval_one_task(
@@ -364,9 +414,15 @@ def main() -> int:
     args = ap.parse_args()
 
     ops = [x.strip() for x in args.operators.split(",") if x.strip()]
-    tasks, leak_count = load_held_panel(ops, expanded=bool(args.expanded))
+    tasks, leak_count, overlap_stats = load_held_panel(ops, expanded=bool(args.expanded))
     if leak_count > 0:
         raise RuntimeError(f"Leakage detected: {leak_count} held-out tasks overlap Stage 5 train IDs!")
+    if overlap_stats["workspace_overlaps"] > 0 or overlap_stats["message_overlaps"] > 0:
+        print(
+            f"[stage5-eval] WARNING: overlap audit vs Stage 5 train pools: {overlap_stats} "
+            "(use `transpile_disjoint` for strictly repo-disjoint transpile evaluation)",
+            flush=True,
+        )
 
     if args.dry_run:
         opened = 0
@@ -389,6 +445,7 @@ def main() -> int:
             "total_tasks": len(tasks),
             "by_operator": by_op,
             "train_id_leaks": leak_count,
+            "overlap_audit": overlap_stats,
             "interactive_workspaces_verified": opened,
             "single_turn_verifiers_verified": single_ok,
         }, indent=2))
@@ -485,6 +542,7 @@ def main() -> int:
         "trunc_rate": round(sum(1 for r in results if r["truncated"]) / tot_n, 4),
         "loop_rate": round(sum(1 for r in results if r["loop_detected"]) / tot_n, 4),
         "fail_reasons_top10": fail_reasons.most_common(10),
+        "overlap_audit": overlap_stats,
         "elapsed_seconds": round(time.monotonic() - t_start, 1),
         "by_operator": by_op_summary,
     }

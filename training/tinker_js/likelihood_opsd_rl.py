@@ -722,11 +722,10 @@ def _build_repo_transform_opsd_hint(
         if isinstance(req_copies, Mapping) and req_copies:
             copy_ops = [{"file": f"dst://{dst}", "copy_from": f"src://{src}"} for dst, src in req_copies.items()]
             lines.append("Required repo.edit copy_from ops (MUST execute before submitting): " + json.dumps(copy_ops, ensure_ascii=False))
-        priv_cases = verifier.get("private_cases")
         pub_cases = verifier.get("public_cases")
-        cases = priv_cases if (isinstance(priv_cases, list) and priv_cases) else (pub_cases if isinstance(pub_cases, list) else [])
+        cases = pub_cases if (isinstance(pub_cases, list) and pub_cases) else []
         if cases:
-            lines.append(f"Hidden verification cases ({len(cases)} total; representative edge cases):")
+            lines.append(f"Public verification cases ({len(cases)} total; solve generally, never hardcode):")
             for idx, case in enumerate(cases[:4]):
                 if not isinstance(case, Mapping):
                     continue

@@ -94,9 +94,9 @@ class TestStage17BUnifiedRL(unittest.TestCase):
         raw = json.loads(cfg_path.read_text(encoding="utf-8"))
         cfg = Stage17BRLConfig(
             model=raw["model"],
-            single_turn_sources=tuple(raw["single_turn_sources"]),
-            visual_loop_sources=tuple(raw["visual_loop_sources"]),
-            replay_sources=tuple(raw["replay_sources"]),
+            single_turn_sources=tuple({**s, "optional": True} for s in raw["single_turn_sources"]),
+            visual_loop_sources=tuple({**s, "optional": True} for s in raw["visual_loop_sources"]),
+            replay_sources=tuple({**s, "optional": True} for s in raw["replay_sources"]),
         )
         res = run_stage17b_unified_rl(cfg, dry_run=True)
         self.assertEqual(res["mode"], "dry_run")
@@ -115,10 +115,10 @@ class TestStage17BUnifiedRL(unittest.TestCase):
             bridge_tasks_per_step=int(raw["bridge_tasks_per_step"]),
             num_every_n_steps=int(raw["num_every_n_steps"]),
             num_tracks=tuple(raw["num_tracks"]),
-            bridge_sources=tuple(raw["bridge_sources"]),
-            single_turn_sources=tuple(raw["single_turn_sources"]),
-            visual_loop_sources=tuple(raw["visual_loop_sources"]),
-            replay_sources=tuple(raw["replay_sources"]),
+            bridge_sources=tuple({**s, "optional": True} for s in raw["bridge_sources"]),
+            single_turn_sources=tuple({**s, "optional": True} for s in raw["single_turn_sources"]),
+            visual_loop_sources=tuple({**s, "optional": True} for s in raw["visual_loop_sources"]),
+            replay_sources=tuple({**s, "optional": True} for s in raw["replay_sources"]),
         )
         res = run_stage17b_unified_rl(cfg, dry_run=True)
         self.assertEqual(res["mode"], "dry_run")

@@ -579,10 +579,10 @@ class DifficultyWeightedSampler:
                 frontier = 4.0 * p * (1.0 - p)  # peaks at 1.0 when p=0.5
                 base = 0.6 + 2.4 * frontier
             else:
-                # Zero-pass / all-truncated trap guard: cap strictly below the active frontier (0.6..3.0)
-                # and decay smoothly after repeated 0%-pass attempts so stuck tasks never monopolize batches.
-                decay = 1.0 + 0.25 * max(0.0, n_obs - 2.0)
-                base = (0.25 + 0.45 * vs) / decay
+                # Zero-pass guard: down-weight below the active frontier (0.6..3.0), but cap
+                # decay so hard tasks with dense partial-score signal are never permanently starved.
+                decay = min(3.0, 1.0 + 0.20 * max(0.0, n_obs - 2.0))
+                base = max(0.14, (0.25 + 0.45 * vs) / decay)
 
         tst = self.track_stats.get(track_key)
         if tst is not None and tst.get("n", 0.0) > 0.0:
@@ -1717,18 +1717,6 @@ def run_stage17b_unified_rl(
                     )
                     if ok and (not is_loop) and int(rec.get("handover_count") or 0) > 0 and cfg.handover_success_bonus > 0.0:
                         rew += float(cfg.handover_success_bonus)
-                    if cfg.enable_scratch_memory and (not is_loop):
-                        from tinker_js.scratch_memory import compute_scratch_reward_delta
-
-                        b_sc_calls = int(grade.get("scratchCalls") or 0)
-                        if b_sc_calls > 0:
-                            rew += compute_scratch_reward_delta(
-                                passed=ok,
-                                scratch_calls=b_sc_calls,
-                                encourage_bonus=cfg.scratch_encourage_bonus,
-                                cost_per_call=cfg.scratch_cost_per_call,
-                                free_calls=cfg.scratch_free_calls,
-                            )
                     elif (not ok) and (not is_loop) and (not is_tr) and rec.get("handover_events"):
                         # Dense continuation-quality reward for clean handover summaries even before full pass
                         try:
@@ -1745,6 +1733,25 @@ def run_stage17b_unified_rl(
                                     rew += 0.15 * float(np.clip(1.0 + float(cont_ll) / 6.0, 0.0, 1.0))
                         except Exception:
                             pass
+                    if cfg.enable_scratch_memory and (not is_loop):
+                        from tinker_js.scratch_memory import compute_scratch_reward_delta
+
+                        b_sc_calls = int(grade.get("scratchCalls") or 0)
+                        if b_sc_calls > 0:
+                            is_large_bridge = (
+                                int(rec.get("generated_tokens") or 0) >= 3000
+                                or int(grade.get("expectedExternalCalls") or 0) >= 6
+                                or int(rec.get("handover_count") or 0) > 0
+                                or len(str(row.get("prompt") or "")) >= 6000
+                            )
+                            rew += compute_scratch_reward_delta(
+                                passed=ok,
+                                scratch_calls=b_sc_calls,
+                                encourage_bonus=cfg.scratch_encourage_bonus,
+                                cost_per_call=cfg.scratch_cost_per_call,
+                                free_calls=cfg.scratch_free_calls,
+                                large_task=is_large_bridge,
+                            )
                     raw_fail_idx = rec.get("failing_sample_index")
                     fwt_turn_idx = (
                         max(0, min(int(raw_fail_idx), max(0, len(samples_out) - 1)))
@@ -2510,12 +2517,21 @@ def run_stage17b_unified_rl(
                     if cfg.enable_scratch_memory and (not any_loop) and v_scratch_calls > 0:
                         from tinker_js.scratch_memory import compute_scratch_reward_delta
 
+                        v_meta = row.get("verifier") or {}
+                        is_large_vloop = (
+                            total_gen_toks >= 3000
+                            or len(v_meta.get("workspace_files") or {}) >= 5
+                            or bool(v_meta.get("workspace_tar_gz"))
+                            or bool(v_meta.get("streaming_config"))
+                            or len(env.handover_events) > 0
+                        )
                         rew += compute_scratch_reward_delta(
                             passed=final_passed,
                             scratch_calls=v_scratch_calls,
                             encourage_bonus=cfg.scratch_encourage_bonus,
                             cost_per_call=cfg.scratch_cost_per_call,
                             free_calls=cfg.scratch_free_calls,
+                            large_task=is_large_vloop,
                         )
                     lift = final_score - t1_score
                     traj = {
@@ -2556,15 +2572,26 @@ def run_stage17b_unified_rl(
                     )
                     return turns_data, rew, final_passed, any_trunc, any_loop, lift, traj, keep_for_distill, turn_deltas
 
+                vloop_attempted = 0
+                vloop_skipped = 0
+                vloop_last_err: Exception | None = None
                 for row in v_rows:
                     ep_results: list[tuple[list[tuple[Any, list[int], list[float]]], float, bool, bool, bool, float, dict[str, Any], bool, list[float]]] = []
                     with ThreadPoolExecutor(max_workers=min(cfg.group_size, cfg.concurrency)) as ex:
                         futs = [ex.submit(_rollout_vloop_episode, row, g) for g in range(cfg.group_size)]
                         for fut in as_completed(futs):
+                            vloop_attempted += 1
                             try:
                                 ep_results.append(fut.result())
                             except Exception as exc:
+                                vloop_skipped += 1
+                                vloop_last_err = exc
                                 print(f"[stage17b-rl] vloop ep skip: {exc}", flush=True)
+                    if vloop_attempted >= 4 and vloop_skipped > vloop_attempted * 0.5:
+                        raise RuntimeError(
+                            f"Aborting step {step}: systemic vloop pool failure "
+                            f"({vloop_skipped}/{vloop_attempted} episodes raised; last={vloop_last_err!r})"
+                        ) from vloop_last_err
                     scoped_encoder = row.get("_source_name") in encoder_sources
                     if scoped_encoder:
                         for episode in ep_results:

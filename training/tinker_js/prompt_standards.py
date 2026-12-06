@@ -110,10 +110,18 @@ STATE_NOTE_PROTOCOL_PROMPT = (
 
 
 def _detect_strategy_cues(messages: Sequence[Mapping[str, Any]]) -> tuple[bool, bool, bool, bool]:
-    """Detect WASM, Wave-50 optimization, Stage 5 repo-transform, and lm.pseudo/1 IR tasks."""
+    """Detect WASM, Wave-50 optimization, Stage 5 repo-transform, and lm.pseudo/1 IR tasks.
+
+    Inspects ONLY the initial `user` task prompt(s) before the first `assistant`/`tool` turn
+    so tool outputs (e.g. reading a repo file mentioning "huffman" or "(module") never trigger
+    spurious mid-episode strategy blocks.
+    """
     chunks: list[str] = []
     for m in messages:
-        if m.get("role") == "system":
+        role = m.get("role")
+        if role in ("assistant", "tool"):
+            break
+        if role != "user":
             continue
         c = m.get("content")
         if isinstance(c, list):

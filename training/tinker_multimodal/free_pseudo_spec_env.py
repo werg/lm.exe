@@ -588,6 +588,7 @@ class FreePseudoSpecEnv(TransformRepoEnv):
                 return {
                     **base_res,
                     "passed": False,
+                    "code_passed": False,
                     "reason": f"free_pseudo_audit_failed:{audit['reason']}",
                     "free_pseudo_audit": audit,
                     "neural_apply": neural,
@@ -596,6 +597,7 @@ class FreePseudoSpecEnv(TransformRepoEnv):
                 return {
                     **base_res,
                     "passed": False,
+                    "code_passed": False,
                     "reason": neural.get("reason", "neural_apply_failed"),
                     "free_pseudo_audit": audit,
                     "neural_apply": neural,
@@ -628,6 +630,7 @@ class FreePseudoSpecEnv(TransformRepoEnv):
                 return {
                     **base_res,
                     "passed": False,
+                    "code_passed": False,
                     "reason": "pseudocode_not_written_before_dst_patch",
                     "scratch_pseudo_before_dst": False,
                     "patch_delta_audit": delta_audit,
@@ -636,6 +639,7 @@ class FreePseudoSpecEnv(TransformRepoEnv):
                 return {
                     **base_res,
                     "passed": False,
+                    "code_passed": False,
                     "reason": f"patch_delta_audit_failed:{delta_audit['reason']}",
                     "scratch_pseudo_before_dst": True,
                     "patch_delta_audit": delta_audit,

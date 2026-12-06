@@ -518,13 +518,21 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         return {**result, "artifact": handle, "candidate_sha256": handle["tree_sha256"]}
 
     @staticmethod
-    def _grade_progress_score(result, total_cases: int, *, applied_valid_edit: bool = False) -> float:
+    def _grade_progress_score(
+        result,
+        total_cases: int,
+        *,
+        applied_valid_edit: bool = False,
+        public_count: int = 0,
+    ) -> float:
         """Dense, strictly monotone progress score in [0.0, 1.0 + bonus].
 
         Preserves binary `passed` semantics (`score >= 1.0` iff `passed=True`), while giving GRPO
-        and Dual-Granularity turn-level credit clean partial gradient for valid target writes (0.05),
-        clean build/IR load (0.20), verified leading case progress (up to 0.85), and code passing
-        all checks while only missing a required upstream `copy_from` notice (0.85).
+        clean partial gradient without rewarding public-case hardcoding:
+        - valid target write: 0.05
+        - clean build/IR load (even if failing public cases): 0.10
+        - private case progress (only cases beyond `public_count`): up to 0.70
+        - code passing all public+private checks while only missing a notice: 0.85
         """
         if result.get("passed"):
             bonus = float(result.get("performance", {}).get("bonus", 0.0))
@@ -537,8 +545,14 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                 ci = max(0, int(result.get("case_index", 0) or 0))
             except (TypeError, ValueError):
                 ci = 0
+            if public_count > 0 and total_cases > public_count:
+                # Final grading: only award progress past the visible public cases!
+                priv_passed = max(0, ci - public_count)
+                priv_total = max(1, int(total_cases) - int(public_count))
+                frac = min(1.0, float(priv_passed) / float(priv_total))
+                return round(0.10 + 0.60 * frac, 5)
             frac = min(1.0, float(ci) / float(max(1, int(total_cases))))
-            return round(0.20 + 0.60 * frac, 5)
+            return round(0.10 + 0.50 * frac, 5)
         if applied_valid_edit:
             return 0.05
         return 0.0
@@ -569,6 +583,7 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             result,
             len(all_cases),
             applied_valid_edit=bool(getattr(self, "_applied_valid_edit", False)),
+            public_count=len(self.public_cases),
         )
         return {**result, "score": score, "submitted_final": True,
                 "source_sha256": self.source_digest,

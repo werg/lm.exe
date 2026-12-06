@@ -211,11 +211,11 @@ class TestStage17bTrainerFixes(unittest.TestCase):
             TransformRepoEnv._grade_progress_score({"passed": False, "reason": "build_failed:err"}, 10, applied_valid_edit=True),
             0.05,
         )
-        # Clean build / IR load with partial cases passed -> monotone in [0.20, 0.85)
+        # Clean build / IR load with partial cases passed -> monotone in [0.10, 0.85)
         s0 = TransformRepoEnv._grade_progress_score({"passed": False, "reason": "semantic_mismatch", "case_index": 0}, 10, applied_valid_edit=True)
         s5 = TransformRepoEnv._grade_progress_score({"passed": False, "reason": "semantic_mismatch", "case_index": 5}, 10, applied_valid_edit=True)
         s9 = TransformRepoEnv._grade_progress_score({"passed": False, "reason": "apply_mismatch", "case_index": 9}, 10, applied_valid_edit=True)
-        self.assertAlmostEqual(s0, 0.20, places=5)
+        self.assertAlmostEqual(s0, 0.10, places=5)
         self.assertGreater(s5, s0)
         self.assertGreater(s9, s5)
         self.assertLess(s9, 1.0)
@@ -241,6 +241,9 @@ class TestStage17bTrainerFixes(unittest.TestCase):
                 "kind": "repo_transform_cli",
                 "target_contract": {"language": "lm.pseudo/1", "entry": "index.ir.json", "build_cmd": []},
                 "target_edit_files": ["index.ir.json"],
+                "public_cases": [
+                    {"stdin": base64.b64encode(b"pub_in").decode(), "expected": {"exit": 0, "stdout": base64.b64encode(b"pub_out").decode(), "stderr": ""}},
+                ],
                 "private_cases": [
                     {"stdin": base64.b64encode(b"in1").decode(), "expected": {"exit": 0, "stdout": base64.b64encode(b"out1").decode(), "stderr": ""}},
                 ],
@@ -249,7 +252,8 @@ class TestStage17bTrainerFixes(unittest.TestCase):
         msgs = [{"role": "user", "content": row["prompt"]}]
         hint = build_privileged_hint_text(msgs, turn_msg_index=1, row=row)
         self.assertIn("<privileged_transform_oracle>", hint)
-        self.assertIn("out1", hint)
+        self.assertIn("pub_out", hint)
+        self.assertNotIn("out1", hint)
 
         enh = enhance_messages_prompts(msgs)
         self.assertIn(_TRANSFORM_STRATEGY_MARKER, enh[0]["content"])

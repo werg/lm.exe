@@ -166,7 +166,7 @@ def semantic_equal(a: Any, b: Any, *, float_rel_tol: float = 0.0, float_abs_tol:
     if isinstance(a, (int, float)) and isinstance(b, (int, float)):
         if float_rel_tol > 0.0 or float_abs_tol > 0.0:
             return math.isclose(float(a), float(b), rel_tol=float_rel_tol, abs_tol=float_abs_tol)
-        return type(a) is type(b) and a == b
+        return float(a) == float(b)
     if isinstance(a, (str, bytes, bytearray)) or isinstance(b, (str, bytes, bytearray)):
         return type(a) is type(b) and a == b
     if a is None or b is None:
@@ -214,13 +214,22 @@ def _http_headers_match(a_h: dict[str, Any], e_h: dict[str, Any], *, has_body: b
 def _http_bodies_match(a_body: Any, e_body: Any) -> bool:
     if semantic_equal(a_body, e_body):
         return True
-    if isinstance(a_body, str) and isinstance(e_body, str):
-        at, et = a_body.strip(), e_body.strip()
-        if at and et and at[0] in "{[" and et[0] in "{[":
-            try:
-                return semantic_equal(json.loads(at), json.loads(et))
-            except Exception:
-                return False
+    def _maybe_parse_json(val: Any) -> tuple[bool, Any]:
+        if isinstance(val, str):
+            s = val.strip()
+            if s and s[0] in "{[":
+                try:
+                    return True, json.loads(s)
+                except Exception:
+                    return False, val
+        elif isinstance(val, (Mapping, list)):
+            return True, val
+        return False, val
+
+    a_ok, a_parsed = _maybe_parse_json(a_body)
+    e_ok, e_parsed = _maybe_parse_json(e_body)
+    if a_ok and e_ok:
+        return semantic_equal(a_parsed, e_parsed)
     return False
 
 
@@ -956,11 +965,9 @@ def events_semantically_match(
     if a_op != e_op and {a_op, e_op} != {"http.get", "http.request"}:
         return False
 
-    if expected.actor is not None and actual.get("actor") is not None:
-        if str(actual.get("actor")) != expected.actor:
+    if expected.actor is not None:
+        if actual.get("actor") is None or str(actual.get("actor")) != expected.actor:
             return False
-    elif expected.actor is not None and "actor" in actual and actual.get("actor") is None:
-        return False
 
     a_status = str(actual.get("status") or "fulfilled")
     if a_status != expected.status:
@@ -1021,10 +1028,29 @@ def events_semantically_match(
 # Multi-Turn / Parallel Tool-Call Trace Extraction
 # ===========================================================================
 
-_TOOL_CALL_RE = re.compile(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", flags=re.S | re.I)
+_TOOL_CALL_RE = re.compile(r"<tool_call>\s*(\{(?:(?!</tool_call>).)*?\})\s*</tool_call>", flags=re.S | re.I)
 
 
-def extract_parallel_trace_from_messages(messages: Sequence[Mapping[str, Any]]) -> list[list[dict[str, Any]]]:
+_DEFAULT_EXPLORATORY_OPS: frozenset[str] = frozenset({
+    "code.load",
+    "code.list",
+    "code.search",
+    "code.outline",
+    "code.imports",
+    "repo.read",
+    "repo.list",
+    "repo.search",
+    "repo.atlas",
+    "scratch.mem",
+    "context.handover",
+})
+
+
+def extract_parallel_trace_from_messages(
+    messages: Sequence[Mapping[str, Any]],
+    *,
+    ignored_operations: frozenset[str] = frozenset(),
+) -> list[list[dict[str, Any]]]:
     """Parse assistant turns containing one or more `<tool_call>` blocks into parallel event turns.
 
     Also expands `repo.read {"requests": [...]}` into parallel read events in the same turn so
@@ -1065,11 +1091,21 @@ def extract_parallel_trace_from_messages(messages: Sequence[Mapping[str, Any]]) 
 
         turn_events: list[dict[str, Any]] = []
         for ci, raw_json in enumerate(raw_calls):
-            parsed = json.loads(raw_json)
+            try:
+                parsed = json.loads(raw_json)
+            except (ValueError, TypeError):
+                continue
+            if not isinstance(parsed, Mapping):
+                continue
             name = str(parsed.get("name") or "")
+            if not name or canonicalize_op(name) in ignored_operations or name in ignored_operations:
+                continue
             args = parsed.get("arguments", parsed.get("args", {}))
             if isinstance(args, str):
-                args = json.loads(args)
+                try:
+                    args = json.loads(args)
+                except (ValueError, TypeError):
+                    continue
             resp = tool_responses[ci] if ci < len(tool_responses) else None
             if name == "repo.read" and isinstance(args, Mapping) and isinstance(args.get("requests"), list):
                 sub_results = resp.get("results") if isinstance(resp, Mapping) else None
@@ -1666,9 +1702,12 @@ def grade_messages_against_causal_dag(
     actual_return: Any = _UNSET,
     require_parallel_calls: bool = False,
     linearizability_checker: Callable[[list[dict[str, Any]]], tuple[bool, str]] | None = None,
+    ignore_exploratory_ops: bool = True,
 ) -> ConcurrencyGradeResult:
     """Convenience wrapper: extract parallel `<tool_call>` turns from LLM messages and grade."""
-    turns = extract_parallel_trace_from_messages(messages)
+    dag_ops = {ev.operation for ev in dag.events.values()}
+    ignored = (_DEFAULT_EXPLORATORY_OPS - dag_ops) if ignore_exploratory_ops else frozenset()
+    turns = extract_parallel_trace_from_messages(messages, ignored_operations=ignored)
     return grade_concurrent_trace(
         dag,
         turns,
