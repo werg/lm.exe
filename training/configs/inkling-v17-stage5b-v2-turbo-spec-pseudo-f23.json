@@ -85,6 +85,7 @@
   ],
   "replay_sources": [
     { "name": "stage4c_clean_antiloop_sft", "path": "runs/curriculum-v17/stage4c_clean_antiloop_sft.jsonl", "repeat": 1 },
-    { "name": "stage5a_v2_interactive_sft", "path": "runs/curriculum-v17/stage5a_v2_interactive_sft.jsonl", "repeat": 1 }
+    { "name": "stage5a_v2_interactive_sft", "path": "runs/curriculum-v17/stage5a_v2_interactive_sft.jsonl", "repeat": 1 },
+    { "name": "stage5_scratch_familiarization_sft", "path": "runs/curriculum-v17/stage5_scratch_familiarization_sft.jsonl", "repeat": 4 }
   ]
 }
