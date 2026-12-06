@@ -27,7 +27,7 @@ STRUCTURAL_GUIDE = (
 
 
 def workspace_path(path):
-    if isinstance(path, str) and path.startswith(("src://", "dst://", "public://")):
+    if isinstance(path, str) and path.startswith(("src://", "dst://", "public://", "scratch://")):
         return path.replace("://", "/", 1)
     return path
 
@@ -57,6 +57,7 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             materialize(root / "public", self.verifier["public_cases"])
         destination = root / "dst"
         destination.mkdir()
+        (root / "scratch").mkdir(exist_ok=True)
         if archive := self.verifier.get("target_starter_tar_gz"):
             _safe_extract_tar_gz(_resolve_repo_or_abs(archive), destination)
         starter = self.verifier.get("target_starter_files", {})
@@ -68,19 +69,22 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         self.workspace_dir = root
         paths = self.verifier.get("target_edit_files")
         if paths is None:
-            self.allowed_edit_paths = ("dst/**",)
+            self.allowed_edit_paths = ("dst/**", "scratch/**")
         else:
             if not isinstance(paths, list) or not paths or any(
                 not isinstance(p, str) or not p or any(c in p for c in "*?[") for p in paths
             ):
                 raise ValueError("target_edit_files must contain literal relative file names")
-            self.allowed_edit_paths = tuple("dst/" + _safe_resolve_path(destination, p)[1] for p in paths)
+            self.allowed_edit_paths = tuple("dst/" + _safe_resolve_path(destination, p)[1] for p in paths) + ("scratch/**",)
         self.forbid_test_edits = False
         return root
 
     def reset(self):
         super().reset()
+        self._scratch_writes = 0
+        self._scratch_reads = 0
         root = self._require_ws()
+        (root / "scratch").mkdir(exist_ok=True)
         self.source_digest = repo_snapshot.snapshot(root / "src")
         self.target_contract = self.verifier["target_contract"]
         self.store = self.repo_store or (self.artifact_dir or root.parent) / "repo-artifacts"
@@ -180,10 +184,24 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                 break
             interfaces.append(entry)
         state["target_interfaces"] = interfaces
+        scratch_root = self._require_ws() / "scratch"
+        if scratch_root.is_dir():
+            sfiles = []
+            for p in sorted(scratch_root.rglob("*")):
+                if p.is_file() and not p.is_symlink():
+                    sfiles.append({"path": "scratch://" + p.relative_to(scratch_root).as_posix(), "bytes": p.stat().st_size})
+                    if len(sfiles) >= 32:
+                        break
+            if sfiles:
+                state["scratch_files"] = sfiles
         return state
 
     def _read_one(self, args, budget):
-        return super()._read_one({**args, "path": workspace_path(args.get("path") or args.get("file"))}, budget)
+        wpath = workspace_path(args.get("path") or args.get("file"))
+        out = super()._read_one({**args, "path": wpath}, budget)
+        if isinstance(wpath, str) and wpath.startswith("scratch/") and out.get("ok"):
+            self._scratch_reads = int(getattr(self, "_scratch_reads", 0)) + 1
+        return out
 
     def _tool_list(self, args):
         return super()._tool_list({**args, "glob": workspace_path(args.get("glob") or args.get("pattern"))})
@@ -202,8 +220,10 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
 
     def _target_rel(self, raw):
         rel = _normalize_rel_path(workspace_path(raw))
+        if rel.startswith("scratch/"):
+            return rel
         if not rel.startswith("dst/"):
-            raise ValueError(f"target edit outside dst: {rel}")
+            raise ValueError(f"target edit outside dst or scratch: {rel}")
         allowed, reason = _check_edit_allowed(
             rel, allowed_edit_paths=self.allowed_edit_paths,
             forbidden_edit_paths=self.forbidden_edit_paths, forbid_test_edits=self.forbid_test_edits,
@@ -213,9 +233,14 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         return rel
 
     def _structural_path(self, destination, rel, *, allow_leaf_link=False):
-        path = destination / rel.removeprefix("dst/")
+        if rel.startswith("scratch/"):
+            base = self._require_ws() / "scratch"
+            path = base / rel.removeprefix("scratch/")
+        else:
+            base = destination
+            path = destination / rel.removeprefix("dst/")
         for ancestor in path.parents:
-            if ancestor == destination:
+            if ancestor == base:
                 break
             if ancestor.is_symlink():
                 raise ValueError(f"edit through symlink: {rel}")
@@ -279,6 +304,8 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
     def _apply_edits_atomic(self, args):
         ops = self._normalize_edit_requests(args)
         destination = self._require_ws() / "dst"
+        has_dst = any(op["mode"] != "invalid" and str(op.get("file", "")).startswith("dst/") for op in ops)
+        scratch_ops = [op for op in ops if op["mode"] != "invalid" and str(op.get("file", "")).startswith("scratch/")]
         if not any(op["mode"] in STRUCTURAL_FIELDS | {"binary"} for op in ops):
             # Preserve the standard text/IR path. Validate lexical paths before it
             # resolves them, so an alias cannot bypass the target file allowlist.
@@ -288,7 +315,31 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                         self._structural_path(destination, op["file"])
             except (ValueError, OSError) as exc:
                 return {"ok": False, "error": str(exc), "edits_applied": 0}
-            return super()._apply_edits_atomic(args)
+            prev_applied = bool(getattr(self, "_applied_valid_edit", False))
+            res = super()._apply_edits_atomic(args)
+            if res.get("ok"):
+                if scratch_ops:
+                    self._scratch_writes = int(getattr(self, "_scratch_writes", 0)) + len(scratch_ops)
+                if not has_dst:
+                    # Scratch-only edits are untracked and never grant dst:// progress credit.
+                    self._applied_valid_edit = prev_applied
+            return res
+        if scratch_ops and has_dst:
+            return {"ok": False, "error": "cannot mix structural dst:// edits with scratch:// edits in one batch", "edits_applied": 0}
+        if scratch_ops and not has_dst:
+            scratch_root = self._require_ws() / "scratch"
+            scratch_root.mkdir(exist_ok=True)
+            edited_s = set()
+            try:
+                for op in ops:
+                    if op["mode"] == "invalid":
+                        raise ValueError(op["error"])
+                    self._stage_structural_edit(scratch_root, op)
+                    edited_s.add(op["file"])
+            except (ValueError, OSError, RuntimeError, TypeError, KeyError) as exc:
+                return {"ok": False, "error": f"scratch_edit_failed:{exc}", "edits_applied": 0}
+            self._scratch_writes = int(getattr(self, "_scratch_writes", 0)) + len(scratch_ops)
+            return {"ok": True, "edited_files": sorted(edited_s), "edits_applied": len(ops)}
         edited = set()
         try:
             with tempfile.TemporaryDirectory(dir=destination.parent, ignore_cleanup_errors=True) as tmp:
@@ -507,4 +558,7 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             applied_valid_edit=bool(getattr(self, "_applied_valid_edit", False)),
         )
         return {**result, "score": score, "submitted_final": True,
-                "source_sha256": self.source_digest, **self.navigation_metrics()}
+                "source_sha256": self.source_digest,
+                "scratch_writes": int(getattr(self, "_scratch_writes", 0)),
+                "scratch_reads": int(getattr(self, "_scratch_reads", 0)),
+                **self.navigation_metrics()}

@@ -18,6 +18,25 @@ _WASM_STRATEGY_MARKER = "[WASM Lift-First Strategy]"
 _OPT_STRATEGY_MARKER = "[Optimization Budget Strategy]"
 _TRANSFORM_STRATEGY_MARKER = "[Bounded Transform & Verify Strategy]"
 _PSEUDO_STRATEGY_MARKER = "[Shared IR Discipline]"
+_SCRATCH_STRATEGY_MARKER = "[External Scratch Memory]"
+
+EXTERNAL_SCRATCH_MEMORY_STRATEGY = (
+    "\n\n[External Scratch Memory]\n"
+    "- Private, passive, untracked scratch storage (`scratch://` via `repo.edit`/`repo.read`/`repo.search`/`repo.list`, "
+    "or `scratch.mem` batched `set`/`get`/`patch`/`bytes_set`/`bytes_get`/`keys`/`search`) persists across "
+    "`context.handover` and is NEVER graded as task output.\n"
+    "- Follow this offload pseudocode on large-data / multi-file tasks:\n"
+    "  ```pseudo\n"
+    "  if state_size > 30 lines or mutable_entries > 64:\n"
+    "      offload(scratch, key_or_path, data)          # write once; do NOT re-copy inline in thinking\n"
+    "      keep_pointer_in_thinking(key_or_path)        # track only keys/paths & invariants\n"
+    "  before context.handover:\n"
+    "      flush_live_tables_to_scratch(); pass only scratch keys/paths in handover state\n"
+    "  when accessing large scratch state:\n"
+    "      scan with keys/search/repo.search, then read only needed path/start..end/bytes_get slice\n"
+    "  ```\n"
+    "- On small tasks, skip scratch and solve directly. Final deliverables still go to `dst://` or final answer."
+)
 
 TRANSFORM_BOUNDED_VERIFY_STRATEGY = (
     "\n\n[Bounded Transform & Verify Strategy]\n"
@@ -146,6 +165,7 @@ def enhance_system_prompt(
     optimality_budget: bool = False,
     transform_verify: bool = False,
     shared_ir: bool = False,
+    allow_scratch_memory: bool = False,
 ) -> Any:
     """Idempotently append execution-discipline (and optional strategy/state-note) guidance to a system message."""
     addon = ""
@@ -170,6 +190,8 @@ def enhance_system_prompt(
         addon += SHARED_IR_DISCIPLINE_STRATEGY
     if allow_state_note and _STATE_NOTE_MARKER not in base_txt:
         addon += STATE_NOTE_PROTOCOL_PROMPT
+    if allow_scratch_memory and _SCRATCH_STRATEGY_MARKER not in base_txt:
+        addon += EXTERNAL_SCRATCH_MEMORY_STRATEGY
     if not addon:
         return copy.deepcopy(content)
     if isinstance(content, list):
@@ -184,6 +206,7 @@ def enhance_messages_prompts(
     *,
     mode: str = "core",
     allow_state_note: bool = False,
+    allow_scratch_memory: bool = False,
     auto_strategy: bool = True,
 ) -> list[dict[str, Any]]:
     """Return a copy of `messages` with upgraded system-prompt discipline applied idempotently."""
@@ -199,6 +222,7 @@ def enhance_messages_prompts(
                 optimality_budget=opt_cue,
                 transform_verify=tf_cue,
                 shared_ir=ir_cue,
+                allow_scratch_memory=allow_scratch_memory,
             )
             return out
     # No system message present — prepend one cleanly
@@ -210,6 +234,7 @@ def enhance_messages_prompts(
         optimality_budget=opt_cue,
         transform_verify=tf_cue,
         shared_ir=ir_cue,
+        allow_scratch_memory=allow_scratch_memory,
     )
     out.insert(0, {"role": "system", "content": sys_text})
     return out
