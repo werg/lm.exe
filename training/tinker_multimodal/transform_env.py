@@ -21,7 +21,8 @@ STRUCTURAL_FIELDS = {"remove", "directory", "symlink", "hardlink", "content_base
 STRUCTURAL_GUIDE = (
     " Structural edits use one of remove:true (regular file, link, or empty directory), "
     "directory:true, symlink:<relative target>, hardlink:<dst://regular file>, or content_base64:<base64 bytes>. "
-    "copy_from accepts a source asset. Batches follow list order and commit together."
+    "copy_from accepts a source asset. json_content writes a JSON object/array directly without string double-escaping (preferred for .json/.ir.json files). "
+    "Batches follow list order and commit together."
 )
 
 
@@ -225,11 +226,16 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
     def _normalize_edit_requests(self, args):
         items = args.get("edits")
         if not isinstance(items, list):
-            ops = super()._normalize_edit_requests(args)
+            if isinstance(args, dict) and ("json_content" in args or "copy_from" in args):
+                items = [args]
+                ops = []
+            else:
+                ops = super()._normalize_edit_requests(args)
         else:
             ops = super()._normalize_edit_requests({k: v for k, v in args.items() if k != "edits"})
+        if isinstance(items, list):
             for item in items:
-                special = item.keys() & (STRUCTURAL_FIELDS | {"copy_from"}) if isinstance(item, dict) else set()
+                special = item.keys() & (STRUCTURAL_FIELDS | {"copy_from", "json_content"}) if isinstance(item, dict) else set()
                 if not special:
                     ops.extend(super()._normalize_edit_requests({"edits": [item]}))
                     continue
@@ -256,6 +262,8 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                             op.update(mode="write", content=raw.decode("utf-8"))
                         except UnicodeDecodeError:
                             op.update(mode="binary", value=raw)
+                    elif field == "json_content":
+                        op.update(mode="write", content=json.dumps(value, ensure_ascii=False) + "\n")
                     ops.append(op)
                 except (ValueError, OSError, RuntimeError) as exc:
                     ops.append({"mode": "invalid", "error": str(exc)})

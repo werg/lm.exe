@@ -24,7 +24,7 @@ TRANSFORM_BOUNDED_VERIFY_STRATEGY = (
     "- Inspect `src://` first with `repo.atlas` and batched `repo.read` calls (use `start_line`/`end_line` for slices) before writing.\n"
     "- NEVER draft full target source files or full `lm.pseudo/1` IR JSON verbatim inside your thinking—keep thinking brief (plan interfaces & edge cases only), then write files directly into `dst://` via `repo.edit` so you never hit the per-turn token cap.\n"
     "- Always write target files (including `.ir.json` modules and any required `copy_from` notice files) "
-    "into `dst://` via `repo.edit`—never print target file contents only as plain text.\n"
+    "into `dst://` via `repo.edit`—never print target file contents only as plain text. For `.json`/`.ir.json` files, prefer `{\"file\":\"dst://...\",\"json_content\":{...}}` to avoid string double-escaping errors.\n"
     "- Implement `dst://` in clean, modular `repo.edit` steps rather than one oversized turn; use "
     "`context.handover` before running low on context on large repositories.\n"
     "- Always run `repo.run_test` and fix every reported build or semantic mismatch, then end with a "
