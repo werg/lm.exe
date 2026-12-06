@@ -2412,7 +2412,10 @@ def run_stage17b_unified_rl(
                                     or detect_repetition_loop(visible or "")["is_loop"]
                                 ):
                                     any_loop = True
-                                step_res = env.step(visible, thinking=thinking)
+                                if env_kind == "large_repo_loop":
+                                    step_res = env.step(visible, thinking=thinking, truncated=turn_tr)
+                                else:
+                                    step_res = env.step(visible, thinking=thinking)
                                 if step_res.is_tool_call:
                                     used_tool = True
                                 sc_here = float(

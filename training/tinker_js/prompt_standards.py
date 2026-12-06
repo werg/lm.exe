@@ -40,7 +40,9 @@ SHARED_IR_DISCIPLINE_STRATEGY = (
 
 WASM_LIFT_FIRST_STRATEGY = (
     "\n\n[WASM Lift-First Strategy]\n"
-    "- First lift the relevant WASM functions and data segments into a compact high-level C/pseudocode "
+    "- Lift lazily from the entry function only up to the next host import call—emit host tool calls "
+    "immediately as you reach them instead of lifting the entire WASM module before your first tool call.\n"
+    "- Lift each relevant WASM function and data segment into a compact high-level C/pseudocode "
     "summary (recognizing string, buffer, parsing, or arithmetic helpers), then execute that lifted logic "
     "directly. Do NOT simulate loops or string parsing one register/instruction at a time."
 )

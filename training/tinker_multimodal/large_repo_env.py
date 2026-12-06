@@ -2287,7 +2287,7 @@ class LargeRepoExecLoopEnv:
     # Step Loop
     # ------------------------------------------------------------------
 
-    def step(self, assistant_text: str, *, thinking: str | None = None) -> LargeRepoStepResult:
+    def step(self, assistant_text: str, *, thinking: str | None = None, truncated: bool = False) -> LargeRepoStepResult:
         if self.done:
             raise RuntimeError("LargeRepoExecLoopEnv episode is already done")
         self.turn += 1
@@ -2301,6 +2301,13 @@ class LargeRepoExecLoopEnv:
             parse_err = f"tool_call_parse_error:{exc}"
 
         rem = max(0, self.max_turns - self.turn)
+
+        if parse_err is None and parsed_call is None and truncated and not str(assistant_text or "").strip() and rem > 0:
+            parse_err = (
+                "turn_truncated_before_tool_call: your previous turn hit the per-turn token limit inside "
+                "thinking before emitting `<tool_call>`. Keep thinking brief (do NOT draft full target "
+                "code or full `.ir.json` in thinking) and emit `<tool_call>` directly."
+            )
 
         if parse_err is not None:
             payload = {

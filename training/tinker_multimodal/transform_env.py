@@ -417,15 +417,9 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         root = self._require_ws()
         if repo_snapshot.snapshot(root / "src") != self.source_digest:
             return {"passed": False, "reason": "source_changed"}
+        req_copies = self.verifier.get("required_source_copies", {})
+        missing_reason = missing_source_copy(root / "src", root / "dst", req_copies)
         try:
-            req_copies = self.verifier.get("required_source_copies", {})
-            if reason := missing_source_copy(root / "src", root / "dst", req_copies):
-                copy_ops = [{"file": f"dst://{d}", "copy_from": f"src://{s}"} for d, s in req_copies.items()]
-                return {
-                    "passed": False,
-                    "reason": reason,
-                    "hint": "Copy required upstream files verbatim via repo.edit: " + json.dumps({"edits": copy_ops}),
-                }
             handle = publish(root / "dst", self.store, **self.target_contract)
             specification = self.verifier.get("performance") if measure_performance else None
             performance = None if specification is None else (root / "src", self.row["source_cmd"], specification)
@@ -436,7 +430,27 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             else:
                 result = verify(self.store, handle, cases, public_feedback=public_feedback, performance=performance)
         except (OSError, ValueError, RuntimeError) as exc:
+            if missing_reason:
+                copy_ops = [{"file": f"dst://{d}", "copy_from": f"src://{s}"} for d, s in req_copies.items()]
+                return {
+                    "passed": False,
+                    "reason": missing_reason,
+                    "code_reason": str(exc)[:1200],
+                    "hint": "Copy required upstream files verbatim via repo.edit: " + json.dumps({"edits": copy_ops}),
+                }
             return {"passed": False, "reason": str(exc)[:2400]}
+        if missing_reason:
+            copy_ops = [{"file": f"dst://{d}", "copy_from": f"src://{s}"} for d, s in req_copies.items()]
+            return {
+                **result,
+                "passed": False,
+                "reason": missing_reason,
+                "code_passed": bool(result.get("passed")),
+                "code_reason": result.get("reason"),
+                "hint": "Copy required upstream files verbatim via repo.edit: " + json.dumps({"edits": copy_ops}),
+                "artifact": handle,
+                "candidate_sha256": handle["tree_sha256"],
+            }
         return {**result, "artifact": handle, "candidate_sha256": handle["tree_sha256"]}
 
     @staticmethod
@@ -445,19 +459,22 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
 
         Preserves binary `passed` semantics (`score >= 1.0` iff `passed=True`), while giving GRPO
         and Dual-Granularity turn-level credit clean partial gradient for valid target writes (0.05),
-        clean build/IR load (0.20), and verified leading case progress (up to 0.85).
+        clean build/IR load (0.20), verified leading case progress (up to 0.85), and code passing
+        all checks while only missing a required upstream `copy_from` notice (0.85).
         """
         if result.get("passed"):
             bonus = float(result.get("performance", {}).get("bonus", 0.0))
             return 1.0 + bonus
-        reason = str(result.get("reason") or "")
+        if result.get("code_passed"):
+            return 0.85
+        reason = str(result.get("code_reason") or result.get("reason") or "")
         if reason in ("semantic_mismatch", "apply_mismatch", "performance_repetition_mismatch"):
             try:
                 ci = max(0, int(result.get("case_index", 0) or 0))
             except (TypeError, ValueError):
                 ci = 0
             frac = min(1.0, float(ci) / float(max(1, int(total_cases))))
-            return round(0.20 + 0.65 * frac, 5)
+            return round(0.20 + 0.60 * frac, 5)
         if applied_valid_edit:
             return 0.05
         return 0.0
