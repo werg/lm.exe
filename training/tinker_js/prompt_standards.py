@@ -40,11 +40,11 @@ EXTERNAL_SCRATCH_MEMORY_STRATEGY = (
 
 TRANSFORM_BOUNDED_VERIFY_STRATEGY = (
     "\n\n[Bounded Transform & Verify Strategy]\n"
-    "- Inspect `src://` first with `repo.atlas` and batched `repo.read` calls (use `start_line`/`end_line` for slices) before writing.\n"
-    "- NEVER draft full target source files or full `lm.pseudo/1` IR JSON verbatim inside your thinking—keep thinking brief (plan interfaces & edge cases only), then write files directly into `dst://` via `repo.edit` so you never hit the per-turn token cap.\n"
+    "- Inspect `src://` first with `repo.atlas` and parallel-batched `repo.read` calls (`{\"requests\":[...]}` for up to 12 files/slices per turn — NEVER waste turns reading 1 file at a time) before writing.\n"
+    "- NEVER draft full target source files or full `lm.pseudo/1` IR JSON verbatim inside your thinking—keep thinking brief (plan interfaces & edge cases only), then write related `dst://` modules and required `copy_from` notices together in batched `repo.edit` `{\"edits\":[...]}` calls so you never burn turns or hit the per-turn token cap.\n"
     "- Always write target files (including `.ir.json` modules and any required `copy_from` notice files) "
     "into `dst://` via `repo.edit`—never print target file contents only as plain text. For `.json`/`.ir.json` files, prefer `{\"file\":\"dst://...\",\"json_content\":{...}}` to avoid string double-escaping errors.\n"
-    "- Implement `dst://` in clean, modular `repo.edit` steps rather than one oversized turn; use "
+    "- Implement `dst://` in clean, modular batched `repo.edit` steps rather than one file per turn or one oversized turn; use "
     "`context.handover` before running low on context on large repositories.\n"
     "- Always run `repo.run_test` and fix every reported build or semantic mismatch, then end with a "
     "concise final text response with NO `<tool_call>` once public tests pass (or on your final turn)."
@@ -79,6 +79,8 @@ CORE_EXECUTION_DISCIPLINE = (
     "\n\n[Execution Discipline]\n"
     "- Work cleanly and forward: trace each state transition once in order, tracking live mutable "
     "variables, files, and outputs explicitly.\n"
+    "- Batch independent tool calls in a single turn whenever data dependencies allow (e.g., independent "
+    "read/stat/env/code.load calls or multi-op `scratch.mem` batches) instead of 1-call-per-turn chains.\n"
     "- Do not re-derive or repeatedly double-check steps you have already verified.\n"
     "- Respect your finite output budget: as soon as execution halts or your fix is verified, "
     "stop reasoning and emit the exact requested output format immediately."
