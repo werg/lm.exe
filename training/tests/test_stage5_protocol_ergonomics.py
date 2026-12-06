@@ -192,3 +192,44 @@ def test_dst_json_write_rejects_broken_json_with_actionable_tip(tmp_path: Path):
             )
         )
         assert ok.tool_result["ok"]
+
+
+def test_write_file_zero_escape_blocks_and_utf8_previews_and_full_stderr(tmp_path: Path):
+    row = _make_python_transform_row(tmp_path, required_copies={"LICENSE": "LICENSE"})
+    with create_interactive_env(row, artifact_dir=tmp_path / "wf1", repo_store=tmp_path / "store", max_turns=6) as env:
+        # 1. Initial prompt decodes readable UTF-8 stdout preview ("hello\n") instead of raw base64
+        prompt_txt = env.messages[0]["content"]
+        assert "hello\\n" in prompt_txt
+        assert "stdout_prefix_b64" not in prompt_txt
+
+        # 2. Multi-file <write_file> block writes unescaped quotes/backslashes/newlines directly!
+        bad_turn = (
+            '<write_file path="dst://main.py">\n'
+            'import helper\n'
+            'raise RuntimeError("UNIQUE_TRACEBACK_SENTINEL_LINE_42")\n'
+            '</write_file>\n'
+            '<write_file path="dst://helper.py">\n'
+            'MSG = "hello"\n'
+            '</write_file>'
+        )
+        r1 = env.step(bad_turn)
+        assert r1.tool_result["ok"]
+        assert r1.tool_result["edits_applied"] == 2
+
+        # 3. repo.run_test exposes the full Python exception tail in stderr (not truncated at 60 bytes!)
+        r_test = env.step(format_tool_call("repo.run_test", {}))
+        assert not r_test.tool_result["passed"]
+        stderr_diff = r_test.tool_result["public_diff"]["stderr"]
+        assert "UNIQUE_TRACEBACK_SENTINEL_LINE_42" in stderr_diff["actual_tail"]
+
+        # 4. Fix via <write_file> and pass cleanly!
+        r_fix = env.step('<write_file path="dst://main.py">\nimport helper\nprint(helper.MSG)\n</write_file>')
+        assert r_fix.tool_result["ok"]
+        r_done = env.step("Done.")
+        assert r_done.done and r_done.passed, r_done.metrics
+
+        # 5. Broken <tool_call> JSON gives snippet + <write_file> tip
+    with create_interactive_env(row, artifact_dir=tmp_path / "wf2", repo_store=tmp_path / "store", max_turns=4) as env2:
+        r_err = env2.step('<tool_call>\n{"name": "repo.edit", "arguments": {"edits": [{"file": "dst://a.py" "content": "x"}]}}\n</tool_call>')
+        assert not r_err.tool_result["ok"]
+        assert "<write_file" in r_err.tool_result["error"]

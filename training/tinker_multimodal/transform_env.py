@@ -41,6 +41,23 @@ def missing_source_copy(source_root, target_root, required):
     return None
 
 
+def _preview_b64_stream(raw_b64: str, max_chars: int = 320) -> tuple[str, str]:
+    """Decode base64 CLI stream into readable UTF-8 text when printable, else keep base64."""
+    if not raw_b64:
+        return "text", ""
+    try:
+        raw = base64.b64decode(raw_b64, validate=True)
+    except Exception:
+        return "b64", raw_b64[:max_chars]
+    if b"\x00" not in raw:
+        try:
+            decoded = raw.decode("utf-8")
+            return "text", decoded[:max_chars]
+        except UnicodeDecodeError:
+            pass
+    return "b64", raw_b64[:max_chars]
+
+
 class TransformRepoEnv(LargeRepoExecLoopEnv):
     AUTO_GRADE_ON_TURN_LIMIT = True
 
@@ -119,11 +136,20 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                 continue
             expected = case["expected"]
             files = case.get("files", {})
-            public.append({"argv": case.get("argv", []), "files": sorted(files)[:12],
-                           "file_count": len(files), "exit": expected["exit"],
-                           "stdin_prefix_b64": case.get("stdin", "")[:120],
-                           "stdout_prefix_b64": expected["stdout"][:240],
-                           "stderr_prefix_b64": expected["stderr"][:240]})
+            in_k, in_v = _preview_b64_stream(case.get("stdin", ""), 240)
+            out_k, out_v = _preview_b64_stream(expected["stdout"], 320)
+            err_k, err_v = _preview_b64_stream(expected["stderr"], 240)
+            pub_item = {
+                "argv": case.get("argv", []),
+                "files": sorted(files)[:12],
+                "file_count": len(files),
+                "exit": expected["exit"],
+                ("stdin" if in_k == "text" else "stdin_b64"): in_v,
+                ("stdout" if out_k == "text" else "stdout_b64"): out_v,
+            }
+            if err_v:
+                pub_item["stderr" if err_k == "text" else "stderr_b64"] = err_v
+            public.append(pub_item)
 
         # The trusted author supplies a public task description. Verifier cases and gold candidates
         # never enter the conversation via metadata or demonstration messages.
@@ -131,13 +157,12 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         prompt = (
             self.row["prompt"] + "\nSource tree, relative to src://\n" + tree +
             "\nTarget contract " + json.dumps(self.target_contract) +
-            "\nPublic examples (CLI byte prefixes use base64) " + json.dumps(public) +
+            "\nPublic examples " + json.dumps(public, ensure_ascii=False) +
             "\nUse <tool_call> on its own line, then a JSON object with name and arguments, then </tool_call>. "
             'Use repo.atlas {"tree":"src"} for dependency-first components, or {"path":"dst://file"} for an interface. '
             "Read source with repo.read, repo.list and repo.search. Batch up to 12 related views in repo.read.requests. Use src:// and dst:// paths. "
-            'Write target files with repo.edit {"edits":[{"file":"dst://' + self.target_contract["entry"] +
-            '","content":"..."}]}. Preserve upstream notices or text assets with ' +
-            '{"file":"dst://LICENSE","copy_from":"src://LICENSE"} in the same edits list. An edit may specify file_mode as integer POSIX permission bits. '
+            'Write target files directly with ZERO JSON escaping using one or more <write_file path="dst://' + self.target_contract["entry"] +
+            '">\n...raw file contents...\n</write_file> blocks in a single turn (or use repo.edit {"edits":[...]}). '
             "repo.run_test builds a fresh checkout and runs public cases. Use context.handover to retain "
             "progress across windows. Submit a final text response to publish and trigger private verification, "
             "or submit one final JSON edits object."

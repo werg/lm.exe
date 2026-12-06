@@ -55,6 +55,7 @@ from .visual_loop import (
     format_tool_call,
     parse_tool_call,
 )
+from .visual_tool_wire import parse_write_file_blocks
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -2301,6 +2302,10 @@ class LargeRepoExecLoopEnv:
             parsed_call = parse_tool_call(assistant_text)
         except Exception as exc:
             parse_err = f"tool_call_parse_error:{exc}"
+        if parsed_call is None and parse_err is None:
+            wf_edits = parse_write_file_blocks(assistant_text)
+            if wf_edits:
+                parsed_call = ("repo.edit", {"edits": wf_edits})
 
         rem = max(0, self.max_turns - self.turn)
 

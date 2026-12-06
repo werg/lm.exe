@@ -41,13 +41,11 @@ EXTERNAL_SCRATCH_MEMORY_STRATEGY = (
 TRANSFORM_BOUNDED_VERIFY_STRATEGY = (
     "\n\n[Bounded Transform & Verify Strategy]\n"
     "- Inspect `src://` first with `repo.atlas` and parallel-batched `repo.read` calls (`{\"requests\":[...]}` for up to 12 files/slices per turn — NEVER waste turns reading 1 file at a time) before writing.\n"
-    "- NEVER draft full target source files or full `lm.pseudo/1` IR JSON verbatim inside your thinking—keep thinking brief (plan interfaces & edge cases only), then write related `dst://` modules and required `copy_from` notices together in batched `repo.edit` `{\"edits\":[...]}` calls so you never burn turns or hit the per-turn token cap.\n"
-    "- Always write target files (including `.ir.json` modules and any required `copy_from` notice files) "
-    "into `dst://` via `repo.edit`—never print target file contents only as plain text. For `.json`/`.ir.json` files, prefer `{\"file\":\"dst://...\",\"json_content\":{...}}` to avoid string double-escaping errors.\n"
-    "- Implement `dst://` in clean, modular batched `repo.edit` steps rather than one file per turn or one oversized turn; use "
-    "`context.handover` before running low on context on large repositories.\n"
+    "- NEVER draft full target source files or full `lm.pseudo/1` IR JSON verbatim inside your thinking—keep thinking brief (plan interfaces & edge cases only), then write target files directly into `dst://`.\n"
+    "- Prefer zero-escape `<write_file path=\"dst://...\">\n...raw file contents...\n</write_file>` blocks (you can emit multiple `<write_file>` blocks in one turn to write related modules in parallel with zero JSON string escaping!), or `repo.edit` with `json_content` for `.json`/`.ir.json` files.\n"
+    "- Use `context.handover` before running low on context on large repositories.\n"
     "- Always run `repo.run_test` and fix every reported build or semantic mismatch, then end with a "
-    "concise final text response with NO `<tool_call>` once public tests pass (or on your final turn)."
+    "concise final text response with NO `<tool_call>` or `<write_file>` once public tests pass."
 )
 
 SHARED_IR_DISCIPLINE_STRATEGY = (

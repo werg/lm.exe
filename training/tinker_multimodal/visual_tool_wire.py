@@ -36,6 +36,39 @@ def _extract_text_from_message_or_str(item: Any) -> str:
     return str(item)
 
 
+_WRITE_FILE_RE = re.compile(
+    r'<write_file\s+[^>]*path\s*=\s*"([^"]+)"([^>]*)>(.*?)</write_file>',
+    flags=re.S | re.I,
+)
+_MODE_ATTR_RE = re.compile(r'mode\s*=\s*"([^"]+)"', flags=re.I)
+
+
+def parse_write_file_blocks(tool_call_or_final: Any) -> list[dict[str, Any]]:
+    """Parse one or more zero-escape `<write_file path="...">...</write_file>` blocks into `repo.edit` ops."""
+    if isinstance(tool_call_or_final, dict):
+        return []
+    text = _extract_text_from_message_or_str(tool_call_or_final)
+    edits: list[dict[str, Any]] = []
+    for m in _WRITE_FILE_RE.finditer(text):
+        path = m.group(1).strip()
+        attrs = m.group(2) or ""
+        body = m.group(3)
+        if body.startswith("\r\n"):
+            body = body[2:]
+        elif body.startswith("\n"):
+            body = body[1:]
+        item: dict[str, Any] = {"file": path, "content": body}
+        mm = _MODE_ATTR_RE.search(attrs)
+        if mm:
+            raw_m = mm.group(1).strip()
+            try:
+                item["file_mode"] = int(raw_m, 8) if raw_m.startswith("0") else int(raw_m, 0)
+            except ValueError:
+                pass
+        edits.append(item)
+    return edits
+
+
 def parse_tool_call(tool_call_or_final: Any) -> tuple[str, dict[str, Any]] | None:
     """Parse a visual tool call from a dict, assistant message, or text string.
 
@@ -68,7 +101,15 @@ def parse_tool_call(tool_call_or_final: Any) -> tuple[str, dict[str, Any]] | Non
     raw = m.group(1).strip()
     raw = re.sub(r"^```(?:json)?\s*\n?", "", raw)
     raw = re.sub(r"\n?```\s*$", "", raw).strip()
-    parsed = json.loads(raw)
+    try:
+        parsed = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        pos = max(0, int(exc.pos))
+        snippet = raw[max(0, pos - 40) : pos + 40]
+        raise ValueError(
+            f"{exc.msg} at line {exc.lineno} col {exc.colno} near {snippet!r}. "
+            'Tip: to write files without JSON escaping, use <write_file path="dst://...">...</write_file>.'
+        ) from exc
     if not isinstance(parsed, dict) or "name" not in parsed:
         raise ValueError("Tool call JSON must be an object with a 'name' field")
     name = str(parsed["name"]).strip()

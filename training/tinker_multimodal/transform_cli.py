@@ -312,8 +312,26 @@ def verify_cases(candidate, cases, public_feedback, performance, identity):
                             details[key] = first_public_difference(a, b, case["stdout_codec"])
                             continue
                         pos = next((i for i, pair in enumerate(zip(a, b)) if pair[0] != pair[1]), min(len(a), len(b)))
-                        details[key] = {"first_differing_byte": pos, "actual_bytes": len(a), "expected_bytes": len(b),
-                                        "actual": repr(a[max(0,pos-20):pos+60]), "expected": repr(b[max(0,pos-20):pos+60])}
+                        if key == "stderr":
+                            actual_txt = a.decode("utf-8", errors="replace")
+                            expected_txt = b.decode("utf-8", errors="replace")
+                            details[key] = {
+                                "first_differing_byte": pos,
+                                "actual_bytes": len(a),
+                                "expected_bytes": len(b),
+                                "actual_tail": actual_txt[-800:],
+                                "expected_tail": expected_txt[-400:],
+                            }
+                        else:
+                            a_slice = a[max(0, pos - 40) : pos + 240]
+                            b_slice = b[max(0, pos - 40) : pos + 240]
+                            details[key] = {
+                                "first_differing_byte": pos,
+                                "actual_bytes": len(a),
+                                "expected_bytes": len(b),
+                                "actual": a_slice.decode("utf-8", errors="replace") if b"\x00" not in a_slice else repr(a_slice),
+                                "expected": b_slice.decode("utf-8", errors="replace") if b"\x00" not in b_slice else repr(b_slice),
+                            }
                     else:
                         details[key] = {"actual": a, "expected": b}
                 if ("world_sha256" in diff and reference is not None
