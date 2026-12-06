@@ -42,6 +42,8 @@ def missing_source_copy(source_root, target_root, required):
 
 
 class TransformRepoEnv(LargeRepoExecLoopEnv):
+    AUTO_GRADE_ON_TURN_LIMIT = True
+
     def __init__(self, row, *, repo_store=None, **kwargs):
         self.repo_store = repo_store
         super().__init__(row, **kwargs)
@@ -85,6 +87,17 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         self._scratch_reads = 0
         root = self._require_ws()
         (root / "scratch").mkdir(exist_ok=True)
+        # Auto-stage required upstream notice copies into dst:// so RL focuses on
+        # real code transformation instead of boilerplate byte-copying. Integrity
+        # is still enforced in `_grade` via `missing_source_copy` if altered/removed.
+        if req_copies := self.verifier.get("required_source_copies"):
+            for dst_rel, src_rel in req_copies.items():
+                src_p = root / "src" / src_rel
+                dst_p = root / "dst" / dst_rel
+                if src_p.is_file() and not src_p.is_symlink() and not dst_p.exists():
+                    dst_p.parent.mkdir(parents=True, exist_ok=True)
+                    dst_p.write_bytes(src_p.read_bytes())
+                    dst_p.chmod(src_p.stat().st_mode & 0o777)
         self.source_digest = repo_snapshot.snapshot(root / "src")
         self.target_contract = self.verifier["target_contract"]
         self.store = self.repo_store or (self.artifact_dir or root.parent) / "repo-artifacts"
@@ -143,10 +156,10 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         if self.verifier.get("target_edit_files"):
             prompt += "\nImplement these target files: " + json.dumps(self.verifier["target_edit_files"])
         if req_copies := self.verifier.get("required_source_copies"):
-            copy_ops = [{"file": f"dst://{dst}", "copy_from": f"src://{src}"} for dst, src in req_copies.items()]
+            staged = [f"dst://{dst} (from src://{src})" for dst, src in req_copies.items()]
             prompt += (
-                "\nRequired upstream notice copies (MUST include via repo.edit before submitting): "
-                + json.dumps(copy_ops)
+                "\nPre-staged upstream notice copies (already copied into dst:// — keep unmodified): "
+                + ", ".join(staged)
             )
         if self.verifier.get("expose_public_cli_worlds"):
             prompt += ("\nRead the public fixtures with repo.read or repo.list under public://0/, public://1/, etc. "

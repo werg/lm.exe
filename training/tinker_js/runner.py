@@ -1392,6 +1392,8 @@ def rollout(
     done = False
     forced_failure = None
     thinking_only_turn = False
+    max_trunc_recoveries = max(0, int(config.get("recoverable_truncation_turns") or 0))
+    trunc_recoveries = 0
     grade: dict = {}
     try:
         turn_budget = config["max_turns"]
@@ -1468,6 +1470,33 @@ def rollout(
                 messages.append(copy.deepcopy(message))
             if not sample.get("complete", True) or sample.get("stop_reason") in ("length", "max_tokens", "max_length"):
                 is_truncated = sample.get("stop_reason") in ("length", "max_tokens", "max_length")
+                can_recover = (
+                    is_truncated
+                    and not sample.get("failure_reason")
+                    and not sample.get("provenance_error")
+                    and not sample.get("parse_error")
+                    and trunc_recoveries < max_trunc_recoveries
+                    and turn < turn_budget - 1
+                    and total < config["max_generated_tokens"]
+                )
+                if can_recover:
+                    trunc_recoveries += 1
+                    samples[-1]["truncated_recovered"] = True
+                    scratch_hint = (
+                        " Offload large tables/state to `scratch.mem` if needed."
+                        if scratch_store is not None
+                        else ""
+                    )
+                    messages.append({
+                        "role": "user",
+                        "content": (
+                            "[Turn Output Cap Reached] Your previous turn hit the per-turn token cap before "
+                            "emitting a tool call or final JSON answer. Do NOT restart from scratch—keep your "
+                            f"next thought concise (<400 tokens),{scratch_hint} and immediately emit your next "
+                            "tool call(s) or final JSON result."
+                        ),
+                    })
+                    continue
                 forced_failure = (sample.get("failure_reason")
                     or ("sampling_provenance_error" if sample.get("provenance_error") else None)
                     or ("truncated_sample" if is_truncated else None)
@@ -1557,6 +1586,8 @@ def rollout(
         if scratch_store is not None:
             grade["scratchStats"] = scratch_store.stats()
             grade["scratchCalls"] = int(scratch_store.calls)
+        if trunc_recoveries > 0:
+            grade["truncationRecoveries"] = trunc_recoveries
         expected_ext = grade.get("expectedExternalCalls")
         if expected_ext is None:
             expected_ext = grade.get("expected_external_calls")

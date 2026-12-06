@@ -881,6 +881,7 @@ class Stage17BRLConfig:
     scratch_encourage_bonus: float = 0.0
     scratch_cost_per_call: float = 0.0
     scratch_free_calls: int = 2
+    bridge_recoverable_truncation_turns: int = 2
     failure_anchor_weight: float = 0.08
     lr_warmup_fraction: float = 0.08
     record_trajectories: bool = True
@@ -1489,6 +1490,7 @@ def run_stage17b_unified_rl(
                 "temperature": cfg.temperature,
                 "enable_handover_on_long_tasks": bool(cfg.auto_enable_handover_on_long_tasks),
                 "enable_scratch_mem": bool(cfg.enable_scratch_memory),
+                "recoverable_truncation_turns": int(cfg.bridge_recoverable_truncation_turns),
                 "handover_long_task_min_prompt_tokens": int(cfg.handover_long_task_min_prompt_tokens),
             }
             if cfg.handover_pressure_tokens is not None and int(cfg.handover_pressure_tokens) > 0:
@@ -2444,7 +2446,7 @@ def run_stage17b_unified_rl(
                                         (step_res.tool_result or {}).get("score", step_res.reward),
                                     )
                                 )
-                                submitted_final = not bool(step_res.is_tool_call)
+                                submitted_final = bool((step_res.metrics or {}).get("submitted_final", not bool(step_res.is_tool_call)))
                                 final_passed = bool(step_res.passed) and submitted_final
                                 if composed:
                                     sc_here = 0.0
@@ -3281,6 +3283,7 @@ def main(argv: list[str] | None = None) -> int:
         scratch_encourage_bonus=float(raw.get("scratch_encourage_bonus", 0.0)),
         scratch_cost_per_call=float(raw.get("scratch_cost_per_call", 0.0)),
         scratch_free_calls=int(raw.get("scratch_free_calls", 2)),
+        bridge_recoverable_truncation_turns=int(raw.get("bridge_recoverable_truncation_turns", 2)),
         failure_anchor_weight=float(raw.get("failure_anchor_weight", 0.08)),
         lr_warmup_fraction=float(raw.get("lr_warmup_fraction", 0.08)),
         bridge_sources=tuple(raw.get("bridge_sources", ())),

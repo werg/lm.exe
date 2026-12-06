@@ -742,6 +742,8 @@ class LargeRepoStepResult:
 class LargeRepoExecLoopEnv:
     """Multi-turn interactive large-repo explore/edit/test environment (50–500 files)."""
 
+    AUTO_GRADE_ON_TURN_LIMIT = False
+
     def __init__(
         self,
         row: dict[str, Any],
@@ -2396,6 +2398,44 @@ class LargeRepoExecLoopEnv:
                 obs["role"] = "user"
             self.messages.append(obs)
             self.done = self.turn >= self.max_turns
+
+            if (
+                self.done
+                and bool(getattr(self, "AUTO_GRADE_ON_TURN_LIMIT", False))
+                and bool(getattr(self, "_applied_valid_edit", False))
+            ):
+                # Auto-grade materialized dst:// artifacts on turn-budget expiry so valid
+                # implementations are never discarded solely for ending on a tool call.
+                self.submitted_final = True
+                verdict = self._run_final_verification("")
+                final_passed = bool(verdict.get("passed", False))
+                final_score = float(verdict.get("score", 1.0 if final_passed else 0.0))
+                self.final_passed = final_passed
+                self.turn_scores[-1] = final_score
+                metrics = {
+                    **verdict,
+                    "passed": final_passed,
+                    "final_passed": final_passed,
+                    "submitted_final": True,
+                    "auto_graded_on_turn_limit": True,
+                    "score": final_score,
+                    "turn_scores": list(self.turn_scores),
+                    "tool_ok": bool(payload.get("ok", False)),
+                    "remaining_turns": 0,
+                }
+                res = LargeRepoStepResult(
+                    turn=self.turn,
+                    is_tool_call=True,
+                    done=True,
+                    passed=final_passed,
+                    reward=final_score,
+                    tool_name=name,
+                    tool_result=payload,
+                    metrics=metrics,
+                    observation_message=obs,
+                )
+                self.history.append(res)
+                return res
 
             # Strict final-submission rule: ending on `<tool_call>` NEVER counts as passed!
             res = LargeRepoStepResult(

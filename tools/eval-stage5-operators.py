@@ -11,7 +11,9 @@ import argparse
 import concurrent.futures
 import contextlib
 import json
+import math
 import os
+from collections import Counter
 import sys
 import tempfile
 import time
@@ -86,6 +88,52 @@ STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
     ],
 }
 
+# Expanded high-precision held-out panel (~2.5x larger core: 50 transpile + 32 pseudo + 48 interpreter + 32 specialize = 162 core).
+STAGE5_HELD_PANEL_EXPANDED: dict[str, list[tuple[str, int, str]]] = {
+    **STAGE5_HELD_PANEL,
+    "transpile": [
+        ("runs/whole-package-ports/semver/held.jsonl", 6, "interactive"),
+        ("runs/whole-package-ports/base58/held.jsonl", 6, "interactive"),
+        ("runs/whole-package-ports/jmespath/held.jsonl", 12, "interactive"),
+        ("runs/mustache-course/release/dev-ports.jsonl", 16, "interactive"),
+        ("runs/editorconfig-ports/dev.jsonl", 7, "interactive"),
+        ("runs/cpython-stateful/dev.private.jsonl", 2, "interactive"),
+        ("runs/dotenv-workload/dev.private.jsonl", 1, "interactive"),
+    ],
+    "pseudo": [
+        ("runs/universal-ir-positional/dev.jsonl", 15, "interactive"),
+        ("runs/ir-bulk-packages/debian/merged/dev.jsonl", 13, "interactive"),
+        ("runs/universal-ir-package-routes-v2/dev.jsonl", 2, "interactive"),
+        ("runs/universal-ir-package-expansion/dev.jsonl", 2, "interactive"),
+    ],
+    "interpreter": [
+        ("runs/esolang-native-units/release/dev-write.jsonl", 7, "interactive"),
+        ("runs/catseye-breadth/host-course/dev-write.jsonl", 2, "interactive"),
+        ("runs/esolang-native-units/release/dev-apply.jsonl", 14, "single"),
+        ("runs/catseye-breadth/host-course/dev-apply.jsonl", 5, "single"),
+        ("runs/executor-revision-pairs/held.jsonl", 20, "single"),
+    ],
+    "specialize": [
+        ("runs/mustache-course/f1/dev.jsonl", 5, "interactive"),
+        ("runs/lm-mix-gettext/dev.jsonl", 4, "interactive"),
+        ("runs/futamura-property-projections/dev.jsonl", 6, "interactive"),
+        ("runs/futamura-cmix/dev.jsonl", 1, "interactive"),
+        ("runs/font-specialization/dev.jsonl", 16, "interactive"),
+    ],
+}
+
+
+def _wilson_ci95(passed: int, total: int) -> tuple[float, float]:
+    """Exact 95% Wilson score interval for a binomial proportion."""
+    if total <= 0:
+        return (0.0, 0.0)
+    z = 1.959963984540054
+    p = passed / total
+    denom = 1.0 + (z * z) / total
+    center = (p + (z * z) / (2.0 * total)) / denom
+    half = (z / denom) * math.sqrt((p * (1.0 - p) + (z * z) / (4.0 * total)) / total)
+    return (round(max(0.0, center - half), 4), round(min(1.0, center + half), 4))
+
 
 def _evenly_spaced(rows: list[dict[str, Any]], k: int) -> list[dict[str, Any]]:
     if k <= 0 or not rows:
@@ -116,12 +164,13 @@ def _load_stage5_train_ids() -> set[str]:
     return ids
 
 
-def load_held_panel(operators: list[str]) -> tuple[list[dict[str, Any]], int]:
+def load_held_panel(operators: list[str], *, expanded: bool = False) -> tuple[list[dict[str, Any]], int]:
     train_ids = _load_stage5_train_ids()
+    panel = STAGE5_HELD_PANEL_EXPANDED if expanded else STAGE5_HELD_PANEL
     tasks: list[dict[str, Any]] = []
     leak_count = 0
     for op in operators:
-        for rel_path, take, mode in STAGE5_HELD_PANEL[op]:
+        for rel_path, take, mode in panel[op]:
             p = _REPO_ROOT / rel_path
             if not p.is_file():
                 raise FileNotFoundError(f"Missing Stage 5 held-out file: {p}")
@@ -223,7 +272,7 @@ def _eval_one_task(
                             step_res = env.step(visible, thinking=thinking, truncated=turn_tr)
                         else:
                             step_res = env.step(visible, thinking=thinking)
-                        submitted_final = not bool(step_res.is_tool_call)
+                        submitted_final = bool((step_res.metrics or {}).get("submitted_final", not bool(step_res.is_tool_call)))
                         passed = bool(step_res.passed) and submitted_final
                         score = float(
                             (step_res.metrics or {}).get(
@@ -310,11 +359,12 @@ def main() -> int:
     ap.add_argument("--temperature", type=float, default=0.2)
     ap.add_argument("--concurrency", type=int, default=6)
     ap.add_argument("--no-enhance-prompts", action="store_true")
+    ap.add_argument("--expanded", action="store_true", help="Use expanded held-out panel (~162 core tasks) for tighter CIs.")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
     ops = [x.strip() for x in args.operators.split(",") if x.strip()]
-    tasks, leak_count = load_held_panel(ops)
+    tasks, leak_count = load_held_panel(ops, expanded=bool(args.expanded))
     if leak_count > 0:
         raise RuntimeError(f"Leakage detected: {leak_count} held-out tasks overlap Stage 5 train IDs!")
 
@@ -397,10 +447,14 @@ def main() -> int:
     for op in ops:
         sub = [r for r in results if r["operator"] == op]
         n = max(1, len(sub))
+        p_cnt = sum(1 for r in sub if r["passed"])
+        ci_lo, ci_hi = _wilson_ci95(p_cnt, len(sub))
         by_op_summary[op] = {
             "total": len(sub),
-            "passed": sum(1 for r in sub if r["passed"]),
-            "pass_rate": round(sum(1 for r in sub if r["passed"]) / n, 4),
+            "passed": p_cnt,
+            "pass_rate": round(p_cnt / n, 4),
+            "ci95_low": ci_lo,
+            "ci95_high": ci_hi,
             "mean_score": round(sum(r["score"] for r in sub) / n, 4),
             "built_or_loaded": sum(1 for r in sub if r["built_or_loaded"]),
             "mean_turns": round(sum(r["turns"] for r in sub) / n, 2),
@@ -409,17 +463,28 @@ def main() -> int:
         }
 
     tot_n = max(1, len(results))
+    tot_passed = sum(1 for r in results if r["passed"])
+    tot_ci_lo, tot_ci_hi = _wilson_ci95(tot_passed, len(results))
+    fail_reasons = Counter(
+        (str(r.get("reason") or "unknown").split("\n")[0][:64])
+        for r in results
+        if not r["passed"]
+    )
     summary = {
         "label": args.label,
         "model": args.model,
         "checkpoint": args.checkpoint,
+        "expanded": bool(args.expanded),
         "total": len(results),
-        "passed": sum(1 for r in results if r["passed"]),
-        "pass_rate": round(sum(1 for r in results if r["passed"]) / tot_n, 4),
+        "passed": tot_passed,
+        "pass_rate": round(tot_passed / tot_n, 4),
+        "ci95_low": tot_ci_lo,
+        "ci95_high": tot_ci_hi,
         "mean_score": round(sum(r["score"] for r in results) / tot_n, 4),
         "built_or_loaded": sum(1 for r in results if r["built_or_loaded"]),
         "trunc_rate": round(sum(1 for r in results if r["truncated"]) / tot_n, 4),
         "loop_rate": round(sum(1 for r in results if r["loop_detected"]) / tot_n, 4),
+        "fail_reasons_top10": fail_reasons.most_common(10),
         "elapsed_seconds": round(time.monotonic() - t_start, 1),
         "by_operator": by_op_summary,
     }
@@ -429,17 +494,22 @@ def main() -> int:
         f"# Stage 5 Held-Out Operator Benchmark — {args.label}",
         "",
         f"- **Checkpoint**: `{args.checkpoint or 'base'}`",
-        f"- **Overall**: **{summary['passed']}/{summary['total']} ({summary['pass_rate']*100:.1f}%)** | mean score `{summary['mean_score']:.4f}` | built/loaded `{summary['built_or_loaded']}/{summary['total']}` | trunc `{summary['trunc_rate']*100:.1f}%` | loops `{summary['loop_rate']*100:.1f}%`",
+        f"- **Overall**: **{summary['passed']}/{summary['total']} ({summary['pass_rate']*100:.1f}%, 95% CI [{tot_ci_lo*100:.1f}%, {tot_ci_hi*100:.1f}%])** | mean score `{summary['mean_score']:.4f}` | built/loaded `{summary['built_or_loaded']}/{summary['total']}` | trunc `{summary['trunc_rate']*100:.1f}%` | loops `{summary['loop_rate']*100:.1f}%`",
         "",
-        "| Operator | Pass | Pass Rate | Mean Score | Built/Loaded | Mean Turns | Trunc | Loops |",
+        "| Operator | Pass | Pass Rate (95% CI) | Mean Score | Built/Loaded | Mean Turns | Trunc | Loops |",
         "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for op in ops:
         s = by_op_summary[op]
         md_lines.append(
-            f"| `{op}` | {s['passed']}/{s['total']} | {s['pass_rate']*100:.1f}% | {s['mean_score']:.4f} | "
+            f"| `{op}` | {s['passed']}/{s['total']} | {s['pass_rate']*100:.1f}% [{s['ci95_low']*100:.1f}%, {s['ci95_high']*100:.1f}%] | {s['mean_score']:.4f} | "
             f"{s['built_or_loaded']}/{s['total']} | {s['mean_turns']:.2f} | {s['trunc_rate']*100:.1f}% | {s['loop_rate']*100:.1f}% |"
         )
+    if fail_reasons:
+        md_lines.append("")
+        md_lines.append("### Top Failure Reasons")
+        for rsn, cnt in fail_reasons.most_common(10):
+            md_lines.append(f"- `{cnt}` × `{rsn}`")
     (args.output_dir / "scoreboard.md").write_text("\n".join(md_lines) + "\n", encoding="utf-8")
     print("\n".join(md_lines))
     return 0
