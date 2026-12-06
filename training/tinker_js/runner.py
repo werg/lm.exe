@@ -1199,6 +1199,105 @@ def _ensure_handover_prompt_injection(messages: list[dict]) -> list[dict]:
     return out
 
 
+def _ensure_scratch_mem_prompt_injection(messages: list[dict]) -> list[dict]:
+    """Ensure `scratch.mem` is declared once in `tool_declare` and offload guidance is noted in `system`."""
+    from tinker_js.prompt_standards import enhance_messages_prompts
+    from tinker_js.scratch_memory import SCRATCH_MEM_TOOL_DECLARATION, SCRATCH_MEM_TOOL_NAME
+
+    out = enhance_messages_prompts(messages, allow_scratch_memory=True, auto_strategy=False)
+    tool_msg_idx = next((i for i, m in enumerate(out) if m.get("role") == "tool_declare"), None)
+    if tool_msg_idx is not None:
+        raw_content = out[tool_msg_idx].get("content")
+        parsed_tools: list[Any] | None = None
+        if isinstance(raw_content, str):
+            try:
+                loaded = json.loads(raw_content)
+                if isinstance(loaded, list):
+                    parsed_tools = loaded
+            except ValueError:
+                parsed_tools = None
+        elif isinstance(raw_content, list):
+            parsed_tools = list(raw_content)
+        if parsed_tools is not None:
+            existing_names = {
+                t.get("function", {}).get("name")
+                for t in parsed_tools
+                if isinstance(t, dict) and isinstance(t.get("function"), dict)
+            }
+            if SCRATCH_MEM_TOOL_NAME not in existing_names:
+                parsed_tools.append(copy.deepcopy(SCRATCH_MEM_TOOL_DECLARATION))
+                out[tool_msg_idx]["content"] = (
+                    json.dumps(parsed_tools, separators=(",", ":"))
+                    if isinstance(raw_content, str)
+                    else parsed_tools
+                )
+    else:
+        insert_idx = 1 if (out and out[0].get("role") == "system") else 0
+        out.insert(insert_idx, {
+            "role": "tool_declare",
+            "content": json.dumps([copy.deepcopy(SCRATCH_MEM_TOOL_DECLARATION)], separators=(",", ":")),
+        })
+    return out
+
+
+def _partition_scratch_tool_calls(message: dict) -> tuple[list[dict], list[dict]]:
+    """Split assistant `tool_calls` into `(scratch_mem_calls, other_calls)`."""
+    from tinker_js.scratch_memory import SCRATCH_MEM_TOOL_NAME
+
+    tcs = message.get("tool_calls")
+    if not isinstance(tcs, list) or not tcs:
+        return [], []
+    scratch_tcs: list[dict] = []
+    other_tcs: list[dict] = []
+    for tc in tcs:
+        if not isinstance(tc, dict):
+            other_tcs.append(tc)
+            continue
+        fn = tc.get("function") if isinstance(tc.get("function"), dict) else {}
+        name = fn.get("name") or tc.get("name")
+        if name == SCRATCH_MEM_TOOL_NAME:
+            scratch_tcs.append(tc)
+        else:
+            other_tcs.append(tc)
+    return scratch_tcs, other_tcs
+
+
+def _execute_scratch_tool_calls(scratch_store: Any, scratch_tcs: list[dict]) -> list[dict]:
+    """Execute intercepted `scratch.mem` calls purely locally (untracked by Bridge)."""
+    from tinker_js.scratch_memory import SCRATCH_MEM_TOOL_NAME
+
+    obs: list[dict] = []
+    for idx, tc in enumerate(scratch_tcs):
+        fn = tc.get("function") if isinstance(tc.get("function"), dict) else {}
+        raw_args = fn.get("arguments")
+        if raw_args is None:
+            raw_args = tc.get("arguments")
+        if isinstance(raw_args, str):
+            try:
+                parsed_args = json.loads(raw_args)
+            except ValueError as exc:
+                parsed_args = None
+                res = {"ok": False, "error": f"invalid_json_arguments:{exc}"}
+        elif isinstance(raw_args, dict):
+            parsed_args = raw_args
+        else:
+            parsed_args = None
+            res = {"ok": False, "error": "arguments must be a JSON object"}
+        if parsed_args is not None:
+            res = scratch_store.execute(parsed_args)
+        tool_obs: dict[str, Any] = {
+            "role": "tool",
+            "name": SCRATCH_MEM_TOOL_NAME,
+            "content": json.dumps(res, ensure_ascii=False),
+        }
+        if tc.get("id") is not None:
+            tool_obs["tool_call_id"] = tc["id"]
+        else:
+            tool_obs["tool_call_id"] = f"scratch_{scratch_store.calls}_{idx}"
+        obs.append(tool_obs)
+    return obs
+
+
 def _estimate_active_prompt_tokens(messages: list[dict], samples: list[dict], last_segment_start_sample: int) -> int:
     if samples and len(samples) > last_segment_start_sample:
         last_sample = samples[-1]
@@ -1264,6 +1363,13 @@ def rollout(
     started_messages = spec_prefix if spec_prefix is not None else started["messages"]
     if auto_handover:
         started_messages = _ensure_handover_prompt_injection(started_messages)
+    scratch_enabled = bool(config.get("enable_scratch_mem"))
+    scratch_store: Any | None = None
+    if scratch_enabled:
+        from tinker_js.scratch_memory import ScratchMemoryStore
+
+        scratch_store = ScratchMemoryStore()
+        started_messages = _ensure_scratch_mem_prompt_injection(started_messages)
     messages = prompt_messages(started_messages, config)
     samples: list[dict] = []
     handover_events: list[dict] = []
@@ -1375,7 +1481,19 @@ def rollout(
                 text = visible_text(message)
             if _has_thinking_without_text(message, text):
                 thinking_only_turn = True
-            response = bridge.request("step", sessionId=session_id, action=_step_action(message, text), generatedTokens=total)
+            scratch_obs: list[dict] = []
+            bridge_message = message
+            if scratch_store is not None:
+                scratch_tcs, other_tcs = _partition_scratch_tool_calls(message)
+                if scratch_tcs:
+                    scratch_obs = _execute_scratch_tool_calls(scratch_store, scratch_tcs)
+                    if not other_tcs:
+                        # Pure scratch turn: never forward to Bridge (100% untracked/uncounted!)
+                        messages.extend(scratch_obs)
+                        continue
+                    bridge_message = dict(message)
+                    bridge_message["tool_calls"] = other_tcs
+            response = bridge.request("step", sessionId=session_id, action=_step_action(bridge_message, text), generatedTokens=total)
             observations = response.get("messages", [])
             if any(not isinstance(observation, dict) or observation.get("role") not in ("user", "tool")
                    for observation in observations):
@@ -1399,11 +1517,21 @@ def rollout(
                     "compacted_messages": copy.deepcopy(compacted_msgs),
                 })
                 samples[-1]["is_handover_turn"] = True
+                if scratch_store is not None:
+                    compacted_msgs = _ensure_scratch_mem_prompt_injection(compacted_msgs)
+                    manifest = scratch_store.compact_manifest()
+                    if manifest:
+                        compacted_msgs = list(compacted_msgs) + [{
+                            "role": "user",
+                            "content": "[Scratch Memory Manifest] Persisted keys across handover: " + json.dumps(manifest, ensure_ascii=False),
+                        }]
                 messages = prompt_messages(compacted_msgs, config)
                 segment_index += 1
                 segment_start_sample = len(samples)
                 segment_start_tokens = _estimate_active_prompt_tokens(messages, samples, segment_start_sample)
             else:
+                if scratch_obs:
+                    messages.extend(scratch_obs)
                 messages.extend(copy.deepcopy(observations))
             done = bool(response.get("done"))
             if done:
@@ -1426,6 +1554,9 @@ def rollout(
             grade["failureCategory"] = "thinking_without_text"
         if handover_enabled or handover_events:
             grade["handoverCount"] = max(int(grade.get("handoverCount") or 0), len(handover_events))
+        if scratch_store is not None:
+            grade["scratchStats"] = scratch_store.stats()
+            grade["scratchCalls"] = int(scratch_store.calls)
         expected_ext = grade.get("expectedExternalCalls")
         if expected_ext is None:
             expected_ext = grade.get("expected_external_calls")

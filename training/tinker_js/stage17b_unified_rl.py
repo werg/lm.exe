@@ -877,6 +877,10 @@ class Stage17BRLConfig:
     state_note_max_tokens: int = 2048
     enhance_prompts: bool = True
     single_allow_state_note: bool = False
+    enable_scratch_memory: bool = False
+    scratch_encourage_bonus: float = 0.0
+    scratch_cost_per_call: float = 0.0
+    scratch_free_calls: int = 2
     failure_anchor_weight: float = 0.08
     lr_warmup_fraction: float = 0.08
     record_trajectories: bool = True
@@ -1484,6 +1488,7 @@ def run_stage17b_unified_rl(
                 "reactive_max_turns": cfg.bridge_reactive_max_turns,
                 "temperature": cfg.temperature,
                 "enable_handover_on_long_tasks": bool(cfg.auto_enable_handover_on_long_tasks),
+                "enable_scratch_mem": bool(cfg.enable_scratch_memory),
                 "handover_long_task_min_prompt_tokens": int(cfg.handover_long_task_min_prompt_tokens),
             }
             if cfg.handover_pressure_tokens is not None and int(cfg.handover_pressure_tokens) > 0:
@@ -1710,6 +1715,18 @@ def run_stage17b_unified_rl(
                     )
                     if ok and (not is_loop) and int(rec.get("handover_count") or 0) > 0 and cfg.handover_success_bonus > 0.0:
                         rew += float(cfg.handover_success_bonus)
+                    if cfg.enable_scratch_memory and (not is_loop):
+                        from tinker_js.scratch_memory import compute_scratch_reward_delta
+
+                        b_sc_calls = int(grade.get("scratchCalls") or 0)
+                        if b_sc_calls > 0:
+                            rew += compute_scratch_reward_delta(
+                                passed=ok,
+                                scratch_calls=b_sc_calls,
+                                encourage_bonus=cfg.scratch_encourage_bonus,
+                                cost_per_call=cfg.scratch_cost_per_call,
+                                free_calls=cfg.scratch_free_calls,
+                            )
                     elif (not ok) and (not is_loop) and (not is_tr) and rec.get("handover_events"):
                         # Dense continuation-quality reward for clean handover summaries even before full pass
                         try:
@@ -2375,7 +2392,10 @@ def run_stage17b_unified_rl(
                                                                                lambda text: len(tokenizer.encode(text)))
                             while not env.done:
                                 base_vmsgs = (
-                                    enhance_messages_prompts(env.messages)
+                                    enhance_messages_prompts(
+                                        env.messages,
+                                        allow_scratch_memory=bool(cfg.enable_scratch_memory and env_kind == "large_repo_loop"),
+                                    )
                                     if cfg.enhance_prompts
                                     else env.messages
                                 )
@@ -2484,6 +2504,17 @@ def run_stage17b_unified_rl(
                         loop_detected=any_loop,
                         loop_penalty=cfg.loop_penalty,
                     )
+                    v_scratch_calls = int((step_res.metrics or {}).get("scratch_writes", 0) or 0) + int((step_res.metrics or {}).get("scratch_reads", 0) or 0)
+                    if cfg.enable_scratch_memory and (not any_loop) and v_scratch_calls > 0:
+                        from tinker_js.scratch_memory import compute_scratch_reward_delta
+
+                        rew += compute_scratch_reward_delta(
+                            passed=final_passed,
+                            scratch_calls=v_scratch_calls,
+                            encourage_bonus=cfg.scratch_encourage_bonus,
+                            cost_per_call=cfg.scratch_cost_per_call,
+                            free_calls=cfg.scratch_free_calls,
+                        )
                     lift = final_score - t1_score
                     traj = {
                         "schema": "lm-exe-rl-trajectory/v1",
@@ -3246,6 +3277,10 @@ def main(argv: list[str] | None = None) -> int:
         state_note_max_tokens=int(raw.get("state_note_max_tokens", 2048)),
         enhance_prompts=bool(raw.get("enhance_prompts", True)),
         single_allow_state_note=bool(raw.get("single_allow_state_note", False)),
+        enable_scratch_memory=bool(raw.get("enable_scratch_memory", False)),
+        scratch_encourage_bonus=float(raw.get("scratch_encourage_bonus", 0.0)),
+        scratch_cost_per_call=float(raw.get("scratch_cost_per_call", 0.0)),
+        scratch_free_calls=int(raw.get("scratch_free_calls", 2)),
         failure_anchor_weight=float(raw.get("failure_anchor_weight", 0.08)),
         lr_warmup_fraction=float(raw.get("lr_warmup_fraction", 0.08)),
         bridge_sources=tuple(raw.get("bridge_sources", ())),

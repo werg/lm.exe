@@ -114,5 +114,131 @@ class TestTransformEnvScratchNamespace(unittest.TestCase):
             env.close()
 
 
+class TestBridgeScratchInterception(unittest.TestCase):
+    def test_scratch_mem_intercepted_locally_and_persists_across_handover(self) -> None:
+        from tinker_js.runner import rollout
+
+        class _FakeBridge:
+            def __init__(self) -> None:
+                self.steps: list[dict] = []
+
+            def request(self, cmd: str, **kwargs):
+                if cmd == "start":
+                    return {
+                        "sessionId": "s1",
+                        "messages": [
+                            {"role": "system", "content": "Execute program."},
+                            {"role": "user", "content": "Run large task."},
+                        ],
+                    }
+                if cmd == "step":
+                    self.steps.append(kwargs["action"])
+                    if len(self.steps) == 1:
+                        # Simulate context.handover compaction
+                        return {
+                            "done": False,
+                            "compacted": True,
+                            "handoverCount": 1,
+                            "compactedMessages": [
+                                {"role": "system", "content": "Execute program."},
+                                {"role": "user", "content": "Resumed after handover."},
+                            ],
+                        }
+                    return {"done": True, "messages": [], "grade": {"success": True, "reward": 1.0, "externalCalls": 0}}
+                if cmd == "close":
+                    return {"ok": True}
+                return {"ok": True}
+
+        class _FakeAdapter:
+            def __init__(self) -> None:
+                self.turn = 0
+                self.seen_messages: list[list[dict]] = []
+
+            def sample(self, messages, **kwargs):
+                self.seen_messages.append(messages)
+                self.turn += 1
+                if self.turn == 1:
+                    # Pure scratch.mem turn — must NEVER hit Bridge!
+                    return {
+                        "token_ids": [1, 2, 3],
+                        "complete": True,
+                        "message": {
+                            "role": "assistant",
+                            "content": "",
+                            "tool_calls": [{
+                                "id": "sc1",
+                                "type": "function",
+                                "function": {
+                                    "name": "scratch.mem",
+                                    "arguments": json.dumps({"ops": [{"op": "set", "key": "tbl", "value": {"k": 42}}]}),
+                                },
+                            }],
+                        },
+                    }
+                if self.turn == 2:
+                    # Trigger handover on Bridge
+                    return {
+                        "token_ids": [4, 5],
+                        "complete": True,
+                        "message": {
+                            "role": "assistant",
+                            "content": "",
+                            "tool_calls": [{
+                                "id": "ho1",
+                                "type": "function",
+                                "function": {"name": "context.handover", "arguments": '{"state":"see scratch tbl"}'},
+                            }],
+                        },
+                    }
+                if self.turn == 3:
+                    # Read persisted scratch key AFTER handover — must still be there & NOT hit Bridge!
+                    return {
+                        "token_ids": [6, 7],
+                        "complete": True,
+                        "message": {
+                            "role": "assistant",
+                            "content": "",
+                            "tool_calls": [{
+                                "id": "sc2",
+                                "type": "function",
+                                "function": {
+                                    "name": "scratch.mem",
+                                    "arguments": json.dumps({"ops": [{"op": "get", "key": "tbl", "path": "k"}]}),
+                                },
+                            }],
+                        },
+                    }
+                return {
+                    "token_ids": [8, 9],
+                    "complete": True,
+                    "text": '{"result": 42}',
+                    "message": {"role": "assistant", "content": '{"result": 42}'},
+                }
+
+        bridge = _FakeBridge()
+        adapter = _FakeAdapter()
+        cfg = {
+            "max_turns": 8,
+            "max_tokens": 512,
+            "max_generated_tokens": 4096,
+            "length_penalty": 0.0,
+            "length_scale_tokens": 2048,
+            "enable_scratch_mem": True,
+        }
+        rec = rollout(bridge, adapter, {"id": "t_sc"}, cfg, seed=1)
+        self.assertTrue(rec["grade"]["success"])
+        # Bridge must ONLY have seen 2 steps (handover + final answer), NEVER the 2 scratch.mem turns!
+        self.assertEqual(len(bridge.steps), 2)
+        self.assertEqual(rec["grade"]["scratchCalls"], 2)
+        self.assertEqual(rec["grade"]["scratchStats"]["scratch_ops"], 2)
+        # Turn 3 prompt after handover must include the [Scratch Memory Manifest] listing `tbl`!
+        turn3_str = json.dumps(adapter.seen_messages[2])
+        self.assertIn("[Scratch Memory Manifest]", turn3_str)
+        self.assertIn("tbl", turn3_str)
+        # Turn 4 prompt must see the persisted value `42` returned from scratch.mem!
+        last_tool_payload = json.loads(adapter.seen_messages[3][-1]["content"])
+        self.assertEqual(last_tool_payload["results"][0]["value"], 42)
+
+
 if __name__ == "__main__":
     unittest.main()
