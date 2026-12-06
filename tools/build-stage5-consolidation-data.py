@@ -95,11 +95,15 @@ def main() -> int:
             op_counts[short] = len(deduped)
         summary["operators"][op] = op_counts
 
-    # Harvest strictly loop-free verified passing distill trajectories from all completed Stage 5B specialists
+    # Harvest strictly loop-free verified passing distill trajectories from all completed Stage 5B & Turbo specialists
     clean_distill: list[dict[str, Any]] = []
     seen_distill_ids: set[str] = set()
-    for op in OPERATORS:
-        dp = REPO_ROOT / f"runs/inkling-v17-stage5-spec-{op}/distill_trajectories.jsonl"
+    distill_sources: list[tuple[str, Path]] = [
+        *((op, REPO_ROOT / f"runs/inkling-v17-stage5-spec-{op}/distill_trajectories.jsonl") for op in OPERATORS),
+        ("turbo_a_spec_pseudo_f23", REPO_ROOT / "runs/inkling-v17-stage5b-v2-turbo-spec-pseudo-f23/distill_trajectories.jsonl"),
+        ("turbo_b_transpile_interp_w54", REPO_ROOT / "runs/inkling-v17-stage5b-v2-turbo-transpile-interp-w54/distill_trajectories.jsonl"),
+    ]
+    for op, dp in distill_sources:
         if not dp.exists():
             summary["distill"][op] = {"raw": 0, "kept": 0}
             continue
@@ -131,6 +135,66 @@ def main() -> int:
     distill_out = REPO_ROOT / "runs/curriculum-v17/stage5_spec_clean_distill.jsonl"
     _write_jsonl(distill_out, clean_distill)
     summary["distill_total_kept"] = len(clean_distill)
+
+    # Assemble strictly train-only Frontier S1-S5 + Stage 6 pools cleanly split by env type
+    from tinker_multimodal.multi_env import classify_interactive_env
+
+    frontier_vloop_paths = [
+        REPO_ROOT / "runs/stage6-frontier-higher-order/train.jsonl",
+        REPO_ROOT / "runs/frontier-s1-compositional-futamura/train.jsonl",
+        REPO_ROOT / "runs/frontier-s2-executable-pseudocode/train_interactive.jsonl",
+        REPO_ROOT / "runs/frontier-s3-unified-revival/train.jsonl",
+        REPO_ROOT / "runs/frontier-s4-untouched-frontiers/train.jsonl",
+        REPO_ROOT / "runs/frontier-s5-stretch-streaming/train.jsonl",
+    ]
+    frontier_vloop: list[dict[str, Any]] = []
+    seen_fv: set[str] = set()
+    for p in frontier_vloop_paths:
+        if not p.is_file():
+            continue
+        for line in p.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            r = json.loads(line)
+            if classify_interactive_env(r) is None:
+                continue
+            rid = str(r.get("id") or r.get("task_id") or "")
+            if rid and rid in seen_fv:
+                continue
+            if rid:
+                seen_fv.add(rid)
+            frontier_vloop.append(r)
+    _write_jsonl(OUT_DIR / "frontier_s1_s5_stage6_vloop.jsonl", frontier_vloop)
+
+    frontier_teacher_paths = [
+        REPO_ROOT / "runs/stage6-frontier-higher-order/teacher.jsonl",
+        REPO_ROOT / "runs/frontier-s1-compositional-futamura/teacher.jsonl",
+        REPO_ROOT / "runs/frontier-s2-executable-pseudocode/teacher.jsonl",
+        REPO_ROOT / "runs/frontier-s3-unified-revival/teacher.jsonl",
+        REPO_ROOT / "runs/frontier-s3-unified-revival/parallel_batch_demos.jsonl",
+        REPO_ROOT / "runs/frontier-s4-untouched-frontiers/teacher.jsonl",
+        REPO_ROOT / "runs/frontier-s5-stretch-streaming/teacher.jsonl",
+    ]
+    frontier_teachers: list[dict[str, Any]] = []
+    seen_ft: set[str] = set()
+    for p in frontier_teacher_paths:
+        if not p.is_file():
+            continue
+        for line in p.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            r = json.loads(line)
+            if _row_has_loop(r):
+                continue
+            rid = str(r.get("id") or "")
+            if rid and rid in seen_ft:
+                continue
+            if rid:
+                seen_ft.add(rid)
+            frontier_teachers.append(r)
+    _write_jsonl(OUT_DIR / "frontier_s1_s5_stage6_teachers.jsonl", frontier_teachers)
+    summary["frontier_vloop_total"] = len(frontier_vloop)
+    summary["frontier_teachers_total"] = len(frontier_teachers)
     print(json.dumps(summary, indent=2))
     return 0
 
