@@ -21,7 +21,8 @@ class TransformEffectsEnv(TransformRepoEnv):
         self._initial_messages = copy.deepcopy(self.messages)
         return self.messages
 
-    def _grade(self, cases, *, public_feedback=False):
+    def _grade(self, cases, *, public_feedback=False, measure_performance=False):
+        del measure_performance
         root = self._require_ws()
         if repo_snapshot.snapshot(root / "src") != self.source_digest:
             return {"passed": False, "reason": "source_changed"}
