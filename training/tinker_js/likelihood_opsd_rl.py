@@ -670,11 +670,31 @@ def _decode_b64_preview(raw: Any, max_chars: int = 180) -> str:
         return _clip_text(raw, max_chars)
 
 
+_STAGE5_ORACLE_CACHE: dict[str, dict[str, Any]] | None = None
+
+
+def _load_stage5_reference_oracles() -> dict[str, dict[str, Any]]:
+    """Lazily load train-split-only Stage 5 reference target outlines for Failure-OPSD teachers."""
+    global _STAGE5_ORACLE_CACHE
+    if _STAGE5_ORACLE_CACHE is not None:
+        return _STAGE5_ORACLE_CACHE
+    oracle_path = _REPO_ROOT / "runs/curriculum-v17/stage5_reference_oracles.json"
+    if not oracle_path.exists():
+        _STAGE5_ORACLE_CACHE = {}
+        return _STAGE5_ORACLE_CACHE
+    try:
+        raw = json.loads(oracle_path.read_text(encoding="utf-8"))
+        _STAGE5_ORACLE_CACHE = raw if isinstance(raw, dict) else {}
+    except Exception:
+        _STAGE5_ORACLE_CACHE = {}
+    return _STAGE5_ORACLE_CACHE
+
+
 def _build_repo_transform_opsd_hint(
     row: Mapping[str, Any] | None,
     verifier: Mapping[str, Any] | None,
     *,
-    max_chars: int = 3200,
+    max_chars: int = 4800,
 ) -> str:
     """Build a compact teacher-only oracle hint for Stage 5 interactive transform & interpreter-encode tasks."""
     if not isinstance(verifier, Mapping):
@@ -758,6 +778,18 @@ def _build_repo_transform_opsd_hint(
             )
     else:
         return ""
+
+    if isinstance(row, Mapping):
+        rid = str(row.get("id") or "").strip()
+        if rid:
+            oracle = _load_stage5_reference_oracles().get(rid)
+            if isinstance(oracle, Mapping):
+                tfiles = oracle.get("target_files")
+                if isinstance(tfiles, list) and tfiles:
+                    lines.append("Verified reference target files: " + json.dumps(tfiles[:12], ensure_ascii=False))
+                outline = str(oracle.get("reference_outline") or "").strip()
+                if outline:
+                    lines.append("<reference_target_outline>\n" + _clip_text(outline, 2400) + "\n</reference_target_outline>")
 
     if not lines:
         return ""
