@@ -1,0 +1,27 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "initial_checkpoint": "tinker://d1c6e21f-0e0f-574b-a872-a9dfce44a180:train:0/weights/stage17b-rl-final-000024",
+  "output_dir": "runs/inkling-v17-stage5-final-antiloop-distill-sft",
+  "max_ctx": 65536,
+  "effort": 0.5,
+  "total_steps": 24,
+  "sft_batch_size": 8,
+  "num_batch_size": 21,
+  "num_every_n_steps": 2,
+  "calib_warmup_steps": 0,
+  "checkpoint_every": 12,
+  "lr": 5.0e-06,
+  "num_lr": 2.0e-05,
+  "num_grad_clip_norm": 0.25,
+  "num_logit_scale": 0.2,
+  "num_scaled_corpus": true,
+  "shared_candidate_ids": true,
+  "num_tracks": ["0", "a", "b", "c", "d", "e", "f"],
+  "sft_sources": [
+    { "name": "stage5_consolidated_clean_distill", "path": "runs/curriculum-v17/stage5_consolidated_clean_distill.jsonl", "repeat": 2 },
+    { "name": "stage5_clean_writefile_sft", "path": "runs/curriculum-v17/stage5_clean_writefile_sft.jsonl", "repeat": 1 },
+    { "name": "stage4c_clean_antiloop_sft", "path": "runs/curriculum-v17/stage4c_clean_antiloop_sft.jsonl", "repeat": 2 },
+    { "name": "wasm_lift_then_exec_sft", "path": "runs/curriculum-v17/wasm_lift_then_exec_sft.jsonl", "repeat": 2 },
+    { "name": "spec1b_best_cbw_distill", "path": "runs/curriculum-v17/spec1b_best_cbw_distill.jsonl", "repeat": 2 }
+  ]
+}
