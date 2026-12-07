@@ -141,7 +141,7 @@ STAGE5_HELD_PANEL_EXPANDED: dict[str, list[tuple[str, int, str]]] = {
         ("runs/font-specialization/dev.jsonl", 16, "interactive"),
     ],
     "stage6_unified": [
-        ("runs/stage6-unified-clean/dev_interactive.jsonl", 108, "interactive"),
+        ("runs/stage6-unified-clean/dev_interactive.jsonl", 131, "interactive"),
         ("runs/stage6-unified-clean/dev_single.jsonl", 5, "single"),
     ],
 }
