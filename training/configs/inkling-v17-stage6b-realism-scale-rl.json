@@ -1,12 +1,12 @@
 {
   "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
-  "initial_checkpoint": "tinker://a0cccfc1-2a66-5a43-8139-0043fa55491f:train:0/weights/stage17-final-000044",
-  "canary_gate": "runs/eval-v17-stage6a-warmup-canary-gate/canary_gate.json",
+  "initial_checkpoint": "tinker://ee80cf83-9083-59be-81c8-07ff4185ca6e:train:0/weights/stage17-final-000024",
+  "canary_gate": "runs/eval-v17-stage5-final-canary-gate/canary_gate.json",
   "output_dir": "runs/inkling-v17-stage6b-realism-scale-rl",
   "max_ctx": 65536,
   "effort": 0.5,
   "rl_steps": 24,
-  "likelihood_rl_tasks_per_step": 8,
+  "likelihood_rl_tasks_per_step": 10,
   "likelihood_rl_max_turns_per_row": 2,
   "likelihood_rl_max_thought_tokens": 4096,
   "likelihood_rl_std_floor": 0.5,
@@ -95,7 +95,7 @@
   "concurrency": 5,
   "num_tracks": ["0", "a", "b", "c", "d", "e", "f"],
   "likelihood_rl_sources": [
-    { "name": "stage6_unified_teacher_ll", "path": "runs/stage6-unified-clean/teacher.jsonl", "repeat": 3 },
+    { "name": "stage6_unified_teacher_ll", "path": "runs/stage6-unified-clean/teacher.jsonl", "repeat": 4 },
     { "name": "stage5_specialize_ll", "path": "runs/curriculum-v17/stage5_consolidate/stage5_specialize_ll.jsonl", "repeat": 2 },
     { "name": "stage5_pseudo_ll", "path": "runs/curriculum-v17/stage5_consolidate/stage5_pseudo_ll.jsonl", "repeat": 1 },
     { "name": "stage5_transpile_ll", "path": "runs/curriculum-v17/stage5_consolidate/stage5_transpile_ll.jsonl", "repeat": 1 },
@@ -134,8 +134,7 @@
     { "name": "wave25_visual_loop", "path": "runs/wave25-visual-loop/train.jsonl", "repeat": 1 }
   ],
   "replay_sources": [
-    { "name": "stage6_unified_teacher_replay", "path": "runs/stage6-unified-clean/teacher.jsonl", "repeat": 2 },
-    { "name": "stage5_consolidated_clean_distill", "path": "runs/curriculum-v17/stage5_consolidated_clean_distill.jsonl", "repeat": 1 },
+    { "name": "stage5_consolidated_clean_distill", "path": "runs/curriculum-v17/stage5_consolidated_clean_distill.jsonl", "repeat": 2 },
     { "name": "stage5_clean_writefile_sft", "path": "runs/curriculum-v17/stage5_clean_writefile_sft.jsonl", "repeat": 1 },
     { "name": "stage4c_clean_antiloop_sft", "path": "runs/curriculum-v17/stage4c_clean_antiloop_sft.jsonl", "repeat": 2 },
     { "name": "wasm_lift_then_exec_sft", "path": "runs/curriculum-v17/wasm_lift_then_exec_sft.jsonl", "repeat": 1 },
