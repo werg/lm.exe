@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from contextlib import ExitStack, suppress
 import base64
+import copy
 import errno
 import json
 import os
@@ -414,6 +415,7 @@ class ReactiveSession:
         self.trace = []
         self.tokens = 0
         self.turns = 0
+        self.handover_count = 0
         self.done = self.success = False
         self.reason = "incomplete"
         from .execution import _tool_declaration
@@ -466,12 +468,42 @@ class ReactiveSession:
             "peerMutationCount": len(self.host.peer_log),
             "expectedExternalCalls": len(self.gold),
             "matchedExternalCalls": len(self.used),
+            "handoverCount": self.handover_count,
         }
+
+    @staticmethod
+    def _normalize_host_arg(op: str, args: list) -> dict:
+        if op == "mujoco.observe":
+            if not args:
+                return {}
+            if isinstance(args[0], dict):
+                return dict(args[0])
+            return {}
+        if op == "io.readLine":
+            if not args:
+                return {"maxBytes": 65536}
+            if isinstance(args[0], dict):
+                d = dict(args[0])
+                d.setdefault("maxBytes", 65536)
+                return d
+            if isinstance(args[0], int) and not isinstance(args[0], bool):
+                return {"maxBytes": int(args[0])}
+            return {"maxBytes": 65536}
+        if op in ("scpi.query", "scpi.write"):
+            if len(args) == 1 and isinstance(args[0], dict):
+                return dict(args[0])
+            if len(args) == 1 and isinstance(args[0], str):
+                return {"command": args[0].strip()}
+            if len(args) == 2 and isinstance(args[0], str) and isinstance(args[1], str):
+                return {"command": args[1].strip()}
+        return args[0] if (args and isinstance(args[0], dict)) else (args[0] if args else {})
 
     def step(self, raw, total=None):
         from .execution import _observation
 
         messages = []
+        compacted = False
+        compacted_messages = None
         if not self.done:
             try:
                 self.turns += 1
@@ -501,7 +533,61 @@ class ReactiveSession:
                         action["calls"] if action["type"] == "calls" else [action]
                     ):
                         op, args = call["operation"], call["arguments"]
-                        if (
+                        if op == "context.handover":
+                            payload = args[0] if (len(args) == 1 and isinstance(args[0], dict)) else {}
+                            state_text = str(payload.get("state") or "").strip()
+                            if not state_text or len(state_text) > 65536:
+                                raise ValueError("context.handover requires a non-empty bounded state string")
+                            raw_load = payload.get("load")
+                            if raw_load is None:
+                                raw_load = []
+                            if not isinstance(raw_load, list):
+                                raise ValueError("context.handover load must be a list")
+                            drop_prev = payload.get("drop_previous_code")
+                            if drop_prev is None:
+                                drop_prev = payload.get("dropPreviousCode", True)
+                            if not isinstance(drop_prev, bool):
+                                raise ValueError("context.handover drop_previous_code must be a boolean")
+                            load_results = []
+                            if raw_load:
+                                norm_directives = [
+                                    {**item, "path": str(item.get("path", "")).removeprefix("src://")}
+                                    for item in raw_load
+                                    if isinstance(item, dict) and item.get("path")
+                                ]
+                                if norm_directives:
+                                    load_results = serve_multilang_code_load(
+                                        self.task["files"],
+                                        norm_directives,
+                                        language=self.task["language"],
+                                    )
+                            self.handover_count += 1
+                            sys_msg = copy.deepcopy(self.messages[0])
+                            td_msg = copy.deepcopy(self.messages[1])
+                            base_user = copy.deepcopy(self.messages[2])
+                            handover_block = {
+                                "handoverCount": self.handover_count,
+                                "state": state_text,
+                                "completedExternalCalls": len(self.trace),
+                                "loaded": load_results,
+                            }
+                            merged_user = {
+                                "role": "user",
+                                "content": (
+                                    f"{base_user['content']}\n\n"
+                                    f"[Context Handover #{self.handover_count}]\n"
+                                    f"{json.dumps(handover_block, ensure_ascii=False)}"
+                                ),
+                            }
+                            compacted = True
+                            compacted_messages = [sys_msg, td_msg, merged_user]
+                            status, value = "fulfilled", {
+                                "compacted": True,
+                                "handoverCount": self.handover_count,
+                                "drop_previous_code": drop_prev,
+                                "loaded": load_results,
+                            }
+                        elif (
                             op in ("code.list", "code.search")
                             and len(self.task["files"]) > 1
                         ):
@@ -542,7 +628,8 @@ class ReactiveSession:
                                 )
                             )
                             try:
-                                response = self.host.call(op, args[0] if args else {})
+                                host_arg = self._normalize_host_arg(op, args)
+                                response = self.host.call(op, host_arg)
                                 status, value = (
                                     response
                                     if isinstance(response, tuple)
@@ -568,7 +655,12 @@ class ReactiveSession:
                     self.host.advance_peer(turn=self.turns)
             except (StopIteration, ValueError, TypeError, KeyError, IndexError):
                 self.done, self.reason = True, "invalid-action-or-causal-order"
-        return {"messages": messages, "done": self.done, "grade": self.grade(total)}
+        out = {"messages": messages, "done": self.done, "grade": self.grade(total)}
+        if compacted and compacted_messages is not None:
+            out["compacted"] = True
+            out["compactedMessages"] = compacted_messages
+            out["handoverCount"] = self.handover_count
+        return out
 
 
 def verified_messages(task, entry, *, teaching_sources=None):

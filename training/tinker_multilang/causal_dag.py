@@ -655,6 +655,52 @@ def effects_semantically_match(
         if ar is not None and er is not None:
             return ar == er
 
+    if a_op == "mujoco.observe":
+        def _norm_observe(oa: list[Any]) -> dict[str, Any] | None:
+            if len(oa) == 0:
+                return {}
+            if len(oa) == 1 and isinstance(oa[0], dict):
+                return dict(oa[0])
+            return None
+
+        ao = _norm_observe(a_args)
+        eo = _norm_observe(e_args)
+        if ao is not None and eo is not None:
+            return _semantic_flat_equal(ao, eo)
+
+    if a_op == "io.readLine":
+        def _norm_readline(ra: list[Any]) -> dict[str, Any] | None:
+            if len(ra) == 0:
+                return {"maxBytes": 65536}
+            if len(ra) == 1 and isinstance(ra[0], dict):
+                d = dict(ra[0])
+                d.setdefault("maxBytes", 65536)
+                return d
+            if len(ra) == 1 and isinstance(ra[0], int) and not isinstance(ra[0], bool):
+                return {"maxBytes": int(ra[0])}
+            return None
+
+        ar_rl = _norm_readline(a_args)
+        er_rl = _norm_readline(e_args)
+        if ar_rl is not None and er_rl is not None:
+            return _semantic_flat_equal(ar_rl, er_rl)
+
+    if a_op in ("scpi.query", "scpi.write"):
+        def _norm_scpi(sa: list[Any]) -> str | None:
+            if len(sa) == 1 and isinstance(sa[0], dict) and isinstance(sa[0].get("command"), str):
+                return sa[0]["command"].strip()
+            if len(sa) == 1 and isinstance(sa[0], str):
+                return sa[0].strip()
+            if len(sa) == 2 and isinstance(sa[0], str) and isinstance(sa[1], str):
+                # Standard VISA positional form: (resource_str, scpi_command)
+                return sa[1].strip()
+            return None
+
+        as_cmd = _norm_scpi(a_args)
+        es_cmd = _norm_scpi(e_args)
+        if as_cmd is not None and es_cmd is not None:
+            return as_cmd == es_cmd
+
     return _semantic_flat_equal(a_args, e_args)
 
 

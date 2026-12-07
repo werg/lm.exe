@@ -2390,10 +2390,21 @@ class LargeRepoExecLoopEnv:
                     "FINAL TURN NEXT (1 turn left — DO NOT emit `<tool_call>`!): emit a concise final "
                     "text response now so your workspace is verified—ending on a tool call fails."
                 )
+            elif rem == 2 and not getattr(self, "_applied_valid_edit", False):
+                payload["hint"] = (
+                    "2 turns remaining and 0 edits written yet: write your implementation NOW "
+                    "(using `<write_file>` or `repo.edit`) and run tests before turns expire."
+                )
             elif rem == 2:
                 payload["hint"] = (
                     "2 turns remaining: finish edits/testing now and reserve your last turn for a "
                     "final text submission (NO `<tool_call>`)."
+                )
+            elif rem in (3, 4) and not getattr(self, "_applied_valid_edit", False):
+                payload["hint"] = (
+                    f"{rem} turns remaining and 0 edits written yet: batch any remaining reads "
+                    "in parallel and write your implementation now (using `<write_file>` or `repo.edit`) "
+                    "so you have turns left to run tests and fix errors."
                 )
             turn_score = self._compute_tool_turn_score(name, payload)
             self.turn_scores.append(turn_score)
