@@ -429,6 +429,8 @@ def evaluate_alien_lang_bench(
 
             truncated = False
             state_note_segments = 1
+            state_note_count = 0
+            budget_checkpoints = 0
             msgs = _prompt_messages_for_row(row, with_lang_spec=with_lang_spec)
             if enhance_prompts:
                 msgs = enhance_messages_prompts(msgs, mode="spec", allow_state_note=allow_state_note)
@@ -448,6 +450,8 @@ def evaluate_alien_lang_bench(
                     )
                     segs = sn_res.get("segments") or []
                     state_note_segments = max(1, len(segs))
+                    state_note_count = int(sn_res.get("state_note_count") or 0)
+                    budget_checkpoints = int(sn_res.get("budget_checkpoints") or 0)
                     prompt_tokens = int(segs[0]["prompt_mi"].length) if segs else 0
                     gen_tokens = int(sn_res.get("total_gen_tokens") or 0)
                     pred_visible = str(sn_res.get("final_visible") or "")
@@ -519,6 +523,8 @@ def evaluate_alien_lang_bench(
             "gen_tokens": gen_tokens,
             "truncated": truncated if not gold_smoke else False,
             "state_note_segments": state_note_segments if not gold_smoke else 1,
+            "state_note_count": state_note_count if not gold_smoke else 0,
+            "budget_checkpoints": budget_checkpoints if not gold_smoke else 0,
             "think_chars": think_chars,
             "loop_top_line_cnt": loop_top_line_cnt,
             "error": error,

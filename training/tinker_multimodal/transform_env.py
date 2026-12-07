@@ -315,7 +315,10 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                     continue
                 try:
                     if len(special) != 1 or item.keys() - (special | {"file", "path", "file_mode"}):
-                        raise ValueError("structural edit requires exactly one operation")
+                        raise ValueError(
+                            'structural edit requires exactly one operation (use `<write_file path="dst://...">...</write_file>` '
+                            'for full-file writes, or pass exactly one edit op per `repo.edit` item)'
+                        )
                     field = next(iter(special))
                     mode = item.get("file_mode")
                     if "file_mode" in item and (type(mode) is not int or not 0 <= mode <= 0o777

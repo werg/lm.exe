@@ -184,14 +184,20 @@ def run_state_note_rollout(
     final_thinking = ""
     final_tokens: list[int] = []
 
-    for seg in range(max(1, int(max_segments))):
+    n_segs = max(1, int(max_segments))
+    for seg in range(n_segs):
         pmi = renderer.build_generation_prompt(msgs, effort=effort)
         avail = int(max_ctx) - int(pmi.length) - 16
         if avail < 256:
             any_trunc = True
             final_truncated = True
             break
-        step_max = min(int(max_tokens), avail)
+        # On large multi-segment budgets (>= 6144), cap non-final segments at 4096 tokens so
+        # budget-triggered `<state_note>` compression fires BEFORE long-horizon CoT loop drift!
+        seg_budget = int(max_tokens)
+        if budget_checkpoint_fallback and n_segs >= 2 and seg < n_segs - 1 and seg_budget >= 6144:
+            seg_budget = min(seg_budget, 4096)
+        step_max = min(seg_budget, avail)
         out = sampler.sample(
             prompt=pmi,
             num_samples=1,

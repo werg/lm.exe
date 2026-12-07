@@ -1044,6 +1044,8 @@ class LargeRepoExecLoopEnv:
         self._last_test = None
         self._read_calls = 0
         self._read_bytes = 0
+        self._seen_read_calls: set[tuple[str, str]] = set()
+        self._read_only_turns_since_edit = 0
         self.messages = base_msgs
         return self.messages
 
@@ -2379,6 +2381,21 @@ class LargeRepoExecLoopEnv:
             if name in ("repo.read", "artifact.slice") and payload.get("ok"):
                 self._read_calls += 1
                 self._read_bytes += len(json.dumps(payload, ensure_ascii=False).encode())
+            _read_only_ops = ("repo.list", "repo.read", "repo.search", "repo.atlas", "repo.build_graph", "artifact.inspect", "artifact.slice")
+            if name in _read_only_ops:
+                sig = (name, json.dumps(args, sort_keys=True, ensure_ascii=False))
+                seen_set = getattr(self, "_seen_read_calls", None)
+                if seen_set is not None:
+                    if sig in seen_set:
+                        payload["duplicate_call_warning"] = (
+                            f"You already ran this exact `{name}` call earlier in this episode. "
+                            "Do not repeat read-only calls—proceed directly to writing edits or running tests."
+                        )
+                    else:
+                        seen_set.add(sig)
+                self._read_only_turns_since_edit = int(getattr(self, "_read_only_turns_since_edit", 0)) + 1
+            elif name == "repo.edit":
+                self._read_only_turns_since_edit = 0
             payload["remaining_turns"] = rem
             if name == "repo.run_test" and payload.get("passed"):
                 payload["hint"] = (
@@ -2405,6 +2422,15 @@ class LargeRepoExecLoopEnv:
                     f"{rem} turns remaining and 0 edits written yet: batch any remaining reads "
                     "in parallel and write your implementation now (using `<write_file>` or `repo.edit`) "
                     "so you have turns left to run tests and fix errors."
+                )
+            elif (
+                int(getattr(self, "_read_only_turns_since_edit", 0)) >= 5
+                and not getattr(self, "_applied_valid_edit", False)
+            ):
+                payload["hint"] = (
+                    f"You have spent {self._read_only_turns_since_edit} consecutive read-only turns with "
+                    f"0 edits written yet ({rem} turns remaining). Batch any remaining reads in parallel and "
+                    "write your initial implementation now (using `<write_file>` or `repo.edit`) so you can test and iterate."
                 )
             turn_score = self._compute_tool_turn_score(name, payload)
             self.turn_scores.append(turn_score)

@@ -149,12 +149,92 @@ class TestReactiveBridgeAndTurnTelemetry(unittest.TestCase):
     def test_large_repo_env_zero_write_early_turn_telemetry(self) -> None:
         from tinker_multimodal.large_repo_env import LargeRepoExecLoopEnv
 
-        # Minimal smoke check on the turn-budget hint branch logic via direct attribute check
+        # Minimal smoke check on the turn-budget + duplicate-call hint logic
         self.assertTrue(hasattr(LargeRepoExecLoopEnv, "step"))
         src = Path(__file__).resolve().parents[1] / "tinker_multimodal" / "large_repo_env.py"
         txt = src.read_text(encoding="utf-8")
         self.assertIn("0 edits written yet", txt)
         self.assertIn("rem in (3, 4)", txt)
+        self.assertIn("duplicate_call_warning", txt)
+        self.assertIn("_read_only_turns_since_edit", txt)
+
+    def test_reactive_tool_declarations_include_explicit_schemas(self) -> None:
+        from tinker_multilang.execution import _tool_declaration
+
+        for op, expected_token in [
+            ("dom.commit", "eventId"),
+            ("mujoco.observe", "qpos"),
+            ("mujoco.step", "ctrl"),
+            ("scpi.query", "command"),
+            ("scpi.write", "command"),
+            ("browser.download", "filename"),
+            ("epics.get", "pv"),
+            ("can.send", "arbitration_id"),
+        ]:
+            decl = _tool_declaration(op, "python")
+            desc = decl["function"]["description"]
+            self.assertIn(expected_token, desc, f"{op} schema missing {expected_token!r}: {desc!r}")
+
+    def test_state_note_rollout_caps_non_final_segments_at_4096_when_max_tokens_ge_6144(self) -> None:
+        from types import SimpleNamespace
+        from tinker_js.state_note import run_state_note_rollout
+
+        seen_max_tokens: list[int] = []
+
+        class _FakePromptMI:
+            length = 200
+
+        class _FakeRenderer:
+            def __init__(self) -> None:
+                self._resps = [
+                    ("Partial reasoning cleanly up to 4096 tokens.", ""),
+                    ("", "<state_note>\nState: idx=128, acc=99, next=finalize.\n</state_note>"),
+                    ("Final segment finishes cleanly.", '```json\n{"ok": 99}\n```'),
+                ]
+                self._i = 0
+
+            def get_stop_sequences(self):
+                return []
+
+            def build_generation_prompt(self, msgs, effort=0.5):
+                return _FakePromptMI()
+
+            def parse_response(self, toks):
+                th, vis = self._resps[self._i]
+                self._i += 1
+                parts = []
+                if th:
+                    parts.append({"type": "thinking", "thinking": th})
+                if vis:
+                    parts.append({"type": "text", "text": vis})
+                return {"role": "assistant", "content": parts}, True
+
+        class _FakeSampler:
+            def __init__(self) -> None:
+                self._lens = [4096, 80, 120]
+                self._stops = ["length", "stop", "stop"]
+                self._i = 0
+
+            def sample(self, prompt, num_samples, sampling_params):
+                seen_max_tokens.append(int(sampling_params.max_tokens))
+                n = self._lens[self._i]
+                sr = self._stops[self._i]
+                self._i += 1
+                seq = SimpleNamespace(tokens=list(range(1000, 1000 + n)), logprobs=[-0.1] * n, stop_reason=sr)
+                return SimpleNamespace(result=lambda: SimpleNamespace(sequences=[seq]))
+
+        res = run_state_note_rollout(
+            _FakeSampler(),
+            _FakeRenderer(),
+            [{"role": "user", "content": "Execute long AlienLang program."}],
+            max_tokens=8192,
+            max_segments=2,
+        )
+        # Segment 0 capped at 4096 (pre-loop checkpoint), checkpoint capped at 2048, final segment gets full 8192!
+        self.assertEqual(seen_max_tokens, [4096, 2048, 8192])
+        self.assertEqual(res["budget_checkpoints"], 1)
+        self.assertFalse(res["truncated"])
+        self.assertIn("99", res["final_visible"])
 
 
 if __name__ == "__main__":
