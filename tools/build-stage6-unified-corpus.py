@@ -96,6 +96,14 @@ DEFAULT_BATCHES: list[dict[str, Any]] = [
         "teacher": ["teacher.jsonl"],
         "oracles": [],
     },
+    {
+        "name": "stretch_visual_healing",
+        "dir": "runs/stage6-stretch-visual-healing",
+        "train": ["train.jsonl"],
+        "dev": ["dev.jsonl"],
+        "teacher": ["teacher.jsonl"],
+        "oracles": [],
+    },
 ]
 
 # Known upstream GitHub rename aliases (normalized lowercase owner/repo)
