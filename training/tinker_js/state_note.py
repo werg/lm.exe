@@ -156,6 +156,7 @@ def run_state_note_rollout(
     prompt_mode: str = "core",
     budget_checkpoint_fallback: bool = True,
     budget_checkpoint_max_tokens: int = 2048,
+    non_final_segment_cap: int | None = None,
 ) -> dict[str, Any]:
     """Run an interactive multi-segment rollout supporting spontaneous AND budget-triggered `<state_note>` checkpoints.
 
@@ -192,11 +193,16 @@ def run_state_note_rollout(
             any_trunc = True
             final_truncated = True
             break
-        # On large multi-segment budgets (>= 6144), cap non-final segments at 4096 tokens so
-        # budget-triggered `<state_note>` compression fires BEFORE long-horizon CoT loop drift!
         seg_budget = int(max_tokens)
-        if budget_checkpoint_fallback and n_segs >= 2 and seg < n_segs - 1 and seg_budget >= 6144:
-            seg_budget = min(seg_budget, 4096)
+        if (
+            non_final_segment_cap is not None
+            and int(non_final_segment_cap) > 0
+            and budget_checkpoint_fallback
+            and n_segs >= 2
+            and seg < n_segs - 1
+            and seg_budget > int(non_final_segment_cap)
+        ):
+            seg_budget = min(seg_budget, int(non_final_segment_cap))
         step_max = min(seg_budget, avail)
         out = sampler.sample(
             prompt=pmi,

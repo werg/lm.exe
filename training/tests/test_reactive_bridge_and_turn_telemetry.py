@@ -229,12 +229,37 @@ class TestReactiveBridgeAndTurnTelemetry(unittest.TestCase):
             [{"role": "user", "content": "Execute long AlienLang program."}],
             max_tokens=8192,
             max_segments=2,
+            non_final_segment_cap=4096,
         )
-        # Segment 0 capped at 4096 (pre-loop checkpoint), checkpoint capped at 2048, final segment gets full 8192!
+        # Opt-in non_final_segment_cap=4096 caps Segment 0, checkpoint capped at 2048, final segment gets full 8192!
         self.assertEqual(seen_max_tokens, [4096, 2048, 8192])
         self.assertEqual(res["budget_checkpoints"], 1)
         self.assertFalse(res["truncated"])
         self.assertIn("99", res["final_visible"])
+
+        # Default (non_final_segment_cap=None) preserves full caller max_tokens on Segment 0
+        seen_default: list[int] = []
+
+        class _DefaultSampler:
+            def sample(self, prompt, num_samples, sampling_params):
+                seen_default.append(int(sampling_params.max_tokens))
+                seq = SimpleNamespace(tokens=list(range(1000, 1120)), logprobs=[-0.1] * 120, stop_reason="stop")
+                return SimpleNamespace(result=lambda: SimpleNamespace(sequences=[seq]))
+
+        class _DefaultRenderer(_FakeRenderer):
+            def __init__(self) -> None:
+                self._resps = [("Finishes cleanly in segment 0.", '```json\n{"ok": 42}\n```')]
+                self._i = 0
+
+        res_def = run_state_note_rollout(
+            _DefaultSampler(),
+            _DefaultRenderer(),
+            [{"role": "user", "content": "Execute task."}],
+            max_tokens=8192,
+            max_segments=2,
+        )
+        self.assertEqual(seen_default, [8192])
+        self.assertFalse(res_def["truncated"])
 
 
 if __name__ == "__main__":
