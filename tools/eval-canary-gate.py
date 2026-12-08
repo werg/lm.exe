@@ -45,6 +45,7 @@ from tinker_js.canary_gate import (  # noqa: E402
     COT_TASKS,
     PHASE_THRESHOLDS,
     POLYGLOT_TASKS,
+    STAGE6_CANARY_TASKS,
     WAVE_TASKS_PER_SUITE,
     evaluate_gate_verdict,
 )
@@ -232,6 +233,13 @@ def format_canary_markdown(
         f"| 3. Unseen Transfer (`AlienLangBench v1` Pillar A with language manuals) | {metrics.get('alien_oss_passed', '-')}/{metrics.get('alien_oss_total', '-')} | {100.0 * float(metrics.get('alien_oss_acc', 0.0)):.1f}% | Base: 28.0% (14/50) |",
         f"| 4. Frontier Paradigms (`Wave 31` Prolog/Forth/OCaml/Erlang) | {metrics.get('wave31_passed', '-')}/{metrics.get('wave31_total', '-')} | {100.0 * float(metrics.get('wave31_acc', 0.0)):.1f}% | Base: 33.3% (4/12) |",
         f"| 5. Continuous `tinker_num` (21 subtracks beating `z=0`) | {metrics.get('num_subtracks_beat_zero', '-')}/{metrics.get('num_subtracks_total', '-')} | - | Target >= 10/21 (bootstrap), >= 12/21 (RL) |",
+        *(
+            [
+                f"| 6. Stage 6 Scale, Realism & Causal Concurrency Canary | {metrics.get('stage6_canary_passed', '-')}/{metrics.get('stage6_canary_total', '-')} | {100.0 * float(metrics.get('stage6_canary_acc', 0.0)):.1f}% | Target >= 25.0% (Canary v2) |"
+            ]
+            if "stage6_canary_total" in metrics
+            else []
+        ),
         "",
         f"## Core Computational CoT Health ({COT_TASKS} Pillar 2+4 Tasks — Gated)",
         "",
@@ -293,6 +301,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--polyglot-per-track", type=int, default=2)
     ap.add_argument("--skip-num", action="store_true", help="Diagnostic run only, cannot pass the gate")
     ap.add_argument("--skip-polyglot", action="store_true", help="Diagnostic run only, cannot pass the gate")
+    ap.add_argument(
+        "--include-stage6-canary",
+        action="store_true",
+        help="Canary Gate v2: also gate Pillar 6 (12-task Stage 6 scale/realism/causal_dag canary >= 25%%)",
+    )
     ap.add_argument("--no-enhance-prompts", action="store_true", help="Use legacy bare prompts on Wave/Alien evals")
     ap.add_argument("--allow-state-note", action="store_true", help="Enable optional <state_note> self-interrupt segments")
     ap.add_argument("--interaction-input", action="append", type=Path, default=[],
@@ -505,6 +518,42 @@ def main(argv: list[str] | None = None) -> int:
                     beat_zero += 1
         metrics["num_subtracks_beat_zero"] = beat_zero
         metrics["num_subtracks_total"] = total_sub
+
+    # Pillar 6 (Canary Gate v2 opt-in): 12-task Stage 6 Scale, Realism & Causal Concurrency Canary
+    if args.include_stage6_canary:
+        p6_dir = out_dir / "pillar6_stage6_canary"
+        _run_subproc(
+            [
+                py,
+                "tools/eval-stage5-operators.py",
+                "--label",
+                f"{args.label}-stage6-canary",
+                "--model",
+                args.model,
+                *ckpt_args,
+                "--operators",
+                "stage6_canary",
+                "--max-tokens",
+                "6144",
+                "--max-turns",
+                "20",
+                "--concurrency",
+                str(args.concurrency),
+                "--output-dir",
+                str(p6_dir),
+            ],
+            env,
+            "Pillar 6: Stage 6 Scale, Realism & Causal Concurrency Canary (12 tasks)",
+        )
+        s6_sum = json.loads((p6_dir / "summary.json").read_text(encoding="utf-8"))
+        s6_op = (s6_sum.get("by_operator") or {}).get("stage6_canary") or {}
+        _record_accuracy(
+            metrics,
+            "stage6_canary",
+            passed=s6_op.get("passed"),
+            count=s6_op.get("count"),
+            expected_count=STAGE6_CANARY_TASKS,
+        )
 
     # Core CoT Health Diagnostics (36 Pillar 2+4 computational tasks — gated) + AlienLangBench OOD control (50 tasks — diagnostic)
     metrics["cot_health"] = analyze_cot_health([p24_dir / "results.jsonl"])

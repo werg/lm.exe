@@ -11,6 +11,7 @@ POLYGLOT_TASKS = 16
 WAVE_TASKS_PER_SUITE = 12
 ALIEN_OSS_TASKS = 50
 NUM_SUBTRACKS = 21
+STAGE6_CANARY_TASKS = 12
 CORE_COT_TASKS = 3 * WAVE_TASKS_PER_SUITE
 COT_TASKS = CORE_COT_TASKS
 
@@ -110,6 +111,16 @@ def evaluate_gate_verdict(
         fraction = cot.get(check)
         valid = cot_complete and type(fraction) in (float, int) and math.isfinite(fraction) and 0 <= fraction <= 1
         add(f"cot_{check}", fraction if valid else None, "<=", th[threshold])
+
+    if "stage6_canary_total" in metrics:
+        s6_passed = metrics.get("stage6_canary_passed")
+        s6_ok = _has_count(metrics, "stage6_canary_total", STAGE6_CANARY_TASKS)
+        s6_acc = (
+            s6_passed / STAGE6_CANARY_TASKS
+            if s6_ok and type(s6_passed) is int and 0 <= s6_passed <= STAGE6_CANARY_TASKS
+            else None
+        )
+        add("pillar6_stage6_canary_acc", s6_acc, ">=", 0.25)
 
     return all(check["passed"] for check in checks if not check.get("diagnostic")), checks
 

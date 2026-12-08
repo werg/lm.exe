@@ -593,12 +593,14 @@ class FreePseudoSpecEnv(TransformRepoEnv):
                     "free_pseudo_audit": audit,
                     "neural_apply": neural,
                 }
-            if neural.get("passed") is False:
+            if neural.get("passed") is False or (
+                self._neural_executor is not None and neural.get("status") != "evaluated"
+            ):
                 return {
                     **base_res,
                     "passed": False,
                     "code_passed": False,
-                    "reason": neural.get("reason", "neural_apply_failed"),
+                    "reason": neural.get("reason") or f"neural_apply_{neural.get('status', 'failed')}",
                     "free_pseudo_audit": audit,
                     "neural_apply": neural,
                 }

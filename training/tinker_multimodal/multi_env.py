@@ -151,6 +151,8 @@ def create_interactive_env(
     file_prefix: str | None = None,
     repo_context: str = "stored",
     repo_store: Path | None = None,
+    neural_executor: Any = None,
+    neural_anchor: Any = None,
 ) -> Any:
     """Instantiate the matching live multi-turn environment for `row`."""
     env_kind = classify_interactive_env(row)
@@ -187,8 +189,16 @@ def create_interactive_env(
             return StreamingScratchEnv(row, artifact_dir=artifact_dir, max_turns=max_turns or 10, obs_role=obs_role,
                                        repo_context=repo_context, repo_store=repo_store)
         if vkind == TRANSFORM_KIND and (v.get("frontier_s2_mode") or row.get("frontier_s2_mode")):
-            return FreePseudoSpecEnv(row, artifact_dir=artifact_dir, max_turns=max_turns or 8, obs_role=obs_role,
-                                     repo_context=repo_context, repo_store=repo_store)
+            return FreePseudoSpecEnv(
+                row,
+                artifact_dir=artifact_dir,
+                max_turns=max_turns or 8,
+                obs_role=obs_role,
+                repo_context=repo_context,
+                repo_store=repo_store,
+                neural_executor=neural_executor,
+                neural_anchor=neural_anchor,
+            )
         if vkind == TRANSFORM_KIND and v.get("frontier_s1"):
             return FrontierS1Env(row, artifact_dir=artifact_dir, max_turns=max_turns or 8, obs_role=obs_role,
                                  repo_context=repo_context, repo_store=repo_store)

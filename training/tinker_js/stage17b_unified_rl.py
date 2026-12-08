@@ -1223,8 +1223,28 @@ def run_stage17b_unified_rl(
     encoder_sources = frozenset(cfg.downstream_encoder_sources)
     from tinker_multimodal import free_pseudo
     free_rows = [r for r in vloop_pool if r.get("verifier", {}).get("target_contract", {}).get("language") == free_pseudo.LANGUAGE]
+    s2_free_rows = [
+        r for r in vloop_pool
+        if (r.get("frontier_s2_mode") or r.get("verifier", {}).get("frontier_s2_mode")) == "codebase_to_free_pseudo"
+    ]
     if any(r.get("_source_name") not in encoder_sources for r in free_rows):
         raise ValueError("free pseudocode rows require configured downstream encoder sources")
+    def _downstream_identity(cp: str | None, model: str | None) -> str:
+        return ("base:" + (model or cfg.model)) if cp == "base" else str(cp or "")
+    has_s2_executors = bool(
+        s2_free_rows and cfg.downstream_executor_checkpoint and cfg.downstream_anchor_checkpoint
+    )
+    if has_s2_executors:
+        for cp_val, cp_label in (
+            (cfg.downstream_executor_checkpoint, "downstream_executor_checkpoint"),
+            (cfg.downstream_anchor_checkpoint, "downstream_anchor_checkpoint"),
+        ):
+            if cp_val != "base" and (not cp_val or not cp_val.startswith("tinker://") or "/sampler_weights/" not in cp_val):
+                raise ValueError(f"{cp_label} must be 'base' or an explicit frozen /sampler_weights/ checkpoint")
+        if _downstream_identity(cfg.downstream_anchor_checkpoint, cfg.downstream_anchor_model) == _downstream_identity(
+            cfg.downstream_executor_checkpoint, cfg.downstream_executor_model
+        ):
+            raise ValueError("free pseudocode executor and anchor coincide")
     if encoder_sources:
         from tinker_multimodal.encoder_downstream import validate_encoder_row
 
@@ -1241,13 +1261,11 @@ def run_stage17b_unified_rl(
             anchor = cfg.downstream_anchor_checkpoint
             if anchor != "base" and (not anchor or not anchor.startswith("tinker://") or "/sampler_weights/" not in anchor):
                 raise ValueError("free pseudocode requires a second frozen executor")
-            def identity(cp, model):
-                return ("base:" + (model or cfg.model)) if cp == "base" else cp
-            if identity(anchor, cfg.downstream_anchor_model) == identity(checkpoint, cfg.downstream_executor_model):
+            if _downstream_identity(anchor, cfg.downstream_anchor_model) == _downstream_identity(checkpoint, cfg.downstream_executor_model):
                 raise ValueError("free pseudocode executor and anchor coincide")
             if not dry_run:
                 from tinker_multimodal.round1_mastery import require_mastery
-                require_mastery(cfg.round1_predictions, identity(checkpoint, cfg.downstream_executor_model))
+                require_mastery(cfg.round1_predictions, _downstream_identity(checkpoint, cfg.downstream_executor_model))
         for row in selected:
             if row["verifier"]["target_contract"]["language"] == free_pseudo.LANGUAGE:
                 if row.get("split") != "train":
@@ -1424,7 +1442,9 @@ def run_stage17b_unified_rl(
     bridge_adapter: Any = None
     bridge_cfg: dict[str, Any] = {}
     try:
-        if encoder_sources:
+        free_executor = None
+        free_anchor = None
+        if encoder_sources or has_s2_executors:
             from tinker_multimodal.encoder_downstream import ExecutorReply, evaluate_encoder
 
             def make_executor(executor_model, checkpoint):
@@ -1465,11 +1485,11 @@ def run_stage17b_unified_rl(
 
             executor_model = cfg.downstream_executor_model or cfg.model
             sample_executor = make_executor(executor_model, cfg.downstream_executor_checkpoint)
-            if free_rows:
+            if free_rows or has_s2_executors:
                 anchor_model = cfg.downstream_anchor_model or cfg.model
                 sample_anchor = make_executor(anchor_model, cfg.downstream_anchor_checkpoint)
-                free_executor = (identity(cfg.downstream_executor_checkpoint, executor_model), sample_executor)
-                free_anchor = (identity(cfg.downstream_anchor_checkpoint, anchor_model), sample_anchor)
+                free_executor = (_downstream_identity(cfg.downstream_executor_checkpoint, executor_model), sample_executor)
+                free_anchor = (_downstream_identity(cfg.downstream_anchor_checkpoint, anchor_model), sample_anchor)
 
         if load_ckpt:
             if resuming_same_run and hasattr(sc, "create_training_client_from_state_with_optimizer"):
@@ -2422,6 +2442,8 @@ def run_stage17b_unified_rl(
                             max_turns=row_max_turns,
                             repo_store=out_dir / "repo-artifacts",
                             obs_role="tool",
+                            neural_executor=free_executor,
+                            neural_anchor=free_anchor,
                         )
                         env_ctx = env_obj if hasattr(env_obj, "__enter__") else contextlib.nullcontext(env_obj)
                         with env_ctx as env:
