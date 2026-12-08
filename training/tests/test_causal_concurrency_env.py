@@ -243,7 +243,11 @@ class TestCausalConcurrencyEnv(unittest.TestCase):
         for row in dev_rows:
             env = create_interactive_env(row, max_turns=20)
             self.assertIsInstance(env, CausalConcurrencyEnv)
+            self.assertEqual(env.messages[0]["role"], "system")
+            self.assertIn("Available host operations", env.messages[0]["content"])
             self.assertIn("final_world_state", env.messages[0]["content"])
+            user_msg = next(m for m in env.messages if m["role"] == "user")
+            self.assertIn("<tool_call>", str(user_msg["content"]))
             turns = _build_valid_schedule_turns(row)
             last_res = None
             for t_text in turns:
@@ -252,6 +256,41 @@ class TestCausalConcurrencyEnv(unittest.TestCase):
             self.assertTrue(last_res.done, f"Dev task did not finish: {row['id']}")
             self.assertTrue(last_res.passed, f"Dev task failed valid schedule {row['id']}: {last_res.metrics}")
             env.close()
+
+    def test_unknown_operation_returns_allowed_operations_and_prompt_footer_not_suppressed(self) -> None:
+        row = {
+            "id": "unit-causal-footer-ops",
+            "prompt": "Run concurrent pipeline and output final_world_state JSON.",
+            "verifier": {
+                "kind": "causal_concurrency_dag",
+                "causal_dag": {
+                    "events": [
+                        {
+                            "id": "e1",
+                            "operation": "http.request",
+                            "actor": "p1",
+                            "arguments": [{"method": "GET", "url": "http://feed.local/a"}],
+                            "result": {"status": 200, "body": "ok"},
+                        }
+                    ]
+                },
+                "expected_return": {"ok": True},
+                "expected_world_state": {},
+            },
+        }
+        env = create_interactive_env(row, max_turns=8)
+        self.assertIsInstance(env, CausalConcurrencyEnv)
+        self.assertEqual(env.messages[0]["role"], "system")
+        self.assertIn("http.request", env.messages[0]["content"])
+        user_msg = next(m for m in env.messages if m["role"] == "user")
+        self.assertIn("<tool_call>", str(user_msg["content"]))
+        self.assertIn("http.request", str(user_msg["content"]))
+        bad = env.step('<tool_call>\n{"name": "web.visit", "arguments": ["http://example.com"]}\n</tool_call>')
+        obs_payload = json.loads(str(bad.observation_messages[0]["content"]))
+        self.assertEqual(obs_payload["status"], "rejected")
+        self.assertIn("allowed_operations", obs_payload)
+        self.assertIn("http.request", obs_payload["allowed_operations"])
+        env.close()
 
 
 if __name__ == "__main__":

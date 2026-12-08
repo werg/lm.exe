@@ -206,6 +206,24 @@ class CausalConcurrencyEnv:
     def close(self) -> None:
         return None
 
+    def _allowed_operations(self) -> list[str]:
+        return sorted({ev.operation for ev in self.dag.events.values()})
+
+    def _contract_footer(self) -> str:
+        ops = self._allowed_operations()
+        ops_str = ", ".join(f"`{op}`" for op in ops)
+        return (
+            f"\n\nAvailable host operations for this environment: {ops_str}.\n"
+            "Issue concurrent host operations using one or more `<tool_call>` blocks per turn:\n"
+            "<tool_call>\n"
+            '{"name": "<operation>", "arguments": [...]}\n'
+            "</tool_call>\n"
+            "Batch independent operations in parallel in the same turn while strictly obeying all causal "
+            "happens-before edges, mutex exclusion, FIFO channel ordering, and barrier phases. "
+            'When all phases complete, emit a compact JSON object `{"return_value": ..., "final_world_state": ...}` '
+            "with NO `<tool_call>`."
+        )
+
     def reset(self) -> list[dict[str, Any]]:
         self.turn = 0
         self.done = False
@@ -224,16 +242,34 @@ class CausalConcurrencyEnv:
             prompt = str(self.row.get("prompt") or "").strip()
             base_msgs = [{"role": "user", "content": prompt}]
 
+        if not any(m.get("role") == "system" for m in base_msgs):
+            ops_str = ", ".join(self._allowed_operations())
+            base_msgs.insert(
+                0,
+                {
+                    "role": "system",
+                    "content": (
+                        "You are a precise concurrent host-execution engine. "
+                        f"Available host operations: [{ops_str}]. "
+                        'Emit `<tool_call>\n{"name": "<operation>", "arguments": [...]}\n</tool_call>` '
+                        "(one or more parallel blocks per turn) obeying all causal happens-before, mutex, "
+                        "barrier, and FIFO constraints, then emit final JSON "
+                        '`{"return_value": ..., "final_world_state": ...}` with no `<tool_call>`.'
+                    ),
+                },
+            )
+
+        footer = self._contract_footer()
         for m in reversed(base_msgs):
             if m.get("role") == "user":
                 c = m.get("content")
                 if isinstance(c, str):
-                    if "final_world_state" not in c and "<tool_call>" not in c:
-                        m["content"] = f"{c.rstrip()}{_CONTRACT_FOOTER}"
+                    if "<tool_call>" not in c:
+                        m["content"] = f"{c.rstrip()}{footer}"
                 elif isinstance(c, list):
                     joined = " ".join(str(p.get("text", "")) for p in c if isinstance(p, dict))
-                    if "final_world_state" not in joined and "<tool_call>" not in joined:
-                        c.append({"type": "text", "text": _CONTRACT_FOOTER})
+                    if "<tool_call>" not in joined:
+                        c.append({"type": "text", "text": footer})
                 break
 
         self.messages = base_msgs
@@ -339,6 +375,7 @@ class CausalConcurrencyEnv:
         return {
             "status": "rejected",
             "error": f"unexpected_or_duplicate_operation: {cand_ev['operation']}",
+            "allowed_operations": self._allowed_operations(),
         }
 
     def _grade_final(self, assistant_text: str) -> dict[str, Any]:
