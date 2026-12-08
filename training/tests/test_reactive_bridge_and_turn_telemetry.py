@@ -261,6 +261,52 @@ class TestReactiveBridgeAndTurnTelemetry(unittest.TestCase):
         self.assertEqual(seen_default, [8192])
         self.assertFalse(res_def["truncated"])
 
+    def test_large_repo_weakness_fixes_autograde_batch_tip_opaque_and_scratch_manifest(self) -> None:
+        from tinker_multimodal.large_repo_env import LargeRepoExecLoopEnv
+
+        files = {f"src/mod_{i}.py": f"def f{i}(x):\n    return x + {i}\n" for i in range(9)}
+        files["src/target.py"] = "def add(a, b):\n    return a - b\n"
+        files["tests/test_target.py"] = "from src.target import add\nassert add(2, 3) == 5\n"
+        row = {
+            "id": "unit-weakness-fixes",
+            "track": "opaque_stripped_binaries",
+            "prompt": "Fix add(a, b) in src/target.py.",
+            "verifier": {
+                "kind": "large_repo_bugfix",
+                "files": files,
+                "public_test_cmd": "python3 tests/test_target.py",
+                "private_test_cmd": "python3 tests/test_target.py",
+                "target_files": ["src/target.py"],
+            },
+        }
+        env = LargeRepoExecLoopEnv(row, max_turns=5)
+        try:
+            self.assertTrue(LargeRepoExecLoopEnv.AUTO_GRADE_ON_TURN_LIMIT)
+            self.assertIn("Opaque binary workflow:", env.messages[0]["content"])
+            # 3 serial single-file repo.read calls trigger batch_read_tip on >= 8-file repo
+            for i in range(3):
+                r = env.step(f'<tool_call>\n{{"name": "repo.read", "arguments": {{"path": "src/mod_{i}.py"}}}}\n</tool_call>')
+                if i < 2:
+                    self.assertNotIn("batch_read_tip", r.tool_result)
+                else:
+                    self.assertIn("batch_read_tip", r.tool_result)
+            # Persist scratch file and verify handover workspace state lists scratch_files + handover_count
+            (env.workspace_dir / "scratch").mkdir(exist_ok=True)
+            (env.workspace_dir / "scratch" / "notes.txt").write_text("phase1=ok\n", encoding="utf-8")
+            r_ho = env.step('<tool_call>\n{"name": "context.handover", "arguments": {"state": "ready to patch"}}\n</tool_call>')
+            self.assertEqual(r_ho.tool_result.get("handover_count"), 1)
+            sfiles = r_ho.tool_result.get("scratch_files") or []
+            self.assertTrue(any(s["path"] == "scratch://notes.txt" for s in sfiles))
+            # Final turn applies valid fix -> auto-graded and PASSES even on turn-budget expiry!
+            r_final = env.step(
+                '<tool_call>\n{"name": "repo.edit", "arguments": {"path": "src/target.py", "old_str": "return a - b", "new_str": "return a + b"}}\n</tool_call>'
+            )
+            self.assertTrue(r_final.done)
+            self.assertTrue(r_final.passed)
+            self.assertTrue(r_final.metrics.get("auto_graded_on_turn_limit"))
+        finally:
+            env.close()
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -743,7 +743,7 @@ class LargeRepoStepResult:
 class LargeRepoExecLoopEnv:
     """Multi-turn interactive large-repo explore/edit/test environment (50–500 files)."""
 
-    AUTO_GRADE_ON_TURN_LIMIT = False
+    AUTO_GRADE_ON_TURN_LIMIT = True
 
     def __init__(
         self,
@@ -957,6 +957,7 @@ class LargeRepoExecLoopEnv:
         self._last_test_score = None
         self._anti_cheat_violated = False
         self._anti_cheat_reason = None
+        self._serial_single_reads = 0
 
         raw_msgs = list(self.row.get("messages") or [])
         base_msgs: list[dict[str, Any]] = []
@@ -1025,6 +1026,14 @@ class LargeRepoExecLoopEnv:
                            "then mode=query or deps with a target to see build edges or compiler dependencies.")
         if cmd:
             navigation += f"\nPublic test command in {cwd.relative_to(ws)}: {_clip_text(str(cmd), 500)}"
+        track_str = str(self.row.get("track") or self.verifier.get("track") or "").lower()
+        subtrack_str = str(self.row.get("subtrack") or self.verifier.get("subtrack") or "").lower()
+        if any(tok in track_str or tok in subtrack_str for tok in ("opaque_stripped", "stripped_binary", "binary_decomp")):
+            navigation += (
+                "\nOpaque binary workflow: (1) use artifact.inspect / artifact.slice to examine binary headers, "
+                "exports, strings, and disassembly cues; (2) run black-box boundary probes via test/self-test to pin "
+                "exact I/O behavior; (3) write your clean target implementation and verify edge cases before submitting."
+            )
         user = next(m for m in reversed(base_msgs) if m["role"] == "user")
         if self.repo_context == "inline":
             blocks = [rel + "\n" + path.read_text(errors="replace") for rel, path in _iter_workspace_files(ws)
@@ -2201,15 +2210,28 @@ class LargeRepoExecLoopEnv:
         return self.messages
 
     def _workspace_state(self):
-        return {
+        state = {
             "state": self._saved_state,
             "workspace_sha256": self._workspace_digest(),
             "read_files": sorted(self._read_files)[:64],
             "read_count": len(self._read_files),
             "edited_files": sorted(self._edited_files)[:64],
             "edited_count": len(self._edited_files),
+            "handover_count": int(getattr(self, "_context_resets", 0)),
             "last_public_test": self._last_test,
         }
+        ws = self.workspace_dir
+        if ws is not None:
+            scratch_root = ws / "scratch"
+            if scratch_root.is_dir():
+                sfiles = [
+                    {"path": f"scratch://{p.relative_to(scratch_root).as_posix()}", "bytes": p.stat().st_size}
+                    for p in sorted(scratch_root.rglob("*"))
+                    if p.is_file()
+                ][:32]
+                if sfiles:
+                    state["scratch_files"] = sfiles
+        return state
 
     def compact_for_budget(self):
         """Keep the original objective, durable work note and most recent tool exchange."""
@@ -2394,8 +2416,21 @@ class LargeRepoExecLoopEnv:
                     else:
                         seen_set.add(sig)
                 self._read_only_turns_since_edit = int(getattr(self, "_read_only_turns_since_edit", 0)) + 1
-            elif name == "repo.edit":
-                self._read_only_turns_since_edit = 0
+                if name == "repo.read" and not (isinstance(args, dict) and isinstance(args.get("requests"), list) and len(args.get("requests")) > 1):
+                    self._serial_single_reads = int(getattr(self, "_serial_single_reads", 0)) + 1
+                    total_files = int((self.tree_meta or {}).get("total_files", 0))
+                    if self._serial_single_reads >= 3 and total_files >= 8:
+                        payload["batch_read_tip"] = (
+                            f"You issued {self._serial_single_reads} single-file `repo.read` calls in a row "
+                            f"in a {total_files}-file repo. Batch up to 12 reads in one turn using "
+                            '`repo.read {"requests": [{"path": "...", "mode": "file"}, ...]}` to save turns.'
+                        )
+                elif name == "repo.read":
+                    self._serial_single_reads = 0
+            elif name in ("repo.edit", "repo.run_test"):
+                self._serial_single_reads = 0
+                if name == "repo.edit":
+                    self._read_only_turns_since_edit = 0
             payload["remaining_turns"] = rem
             if name == "repo.run_test" and payload.get("passed"):
                 payload["hint"] = (
