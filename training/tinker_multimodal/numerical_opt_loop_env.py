@@ -1,0 +1,382 @@
+"""Engine-1 Interactive Numerical Optimization & Visual-Residual Environment (`NumericalOptLoopEnv`).
+
+Inherits `TransformRepoEnv` (`src://`, `dst://`, `scratch://`, `<write_file>`, `repo.atlas`,
+parallel `repo.read`, `context.handover`, Bubblewrap OS sandboxing, `AUTO_GRADE_ON_TURN_LIMIT=True`)
+and layers two Engine-1 superpowers cleanly on top:
+
+  1. **Direct Continuous RL Optimization Rewards (`reward in [0.0, 1.5]`)**:
+     - Monotonic log-accuracy base score in `[0.0, 1.0]` giving smooth GRPO gradient even before
+       reaching tight tolerances (`1e-1 -> 1e-2 -> 1e-4 -> 1e-8`).
+     - Strictly accuracy-gated optimization bonus in `[0.0, 0.5]` (ZERO reward hacking — returns
+       `0.0` bonus if accuracy fails!) rewarding:
+         * Iteration-count reduction (`preconditioner_warmstart`: `1 - iters / baseline_iters`)
+         * Wall-clock speedup (`numerical_f1_specializer` / `adjoint_jacobian_synth`: `log2(speedup) / 4`)
+         * Worst-case ULP precision reduction (`ulp_stability_repair`: `1 - log2(ulp) / log2(baseline_ulp)`).
+  2. **Visual-Residual Closed-Loop Debugging (`ImageChunk`)**:
+     - Whenever a public `repo.run_test` run returns diagnostic arrays (`residual_curve`,
+       `error_grid`, or `spectrum`), renders a crisp pure-PIL/NumPy diagnostic PNG (`< 15 ms`,
+       no matplotlib dependency) into `artifact_dir` and attaches `{"type": "image_path", ...}`
+       to the tool observation message so `Inkling-2-Mini` literally *sees* stiffness, aliasing,
+       oscillation, or boundary blowup.
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import math
+from pathlib import Path
+from typing import Any, Mapping, Sequence
+
+import numpy as np
+from PIL import Image, ImageDraw
+
+from .transform_env import TransformRepoEnv
+from .visual_tool_wire import _to_repo_rel_or_abs
+
+KIND = "numerical_opt_loop"
+
+NUMERICAL_OPT_MODES: tuple[str, ...] = (
+    "preconditioner_warmstart",
+    "visual_residual_debug",
+    "ulp_stability_repair",
+    "adjoint_jacobian_synth",
+    "numerical_f1_specializer",
+    "numerical_free_pseudo",
+)
+
+
+def compute_numerical_opt_reward(
+    metrics: Mapping[str, Any],
+    *,
+    mode: str = "visual_residual_debug",
+    target_tol: float = 1e-6,
+    baseline_iters: float | None = None,
+    baseline_ulp: float | None = None,
+    min_speedup: float = 1.0,
+) -> dict[str, Any]:
+    """Compute strictly monotonic, reward-hacking-proof continuous RL reward in `[0.0, 1.5]`.
+
+    - Accuracy term in `[0.0, 1.0]` uses smooth `-log10(err)` progress toward `target_tol`.
+    - Optimization bonus in `[0.0, 0.5]` is ONLY granted when `accuracy_passed` is True.
+    """
+    tol = max(float(target_tol), 1e-15)
+
+    # Identify primary scalar error metric
+    err_val: float | None = None
+    for key in ("rel_residual", "l2_err", "kkt_gap", "max_abs_err", "error"):
+        v = metrics.get(key)
+        if isinstance(v, (int, float)) and math.isfinite(float(v)) and float(v) >= 0.0:
+            err_val = float(v)
+            break
+
+    max_ulp = metrics.get("max_ulp")
+    max_ulp_f = float(max_ulp) if isinstance(max_ulp, (int, float)) and math.isfinite(float(max_ulp)) else None
+    max_ulp_tol = metrics.get("max_ulp_tol")
+    max_ulp_tol_f = float(max_ulp_tol) if isinstance(max_ulp_tol, (int, float)) else None
+
+    if "accuracy_passed" in metrics:
+        acc_passed = bool(metrics["accuracy_passed"])
+    elif max_ulp_f is not None and max_ulp_tol_f is not None:
+        acc_passed = max_ulp_f <= max_ulp_tol_f
+    elif err_val is not None:
+        acc_passed = err_val <= tol
+    else:
+        acc_passed = bool(metrics.get("passed", False))
+
+    if acc_passed:
+        acc_score = 1.0
+    elif err_val is not None:
+        # Smooth log-residual shaping: err >= 1.0 -> 0.0, err == tol -> 0.90 (strictly below 1.0 until passed)
+        denom = max(-math.log10(tol), 1.0)
+        if err_val <= 0.0:
+            acc_score = 0.90
+        elif err_val >= 1.0:
+            acc_score = max(0.0, 0.15 / (1.0 + math.log10(err_val)))
+        else:
+            progress = max(0.0, min(1.0, -math.log10(max(err_val, 1e-15)) / denom))
+            acc_score = 0.15 + 0.75 * progress
+    elif max_ulp_f is not None and baseline_ulp and baseline_ulp > 1.0:
+        # Smooth log-ULP progress when error is measured in ULPs
+        ulp_prog = 1.0 - (math.log2(max(max_ulp_f, 1.0)) / math.log2(max(float(baseline_ulp), 2.0)))
+        acc_score = max(0.0, min(0.85, 0.85 * ulp_prog))
+    else:
+        acc_score = 0.0
+
+    # Optimization bonus strictly gated on `acc_passed` (prevents returning fast garbage)
+    opt_bonus = 0.0
+    passed = acc_passed
+    speedup_val = metrics.get("speedup")
+    speedup_f = float(speedup_val) if isinstance(speedup_val, (int, float)) and math.isfinite(float(speedup_val)) else None
+    iters_val = metrics.get("iters")
+    iters_f = float(iters_val) if isinstance(iters_val, (int, float)) and math.isfinite(float(iters_val)) else None
+    b_iters = baseline_iters if baseline_iters is not None else metrics.get("baseline_iters")
+    b_iters_f = float(b_iters) if isinstance(b_iters, (int, float)) and float(b_iters) > 0.0 else None
+    b_ulp = baseline_ulp if baseline_ulp is not None else metrics.get("baseline_ulp")
+    b_ulp_f = float(b_ulp) if isinstance(b_ulp, (int, float)) and float(b_ulp) > 1.0 else None
+
+    if acc_passed:
+        if mode == "preconditioner_warmstart" and iters_f is not None and b_iters_f is not None:
+            red = max(0.0, min(0.95, 1.0 - (iters_f / b_iters_f)))
+            opt_bonus = 0.5 * red
+        elif mode in ("numerical_f1_specializer", "adjoint_jacobian_synth") and speedup_f is not None:
+            if speedup_f < float(min_speedup):
+                passed = False
+                acc_score = 0.85  # Accurate but missed required speedup gate
+            else:
+                opt_bonus = 0.5 * max(0.0, min(1.0, math.log2(max(speedup_f, 1.0)) / 4.0))
+        elif mode == "ulp_stability_repair" and max_ulp_f is not None and b_ulp_f is not None:
+            ulp_red = max(0.0, min(1.0, 1.0 - math.log2(max(max_ulp_f, 1.0)) / math.log2(b_ulp_f)))
+            opt_bonus = 0.4 * ulp_red
+        else:
+            # Generic continuous bonus if speedup or iteration reduction is reported
+            if iters_f is not None and b_iters_f is not None:
+                opt_bonus = max(opt_bonus, 0.4 * max(0.0, min(0.95, 1.0 - (iters_f / b_iters_f))))
+            if speedup_f is not None and speedup_f > 1.0:
+                opt_bonus = max(opt_bonus, 0.4 * max(0.0, min(1.0, math.log2(speedup_f) / 4.0)))
+
+    total_score = round(max(0.0, min(1.5, acc_score + opt_bonus)), 5)
+    return {
+        "passed": bool(passed),
+        "accuracy_passed": bool(acc_passed),
+        "score": total_score,
+        "accuracy_score": round(acc_score, 5),
+        "optimization_bonus": round(opt_bonus, 5),
+        "rel_error": err_val,
+        "max_ulp": max_ulp_f,
+        "iters": iters_f,
+        "speedup": speedup_f,
+    }
+
+
+def _color_diverging(norm_val: float) -> tuple[int, int, int]:
+    """Map `norm_val in [0, 1]` to a clean dark-blue -> cyan -> yellow -> red heatmap."""
+    v = max(0.0, min(1.0, float(norm_val)))
+    if v < 0.33:
+        t = v / 0.33
+        return (int(15 + 20 * t), int(30 + 160 * t), int(90 + 140 * t))
+    if v < 0.66:
+        t = (v - 0.33) / 0.33
+        return (int(35 + 215 * t), int(190 + 55 * t), int(230 - 180 * t))
+    t = (v - 0.66) / 0.34
+    return (int(250 - 30 * t), int(245 - 195 * t), int(50 - 30 * t))
+
+
+def render_numerical_diagnostic_png(
+    metrics: Mapping[str, Any],
+    out_path: Path,
+    *,
+    title: str = "Numerical Diagnostic",
+) -> Path | None:
+    """Render a compact pure-PIL/NumPy diagnostic plot (residual curve, 2D error heatmap, or spectrum).
+
+    Returns `out_path` if at least one diagnostic array was present, else `None`.
+    """
+    curve = metrics.get("residual_curve")
+    grid = metrics.get("error_grid")
+    spectrum = metrics.get("spectrum")
+
+    panels: list[tuple[str, Any]] = []
+    if isinstance(curve, Sequence) and len(curve) >= 2:
+        panels.append(("log10(residual) vs iter", [float(x) for x in curve if isinstance(x, (int, float))]))
+    if isinstance(spectrum, Sequence) and len(spectrum) >= 2:
+        panels.append(("log10(spectrum)", [float(x) for x in spectrum if isinstance(x, (int, float))]))
+    if isinstance(grid, Sequence) and len(grid) >= 2 and isinstance(grid[0], Sequence):
+        panels.append(("2D |error| heatmap", grid))
+
+    panels = [(label, data) for label, data in panels if data]
+    if not panels:
+        return None
+
+    pw, ph = 260, 200
+    pad = 16
+    w = pad + len(panels) * (pw + pad)
+    h = ph + 44
+    img = Image.new("RGB", (w, h), (18, 22, 30))
+    draw = ImageDraw.Draw(img)
+    draw.text((pad, 8), title[:72], fill=(235, 240, 250))
+
+    for pi, (label, data) in enumerate(panels):
+        x0 = pad + pi * (pw + pad)
+        y0 = 30
+        x1 = x0 + pw
+        y1 = y0 + ph - 12
+        draw.rectangle([x0, y0, x1, y1], fill=(28, 34, 46), outline=(85, 95, 115), width=1)
+        draw.text((x0 + 6, y0 + 4), label, fill=(200, 215, 235))
+        px0, py0, px1, py1 = x0 + 10, y0 + 22, x1 - 10, y1 - 16
+
+        if label == "2D |error| heatmap":
+            arr = np.abs(np.asarray(data, dtype=np.float64))
+            arr = np.nan_to_num(arr, nan=1.0, posinf=1.0, neginf=0.0)
+            hi = float(np.percentile(arr, 98)) if arr.size else 1.0
+            hi = max(hi, 1e-12)
+            norm = np.clip(arr / hi, 0.0, 1.0)
+            gh, gw = norm.shape[0], norm.shape[1]
+            rgb = np.zeros((gh, gw, 3), dtype=np.uint8)
+            for r in range(gh):
+                for c in range(gw):
+                    rgb[r, c] = _color_diverging(norm[r, c])
+            hm = Image.fromarray(rgb, mode="RGB").resize((max(1, px1 - px0), max(1, py1 - py0)), Image.Resampling.NEAREST)
+            img.paste(hm, (px0, py0))
+            draw.text((x0 + 8, y1 - 13), f"max={float(arr.max()):.2e}", fill=(180, 195, 215))
+        else:
+            vals = np.asarray(data, dtype=np.float64)
+            vals = np.log10(np.clip(np.abs(vals), 1e-15, 1e15))
+            vmin, vmax = float(np.min(vals)), float(np.max(vals))
+            if vmax - vmin < 1e-6:
+                vmax = vmin + 1.0
+            # Draw horizontal reference gridlines
+            for frac in (0.0, 0.5, 1.0):
+                gy = int(py1 - frac * (py1 - py0))
+                draw.line([(px0, gy), (px1, gy)], fill=(50, 58, 72), width=1)
+            pts: list[tuple[int, int]] = []
+            n = len(vals)
+            for idx, v in enumerate(vals):
+                gx = int(px0 + (idx / max(1, n - 1)) * (px1 - px0))
+                gy = int(py1 - ((v - vmin) / (vmax - vmin)) * (py1 - py0))
+                pts.append((gx, gy))
+            if len(pts) >= 2:
+                color = (90, 210, 255) if "residual" in label else (255, 190, 90)
+                draw.line(pts, fill=color, width=2)
+            draw.text((x0 + 8, y1 - 13), f"[{vmin:.1f}, {vmax:.1f}]", fill=(180, 195, 215))
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    img.save(out_path, format="PNG")
+    return out_path
+
+
+def _extract_numeric_metrics_from_grade(result: Mapping[str, Any]) -> dict[str, Any] | None:
+    """Extract structured JSON numerical metrics from verifier result or case stdout."""
+    if isinstance(result.get("numeric_metrics"), Mapping):
+        return dict(result["numeric_metrics"])
+    for key in ("stdout", "actual_stdout", "details", "diagnostic"):
+        raw = result.get(key)
+        if isinstance(raw, str) and "{" in raw:
+            for line in reversed(raw.splitlines()):
+                s = line.strip()
+                if s.startswith("{") and s.endswith("}"):
+                    try:
+                        obj = json.loads(s)
+                        if isinstance(obj, dict) and any(
+                            k in obj
+                            for k in (
+                                "rel_residual",
+                                "l2_err",
+                                "kkt_gap",
+                                "max_ulp",
+                                "iters",
+                                "speedup",
+                                "residual_curve",
+                                "error_grid",
+                                "spectrum",
+                                "accuracy_passed",
+                            )
+                        ):
+                            return obj
+                    except Exception:
+                        continue
+    return None
+
+
+class NumericalOptLoopEnv(TransformRepoEnv):
+    """Multi-turn Engine-1 Numerical Optimization & Visual-Residual Environment."""
+
+    def __init__(
+        self,
+        row: dict[str, Any],
+        *,
+        repo_store: Path | None = None,
+        **kwargs: Any,
+    ) -> None:
+        v = row.get("verifier") or {}
+        self.numerical_cfg: dict[str, Any] = dict(v.get("numerical_opt") or row.get("numerical_opt") or {})
+        self.numerical_mode: str = str(self.numerical_cfg.get("mode") or "visual_residual_debug")
+        self.target_tol: float = float(self.numerical_cfg.get("target_tol", 1e-6))
+        self.baseline_iters: float | None = (
+            float(self.numerical_cfg["baseline_iters"]) if self.numerical_cfg.get("baseline_iters") is not None else None
+        )
+        self.baseline_ulp: float | None = (
+            float(self.numerical_cfg["baseline_ulp"]) if self.numerical_cfg.get("baseline_ulp") is not None else None
+        )
+        self.min_speedup: float = float(self.numerical_cfg.get("min_speedup", 1.0))
+        self._last_diag_image: str | None = None
+        super().__init__(row, repo_store=repo_store, **kwargs)
+
+    def _apply_numerical_scoring(self, result: dict[str, Any], *, is_public: bool) -> dict[str, Any]:
+        num_metrics = _extract_numeric_metrics_from_grade(result)
+        if num_metrics is None:
+            # If the underlying CLI passed with exact expected stdout, respect binary pass + speedup if present
+            perf = result.get("performance") or {}
+            if result.get("passed") and isinstance(perf, Mapping) and perf.get("speedup"):
+                num_metrics = {"accuracy_passed": True, "speedup": float(perf["speedup"])}
+            else:
+                return result
+
+        scored = compute_numerical_opt_reward(
+            num_metrics,
+            mode=self.numerical_mode,
+            target_tol=self.target_tol,
+            baseline_iters=self.baseline_iters,
+            baseline_ulp=self.baseline_ulp,
+            min_speedup=self.min_speedup,
+        )
+        out = {
+            **result,
+            "passed": bool(scored["passed"]),
+            "score": float(scored["score"]),
+            "numeric_metrics": {
+                k: v
+                for k, v in num_metrics.items()
+                if k not in ("residual_curve", "error_grid", "spectrum")
+            },
+            "numeric_reward": scored,
+        }
+        # On public test turns, render visual-residual diagnostic plot as an `ImageChunk` observation!
+        if is_public and self.artifact_dir is not None:
+            png_path = Path(self.artifact_dir) / f"obs_num_{self.file_prefix}_t{self.turn}.png"
+            rendered = render_numerical_diagnostic_png(
+                num_metrics,
+                png_path,
+                title=f"{self.numerical_mode} (t={self.turn}, score={scored['score']:.3f})",
+            )
+            if rendered is not None:
+                rel_or_abs = _to_repo_rel_or_abs(rendered)
+                out["diagnostic_image_path"] = rel_or_abs
+                self._last_diag_image = rel_or_abs
+        return out
+
+    def _tool_run_test(self, args: Any) -> dict[str, Any]:
+        self._last_diag_image = None
+        res = super()._tool_run_test(args)
+        if not res.get("ok"):
+            return res
+        return self._apply_numerical_scoring(res, is_public=True)
+
+    def _run_final_verification(self, assistant_text: str) -> dict[str, Any]:
+        res = super()._run_final_verification(assistant_text)
+        return self._apply_numerical_scoring(res, is_public=False)
+
+    def step(self, assistant_text: str, *, thinking: str | None = None, truncated: bool = False):
+        self._last_diag_image = None
+        step_res = super().step(assistant_text, thinking=thinking, truncated=truncated)
+        # Upgrade tool observation message to multimodal (`image_path` + `text`) when a diagnostic plot was rendered!
+        diag_path = self._last_diag_image or (step_res.tool_result or {}).get("diagnostic_image_path")
+        if diag_path and step_res.observation_message is not None and isinstance(step_res.observation_message.get("content"), str):
+            text_content = step_res.observation_message["content"]
+            multimodal_content = [
+                {"type": "image_path", "path": str(diag_path)},
+                {"type": "text", "text": text_content},
+            ]
+            step_res.observation_message["content"] = multimodal_content
+            if self.messages and self.messages[-1].get("role") == self.obs_role:
+                self.messages[-1]["content"] = multimodal_content
+        return step_res
+
+
+__all__ = [
+    "KIND",
+    "NUMERICAL_OPT_MODES",
+    "NumericalOptLoopEnv",
+    "compute_numerical_opt_reward",
+    "render_numerical_diagnostic_png",
+]

@@ -29,6 +29,7 @@ from .free_pseudo_spec_env import FreePseudoSpecEnv
 from .frontier_s1_env import FrontierS1Env
 from .grammar_env import KIND as GRAMMAR_KIND, GrammarEnv
 from .no_crutch_env import KIND as NO_CRUTCH_KIND, NoCrutchTransformEnv
+from .numerical_opt_loop_env import KIND as NUMERICAL_OPT_KIND, NumericalOptLoopEnv
 from .streaming_scratch_env import KIND as STREAMING_KIND, StreamingScratchEnv
 from .transform_env import KIND as TRANSFORM_KIND, TransformRepoEnv
 from .transform_effects_env import KIND as TRANSFORM_EFFECTS_KIND, TransformEffectsEnv
@@ -115,7 +116,7 @@ def classify_interactive_env(row: dict[str, Any]) -> str | None:
         return "causal_concurrency"
     if kind in ("neural_interpreter_apply", "neural_guest_apply", "neural_package_apply") or kind in _COMP_SINGLE_TURN_KINDS or row.get("schema") == "wave29c-compositional-workflows/v1":
         return None
-    if kind in (TRANSFORM_KIND, TRANSFORM_EFFECTS_KIND, GRAMMAR_KIND, PROBE_KIND, STREAMING_KIND, NO_CRUTCH_KIND) or kind in LARGE_REPO_EXEC_LOOP_KINDS or row.get("schema") == "lm-exe-large-repo/v1":
+    if kind in (TRANSFORM_KIND, TRANSFORM_EFFECTS_KIND, GRAMMAR_KIND, PROBE_KIND, STREAMING_KIND, NO_CRUTCH_KIND, NUMERICAL_OPT_KIND) or kind in LARGE_REPO_EXEC_LOOP_KINDS or row.get("schema") == "lm-exe-large-repo/v1":
         return "large_repo_loop"
     if kind in BROWSER_UI_LOOP_KINDS or row.get("schema") == "lm-exe-browser-ui/v1":
         return "browser_ui_loop"
@@ -182,6 +183,15 @@ def create_interactive_env(
         if vkind == TRANSFORM_EFFECTS_KIND:
             return TransformEffectsEnv(row, artifact_dir=artifact_dir, max_turns=max_turns or 8, obs_role=obs_role,
                                        repo_context=repo_context, repo_store=repo_store)
+        if vkind == NUMERICAL_OPT_KIND or (vkind == TRANSFORM_KIND and v.get("numerical_opt")):
+            return NumericalOptLoopEnv(
+                row,
+                artifact_dir=artifact_dir,
+                max_turns=max_turns or 12,
+                obs_role=obs_role,
+                repo_context=repo_context,
+                repo_store=repo_store,
+            )
         if vkind == NO_CRUTCH_KIND:
             return NoCrutchTransformEnv(row, artifact_dir=artifact_dir, max_turns=max_turns or 12, obs_role=obs_role,
                                         repo_context=repo_context, repo_store=repo_store)
@@ -288,6 +298,7 @@ __all__ = [
     "InspectLoopEnv",
     "MeshCadEnv",
     "NoCrutchTransformEnv",
+    "NumericalOptLoopEnv",
     "RtlLoopEnv",
     "SolverLoopEnv",
     "StreamingScratchEnv",
