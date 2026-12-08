@@ -1066,7 +1066,7 @@ def resolve_specialist_teacher_sampler(
     return default_sampler, None
 
 
-_SHORT_LOOP_ENV_KINDS = frozenset({"visual_loop", "comp_loop"})
+_SHORT_LOOP_ENV_KINDS = frozenset({"visual_loop", "comp_loop", "formal_loop", "rtl_loop", "solver_loop"})
 
 
 def _resolve_vloop_max_turns(

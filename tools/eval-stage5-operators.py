@@ -108,6 +108,7 @@ STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
     ],
     "stage7_unified": [
         ("runs/stage7-unified-clean/dev_interactive.jsonl", 26, "interactive"),
+        ("runs/stage7-unified-clean/dev_free_pseudo.jsonl", 4, "interactive"),
     ],
     "stage8a_numerical": [
         ("runs/stage8a-numerical-unified/dev.jsonl", 40, "interactive"),
@@ -159,6 +160,7 @@ STAGE5_HELD_PANEL_EXPANDED: dict[str, list[tuple[str, int, str]]] = {
     ],
     "stage7_unified": [
         ("runs/stage7-unified-clean/dev_interactive.jsonl", 26, "interactive"),
+        ("runs/stage7-unified-clean/dev_free_pseudo.jsonl", 4, "interactive"),
     ],
     "stage8a_numerical": [
         ("runs/stage8a-numerical-unified/dev.jsonl", 40, "interactive"),
@@ -271,6 +273,41 @@ def load_held_panel(operators: list[str], *, expanded: bool = False) -> tuple[li
     return tasks, leak_count, overlap_stats
 
 
+def _make_downstream_sampler_fn(
+    sampler_client: Any,
+    renderer: Any,
+    stop_seqs: list[Any],
+    *,
+    max_tokens: int = 2048,
+    max_ctx: int = 65536,
+    effort: float = 0.5,
+) -> Any:
+    """Wrap a frozen Tinker sampling client as a `(messages) -> text` callback for `FreePseudoSpecEnv`."""
+    from tinker import types
+
+    def _call(messages: list[dict[str, Any]]) -> str:
+        hmsgs = hydrate_multimodal_messages(messages, repo_root=_REPO_ROOT, training=False)
+        pmi = renderer.build_generation_prompt(hmsgs, effort=effort)
+        avail = max_ctx - int(pmi.length) - 16
+        if avail < 64:
+            return ""
+        out = sampler_client.sample(
+            prompt=pmi,
+            num_samples=1,
+            sampling_params=types.SamplingParams(
+                max_tokens=min(max_tokens, avail),
+                temperature=0.0,
+                stop=stop_seqs,
+            ),
+        ).result()
+        seq = out.sequences[0]
+        parsed, _ok = renderer.parse_response(list(seq.tokens))
+        _thinking, visible = extract_tml_thinking_and_text(parsed)
+        return visible
+
+    return _call
+
+
 def _eval_one_task(
     task: dict[str, Any],
     *,
@@ -284,6 +321,8 @@ def _eval_one_task(
     temperature: float,
     enhance_prompts: bool,
     artifact_root: Path,
+    neural_executor: Any = None,
+    neural_anchor: Any = None,
 ) -> dict[str, Any]:
     from tinker import types
 
@@ -310,6 +349,8 @@ def _eval_one_task(
                     max_turns=max_turns,
                     repo_store=artifact_root / "repo-artifacts",
                     obs_role="tool",
+                    neural_executor=neural_executor,
+                    neural_anchor=neural_anchor,
                 )
                 ctx = env_obj if hasattr(env_obj, "__enter__") else contextlib.nullcontext(env_obj)
                 with ctx as env:
@@ -440,6 +481,8 @@ def main() -> int:
     ap.add_argument("--concurrency", type=int, default=6)
     ap.add_argument("--no-enhance-prompts", action="store_true")
     ap.add_argument("--expanded", action="store_true", help="Use expanded held-out panel (~162 core tasks) for tighter CIs.")
+    ap.add_argument("--downstream-executor-checkpoint", default=None, help="Frozen neural Apply executor checkpoint for FreePseudoSpecEnv.")
+    ap.add_argument("--downstream-anchor-checkpoint", default=None, help="Independent frozen neural Apply anchor checkpoint for FreePseudoSpecEnv.")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
@@ -495,6 +538,15 @@ def main() -> int:
     else:
         sampler = client.create_sampling_client(base_model=args.model)
 
+    neural_executor = None
+    neural_anchor = None
+    if args.downstream_executor_checkpoint:
+        exec_client = client.create_sampling_client(model_path=args.downstream_executor_checkpoint)
+        neural_executor = _make_downstream_sampler_fn(exec_client, renderer, stop_seqs, max_ctx=args.max_ctx, effort=args.effort)
+    if args.downstream_anchor_checkpoint:
+        anc_client = client.create_sampling_client(model_path=args.downstream_anchor_checkpoint)
+        neural_anchor = _make_downstream_sampler_fn(anc_client, renderer, stop_seqs, max_ctx=args.max_ctx, effort=args.effort)
+
     t_start = time.monotonic()
     results: list[dict[str, Any]] = []
     with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.concurrency)) as ex:
@@ -512,6 +564,8 @@ def main() -> int:
                 temperature=args.temperature,
                 enhance_prompts=not args.no_enhance_prompts,
                 artifact_root=args.output_dir,
+                neural_executor=neural_executor,
+                neural_anchor=neural_anchor,
             )
             for t in tasks
         ]
