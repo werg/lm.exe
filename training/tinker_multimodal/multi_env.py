@@ -15,6 +15,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from .causal_concurrency_env import KIND as CAUSAL_CONCURRENCY_KIND, CausalConcurrencyEnv
 from .comp_env import CompositionalLoopEnv
 from .formal_loop import FormalLoopEnv
 from .inspect_env import InspectLoopEnv
@@ -110,7 +111,9 @@ def classify_interactive_env(row: dict[str, Any]) -> str | None:
     kind = str(v.get("kind") or "")
     if kind in _COMP_LOOP_KINDS:
         return "comp_loop"
-    if kind in ("neural_interpreter_apply", "neural_guest_apply", "neural_package_apply", "causal_concurrency_dag") or kind in _COMP_SINGLE_TURN_KINDS or row.get("schema") == "wave29c-compositional-workflows/v1":
+    if kind == CAUSAL_CONCURRENCY_KIND:
+        return "causal_concurrency"
+    if kind in ("neural_interpreter_apply", "neural_guest_apply", "neural_package_apply") or kind in _COMP_SINGLE_TURN_KINDS or row.get("schema") == "wave29c-compositional-workflows/v1":
         return None
     if kind in (TRANSFORM_KIND, TRANSFORM_EFFECTS_KIND, GRAMMAR_KIND, PROBE_KIND, STREAMING_KIND, NO_CRUTCH_KIND) or kind in LARGE_REPO_EXEC_LOOP_KINDS or row.get("schema") == "lm-exe-large-repo/v1":
         return "large_repo_loop"
@@ -156,6 +159,8 @@ def create_interactive_env(
         raise ValueError(
             f"Row id={row.get('id')!r} (verifier.kind={vkind!r}) is single-turn only and has no interactive environment"
         )
+    if env_kind == "causal_concurrency":
+        return CausalConcurrencyEnv(row, max_turns=max_turns or 12, obs_role=obs_role)
     if env_kind == "comp_loop":
         return CompositionalLoopEnv(
             row,
@@ -265,6 +270,7 @@ def create_interactive_env(
 
 
 __all__ = [
+    "CausalConcurrencyEnv",
     "CompositionalLoopEnv",
     "FormalLoopEnv",
     "FreePseudoSpecEnv",

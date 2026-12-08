@@ -1115,14 +1115,26 @@ def extract_parallel_trace_from_messages(
                         ev["result"] = sub_results[ri]
                     turn_events.append(ev)
             else:
+                ev_actor = None
+                inner_args = args
+                if (
+                    isinstance(args, Mapping)
+                    and "arguments" in args
+                    and set(args.keys()) <= {"arguments", "actor", "promise_id", "await_of", "lock", "barrier", "phase", "channel", "message_id"}
+                ):
+                    if args.get("actor") is not None:
+                        ev_actor = str(args["actor"])
+                    inner_args = args["arguments"]
                 ev = {
                     "operation": name,
-                    "arguments": args if isinstance(args, list) else [args],
+                    "arguments": inner_args if isinstance(inner_args, list) else [inner_args],
                 }
-                if isinstance(args, Mapping) and "actor" in args:
+                if ev_actor is not None:
+                    ev["actor"] = ev_actor
+                elif isinstance(args, Mapping) and "actor" in args:
                     ev["actor"] = args["actor"]
-                elif isinstance(args, list) and args and isinstance(args[0], Mapping) and "actor" in args[0]:
-                    ev["actor"] = args[0]["actor"]
+                elif isinstance(inner_args, list) and inner_args and isinstance(inner_args[0], Mapping) and "actor" in inner_args[0]:
+                    ev["actor"] = inner_args[0]["actor"]
                 if resp is not None:
                     if isinstance(resp, Mapping) and "result" in resp and "status" in resp:
                         ev["status"] = resp["status"]
