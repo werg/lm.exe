@@ -1066,8 +1066,22 @@ def resolve_specialist_teacher_sampler(
     return default_sampler, None
 
 
-def _resolve_vloop_max_turns(row: dict[str, Any], default_max_turns: int, *, hard_cap: int | None = None) -> int:
-    """Resolve per-row interactive turn budget, honoring explicit row/verifier `max_turns`."""
+_SHORT_LOOP_ENV_KINDS = frozenset({"visual_loop", "comp_loop"})
+
+
+def _resolve_vloop_max_turns(
+    row: dict[str, Any],
+    default_max_turns: int,
+    *,
+    hard_cap: int | None = None,
+    env_kind: str | None = None,
+) -> int:
+    """Resolve per-row interactive turn budget, honoring explicit row/verifier `max_turns`.
+
+    Short multimodal refinement loops (`visual_loop`, `comp_loop`, e.g. Wave 25 pose/SVG)
+    default to at most 6 turns unless the row explicitly requests more, preventing 24-turn
+    repo budgets from burning 96 renders on a single pose task.
+    """
     verifier = row.get("verifier") if isinstance(row.get("verifier"), dict) else {}
     raw = verifier.get("max_turns") if isinstance(verifier, dict) else None
     if raw is None:
@@ -1076,8 +1090,11 @@ def _resolve_vloop_max_turns(row: dict[str, Any], default_max_turns: int, *, har
         req = int(raw) if raw is not None else 0
     except (TypeError, ValueError):
         req = 0
+    base = int(default_max_turns)
+    if env_kind in _SHORT_LOOP_ENV_KINDS:
+        base = min(base, 6)
     cap = max(32, int(default_max_turns)) if hard_cap is None else int(hard_cap)
-    return min(cap, max(int(default_max_turns), req))
+    return min(cap, max(base, req))
 
 
 def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
@@ -2435,7 +2452,7 @@ def run_stage17b_unified_rl(
                     env_kind = classify_interactive_env(row)
                     composed = row.get("_source_name") in encoder_sources
                     downstream = {"status": "encoder_rejected", "cases": []} if composed else None
-                    row_max_turns = _resolve_vloop_max_turns(row, cfg.vloop_max_turns)
+                    row_max_turns = _resolve_vloop_max_turns(row, cfg.vloop_max_turns, env_kind=env_kind)
                     with tempfile.TemporaryDirectory(prefix="st17b_vloop_") as td:
                         env_obj = create_interactive_env(
                             row,
