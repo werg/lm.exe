@@ -106,6 +106,9 @@ STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
         ("runs/stage6-unified-clean/dev_causal_dag.jsonl", 2, "interactive"),
         ("runs/stage6-unified-clean/dev_single.jsonl", 4, "single"),
     ],
+    "stage7_unified": [
+        ("runs/stage7-unified-clean/dev_interactive.jsonl", 26, "interactive"),
+    ],
 }
 
 # Expanded high-precision held-out panel (~2.5x larger core: 50 transpile + 32 pseudo + 48 interpreter + 32 specialize = 162 core).
@@ -150,6 +153,9 @@ STAGE5_HELD_PANEL_EXPANDED: dict[str, list[tuple[str, int, str]]] = {
         ("runs/stage6-unified-clean/dev_interactive.jsonl", 131, "interactive"),
         ("runs/stage6-unified-clean/dev_causal_dag.jsonl", 4, "interactive"),
         ("runs/stage6-unified-clean/dev_single.jsonl", 5, "single"),
+    ],
+    "stage7_unified": [
+        ("runs/stage7-unified-clean/dev_interactive.jsonl", 26, "interactive"),
     ],
 }
 
