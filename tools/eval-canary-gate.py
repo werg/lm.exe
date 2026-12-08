@@ -46,6 +46,7 @@ from tinker_js.canary_gate import (  # noqa: E402
     PHASE_THRESHOLDS,
     POLYGLOT_TASKS,
     STAGE6_CANARY_TASKS,
+    STAGE7_8A_CANARY_TASKS,
     WAVE_TASKS_PER_SUITE,
     evaluate_gate_verdict,
 )
@@ -240,6 +241,13 @@ def format_canary_markdown(
             if "stage6_canary_total" in metrics
             else []
         ),
+        *(
+            [
+                f"| 7. Stage 7 Stretch + Stage 8A Numerical Canary | {metrics.get('stage7_8a_canary_passed', '-')}/{metrics.get('stage7_8a_canary_total', '-')} | {100.0 * float(metrics.get('stage7_8a_canary_acc', 0.0)):.1f}% | Target >= 25.0% (Canary v2) |"
+            ]
+            if "stage7_8a_canary_total" in metrics
+            else []
+        ),
         "",
         f"## Core Computational CoT Health ({COT_TASKS} Pillar 2+4 Tasks — Gated)",
         "",
@@ -305,6 +313,11 @@ def main(argv: list[str] | None = None) -> int:
         "--include-stage6-canary",
         action="store_true",
         help="Canary Gate v2: also gate Pillar 6 (12-task Stage 6 scale/realism/causal_dag canary >= 25%%)",
+    )
+    ap.add_argument(
+        "--include-stage7-8a-canary",
+        action="store_true",
+        help="Canary Gate v2: also gate Pillar 7 (12-task Stage 7 stretch + Stage 8A numerical canary >= 25%%)",
     )
     ap.add_argument("--no-enhance-prompts", action="store_true", help="Use legacy bare prompts on Wave/Alien evals")
     ap.add_argument("--allow-state-note", action="store_true", help="Enable optional <state_note> self-interrupt segments")
@@ -553,6 +566,42 @@ def main(argv: list[str] | None = None) -> int:
             passed=s6_op.get("passed"),
             count=s6_op.get("count"),
             expected_count=STAGE6_CANARY_TASKS,
+        )
+
+    # Pillar 7 (Canary Gate v2 opt-in): 12-task Stage 7 Stretch + Stage 8A Numerical Canary
+    if args.include_stage7_8a_canary:
+        p7_dir = out_dir / "pillar7_stage7_8a_canary"
+        _run_subproc(
+            [
+                py,
+                "tools/eval-stage5-operators.py",
+                "--label",
+                f"{args.label}-stage7-8a-canary",
+                "--model",
+                args.model,
+                *ckpt_args,
+                "--operators",
+                "stage7_8a_canary",
+                "--max-tokens",
+                "6144",
+                "--max-turns",
+                "24",
+                "--concurrency",
+                str(args.concurrency),
+                "--output-dir",
+                str(p7_dir),
+            ],
+            env,
+            "Pillar 7: Stage 7 Stretch + Stage 8A Numerical Canary (12 tasks)",
+        )
+        s78_sum = json.loads((p7_dir / "summary.json").read_text(encoding="utf-8"))
+        s78_op = (s78_sum.get("by_operator") or {}).get("stage7_8a_canary") or {}
+        _record_accuracy(
+            metrics,
+            "stage7_8a_canary",
+            passed=s78_op.get("passed"),
+            count=s78_op.get("count"),
+            expected_count=STAGE7_8A_CANARY_TASKS,
         )
 
     # Core CoT Health Diagnostics (36 Pillar 2+4 computational tasks — gated) + AlienLangBench OOD control (50 tasks — diagnostic)

@@ -98,6 +98,7 @@
   "num_tracks": ["0", "a", "b", "c", "d", "e", "f"],
   "likelihood_rl_sources": [
     { "name": "stage7_unified_teacher_ll", "path": "runs/stage7-unified-clean/teacher.jsonl", "repeat": 4 },
+    { "name": "stage7_onpolicy_prefix_repair_ll", "path": "runs/stage7-onpolicy-prefix-repair/prefix_repair_ll.jsonl", "repeat": 2 },
     { "name": "stage6_unified_teacher_ll", "path": "runs/stage6-unified-clean/teacher.jsonl", "repeat": 2 },
     { "name": "stage6b_clean_distill_ll", "path": "runs/stage7-unified-clean/stage6b_clean_distill.jsonl", "repeat": 1 },
     { "name": "stage5_specialize_ll", "path": "runs/curriculum-v17/stage5_consolidate/stage5_specialize_ll.jsonl", "repeat": 2 },
@@ -139,7 +140,10 @@
     { "name": "stage5_transpile_vloop", "path": "runs/curriculum-v17/stage5_consolidate/stage5_transpile_vloop.jsonl", "max_rows": 100, "repeat": 1 },
     { "name": "stage5_interpreter_vloop", "path": "runs/curriculum-v17/stage5_consolidate/stage5_interpreter_vloop.jsonl", "repeat": 1 },
     { "name": "stage5_futamura_f23_vloop", "path": "runs/stage5-futamura-f23-interactive/train.jsonl", "repeat": 2 },
-    { "name": "wave25_visual_loop", "path": "runs/wave25-visual-loop/train.jsonl", "max_rows": 60, "repeat": 1 }
+    { "name": "wave25_visual_loop", "path": "runs/wave25-visual-loop/train.jsonl", "max_rows": 60, "repeat": 1 },
+    { "name": "wave22c_formal_native", "path": "runs/wave22c-formal-native/train.jsonl", "max_rows": 24, "repeat": 1 },
+    { "name": "wave28e_verilog_rtl", "path": "runs/wave28e-verilog-rtl/train.jsonl", "max_rows": 24, "repeat": 1 },
+    { "name": "wave28c_constraints_logic", "path": "runs/wave28c-constraints-logic/train.jsonl", "max_rows": 24, "repeat": 1 }
   ],
   "replay_sources": [
     { "name": "stage6b_clean_distill", "path": "runs/stage7-unified-clean/stage6b_clean_distill.jsonl", "repeat": 2 },

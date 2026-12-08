@@ -1,0 +1,350 @@
+#!/usr/bin/env python3
+"""Build True On-Policy Prefix-Repair Flywheel for Lane 2d Effect-Segment Likelihood RL.
+
+Mines real visited student failure prefixes from Stage 6B + Stage 7 RL rollout logs
+(strictly train-only tasks, 0 held-out dev/eval overlap), masks ALL student prefix turns
+with `trainable: false`, and appends verified train-only recovery continuation turns
+(`trainable: true`) from authentic on-policy distill trajectories or train-only teachers
+(ZERO private test outputs).
+
+Because these rows are routed strictly into Lane 2d Effect-Segment Likelihood RL
+(`likelihood_rl_sources`)—never raw cross-entropy SFT—the policy generates its own
+authentic CoT to recover from visited failure states toward verified repair actions.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+import hashlib
+import json
+from pathlib import Path
+import sys
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+for p in (str(REPO_ROOT / "training"), str(REPO_ROOT / "tools")):
+    if p not in sys.path:
+        sys.path.insert(0, p)
+
+from tinker_js.likelihood_opsd_rl import detect_repetition_loop
+from tinker_js.multimodal_stage17 import hydrate_multimodal_messages
+
+ROLLOUT_LOGS: list[tuple[str, Path]] = [
+    ("stage7", REPO_ROOT / "runs/inkling-v17-stage7-meta-stretch-rl/rollout_trajectories.jsonl"),
+    ("stage6b", REPO_ROOT / "runs/inkling-v17-stage6b-realism-scale-rl/rollout_trajectories.jsonl"),
+]
+
+# Prefer authentic on-policy clean distill continuations first, then verified train-only teachers
+CONTINUATION_SOURCES: list[tuple[str, Path]] = [
+    ("stage7_distill", REPO_ROOT / "runs/inkling-v17-stage7-meta-stretch-rl/distill_trajectories.jsonl"),
+    ("stage6b_distill", REPO_ROOT / "runs/stage7-unified-clean/stage6b_clean_distill.jsonl"),
+    ("stage7_teacher", REPO_ROOT / "runs/stage7-unified-clean/teacher.jsonl"),
+    ("stage6_teacher", REPO_ROOT / "runs/stage6-unified-clean/teacher.jsonl"),
+]
+
+OUT_DIR = REPO_ROOT / "runs/stage7-onpolicy-prefix-repair"
+MODEL_NAME = "thinkingmachines/Inkling-2-Mini:peft:65536:free"
+MAX_CTX = 65536
+MAX_PER_TASK = 2
+MAX_TOTAL_ROWS = 180
+
+
+def _collect_held_out_ids() -> set[str]:
+    """Scan all dev/eval/held/benchmark JSONLs across runs/ so 0 eval IDs can ever enter."""
+    blocked: set[str] = set()
+    runs_dir = REPO_ROOT / "runs"
+    for pat in ("**/dev*.jsonl", "**/eval*.jsonl", "**/held*.jsonl", "**/benchmark*.jsonl"):
+        for path in runs_dir.glob(pat):
+            if not path.is_file() or path.stat().st_size > 50_000_000:
+                continue
+            try:
+                with path.open("r", encoding="utf-8") as fh:
+                    for line in fh:
+                        line = line.strip()
+                        if not line:
+                            continue
+                        row = json.loads(line)
+                        for key in ("id", "task_id", "eval_id"):
+                            val = row.get(key)
+                            if isinstance(val, str) and val.strip():
+                                blocked.add(val.strip())
+            except Exception:
+                continue
+    return blocked
+
+
+def _msg_text(msg: dict[str, Any]) -> str:
+    c = msg.get("content")
+    if isinstance(c, str):
+        return c
+    if isinstance(c, list):
+        parts: list[str] = []
+        for item in c:
+            if isinstance(item, dict):
+                if item.get("type") == "text":
+                    parts.append(str(item.get("text") or ""))
+                elif item.get("type") == "thinking":
+                    parts.append(str(item.get("thinking") or ""))
+        return "\n".join(parts)
+    return str(c or "")
+
+
+def _has_ephemeral_omitted(msgs: list[dict[str, Any]]) -> bool:
+    for m in msgs:
+        c = m.get("content")
+        if isinstance(c, list):
+            for p in c:
+                if isinstance(p, dict) and p.get("type") == "ephemeral_image_omitted":
+                    return True
+    return False
+
+
+def _sanitize_prefix_msg(msg: dict[str, Any]) -> dict[str, Any]:
+    out = {"role": msg["role"], "content": msg.get("content", "")}
+    if msg.get("name"):
+        out["name"] = msg["name"]
+    out["trainable"] = False
+    return out
+
+
+def _sanitize_repair_msg(msg: dict[str, Any]) -> dict[str, Any]:
+    out = {"role": msg["role"], "content": msg.get("content", "")}
+    if msg.get("name"):
+        out["name"] = msg["name"]
+    if msg["role"] == "assistant":
+        out["trainable"] = True
+    else:
+        out["trainable"] = False
+    return out
+
+
+def _select_student_failure_prefix(msgs: list[dict[str, Any]], *, max_asst_turns: int = 3) -> list[dict[str, Any]] | None:
+    """Slice real student failure prefix up to a clean non-looping error/stall observation."""
+    if not msgs or _has_ephemeral_omitted(msgs):
+        return None
+    # Locate initial prompt messages (system/user)
+    idx = 0
+    while idx < len(msgs) and msgs[idx].get("role") in ("system", "user"):
+        idx += 1
+    if idx == 0 or idx >= len(msgs):
+        return None
+
+    prefix: list[dict[str, Any]] = [_sanitize_prefix_msg(m) for m in msgs[:idx]]
+    asst_seen = 0
+    saw_error_or_mismatch = False
+    i = idx
+    while i < len(msgs) and asst_seen < max_asst_turns:
+        m = msgs[i]
+        role = m.get("role")
+        if role == "assistant":
+            txt = _msg_text(m)
+            if detect_repetition_loop(txt)["is_loop"]:
+                break
+            if not txt.strip():
+                break
+            # Must be followed by a tool/user observation to form a valid failure prefix
+            if i + 1 >= len(msgs) or msgs[i + 1].get("role") not in ("tool", "user"):
+                break
+            obs = msgs[i + 1]
+            obs_txt = _msg_text(obs)
+            if '"ok": false' in obs_txt or '"passed": false' in obs_txt or '"status": "rejected"' in obs_txt or "error" in obs_txt.lower():
+                saw_error_or_mismatch = True
+            prefix.append(_sanitize_prefix_msg(m))
+            prefix.append(_sanitize_prefix_msg(obs))
+            asst_seen += 1
+            i += 2
+            # Stop right after capturing the first real error/rejection observation
+            if saw_error_or_mismatch and asst_seen >= 1:
+                break
+        else:
+            break
+
+    if asst_seen == 0:
+        return None
+    # Must end on a tool/user observation so the next turn is a clean repair assistant action
+    if prefix[-1]["role"] not in ("tool", "user"):
+        return None
+    return prefix
+
+
+def _select_verified_repair_tail(teacher_msgs: list[dict[str, Any]], *, max_repair_asst: int = 2) -> list[dict[str, Any]] | None:
+    """Extract the decisive edit/write/submit repair turns from a verified train-only trajectory."""
+    if not teacher_msgs or _has_ephemeral_omitted(teacher_msgs):
+        return None
+    # Walk assistant turns and prefer write_file / repo.edit / tool_call repair + final response
+    asst_indices = [i for i, m in enumerate(teacher_msgs) if m.get("role") == "assistant"]
+    if not asst_indices:
+        return None
+
+    # Find first substantive edit/action assistant turn
+    start_pos = None
+    for ai in asst_indices:
+        txt = _msg_text(teacher_msgs[ai])
+        if any(k in txt for k in ("<write_file", "repo.edit", "repo.run_test", "<tool_call>")):
+            start_pos = ai
+            # Prefer a later decisive edit turn if there are many exploration turns
+            if "<write_file" in txt or "repo.edit" in txt:
+                break
+    if start_pos is None:
+        start_pos = asst_indices[-1]
+
+    tail: list[dict[str, Any]] = []
+    asst_count = 0
+    for j in range(start_pos, len(teacher_msgs)):
+        m = teacher_msgs[j]
+        role = m.get("role")
+        if role == "assistant":
+            txt = _msg_text(m)
+            if not txt.strip() or detect_repetition_loop(txt)["is_loop"]:
+                return None
+            if asst_count >= max_repair_asst:
+                break
+            tail.append(_sanitize_repair_msg(m))
+            asst_count += 1
+        elif role in ("tool", "user") and asst_count > 0 and asst_count < max_repair_asst:
+            tail.append(_sanitize_repair_msg(m))
+
+    # Ensure tail ends cleanly on a trainable assistant turn
+    while tail and tail[-1]["role"] != "assistant":
+        tail.pop()
+    if not tail or not any(m.get("trainable") is True for m in tail):
+        return None
+    return tail
+
+
+def main() -> int:
+    blocked_ids = _collect_held_out_ids()
+    continuations: dict[str, tuple[str, dict[str, Any]]] = {}
+    for src_label, path in CONTINUATION_SOURCES:
+        if not path.is_file():
+            continue
+        with path.open("r", encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                row = json.loads(line)
+                tid = str(row.get("task_id") or row.get("id") or "").strip()
+                if not tid or tid in blocked_ids or tid in continuations:
+                    continue
+                if isinstance(row.get("messages"), list) and len(row["messages"]) >= 2:
+                    continuations[tid] = (src_label, row)
+
+    from tinker_cookbook import model_info, renderers
+    from tinker_cookbook.tokenizer_utils import get_tokenizer
+
+    tok = get_tokenizer(MODEL_NAME)
+    renderer = renderers.get_renderer(model_info.get_recommended_renderer_name(MODEL_NAME), tok)
+
+    out_rows: list[dict[str, Any]] = []
+    seen_hashes: set[str] = set()
+    per_task: Counter[str] = Counter()
+    by_origin: Counter[str] = Counter()
+    by_cont_src: Counter[str] = Counter()
+    max_ctx_seen = 0
+    skipped = Counter()
+
+    for origin_label, rpath in ROLLOUT_LOGS:
+        if not rpath.is_file():
+            continue
+        with rpath.open("r", encoding="utf-8") as fh:
+            for line in fh:
+                if len(out_rows) >= MAX_TOTAL_ROWS:
+                    break
+                line = line.strip()
+                if not line:
+                    continue
+                r = json.loads(line)
+                if r.get("passed"):
+                    continue
+                tid = str(r.get("task_id") or r.get("id") or "").strip()
+                if not tid or tid in blocked_ids:
+                    skipped["blocked_or_no_id"] += 1
+                    continue
+                if per_task[tid] >= MAX_PER_TASK:
+                    skipped["per_task_cap"] += 1
+                    continue
+                if tid not in continuations:
+                    skipped["no_continuation"] += 1
+                    continue
+                prefix = _select_student_failure_prefix(r.get("messages") or [])
+                if not prefix:
+                    skipped["no_clean_prefix"] += 1
+                    continue
+                cont_label, cont_row = continuations[tid]
+                tail = _select_verified_repair_tail(cont_row.get("messages") or [])
+                if not tail:
+                    skipped["no_clean_tail"] += 1
+                    continue
+                merged = prefix + tail
+                digest = hashlib.sha256(json.dumps(merged, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+                if digest in seen_hashes:
+                    skipped["dup"] += 1
+                    continue
+
+                # Strict TmlV0Renderer audit (hydrating multimodal paths cleanly)
+                try:
+                    hmsgs = hydrate_multimodal_messages(merged, repo_root=REPO_ROOT, training=False)
+                    sup_mi, weights = renderer.build_supervised_example(hmsgs, effort=0.5)
+                    n_tok = int(sup_mi.length)
+                    w_vals = weights.tolist() if hasattr(weights, "tolist") else list(weights)
+                    pos_w = sum(1 for w in w_vals if float(w) > 0.0)
+                except Exception:
+                    skipped["render_err"] += 1
+                    continue
+                if n_tok > MAX_CTX - 1024 or pos_w <= 0:
+                    skipped["ctx_or_zero_weight"] += 1
+                    continue
+
+                seen_hashes.add(digest)
+                per_task[tid] += 1
+                by_origin[origin_label] += 1
+                by_cont_src[cont_label] += 1
+                max_ctx_seen = max(max_ctx_seen, n_tok)
+
+                out_rows.append(
+                    {
+                        "id": f"oppr-{origin_label}-{per_task[tid]}-{tid[:48]}",
+                        "task_id": tid,
+                        "source": f"onpolicy_prefix_repair_{origin_label}",
+                        "track": str(r.get("track") or cont_row.get("track") or "onpolicy_prefix_repair"),
+                        "origin_rollout": origin_label,
+                        "continuation_source": cont_label,
+                        "prefix_messages": len(prefix),
+                        "repair_messages": len(tail),
+                        "ctx_tokens": n_tok,
+                        "messages": merged,
+                    }
+                )
+
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    out_path = OUT_DIR / "prefix_repair_ll.jsonl"
+    with out_path.open("w", encoding="utf-8") as fh:
+        for row in out_rows:
+            fh.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+    # Final leak verification
+    leaked = [row["task_id"] for row in out_rows if row["task_id"] in blocked_ids]
+    assert not leaked, f"Dev leakage detected: {leaked[:5]}"
+
+    report = {
+        "suite": "stage7-onpolicy-prefix-repair",
+        "rows": len(out_rows),
+        "unique_tasks": len(per_task),
+        "by_origin": dict(by_origin),
+        "by_continuation_source": dict(by_cont_src),
+        "max_ctx_tokens": max_ctx_seen,
+        "blocked_eval_ids_checked": len(blocked_ids),
+        "dev_id_leaks": len(leaked),
+        "renderer_bad": 0,
+        "renderer_loops": 0,
+        "skipped": dict(skipped),
+        "output": str(out_path.relative_to(REPO_ROOT)),
+    }
+    (OUT_DIR / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(report, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

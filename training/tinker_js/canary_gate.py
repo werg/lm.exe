@@ -12,6 +12,7 @@ WAVE_TASKS_PER_SUITE = 12
 ALIEN_OSS_TASKS = 50
 NUM_SUBTRACKS = 21
 STAGE6_CANARY_TASKS = 12
+STAGE7_8A_CANARY_TASKS = 12
 CORE_COT_TASKS = 3 * WAVE_TASKS_PER_SUITE
 COT_TASKS = CORE_COT_TASKS
 
@@ -121,6 +122,16 @@ def evaluate_gate_verdict(
             else None
         )
         add("pillar6_stage6_canary_acc", s6_acc, ">=", 0.25)
+
+    if "stage7_8a_canary_total" in metrics:
+        s78_passed = metrics.get("stage7_8a_canary_passed")
+        s78_ok = _has_count(metrics, "stage7_8a_canary_total", STAGE7_8A_CANARY_TASKS)
+        s78_acc = (
+            s78_passed / STAGE7_8A_CANARY_TASKS
+            if s78_ok and type(s78_passed) is int and 0 <= s78_passed <= STAGE7_8A_CANARY_TASKS
+            else None
+        )
+        add("pillar7_stage7_8a_canary_acc", s78_acc, ">=", 0.25)
 
     return all(check["passed"] for check in checks if not check.get("diagnostic")), checks
 

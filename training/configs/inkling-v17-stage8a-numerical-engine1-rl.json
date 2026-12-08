@@ -98,6 +98,7 @@
   "num_tracks": ["0", "a", "b", "c", "d", "e", "f"],
   "likelihood_rl_sources": [
     { "name": "stage8a_numerical_teacher_ll", "path": "runs/stage8a-numerical-unified/teacher.jsonl", "repeat": 5 },
+    { "name": "stage7_onpolicy_prefix_repair_ll", "path": "runs/stage7-onpolicy-prefix-repair/prefix_repair_ll.jsonl", "repeat": 2 },
     { "name": "stage7_unified_teacher_ll", "path": "runs/stage7-unified-clean/teacher.jsonl", "repeat": 2 },
     { "name": "stage6_unified_teacher_ll", "path": "runs/stage6-unified-clean/teacher.jsonl", "repeat": 1 },
     { "name": "stage5_specialize_ll", "path": "runs/curriculum-v17/stage5_consolidate/stage5_specialize_ll.jsonl", "repeat": 1 },
