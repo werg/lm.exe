@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Merge Stage 8A Engine-1 Wave 1 (65) + Wave 2 (65) into `runs/stage8a-numerical-unified/` (130 tasks).
+"""Merge Stage 8A Engine-1 Wave 1 (65) + Wave 2 (65) + Wave 3 (40) into `runs/stage8a-numerical-unified/` (170 tasks).
 
 Outputs:
-  - `train_interactive.jsonl`: all 100 train tasks (`NumericalOptLoopEnv` + `FreePseudoSpecEnv`)
+  - `train_interactive.jsonl`: all 130 train tasks (`NumericalOptLoopEnv` + `FreePseudoSpecEnv`)
   - `train_numerical_opt.jsonl`: `NumericalOptLoopEnv`-only train tasks
   - `train_numerical_pseudo.jsonl`: `FreePseudoSpecEnv`-only numerical `lm.pseudo/free` train tasks
-  - `dev.jsonl`: all 30 held-out dev tasks across 30 unique OSS repos
-  - `teacher.jsonl`: all 100 train-only multimodal teacher segments (for Lane 2d Effect-Segment LL RL)
+  - `dev.jsonl`: all 40 held-out dev tasks across 40 unique OSS repos
+  - `teacher.jsonl`: all 130 train-only multimodal teacher segments (for Lane 2d Effect-Segment LL RL)
   - `report.json`: deterministic counts, track/language breakdowns, and strict 4-axis leak audit
 """
 
@@ -19,8 +19,11 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-W1_DIR = REPO_ROOT / "runs" / "stage8a-numerical-engine1"
-W2_DIR = REPO_ROOT / "runs" / "stage8a-numerical-engine1-w2"
+WAVE_DIRS: list[Path] = [
+    REPO_ROOT / "runs" / "stage8a-numerical-engine1",
+    REPO_ROOT / "runs" / "stage8a-numerical-engine1-w2",
+    REPO_ROOT / "runs" / "stage8a-numerical-engine1-w3",
+]
 OUT_DIR = REPO_ROOT / "runs" / "stage8a-numerical-unified"
 
 HELD_OUT_EVAL_POOLS: list[Path] = [
@@ -127,16 +130,13 @@ def _is_free_pseudo(row: dict[str, Any]) -> bool:
 
 
 def main() -> int:
-    w1_train = _load_jsonl(W1_DIR / "train.jsonl")
-    w1_dev = _load_jsonl(W1_DIR / "dev.jsonl")
-    w1_teacher = _load_jsonl(W1_DIR / "teacher.jsonl")
-    w2_train = _load_jsonl(W2_DIR / "train.jsonl")
-    w2_dev = _load_jsonl(W2_DIR / "dev.jsonl")
-    w2_teacher = _load_jsonl(W2_DIR / "teacher.jsonl")
-
-    train_all = w1_train + w2_train
-    dev_all = w1_dev + w2_dev
-    teacher_all = w1_teacher + w2_teacher
+    train_all: list[dict[str, Any]] = []
+    dev_all: list[dict[str, Any]] = []
+    teacher_all: list[dict[str, Any]] = []
+    for wdir in WAVE_DIRS:
+        train_all.extend(_load_jsonl(wdir / "train.jsonl"))
+        dev_all.extend(_load_jsonl(wdir / "dev.jsonl"))
+        teacher_all.extend(_load_jsonl(wdir / "teacher.jsonl"))
 
     train_opt = [r for r in train_all if not _is_free_pseudo(r)]
     train_pseudo = [r for r in train_all if _is_free_pseudo(r)]
@@ -194,7 +194,7 @@ def main() -> int:
 
     report = {
         "suite": "stage8a-numerical-unified",
-        "sources": [str(W1_DIR.relative_to(REPO_ROOT)), str(W2_DIR.relative_to(REPO_ROOT))],
+        "sources": [str(d.relative_to(REPO_ROOT)) for d in WAVE_DIRS],
         "counts": {
             "train_interactive": len(train_all),
             "train_numerical_opt": len(train_opt),

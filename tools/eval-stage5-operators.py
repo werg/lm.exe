@@ -110,7 +110,7 @@ STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
         ("runs/stage7-unified-clean/dev_interactive.jsonl", 26, "interactive"),
     ],
     "stage8a_numerical": [
-        ("runs/stage8a-numerical-unified/dev.jsonl", 30, "interactive"),
+        ("runs/stage8a-numerical-unified/dev.jsonl", 40, "interactive"),
     ],
 }
 
@@ -161,7 +161,7 @@ STAGE5_HELD_PANEL_EXPANDED: dict[str, list[tuple[str, int, str]]] = {
         ("runs/stage7-unified-clean/dev_interactive.jsonl", 26, "interactive"),
     ],
     "stage8a_numerical": [
-        ("runs/stage8a-numerical-unified/dev.jsonl", 30, "interactive"),
+        ("runs/stage8a-numerical-unified/dev.jsonl", 40, "interactive"),
     ],
 }
 
