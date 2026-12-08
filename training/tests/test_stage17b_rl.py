@@ -371,6 +371,7 @@ class TestStage17BUnifiedRL(unittest.TestCase):
 
         # 3. Per-row max_turns honors UI/LargeRepo verifier budget (bounded by hard cap)
         self.assertEqual(_resolve_vloop_max_turns({"verifier": {}}, 5), 5)
+        self.assertEqual(_resolve_vloop_max_turns({"verifier": {}}, 24), 24)
         self.assertEqual(_resolve_vloop_max_turns({"verifier": {"max_turns": 10}}, 5), 10)
         self.assertEqual(_resolve_vloop_max_turns({"verifier": {"max_turns": 50}}, 5, hard_cap=16), 16)
 

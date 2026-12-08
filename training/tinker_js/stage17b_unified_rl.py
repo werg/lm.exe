@@ -1066,7 +1066,7 @@ def resolve_specialist_teacher_sampler(
     return default_sampler, None
 
 
-def _resolve_vloop_max_turns(row: dict[str, Any], default_max_turns: int, *, hard_cap: int = 16) -> int:
+def _resolve_vloop_max_turns(row: dict[str, Any], default_max_turns: int, *, hard_cap: int | None = None) -> int:
     """Resolve per-row interactive turn budget, honoring explicit row/verifier `max_turns`."""
     verifier = row.get("verifier") if isinstance(row.get("verifier"), dict) else {}
     raw = verifier.get("max_turns") if isinstance(verifier, dict) else None
@@ -1076,7 +1076,8 @@ def _resolve_vloop_max_turns(row: dict[str, Any], default_max_turns: int, *, har
         req = int(raw) if raw is not None else 0
     except (TypeError, ValueError):
         req = 0
-    return min(hard_cap, max(int(default_max_turns), req))
+    cap = max(32, int(default_max_turns)) if hard_cap is None else int(hard_cap)
+    return min(cap, max(int(default_max_turns), req))
 
 
 def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
@@ -2549,7 +2550,11 @@ def run_stage17b_unified_rl(
                                     persisted_msgs = sanitize_ephemeral_image_paths(env.messages)
                     # Navigation and edit milestones shape individual turns. A transformation
                     # ending on a tool call has no submitted artifact to score for the episode.
-                    if not submitted_final and row.get("verifier", {}).get("kind") in {"repo_transform_cli", "repo_transform_effects"}:
+                    if not submitted_final and row.get("verifier", {}).get("kind") in {
+                        "repo_transform_cli",
+                        "repo_transform_effects",
+                        "numerical_opt_loop",
+                    }:
                         final_score = 0.0
                     rew = compute_visual_loop_reward(
                         final_passed=final_passed,
