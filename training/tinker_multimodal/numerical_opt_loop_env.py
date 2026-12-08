@@ -22,16 +22,22 @@ and layers two Engine-1 superpowers cleanly on top:
 
 from __future__ import annotations
 
+import base64
 import copy
 import json
 import math
 from pathlib import Path
+import re
+import shutil
+import tempfile
 from typing import Any, Mapping, Sequence
 
 import numpy as np
 from PIL import Image, ImageDraw
 
-from .transform_env import TransformRepoEnv
+from . import repo_snapshot, transform_cli, transform_script
+from .repo_artifact import publish
+from .transform_env import TransformRepoEnv, missing_source_copy
 from .visual_tool_wire import _to_repo_rel_or_abs
 
 KIND = "numerical_opt_loop"
@@ -302,6 +308,188 @@ class NumericalOptLoopEnv(TransformRepoEnv):
         self._last_diag_image: str | None = None
         super().__init__(row, repo_store=repo_store, **kwargs)
 
+    def _aggregate_case_metrics(
+        self,
+        per_case_raw: list[dict[str, Any]],
+        per_case_scored: list[dict[str, Any]],
+    ) -> dict[str, Any]:
+        """Aggregate per-case numerical metrics conservatively (worst-case error/ULP, mean iters, geo-mean speedup)."""
+        agg: dict[str, Any] = {
+            "accuracy_passed": all(bool(s["accuracy_passed"]) for s in per_case_scored),
+            "cases_evaluated": len(per_case_raw),
+        }
+        for key in ("rel_residual", "l2_err", "kkt_gap", "max_abs_err", "error"):
+            vals = [
+                float(m[key])
+                for m in per_case_raw
+                if isinstance(m.get(key), (int, float)) and math.isfinite(float(m[key]))
+            ]
+            if vals:
+                agg[key] = max(vals)
+        ulp_vals = [
+            float(m["max_ulp"])
+            for m in per_case_raw
+            if isinstance(m.get("max_ulp"), (int, float)) and math.isfinite(float(m["max_ulp"]))
+        ]
+        if ulp_vals:
+            agg["max_ulp"] = max(ulp_vals)
+        ulp_tols = [
+            float(m["max_ulp_tol"])
+            for m in per_case_raw
+            if isinstance(m.get("max_ulp_tol"), (int, float)) and math.isfinite(float(m["max_ulp_tol"]))
+        ]
+        if ulp_tols:
+            agg["max_ulp_tol"] = min(ulp_tols)
+        iter_vals = [
+            float(m["iters"])
+            for m in per_case_raw
+            if isinstance(m.get("iters"), (int, float)) and math.isfinite(float(m["iters"]))
+        ]
+        if iter_vals:
+            agg["iters"] = round(sum(iter_vals) / len(iter_vals), 3)
+        sp_vals = [
+            float(m["speedup"])
+            for m in per_case_raw
+            if isinstance(m.get("speedup"), (int, float)) and math.isfinite(float(m["speedup"])) and float(m["speedup"]) > 0.0
+        ]
+        if sp_vals:
+            agg["speedup"] = round(math.exp(sum(math.log(v) for v in sp_vals) / len(sp_vals)), 4)
+
+        # Pick diagnostic arrays from the lowest-scoring (hardest/failing) case that emitted arrays
+        ranked = sorted(
+            range(len(per_case_raw)),
+            key=lambda i: (float(per_case_scored[i]["score"]), -(float(per_case_scored[i]["rel_error"] or 0.0))),
+        )
+        for idx in ranked:
+            m = per_case_raw[idx]
+            has_arr = False
+            for akey in ("residual_curve", "spectrum", "error_grid"):
+                if m.get(akey) is not None and akey not in agg:
+                    agg[akey] = m[akey]
+                    has_arr = True
+            if has_arr:
+                break
+        return agg
+
+    def _grade(self, cases, *, public_feedback=False, measure_performance=False):
+        locked_driver = self.numerical_cfg.get("locked_driver")
+        use_num_runner = bool(self.numerical_cfg.get("use_numerical_case_runner")) or isinstance(locked_driver, Mapping)
+        if not use_num_runner:
+            return super()._grade(cases, public_feedback=public_feedback, measure_performance=measure_performance)
+
+        root = self._require_ws()
+        if repo_snapshot.snapshot(root / "src") != self.source_digest:
+            return {"passed": False, "reason": "source_changed"}
+        req_copies = self.verifier.get("required_source_copies", {})
+        missing_reason = missing_source_copy(root / "src", root / "dst", req_copies)
+        try:
+            handle = publish(root / "dst", self.store, **self.target_contract)
+        except (OSError, ValueError, RuntimeError) as exc:
+            return {"passed": False, "reason": str(exc)[:2400]}
+        if missing_reason:
+            copy_ops = [{"file": f"dst://{d}", "copy_from": f"src://{s}"} for d, s in req_copies.items()]
+            return {
+                "passed": False,
+                "reason": missing_reason,
+                "hint": "Copy required upstream files verbatim via repo.edit: " + json.dumps({"edits": copy_ops}),
+                "artifact": handle,
+                "candidate_sha256": handle["tree_sha256"],
+            }
+
+        driver_contract = dict(self.numerical_cfg.get("driver_contract") or self.target_contract)
+        baseline_subdir = self.numerical_cfg.get("copy_src_baseline_to")
+        try:
+            with tempfile.TemporaryDirectory(prefix="num_eval_") as td:
+                eval_root = Path(td) / "eval"
+                shutil.copytree(root / "dst", eval_root, symlinks=False)
+                if isinstance(baseline_subdir, str) and baseline_subdir.strip():
+                    bdir = eval_root / baseline_subdir.strip().lstrip("/")
+                    if bdir.exists():
+                        shutil.rmtree(bdir)
+                    shutil.copytree(root / "src", bdir, symlinks=False)
+                if isinstance(locked_driver, Mapping):
+                    for rel_path, content in locked_driver.items():
+                        rel_norm = str(rel_path).lstrip("/")
+                        target_p = (eval_root / rel_norm).resolve()
+                        if not target_p.is_relative_to(eval_root.resolve()):
+                            raise ValueError(f"locked_driver path escapes eval root: {rel_path}")
+                        target_p.parent.mkdir(parents=True, exist_ok=True)
+                        if isinstance(content, str):
+                            target_p.write_text(content, encoding="utf-8")
+                        else:
+                            target_p.write_bytes(bytes(content))
+                if driver_contract["language"] in ("python", "javascript", "ruby"):
+                    candidate = transform_script.prepare(eval_root, driver_contract)
+                else:
+                    candidate = transform_cli.build_native(eval_root, driver_contract)
+
+                per_case_raw: list[dict[str, Any]] = []
+                per_case_scored: list[dict[str, Any]] = []
+                durations: list[float] = []
+                for idx, case in enumerate(cases):
+                    actual, elapsed = transform_cli.observe(case, candidate)
+                    durations.append(round(float(elapsed), 5))
+                    out_txt = base64.b64decode(actual.get("stdout", "")).decode("utf-8", errors="replace")
+                    err_txt = base64.b64decode(actual.get("stderr", "")).decode("utf-8", errors="replace")
+                    if int(actual.get("exit", 1)) != 0:
+                        return {
+                            "passed": False,
+                            "reason": "nonzero_exit",
+                            "case_index": idx,
+                            "exit": int(actual.get("exit", 1)),
+                            "stderr": err_txt[-1200:],
+                            "stdout": out_txt[-600:],
+                            "artifact": handle,
+                            "candidate_sha256": handle["tree_sha256"],
+                        }
+                    m = _extract_numeric_metrics_from_grade({"stdout": out_txt})
+                    if m is None:
+                        return {
+                            "passed": False,
+                            "reason": "missing_numeric_metrics",
+                            "case_index": idx,
+                            "stdout": out_txt[-600:],
+                            "stderr": err_txt[-600:],
+                            "artifact": handle,
+                            "candidate_sha256": handle["tree_sha256"],
+                        }
+                    cs = compute_numerical_opt_reward(
+                        m,
+                        mode=self.numerical_mode,
+                        target_tol=self.target_tol,
+                        baseline_iters=self.baseline_iters,
+                        baseline_ulp=self.baseline_ulp,
+                        min_speedup=self.min_speedup,
+                    )
+                    per_case_raw.append(m)
+                    per_case_scored.append(cs)
+        except (OSError, ValueError, RuntimeError) as exc:
+            return {
+                "passed": False,
+                "reason": str(exc)[:2400],
+                "artifact": handle,
+                "candidate_sha256": handle["tree_sha256"],
+            }
+
+        agg_metrics = self._aggregate_case_metrics(per_case_raw, per_case_scored)
+        agg_scored = compute_numerical_opt_reward(
+            agg_metrics,
+            mode=self.numerical_mode,
+            target_tol=self.target_tol,
+            baseline_iters=self.baseline_iters,
+            baseline_ulp=self.baseline_ulp,
+            min_speedup=self.min_speedup,
+        )
+        return {
+            "passed": bool(agg_scored["passed"]),
+            "reason": "ok" if agg_scored["passed"] else "numerical_tol_failed",
+            "verified_cases": len(cases),
+            "numeric_metrics": agg_metrics,
+            "run_seconds": durations,
+            "artifact": handle,
+            "candidate_sha256": handle["tree_sha256"],
+        }
+
     def _apply_numerical_scoring(self, result: dict[str, Any], *, is_public: bool) -> dict[str, Any]:
         num_metrics = _extract_numeric_metrics_from_grade(result)
         if num_metrics is None:
@@ -333,7 +521,8 @@ class NumericalOptLoopEnv(TransformRepoEnv):
         }
         # On public test turns, render visual-residual diagnostic plot as an `ImageChunk` observation!
         if is_public and self.artifact_dir is not None:
-            png_path = Path(self.artifact_dir) / f"obs_num_{self.file_prefix}_t{self.turn}.png"
+            safe_prefix = re.sub(r"[^a-zA-Z0-9._-]+", "_", str(self.file_prefix)).strip("_") or "num"
+            png_path = Path(self.artifact_dir) / f"obs_num_{safe_prefix}_t{self.turn}.png"
             rendered = render_numerical_diagnostic_png(
                 num_metrics,
                 png_path,
@@ -350,7 +539,10 @@ class NumericalOptLoopEnv(TransformRepoEnv):
         res = super()._tool_run_test(args)
         if not res.get("ok"):
             return res
-        return self._apply_numerical_scoring(res, is_public=True)
+        scored = self._apply_numerical_scoring(res, is_public=True)
+        if isinstance(getattr(self, "_last_test", None), dict):
+            self._last_test["passed"] = bool(scored.get("passed"))
+        return scored
 
     def _run_final_verification(self, assistant_text: str) -> dict[str, Any]:
         res = super()._run_final_verification(assistant_text)

@@ -161,6 +161,90 @@ class TestNumericalOptLoopEnv(unittest.TestCase):
             finally:
                 env.close()
 
+    def test_live_bubblewrap_locked_driver_and_multimodal_tool_obs(self) -> None:
+        starter_py = "def apply_precond(diag, r):\n    return list(r)\n"
+        good_py = "def apply_precond(diag, r):\n    return [ri / di for di, ri in zip(diag, r)]\n"
+        hack_py = "def apply_precond(diag, r):\n    return [0.0 for _ in r]\n"
+        driver_py = (
+            "import json, math, sys\n"
+            "import precond\n"
+            "data = json.loads(sys.stdin.read())\n"
+            "diag = data['diag']; b = data['b']; tol = data['tol']\n"
+            "n = len(b); x = [0.0] * n; r = list(b)\n"
+            "bnorm = math.sqrt(sum(v * v for v in b))\n"
+            "z = precond.apply_precond(diag, r); p = list(z)\n"
+            "rz = sum(a * c for a, c in zip(r, z))\n"
+            "curve = [1.0]\n"
+            "iters = 0\n"
+            "for k in range(1, 200):\n"
+            "    iters = k\n"
+            "    ap = [diag[i] * p[i] for i in range(n)]\n"
+            "    pap = sum(p[i] * ap[i] for i in range(n))\n"
+            "    if abs(pap) < 1e-30:\n"
+            "        break\n"
+            "    alpha = rz / pap\n"
+            "    x = [x[i] + alpha * p[i] for i in range(n)]\n"
+            "    r = [r[i] - alpha * ap[i] for i in range(n)]\n"
+            "    rel = math.sqrt(sum(v * v for v in r)) / bnorm\n"
+            "    curve.append(rel)\n"
+            "    if rel <= tol:\n"
+            "        break\n"
+            "    z = precond.apply_precond(diag, r)\n"
+            "    rz_new = sum(a * c for a, c in zip(r, z))\n"
+            "    beta = rz_new / max(abs(rz), 1e-30)\n"
+            "    p = [z[i] + beta * p[i] for i in range(n)]\n"
+            "    rz = rz_new\n"
+            "true_res = math.sqrt(sum((diag[i] * x[i] - b[i]) ** 2 for i in range(n))) / bnorm\n"
+            "print(json.dumps({'rel_residual': true_res, 'iters': iters, 'residual_curve': curve}))\n"
+        )
+        pub_in = base64.b64encode(json.dumps({"diag": [float(1 + i * i) for i in range(1, 25)], "b": [1.0] * 24, "tol": 1e-7}).encode()).decode()
+        priv_in = base64.b64encode(json.dumps({"diag": [float(1 + 3 * i * i) for i in range(1, 33)], "b": [float(i % 5 + 1) for i in range(32)], "tol": 1e-7}).encode()).decode()
+        pub_out = base64.b64encode(json.dumps({"rel_residual": 0.0, "target_tol": 1e-6}).encode()).decode()
+        row = {
+            "id": "unit-num-live-bwrap",
+            "prompt": "Implement a Jacobi preconditioner in dst://precond.py.",
+            "source_cmd": {"language": "python", "entry": "precond.py", "build_cmd": [], "run_interface": {"kind": "cli", "exports": []}},
+            "verifier": {
+                "kind": KIND,
+                "numerical_opt": {
+                    "mode": "preconditioner_warmstart",
+                    "target_tol": 1e-6,
+                    "baseline_iters": 40,
+                    "locked_driver": {"_verify_driver.py": driver_py},
+                    "driver_contract": {"language": "python", "entry": "_verify_driver.py", "build_cmd": [], "run_interface": {"kind": "cli", "exports": []}},
+                },
+                "workspace_files": {"precond.py": starter_py},
+                "target_contract": {"language": "python", "entry": "precond.py", "build_cmd": [], "run_interface": {"kind": "cli", "exports": []}},
+                "public_cases": [{"argv": [], "stdin": pub_in, "expected": {"exit": 0, "stdout": pub_out, "stderr": ""}}],
+                "private_cases": [{"argv": [], "stdin": priv_in, "expected": {"exit": 0, "stdout": pub_out, "stderr": ""}}],
+            },
+        }
+        with tempfile.TemporaryDirectory() as td:
+            env = create_interactive_env(row, artifact_dir=Path(td), repo_store=Path(td) / "store", max_turns=8)
+            try:
+                # 1. Negative fast-garbage check via live Bubblewrap
+                env.step(f'<write_file path="dst://precond.py">\n{hack_py}\n</write_file>')
+                t_bad = env.step('<tool_call>\n{"name": "repo.run_test", "arguments": {}}\n</tool_call>')
+                self.assertFalse(t_bad.tool_result["passed"])
+                self.assertEqual(t_bad.tool_result["numeric_reward"]["optimization_bonus"], 0.0)
+                # 2. Gold Jacobi preconditioner via live Bubblewrap -> renders PNG + upgrades observation to multimodal
+                env.step(f'<write_file path="dst://precond.py">\n{good_py}\n</write_file>')
+                t_good = env.step('<tool_call>\n{"name": "repo.run_test", "arguments": {}}\n</tool_call>')
+                self.assertTrue(t_good.tool_result["passed"])
+                self.assertGreater(t_good.tool_result["score"], 1.35)
+                self.assertIn("diagnostic_image_path", t_good.tool_result)
+                self.assertTrue(Path(t_good.tool_result["diagnostic_image_path"]).is_file())
+                self.assertIsInstance(t_good.observation_message["content"], list)
+                self.assertEqual(t_good.observation_message["content"][0]["type"], "image_path")
+                # 3. Final submission grades public + private live
+                fin = env.step("Implemented exact Jacobi preconditioner; all convergence checks passed.")
+                self.assertTrue(fin.done)
+                self.assertTrue(fin.passed)
+                self.assertGreater(fin.reward, 1.35)
+                self.assertGreater(fin.metrics["score"], 1.35)
+            finally:
+                env.close()
+
 
 if __name__ == "__main__":
     unittest.main()
