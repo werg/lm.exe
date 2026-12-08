@@ -98,6 +98,7 @@
   "num_tracks": ["0", "a", "b", "c", "d", "e", "f"],
   "likelihood_rl_sources": [
     { "name": "stage8a_numerical_teacher_ll", "path": "runs/stage8a-numerical-unified/teacher.jsonl", "repeat": 5 },
+    { "name": "stage8a_formal_rtl_reactive_teacher_ll", "path": "runs/stage8a-formal-rtl-reactive-stretch/teacher.jsonl", "repeat": 2 },
     { "name": "stage7_onpolicy_prefix_repair_ll", "path": "runs/stage7-onpolicy-prefix-repair/prefix_repair_ll.jsonl", "repeat": 2 },
     { "name": "stage7_unified_teacher_ll", "path": "runs/stage7-unified-clean/teacher.jsonl", "repeat": 2 },
     { "name": "stage6_unified_teacher_ll", "path": "runs/stage6-unified-clean/teacher.jsonl", "repeat": 1 },
@@ -141,7 +142,8 @@
     { "name": "wave25_visual_loop", "path": "runs/wave25-visual-loop/train.jsonl", "max_rows": 60, "repeat": 1 },
     { "name": "wave22c_formal_native", "path": "runs/wave22c-formal-native/train.jsonl", "max_rows": 32, "repeat": 1 },
     { "name": "wave28e_verilog_rtl", "path": "runs/wave28e-verilog-rtl/train.jsonl", "max_rows": 32, "repeat": 1 },
-    { "name": "wave28c_constraints_logic", "path": "runs/wave28c-constraints-logic/train.jsonl", "max_rows": 32, "repeat": 1 }
+    { "name": "wave28c_constraints_logic", "path": "runs/wave28c-constraints-logic/train.jsonl", "max_rows": 32, "repeat": 1 },
+    { "name": "stage8a_formal_rtl_stretch", "path": "runs/stage8a-formal-rtl-reactive-stretch/train_interactive.jsonl", "repeat": 3 }
   ],
   "replay_sources": [
     { "name": "stage6b_clean_distill", "path": "runs/stage7-unified-clean/stage6b_clean_distill.jsonl", "repeat": 2 },
