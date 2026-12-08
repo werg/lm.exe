@@ -121,7 +121,13 @@ def build_native(root, target):
     """Compile exactly the trusted build recipe. The writable build directory starts empty."""
     cmd = target["build_cmd"]
     go = bool(cmd and cmd[0] == "/tool/go/bin/go" and cmd[1:2] == ["build"])
-    if not go and (not cmd or cmd[0] not in ("/usr/bin/cc", "/usr/bin/c++") or "-static" not in cmd):
+    rust = bool(
+        cmd
+        and cmd[0] == "/usr/bin/rustc"
+        and any("crt-static" in a for a in cmd)
+        and "-o" in cmd
+    )
+    if not go and not rust and (not cmd or cmd[0] not in ("/usr/bin/cc", "/usr/bin/c++") or "-static" not in cmd):
         raise VerificationError("unsupported native CLI build recipe")
     sandbox = compiler_mounts()
     with tempfile.TemporaryDirectory() as tmp:
@@ -131,6 +137,8 @@ def build_native(root, target):
         if go:
             mounts, env = go_toolchain()
             sandbox += mounts
+        elif rust:
+            env = {"HOME": "/tmp", "TMPDIR": "/tmp", "RAYON_NUM_THREADS": "1"}
         status, _, stderr, _ = invoke(sandbox, cmd, cwd="/target", env=env, seconds=90, memory_mb=3072)
         if status:
             raise VerificationError("build_failed:" + stderr.decode(errors="replace")[-2000:])

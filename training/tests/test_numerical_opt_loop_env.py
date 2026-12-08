@@ -245,6 +245,60 @@ class TestNumericalOptLoopEnv(unittest.TestCase):
             finally:
                 env.close()
 
+    def test_build_native_static_rust_elf(self) -> None:
+        import shutil
+        from tinker_multimodal import transform_cli
+
+        if not shutil.which("rustc"):
+            self.skipTest("rustc unavailable")
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            (root / "main.rs").write_text(
+                'use std::io::{self, Read};\n'
+                'fn main() {\n'
+                '    let mut s = String::new();\n'
+                '    io::stdin().read_to_string(&mut s).unwrap();\n'
+                '    let n: f64 = s.trim().parse().unwrap_or(0.0);\n'
+                '    println!("{:.6}", n * n + 1.0);\n'
+                '}\n',
+                encoding="utf-8",
+            )
+            target = {
+                "language": "rust",
+                "entry": "main.rs",
+                "build_cmd": [
+                    "/usr/bin/rustc",
+                    "-O",
+                    "-C",
+                    "target-feature=+crt-static",
+                    "-C",
+                    "relocation-model=static",
+                    "-C",
+                    "strip=symbols",
+                    "main.rs",
+                    "-o",
+                    "/out/program",
+                ],
+                "run_interface": {"kind": "cli", "exports": []},
+            }
+            binary = transform_cli.build_native(root, target)
+            self.assertGreater(len(binary), 1024)
+            case = {
+                "argv": [],
+                "stdin": base64.b64encode(b"3.5\n").decode(),
+                "expected": {
+                    "exit": 0,
+                    "stdout": base64.b64encode(b"13.250000\n").decode(),
+                    "stderr": "",
+                },
+            }
+            actual, _elapsed = transform_cli.observe(case, binary)
+            self.assertEqual(actual["exit"], 0)
+            self.assertEqual(base64.b64decode(actual["stdout"]), b"13.250000\n")
+            case["expected"]["world_sha256"] = actual["world_sha256"]
+            res = transform_cli.verify_cases(binary, [case], public_feedback=True, performance=None, identity={"binary_bytes": len(binary)})
+            self.assertTrue(res["passed"], res)
+
 
 if __name__ == "__main__":
     unittest.main()
