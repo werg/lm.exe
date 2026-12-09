@@ -35,18 +35,26 @@ ROLLOUT_LOGS: list[tuple[str, Path]] = [
 ]
 
 # Prefer authentic on-policy clean distill continuations first, then verified train-only teachers
+# (including Stage 5 Futamura/Specialize/Pseudo + Wave 52d/55/48 reactive & stateful bridges!)
 CONTINUATION_SOURCES: list[tuple[str, Path]] = [
     ("stage7_distill", REPO_ROOT / "runs/inkling-v17-stage7-meta-stretch-rl/distill_trajectories.jsonl"),
     ("stage6b_distill", REPO_ROOT / "runs/stage7-unified-clean/stage6b_clean_distill.jsonl"),
     ("stage7_teacher", REPO_ROOT / "runs/stage7-unified-clean/teacher.jsonl"),
     ("stage6_teacher", REPO_ROOT / "runs/stage6-unified-clean/teacher.jsonl"),
+    ("stage5_futamura_teacher", REPO_ROOT / "runs/stage5-futamura-f23-interactive/teacher.jsonl"),
+    ("stage5_specialize_ll", REPO_ROOT / "runs/curriculum-v17/stage5_consolidate/stage5_specialize_ll.jsonl"),
+    ("stage5_pseudo_ll", REPO_ROOT / "runs/curriculum-v17/stage5_consolidate/stage5_pseudo_ll.jsonl"),
+    ("stage5_transpile_ll", REPO_ROOT / "runs/curriculum-v17/stage5_consolidate/stage5_transpile_ll.jsonl"),
+    ("wave55_bridge_train", REPO_ROOT / "runs/wave55-stateful-concurrent-cbw/train.jsonl"),
+    ("wave52d_bridge_train", REPO_ROOT / "runs/curriculum-v17/wave52_balanced_bridge_train.jsonl"),
+    ("tier3_handover_train", REPO_ROOT / "runs/curriculum-v17/tier3_long_horizon_handover.jsonl"),
 ]
 
 OUT_DIR = REPO_ROOT / "runs/stage7-onpolicy-prefix-repair"
 MODEL_NAME = "thinkingmachines/Inkling-2-Mini:peft:65536:free"
 MAX_CTX = 65536
 MAX_PER_TASK = 2
-MAX_TOTAL_ROWS = 180
+MAX_TOTAL_ROWS = 280
 
 
 def _collect_held_out_ids() -> set[str]:
