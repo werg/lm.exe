@@ -109,17 +109,17 @@
     {
       "name": "stage8a_numerical_teacher_ll",
       "path": "runs/stage8a-numerical-unified/teacher.jsonl",
-      "repeat": 5
+      "repeat": 2
     },
     {
       "name": "stage8a_deep_stretch_v2_teacher_ll",
       "path": "runs/stage8a-deep-stretch-v2/teacher.jsonl",
-      "repeat": 3
+      "repeat": 4
     },
     {
       "name": "stage7_onpolicy_prefix_repair_ll",
       "path": "runs/stage7-onpolicy-prefix-repair/prefix_repair_ll.jsonl",
-      "repeat": 2
+      "repeat": 3
     },
     {
       "name": "stage7_unified_teacher_ll",
@@ -129,12 +129,17 @@
     {
       "name": "stage6_unified_teacher_ll",
       "path": "runs/stage6-unified-clean/teacher.jsonl",
-      "repeat": 1
+      "repeat": 2
     },
     {
       "name": "stage5_specialize_ll",
       "path": "runs/curriculum-v17/stage5_consolidate/stage5_specialize_ll.jsonl",
-      "repeat": 1
+      "repeat": 3
+    },
+    {
+      "name": "stage5_futamura_f23_teacher_ll",
+      "path": "runs/stage5-futamura-f23-interactive/teacher.jsonl",
+      "repeat": 4
     },
     {
       "name": "stage5_pseudo_ll",
@@ -243,8 +248,8 @@
     {
       "name": "stage5_interpreter_single",
       "path": "runs/curriculum-v17/stage5_consolidate/stage5_interpreter_single.jsonl",
-      "max_rows": 200,
-      "repeat": 1
+      "max_rows": 400,
+      "repeat": 2
     },
     {
       "name": "stage5_transpile_single",
@@ -266,27 +271,27 @@
     {
       "name": "stage8a_numerical_opt",
       "path": "runs/stage8a-numerical-unified/train_numerical_opt.jsonl",
-      "repeat": 6
+      "repeat": 2
     },
     {
       "name": "stage8a_numerical_pseudo",
       "path": "runs/stage8a-numerical-unified/train_numerical_pseudo.jsonl",
-      "repeat": 10
+      "repeat": 6
     },
     {
       "name": "stage8a_deep_stretch_v2",
       "path": "runs/stage8a-deep-stretch-v2/train_interactive.jsonl",
-      "repeat": 4
+      "repeat": 5
     },
     {
       "name": "stage7_unified_interactive",
       "path": "runs/stage7-unified-clean/train_interactive.jsonl",
-      "repeat": 2
+      "repeat": 3
     },
     {
       "name": "stage7_causal_dag_online",
       "path": "runs/stage7-unified-clean/train_causal_dag.jsonl",
-      "repeat": 3
+      "repeat": 4
     },
     {
       "name": "stage7_free_pseudo_online",
@@ -296,13 +301,13 @@
     {
       "name": "stage6_unified_interactive",
       "path": "runs/stage6-unified-clean/train_interactive.jsonl",
-      "max_rows": 150,
-      "repeat": 1
+      "max_rows": 260,
+      "repeat": 2
     },
     {
       "name": "stage5_specialize_vloop",
       "path": "runs/curriculum-v17/stage5_consolidate/stage5_specialize_vloop.jsonl",
-      "repeat": 1
+      "repeat": 3
     },
     {
       "name": "stage5_pseudo_vloop",
@@ -313,7 +318,7 @@
     {
       "name": "stage5_futamura_f23_vloop",
       "path": "runs/stage5-futamura-f23-interactive/train.jsonl",
-      "repeat": 1
+      "repeat": 4
     },
     {
       "name": "wave25_visual_loop",
@@ -342,7 +347,7 @@
     {
       "name": "stage8a_formal_rtl_stretch",
       "path": "runs/stage8a-formal-rtl-reactive-stretch/train_interactive.jsonl",
-      "repeat": 2
+      "repeat": 4
     }
   ],
   "replay_sources": [

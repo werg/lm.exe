@@ -61,6 +61,28 @@ class TestLargeRepoErgonomics(unittest.TestCase):
             finally:
                 env.close()
 
+    def test_truncated_write_file_and_missing_entry_do_not_prematurely_terminate(self) -> None:
+        row = _make_transform_row()
+        with tempfile.TemporaryDirectory() as td:
+            env = create_interactive_env(row, artifact_dir=Path(td), repo_store=Path(td) / "store", max_turns=8)
+            try:
+                # 1. Truncated mid-<write_file> must return actionable retry error, NOT prematurely end episode!
+                r_trunc = env.step('<write_file path="dst://main.py">\nimport sys\n# cut off mid-write', truncated=True)
+                self.assertFalse(r_trunc.done, "Truncated <write_file> should NOT terminate episode with remaining turns!")
+                self.assertIn("turn_truncated_mid_write_file", str(r_trunc.tool_result.get("error") or ""))
+                # 2. Premature plain-text submission when dst://main.py doesn't exist yet reminds once
+                r_miss = env.step("I am done with the task.")
+                self.assertFalse(r_miss.done, "Premature submit with missing dst://main.py should remind once!")
+                self.assertIn("missing_required_entry", str(r_miss.tool_result.get("error") or ""))
+                # 3. Writing dst://main.py and submitting triggers real grading (not missing_entry)!
+                r_wf = env.step('<write_file path="dst://main.py">\nimport sys\nn=int(sys.stdin.read().strip())\nprint(n*n)\n</write_file>')
+                self.assertTrue(r_wf.tool_result["ok"], r_wf.tool_result)
+                r_fin = env.step("Implemented dst://main.py.")
+                self.assertTrue(r_fin.done and r_fin.metrics.get("submitted_final"), r_fin.metrics)
+                self.assertNotIn("entry must identify", str(r_fin.metrics.get("reason") or ""))
+            finally:
+                env.close()
+
 
 if __name__ == "__main__":
     unittest.main()

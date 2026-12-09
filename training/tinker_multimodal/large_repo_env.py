@@ -2407,12 +2407,42 @@ class LargeRepoExecLoopEnv:
 
         rem = max(0, self.max_turns - self.turn)
 
-        if parse_err is None and parsed_call is None and truncated and not str(assistant_text or "").strip() and rem > 0:
-            parse_err = (
-                "turn_truncated_before_tool_call: your previous turn hit the per-turn token limit inside "
-                "thinking before emitting `<tool_call>`. Keep thinking brief (do NOT draft full target "
-                "code or full `.ir.json` in thinking) and emit `<tool_call>` directly."
-            )
+        _txt_stripped = str(assistant_text or "").strip()
+        if parse_err is None and parsed_call is None and truncated and rem > 0 and (
+            not _txt_stripped or "<write_file" in _txt_stripped or "<tool_call" in _txt_stripped
+        ):
+            if "<write_file" in _txt_stripped:
+                parse_err = (
+                    "turn_truncated_mid_write_file: your `<write_file>` block hit the per-turn token limit "
+                    "before closing `</write_file>`. Keep thinking brief (<300 tokens) and write compactly "
+                    "(or split large outputs across separate `<write_file>` turns / use `repo.edit`)."
+                )
+            else:
+                parse_err = (
+                    "turn_truncated_before_tool_call: your previous turn hit the per-turn token limit "
+                    "before closing `<tool_call>`. Keep thinking brief (do NOT draft full target "
+                    "code or full `.ir.json` in thinking) and emit `<tool_call>` directly."
+                )
+
+        if (
+            parse_err is None
+            and parsed_call is None
+            and rem > 0
+            and not getattr(self, "_applied_valid_edit", False)
+            and not getattr(self, "_reminded_missing_entry", False)
+            and isinstance(getattr(self, "target_contract", None), dict)
+            and self.target_contract.get("entry")
+        ):
+            _req_entry = str(self.target_contract["entry"]).lstrip("/")
+            _ws_dir = getattr(self, "workspace_dir", None)
+            _looks_like_json_edits = _txt_stripped.startswith("{") and '"edits"' in _txt_stripped
+            if _ws_dir is not None and not _looks_like_json_edits and not (_ws_dir / "dst" / _req_entry).is_file():
+                self._reminded_missing_entry = True
+                parse_err = (
+                    f"missing_required_entry: dst://{_req_entry} does not exist yet in dst/. "
+                    f'Write it first using `<write_file path="dst://{_req_entry}">...</write_file>` '
+                    "(or `repo.edit`) and run `repo.run_test` before submitting your final text response."
+                )
 
         if parse_err is not None:
             payload = {
