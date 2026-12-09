@@ -294,38 +294,48 @@ def load_held_panel(operators: list[str], *, expanded: bool = False) -> tuple[li
 
 
 def _make_downstream_sampler_fn(
+    checkpoint_id: str,
     sampler_client: Any,
     renderer: Any,
     stop_seqs: list[Any],
     *,
     max_tokens: int = 2048,
     max_ctx: int = 65536,
-    effort: float = 0.5,
-) -> Any:
-    """Wrap a frozen Tinker sampling client as a `(messages) -> text` callback for `FreePseudoSpecEnv`."""
+    effort: float = 0.0,
+) -> tuple[str, Any]:
+    """Wrap a frozen Tinker sampling client as `(identity, (text) -> ExecutorReply)` for `FreePseudoSpecEnv`."""
     from tinker import types
+    from tinker_multimodal.encoder_downstream import ExecutorReply
 
-    def _call(messages: list[dict[str, Any]]) -> str:
-        hmsgs = hydrate_multimodal_messages(messages, repo_root=_REPO_ROOT, training=False)
-        pmi = renderer.build_generation_prompt(hmsgs, effort=effort)
-        avail = max_ctx - int(pmi.length) - 16
-        if avail < 64:
-            return ""
-        out = sampler_client.sample(
-            prompt=pmi,
-            num_samples=1,
-            sampling_params=types.SamplingParams(
-                max_tokens=min(max_tokens, avail),
-                temperature=0.0,
-                stop=stop_seqs,
-            ),
-        ).result()
-        seq = out.sequences[0]
-        parsed, _ok = renderer.parse_response(list(seq.tokens))
-        _thinking, visible = extract_tml_thinking_and_text(parsed)
-        return visible
+    def _call(text: str) -> ExecutorReply:
+        pmi = renderer.build_generation_prompt([{"role": "user", "content": str(text)}], effort=effort)
+        prompt_tokens = int(pmi.length)
+        if prompt_tokens + max_tokens > max_ctx:
+            return ExecutorReply("", prompt_tokens, status="context_limit")
+        try:
+            out = sampler_client.sample(
+                prompt=pmi,
+                num_samples=1,
+                sampling_params=types.SamplingParams(
+                    max_tokens=max_tokens,
+                    temperature=0.0,
+                    stop=stop_seqs,
+                ),
+            ).result()
+            seq = out.sequences[0]
+        except Exception:
+            return ExecutorReply("", prompt_tokens, status="unavailable")
+        tokens = list(seq.tokens)
+        if str(seq.stop_reason) in {"length", "max_tokens", "max_length"} or len(tokens) >= max_tokens:
+            return ExecutorReply("", prompt_tokens, len(tokens), "truncated")
+        try:
+            parsed, _ok = renderer.parse_response(tokens)
+            _thinking, visible = extract_tml_thinking_and_text(parsed)
+        except (ValueError, KeyError, TypeError):
+            return ExecutorReply("", prompt_tokens, len(tokens), "invalid_response")
+        return ExecutorReply(visible, prompt_tokens, len(tokens))
 
-    return _call
+    return (checkpoint_id, _call)
 
 
 def _eval_one_task(
@@ -562,10 +572,14 @@ def main() -> int:
     neural_anchor = None
     if args.downstream_executor_checkpoint:
         exec_client = client.create_sampling_client(model_path=args.downstream_executor_checkpoint)
-        neural_executor = _make_downstream_sampler_fn(exec_client, renderer, stop_seqs, max_ctx=args.max_ctx, effort=args.effort)
+        neural_executor = _make_downstream_sampler_fn(
+            args.downstream_executor_checkpoint, exec_client, renderer, stop_seqs, max_ctx=args.max_ctx, effort=0.0
+        )
     if args.downstream_anchor_checkpoint:
         anc_client = client.create_sampling_client(model_path=args.downstream_anchor_checkpoint)
-        neural_anchor = _make_downstream_sampler_fn(anc_client, renderer, stop_seqs, max_ctx=args.max_ctx, effort=args.effort)
+        neural_anchor = _make_downstream_sampler_fn(
+            args.downstream_anchor_checkpoint, anc_client, renderer, stop_seqs, max_ctx=args.max_ctx, effort=0.0
+        )
 
     t_start = time.monotonic()
     results: list[dict[str, Any]] = []
