@@ -170,6 +170,11 @@
       "name": "stage8a_formal_rtl_reactive_teacher_ll",
       "path": "runs/stage8a-formal-rtl-reactive-stretch/teacher.jsonl",
       "repeat": 2
+    },
+    {
+      "name": "stage8a_wave4_unhinted_teacher_ll",
+      "path": "runs/stage8a-wave4-unhinted-stretch/teacher.jsonl",
+      "repeat": 4
     }
   ],
   "bridge_sources": [
@@ -265,6 +270,11 @@
       "name": "wave51_code_as_reasoning",
       "path": "runs/wave51-code-as-reasoning-step/train.jsonl",
       "repeat": 3
+    },
+    {
+      "name": "stage8a_wave4_unhinted_single",
+      "path": "runs/stage8a-wave4-unhinted-stretch/train_single.jsonl",
+      "repeat": 4
     }
   ],
   "visual_loop_sources": [
@@ -348,6 +358,11 @@
       "name": "stage8a_formal_rtl_stretch",
       "path": "runs/stage8a-formal-rtl-reactive-stretch/train_interactive.jsonl",
       "repeat": 4
+    },
+    {
+      "name": "stage8a_wave4_unhinted_interactive",
+      "path": "runs/stage8a-wave4-unhinted-stretch/train_interactive.jsonl",
+      "repeat": 5
     }
   ],
   "replay_sources": [

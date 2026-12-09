@@ -119,6 +119,9 @@ STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
     "stage8a_deep_stretch_v2": [
         ("runs/stage8a-deep-stretch-v2/dev.jsonl", 12, "interactive"),
     ],
+    "stage8a_wave4_unhinted": [
+        ("runs/stage8a-wave4-unhinted-stretch/dev.jsonl", 8, "auto"),
+    ],
     "stage7_8a_canary": [
         ("runs/stage7-unified-clean/dev_interactive.jsonl", 6, "interactive"),
         ("runs/stage8a-numerical-unified/dev.jsonl", 6, "interactive"),
@@ -180,6 +183,9 @@ STAGE5_HELD_PANEL_EXPANDED: dict[str, list[tuple[str, int, str]]] = {
     ],
     "stage8a_deep_stretch_v2": [
         ("runs/stage8a-deep-stretch-v2/dev.jsonl", 12, "interactive"),
+    ],
+    "stage8a_wave4_unhinted": [
+        ("runs/stage8a-wave4-unhinted-stretch/dev.jsonl", 8, "auto"),
     ],
     "stage7_8a_canary": [
         ("runs/stage7-unified-clean/dev_interactive.jsonl", 6, "interactive"),
@@ -285,7 +291,10 @@ def load_held_panel(operators: list[str], *, expanded: bool = False) -> tuple[li
                     overlap_stats["message_overlaps"] += 1
                 entry = dict(r)
                 entry["_operator"] = op
-                entry["_mode"] = mode
+                if mode == "auto":
+                    entry["_mode"] = "interactive" if classify_interactive_env(r) is not None else "single"
+                else:
+                    entry["_mode"] = mode
                 entry["_source_file"] = rel_path
                 entry["_eval_id"] = f"{op}::{rid}"
                 entry["_workspace_overlap_with_train"] = ws_hit

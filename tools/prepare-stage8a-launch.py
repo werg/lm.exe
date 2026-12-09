@@ -198,6 +198,27 @@ def build_stage8a_config_and_runner(
             front=False,
         )
 
+    # Wire Stage 8A Wave 4 Unhinted Multi-File & Zero-Percent Weakness Stretch Pack if present on disk
+    w4_dir = repo_root / "runs/stage8a-wave4-unhinted-stretch"
+    if (w4_dir / "train_interactive.jsonl").is_file():
+        cfg["visual_loop_sources"] = _upsert_source(
+            list(cfg.get("visual_loop_sources") or []),
+            {"name": "stage8a_wave4_unhinted_interactive", "path": "runs/stage8a-wave4-unhinted-stretch/train_interactive.jsonl", "repeat": 5},
+            front=False,
+        )
+    if (w4_dir / "train_single.jsonl").is_file():
+        cfg["single_turn_sources"] = _upsert_source(
+            list(cfg.get("single_turn_sources") or []),
+            {"name": "stage8a_wave4_unhinted_single", "path": "runs/stage8a-wave4-unhinted-stretch/train_single.jsonl", "repeat": 4},
+            front=False,
+        )
+    if (w4_dir / "teacher.jsonl").is_file():
+        cfg["likelihood_rl_sources"] = _upsert_source(
+            list(cfg.get("likelihood_rl_sources") or []),
+            {"name": "stage8a_wave4_unhinted_teacher_ll", "path": "runs/stage8a-wave4-unhinted-stretch/teacher.jsonl", "repeat": 4},
+            front=False,
+        )
+
     stage8a_config_path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
 
     runner_script = f"""#!/usr/bin/env bash
@@ -243,11 +264,11 @@ echo "[$(date -Iseconds)] === Running Mandatory Canary Gate v2 (Pillars 1-6 + St
   --concurrency 4 \\
   --output-dir runs/eval-v17-stage8a-numerical-canary-gate || true
 
-echo "[$(date -Iseconds)] === Running 57-Task Stage 8A (40 Num + 12 DeepStretch + 5 Formal/RTL) + 30-Task Stage 7 + 140-Task Stage 6 + 126-Task Stage 5 Eval ==="
+echo "[$(date -Iseconds)] === Running 65-Task Stage 8A (40 Num + 12 DeepStretch + 8 Wave4 Unhinted + 5 Formal/RTL) + 30-Task Stage 7 + 140-Task Stage 6 + 126-Task Stage 5 Eval ==="
 .venv-tinker/bin/python tools/eval-stage5-operators.py \\
   --label inkling-v17-stage8a-numerical-step24 \\
   --checkpoint "$CKPT" \\
-  --operators stage8a_numerical,stage8a_deep_stretch_v2,stage8a_formal_rtl_reactive,stage7_unified,stage6_unified,transpile_disjoint,pseudo,interpreter,specialize,futamura_f23 \\
+  --operators stage8a_numerical,stage8a_deep_stretch_v2,stage8a_wave4_unhinted,stage8a_formal_rtl_reactive,stage7_unified,stage6_unified,transpile_disjoint,pseudo,interpreter,specialize,futamura_f23 \\
   --expanded \\
   --downstream-executor-checkpoint "{sampler_ckpt}" \\
   --downstream-anchor-checkpoint "tinker://ee80cf83-9083-59be-81c8-07ff4185ca6e:train:0/sampler_weights/stage17-final-000024" \\
