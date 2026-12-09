@@ -1002,6 +1002,48 @@ def events_semantically_match(
         if afs is not None and efs is not None:
             return semantic_equal(afs, efs)
 
+    if a_op in ("kv.set", "kv.put"):
+        def _norm_kv(args_in: list[Any]) -> tuple[str, Any] | None:
+            if len(args_in) == 2 and isinstance(args_in[0], str):
+                return (args_in[0], args_in[1])
+            if len(args_in) == 1 and isinstance(args_in[0], Mapping):
+                k = args_in[0].get("key") or args_in[0].get("k") or args_in[0].get("name")
+                if isinstance(k, str) and ("value" in args_in[0] or "val" in args_in[0] or "v" in args_in[0]):
+                    v = args_in[0].get("value", args_in[0].get("val", args_in[0].get("v")))
+                    return (k, v)
+            return None
+        akv, ekv = _norm_kv(a_args), _norm_kv(e_args)
+        if akv is not None and ekv is not None:
+            return akv[0] == ekv[0] and semantic_equal(akv[1], ekv[1], float_rel_tol=float_rel_tol, float_abs_tol=float_abs_tol)
+
+    if a_op in ("chan.send", "channel.send", "pipe.write"):
+        def _norm_csend(args_in: list[Any]) -> tuple[str, Any] | None:
+            if len(args_in) == 2 and isinstance(args_in[0], str):
+                return (args_in[0], args_in[1])
+            if len(args_in) == 1 and isinstance(args_in[0], Mapping):
+                ch = args_in[0].get("channel") or args_in[0].get("chan") or args_in[0].get("pipe") or args_in[0].get("name")
+                if isinstance(ch, str):
+                    for mk in ("message", "value", "payload", "data", "item", "msg"):
+                        if mk in args_in[0]:
+                            return (ch, args_in[0][mk])
+            return None
+        acs, ecs = _norm_csend(a_args), _norm_csend(e_args)
+        if acs is not None and ecs is not None:
+            return acs[0] == ecs[0] and semantic_equal(acs[1], ecs[1], float_rel_tol=float_rel_tol, float_abs_tol=float_abs_tol)
+
+    if a_op in ("chan.recv", "channel.recv", "pipe.read"):
+        def _norm_crecv(args_in: list[Any]) -> str | None:
+            if len(args_in) == 1 and isinstance(args_in[0], str):
+                return args_in[0]
+            if len(args_in) == 1 and isinstance(args_in[0], Mapping):
+                ch = args_in[0].get("channel") or args_in[0].get("chan") or args_in[0].get("pipe") or args_in[0].get("name")
+                if isinstance(ch, str):
+                    return ch
+            return None
+        acr, ecr = _norm_crecv(a_args), _norm_crecv(e_args)
+        if acr is not None and ecr is not None:
+            return acr == ecr
+
     if a_op in _LOCK_ACQUIRE_OPS or a_op in _LOCK_RELEASE_OPS:
         a_lock = actual.get("lock") or actual.get("mutex")
         if a_lock is None and a_args:
@@ -1131,8 +1173,12 @@ def extract_parallel_trace_from_messages(
                 }
                 if ev_actor is not None:
                     ev["actor"] = ev_actor
-                elif isinstance(args, Mapping) and "actor" in args:
-                    ev["actor"] = args["actor"]
+                elif isinstance(args, Mapping) and args.get("actor") is not None:
+                    ev["actor"] = str(args["actor"])
+                elif parsed.get("actor") is not None:
+                    ev["actor"] = str(parsed["actor"])
+                elif isinstance(inner_args, list) and inner_args and isinstance(inner_args[0], Mapping) and inner_args[0].get("actor") is not None:
+                    ev["actor"] = str(inner_args[0]["actor"])
                 elif isinstance(inner_args, list) and inner_args and isinstance(inner_args[0], Mapping) and "actor" in inner_args[0]:
                     ev["actor"] = inner_args[0]["actor"]
                 if resp is not None:

@@ -209,19 +209,30 @@ class CausalConcurrencyEnv:
     def _allowed_operations(self) -> list[str]:
         return sorted({ev.operation for ev in self.dag.events.values()})
 
+    def _allowed_actors(self) -> list[str]:
+        return sorted({ev.actor for ev in self.dag.events.values() if ev.actor})
+
     def _contract_footer(self) -> str:
         ops = self._allowed_operations()
+        actors = self._allowed_actors()
         ops_str = ", ".join(f"`{op}`" for op in ops)
+        if actors:
+            actors_str = ", ".join(f"`{a}`" for a in actors)
+            header = f"\n\nAvailable host operations: {ops_str}.\nActors: {actors_str} (include `\"actor\"` in every `<tool_call>`).\n"
+            schema = '{"name": "<operation>", "actor": "<actor>", "arguments": [...]}\n'
+        else:
+            header = f"\n\nAvailable host operations: {ops_str}.\n"
+            schema = '{"name": "<operation>", "arguments": [...]}\n'
         return (
-            f"\n\nAvailable host operations for this environment: {ops_str}.\n"
-            "Issue concurrent host operations using one or more `<tool_call>` blocks per turn:\n"
-            "<tool_call>\n"
-            '{"name": "<operation>", "arguments": [...]}\n'
-            "</tool_call>\n"
-            "Batch independent operations in parallel in the same turn while strictly obeying all causal "
-            "happens-before edges, mutex exclusion, FIFO channel ordering, and barrier phases. "
-            'When all phases complete, emit a compact JSON object `{"return_value": ..., "final_world_state": ...}` '
-            "with NO `<tool_call>`."
+            header
+            + "Issue concurrent host operations using one or more `<tool_call>` blocks per turn:\n"
+            + "<tool_call>\n"
+            + schema
+            + "</tool_call>\n"
+            + "Batch independent operations in parallel in the same turn while strictly obeying all causal "
+            + "happens-before edges, mutex exclusion, FIFO channel ordering, and barrier phases. "
+            + 'When all phases complete, emit a compact JSON object `{"return_value": ..., "final_world_state": ...}` '
+            + "with NO `<tool_call>`."
         )
 
     def reset(self) -> list[dict[str, Any]]:
@@ -244,14 +255,19 @@ class CausalConcurrencyEnv:
 
         if not any(m.get("role") == "system" for m in base_msgs):
             ops_str = ", ".join(self._allowed_operations())
+            actors = self._allowed_actors()
+            if actors:
+                actors_clause = f' Actors: [{", ".join(actors)}]. Emit `<tool_call>\n{{"name": "<operation>", "actor": "<actor>", "arguments": [...]}}\n</tool_call>` '
+            else:
+                actors_clause = ' Emit `<tool_call>\n{"name": "<operation>", "arguments": [...]}\n</tool_call>` '
             base_msgs.insert(
                 0,
                 {
                     "role": "system",
                     "content": (
                         "You are a precise concurrent host-execution engine. "
-                        f"Available host operations: [{ops_str}]. "
-                        'Emit `<tool_call>\n{"name": "<operation>", "arguments": [...]}\n</tool_call>` '
+                        f"Available host operations: [{ops_str}]."
+                        f"{actors_clause}"
                         "(one or more parallel blocks per turn) obeying all causal happens-before, mutex, "
                         "barrier, and FIFO constraints, then emit final JSON "
                         '`{"return_value": ..., "final_world_state": ...}` with no `<tool_call>`.'
@@ -372,11 +388,76 @@ class CausalConcurrencyEnv:
                 "status": "rejected",
                 "error": f"causal_ordering_violation: {blocked_reasons[0]}",
             }
+        actors = self._allowed_actors()
+        if actors and call.get("actor") is None:
+            return {
+                "status": "rejected",
+                "error": 'missing_actor: include "actor" in the <tool_call> JSON',
+                "allowed_actors": actors,
+                "allowed_operations": self._allowed_operations(),
+            }
         return {
             "status": "rejected",
             "error": f"unexpected_or_duplicate_operation: {cand_ev['operation']}",
             "allowed_operations": self._allowed_operations(),
+            **({"allowed_actors": actors} if actors else {}),
         }
+
+    def _executed_messages_for_grading(self) -> list[dict[str, Any]]:
+        """Drop rejected non-executing no-op calls (syntax/missing-actor/unknown-op) so self-correction can pass.
+
+        Real causal/mutex violations remain rejected AND fail via `self._had_runtime_causal_violation`.
+        """
+        out: list[dict[str, Any]] = []
+        i = 0
+        n = len(self.messages)
+        while i < n:
+            m = self.messages[i]
+            if m.get("role") != "assistant":
+                out.append(m)
+                i += 1
+                continue
+            j = i + 1
+            tool_msgs: list[dict[str, Any]] = []
+            while j < n and self.messages[j].get("role") == self.obs_role:
+                tool_msgs.append(self.messages[j])
+                j += 1
+            if not tool_msgs:
+                out.append(m)
+                i = j
+                continue
+            # Filter individual rejected no-op calls in this turn while preserving accepted calls
+            content = m.get("content")
+            if isinstance(content, list):
+                text = "\n".join(str(p.get("text") or "") for p in content if isinstance(p, dict) and p.get("type") == "text")
+            else:
+                text = str(content or "")
+            raw_blocks = list(_TOOL_CALL_RE.finditer(text))
+            if len(raw_blocks) != len(tool_msgs):
+                out.append(m)
+                out.extend(tool_msgs)
+                i = j
+                continue
+            kept_blocks: list[str] = []
+            kept_tools: list[dict[str, Any]] = []
+            for blk, tm in zip(raw_blocks, tool_msgs):
+                try:
+                    payload = json.loads(str(tm.get("content") or ""))
+                except Exception:
+                    payload = {}
+                is_noop_reject = (
+                    isinstance(payload, dict)
+                    and payload.get("status") == "rejected"
+                    and not str(payload.get("error") or "").startswith("causal_ordering_violation:")
+                )
+                if not is_noop_reject:
+                    kept_blocks.append(blk.group(0))
+                    kept_tools.append(tm)
+            if kept_blocks:
+                out.append({"role": "assistant", "content": "\n".join(kept_blocks)})
+                out.extend(kept_tools)
+            i = j
+        return out
 
     def _grade_final(self, assistant_text: str) -> dict[str, Any]:
         payload = _extract_final_json_payload(assistant_text)
@@ -394,7 +475,7 @@ class CausalConcurrencyEnv:
 
         grade = grade_messages_against_causal_dag(
             self.dag,
-            self.messages,
+            self._executed_messages_for_grading(),
             expected_world_state=self.expected_world_state,
             actual_world_state=actual_world_state,
             expected_return=self.expected_return,

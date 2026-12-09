@@ -289,7 +289,45 @@ class TestCausalConcurrencyEnv(unittest.TestCase):
         obs_payload = json.loads(str(bad.observation_messages[0]["content"]))
         self.assertEqual(obs_payload["status"], "rejected")
         self.assertIn("allowed_operations", obs_payload)
+        self.assertIn("allowed_actors", obs_payload)
         self.assertIn("http.request", obs_payload["allowed_operations"])
+        env.close()
+
+    def test_top_level_actor_positional_lock_and_dict_kv_pass_end_to_end(self) -> None:
+        row = {
+            "id": "unit-causal-toplevel-actor",
+            "prompt": "Acquire lock shard_hot_8 for w1, set kv shard_hot_8/bal=180, release lock.",
+            "verifier": {
+                "kind": "causal_concurrency_dag",
+                "causal_dag": {
+                    "events": [
+                        {"id": "a1", "operation": "lock.acquire", "actor": "w1", "lock": "shard_hot_8", "lock_op": "acquire", "critical_section": "cs1", "arguments": [{"lock": "shard_hot_8"}], "result": {"acquired": True}},
+                        {"id": "w1", "operation": "kv.set", "actor": "w1", "lock": "shard_hot_8", "lock_op": "inside", "critical_section": "cs1", "arguments": ["shard_hot_8/bal", 180], "result": {"ok": True}},
+                        {"id": "r1", "operation": "lock.release", "actor": "w1", "lock": "shard_hot_8", "lock_op": "release", "critical_section": "cs1", "arguments": [{"lock": "shard_hot_8"}], "result": {"released": True}},
+                    ],
+                    "happens_before": [{"from": "a1", "to": "w1"}, {"from": "w1", "to": "r1"}],
+                    "critical_sections": [{"cs_id": "cs1", "lock": "shard_hot_8", "actor": "w1", "acquire_id": "a1", "inner_ids": ["w1"], "release_id": "r1"}],
+                },
+                "expected_return": {"bal": 180},
+                "expected_world_state": {"shard_hot_8/bal": 180},
+            },
+        }
+        env = create_interactive_env(row, max_turns=8)
+        self.assertIn("w1", env.messages[0]["content"])
+        # Omitting actor must produce actionable missing_actor + allowed_actors hint
+        miss = env.step('<tool_call>\n{"name": "lock.acquire", "arguments": ["shard_hot_8"]}\n</tool_call>')
+        miss_obs = json.loads(str(miss.observation_messages[0]["content"]))
+        self.assertIn("missing_actor", miss_obs["error"])
+        self.assertEqual(miss_obs["allowed_actors"], ["w1"])
+        # Now emit top-level "actor" + positional lock arg + dict kv.set arg -> MUST PASS!
+        r1 = env.step('<tool_call>\n{"name": "lock.acquire", "actor": "w1", "arguments": ["shard_hot_8"]}\n</tool_call>')
+        self.assertEqual(json.loads(str(r1.observation_messages[0]["content"]))["status"], "fulfilled")
+        r2 = env.step('<tool_call>\n{"name": "kv.set", "actor": "w1", "arguments": {"key": "shard_hot_8/bal", "value": 180}}\n</tool_call>')
+        self.assertEqual(json.loads(str(r2.observation_messages[0]["content"]))["status"], "fulfilled")
+        r3 = env.step('<tool_call>\n{"name": "lock.release", "actor": "w1", "arguments": ["shard_hot_8"]}\n</tool_call>')
+        self.assertEqual(json.loads(str(r3.observation_messages[0]["content"]))["status"], "fulfilled")
+        fin = env.step('{"return_value": {"bal": 180}, "final_world_state": {"shard_hot_8/bal": 180}}')
+        self.assertTrue(fin.done and fin.passed, fin.metrics)
         env.close()
 
 
