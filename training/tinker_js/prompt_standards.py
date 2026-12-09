@@ -41,10 +41,10 @@ EXTERNAL_SCRATCH_MEMORY_STRATEGY = (
 TRANSFORM_BOUNDED_VERIFY_STRATEGY = (
     "\n\n[Bounded Transform & Verify Strategy]\n"
     "- Inspect `src://` first with `repo.atlas` and parallel-batched `repo.read` calls (`{\"requests\":[...]}` for up to 12 files/slices per turn — NEVER waste turns reading 1 file at a time) before writing.\n"
-    "- NEVER draft full target source files or full `lm.pseudo/1` IR JSON verbatim inside your thinking—keep thinking brief (plan interfaces & edge cases only), then write target files directly into `dst://`.\n"
+    "- Keep `<thinking>` brief (~300–800 tokens max per turn) before emitting `<write_file>` or `<tool_call>`—NEVER draft full target source files or full `.ir.json` verbatim inside `<thinking>` (drafting full files in thinking causes per-turn truncation!). Write directly to `dst://` or `scratch://` and iterate via `repo.run_test`.\n"
     "- Prefer zero-escape `<write_file path=\"dst://...\">\n...raw file contents...\n</write_file>` blocks (you can emit multiple `<write_file>` blocks in one turn to write related modules in parallel with zero JSON string escaping!), or `repo.edit` with `json_content` for `.json`/`.ir.json` files.\n"
-    "- Use `context.handover` before running low on context on large repositories.\n"
-    "- Always run `repo.run_test` and fix every reported build or semantic mismatch, then end with a "
+    "- Use `context.handover` with a concise `state` work note (referencing `scratch://` paths) before running low on context on large repositories.\n"
+    "- Always run `repo.run_test` with `{}` and fix every reported build or semantic mismatch, then end with a "
     "concise final text response with NO `<tool_call>` or `<write_file>` once public tests pass."
 )
 

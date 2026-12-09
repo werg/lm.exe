@@ -875,6 +875,7 @@ class Stage17BRLConfig:
     handover_success_bonus: float = 0.15
     state_note_tasks_per_step: int = 0
     state_note_max_tokens: int = 2048
+    state_note_max_segments: int = 3
     state_note_train_continuation: bool = True
     state_note_continuation_max_tokens: int = 2048
     state_note_continuation_group_size: int = 2
@@ -2095,7 +2096,7 @@ def run_stage17b_unified_rl(
                                 max_tokens=step_max,
                                 temperature=g_temp,
                                 stop_seqs=stop_seqs,
-                                max_segments=3,
+                                max_segments=cfg.state_note_max_segments,
                                 max_ctx=cfg.max_ctx,
                                 prompt_mode="core",
                             )
@@ -3400,6 +3401,7 @@ def main(argv: list[str] | None = None) -> int:
         handover_success_bonus=float(raw.get("handover_success_bonus", 0.15)),
         state_note_tasks_per_step=int(raw.get("state_note_tasks_per_step", 0)),
         state_note_max_tokens=int(raw.get("state_note_max_tokens", 2048)),
+        state_note_max_segments=int(raw.get("state_note_max_segments", 3)),
         state_note_train_continuation=bool(raw.get("state_note_train_continuation", True)),
         state_note_continuation_max_tokens=int(raw.get("state_note_continuation_max_tokens", 2048)),
         state_note_continuation_group_size=int(raw.get("state_note_continuation_group_size", 2)),

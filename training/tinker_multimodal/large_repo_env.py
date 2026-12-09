@@ -1196,7 +1196,13 @@ class LargeRepoExecLoopEnv:
 
     def _tool_search(self, args: dict[str, Any]) -> dict[str, Any]:
         ws = self._require_ws()
-        pattern = str(args.get("pattern") or args.get("query") or "").strip()
+        pattern = str(
+            args.get("pattern")
+            or args.get("query")
+            or args.get("regex")
+            or args.get("text")
+            or ""
+        ).strip()
         if not pattern:
             return {"ok": False, "error": "missing_required_arg:pattern"}
         glob_pat = str(args.get("glob") or "").strip()
@@ -1350,7 +1356,13 @@ class LargeRepoExecLoopEnv:
 
     def _read_one(self, args, budget):
         ws = self._require_ws()
-        raw_path = str(args.get("path") or args.get("file") or "").strip()
+        raw_path = str(
+            args.get("path")
+            or args.get("file")
+            or args.get("filepath")
+            or args.get("target")
+            or ""
+        ).strip()
         if not raw_path:
             return {"ok": False, "error": "missing_required_arg:path"}
         try:
@@ -2111,12 +2123,60 @@ class LargeRepoExecLoopEnv:
         return out
 
     def _handover(self, args: dict) -> dict:
-        state = args.get("state")
-        if not isinstance(state, str) or not state.strip() or len(state) > 4000:
-            return {"ok": False, "error": "provide a work note of 1–4000 characters"}
+        raw_state = None
+        for key in ("state", "work_note", "note", "summary", "handover_note", "content"):
+            if key in args and args[key] is not None:
+                raw_state = args[key]
+                break
+        if isinstance(raw_state, (dict, list)):
+            state = json.dumps(raw_state, ensure_ascii=False)
+        elif isinstance(raw_state, str):
+            state = raw_state.strip()
+        else:
+            state = ""
+        note_truncated = False
+        if not state:
+            # Synthesize a concise fallback work note instead of hard-failing handover
+            edited = sorted(self._edited_files)[:10]
+            state = f"Auto-checkpoint at turn {self.turn}; edited={edited}."
+        elif len(state) > 4000:
+            state = state[:3980] + "...[truncated]"
+            note_truncated = True
         self._saved_state = state
         self._start_window("requested")
-        return {"ok": True, **self._workspace_state()}
+        out = {"ok": True, **self._workspace_state()}
+        if note_truncated:
+            out["note_truncated"] = True
+        return out
+
+    def _tool_scratch_mem(self, args: dict[str, Any]) -> dict[str, Any]:
+        """Bridge-compatible `scratch.mem` backed by `scratch/_mem.json` (persists across handover)."""
+        from tinker_js.scratch_memory import ScratchMemoryStore
+
+        ws = self._require_ws()
+        mem_file = ws / "scratch" / "_mem.json"
+        mem = getattr(self, "_scratch_mem_store", None)
+        if mem is None:
+            mem = ScratchMemoryStore()
+            if mem_file.is_file():
+                try:
+                    loaded = json.loads(mem_file.read_text(encoding="utf-8"))
+                    if isinstance(loaded, dict):
+                        for k, v in loaded.items():
+                            mem._put(str(k), v)
+                except Exception:
+                    pass
+            self._scratch_mem_store = mem
+        res = mem.execute(args)
+        try:
+            mem_file.parent.mkdir(parents=True, exist_ok=True)
+            serializable = {k: v for k, v in mem._store.items() if not isinstance(v, (bytes, bytearray))}
+            mem_file.write_text(json.dumps(serializable, ensure_ascii=False), encoding="utf-8")
+        except Exception:
+            pass
+        if isinstance(res, dict):
+            return {"ok": True, **res}
+        return {"ok": True, "result": res}
 
     def _start_window(self, reason):
         # The closed segment ends at the last sampled action. A carried
@@ -2393,6 +2453,8 @@ class LargeRepoExecLoopEnv:
                 payload = self._tool_artifact_inspect(args)
             elif name == "artifact.slice":
                 payload = self._tool_artifact_slice(args)
+            elif name == "scratch.mem":
+                payload = self._tool_scratch_mem(args)
             else:
                 payload = {
                     "ok": False,

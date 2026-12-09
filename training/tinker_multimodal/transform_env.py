@@ -314,7 +314,15 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                     ops.extend(super()._normalize_edit_requests({"edits": [item]}))
                     continue
                 try:
-                    if len(special) != 1 or item.keys() - (special | {"file", "path", "file_mode"}):
+                    _benign_extras = {"file", "path", "file_mode", "create", "overwrite", "encoding"}
+                    cleaned_item = dict(item)
+                    if len(special) == 1:
+                        # Ignore harmless empty `old: ""` or redundant `mode: "write"` alongside a single structural op
+                        if cleaned_item.get("old") == "":
+                            cleaned_item.pop("old", None)
+                        if isinstance(cleaned_item.get("mode"), str) and cleaned_item["mode"] in ("write", "create", "overwrite", "replace"):
+                            cleaned_item.pop("mode", None)
+                    if len(special) != 1 or cleaned_item.keys() - (special | _benign_extras):
                         raise ValueError(
                             'structural edit requires exactly one operation (use `<write_file path="dst://...">...</write_file>` '
                             'for full-file writes, or pass exactly one edit op per `repo.edit` item)'
@@ -619,8 +627,10 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         return 0.0
 
     def _tool_run_test(self, args):
-        if args:
-            return {"ok": False, "error": "public verification takes no arguments"}
+        if isinstance(args, dict) and any(
+            args.get(k) for k in ("cmd", "command", "script", "shell", "argv", "args")
+        ):
+            return {"ok": False, "error": "public verification takes no arguments; call repo.run_test with {}"}
         result = self._grade(self.public_cases, public_feedback=True)
         self._last_test = {k: result[k] for k in ("passed", "reason")}
         self._last_test["target_revision"] = repo_snapshot.snapshot(self._require_ws() / "dst")

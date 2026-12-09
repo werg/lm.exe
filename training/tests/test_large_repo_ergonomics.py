@@ -1,0 +1,66 @@
+"""Unit tests for Stage 7/8A LargeRepoEnv & TransformRepoEnv ergonomic hardening."""
+
+from __future__ import annotations
+
+import base64
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+from tinker_multimodal.multi_env import create_interactive_env
+
+
+def _make_transform_row() -> dict:
+    pub_in = base64.b64encode(b"4\n").decode()
+    pub_out = base64.b64encode(b"16\n").decode()
+    return {
+        "id": "unit-ergo-transform",
+        "prompt": "Square stdin integer in dst://main.py.",
+        "source_cmd": {"language": "python", "entry": "main.py", "build_cmd": [], "run_interface": {"kind": "cli", "exports": []}},
+        "verifier": {
+            "kind": "repo_transform_cli",
+            "workspace_files": {"main.py": "print(0)\n"},
+            "target_contract": {"language": "python", "entry": "main.py", "build_cmd": [], "run_interface": {"kind": "cli", "exports": []}},
+            "public_cases": [{"argv": [], "stdin": pub_in, "expected": {"exit": 0, "stdout": pub_out, "stderr": "", "world_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}}],
+            "private_cases": [{"argv": [], "stdin": base64.b64encode(b"5\n").decode(), "expected": {"exit": 0, "stdout": base64.b64encode(b"25\n").decode(), "stderr": "", "world_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}}],
+        },
+    }
+
+
+class TestLargeRepoErgonomics(unittest.TestCase):
+    def test_handover_aliases_auto_truncation_and_scratch_mem_persistence(self) -> None:
+        row = _make_transform_row()
+        with tempfile.TemporaryDirectory() as td:
+            env = create_interactive_env(row, artifact_dir=Path(td), repo_store=Path(td) / "store", max_turns=12)
+            try:
+                # 1. scratch.mem works natively inside repo env (no more unknown_tool:scratch.mem!)
+                r_set = env.step('<tool_call>\n{"name": "scratch.mem", "arguments": {"ops": [{"op": "set", "key": "plan", "value": "square n"}]}}\n</tool_call>')
+                self.assertTrue(r_set.tool_result["ok"], r_set.tool_result)
+                # 2. context.handover accepts `note` alias & auto-truncates >4000 chars instead of failing
+                long_note = "A" * 4500
+                r_ho = env.step(f'<tool_call>\n{{"name": "context.handover", "arguments": {{"note": "{long_note}"}}}}\n</tool_call>')
+                self.assertTrue(r_ho.tool_result["ok"], r_ho.tool_result)
+                self.assertTrue(r_ho.tool_result.get("note_truncated"))
+                # 3. context.handover with empty dict synthesizes auto-checkpoint instead of hard-failing
+                r_ho2 = env.step('<tool_call>\n{"name": "context.handover", "arguments": {}}\n</tool_call>')
+                self.assertTrue(r_ho2.tool_result["ok"], r_ho2.tool_result)
+                # 4. scratch.mem persists across handover
+                r_get = env.step('<tool_call>\n{"name": "scratch.mem", "arguments": {"ops": [{"op": "get", "key": "plan"}]}}\n</tool_call>')
+                self.assertTrue(r_get.tool_result["ok"])
+                self.assertIn("square n", json.dumps(r_get.tool_result))
+                # 5. repo.edit with harmless `old: ""` + `write_file` succeeds instead of structural error
+                r_ed = env.step('<tool_call>\n{"name": "repo.edit", "arguments": {"edits": [{"path": "dst://main.py", "old": "", "write_file": "import sys\\nn=int(sys.stdin.read().strip())\\nprint(n*n)\\n"}]}}\n</tool_call>')
+                self.assertTrue(r_ed.tool_result["ok"], r_ed.tool_result)
+                # 6. repo.run_test with harmless metadata (`{"verbose": true}`) runs public verification
+                r_rt = env.step('<tool_call>\n{"name": "repo.run_test", "arguments": {"verbose": true}}\n</tool_call>')
+                self.assertTrue(r_rt.tool_result["ok"], r_rt.tool_result)
+                # 7. repo.run_test with custom shell `cmd` is STILL blocked for security!
+                r_bad = env.step('<tool_call>\n{"name": "repo.run_test", "arguments": {"cmd": "rm -rf /"}}\n</tool_call>')
+                self.assertFalse(r_bad.tool_result["ok"])
+            finally:
+                env.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
