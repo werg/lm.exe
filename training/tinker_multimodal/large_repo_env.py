@@ -1390,6 +1390,20 @@ class LargeRepoExecLoopEnv:
             norm_end = max(1, norm_start or 1) + norm_limit - 1
 
         mode = args.get("mode")
+        if isinstance(mode, str):
+            _mode_alias = {
+                "text": "file",
+                "full": "file",
+                "read": "file",
+                "source": "file",
+                "content": "file",
+                "lines": "range",
+                "head": "range",
+                "tail": "range",
+                "snippet": "range",
+                "slice": "range",
+            }
+            mode = _mode_alias.get(mode.strip().lower(), mode.strip().lower())
         if mode is not None:
             if mode not in ("file", "range", "symbol", "imports", "outline", "ir"):
                 return {"ok": False, "error": "supported modes: file, range, symbol, imports, outline, ir"}

@@ -1000,6 +1000,10 @@ def events_semantically_match(
         afs = _normalize_fs_args(a_op, a_args)
         efs = _normalize_fs_args(e_op, e_args)
         if afs is not None and efs is not None:
+            if a_op in ("fs.writeText", "fs.appendText") and len(afs) == 2 and len(efs) == 2:
+                return afs[0] == efs[0] and (
+                    semantic_equal(afs[1], efs[1]) or _http_bodies_match(afs[1], efs[1])
+                )
             return semantic_equal(afs, efs)
 
     if a_op in ("kv.set", "kv.put"):
@@ -1014,22 +1018,32 @@ def events_semantically_match(
             return None
         akv, ekv = _norm_kv(a_args), _norm_kv(e_args)
         if akv is not None and ekv is not None:
-            return akv[0] == ekv[0] and semantic_equal(akv[1], ekv[1], float_rel_tol=float_rel_tol, float_abs_tol=float_abs_tol)
+            return akv[0] == ekv[0] and (
+                semantic_equal(akv[1], ekv[1], float_rel_tol=float_rel_tol, float_abs_tol=float_abs_tol)
+                or _http_bodies_match(akv[1], ekv[1])
+            )
 
     if a_op in ("chan.send", "channel.send", "pipe.write"):
+        _chan_meta_keys = frozenset({"channel", "chan", "pipe", "name", "message_id", "actor", "id"})
         def _norm_csend(args_in: list[Any]) -> tuple[str, Any] | None:
             if len(args_in) == 2 and isinstance(args_in[0], str):
                 return (args_in[0], args_in[1])
             if len(args_in) == 1 and isinstance(args_in[0], Mapping):
                 ch = args_in[0].get("channel") or args_in[0].get("chan") or args_in[0].get("pipe") or args_in[0].get("name")
                 if isinstance(ch, str):
-                    for mk in ("message", "value", "payload", "data", "item", "msg"):
+                    for mk in ("message", "value", "amount", "payload", "data", "item", "msg", "val", "body", "content", "v"):
                         if mk in args_in[0]:
                             return (ch, args_in[0][mk])
+                    extra_keys = [k for k in args_in[0] if k not in _chan_meta_keys]
+                    if len(extra_keys) == 1:
+                        return (ch, args_in[0][extra_keys[0]])
             return None
         acs, ecs = _norm_csend(a_args), _norm_csend(e_args)
         if acs is not None and ecs is not None:
-            return acs[0] == ecs[0] and semantic_equal(acs[1], ecs[1], float_rel_tol=float_rel_tol, float_abs_tol=float_abs_tol)
+            return acs[0] == ecs[0] and (
+                semantic_equal(acs[1], ecs[1], float_rel_tol=float_rel_tol, float_abs_tol=float_abs_tol)
+                or _http_bodies_match(acs[1], ecs[1])
+            )
 
     if a_op in ("chan.recv", "channel.recv", "pipe.read"):
         def _norm_crecv(args_in: list[Any]) -> str | None:
@@ -1058,10 +1072,18 @@ def events_semantically_match(
             a_bar = a_bar or a_args[0].get("barrier") or a_args[0].get("name")
             if a_ph is None and "phase" in a_args[0]:
                 a_ph = int(a_args[0]["phase"])
-        if expected.barrier is not None and a_bar is not None and str(a_bar) != expected.barrier:
-            return False
-        if expected.phase is not None and a_ph is not None and int(a_ph) != expected.phase:
-            return False
+        elif a_args and isinstance(a_args[0], str):
+            a_bar = a_bar or a_args[0]
+            if a_ph is None and len(a_args) >= 2 and isinstance(a_args[1], (int, float)) and not isinstance(a_args[1], bool):
+                a_ph = int(a_args[1])
+        if expected.barrier is not None and a_bar is not None:
+            if str(a_bar) != expected.barrier:
+                return False
+            if expected.phase is not None:
+                if a_ph is not None:
+                    return int(a_ph) == expected.phase
+                return False
+            return True
 
     return semantic_equal(a_args, e_args, float_rel_tol=float_rel_tol, float_abs_tol=float_abs_tol)
 
@@ -1594,10 +1616,19 @@ def grade_concurrent_trace(
     violations: list[CausalViolation] = []
 
     world_ok = True
+    def _semantic_world_equal(a: Any, b: Any) -> bool:
+        if semantic_equal(a, b, float_rel_tol=float_rel_tol, float_abs_tol=float_abs_tol):
+            return True
+        if isinstance(a, Mapping) and isinstance(b, Mapping):
+            if len(a) != len(b) or set(a.keys()) != set(b.keys()):
+                return False
+            return all(_semantic_world_equal(a[k], b[k]) for k in a)
+        if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)):
+            return len(a) == len(b) and all(_semantic_world_equal(x, y) for x, y in zip(a, b))
+        return _http_bodies_match(a, b)
+
     if expected_world_state is not _UNSET:
-        if actual_world_state is _UNSET or not semantic_equal(
-            actual_world_state, expected_world_state, float_rel_tol=float_rel_tol, float_abs_tol=float_abs_tol
-        ):
+        if actual_world_state is _UNSET or not _semantic_world_equal(actual_world_state, expected_world_state):
             world_ok = False
             violations.append(
                 CausalViolation(
@@ -1609,9 +1640,7 @@ def grade_concurrent_trace(
 
     ret_ok = True
     if expected_return is not _UNSET:
-        if actual_return is _UNSET or not semantic_equal(
-            actual_return, expected_return, float_rel_tol=float_rel_tol, float_abs_tol=float_abs_tol
-        ):
+        if actual_return is _UNSET or not _semantic_world_equal(actual_return, expected_return):
             ret_ok = False
             violations.append(
                 CausalViolation(

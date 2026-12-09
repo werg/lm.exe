@@ -330,6 +330,42 @@ class TestCausalConcurrencyEnv(unittest.TestCase):
         self.assertTrue(fin.done and fin.passed, fin.metrics)
         env.close()
 
+    def test_semantic_chan_amount_barrier_positional_and_fs_json_formatting(self) -> None:
+        row = {
+            "id": "unit-causal-semantic-amount-barrier-fsjson",
+            "prompt": "Send amount 25 on orders, recv, wait on barrier phase 0, write JSON report.",
+            "verifier": {
+                "kind": "causal_concurrency_dag",
+                "causal_dag": {
+                    "events": [
+                        {"id": "s1", "operation": "chan.send", "arguments": [{"channel": "orders", "message_id": "o1", "amount": 25}], "result": {"ok": True}},
+                        {"id": "r1", "operation": "chan.recv", "arguments": [{"channel": "orders", "message_id": "o1"}], "result": 25},
+                        {"id": "b1", "operation": "barrier.wait", "arguments": [{"barrier": "sync_0", "phase": 0}], "result": {"ok": True}},
+                        {"id": "w1", "operation": "fs.writeText", "arguments": ["/out/res.json", '{"a":1,"b":25}'], "result": {"ok": True}},
+                    ],
+                    "happens_before": [{"from": "s1", "to": "r1"}, {"from": "r1", "to": "b1"}, {"from": "b1", "to": "w1"}],
+                    "fifo_channels": True,
+                },
+                "expected_return": 25,
+                "expected_world_state": {"/out/res.json": '{"a":1,"b":25}'},
+            },
+        }
+        env = create_interactive_env(row, max_turns=8)
+        # Positional chan.send without secret message_id must match amount=25!
+        r1 = env.step('<tool_call>\n{"name": "chan.send", "arguments": ["orders", 25]}\n</tool_call>')
+        self.assertEqual(json.loads(str(r1.observation_messages[0]["content"]))["status"], "fulfilled")
+        r2 = env.step('<tool_call>\n{"name": "chan.recv", "arguments": ["orders"]}\n</tool_call>')
+        self.assertEqual(json.loads(str(r2.observation_messages[0]["content"]))["status"], "fulfilled")
+        # Positional barrier.wait [name, phase] must match!
+        r3 = env.step('<tool_call>\n{"name": "barrier.wait", "arguments": ["sync_0", 0]}\n</tool_call>')
+        self.assertEqual(json.loads(str(r3.observation_messages[0]["content"]))["status"], "fulfilled")
+        # Spaced/reordered JSON in fs.writeText must match semantically!
+        r4 = env.step('<tool_call>\n{"name": "fs.writeText", "arguments": ["/out/res.json", "{\\"b\\": 25, \\"a\\": 1}"]}\n</tool_call>')
+        self.assertEqual(json.loads(str(r4.observation_messages[0]["content"]))["status"], "fulfilled")
+        fin = env.step('{"return_value": 25, "final_world_state": {"/out/res.json": "{\\"b\\": 25, \\"a\\": 1}"}}')
+        self.assertTrue(fin.done and fin.passed, fin.metrics)
+        env.close()
+
 
 if __name__ == "__main__":
     unittest.main()
