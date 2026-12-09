@@ -251,7 +251,7 @@ echo "[$(date -Iseconds)] === Running 57-Task Stage 8A (40 Num + 12 DeepStretch 
   --expanded \\
   --downstream-executor-checkpoint "{sampler_ckpt}" \\
   --downstream-anchor-checkpoint "tinker://ee80cf83-9083-59be-81c8-07ff4185ca6e:train:0/sampler_weights/stage17-final-000024" \\
-  --max-tokens 6144 \\
+  --max-tokens 8192 \\
   --max-turns 24 \\
   --concurrency 5 \\
   --output-dir runs/eval-v17-stage8a-numerical-full-eval

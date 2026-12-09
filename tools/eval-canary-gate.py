@@ -324,6 +324,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--interaction-input", action="append", type=Path, default=[],
                     help="Include an additional held-out reference JSONL in the interaction-depth report")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument(
+        "--reaggregate-only",
+        action="store_true",
+        help="Re-aggregate already-completed pillar summary.json files in --output-dir without invoking Tinker",
+    )
     args = ap.parse_args(argv)
 
     out_dir = args.output_dir if args.output_dir.is_absolute() else (_REPO_ROOT / args.output_dir)
@@ -387,31 +392,32 @@ def main(argv: list[str] | None = None) -> int:
     # Pillar 1: Core Bridge Polyglot (RealPolyglotBench v2 8-lang stratified canary)
     if not args.skip_polyglot:
         p1_dir = out_dir / "pillar1_polyglot"
-        _run_subproc(
-            [
-                py,
-                "tools/eval-polyglot-bench.py",
-                "run",
-                "--model",
-                args.model,
-                *ckpt_args,
-                "--benchmark",
-                str(canary_polyglot),
-                "--tracks",
-                ",".join(CANARY_POLYGLOT_TRACKS),
-                "--output-dir",
-                str(p1_dir),
-                "--label",
-                f"{args.label}-polyglot",
-                "--concurrency",
-                str(min(4, args.concurrency)),
-                "--handover-pressure-tokens",
-                "4096",
-                "--resume",
-            ],
-            env,
-            "Pillar 1: Core Bridge Polyglot Canary",
-        )
+        if not args.reaggregate_only:
+            _run_subproc(
+                [
+                    py,
+                    "tools/eval-polyglot-bench.py",
+                    "run",
+                    "--model",
+                    args.model,
+                    *ckpt_args,
+                    "--benchmark",
+                    str(canary_polyglot),
+                    "--tracks",
+                    ",".join(CANARY_POLYGLOT_TRACKS),
+                    "--output-dir",
+                    str(p1_dir),
+                    "--label",
+                    f"{args.label}-polyglot",
+                    "--concurrency",
+                    str(min(4, args.concurrency)),
+                    "--handover-pressure-tokens",
+                    "4096",
+                    "--resume",
+                ],
+                env,
+                "Pillar 1: Core Bridge Polyglot Canary",
+            )
         p1_sum = json.loads((p1_dir / "summary.json").read_text(encoding="utf-8"))
         overall_p1 = p1_sum.get("overall") if isinstance(p1_sum.get("overall"), dict) else p1_sum
         _record_accuracy(
@@ -421,29 +427,30 @@ def main(argv: list[str] | None = None) -> int:
 
     # Pillars 2 & 4: Wave 30B (12) + Wave 34 (12) + Wave 31 (12)
     p24_dir = out_dir / "pillar24_waves"
-    _run_subproc(
-        [
-            py,
-            "tools/eval-wave26-29-suite.py",
-            "--model",
-            args.model,
-            *ckpt_args,
-            "--suites",
-            "wave30b,wave34,wave31",
-            "--limit-per-suite",
-            "12",
-            "--concurrency",
-            str(args.concurrency),
-            "--output-dir",
-            str(p24_dir),
-            "--label",
-            f"{args.label}-waves",
-            *prompt_args,
-            "--resume",
-        ],
-        env,
-        "Pillars 2 & 4: Wave 30B + Wave 34 + Wave 31",
-    )
+    if not args.reaggregate_only:
+        _run_subproc(
+            [
+                py,
+                "tools/eval-wave26-29-suite.py",
+                "--model",
+                args.model,
+                *ckpt_args,
+                "--suites",
+                "wave30b,wave34,wave31",
+                "--limit-per-suite",
+                "12",
+                "--concurrency",
+                str(args.concurrency),
+                "--output-dir",
+                str(p24_dir),
+                "--label",
+                f"{args.label}-waves",
+                *prompt_args,
+                "--resume",
+            ],
+            env,
+            "Pillars 2 & 4: Wave 30B + Wave 34 + Wave 31",
+        )
     w_sum = json.loads((p24_dir / "summary.json").read_text(encoding="utf-8"))
     by_suite = w_sum.get("by_suite") or w_sum.get("suites") or {}
     for suite in ("wave30b", "wave34", "wave31"):
@@ -459,28 +466,29 @@ def main(argv: list[str] | None = None) -> int:
 
     # Pillar 3: AlienLangBench v1 real OSS with language manuals.
     p3_dir = out_dir / "pillar3_alien_oss_withspec"
-    _run_subproc(
-        [
-            py,
-            "tools/eval-alien-lang-bench.py",
-            "--model",
-            args.model,
-            *ckpt_args,
-            "--pillars",
-            "esoteric_oss",
-            "--with-lang-spec",
-            "--concurrency",
-            str(args.concurrency),
-            "--output-dir",
-            str(p3_dir),
-            "--label",
-            f"{args.label}-alien-oss-withspec",
-            *prompt_args,
-            "--resume",
-        ],
-        env,
-        "Pillar 3: AlienLangBench v1 real OSS with language manuals",
-    )
+    if not args.reaggregate_only:
+        _run_subproc(
+            [
+                py,
+                "tools/eval-alien-lang-bench.py",
+                "--model",
+                args.model,
+                *ckpt_args,
+                "--pillars",
+                "esoteric_oss",
+                "--with-lang-spec",
+                "--concurrency",
+                str(args.concurrency),
+                "--output-dir",
+                str(p3_dir),
+                "--label",
+                f"{args.label}-alien-oss-withspec",
+                *prompt_args,
+                "--resume",
+            ],
+            env,
+            "Pillar 3: AlienLangBench v1 real OSS with language manuals",
+        )
     a_sum = json.loads((p3_dir / "summary.json").read_text(encoding="utf-8"))
     a_oss = (a_sum.get("by_pillar") or {}).get("esoteric_oss") or {}
     _record_accuracy(
@@ -494,21 +502,22 @@ def main(argv: list[str] | None = None) -> int:
         if num_cfg.get("model") != args.model:
             raise ValueError(f"{args.num_config} must use the gated model {args.model}")
         p5_dir = out_dir / "pillar5_tinker_num"
-        _run_subproc(
-            [
-                py,
-                "tools/eval-tinker-num.py",
-                "--config",
-                str(args.num_config),
-                *ckpt_args,
-                "--output-dir",
-                str(p5_dir),
-                "--label",
-                f"{args.label}-num",
-            ],
-            env,
-            "Pillar 5: tinker_num 92-task Held-Out Readout",
-        )
+        if not args.reaggregate_only:
+            _run_subproc(
+                [
+                    py,
+                    "tools/eval-tinker-num.py",
+                    "--config",
+                    str(args.num_config),
+                    *ckpt_args,
+                    "--output-dir",
+                    str(p5_dir),
+                    "--label",
+                    f"{args.label}-num",
+                ],
+                env,
+                "Pillar 5: tinker_num 92-task Held-Out Readout",
+            )
         n_sum = json.loads((p5_dir / "summary.json").read_text(encoding="utf-8"))
         sub_map = n_sum.get("eval_num_summary") or n_sum.get("by_subtrack") or {}
         zero_map = n_sum.get("zero_baseline_summary") or {}
@@ -535,72 +544,76 @@ def main(argv: list[str] | None = None) -> int:
     # Pillar 6 (Canary Gate v2 opt-in): 12-task Stage 6 Scale, Realism & Causal Concurrency Canary
     if args.include_stage6_canary:
         p6_dir = out_dir / "pillar6_stage6_canary"
-        _run_subproc(
-            [
-                py,
-                "tools/eval-stage5-operators.py",
-                "--label",
-                f"{args.label}-stage6-canary",
-                "--model",
-                args.model,
-                *ckpt_args,
-                "--operators",
-                "stage6_canary",
-                "--max-tokens",
-                "6144",
-                "--max-turns",
-                "20",
-                "--concurrency",
-                str(args.concurrency),
-                "--output-dir",
-                str(p6_dir),
-            ],
-            env,
-            "Pillar 6: Stage 6 Scale, Realism & Causal Concurrency Canary (12 tasks)",
-        )
+        if not args.reaggregate_only:
+            _run_subproc(
+                [
+                    py,
+                    "tools/eval-stage5-operators.py",
+                    "--label",
+                    f"{args.label}-stage6-canary",
+                    "--model",
+                    args.model,
+                    *ckpt_args,
+                    "--operators",
+                    "stage6_canary",
+                    "--max-tokens",
+                    "6144",
+                    "--max-turns",
+                    "20",
+                    "--concurrency",
+                    str(args.concurrency),
+                    "--output-dir",
+                    str(p6_dir),
+                ],
+                env,
+                "Pillar 6: Stage 6 Scale, Realism & Causal Concurrency Canary (12 tasks)",
+            )
         s6_sum = json.loads((p6_dir / "summary.json").read_text(encoding="utf-8"))
         s6_op = (s6_sum.get("by_operator") or {}).get("stage6_canary") or {}
+        s6_count = s6_op.get("count") if s6_op.get("count") is not None else s6_op.get("total")
         _record_accuracy(
             metrics,
             "stage6_canary",
             passed=s6_op.get("passed"),
-            count=s6_op.get("count"),
+            count=s6_count,
             expected_count=STAGE6_CANARY_TASKS,
         )
 
     # Pillar 7 (Canary Gate v2 opt-in): 12-task Stage 7 Stretch + Stage 8A Numerical Canary
     if args.include_stage7_8a_canary:
         p7_dir = out_dir / "pillar7_stage7_8a_canary"
-        _run_subproc(
-            [
-                py,
-                "tools/eval-stage5-operators.py",
-                "--label",
-                f"{args.label}-stage7-8a-canary",
-                "--model",
-                args.model,
-                *ckpt_args,
-                "--operators",
-                "stage7_8a_canary",
-                "--max-tokens",
-                "6144",
-                "--max-turns",
-                "24",
-                "--concurrency",
-                str(args.concurrency),
-                "--output-dir",
-                str(p7_dir),
-            ],
-            env,
-            "Pillar 7: Stage 7 Stretch + Stage 8A Numerical Canary (12 tasks)",
-        )
+        if not args.reaggregate_only:
+            _run_subproc(
+                [
+                    py,
+                    "tools/eval-stage5-operators.py",
+                    "--label",
+                    f"{args.label}-stage7-8a-canary",
+                    "--model",
+                    args.model,
+                    *ckpt_args,
+                    "--operators",
+                    "stage7_8a_canary",
+                    "--max-tokens",
+                    "6144",
+                    "--max-turns",
+                    "24",
+                    "--concurrency",
+                    str(args.concurrency),
+                    "--output-dir",
+                    str(p7_dir),
+                ],
+                env,
+                "Pillar 7: Stage 7 Stretch + Stage 8A Numerical Canary (12 tasks)",
+            )
         s78_sum = json.loads((p7_dir / "summary.json").read_text(encoding="utf-8"))
         s78_op = (s78_sum.get("by_operator") or {}).get("stage7_8a_canary") or {}
+        s78_count = s78_op.get("count") if s78_op.get("count") is not None else s78_op.get("total")
         _record_accuracy(
             metrics,
             "stage7_8a_canary",
             passed=s78_op.get("passed"),
-            count=s78_op.get("count"),
+            count=s78_count,
             expected_count=STAGE7_8A_CANARY_TASKS,
         )
 
