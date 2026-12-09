@@ -243,11 +243,11 @@ echo "[$(date -Iseconds)] === Running Mandatory Canary Gate v2 (Pillars 1-6 + St
   --concurrency 4 \\
   --output-dir runs/eval-v17-stage8a-numerical-canary-gate || true
 
-echo "[$(date -Iseconds)] === Running 40-Task Stage 8A Numerical + 30-Task Stage 7 + 140-Task Stage 6 + 126-Task Stage 5 Eval ==="
+echo "[$(date -Iseconds)] === Running 57-Task Stage 8A (40 Num + 12 DeepStretch + 5 Formal/RTL) + 30-Task Stage 7 + 140-Task Stage 6 + 126-Task Stage 5 Eval ==="
 .venv-tinker/bin/python tools/eval-stage5-operators.py \\
   --label inkling-v17-stage8a-numerical-step24 \\
   --checkpoint "$CKPT" \\
-  --operators stage8a_numerical,stage7_unified,stage6_unified,transpile_disjoint,pseudo,interpreter,specialize,futamura_f23 \\
+  --operators stage8a_numerical,stage8a_deep_stretch_v2,stage8a_formal_rtl_reactive,stage7_unified,stage6_unified,transpile_disjoint,pseudo,interpreter,specialize,futamura_f23 \\
   --expanded \\
   --downstream-executor-checkpoint "{sampler_ckpt}" \\
   --downstream-anchor-checkpoint "tinker://ee80cf83-9083-59be-81c8-07ff4185ca6e:train:0/sampler_weights/stage17-final-000024" \\
