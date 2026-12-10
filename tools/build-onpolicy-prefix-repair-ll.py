@@ -30,31 +30,43 @@ from tinker_js.likelihood_opsd_rl import detect_repetition_loop
 from tinker_js.multimodal_stage17 import hydrate_multimodal_messages
 
 ROLLOUT_LOGS: list[tuple[str, Path]] = [
+    ("stage8a", REPO_ROOT / "runs/inkling-v17-stage8a-numerical-engine1-rl/rollout_trajectories.jsonl"),
     ("stage7", REPO_ROOT / "runs/inkling-v17-stage7-meta-stretch-rl/rollout_trajectories.jsonl"),
     ("stage6b", REPO_ROOT / "runs/inkling-v17-stage6b-realism-scale-rl/rollout_trajectories.jsonl"),
 ]
 
 # Prefer authentic on-policy clean distill continuations first, then verified train-only teachers
-# (including Stage 5 Futamura/Specialize/Pseudo + Wave 52d/55/48 reactive & stateful bridges!)
+# (including Stage 8A Wave 4/5A/5B/DeepStretch + Stage 5 Futamura/Specialize/Pseudo + Wave 52d/52e/55/48/54 bridges!)
 CONTINUATION_SOURCES: list[tuple[str, Path]] = [
+    ("stage8a_distill", REPO_ROOT / "runs/inkling-v17-stage8a-numerical-engine1-rl/distill_trajectories.jsonl"),
     ("stage7_distill", REPO_ROOT / "runs/inkling-v17-stage7-meta-stretch-rl/distill_trajectories.jsonl"),
     ("stage6b_distill", REPO_ROOT / "runs/stage7-unified-clean/stage6b_clean_distill.jsonl"),
+    ("stage8a_wave5b_teacher", REPO_ROOT / "runs/stage8a-wave5b-frontier-numerical/teacher.jsonl"),
+    ("stage8a_wave5a_teacher", REPO_ROOT / "runs/stage8a-wave5a-frontier-numerical/teacher.jsonl"),
+    ("stage8a_wave4_teacher", REPO_ROOT / "runs/stage8a-wave4-unhinted-stretch/teacher.jsonl"),
+    ("stage8a_deep_stretch_teacher", REPO_ROOT / "runs/stage8a-deep-stretch-v2/teacher.jsonl"),
+    ("stage8a_formal_rtl_teacher", REPO_ROOT / "runs/stage8a-formal-rtl-reactive-stretch/teacher.jsonl"),
+    ("stage8a_numerical_teacher", REPO_ROOT / "runs/stage8a-numerical-unified/teacher.jsonl"),
     ("stage7_teacher", REPO_ROOT / "runs/stage7-unified-clean/teacher.jsonl"),
     ("stage6_teacher", REPO_ROOT / "runs/stage6-unified-clean/teacher.jsonl"),
+    ("stage6_bridge_train", REPO_ROOT / "runs/stage6-unified-clean/train_bridge.jsonl"),
     ("stage5_futamura_teacher", REPO_ROOT / "runs/stage5-futamura-f23-interactive/teacher.jsonl"),
     ("stage5_specialize_ll", REPO_ROOT / "runs/curriculum-v17/stage5_consolidate/stage5_specialize_ll.jsonl"),
     ("stage5_pseudo_ll", REPO_ROOT / "runs/curriculum-v17/stage5_consolidate/stage5_pseudo_ll.jsonl"),
     ("stage5_transpile_ll", REPO_ROOT / "runs/curriculum-v17/stage5_consolidate/stage5_transpile_ll.jsonl"),
     ("wave55_bridge_train", REPO_ROOT / "runs/wave55-stateful-concurrent-cbw/train.jsonl"),
+    ("wave54_bridge_train", REPO_ROOT / "runs/wave54-hard-c-bash-wasm-compressed/train_bridge.jsonl"),
+    ("wave48_bridge_train", REPO_ROOT / "runs/wave48-c-bash-wasm-bridge-exec/train.jsonl"),
     ("wave52d_bridge_train", REPO_ROOT / "runs/curriculum-v17/wave52_balanced_bridge_train.jsonl"),
+    ("wave52e_bridge_train", REPO_ROOT / "runs/curriculum-v17/wave52e_bridge_train.jsonl"),
     ("tier3_handover_train", REPO_ROOT / "runs/curriculum-v17/tier3_long_horizon_handover.jsonl"),
 ]
 
-OUT_DIR = REPO_ROOT / "runs/stage7-onpolicy-prefix-repair"
+OUT_DIR = REPO_ROOT / "runs/stage8a-onpolicy-prefix-repair"
 MODEL_NAME = "thinkingmachines/Inkling-2-Mini:peft:65536:free"
 MAX_CTX = 65536
 MAX_PER_TASK = 2
-MAX_TOTAL_ROWS = 280
+MAX_TOTAL_ROWS = 480
 
 
 def _collect_held_out_ids() -> set[str]:
@@ -109,16 +121,18 @@ def _has_ephemeral_omitted(msgs: list[dict[str, Any]]) -> bool:
 
 def _sanitize_prefix_msg(msg: dict[str, Any]) -> dict[str, Any]:
     out = {"role": msg["role"], "content": msg.get("content", "")}
-    if msg.get("name"):
-        out["name"] = msg["name"]
+    for extra in ("name", "tool_calls", "tool_call_id"):
+        if msg.get(extra) is not None:
+            out[extra] = msg[extra]
     out["trainable"] = False
     return out
 
 
 def _sanitize_repair_msg(msg: dict[str, Any]) -> dict[str, Any]:
     out = {"role": msg["role"], "content": msg.get("content", "")}
-    if msg.get("name"):
-        out["name"] = msg["name"]
+    for extra in ("name", "tool_calls", "tool_call_id"):
+        if msg.get(extra) is not None:
+            out[extra] = msg[extra]
     if msg["role"] == "assistant":
         out["trainable"] = True
     else:
@@ -130,14 +144,15 @@ def _select_student_failure_prefix(msgs: list[dict[str, Any]], *, max_asst_turns
     """Slice real student failure prefix up to a clean non-looping error/stall observation."""
     if not msgs or _has_ephemeral_omitted(msgs):
         return None
-    # Locate initial prompt messages (system/user)
+    # Locate initial prompt messages (system/tool_declare/user)
     idx = 0
-    while idx < len(msgs) and msgs[idx].get("role") in ("system", "user"):
+    while idx < len(msgs) and msgs[idx].get("role") in ("system", "tool_declare", "user"):
         idx += 1
     if idx == 0 or idx >= len(msgs):
         return None
 
     prefix: list[dict[str, Any]] = [_sanitize_prefix_msg(m) for m in msgs[:idx]]
+    is_bridge = any(m.get("role") == "tool_declare" for m in msgs[:idx])
     asst_seen = 0
     saw_error_or_mismatch = False
     i = idx
@@ -146,9 +161,10 @@ def _select_student_failure_prefix(msgs: list[dict[str, Any]], *, max_asst_turns
         role = m.get("role")
         if role == "assistant":
             txt = _msg_text(m)
-            if detect_repetition_loop(txt)["is_loop"]:
+            has_tcs = bool(m.get("tool_calls"))
+            if txt and detect_repetition_loop(txt)["is_loop"]:
                 break
-            if not txt.strip():
+            if not txt.strip() and not has_tcs:
                 break
             # Must be followed by a tool/user observation to form a valid failure prefix
             if i + 1 >= len(msgs) or msgs[i + 1].get("role") not in ("tool", "user"):
@@ -167,7 +183,11 @@ def _select_student_failure_prefix(msgs: list[dict[str, Any]], *, max_asst_turns
         else:
             break
 
+    # For bridge failures that die on Turn 1 (e.g. reactive Turn-1 rejection with no obs appended),
+    # allow a pure initial-prompt prefix (system + tool_declare + user) paired with verified Turn-1 repair!
     if asst_seen == 0:
+        if is_bridge and prefix[-1]["role"] == "user":
+            return prefix
         return None
     # Must end on a tool/user observation so the next turn is a clean repair assistant action
     if prefix[-1]["role"] not in ("tool", "user"):
@@ -175,26 +195,35 @@ def _select_student_failure_prefix(msgs: list[dict[str, Any]], *, max_asst_turns
     return prefix
 
 
-def _select_verified_repair_tail(teacher_msgs: list[dict[str, Any]], *, max_repair_asst: int = 2) -> list[dict[str, Any]] | None:
+def _select_verified_repair_tail(teacher_msgs: list[dict[str, Any]], *, max_repair_asst: int = 2, is_bridge: bool = False) -> list[dict[str, Any]] | None:
     """Extract the decisive edit/write/submit repair turns from a verified train-only trajectory."""
     if not teacher_msgs or _has_ephemeral_omitted(teacher_msgs):
         return None
-    # Walk assistant turns and prefer write_file / repo.edit / tool_call repair + final response
     asst_indices = [i for i, m in enumerate(teacher_msgs) if m.get("role") == "assistant"]
     if not asst_indices:
         return None
 
     # Find first substantive edit/action assistant turn
     start_pos = None
-    for ai in asst_indices:
-        txt = _msg_text(teacher_msgs[ai])
-        if any(k in txt for k in ("<write_file", "repo.edit", "repo.run_test", "<tool_call>")):
-            start_pos = ai
-            # Prefer a later decisive edit turn if there are many exploration turns
-            if "<write_file" in txt or "repo.edit" in txt:
+    if is_bridge:
+        # For bridge/reactive tasks, prefer the first non-code.load host-effect turn (or first tool turn if early)
+        for ai in asst_indices:
+            tcs = teacher_msgs[ai].get("tool_calls") or []
+            names = [str((tc.get("function") or {}).get("name") or "") for tc in tcs if isinstance(tc, dict)]
+            if names and any(n not in ("code.load", "code.list", "code.search") for n in names):
+                start_pos = ai
                 break
-    if start_pos is None:
-        start_pos = asst_indices[-1]
+        if start_pos is None:
+            start_pos = asst_indices[0]
+    else:
+        for ai in asst_indices:
+            txt = _msg_text(teacher_msgs[ai])
+            if any(k in txt for k in ("<write_file", "repo.edit", "repo.run_test", "<tool_call>")):
+                start_pos = ai
+                if "<write_file" in txt or "repo.edit" in txt:
+                    break
+        if start_pos is None:
+            start_pos = asst_indices[-1]
 
     tail: list[dict[str, Any]] = []
     asst_count = 0
@@ -203,7 +232,8 @@ def _select_verified_repair_tail(teacher_msgs: list[dict[str, Any]], *, max_repa
         role = m.get("role")
         if role == "assistant":
             txt = _msg_text(m)
-            if not txt.strip() or detect_repetition_loop(txt)["is_loop"]:
+            has_tcs = bool(m.get("tool_calls"))
+            if (not txt.strip() and not has_tcs) or (txt and detect_repetition_loop(txt)["is_loop"]):
                 return None
             if asst_count >= max_repair_asst:
                 break
@@ -279,8 +309,9 @@ def main() -> int:
                 if not prefix:
                     skipped["no_clean_prefix"] += 1
                     continue
+                is_bridge = any(m.get("role") == "tool_declare" for m in prefix)
                 cont_label, cont_row = continuations[tid]
-                tail = _select_verified_repair_tail(cont_row.get("messages") or [])
+                tail = _select_verified_repair_tail(cont_row.get("messages") or [], is_bridge=is_bridge)
                 if not tail:
                     skipped["no_clean_tail"] += 1
                     continue
@@ -336,7 +367,7 @@ def main() -> int:
     assert not leaked, f"Dev leakage detected: {leaked[:5]}"
 
     report = {
-        "suite": "stage7-onpolicy-prefix-repair",
+        "suite": "stage8a-onpolicy-prefix-repair",
         "rows": len(out_rows),
         "unique_tasks": len(per_task),
         "by_origin": dict(by_origin),

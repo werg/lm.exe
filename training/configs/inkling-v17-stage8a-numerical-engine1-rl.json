@@ -56,7 +56,7 @@
   "handover_success_bonus": 0.15,
   "state_note_tasks_per_step": 2,
   "state_note_max_tokens": 2048,
-  "state_note_max_segments": 5,
+  "state_note_max_segments": 6,
   "state_note_train_continuation": true,
   "state_note_continuation_max_tokens": 2048,
   "state_note_continuation_group_size": 2,
@@ -65,12 +65,12 @@
   "bridge_tasks_per_step": 4,
   "single_tasks_per_step": 4,
   "vloop_tasks_per_step": 7,
-  "vloop_max_turns": 24,
+  "vloop_max_turns": 28,
   "group_size": 4,
   "max_tokens": 8192,
   "bridge_max_tokens": 8192,
   "bridge_max_generated_tokens": 32768,
-  "bridge_max_turns": 24,
+  "bridge_max_turns": 28,
   "bridge_reactive_max_turns": 96,
   "bridge_timeout_seconds": 60.0,
   "temperature": 0.8,
@@ -109,7 +109,7 @@
     {
       "name": "stage8a_numerical_teacher_ll",
       "path": "runs/stage8a-numerical-unified/teacher.jsonl",
-      "repeat": 2
+      "repeat": 1
     },
     {
       "name": "stage8a_deep_stretch_v2_teacher_ll",
@@ -117,9 +117,14 @@
       "repeat": 4
     },
     {
+      "name": "stage8a_onpolicy_prefix_repair_ll",
+      "path": "runs/stage8a-onpolicy-prefix-repair/prefix_repair_ll.jsonl",
+      "repeat": 4
+    },
+    {
       "name": "stage7_onpolicy_prefix_repair_ll",
       "path": "runs/stage7-onpolicy-prefix-repair/prefix_repair_ll.jsonl",
-      "repeat": 3
+      "repeat": 1
     },
     {
       "name": "stage7_unified_teacher_ll",
@@ -196,12 +201,12 @@
     {
       "name": "wave52d_balanced_bridge",
       "path": "runs/curriculum-v17/wave52_balanced_bridge_train.jsonl",
-      "repeat": 3
+      "repeat": 4
     },
     {
       "name": "wave52e_bridge",
       "path": "runs/curriculum-v17/wave52e_bridge_train.jsonl",
-      "repeat": 2
+      "repeat": 3
     },
     {
       "name": "wave48_c_bash_wasm_bridge",
@@ -211,7 +216,7 @@
     {
       "name": "wave54_hard_cbw_bridge",
       "path": "runs/wave54-hard-c-bash-wasm-compressed/train_bridge.jsonl",
-      "repeat": 2
+      "repeat": 3
     },
     {
       "name": "wave55_stateful_cbw_bridge",
@@ -291,22 +296,22 @@
     {
       "name": "stage8a_numerical_opt",
       "path": "runs/stage8a-numerical-unified/train_numerical_opt.jsonl",
-      "repeat": 2
+      "repeat": 1
     },
     {
       "name": "stage8a_numerical_pseudo",
       "path": "runs/stage8a-numerical-unified/train_numerical_pseudo.jsonl",
-      "repeat": 6
+      "repeat": 5
     },
     {
       "name": "stage8a_deep_stretch_v2",
       "path": "runs/stage8a-deep-stretch-v2/train_interactive.jsonl",
-      "repeat": 5
+      "repeat": 6
     },
     {
       "name": "stage7_unified_interactive",
       "path": "runs/stage7-unified-clean/train_interactive.jsonl",
-      "repeat": 3
+      "repeat": 2
     },
     {
       "name": "stage7_causal_dag_online",
@@ -327,7 +332,7 @@
     {
       "name": "stage5_specialize_vloop",
       "path": "runs/curriculum-v17/stage5_consolidate/stage5_specialize_vloop.jsonl",
-      "repeat": 3
+      "repeat": 4
     },
     {
       "name": "stage5_pseudo_vloop",
@@ -338,7 +343,7 @@
     {
       "name": "stage5_futamura_f23_vloop",
       "path": "runs/stage5-futamura-f23-interactive/train.jsonl",
-      "repeat": 4
+      "repeat": 5
     },
     {
       "name": "wave25_visual_loop",
@@ -367,22 +372,22 @@
     {
       "name": "stage8a_formal_rtl_stretch",
       "path": "runs/stage8a-formal-rtl-reactive-stretch/train_interactive.jsonl",
-      "repeat": 4
+      "repeat": 5
     },
     {
       "name": "stage8a_wave4_unhinted_interactive",
       "path": "runs/stage8a-wave4-unhinted-stretch/train_interactive.jsonl",
-      "repeat": 5
+      "repeat": 4
     },
     {
       "name": "stage8a_wave5a_frontier_interactive",
       "path": "runs/stage8a-wave5a-frontier-numerical/train_interactive.jsonl",
-      "repeat": 5
+      "repeat": 6
     },
     {
       "name": "stage8a_wave5b_frontier_interactive",
       "path": "runs/stage8a-wave5b-frontier-numerical/train_interactive.jsonl",
-      "repeat": 5
+      "repeat": 6
     }
   ],
   "replay_sources": [
