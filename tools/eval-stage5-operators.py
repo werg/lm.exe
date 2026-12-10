@@ -128,6 +128,9 @@ STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
     "stage8a_wave5b_frontier": [
         ("runs/stage8a-wave5b-frontier-numerical/dev.jsonl", 12, "interactive"),
     ],
+    "stage8a_wave6_extreme": [
+        ("runs/stage8a-wave6-extreme-stretch/dev_interactive.jsonl", 8, "interactive"),
+    ],
     "stage7_8a_canary": [
         ("runs/stage7-unified-clean/dev_interactive.jsonl", 6, "interactive"),
         ("runs/stage8a-numerical-unified/dev.jsonl", 6, "interactive"),
@@ -198,6 +201,9 @@ STAGE5_HELD_PANEL_EXPANDED: dict[str, list[tuple[str, int, str]]] = {
     ],
     "stage8a_wave5b_frontier": [
         ("runs/stage8a-wave5b-frontier-numerical/dev.jsonl", 12, "interactive"),
+    ],
+    "stage8a_wave6_extreme": [
+        ("runs/stage8a-wave6-extreme-stretch/dev_interactive.jsonl", 8, "interactive"),
     ],
     "stage7_8a_canary": [
         ("runs/stage7-unified-clean/dev_interactive.jsonl", 6, "interactive"),
