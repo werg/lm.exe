@@ -245,9 +245,25 @@ def _normalize_http(op: str, args: list[Any]) -> dict[str, Any] | None:
             "body": "" if req.get("body") is None else req.get("body"),
         }
     if len(args) >= 2 and isinstance(args[0], str) and isinstance(args[1], str):
+        http_methods = {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
         m0 = args[0].strip().upper()
-        if m0 in {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}:
-            return {"method": m0, "url": args[1], "headers": {}, "body": args[2] if len(args) > 2 and args[2] is not None else ""}
+        m1 = args[1].strip().upper()
+        if m0 in http_methods or m1 in http_methods:
+            method, url = (m0, args[1]) if m0 in http_methods else (m1, args[0])
+            rest = list(args[2:])
+            headers: dict[str, str] = {}
+            body: Any = ""
+            if len(rest) == 1:
+                body = "" if rest[0] is None else rest[0]
+            elif len(rest) >= 2:
+                if isinstance(rest[0], Mapping):
+                    headers = _normalize_headers(rest[0])
+                    body = "" if rest[1] is None else rest[1]
+                else:
+                    body = "" if rest[0] is None else rest[0]
+                    if isinstance(rest[1], Mapping):
+                        headers = _normalize_headers(rest[1])
+            return {"method": method, "url": url, "headers": headers, "body": body}
     return None
 
 
