@@ -1419,7 +1419,7 @@ class LargeRepoExecLoopEnv:
                 files = dict.fromkeys((path for path, _ in _iter_workspace_files(ws)), "")
                 files[rel] = source
             suffix = resolved.suffix.lower()
-            request = {**args, "path": rel}
+            request = {**args, "path": rel, "mode": mode}
             if norm_start is not None:
                 request["start_line"] = max(1, norm_start)
                 request["startLine"] = max(1, norm_start)
