@@ -229,15 +229,29 @@ class ScratchMemoryStore:
                         break
             return {"ok": True, "op": "search", "count": len(hits), "hits": hits}
 
-        key = str(spec.get("key") or "").strip()
+        explicit_key = spec.get("key")
+        key = str(
+            explicit_key
+            or spec.get("path")
+            or spec.get("name")
+            or spec.get("id")
+            or ""
+        ).strip()
         if not key:
             return {"ok": False, "op": op, "error": "missing_key"}
 
+        def _extract_value(d: Mapping[str, Any]) -> tuple[bool, Any]:
+            for vk in ("value", "content", "text", "data", "body"):
+                if vk in d:
+                    return True, d[vk]
+            return False, None
+
         if op == "set":
             self.write_ops += 1
-            if "value" not in spec:
+            has_val, val = _extract_value(spec)
+            if not has_val:
                 return {"ok": False, "op": "set", "key": key, "error": "missing_value"}
-            self._put(key, spec["value"])
+            self._put(key, val)
             return {"ok": True, "op": "set", "key": key, "bytes": self._sizes[key]}
 
         if op == "delete":
@@ -258,7 +272,8 @@ class ScratchMemoryStore:
                     "error": "binary_key_use_bytes_get",
                     "len": len(val),
                 }
-            path = spec.get("path")
+            # Only resolve nested dot-path when `key` was explicitly supplied (not when `path` was aliased as `key`)
+            path = spec.get("path") if explicit_key else None
             if isinstance(path, str) and path.strip():
                 val = _resolve_path(val, path.strip())
             start = spec.get("start")
@@ -288,13 +303,14 @@ class ScratchMemoryStore:
                 merged.update(spec["updates"])
                 self._put(key, merged)
                 return {"ok": True, "op": "patch", "key": key, "len": len(merged), "bytes": self._sizes[key]}
-            if isinstance(cur, list) and spec.get("index") is not None and "value" in spec:
+            has_val, patch_val = _extract_value(spec)
+            if isinstance(cur, list) and spec.get("index") is not None and has_val:
                 idx = int(spec["index"])
                 updated = list(cur)
                 if idx == len(updated):
-                    updated.append(spec["value"])
+                    updated.append(patch_val)
                 else:
-                    updated[idx] = spec["value"]
+                    updated[idx] = patch_val
                 self._put(key, updated)
                 return {"ok": True, "op": "patch", "key": key, "len": len(updated), "bytes": self._sizes[key]}
             return {
@@ -306,9 +322,9 @@ class ScratchMemoryStore:
 
         if op == "append":
             self.write_ops += 1
-            if "value" not in spec:
+            has_val, val = _extract_value(spec)
+            if not has_val:
                 return {"ok": False, "op": "append", "key": key, "error": "missing_value"}
-            val = spec["value"]
             if key not in self._store:
                 new_val: Any = val if isinstance(val, str) else [val]
                 self._put(key, new_val)

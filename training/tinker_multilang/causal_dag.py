@@ -594,9 +594,26 @@ def effects_semantically_match(
     if a_op == "dom.commit" and len(a_args) == len(e_args) == 1:
         from .browser_world import normalized_dom
         a, e = a_args[0], e_args[0]
-        if isinstance(a, dict) and isinstance(e, dict) and set(a) == set(e) == {"state"}:
-            return (_semantic_flat_equal(a, e) or
-                    _semantic_flat_equal(normalized_dom(a["state"]), normalized_dom(e["state"])))
+        if isinstance(a, dict) and isinstance(e, dict) and "state" in a and "state" in e:
+            a_meta = {k: v for k, v in a.items() if k != "state"}
+            e_meta = {k: v for k, v in e.items() if k != "state"}
+            if _semantic_flat_equal(a_meta, e_meta):
+                return (
+                    _semantic_flat_equal(a["state"], e["state"])
+                    or _semantic_flat_equal(normalized_dom(a["state"]), normalized_dom(e["state"]))
+                )
+
+    if a_op == "event.recv":
+        def _is_valid_event_recv_args(ea: list[Any]) -> bool:
+            if len(ea) == 0:
+                return True
+            if len(ea) == 1 and isinstance(ea[0], dict):
+                extra = set(ea[0].keys()) - {"timeoutMs", "timeout_ms", "timeout"}
+                return len(extra) == 0
+            return False
+
+        if _is_valid_event_recv_args(a_args) and _is_valid_event_recv_args(e_args):
+            return True
 
     if a_op == "event.reply" and len(a_args) == len(e_args) == 1 and all(isinstance(v,dict) for v in (a_args[0],e_args[0])):
         a, e = a_args[0], e_args[0]

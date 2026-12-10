@@ -1857,26 +1857,12 @@ def _parse_tool_call(tc: Any) -> dict[str, Any]:
         args = raw_args
     elif isinstance(raw_args, dict) and len(raw_args) == 1 and isinstance(raw_args.get("arguments"), list):
         args = raw_args["arguments"]
-    elif (
-        fn["name"] == CODE_LOAD_OPERATION
-        and isinstance(raw_args, dict)
-        and len(raw_args) == 1
-        and isinstance(raw_args.get("arguments"), dict)
-    ):
+    elif isinstance(raw_args, dict) and len(raw_args) == 1 and isinstance(raw_args.get("arguments"), dict):
         args = [raw_args["arguments"]]
-    elif fn["name"] == CODE_LOAD_OPERATION and isinstance(raw_args, dict) and "path" in raw_args:
-        args = [raw_args]
-    elif (
-        fn["name"] == CONTEXT_HANDOVER_OPERATION
-        and isinstance(raw_args, dict)
-        and len(raw_args) == 1
-        and isinstance(raw_args.get("arguments"), dict)
-    ):
-        args = [raw_args["arguments"]]
-    elif fn["name"] == CONTEXT_HANDOVER_OPERATION and isinstance(raw_args, dict) and isinstance(raw_args.get("state"), str):
-        args = [raw_args]
     elif isinstance(raw_args, dict) and len(raw_args) == 0:
         args = []
+    elif isinstance(raw_args, dict) and "arguments" not in raw_args:
+        args = [raw_args]
     else:
         raise TypeError("Invalid tool call arguments")
     parsed: dict[str, Any] = {"type": "call", "operation": fn["name"], "arguments": args}

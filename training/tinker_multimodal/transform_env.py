@@ -309,19 +309,35 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             ops = super()._normalize_edit_requests({k: v for k, v in args.items() if k != "edits"})
         if isinstance(items, list):
             for item in items:
+                if isinstance(item, dict):
+                    item = dict(item)
+                    # Normalize intuitive copy shorthands: {"op": "copy", "src": "src://...", "dst": "dst://..."}
+                    raw_op = str(item.get("op") or item.get("action") or item.get("type") or "").strip().lower()
+                    if raw_op in ("copy", "copy_from", "cp") and "copy_from" not in item:
+                        src_val = item.pop("src", None) or item.pop("from", None) or item.pop("source", None)
+                        dst_val = item.get("file") or item.get("path") or item.pop("dst", None) or item.pop("to", None) or item.pop("target", None)
+                        if src_val is not None:
+                            item["copy_from"] = src_val
+                        if dst_val is not None and not item.get("file") and not item.get("path"):
+                            item["file"] = dst_val
                 special = item.keys() & (STRUCTURAL_FIELDS | {"copy_from", "json_content"}) if isinstance(item, dict) else set()
                 if not special:
                     ops.extend(super()._normalize_edit_requests({"edits": [item]}))
                     continue
                 try:
-                    _benign_extras = {"file", "path", "file_mode", "create", "overwrite", "encoding"}
+                    _benign_extras = {"file", "path", "target_file", "filepath", "dst", "file_mode", "create", "overwrite", "encoding"}
                     cleaned_item = dict(item)
                     if len(special) == 1:
-                        # Ignore harmless empty `old: ""` or redundant `mode: "write"` alongside a single structural op
-                        if cleaned_item.get("old") == "":
+                        # Ignore harmless empty/None `old` or redundant `mode`/`op`/`action`/`type` alongside a single structural op
+                        if cleaned_item.get("old") in ("", None) and "old" in cleaned_item:
                             cleaned_item.pop("old", None)
-                        if isinstance(cleaned_item.get("mode"), str) and cleaned_item["mode"] in ("write", "create", "overwrite", "replace"):
+                        if isinstance(cleaned_item.get("mode"), str) and cleaned_item["mode"].strip().lower() in ("write", "create", "overwrite", "replace", "set", "copy", "copy_from"):
                             cleaned_item.pop("mode", None)
+                        for _op_key in ("op", "action", "type"):
+                            if isinstance(cleaned_item.get(_op_key), str) and cleaned_item[_op_key].strip().lower() in (
+                                "write", "write_file", "create", "overwrite", "replace", "set", "json_content", "copy", "copy_from", "cp"
+                            ):
+                                cleaned_item.pop(_op_key, None)
                     if len(special) != 1 or cleaned_item.keys() - (special | _benign_extras):
                         raise ValueError(
                             'structural edit requires exactly one operation (use `<write_file path="dst://...">...</write_file>` '
@@ -333,7 +349,7 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                                                 or field in {"symlink", "hardlink", "remove"}):
                         raise ValueError("invalid mode for structural edit")
                     value = item[field]
-                    op = {"mode": field, "file": item.get("file") or item.get("path"), "value": value}
+                    op = {"mode": field, "file": item.get("file") or item.get("path") or item.get("target_file") or item.get("filepath") or item.get("dst"), "value": value}
                     if mode is not None:
                         op["file_mode"] = mode
                     if field == "copy_from":

@@ -428,9 +428,12 @@ class ReactiveSession:
             {
                 "role": "system",
                 "content": (
-                    "Execute the supplied program. Inspect source with code.load. "
-                    "Issue host calls using each tool's declared schema, then finish with a final JSON completion object: "
-                    '{"type": "complete", "kind": "return", "value": <semantic return value>}.'
+                    "You ARE the direct execution engine/compiler/runtime for the supplied program (there is NO shell or external runner). "
+                    "Inspect source with code.load, directly compute exact outputs, wire bytes, interactive prompts, or semantic DOM states, "
+                    "and issue host calls in strict causal order using each tool's declared schema "
+                    "(e.g., flush interactive prompts with io.write before reading replies with io.readLine; "
+                    "poll browser events with event.recv and commit updated DOM states with dom.commit). "
+                    'Finish with a final JSON completion object: {"type": "complete", "kind": "return", "value": <semantic return value>}.'
                 ),
             },
             {

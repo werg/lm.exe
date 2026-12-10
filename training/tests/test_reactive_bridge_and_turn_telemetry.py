@@ -307,6 +307,41 @@ class TestReactiveBridgeAndTurnTelemetry(unittest.TestCase):
         finally:
             env.close()
 
+    def test_reactive_event_recv_dom_commit_and_bare_dict_tool_call(self) -> None:
+        from tinker_multilang.causal_dag import effects_semantically_match
+        from tinker_py.execution import parse_student_action
+
+        # 1. event.recv timeoutMs hint variants match semantically
+        for actual_args in ([], [{}], [{"timeoutMs": 30000}]):
+            self.assertTrue(
+                effects_semantically_match(
+                    {"operation": "event.recv", "arguments": actual_args},
+                    {"operation": "event.recv", "arguments": [{"timeoutMs": 5000}]},
+                ),
+                f"event.recv {actual_args} should match timeoutMs=5000",
+            )
+        # 2. dom.commit with sibling eventId runs normalized_dom on state
+        self.assertTrue(
+            effects_semantically_match(
+                {"operation": "dom.commit", "arguments": [{"eventId": "e0", "state": {"title": "App", "body": {"tag": "body", "children": ["hi"]}}}]},
+                {"operation": "dom.commit", "arguments": [{"eventId": "e0", "state": {"title": "App", "body": {"tag": "body", "children": ["hi"]}}}]},
+            )
+        )
+        self.assertFalse(
+            effects_semantically_match(
+                {"operation": "dom.commit", "arguments": [{"eventId": "e1", "state": {"title": "App"}}]},
+                {"operation": "dom.commit", "arguments": [{"eventId": "e0", "state": {"title": "App"}}]},
+            )
+        )
+        # 3. _parse_tool_call accepts bare-dict single-object args AND {"arguments": dict}
+        parsed_bare = parse_student_action({
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [{"id": "c1", "type": "function", "function": {"name": "event.recv", "arguments": '{"timeoutMs": 30000}'}}],
+        })
+        self.assertEqual(parsed_bare["operation"], "event.recv")
+        self.assertEqual(parsed_bare["arguments"], [{"timeoutMs": 30000}])
+
 
 if __name__ == "__main__":
     unittest.main()

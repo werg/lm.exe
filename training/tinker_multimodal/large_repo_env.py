@@ -1356,13 +1356,17 @@ class LargeRepoExecLoopEnv:
 
     def _read_one(self, args, budget):
         ws = self._require_ws()
-        raw_path = str(
+        raw_val = (
             args.get("path")
             or args.get("file")
             or args.get("filepath")
+            or args.get("target_file")
+            or args.get("filename")
             or args.get("target")
-            or ""
-        ).strip()
+        )
+        if isinstance(raw_val, list) and len(raw_val) == 1 and isinstance(raw_val[0], str):
+            raw_val = raw_val[0]
+        raw_path = raw_val.strip() if isinstance(raw_val, str) else ""
         if not raw_path:
             return {"ok": False, "error": "missing_required_arg:path"}
         try:
@@ -1523,21 +1527,34 @@ class LargeRepoExecLoopEnv:
         """Normalize supported `repo.edit` argument shapes into a uniform list of edit operations."""
         ops: list[dict[str, Any]] = []
 
+        def _extract_edit_path(obj: dict[str, Any]) -> Any:
+            val = (
+                obj.get("file")
+                or obj.get("path")
+                or obj.get("target_file")
+                or obj.get("filepath")
+                or obj.get("filename")
+                or obj.get("dst")
+            )
+            if isinstance(val, list) and len(val) == 1 and isinstance(val[0], str):
+                return val[0]
+            return val
+
         # Shape 1: explicit `write_file` top-level dict/bool
         wf = args.get("write_file")
         if isinstance(wf, dict):
             ops.append(
                 {
                     "mode": "write",
-                    "file": wf.get("file") or wf.get("path"),
+                    "file": _extract_edit_path(wf),
                     "content": wf.get("content"),
                 }
             )
-        elif wf is True and ("file" in args or "path" in args):
+        elif wf is True and _extract_edit_path(args) is not None:
             ops.append(
                 {
                     "mode": "write",
-                    "file": args.get("file") or args.get("path"),
+                    "file": _extract_edit_path(args),
                     "content": args.get("content"),
                 }
             )
@@ -1548,7 +1565,18 @@ class LargeRepoExecLoopEnv:
                 if not isinstance(item, dict):
                     ops.append({"mode": "invalid", "error": "edit_entry_must_be_object"})
                     continue
-                fpath = item.get("file") or item.get("path")
+                fpath = _extract_edit_path(item)
+                if not isinstance(fpath, str) or not fpath.strip():
+                    ops.append(
+                        {
+                            "mode": "invalid",
+                            "error": (
+                                "missing_required_arg:file/path (pass {file/path, content} or {file/path, old, new} "
+                                "or use `<write_file path=\"dst://...\">...</write_file>`)"
+                            ),
+                        }
+                    )
+                    continue
                 if "ir_replace" in item:
                     ops.append({"mode": "ir_replace", "file": fpath, "edit": item["ir_replace"]})
                 elif "write_file" in item and isinstance(item["write_file"], str):

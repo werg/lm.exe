@@ -32,7 +32,7 @@ class TestLargeRepoErgonomics(unittest.TestCase):
     def test_handover_aliases_auto_truncation_and_scratch_mem_persistence(self) -> None:
         row = _make_transform_row()
         with tempfile.TemporaryDirectory() as td:
-            env = create_interactive_env(row, artifact_dir=Path(td), repo_store=Path(td) / "store", max_turns=12)
+            env = create_interactive_env(row, artifact_dir=Path(td), repo_store=Path(td) / "store", max_turns=20)
             try:
                 # 1. scratch.mem works natively inside repo env (no more unknown_tool:scratch.mem!)
                 r_set = env.step('<tool_call>\n{"name": "scratch.mem", "arguments": {"ops": [{"op": "set", "key": "plan", "value": "square n"}]}}\n</tool_call>')
@@ -61,6 +61,22 @@ class TestLargeRepoErgonomics(unittest.TestCase):
                 # 8. repo.edit with old="" and new="..." creates a brand-new scratch file cleanly!
                 r_new = env.step('<tool_call>\n{"name": "repo.edit", "arguments": {"edits": [{"file": "scratch://fix.pseudo", "old": "", "new": "plan: square n\\n"}]}}\n</tool_call>')
                 self.assertTrue(r_new.tool_result["ok"], r_new.tool_result)
+                # 9. repo.edit with op="write" + json_content succeeds cleanly (Stage 8A fix!)
+                r_json = env.step('<tool_call>\n{"name": "repo.edit", "arguments": {"edits": [{"op": "write", "path": "dst://meta.json", "json_content": {"v": 1}}]}}\n</tool_call>')
+                self.assertTrue(r_json.tool_result["ok"], r_json.tool_result)
+                # 10. repo.edit with op="copy" + src/dst copies src:// -> dst:// cleanly!
+                r_cp = env.step('<tool_call>\n{"name": "repo.edit", "arguments": {"edits": [{"op": "copy", "src": "src://main.py", "dst": "dst://copied.py"}]}}\n</tool_call>')
+                self.assertTrue(r_cp.tool_result["ok"], r_cp.tool_result)
+                # 11. scratch.mem accepts path/content aliases (set + get)
+                r_sm_alias = env.step('<tool_call>\n{"name": "scratch.mem", "arguments": {"op": "set", "path": "notes/a", "content": "ok"}}\n</tool_call>')
+                self.assertTrue(r_sm_alias.tool_result["ok"], r_sm_alias.tool_result)
+                r_sm_get = env.step('<tool_call>\n{"name": "scratch.mem", "arguments": {"op": "get", "path": "notes/a"}}\n</tool_call>')
+                self.assertTrue(r_sm_get.tool_result["ok"], r_sm_get.tool_result)
+                self.assertIn("ok", json.dumps(r_sm_get.tool_result))
+                # 12. repo.edit with missing path returns actionable message instead of path_must_be_string
+                r_help = env.step('<tool_call>\n{"name": "repo.edit", "arguments": {"edits": [{"op": "help"}]}}\n</tool_call>')
+                self.assertFalse(r_help.tool_result["ok"])
+                self.assertIn("missing_required_arg", json.dumps(r_help.tool_result))
             finally:
                 env.close()
 
