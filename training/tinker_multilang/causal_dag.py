@@ -198,18 +198,18 @@ def _normalize_http_request(op: str, args: list[Any]) -> dict[str, Any] | None:
             "headers": _normalize_headers_dict(req.get("headers")),
             "body": "" if req.get("body") is None else req.get("body"),
         }
-    if len(args) == 4 and isinstance(args[0], str):
-        method = str(args[1] or "GET").strip().upper()
-        return {
-            "method": method,
-            "url": args[0],
-            "headers": _normalize_headers_dict(args[2]),
-            "body": "" if args[3] is None else args[3],
-        }
-    if len(args) >= 2 and isinstance(args[0], str) and isinstance(args[1], str):
-        # Support [method, url, body?] shorthand
+    if len(args) in (2, 3, 4) and isinstance(args[0], str) and isinstance(args[1], str):
         first_up = args[0].strip().upper()
-        if first_up in ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"):
+        second_up = args[1].strip().upper()
+        http_verbs = ("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS")
+        if second_up in http_verbs:
+            return {
+                "method": second_up,
+                "url": args[0],
+                "headers": _normalize_headers_dict(args[2]) if len(args) >= 3 else {},
+                "body": "" if (len(args) < 4 or args[3] is None) else args[3],
+            }
+        if first_up in http_verbs:
             body = "" if len(args) < 3 or args[2] is None else args[2]
             return {"method": first_up, "url": args[1], "headers": {}, "body": body}
     return None
@@ -597,11 +597,27 @@ def effects_semantically_match(
         if isinstance(a, dict) and isinstance(e, dict) and "state" in a and "state" in e:
             a_meta = {k: v for k, v in a.items() if k != "state"}
             e_meta = {k: v for k, v in e.items() if k != "state"}
-            if _semantic_flat_equal(a_meta, e_meta):
-                return (
-                    _semantic_flat_equal(a["state"], e["state"])
-                    or _semantic_flat_equal(normalized_dom(a["state"]), normalized_dom(e["state"]))
-                )
+            # eventId is optional per schema: enforce equality when both specify it
+            if "eventId" in a_meta and "eventId" in e_meta and a_meta["eventId"] != e_meta["eventId"]:
+                return False
+            a_other_meta = {k: v for k, v in a_meta.items() if k != "eventId"}
+            e_other_meta = {k: v for k, v in e_meta.items() if k != "eventId"}
+            if _semantic_flat_equal(a_other_meta, e_other_meta):
+                a_st, e_st = a["state"], e["state"]
+                if isinstance(a_st, dict) and isinstance(e_st, dict):
+                    # Ignore optional viewport/url metadata on actual if gold omits them
+                    optional_dom_meta = {"url", "viewport", "aria"}
+                    a_st_cmp = {
+                        k: v for k, v in a_st.items() if (k in e_st or k not in optional_dom_meta)
+                    }
+                    if _semantic_flat_equal(a_st_cmp, e_st) or _semantic_flat_equal(
+                        normalized_dom(a_st_cmp), normalized_dom(e_st)
+                    ):
+                        return True
+                elif _semantic_flat_equal(a_st, e_st) or _semantic_flat_equal(
+                    normalized_dom(a_st), normalized_dom(e_st)
+                ):
+                    return True
 
     if a_op == "event.recv":
         def _is_valid_event_recv_args(ea: list[Any]) -> bool:

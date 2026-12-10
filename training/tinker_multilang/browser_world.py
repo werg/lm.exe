@@ -399,6 +399,76 @@ def apply_dom_patch(state, patch):
     return state
 
 
+_VOID_HTML_TAGS = frozenset(
+    {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+)
+
+
+def _html_string_to_dom_body(html_text: str) -> dict[str, Any]:
+    """Parse an HTML fragment/body string into a canonical `{tag, attrs?, children?}` DOM tree."""
+    from html.parser import HTMLParser
+
+    class _DomBuilder(HTMLParser):
+        def __init__(self) -> None:
+            super().__init__(convert_charrefs=True)
+            self.root: dict[str, Any] = {"tag": "body", "children": []}
+            self.stack: list[dict[str, Any]] = [self.root]
+
+        def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+            t = tag.lower()
+            if t == "body" and len(self.stack) == 1 and not self.root["children"]:
+                if attrs:
+                    self.root["attrs"] = {k: ("" if v is None else v) for k, v in attrs}
+                return
+            node_d: dict[str, Any] = {"tag": t}
+            if attrs:
+                node_d["attrs"] = {k: ("" if v is None else v) for k, v in attrs}
+            if t not in _VOID_HTML_TAGS:
+                node_d["children"] = []
+            self.stack[-1].setdefault("children", []).append(node_d)
+            if t not in _VOID_HTML_TAGS:
+                self.stack.append(node_d)
+
+        def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+            t = tag.lower()
+            node_d: dict[str, Any] = {"tag": t}
+            if attrs:
+                node_d["attrs"] = {k: ("" if v is None else v) for k, v in attrs}
+            self.stack[-1].setdefault("children", []).append(node_d)
+
+        def handle_endtag(self, tag: str) -> None:
+            t = tag.lower()
+            for i in range(len(self.stack) - 1, 0, -1):
+                if self.stack[i].get("tag") == t:
+                    del self.stack[i:]
+                    break
+
+        def handle_data(self, data: str) -> None:
+            if not data:
+                return
+            parent = self.stack[-1]
+            if parent.get("tag") in ("pre", "textarea") or data.strip():
+                parent.setdefault("children", []).append(data)
+
+    parser = _DomBuilder()
+    parser.feed(html_text)
+    parser.close()
+
+    def _prune(n: Any) -> Any:
+        if not isinstance(n, dict):
+            return n
+        out = dict(n)
+        if "children" in out:
+            kids = [_prune(c) for c in out["children"]]
+            if kids:
+                out["children"] = kids
+            else:
+                out.pop("children", None)
+        return out
+
+    return _prune(parser.root)
+
+
 def normalized_dom(snapshot):
     """Collapse layout whitespace in HTML text while retaining preformatted and form values."""
     if not isinstance(snapshot, dict) or "body" not in snapshot:
@@ -420,7 +490,10 @@ def normalized_dom(snapshot):
                 result[group] = [node(child, keep) for child in value[group]]
         return result
 
-    return {**snapshot, "body": node(snapshot["body"])}
+    body_val = snapshot["body"]
+    if isinstance(body_val, str) and "<" in body_val and ">" in body_val:
+        body_val = _html_string_to_dom_body(body_val)
+    return {**snapshot, "body": node(body_val)}
 
 
 def semantic_dom_effect(effect, previous):
@@ -433,7 +506,9 @@ def semantic_dom_effect(effect, previous):
         if "state" in payload
         else apply_dom_patch(previous, payload["patch"])
     )
-    return {**effect, "arguments": [{"state": state}]}
+    out_payload = {k: v for k, v in payload.items() if k not in ("state", "patch")}
+    out_payload["state"] = state
+    return {**effect, "arguments": [out_payload]}
 
 
 def expand_dom_trace(effects):
