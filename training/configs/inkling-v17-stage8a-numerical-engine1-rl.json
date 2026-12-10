@@ -175,6 +175,16 @@
       "name": "stage8a_wave4_unhinted_teacher_ll",
       "path": "runs/stage8a-wave4-unhinted-stretch/teacher.jsonl",
       "repeat": 4
+    },
+    {
+      "name": "stage8a_wave5a_frontier_teacher_ll",
+      "path": "runs/stage8a-wave5a-frontier-numerical/teacher.jsonl",
+      "repeat": 4
+    },
+    {
+      "name": "stage8a_wave5b_frontier_teacher_ll",
+      "path": "runs/stage8a-wave5b-frontier-numerical/teacher.jsonl",
+      "repeat": 4
     }
   ],
   "bridge_sources": [
@@ -362,6 +372,16 @@
     {
       "name": "stage8a_wave4_unhinted_interactive",
       "path": "runs/stage8a-wave4-unhinted-stretch/train_interactive.jsonl",
+      "repeat": 5
+    },
+    {
+      "name": "stage8a_wave5a_frontier_interactive",
+      "path": "runs/stage8a-wave5a-frontier-numerical/train_interactive.jsonl",
+      "repeat": 5
+    },
+    {
+      "name": "stage8a_wave5b_frontier_interactive",
+      "path": "runs/stage8a-wave5b-frontier-numerical/train_interactive.jsonl",
       "repeat": 5
     }
   ],
