@@ -1680,6 +1680,13 @@ class LargeRepoExecLoopEnv:
             elif mode == "replace":
                 old_s = op.get("old")
                 new_s = op.get("new")
+                if old_s == "" and isinstance(new_s, str) and (
+                    rel not in staged_contents
+                    and (not resolved.exists() or (resolved.is_file() and resolved.stat().st_size == 0))
+                ):
+                    staged_contents[rel] = new_s
+                    staged_targets[rel] = resolved
+                    continue
                 if not isinstance(old_s, str) or not old_s:
                     errors.append(f"edit[{idx}] ({rel}): 'old' must be a non-empty string")
                     continue

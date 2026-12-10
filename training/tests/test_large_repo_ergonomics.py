@@ -58,6 +58,9 @@ class TestLargeRepoErgonomics(unittest.TestCase):
                 # 7. repo.run_test with custom shell `cmd` is STILL blocked for security!
                 r_bad = env.step('<tool_call>\n{"name": "repo.run_test", "arguments": {"cmd": "rm -rf /"}}\n</tool_call>')
                 self.assertFalse(r_bad.tool_result["ok"])
+                # 8. repo.edit with old="" and new="..." creates a brand-new scratch file cleanly!
+                r_new = env.step('<tool_call>\n{"name": "repo.edit", "arguments": {"edits": [{"file": "scratch://fix.pseudo", "old": "", "new": "plan: square n\\n"}]}}\n</tool_call>')
+                self.assertTrue(r_new.tool_result["ok"], r_new.tool_result)
             finally:
                 env.close()
 
