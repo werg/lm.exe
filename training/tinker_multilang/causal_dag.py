@@ -76,6 +76,11 @@ _OP_ALIASES: dict[str, str] = {
     "rand_bytes": "rand.bytes",
     "code_load": "code.load",
     "code_list": "code.list",
+    "coro_spawn": "coro.spawn",
+    "coro_resume": "coro.resume",
+    "coro_yield": "coro.yield",
+    "coro_fork": "coro.fork",
+    "coro_close": "coro.close",
     "code_search": "code.search",
 }
 
@@ -695,6 +700,15 @@ def effects_semantically_match(
             ):
                 return True
 
+    if a_op.startswith("coro.") and len(a_args) == len(e_args) == 1:
+        a_d, e_d = a_args[0], e_args[0]
+        if isinstance(a_d, dict) and isinstance(e_d, dict):
+            # Ignore optional budget/routing hints (`maxSteps`, `kbFamily`) if omitted by gold
+            opt_coro_keys = {"maxSteps", "kbFamily"}
+            a_cmp = {k: v for k, v in a_d.items() if (k in e_d or k not in opt_coro_keys)}
+            e_cmp = {k: v for k, v in e_d.items() if (k in a_d or k not in opt_coro_keys)}
+            return _semantic_flat_equal(a_cmp, e_cmp)
+
     if a_op == "time.now":
         return True
 
@@ -935,6 +949,27 @@ def _classify_effect(
             target = acc.reads if op in reads else acc.writes
             target.add((domain, spec[key]))
             return acc
+    # Coroutine lifecycle causal dependencies:
+    # - Strict order per coroId (`spawn -> resume -> ... -> close`)
+    # - `fork(parent -> child)` reads `parent` and writes `child` so parallel forked branches commute!
+    if op == "coro.spawn" and isinstance(spec.get("coroId"), str):
+        acc.writes.add(("coro", spec["coroId"]))
+        return acc
+    if op in ("coro.resume", "coro.close") and isinstance(spec.get("coroId"), str):
+        acc.reads.add(("coro", spec["coroId"]))
+        acc.writes.add(("coro", spec["coroId"]))
+        return acc
+    if op == "coro.fork" and isinstance(spec.get("coroId"), str):
+        acc.reads.add(("coro", spec["coroId"]))
+        new_id = spec.get("newCoroId")
+        if isinstance(new_id, str) and new_id:
+            acc.writes.add(("coro", new_id))
+        else:
+            acc.writes.add(("coro", spec["coroId"]))
+        return acc
+    if op == "coro.yield":
+        acc.writes.add(("coro_yield", str(spec.get("coroId") or "self")))
+        return acc
     if op in ("storage.cacheMatch", "storage.cachePut", "storage.cacheDelete") and "cache" in spec:
         target = acc.reads if op == "storage.cacheMatch" else acc.writes
         target.add(("cache", json.dumps([spec["cache"], spec.get("url")])))

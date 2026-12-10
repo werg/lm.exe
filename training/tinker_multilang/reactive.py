@@ -93,6 +93,10 @@ class ReactiveHost:
                 from .control_hosts import MujocoHost
 
                 self.controls["mujoco"] = MujocoHost(spec["mujoco"])
+            if "coro" in spec:
+                from .coro_host import CoroutineHost
+
+                self.controls["coro"] = CoroutineHost(spec["coro"])
         except BaseException:
             self.close()
             raise
