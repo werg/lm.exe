@@ -131,6 +131,11 @@ STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
     "stage8a_wave6_extreme": [
         ("runs/stage8a-wave6-extreme-stretch/dev_interactive.jsonl", 8, "interactive"),
     ],
+    "stage8a_wave7_coro_weakspots": [
+        ("runs/stage8a-wave7-coro-weakspots/single_dev.jsonl", 2, "single"),
+        ("runs/stage8a-wave7-coro-weakspots/bridge_dev.jsonl", 4, "bridge"),
+        ("runs/stage8a-wave7-coro-weakspots/vloop_dev.jsonl", 2, "interactive"),
+    ],
     "stage7_8a_canary": [
         ("runs/stage7-unified-clean/dev_interactive.jsonl", 6, "interactive"),
         ("runs/stage8a-numerical-unified/dev.jsonl", 6, "interactive"),
@@ -204,6 +209,11 @@ STAGE5_HELD_PANEL_EXPANDED: dict[str, list[tuple[str, int, str]]] = {
     ],
     "stage8a_wave6_extreme": [
         ("runs/stage8a-wave6-extreme-stretch/dev_interactive.jsonl", 8, "interactive"),
+    ],
+    "stage8a_wave7_coro_weakspots": [
+        ("runs/stage8a-wave7-coro-weakspots/single_dev.jsonl", 2, "single"),
+        ("runs/stage8a-wave7-coro-weakspots/bridge_dev.jsonl", 4, "bridge"),
+        ("runs/stage8a-wave7-coro-weakspots/vloop_dev.jsonl", 2, "interactive"),
     ],
     "stage7_8a_canary": [
         ("runs/stage7-unified-clean/dev_interactive.jsonl", 6, "interactive"),

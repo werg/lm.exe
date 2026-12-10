@@ -195,6 +195,16 @@
       "name": "stage8a_wave6_extreme_teacher_ll",
       "path": "runs/stage8a-wave6-extreme-stretch/teacher.jsonl",
       "repeat": 4
+    },
+    {
+      "name": "stage8a_wave7_coro_weakspots_teacher_ll",
+      "path": "runs/stage8a-wave7-coro-weakspots/teacher.jsonl",
+      "repeat": 4
+    },
+    {
+      "name": "stage8a_wave7_coro_weakspots_bridge_ll",
+      "path": "runs/stage8a-wave7-coro-weakspots/bridge_train.jsonl",
+      "repeat": 3
     }
   ],
   "bridge_sources": [
@@ -206,7 +216,7 @@
     {
       "name": "wave52d_balanced_bridge",
       "path": "runs/curriculum-v17/wave52_balanced_bridge_train.jsonl",
-      "repeat": 4
+      "repeat": 2
     },
     {
       "name": "wave52e_bridge",
@@ -242,23 +252,28 @@
       "name": "tier1_bridge_mainstream_replay",
       "path": "runs/curriculum-v17/tier1_bridge_mainstream.jsonl",
       "repeat": 1
+    },
+    {
+      "name": "stage8a_wave7_coro_weakspots_bridge",
+      "path": "runs/stage8a-wave7-coro-weakspots/bridge_train.jsonl",
+      "repeat": 4
     }
   ],
   "single_turn_sources": [
     {
       "name": "stage8a_deep_state_note",
       "path": "runs/stage8a-deep-stretch-v2/deep_state_note_train.jsonl",
-      "repeat": 3
+      "repeat": 4
     },
     {
       "name": "stage7_ood_state_note",
       "path": "runs/stage7-unified-clean/ood_state_note_train.jsonl",
-      "repeat": 2
+      "repeat": 3
     },
     {
       "name": "stage7_fresh_apply",
       "path": "runs/stage7-unified-clean/train_single_fresh_apply.jsonl",
-      "repeat": 2
+      "repeat": 1
     },
     {
       "name": "stage6_bigstep_single",
@@ -268,7 +283,7 @@
     {
       "name": "stage5_pseudo_single",
       "path": "runs/curriculum-v17/stage5_consolidate/stage5_pseudo_single.jsonl",
-      "repeat": 2
+      "repeat": 1
     },
     {
       "name": "stage5_interpreter_single",
@@ -300,6 +315,11 @@
       "name": "stage8a_wave6_extreme_single",
       "path": "runs/stage8a-wave6-extreme-stretch/train_single.jsonl",
       "repeat": 4
+    },
+    {
+      "name": "stage8a_wave7_state_note_single",
+      "path": "runs/stage8a-wave7-coro-weakspots/single_train.jsonl",
+      "repeat": 4
     }
   ],
   "visual_loop_sources": [
@@ -316,7 +336,7 @@
     {
       "name": "stage8a_deep_stretch_v2",
       "path": "runs/stage8a-deep-stretch-v2/train_interactive.jsonl",
-      "repeat": 6
+      "repeat": 3
     },
     {
       "name": "stage7_unified_interactive",
@@ -342,7 +362,7 @@
     {
       "name": "stage5_specialize_vloop",
       "path": "runs/curriculum-v17/stage5_consolidate/stage5_specialize_vloop.jsonl",
-      "repeat": 4
+      "repeat": 3
     },
     {
       "name": "stage5_pseudo_vloop",
@@ -353,7 +373,7 @@
     {
       "name": "stage5_futamura_f23_vloop",
       "path": "runs/stage5-futamura-f23-interactive/train.jsonl",
-      "repeat": 5
+      "repeat": 3
     },
     {
       "name": "wave25_visual_loop",
@@ -382,7 +402,7 @@
     {
       "name": "stage8a_formal_rtl_stretch",
       "path": "runs/stage8a-formal-rtl-reactive-stretch/train_interactive.jsonl",
-      "repeat": 5
+      "repeat": 1
     },
     {
       "name": "stage8a_wave4_unhinted_interactive",
@@ -402,7 +422,12 @@
     {
       "name": "stage8a_wave6_extreme_interactive",
       "path": "runs/stage8a-wave6-extreme-stretch/train_interactive.jsonl",
-      "repeat": 6
+      "repeat": 4
+    },
+    {
+      "name": "stage8a_wave7_visual_spec_vloop",
+      "path": "runs/stage8a-wave7-coro-weakspots/vloop_train.jsonl",
+      "repeat": 4
     }
   ],
   "replay_sources": [
