@@ -2099,6 +2099,7 @@ def run_stage17b_unified_rl(
                                 max_segments=cfg.state_note_max_segments,
                                 max_ctx=cfg.max_ctx,
                                 prompt_mode="core",
+                                non_final_segment_cap=min(3072, max(2048, int(cfg.state_note_max_tokens))),
                             )
                             segs = sn_res.get("segments") or []
                             if not segs:

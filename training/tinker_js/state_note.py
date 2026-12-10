@@ -119,7 +119,7 @@ def build_budget_checkpoint_messages(
                 "<partial_reasoning>\n"
                 f"{partial}\n"
                 "</partial_reasoning>\n\n"
-                "Do NOT restart from scratch. Write ONLY a concise <state_note>...</state_note> block "
+                "Keep thinking brief (<200 tokens) and do NOT restart from scratch. Write ONLY a concise <state_note>...</state_note> block "
                 "capturing your exact verified intermediate state (live variables/stacks/tables/files, "
                 "completed steps, and the exact next step to finish cleanly in the next segment). "
                 "If the computation is already completely finished, you may emit the exact final answer directly."
@@ -269,8 +269,9 @@ def run_state_note_rollout(
             ck_msgs = build_budget_checkpoint_messages(
                 msgs, th, vis, segment_idx=seg, max_segments=max_segments
             )
-            # Match Lane 2B training effort so the model cleanly closes `<state_note>...</state_note>`
-            ck_pmi = renderer.build_generation_prompt(ck_msgs, effort=effort)
+            # Use low thinking effort on budget-checkpoint turns so the model immediately emits
+            # a compact `<state_note>...</state_note>` instead of burning the checkpoint budget in <think>
+            ck_pmi = renderer.build_generation_prompt(ck_msgs, effort=min(float(effort), 0.15))
             ck_avail = int(max_ctx) - int(ck_pmi.length) - 16
             if ck_avail >= 256:
                 ck_max = min(int(budget_checkpoint_max_tokens), ck_avail)

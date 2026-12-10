@@ -343,7 +343,15 @@ def _normalize_sql_for_match(sql: str) -> str:
         out.append(ch)
         prev_space = False
         i += 1
-    return "".join(out).strip().rstrip(";").strip()
+    norm = "".join(out).strip().rstrip(";").strip()
+    up = norm.upper()
+    if up in ("BEGIN", "BEGIN TRANSACTION", "BEGIN DEFERRED", "BEGIN DEFERRED TRANSACTION", "BEGIN IMMEDIATE", "BEGIN IMMEDIATE TRANSACTION", "BEGIN EXCLUSIVE", "BEGIN EXCLUSIVE TRANSACTION"):
+        return "BEGIN"
+    if up in ("COMMIT", "COMMIT TRANSACTION", "END", "END TRANSACTION"):
+        return "COMMIT"
+    if up in ("ROLLBACK", "ROLLBACK TRANSACTION"):
+        return "ROLLBACK"
+    return norm
 
 
 # ===========================================================================
@@ -663,6 +671,29 @@ def effects_semantically_match(
         e_net = _canonicalize_net_args(e_op, e_args)
         if a_net is not None and e_net is not None:
             return _semantic_flat_equal(a_net, e_net)
+
+    if a_op == "mujoco.step" and len(a_args) == len(e_args) == 1:
+        a_d, e_d = a_args[0], e_args[0]
+        if isinstance(a_d, dict) and isinstance(e_d, dict):
+            a_ctrl = a_d.get("ctrl")
+            e_ctrl = e_d.get("ctrl")
+            a_steps = int(a_d.get("steps", 1))
+            e_steps = int(e_d.get("steps", 1))
+            if (
+                isinstance(a_ctrl, list)
+                and isinstance(e_ctrl, list)
+                and len(a_ctrl) == len(e_ctrl)
+                and a_steps == e_steps
+                and all(
+                    isinstance(x, (int, float))
+                    and not isinstance(x, bool)
+                    and isinstance(y, (int, float))
+                    and not isinstance(y, bool)
+                    and math.isclose(float(x), float(y), rel_tol=1e-5, abs_tol=1e-5)
+                    for x, y in zip(a_ctrl, e_ctrl)
+                )
+            ):
+                return True
 
     if a_op == "time.now":
         return True

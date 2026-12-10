@@ -51,6 +51,7 @@ TRANSFORM_BOUNDED_VERIFY_STRATEGY = (
 SHARED_IR_DISCIPLINE_STRATEGY = (
     "\n\n[Shared IR Discipline]\n"
     "- Follow the exact `lm.pseudo/1` node structure, export ABI, and value types.\n"
+    "- Keep `<thinking>` brief (<500 tokens) before writing `.ir.json` files and emit compact minified JSON (or one module per turn) so `<write_file>` closes cleanly without hitting per-turn token limits.\n"
     "- When executing or verifying a shared-IR module, track every return value, exception/exit status, "
     "stdout/stderr stream, and final filesystem byte/mode delta—never omit the return value."
 )

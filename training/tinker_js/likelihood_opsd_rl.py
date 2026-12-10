@@ -217,6 +217,13 @@ def detect_token_repetition_loop(
     return False, int(max_rep)
 
 
+_CODE_OR_TOOL_BLOCK_RE = re.compile(
+    r"<(?:write_file|edit_file|tool_call)\b[^>]*>.*?</(?:write_file|edit_file|tool_call)>|```.*?```",
+    re.DOTALL | re.IGNORECASE,
+)
+_XML_TAG_LINE_RE = re.compile(r"^</?[a-zA-Z0-9_.:-]+(?:\s+[^>]*)?/?>$")
+
+
 def detect_repetition_loop(
     text: str,
     *,
@@ -225,13 +232,69 @@ def detect_repetition_loop(
     ngram_n: int = 12,
     ngram_threshold: int = 4,
 ) -> dict[str, Any]:
-    """Detect degenerate line or n-gram repetition loops in decoded thinking/visible text."""
+    """Detect degenerate line or n-gram repetition loops in decoded thinking/visible text.
+
+    Avoids false-positiving on legitimate multi-turn XML tool framing (`</tool_call>`) and
+    repeated idiomatic code lines inside `<write_file>` / `<edit_file>` / fenced code blocks,
+    while still catching both extreme consecutive stuck loops (even inside code) and prose/thinking
+    repetition loops.
+    """
     s = str(text or "")
     if not s.strip():
         return {"is_loop": False, "top_line_count": 0, "top_ngram_count": 0}
-    lines = [" ".join(ln.split()) for ln in s.splitlines() if len(ln.strip()) >= min_line_chars]
-    top_line_cnt = Counter(lines).most_common(1)[0][1] if lines else 0
-    words = s.split()
+
+    # 1. Extreme consecutive identical-line loop anywhere (even inside code blocks)
+    raw_lines = [" ".join(ln.split()) for ln in s.splitlines() if len(ln.strip()) >= min_line_chars]
+    max_consec = 0
+    cur_consec = 0
+    prev_ln = None
+    for ln in raw_lines:
+        if _XML_TAG_LINE_RE.match(ln):
+            cur_consec = 0
+            prev_ln = None
+            continue
+        if ln == prev_ln:
+            cur_consec += 1
+        else:
+            prev_ln = ln
+            cur_consec = 1
+        if cur_consec > max_consec:
+            max_consec = cur_consec
+
+    # 2. Strip <write_file>/<edit_file>/<tool_call>/fenced code payloads for prose/thinking checks
+    prose = _CODE_OR_TOOL_BLOCK_RE.sub("\n", s)
+    prose_lines = [
+        " ".join(ln.split())
+        for ln in prose.splitlines()
+        if len(ln.strip()) >= min_line_chars and not _XML_TAG_LINE_RE.match(ln.strip())
+    ]
+
+    # Local sliding-window line count (catches real loops without punishing spread-out idioms)
+    win = 24
+    top_win_cnt = 0
+    if prose_lines:
+        if len(prose_lines) <= win:
+            top_win_cnt = Counter(prose_lines).most_common(1)[0][1]
+        else:
+            win_counts: Counter[str] = Counter(prose_lines[:win])
+            top_win_cnt = win_counts.most_common(1)[0][1]
+            for idx in range(win, len(prose_lines)):
+                add_ln = prose_lines[idx]
+                rem_ln = prose_lines[idx - win]
+                win_counts[add_ln] += 1
+                win_counts[rem_ln] -= 1
+                if win_counts[rem_ln] <= 0:
+                    del win_counts[rem_ln]
+                if win_counts[add_ln] > top_win_cnt:
+                    top_win_cnt = win_counts[add_ln]
+
+    # Global long-line count (for lines >= 24 chars, higher bar to avoid short code/header collisions)
+    long_lines = [ln for ln in prose_lines if len(ln) >= max(24, min_line_chars)]
+    top_long_cnt = Counter(long_lines).most_common(1)[0][1] if long_lines else 0
+    top_line_cnt = max(max_consec, top_win_cnt, top_long_cnt)
+
+    # 3. N-gram repetition loop on prose/thinking text
+    words = prose.split()
     top_ng_cnt = 0
     if len(words) >= ngram_n * 2:
         step = max(1, ngram_n // 2)
@@ -240,7 +303,13 @@ def detect_repetition_loop(
             ng_counts[tuple(words[i : i + ngram_n])] += 1
         if ng_counts:
             top_ng_cnt = ng_counts.most_common(1)[0][1]
-    is_loop = (top_line_cnt >= line_threshold) or (top_ng_cnt >= ngram_threshold)
+
+    is_loop = (
+        (max_consec >= max(line_threshold, 6))
+        or (top_win_cnt >= line_threshold)
+        or (top_long_cnt >= max(line_threshold + 2, 8))
+        or (top_ng_cnt >= ngram_threshold)
+    )
     return {
         "is_loop": bool(is_loop),
         "top_line_count": int(top_line_cnt),
