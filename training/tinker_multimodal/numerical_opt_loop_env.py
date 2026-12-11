@@ -157,7 +157,10 @@ def compute_numerical_opt_reward(
 
 def _color_diverging(norm_val: float) -> tuple[int, int, int]:
     """Map `norm_val in [0, 1]` to a clean dark-blue -> cyan -> yellow -> red heatmap."""
-    v = max(0.0, min(1.0, float(norm_val)))
+    fv = float(norm_val)
+    if not math.isfinite(fv):
+        return (255, 40, 40)
+    v = max(0.0, min(1.0, fv))
     if v < 0.33:
         t = v / 0.33
         return (int(15 + 20 * t), int(30 + 160 * t), int(90 + 140 * t))
@@ -215,7 +218,8 @@ def render_numerical_diagnostic_png(
             arr = np.abs(np.asarray(data, dtype=np.float64))
             arr = np.nan_to_num(arr, nan=1.0, posinf=1.0, neginf=0.0)
             hi = float(np.percentile(arr, 98)) if arr.size else 1.0
-            hi = max(hi, 1e-12)
+            arr = np.nan_to_num(arr, nan=1e15, posinf=1e15, neginf=1e15)
+            hi = max(hi, 1e-12) if math.isfinite(hi) else 1e15
             norm = np.clip(arr / hi, 0.0, 1.0)
             gh, gw = norm.shape[0], norm.shape[1]
             rgb = np.zeros((gh, gw, 3), dtype=np.uint8)
@@ -227,8 +231,11 @@ def render_numerical_diagnostic_png(
             draw.text((x0 + 8, y1 - 13), f"max={float(arr.max()):.2e}", fill=(180, 195, 215))
         else:
             vals = np.asarray(data, dtype=np.float64)
+            vals = np.nan_to_num(vals, nan=1e15, posinf=1e15, neginf=-1e15)
             vals = np.log10(np.clip(np.abs(vals), 1e-15, 1e15))
             vmin, vmax = float(np.min(vals)), float(np.max(vals))
+            if not (math.isfinite(vmin) and math.isfinite(vmax)):
+                vmin, vmax = -15.0, 15.0
             if vmax - vmin < 1e-6:
                 vmax = vmin + 1.0
             # Draw horizontal reference gridlines
