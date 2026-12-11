@@ -68,14 +68,16 @@ Every training and evaluation task in `lm.exe` is harvested from **real permissi
 
 | Held-Out Benchmark Suite | Stage 8A Champion | Progression & Highlights |
 |---|---:|---|
-| **`stage8a_numerical` (`40` tasks)** | **34/40 (85.0%)** | **New all-time high `1.1845` mean optimality score** *(up from `1.1651` in Stage 7H and `1.1692` raw Stage 8A)*; truncation dropped `22.5% → 15.0%`. |
-| **`stage8a_wave7_coro_weakspots` (`8` tasks)** | **4/8 (50.0%)** | **4/4 (100.0%) on live `ReactiveSession` bridge tasks** — passing `coro.spawn/resume/yield`, `coro.fork` commutative branches, SQLite ORM (`piccolo`), and Browser `dom.commit` (`hyperapp`) in `472–872` tokens! |
-| **`stage8a_wave6_extreme` (`8` tasks)** | **5/8 (62.5%)** | **New all-time high** (`0.8112` mean score, up from `4/8 = 50.0%`); truncation cut in half (`50% → 25%`). |
-| **`stage8a_wave5a_frontier` (`8` tasks)** | **4/8 (50.0%)** | **Doubled** over raw Stage 8A (`2/8 → 4/8`, `0.7975` mean score). |
+| **`stage8a_numerical` (`40` tasks)** | **34/40 (85.0%)** | **New all-time high `1.1839` mean optimality score** *(up from `1.1651` in Stage 7H and `1.1692` raw Stage 8A)*; truncation dropped `22.5% → 15.0%`. |
+| **`stage8a_wave7_coro_weakspots` (`8` tasks)** | **4/8 (50.0%)** | **4/4 (100.0%) on live `ReactiveSession` bridge tasks** — passing `coro.spawn/resume/yield`, `coro.fork` commutative branches, SQLite ORM (`piccolo`), and Browser `dom.commit` (`hyperapp`) in `472–872` tokens (`0.0%` loops)! |
+| **`stage8a_wave6_extreme` (`8` tasks)** | **5/8 (62.5%)** | **New all-time high** (`0.8111` mean score, up from `4/8 = 50.0%`); truncation cut in half (`50% → 25%`). |
+| **`stage8a_wave5a_frontier` (`8` tasks)** | **4/8 (50.0%)** | **Doubled** over raw Stage 8A (`2/8 → 4/8`, `0.7960` mean score). |
 | **`stage8a_formal_rtl_reactive` (`5` tasks)** | **3/5 (60.0%)** | Up **+20 pp** over Stage 7H (`2/5 = 40.0%`) — passing Verilog RTL JPEG, SMT2 JFS, and Dafny Sketcher. |
 | **`stage7_unified` (`30` tasks)** | **13/30 (43.3%)** | Beats Stage 7H (`11/30 = 36.7%`, **+6.6 pp**) and more than doubles raw Stage 8A (`6/30 = 20.0%`). |
-| **`futamura_f23` (`5` held-out F2/F3 tasks)** | **1/5 (20.0%)** | **First-ever held-out Futamura F2/F3 projection pass** (`0/5 → 1/5`, mean score `0.2400`). |
-| **`stage8a_deep_stretch_v2` (`12` tasks)** | **6/12 (50.0%)** | Doubled over raw Stage 8A (`3/12 → 6/12`, `0.5525` mean score). |
+| **`specialize` (`32` tasks)** | **7/32 (21.9%)** | **New all-time high** (`0.2359` mean score; up from `5/32 = 15.6%` in Stage 7H and `6/32 = 18.8%` raw Stage 8A). |
+| **`futamura_f23` (`5` held-out F2/F3 tasks)** | **1/5 (20.0%)** | **First-ever gated held-out Futamura F2/F3 projection pass** (`0/5 → 1/5`, mean score `0.2400`). |
+| **`stage8a_deep_stretch_v2` (`12` tasks)** | **6/12 (50.0%)** | Doubled over raw Stage 8A (`3/12 → 6/12`, `0.5526` mean score). |
+| **Combined 168-Task Frontier Suite** | **82/168 (48.8%)** | Mean score **`0.6423`**, built/loaded `93/168` (`55.4%`). |
 | **Stage 8B Frontier Stretch RL+OPSD (Live)** | *Running (Step 1/24)* | Adds **Wave 8** (`36` brand-new real-OSS stretch repos, `0` leaks), hard read-only budget gate, JSON-code guard, `Pass@k=0%` zero-loop prefix-repair flywheel (`640` rows), and `z0`-normalized `tinker_num`. Step 1 opened at **`53.6%` interactive vloop pass** (`50%` `futamura_f23`, `75%` `wave5b`, `100%` `wave6`). |
 
 ### 3. Honest Assessment of Remaining Frontier Gaps
