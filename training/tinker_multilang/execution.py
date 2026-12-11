@@ -1143,6 +1143,13 @@ def _communicate_or_kill_group(
             except Exception:
                 pass
         raise RuntimeError(f"{label} execution timed out after {timeout_s:g}s") from None
+    except BaseException:
+        _kill_process_group(proc)
+        try:
+            proc.wait(timeout=2.0)
+        except Exception:
+            pass
+        raise
 
 
 # Host variables that must never reach a native program under capture: credentials
@@ -1244,7 +1251,7 @@ def _run_binary_with_rpc(
     server.start()
     try:
         stdout, stderr = _communicate_or_kill_group(proc, stdin_text=stdin_text, timeout_s=timeout_s, label="Native")
-    except RuntimeError:
+    except BaseException:
         server.join(timeout=1.0)
         raise
     server.join(timeout=2.0)

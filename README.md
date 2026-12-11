@@ -149,7 +149,7 @@ npm test
 # ...or a few Python modules on their own:
 PYTHONPATH=training:training/tests:tools .venv-tinker/bin/python -m unittest test_coro_primitive test_effects_v2_and_causal_dag
 
-# 4. Run the mandatory 8-check Canary Gate on any Tinker checkpoint
+# 4. Run the mandatory 9-check Canary Gate on any Tinker checkpoint
 TINKER_API_KEY="$(tr -d '[:space:]' < "$HOME/tinker")" \
   PYTHONPATH=training:tools .venv-tinker/bin/python tools/eval-canary-gate.py \
     --label futamura-26b-check \

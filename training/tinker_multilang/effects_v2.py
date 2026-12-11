@@ -825,7 +825,7 @@ class ProcExecHost:
 
         # Real sandboxed host subprocess execution
         before_snap = self._snapshot_workspace_bytes() if self.track_world_delta else {}
-        from .execution import _native_host_env  # lazy: execution imports this module lazily too
+        from .execution import _kill_process_group, _native_host_env  # lazy: execution imports this module lazily too
 
         child_env = _native_host_env(self.base_env)
         for k, v in req_env.items():
@@ -834,26 +834,42 @@ class ProcExecHost:
             else:
                 child_env[str(k)] = str(v)
 
+        exec_timeout_s = float(spec.get("timeoutSec", self.timeout_s))
+        proc = subprocess.Popen(
+            [cmd, *argv],
+            cwd=str(resolved_cwd),
+            env=child_env,
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            start_new_session=True,
+        )
         try:
-            proc = subprocess.run(
-                [cmd, *argv],
-                input=stdin,
-                cwd=str(resolved_cwd),
-                env=child_env,
-                capture_output=True,
-                text=True,
-                timeout=float(spec.get("timeoutSec", self.timeout_s)),
-                check=False,
-            )
-            exit_code = int(proc.returncode)
-            stdout = proc.stdout
-            stderr = proc.stderr
+            stdout, stderr = proc.communicate(input=stdin, timeout=exec_timeout_s)
+            exit_code = int(proc.returncode or 0)
         except subprocess.TimeoutExpired as exc:
+            _kill_process_group(proc)
+            try:
+                out_tail, err_tail = proc.communicate(timeout=2.0)
+            except Exception:
+                out_tail, err_tail = "", ""
+                try:
+                    proc.wait(timeout=1.0)
+                except Exception:
+                    pass
             exit_code = 124
-            stdout = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
-            stderr = (
-                exc.stderr.decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
-            ) + f"\nETIMEDOUT: command timed out after {exc.timeout}s"
+            raw_out = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+            raw_err = exc.stderr.decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+            stdout = raw_out + (out_tail or "")
+            stderr = raw_err + (err_tail or "") + f"\nETIMEDOUT: command timed out after {exec_timeout_s:g}s"
+        except BaseException:
+            _kill_process_group(proc)
+            try:
+                proc.wait(timeout=2.0)
+            except Exception:
+                pass
+            raise
 
         world_delta: dict[str, Any] = {}
         if self.track_world_delta:

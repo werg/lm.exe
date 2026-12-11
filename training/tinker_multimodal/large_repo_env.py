@@ -405,8 +405,10 @@ def _build_sandbox_env(
     *,
     workspace_dir: Path | None = None,
 ) -> dict[str, str]:
-    """Construct a defensive subprocess environment with toolchain PATH and OMP_NUM_THREADS=1."""
-    env = dict(os.environ)
+    """Construct a defensive subprocess environment with toolchain PATH, secret filtering, and OMP_NUM_THREADS=1."""
+    from tinker_multilang.execution import _native_host_env
+
+    env = _native_host_env()
     home = str(Path.home())
     py_bin = str(Path(sys.executable).resolve().parent)
     prefix_bins = [
