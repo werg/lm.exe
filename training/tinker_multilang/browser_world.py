@@ -485,9 +485,17 @@ def normalized_dom(snapshot):
             or value.get("preserveWhitespace", False)
         )
         result = dict(value)
+        if result.get("attrs") == {}:
+            result.pop("attrs", None)
+        if result.get("tag") == "body" and result.get("focused") is True:
+            result.pop("focused", None)
         for group in ("children", "shadow"):
             if group in value:
-                result[group] = [node(child, keep) for child in value[group]]
+                norm_kids = [node(child, keep) for child in value[group]]
+                if norm_kids:
+                    result[group] = norm_kids
+                else:
+                    result.pop(group, None)
         return result
 
     body_val = snapshot["body"]
@@ -501,12 +509,18 @@ def semantic_dom_effect(effect, previous):
     if effect.get("operation") != "dom.commit":
         return effect
     (payload,) = effect["arguments"]
-    state = (
-        payload["state"]
-        if "state" in payload
-        else apply_dom_patch(previous, payload["patch"])
-    )
-    out_payload = {k: v for k, v in payload.items() if k not in ("state", "patch")}
+    if "state" in payload:
+        state = payload["state"]
+        out_payload = {k: v for k, v in payload.items() if k not in ("state", "patch")}
+    elif "patch" in payload:
+        state = apply_dom_patch(previous, payload["patch"])
+        out_payload = {k: v for k, v in payload.items() if k not in ("state", "patch")}
+    elif "body" in payload:
+        state = {k: v for k, v in payload.items() if k != "eventId"}
+        out_payload = {k: v for k, v in payload.items() if k == "eventId"}
+    else:
+        state = apply_dom_patch(previous, payload["patch"])
+        out_payload = {k: v for k, v in payload.items() if k not in ("state", "patch")}
     out_payload["state"] = state
     return {**effect, "arguments": [out_payload]}
 
