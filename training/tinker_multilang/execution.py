@@ -1106,6 +1106,84 @@ class _HostRpcBroker:
         return self._world.snapshot() if self._world is not None else None
 
 
+def _kill_process_group(proc: subprocess.Popen[Any]) -> None:
+    """SIGKILL a child started with ``start_new_session=True`` together with every descendant."""
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except OSError:
+        try:
+            proc.kill()
+        except OSError:
+            pass
+
+
+def _communicate_or_kill_group(
+    proc: subprocess.Popen[str],
+    *,
+    stdin_text: str,
+    timeout_s: float,
+    label: str,
+) -> tuple[str, str]:
+    """``communicate`` with a timeout that kills the whole process group.
+
+    Killing only the direct child leaves grandchildren (a shell's background jobs,
+    a tracee under ``strace -f``) alive and holding the stdout/stderr pipes open, so
+    the follow-up ``communicate()`` blocks for as long as they live and the timeout
+    is silently ignored.
+    """
+    try:
+        return proc.communicate(input=stdin_text, timeout=timeout_s)
+    except subprocess.TimeoutExpired:
+        _kill_process_group(proc)
+        try:
+            proc.communicate(timeout=2.0)
+        except Exception:
+            try:
+                proc.wait(timeout=1.0)
+            except Exception:
+                pass
+        raise RuntimeError(f"{label} execution timed out after {timeout_s:g}s") from None
+
+
+# Host variables that must never reach a native program under capture: credentials
+# (the operator's TINKER_API_KEY, cloud and VCS tokens) and JVM option hooks, which
+# make the JVM print "Picked up JAVA_TOOL_OPTIONS: ..." and so leak host-specific
+# text into captured stderr.
+_HOST_ONLY_ENV_NAMES = frozenset({
+    "JAVA_TOOL_OPTIONS",
+    "_JAVA_OPTIONS",
+    "JDK_JAVA_OPTIONS",
+    "SSH_AUTH_SOCK",
+    "GOOGLE_APPLICATION_CREDENTIALS",
+    "KUBECONFIG",
+    "NETRC",
+})
+_HOST_ONLY_ENV_PREFIXES = ("AWS_", "AZURE_", "GCLOUD_", "CLOUDSDK_")
+_HOST_SECRET_ENV_RE = re.compile(
+    r"API_?KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|PRIVATE_?KEY|ACCESS_?KEY",
+    re.IGNORECASE,
+)
+
+
+def _is_host_only_env_name(name: str) -> bool:
+    return (
+        name in _HOST_ONLY_ENV_NAMES
+        or name.startswith(_HOST_ONLY_ENV_PREFIXES)
+        or _HOST_SECRET_ENV_RE.search(name) is not None
+    )
+
+
+def _native_host_env(extra_env: dict[str, str] | None = None) -> dict[str, str]:
+    """The parent environment minus credentials and host-only hooks, overlaid with ``extra_env``.
+
+    ``extra_env`` is applied last and unfiltered, so harness variables and a task's own
+    ``initialWorld.env`` always reach the program.
+    """
+    env = {k: v for k, v in os.environ.items() if not _is_host_only_env_name(k)}
+    env.update(extra_env or {})
+    return env
+
+
 def _run_binary_with_rpc(
     cmd: list[str],
     *,
@@ -1114,12 +1192,17 @@ def _run_binary_with_rpc(
     timeout_s: float,
     extra_env: dict[str, str],
     broker: _HostRpcBroker,
+    inherit_host_env: bool = True,
 ) -> subprocess.CompletedProcess[str]:
+    """Run ``cmd`` with a host RPC channel on inherited fds.
+
+    With ``inherit_host_env=False`` the program sees exactly ``extra_env`` (plus the RPC
+    fd variables); real-IO capture relies on that to keep its environment clean.
+    """
     req_r, req_w = os.pipe()
     resp_r, resp_w = os.pipe()
     env = {
-        **os.environ,
-        **extra_env,
+        **(_native_host_env(extra_env) if inherit_host_env else extra_env),
         "TINKER_HOST_REQ_FD": str(req_w),
         "TINKER_HOST_RESP_FD": str(resp_r),
     }
@@ -1152,6 +1235,7 @@ def _run_binary_with_rpc(
         text=True,
         env=env,
         pass_fds=(req_w, resp_r),
+        start_new_session=True,
     )
     os.close(req_w)
     os.close(resp_r)
@@ -1159,12 +1243,10 @@ def _run_binary_with_rpc(
     server = threading.Thread(target=_serve, daemon=True)
     server.start()
     try:
-        stdout, stderr = proc.communicate(input=stdin_text, timeout=timeout_s)
-    except subprocess.TimeoutExpired:
-        proc.kill()
-        proc.communicate()
+        stdout, stderr = _communicate_or_kill_group(proc, stdin_text=stdin_text, timeout_s=timeout_s, label="Native")
+    except RuntimeError:
         server.join(timeout=1.0)
-        raise RuntimeError(f"Native execution timed out after {timeout_s:g}s")
+        raise
     server.join(timeout=2.0)
     if broker.error is not None:
         raise RuntimeError(f"Host RPC error: {broker.error}") from broker.error
@@ -2472,21 +2554,22 @@ def _run_binary_clean_env(
     timeout_s: float,
     env: dict[str, str],
     pass_fds: tuple[int, ...] = (),
+    label: str = "Native",
 ) -> subprocess.CompletedProcess[str]:
-    try:
-        return subprocess.run(
-            cmd,
-            cwd=str(cwd),
-            input=stdin_text,
-            capture_output=True,
-            text=True,
-            env=env,
-            pass_fds=pass_fds,
-            timeout=timeout_s,
-            check=False,
-        )
-    except subprocess.TimeoutExpired:
-        raise RuntimeError(f"Native execution timed out after {timeout_s:g}s")
+    """Run ``cmd`` with exactly ``env`` in its own process group; a timeout kills the group."""
+    proc = subprocess.Popen(
+        cmd,
+        cwd=str(cwd),
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        env=env,
+        pass_fds=pass_fds,
+        start_new_session=True,
+    )
+    stdout, stderr = _communicate_or_kill_group(proc, stdin_text=stdin_text, timeout_s=timeout_s, label=label)
+    return subprocess.CompletedProcess(cmd, proc.returncode, stdout, stderr)
 
 
 def _execute_compiled_runs(
@@ -2551,6 +2634,7 @@ def _execute_compiled_runs(
                         timeout_s=timeout_s,
                         extra_env=io_ctx.run_env,
                         broker=broker,
+                        inherit_host_env=False,
                     )
                     extra_calls = broker.recorded_calls
                 else:
@@ -5274,19 +5358,15 @@ def _execute_bash_native(
                     env["BASH_ENV"] = str(trace_env_path)
 
                 try:
-                    proc = subprocess.run(
+                    proc = _run_binary_clean_env(
                         ["bash", str(entry_script), *argv],
-                        cwd=str(sandbox_dir),
-                        input=stdin_text,
-                        capture_output=True,
-                        text=True,
+                        cwd=sandbox_dir,
+                        stdin_text=stdin_text,
+                        timeout_s=timeout_s,
                         env=env,
                         pass_fds=pass_fds,
-                        timeout=timeout_s,
-                        check=False,
+                        label="Bash",
                     )
-                except subprocess.TimeoutExpired:
-                    raise RuntimeError(f"Bash execution timed out after {timeout_s:g}s")
                 finally:
                     if trace_fd is not None:
                         os.close(trace_fd)
@@ -5651,6 +5731,7 @@ def _execute_perl_native(
                             timeout_s=timeout_s,
                             extra_env=run_env,
                             broker=broker,
+                            inherit_host_env=False,
                         )
                         extra_calls = broker.recorded_calls
                     else:
@@ -5746,20 +5827,14 @@ def _execute_perl_native(
                         broker=broker,
                     )
                 else:
-                    env = {**os.environ, **extra_env}
-                    try:
-                        proc = subprocess.run(
-                            cmd,
-                            cwd=str(sandbox_dir),
-                            input=stdin_text,
-                            capture_output=True,
-                            text=True,
-                            env=env,
-                            timeout=timeout_s,
-                            check=False,
-                        )
-                    except subprocess.TimeoutExpired:
-                        raise RuntimeError(f"Perl execution timed out after {timeout_s:g}s")
+                    proc = _run_binary_clean_env(
+                        cmd,
+                        cwd=sandbox_dir,
+                        stdin_text=stdin_text,
+                        timeout_s=timeout_s,
+                        env=_native_host_env(extra_env),
+                        label="Perl",
+                    )
 
                 if execution_kind == "cli":
                     outcome = {
@@ -6232,6 +6307,7 @@ def _execute_tcl_native(
                             timeout_s=timeout_s,
                             extra_env=run_env,
                             broker=broker,
+                            inherit_host_env=False,
                         )
                         extra_calls = broker.recorded_calls
                     else:
@@ -6337,20 +6413,14 @@ def _execute_tcl_native(
                         broker=broker,
                     )
                 else:
-                    env = {**os.environ, **extra_env}
-                    try:
-                        proc = subprocess.run(
-                            cmd,
-                            cwd=str(sandbox_dir),
-                            input=stdin_text,
-                            capture_output=True,
-                            text=True,
-                            env=env,
-                            timeout=timeout_s,
-                            check=False,
-                        )
-                    except subprocess.TimeoutExpired:
-                        raise RuntimeError(f"Tcl execution timed out after {timeout_s:g}s")
+                    proc = _run_binary_clean_env(
+                        cmd,
+                        cwd=sandbox_dir,
+                        stdin_text=stdin_text,
+                        timeout_s=timeout_s,
+                        env=_native_host_env(extra_env),
+                        label="Tcl",
+                    )
 
                 if execution_kind == "cli":
                     outcome = {
@@ -6600,19 +6670,14 @@ def _execute_awk_native(
                 }
                 env.update(init_env)
 
-                try:
-                    proc = subprocess.run(
-                        cmd,
-                        cwd=str(sandbox_dir),
-                        input=stdin_text,
-                        capture_output=True,
-                        text=True,
-                        env=env,
-                        timeout=timeout_s,
-                        check=False,
-                    )
-                except subprocess.TimeoutExpired:
-                    raise RuntimeError(f"AWK execution timed out after {timeout_s:g}s")
+                proc = _run_binary_clean_env(
+                    cmd,
+                    cwd=sandbox_dir,
+                    stdin_text=stdin_text,
+                    timeout_s=timeout_s,
+                    env=env,
+                    label="AWK",
+                )
 
                 final_fs = _snapshot_sandbox_fs(sandbox_dir, script_rel_paths)
                 outcome = {
@@ -7315,6 +7380,7 @@ def _execute_lua_native(
                             timeout_s=timeout_s,
                             extra_env=run_env,
                             broker=broker,
+                            inherit_host_env=False,
                         )
                         extra_calls = broker.recorded_calls
                     else:
@@ -7423,20 +7489,14 @@ def _execute_lua_native(
                         broker=broker,
                     )
                 else:
-                    env = {**os.environ, **extra_env}
-                    try:
-                        proc = subprocess.run(
-                            cmd,
-                            cwd=str(sandbox_dir),
-                            input=stdin_text,
-                            capture_output=True,
-                            text=True,
-                            env=env,
-                            timeout=timeout_s,
-                            check=False,
-                        )
-                    except subprocess.TimeoutExpired:
-                        raise RuntimeError(f"Lua execution timed out after {timeout_s:g}s")
+                    proc = _run_binary_clean_env(
+                        cmd,
+                        cwd=sandbox_dir,
+                        stdin_text=stdin_text,
+                        timeout_s=timeout_s,
+                        env=_native_host_env(extra_env),
+                        label="Lua",
+                    )
 
                 if execution_kind == "cli":
                     outcome = {
@@ -7660,19 +7720,14 @@ def _execute_jq_native(
                 }
                 env.update(init_env)
 
-                try:
-                    proc = subprocess.run(
-                        cmd,
-                        cwd=str(sandbox_dir),
-                        input=stdin_text,
-                        capture_output=True,
-                        text=True,
-                        env=env,
-                        timeout=timeout_s,
-                        check=False,
-                    )
-                except subprocess.TimeoutExpired:
-                    raise RuntimeError(f"jq execution timed out after {timeout_s:g}s")
+                proc = _run_binary_clean_env(
+                    cmd,
+                    cwd=sandbox_dir,
+                    stdin_text=stdin_text,
+                    timeout_s=timeout_s,
+                    env=env,
+                    label="jq",
+                )
 
                 if instrument:
                     raw_trace, clean_stderr = extract_jq_trace_and_stderr(proc.stderr)

@@ -144,9 +144,10 @@ npm install
 uv venv .venv-tinker --python 3.12
 uv pip install --python .venv-tinker/bin/python -e ./training
 
-# 3. Run unit & integration verification suites
+# 3. Run unit & integration verification suites (JS via node:test, Python via unittest)
 npm test
-PYTHONPATH=training:tools .venv-tinker/bin/python -m pytest training/tests/test_coro_primitive.py training/tests/test_effects_v2_and_causal_dag.py
+# ...or a few Python modules on their own:
+PYTHONPATH=training:training/tests:tools .venv-tinker/bin/python -m unittest test_coro_primitive test_effects_v2_and_causal_dag
 
 # 4. Run the mandatory 8-check Canary Gate on any Tinker checkpoint
 TINKER_API_KEY="$(tr -d '[:space:]' < "$HOME/tinker")" \
@@ -156,3 +157,8 @@ TINKER_API_KEY="$(tr -d '[:space:]' < "$HOME/tinker")" \
     --phase rl --allow-state-note --include-stage6-canary --include-stage7-8a-canary \
     --output-dir runs/eval-custom-canary
 ```
+
+Many integration tests drive real toolchains and skip or fail when one is missing: WABT
+(`wat2wasm`/`wasm2wat`) for the WASM tests, `strace`, the language runtimes (Java, Go, Ruby,
+PHP, Lua, Tcl, Zig, Racket, Haskell, …), Chrome/Xvfb for the UI loops, and the frozen
+datasets under `runs/` for the wave manifest tests.

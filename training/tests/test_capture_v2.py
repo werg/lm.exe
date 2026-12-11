@@ -32,6 +32,28 @@ from tinker_multilang.capture_v2 import (
 from tinker_multilang.effects_v2 import FaultInjector
 
 
+def _pid_running(pid: int) -> bool:
+    """True if ``pid`` exists and is not a zombie.
+
+    A killed process whose parent also died is reparented to PID 1; in containers PID 1
+    often never reaps, so the corpse stays visible to ``kill(pid, 0)`` although it is dead.
+    """
+    try:
+        with open(f"/proc/{pid}/stat", encoding="utf-8") as fh:
+            return fh.read().rsplit(")", 1)[1].split()[0] != "Z"
+    except FileNotFoundError:
+        return False
+    except OSError:
+        pass
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
 class TestUnifiedHostV2RouterAll12Families(unittest.TestCase):
     """Exercise all 12 host effect families, FaultInjector, and grade_v2_episode."""
 
@@ -1072,14 +1094,9 @@ int main(void) {
                 if pid_file.is_file():
                     pids = [int(x) for x in pid_file.read_text().split() if x.strip()]
                     for pid in pids:
-                        alive = True
-                        try:
-                            os.kill(pid, 0)
-                        except ProcessLookupError:
-                            alive = False
-                        except PermissionError:
-                            alive = True
-                        self.assertFalse(alive, f"Timed-out process {pid} survived (use_strace={use_strace})")
+                        self.assertFalse(
+                            _pid_running(pid), f"Timed-out process {pid} survived (use_strace={use_strace})"
+                        )
 
     def test_binary_stdout_and_crlf_bare_cr_preserved_byte_exact(self) -> None:
         # 1. Raw binary stdout must NEVER raise UnicodeDecodeError and must preserve exact base64 bytes

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
+import {spawn, spawnSync} from 'node:child_process';
 import {createInterface} from 'node:readline';
 import {fileURLToPath} from 'node:url';
 import {dirname, resolve} from 'node:path';
@@ -27,6 +27,12 @@ import {
 } from '../src/training/tinker-execution.js';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+
+// The WAT <-> WASM conversions shell out to WABT's wat2wasm/wasm2wat.
+const MISSING_WABT = ['wat2wasm', 'wasm2wat'].filter(tool => spawnSync(tool, ['--version']).error);
+const NEEDS_WABT = {
+  skip: MISSING_WABT.length ? `needs WABT on PATH (missing ${MISSING_WABT.join(', ')})` : false,
+};
 
 function spawnBridge() {
   const child = spawn(process.execPath, [resolve(REPO, 'tools/tinker-execution.mjs')], {
@@ -61,7 +67,7 @@ function spawnBridge() {
   };
 }
 
-test('bijective flat-wat & compact-ir compilation and token compression vs folded WAT', () => {
+test('bijective flat-wat & compact-ir compilation and token compression vs folded WAT', NEEDS_WABT, () => {
   const wat = `(module
     (memory (export "memory") 1)
     (func $sum (export "sum") (param $ptr i32) (param $len i32) (result i32)
@@ -92,7 +98,7 @@ test('bijective flat-wat & compact-ir compilation and token compression vs folde
   assert.ok(traced.turnTraces[0].some(l => l.startsWith('loop#1 x5')), `expected collapsed loop checkpoint, got ${JSON.stringify(traced.turnTraces[0])}`);
 });
 
-test('numeric, bitwise, signed/unsigned, i64, f64, and exact trap parity vs V8', () => {
+test('numeric, bitwise, signed/unsigned, i64, f64, and exact trap parity vs V8', NEEDS_WABT, () => {
   const wat = `(module
     (memory (export "memory") 1)
     (table 3 funcref)
@@ -157,7 +163,7 @@ test('numeric, bitwise, signed/unsigned, i64, f64, and exact trap parity vs V8',
   }
 });
 
-test('linear memory mutation diffs, globals, and data segments', async () => {
+test('linear memory mutation diffs, globals, and data segments', NEEDS_WABT, async () => {
   const wat = `(module
     (memory (export "memory") 1)
     (data (i32.const 64) "hello")
@@ -208,7 +214,7 @@ test('linear memory mutation diffs, globals, and data segments', async () => {
   sess2.close();
 });
 
-test('effectful host/WASI imports with batched commutative reads & live bridge roundtrip', async () => {
+test('effectful host/WASI imports with batched commutative reads & live bridge roundtrip', NEEDS_WABT, async () => {
   const wat = `(module
     (import "env" "kv_get" (func $kv_get (param i32 i32 i32 i32) (result i32)))
     (import "env" "kv_set" (func $kv_set (param i32 i32 i32 i32) (result i32)))
