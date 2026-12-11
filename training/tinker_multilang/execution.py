@@ -1143,6 +1143,15 @@ def _communicate_or_kill_group(
             except Exception:
                 pass
         raise RuntimeError(f"{label} execution timed out after {timeout_s:g}s") from None
+    except BaseException:
+        # Ctrl-C (or any other error) in the caller: the child runs in its own session,
+        # so the terminal's SIGINT never reached it. Kill and reap the group before re-raising.
+        _kill_process_group(proc)
+        try:
+            proc.wait(timeout=2.0)
+        except Exception:
+            pass
+        raise
 
 
 # Host variables that must never reach a native program under capture: credentials

@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 from pathlib import Path
 import shutil
+import signal
 import sys
 import tempfile
 import time
@@ -58,6 +59,31 @@ class TimeoutKillsProcessGroup(unittest.TestCase):
                 env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")},
             )
         )
+
+    def test_interrupt_kills_group(self) -> None:
+        def _interrupt(signum, frame):
+            raise KeyboardInterrupt
+
+        previous = signal.signal(signal.SIGALRM, _interrupt)
+        try:
+            with tempfile.TemporaryDirectory() as td:
+                signal.setitimer(signal.ITIMER_REAL, 0.5)
+                with self.assertRaises(KeyboardInterrupt):
+                    _run_binary_clean_env(
+                        ["bash", "-c", _HANG_WITH_BACKGROUND_JOB],
+                        cwd=Path(td),
+                        stdin_text="",
+                        timeout_s=30,
+                        env={"PATH": os.environ.get("PATH", "/usr/bin:/bin")},
+                    )
+                bg_pid = int((Path(td) / "bg.pid").read_text())
+                deadline = time.monotonic() + 2.0
+                while _pid_running(bg_pid) and time.monotonic() < deadline:
+                    time.sleep(0.05)
+                self.assertFalse(_pid_running(bg_pid), "background job survived the interrupt")
+        finally:
+            signal.setitimer(signal.ITIMER_REAL, 0)
+            signal.signal(signal.SIGALRM, previous)
 
     def test_host_rpc_run(self) -> None:
         self._assert_prompt_group_kill(
