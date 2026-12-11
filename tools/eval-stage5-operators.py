@@ -473,6 +473,63 @@ def _eval_one_task(
                         score = 0.0
                         passed = False
                         reason = reason or "ended_on_tool_call"
+        elif mode == "bridge":
+            from tinker_js.adapter import _json_value
+            from tinker_multilang.reactive import ReactiveSession
+
+            bridge_task = task.get("task") if isinstance(task.get("task"), dict) else task
+            sess = ReactiveSession(bridge_task)
+            try:
+                msgs = list(sess.messages)
+                while not sess.done and turns_used < max_turns:
+                    base_msgs = enhance_messages_prompts(msgs) if enhance_prompts else msgs
+                    hmsgs = hydrate_multimodal_messages(base_msgs, repo_root=_REPO_ROOT, training=False)
+                    pmi = renderer.build_generation_prompt(hmsgs, effort=effort)
+                    avail = max_ctx - int(pmi.length) - 16
+                    if avail < 512:
+                        any_trunc = True
+                        break
+                    step_max = min(max_tokens, avail)
+                    out = sampler.sample(
+                        prompt=pmi,
+                        num_samples=1,
+                        sampling_params=types.SamplingParams(
+                            max_tokens=step_max,
+                            temperature=temperature,
+                            stop=stop_seqs,
+                        ),
+                    ).result()
+                    seq = out.sequences[0]
+                    toks = list(seq.tokens)
+                    total_toks += len(toks)
+                    turns_used += 1
+                    if len(toks) >= step_max - 2:
+                        any_trunc = True
+                    parsed, _ = renderer.parse_response(toks)
+                    thinking, visible = extract_tml_thinking_and_text(parsed)
+                    if (
+                        detect_token_repetition_loop(toks)[0]
+                        or detect_repetition_loop(thinking or "")["is_loop"]
+                        or detect_repetition_loop(visible or "")["is_loop"]
+                    ):
+                        any_loop = True
+                    pdict = _json_value(parsed)
+                    asst_msg = dict(pdict) if isinstance(pdict, dict) else {"role": "assistant", "content": visible or ""}
+                    asst_msg.setdefault("role", "assistant")
+                    msgs.append(asst_msg)
+                    step_out = sess.step(asst_msg, total=total_toks)
+                    obs_msgs = list(step_out.get("messages") or [])
+                    if step_out.get("compacted") and step_out.get("compactedMessages"):
+                        msgs = list(step_out["compactedMessages"]) + obs_msgs
+                    else:
+                        msgs.extend(obs_msgs)
+                grade = sess.grade(total_toks)
+                passed = bool(grade.get("success"))
+                score = float(grade.get("reward", 1.0 if passed else 0.0))
+                reason = str(grade.get("reason") or "")
+                submitted_final = bool(sess.done and reason != "incomplete")
+            finally:
+                sess.close()
         else:
             msgs = list(task.get("messages") or [])
             if msgs and msgs[-1].get("role") == "assistant":
@@ -566,6 +623,7 @@ def main() -> int:
 
     if args.dry_run:
         opened = 0
+        bridge_ok = 0
         single_ok = 0
         for t in tasks:
             if t["_mode"] == "interactive":
@@ -575,6 +633,16 @@ def main() -> int:
                     with ctx as env:
                         _ = env.messages
                 opened += 1
+            elif t["_mode"] == "bridge":
+                from tinker_multilang.reactive import ReactiveSession
+
+                bt = t.get("task") if isinstance(t.get("task"), dict) else t
+                sess = ReactiveSession(bt)
+                try:
+                    _ = sess.messages
+                finally:
+                    sess.close()
+                bridge_ok += 1
             else:
                 if not isinstance(t.get("verifier"), dict) or not t["verifier"].get("kind"):
                     raise ValueError(f"Missing verifier on single-turn held task: {t['_eval_id']}")
@@ -587,6 +655,7 @@ def main() -> int:
             "train_id_leaks": leak_count,
             "overlap_audit": overlap_stats,
             "interactive_workspaces_verified": opened,
+            "bridge_sessions_verified": bridge_ok,
             "single_turn_verifiers_verified": single_ok,
         }, indent=2))
         return 0
