@@ -825,8 +825,9 @@ class ProcExecHost:
 
         # Real sandboxed host subprocess execution
         before_snap = self._snapshot_workspace_bytes() if self.track_world_delta else {}
-        child_env = os.environ.copy()
-        child_env.update(self.base_env)
+        from .execution import _native_host_env  # lazy: execution imports this module lazily too
+
+        child_env = _native_host_env(self.base_env)
         for k, v in req_env.items():
             if v is None:
                 child_env.pop(str(k), None)
