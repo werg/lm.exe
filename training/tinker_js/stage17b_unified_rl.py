@@ -3015,11 +3015,33 @@ def run_stage17b_unified_rl(
                                 tr = {**tr, "step": step}
                             af.write(json.dumps(tr) + "\n")
                 if step_distill_trajs:
-                    with distill_traj_file.open("a", encoding="utf-8") as df:
-                        for tr in step_distill_trajs:
-                            if isinstance(tr, dict):
-                                tr = {**tr, "step": step}
-                            df.write(json.dumps(tr) + "\n")
+                    from collections import Counter as _LoopCtr
+
+                    def _distill_think_top_line(row_obj: Any) -> int:
+                        if not isinstance(row_obj, dict):
+                            return 0
+                        parts: list[str] = []
+                        for _m in row_obj.get("messages") or []:
+                            if not isinstance(_m, dict) or _m.get("role") != "assistant":
+                                continue
+                            _c = _m.get("content")
+                            if isinstance(_c, str):
+                                parts.append(_c)
+                            elif isinstance(_c, list):
+                                for _blk in _c:
+                                    if isinstance(_blk, dict):
+                                        parts.append(str(_blk.get("thinking") or _blk.get("text") or ""))
+                        _lines = [ln.strip() for ln in "\n".join(parts).splitlines() if ln.strip()]
+                        return int(_LoopCtr(_lines).most_common(1)[0][1]) if _lines else 0
+
+                    clean_distill = [tr for tr in step_distill_trajs if _distill_think_top_line(tr) <= 4]
+                    if clean_distill:
+                        with distill_traj_file.open("a", encoding="utf-8") as df:
+                            for tr in clean_distill:
+                                if isinstance(tr, dict):
+                                    tr = {**tr, "step": step}
+                                df.write(json.dumps(tr) + "\n")
+                    step_distill_trajs = clean_distill
                 step_rec["traj_recorded"] = len(step_all_trajs)
                 step_rec["distill_saved"] = len(step_distill_trajs)
             if bridge_rewards:
@@ -3105,7 +3127,14 @@ def run_stage17b_unified_rl(
                         z = extract_multislot_log_odds(lp, pos, safe_spec)
                         lv, _m = compute_num_loss(z, task)
                         if torch.isfinite(lv):
-                            losses.append(torch.log1p(lv.clamp_min(0.0)))
+                            with torch.no_grad():
+                                lv0, _ = compute_num_loss(torch.zeros_like(z), task)
+                            z0_scale = (
+                                lv0.detach().clamp_min(1e-3)
+                                if torch.isfinite(lv0)
+                                else torch.tensor(1.0, device=lv.device, dtype=lv.dtype)
+                            )
+                            losses.append(torch.log1p((lv.clamp_min(0.0) / z0_scale)))
                             n_vals.append(float(lv.detach().item()))
                     tot = torch.stack(losses).mean() if losses else torch.tensor(0.0, requires_grad=True)
                     return tot, {"num_loss": float(tot.detach().item())}

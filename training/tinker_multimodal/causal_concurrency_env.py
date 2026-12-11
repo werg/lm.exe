@@ -574,6 +574,15 @@ class CausalConcurrencyEnv:
                 if resp.get("status") == "rejected":
                     any_rejected = True
                 responses.append(resp)
+                if len(responses) == len(calls):
+                    rem_after = max(0, self.max_turns - self.turn)
+                    if rem_after == 1:
+                        resp = dict(resp)
+                        resp["remaining_turns"] = 1
+                        resp["hint"] = (
+                            "FINAL TURN NEXT (1 turn left — DO NOT emit `<tool_call>`!): emit your final JSON "
+                            "completion object now. Calling a tool on the final turn scores 0.0."
+                        )
                 obs_msg = {
                     "role": self.obs_role,
                     "name": str(call["operation"]),

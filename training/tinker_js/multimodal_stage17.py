@@ -1218,9 +1218,17 @@ def run_stage17_unified_sft(
                         z = extract_multislot_log_odds(lp, pos, safe_spec)
                         lv, _m = compute_num_loss(z, task)
                         if torch.isfinite(lv):
-                            # Soft log1p compression bounds high-scale ODE/linalg residuals so all
-                            # 21 numerical subtracks contribute balanced gradients without shocking LoRA!
-                            lv_bounded = torch.log1p(lv.clamp_min(0.0))
+                            # Normalize by the task's trivial z=0 baseline loss so low-scale tracks
+                            # (box_qp ~0.026, 3dgs ~0.16) and high-scale tracks (ode_cheb ~13.3)
+                            # contribute perfectly balanced gradients, bounded softly via log1p!
+                            with torch.no_grad():
+                                lv0, _ = compute_num_loss(torch.zeros_like(z), task)
+                            z0_scale = (
+                                lv0.detach().clamp_min(1e-3)
+                                if torch.isfinite(lv0)
+                                else torch.tensor(1.0, device=lv.device, dtype=lv.dtype)
+                            )
+                            lv_bounded = torch.log1p((lv.clamp_min(0.0) / z0_scale))
                             losses.append(lv_bounded)
                             val = float(lv.detach().item())
                             num_losses.append(val)

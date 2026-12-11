@@ -1751,6 +1751,37 @@ class LargeRepoExecLoopEnv:
                 staged_contents[rel] = updated
                 staged_targets[rel] = resolved
 
+        _CODE_SOURCE_EXTS = frozenset({
+            ".rs", ".c", ".cc", ".cpp", ".cxx", ".h", ".hh", ".hpp",
+            ".go", ".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".java",
+            ".rb", ".php", ".pl", ".erl", ".ml", ".zig",
+        })
+        _JSON_WRAP_KEYS = frozenset({"code", "content", "source", "files", "edits", "patch", "solution", "write_file"})
+        for rel, content in staged_contents.items():
+            ext = Path(rel).suffix.lower()
+            if ext not in _CODE_SOURCE_EXTS:
+                continue
+            stripped = content.strip()
+            if not stripped:
+                continue
+            if (stripped.startswith('{"') and stripped.endswith("}")) or (
+                stripped.startswith('"') and stripped.endswith('"') and ("\\n" in stripped or "\\t" in stripped)
+            ):
+                try:
+                    decoded = json.loads(stripped)
+                except Exception:
+                    decoded = None
+                if isinstance(decoded, str) and ("\n" in decoded or len(decoded) >= 16):
+                    errors.append(
+                        f"json_wrapped_source_code ({rel}): content looks like a JSON-escaped string literal. "
+                        f"Write raw unescaped source code directly into {rel}."
+                    )
+                elif isinstance(decoded, dict) and (_JSON_WRAP_KEYS & set(decoded.keys())):
+                    errors.append(
+                        f"json_wrapped_source_code ({rel}): content is a JSON wrapper object ({sorted(decoded.keys())[:4]}). "
+                        f"Write raw source code directly into {rel}, not JSON."
+                    )
+
         if errors:
             return {
                 "ok": False,
@@ -2512,7 +2543,28 @@ class LargeRepoExecLoopEnv:
 
         if parsed_call is not None:
             name, args = parsed_call
-            if name == "repo.list":
+            _read_only_ops = ("repo.list", "repo.read", "repo.search", "repo.atlas", "repo.build_graph", "artifact.inspect", "artifact.slice")
+            _ro_count = int(getattr(self, "_read_only_turns_since_edit", 0))
+            _block_read = (
+                name in _read_only_ops
+                and not getattr(self, "_applied_valid_edit", False)
+                and self.max_turns >= 10
+                and (_ro_count >= 10 or (rem <= 4 and _ro_count >= 4))
+            )
+            if _block_read:
+                _req_entry = ""
+                if isinstance(getattr(self, "target_contract", None), dict) and self.target_contract.get("entry"):
+                    _req_entry = f' (required entry: `dst://{str(self.target_contract["entry"]).lstrip("/")}`)'
+                payload = {
+                    "ok": False,
+                    "error": "read_budget_exceeded_write_now",
+                    "message": (
+                        f"You have spent {_ro_count} read-only turns with 0 edits written and only {rem} turns remaining. "
+                        f"Further read-only calls are blocked until you write your implementation{_req_entry} "
+                        "using `<write_file>` or `repo.edit` and run `repo.run_test`."
+                    ),
+                }
+            elif name == "repo.list":
                 payload = self._tool_list(args)
             elif name == "repo.search":
                 payload = self._tool_search(args)
@@ -2544,8 +2596,7 @@ class LargeRepoExecLoopEnv:
             if name in ("repo.read", "artifact.slice") and payload.get("ok"):
                 self._read_calls += 1
                 self._read_bytes += len(json.dumps(payload, ensure_ascii=False).encode())
-            _read_only_ops = ("repo.list", "repo.read", "repo.search", "repo.atlas", "repo.build_graph", "artifact.inspect", "artifact.slice")
-            if name in _read_only_ops:
+            if name in _read_only_ops and not _block_read:
                 sig = (name, json.dumps(args, sort_keys=True, ensure_ascii=False))
                 seen_set = getattr(self, "_seen_read_calls", None)
                 if seen_set is not None:

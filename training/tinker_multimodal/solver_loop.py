@@ -1360,6 +1360,11 @@ class SolverLoopEnv:
                     f"Solver verification SUCCEEDED! Emit ONLY the final verified ```{self.fence} ... ``` "
                     "encoding as your final answer with no `<tool_call>`."
                 )
+            elif rem == 1:
+                obs_payload["hint"] = (
+                    f"FINAL TURN NEXT (1 turn left — DO NOT emit `<tool_call>`!): emit ONLY your best "
+                    f"```{self.fence} ... ``` encoding now. Calling a tool on the final turn scores 0.0."
+                )
             obs_msg = {
                 "role": self.obs_role,
                 "name": self.tool_name,

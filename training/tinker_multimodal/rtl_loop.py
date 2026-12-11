@@ -1198,6 +1198,11 @@ class RtlLoopEnv:
                     "VCD waveform verification SUCCEEDED across 100% of clock edges! "
                     "Emit ONLY the verified ```verilog ... ``` module as your final answer with no `<tool_call>`."
                 )
+            if not passed and rem == 1:
+                obs_payload["hint"] = (
+                    "FINAL TURN NEXT (1 turn left — DO NOT emit `<tool_call>`!): emit ONLY your best "
+                    "```verilog ... ``` module now. Calling a tool on the final turn scores 0.0."
+                )
 
             obs_msg = {
                 "role": self.obs_role,

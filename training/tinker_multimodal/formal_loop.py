@@ -320,6 +320,11 @@ class FormalLoopEnv:
                     f"Verification SUCCEEDED! Emit ONLY the verified ```{self.fence} ... ``` "
                     "file as your final answer with no `<tool_call>`."
                 )
+            elif rem == 1:
+                obs_payload["hint"] = (
+                    f"FINAL TURN NEXT (1 turn left — DO NOT emit `<tool_call>`!): emit ONLY your best "
+                    f"```{self.fence} ... ``` file now. Calling a tool on the final turn scores 0.0."
+                )
             obs_msg = {
                 "role": self.obs_role,
                 "name": self.tool_name,
