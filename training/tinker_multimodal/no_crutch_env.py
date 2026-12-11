@@ -540,6 +540,7 @@ class NoCrutchTransformEnv(TransformRepoEnv):
         *,
         thinking: str | None = None,
         truncated: bool = False,
+        loop_detected: bool = False,
     ) -> LargeRepoStepResult:
         if self.done:
             raise RuntimeError("NoCrutchTransformEnv episode is already done")
@@ -556,6 +557,11 @@ class NoCrutchTransformEnv(TransformRepoEnv):
             rem = max(0, self.max_turns - self.turn)
             payload = self._tool_run_self_test(args)
             payload["remaining_turns"] = rem
+            if loop_detected:
+                payload["loop_warning"] = (
+                    "Repetition loop detected in your previous reasoning. Stop repeating lines, "
+                    "keep thinking under 250 tokens, and execute the next concrete edit, test, or final submission."
+                )
             if payload.get("self_test_passed"):
                 payload["hint"] = (
                     "Self-test script exited 0. Confirm all edge cases are covered, or submit a concise "
@@ -636,7 +642,7 @@ class NoCrutchTransformEnv(TransformRepoEnv):
             self.history.append(res)
             return res
 
-        return super().step(assistant_text, thinking=thinking, truncated=truncated)
+        return super().step(assistant_text, thinking=thinking, truncated=truncated, loop_detected=loop_detected)
 
     # ------------------------------------------------------------------
     # Authoritative Final Verification (strictly hidden private_cases)

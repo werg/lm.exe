@@ -548,9 +548,16 @@ class NumericalOptLoopEnv(TransformRepoEnv):
         res = super()._run_final_verification(assistant_text)
         return self._apply_numerical_scoring(res, is_public=False)
 
-    def step(self, assistant_text: str, *, thinking: str | None = None, truncated: bool = False):
+    def step(
+        self,
+        assistant_text: str,
+        *,
+        thinking: str | None = None,
+        truncated: bool = False,
+        loop_detected: bool = False,
+    ):
         self._last_diag_image = None
-        step_res = super().step(assistant_text, thinking=thinking, truncated=truncated)
+        step_res = super().step(assistant_text, thinking=thinking, truncated=truncated, loop_detected=loop_detected)
         # Upgrade tool observation message to multimodal (`image_path` + `text`) when a diagnostic plot was rendered!
         diag_path = self._last_diag_image or (step_res.tool_result or {}).get("diagnostic_image_path")
         if diag_path and step_res.observation_message is not None and isinstance(step_res.observation_message.get("content"), str):

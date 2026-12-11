@@ -149,6 +149,29 @@ class TestStage8BHarnessUpgrades(unittest.TestCase):
             scaled = torch.log1p(lv.clamp_min(0.0) / lv0.clamp_min(1e-3))
             self.assertAlmostEqual(float(scaled.item()), float(torch.log1p(torch.tensor(1.0)).item()), places=5)
 
+    def test_all_large_repo_loop_subclasses_accept_loop_detected(self) -> None:
+        import inspect
+        from tinker_multimodal.grammar_env import GrammarEnv
+        from tinker_multimodal.language_probe_env import LanguageProbeEnv
+        from tinker_multimodal.no_crutch_env import NoCrutchTransformEnv
+        from tinker_multimodal.numerical_opt_loop_env import NumericalOptLoopEnv
+        from tinker_multimodal.streaming_scratch_env import StreamingScratchEnv
+        from tinker_multimodal.transform_effects_env import TransformEffectsEnv
+        from tinker_multimodal.transform_env import TransformRepoEnv
+
+        for cls in (
+            LargeRepoExecLoopEnv,
+            TransformRepoEnv,
+            NumericalOptLoopEnv,
+            NoCrutchTransformEnv,
+            StreamingScratchEnv,
+            GrammarEnv,
+            LanguageProbeEnv,
+            TransformEffectsEnv,
+        ):
+            params = inspect.signature(cls.step).parameters
+            self.assertIn("loop_detected", params, f"{cls.__name__}.step missing loop_detected kwarg")
+
 
 if __name__ == "__main__":
     unittest.main()

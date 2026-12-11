@@ -582,6 +582,7 @@ class StreamingScratchEnv(TransformRepoEnv):
         *,
         thinking: str | None = None,
         truncated: bool = False,
+        loop_detected: bool = False,
     ) -> LargeRepoStepResult:
         if self.done:
             raise RuntimeError("StreamingScratchEnv episode is already done")
@@ -600,6 +601,11 @@ class StreamingScratchEnv(TransformRepoEnv):
             if payload.get("ok") and self._is_parallel_batch(name, args):
                 self._parallel_batch_calls += 1
             payload["remaining_turns"] = rem
+            if loop_detected:
+                payload["loop_warning"] = (
+                    "Repetition loop detected in your previous reasoning. Stop repeating lines, "
+                    "keep thinking under 250 tokens, and execute the next concrete edit, test, or final submission."
+                )
             if rem == 1:
                 payload["hint"] = (
                     "FINAL TURN NEXT (1 turn left — DO NOT emit `<tool_call>`!): emit a concise final "
@@ -637,7 +643,7 @@ class StreamingScratchEnv(TransformRepoEnv):
             self.history.append(res)
             return res
 
-        res = super().step(assistant_text, thinking=thinking, truncated=truncated)
+        res = super().step(assistant_text, thinking=thinking, truncated=truncated, loop_detected=loop_detected)
         if parsed_call is not None and res.is_tool_call and res.tool_result and res.tool_result.get("ok"):
             name, args = parsed_call
             if self._is_parallel_batch(name, args):
