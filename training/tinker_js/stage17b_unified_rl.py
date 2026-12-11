@@ -2507,14 +2507,15 @@ def run_stage17b_unified_rl(
                                     any_trunc = True
                                 parsed, _ok = renderer.parse_response(toks)
                                 thinking, visible = _extract_response_parts(parsed)
-                                if (
+                                turn_loop = bool(
                                     detect_token_repetition_loop(toks)[0]
                                     or detect_repetition_loop(thinking or "")["is_loop"]
                                     or detect_repetition_loop(visible or "")["is_loop"]
-                                ):
+                                )
+                                if turn_loop:
                                     any_loop = True
                                 if env_kind == "large_repo_loop":
-                                    step_res = env.step(visible, thinking=thinking, truncated=turn_tr)
+                                    step_res = env.step(visible, thinking=thinking, truncated=turn_tr, loop_detected=turn_loop)
                                 else:
                                     step_res = env.step(visible, thinking=thinking)
                                 if step_res.is_tool_call:

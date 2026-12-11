@@ -30,17 +30,24 @@ from tinker_js.likelihood_opsd_rl import detect_repetition_loop
 from tinker_js.multimodal_stage17 import hydrate_multimodal_messages
 
 ROLLOUT_LOGS: list[tuple[str, Path]] = [
+    ("stage8b", REPO_ROOT / "runs/inkling-v17-stage8b-frontier-stretch-rl/rollout_trajectories.jsonl"),
     ("stage8a", REPO_ROOT / "runs/inkling-v17-stage8a-numerical-engine1-rl/rollout_trajectories.jsonl"),
     ("stage7", REPO_ROOT / "runs/inkling-v17-stage7-meta-stretch-rl/rollout_trajectories.jsonl"),
     ("stage6b", REPO_ROOT / "runs/inkling-v17-stage6b-realism-scale-rl/rollout_trajectories.jsonl"),
 ]
 
-# Prefer authentic on-policy clean distill continuations first, then verified train-only teachers
-# (including Stage 8A Wave 4/5A/5B/DeepStretch + Stage 5 Futamura/Specialize/Pseudo + Wave 52d/52e/55/48/54 bridges!)
+# Prefer ultra-concise zero-loop on-policy distill continuations first, then verified train-only teachers
+# (including Stage 8B Wave 8 + Stage 8A Wave 7 coro.*/Wave 6/5B/5A/4/DeepStretch + Stage 5 Futamura/Specialize/Pseudo + Bridges!)
 CONTINUATION_SOURCES: list[tuple[str, Path]] = [
+    ("stage8b_distill", REPO_ROOT / "runs/inkling-v17-stage8b-frontier-stretch-rl/distill_trajectories.jsonl"),
+    ("stage8a_distill_uc", REPO_ROOT / "runs/stage8a-ultra-concise-pools/stage8a_distill_uc.jsonl"),
     ("stage8a_distill", REPO_ROOT / "runs/inkling-v17-stage8a-numerical-engine1-rl/distill_trajectories.jsonl"),
-    ("stage7_distill", REPO_ROOT / "runs/inkling-v17-stage7-meta-stretch-rl/distill_trajectories.jsonl"),
-    ("stage6b_distill", REPO_ROOT / "runs/stage7-unified-clean/stage6b_clean_distill.jsonl"),
+    ("stage7_distill_uc", REPO_ROOT / "runs/stage8a-ultra-concise-pools/stage7_uc.jsonl"),
+    ("stage6b_distill_uc", REPO_ROOT / "runs/stage8a-ultra-concise-pools/stage6b_uc.jsonl"),
+    ("stage8b_wave8_bridge_train", REPO_ROOT / "runs/stage8b-wave8-frontier-stretch/bridge_train.jsonl"),
+    ("stage8a_wave7_teacher", REPO_ROOT / "runs/stage8a-wave7-coro-weakspots/teacher.jsonl"),
+    ("stage8a_wave7_bridge_train", REPO_ROOT / "runs/stage8a-wave7-coro-weakspots/bridge_train.jsonl"),
+    ("stage8a_wave6_teacher", REPO_ROOT / "runs/stage8a-wave6-extreme-stretch/teacher.jsonl"),
     ("stage8a_wave5b_teacher", REPO_ROOT / "runs/stage8a-wave5b-frontier-numerical/teacher.jsonl"),
     ("stage8a_wave5a_teacher", REPO_ROOT / "runs/stage8a-wave5a-frontier-numerical/teacher.jsonl"),
     ("stage8a_wave4_teacher", REPO_ROOT / "runs/stage8a-wave4-unhinted-stretch/teacher.jsonl"),
@@ -66,7 +73,7 @@ OUT_DIR = REPO_ROOT / "runs/stage8a-onpolicy-prefix-repair"
 MODEL_NAME = "thinkingmachines/Inkling-2-Mini:peft:65536:free"
 MAX_CTX = 65536
 MAX_PER_TASK = 2
-MAX_TOTAL_ROWS = 480
+MAX_TOTAL_ROWS = 640
 
 
 def _collect_held_out_ids() -> set[str]:
@@ -233,7 +240,9 @@ def _select_verified_repair_tail(teacher_msgs: list[dict[str, Any]], *, max_repa
         if role == "assistant":
             txt = _msg_text(m)
             has_tcs = bool(m.get("tool_calls"))
-            if (not txt.strip() and not has_tcs) or (txt and detect_repetition_loop(txt)["is_loop"]):
+            _lines = [ln.strip() for ln in txt.splitlines() if ln.strip()]
+            _top_line = Counter(_lines).most_common(1)[0][1] if _lines else 0
+            if (not txt.strip() and not has_tcs) or _top_line > 4 or (txt and detect_repetition_loop(txt)["is_loop"]):
                 return None
             if asst_count >= max_repair_asst:
                 break
@@ -282,79 +291,98 @@ def main() -> int:
     max_ctx_seen = 0
     skipped = Counter()
 
+    # Pass 1: identify tasks with Pass@k == 0% in recent RL rollouts so we prioritize
+    # zero-pass frontier failures (where pure GRPO gets zero positive gradient) first!
+    task_ever_passed: dict[str, bool] = {}
+    candidate_failures: list[tuple[str, dict[str, Any]]] = []
     for origin_label, rpath in ROLLOUT_LOGS:
         if not rpath.is_file():
             continue
         with rpath.open("r", encoding="utf-8") as fh:
             for line in fh:
-                if len(out_rows) >= MAX_TOTAL_ROWS:
-                    break
                 line = line.strip()
                 if not line:
                     continue
                 r = json.loads(line)
-                if r.get("passed"):
-                    continue
                 tid = str(r.get("task_id") or r.get("id") or "").strip()
-                if not tid or tid in blocked_ids:
-                    skipped["blocked_or_no_id"] += 1
+                if not tid:
                     continue
-                if per_task[tid] >= MAX_PER_TASK:
-                    skipped["per_task_cap"] += 1
-                    continue
-                if tid not in continuations:
-                    skipped["no_continuation"] += 1
-                    continue
-                prefix = _select_student_failure_prefix(r.get("messages") or [])
-                if not prefix:
-                    skipped["no_clean_prefix"] += 1
-                    continue
-                is_bridge = any(m.get("role") == "tool_declare" for m in prefix)
-                cont_label, cont_row = continuations[tid]
-                tail = _select_verified_repair_tail(cont_row.get("messages") or [], is_bridge=is_bridge)
-                if not tail:
-                    skipped["no_clean_tail"] += 1
-                    continue
-                merged = prefix + tail
-                digest = hashlib.sha256(json.dumps(merged, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
-                if digest in seen_hashes:
-                    skipped["dup"] += 1
-                    continue
+                if r.get("passed"):
+                    task_ever_passed[tid] = True
+                else:
+                    task_ever_passed.setdefault(tid, False)
+                    candidate_failures.append((origin_label, r))
 
-                # Strict TmlV0Renderer audit (hydrating multimodal paths cleanly)
-                try:
-                    hmsgs = hydrate_multimodal_messages(merged, repo_root=REPO_ROOT, training=False)
-                    sup_mi, weights = renderer.build_supervised_example(hmsgs, effort=0.5)
-                    n_tok = int(sup_mi.length)
-                    w_vals = weights.tolist() if hasattr(weights, "tolist") else list(weights)
-                    pos_w = sum(1 for w in w_vals if float(w) > 0.0)
-                except Exception:
-                    skipped["render_err"] += 1
-                    continue
-                if n_tok > MAX_CTX - 1024 or pos_w <= 0:
-                    skipped["ctx_or_zero_weight"] += 1
-                    continue
+    # Sort so Pass@k == 0% tasks come strictly before tasks that already passed at least once
+    candidate_failures.sort(key=lambda pair: (1 if task_ever_passed.get(str(pair[1].get("task_id") or pair[1].get("id") or "").strip(), False) else 0))
 
-                seen_hashes.add(digest)
-                per_task[tid] += 1
-                by_origin[origin_label] += 1
-                by_cont_src[cont_label] += 1
-                max_ctx_seen = max(max_ctx_seen, n_tok)
+    zero_pass_selected = 0
+    for origin_label, r in candidate_failures:
+        if len(out_rows) >= MAX_TOTAL_ROWS:
+            break
+        tid = str(r.get("task_id") or r.get("id") or "").strip()
+        if not tid or tid in blocked_ids:
+            skipped["blocked_or_no_id"] += 1
+            continue
+        if per_task[tid] >= MAX_PER_TASK:
+            skipped["per_task_cap"] += 1
+            continue
+        if tid not in continuations:
+            skipped["no_continuation"] += 1
+            continue
+        prefix = _select_student_failure_prefix(r.get("messages") or [])
+        if not prefix:
+            skipped["no_clean_prefix"] += 1
+            continue
+        is_bridge = any(m.get("role") == "tool_declare" for m in prefix)
+        cont_label, cont_row = continuations[tid]
+        tail = _select_verified_repair_tail(cont_row.get("messages") or [], is_bridge=is_bridge)
+        if not tail:
+            skipped["no_clean_tail"] += 1
+            continue
+        merged = prefix + tail
+        digest = hashlib.sha256(json.dumps(merged, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+        if digest in seen_hashes:
+            skipped["dup"] += 1
+            continue
 
-                out_rows.append(
-                    {
-                        "id": f"oppr-{origin_label}-{per_task[tid]}-{tid[:48]}",
-                        "task_id": tid,
-                        "source": f"onpolicy_prefix_repair_{origin_label}",
-                        "track": str(r.get("track") or cont_row.get("track") or "onpolicy_prefix_repair"),
-                        "origin_rollout": origin_label,
-                        "continuation_source": cont_label,
-                        "prefix_messages": len(prefix),
-                        "repair_messages": len(tail),
-                        "ctx_tokens": n_tok,
-                        "messages": merged,
-                    }
-                )
+        # Strict TmlV0Renderer audit (hydrating multimodal paths cleanly)
+        try:
+            hmsgs = hydrate_multimodal_messages(merged, repo_root=REPO_ROOT, training=False)
+            sup_mi, weights = renderer.build_supervised_example(hmsgs, effort=0.5)
+            n_tok = int(sup_mi.length)
+            w_vals = weights.tolist() if hasattr(weights, "tolist") else list(weights)
+            pos_w = sum(1 for w in w_vals if float(w) > 0.0)
+        except Exception:
+            skipped["render_err"] += 1
+            continue
+        if n_tok > MAX_CTX - 1024 or pos_w <= 0:
+            skipped["ctx_or_zero_weight"] += 1
+            continue
+
+        seen_hashes.add(digest)
+        per_task[tid] += 1
+        by_origin[origin_label] += 1
+        by_cont_src[cont_label] += 1
+        if not task_ever_passed.get(tid, False):
+            zero_pass_selected += 1
+        max_ctx_seen = max(max_ctx_seen, n_tok)
+
+        out_rows.append(
+            {
+                "id": f"oppr-{origin_label}-{per_task[tid]}-{tid[:48]}",
+                "task_id": tid,
+                "source": f"onpolicy_prefix_repair_{origin_label}",
+                "track": str(r.get("track") or cont_row.get("track") or "onpolicy_prefix_repair"),
+                "origin_rollout": origin_label,
+                "continuation_source": cont_label,
+                "zero_pass_group": not task_ever_passed.get(tid, False),
+                "prefix_messages": len(prefix),
+                "repair_messages": len(tail),
+                "ctx_tokens": n_tok,
+                "messages": merged,
+            }
+        )
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     out_path = OUT_DIR / "prefix_repair_ll.jsonl"
@@ -369,6 +397,7 @@ def main() -> int:
     report = {
         "suite": "stage8a-onpolicy-prefix-repair",
         "rows": len(out_rows),
+        "zero_pass_group_rows": zero_pass_selected,
         "unique_tasks": len(per_task),
         "by_origin": dict(by_origin),
         "by_continuation_source": dict(by_cont_src),

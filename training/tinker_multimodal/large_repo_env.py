@@ -2454,7 +2454,14 @@ class LargeRepoExecLoopEnv:
     # Step Loop
     # ------------------------------------------------------------------
 
-    def step(self, assistant_text: str, *, thinking: str | None = None, truncated: bool = False) -> LargeRepoStepResult:
+    def step(
+        self,
+        assistant_text: str,
+        *,
+        thinking: str | None = None,
+        truncated: bool = False,
+        loop_detected: bool = False,
+    ) -> LargeRepoStepResult:
         if self.done:
             raise RuntimeError("LargeRepoExecLoopEnv episode is already done")
         self.turn += 1
@@ -2624,6 +2631,11 @@ class LargeRepoExecLoopEnv:
                 if name == "repo.edit":
                     self._read_only_turns_since_edit = 0
             payload["remaining_turns"] = rem
+            if loop_detected:
+                payload["loop_warning"] = (
+                    "Repetition loop detected in your previous reasoning. Stop repeating lines, "
+                    "keep thinking under 250 tokens, and execute the next concrete edit, test, or final submission."
+                )
             if name == "repo.run_test" and payload.get("passed"):
                 payload["hint"] = (
                     "PUBLIC TESTS PASSED! Submit a concise final text response now (NO `<tool_call>`) "

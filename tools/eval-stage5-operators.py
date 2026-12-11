@@ -460,14 +460,15 @@ def _eval_one_task(
                             any_trunc = True
                         parsed, _ = renderer.parse_response(toks)
                         thinking, visible = extract_tml_thinking_and_text(parsed)
-                        if (
+                        turn_loop = bool(
                             detect_token_repetition_loop(toks)[0]
                             or detect_repetition_loop(thinking or "")["is_loop"]
                             or detect_repetition_loop(visible or "")["is_loop"]
-                        ):
+                        )
+                        if turn_loop:
                             any_loop = True
                         if classify_interactive_env(task) == "large_repo_loop":
-                            step_res = env.step(visible, thinking=thinking, truncated=turn_tr)
+                            step_res = env.step(visible, thinking=thinking, truncated=turn_tr, loop_detected=turn_loop)
                         else:
                             step_res = env.step(visible, thinking=thinking)
                         submitted_final = bool((step_res.metrics or {}).get("submitted_final", not bool(step_res.is_tool_call)))
