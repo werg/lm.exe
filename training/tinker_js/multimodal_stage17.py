@@ -1154,39 +1154,13 @@ def run_stage17_unified_sft(
             ).result()
 
         rng = np.random.default_rng(17 + start_step)
-        print("[stage17] pre-rendering tinker_num train & eval datums...", flush=True)
-        prepared_num = [
-            (
-                t,
-                *prepare_num_task_datum(
-                    renderer,
-                    t,
-                    candidate_pool,
-                    shared_candidate_ids=cfg.shared_candidate_ids,
-                    logit_scale=cfg.num_logit_scale,
-                ),
-            )
-            for t in num_train
-        ]
-        prepared_num_eval = [
-            (
-                t,
-                *prepare_num_task_datum(
-                    renderer,
-                    t,
-                    candidate_pool,
-                    shared_candidate_ids=cfg.shared_candidate_ids,
-                    logit_scale=cfg.num_logit_scale,
-                ),
-            )
-            for t in num_eval
-        ]
-        prepared_calib = [
-            item for item in prepared_num if num_task_track_name(item[0]).startswith("track_0/")
-        ] or prepared_num
+        num_train_pool = [(t,) for t in num_train]
+        num_calib_pool = [
+            item for item in num_train_pool if num_task_track_name(item[0]).startswith("track_0/")
+        ] or num_train_pool
         print(
-            f"[stage17] pre-rendered {len(prepared_num)} train ({len(prepared_calib)} calib) + "
-            f"{len(prepared_num_eval)} eval datums in {time.monotonic() - t0:.1f}s; starting step {start_step}...",
+            f"[stage17] lazy tinker_num ready ({len(num_train_pool)} train, {len(num_calib_pool)} calib, "
+            f"{len(num_eval)} eval) in {time.monotonic() - t0:.1f}s; starting step {start_step}...",
             flush=True,
         )
 
@@ -1202,12 +1176,25 @@ def run_stage17_unified_sft(
             # 1) Differentiable numerical batch (soft-bounded log1p loss to prevent gradient spikes,
             #    using Track 0 calibration heavily in first 20 steps while ALWAYS running SFT alongside!)
             do_num = step % max(1, cfg.num_every_n_steps) == 0
-            if do_num and prepared_num:
+            if do_num and num_train_pool:
                 if step <= cfg.calib_warmup_steps:
-                    pool_src = prepared_calib
+                    pool_src = num_calib_pool
                 else:
-                    pool_src = prepared_num
-                batch_items = sample_stratified_num_batch(pool_src, cfg.num_batch_size, rng)
+                    pool_src = num_train_pool
+                sampled_tasks = [item[0] for item in sample_stratified_num_batch(pool_src, cfg.num_batch_size, rng)]
+                batch_items = [
+                    (
+                        t,
+                        *prepare_num_task_datum(
+                            renderer,
+                            t,
+                            candidate_pool,
+                            shared_candidate_ids=cfg.shared_candidate_ids,
+                            logit_scale=cfg.num_logit_scale,
+                        ),
+                    )
+                    for t in sampled_tasks
+                ]
                 datums = [item[4] for item in batch_items]
                 num_losses: list[float] = []
                 by_tr: dict[str, list[float]] = {}
@@ -1339,8 +1326,15 @@ def run_stage17_unified_sft(
         print(f"[stage17] evaluating held-out tinker_num ({len(prepared_num_eval)} tasks)...", flush=True)
         sampler = sc.create_sampling_client(model_path=sampler_saved.path).result()
         eval_by_sub: dict[str, list[dict[str, float]]] = {}
-        for task, mi, pos, safe_spec, _d in prepared_num_eval:
+        for task in num_eval:
             try:
+                mi, pos, safe_spec, _d = prepare_num_task_datum(
+                    renderer,
+                    task,
+                    candidate_pool,
+                    shared_candidate_ids=cfg.shared_candidate_ids,
+                    logit_scale=cfg.num_logit_scale,
+                )
                 z_infer = readout_single_prefill(sampler, mi, pos, safe_spec)
                 with torch.no_grad():
                     loss_e, m_e = compute_num_loss(z_infer, task)

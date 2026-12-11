@@ -1616,32 +1616,7 @@ def run_stage17b_unified_rl(
                 flush=True,
             )
 
-        prepared_num = [
-            (
-                t,
-                *prepare_num_task_datum(
-                    renderer,
-                    t,
-                    candidate_pool,
-                    shared_candidate_ids=cfg.shared_candidate_ids,
-                    logit_scale=cfg.num_logit_scale,
-                ),
-            )
-            for t in num_train
-        ]
-        prepared_num_eval = [
-            (
-                t,
-                *prepare_num_task_datum(
-                    renderer,
-                    t,
-                    candidate_pool,
-                    shared_candidate_ids=cfg.shared_candidate_ids,
-                    logit_scale=cfg.num_logit_scale,
-                ),
-            )
-            for t in num_eval
-        ]
+        num_train_pool = [(t,) for t in num_train]
         rng = np.random.default_rng(1700 + start_step)
         if saved_rng_state is not None:
             if _restore_rng_state(rng, saved_rng_state):
@@ -3116,9 +3091,22 @@ def run_stage17b_unified_rl(
                     )
                     step_rec["replay_loss"] = round(float(fb_rep.metrics.get("loss:sum", 0.0)), 5)
 
-            # --- 4) Gentle shared-unused `tinker_num` refinement (subtrack-stratified!) ---
-            if prepared_num and cfg.num_every_n_steps > 0 and step % cfg.num_every_n_steps == 0:
-                batch_items = sample_stratified_num_batch(prepared_num, cfg.num_batch_size, rng)
+            # --- 4) Gentle shared-unused `tinker_num` refinement (subtrack-stratified, lazy datum prep!) ---
+            if num_train_pool and cfg.num_every_n_steps > 0 and step % cfg.num_every_n_steps == 0:
+                sampled_tasks = [item[0] for item in sample_stratified_num_batch(num_train_pool, cfg.num_batch_size, rng)]
+                batch_items = [
+                    (
+                        t,
+                        *prepare_num_task_datum(
+                            renderer,
+                            t,
+                            candidate_pool,
+                            shared_candidate_ids=cfg.shared_candidate_ids,
+                            logit_scale=cfg.num_logit_scale,
+                        ),
+                    )
+                    for t in sampled_tasks
+                ]
                 datums = [item[4] for item in batch_items]
                 n_vals: list[float] = []
 
@@ -3211,6 +3199,16 @@ def run_stage17b_unified_rl(
                 prev_rec_train = rec_tr.path
                 prev_rec_sampler = rec_sm.path
 
+            # Reclaim step-local rollouts, tokenized datums, and glibc malloc arenas every step
+            # so long multi-step RL runs never grow RSS monotonically on shared hosts.
+            import gc as _gc
+            _gc.collect()
+            try:
+                import ctypes as _ctypes
+                _ctypes.CDLL("libc.so.6").malloc_trim(0)
+            except Exception:
+                pass
+
         saved = _await_rpc(
             tc.save_state(name=f"stage17b-rl-final-{cfg.rl_steps:06d}"),
             cfg.rpc_timeout_s,
@@ -3245,11 +3243,18 @@ def run_stage17b_unified_rl(
 
         # Held-out 1-prefill `tinker_num` eval on final RL checkpoint (only when num tracks enabled)
         eval_num_summary: dict[str, dict[str, float]] = {}
-        if prepared_num_eval:
+        if num_eval:
             final_sampler = sc.create_sampling_client(model_path=sampler_saved.path).result()
             eval_by_sub: dict[str, list[dict[str, float]]] = {}
-            for task, mi, pos, safe_spec, _d in prepared_num_eval:
+            for task in num_eval:
                 try:
+                    mi, pos, safe_spec, _d = prepare_num_task_datum(
+                        renderer,
+                        task,
+                        candidate_pool,
+                        shared_candidate_ids=cfg.shared_candidate_ids,
+                        logit_scale=cfg.num_logit_scale,
+                    )
                     z_infer = readout_single_prefill(final_sampler, mi, pos, safe_spec)
                     with torch.no_grad():
                         loss_e, m_e = compute_num_loss(z_infer, task)
