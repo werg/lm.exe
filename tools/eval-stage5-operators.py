@@ -141,6 +141,11 @@ STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
         ("runs/stage8b-wave8-frontier-stretch/bridge_dev.jsonl", 4, "bridge"),
         ("runs/stage8b-wave8-frontier-stretch/vloop_dev.jsonl", 6, "interactive"),
     ],
+    "stage9_wave9_hard_frontier": [
+        ("runs/stage9-wave9-hard-frontier/single_dev.jsonl", 3, "single"),
+        ("runs/stage9-wave9-hard-frontier/bridge_dev.jsonl", 3, "bridge"),
+        ("runs/stage9-wave9-hard-frontier/vloop_dev.jsonl", 6, "interactive"),
+    ],
     "stage7_8a_canary": [
         ("runs/stage7-unified-clean/dev_interactive.jsonl", 6, "interactive"),
         ("runs/stage8a-numerical-unified/dev.jsonl", 6, "interactive"),
@@ -224,6 +229,11 @@ STAGE5_HELD_PANEL_EXPANDED: dict[str, list[tuple[str, int, str]]] = {
         ("runs/stage8b-wave8-frontier-stretch/single_dev.jsonl", 2, "single"),
         ("runs/stage8b-wave8-frontier-stretch/bridge_dev.jsonl", 4, "bridge"),
         ("runs/stage8b-wave8-frontier-stretch/vloop_dev.jsonl", 6, "interactive"),
+    ],
+    "stage9_wave9_hard_frontier": [
+        ("runs/stage9-wave9-hard-frontier/single_dev.jsonl", 3, "single"),
+        ("runs/stage9-wave9-hard-frontier/bridge_dev.jsonl", 3, "bridge"),
+        ("runs/stage9-wave9-hard-frontier/vloop_dev.jsonl", 6, "interactive"),
     ],
     "stage7_8a_canary": [
         ("runs/stage7-unified-clean/dev_interactive.jsonl", 6, "interactive"),
