@@ -2128,7 +2128,7 @@ def run_stage17b_unified_rl(
                             seqs = []
                             for g_i in range(cfg.group_size):
                                 g_temp = _group_temperature(cfg.temperature, cfg.temperature_spread, g_i, cfg.group_size)
-                                out_i = _wait_future(
+                                out_i = _await_rpc(
                                     sampler.sample(
                                         prompt=pmi,
                                         num_samples=1,
@@ -2138,12 +2138,12 @@ def run_stage17b_unified_rl(
                                             stop=stop_seqs,
                                         ),
                                     ),
+                                    cfg.rpc_timeout_s,
                                     "single_sample",
-                                    timeout=cfg.rpc_timeout_s,
                                 )
                                 seqs.extend(list(out_i.sequences))
                         else:
-                            out = _wait_future(
+                            out = _await_rpc(
                                 sampler.sample(
                                     prompt=pmi,
                                     num_samples=cfg.group_size,
@@ -2153,8 +2153,8 @@ def run_stage17b_unified_rl(
                                         stop=stop_seqs,
                                     ),
                                 ),
+                                cfg.rpc_timeout_s,
                                 "single_sample_group",
-                                timeout=cfg.rpc_timeout_s,
                             )
                             seqs = list(out.sequences)
                         for seq in seqs:
@@ -2388,10 +2388,10 @@ def run_stage17b_unified_rl(
                                     )
                                     if int(anchor_pmi.length) + len(t_toks) + 16 <= cfg.max_ctx:
                                         full_a_mi = _append_tokens_to_model_input(anchor_pmi, t_toks)
-                                        a_vals = _wait_future(
+                                        a_vals = _await_rpc(
                                             sampler.compute_logprobs(full_a_mi),
+                                            cfg.rpc_timeout_s,
                                             "single_anchor_lp",
-                                            timeout=cfg.rpc_timeout_s,
                                         )
                                         if a_vals is not None and len(a_vals) >= len(t_toks):
                                             a_lps = [float(v) for v in a_vals[-len(t_toks) :] if v is not None]
@@ -2476,7 +2476,7 @@ def run_stage17b_unified_rl(
                                     any_trunc = True
                                     break
                                 step_max = min(cfg.max_tokens, avail)
-                                out = _wait_future(
+                                out = _await_rpc(
                                     sampler.sample(
                                         prompt=pmi,
                                         num_samples=1,
@@ -2486,8 +2486,8 @@ def run_stage17b_unified_rl(
                                             stop=stop_seqs,
                                         ),
                                     ),
+                                    cfg.rpc_timeout_s,
                                     "vloop_sample",
-                                    timeout=cfg.rpc_timeout_s,
                                 )
                                 seq = out.sequences[0]
                                 toks = list(seq.tokens)
