@@ -140,6 +140,42 @@ class TestStage8BForensicFixes(unittest.TestCase):
             finally:
                 env.close()
 
+    def test_numerical_public_gap_hint_explains_failing_tol_and_speedup(self) -> None:
+        import tempfile
+        from training.tests.test_large_repo_ergonomics import _make_transform_row
+        from tinker_multimodal.numerical_opt_loop_env import NumericalOptLoopEnv
+
+        row = _make_transform_row()
+        row["verifier"]["numerical_opt"] = {
+            "mode": "visual_residual_debug",
+            "target_tol": 1e-6,
+            "min_speedup": 1.2,
+        }
+        with tempfile.TemporaryDirectory() as td:
+            env = NumericalOptLoopEnv(row, artifact_dir=Path(td), max_turns=6)
+            try:
+                scored_pub = env._apply_numerical_scoring(
+                    {
+                        "passed": False,
+                        "numeric_metrics": {"rel_residual": 1.5e-3, "speedup": 0.9, "accuracy_passed": False},
+                    },
+                    is_public=True,
+                )
+                hint = scored_pub.get("numeric_gap_hint", "")
+                self.assertIn("rel_residual=1.500e-03 > target_tol=1.000e-06", hint)
+                self.assertIn("speedup=0.90x < min_speedup=1.20x", hint)
+                # Private final grading must NOT attach public debug hints
+                scored_priv = env._apply_numerical_scoring(
+                    {
+                        "passed": False,
+                        "numeric_metrics": {"rel_residual": 1.5e-3, "speedup": 0.9, "accuracy_passed": False},
+                    },
+                    is_public=False,
+                )
+                self.assertNotIn("numeric_gap_hint", scored_priv)
+            finally:
+                env.close()
+
 
 if __name__ == "__main__":
     unittest.main()

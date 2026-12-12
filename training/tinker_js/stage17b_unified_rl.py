@@ -1976,6 +1976,8 @@ def run_stage17b_unified_rl(
                                         row_teacher, spec_key = resolve_specialist_teacher_sampler(
                                             row, specialist_teacher_samplers, step_teacher_sampler
                                         )
+                                        b_group_all_fail = not any(ep[2] for ep in b_eps)
+                                        eff_opsd_coef_b = cfg.opsd_coef * (1.35 if b_group_all_fail else 1.0)
                                         fd, _mr = score_failure_opsd_deltas(
                                             row_teacher,
                                             renderer,
@@ -1987,7 +1989,7 @@ def run_stage17b_unified_rl(
                                             turn_msg_index=min(turn_idx_b, max(0, len(row.get("messages", [])) - 1)),
                                             effort=cfg.effort,
                                             max_ctx=cfg.max_ctx,
-                                            opsd_coef=cfg.opsd_coef,
+                                            opsd_coef=eff_opsd_coef_b,
                                             opsd_clip=cfg.opsd_clip,
                                             opsd_center_deltas=cfg.opsd_center_deltas,
                                             truncation_prefix_tokens=(
@@ -2750,6 +2752,8 @@ def run_stage17b_unified_rl(
                                     row_teacher_v, spec_key_v = resolve_specialist_teacher_sampler(
                                         row, specialist_teacher_samplers, step_teacher_sampler
                                     )
+                                    v_group_all_fail = not any(e[2] for e in ep_results)
+                                    eff_opsd_coef_v = cfg.opsd_coef * (1.35 if v_group_all_fail else 1.0)
                                     fd_v, _mr_v = score_failure_opsd_deltas(
                                         row_teacher_v,
                                         renderer,
@@ -2761,7 +2765,7 @@ def run_stage17b_unified_rl(
                                         turn_msg_index=max(0, len(row.get("messages", [])) - 1),
                                         effort=cfg.effort,
                                         max_ctx=cfg.max_ctx,
-                                        opsd_coef=cfg.opsd_coef,
+                                        opsd_coef=eff_opsd_coef_v,
                                         opsd_clip=cfg.opsd_clip,
                                         opsd_center_deltas=cfg.opsd_center_deltas,
                                         truncation_prefix_tokens=int(cfg.truncation_opsd_prefix_tokens),

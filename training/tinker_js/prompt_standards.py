@@ -97,10 +97,9 @@ SPEC_LANGUAGE_DISCIPLINE = (
 STATE_NOTE_PROTOCOL_PROMPT = (
     "\n\n[Optional Reasoning Checkpoint — Computational State Note]\n"
     "- On very long or multi-phase computations, if your reasoning gets long or after completing a "
-    "major phase, you may pause BEFORE the final answer and emit a free-form "
+    "major phase, you may pause BEFORE the final answer and emit a compact "
     "<state_note>...</state_note> block recording your exact current computational state "
-    "(live variables, stack/memory/files mutated so far, invariants established, and the exact "
-    "next step).\n"
+    "(prefer structured key-value/JSON fields: phase, files_read, live_state, invariants, next_step).\n"
     "- When you emit a <state_note> without the final answer, the harness clears your prior "
     "scratchpad and resumes cleanly from your note with a fresh reasoning budget.\n"
     "- Only use <state_note> when the task genuinely benefits from resetting scratchpad length; "

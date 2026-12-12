@@ -526,6 +526,38 @@ class NumericalOptLoopEnv(TransformRepoEnv):
             },
             "numeric_reward": scored,
         }
+        if is_public and not scored["passed"]:
+            gap_parts: list[str] = []
+            for err_k in ("rel_residual", "l2_err", "kkt_gap"):
+                if num_metrics.get(err_k) is not None:
+                    try:
+                        ev = float(num_metrics[err_k])
+                        if ev > self.target_tol:
+                            gap_parts.append(f"{err_k}={ev:.3e} > target_tol={self.target_tol:.3e}")
+                    except (TypeError, ValueError):
+                        pass
+            if self.baseline_ulp is not None and num_metrics.get("max_ulp") is not None:
+                try:
+                    uv = float(num_metrics["max_ulp"])
+                    if uv > self.baseline_ulp:
+                        gap_parts.append(f"max_ulp={uv:.2f} > baseline_ulp={self.baseline_ulp:.2f}")
+                except (TypeError, ValueError):
+                    pass
+            if num_metrics.get("speedup") is not None:
+                try:
+                    sp = float(num_metrics["speedup"])
+                    if sp < self.min_speedup:
+                        gap_parts.append(f"speedup={sp:.2f}x < min_speedup={self.min_speedup:.2f}x")
+                except (TypeError, ValueError):
+                    pass
+            if num_metrics.get("accuracy_passed") is False:
+                gap_parts.append("accuracy_passed=False")
+            if gap_parts:
+                out["numeric_gap_hint"] = (
+                    "Public numerical target not yet met ("
+                    + "; ".join(gap_parts)
+                    + "). Diagnose the numerical bottleneck and refine your solver before re-testing."
+                )
         # On public test turns, render visual-residual diagnostic plot as an `ImageChunk` observation!
         if is_public and self.artifact_dir is not None:
             safe_prefix = re.sub(r"[^a-zA-Z0-9._-]+", "_", str(self.file_prefix)).strip("_") or "num"
