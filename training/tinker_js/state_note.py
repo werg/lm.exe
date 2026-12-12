@@ -142,6 +142,16 @@ def _looks_like_final_payload(visible_text: str) -> bool:
     return False
 
 
+_DEFAULT_RPC_TIMEOUT_S = 600.0
+
+
+def _fut_result(fut: Any, timeout: float = _DEFAULT_RPC_TIMEOUT_S) -> Any:
+    try:
+        return fut.result(timeout=timeout)
+    except TypeError:
+        return fut.result()
+
+
 def run_state_note_rollout(
     sampler: Any,
     renderer: Any,
@@ -204,15 +214,17 @@ def run_state_note_rollout(
         ):
             seg_budget = min(seg_budget, int(non_final_segment_cap))
         step_max = min(seg_budget, avail)
-        out = sampler.sample(
-            prompt=pmi,
-            num_samples=1,
-            sampling_params=types.SamplingParams(
-                max_tokens=step_max,
-                temperature=float(temperature),
-                stop=stop_seqs,
-            ),
-        ).result()
+        out = _fut_result(
+            sampler.sample(
+                prompt=pmi,
+                num_samples=1,
+                sampling_params=types.SamplingParams(
+                    max_tokens=step_max,
+                    temperature=float(temperature),
+                    stop=stop_seqs,
+                ),
+            )
+        )
         seq = out.sequences[0]
         toks = [int(t) for t in seq.tokens]
         lps = [float(lp) for lp in (seq.logprobs or [])]
@@ -275,15 +287,17 @@ def run_state_note_rollout(
             ck_avail = int(max_ctx) - int(ck_pmi.length) - 16
             if ck_avail >= 256:
                 ck_max = min(int(budget_checkpoint_max_tokens), ck_avail)
-                ck_out = sampler.sample(
-                    prompt=ck_pmi,
-                    num_samples=1,
-                    sampling_params=types.SamplingParams(
-                        max_tokens=ck_max,
-                        temperature=float(temperature),
-                        stop=stop_seqs,
-                    ),
-                ).result()
+                ck_out = _fut_result(
+                    sampler.sample(
+                        prompt=ck_pmi,
+                        num_samples=1,
+                        sampling_params=types.SamplingParams(
+                            max_tokens=ck_max,
+                            temperature=float(temperature),
+                            stop=stop_seqs,
+                        ),
+                    )
+                )
                 ck_seq = ck_out.sequences[0]
                 ck_toks = [int(t) for t in ck_seq.tokens]
                 ck_lps = [float(lp) for lp in (ck_seq.logprobs or [])]
@@ -603,15 +617,17 @@ def run_state_note_opsd_group(
 
     step_max = min(int(max_note_tokens), avail)
     stop_seqs = renderer.get_stop_sequences()
-    out = sampler.sample(
-        prompt=note_prompt_mi,
-        num_samples=int(group_size),
-        sampling_params=types.SamplingParams(
-            max_tokens=step_max,
-            temperature=float(temperature),
-            stop=stop_seqs,
-        ),
-    ).result()
+    out = _fut_result(
+        sampler.sample(
+            prompt=note_prompt_mi,
+            num_samples=int(group_size),
+            sampling_params=types.SamplingParams(
+                max_tokens=step_max,
+                temperature=float(temperature),
+                stop=stop_seqs,
+            ),
+        )
+    )
 
     # Build globally-prepended teacher prompt for OPSD on the state note tokens (reused for Side 2)
     hint_text: str = ""
@@ -659,7 +675,7 @@ def run_state_note_opsd_group(
             cont_prompt_mi = renderer.build_generation_prompt(cont_msgs, effort=0.0)
             if int(cont_prompt_mi.length) + len(target_tokens) + 16 <= int(max_ctx):
                 full_cont_mi = _append_tokens_to_model_input(cont_prompt_mi, target_tokens)
-                lp_vals = sampler.compute_logprobs(full_cont_mi).result()
+                lp_vals = _fut_result(sampler.compute_logprobs(full_cont_mi))
                 if lp_vals is not None and len(lp_vals) >= len(target_tokens):
                     t_lps = [float(v) for v in lp_vals[-len(target_tokens) :] if v is not None]
                     if t_lps:
@@ -709,7 +725,7 @@ def run_state_note_opsd_group(
         ):
             try:
                 t_full_mi = _append_tokens_to_model_input(teacher_note_mi, toks)
-                t_vals = teacher_sampler.compute_logprobs(t_full_mi).result()
+                t_vals = _fut_result(teacher_sampler.compute_logprobs(t_full_mi))
                 if t_vals is not None and len(t_vals) >= len(toks):
                     t_lps = [float(v) for v in t_vals[-len(toks) :] if v is not None]
                     if len(t_lps) == len(toks):

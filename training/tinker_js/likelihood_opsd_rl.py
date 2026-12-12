@@ -1386,6 +1386,16 @@ def compute_opsd_token_deltas(
     return deltas, raw_sum / max(1, len(clipped))
 
 
+_DEFAULT_RPC_TIMEOUT_S = 600.0
+
+
+def _fut_result(fut: Any, timeout: float = _DEFAULT_RPC_TIMEOUT_S) -> Any:
+    try:
+        return fut.result(timeout=timeout)
+    except TypeError:
+        return fut.result()
+
+
 def compute_reference_kl_deltas(
     ref_sampler: Any | None,
     prompt_mi: Any,
@@ -1406,7 +1416,7 @@ def compute_reference_kl_deltas(
     if int(prompt_mi.length) + len(gen_tokens) > max_ctx:
         return None, 0.0
     full_mi = _append_tokens_to_model_input(prompt_mi, gen_tokens)
-    vals = ref_sampler.compute_logprobs(full_mi, prompt_logprobs_last_n=len(gen_tokens)).result()
+    vals = _fut_result(ref_sampler.compute_logprobs(full_mi, prompt_logprobs_last_n=len(gen_tokens)))
     if len(vals) < len(gen_tokens):
         return None, 0.0
     tail = vals[-len(gen_tokens) :]
@@ -1514,7 +1524,7 @@ def score_failure_opsd_deltas(
         return None, 0.0
 
     t_full_mi = _append_tokens_to_model_input(teacher_prompt_mi, z_tokens)
-    t_vals = teacher_sampler.compute_logprobs(t_full_mi, prompt_logprobs_last_n=len(z_tokens)).result()
+    t_vals = _fut_result(teacher_sampler.compute_logprobs(t_full_mi, prompt_logprobs_last_n=len(z_tokens)))
     if len(t_vals) < len(z_tokens):
         return None, 0.0
     tail_t = t_vals[-len(z_tokens) :]
@@ -1606,19 +1616,21 @@ def run_likelihood_opsd_turn_group(
         ]
         seqs = []
         for sf in sample_futs:
-            s_out = sf.result()
+            s_out = _fut_result(sf)
             if s_out.sequences:
                 seqs.append(s_out.sequences[0])
     else:
-        out = sampler.sample(
-            prompt=thinking_prompt_mi,
-            num_samples=group_size,
-            sampling_params=types.SamplingParams(
-                max_tokens=budget,
-                temperature=temperature,
-                stop=[end_message_id],
-            ),
-        ).result()
+        out = _fut_result(
+            sampler.sample(
+                prompt=thinking_prompt_mi,
+                num_samples=group_size,
+                sampling_params=types.SamplingParams(
+                    max_tokens=budget,
+                    temperature=temperature,
+                    stop=[end_message_id],
+                ),
+            )
+        )
         seqs = list(out.sequences or [])
 
     if not seqs:
@@ -1660,7 +1672,7 @@ def run_likelihood_opsd_turn_group(
         ll_val = -200.0
         t_tok_lps: list[float] | None = None
         if fut is not None:
-            vals = fut.result()
+            vals = _fut_result(fut)
             if len(vals) >= len(target_tokens):
                 tail = vals[-len(target_tokens) :]
                 if all(v is not None and math.isfinite(float(v)) for v in tail):
@@ -1702,7 +1714,7 @@ def run_likelihood_opsd_turn_group(
     for z_toks, fut in zip(z_tokens_list, opsd_futs):
         t_lps: list[float] | None = None
         if fut is not None:
-            t_vals = fut.result()
+            t_vals = _fut_result(fut)
             if len(t_vals) >= len(z_toks):
                 tail_t = t_vals[-len(z_toks) :]
                 if all(v is not None and math.isfinite(float(v)) for v in tail_t):
@@ -1713,7 +1725,7 @@ def run_likelihood_opsd_turn_group(
     for z_toks, fut in zip(z_tokens_list, ref_futs):
         r_lps: list[float] | None = None
         if fut is not None:
-            r_vals = fut.result()
+            r_vals = _fut_result(fut)
             if len(r_vals) >= len(z_toks):
                 tail_r = r_vals[-len(z_toks) :]
                 if all(v is not None and math.isfinite(float(v)) for v in tail_r):

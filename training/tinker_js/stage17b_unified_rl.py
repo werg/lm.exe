@@ -2128,26 +2128,34 @@ def run_stage17b_unified_rl(
                             seqs = []
                             for g_i in range(cfg.group_size):
                                 g_temp = _group_temperature(cfg.temperature, cfg.temperature_spread, g_i, cfg.group_size)
-                                out_i = sampler.sample(
-                                    prompt=pmi,
-                                    num_samples=1,
-                                    sampling_params=types.SamplingParams(
-                                        max_tokens=step_max,
-                                        temperature=g_temp,
-                                        stop=stop_seqs,
+                                out_i = _wait_future(
+                                    sampler.sample(
+                                        prompt=pmi,
+                                        num_samples=1,
+                                        sampling_params=types.SamplingParams(
+                                            max_tokens=step_max,
+                                            temperature=g_temp,
+                                            stop=stop_seqs,
+                                        ),
                                     ),
-                                ).result()
+                                    "single_sample",
+                                    timeout=cfg.rpc_timeout_s,
+                                )
                                 seqs.extend(list(out_i.sequences))
                         else:
-                            out = sampler.sample(
-                                prompt=pmi,
-                                num_samples=cfg.group_size,
-                                sampling_params=types.SamplingParams(
-                                    max_tokens=step_max,
-                                    temperature=cfg.temperature,
-                                    stop=stop_seqs,
+                            out = _wait_future(
+                                sampler.sample(
+                                    prompt=pmi,
+                                    num_samples=cfg.group_size,
+                                    sampling_params=types.SamplingParams(
+                                        max_tokens=step_max,
+                                        temperature=cfg.temperature,
+                                        stop=stop_seqs,
+                                    ),
                                 ),
-                            ).result()
+                                "single_sample_group",
+                                timeout=cfg.rpc_timeout_s,
+                            )
                             seqs = list(out.sequences)
                         for seq in seqs:
                             toks = list(seq.tokens)
@@ -2380,7 +2388,11 @@ def run_stage17b_unified_rl(
                                     )
                                     if int(anchor_pmi.length) + len(t_toks) + 16 <= cfg.max_ctx:
                                         full_a_mi = _append_tokens_to_model_input(anchor_pmi, t_toks)
-                                        a_vals = sampler.compute_logprobs(full_a_mi).result()
+                                        a_vals = _wait_future(
+                                            sampler.compute_logprobs(full_a_mi),
+                                            "single_anchor_lp",
+                                            timeout=cfg.rpc_timeout_s,
+                                        )
                                         if a_vals is not None and len(a_vals) >= len(t_toks):
                                             a_lps = [float(v) for v in a_vals[-len(t_toks) :] if v is not None]
                                             if len(a_lps) == len(t_toks):
@@ -2464,15 +2476,19 @@ def run_stage17b_unified_rl(
                                     any_trunc = True
                                     break
                                 step_max = min(cfg.max_tokens, avail)
-                                out = sampler.sample(
-                                    prompt=pmi,
-                                    num_samples=1,
-                                    sampling_params=types.SamplingParams(
-                                        max_tokens=step_max,
-                                        temperature=_group_temperature(cfg.temperature, cfg.temperature_spread, g_idx, cfg.group_size),
-                                        stop=stop_seqs,
+                                out = _wait_future(
+                                    sampler.sample(
+                                        prompt=pmi,
+                                        num_samples=1,
+                                        sampling_params=types.SamplingParams(
+                                            max_tokens=step_max,
+                                            temperature=_group_temperature(cfg.temperature, cfg.temperature_spread, g_idx, cfg.group_size),
+                                            stop=stop_seqs,
+                                        ),
                                     ),
-                                ).result()
+                                    "vloop_sample",
+                                    timeout=cfg.rpc_timeout_s,
+                                )
                                 seq = out.sequences[0]
                                 toks = list(seq.tokens)
                                 lps = list(seq.logprobs or [])
