@@ -14,6 +14,7 @@ authentic CoT to recover from visited failure states toward verified repair acti
 
 from __future__ import annotations
 
+import argparse
 from collections import Counter
 import hashlib
 import json
@@ -30,6 +31,9 @@ from tinker_js.likelihood_opsd_rl import detect_repetition_loop
 from tinker_js.multimodal_stage17 import hydrate_multimodal_messages
 
 ROLLOUT_LOGS: list[tuple[str, Path]] = [
+    ("stage11", REPO_ROOT / "runs/inkling-v17-stage11-extreme-stretch-rl/rollout_trajectories.jsonl"),
+    ("stage10", REPO_ROOT / "runs/inkling-v17-stage10-compositional-coro-rl/rollout_trajectories.jsonl"),
+    ("stage9", REPO_ROOT / "runs/inkling-v17-stage9-hard-frontier-rl/rollout_trajectories.jsonl"),
     ("stage8b", REPO_ROOT / "runs/inkling-v17-stage8b-frontier-stretch-rl/rollout_trajectories.jsonl"),
     ("stage8a", REPO_ROOT / "runs/inkling-v17-stage8a-numerical-engine1-rl/rollout_trajectories.jsonl"),
     ("stage7", REPO_ROOT / "runs/inkling-v17-stage7-meta-stretch-rl/rollout_trajectories.jsonl"),
@@ -37,13 +41,26 @@ ROLLOUT_LOGS: list[tuple[str, Path]] = [
 ]
 
 # Prefer ultra-concise zero-loop on-policy distill continuations first, then verified train-only teachers
-# (including Stage 8B Wave 8 + Stage 8A Wave 7 coro.*/Wave 6/5B/5A/4/DeepStretch + Stage 5 Futamura/Specialize/Pseudo + Bridges!)
+# (including Stages 11/10/9/8B/8A/7/6/5 waves and bridges!)
 CONTINUATION_SOURCES: list[tuple[str, Path]] = [
+    ("stage11_distill_uc", REPO_ROOT / "runs/stage11-ultra-concise-pools/stage11_distill_uc.jsonl"),
+    ("stage11_distill", REPO_ROOT / "runs/inkling-v17-stage11-extreme-stretch-rl/distill_trajectories.jsonl"),
+    ("stage10_distill_uc", REPO_ROOT / "runs/stage10-ultra-concise-pools/stage10_distill_uc.jsonl"),
+    ("stage10_distill", REPO_ROOT / "runs/inkling-v17-stage10-compositional-coro-rl/distill_trajectories.jsonl"),
+    ("stage9_distill_uc", REPO_ROOT / "runs/stage9-ultra-concise-pools/stage9_distill_uc.jsonl"),
+    ("stage9_distill", REPO_ROOT / "runs/inkling-v17-stage9-hard-frontier-rl/distill_trajectories.jsonl"),
+    ("stage8b_distill_uc", REPO_ROOT / "runs/stage8b-ultra-concise-pools/stage8b_distill_uc.jsonl"),
     ("stage8b_distill", REPO_ROOT / "runs/inkling-v17-stage8b-frontier-stretch-rl/distill_trajectories.jsonl"),
     ("stage8a_distill_uc", REPO_ROOT / "runs/stage8a-ultra-concise-pools/stage8a_distill_uc.jsonl"),
     ("stage8a_distill", REPO_ROOT / "runs/inkling-v17-stage8a-numerical-engine1-rl/distill_trajectories.jsonl"),
     ("stage7_distill_uc", REPO_ROOT / "runs/stage8a-ultra-concise-pools/stage7_uc.jsonl"),
     ("stage6b_distill_uc", REPO_ROOT / "runs/stage8a-ultra-concise-pools/stage6b_uc.jsonl"),
+    ("stage11_wave11_bridge_train", REPO_ROOT / "runs/stage11-wave11-extreme-stretch/bridge_train.jsonl"),
+    ("stage11_wave11_teacher", REPO_ROOT / "runs/stage11-wave11-extreme-stretch/teacher.jsonl"),
+    ("stage10_wave10_bridge_train", REPO_ROOT / "runs/stage10-wave10-compositional-coro/bridge_train.jsonl"),
+    ("stage10_wave10_teacher", REPO_ROOT / "runs/stage10-wave10-compositional-coro/teacher.jsonl"),
+    ("stage9_wave9_bridge_train", REPO_ROOT / "runs/stage9-wave9-hard-frontier/bridge_train.jsonl"),
+    ("stage9_wave9_teacher", REPO_ROOT / "runs/stage9-wave9-hard-frontier/teacher.jsonl"),
     ("stage8b_wave8_bridge_train", REPO_ROOT / "runs/stage8b-wave8-frontier-stretch/bridge_train.jsonl"),
     ("stage8a_wave7_teacher", REPO_ROOT / "runs/stage8a-wave7-coro-weakspots/teacher.jsonl"),
     ("stage8a_wave7_bridge_train", REPO_ROOT / "runs/stage8a-wave7-coro-weakspots/bridge_train.jsonl"),
@@ -259,7 +276,16 @@ def _select_verified_repair_tail(teacher_msgs: list[dict[str, Any]], *, max_repa
     return tail
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--out-dir", type=Path, default=OUT_DIR)
+    ap.add_argument("--suite-name", default=None)
+    ap.add_argument("--max-total-rows", type=int, default=MAX_TOTAL_ROWS)
+    args = ap.parse_args(argv)
+    out_dir: Path = args.out_dir if args.out_dir.is_absolute() else (REPO_ROOT / args.out_dir)
+    suite_name = str(args.suite_name or out_dir.name)
+    max_total_rows = max(1, int(args.max_total_rows))
+
     blocked_ids = _collect_held_out_ids()
     continuations: dict[str, tuple[str, dict[str, Any]]] = {}
     for src_label, path in CONTINUATION_SOURCES:
@@ -318,7 +344,7 @@ def main() -> int:
 
     zero_pass_selected = 0
     for origin_label, r in candidate_failures:
-        if len(out_rows) >= MAX_TOTAL_ROWS:
+        if len(out_rows) >= max_total_rows:
             break
         tid = str(r.get("task_id") or r.get("id") or "").strip()
         if not tid or tid in blocked_ids:
@@ -384,8 +410,8 @@ def main() -> int:
             }
         )
 
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
-    out_path = OUT_DIR / "prefix_repair_ll.jsonl"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out_path = out_dir / "prefix_repair_ll.jsonl"
     with out_path.open("w", encoding="utf-8") as fh:
         for row in out_rows:
             fh.write(json.dumps(row, ensure_ascii=False) + "\n")
@@ -394,8 +420,13 @@ def main() -> int:
     leaked = [row["task_id"] for row in out_rows if row["task_id"] in blocked_ids]
     assert not leaked, f"Dev leakage detected: {leaked[:5]}"
 
+    try:
+        rel_out = str(out_path.relative_to(REPO_ROOT))
+    except ValueError:
+        rel_out = str(out_path)
+
     report = {
-        "suite": "stage8a-onpolicy-prefix-repair",
+        "suite": suite_name,
         "rows": len(out_rows),
         "zero_pass_group_rows": zero_pass_selected,
         "unique_tasks": len(per_task),
@@ -407,9 +438,9 @@ def main() -> int:
         "renderer_bad": 0,
         "renderer_loops": 0,
         "skipped": dict(skipped),
-        "output": str(out_path.relative_to(REPO_ROOT)),
+        "output": rel_out,
     }
-    (OUT_DIR / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    (out_dir / "report.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
     return 0
 

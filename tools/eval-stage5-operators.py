@@ -400,6 +400,8 @@ def _eval_one_task(
     artifact_root: Path,
     neural_executor: Any = None,
     neural_anchor: Any = None,
+    allow_state_note: bool = True,
+    state_note_max_segments: int = 6,
 ) -> dict[str, Any]:
     from tinker import types
 
@@ -547,34 +549,61 @@ def _eval_one_task(
                 msgs = msgs[:-1]
             if not msgs and task.get("prompt"):
                 msgs = [{"role": "user", "content": str(task["prompt"])}]
-            base_msgs = enhance_messages_prompts(msgs) if enhance_prompts else msgs
+            base_msgs = (
+                enhance_messages_prompts(msgs, mode="core", allow_state_note=bool(allow_state_note))
+                if enhance_prompts
+                else msgs
+            )
             hmsgs = hydrate_multimodal_messages(base_msgs, repo_root=_REPO_ROOT, training=False)
             pmi = renderer.build_generation_prompt(hmsgs, effort=effort)
             avail = max(256, max_ctx - int(pmi.length) - 16)
             step_max = min(max_tokens, avail)
-            out = sampler.sample(
-                prompt=pmi,
-                num_samples=1,
-                sampling_params=types.SamplingParams(
+            if allow_state_note:
+                from tinker_js.state_note import run_state_note_rollout
+
+                sn_res = run_state_note_rollout(
+                    sampler,
+                    renderer,
+                    hmsgs,
+                    effort=effort,
                     max_tokens=step_max,
                     temperature=temperature,
-                    stop=stop_seqs,
-                ),
-            ).result()
-            seq = out.sequences[0]
-            toks = list(seq.tokens)
-            total_toks = len(toks)
-            turns_used = 1
-            if len(toks) >= step_max - 2:
-                any_trunc = True
-            parsed, _ = renderer.parse_response(toks)
-            thinking, visible = extract_tml_thinking_and_text(parsed)
-            if (
-                detect_token_repetition_loop(toks)[0]
-                or detect_repetition_loop(thinking or "")["is_loop"]
-                or detect_repetition_loop(visible or "")["is_loop"]
-            ):
-                any_loop = True
+                    stop_seqs=stop_seqs,
+                    max_segments=max(1, int(state_note_max_segments)),
+                    max_ctx=max_ctx,
+                    prompt_mode="core",
+                    non_final_segment_cap=min(3072, max(2048, step_max)),
+                )
+                segs = sn_res.get("segments") or []
+                turns_used = max(1, len(segs))
+                total_toks = int(sn_res.get("total_gen_tokens") or 0)
+                any_trunc = bool(sn_res.get("truncated"))
+                any_loop = bool(sn_res.get("loop_detected"))
+                visible = str(sn_res.get("final_visible") or "")
+            else:
+                out = sampler.sample(
+                    prompt=pmi,
+                    num_samples=1,
+                    sampling_params=types.SamplingParams(
+                        max_tokens=step_max,
+                        temperature=temperature,
+                        stop=stop_seqs,
+                    ),
+                ).result()
+                seq = out.sequences[0]
+                toks = list(seq.tokens)
+                total_toks = len(toks)
+                turns_used = 1
+                if len(toks) >= step_max - 2:
+                    any_trunc = True
+                parsed, _ = renderer.parse_response(toks)
+                thinking, visible = extract_tml_thinking_and_text(parsed)
+                if (
+                    detect_token_repetition_loop(toks)[0]
+                    or detect_repetition_loop(thinking or "")["is_loop"]
+                    or detect_repetition_loop(visible or "")["is_loop"]
+                ):
+                    any_loop = True
             vres = dispatch_unified_verifier(task, visible or "")
             passed = bool(vres.get("passed"))
             score = float(vres.get("score", 1.0 if passed else 0.0))
@@ -615,6 +644,12 @@ def main() -> int:
     ap.add_argument("--temperature", type=float, default=0.2)
     ap.add_argument("--concurrency", type=int, default=6)
     ap.add_argument("--no-enhance-prompts", action="store_true")
+    ap.add_argument(
+        "--no-state-note",
+        action="store_true",
+        help="Disable multi-segment <state_note> continuation on single-turn evals (enabled by default for RL parity).",
+    )
+    ap.add_argument("--state-note-max-segments", type=int, default=6)
     ap.add_argument("--expanded", action="store_true", help="Use expanded held-out panel (~162 core tasks) for tighter CIs.")
     ap.add_argument("--downstream-executor-checkpoint", default=None, help="Frozen neural Apply executor checkpoint for FreePseudoSpecEnv.")
     ap.add_argument("--downstream-anchor-checkpoint", default=None, help="Independent frozen neural Apply anchor checkpoint for FreePseudoSpecEnv.")
@@ -717,6 +752,8 @@ def main() -> int:
                 artifact_root=args.output_dir,
                 neural_executor=neural_executor,
                 neural_anchor=neural_anchor,
+                allow_state_note=not args.no_state_note,
+                state_note_max_segments=args.state_note_max_segments,
             )
             for t in tasks
         ]

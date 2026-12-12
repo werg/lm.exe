@@ -1,0 +1,289 @@
+#!/usr/bin/env python3
+"""End-of-Stage Flywheel & Next-Stage Launcher Generator for Futamura-26B (Stages 8B -> 9 -> 10 -> 11).
+
+Given a completed RL stage (`stage8b`, `stage9`, `stage10`, `stage11`):
+  1. Filters the stage's `distill_trajectories.jsonl` through `tools/filter-zero-loop-sft.py`
+     (`--max-top-line 3 --max-chars 10000`) into `runs/<stage>-ultra-concise-pools/<stage>_distill_uc.jsonl`.
+  2. Rebuilds the fresh `Pass@k=0%`-prioritized, zero-loop `prefix_repair_ll.jsonl` for the NEXT stage
+     via `tools/build-onpolicy-prefix-repair-ll.py`.
+  3. Stamps the resolved champion checkpoint URIs (`weights` + `sampler_weights`) into:
+       - the current stage's Zero-Loop Champion Polish config & systemd-capped launcher script, and/or
+       - the next stage's RL config & systemd-capped launcher script (`MemoryHigh=3G`, `MemoryMax=4.5G`).
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from typing import Any
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+STAGE_SPEC: dict[str, dict[str, Any]] = {
+    "stage8b": {
+        "rl_dir": "runs/inkling-v17-stage8b-frontier-stretch-rl",
+        "uc_dir": "runs/stage8b-ultra-concise-pools",
+        "polish_config": "training/configs/inkling-v17-stage8b-champion-polish.json",
+        "polish_dir": "runs/inkling-v17-stage8b-champion-polish",
+        "polish_gate_dir": "runs/eval-v17-stage8b-champion-polish-canary-gate",
+        "next_stage": "stage9",
+        "next_prefix_dir": "runs/stage9-onpolicy-prefix-repair",
+        "next_rl_config": "training/configs/inkling-v17-stage9-hard-frontier-rl.json",
+        "next_rl_dir": "runs/inkling-v17-stage9-hard-frontier-rl",
+        "next_rl_gate_dir": "runs/eval-v17-stage9-hard-frontier-rl-canary-gate",
+        "max_prefix_rows": 800,
+    },
+    "stage9": {
+        "rl_dir": "runs/inkling-v17-stage9-hard-frontier-rl",
+        "uc_dir": "runs/stage9-ultra-concise-pools",
+        "polish_config": "training/configs/inkling-v17-stage9-champion-polish.json",
+        "polish_dir": "runs/inkling-v17-stage9-champion-polish",
+        "polish_gate_dir": "runs/eval-v17-stage9-champion-polish-canary-gate",
+        "next_stage": "stage10",
+        "next_prefix_dir": "runs/stage10-onpolicy-prefix-repair",
+        "next_rl_config": "training/configs/inkling-v17-stage10-compositional-coro-rl.json",
+        "next_rl_dir": "runs/inkling-v17-stage10-compositional-coro-rl",
+        "next_rl_gate_dir": "runs/eval-v17-stage10-compositional-coro-rl-canary-gate",
+        "max_prefix_rows": 880,
+    },
+    "stage10": {
+        "rl_dir": "runs/inkling-v17-stage10-compositional-coro-rl",
+        "uc_dir": "runs/stage10-ultra-concise-pools",
+        "polish_config": "training/configs/inkling-v17-stage10-champion-polish.json",
+        "polish_dir": "runs/inkling-v17-stage10-champion-polish",
+        "polish_gate_dir": "runs/eval-v17-stage10-champion-polish-canary-gate",
+        "next_stage": "stage11",
+        "next_prefix_dir": "runs/stage11-onpolicy-prefix-repair",
+        "next_rl_config": "training/configs/inkling-v17-stage11-extreme-stretch-rl.json",
+        "next_rl_dir": "runs/inkling-v17-stage11-extreme-stretch-rl",
+        "next_rl_gate_dir": "runs/eval-v17-stage11-extreme-stretch-rl-canary-gate",
+        "max_prefix_rows": 960,
+    },
+    "stage11": {
+        "rl_dir": "runs/inkling-v17-stage11-extreme-stretch-rl",
+        "uc_dir": "runs/stage11-ultra-concise-pools",
+        "polish_config": "training/configs/inkling-v17-stage11-champion-polish.json",
+        "polish_dir": "runs/inkling-v17-stage11-champion-polish",
+        "polish_gate_dir": "runs/eval-v17-stage11-champion-polish-canary-gate",
+        "next_stage": None,
+        "next_prefix_dir": None,
+        "next_rl_config": None,
+        "next_rl_dir": None,
+        "next_rl_gate_dir": None,
+        "max_prefix_rows": 960,
+    },
+}
+
+
+def render_polish_runner_script(
+    stage: str,
+    polish_config_rel: str,
+    polish_dir_rel: str,
+    gate_dir_rel: str,
+    *,
+    final_step: int = 6,
+) -> str:
+    return f"""#!/usr/bin/env bash
+set -euo pipefail
+cd "{REPO_ROOT}"
+export OMP_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS=1
+export MALLOC_ARENA_MAX=2
+export TOKENIZERS_PARALLELISM=false
+export PYTHONUNBUFFERED=1
+if [ -f "$HOME/tinker" ] && [ -z "${{TINKER_API_KEY:-}}" ]; then
+  export TINKER_API_KEY="$(cat "$HOME/tinker" | tr -d '\\r\\n' | sed 's/^[^=]*=//')"
+fi
+echo 500 > /proc/self/oom_score_adj 2>/dev/null || true
+
+.venv-tinker/bin/python -m tinker_js.multimodal_stage17 \\
+  --config "{polish_config_rel}"
+
+FINAL_CKPT="$(.venv-tinker/bin/python -c '
+import json, pathlib
+p = pathlib.Path("{polish_dir_rel}/checkpoints.json")
+d = json.loads(p.read_text())
+entries = d if isinstance(d, list) else d.get("checkpoints", [])
+print(entries[-1].get("sampler_path") or entries[-1].get("sampler_weights") or "")
+')"
+echo "[{stage}-polish] Running mandatory Canary Gate v2 on $FINAL_CKPT"
+.venv-tinker/bin/python tools/run-canary-gate.py \\
+  --label "inkling-v17-{stage}-champion-polish-step{final_step}" \\
+  --checkpoint "$FINAL_CKPT" \\
+  --phase rl \\
+  --output-dir "{gate_dir_rel}"
+"""
+
+
+def render_rl_runner_script(
+    stage: str,
+    rl_config_rel: str,
+    rl_dir_rel: str,
+    gate_dir_rel: str,
+) -> str:
+    return f"""#!/usr/bin/env bash
+set -euo pipefail
+cd "{REPO_ROOT}"
+export OMP_NUM_THREADS=1
+export OPENBLAS_NUM_THREADS=1
+export MALLOC_ARENA_MAX=2
+export TOKENIZERS_PARALLELISM=false
+export PYTHONUNBUFFERED=1
+if [ -f "$HOME/tinker" ] && [ -z "${{TINKER_API_KEY:-}}" ]; then
+  export TINKER_API_KEY="$(cat "$HOME/tinker" | tr -d '\\r\\n' | sed 's/^[^=]*=//')"
+fi
+echo 500 > /proc/self/oom_score_adj 2>/dev/null || true
+
+.venv-tinker/bin/python -m tinker_js.stage17b_unified_rl \\
+  --config "{rl_config_rel}" \\
+  --resume
+
+FINAL_CKPT="$(.venv-tinker/bin/python -c '
+import json, pathlib
+p = pathlib.Path("{rl_dir_rel}/checkpoints.json")
+d = json.loads(p.read_text())
+entries = d if isinstance(d, list) else d.get("checkpoints", [])
+print(entries[-1].get("sampler_path") or entries[-1].get("sampler_weights") or "")
+')"
+echo "[{stage}-rl] Running mandatory Canary Gate v2 on $FINAL_CKPT"
+.venv-tinker/bin/python tools/run-canary-gate.py \\
+  --label "inkling-v17-{stage}-rl-final" \\
+  --checkpoint "$FINAL_CKPT" \\
+  --phase rl \\
+  --output-dir "{gate_dir_rel}"
+"""
+
+
+def update_checkpoint_fields(
+    config_path: Path,
+    *,
+    weights_uri: str | None = None,
+    sampler_uri: str | None = None,
+    canary_gate_rel: str | None = None,
+) -> dict[str, Any]:
+    cfg = json.loads(config_path.read_text(encoding="utf-8"))
+    if weights_uri:
+        cfg["initial_checkpoint"] = weights_uri
+    if canary_gate_rel and "canary_gate" in cfg:
+        cfg["canary_gate"] = canary_gate_rel
+    if sampler_uri:
+        if "downstream_executor_checkpoint" in cfg:
+            cfg["downstream_executor_checkpoint"] = sampler_uri
+        specs = cfg.get("specialist_teacher_checkpoints")
+        if isinstance(specs, dict):
+            for k in ("source:stage5_specialize_vloop", "source:stage5_futamura_f23_vloop"):
+                if k in specs:
+                    specs[k] = sampler_uri
+    config_path.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+    return cfg
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--stage", required=True, choices=sorted(STAGE_SPEC.keys()))
+    ap.add_argument("--rl-weights-uri", default=None, help="Finished RL training weights URI for polish config")
+    ap.add_argument("--champion-weights-uri", default=None, help="Gated Polish champion weights URI for NEXT stage RL")
+    ap.add_argument("--champion-sampler-uri", default=None, help="Gated Polish champion sampler URI for NEXT stage RL")
+    ap.add_argument("--skip-filter", action="store_true")
+    ap.add_argument("--skip-prefix-repair", action="store_true")
+    ap.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args(argv)
+
+    spec = STAGE_SPEC[args.stage]
+    py_bin = str(REPO_ROOT / ".venv-tinker/bin/python")
+    env = {**os.environ, "OMP_NUM_THREADS": "1", "MALLOC_ARENA_MAX": "2"}
+
+    # 1. Zero-loop filter finished stage's distill trajectories
+    distill_src = REPO_ROOT / spec["rl_dir"] / "distill_trajectories.jsonl"
+    uc_dst = REPO_ROOT / spec["uc_dir"] / f"{args.stage}_distill_uc.jsonl"
+    if not args.skip_filter and distill_src.is_file():
+        cmd = [
+            py_bin,
+            str(REPO_ROOT / "tools/filter-zero-loop-sft.py"),
+            "--src",
+            str(distill_src),
+            "--dst",
+            str(uc_dst),
+            "--max-top-line",
+            "3",
+            "--max-chars",
+            "10000",
+        ]
+        print(f"[{'DRY-RUN' if args.dry_run else 'EXEC'}] {' '.join(cmd)}")
+        if not args.dry_run:
+            uc_dst.parent.mkdir(parents=True, exist_ok=True)
+            subprocess.run(cmd, env=env, cwd=str(REPO_ROOT), check=True)
+
+    # 2. Rebuild Pass@k=0% prefix-repair pool for the next stage
+    if not args.skip_prefix_repair and spec["next_prefix_dir"]:
+        cmd = [
+            py_bin,
+            str(REPO_ROOT / "tools/build-onpolicy-prefix-repair-ll.py"),
+            "--out-dir",
+            spec["next_prefix_dir"],
+            "--suite-name",
+            f"{spec['next_stage']}-onpolicy-prefix-repair",
+            "--max-total-rows",
+            str(spec["max_prefix_rows"]),
+        ]
+        print(f"[{'DRY-RUN' if args.dry_run else 'EXEC'}] {' '.join(cmd)}")
+        if not args.dry_run:
+            subprocess.run(cmd, env=env, cwd=str(REPO_ROOT), check=True)
+
+    # 3. Update Polish config & write RAM-capped launcher
+    polish_cfg_path = REPO_ROOT / spec["polish_config"]
+    if polish_cfg_path.is_file():
+        if args.rl_weights_uri and not args.dry_run:
+            update_checkpoint_fields(polish_cfg_path, weights_uri=args.rl_weights_uri)
+        p_cfg = json.loads(polish_cfg_path.read_text(encoding="utf-8"))
+        polish_runner = REPO_ROOT / spec["polish_dir"] / f"run_{args.stage}_polish.sh"
+        script = render_polish_runner_script(
+            args.stage,
+            spec["polish_config"],
+            spec["polish_dir"],
+            spec["polish_gate_dir"],
+            final_step=int(p_cfg.get("total_steps", 6)),
+        )
+        if not args.dry_run:
+            polish_runner.parent.mkdir(parents=True, exist_ok=True)
+            polish_runner.write_text(script, encoding="utf-8")
+            polish_runner.chmod(0o755)
+        print(
+            f"[READY] Polish launcher: setsid -f systemd-run --user --scope "
+            f"--unit=lm-exe-{args.stage}-polish -p MemoryHigh=3G -p MemoryMax=4.5G bash {polish_runner}"
+        )
+
+    # 4. Update NEXT stage RL config & write RAM-capped launcher
+    if spec["next_rl_config"]:
+        next_cfg_path = REPO_ROOT / spec["next_rl_config"]
+        if next_cfg_path.is_file():
+            if (args.champion_weights_uri or args.champion_sampler_uri) and not args.dry_run:
+                update_checkpoint_fields(
+                    next_cfg_path,
+                    weights_uri=args.champion_weights_uri,
+                    sampler_uri=args.champion_sampler_uri,
+                    canary_gate_rel=f"{spec['polish_gate_dir']}/canary_gate.json",
+                )
+            rl_runner = REPO_ROOT / spec["next_rl_dir"] / f"run_{spec['next_stage']}_rl.sh"
+            rl_script = render_rl_runner_script(
+                spec["next_stage"],
+                spec["next_rl_config"],
+                spec["next_rl_dir"],
+                spec["next_rl_gate_dir"],
+            )
+            if not args.dry_run:
+                rl_runner.parent.mkdir(parents=True, exist_ok=True)
+                rl_runner.write_text(rl_script, encoding="utf-8")
+                rl_runner.chmod(0o755)
+            print(
+                f"[READY] Next RL launcher: setsid -f systemd-run --user --scope "
+                f"--unit=lm-exe-{spec['next_stage']}-rl -p MemoryHigh=3G -p MemoryMax=4.5G bash {rl_runner}"
+            )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

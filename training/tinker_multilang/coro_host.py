@@ -46,6 +46,8 @@ class CoroutineHost:
                     "status": str(init_frame.get("status") or "suspended"),
                     "turnIndex": int(init_frame.get("turnIndex", 0)),
                     "parentId": init_frame.get("parentId"),
+                    "depth": int(init_frame.get("depth", 0)),
+                    "children": list(init_frame.get("children") or []),
                     "init": copy.deepcopy(init_frame.get("init")),
                     "outputs": list(init_frame.get("outputs") or []),
                     "messages": list(init_frame.get("messages") or []),
@@ -60,19 +62,37 @@ class CoroutineHost:
             cid = f"{prefix}_{self._counter}"
         return cid
 
+    def _ancestor_ids(self, frame: dict[str, Any], *, max_hops: int = 16) -> list[str]:
+        ancestors: list[str] = []
+        seen: set[str] = {str(frame.get("coroId") or "")}
+        cur_pid = frame.get("parentId")
+        hops = 0
+        while cur_pid and hops < max_hops:
+            pid = str(cur_pid)
+            if pid in seen:
+                break
+            seen.add(pid)
+            ancestors.append(pid)
+            parent = self.frames.get(pid)
+            cur_pid = parent.get("parentId") if isinstance(parent, dict) else None
+            hops += 1
+        return ancestors
+
     def _resolve_turn_response(self, frame: dict[str, Any], message: Any) -> dict[str, Any]:
         cid = frame["coroId"]
         turn_idx = int(frame["turnIndex"])
         candidates = [
             cid,
             str(frame.get("program") or ""),
+            str(frame.get("kbFamily") or ""),
             str(frame.get("role") or ""),
         ]
-        if frame.get("parentId"):
-            candidates.append(str(frame["parentId"]))
+        candidates.extend(self._ancestor_ids(frame))
+        seen_keys: set[str] = set()
         for key in candidates:
-            if not key or key not in self.scripts:
+            if not key or key in seen_keys or key not in self.scripts:
                 continue
+            seen_keys.add(key)
             seq = self.scripts[key]
             if not isinstance(seq, list):
                 continue
@@ -93,6 +113,12 @@ class CoroutineHost:
             cid = str(p.get("coroId") or "").strip() or self._next_id(role)
             if cid in self.frames:
                 raise ValueError(f"coroutine '{cid}' already exists")
+            parent_id = p.get("parentId")
+            depth = 0
+            if parent_id is not None and str(parent_id) in self.frames:
+                parent_frame = self.frames[str(parent_id)]
+                depth = int(parent_frame.get("depth", 0)) + 1
+                parent_frame.setdefault("children", []).append(cid)
             self.frames[cid] = {
                 "coroId": cid,
                 "role": role,
@@ -100,13 +126,15 @@ class CoroutineHost:
                 "kbFamily": p.get("kbFamily"),
                 "status": "suspended",
                 "turnIndex": 0,
-                "parentId": p.get("parentId"),
+                "parentId": parent_id,
+                "depth": depth,
+                "children": [],
                 "init": copy.deepcopy(p.get("init")),
                 "outputs": [],
                 "messages": [],
                 "closed": False,
             }
-            return {"coroId": cid, "role": role, "status": "suspended", "turnIndex": 0}
+            return {"coroId": cid, "role": role, "status": "suspended", "turnIndex": 0, "depth": depth}
 
         if op == "coro.resume":
             cid = str(p["coroId"])
@@ -143,7 +171,10 @@ class CoroutineHost:
             cloned = copy.deepcopy(src)
             cloned["coroId"] = new_cid
             cloned["parentId"] = cid
+            cloned["depth"] = int(src.get("depth", 0)) + 1
+            cloned["children"] = []
             cloned["status"] = "suspended"
+            src.setdefault("children", []).append(new_cid)
             self.frames[new_cid] = cloned
             return {
                 "coroId": new_cid,
@@ -151,6 +182,7 @@ class CoroutineHost:
                 "role": cloned["role"],
                 "status": "suspended",
                 "turnIndex": cloned["turnIndex"],
+                "depth": cloned["depth"],
             }
 
         if op == "coro.yield":
@@ -167,6 +199,29 @@ class CoroutineHost:
             frame["closed"] = True
             frame["status"] = "closed"
             return {"coroId": cid, "closed": True}
+
+        if op == "coro.list":
+            include_closed = bool(p.get("includeClosed", False))
+            role_filter = p.get("role")
+            items = []
+            for cid, f in sorted(self.frames.items()):
+                if not include_closed and f.get("closed"):
+                    continue
+                if role_filter is not None and f.get("role") != str(role_filter):
+                    continue
+                items.append(
+                    {
+                        "coroId": cid,
+                        "role": f["role"],
+                        "status": f["status"],
+                        "turnIndex": f["turnIndex"],
+                        "parentId": f["parentId"],
+                        "depth": int(f.get("depth", 0)),
+                        "kbFamily": f.get("kbFamily"),
+                        "closed": bool(f.get("closed", False)),
+                    }
+                )
+            return {"frames": items, "count": len(items)}
 
         raise ValueError(f"unsupported coroutine operation: {op}")
 

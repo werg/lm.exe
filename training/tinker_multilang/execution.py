@@ -590,11 +590,12 @@ def _tool_declaration(operation: str, language: str) -> dict[str, Any]:
             "can.recv": "Receive the next CAN frame. Schema: {timeoutMs?} -> {arbitration_id, data}",
             "db.lock": "Acquire a database lock. Schema: {name?} -> {locked}",
             "db.unlock": "Release a database lock. Schema: {name?} -> {unlocked}",
-            "coro.spawn": "Spawn a persistent suspended subagent/subtask coroutine frame. Schema: {coroId?, role?, program?, entry?, init?, kbFamily?} -> {coroId, role, status, turnIndex}",
+            "coro.spawn": "Spawn a persistent suspended subagent/subtask coroutine frame. Schema: {coroId?, role?, program?, entry?, init?, kbFamily?, parentId?} -> {coroId, role, status, turnIndex, depth}",
             "coro.resume": "Resume a suspended coroutine with an input message until it yields or completes. Schema: {coroId, message?, maxSteps?} -> {coroId, status, output, turnIndex}",
             "coro.yield": "Yield a value from the current coroutine and suspend until resumed. Schema: {value} -> {ack, resumeMessage}",
-            "coro.fork": "Fork a suspended coroutine into an independent branch sharing prefix state. Schema: {coroId, newCoroId?} -> {coroId, parentId, role, status, turnIndex}",
+            "coro.fork": "Fork a suspended coroutine into an independent branch sharing prefix state. Schema: {coroId, newCoroId?} -> {coroId, parentId, role, status, turnIndex, depth}",
             "coro.close": "Close a coroutine frame and release its state. Schema: {coroId} -> {coroId, closed}",
+            "coro.list": "List active (or all) coroutine frames in the session. Schema: {includeClosed?, role?} -> {frames, count}",
         }
         if operation in _REACTIVE_OPS:
             spec = {"description": _REACTIVE_OPS[operation]}
