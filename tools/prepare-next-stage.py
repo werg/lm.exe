@@ -110,10 +110,14 @@ entries = d if isinstance(d, list) else d.get("checkpoints", [])
 print(entries[-1].get("sampler_path") or entries[-1].get("sampler_weights") or "")
 ')"
 echo "[{stage}-polish] Running mandatory Canary Gate v2 on $FINAL_CKPT"
-.venv-tinker/bin/python tools/run-canary-gate.py \\
+.venv-tinker/bin/python tools/eval-canary-gate.py \\
   --label "inkling-v17-{stage}-champion-polish-step{final_step}" \\
   --checkpoint "$FINAL_CKPT" \\
   --phase rl \\
+  --allow-state-note \\
+  --include-stage6-canary \\
+  --include-stage7-8a-canary \\
+  --concurrency 3 \\
   --output-dir "{gate_dir_rel}"
 """
 
@@ -143,16 +147,25 @@ echo 500 > /proc/self/oom_score_adj 2>/dev/null || true
 
 FINAL_CKPT="$(.venv-tinker/bin/python -c '
 import json, pathlib
-p = pathlib.Path("{rl_dir_rel}/checkpoints.json")
-d = json.loads(p.read_text())
-entries = d if isinstance(d, list) else d.get("checkpoints", [])
-print(entries[-1].get("sampler_path") or entries[-1].get("sampler_weights") or "")
+p = pathlib.Path("{rl_dir_rel}/summary.json")
+if p.is_file():
+    d = json.loads(p.read_text())
+    print(d.get("final_sampler_checkpoint") or d.get("sampler_checkpoint") or "")
+else:
+    p2 = pathlib.Path("{rl_dir_rel}/checkpoints.json")
+    d = json.loads(p2.read_text())
+    entries = d if isinstance(d, list) else d.get("checkpoints", [])
+    print(entries[-1].get("sampler_path") or entries[-1].get("sampler_weights") or "")
 ')"
 echo "[{stage}-rl] Running mandatory Canary Gate v2 on $FINAL_CKPT"
-.venv-tinker/bin/python tools/run-canary-gate.py \\
+.venv-tinker/bin/python tools/eval-canary-gate.py \\
   --label "inkling-v17-{stage}-rl-final" \\
   --checkpoint "$FINAL_CKPT" \\
   --phase rl \\
+  --allow-state-note \\
+  --include-stage6-canary \\
+  --include-stage7-8a-canary \\
+  --concurrency 3 \\
   --output-dir "{gate_dir_rel}"
 """
 
@@ -253,7 +266,8 @@ def main(argv: list[str] | None = None) -> int:
             polish_runner.chmod(0o755)
         print(
             f"[READY] Polish launcher: setsid -f systemd-run --user --scope "
-            f"--unit=lm-exe-{args.stage}-polish -p MemoryHigh=3G -p MemoryMax=4.5G bash {polish_runner}"
+            f"--unit=lm-exe-{args.stage}-polish -p MemoryHigh=3G -p MemoryMax=4.5G "
+            f"bash -c 'exec bash {polish_runner} </dev/null >> {REPO_ROOT / spec['polish_dir'] / 'runner.log'} 2>&1'"
         )
 
     # 4. Update NEXT stage RL config & write RAM-capped launcher
@@ -280,7 +294,8 @@ def main(argv: list[str] | None = None) -> int:
                 rl_runner.chmod(0o755)
             print(
                 f"[READY] Next RL launcher: setsid -f systemd-run --user --scope "
-                f"--unit=lm-exe-{spec['next_stage']}-rl -p MemoryHigh=3G -p MemoryMax=4.5G bash {rl_runner}"
+                f"--unit=lm-exe-{spec['next_stage']}-rl -p MemoryHigh=3G -p MemoryMax=4.5G "
+                f"bash -c 'exec bash {rl_runner} </dev/null >> {REPO_ROOT / spec['next_rl_dir'] / 'runner.log'} 2>&1'"
             )
     return 0
 

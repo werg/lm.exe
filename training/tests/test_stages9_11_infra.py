@@ -158,7 +158,7 @@ class TestStages9To11ConfigsAndPrep(unittest.TestCase):
         )
         self.assertIn("MALLOC_ARENA_MAX=2", p_sh)
         self.assertIn("oom_score_adj", p_sh)
-        self.assertIn("tools/run-canary-gate.py", p_sh)
+        self.assertIn("tools/eval-canary-gate.py", p_sh)
 
         rl_sh = prep.render_rl_runner_script(
             "stage10",
