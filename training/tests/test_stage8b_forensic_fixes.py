@@ -1,0 +1,123 @@
+"""Regression tests for Stage 8B forensic bug fixes:
+  1. `detect_turn_repetition_loop` does NOT false-positive on valid structured `<write_file>`/code/IR/JSON
+     tokens while still catching genuine `<thinking>` loops and truncated token-level loops.
+  2. `browser_world.normalized_dom` canonicalizes `"text": "..."` shorthand and `{"tag": "#text", "text": "..."}`
+     to canonical `children` strings (fixing `w52c` / `w52e` `dom.commit` 0/88 rejections).
+  3. `causal_dag.effects_semantically_match` canonicalizes `event.reply` wrapper objects
+     (`{eventId, result: {state, ok}}` <-> `{eventId, state, ok}`, fixing `w55-react-fsm-p1a` 0/8 rejections).
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+import unittest
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(REPO_ROOT / "training"))
+
+from tinker_js.likelihood_opsd_rl import detect_turn_repetition_loop
+from tinker_multilang.browser_world import normalized_dom
+from tinker_multilang.causal_dag import effects_semantically_match
+
+
+class TestStage8BForensicFixes(unittest.TestCase):
+    def test_turn_loop_detector_allows_valid_code_ir_but_catches_real_loops(self) -> None:
+        # Repetitive token pattern simulating structured IR/code inside <write_file>
+        repetitive_tokens = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160] * 10
+        clean_thinking = "Implement the JSON IR nodes cleanly and write dst://index.ir.json."
+        valid_code_vis = (
+            '<write_file path="dst://index.ir.json">\n'
+            '{"op": "block", "body": [{"op": "const", "v": 1}, {"op": "const", "v": 2}]}\n'
+            "</write_file>"
+        )
+        # Valid code payload must NOT be penalized as a loop
+        self.assertFalse(
+            detect_turn_repetition_loop(repetitive_tokens, clean_thinking, valid_code_vis, truncated=False)
+        )
+        # Genuine thinking repetition loop MUST still be caught even with <write_file>
+        looping_thinking = "\n".join(["Wait let me re-verify the exact operand count again."] * 10)
+        self.assertTrue(
+            detect_turn_repetition_loop(repetitive_tokens, looping_thinking, valid_code_vis, truncated=False)
+        )
+        # Truncated empty-visible token gibberish MUST still be caught
+        self.assertTrue(
+            detect_turn_repetition_loop(repetitive_tokens, "", "", truncated=True)
+        )
+
+    def test_browser_dom_text_shorthand_and_hash_text_nodes_match_semantically(self) -> None:
+        expected_dom = {
+            "title": "Drawing app",
+            "body": {
+                "tag": "body",
+                "focused": True,
+                "children": [
+                    {"tag": "canvas", "attrs": {"id": "canvas", "width": "800", "height": "700"}},
+                    {
+                        "tag": "div",
+                        "attrs": {"class": "toolbox"},
+                        "children": [
+                            {"tag": "button", "attrs": {"id": "decrease"}, "children": ["-"]},
+                            {"tag": "span", "attrs": {"id": "size"}, "children": ["10"]},
+                        ],
+                    },
+                ],
+            },
+        }
+        # Exact pattern emitted by Futamura-26B on w52c-3ea5f063ae7bad3e
+        actual_shorthand = {
+            "title": "Drawing app",
+            "body": {
+                "tag": "body",
+                "attrs": {},
+                "children": [
+                    {"tag": "canvas", "attrs": {"id": "canvas", "width": "800", "height": "700"}},
+                    {
+                        "tag": "div",
+                        "attrs": {"class": "toolbox"},
+                        "children": [
+                            {"tag": "button", "attrs": {"id": "decrease"}, "text": "-"},
+                            {"tag": "span", "attrs": {"id": "size"}, "children": [{"tag": "#text", "text": "10"}]},
+                        ],
+                    },
+                ],
+            },
+        }
+        self.assertEqual(normalized_dom(actual_shorthand), normalized_dom(expected_dom))
+        # Must also pass full causal_dag dom.commit match even when actual omits eventId!
+        exp_eff = {"operation": "dom.commit", "arguments": [{"eventId": "e0", "state": expected_dom}], "result": None}
+        act_eff = {"operation": "dom.commit", "arguments": [{"state": actual_shorthand}], "result": None}
+        self.assertTrue(effects_semantically_match(act_eff, exp_eff))
+        # Wrong text must STILL fail!
+        wrong_actual = {
+            **actual_shorthand,
+            "body": {
+                "tag": "body",
+                "children": [{"tag": "button", "attrs": {"id": "decrease"}, "text": "WRONG"}],
+            },
+        }
+        wrong_eff = {"operation": "dom.commit", "arguments": [{"state": wrong_actual}], "result": None}
+        self.assertFalse(effects_semantically_match(wrong_eff, exp_eff))
+
+    def test_event_reply_semantic_wrapper_canonicalization(self) -> None:
+        exp_eff = {
+            "operation": "event.reply",
+            "arguments": [{"eventId": "e1", "state": "armed", "ok": True}],
+            "result": {"ack": True},
+        }
+        act_wrapped = {
+            "operation": "event.reply",
+            "arguments": [{"eventId": "e1", "result": {"state": "armed", "ok": True}}],
+            "result": {"ack": True},
+        }
+        self.assertTrue(effects_semantically_match(act_wrapped, exp_eff))
+        # Wrong FSM state inside wrapper must STILL fail!
+        act_wrong = {
+            "operation": "event.reply",
+            "arguments": [{"eventId": "e1", "result": {"state": "idle", "ok": False}}],
+            "result": {"ack": True},
+        }
+        self.assertFalse(effects_semantically_match(act_wrong, exp_eff))
+
+
+if __name__ == "__main__":
+    unittest.main()

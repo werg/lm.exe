@@ -317,6 +317,38 @@ def detect_repetition_loop(
     }
 
 
+def detect_turn_repetition_loop(
+    tokens: Sequence[int],
+    thinking: str | None,
+    visible: str | None,
+    *,
+    truncated: bool = False,
+) -> bool:
+    """Detect genuine repetition loops on an assistant turn WITHOUT false-positiving on valid code/IR/JSON.
+
+    `detect_repetition_loop` already strips `<write_file>`/`<edit_file>`/`<tool_call>`/fenced code payloads
+    for prose n-gram checks while still catching consecutive stuck lines even inside code.
+    Raw token n-gram detection (`detect_token_repetition_loop`) is only run when there is NO structured
+    code/tool payload in `visible` (or when the turn truncated with empty `visible`), eliminating the
+    ~19% false-positive rate on passing multi-file code/IR/DOM turns.
+    """
+    th = str(thinking or "")
+    vis = str(visible or "")
+    if detect_repetition_loop(th)["is_loop"] or detect_repetition_loop(vis)["is_loop"]:
+        return True
+    has_structured_payload = bool(
+        _CODE_OR_TOOL_BLOCK_RE.search(vis)
+        or "<write_file" in vis
+        or "<edit_file" in vis
+        or "<tool_call" in vis
+        or "```" in vis
+        or (vis.lstrip().startswith(("{", "[")) and len(vis) >= 120)
+    )
+    if (not has_structured_payload) or (truncated and not vis.strip()):
+        return bool(detect_token_repetition_loop(tokens)[0])
+    return False
+
+
 def is_boilerplate_thinking_stub(text: str) -> bool:
     """Return True if `text` is a template/boilerplate stub rather than a real mechanistic trace."""
     s = str(text or "").strip()

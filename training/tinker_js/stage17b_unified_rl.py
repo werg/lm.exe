@@ -1703,7 +1703,7 @@ def run_stage17b_unified_rl(
                 )
 
                 def _rollout_bridge_one(row: dict[str, Any], g_idx: int) -> tuple[list[dict[str, Any]], float, bool, bool, bool, dict[str, Any], list[float]]:
-                    from tinker_js.likelihood_opsd_rl import detect_token_repetition_loop
+                    from tinker_js.likelihood_opsd_rl import detect_turn_repetition_loop
 
                     task_obj = dict(row["task"])
                     override = extract_spec_to_exec_prompt_prefix(row) if is_spec_to_exec_row(row) else None
@@ -1723,10 +1723,22 @@ def run_stage17b_unified_rl(
                     gtok = int(rec.get("generated_tokens") or 0)
                     samples_out = list(rec.get("samples") or [])
                     fc, is_tr = normalize_bridge_failure_category(grade, samples_out)
-                    is_loop = any(
-                        detect_token_repetition_loop(list(s.get("token_ids") or []))[0]
-                        for s in samples_out
-                    )
+                    def _bridge_sample_is_loop(s: dict[str, Any]) -> bool:
+                        t_ids = list(s.get("token_ids") or [])
+                        if not t_ids:
+                            return False
+                        try:
+                            p_s, _ = renderer.parse_response(t_ids)
+                            th_s, vis_s = _extract_response_parts(p_s)
+                            has_tc = isinstance(p_s, dict) and bool(p_s.get("tool_calls"))
+                            vis_eff = vis_s or ("<tool_call>{}</tool_call>" if has_tc else "")
+                            return detect_turn_repetition_loop(
+                                t_ids, th_s, vis_eff, truncated=bool(s.get("truncated"))
+                            )
+                        except Exception:
+                            return detect_turn_repetition_loop(t_ids, "", "", truncated=bool(s.get("truncated")))
+
+                    is_loop = any(_bridge_sample_is_loop(s) for s in samples_out)
                     rew = compute_bridge_reward(
                         success=ok,
                         gen_tokens=gtok,
@@ -2033,7 +2045,7 @@ def run_stage17b_unified_rl(
                 def _rollout_single_group(
                     row: dict[str, Any],
                 ) -> tuple[Any, list[list[tuple[Any, list[int], list[float]]]], list[float], list[bool], list[float], list[tuple[str | None, str, int, bool, bool, dict[str, Any] | None]], int, int]:
-                    from tinker_js.likelihood_opsd_rl import detect_repetition_loop, detect_token_repetition_loop
+                    from tinker_js.likelihood_opsd_rl import detect_turn_repetition_loop
                     from tinker_js.prompt_standards import enhance_messages_prompts
                     from tinker_js.state_note import build_state_note_distill_messages, run_state_note_rollout
 
@@ -2172,11 +2184,7 @@ def run_stage17b_unified_rl(
                             is_tr = len(toks) >= step_max - 2
                             if is_tr:
                                 truncs += 1
-                            is_lp = (
-                                detect_token_repetition_loop(toks)[0]
-                                or detect_repetition_loop(th or "")["is_loop"]
-                                or detect_repetition_loop(visible or "")["is_loop"]
-                            )
+                            is_lp = detect_turn_repetition_loop(toks, th, visible, truncated=is_tr)
                             if is_lp:
                                 loops += 1
                             r = compute_single_turn_reward(
@@ -2424,7 +2432,7 @@ def run_stage17b_unified_rl(
                 def _rollout_vloop_episode(
                     row: dict[str, Any], g_idx: int
                 ) -> tuple[list[tuple[Any, list[int], list[float]]], float, bool, bool, bool, float, dict[str, Any], bool, list[float]]:
-                    from tinker_js.likelihood_opsd_rl import detect_repetition_loop, detect_token_repetition_loop
+                    from tinker_js.likelihood_opsd_rl import detect_turn_repetition_loop
 
                     turns_data: list[tuple[Any, list[int], list[float]]] = []
                     turn_scores: list[float] = []
@@ -2498,11 +2506,7 @@ def run_stage17b_unified_rl(
                                     any_trunc = True
                                 parsed, _ok = renderer.parse_response(toks)
                                 thinking, visible = _extract_response_parts(parsed)
-                                turn_loop = bool(
-                                    detect_token_repetition_loop(toks)[0]
-                                    or detect_repetition_loop(thinking or "")["is_loop"]
-                                    or detect_repetition_loop(visible or "")["is_loop"]
-                                )
+                                turn_loop = detect_turn_repetition_loop(toks, thinking, visible, truncated=turn_tr)
                                 if turn_loop:
                                     any_loop = True
                                 if env_kind == "large_repo_loop":
@@ -3125,6 +3129,7 @@ def run_stage17b_unified_rl(
                 ]
                 datums = [item[4] for item in batch_items]
                 n_vals: list[float] = []
+                n_norm_vals: list[float] = []
 
                 def _num_loss_fn(_data: list[Any], logprobs_list: list[torch.Tensor]):
                     losses = []
@@ -3139,8 +3144,10 @@ def run_stage17b_unified_rl(
                                 if torch.isfinite(lv0)
                                 else torch.tensor(1.0, device=lv.device, dtype=lv.dtype)
                             )
-                            losses.append(torch.log1p((lv.clamp_min(0.0) / z0_scale)))
+                            norm_l = torch.log1p((lv.clamp_min(0.0) / z0_scale))
+                            losses.append(norm_l)
                             n_vals.append(float(lv.detach().item()))
+                            n_norm_vals.append(float(norm_l.detach().item()))
                     tot = torch.stack(losses).mean() if losses else torch.tensor(0.0, requires_grad=True)
                     return tot, {"num_loss": float(tot.detach().item())}
 
@@ -3156,8 +3163,10 @@ def run_stage17b_unified_rl(
                     cfg.rpc_timeout_s,
                     f"step {step} num optim_step",
                 )
+                if n_norm_vals:
+                    step_rec["num_loss"] = round(float(np.mean(n_norm_vals)), 5)
                 if n_vals:
-                    step_rec["num_loss"] = round(float(np.mean(n_vals)), 5)
+                    step_rec["num_loss_raw"] = round(float(np.mean(n_vals)), 5)
 
             if diff_sampler is not None and diff_sampler.track_stats:
                 step_rec["track_ema_pass"] = diff_sampler.summary()

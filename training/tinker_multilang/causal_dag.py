@@ -652,6 +652,24 @@ def effects_semantically_match(
                                             has_body=bool(e.get("body")))
                     and _semantic_flat_equal({k:v for k,v in a.items() if k not in ("headers","body")},
                                              {k:v for k,v in e.items() if k not in ("headers","body")}))
+        # Semantic wrapper canonicalization: `{eventId, result: {state, ok}}` <-> `{eventId, state, ok}`
+        # when the wrapper key (`result`/`payload`/`data`) is not itself a distinct expected key.
+        def _unwrap_event_reply(obj: dict[str, Any], other: dict[str, Any]) -> dict[str, Any]:
+            non_id = [k for k in obj.keys() if k != "eventId"]
+            if len(non_id) == 1 and non_id[0] in ("result", "payload", "data"):
+                wk = non_id[0]
+                inner = obj.get(wk)
+                if isinstance(inner, dict) and wk not in other:
+                    merged = dict(inner)
+                    if "eventId" in obj and "eventId" not in merged:
+                        merged["eventId"] = obj["eventId"]
+                    return merged
+            return obj
+
+        a_flat = _unwrap_event_reply(a, e)
+        e_flat = _unwrap_event_reply(e, a)
+        if _semantic_flat_equal(a_flat, e_flat):
+            return True
 
     if a_op.startswith("fs."):
         a_fs = _canonicalize_fs_args(a_op, a_args)

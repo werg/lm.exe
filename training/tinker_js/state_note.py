@@ -176,7 +176,7 @@ def run_state_note_rollout(
        compress its partial reasoning into a compact `<state_note>` checkpoint and continue cleanly in the next segment.
     """
     from tinker import types
-    from tinker_js.likelihood_opsd_rl import detect_repetition_loop, detect_token_repetition_loop
+    from tinker_js.likelihood_opsd_rl import detect_turn_repetition_loop
     from tinker_js.multimodal_stage17 import extract_tml_thinking_and_text
 
     msgs = enhance_messages_prompts(base_messages, mode=prompt_mode, allow_state_note=True)
@@ -229,14 +229,12 @@ def run_state_note_rollout(
         toks = [int(t) for t in seq.tokens]
         lps = [float(lp) for lp in (seq.logprobs or [])]
         total_gen_tokens += len(toks)
-        tok_loop, _ = detect_token_repetition_loop(toks)
         parsed_raw = renderer.parse_response(toks)
         parsed = parsed_raw[0] if isinstance(parsed_raw, tuple) else parsed_raw
         th, vis = extract_tml_thinking_and_text(parsed)
-        txt_loop = bool(detect_repetition_loop(th or "")["is_loop"] or detect_repetition_loop(vis or "")["is_loop"])
-        seg_loop = bool(tok_loop or txt_loop)
         stop_r = str(getattr(seq, "stop_reason", "") or "")
         seg_trunc = bool(stop_r in ("length", "max_tokens", "max_length") or len(toks) >= step_max - 16)
+        seg_loop = detect_turn_repetition_loop(toks, th, vis, truncated=seg_trunc)
         any_loop = any_loop or seg_loop
         any_trunc = any_trunc or seg_trunc
         final_truncated = seg_trunc
@@ -281,9 +279,9 @@ def run_state_note_rollout(
             ck_msgs = build_budget_checkpoint_messages(
                 msgs, th, vis, segment_idx=seg, max_segments=max_segments
             )
-            # Use low thinking effort on budget-checkpoint turns so the model immediately emits
+            # Use zero thinking effort on budget-checkpoint turns so the model immediately emits
             # a compact `<state_note>...</state_note>` instead of burning the checkpoint budget in <think>
-            ck_pmi = renderer.build_generation_prompt(ck_msgs, effort=min(float(effort), 0.15))
+            ck_pmi = renderer.build_generation_prompt(ck_msgs, effort=0.0)
             ck_avail = int(max_ctx) - int(ck_pmi.length) - 16
             if ck_avail >= 256:
                 ck_max = min(int(budget_checkpoint_max_tokens), ck_avail)
@@ -302,17 +300,12 @@ def run_state_note_rollout(
                 ck_toks = [int(t) for t in ck_seq.tokens]
                 ck_lps = [float(lp) for lp in (ck_seq.logprobs or [])]
                 total_gen_tokens += len(ck_toks)
-                ck_tok_loop, _ = detect_token_repetition_loop(ck_toks)
                 ck_parsed_raw = renderer.parse_response(ck_toks)
                 ck_parsed = ck_parsed_raw[0] if isinstance(ck_parsed_raw, tuple) else ck_parsed_raw
                 ck_th, ck_vis = extract_tml_thinking_and_text(ck_parsed)
-                ck_txt_loop = bool(
-                    detect_repetition_loop(ck_th or "")["is_loop"]
-                    or detect_repetition_loop(ck_vis or "")["is_loop"]
-                )
-                ck_loop = bool(ck_tok_loop or ck_txt_loop)
                 ck_stop_r = str(getattr(ck_seq, "stop_reason", "") or "")
                 ck_trunc = bool(ck_stop_r in ("length", "max_tokens", "max_length") or len(ck_toks) >= ck_max - 16)
+                ck_loop = detect_turn_repetition_loop(ck_toks, ck_th, ck_vis, truncated=ck_trunc)
                 any_loop = any_loop or ck_loop
                 total_think_chars += len(ck_th or "")
                 segments.append(
@@ -345,6 +338,11 @@ def run_state_note_rollout(
                             note = _open_m.group(1).strip()[:4000]
                         elif len(ck_vis.strip()) >= 24:
                             note = ck_vis.strip()[:4000]
+                    if not note:
+                        # Last-resort compact recovery from thinking tail when checkpoint turn emitted no visible text
+                        fallback_src = (ck_th or th or "").strip()
+                        if len(fallback_src) >= 48:
+                            note = fallback_src[-2400:].strip()
                     if note:
                         segments[-1]["note_emitted"] = note
                         segments[-1]["next_segment_idx"] = seg + 1

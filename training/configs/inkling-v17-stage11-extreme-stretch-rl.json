@@ -251,7 +251,7 @@
     {
       "name": "wave52d_balanced_bridge",
       "path": "runs/curriculum-v17/wave52_balanced_bridge_train.jsonl",
-      "repeat": 2
+      "repeat": 4
     },
     {
       "name": "wave52e_bridge",
@@ -271,7 +271,7 @@
     {
       "name": "wave55_stateful_cbw_bridge",
       "path": "runs/wave55-stateful-concurrent-cbw/train.jsonl",
-      "repeat": 4
+      "repeat": 5
     },
     {
       "name": "wave49_dwim_strict_bridge",
@@ -354,7 +354,7 @@
     {
       "name": "wave50_optimality_rl",
       "path": "runs/wave50-end-to-end-optimality-rl/train.jsonl",
-      "repeat": 3
+      "repeat": 2
     },
     {
       "name": "wave51_code_as_reasoning",
@@ -369,7 +369,7 @@
     {
       "name": "stage8a_wave6_extreme_single",
       "path": "runs/stage8a-wave6-extreme-stretch/train_single.jsonl",
-      "repeat": 10
+      "repeat": 5
     },
     {
       "name": "stage8a_wave7_state_note_single",
@@ -426,7 +426,7 @@
     {
       "name": "stage7_free_pseudo_online",
       "path": "runs/stage7-unified-clean/train_free_pseudo.jsonl",
-      "repeat": 4
+      "repeat": 6
     },
     {
       "name": "stage6_unified_interactive",

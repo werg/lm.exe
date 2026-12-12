@@ -26,7 +26,7 @@ for _p in (str(_REPO_ROOT / "training"), str(_REPO_ROOT / "tools")):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
-from tinker_js.likelihood_opsd_rl import detect_repetition_loop, detect_token_repetition_loop
+from tinker_js.likelihood_opsd_rl import detect_turn_repetition_loop
 from tinker_js.multimodal_stage17 import (
     dispatch_unified_verifier,
     extract_tml_thinking_and_text,
@@ -492,11 +492,7 @@ def _eval_one_task(
                             any_trunc = True
                         parsed, _ = renderer.parse_response(toks)
                         thinking, visible = extract_tml_thinking_and_text(parsed)
-                        turn_loop = bool(
-                            detect_token_repetition_loop(toks)[0]
-                            or detect_repetition_loop(thinking or "")["is_loop"]
-                            or detect_repetition_loop(visible or "")["is_loop"]
-                        )
+                        turn_loop = detect_turn_repetition_loop(toks, thinking, visible, truncated=turn_tr)
                         if turn_loop:
                             any_loop = True
                         if classify_interactive_env(task) == "large_repo_loop":
@@ -546,17 +542,16 @@ def _eval_one_task(
                     toks = list(seq.tokens)
                     total_toks += len(toks)
                     turns_used += 1
-                    if len(toks) >= step_max - 2:
+                    turn_tr = len(toks) >= step_max - 2
+                    if turn_tr:
                         any_trunc = True
                     parsed, _ = renderer.parse_response(toks)
                     thinking, visible = extract_tml_thinking_and_text(parsed)
-                    if (
-                        detect_token_repetition_loop(toks)[0]
-                        or detect_repetition_loop(thinking or "")["is_loop"]
-                        or detect_repetition_loop(visible or "")["is_loop"]
-                    ):
-                        any_loop = True
                     pdict = _json_value(parsed)
+                    has_tc = isinstance(pdict, dict) and bool(pdict.get("tool_calls"))
+                    vis_eff = visible or ("<tool_call>{}</tool_call>" if has_tc else "")
+                    if detect_turn_repetition_loop(toks, thinking, vis_eff, truncated=turn_tr):
+                        any_loop = True
                     asst_msg = dict(pdict) if isinstance(pdict, dict) else {"role": "assistant", "content": visible or ""}
                     asst_msg.setdefault("role", "assistant")
                     msgs.append(asst_msg)
@@ -628,11 +623,7 @@ def _eval_one_task(
                     any_trunc = True
                 parsed, _ = renderer.parse_response(toks)
                 thinking, visible = extract_tml_thinking_and_text(parsed)
-                if (
-                    detect_token_repetition_loop(toks)[0]
-                    or detect_repetition_loop(thinking or "")["is_loop"]
-                    or detect_repetition_loop(visible or "")["is_loop"]
-                ):
+                if detect_turn_repetition_loop(toks, thinking, visible, truncated=any_trunc):
                     any_loop = True
             vres = dispatch_unified_verifier(task, visible or "")
             passed = bool(vres.get("passed"))

@@ -479,6 +479,10 @@ def normalized_dom(snapshot):
             return value if inherited else re.sub(r"[ \t\n\r\f]+", " ", value)
         if not isinstance(value, dict):
             return value
+        # Canonicalize explicit text-node objects `{"tag": "#text", "text": "..."}` -> plain string
+        if value.get("tag") == "#text" and isinstance(value.get("text"), str):
+            t_val = value["text"]
+            return t_val if inherited else re.sub(r"[ \t\n\r\f]+", " ", t_val)
         keep = (
             inherited
             or value.get("tag") in ("pre", "textarea")
@@ -489,6 +493,8 @@ def normalized_dom(snapshot):
             result.pop("attrs", None)
         if result.get("tag") == "body" and result.get("focused") is True:
             result.pop("focused", None)
+        # Canonicalize inline element `"text": "..."` shorthand into canonical `"children": [...]`
+        shorthand_text = result.pop("text", None) if isinstance(result.get("text"), str) else None
         for group in ("children", "shadow"):
             if group in value:
                 norm_kids = [node(child, keep) for child in value[group]]
@@ -496,6 +502,14 @@ def normalized_dom(snapshot):
                     result[group] = norm_kids
                 else:
                     result.pop(group, None)
+        if shorthand_text is not None:
+            norm_txt = node(shorthand_text, keep)
+            if norm_txt != "":
+                existing = result.get("children")
+                if isinstance(existing, list):
+                    result["children"] = existing + [norm_txt]
+                else:
+                    result["children"] = [norm_txt]
         return result
 
     body_val = snapshot["body"]
