@@ -146,6 +146,11 @@ STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
         ("runs/stage9-wave9-hard-frontier/bridge_dev.jsonl", 3, "bridge"),
         ("runs/stage9-wave9-hard-frontier/vloop_dev.jsonl", 6, "interactive"),
     ],
+    "stage10_wave10_compositional_coro": [
+        ("runs/stage10-wave10-compositional-coro/single_dev.jsonl", 2, "single"),
+        ("runs/stage10-wave10-compositional-coro/bridge_dev.jsonl", 4, "bridge"),
+        ("runs/stage10-wave10-compositional-coro/vloop_dev.jsonl", 6, "interactive"),
+    ],
     "stage7_8a_canary": [
         ("runs/stage7-unified-clean/dev_interactive.jsonl", 6, "interactive"),
         ("runs/stage8a-numerical-unified/dev.jsonl", 6, "interactive"),
@@ -234,6 +239,11 @@ STAGE5_HELD_PANEL_EXPANDED: dict[str, list[tuple[str, int, str]]] = {
         ("runs/stage9-wave9-hard-frontier/single_dev.jsonl", 3, "single"),
         ("runs/stage9-wave9-hard-frontier/bridge_dev.jsonl", 3, "bridge"),
         ("runs/stage9-wave9-hard-frontier/vloop_dev.jsonl", 6, "interactive"),
+    ],
+    "stage10_wave10_compositional_coro": [
+        ("runs/stage10-wave10-compositional-coro/single_dev.jsonl", 2, "single"),
+        ("runs/stage10-wave10-compositional-coro/bridge_dev.jsonl", 4, "bridge"),
+        ("runs/stage10-wave10-compositional-coro/vloop_dev.jsonl", 6, "interactive"),
     ],
     "stage7_8a_canary": [
         ("runs/stage7-unified-clean/dev_interactive.jsonl", 6, "interactive"),
