@@ -1839,11 +1839,23 @@ class LargeRepoExecLoopEnv:
                 return {"ok": False, "error": f"edit_failed:{error}", "edits_applied": 0}
         self._edited_files.update(edited_files)
         self._applied_valid_edit = True
-        return {
+        out_res: dict[str, Any] = {
             "ok": True,
             "edited_files": edited_files,
             "edits_applied": len(ops),
         }
+        tc_entry = (
+            str(self.target_contract.get("entry") or "").lstrip("/")
+            if isinstance(getattr(self, "target_contract", None), dict)
+            else ""
+        )
+        ws_dir = getattr(self, "workspace_dir", None)
+        if tc_entry and ws_dir is not None and not (ws_dir / "dst" / tc_entry).is_file():
+            out_res["hint"] = (
+                f"Note: required entry file `dst://{tc_entry}` does not exist yet. "
+                f'Write `dst://{tc_entry}` before running `repo.run_test` or submitting.'
+            )
+        return out_res
 
     def _tool_edit(self, args: dict[str, Any]) -> dict[str, Any]:
         return self._apply_edits_atomic(args)
@@ -2503,7 +2515,6 @@ class LargeRepoExecLoopEnv:
             parse_err is None
             and parsed_call is None
             and rem > 0
-            and not getattr(self, "_applied_valid_edit", False)
             and not getattr(self, "_reminded_missing_entry", False)
             and isinstance(getattr(self, "target_contract", None), dict)
             and self.target_contract.get("entry")
@@ -2513,8 +2524,15 @@ class LargeRepoExecLoopEnv:
             _looks_like_json_edits = _txt_stripped.startswith("{") and '"edits"' in _txt_stripped
             if _ws_dir is not None and not _looks_like_json_edits and not (_ws_dir / "dst" / _req_entry).is_file():
                 self._reminded_missing_entry = True
+                _dst_root = _ws_dir / "dst"
+                _existing = (
+                    sorted(str(p.relative_to(_dst_root)) for p in _dst_root.rglob("*") if p.is_file())[:12]
+                    if _dst_root.is_dir()
+                    else []
+                )
+                _have_note = f" Existing files in dst/: {_existing}." if _existing else ""
                 parse_err = (
-                    f"missing_required_entry: dst://{_req_entry} does not exist yet in dst/. "
+                    f"missing_required_entry: dst://{_req_entry} does not exist yet in dst/.{_have_note} "
                     f'Write it first using `<write_file path="dst://{_req_entry}">...</write_file>` '
                     "(or `repo.edit`) and run `repo.run_test` before submitting your final text response."
                 )

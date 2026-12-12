@@ -118,6 +118,28 @@ class TestStage8BForensicFixes(unittest.TestCase):
         }
         self.assertFalse(effects_semantically_match(act_wrong, exp_eff))
 
+    def test_missing_required_entry_catches_wrong_filename_after_edit(self) -> None:
+        import tempfile
+        from training.tests.test_large_repo_ergonomics import _make_transform_row
+        from tinker_multimodal.transform_env import TransformRepoEnv
+
+        row = _make_transform_row()
+        row["verifier"]["target_contract"]["entry"] = "specialize.py"
+        with tempfile.TemporaryDirectory() as td:
+            env = TransformRepoEnv(row, artifact_dir=Path(td), max_turns=6)
+            try:
+                # Model writes wrong filename (dst://wrong.py) -> _applied_valid_edit becomes True,
+                # yet tool response warns AND premature submission catches missing dst://specialize.py!
+                r1 = env.step('<write_file path="dst://wrong.py">\nprint(9)\n</write_file>')
+                self.assertTrue(r1.tool_result["ok"])
+                self.assertIn("dst://specialize.py", r1.tool_result.get("hint", ""))
+                r2 = env.step("Done, implemented.")
+                self.assertFalse(r2.done)
+                self.assertIn("missing_required_entry: dst://specialize.py", str(r2.observation_message["content"]))
+                self.assertIn("wrong.py", str(r2.observation_message["content"]))
+            finally:
+                env.close()
+
 
 if __name__ == "__main__":
     unittest.main()
