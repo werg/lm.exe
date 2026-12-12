@@ -151,6 +151,11 @@ STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
         ("runs/stage10-wave10-compositional-coro/bridge_dev.jsonl", 4, "bridge"),
         ("runs/stage10-wave10-compositional-coro/vloop_dev.jsonl", 6, "interactive"),
     ],
+    "stage11_wave11_extreme_stretch": [
+        ("runs/stage11-wave11-extreme-stretch/single_dev.jsonl", 4, "single"),
+        ("runs/stage11-wave11-extreme-stretch/bridge_dev.jsonl", 4, "bridge"),
+        ("runs/stage11-wave11-extreme-stretch/vloop_dev.jsonl", 4, "interactive"),
+    ],
     "stage7_8a_canary": [
         ("runs/stage7-unified-clean/dev_interactive.jsonl", 6, "interactive"),
         ("runs/stage8a-numerical-unified/dev.jsonl", 6, "interactive"),
@@ -244,6 +249,11 @@ STAGE5_HELD_PANEL_EXPANDED: dict[str, list[tuple[str, int, str]]] = {
         ("runs/stage10-wave10-compositional-coro/single_dev.jsonl", 2, "single"),
         ("runs/stage10-wave10-compositional-coro/bridge_dev.jsonl", 4, "bridge"),
         ("runs/stage10-wave10-compositional-coro/vloop_dev.jsonl", 6, "interactive"),
+    ],
+    "stage11_wave11_extreme_stretch": [
+        ("runs/stage11-wave11-extreme-stretch/single_dev.jsonl", 4, "single"),
+        ("runs/stage11-wave11-extreme-stretch/bridge_dev.jsonl", 4, "bridge"),
+        ("runs/stage11-wave11-extreme-stretch/vloop_dev.jsonl", 4, "interactive"),
     ],
     "stage7_8a_canary": [
         ("runs/stage7-unified-clean/dev_interactive.jsonl", 6, "interactive"),
