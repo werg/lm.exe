@@ -19,7 +19,7 @@ Nobody depends on compatibility with the current implementation or saved formats
 
 ## Continuous data & training discipline
 
-- **Real OSS programs only for training & eval data**: never fabricate synthetic toy programs for training or benchmarks. Always harvest real open-source repositories, schemas, scripts, and compiled OSS binaries across every supported language, and exercise them with real native stdlib/OS side-effect capture (filesystem, HTTP/sockets, env, subprocesses, databases, DOM).
+- **Real OSS programs only for training & eval data**: never fabricate synthetic toy programs for training or benchmarks. Always harvest real open-source repositories (any OSS license is fine — permissive or copyleft/restrictive such as GPL/LGPL/AGPL/MPL), schemas, scripts, and compiled OSS binaries across every supported language, and exercise them with real native stdlib/OS side-effect capture (filesystem, HTTP/sockets, env, subprocesses, databases, DOM).
 - **100% semantic verification**: grade flat semantic return values, semantic JSON HTTP bodies, case-insensitive / transport-default HTTP headers, and real final world state—never pointer-aliasing `$ref` ceremony.
 - **Always keep thinking ahead on data**: while remote RL/training runs execute on Tinker, continuously analyze the latest validation and benchmark bottlenecks and collect targeted, non-bloated new data (especially real-world OSS multi-file repos and messy stateful I/O) on local CPUs to feed the next stage.
 - **Fault tolerance & no wasted recomputation**: never let batch pipelines die on a single task failure; skip and log individual errors cleanly, preserve already-collected trajectories, and auto-prune superseded remote recovery checkpoints.
