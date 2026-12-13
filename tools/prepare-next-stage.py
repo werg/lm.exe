@@ -89,6 +89,8 @@ def render_polish_runner_script(
     return f"""#!/usr/bin/env bash
 set -euo pipefail
 cd "{REPO_ROOT}"
+export PATH="$HOME/.local/bin:$HOME/.local/go/bin:$HOME/.nix-profile/bin:$PATH"
+export PYTHONPATH=training:tools
 export OMP_NUM_THREADS=1
 export OPENBLAS_NUM_THREADS=1
 export MALLOC_ARENA_MAX=2
@@ -104,10 +106,9 @@ echo 500 > /proc/self/oom_score_adj 2>/dev/null || true
 
 FINAL_CKPT="$(.venv-tinker/bin/python -c '
 import json, pathlib
-p = pathlib.Path("{polish_dir_rel}/checkpoints.json")
+p = pathlib.Path("{polish_dir_rel}/summary.json")
 d = json.loads(p.read_text())
-entries = d if isinstance(d, list) else d.get("checkpoints", [])
-print(entries[-1].get("sampler_path") or entries[-1].get("sampler_weights") or "")
+print(d.get("sampler_checkpoint") or d.get("final_sampler_checkpoint") or "")
 ')"
 echo "[{stage}-polish] Running mandatory Canary Gate v2 on $FINAL_CKPT"
 .venv-tinker/bin/python tools/eval-canary-gate.py \\
@@ -131,6 +132,8 @@ def render_rl_runner_script(
     return f"""#!/usr/bin/env bash
 set -euo pipefail
 cd "{REPO_ROOT}"
+export PATH="$HOME/.local/bin:$HOME/.local/go/bin:$HOME/.nix-profile/bin:$PATH"
+export PYTHONPATH=training:tools
 export OMP_NUM_THREADS=1
 export OPENBLAS_NUM_THREADS=1
 export MALLOC_ARENA_MAX=2
@@ -141,21 +144,24 @@ if [ -f "$HOME/tinker" ] && [ -z "${{TINKER_API_KEY:-}}" ]; then
 fi
 echo 500 > /proc/self/oom_score_adj 2>/dev/null || true
 
-.venv-tinker/bin/python -m tinker_js.stage17b_unified_rl \\
-  --config "{rl_config_rel}" \\
-  --resume
+for attempt in 1 2 3 4 5 6; do
+  RESUME=""
+  if [ -f "{rl_dir_rel}/state.json" ]; then
+    RESUME="--resume"
+  fi
+  echo "[$(date -Iseconds)] [{stage}-rl] Attempt $attempt/6 (resume=${{RESUME:-none}})"
+  if .venv-tinker/bin/python -m tinker_js.stage17b_unified_rl --config "{rl_config_rel}" $RESUME; then
+    break
+  fi
+  echo "[$(date -Iseconds)] [{stage}-rl] Attempt $attempt failed; retrying in 30s..."
+  sleep 30
+done
 
 FINAL_CKPT="$(.venv-tinker/bin/python -c '
 import json, pathlib
 p = pathlib.Path("{rl_dir_rel}/summary.json")
-if p.is_file():
-    d = json.loads(p.read_text())
-    print(d.get("final_sampler_checkpoint") or d.get("sampler_checkpoint") or "")
-else:
-    p2 = pathlib.Path("{rl_dir_rel}/checkpoints.json")
-    d = json.loads(p2.read_text())
-    entries = d if isinstance(d, list) else d.get("checkpoints", [])
-    print(entries[-1].get("sampler_path") or entries[-1].get("sampler_weights") or "")
+d = json.loads(p.read_text())
+print(d.get("final_sampler_checkpoint") or d.get("sampler_checkpoint") or "")
 ')"
 echo "[{stage}-rl] Running mandatory Canary Gate v2 on $FINAL_CKPT"
 .venv-tinker/bin/python tools/eval-canary-gate.py \\
