@@ -1323,7 +1323,7 @@ def run_stage17_unified_sft(
             _safe_delete_remote_checkpoint(prev_rec_train)
 
         # Held-out single-prefill `tinker_num` evaluation (Tracks 0 & A-F)
-        print(f"[stage17] evaluating held-out tinker_num ({len(prepared_num_eval)} tasks)...", flush=True)
+        print(f"[stage17] evaluating held-out tinker_num ({len(num_eval)} tasks)...", flush=True)
         sampler = sc.create_sampling_client(model_path=sampler_saved.path).result()
         eval_by_sub: dict[str, list[dict[str, float]]] = {}
         for task in num_eval:
