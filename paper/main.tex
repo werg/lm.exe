@@ -29,12 +29,14 @@
 \newcommand{\chunky}{\textsc{Chunky}}
 \newcommand{\tinkernum}{\texttt{tinker\_num}}
 \newcommand{\statenote}{\texttt{<state\_note>}}
+\newcommand{\llbracket}{[\![}
+\newcommand{\rrbracket}{]\!]}
 \newcommand{\pending}[1]{\textcolor{orange!75!black}{\textbf{[PENDING: #1]}}}
 
 \newtheorem{definition}{Definition}
 
 \lstset{
-  basicstyle=\ttfamily\small,
+  basicstyle=\ttfamily\scriptsize,
   breaklines=true,
   frame=single,
   columns=fullflexible,
@@ -46,7 +48,8 @@
 
 \author{
   Gabriel Pickard \quad \pending{Co-authors / Affiliation} \\
-  \texttt{https://github.com/werg/lm.exe} \quad $\cdot$ \quad \texttt{https://huggingface.co/vitamin-browser/futamura-26b}
+  \small\texttt{https://github.com/werg/lm.exe} \\
+  \small\texttt{https://huggingface.co/vitamin-browser/futamura-26b}
 }
 
 \date{Working Draft --- December 2026}
@@ -168,7 +171,7 @@ Figure~\ref{fig:architecture} summarizes the full end-to-end architecture connec
 \node[data, below=0.75cm of capture] (audit) {\textbf{100\% Semantic Grounding}\\{\scriptsize 100\% Gold Pass / Neg Reject}\\{\scriptsize 5-Axis Zero-Leakage (124k+ IDs)}};
 
 % Center column: Unified Neural Runtime (Futamura-26B)
-\node[core, right=1.0cm of oss, yshift=-0.15cm] (vm) {\textbf{\futamura{} Neural Runtime (\lmexe{})}\\{\scriptsize \texttt{Inkling-2-Mini} (26.4B / 3.4B active) + Unified Rank-32 LoRA}\\[2pt]
+\node[core, right=1.35cm of oss, yshift=-0.15cm] (vm) {\textbf{\futamura{} Neural Runtime (\lmexe{})}\\{\scriptsize \texttt{Inkling-2-Mini} (26.4B / 3.4B active) + Unified Rank-32 LoRA}\\[2pt]
 {\scriptsize \emph{No external interpreter/shell for program under test}}};
 
 \node[core, fill=teal!5, below=0.55cm of vm] (prims) {\textbf{Control \& Scalability Primitives}\\
@@ -181,7 +184,7 @@ Figure~\ref{fig:architecture} summarizes the full end-to-end architecture connec
 {\scriptsize QP, ODEs, 2D/3DGS, ML hypernets, weight-space INR (21 subtracks)}};
 
 % Host boundary below center/right
-\node[host, right=1.0cm of vm, yshift=0.15cm] (hostbox) {\textbf{Deterministic Host Boundary}\\
+\node[host, right=1.65cm of vm, yshift=0.15cm] (hostbox) {\textbf{Deterministic Host Boundary}\\
 {\scriptsize \texttt{fs.*}, \texttt{http.request}, \texttt{db.*}, \texttt{env.*}, \texttt{proc.*}}\\
 {\scriptsize \texttt{event.recv/reply}, \texttt{dom.commit}, \texttt{coro.*}}};
 
@@ -211,13 +214,13 @@ Figure~\ref{fig:architecture} summarizes the full end-to-end architecture connec
 \draw[arr] (oss.east) -- ++(0.35,0) |- (vm.west);
 \draw[arr] (audit.east) -- ++(0.35,0) |- (tnum.west);
 
-\draw[darr] (vm.east) -- node[above, font=\sffamily\tiny] {typed calls / obs} (hostbox.west);
-\draw[arr] (prims.east) -- ++(0.35,0) |- (hostbox.south west);
+\draw[darr] (vm.east) -- node[above, align=center, font=\sffamily\tiny] {typed calls\\[-1pt]\& host obs} (hostbox.west);
+\draw[arr] (prims.east) -- ++(0.55,0) |- (hostbox.south west);
 \draw[arr] (hostbox) -- (verifier);
 \draw[arr] (verifier) -- (trainer);
-\draw[arr] (tnum.east) -- ++(0.45,0) |- (trainer.west);
+\draw[arr] (tnum.east) -- ++(0.55,0) |- (trainer.west);
 \draw[dasharr] (trainer.south) -- (chunky.north);
-\draw[dasharr] (trainer.north west) -- ++(-0.35,0.2) |- node[pos=0.75, below, font=\sffamily\tiny] {weight update} (prims.south east);
+\draw[dasharr] (trainer.west) -- ++(-0.85,0) |- node[pos=0.25, left, align=right, font=\sffamily\tiny] {LoRA\\[-1pt]update} ([yshift=-0.12cm]prims.east);
 
 \end{tikzpicture}%
 }
@@ -257,7 +260,7 @@ Figure~\ref{fig:semantic_walkthrough} illustrates how the exact same pretrained 
 
 \begin{figure}[t]
 \centering
-\begin{lstlisting}[caption={Annotated \lmexe{} host-effect execution trace (no external interpreter runs the target program). The model inspects source on demand, computes exact control flow and state transitions in weights, delegates a nested subtask via \texttt{coro.spawn}, recovers from a real SQLite constraint error via \texttt{SAVEPOINT}/\texttt{ROLLBACK}, retries a live HTTP \texttt{503} fault, and commits final state graded by causal-DAG semantic equivalence.},label={fig:walkthrough}]
+\begin{lstlisting}
 [USER TASK]  Execute `sync_worker.go` (repo: syncthing@933423ea, 14 files) on event stream.
              No shell/runtime available. Emit exact host effects and return final JSON summary.
 
@@ -301,11 +304,13 @@ Figure~\ref{fig:semantic_walkthrough} illustrates how the exact same pretrained 
   - Final World: SQLite `chunks.rev == 4`, `dst://state/c7.json` exact semantic JSON match.
   - Verdict: PASS (score = 1.00).
 \end{lstlisting}
+\caption{Annotated \lmexe{} host-effect execution trace (no external interpreter runs the target program). The model inspects source on demand, computes exact control flow and state transitions in weights, delegates a nested subtask via \texttt{coro.spawn}, recovers from a real SQLite constraint error via \texttt{SAVEPOINT}/\texttt{ROLLBACK}, retries a live HTTP \texttt{503} fault, and commits final state graded by causal-DAG semantic equivalence.}
+\label{fig:walkthrough}
 \end{figure}
 
 \begin{figure}[t]
 \centering
-\begin{lstlisting}[caption={From formal execution to semantic computing and Futamura F1 meta-computation. Pretrained on thousands of formal OSS traces, the same weights execute an informally defined hybrid specification directly or specialize an interpreter + source program into a standalone target artifact verified by dual-arm downstream execution.},label={fig:semantic_walkthrough}]
+\begin{lstlisting}
 (A) SEMANTIC COMPUTING (Informally Defined Function / `free_pseudo`):
   Input:  "Normalize incoming invoice CSV rows: deduplicate by (vendor, id) keeping the
            highest revision, convert EUR->USD using env.get('FX_EUR_USD'), reject rows with
@@ -321,6 +326,8 @@ Figure~\ref{fig:semantic_walkthrough} illustrates how the exact same pretrained 
   Grade:  Dual-arm verifier checks `native(p_target, d) == native(int, p, d)` and
           `neural_exec(p_target, d) == native(int, p, d)` across held-out dynamic inputs `d`.
 \end{lstlisting}
+\caption{From formal execution to semantic computing and Futamura F1 meta-computation. Pretrained on thousands of formal OSS traces, the same weights execute an informally defined hybrid specification directly or specialize an interpreter + source program into a standalone target artifact verified by dual-arm downstream execution.}
+\label{fig:semantic_walkthrough}
 \end{figure}
 
 \subsection{Executable Pseudocode and Unified Continuous Numerical Head (\tinkernum{})}
@@ -350,11 +357,12 @@ Every split enforces two hard invariants:
 \small
 \caption{Overview of the \lmexe{} 12-Wave Real-OSS Execution Curriculum (6,225+ unique pinned-SHA repositories; 0 synthetic toys; 100\% native \textsc{Gold Pass} / \textsc{Neg Reject}; 0 held-out eval leaks).}
 \label{tab:corpus}
-\begin{tabular}{@{}llp{7.8cm}@{}}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}llp{9.2cm}@{}}
 \toprule
 \textbf{Waves / Stage} & \textbf{Scope} & \textbf{Real-OSS Capabilities \& Representative Grounding} \\
 \midrule
-Waves 1--5 (Tiers 1--3) & Core Polyglot & 30+ languages (JS/TS/Py/C/C++/Rust/Go/Java/Zig/WASM/Ruby/PHP/OCaml/Erlang/Prolog/Forth/SQL/Bash/jq); OS/FS/HTTP/DB side-effect capture; Shared IR, transpilation, \texttt{lm.pseudo/1}, Futamura F1--F3, formal (\texttt{lean4}/\texttt{z3}), RTL (\texttt{iverilog}), visual/3D loops. \\
+Waves 1--5 (Tiers 1--3) & Core Polyglot & 30+ languages (JS, TS, Python, C, C++, Rust, Go, Java, Zig, WASM, Ruby, PHP, OCaml, Erlang, Prolog, Forth, SQL, Bash, jq); OS/FS/HTTP/DB side-effect capture; Shared IR, transpilation, \texttt{lm.pseudo/1}, Futamura F1--F3, formal (\texttt{lean4}/\texttt{z3}), RTL (\texttt{iverilog}), visual/3D loops. \\
 Waves 6--7 (Stages 6--7) & Scale \& Realism & Out-of-context mega-repos (18--21~MB), stripped binaries, multi-window \texttt{context.handover}, concurrent reactive causal DAGs, browser DOM, MuJoCo/SCPI/EPICS, \texttt{free\_pseudo}, deep \statenote{}. \\
 Wave 8 (Stages 8A--8B) & Numerical + Coro & Unhinted real-OSS numerical/HPC optimization (\texttt{NumericalOptLoopEnv}), SIMD/PDE/SLAM/linear-algebra kernels, single-prefill \tinkernum{} (21 subtracks), first-class \texttt{coro.*} primitives. \\
 Wave 9 (Stage 9) & Hard Frontier (40) & Unhinted interval/AD root-finding, stiff/symplectic ODE--PDE, MCMC/SMC; Futamura F2/F3 \& disjoint ports; stripped WASM + \texttt{coro.*}; 6-window \statenote{} \& native Prolog/Forth/Erlang/OCaml. \\
@@ -362,7 +370,8 @@ Wave 10 + 10B (Stage 10) & Compositional (70) & 3-level nested \texttt{coro.spaw
 Wave 11 (Stage 11) & Extreme Stretch (42) & 6 unseen languages (Gleam, Nim, Pony, PRQL, Elixir, Odin) spec-to-exec; chaotic multi-fault DB \texttt{SAVEPOINT} + HTTP \texttt{ETIMEDOUT/429/503} + peer mutations + stripped \texttt{-O3 -flto -s} ELF/WASM; ill-conditioned/ULP-extreme numerical. \\
 Wave 12 (Stage 12) & Copyleft Giants (44) & 44 iconic GPL/LGPL/AGPL/MPL/EPL repos (100\% copyleft): GSL, FFTW3, SolveSpace, CGAL, Eigen, Ipopt, GROMACS, ElmerFEM, GNU Octave, FreeCAD, deal.II, CuraEngine, TinyCC, ccache, rsync, radare2, GNU Bash/Gawk/Guile/Bison/Make/Coreutils/Sed, FFmpeg, BIND~9, WireGuard, libgcrypt, MariaDB, Squid, GnuPG, Mastodon, Nextcloud, Wireshark, Syncthing, PeerTube, OpenVPN, Ceph, libsignal, Gforth, Ciao Prolog, ejabberd, OCaml Batteries, Ansible, RabbitMQ. \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 % ============================================================================
@@ -374,7 +383,7 @@ Wave 12 (Stage 12) & Copyleft Giants (44) & 44 iconic GPL/LGPL/AGPL/MPL/EPL repo
 \subsection{Software-Grounded Continued Pretraining (Not Ad-Hoc Capability RL)}
 Our multi-lane trainer (\texttt{stage17b\_unified\_rl}) is designed around a simple principle: \emph{every gradient signal must come from real software execution and its native semantic verifiers}, keeping the model anchored to its pretrained general intelligence while absorbing execution mechanics across five interleaved lanes:
 \begin{enumerate}
-  \item \textbf{Interactive Host-Bridge Lane (\texttt{bridge}):} Multi-turn execution against live Node/Python/SQLite/HTTP/DOM/WASM/coroutine hosts, graded by causal-DAG semantic equivalence.
+  \item \textbf{Interactive Host-Bridge Lane (\texttt{bridge}):} Multi-turn execution against live Node, Python, SQLite, HTTP, DOM, WASM, and coroutine hosts, graded by causal-DAG semantic equivalence.
   \item \textbf{Single-Turn \& Multi-Window \statenote{} Lane (\texttt{single}):} Native execution, bugfix, and 6--8 window causal-state tracing with \texttt{effort=0.0} budget checkpointing.
   \item \textbf{Interactive Repo, Numerical \& Visual Loop Lane (\texttt{vloop}):} Multi-turn repository transforms (\texttt{TransformRepoEnv}), unhinted numerical optimization (\texttt{NumericalOptLoopEnv}), formal/RTL verification, visual PNG-diff loops, and Futamura F2/F3 specialization.
   \item \textbf{Execution Likelihood \& On-Policy Prefix-Repair Lane (\texttt{likelihood\_rl}):} Direct likelihood optimization over authentic teacher traces and \emph{on-policy \texttt{Pass@k=0\%} failure prefixes} (e.g., 800 rows / 412 unique tasks in Stage~9, 94.5\% sourced from all-fail rollout groups), allowing the model to learn directly from hard programs where pure sampling yields zero passes.
@@ -388,7 +397,7 @@ To keep optimization stable across 12 stages without drifting away from pretrain
   \item \textbf{Ultra-Concise Zero-Loop Replay:} Interleaved SFT replay filtered strictly to authentic passing traces with low line-repetition ($\text{max\_top\_line} \le 2$--$3$) and bounded length.
 \end{itemize}
 
-\subsection{Two-Phase Stage Discipline: RL $\to$ Zero-Loop Polish $\to$ 9-Gate Canary}
+\subsection{Two-Phase Stage Discipline: RL \texorpdfstring{$\to$}{->} Zero-Loop Polish \texorpdfstring{$\to$}{->} 9-Gate Canary}
 Across long continued-pretraining runs, on-policy updates naturally exhibit mild chain-of-thought verbosity and repetition drift on unfamiliar paradigms.
 After every 24-step stage, we run a short \textbf{Zero-Loop Champion Polish} (6--12 low-LR unified SFT+\tinkernum{} steps, $\text{lr}=1.2\times 10^{-6}$, balanced $\text{batch}=16$ ultra-concise authentic traces), and gate every candidate on our mandatory \textbf{9-check Canary Gate v2} before promoting weights or publishing:
 (1) Core Polyglot Bridge $\ge 50\%$, (2) Base Retention (\texttt{Wave 30B+34}) $\ge 80\%$, (3) Frontier Paradigms (\texttt{Wave 31}) $\ge 33\%$, (4) \tinkernum{} $\ge 12/21$ subtracks beating $z=0$, (5) Stage~6 Scale/Concurrency Canary $\ge 25\%$, (6) Stage~7+8A Numerical Canary $\ge 25\%$, (7) Empty thinking $\le 5\%$, (8) Cap truncation $\le 25\%$, and (9) CoT repetition loops $\le 12\%$, alongside informational OOD tracking on 50-task \texttt{AlienLangBench v1}.
@@ -409,6 +418,7 @@ Through Stage~8A, \futamura{} matches the base model on core retention (\textbf{
 \setlength{\tabcolsep}{3.5pt}
 \caption{Stage-by-stage progression on mandatory 9-check Canary Gate v2 vs.\ Base \texttt{Inkling-2-Mini}. All numbers through Stage~8A are verified from saved \texttt{canary\_gate.json} reports; Stages~9--12 will be populated automatically via \texttt{tools/export-paper-tables.py}.}
 \label{tab:canary}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lccccccccc@{}}
 \toprule
 \textbf{Stage / Checkpoint} & \textbf{P1: Polyglot} & \textbf{P2: Base Ret.} & \textbf{P3: Alien OOD} & \textbf{P4: Wave 31} & \textbf{P5: \tinkernum{}} & \textbf{P6: Stg 6} & \textbf{P7: Stg 7+8A} & \textbf{Loops / Trunc} & \textbf{Gate} \\
@@ -428,7 +438,8 @@ Stage 10 (Coro+W10B) & \pending{S10} & \pending{S10} & \pending{S10} & \pending{
 Stage 11 (Extreme) & \pending{S11} & \pending{S11} & \pending{S11} & \pending{S11} & \pending{S11} & \pending{S11} & \pending{S11} & \pending{S11} & \pending{9/9} \\
 Stage 12 (Copyleft) & \pending{S12} & \pending{S12} & \pending{S12} & \pending{S12} & \pending{S12} & \pending{S12} & \pending{S12} & \pending{S12} & \pending{9/9} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \vspace{2pt}
 \raggedright\footnotesize{$^\dagger$Stage~8B Polish v7 (1 task above the 12\% loop gate) was retained as the internal Stage~9 initialization (with $-23\%$ shorter median CoT, 2,749 vs.\ 3,586 tokens) while Stage~8A remained the live published 9/9 checkpoint.}
 \end{table}
@@ -444,6 +455,7 @@ During Stage~9 (currently at Step~6/24 with all forensic fixes active), in-train
 \small
 \caption{Held-out Frontier Operator Scoreboard across expanding real-OSS waves (168 core tasks + 68 new held-out dev tasks across Waves 8, 9, 10, 10B, 11, and 12 = 236 total held-out tasks).}
 \label{tab:scoreboard}
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lccccc@{}}
 \toprule
 \textbf{Benchmark Suite} & \textbf{Tasks} & \textbf{Stage 8A (Pub.)} & \textbf{Stage 9} & \textbf{Stage 10--11} & \textbf{Stage 12} \\
@@ -457,7 +469,8 @@ Wave 10B Stack/Tacit/Functional Dev & 8 & --- & --- & \pending{S10--11} & \pendi
 Wave 11 Extreme Stretch / Unseen Dev & 12 & --- & --- & \pending{S11} & \pending{S12} \\
 Wave 12 Copyleft/GPL Giants Dev & 12 & --- & --- & \pending{S11} & \pending{S12} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 % ============================================================================
