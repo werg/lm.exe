@@ -9,7 +9,10 @@
 \usepackage{booktabs}
 \usepackage{multirow}
 \usepackage{array}
+\usepackage{graphicx}
 \usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,shapes.geometric}
 \usepackage{hyperref}
 \usepackage{listings}
 \usepackage[numbers,sort&compress]{natbib}
@@ -140,6 +143,87 @@ Meta-computation offers a compelling long-term bridge between control and flexib
 \label{sec:runtime}
 
 To recover the \textbf{control and scalability} of classical computing inside a finite-context Transformer, \lmexe{} defines a minimal, composable set of runtime primitives rather than ad-hoc agent prompting.
+Figure~\ref{fig:architecture} summarizes the full end-to-end architecture connecting real open-source effect capture, the unified neural runtime (discrete host-effect loop + continuous \tinkernum{} head), software-grounded continued pretraining, and downstream compact recurrent distillation.
+
+\begin{figure}[t]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  box/.style={draw=black!65, rounded corners=3pt, align=center, inner sep=5pt, line width=0.7pt},
+  data/.style={box, fill=blue!7, minimum width=3.3cm},
+  core/.style={box, fill=teal!10, minimum width=4.6cm, line width=0.9pt},
+  cont/.style={box, fill=violet!10, minimum width=4.6cm, line width=0.8pt},
+  host/.style={box, fill=orange!10, minimum width=3.8cm},
+  train/.style={box, fill=green!9, minimum width=3.5cm},
+  distill/.style={box, fill=gray!12, minimum width=3.5cm},
+  arr/.style={-{Stealth[length=2.4mm]}, line width=0.8pt, draw=black!75},
+  darr/.style={{Stealth[length=2.2mm]}-{Stealth[length=2.2mm]}, line width=0.8pt, draw=black!75},
+  dasharr/.style={-{Stealth[length=2.2mm]}, line width=0.75pt, dashed, draw=black!65}
+]
+
+% Left column: Real-OSS Corpus & Native Capture
+\node[data] (oss) {\textbf{6,225+ Real OSS Repos}\\{\scriptsize Waves 1--12 (Permissive + GPL/LGPL/AGPL)}\\{\scriptsize 30+ langs $\cdot$ 0 synthetic toys}};
+\node[data, below=0.75cm of oss] (capture) {\textbf{Native Effect Capture}\\{\scriptsize \texttt{strace -f}, V8/Py/C/Rust/Go/WASM}\\{\scriptsize SQLite, HTTP/TCP, DOM, RTL, Lean4}};
+\node[data, below=0.75cm of capture] (audit) {\textbf{100\% Semantic Grounding}\\{\scriptsize 100\% Gold Pass / Neg Reject}\\{\scriptsize 5-Axis Zero-Leakage (124k+ IDs)}};
+
+% Center column: Unified Neural Runtime (Futamura-26B)
+\node[core, right=1.0cm of oss, yshift=-0.15cm] (vm) {\textbf{\futamura{} Neural Runtime (\lmexe{})}\\{\scriptsize \texttt{Inkling-2-Mini} (26.4B / 3.4B active) + Unified Rank-32 LoRA}\\[2pt]
+{\scriptsize \emph{No external interpreter/shell for program under test}}};
+
+\node[core, fill=teal!5, below=0.55cm of vm] (prims) {\textbf{Control \& Scalability Primitives}\\
+{\scriptsize Pull: \texttt{code.load}, \texttt{repo.atlas}, \texttt{code.search}}\\
+{\scriptsize State: \statenote{} (\texttt{effort=0}), \texttt{context.handover}}\\
+{\scriptsize Meta/Conc: \texttt{coro.\{spawn,fork,list\}}, \texttt{lm.pseudo}, F1--F3}};
+
+\node[cont, below=0.55cm of prims] (tnum) {\textbf{Continuous Differentiable Head (\tinkernum{})}\\
+{\scriptsize Same LoRA weights $\cdot$ 1--20 continuous tokens $\to$ 5--320 floats}\\
+{\scriptsize QP, ODEs, 2D/3DGS, ML hypernets, weight-space INR (21 subtracks)}};
+
+% Host boundary below center/right
+\node[host, right=1.0cm of vm, yshift=0.15cm] (hostbox) {\textbf{Deterministic Host Boundary}\\
+{\scriptsize \texttt{fs.*}, \texttt{http.request}, \texttt{db.*}, \texttt{env.*}, \texttt{proc.*}}\\
+{\scriptsize \texttt{event.recv/reply}, \texttt{dom.commit}, \texttt{coro.*}}};
+
+\node[host, fill=orange!6, below=0.55cm of hostbox] (verifier) {\textbf{Causal-DAG Semantic Verifier}\\
+{\scriptsize Flat return values + final world state}\\
+{\scriptsize RAW/WAR/WAW partial-order matching}};
+
+% Right-bottom: Continued Pretraining + Distillation
+\node[train, below=0.55cm of verifier] (trainer) {\textbf{Continued Pretraining Flywheel}\\
+{\scriptsize 5 lanes: Bridge, Single/\statenote{}, VLoop,}\\
+{\scriptsize \texttt{Pass@k=0\%} Prefix-Repair, \tinkernum{}}\\
+{\scriptsize Turn-Aware Loop Check $\to$ Polish $\to$ 9/9 Gate}};
+
+\node[distill, below=0.55cm of trainer] (chunky) {\textbf{Compact Recurrent Distillation}\\
+{\scriptsize 42.5k+ zero-leakage traces $\to$ \chunky{} ($\sim$2B)}\\
+{\scriptsize Effect-Anchored BPTT + Branched KBs}};
+
+% Group box around the unified model
+\begin{scope}[on background layer]
+  \node[draw=teal!60!black, dashed, rounded corners=5pt, inner sep=7pt, fill=teal!2,
+        fit=(vm) (prims) (tnum), label={[font=\sffamily\scriptsize\bfseries, text=teal!60!black]above:Single Unified Adapter (Discrete + Continuous)}] (modelgroup) {};
+\end{scope}
+
+% Arrows
+\draw[arr] (oss) -- (capture);
+\draw[arr] (capture) -- (audit);
+\draw[arr] (oss.east) -- ++(0.35,0) |- (vm.west);
+\draw[arr] (audit.east) -- ++(0.35,0) |- (tnum.west);
+
+\draw[darr] (vm.east) -- node[above, font=\sffamily\tiny] {typed calls / obs} (hostbox.west);
+\draw[arr] (prims.east) -- ++(0.35,0) |- (hostbox.south west);
+\draw[arr] (hostbox) -- (verifier);
+\draw[arr] (verifier) -- (trainer);
+\draw[arr] (tnum.east) -- ++(0.45,0) |- (trainer.west);
+\draw[dasharr] (trainer.south) -- (chunky.north);
+\draw[dasharr] (trainer.north west) -- ++(-0.35,0.2) |- node[pos=0.75, below, font=\sffamily\tiny] {weight update} (prims.south east);
+
+\end{tikzpicture}%
+}
+\caption{End-to-end architecture of \lmexe{} and \futamura{}. Real open-source repositories (Waves~1--12) are executed under native OS instrumentation to produce semantically verified effect traces. A single unified rank-32 LoRA on \texttt{Inkling-2-Mini} serves both as a discrete neural runtime (interacting with a deterministic host boundary via typed side effects, bounded-context state checkpointing, and neural coroutines) and as a single-prefill continuous numerical engine (\tinkernum{}). Verified trajectories drive continued execution pretraining and distill downstream into compact recurrent architectures (\chunky{}).}
+\label{fig:architecture}
+\end{figure}
 
 \subsection{Host-Effect Bridge and 100\% Semantic Verification}
 When executing a program, \lmexe{} interacts with an instrumented virtual/sandboxed host strictly through typed effect calls:
@@ -164,6 +248,80 @@ Real software executions routinely exceed a single generation budget or context 
 \subsection{First-Class Resumable Neural Coroutines (\texttt{coro.*})}
 To support compositional sub-execution and structured concurrency inside a neural runtime, \lmexe{} provides native coroutine host primitives: \texttt{coro.spawn} (supporting multi-hop \texttt{parentId} ancestor script resolution and \texttt{kbFamily} routing), \texttt{coro.resume}, \texttt{coro.yield}, \texttt{coro.fork} (speculative commuting branches graded in the causal DAG), \texttt{coro.list}, and \texttt{coro.close}.
 Crucially, this same coroutine boundary mirrors 1:1 with the differentiable \texttt{CoroutineRuntime} in our compact recurrent target architecture (\chunky{}, Section~\ref{sec:discussion}), enabling an outer natural-language harness to dispatch embedded subagent steps as resumable neural coroutines.
+
+\subsection{Concrete End-to-End Execution Walkthrough}
+\label{sec:walkthrough}
+
+To make the runtime boundary concrete, Figure~\ref{fig:walkthrough} walks through a representative \lmexe{} execution drawn from our multi-fault reactive and coroutine tracks (e.g., Waves~10--12): executing a real multi-file program under SQLite constraint/rollback faults, HTTP retry backpressure, concurrent peer mutations, and a nested coroutine---entirely inside neural weights, with \emph{zero} shell or language interpreter invoked for the target program.
+Figure~\ref{fig:semantic_walkthrough} illustrates how the exact same pretrained execution substrate generalizes to \emph{semantic computing} (executing an informally specified intent) and \emph{Futamura F1 specialization}.
+
+\begin{figure}[t]
+\centering
+\begin{lstlisting}[caption={Annotated \lmexe{} host-effect execution trace (no external interpreter runs the target program). The model inspects source on demand, computes exact control flow and state transitions in weights, delegates a nested subtask via \texttt{coro.spawn}, recovers from a real SQLite constraint error via \texttt{SAVEPOINT}/\texttt{ROLLBACK}, retries a live HTTP \texttt{503} fault, and commits final state graded by causal-DAG semantic equivalence.},label={fig:walkthrough}]
+[USER TASK]  Execute `sync_worker.go` (repo: syncthing@933423ea, 14 files) on event stream.
+             No shell/runtime available. Emit exact host effects and return final JSON summary.
+
+[TURN 1 -> MODEL]  code.load({"arguments": [{"path": "sync_worker.go", "mode": "file"},
+                                             {"path": "store/tx.go", "mode": "outline"}]})
+[HOST -> OBS]      <source of sync_worker.go + symbol outline of store/tx.go>
+
+[TURN 2 -> MODEL]  /* Model traces Go control flow in weights: sees initial SQLite write +
+                      nested conflict-check subroutine + upstream metadata POST */
+                   db.exec("SAVEPOINT sp_batch")
+                   db.exec("INSERT INTO chunks(id, hash) VALUES ('c7', '9f1a...')")
+[HOST -> OBS]      {"status": "rejected", "error": "SQLITE_CONSTRAINT: UNIQUE chunks.id"}
+
+[TURN 3 -> MODEL]  /* Executes Go `if err != nil` branch: rolls back to savepoint, spawns
+                      child coroutine with inherited parentId + kbFamily to resolve conflict */
+                   db.exec("ROLLBACK TO sp_batch")
+                   coro.spawn({"parentId": "root", "kbFamily": "systems_sync",
+                               "entry": "conflict_resolve", "args": {"chunkId": "c7"}})
+[HOST -> OBS]      {"coroId": "c-1", "yielded": {"action": "upsert", "rev": 4}}
+
+[TURN 4 -> MODEL]  /* Independent effects (DB upsert & HTTP notify) may commute in causal DAG */
+                   db.exec("UPDATE chunks SET rev=4 WHERE id='c7'")
+                   db.exec("RELEASE sp_batch")
+                   http.request({"method": "POST", "url": "http://127.0.0.1:8080/ack",
+                                 "body": {"chunkId": "c7", "rev": 4}})
+[HOST -> OBS]      {"http": {"status": 503, "headers": {"Retry-After": "1"}}}
+
+[TURN 5 -> MODEL]  /* Executes backoff retry branch; commits atomic rename on 200 OK */
+                   time.sleep(1000)
+                   http.request({"method": "POST", "url": "http://127.0.0.1:8080/ack",
+                                 "body": {"chunkId": "c7", "rev": 4}})
+[HOST -> OBS]      {"http": {"status": 200, "body": "{\"accepted\": true}"}}
+
+[TURN 6 -> MODEL]  fs.writeText("dst://state/c7.tmp", "{\"rev\":4,\"synced\":true}")
+                   fs.rename("dst://state/c7.tmp", "dst://state/c7.json")
+[FINAL RETURN]     {"synced": ["c7"], "rev": 4, "retries": 1, "rollbackUsed": true}
+
+[SEMANTIC VERIFIER]
+  - Causal DAG: SAVEPOINT -> FAIL -> ROLLBACK -> coro.spawn -> UPDATE -> RELEASE -> 503 -> 200
+                -> writeText -> rename (RAW/WAR/WAW satisfied; independent calls commute).
+  - Final World: SQLite `chunks.rev == 4`, `dst://state/c7.json` exact semantic JSON match.
+  - Verdict: PASS (score = 1.00).
+\end{lstlisting}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\begin{lstlisting}[caption={From formal execution to semantic computing and Futamura F1 meta-computation. Pretrained on thousands of formal OSS traces, the same weights execute an informally defined hybrid specification directly or specialize an interpreter + source program into a standalone target artifact verified by dual-arm downstream execution.},label={fig:semantic_walkthrough}]
+(A) SEMANTIC COMPUTING (Informally Defined Function / `free_pseudo`):
+  Input:  "Normalize incoming invoice CSV rows: deduplicate by (vendor, id) keeping the
+           highest revision, convert EUR->USD using env.get('FX_EUR_USD'), reject rows with
+           negative totals into `dst://rejected.jsonl`, and emit semantic summary."
+  Trace:  fs.readText("src://invoices.csv") -> env.get("FX_EUR_USD")
+          -> [in-weight semantic deduplication & currency conversion]
+          -> fs.writeText("dst://rejected.jsonl", ...) -> Return {"accepted": 41, "rejected": 3}
+
+(B) META-COMPUTATION (Futamura F1 Specialization):
+  Input:  Interpreter `int` (JSONLogic evaluator in Python) + static rule `p` (pricing tree).
+  Task:   Compute `p_target = mix(int, p)` eliminating interpreter dispatch overhead.
+  Output: Specialized standalone function `eval_pricing_rule(order)` written to `dst://out.py`.
+  Grade:  Dual-arm verifier checks `native(p_target, d) == native(int, p, d)` and
+          `neural_exec(p_target, d) == native(int, p, d)` across held-out dynamic inputs `d`.
+\end{lstlisting}
+\end{figure}
 
 \subsection{Executable Pseudocode and Unified Continuous Numerical Head (\tinkernum{})}
 Beyond discrete formal languages, \lmexe{} natively supports:
