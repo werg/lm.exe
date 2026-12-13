@@ -1457,6 +1457,23 @@ def run_stage17b_unified_rl(
             )
 
     sc = tinker.ServiceClient()
+    aux_key = os.environ.get("TINKER_AUX_API_KEY", "").strip()
+    aux_sc = tinker.ServiceClient(api_key=aux_key) if aux_key else None
+    aux_offloaded_count = 0
+
+    def _create_read_sampler(label: str, **kwargs: Any) -> Any:
+        nonlocal aux_offloaded_count
+        if aux_sc is not None:
+            try:
+                client = _await_rpc(aux_sc.create_sampling_client(**kwargs), cfg.rpc_timeout_s, f"aux {label}")
+                aux_offloaded_count += 1
+                return client
+            except Exception as exc:
+                print(
+                    f"[stage17b-rl] aux account unavailable for {label} ({type(exc).__name__}); falling back to primary account",
+                    flush=True,
+                )
+        return _await_rpc(sc.create_sampling_client(**kwargs), cfg.rpc_timeout_s, label)
     bridge: Any = None
     bridge_adapter: Any = None
     bridge_cfg: dict[str, Any] = {}
@@ -1473,8 +1490,7 @@ def run_stage17b_unified_rl(
                 executor_stop = executor_renderer.get_stop_sequences()
                 executor_options = ({"base_model": executor_model} if checkpoint == "base"
                                     else {"model_path": checkpoint})
-                executor_client = _await_rpc(sc.create_sampling_client(**executor_options), cfg.rpc_timeout_s,
-                                             "load frozen downstream executor")
+                executor_client = _create_read_sampler("load frozen downstream executor", **executor_options)
 
                 def sample(text: str) -> ExecutorReply:
                     prompt = executor_renderer.build_generation_prompt([{"role": "user", "content": text}], effort=0.0)
@@ -1555,9 +1571,7 @@ def run_stage17b_unified_rl(
 
         base_teacher_sampler: Any = None
         if cfg.opsd_coef > 0.0 and cfg.opsd_use_base_teacher:
-            base_teacher_sampler = sc.create_sampling_client(base_model=cfg.model)
-            if hasattr(base_teacher_sampler, "result"):
-                base_teacher_sampler = base_teacher_sampler.result()
+            base_teacher_sampler = _create_read_sampler("base_teacher_sampler", base_model=cfg.model)
 
         specialist_teacher_samplers: dict[str, Any] = {}
         spec_pairs = _normalize_specialist_teacher_map(cfg.specialist_teacher_checkpoints)
@@ -1566,17 +1580,16 @@ def run_stage17b_unified_rl(
             for pat, uri in spec_pairs:
                 if uri not in uri_cache:
                     client = (
-                        sc.create_sampling_client(base_model=cfg.model)
+                        _create_read_sampler(f"specialist_teacher:{pat}", base_model=cfg.model)
                         if uri.lower() == "base"
-                        else sc.create_sampling_client(model_path=uri)
+                        else _create_read_sampler(f"specialist_teacher:{pat}", model_path=uri)
                     )
-                    if hasattr(client, "result"):
-                        client = client.result()
                     uri_cache[uri] = client
                 specialist_teacher_samplers[pat] = uri_cache[uri]
             print(
                 f"[stage17b-rl] specialist OPSD teachers active ({len(specialist_teacher_samplers)} routes, "
-                f"{len(uri_cache)} unique checkpoints): {sorted(specialist_teacher_samplers.keys())}",
+                f"{len(uri_cache)} unique checkpoints, aux_offloaded={aux_offloaded_count}): "
+                f"{sorted(specialist_teacher_samplers.keys())}",
                 flush=True,
             )
 
@@ -1588,14 +1601,10 @@ def run_stage17b_unified_rl(
                 gate_sampler_checkpoint=gate_sampler_checkpoint,
             )
             if ref_mode == "base":
-                reference_sampler = sc.create_sampling_client(base_model=cfg.model)
-                if hasattr(reference_sampler, "result"):
-                    reference_sampler = reference_sampler.result()
+                reference_sampler = _create_read_sampler("reference_sampler", base_model=cfg.model)
                 ref_label = f"base:{cfg.model}"
             elif ref_mode == "model_path" and ref_uri:
-                reference_sampler = sc.create_sampling_client(model_path=ref_uri)
-                if hasattr(reference_sampler, "result"):
-                    reference_sampler = reference_sampler.result()
+                reference_sampler = _create_read_sampler("reference_sampler", model_path=ref_uri)
                 ref_label = ref_uri
             elif ref_mode == "initial_weights" and ref_uri:
                 if resuming_same_run:
@@ -1830,17 +1839,27 @@ def run_stage17b_unified_rl(
                     return samples_out, rew, ok, is_tr, is_loop, traj, turn_deltas
 
                 b_batch_raw: list[tuple[dict[str, Any], list[tuple[list[dict[str, Any]], float, bool, bool, bool, dict[str, Any], list[float]]]]] = []
-                for row in b_rows:
-                    b_eps: list[tuple[list[dict[str, Any]], float, bool, bool, bool, dict[str, Any], list[float]]] = []
-                    with ThreadPoolExecutor(max_workers=min(cfg.group_size, cfg.concurrency)) as ex:
-                        futs = [ex.submit(_rollout_bridge_one, row, g) for g in range(cfg.group_size)]
-                        for fut in as_completed(futs):
+                if b_rows:
+                    b_eps_by_idx: dict[int, list[tuple[list[dict[str, Any]], float, bool, bool, bool, dict[str, Any], list[float]]]] = {
+                        r_idx: [] for r_idx in range(len(b_rows))
+                    }
+                    b_workers = max(1, min(len(b_rows) * cfg.group_size, cfg.concurrency))
+                    with ThreadPoolExecutor(max_workers=b_workers) as ex:
+                        fut_map = {
+                            ex.submit(_rollout_bridge_one, row, g): (r_idx, row)
+                            for r_idx, row in enumerate(b_rows)
+                            for g in range(cfg.group_size)
+                        }
+                        for fut in as_completed(fut_map):
+                            r_idx, row = fut_map[fut]
                             try:
-                                b_eps.append(fut.result())
+                                b_eps_by_idx[r_idx].append(fut.result())
                             except Exception as exc:
                                 print(f"[stage17b-rl] bridge ep skip {row.get('id')}: {exc}", flush=True)
-                    if b_eps:
-                        b_batch_raw.append((row, b_eps))
+                    for r_idx, row in enumerate(b_rows):
+                        b_eps = b_eps_by_idx[r_idx]
+                        if b_eps:
+                            b_batch_raw.append((row, b_eps))
 
                 b_raw_advs = [compute_group_advantages([e[1] for e in eps]) for _r, eps in b_batch_raw]
                 if cfg.clamp_fail_positive_adv:
@@ -2649,23 +2668,36 @@ def run_stage17b_unified_rl(
                 vloop_attempted = 0
                 vloop_skipped = 0
                 vloop_last_err: Exception | None = None
-                for row in v_rows:
-                    ep_results: list[tuple[list[tuple[Any, list[int], list[float]]], float, bool, bool, bool, float, dict[str, Any], bool, list[float]]] = []
-                    with ThreadPoolExecutor(max_workers=min(cfg.group_size, cfg.concurrency)) as ex:
-                        futs = [ex.submit(_rollout_vloop_episode, row, g) for g in range(cfg.group_size)]
-                        for fut in as_completed(futs):
+                v_eps_by_idx: dict[
+                    int,
+                    list[tuple[list[tuple[Any, list[int], list[float]]], float, bool, bool, bool, float, dict[str, Any], bool, list[float]]],
+                ] = {r_idx: [] for r_idx in range(len(v_rows))}
+                if v_rows:
+                    v_workers = max(1, min(len(v_rows) * cfg.group_size, cfg.concurrency))
+                    with ThreadPoolExecutor(max_workers=v_workers) as ex:
+                        fut_map = {
+                            ex.submit(_rollout_vloop_episode, row, g): r_idx
+                            for r_idx, row in enumerate(v_rows)
+                            for g in range(cfg.group_size)
+                        }
+                        for fut in as_completed(fut_map):
+                            r_idx = fut_map[fut]
                             vloop_attempted += 1
                             try:
-                                ep_results.append(fut.result())
+                                v_eps_by_idx[r_idx].append(fut.result())
                             except Exception as exc:
                                 vloop_skipped += 1
                                 vloop_last_err = exc
                                 print(f"[stage17b-rl] vloop ep skip: {exc}", flush=True)
-                    if vloop_attempted >= 4 and vloop_skipped > vloop_attempted * 0.5:
-                        raise RuntimeError(
-                            f"Aborting step {step}: systemic vloop pool failure "
-                            f"({vloop_skipped}/{vloop_attempted} episodes raised; last={vloop_last_err!r})"
-                        ) from vloop_last_err
+                if vloop_attempted >= 4 and vloop_skipped > vloop_attempted * 0.5:
+                    raise RuntimeError(
+                        f"Aborting step {step}: systemic vloop pool failure "
+                        f"({vloop_skipped}/{vloop_attempted} episodes raised; last={vloop_last_err!r})"
+                    ) from vloop_last_err
+                for r_idx, row in enumerate(v_rows):
+                    ep_results = v_eps_by_idx[r_idx]
+                    if not ep_results:
+                        continue
                     scoped_encoder = row.get("_source_name") in encoder_sources
                     if scoped_encoder:
                         for episode in ep_results:

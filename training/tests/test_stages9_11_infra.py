@@ -140,7 +140,8 @@ class TestStages9To11ConfigsAndPrep(unittest.TestCase):
             self.assertNotIn("stage4c_clean_antiloop_sft", raw, f"Stale stage4c leaked into {name}")
             cfg = json.loads(raw)
             if name.endswith("-rl.json"):
-                self.assertEqual(cfg["concurrency"], 3, f"concurrency must stay <=3 in {name}")
+                self.assertGreaterEqual(cfg["concurrency"], 1, f"concurrency must be >=1 in {name}")
+                self.assertLessEqual(cfg["concurrency"], 24, f"concurrency must stay <=24 in {name}")
                 self.assertEqual(cfg["checkpoint_every"], 1, f"checkpoint_every must be 1 in {name}")
                 self.assertTrue(cfg["single_allow_state_note"])
                 self.assertGreaterEqual(cfg["loop_penalty"], 0.85)

@@ -118,7 +118,7 @@ echo "[{stage}-polish] Running mandatory Canary Gate v2 on $FINAL_CKPT"
   --allow-state-note \\
   --include-stage6-canary \\
   --include-stage7-8a-canary \\
-  --concurrency 3 \\
+  --concurrency 10 \\
   --output-dir "{gate_dir_rel}"
 """
 
@@ -141,6 +141,9 @@ export TOKENIZERS_PARALLELISM=false
 export PYTHONUNBUFFERED=1
 if [ -f "$HOME/tinker" ] && [ -z "${{TINKER_API_KEY:-}}" ]; then
   export TINKER_API_KEY="$(cat "$HOME/tinker" | tr -d '\\r\\n' | sed 's/^[^=]*=//')"
+fi
+if [ -f "$HOME/tinker2" ] && [ -z "${{TINKER_AUX_API_KEY:-}}" ]; then
+  export TINKER_AUX_API_KEY="$(cat "$HOME/tinker2" | tr -d '\\r\\n' | sed 's/^[^=]*=//')"
 fi
 echo 500 > /proc/self/oom_score_adj 2>/dev/null || true
 
@@ -179,7 +182,7 @@ echo "[{stage}-rl] Running mandatory Canary Gate v2 on $FINAL_CKPT"
   --allow-state-note \\
   --include-stage6-canary \\
   --include-stage7-8a-canary \\
-  --concurrency 3 \\
+  --concurrency 10 \\
   --output-dir "{gate_dir_rel}"
 """
 

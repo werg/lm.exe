@@ -95,7 +95,7 @@
   "record_trajectories": true,
   "checkpoint_every": 1,
   "rpc_timeout_s": 600.0,
-  "concurrency": 3,
+  "concurrency": 16,
   "num_tracks": [
     "0",
     "a",
