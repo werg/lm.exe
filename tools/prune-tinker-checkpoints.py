@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""Allowlist-based Tinker remote checkpoint pruner for `lm.exe`.
+
+Keeps remote Tinker checkpoint storage lean across multi-stage RL + polish runs
+by deleting superseded intermediate training/sampler checkpoints while strictly
+protecting the active champion, in-flight candidates, and pinned anchor teachers.
+
+Defaults to dry-run mode; pass `--apply` to execute deletions.
+"""
+from __future__ import annotations
+
+import argparse
+import os
+from pathlib import Path
+import sys
+from typing import Any
+
+DEFAULT_ANCHOR_TEACHERS = (
+    "tinker://ee80cf83-9083-59be-81c8-07ff4185ca6e:train:0/sampler_weights/stage17-final-000024",
+)
+
+
+def _load_tinker_key() -> str:
+    val = os.environ.get("TINKER_API_KEY", "").strip()
+    if val:
+        return val
+    p = Path.home() / "tinker"
+    if p.is_file():
+        raw = p.read_text(encoding="utf-8").strip()
+        if "=" in raw:
+            raw = raw.split("=", 1)[1].strip().strip("'\"")
+        return raw
+    return ""
+
+
+def select_checkpoints_to_prune(
+    checkpoints: list[dict[str, Any]],
+    *,
+    keep_uris: set[str],
+    prune_superseded_public: bool = False,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Partition checkpoints into (kept, to_prune)."""
+    kept: list[dict[str, Any]] = []
+    to_prune: list[dict[str, Any]] = []
+    for ckpt in checkpoints:
+        uri = str(ckpt.get("tinker_path") or "")
+        is_public = bool(ckpt.get("public", False))
+        if uri in keep_uris:
+            kept.append(ckpt)
+        elif is_public and not prune_superseded_public:
+            kept.append(ckpt)
+        else:
+            to_prune.append(ckpt)
+    return kept, to_prune
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument(
+        "--keep",
+        action="append",
+        default=[],
+        help="Tinker checkpoint URI to protect (repeatable).",
+    )
+    ap.add_argument(
+        "--no-default-anchors",
+        action="store_true",
+        help="Do not automatically protect DEFAULT_ANCHOR_TEACHERS.",
+    )
+    ap.add_argument(
+        "--prune-superseded-public",
+        action="store_true",
+        help="Also unpublish and delete public checkpoints not in --keep.",
+    )
+    ap.add_argument(
+        "--apply",
+        action="store_true",
+        help="Actually unpublish/delete selected checkpoints (default: dry-run).",
+    )
+    args = ap.parse_args(argv)
+
+    keep_uris = {u.strip() for u in args.keep if u and u.strip()}
+    if not args.no_default_anchors:
+        keep_uris.update(DEFAULT_ANCHOR_TEACHERS)
+
+    if not keep_uris:
+        print("Refusing to prune with an empty keep set.", file=sys.stderr)
+        return 2
+
+    api_key = _load_tinker_key()
+    if api_key:
+        os.environ["TINKER_API_KEY"] = api_key
+
+    import tinker
+
+    rc = tinker.RestClient()
+    raw_ckpts: list[Any] = []
+    offset = 0
+    while True:
+        resp = rc.list_user_checkpoints(limit=100, offset=offset).result()
+        batch = getattr(resp, "checkpoints", None) or []
+        raw_ckpts.extend(batch)
+        if len(batch) < 100:
+            break
+        offset += len(batch)
+
+    records = [
+        {
+            "tinker_path": str(getattr(c, "tinker_path", "")),
+            "checkpoint_type": str(getattr(c, "checkpoint_type", "")),
+            "public": bool(getattr(c, "public", False)),
+            "size_bytes": int(getattr(c, "size_bytes", 0) or 0),
+            "time": str(getattr(c, "time", ""))[:19],
+        }
+        for c in sorted(raw_ckpts, key=lambda x: str(getattr(x, "time", "")))
+    ]
+
+    kept, to_prune = select_checkpoints_to_prune(
+        records,
+        keep_uris=keep_uris,
+        prune_superseded_public=args.prune_superseded_public,
+    )
+
+    total_bytes = sum(r["size_bytes"] for r in records)
+    kept_bytes = sum(r["size_bytes"] for r in kept)
+    prune_bytes = sum(r["size_bytes"] for r in to_prune)
+
+    print(
+        f"Tinker storage summary: {len(records)} checkpoints ({total_bytes / 1e9:.2f} GB) -> "
+        f"keep {len(kept)} ({kept_bytes / 1e9:.2f} GB), "
+        f"{'DELETE' if args.apply else 'WOULD DELETE'} {len(to_prune)} ({prune_bytes / 1e9:.2f} GB)"
+    )
+    for r in kept:
+        print(
+            f"  [KEEP ] {r['time']} | {r['checkpoint_type']:8s} | pub={str(r['public']):5s} | "
+            f"{r['size_bytes'] / 1e9:5.2f}G | {r['tinker_path']}"
+        )
+    for r in to_prune:
+        tag = "PRUNE" if args.apply else "DRY  "
+        print(
+            f"  [{tag}] {r['time']} | {r['checkpoint_type']:8s} | pub={str(r['public']):5s} | "
+            f"{r['size_bytes'] / 1e9:5.2f}G | {r['tinker_path']}"
+        )
+
+    if not args.apply:
+        return 0
+
+    deleted = 0
+    for r in to_prune:
+        uri = r["tinker_path"]
+        try:
+            if r["public"]:
+                rc.unpublish_checkpoint_from_tinker_path(uri).result()
+                print(f"  unpublished: {uri}")
+            rc.delete_checkpoint_from_tinker_path(uri).result()
+            deleted += 1
+            print(f"  deleted:     {uri}")
+        except Exception as exc:
+            print(f"  WARNING: failed to prune {uri}: {exc}", file=sys.stderr)
+
+    print(f"Pruned {deleted}/{len(to_prune)} checkpoints (~{prune_bytes / 1e9:.2f} GB freed).")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

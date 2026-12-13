@@ -3222,7 +3222,6 @@ def run_stage17b_unified_rl(
                     prev_rec_sampler
                     and prev_rec_sampler != cfg.reference_checkpoint
                     and prev_rec_sampler != rec_sm.path
-                    and not prev_rec_sampler.endswith(("000020", "000040", "000060"))
                 ):
                     _safe_delete_remote_checkpoint(prev_rec_sampler)
                 prev_rec_train = rec_tr.path
@@ -3266,7 +3265,6 @@ def run_stage17b_unified_rl(
             prev_rec_sampler
             and prev_rec_sampler != cfg.reference_checkpoint
             and prev_rec_sampler != sampler_saved.path
-            and not prev_rec_sampler.endswith(("000020", "000040", "000060"))
         ):
             _safe_delete_remote_checkpoint(prev_rec_sampler)
 

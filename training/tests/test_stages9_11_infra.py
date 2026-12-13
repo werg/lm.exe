@@ -170,6 +170,31 @@ class TestStages9To11ConfigsAndPrep(unittest.TestCase):
         self.assertIn("--resume", rl_sh)
         self.assertIn("MALLOC_ARENA_MAX=2", rl_sh)
 
+    def test_prune_tinker_checkpoints_allowlist_and_public_policy(self) -> None:
+        pruner = _load_tool("tools/prune-tinker-checkpoints.py", "prune_tinker_checkpoints")
+        ckpts = [
+            {"tinker_path": "tinker://anchor/sampler_weights/final", "public": False, "size_bytes": 100},
+            {"tinker_path": "tinker://old-pub/sampler_weights/final", "public": True, "size_bytes": 100},
+            {"tinker_path": "tinker://old-inter/weights/step1", "public": False, "size_bytes": 300},
+            {"tinker_path": "tinker://new-champ/weights/final", "public": False, "size_bytes": 300},
+            {"tinker_path": "tinker://new-champ/sampler_weights/final", "public": True, "size_bytes": 100},
+        ]
+        keep = {
+            "tinker://anchor/sampler_weights/final",
+            "tinker://new-champ/weights/final",
+            "tinker://new-champ/sampler_weights/final",
+        }
+        kept, pruned = pruner.select_checkpoints_to_prune(ckpts, keep_uris=keep, prune_superseded_public=False)
+        self.assertEqual([c["tinker_path"] for c in pruned], ["tinker://old-inter/weights/step1"])
+        self.assertEqual(len(kept), 4)
+
+        kept2, pruned2 = pruner.select_checkpoints_to_prune(ckpts, keep_uris=keep, prune_superseded_public=True)
+        self.assertEqual(
+            [c["tinker_path"] for c in pruned2],
+            ["tinker://old-pub/sampler_weights/final", "tinker://old-inter/weights/step1"],
+        )
+        self.assertEqual(len(kept2), 3)
+
 
 if __name__ == "__main__":
     unittest.main()

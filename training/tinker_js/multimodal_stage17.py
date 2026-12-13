@@ -1299,6 +1299,8 @@ def run_stage17_unified_sft(
                 print(f"[stage17] saved recovery checkpoint @ step {step}: {rec_sm.path}", flush=True)
                 if prev_rec_train and prev_rec_train != cfg.initial_checkpoint:
                     _safe_delete_remote_checkpoint(prev_rec_train)
+                if prev_rec_sampler and prev_rec_sampler != rec_sm.path:
+                    _safe_delete_remote_checkpoint(prev_rec_sampler)
                 prev_rec_train = rec_tr.path
                 prev_rec_sampler = rec_sm.path
 
@@ -1321,6 +1323,8 @@ def run_stage17_unified_sft(
         final_state_tmp.replace(state_file)
         if prev_rec_train and prev_rec_train != cfg.initial_checkpoint and prev_rec_train != saved.path:
             _safe_delete_remote_checkpoint(prev_rec_train)
+        if prev_rec_sampler and prev_rec_sampler != sampler_saved.path:
+            _safe_delete_remote_checkpoint(prev_rec_sampler)
 
         # Held-out single-prefill `tinker_num` evaluation (Tracks 0 & A-F)
         print(f"[stage17] evaluating held-out tinker_num ({len(num_eval)} tasks)...", flush=True)

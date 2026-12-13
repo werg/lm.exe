@@ -110,6 +110,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--hf-readme", type=Path, required=True, help="Prepared Hugging Face model card README.md")
     ap.add_argument("--hf-repo", default="vitamin-browser/futamura-26b")
     ap.add_argument("--skip-chunky-sync", action="store_true")
+    ap.add_argument("--skip-tinker-prune", action="store_true")
+    ap.add_argument(
+        "--keep-superseded-public",
+        action="store_true",
+        help="Keep older superseded public Tinker checkpoints instead of unpublishing and deleting them.",
+    )
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
 
@@ -210,6 +216,22 @@ def main(argv: list[str] | None = None) -> int:
                 env=env,
                 dry_run=args.dry_run,
             )
+
+    # 5. Auto-prune superseded remote Tinker checkpoints (keep new champion + anchor teachers)
+    if not args.skip_tinker_prune:
+        prune_cmd = [
+            py_bin,
+            str(REPO_ROOT / "tools/prune-tinker-checkpoints.py"),
+            "--keep",
+            args.weights_uri,
+            "--keep",
+            args.sampler_uri,
+        ]
+        if not args.keep_superseded_public:
+            prune_cmd.append("--prune-superseded-public")
+        if not args.dry_run:
+            prune_cmd.append("--apply")
+        _run(prune_cmd, env=env, dry_run=args.dry_run)
 
     print("Champion release workflow completed cleanly.")
     return 0
