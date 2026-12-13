@@ -33,19 +33,37 @@ def _load_tinker_key() -> str:
     return ""
 
 
+DEFAULT_OWNED_PREFIXES = (
+    "stage17",
+    "stage16",
+    "stage15",
+    "stage14",
+    "lm-exe",
+    "futamura",
+)
+
+
+def _is_owned_checkpoint(uri: str, owned_prefixes: tuple[str, ...]) -> bool:
+    if not owned_prefixes:
+        return True
+    leaf = uri.rsplit("/", 1)[-1].lower()
+    return any(leaf.startswith(p.lower()) for p in owned_prefixes)
+
+
 def select_checkpoints_to_prune(
     checkpoints: list[dict[str, Any]],
     *,
     keep_uris: set[str],
     prune_superseded_public: bool = False,
+    owned_prefixes: tuple[str, ...] = DEFAULT_OWNED_PREFIXES,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
-    """Partition checkpoints into (kept, to_prune)."""
+    """Partition checkpoints into (kept, to_prune), protecting non-owned projects."""
     kept: list[dict[str, Any]] = []
     to_prune: list[dict[str, Any]] = []
     for ckpt in checkpoints:
         uri = str(ckpt.get("tinker_path") or "")
         is_public = bool(ckpt.get("public", False))
-        if uri in keep_uris:
+        if uri in keep_uris or not _is_owned_checkpoint(uri, owned_prefixes):
             kept.append(ckpt)
         elif is_public and not prune_superseded_public:
             kept.append(ckpt)
@@ -71,6 +89,11 @@ def main(argv: list[str] | None = None) -> int:
         "--prune-superseded-public",
         action="store_true",
         help="Also unpublish and delete public checkpoints not in --keep.",
+    )
+    ap.add_argument(
+        "--owned-prefixes",
+        default=",".join(DEFAULT_OWNED_PREFIXES),
+        help="Comma-separated checkpoint name prefixes owned by lm.exe (protects other projects sharing the account).",
     )
     ap.add_argument(
         "--apply",
@@ -115,10 +138,12 @@ def main(argv: list[str] | None = None) -> int:
         for c in sorted(raw_ckpts, key=lambda x: str(getattr(x, "time", "")))
     ]
 
+    owned_prefixes = tuple(p.strip() for p in str(args.owned_prefixes).split(",") if p.strip())
     kept, to_prune = select_checkpoints_to_prune(
         records,
         keep_uris=keep_uris,
         prune_superseded_public=args.prune_superseded_public,
+        owned_prefixes=owned_prefixes,
     )
 
     total_bytes = sum(r["size_bytes"] for r in records)

@@ -178,7 +178,6 @@ def main(argv: list[str] | None = None) -> int:
     if not args.skip_chunky_sync:
         chunky_root = Path.home() / "chunky"
         chunky_bin = chunky_root / ".venv/bin/chunky"
-        chunky_recipe = chunky_root / "configs/recipes/lm_exe_integrated_curriculum.yaml"
         if chunky_root.is_dir() and chunky_bin.is_file():
             export_cmd = [
                 "systemd-run",
@@ -195,8 +194,6 @@ def main(argv: list[str] | None = None) -> int:
                 "--out",
                 str(chunky_root / "runs/lm_exe_transfer"),
             ]
-            if chunky_recipe.is_file():
-                export_cmd.extend(["--recipe", str(chunky_recipe)])
             _run(
                 export_cmd,
                 env={**env, "OMP_NUM_THREADS": "1", "MALLOC_ARENA_MAX": "2"},

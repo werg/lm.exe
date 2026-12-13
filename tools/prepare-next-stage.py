@@ -145,6 +145,14 @@ fi
 echo 500 > /proc/self/oom_score_adj 2>/dev/null || true
 
 for attempt in 1 2 3 4 5 6; do
+  while true; do
+    AVAIL_MB="$(awk '/MemAvailable:/ {{print int($2/1024)}}' /proc/meminfo 2>/dev/null || echo 4096)"
+    if [ "$AVAIL_MB" -ge 3200 ]; then
+      break
+    fi
+    echo "[$(date -Iseconds)] [{stage}-rl] Waiting for host MemAvailable >= 3200 MB (now ${{AVAIL_MB}} MB)..."
+    sleep 30
+  done
   RESUME=""
   if [ -f "{rl_dir_rel}/state.json" ]; then
     RESUME="--resume"
