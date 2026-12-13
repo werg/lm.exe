@@ -4,13 +4,13 @@
   "output_dir": "runs/inkling-v17-stage9-champion-polish",
   "max_ctx": 65536,
   "effort": 0.5,
-  "total_steps": 6,
+  "total_steps": 12,
   "sft_batch_size": 8,
   "num_batch_size": 21,
   "num_every_n_steps": 2,
   "calib_warmup_steps": 0,
-  "checkpoint_every": 6,
-  "lr": 1.8e-06,
+  "checkpoint_every": 12,
+  "lr": 2e-06,
   "num_lr": 1.5e-05,
   "num_grad_clip_norm": 0.2,
   "num_logit_scale": 0.2,
@@ -39,12 +39,12 @@
     {
       "name": "wave30b_34_31_uc",
       "path": "runs/stage8a-ultra-concise-pools/wave30b_34_31_uc.jsonl",
-      "repeat": 3
+      "repeat": 5
     },
     {
       "name": "tier12_uc",
       "path": "runs/stage8a-ultra-concise-pools/tier12_uc.jsonl",
-      "repeat": 2
+      "repeat": 3
     },
     {
       "name": "stage6b_uc",
