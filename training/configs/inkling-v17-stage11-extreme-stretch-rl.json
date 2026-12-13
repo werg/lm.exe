@@ -392,6 +392,11 @@
       "repeat": 8
     },
     {
+      "name": "stage10_wave10b_stack_functional_single",
+      "path": "runs/stage10-wave10b-stack-functional-stretch/single_train.jsonl",
+      "repeat": 12
+    },
+    {
       "name": "stage11_wave11_extreme_single",
       "path": "runs/stage11-wave11-extreme-stretch/single_train.jsonl",
       "repeat": 14

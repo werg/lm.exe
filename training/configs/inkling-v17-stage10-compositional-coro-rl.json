@@ -375,6 +375,11 @@
       "name": "stage10_wave10_compositional_single",
       "path": "runs/stage10-wave10-compositional-coro/single_train.jsonl",
       "repeat": 14
+    },
+    {
+      "name": "stage10_wave10b_stack_functional_single",
+      "path": "runs/stage10-wave10b-stack-functional-stretch/single_train.jsonl",
+      "repeat": 12
     }
   ],
   "visual_loop_sources": [
