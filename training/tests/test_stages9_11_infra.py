@@ -132,6 +132,8 @@ class TestStages9To11ConfigsAndPrep(unittest.TestCase):
             "inkling-v17-stage10-champion-polish.json",
             "inkling-v17-stage11-extreme-stretch-rl.json",
             "inkling-v17-stage11-champion-polish.json",
+            "inkling-v17-stage12-copyleft-giants-rl.json",
+            "inkling-v17-stage12-champion-polish.json",
         ]
         for name in cfg_names:
             p = REPO_ROOT / "training/configs" / name
@@ -170,6 +172,8 @@ class TestStages9To11ConfigsAndPrep(unittest.TestCase):
         self.assertIn("stage17b_unified_rl", rl_sh)
         self.assertIn("--resume", rl_sh)
         self.assertIn("MALLOC_ARENA_MAX=2", rl_sh)
+        self.assertEqual(prep.STAGE_SPEC["stage11"]["next_stage"], "stage12")
+        self.assertIn("stage12", prep.STAGE_SPEC)
 
     def test_prune_tinker_checkpoints_allowlist_and_public_policy(self) -> None:
         pruner = _load_tool("tools/prune-tinker-checkpoints.py", "prune_tinker_checkpoints")

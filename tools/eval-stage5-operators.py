@@ -159,6 +159,11 @@ STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
         ("runs/stage11-wave11-extreme-stretch/bridge_dev.jsonl", 4, "bridge"),
         ("runs/stage11-wave11-extreme-stretch/vloop_dev.jsonl", 4, "interactive"),
     ],
+    "stage12_wave12_copyleft_giants": [
+        ("runs/stage12-wave12-copyleft-giants/single_dev.jsonl", 3, "single"),
+        ("runs/stage12-wave12-copyleft-giants/bridge_dev.jsonl", 3, "bridge"),
+        ("runs/stage12-wave12-copyleft-giants/vloop_dev.jsonl", 6, "interactive"),
+    ],
     "stage7_8a_canary": [
         ("runs/stage7-unified-clean/dev_interactive.jsonl", 6, "interactive"),
         ("runs/stage8a-numerical-unified/dev.jsonl", 6, "interactive"),
@@ -260,6 +265,11 @@ STAGE5_HELD_PANEL_EXPANDED: dict[str, list[tuple[str, int, str]]] = {
         ("runs/stage11-wave11-extreme-stretch/single_dev.jsonl", 4, "single"),
         ("runs/stage11-wave11-extreme-stretch/bridge_dev.jsonl", 4, "bridge"),
         ("runs/stage11-wave11-extreme-stretch/vloop_dev.jsonl", 4, "interactive"),
+    ],
+    "stage12_wave12_copyleft_giants": [
+        ("runs/stage12-wave12-copyleft-giants/single_dev.jsonl", 3, "single"),
+        ("runs/stage12-wave12-copyleft-giants/bridge_dev.jsonl", 3, "bridge"),
+        ("runs/stage12-wave12-copyleft-giants/vloop_dev.jsonl", 6, "interactive"),
     ],
     "stage7_8a_canary": [
         ("runs/stage7-unified-clean/dev_interactive.jsonl", 6, "interactive"),

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""End-of-Stage Flywheel & Next-Stage Launcher Generator for Futamura-26B (Stages 8B -> 9 -> 10 -> 11).
+"""End-of-Stage Flywheel & Next-Stage Launcher Generator for Futamura-26B (Stages 8B -> 9 -> 10 -> 11 -> 12).
 
-Given a completed RL stage (`stage8b`, `stage9`, `stage10`, `stage11`):
+Given a completed RL stage (`stage8b`, `stage9`, `stage10`, `stage11`, `stage12`):
   1. Filters the stage's `distill_trajectories.jsonl` through `tools/filter-zero-loop-sft.py`
      (`--max-top-line 3 --max-chars 10000`) into `runs/<stage>-ultra-concise-pools/<stage>_distill_uc.jsonl`.
   2. Rebuilds the fresh `Pass@k=0%`-prioritized, zero-loop `prefix_repair_ll.jsonl` for the NEXT stage
@@ -68,12 +68,25 @@ STAGE_SPEC: dict[str, dict[str, Any]] = {
         "polish_config": "training/configs/inkling-v17-stage11-champion-polish.json",
         "polish_dir": "runs/inkling-v17-stage11-champion-polish",
         "polish_gate_dir": "runs/eval-v17-stage11-champion-polish-canary-gate",
+        "next_stage": "stage12",
+        "next_prefix_dir": "runs/stage12-onpolicy-prefix-repair",
+        "next_rl_config": "training/configs/inkling-v17-stage12-copyleft-giants-rl.json",
+        "next_rl_dir": "runs/inkling-v17-stage12-copyleft-giants-rl",
+        "next_rl_gate_dir": "runs/eval-v17-stage12-copyleft-giants-rl-canary-gate",
+        "max_prefix_rows": 1040,
+    },
+    "stage12": {
+        "rl_dir": "runs/inkling-v17-stage12-copyleft-giants-rl",
+        "uc_dir": "runs/stage12-ultra-concise-pools",
+        "polish_config": "training/configs/inkling-v17-stage12-champion-polish.json",
+        "polish_dir": "runs/inkling-v17-stage12-champion-polish",
+        "polish_gate_dir": "runs/eval-v17-stage12-champion-polish-canary-gate",
         "next_stage": None,
         "next_prefix_dir": None,
         "next_rl_config": None,
         "next_rl_dir": None,
         "next_rl_gate_dir": None,
-        "max_prefix_rows": 960,
+        "max_prefix_rows": 1040,
     },
 }
 

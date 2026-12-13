@@ -240,6 +240,11 @@
       "name": "stage11_wave11_bridge_ll",
       "path": "runs/stage11-wave11-extreme-stretch/bridge_train.jsonl",
       "repeat": 14
+    },
+    {
+      "name": "stage12_wave12_copyleft_bridge_ll",
+      "path": "runs/stage12-wave12-copyleft-giants/bridge_train.jsonl",
+      "repeat": 10
     }
   ],
   "bridge_sources": [
@@ -312,6 +317,11 @@
       "name": "stage11_wave11_extreme_bridge",
       "path": "runs/stage11-wave11-extreme-stretch/bridge_train.jsonl",
       "repeat": 14
+    },
+    {
+      "name": "stage12_wave12_copyleft_bridge",
+      "path": "runs/stage12-wave12-copyleft-giants/bridge_train.jsonl",
+      "repeat": 10
     }
   ],
   "single_turn_sources": [
@@ -400,6 +410,11 @@
       "name": "stage11_wave11_extreme_single",
       "path": "runs/stage11-wave11-extreme-stretch/single_train.jsonl",
       "repeat": 14
+    },
+    {
+      "name": "stage12_wave12_copyleft_single",
+      "path": "runs/stage12-wave12-copyleft-giants/single_train.jsonl",
+      "repeat": 10
     }
   ],
   "visual_loop_sources": [
@@ -528,6 +543,11 @@
       "name": "stage11_wave11_extreme_vloop",
       "path": "runs/stage11-wave11-extreme-stretch/vloop_train.jsonl",
       "repeat": 14
+    },
+    {
+      "name": "stage12_wave12_copyleft_vloop",
+      "path": "runs/stage12-wave12-copyleft-giants/vloop_train.jsonl",
+      "repeat": 10
     }
   ],
   "replay_sources": [
