@@ -1,0 +1,367 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage[numbers,sort&compress]{natbib}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+}
+
+\newcommand{\lmexe}{\texttt{lm.exe}}
+\newcommand{\futamura}{\textsc{Futamura-26B}}
+\newcommand{\chunky}{\textsc{Chunky}}
+\newcommand{\tinkernum}{\texttt{tinker\_num}}
+\newcommand{\statenote}{\texttt{<state\_note>}}
+\newcommand{\pending}[1]{\textcolor{orange!75!black}{\textbf{[PENDING: #1]}}}
+
+\newtheorem{definition}{Definition}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  frame=single,
+  columns=fullflexible,
+  backgroundcolor=\color{gray!6},
+  rulecolor=\color{gray!35},
+}
+
+\title{\textbf{\lmexe: Learning to Execute Arbitrary Computations by Continued Pretraining of an LLM on Varied Software Effect Traces}}
+
+\author{
+  Gabriel Pickard \quad \pending{Co-authors / Affiliation} \\
+  \texttt{https://github.com/werg/lm.exe} \quad $\cdot$ \quad \texttt{https://huggingface.co/vitamin-browser/futamura-26b}
+}
+
+\date{Working Draft --- December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Pretraining language models on amply available textual data enabled generalized, robust, and malleable intelligence.
+We advance a complementary thesis: \emph{continued pretraining on amply available software execution data, built atop pretrained textual intelligence, enables generalized, robust, and malleable execution of intent}, because real-world software is itself an embodiment of intent execution.
+Artificial intelligence remains, at bottom, computation; yet one of the historic powers of computation has been \emph{control and scalability}---properties that modern language-model agentic harnesses largely forfeit in favor of brittle, ad-hoc prompt loops.
+We present \lmexe{} and its flagship model \futamura{}, a \emph{continued pretraining} effort that trains a single 26.4B-parameter language model (via one unified rank-32 LoRA adapter on \texttt{Inkling-2-Mini}) directly on real-world software effect traces across 30+ programming languages, compiled and stripped binaries, stateful OS/filesystem/HTTP/SQLite/DOM host worlds, and continuous numerical solvers, without heavy capability-directed reinforcement learning beyond the ground-truth execution semantics that software-as-data itself provides.
+Through \lmexe{}, we formalize \emph{semantic computing} as the execution of informally defined functions (natural-language specifications, hybrid code-and-prose pseudocode, and semantic repair), pretrained by executing formally defined functions harvested exclusively from 6,225+ real open-source repositories with 100\% native OS side-effect verification and zero synthetic toys.
+This unified neural runtime further opens a path to \emph{meta-computation}: neural interpreters, resumable neural coroutines (\texttt{coro.*}), bounded-context state checkpointing (\statenote{} and \texttt{context.handover}), and Futamura partial-evaluation projections (F1--F3) operating alongside a unified continuous numerical head (\tinkernum{}).
+Through Stage~8A (published), \futamura{} passes all 9/9 non-regression gates on our Canary Gate v2 (87.5\% base retention, 50.0\% on frontier functional/logic/stack paradigms vs.\ 33.3\% base, 85.0\% / 1.1845 mean optimality score on real-OSS numerical optimization, and 13--15/21 continuous \tinkernum{} subtracks beating the zero baseline), with Stages~9--12 (covering copyleft/GPL systems giants and extreme unseen-language transfer) currently executing.
+Finally, we outline how the tens of thousands of verified execution trajectories produced by \futamura{} (42.5k trajectories already exported) enable distillation into compact, continuously recurrent differentiable runtimes (\chunky{}), pointing toward practical, low-latency semantic differentiable computing.
+\end{abstract}
+
+% ============================================================================
+\section{Introduction}
+\label{sec:intro}
+
+The central empirical lesson of modern deep learning is that pretraining on amply available textual data yields generalized, robust, and malleable intelligence.
+Human text encodes concepts, explanations, analogies, and reasoning patterns at internet scale; next-token prediction over that corpus transforms static weights into a flexible substrate for understanding natural language.
+Yet when we deploy language models to \emph{act}---to transform state, orchestrate tools, verify invariants, or carry out complex multi-step intent---we overwhelmingly treat the model as a \emph{code writer} or ad-hoc chat planner that delegates actual computation to an external sandbox.
+
+This division leaves a fundamental gap.
+Artificial intelligence is still computation, and two of the defining historic strengths of computation have been \textbf{control} and \textbf{scalability}: exact compositional semantics, inspectable intermediate state, causal ordering over side effects, modular subroutines/coroutines, and predictable scaling from tiny functions to hundred-file systems.
+Current LLM-based agentic computing largely lacks both.
+Prompt-engineered agent loops are fragile to minor perturbations, opaque in how state propagates across turns, non-differentiable across tool boundaries, and difficult to compose or scale reliably without bespoke scaffolding.
+
+In this work, we test a direct, data-centric hypothesis:
+\begin{quote}
+\emph{Just as pretraining on amply available textual data enabled generalized, robust, and malleable intelligence, continued pretraining on amply available software execution data---on the foundation of pretrained intelligence---enables generalized, robust, and malleable execution of intent, because software is itself an embodiment of intent execution.}
+\end{quote}
+
+We introduce \lmexe{} and its current champion model \futamura{} (a single unified rank-32 LoRA adapter on \texttt{thinkingmachines/Inkling-2-Mini}, 26.4B total / 3.4B active / 5.4B effective parameters).
+Crucially, we frame \lmexe{} as a \textbf{continued pretraining effort on software-as-data}, rather than a capability-directed RLHF/reasoning-RL recipe with hand-engineered task rewards.
+The world's open-source software repositories already encode millions of carefully specified computations across systems programming, compilers, databases, networking, scientific computing, formal verification, and user interfaces.
+When executed under native OS/runtime instrumentation, each repository yields a rich, deterministic, semantically verifiable \emph{effect trace}: the exact sequence of causally ordered host interactions (filesystem mutations, HTTP requests, SQLite transactions, subprocess calls, DOM commits, binary I/O) and final world state that realizes the program's intent.
+Our training loop uses software's own native execution semantics as the supervision signal---combining likelihood/self-distillation over authentic execution traces with verifier-grounded on-policy updates strictly bounded by native program equivalence, without inventing capability-specific reward shaping beyond what software itself already provides.
+
+Building a neural runtime by executing \emph{formally defined functions} unlocks two deeper phenomena that classical CPUs cannot replicate:
+\begin{enumerate}
+  \item \textbf{Semantic Computing:} Once a model internalizes the mechanics of executing formally defined programs, it can execute \emph{informally defined functions}---natural-language specifications with zero source code (\texttt{spec\_to\_exec}), hybrid code-and-prose executable pseudocode (\texttt{lm.pseudo/1}, \texttt{free\_pseudo}), and self-healing execution over broken or underspecified repositories. Formal software execution acts as the pretraining substrate for general semantic intent execution.
+  \item \textbf{Meta-Computation:} Because the runtime is itself a neural language model capable of reading, interpreting, transforming, and emitting programs, execution naturally extends to \emph{meta-computation}: running neural interpreters over other languages (including zero-shot execution of unseen languages from concise manuals), spawning resumable nested neural coroutines (\texttt{coro.*}), checkpointing bounded-context state (\statenote{}, \texttt{context.handover}), and performing neural partial evaluation and Futamura projections (F1--F3)~\citep{futamura1971partial,jones1993partial}---all within the same weights that also support single-prefill continuous differentiable numerical computing (\tinkernum{}).
+\end{enumerate}
+
+\paragraph{Contributions.}
+\begin{itemize}
+  \item \textbf{The \lmexe{} Runtime Paradigm \& Primitives (Sections~\ref{sec:semantic}--\ref{sec:runtime}):} A unified host-effect execution protocol with 100\% semantic world-state verification, causal-DAG partial-order grading, bounded-context checkpointing (\statenote{}, \texttt{context.handover}), first-class resumable coroutines (\texttt{coro.*}), executable pseudocode, and Futamura F1--F3 meta-computation.
+  \item \textbf{Real-OSS-Only Execution Corpus (Section~\ref{sec:corpus}):} Zero synthetic toy programs. We harvest \textbf{6,225+ unique pinned-SHA open-source repositories} spanning both permissive and copyleft (GPL/LGPL/AGPL/MPL/EPL) licenses across 12 progressive waves, with 100\% native \textsc{Gold Pass} / \textsc{Neg Reject} verification and automated 5-axis zero-leakage auditing over 124,111+ task IDs.
+  \item \textbf{Continued Execution Pretraining \& Unified Continuous Head (Section~\ref{sec:training}):} A stable multi-stage continued pretraining pipeline unifying discrete software effect traces, on-policy \texttt{Pass@k=0\%} prefix repair, turn-aware repetition detection, Zero-Loop Ultra-Concise Polish, and a single-prefill continuous numerical head (\tinkernum{}) in one shared LoRA adapter, gated at every stage by a 9-check non-regression Canary Gate v2.
+  \item \textbf{Empirical Progression, Forensic Findings & Distillation Horizon (Sections~\ref{sec:results}--\ref{sec:discussion}):} Verified stage-by-stage capability growth without base-retention collapse (through Stage~8A published; Stages~9--12 in progress), concrete forensic ablations (including fixing a 19.3\% false-positive loop-penalty bug on passing multi-turn episodes), and a concrete path for distilling 42.5k+ exported trajectories into compact, continuously recurrent differentiable runtimes (\chunky{}).
+\end{itemize}
+
+% ============================================================================
+\section{From Formal Execution to Semantic Computing and Meta-Computation}
+\label{sec:semantic}
+
+\subsection{Why Software Effect Traces Are Pretraining Data for Intent}
+Classical software is not merely syntax; it is a vast, Executable Archive of human intent operationalized against real environments.
+A database migration script, a compiler pass, an HTTP retry client, a CAD constraint solver, or a POSIX file synchronizer specifies \emph{how an abstract goal decomposes into controlled, causally ordered interactions with the world}.
+Whereas static code pretraining~\citep{chen2021codex,roziere2023codellama} teaches surface token statistics over source text, continued pretraining on \emph{execution and effect traces} teaches the operational semantics of control flow, memory/state evolution, error recovery, concurrency, and side-effect ordering.
+
+Crucially, in \lmexe{}, the model is \emph{not} given a shell or external interpreter to run the program under test.
+Instead, the model \textbf{is} the interpreter/VM: it inspects repository files on demand (\texttt{code.load}), maintains execution state in weights and explicit scratch/state primitives, computes exact intermediate values, and emits only the \emph{external host-effect boundary} (e.g., \texttt{fs.writeText}, \texttt{http.request}, \texttt{db.exec}, \texttt{dom.commit}) to a deterministic host harness.
+
+\subsection{Formalizing Semantic Computing}
+We distinguish between classical formal execution and \emph{semantic computing}:
+
+\begin{definition}[Semantic Computing]
+Let $\mathcal{W}$ denote a space of observable world states (filesystems, databases, network endpoints, DOM trees, continuous tensors) and $\mathcal{E}$ a partially ordered set (causal DAG) of host side effects.
+A \emph{formally defined function} is a program $P \in \mathcal{L}_{\mathrm{formal}}$ whose denotation $\llbracket P \rrbracket : \mathcal{W} \times \mathcal{I} \to \mathcal{W} \times \mathcal{O} \times \mathcal{E}$ is fixed by a formal language specification.
+An \emph{informally defined function} is a specification $S \in \mathcal{L}_{\mathrm{NL}} \cup \mathcal{L}_{\mathrm{hybrid}}$ (natural language, executable pseudocode, or partial code with semantic gaps) whose intended behavior $\llbracket S \rrbracket_{\mathrm{intent}}$ is determined by semantic understanding rather than rigid syntax.
+\textbf{Semantic computing} is the direct neural execution of $S$ by a parameterized runtime $M_\theta(S, w_0, x) \mapsto (w_f, y, E)$ trained primarily by continued pretraining on formal execution trajectories $\{(P, w_0, x) \mapsto \llbracket P \rrbracket(w_0, x)\}$ over real software.
+\end{definition}
+
+Under this view, executing formally defined OSS functions plays the same foundational role for \emph{action and computation} that reading well-formed prose plays for \emph{language understanding}: it instills generalizable execution mechanics (control flow, invariant preservation, state tracking, compositional decomposition) that transfer cleanly to informally defined functions, unseen formal languages given a manual, and hybrid NL+code specifications.
+
+\subsection{Meta-Computation and Neural Futamura Projections}
+Once a neural runtime executes arbitrary programs, it immediately supports \emph{meta-computation}---programs whose inputs and outputs are themselves programs or execution traces.
+Following~\citet{futamura1971partial} and~\citet{jones1993partial}, let $\mathrm{int}$ be an interpreter for language $L$, $p$ a source program in $L$, $d$ its dynamic input, and $\mathrm{mix}$ a partial evaluator (specializer):
+\begin{align}
+  \text{(F1: Compilation)} \quad & p_{\mathrm{target}} = \mathrm{mix}(\mathrm{int}, p), \quad \llbracket p_{\mathrm{target}} \rrbracket(d) = \llbracket \mathrm{int} \rrbracket(p, d), \\
+  \text{(F2: Compiler Generation)} \quad & \mathrm{compiler} = \mathrm{mix}(\mathrm{mix}, \mathrm{int}), \quad \llbracket \mathrm{compiler} \rrbracket(p) = p_{\mathrm{target}}, \\
+  \text{(F3: Compiler-Compiler)} \quad & \mathrm{cogen} = \mathrm{mix}(\mathrm{mix}, \mathrm{mix}), \quad \llbracket \mathrm{cogen} \rrbracket(\mathrm{int}) = \mathrm{compiler}.
+\end{align}
+In \lmexe{}, we expose the model directly to interpreters, cross-language transpilers, executable-pseudocode lowering (\texttt{lm.pseudo/1}), and interactive F1--F3 specialization tasks verified by dual-arm downstream executors (comparing the specialized output's semantics under both a native reference and a frozen neural executor).
+Meta-computation offers a compelling long-term bridge between control and flexibility: a neural runtime can specialize a slow semantic specification or interpreter into a compact, fast, deterministic representation---or conversely lift a stripped binary or rigid library into an inspectable semantic representation.
+
+% ============================================================================
+\section{The \lmexe{} Neural Runtime Architecture and Primitives}
+\label{sec:runtime}
+
+To recover the \textbf{control and scalability} of classical computing inside a finite-context Transformer, \lmexe{} defines a minimal, composable set of runtime primitives rather than ad-hoc agent prompting.
+
+\subsection{Host-Effect Bridge and 100\% Semantic Verification}
+When executing a program, \lmexe{} interacts with an instrumented virtual/sandboxed host strictly through typed effect calls:
+\begin{itemize}
+  \item \textbf{Code \& Memory Pull:} \texttt{code.load} (on-demand file, line-range, symbol, outline, or import inspection) and \texttt{repo.atlas} / \texttt{code.search} for multi-file repositories.
+  \item \textbf{OS, Network, DB \& Process Effects:} \texttt{fs.*} (read/write/rename/stat/bytes), \texttt{http.request}, \texttt{db.exec}/\texttt{db.query} (SQLite with \texttt{SAVEPOINT}/\texttt{ROLLBACK}), \texttt{env.*}, \texttt{kv.*}, \texttt{proc.exec}, \texttt{net.*}, \texttt{time.sleep}.
+  \item \textbf{Reactive, Browser \& Physical Control:} \texttt{event.recv}/\texttt{event.reply}, \texttt{dom.commit}, \texttt{storage.*}, \texttt{worker.*}, and deterministic instrument/physics hosts (MuJoCo, SCPI, EPICS, CAN).
+\end{itemize}
+
+\paragraph{100\% Semantic Grading.}
+Every execution is graded strictly on \emph{semantic equivalence}, never brittle syntactic or pointer-aliasing (\texttt{\$ref}) ceremony:
+flat semantic return values, semantic JSON HTTP bodies, case-insensitive and transport-default HTTP headers, exact final filesystem/database/DOM world state, and \textbf{causal-DAG partial-order matching} over concurrent effects (enforcing Read-After-Write, Write-After-Read, and Write-After-Write dependencies while permitting independent effects to commute).
+
+\subsection{Bounded-Context Scalability: \statenote{} and \texttt{context.handover}}
+Real software executions routinely exceed a single generation budget or context window.
+\lmexe{} introduces two explicit state-externalization primitives:
+\begin{enumerate}
+  \item \textbf{\statenote{} Multi-Window Execution:} During long single-turn or deep causal-trace computations (up to 6--8 sequential windows), when generation approaches a per-window budget, the runtime triggers a dedicated \emph{zero-effort} (\texttt{effort=0.0}) budget-checkpoint turn with a structured schema (\texttt{phase}, \texttt{files\_read}, \texttt{live\_state}, \texttt{invariants}, \texttt{next\_step}) and resumes execution in a fresh window conditioned solely on the carried \statenote{}.
+  \item \textbf{\texttt{context.handover} for Mega-Repos:} On 35--100+ file real-OSS repositories (up to 18--21~MB out-of-context), the runtime proactively compacts prior exploration turns into a verified handover summary before context pressure triggers truncation, enabling chained 2--3 window refactorings, ports, and specializations.
+\end{enumerate}
+
+\subsection{First-Class Resumable Neural Coroutines (\texttt{coro.*})}
+To support compositional sub-execution and structured concurrency inside a neural runtime, \lmexe{} provides native coroutine host primitives: \texttt{coro.spawn} (supporting multi-hop \texttt{parentId} ancestor script resolution and \texttt{kbFamily} routing), \texttt{coro.resume}, \texttt{coro.yield}, \texttt{coro.fork} (speculative commuting branches graded in the causal DAG), \texttt{coro.list}, and \texttt{coro.close}.
+Crucially, this same coroutine boundary mirrors 1:1 with the differentiable \texttt{CoroutineRuntime} in our compact recurrent target architecture (\chunky{}, Section~\ref{sec:discussion}), enabling an outer natural-language harness to dispatch embedded subagent steps as resumable neural coroutines.
+
+\subsection{Executable Pseudocode and Unified Continuous Numerical Head (\tinkernum{})}
+Beyond discrete formal languages, \lmexe{} natively supports:
+\begin{itemize}
+  \item \textbf{Executable Pseudocode (\texttt{lm.pseudo/1} \& \texttt{free\_pseudo}):} Programs written in structured or free-form natural-language/code hybrids, verified against dual-arm downstream execution.
+  \item \textbf{Single-Prefill Differentiable Numerical Head (\tinkernum{}):} Within the \emph{exact same} rank-32 LoRA weights, a continuous numerical projection decodes 1--20 latent tokens into 5--320 floating-point parameters directly optimized via backpropagated differentiable physics/optimization losses across 21 subtracks: calibration, box-constrained QP, linear systems, Chebyshev ODEs, 2D/3D Gaussian splatting, DCT image coding, ML hypernetworks (GMM, GP, logistic regression, MLP), weight-space LoRA/INR adaptation, and 3D SDF/pose editing.
+\end{itemize}
+
+% ============================================================================
+\section{Real-World Open-Source Execution Corpus}
+\label{sec:corpus}
+
+A strict methodological principle of \lmexe{} is \textbf{zero synthetic toy programs}: every training and evaluation task is mined from real open-source repositories pinned to immutable 40-character commit SHAs, exercising authentic multi-file codebases and native stdlib/OS side effects.
+Across 12 progressive data waves, we harvested \textbf{6,225+ unique pinned-SHA OSS repositories} covering both permissive (MIT, Apache-2.0, BSD, ISC, Zlib) and copyleft/restrictive (GPL-2.0, GPL-3.0, LGPL-2.1, LGPL-3.0, AGPL-3.0, MPL-2.0, EPL-2.0) ecosystems.
+
+\subsection{Native Side-Effect Capture and Verification Invariants}
+Every harvested task is executed natively during dataset construction using real runtimes (\texttt{node}/V8, \texttt{python3}, \texttt{gcc}/\texttt{g++}, \texttt{rustc}, \texttt{go}, \texttt{javac}, \texttt{zig}, \texttt{ruby}, \texttt{php}, \texttt{gforth}, \texttt{gs}/PostScript, \texttt{dc}, \texttt{ocaml}, \texttt{erlc}/\texttt{escript}, \texttt{swipl}, \texttt{tclsh}, \texttt{awk}, \texttt{jq}, \texttt{racket}, \texttt{wat2wasm}/\texttt{wasm-strip}, \texttt{iverilog}, \texttt{lean4}, \texttt{z3}, \texttt{sqlite3}, Playwright Chromium, and \texttt{strace -f} + loopback HTTP/TCP proxies).
+Every split enforces two hard invariants:
+\begin{enumerate}
+  \item \textbf{100\% \textsc{Gold Pass} / 100\% \textsc{Neg Reject}:} The authentic native execution trace or gold patch must pass the verifier, and a mutated/unimproved negative candidate must be rejected (verified both at build time and via independent disk-reload audits).
+  \item \textbf{Global 5-Axis Zero-Leakage Audit:} Every new wave is checked against all prior pools (678+ pools, 6,225+ repos, 124,111+ task IDs) across five independent axes: task IDs, repository URLs, pinned commit SHAs, workspace content hashes, and prompt/message hashes, plus strict language disjointness from all five unseen languages in \texttt{AlienLangBench v1} (\texttt{uxntal}, \texttt{uiua}, \texttt{icon}, \texttt{rexx}, \texttt{snobol4}).
+\end{enumerate}
+
+\begin{table}[t]
+\centering
+\small
+\caption{Overview of the \lmexe{} 12-Wave Real-OSS Execution Curriculum (6,225+ unique pinned-SHA repositories; 0 synthetic toys; 100\% native \textsc{Gold Pass} / \textsc{Neg Reject}; 0 held-out eval leaks).}
+\label{tab:corpus}
+\begin{tabular}{@{}llp{7.8cm}@{}}
+\toprule
+\textbf{Waves / Stage} & \textbf{Scope} & \textbf{Real-OSS Capabilities \& Representative Grounding} \\
+\midrule
+Waves 1--5 (Tiers 1--3) & Core Polyglot & 30+ languages (JS/TS/Py/C/C++/Rust/Go/Java/Zig/WASM/Ruby/PHP/OCaml/Erlang/Prolog/Forth/SQL/Bash/jq); OS/FS/HTTP/DB side-effect capture; Shared IR, transpilation, \texttt{lm.pseudo/1}, Futamura F1--F3, formal (\texttt{lean4}/\texttt{z3}), RTL (\texttt{iverilog}), visual/3D loops. \\
+Waves 6--7 (Stages 6--7) & Scale \& Realism & Out-of-context mega-repos (18--21~MB), stripped binaries, multi-window \texttt{context.handover}, concurrent reactive causal DAGs, browser DOM, MuJoCo/SCPI/EPICS, \texttt{free\_pseudo}, deep \statenote{}. \\
+Wave 8 (Stages 8A--8B) & Numerical + Coro & Unhinted real-OSS numerical/HPC optimization (\texttt{NumericalOptLoopEnv}), SIMD/PDE/SLAM/linear-algebra kernels, single-prefill \tinkernum{} (21 subtracks), first-class \texttt{coro.*} primitives. \\
+Wave 9 (Stage 9) & Hard Frontier (40) & Unhinted interval/AD root-finding, stiff/symplectic ODE--PDE, MCMC/SMC; Futamura F2/F3 \& disjoint ports; stripped WASM + \texttt{coro.*}; 6-window \statenote{} \& native Prolog/Forth/Erlang/OCaml. \\
+Wave 10 + 10B (Stage 10) & Compositional (70) & 3-level nested \texttt{coro.spawn}/\texttt{fork}/\texttt{list} over live SQLite+WASM+HTTP+DOM; 35--95 file mega-repos (chained 2--3 window handover); 3D CAD/robotics, \texttt{iverilog}, \texttt{lean4}; Wave 10B (28 repos): Forth, PostScript, \texttt{dc}, OCaml, Erlang, SWI-Prolog, Tcl, AWK, tacit \texttt{jq}, Racket spec-to-exec. \\
+Wave 11 (Stage 11) & Extreme Stretch (42) & 6 unseen languages (Gleam, Nim, Pony, PRQL, Elixir, Odin) spec-to-exec; chaotic multi-fault DB \texttt{SAVEPOINT} + HTTP \texttt{ETIMEDOUT/429/503} + peer mutations + stripped \texttt{-O3 -flto -s} ELF/WASM; ill-conditioned/ULP-extreme numerical. \\
+Wave 12 (Stage 12) & Copyleft Giants (44) & 44 iconic GPL/LGPL/AGPL/MPL/EPL repos (100\% copyleft): GSL, FFTW3, SolveSpace, CGAL, Eigen, Ipopt, GROMACS, ElmerFEM, GNU Octave, FreeCAD, deal.II, CuraEngine, TinyCC, ccache, rsync, radare2, GNU Bash/Gawk/Guile/Bison/Make/Coreutils/Sed, FFmpeg, BIND~9, WireGuard, libgcrypt, MariaDB, Squid, GnuPG, Mastodon, Nextcloud, Wireshark, Syncthing, PeerTube, OpenVPN, Ceph, libsignal, Gforth, Ciao Prolog, ejabberd, OCaml Batteries, Ansible, RabbitMQ. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================================
+\section{Continued Execution Pretraining of \futamura{}}
+\label{sec:training}
+
+\futamura{} adapts \texttt{thinkingmachines/Inkling-2-Mini} (26.4B total / 3.4B active / 5.4B effective parameters, 65,536 context) using a \textbf{single unified rank-32 LoRA}~\citep{hu2022lora} across attention, MLP, and unembedding projections, trained via the Tinker API.
+
+\subsection{Software-Grounded Continued Pretraining (Not Ad-Hoc Capability RL)}
+Our multi-lane trainer (\texttt{stage17b\_unified\_rl}) is designed around a simple principle: \emph{every gradient signal must come from real software execution and its native semantic verifiers}, keeping the model anchored to its pretrained general intelligence while absorbing execution mechanics across five interleaved lanes:
+\begin{enumerate}
+  \item \textbf{Interactive Host-Bridge Lane (\texttt{bridge}):} Multi-turn execution against live Node/Python/SQLite/HTTP/DOM/WASM/coroutine hosts, graded by causal-DAG semantic equivalence.
+  \item \textbf{Single-Turn \& Multi-Window \statenote{} Lane (\texttt{single}):} Native execution, bugfix, and 6--8 window causal-state tracing with \texttt{effort=0.0} budget checkpointing.
+  \item \textbf{Interactive Repo, Numerical \& Visual Loop Lane (\texttt{vloop}):} Multi-turn repository transforms (\texttt{TransformRepoEnv}), unhinted numerical optimization (\texttt{NumericalOptLoopEnv}), formal/RTL verification, visual PNG-diff loops, and Futamura F2/F3 specialization.
+  \item \textbf{Execution Likelihood \& On-Policy Prefix-Repair Lane (\texttt{likelihood\_rl}):} Direct likelihood optimization over authentic teacher traces and \emph{on-policy \texttt{Pass@k=0\%} failure prefixes} (e.g., 800 rows / 412 unique tasks in Stage~9, 94.5\% sourced from all-fail rollout groups), allowing the model to learn directly from hard programs where pure sampling yields zero passes.
+  \item \textbf{Continuous Numerical Pretraining Lane (\tinkernum{}):} Interleaved single-prefill continuous gradient steps over 21 numerical subtracks (normalized against the constant-zero $z=0$ baseline), sharing the exact same LoRA parameters as the discrete lanes.
+\end{enumerate}
+
+To keep optimization stable across 12 stages without drifting away from pretrained intelligence, we combine:
+\begin{itemize}
+  \item \textbf{Dual-Granularity GRPO}~\citep{shao2024deepseekmath} combining episode-level semantic outcomes with per-turn progress deltas, plus ineligible-positive advantage clamping so truncated or looping failures never receive positive updates.
+  \item \textbf{Specialist On-Policy Self-Distillation (OPSD)}~\citep{agarwal2024onpolicy} with a $1.35\times$ boost on all-fail (\texttt{Pass@k=0\%}) groups, privileged hidden-source distillation (\texttt{<source\_oracle>}) for spec-to-exec and Futamura tasks, and frozen-reference KL anchoring ($\beta_{\mathrm{KL}} = 0.05$).
+  \item \textbf{Ultra-Concise Zero-Loop Replay:} Interleaved SFT replay filtered strictly to authentic passing traces with low line-repetition ($\text{max\_top\_line} \le 2$--$3$) and bounded length.
+\end{itemize}
+
+\subsection{Two-Phase Stage Discipline: RL $\to$ Zero-Loop Polish $\to$ 9-Gate Canary}
+Across long continued-pretraining runs, on-policy updates naturally exhibit mild chain-of-thought verbosity and repetition drift on unfamiliar paradigms.
+After every 24-step stage, we run a short \textbf{Zero-Loop Champion Polish} (6--12 low-LR unified SFT+\tinkernum{} steps, $\text{lr}=1.2\times 10^{-6}$, balanced $\text{batch}=16$ ultra-concise authentic traces), and gate every candidate on our mandatory \textbf{9-check Canary Gate v2} before promoting weights or publishing:
+(1) Core Polyglot Bridge $\ge 50\%$, (2) Base Retention (\texttt{Wave 30B+34}) $\ge 80\%$, (3) Frontier Paradigms (\texttt{Wave 31}) $\ge 33\%$, (4) \tinkernum{} $\ge 12/21$ subtracks beating $z=0$, (5) Stage~6 Scale/Concurrency Canary $\ge 25\%$, (6) Stage~7+8A Numerical Canary $\ge 25\%$, (7) Empty thinking $\le 5\%$, (8) Cap truncation $\le 25\%$, and (9) CoT repetition loops $\le 12\%$, alongside informational OOD tracking on 50-task \texttt{AlienLangBench v1}.
+
+% ============================================================================
+\section{Empirical Results}
+\label{sec:results}
+
+We report verified, held-out results for all completed stages through our published \textbf{Stage~8A Champion} (\futamura{}), together with in-progress Stage~9 telemetry and placeholders for Stages~9--12 once each stage clears Canary Gate v2.
+
+\subsection{Stage-by-Stage Progression Without Catastrophic Forgetting}
+Table~\ref{tab:canary} tracks the full capability ladder across Canary Gate v2.
+Through Stage~8A, \futamura{} matches the base model on core retention (\textbf{87.5\%}, peaking at \textbf{95.8\%} in Stage~7H), outperforms the base model by \textbf{+16.7~pp} on frontier non-mainstream paradigms (\texttt{Wave 31}: 50.0\% vs.\ 33.3\% base), acquires strong continuous numerical computing (\textbf{13--15/21} \tinkernum{} subtracks beating $z=0$ from 1/21 in Tier~1), and achieves \textbf{66.7\%} on Stage~6 scale/concurrency and \textbf{50.0\%} on Stage~7+8A numerical canaries while cutting pass median CoT length by 17\% (2,726 $\to$ 2,251 tokens) at 93.1\% finished precision.
+
+\begin{table}[t]
+\centering
+\scriptsize
+\setlength{\tabcolsep}{3.5pt}
+\caption{Stage-by-stage progression on mandatory 9-check Canary Gate v2 vs.\ Base \texttt{Inkling-2-Mini}. All numbers through Stage~8A are verified from saved \texttt{canary\_gate.json} reports; Stages~9--12 will be populated automatically via \texttt{tools/export-paper-tables.py}.}
+\label{tab:canary}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+\textbf{Stage / Checkpoint} & \textbf{P1: Polyglot} & \textbf{P2: Base Ret.} & \textbf{P3: Alien OOD} & \textbf{P4: Wave 31} & \textbf{P5: \tinkernum{}} & \textbf{P6: Stg 6} & \textbf{P7: Stg 7+8A} & \textbf{Loops / Trunc} & \textbf{Gate} \\
+ & (16) & (24) & (50, info) & (12) & (/21 $> z{=}0$) & (12) & (12) & (36 tasks) & \\
+\midrule
+Base \texttt{Inkling-2-Mini} & --- & 87.5\% (21/24) & 28.0\% (14/50) & 33.3\% (4/12) & --- & --- & --- & --- & Base \\
+Tier 1 (Mainstream) & 56.3\% (9/16) & 83.3\% (20/24) & 24.0\% (12/50) & 41.7\% (5/12) & 1/21 & --- & --- & --- & Pass \\
+Tier 2 (Formal/MM) & 43.8\% (7/16) & 87.5\% (21/24) & 18.0\% (9/50) & 41.7\% (5/12) & 9/21 & --- & --- & --- & Pass \\
+Tier 3C (Exotic/Heal) & 68.8\% (11/16) & 83.3\% (20/24) & 18.0\% (9/50) & 58.3\% (7/12) & 13/21 & --- & --- & --- & Pass \\
+Stage 6B (Scale) & 62.5\% (10/16) & 91.7\% (22/24) & 18.0\% (9/50) & 50.0\% (6/12) & 13/21 & --- & --- & --- & Pass \\
+Stage 7H (Prev. Pub.) & 68.8\% (11/16) & 95.8\% (23/24) & 32.0\% (16/50) & 50.0\% (6/12) & 15/21 & 66.7\% (8/12) & --- & --- & 8/8 \\
+\textbf{Stage 8A (Published)} & \textbf{56.2\%} (9/16) & \textbf{87.5\%} (21/24) & \textbf{22.0\%} (11/50) & \textbf{50.0\%} (6/12) & \textbf{13/21} & \textbf{66.7\%} (8/12) & \textbf{50.0\%} (6/12) & \textbf{11.1\% / 19.4\%} & \textbf{9/9} \\
+Stage 8B Polish v7$^\dagger$ & 56.2\% (9/16) & 83.3\% (20/24) & 24.0\% (12/50) & 50.0\% (6/12) & 14/21 & 50.0\% (6/12) & 50.0\% (6/12) & 13.9\% / 19.4\% & 8/9$^\dagger$ \\
+\midrule
+Stage 9 (Hard Frontier) & \pending{S9} & \pending{S9} & \pending{S9} & \pending{S9} & \pending{S9} & \pending{S9} & \pending{S9} & \pending{S9} & \pending{9/9} \\
+Stage 10 (Coro+W10B) & \pending{S10} & \pending{S10} & \pending{S10} & \pending{S10} & \pending{S10} & \pending{S10} & \pending{S10} & \pending{S10} & \pending{9/9} \\
+Stage 11 (Extreme) & \pending{S11} & \pending{S11} & \pending{S11} & \pending{S11} & \pending{S11} & \pending{S11} & \pending{S11} & \pending{S11} & \pending{9/9} \\
+Stage 12 (Copyleft) & \pending{S12} & \pending{S12} & \pending{S12} & \pending{S12} & \pending{S12} & \pending{S12} & \pending{S12} & \pending{S12} & \pending{9/9} \\
+\bottomrule
+\end{tabular}
+\vspace{2pt}
+\raggedright\footnotesize{$^\dagger$Stage~8B Polish v7 (1 task above the 12\% loop gate) was retained as the internal Stage~9 initialization (with $-23\%$ shorter median CoT, 2,749 vs.\ 3,586 tokens) while Stage~8A remained the live published 9/9 checkpoint.}
+\end{table}
+
+\subsection{Held-Out Frontier Operator Scoreboard and Continuous Numerical Computing}
+On our 168-task held-out frontier operator suite (covering multi-file repo transforms, numerical optimization, Futamura F2/F3, executable pseudocode, causal concurrency, formal/RTL, and stripped binaries), the published \textbf{Stage~8A Champion} achieves \textbf{82/168 (48.8\%)} exact pass with a \textbf{0.6423} mean semantic score.
+On held-out real-OSS numerical & HPC optimization (\texttt{Engine 1}), Stage~8A achieves \textbf{34/40 (85.0\%)} pass with a \textbf{1.1845} mean optimality score---directly outperforming reference upstream OSS kernels on speed and accuracy.
+
+During Stage~9 (currently at Step~6/24 with all forensic fixes active), in-training \texttt{vloop} pass rate has already risen from 21.4\% (Step~1) to \textbf{46.4\%} (Step~4, lift $+0.556$) and \textbf{42.9\%} (Step~6, truncations down to 4), \statenote{} checkpoint validity reached \textbf{8/8 (100\%)}, and normalized \tinkernum{} batch loss dropped from 0.749 to \textbf{0.707} (raw numerical loss falling 29\% from 1.482 to 1.051).
+
+\begin{table}[t]
+\centering
+\small
+\caption{Held-out Frontier Operator Scoreboard across expanding real-OSS waves (168 core tasks + 68 new held-out dev tasks across Waves 8, 9, 10, 10B, 11, and 12 = 236 total held-out tasks).}
+\label{tab:scoreboard}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+\textbf{Benchmark Suite} & \textbf{Tasks} & \textbf{Stage 8A (Pub.)} & \textbf{Stage 9} & \textbf{Stage 10--11} & \textbf{Stage 12} \\
+\midrule
+Core Frontier Operator Panel & 168 & 82/168 (48.8\%, 0.6423) & \pending{S9} & \pending{S10--11} & \pending{S12} \\
+\quad $\hookrightarrow$ Numerical Engine 1 Subset & 40 & 34/40 (85.0\%, 1.1845) & \pending{S9} & \pending{S10--11} & \pending{S12} \\
+Wave 8 Frontier Stretch Dev & 12 & \pending{base eval} & \pending{S9} & \pending{S10--11} & \pending{S12} \\
+Wave 9 Hard Frontier Dev & 12 & \pending{base eval} & \pending{S9} & \pending{S10--11} & \pending{S12} \\
+Wave 10 Compositional \texttt{coro.*} Dev & 12 & --- & --- & \pending{S10--11} & \pending{S12} \\
+Wave 10B Stack/Tacit/Functional Dev & 8 & --- & --- & \pending{S10--11} & \pending{S12} \\
+Wave 11 Extreme Stretch / Unseen Dev & 12 & --- & --- & \pending{S11} & \pending{S12} \\
+Wave 12 Copyleft/GPL Giants Dev & 12 & --- & --- & \pending{S11} & \pending{S12} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================================
+\section{Forensic Findings, Failure Taxonomy, and Ablations}
+\label{sec:forensics}
+
+Long-horizon continued pretraining on real software execution exposes failure modes that rarely appear on toy benchmarks.
+A forensic audit of 1,139 Stage~8B on-policy rollouts surfaced five high-leverage empirical findings that directly shaped Stage~9--12 training:
+
+\begin{enumerate}
+  \item \textbf{Naive Token-Repetition Penalties Corrupt Valid Multi-Turn Execution (19.3\% False Positives):} Standard $n$-gram token repetition detectors falsely flagged \textbf{39/202 (19.3\%)} of \emph{100\%-passing} \texttt{visual\_loop} episodes containing valid multi-file \texttt{<write\_file>}, JSON, DOM, or IR edits, applying $-0.85$ penalties to correct behavior. Replacing token-level checks with \emph{turn-aware} loop detection (\texttt{detect\_turn\_repetition\_loop}) eliminated false penalties while preserving true degeneration detection.
+  \item \textbf{Semantic Host Canonicalization Matters More Than Prompt Engineering:} Prior to Stage~9, \texttt{browser\_counterfactual\_pair} and \texttt{concurrent\_reactive\_oss\_bridge} suffered 0/88 and 0/8 Turn-1 aborts solely due to harmless syntactic variations (\texttt{"text"} shorthand vs.\ \texttt{\{"tag": "\#text"\}} in \texttt{normalized\_dom}; wrapper envelopes in \texttt{event.reply}). Canonicalizing semantic equivalents in the host immediately unlocked multi-turn browser and reactive learning.
+  \item \textbf{Zero-Effort Budget Checkpointing (\texttt{effort=0.0}) Stabilizes \statenote{}:} Running budget-checkpoint turns at full reasoning effort caused models to exhaust the 4,096-token budget thinking about how to summarize, producing \texttt{sn=0} aborts. Switching checkpoint turns to \texttt{effort=0.0} with tail-of-thinking recovery brought Stage~9 \statenote{} validity to \textbf{8/8 (100\%)} and continuation termination to \textbf{4/4 (100\%)}.
+  \item \textbf{Batch Variance in Zero-Loop Polish:} Small polish mini-batches (\texttt{sft\_batch\_size=8}) oscillated between Polyglot Bridge accuracy and Wave~31 loop rate across steps; doubling to \texttt{sft\_batch\_size=16} at $\text{lr}=1.2\times 10^{-6}$ eliminated oscillation while steadily reducing CoT length ($-23\%$ median tokens) and maintaining \tinkernum{} (14/21).
+  \item \textbf{Separating Data-Starvation Weaknesses from Base-Capacity Ceilings:} After removing harness artifacts, remaining genuine model bottlenecks concentrate in four areas: (a) stack and tacit-array virtual machines (\texttt{Wave 31 Forth}, \texttt{AlienLangBench uxntal/uiua})---directly targeted by Wave~10B; (b) Futamura F2/F3 self-specialization and free-form pseudocode; (c) unhinted ill-conditioned numerical optimization (addressed by public \texttt{numeric\_gap\_hint} + $1.35\times$ failure-OPSD); and (d) ultra-long stripped binary / mega-repo execution. \pending{Insert Stage 9--12 ablation table quantifying each fix.}
+\end{enumerate}
+
+% ============================================================================
+\section{Toward Practical Differentiable Computing: Compact Recurrent Distillation}
+\label{sec:discussion}
+
+Running arbitrary software through a 26B autoregressive Transformer is too slow to replace a CPU for routine deterministic programs.
+Rather, \futamura{} serves two concrete scientific roles: (1) an \textbf{existence proof} that a single neural model can internalize the full capability ladder of real-world software execution, semantic computing, continuous numerical optimization, and meta-computation; and (2) a \textbf{verified trajectory factory} for a much smaller, faster form factor.
+
+\paragraph{Distilling into Compact Continuous-Recurrent Runtimes (\chunky{}).}
+We pair \lmexe{} with \chunky{}, a compact ($\sim$2B-class) chunk-wise continuous Planner--Realizer architecture equipped with recurrent latent reasoning steps and a branched in-memory knowledge base (an overall \lmexe{} KB plus per-family overlay KBs).
+To date, we have exported \textbf{14,536 Path~A (authentic-CoT SFT)} trajectories (41,675 canonical tool calls) and \textbf{27,995 Path~B (Effect-Anchored BPTT)} trajectories (73,787 canonical tool calls) across all eight capability families with zero held-out evaluation leaks (9,380 blocked eval IDs verified).
+Because software effect traces specify exact verified final effects and tool boundaries, a compact recurrent model can train latent computation directly via \textbf{supervised Effect-Anchored BPTT} across multi-chunk latent stacks---optimizing both token-choice and continuous latent-projection heads without slow online RL.
+In this architecture, an outer natural-language or minimal harness executes via \lmexe{}, dispatching embedded subagent coroutines (\texttt{coro.*}) where each agentic step compresses into a differentiable megachunk and code tools execute differentiably inside the same model.
+
+\paragraph{Limitations and Safety.}
+Current limitations include autoregressive inference latency at 26B scale, exact ULP precision ceilings on extreme floating-point tasks without external ALU assistance, and context/capacity ceilings on deeply esoteric stack/array VMs (\texttt{uxntal}, \texttt{uiua}).
+From a systems-safety standpoint, executing programs inside a neural host-effect boundary offers an intriguing control property: every external effect is mediated through an explicit, inspectable, policy-checkable typed interface rather than arbitrary raw shell execution, though semantic misinterpretation of destructive operations still mandates strict sandbox and capability-policy enforcement.
+
+% ============================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{Neural Execution and Differentiable Computers.}
+Early neural computers---Neural Turing Machines~\citep{graves2014neural}, Differentiable Neural Computers~\citep{graves2016hybrid}, and Neural Programmer-Interpreters~\citep{reed2016neural}---learned algorithmic primitives over synthetic toy tasks.
+Later work explored chain-of-thought scratchpads for algorithmic trace execution~\citep{nye2021scratchpad} and benchmarks evaluating short single-function execution such as CRUXEval~\citep{gu2024cruxeval} and CodeMind~\citep{liu2023codemind}.
+\lmexe{} differs in scale, realism, and runtime scope: it executes entire multi-file real-world open-source repositories, compiled binaries, and stateful OS/network/DB/DOM worlds with causal side-effect semantics.
+
+\paragraph{Coding Agents and Tool-Use LLMs.}
+Tool-augmented models~\citep{schick2023toolformer,yao2023react} and repository-level software engineering benchmarks such as SWE-bench~\citep{jimenez2024swebench} train LLMs to edit code and invoke external shells/interpreters to execute it.
+\lmexe{} inverts this boundary: rather than outsourcing execution to a shell, it pretrains the model itself to \emph{be} the execution runtime, recovering structured runtime primitives (\statenote{}, \texttt{context.handover}, \texttt{coro.*}) and unifying discrete symbolic execution with continuous numerical optimization and Futamura meta-computation~\citep{futamura1971partial,jones1993partial}.
+
+% ============================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We introduced \lmexe{} and \futamura{}, demonstrating that continued pretraining of a language model on diverse, natively verified open-source software effect traces transforms a pretrained text model into a generalized, controllable, and scalable neural execution engine.
+By grounding training directly in real software-as-data across 6,225+ repositories and 30+ languages---without heavy capability-specific RL beyond native execution semantics---the model learns not only to execute formally defined programs, compiled binaries, stateful worlds, and continuous numerical solvers, but also to perform \emph{semantic computing} over informally defined functions and \emph{meta-computation} via neural interpreters, coroutines, and Futamura projections.
+As Stages~9--12 complete and our growing trajectory corpus distills into compact recurrent architectures, \lmexe{} points toward practical, low-latency general-purpose semantic differentiable computing.
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\appendix
+\section{Canary Gate v2 Specification and Reproducibility}
+\label{app:canary}
+All public checkpoints, evaluation harnesses, wave mining scripts, and 5-axis zero-leakage auditors are open-sourced at \url{https://github.com/werg/lm.exe}, with live PEFT weights at \url{https://huggingface.co/vitamin-browser/futamura-26b}.
+\pending{Add full per-track Stage 8A--12 breakdowns, \tinkernum{} 21-subtrack table, and Wave 12 Copyleft Giants license/repo appendix generated automatically by \texttt{tools/export-paper-tables.py}.}
+
+\end{document}
