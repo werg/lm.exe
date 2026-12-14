@@ -32,6 +32,8 @@ from tinker_js.multimodal_stage17 import hydrate_multimodal_messages
 
 ROLLOUT_LOGS: list[tuple[str, Path]] = [
     ("stage11", REPO_ROOT / "runs/inkling-v17-stage11-extreme-stretch-rl/rollout_trajectories.jsonl"),
+    ("stage12", REPO_ROOT / "runs/inkling-v17-stage12-copyleft-giants-rl/rollout_trajectories.jsonl"),
+    ("stage11", REPO_ROOT / "runs/inkling-v17-stage11-extreme-stretch-rl/rollout_trajectories.jsonl"),
     ("stage10", REPO_ROOT / "runs/inkling-v17-stage10-compositional-coro-rl/rollout_trajectories.jsonl"),
     ("stage9", REPO_ROOT / "runs/inkling-v17-stage9-hard-frontier-rl/rollout_trajectories.jsonl"),
     ("stage8b", REPO_ROOT / "runs/inkling-v17-stage8b-frontier-stretch-rl/rollout_trajectories.jsonl"),
@@ -40,23 +42,35 @@ ROLLOUT_LOGS: list[tuple[str, Path]] = [
     ("stage6b", REPO_ROOT / "runs/inkling-v17-stage6b-realism-scale-rl/rollout_trajectories.jsonl"),
 ]
 
-# Prefer ultra-concise zero-loop on-policy distill continuations first, then verified train-only teachers
-# (including Stages 11/10/9/8B/8A/7/6/5 waves and bridges!)
+# Prefer ultra-short zero-loop on-policy distill continuations first, then verified train-only teachers
+# (including Stages 13/12/11/10B/10/9/8B/8A/7/6/5 waves and bridges!)
 CONTINUATION_SOURCES: list[tuple[str, Path]] = [
+    ("stage12_distill_us", REPO_ROOT / "runs/stage12-ultra-concise-pools/stage12_distill_ultrashort.jsonl"),
+    ("stage12_distill_uc", REPO_ROOT / "runs/stage12-ultra-concise-pools/stage12_distill_uc.jsonl"),
+    ("stage11_distill_us", REPO_ROOT / "runs/stage11-ultra-concise-pools/stage11_distill_ultrashort.jsonl"),
     ("stage11_distill_uc", REPO_ROOT / "runs/stage11-ultra-concise-pools/stage11_distill_uc.jsonl"),
     ("stage11_distill", REPO_ROOT / "runs/inkling-v17-stage11-extreme-stretch-rl/distill_trajectories.jsonl"),
+    ("stage10_distill_us", REPO_ROOT / "runs/stage10-ultra-concise-pools/stage10_distill_ultrashort.jsonl"),
     ("stage10_distill_uc", REPO_ROOT / "runs/stage10-ultra-concise-pools/stage10_distill_uc.jsonl"),
     ("stage10_distill", REPO_ROOT / "runs/inkling-v17-stage10-compositional-coro-rl/distill_trajectories.jsonl"),
+    ("stage9_distill_us", REPO_ROOT / "runs/stage9-ultra-concise-pools/stage9_distill_ultrashort.jsonl"),
     ("stage9_distill_uc", REPO_ROOT / "runs/stage9-ultra-concise-pools/stage9_distill_uc.jsonl"),
     ("stage9_distill", REPO_ROOT / "runs/inkling-v17-stage9-hard-frontier-rl/distill_trajectories.jsonl"),
+    ("stage8b_distill_us", REPO_ROOT / "runs/stage8b-ultra-concise-pools/stage8b_distill_ultrashort.jsonl"),
     ("stage8b_distill_uc", REPO_ROOT / "runs/stage8b-ultra-concise-pools/stage8b_distill_uc.jsonl"),
     ("stage8b_distill", REPO_ROOT / "runs/inkling-v17-stage8b-frontier-stretch-rl/distill_trajectories.jsonl"),
+    ("stage8a_distill_us", REPO_ROOT / "runs/stage8a-ultra-concise-pools/stage8a_distill_ultrashort.jsonl"),
     ("stage8a_distill_uc", REPO_ROOT / "runs/stage8a-ultra-concise-pools/stage8a_distill_uc.jsonl"),
     ("stage8a_distill", REPO_ROOT / "runs/inkling-v17-stage8a-numerical-engine1-rl/distill_trajectories.jsonl"),
-    ("stage7_distill_uc", REPO_ROOT / "runs/stage8a-ultra-concise-pools/stage7_uc.jsonl"),
-    ("stage6b_distill_uc", REPO_ROOT / "runs/stage8a-ultra-concise-pools/stage6b_uc.jsonl"),
+    ("stage7_distill_us", REPO_ROOT / "runs/stage8a-ultra-concise-pools/stage7_ultrashort.jsonl"),
+    ("stage6b_distill_us", REPO_ROOT / "runs/stage8a-ultra-concise-pools/stage6b_ultrashort.jsonl"),
+    ("stage13_wave13_bridge_train", REPO_ROOT / "runs/stage13-wave13-extreme-stretch/bridge_train.jsonl"),
+    ("stage13_wave13_teacher", REPO_ROOT / "runs/stage13-wave13-extreme-stretch/teacher.jsonl"),
+    ("stage12_wave12_bridge_train", REPO_ROOT / "runs/stage12-wave12-copyleft-giants/bridge_train.jsonl"),
+    ("stage12_wave12_teacher", REPO_ROOT / "runs/stage12-wave12-copyleft-giants/teacher.jsonl"),
     ("stage11_wave11_bridge_train", REPO_ROOT / "runs/stage11-wave11-extreme-stretch/bridge_train.jsonl"),
     ("stage11_wave11_teacher", REPO_ROOT / "runs/stage11-wave11-extreme-stretch/teacher.jsonl"),
+    ("stage10b_wave10b_teacher", REPO_ROOT / "runs/stage10-wave10b-stack-functional-stretch/teacher.jsonl"),
     ("stage10_wave10_bridge_train", REPO_ROOT / "runs/stage10-wave10-compositional-coro/bridge_train.jsonl"),
     ("stage10_wave10_teacher", REPO_ROOT / "runs/stage10-wave10-compositional-coro/teacher.jsonl"),
     ("stage9_wave9_bridge_train", REPO_ROOT / "runs/stage9-wave9-hard-frontier/bridge_train.jsonl"),
@@ -367,6 +381,36 @@ def main(argv: list[str] | None = None) -> int:
             skipped["no_clean_tail"] += 1
             continue
         merged = prefix + tail
+        # Reject leaked Inkling control tokens / handover_continue / <thinking>-inside-thinking
+        _bad_markers = (
+            "<|message_model|>",
+            "<|content_text|>",
+            "<|content_thinking|>",
+            "<|content_invoke_tool_json|>",
+            "<|end_message|>",
+            '"handover_continue"',
+        )
+        _contaminated = False
+        for _m in merged:
+            if _m.get("role") != "assistant":
+                continue
+            _mc = _m.get("content")
+            if isinstance(_mc, str) and any(mk in _mc for mk in _bad_markers):
+                _contaminated = True
+                break
+            if isinstance(_mc, list):
+                for _blk in _mc:
+                    if isinstance(_blk, dict):
+                        _th = str(_blk.get("thinking") or "")
+                        _tx = str(_blk.get("text") or "")
+                        if any(mk in _th or mk in _tx for mk in _bad_markers) or (_th and ("<thinking>" in _th or "<tool_call>" in _th)):
+                            _contaminated = True
+                            break
+            if _contaminated:
+                break
+        if _contaminated:
+            skipped["contaminated"] += 1
+            continue
         digest = hashlib.sha256(json.dumps(merged, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
         if digest in seen_hashes:
             skipped["dup"] += 1

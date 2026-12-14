@@ -7,11 +7,11 @@
   "total_steps": 12,
   "sft_batch_size": 16,
   "num_batch_size": 21,
-  "num_every_n_steps": 2,
+  "num_every_n_steps": 1,
   "calib_warmup_steps": 0,
   "checkpoint_every": 12,
-  "lr": 2e-06,
-  "num_lr": 1.5e-05,
+  "lr": 1.5e-06,
+  "num_lr": 1.8e-05,
   "num_grad_clip_norm": 0.2,
   "num_logit_scale": 0.2,
   "num_scaled_corpus": true,
@@ -27,44 +27,36 @@
   ],
   "sft_sources": [
     {
-      "name": "stage10_distill_uc",
-      "path": "runs/stage10-ultra-concise-pools/stage10_distill_uc.jsonl",
+      "path": "runs/stage10-ultra-concise-pools/stage10_distill_ultrashort.jsonl",
+      "repeat": 4
+    },
+    {
+      "path": "runs/stage9-ultra-concise-pools/stage9_distill_ultrashort.jsonl",
       "repeat": 3
     },
     {
-      "name": "stage9_distill_uc",
-      "path": "runs/stage9-ultra-concise-pools/stage9_distill_uc.jsonl",
+      "path": "runs/stage8b-ultra-concise-pools/stage8b_distill_ultrashort.jsonl",
       "repeat": 3
     },
     {
-      "name": "stage8b_distill_uc",
-      "path": "runs/stage8b-ultra-concise-pools/stage8b_distill_uc.jsonl",
+      "path": "runs/stage8b-ultra-concise-pools/tier12_ultrashort.jsonl",
+      "repeat": 4
+    },
+    {
+      "path": "runs/stage8b-ultra-concise-pools/wave30b_34_31_ultrashort.jsonl",
       "repeat": 3
     },
     {
-      "name": "wave30b_34_31_uc",
-      "path": "runs/stage8a-ultra-concise-pools/wave30b_34_31_uc.jsonl",
-      "repeat": 5
-    },
-    {
-      "name": "tier12_uc",
-      "path": "runs/stage8a-ultra-concise-pools/tier12_uc.jsonl",
-      "repeat": 3
-    },
-    {
-      "name": "stage6b_uc",
-      "path": "runs/stage8a-ultra-concise-pools/stage6b_uc.jsonl",
+      "path": "runs/stage8a-ultra-concise-pools/stage6b_ultrashort.jsonl",
       "repeat": 2
     },
     {
-      "name": "stage8a_distill_uc",
-      "path": "runs/stage8a-ultra-concise-pools/stage8a_distill_uc.jsonl",
+      "path": "runs/stage8a-ultra-concise-pools/stage8a_distill_ultrashort.jsonl",
       "repeat": 2
     },
     {
-      "name": "stage7_uc",
-      "path": "runs/stage8a-ultra-concise-pools/stage7_uc.jsonl",
-      "repeat": 1
+      "path": "runs/stage8a-ultra-concise-pools/stage7_ultrashort.jsonl",
+      "repeat": 2
     }
   ]
 }

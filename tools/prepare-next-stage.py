@@ -284,26 +284,28 @@ def main(argv: list[str] | None = None) -> int:
     py_bin = str(REPO_ROOT / ".venv-tinker/bin/python")
     env = {**os.environ, "OMP_NUM_THREADS": "1", "MALLOC_ARENA_MAX": "2"}
 
-    # 1. Zero-loop filter finished stage's distill trajectories
+    # 1. Zero-loop filter finished stage's distill trajectories (both uc <=3/10k and ultrashort <=2/7.5k)
     distill_src = REPO_ROOT / spec["rl_dir"] / "distill_trajectories.jsonl"
     uc_dst = REPO_ROOT / spec["uc_dir"] / f"{args.stage}_distill_uc.jsonl"
+    us_dst = REPO_ROOT / spec["uc_dir"] / f"{args.stage}_distill_ultrashort.jsonl"
     if not args.skip_filter and distill_src.is_file():
-        cmd = [
-            py_bin,
-            str(REPO_ROOT / "tools/filter-zero-loop-sft.py"),
-            "--src",
-            str(distill_src),
-            "--dst",
-            str(uc_dst),
-            "--max-top-line",
-            "3",
-            "--max-chars",
-            "10000",
-        ]
-        print(f"[{'DRY-RUN' if args.dry_run else 'EXEC'}] {' '.join(cmd)}")
-        if not args.dry_run:
-            uc_dst.parent.mkdir(parents=True, exist_ok=True)
-            subprocess.run(cmd, env=env, cwd=str(REPO_ROOT), check=True)
+        for dst_path, mtl, mch in ((uc_dst, "3", "10000"), (us_dst, "2", "7500")):
+            cmd = [
+                py_bin,
+                str(REPO_ROOT / "tools/filter-zero-loop-sft.py"),
+                "--src",
+                str(distill_src),
+                "--dst",
+                str(dst_path),
+                "--max-top-line",
+                mtl,
+                "--max-chars",
+                mch,
+            ]
+            print(f"[{'DRY-RUN' if args.dry_run else 'EXEC'}] {' '.join(cmd)}")
+            if not args.dry_run:
+                dst_path.parent.mkdir(parents=True, exist_ok=True)
+                subprocess.run(cmd, env=env, cwd=str(REPO_ROOT), check=True)
 
     # 2. Rebuild Pass@k=0% prefix-repair pool for the next stage
     if not args.skip_prefix_repair and spec["next_prefix_dir"]:

@@ -409,6 +409,7 @@ def _execute_one_polyglot_task(
     temperature: float,
     seed: int,
     handover_pressure_tokens: int | None = None,
+    recoverable_truncation_turns: int = 2,
 ) -> dict[str, Any]:
     task = row["task"]
     t0 = time.monotonic()
@@ -450,6 +451,8 @@ def _execute_one_polyglot_task(
     forced_failure: str | None = None
     grade: dict[str, Any] = {}
     turns = 0
+    trunc_recoveries = 0
+    max_trunc_recoveries = max(0, int(recoverable_truncation_turns))
     tool_turns = 0
     parallel_tool_turns = 0
     total_tool_calls = 0
@@ -531,6 +534,37 @@ def _execute_one_polyglot_task(
 
             if not sample.get("complete", True) or sample.get("stop_reason") in ("length", "max_tokens", "max_length"):
                 is_trunc = sample.get("stop_reason") in ("length", "max_tokens", "max_length")
+                can_recover = (
+                    is_trunc
+                    and not sample.get("failure_reason")
+                    and not sample.get("provenance_error")
+                    and not sample.get("parse_error")
+                    and trunc_recoveries < max_trunc_recoveries
+                    and turn < max_turns - 1
+                    and total_tokens < max_generated_tokens
+                )
+                if can_recover:
+                    from .runner import _extract_message_thinking_tail
+
+                    trunc_recoveries += 1
+                    samples[-1]["truncated_recovered"] = True
+                    th_tail = _extract_message_thinking_tail(message, max_chars=900)
+                    tail_block = (
+                        f"\nTail of your own partial derivation before cap:\n```\n{th_tail}\n```\n"
+                        if th_tail
+                        else " "
+                    )
+                    messages.append({
+                        "role": "user",
+                        "content": (
+                            "[Turn Output Cap Reached] Your previous turn hit the per-turn token cap before "
+                            f"emitting a tool call or final JSON answer.{tail_block}"
+                            "Do NOT restart or re-trace from scratch—resume directly from your computed values above, "
+                            "keep your next thought concise (<300 tokens), and immediately emit your next "
+                            "tool call(s) or final JSON result."
+                        ),
+                    })
+                    continue
                 forced_failure = (
                     sample.get("failure_reason")
                     or ("sampling_provenance_error" if sample.get("provenance_error") else None)

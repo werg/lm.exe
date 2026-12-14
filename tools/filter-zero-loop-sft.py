@@ -35,6 +35,38 @@ def max_repeated_line_count(text: str) -> int:
     return int(Counter(lines).most_common(1)[0][1])
 
 
+_CONTAMINATION_MARKERS = (
+    "<|message_model|>",
+    "<|content_text|>",
+    "<|content_thinking|>",
+    "<|content_invoke_tool_json|>",
+    "<|end_message|>",
+    '"handover_continue"',
+)
+
+
+def has_format_contamination(row: dict[str, Any]) -> bool:
+    """Detect leaked raw Inkling control tokens or `<thinking>`/`<tool_call>` inside thinking blocks."""
+    for msg in row.get("messages") or []:
+        if msg.get("role") != "assistant":
+            continue
+        content = msg.get("content")
+        if isinstance(content, str):
+            if any(m in content for m in _CONTAMINATION_MARKERS):
+                return True
+        elif isinstance(content, list):
+            for block in content:
+                if not isinstance(block, dict):
+                    continue
+                th = str(block.get("thinking") or "")
+                tx = str(block.get("text") or "")
+                if any(m in th or m in tx for m in _CONTAMINATION_MARKERS):
+                    return True
+                if th and ("<thinking>" in th or "<tool_call>" in th):
+                    return True
+    return False
+
+
 def filter_jsonl(
     src: Path,
     dst: Path,
@@ -47,11 +79,15 @@ def filter_jsonl(
     total = 0
     dropped_loop = 0
     dropped_len = 0
+    dropped_contaminated = 0
     for line in src.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         total += 1
         row = json.loads(line)
+        if has_format_contamination(row):
+            dropped_contaminated += 1
+            continue
         asst = extract_assistant_think_and_text(row)
         top = max_repeated_line_count(asst)
         if top > max_top_line:
@@ -68,6 +104,7 @@ def filter_jsonl(
         "kept": len(kept),
         "dropped_loop": dropped_loop,
         "dropped_len": dropped_len,
+        "dropped_contaminated": dropped_contaminated,
     }
 
 
