@@ -2514,6 +2514,21 @@ class LargeRepoExecLoopEnv:
         if (
             parse_err is None
             and parsed_call is None
+            and not _txt_stripped
+            and not truncated
+            and rem > 0
+            and isinstance(thinking, str)
+            and ("<tool_call" in thinking or "<write_file" in thinking)
+        ):
+            parse_err = (
+                "tool_call_inside_thinking: you placed `<tool_call>` or `<write_file>` inside your thinking block "
+                "instead of the visible response text. Emit `<tool_call>` or `<write_file>` OUTSIDE thinking "
+                "using only allowed tools (repo.list, repo.read, repo.search, repo.edit, repo.run_test, scratch.mem)."
+            )
+
+        if (
+            parse_err is None
+            and parsed_call is None
             and rem > 0
             and not getattr(self, "_reminded_missing_entry", False)
             and isinstance(getattr(self, "target_contract", None), dict)
@@ -2570,13 +2585,19 @@ class LargeRepoExecLoopEnv:
 
         if parsed_call is not None:
             name, args = parsed_call
+            if name == "code.load":
+                # Ergonomic alias: Bridge's `code.load` maps cleanly to `repo.read`
+                if isinstance(args, dict) and "requests" not in args and isinstance(args.get("arguments"), list):
+                    args = {"requests": args["arguments"]}
+                name = "repo.read"
             _read_only_ops = ("repo.list", "repo.read", "repo.search", "repo.atlas", "repo.build_graph", "artifact.inspect", "artifact.slice")
             _ro_count = int(getattr(self, "_read_only_turns_since_edit", 0))
+            _max_ro_budget = max(10, min(20, self.max_turns // 2))
             _block_read = (
                 name in _read_only_ops
                 and not getattr(self, "_applied_valid_edit", False)
                 and self.max_turns >= 10
-                and (_ro_count >= 10 or (rem <= 4 and _ro_count >= 4))
+                and (_ro_count >= _max_ro_budget or (rem <= 4 and _ro_count >= 4))
             )
             if _block_read:
                 _req_entry = ""

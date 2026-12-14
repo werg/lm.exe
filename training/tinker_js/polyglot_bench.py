@@ -432,7 +432,12 @@ def _execute_one_polyglot_task(
     pressure_notified_segment = -1
     pressure_notified_count = 0
 
-    handover_enabled = _task_handover_enabled(task)
+    from .runner import _ensure_handover_prompt_injection, _messages_declare_tool
+
+    want_handover = _task_handover_enabled(task)
+    if want_handover and not _messages_declare_tool(messages, "context.handover"):
+        messages = _ensure_handover_prompt_injection(messages)
+    handover_enabled = want_handover and _messages_declare_tool(messages, "context.handover")
     task_pressure = task.get("handoverPressureTokens")
     pressure_threshold = (
         task_pressure

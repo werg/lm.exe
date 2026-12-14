@@ -1199,6 +1199,59 @@ def _ensure_handover_prompt_injection(messages: list[dict]) -> list[dict]:
     return out
 
 
+def _messages_declare_tool(messages: list[dict], tool_name: str) -> bool:
+    """Return True iff `tool_name` is explicitly declared in a `tool_declare` message."""
+    for m in messages:
+        if not isinstance(m, dict) or m.get("role") != "tool_declare":
+            continue
+        raw = m.get("content")
+        parsed: list[Any] | None = None
+        if isinstance(raw, str):
+            try:
+                loaded = json.loads(raw)
+                if isinstance(loaded, list):
+                    parsed = loaded
+            except ValueError:
+                parsed = None
+        elif isinstance(raw, list):
+            parsed = raw
+        if parsed:
+            for item in parsed:
+                if not isinstance(item, dict):
+                    continue
+                fn = item.get("function") if isinstance(item.get("function"), dict) else {}
+                if fn.get("name") == tool_name or item.get("name") == tool_name:
+                    return True
+    return False
+
+
+def _extract_message_thinking_tail(message: Any, max_chars: int = 900) -> str:
+    """Extract the tail of an assistant message's own thinking block (for truncation recovery)."""
+    if not isinstance(message, dict):
+        return ""
+    parts: list[str] = []
+    if isinstance(message.get("thinking"), str) and message["thinking"].strip():
+        parts.append(message["thinking"].strip())
+    content = message.get("content")
+    if isinstance(content, list):
+        for blk in content:
+            if isinstance(blk, dict) and blk.get("type") == "thinking":
+                t = str(blk.get("thinking") or blk.get("text") or "").strip()
+                if t:
+                    parts.append(t)
+    elif isinstance(content, str) and "<|content_thinking|>" in content:
+        after = content.split("<|content_thinking|>", 1)[1]
+        for marker in ("<|content_text|>", "<|content_invoke_tool_json|>", "<|end_message|>"):
+            if marker in after:
+                after = after.split(marker, 1)[0]
+        if after.strip():
+            parts.append(after.strip())
+    joined = "\n".join(parts).strip()
+    if not joined:
+        return ""
+    return joined[-max_chars:] if len(joined) > max_chars else joined
+
+
 def _ensure_scratch_mem_prompt_injection(messages: list[dict]) -> list[dict]:
     """Ensure `scratch.mem` is declared once in `tool_declare` and offload guidance is noted in `system`."""
     from tinker_js.prompt_standards import enhance_messages_prompts
@@ -1361,7 +1414,7 @@ def rollout(
     started = bridge.request("start", task=effective_task)
     session_id = started["sessionId"]
     started_messages = spec_prefix if spec_prefix is not None else started["messages"]
-    if auto_handover:
+    if (already_handover or auto_handover) and not _messages_declare_tool(started_messages, "context.handover"):
         started_messages = _ensure_handover_prompt_injection(started_messages)
     scratch_enabled = bool(config.get("enable_scratch_mem"))
     scratch_store: Any | None = None
@@ -1379,7 +1432,7 @@ def rollout(
     segment_start_tokens = initial_prompt_tokens
     pressure_notified_segment = -1
     pressure_notified_count = 0
-    handover_enabled = already_handover or auto_handover
+    handover_enabled = (already_handover or auto_handover) and _messages_declare_tool(messages, "context.handover")
     task_pressure = effective_task.get("handoverPressureTokens")
     pressure_threshold = (
         task_pressure
@@ -1487,12 +1540,21 @@ def rollout(
                         if scratch_store is not None
                         else ""
                     )
+                    # Inkling strips prior assistant thinking blocks on subsequent turns, so
+                    # surface the tail of the model's own partial derivation to avoid re-tracing from byte 0.
+                    th_tail = _extract_message_thinking_tail(message, max_chars=900)
+                    tail_block = (
+                        f"\nTail of your own partial derivation before cap:\n```\n{th_tail}\n```\n"
+                        if th_tail
+                        else " "
+                    )
                     messages.append({
                         "role": "user",
                         "content": (
                             "[Turn Output Cap Reached] Your previous turn hit the per-turn token cap before "
-                            "emitting a tool call or final JSON answer. Do NOT restart from scratch—keep your "
-                            f"next thought concise (<400 tokens),{scratch_hint} and immediately emit your next "
+                            f"emitting a tool call or final JSON answer.{tail_block}"
+                            "Do NOT restart or re-trace from scratch—resume directly from your computed values above, "
+                            f"keep your next thought concise (<300 tokens),{scratch_hint} and immediately emit your next "
                             "tool call(s) or final JSON result."
                         ),
                     })

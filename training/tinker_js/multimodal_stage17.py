@@ -748,13 +748,49 @@ def readout_linear_system_iterative(
     }
 
 
+DEFAULT_NUM_FOCUS_PRIORS: dict[str, float] = {
+    "track_a/linear_system": 1.35,
+    "track_a/box_qp": 1.25,
+    "track_0/calib_q10_decode": 1.15,
+    "track_c/2dgs": 1.02,
+    "track_d/ml_gmm_cluster": 1.02,
+    "track_e/wsp_lora_adapt": 1.02,
+    "track_f/3d_pose_edit": 1.02,
+    "track_f/3dgs": 1.04,
+    "track_f/3dgs_hd": 1.06,
+}
+
+
+def compute_num_subtrack_weights(ema_norm_ratios: dict[str, float] | None) -> dict[str, float]:
+    """Convert per-subtrack EMA loss/zero_loss ratios into bounded sampling weights.
+    Passing subtracks (< 0.98) keep floor weight 1.0 so they never regress; razor-close
+    subtracks (0.98..1.15) get 2.5x focus; hard outliers (>= 1.15) get 3.5x focus.
+    """
+    if not ema_norm_ratios:
+        return {}
+    out: dict[str, float] = {}
+    for sk, ratio in ema_norm_ratios.items():
+        if not isinstance(ratio, (int, float)) or not math.isfinite(float(ratio)):
+            out[sk] = 1.0
+        elif ratio >= 1.15:
+            out[sk] = 3.5
+        elif ratio >= 0.98:
+            out[sk] = 2.5
+        else:
+            out[sk] = 1.0
+    return out
+
+
 def sample_stratified_num_batch(
     pool_src: list[Any],
     batch_size: int,
     rng: np.random.Generator,
+    subtrack_weights: dict[str, float] | None = None,
 ) -> list[Any]:
     """Sample a subtrack-stratified batch from `prepared_num` so all 21 numerical subtracks
     receive balanced gradients without starving smaller subtracks or ping-ponging LoRA weights.
+    When `subtrack_weights` is provided, underperforming subtracks receive proportionally
+    more draws while every subtrack maintains >= 1.0 floor weight.
     """
     n = len(pool_src)
     k = min(max(0, int(batch_size)), n)
@@ -770,12 +806,29 @@ def sample_stratified_num_batch(
         return [pool_src[int(i)] for i in idxs]
 
     chosen: list[int] = []
-    # Shuffle each subtrack's indices and take round-robin across shuffled subtrack order
+    # Shuffle each subtrack's indices and take round-robin (or weighted without replacement)
     shuffled_buckets: dict[str, list[int]] = {}
     for sk in sub_keys:
         perm = rng.permutation(len(by_subtrack[sk]))
         shuffled_buckets[sk] = [by_subtrack[sk][int(p)] for p in perm]
     cursors = {sk: 0 for sk in sub_keys}
+    if subtrack_weights:
+        while len(chosen) < k:
+            avail = [sk for sk in sub_keys if cursors[sk] < len(shuffled_buckets[sk])]
+            if not avail:
+                break
+            wts = np.array([max(0.25, float(subtrack_weights.get(sk, 1.0))) for sk in avail], dtype=np.float64)
+            wts /= wts.sum()
+            # Draw up to min(k - len(chosen), len(avail)) distinct subtracks per round
+            take = min(k - len(chosen), len(avail))
+            picks = rng.choice(len(avail), size=take, replace=False, p=wts)
+            for p_idx in picks:
+                sk = avail[int(p_idx)]
+                c = cursors[sk]
+                chosen.append(shuffled_buckets[sk][c])
+                cursors[sk] = c + 1
+        return [pool_src[i] for i in chosen]
+
     while len(chosen) < k:
         order = [sub_keys[int(p)] for p in rng.permutation(len(sub_keys))]
         progressed = False
@@ -1166,6 +1219,7 @@ def run_stage17_unified_sft(
 
         sft_cursor = 0
         sft_order = list(rng.permutation(len(sft_pool))) if sft_pool else []
+        num_subtrack_ema: dict[str, float] = dict(DEFAULT_NUM_FOCUS_PRIORS)
 
         for step in range(start_step, cfg.total_steps + 1):
             st0 = time.monotonic()
@@ -1179,9 +1233,13 @@ def run_stage17_unified_sft(
             if do_num and num_train_pool:
                 if step <= cfg.calib_warmup_steps:
                     pool_src = num_calib_pool
+                    sub_wts = None
                 else:
                     pool_src = num_train_pool
-                sampled_tasks = [item[0] for item in sample_stratified_num_batch(pool_src, cfg.num_batch_size, rng)]
+                    sub_wts = compute_num_subtrack_weights(num_subtrack_ema)
+                sampled_tasks = [
+                    item[0] for item in sample_stratified_num_batch(pool_src, cfg.num_batch_size, rng, subtrack_weights=sub_wts)
+                ]
                 batch_items = [
                     (
                         t,
@@ -1198,6 +1256,7 @@ def run_stage17_unified_sft(
                 datums = [item[4] for item in batch_items]
                 num_losses: list[float] = []
                 by_tr: dict[str, list[float]] = {}
+                by_tr_ratio: dict[str, list[float]] = {}
 
                 def _num_loss_fn(_data: list[Any], logprobs_list: list[torch.Tensor]) -> tuple[torch.Tensor, dict[str, float]]:
                     losses = []
@@ -1215,11 +1274,14 @@ def run_stage17_unified_sft(
                                 if torch.isfinite(lv0)
                                 else torch.tensor(1.0, device=lv.device, dtype=lv.dtype)
                             )
-                            lv_bounded = torch.log1p((lv.clamp_min(0.0) / z0_scale))
+                            ratio_t = lv.clamp_min(0.0) / z0_scale
+                            lv_bounded = torch.log1p(ratio_t)
                             losses.append(lv_bounded)
                             val = float(lv.detach().item())
+                            sk_name = num_task_track_name(task)
                             num_losses.append(val)
-                            by_tr.setdefault(num_task_track_name(task), []).append(val)
+                            by_tr.setdefault(sk_name, []).append(val)
+                            by_tr_ratio.setdefault(sk_name, []).append(float(ratio_t.detach().item()))
                     tot = torch.stack(losses).mean() if losses else torch.tensor(0.0, requires_grad=True)
                     return tot, {"num_loss": float(tot.detach().item())}
 
@@ -1232,6 +1294,11 @@ def run_stage17_unified_sft(
                         grad_clip_norm=cfg.num_grad_clip_norm,
                     )
                 ).result(timeout=600.0)
+                for sk_name, r_list in by_tr_ratio.items():
+                    if r_list:
+                        mean_r = float(sum(r_list) / len(r_list))
+                        prev_r = num_subtrack_ema.get(sk_name, mean_r)
+                        num_subtrack_ema[sk_name] = 0.65 * prev_r + 0.35 * mean_r
                 if num_losses:
                     step_rec["num_loss"] = round(float(np.mean(num_losses)), 5)
                     step_rec["num_tracks"] = {k: round(float(np.mean(v)), 4) for k, v in sorted(by_tr.items())}

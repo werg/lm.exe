@@ -42,10 +42,12 @@ from tinker_js.canary_gate import require_passing_canary  # noqa: E402
 from tinker_js.prompt_standards import enhance_messages_prompts  # noqa: E402
 from tinker_js.multimodal_stage17 import (  # noqa: E402
     SAFE_UNUSED_SPECIAL_IDS,
+    DEFAULT_NUM_FOCUS_PRIORS,
     _safe_delete_remote_checkpoint,
     build_multimodal_sft_datums,
     build_num_datasets,
     compute_num_loss,
+    compute_num_subtrack_weights,
     dispatch_unified_verifier,
     extract_multislot_log_odds,
     extract_tml_thinking_and_text as _extract_response_parts,
@@ -1630,6 +1632,7 @@ def run_stage17b_unified_rl(
         if saved_rng_state is not None:
             if _restore_rng_state(rng, saved_rng_state):
                 print(f"[stage17b-rl] restored exact sampling RNG state from step {completed_step}", flush=True)
+        num_subtrack_ema: dict[str, float] = dict(DEFAULT_NUM_FOCUS_PRIORS)
 
         for step in range(start_step, cfg.rl_steps + 1):
             st0 = time.monotonic()
@@ -2219,6 +2222,17 @@ def run_stage17b_unified_rl(
                                 loop_detected=is_lp,
                                 loop_penalty=cfg.loop_penalty,
                             )
+                            # Penalize hallucinated tool calls (e.g. `<tool_call>proc.exec`) on pure no-tool single-turn tasks
+                            if (not passed) and not any(
+                                isinstance(m, dict) and m.get("role") == "tool_declare" for m in pmsgs
+                            ):
+                                _has_tc_halluc = (
+                                    (isinstance(parsed, dict) and bool(parsed.get("tool_calls")))
+                                    or ("<tool_call>" in visible)
+                                    or ('"proc.exec"' in visible)
+                                )
+                                if _has_tc_halluc:
+                                    r -= 0.25
                             seg_groups.append([(pmi, toks, lps)])
                             rewards.append(r)
                             passes.append(passed)
@@ -3147,9 +3161,15 @@ def run_stage17b_unified_rl(
                     )
                     step_rec["replay_loss"] = round(float(fb_rep.metrics.get("loss:sum", 0.0)), 5)
 
-            # --- 4) Gentle shared-unused `tinker_num` refinement (subtrack-stratified, lazy datum prep!) ---
+            # --- 4) Gentle shared-unused `tinker_num` refinement (failure-weighted subtrack-stratified, lazy datum prep!) ---
             if num_train_pool and cfg.num_every_n_steps > 0 and step % cfg.num_every_n_steps == 0:
-                sampled_tasks = [item[0] for item in sample_stratified_num_batch(num_train_pool, cfg.num_batch_size, rng)]
+                sub_wts = compute_num_subtrack_weights(num_subtrack_ema)
+                sampled_tasks = [
+                    item[0]
+                    for item in sample_stratified_num_batch(
+                        num_train_pool, cfg.num_batch_size, rng, subtrack_weights=sub_wts
+                    )
+                ]
                 batch_items = [
                     (
                         t,
@@ -3166,6 +3186,7 @@ def run_stage17b_unified_rl(
                 datums = [item[4] for item in batch_items]
                 n_vals: list[float] = []
                 n_norm_vals: list[float] = []
+                n_sub_ratios: dict[str, list[float]] = {}
 
                 def _num_loss_fn(_data: list[Any], logprobs_list: list[torch.Tensor]):
                     losses = []
@@ -3180,10 +3201,12 @@ def run_stage17b_unified_rl(
                                 if torch.isfinite(lv0)
                                 else torch.tensor(1.0, device=lv.device, dtype=lv.dtype)
                             )
-                            norm_l = torch.log1p((lv.clamp_min(0.0) / z0_scale))
+                            ratio_t = lv.clamp_min(0.0) / z0_scale
+                            norm_l = torch.log1p(ratio_t)
                             losses.append(norm_l)
                             n_vals.append(float(lv.detach().item()))
                             n_norm_vals.append(float(norm_l.detach().item()))
+                            n_sub_ratios.setdefault(num_task_track_name(task), []).append(float(ratio_t.detach().item()))
                     tot = torch.stack(losses).mean() if losses else torch.tensor(0.0, requires_grad=True)
                     return tot, {"num_loss": float(tot.detach().item())}
 
@@ -3192,6 +3215,11 @@ def run_stage17b_unified_rl(
                     cfg.rpc_timeout_s,
                     f"step {step} num forward_backward_custom",
                 )
+                for sk_name, r_list in n_sub_ratios.items():
+                    if r_list:
+                        mean_r = float(sum(r_list) / len(r_list))
+                        prev_r = num_subtrack_ema.get(sk_name, mean_r)
+                        num_subtrack_ema[sk_name] = 0.65 * prev_r + 0.35 * mean_r
                 _await_rpc(
                     tc.optim_step(
                         types.AdamParams(learning_rate=cfg.num_lr * cos_mult, grad_clip_norm=cfg.num_grad_clip_norm)
