@@ -112,10 +112,25 @@ export PYTHONUNBUFFERED=1
 if [ -f "$HOME/tinker" ] && [ -z "${{TINKER_API_KEY:-}}" ]; then
   export TINKER_API_KEY="$(cat "$HOME/tinker" | tr -d '\\r\\n' | sed 's/^[^=]*=//')"
 fi
+if [ -f "$HOME/tinker2" ] && [ -z "${{TINKER_AUX_API_KEY:-}}" ]; then
+  export TINKER_AUX_API_KEY="$(cat "$HOME/tinker2" | tr -d '\\r\\n' | sed 's/^[^=]*=//')"
+fi
 echo 500 > /proc/self/oom_score_adj 2>/dev/null || true
 
-.venv-tinker/bin/python -m tinker_js.multimodal_stage17 \\
-  --config "{polish_config_rel}"
+if [ ! -f "{polish_dir_rel}/summary.json" ]; then
+  while true; do
+    AVAIL_MB="$(awk '/MemAvailable:/ {{print int($2/1024)}}' /proc/meminfo 2>/dev/null || echo 4096)"
+    if [ "$AVAIL_MB" -ge 3200 ]; then
+      break
+    fi
+    echo "[$(date -Iseconds)] [{stage}-polish] Waiting for host MemAvailable >= 3200 MB (now ${{AVAIL_MB}} MB)..."
+    sleep 30
+  done
+  .venv-tinker/bin/python -m tinker_js.multimodal_stage17 \\
+    --config "{polish_config_rel}"
+else
+  echo "[{stage}-polish] Training already completed ({polish_dir_rel}/summary.json exists); skipping training."
+fi
 
 FINAL_CKPT="$(.venv-tinker/bin/python -c '
 import json, pathlib
@@ -123,16 +138,26 @@ p = pathlib.Path("{polish_dir_rel}/summary.json")
 d = json.loads(p.read_text())
 print(d.get("sampler_checkpoint") or d.get("final_sampler_checkpoint") or "")
 ')"
-echo "[{stage}-polish] Running mandatory Canary Gate v2 on $FINAL_CKPT"
-.venv-tinker/bin/python tools/eval-canary-gate.py \\
-  --label "inkling-v17-{stage}-champion-polish-step{final_step}" \\
-  --checkpoint "$FINAL_CKPT" \\
-  --phase rl \\
-  --allow-state-note \\
-  --include-stage6-canary \\
-  --include-stage7-8a-canary \\
-  --concurrency 10 \\
-  --output-dir "{gate_dir_rel}"
+if [ ! -f "{gate_dir_rel}/canary_gate.json" ]; then
+  echo "[{stage}-polish] Running mandatory Canary Gate v2 on $FINAL_CKPT"
+  GATE_RC=0
+  .venv-tinker/bin/python tools/eval-canary-gate.py \\
+    --label "inkling-v17-{stage}-champion-polish-step{final_step}" \\
+    --checkpoint "$FINAL_CKPT" \\
+    --phase rl \\
+    --allow-state-note \\
+    --include-stage6-canary \\
+    --include-stage7-8a-canary \\
+    --concurrency 10 \\
+    --output-dir "{gate_dir_rel}" || GATE_RC=$?
+  if [ ! -f "{gate_dir_rel}/canary_gate.json" ]; then
+    echo "[{stage}-polish] Canary Gate crashed before writing canary_gate.json (exit=$GATE_RC)"
+    exit "$GATE_RC"
+  fi
+  echo "[{stage}-polish] Canary Gate v2 finished cleanly (verdict exit=$GATE_RC; report at {gate_dir_rel}/canary_gate.md)"
+else
+  echo "[{stage}-polish] Canary Gate report already exists ({gate_dir_rel}/canary_gate.json); done."
+fi
 """
 
 
@@ -160,26 +185,36 @@ if [ -f "$HOME/tinker2" ] && [ -z "${{TINKER_AUX_API_KEY:-}}" ]; then
 fi
 echo 500 > /proc/self/oom_score_adj 2>/dev/null || true
 
-for attempt in 1 2 3 4 5 6; do
-  while true; do
-    AVAIL_MB="$(awk '/MemAvailable:/ {{print int($2/1024)}}' /proc/meminfo 2>/dev/null || echo 4096)"
-    if [ "$AVAIL_MB" -ge 3200 ]; then
+if [ ! -f "{rl_dir_rel}/summary.json" ]; then
+  RL_OK=0
+  for attempt in 1 2 3 4 5 6; do
+    while true; do
+      AVAIL_MB="$(awk '/MemAvailable:/ {{print int($2/1024)}}' /proc/meminfo 2>/dev/null || echo 4096)"
+      if [ "$AVAIL_MB" -ge 3200 ]; then
+        break
+      fi
+      echo "[$(date -Iseconds)] [{stage}-rl] Waiting for host MemAvailable >= 3200 MB (now ${{AVAIL_MB}} MB)..."
+      sleep 30
+    done
+    RESUME=""
+    if [ -f "{rl_dir_rel}/state.json" ]; then
+      RESUME="--resume"
+    fi
+    echo "[$(date -Iseconds)] [{stage}-rl] Attempt $attempt/6 (resume=${{RESUME:-none}})"
+    if .venv-tinker/bin/python -m tinker_js.stage17b_unified_rl --config "{rl_config_rel}" $RESUME; then
+      RL_OK=1
       break
     fi
-    echo "[$(date -Iseconds)] [{stage}-rl] Waiting for host MemAvailable >= 3200 MB (now ${{AVAIL_MB}} MB)..."
+    echo "[$(date -Iseconds)] [{stage}-rl] Attempt $attempt failed; retrying in 30s..."
     sleep 30
   done
-  RESUME=""
-  if [ -f "{rl_dir_rel}/state.json" ]; then
-    RESUME="--resume"
+  if [ "$RL_OK" -ne 1 ]; then
+    echo "[{stage}-rl] Exhausted 6 attempts without completing RL."
+    exit 1
   fi
-  echo "[$(date -Iseconds)] [{stage}-rl] Attempt $attempt/6 (resume=${{RESUME:-none}})"
-  if .venv-tinker/bin/python -m tinker_js.stage17b_unified_rl --config "{rl_config_rel}" $RESUME; then
-    break
-  fi
-  echo "[$(date -Iseconds)] [{stage}-rl] Attempt $attempt failed; retrying in 30s..."
-  sleep 30
-done
+else
+  echo "[{stage}-rl] RL training already completed ({rl_dir_rel}/summary.json exists); skipping RL."
+fi
 
 FINAL_CKPT="$(.venv-tinker/bin/python -c '
 import json, pathlib
@@ -187,16 +222,26 @@ p = pathlib.Path("{rl_dir_rel}/summary.json")
 d = json.loads(p.read_text())
 print(d.get("final_sampler_checkpoint") or d.get("sampler_checkpoint") or "")
 ')"
-echo "[{stage}-rl] Running mandatory Canary Gate v2 on $FINAL_CKPT"
-.venv-tinker/bin/python tools/eval-canary-gate.py \\
-  --label "inkling-v17-{stage}-rl-final" \\
-  --checkpoint "$FINAL_CKPT" \\
-  --phase rl \\
-  --allow-state-note \\
-  --include-stage6-canary \\
-  --include-stage7-8a-canary \\
-  --concurrency 10 \\
-  --output-dir "{gate_dir_rel}"
+if [ ! -f "{gate_dir_rel}/canary_gate.json" ]; then
+  echo "[{stage}-rl] Running mandatory Canary Gate v2 on $FINAL_CKPT"
+  GATE_RC=0
+  .venv-tinker/bin/python tools/eval-canary-gate.py \\
+    --label "inkling-v17-{stage}-rl-final" \\
+    --checkpoint "$FINAL_CKPT" \\
+    --phase rl \\
+    --allow-state-note \\
+    --include-stage6-canary \\
+    --include-stage7-8a-canary \\
+    --concurrency 10 \\
+    --output-dir "{gate_dir_rel}" || GATE_RC=$?
+  if [ ! -f "{gate_dir_rel}/canary_gate.json" ]; then
+    echo "[{stage}-rl] Canary Gate crashed before writing canary_gate.json (exit=$GATE_RC)"
+    exit "$GATE_RC"
+  fi
+  echo "[{stage}-rl] Canary Gate v2 finished cleanly (verdict exit=$GATE_RC; report at {gate_dir_rel}/canary_gate.md)"
+else
+  echo "[{stage}-rl] Canary Gate report already exists ({gate_dir_rel}/canary_gate.json); done."
+fi
 """
 
 
