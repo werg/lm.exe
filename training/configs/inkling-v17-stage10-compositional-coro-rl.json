@@ -1,7 +1,7 @@
 {
   "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
-  "initial_checkpoint": "PENDING_STAGE9_CHAMPION_WEIGHTS",
-  "canary_gate": "runs/eval-v17-stage9-champion-polish-canary-gate/canary_gate.json",
+  "initial_checkpoint": "tinker://7a13d5a8-6746-5713-9743-5198de3f7b46:train:0/weights/stage17-final-000012",
+  "canary_gate": null,
   "output_dir": "runs/inkling-v17-stage10-compositional-coro-rl",
   "max_ctx": 65536,
   "effort": 0.5,
@@ -507,39 +507,34 @@
   ],
   "replay_sources": [
     {
+      "name": "stage9_distill_ultrashort",
+      "path": "runs/stage9-ultra-concise-pools/stage9_distill_ultrashort.jsonl",
+      "repeat": 3
+    },
+    {
       "name": "stage9_distill_uc",
       "path": "runs/stage9-ultra-concise-pools/stage9_distill_uc.jsonl",
+      "repeat": 2
+    },
+    {
+      "name": "stage8b_distill_ultrashort",
+      "path": "runs/stage8b-ultra-concise-pools/stage8b_distill_ultrashort.jsonl",
+      "repeat": 2
+    },
+    {
+      "name": "wave30b_34_31_ultrashort",
+      "path": "runs/stage8b-ultra-concise-pools/wave30b_34_31_ultrashort.jsonl",
       "repeat": 3
     },
     {
-      "name": "stage8b_distill_uc",
-      "path": "runs/stage8b-ultra-concise-pools/stage8b_distill_uc.jsonl",
-      "repeat": 3
-    },
-    {
-      "name": "wave30b_34_31_uc",
-      "path": "runs/stage8a-ultra-concise-pools/wave30b_34_31_uc.jsonl",
-      "repeat": 3
-    },
-    {
-      "name": "tier12_uc",
-      "path": "runs/stage8a-ultra-concise-pools/tier12_uc.jsonl",
+      "name": "tier12_ultrashort",
+      "path": "runs/stage8b-ultra-concise-pools/tier12_ultrashort.jsonl",
       "repeat": 2
     },
     {
       "name": "stage6b_uc",
       "path": "runs/stage8a-ultra-concise-pools/stage6b_uc.jsonl",
       "repeat": 2
-    },
-    {
-      "name": "stage8a_distill_uc",
-      "path": "runs/stage8a-ultra-concise-pools/stage8a_distill_uc.jsonl",
-      "repeat": 2
-    },
-    {
-      "name": "stage7_uc",
-      "path": "runs/stage8a-ultra-concise-pools/stage7_uc.jsonl",
-      "repeat": 1
     },
     {
       "name": "wasm_lift_then_exec_sft",
