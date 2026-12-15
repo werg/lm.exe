@@ -758,6 +758,11 @@ DEFAULT_NUM_FOCUS_PRIORS: dict[str, float] = {
     "track_f/3d_pose_edit": 1.02,
     "track_f/3dgs": 1.04,
     "track_f/3dgs_hd": 1.06,
+    "track_g/inverse_poisson_2d": 1.12,
+    "track_g/robot_ik_trajopt": 1.12,
+    "track_g/bayesian_posterior_map": 1.12,
+    "track_h/qubo_maxcut_relax": 1.12,
+    "track_h/spice_rc_circuit_sizing": 1.12,
 }
 
 

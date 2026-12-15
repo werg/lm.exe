@@ -4,13 +4,13 @@
   "output_dir": "runs/inkling-v17-stage12-champion-polish",
   "max_ctx": 65536,
   "effort": 0.5,
-  "total_steps": 12,
+  "total_steps": 16,
   "sft_batch_size": 16,
-  "num_batch_size": 21,
+  "num_batch_size": 26,
   "num_every_n_steps": 1,
   "calib_warmup_steps": 0,
-  "checkpoint_every": 12,
-  "lr": 1.5e-06,
+  "checkpoint_every": 16,
+  "lr": 1.2e-06,
   "num_lr": 1.8e-05,
   "num_grad_clip_norm": 0.2,
   "num_logit_scale": 0.2,
@@ -23,7 +23,9 @@
     "c",
     "d",
     "e",
-    "f"
+    "f",
+    "g",
+    "h"
   ],
   "sft_sources": [
     {

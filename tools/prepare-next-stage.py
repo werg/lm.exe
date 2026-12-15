@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""End-of-Stage Flywheel & Next-Stage Launcher Generator for Futamura-26B (Stages 8B -> 9 -> 10 -> 11 -> 12).
+"""End-of-Stage Flywheel & Next-Stage Launcher Generator for Futamura-26B (Stages 8B -> 9 -> 10 -> 11 -> 12 -> 13 -> 14).
 
-Given a completed RL stage (`stage8b`, `stage9`, `stage10`, `stage11`, `stage12`):
+Given a completed RL stage (`stage8b`, `stage9`, `stage10`, `stage11`, `stage12`, `stage13`, `stage14`):
   1. Filters the stage's `distill_trajectories.jsonl` through `tools/filter-zero-loop-sft.py`
      (`--max-top-line 3 --max-chars 10000`) into `runs/<stage>-ultra-concise-pools/<stage>_distill_uc.jsonl`.
   2. Rebuilds the fresh `Pass@k=0%`-prioritized, zero-loop `prefix_repair_ll.jsonl` for the NEXT stage
@@ -81,12 +81,38 @@ STAGE_SPEC: dict[str, dict[str, Any]] = {
         "polish_config": "training/configs/inkling-v17-stage12-champion-polish.json",
         "polish_dir": "runs/inkling-v17-stage12-champion-polish",
         "polish_gate_dir": "runs/eval-v17-stage12-champion-polish-canary-gate",
+        "next_stage": "stage13",
+        "next_prefix_dir": "runs/stage13-onpolicy-prefix-repair",
+        "next_rl_config": "training/configs/inkling-v17-stage13-faster-than-classical-rl.json",
+        "next_rl_dir": "runs/inkling-v17-stage13-faster-than-classical-rl",
+        "next_rl_gate_dir": "runs/eval-v17-stage13-faster-than-classical-rl-canary-gate",
+        "max_prefix_rows": 1120,
+    },
+    "stage13": {
+        "rl_dir": "runs/inkling-v17-stage13-faster-than-classical-rl",
+        "uc_dir": "runs/stage13-ultra-concise-pools",
+        "polish_config": "training/configs/inkling-v17-stage13-champion-polish.json",
+        "polish_dir": "runs/inkling-v17-stage13-champion-polish",
+        "polish_gate_dir": "runs/eval-v17-stage13-champion-polish-canary-gate",
+        "next_stage": "stage14",
+        "next_prefix_dir": "runs/stage14-onpolicy-prefix-repair",
+        "next_rl_config": "training/configs/inkling-v17-stage14-closing-consolidation-rl.json",
+        "next_rl_dir": "runs/inkling-v17-stage14-closing-consolidation-rl",
+        "next_rl_gate_dir": "runs/eval-v17-stage14-closing-consolidation-rl-canary-gate",
+        "max_prefix_rows": 1200,
+    },
+    "stage14": {
+        "rl_dir": "runs/inkling-v17-stage14-closing-consolidation-rl",
+        "uc_dir": "runs/stage14-ultra-concise-pools",
+        "polish_config": "training/configs/inkling-v17-stage14-champion-polish.json",
+        "polish_dir": "runs/inkling-v17-stage14-champion-polish",
+        "polish_gate_dir": "runs/eval-v17-stage14-champion-polish-canary-gate",
         "next_stage": None,
         "next_prefix_dir": None,
         "next_rl_config": None,
         "next_rl_dir": None,
         "next_rl_gate_dir": None,
-        "max_prefix_rows": 1040,
+        "max_prefix_rows": 1200,
     },
 }
 
