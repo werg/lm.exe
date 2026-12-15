@@ -763,6 +763,13 @@ def math_answers_equivalent(pred: str | None, gold: str) -> bool:
     # Percentage handling: "50%" vs "50"
     if p_norm.rstrip("%") == g_norm.rstrip("%") and (p_norm.endswith("%") or g_norm.endswith("%")):
         return True
+    # Degree handling: "180^\circ" / "180^{\circ}" / "180°" vs "180"
+    p_deg = re.sub(r"(?:\^\{?\\circ\}?|\\circ|°)$", "", p_norm)
+    g_deg = re.sub(r"(?:\^\{?\\circ\}?|\\circ|°)$", "", g_norm)
+    if p_deg and g_deg and (p_deg != p_norm or g_deg != g_norm):
+        if p_deg == g_deg:
+            return True
+        p_norm, g_norm = p_deg, g_deg
     # Tuple / coordinate / comma-separated list equivalence
     if (
         len(p_norm) >= 2
