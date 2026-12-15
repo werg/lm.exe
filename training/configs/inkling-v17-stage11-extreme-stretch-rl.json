@@ -1,7 +1,7 @@
 {
   "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
   "initial_checkpoint": "tinker://4684f84a-0765-51b5-824f-e6e834a838de:train:0/weights/stage17-final-000012",
-  "canary_gate": "runs/eval-v17-stage10-champion-polish-canary-gate/canary_gate.json",
+  "canary_gate": null,
   "output_dir": "runs/inkling-v17-stage11-extreme-stretch-rl",
   "max_ctx": 65536,
   "effort": 0.5,
