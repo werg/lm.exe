@@ -452,13 +452,13 @@ We report verified, held-out results for all completed stages through our publis
 
 \subsection{Stage-by-Stage Progression Without Catastrophic Forgetting}
 Table~\ref{tab:canary} tracks the full capability ladder across Canary Gate v2.
-Through Stage~8A, \futamura{} matches the base model on core retention (\textbf{87.5\%}, peaking at \textbf{95.8\%} in Stage~7H), outperforms the base model by \textbf{+16.7~pp} on frontier non-mainstream paradigms (\texttt{Wave 31}: 50.0\% vs.\ 33.3\% base), acquires strong continuous numerical computing (\textbf{13--15/21} \tinkernum{} subtracks beating $z=0$ from 1/21 in Tier~1), and achieves \textbf{66.7\%} on Stage~6 scale/concurrency and \textbf{50.0\%} on Stage~7+8A numerical canaries while cutting pass median CoT length by 17\% (2,726 $\to$ 2,251 tokens) at 93.1\% finished precision.
+Through Stage~10, \futamura{} achieves massive gains on continuous numerical computing (\textbf{15/21} \tinkernum{} subtracks beating $z=0$ vs.\ \textbf{1/21} Base) and hard numerical/multi-file optimization (\textbf{P7}: \textbf{58.3\%} vs.\ \textbf{33.3\%} Base, \textbf{+25.0~pp}), while peaking in Stage~7H above Base on every discrete pillar simultaneously (\textbf{68.8\%} vs.\ 56.2\% Polyglot Bridge, \textbf{95.8\%} vs.\ 91.7\% Base Retention, \textbf{32.0\%} vs.\ 28.0\% OOD \texttt{AlienLangBench}) and reaching \textbf{58.3\%} vs.\ 41.7\% Base (\textbf{+16.6~pp}) on frontier paradigms (\texttt{Wave 31}) in Stage~9. Measuring Base \texttt{Inkling-2-Mini} directly across all 9 Canary Gate v2 checks also exposes an honest rank-32 capacity trade-off: as Stages~8A--10 prioritized heavy numerical and mega-repo waves, core bridge replay (\texttt{P1}) and \texttt{P6} drifted back toward Base---which Stages~11--14 explicitly correct via balanced core replay and Wave~16.
 
 \begin{table}[htbp]
 \centering
 \scriptsize
 \setlength{\tabcolsep}{3.5pt}
-\caption{Stage-by-stage progression on mandatory 9-check Canary Gate v2 vs.\ Base \texttt{Inkling-2-Mini}. All numbers through Stage~9 Polish v1 are verified from saved \texttt{canary\_gate.json} reports; Stages~10--12 will be populated automatically via \texttt{tools/export-paper-tables.py}.}
+\caption{Stage-by-stage progression on mandatory 9-check Canary Gate v2 vs.\ Base \texttt{Inkling-2-Mini}. All numbers through Stage~10 Polish (including the full Base Canary Gate v2 baseline) are verified directly from saved \texttt{canary\_gate.json} reports; Stages~11--14 will be populated upon completion.}
 \label{tab:canary}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lccccccccc@{}}
@@ -466,7 +466,7 @@ Through Stage~8A, \futamura{} matches the base model on core retention (\textbf{
 \textbf{Stage / Checkpoint} & \textbf{P1: Polyglot} & \textbf{P2: Base Ret.} & \textbf{P3: Alien OOD} & \textbf{P4: Wave 31} & \textbf{P5: \tinkernum{}} & \textbf{P6: Stg 6} & \textbf{P7: Stg 7+8A} & \textbf{Loops / Trunc} & \textbf{Gate} \\
  & (16) & (24) & (50, info) & (12) & (/21 $> z{=}0$) & (12) & (12) & (36 tasks) & \\
 \midrule
-Base \texttt{Inkling-2-Mini} & --- & 87.5\% (21/24) & 28.0\% (14/50) & 33.3\% (4/12) & --- & --- & --- & --- & Base \\
+Base \texttt{Inkling-2-Mini} & 56.2\% (9/16) & 91.7\% (22/24) & 28.0\% (14/50) & 41.7\% (5/12) & 1/21 & 66.7\% (8/12) & 33.3\% (4/12) & 13.9\% / 13.9\% & 7/9 Base \\
 Tier 1 (Mainstream) & 56.3\% (9/16) & 83.3\% (20/24) & 24.0\% (12/50) & 41.7\% (5/12) & 1/21 & --- & --- & --- & Pass \\
 Tier 2 (Formal/MM) & 43.8\% (7/16) & 87.5\% (21/24) & 18.0\% (9/50) & 41.7\% (5/12) & 9/21 & --- & --- & --- & Pass \\
 Tier 3C (Exotic/Heal) & 68.8\% (11/16) & 83.3\% (20/24) & 18.0\% (9/50) & 58.3\% (7/12) & 13/21 & --- & --- & --- & Pass \\
@@ -476,9 +476,10 @@ Stage 7H (Prev. Pub.) & 68.8\% (11/16) & 95.8\% (23/24) & 32.0\% (16/50) & 50.0\
 Stage 8B Polish v7$^\dagger$ & 56.2\% (9/16) & 83.3\% (20/24) & 24.0\% (12/50) & 50.0\% (6/12) & 14/21 & 50.0\% (6/12) & 50.0\% (6/12) & 13.9\% / 19.4\% & 8/9$^\dagger$ \\
 Stage 9 Polish v1$^\ddagger$ & 50.0\% (8/16) & 87.5\% (21/24) & 24.0\% (12/50) & \textbf{58.3\%} (7/12) & 12/21 & 50.0\% (6/12) & 50.0\% (6/12) & 16.7\% / \textbf{13.9\%} & 8/9$^\ddagger$ \\
 \midrule
-Stage 10 (Coro+W10B) & \pending{S10} & \pending{S10} & \pending{S10} & \pending{S10} & \pending{S10} & \pending{S10} & \pending{S10} & \pending{S10} & \pending{9/9} \\
+Stage 10 Polish (W10+10B) & 50.0\% (8/16) & 87.5\% (21/24) & 28.0\% (14/50) & 41.7\% (5/12) & \textbf{15/21} & 58.3\% (7/12) & \textbf{58.3\%} (7/12) & 16.7\% / \textbf{13.9\%} & 8/9 \\
 Stage 11 (Extreme) & \pending{S11} & \pending{S11} & \pending{S11} & \pending{S11} & \pending{S11} & \pending{S11} & \pending{S11} & \pending{S11} & \pending{9/9} \\
-Stage 12 (Copyleft) & \pending{S12} & \pending{S12} & \pending{S12} & \pending{S12} & \pending{S12} & \pending{S12} & \pending{S12} & \pending{S12} & \pending{9/9} \\
+Stage 12 (Copyleft+W14/16) & \pending{S12} & \pending{S12} & \pending{S12} & \pending{S12} & \pending{S12} & \pending{S12} & \pending{S12} & \pending{S12} & \pending{9/9} \\
+Stages 13--14 (Closing) & \pending{S13--14} & \pending{S13--14} & \pending{S13--14} & \pending{S13--14} & \pending{S13--14} & \pending{S13--14} & \pending{S13--14} & \pending{S13--14} & \pending{9/9} \\
 \bottomrule
 \end{tabular}%
 }

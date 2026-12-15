@@ -54,11 +54,11 @@
     },
     {
       "path": "runs/stage8b-ultra-concise-pools/tier12_ultrashort.jsonl",
-      "repeat": 4
+      "repeat": 5
     },
     {
       "path": "runs/stage8b-ultra-concise-pools/wave30b_34_31_ultrashort.jsonl",
-      "repeat": 3
+      "repeat": 4
     },
     {
       "path": "runs/stage8b-ultra-concise-pools/stage8b_distill_ultrashort.jsonl",
@@ -67,6 +67,10 @@
     {
       "path": "runs/stage8a-ultra-concise-pools/stage6b_ultrashort.jsonl",
       "repeat": 2
+    },
+    {
+      "path": "runs/stage8a-ultra-concise-pools/stage7_ultrashort.jsonl",
+      "repeat": 3
     }
   ]
 }
