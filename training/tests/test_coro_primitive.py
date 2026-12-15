@@ -42,7 +42,7 @@ def _sample_coro_task() -> dict:
             {
                 "operation": "coro.spawn",
                 "arguments": [{"coroId": "worker", "role": "subagent", "program": "worker"}],
-                "result": {"coroId": "worker", "role": "subagent", "status": "suspended", "turnIndex": 0},
+                "result": {"coroId": "worker", "role": "subagent", "status": "suspended", "turnIndex": 0, "depth": 0},
             },
             {
                 "operation": "coro.resume",
@@ -52,12 +52,12 @@ def _sample_coro_task() -> dict:
             {
                 "operation": "coro.fork",
                 "arguments": [{"coroId": "worker", "newCoroId": "branch_a"}],
-                "result": {"coroId": "branch_a", "parentId": "worker", "role": "subagent", "status": "suspended", "turnIndex": 1},
+                "result": {"coroId": "branch_a", "parentId": "worker", "role": "subagent", "status": "suspended", "turnIndex": 1, "depth": 1},
             },
             {
                 "operation": "coro.fork",
                 "arguments": [{"coroId": "worker", "newCoroId": "branch_b"}],
-                "result": {"coroId": "branch_b", "parentId": "worker", "role": "subagent", "status": "suspended", "turnIndex": 1},
+                "result": {"coroId": "branch_b", "parentId": "worker", "role": "subagent", "status": "suspended", "turnIndex": 1, "depth": 1},
             },
             {
                 "operation": "coro.resume",

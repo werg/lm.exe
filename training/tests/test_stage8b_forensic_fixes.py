@@ -98,6 +98,58 @@ class TestStage8BForensicFixes(unittest.TestCase):
         wrong_eff = {"operation": "dom.commit", "arguments": [{"state": wrong_actual}], "result": None}
         self.assertFalse(effects_semantically_match(wrong_eff, exp_eff))
 
+        # Explicit {"type": "text", "value": "..."} text nodes & top-level HTML string dom.commit
+        type_text_actual = {
+            "title": "Drawing app",
+            "body": {
+                "tag": "body",
+                "attrs": {},
+                "children": [
+                    {"tag": "canvas", "attrs": {"id": "canvas", "width": "800", "height": "700"}},
+                    {
+                        "tag": "div",
+                        "attrs": {"class": "toolbox"},
+                        "children": [
+                            {"tag": "button", "attrs": {"id": "decrease"}, "children": [{"type": "text", "value": "-"}]},
+                            {"tag": "span", "attrs": {"id": "size"}, "children": [{"type": "text", "value": "10"}]},
+                        ],
+                    },
+                ],
+            },
+        }
+        self.assertEqual(normalized_dom(type_text_actual), normalized_dom(expected_dom))
+        html_eff = {
+            "operation": "dom.commit",
+            "arguments": [
+                {
+                    "eventId": "e0",
+                    "html": (
+                        "<html><head><title>Drawing app</title></head>"
+                        '<body><canvas id="canvas" width="800" height="700"></canvas>'
+                        '<div class="toolbox"><button id="decrease">-</button><span id="size">10</span></div>'
+                        "</body></html>"
+                    ),
+                }
+            ],
+            "result": None,
+        }
+        self.assertTrue(effects_semantically_match(html_eff, exp_eff))
+        wrong_html_eff = {
+            "operation": "dom.commit",
+            "arguments": [
+                {
+                    "eventId": "e0",
+                    "html": "<html><head><title>Drawing app</title></head><body><div>WRONG</div></body></html>",
+                }
+            ],
+            "result": None,
+        }
+        self.assertFalse(effects_semantically_match(wrong_html_eff, exp_eff))
+        from tinker_multilang.browser_world import BrowserWorld
+        bw = BrowserWorld({})
+        bw.call("dom.commit", html_eff["arguments"][0])
+        self.assertEqual(normalized_dom(bw.state["dom"]), normalized_dom(expected_dom))
+
     def test_event_reply_semantic_wrapper_canonicalization(self) -> None:
         exp_eff = {
             "operation": "event.reply",

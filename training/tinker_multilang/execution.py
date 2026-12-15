@@ -563,7 +563,7 @@ def _tool_declaration(operation: str, language: str) -> dict[str, Any]:
             spec = {"description": f"{v2['description']} Schema: {v2['schema']}"}
     if spec is None:
         _REACTIVE_OPS = {
-            "event.recv": "Receive the next pending reactive host event. Schema: {timeoutMs?} -> {eventId, kind, ...}",
+            "event.recv": "Receive the next pending reactive host event (in browser tasks, commit the rendered DOM with dom.commit after EVERY handled event, including initial navigate, before calling event.recv again). Schema: {timeoutMs?} -> {eventId, kind, ...}",
             "event.reply": "Reply to a received reactive RPC event. Schema: {eventId, result?, error?} -> {ok}",
             "io.read": "Read bytes from stdin stream. Schema: {maxBytes?} -> {data, eof}",
             "io.readLine": "Read one line from stdin stream. Schema: {} -> {line, eof}",
@@ -575,7 +575,7 @@ def _tool_declaration(operation: str, language: str) -> dict[str, Any]:
             "fs.rename": "Atomically rename a workspace file/path. Schema: {from, to} -> {ok}",
             "fs.lock": "Acquire an advisory file lock. Schema: {path, mode?, nonBlocking?} -> {locked}",
             "fs.unlock": "Release an advisory file lock. Schema: {path} -> {unlocked}",
-            "dom.commit": "Commit the rendered browser DOM snapshot after handling an event. Schema: {eventId?, state: {title, body: {tag: 'body', attrs?, children: [...]}}} -> {ok}",
+            "dom.commit": "Commit the rendered browser DOM snapshot after EVERY handled event (including initial navigate). Schema: {eventId?, state: {title, body: '<body>...</body>' | {tag: 'body', attrs?, children: [...]}}} OR {eventId?, html: '<html>...'} OR {eventId?, patch: [...]} -> {ok}",
             "browser.download": "Trigger a browser file download. Schema: {filename, content, mimeType?} -> {ok}",
             "browser.timerSchedule": "Schedule a browser timer callback. Schema: {delayMs, timerId?} -> {ok}",
             "mujoco.observe": "Observe the current MuJoCo simulation state (qpos, qvel, sensors, contacts). Schema: {} -> {time, qpos, qvel, sensors, contacts}",

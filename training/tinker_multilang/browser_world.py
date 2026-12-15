@@ -66,11 +66,14 @@ class BrowserWorld:
     def call(self, op, p):
         s = self.state
         if op == "dom.commit":
-            s["dom"] = (
-                copy.deepcopy(p["state"])
-                if "state" in p
-                else apply_dom_patch(s["dom"], p["patch"])
-            )
+            if "state" in p:
+                s["dom"] = copy.deepcopy(p["state"])
+            elif isinstance(p.get("html"), str):
+                s["dom"] = _html_string_to_dom_snapshot(p["html"], title=p.get("title"))
+            elif "body" in p:
+                s["dom"] = copy.deepcopy({k: v for k, v in p.items() if k != "eventId"})
+            else:
+                s["dom"] = apply_dom_patch(s["dom"], p["patch"])
             return
         for area in ("local", "session"):
             prefix = "storage." + area
@@ -469,6 +472,27 @@ def _html_string_to_dom_body(html_text: str) -> dict[str, Any]:
     return _prune(parser.root)
 
 
+def _html_string_to_dom_snapshot(html_text: str, title: str | None = None) -> dict[str, Any]:
+    """Convert an HTML fragment or full document string into `{title?, body}`."""
+    extracted_title = title
+    text = html_text
+    if extracted_title is None:
+        m_title = re.search(r"<title[^>]*>(.*?)</title>", text, flags=re.IGNORECASE | re.DOTALL)
+        if m_title:
+            extracted_title = re.sub(r"[ \t\n\r\f]+", " ", m_title.group(1)).strip()
+    m_body = re.search(r"(<body\b[^>]*>.*?</body>)", text, flags=re.IGNORECASE | re.DOTALL)
+    body_html = m_body.group(1) if m_body else re.sub(
+        r"<head\b[^>]*>.*?</head>|<!DOCTYPE[^>]*>|</?html\b[^>]*>",
+        "",
+        text,
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    snap: dict[str, Any] = {"body": _html_string_to_dom_body(body_html)}
+    if extracted_title is not None:
+        snap["title"] = extracted_title
+    return snap
+
+
 def normalized_dom(snapshot):
     """Collapse layout whitespace in HTML text while retaining preformatted and form values."""
     if not isinstance(snapshot, dict) or "body" not in snapshot:
@@ -479,10 +503,15 @@ def normalized_dom(snapshot):
             return value if inherited else re.sub(r"[ \t\n\r\f]+", " ", value)
         if not isinstance(value, dict):
             return value
-        # Canonicalize explicit text-node objects `{"tag": "#text", "text": "..."}` -> plain string
+        # Canonicalize explicit text-node objects `{"tag": "#text", "text": "..."}`
+        # or `{"type": "text", "value"|"text": "..."}` -> plain string
         if value.get("tag") == "#text" and isinstance(value.get("text"), str):
             t_val = value["text"]
             return t_val if inherited else re.sub(r"[ \t\n\r\f]+", " ", t_val)
+        if value.get("type") == "text":
+            t_val = value.get("value") if isinstance(value.get("value"), str) else value.get("text")
+            if isinstance(t_val, str):
+                return t_val if inherited else re.sub(r"[ \t\n\r\f]+", " ", t_val)
         keep = (
             inherited
             or value.get("tag") in ("pre", "textarea")
@@ -525,16 +554,19 @@ def semantic_dom_effect(effect, previous):
     (payload,) = effect["arguments"]
     if "state" in payload:
         state = payload["state"]
-        out_payload = {k: v for k, v in payload.items() if k not in ("state", "patch")}
+        out_payload = {k: v for k, v in payload.items() if k not in ("state", "patch", "html")}
+    elif isinstance(payload.get("html"), str):
+        state = _html_string_to_dom_snapshot(payload["html"], title=payload.get("title"))
+        out_payload = {k: v for k, v in payload.items() if k not in ("state", "patch", "html", "title")}
     elif "patch" in payload:
         state = apply_dom_patch(previous, payload["patch"])
-        out_payload = {k: v for k, v in payload.items() if k not in ("state", "patch")}
+        out_payload = {k: v for k, v in payload.items() if k not in ("state", "patch", "html")}
     elif "body" in payload:
         state = {k: v for k, v in payload.items() if k != "eventId"}
         out_payload = {k: v for k, v in payload.items() if k == "eventId"}
     else:
         state = apply_dom_patch(previous, payload["patch"])
-        out_payload = {k: v for k, v in payload.items() if k not in ("state", "patch")}
+        out_payload = {k: v for k, v in payload.items() if k not in ("state", "patch", "html")}
     out_payload["state"] = state
     return {**effect, "arguments": [out_payload]}
 

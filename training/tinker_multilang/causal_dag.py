@@ -605,8 +605,19 @@ def effects_semantically_match(
             )
 
     if a_op == "dom.commit" and len(a_args) == len(e_args) == 1:
-        from .browser_world import normalized_dom
+        from .browser_world import _html_string_to_dom_snapshot, normalized_dom
         a, e = a_args[0], e_args[0]
+        if isinstance(a, dict) and "state" not in a:
+            if isinstance(a.get("html"), str):
+                a = {
+                    **{k: v for k, v in a.items() if k not in ("html", "title")},
+                    "state": _html_string_to_dom_snapshot(a["html"], title=a.get("title")),
+                }
+            elif "body" in a:
+                a = {
+                    **({k: a[k] for k in ("eventId",) if k in a}),
+                    "state": {k: v for k, v in a.items() if k != "eventId"},
+                }
         if isinstance(a, dict) and isinstance(e, dict) and "state" in a and "state" in e:
             a_meta = {k: v for k, v in a.items() if k != "state"}
             e_meta = {k: v for k, v in e.items() if k != "state"}
