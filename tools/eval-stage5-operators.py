@@ -169,6 +169,14 @@ STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
         ("runs/stage13-wave13-extreme-stretch/bridge_dev.jsonl", 2, "bridge"),
         ("runs/stage13-wave13-extreme-stretch/vloop_dev.jsonl", 4, "interactive"),
     ],
+    "stage14_wave14_meta_and_resilience": [
+        ("runs/stage14-wave14-meta-and-resilience/single_dev.jsonl", 4, "single"),
+        ("runs/stage14-wave14-meta-and-resilience/bridge_dev.jsonl", 2, "bridge"),
+        ("runs/stage14-wave14-meta-and-resilience/vloop_dev.jsonl", 4, "interactive"),
+    ],
+    "bug_resilience_bench": [
+        ("runs/bug-resilience-bench/bug_resilience_bench.jsonl", 20, "auto"),
+    ],
     "stage7_8a_canary": [
         ("runs/stage7-unified-clean/dev_interactive.jsonl", 6, "interactive"),
         ("runs/stage8a-numerical-unified/dev.jsonl", 6, "interactive"),
@@ -281,6 +289,14 @@ STAGE5_HELD_PANEL_EXPANDED: dict[str, list[tuple[str, int, str]]] = {
         ("runs/stage13-wave13-extreme-stretch/bridge_dev.jsonl", 2, "bridge"),
         ("runs/stage13-wave13-extreme-stretch/vloop_dev.jsonl", 4, "interactive"),
     ],
+    "stage14_wave14_meta_and_resilience": [
+        ("runs/stage14-wave14-meta-and-resilience/single_dev.jsonl", 4, "single"),
+        ("runs/stage14-wave14-meta-and-resilience/bridge_dev.jsonl", 2, "bridge"),
+        ("runs/stage14-wave14-meta-and-resilience/vloop_dev.jsonl", 4, "interactive"),
+    ],
+    "bug_resilience_bench": [
+        ("runs/bug-resilience-bench/bug_resilience_bench.jsonl", 20, "auto"),
+    ],
     "stage7_8a_canary": [
         ("runs/stage7-unified-clean/dev_interactive.jsonl", 6, "interactive"),
         ("runs/stage8a-numerical-unified/dev.jsonl", 6, "interactive"),
@@ -386,7 +402,12 @@ def load_held_panel(operators: list[str], *, expanded: bool = False) -> tuple[li
                 entry = dict(r)
                 entry["_operator"] = op
                 if mode == "auto":
-                    entry["_mode"] = "interactive" if classify_interactive_env(r) is not None else "single"
+                    if isinstance(r.get("task"), dict) and r["task"].get("worldMode") == "reactive":
+                        entry["_mode"] = "bridge"
+                    elif classify_interactive_env(r) is not None:
+                        entry["_mode"] = "interactive"
+                    else:
+                        entry["_mode"] = "single"
                 else:
                     entry["_mode"] = mode
                 entry["_source_file"] = rel_path

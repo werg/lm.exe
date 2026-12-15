@@ -31,7 +31,8 @@ from tinker_js.likelihood_opsd_rl import detect_repetition_loop
 from tinker_js.multimodal_stage17 import hydrate_multimodal_messages
 
 ROLLOUT_LOGS: list[tuple[str, Path]] = [
-    ("stage11", REPO_ROOT / "runs/inkling-v17-stage11-extreme-stretch-rl/rollout_trajectories.jsonl"),
+    ("stage14", REPO_ROOT / "runs/inkling-v17-stage14-meta-and-resilience-rl/rollout_trajectories.jsonl"),
+    ("stage13", REPO_ROOT / "runs/inkling-v17-stage13-extreme-stretch-rl/rollout_trajectories.jsonl"),
     ("stage12", REPO_ROOT / "runs/inkling-v17-stage12-copyleft-giants-rl/rollout_trajectories.jsonl"),
     ("stage11", REPO_ROOT / "runs/inkling-v17-stage11-extreme-stretch-rl/rollout_trajectories.jsonl"),
     ("stage10", REPO_ROOT / "runs/inkling-v17-stage10-compositional-coro-rl/rollout_trajectories.jsonl"),
@@ -43,8 +44,10 @@ ROLLOUT_LOGS: list[tuple[str, Path]] = [
 ]
 
 # Prefer ultra-short zero-loop on-policy distill continuations first, then verified train-only teachers
-# (including Stages 13/12/11/10B/10/9/8B/8A/7/6/5 waves and bridges!)
+# (including Stages 14/13/12/11/10B/10/9/8B/8A/7/6/5 waves and bridges!)
 CONTINUATION_SOURCES: list[tuple[str, Path]] = [
+    ("stage14_distill_us", REPO_ROOT / "runs/stage14-ultra-concise-pools/stage14_distill_ultrashort.jsonl"),
+    ("stage14_distill_uc", REPO_ROOT / "runs/stage14-ultra-concise-pools/stage14_distill_uc.jsonl"),
     ("stage12_distill_us", REPO_ROOT / "runs/stage12-ultra-concise-pools/stage12_distill_ultrashort.jsonl"),
     ("stage12_distill_uc", REPO_ROOT / "runs/stage12-ultra-concise-pools/stage12_distill_uc.jsonl"),
     ("stage11_distill_us", REPO_ROOT / "runs/stage11-ultra-concise-pools/stage11_distill_ultrashort.jsonl"),
@@ -64,6 +67,8 @@ CONTINUATION_SOURCES: list[tuple[str, Path]] = [
     ("stage8a_distill", REPO_ROOT / "runs/inkling-v17-stage8a-numerical-engine1-rl/distill_trajectories.jsonl"),
     ("stage7_distill_us", REPO_ROOT / "runs/stage8a-ultra-concise-pools/stage7_ultrashort.jsonl"),
     ("stage6b_distill_us", REPO_ROOT / "runs/stage8a-ultra-concise-pools/stage6b_ultrashort.jsonl"),
+    ("stage14_wave14_bridge_train", REPO_ROOT / "runs/stage14-wave14-meta-and-resilience/bridge_train.jsonl"),
+    ("stage14_wave14_teacher", REPO_ROOT / "runs/stage14-wave14-meta-and-resilience/teacher.jsonl"),
     ("stage13_wave13_bridge_train", REPO_ROOT / "runs/stage13-wave13-extreme-stretch/bridge_train.jsonl"),
     ("stage13_wave13_teacher", REPO_ROOT / "runs/stage13-wave13-extreme-stretch/teacher.jsonl"),
     ("stage12_wave12_bridge_train", REPO_ROOT / "runs/stage12-wave12-copyleft-giants/bridge_train.jsonl"),
@@ -111,7 +116,7 @@ def _collect_held_out_ids() -> set[str]:
     """Scan all dev/eval/held/benchmark JSONLs across runs/ so 0 eval IDs can ever enter."""
     blocked: set[str] = set()
     runs_dir = REPO_ROOT / "runs"
-    for pat in ("**/dev*.jsonl", "**/eval*.jsonl", "**/held*.jsonl", "**/benchmark*.jsonl"):
+    for pat in ("**/dev*.jsonl", "**/*_dev.jsonl", "**/eval*.jsonl", "**/held*.jsonl", "**/benchmark*.jsonl", "**/*_bench.jsonl"):
         for path in runs_dir.glob(pat):
             if not path.is_file() or path.stat().st_size > 50_000_000:
                 continue

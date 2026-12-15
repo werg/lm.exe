@@ -255,6 +255,11 @@
       "name": "stage13_wave13_extreme_bridge_ll",
       "path": "runs/stage13-wave13-extreme-stretch/bridge_train.jsonl",
       "repeat": 14
+    },
+    {
+      "name": "stage14_wave14_meta_resilience_bridge_ll",
+      "path": "runs/stage14-wave14-meta-and-resilience/bridge_train.jsonl",
+      "repeat": 12
     }
   ],
   "bridge_sources": [
@@ -337,6 +342,11 @@
       "name": "stage13_wave13_extreme_bridge",
       "path": "runs/stage13-wave13-extreme-stretch/bridge_train.jsonl",
       "repeat": 14
+    },
+    {
+      "name": "stage14_wave14_meta_resilience_bridge",
+      "path": "runs/stage14-wave14-meta-and-resilience/bridge_train.jsonl",
+      "repeat": 12
     }
   ],
   "single_turn_sources": [
@@ -435,6 +445,11 @@
       "name": "stage13_wave13_extreme_single",
       "path": "runs/stage13-wave13-extreme-stretch/single_train.jsonl",
       "repeat": 14
+    },
+    {
+      "name": "stage14_wave14_meta_resilience_single",
+      "path": "runs/stage14-wave14-meta-and-resilience/single_train.jsonl",
+      "repeat": 12
     }
   ],
   "visual_loop_sources": [
@@ -573,6 +588,11 @@
       "name": "stage13_wave13_extreme_vloop",
       "path": "runs/stage13-wave13-extreme-stretch/vloop_train.jsonl",
       "repeat": 14
+    },
+    {
+      "name": "stage14_wave14_meta_resilience_vloop",
+      "path": "runs/stage14-wave14-meta-and-resilience/vloop_train.jsonl",
+      "repeat": 12
     }
   ],
   "replay_sources": [
