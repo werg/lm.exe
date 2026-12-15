@@ -940,6 +940,7 @@ class Stage17BRLConfig:
     downstream_executor_checkpoint: str | None = None
     downstream_executor_model: str | None = None
     downstream_executor_max_tokens: int = 4096
+    downstream_executor_effort: float = 0.25
     downstream_anchor_checkpoint: str | None = None
     downstream_anchor_model: str | None = None
     round1_predictions: str | None = None
@@ -1539,7 +1540,9 @@ def run_stage17b_unified_rl(
                 executor_client = _create_read_sampler("load frozen downstream executor", **executor_options)
 
                 def sample(text: str) -> ExecutorReply:
-                    prompt = executor_renderer.build_generation_prompt([{"role": "user", "content": text}], effort=0.0)
+                    prompt = executor_renderer.build_generation_prompt(
+                        [{"role": "user", "content": text}], effort=cfg.downstream_executor_effort
+                    )
                     prompt_tokens = int(prompt.length)
                     cap = cfg.downstream_executor_max_tokens
                     if prompt_tokens + cap > cfg.max_ctx:
@@ -3127,7 +3130,7 @@ def run_stage17b_unified_rl(
                         _lines = [ln.strip() for ln in "\n".join(parts).splitlines() if ln.strip()]
                         return int(_LoopCtr(_lines).most_common(1)[0][1]) if _lines else 0
 
-                    clean_distill = [tr for tr in step_distill_trajs if _distill_think_top_line(tr) <= 4]
+                    clean_distill = [tr for tr in step_distill_trajs if _distill_think_top_line(tr) <= 3]
                     if clean_distill:
                         with distill_traj_file.open("a", encoding="utf-8") as df:
                             for tr in clean_distill:
@@ -3591,6 +3594,7 @@ def main(argv: list[str] | None = None) -> int:
         downstream_executor_checkpoint=raw.get("downstream_executor_checkpoint"),
         downstream_executor_model=raw.get("downstream_executor_model"),
         downstream_executor_max_tokens=int(raw.get("downstream_executor_max_tokens", 4096)),
+        downstream_executor_effort=float(raw.get("downstream_executor_effort", 0.25)),
         downstream_anchor_checkpoint=raw.get("downstream_anchor_checkpoint"),
         downstream_anchor_model=raw.get("downstream_anchor_model"),
         round1_predictions=raw.get("round1_predictions"),

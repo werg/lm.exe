@@ -146,10 +146,11 @@ def main() -> int:
     ap.add_argument("--offline-only", action="store_true", help="Skip dual-arm neural Apply and use offline contract verification only")
     ap.add_argument("--output-dir", type=Path, default=REPO_ROOT / "runs/eval-promptable-software-bench")
     ap.add_argument("--label", type=str, default="promptable-software-bench")
-    ap.add_argument("--max-turns", type=int, default=12)
+    ap.add_argument("--max-turns", type=int, default=20)
     ap.add_argument("--max-tokens", type=int, default=8192)
     ap.add_argument("--max-ctx", type=int, default=65536)
     ap.add_argument("--effort", type=float, default=0.5)
+    ap.add_argument("--downstream-effort", type=float, default=0.25)
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--concurrency", type=int, default=8)
     ap.add_argument("--dry-run", action="store_true")
@@ -194,18 +195,18 @@ def main() -> int:
             ec = sampler
             exec_id = f"base::{args.model}"
         neural_executor = ev._make_downstream_sampler_fn(
-            exec_id, ec, renderer, stop_seqs, max_ctx=args.max_ctx, effort=0.0
+            exec_id, ec, renderer, stop_seqs, max_ctx=args.max_ctx, effort=args.downstream_effort
         )
         anchor_ckpt = args.downstream_anchor_checkpoint
         if anchor_ckpt and anchor_ckpt != exec_id:
             ac = client.create_sampling_client(model_path=anchor_ckpt)
             neural_anchor = ev._make_downstream_sampler_fn(
-                anchor_ckpt, ac, renderer, stop_seqs, max_ctx=args.max_ctx, effort=0.0
+                anchor_ckpt, ac, renderer, stop_seqs, max_ctx=args.max_ctx, effort=args.downstream_effort
             )
         else:
             ac = client.create_sampling_client(base_model=args.model)
             neural_anchor = ev._make_downstream_sampler_fn(
-                f"anchor_base::{args.model}", ac, renderer, stop_seqs, max_ctx=args.max_ctx, effort=0.0
+                f"anchor_base::{args.model}", ac, renderer, stop_seqs, max_ctx=args.max_ctx, effort=args.downstream_effort
             )
 
     tasks: list[dict[str, Any]] = []

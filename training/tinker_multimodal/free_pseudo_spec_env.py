@@ -699,7 +699,16 @@ class FreePseudoSpecEnv(TransformRepoEnv):
                 raise ValueError(
                     f"description_to_pseudo_to_exec forbids source code in src:// workspace_files: {leaked[:6]}"
                 )
-        return super().reset()
+        obs = super().reset()
+        if self.frontier_mode in ("codebase_to_free_pseudo", "description_to_pseudo_to_exec") and isinstance(obs, str):
+            hint = (
+                "\n[Execution Budget Guidance] Inspect files concisely, write a compact "
+                "`dst://spec.pseudo` with `MODULE`, `CONTRACT`, `PROCEDURE`, and `EDGE_CASES` "
+                "sections covering all required behaviors (avoid verbatim source copying), "
+                "and call `submit` with at least 2 turns remaining."
+            )
+            return obs + hint
+        return obs
 
     def _apply_edits_atomic(self, args):
         res = super()._apply_edits_atomic(args)
