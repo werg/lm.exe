@@ -390,3 +390,75 @@ def test_audit_spec_bridge_row_and_pair_invariance():
     bad_res = audit_spec_bridge_row(bad_row)
     assert not bad_res["passed"]
     assert any("code_browse_tools_declared" in r for r in bad_res["reasons"])
+
+
+def test_free_pseudo_reset_export_hint_and_public_neural_diff():
+    from tinker_multimodal.encoder_downstream import ExecutorReply
+
+    row = {
+        "id": "unit-distill-neural-hint",
+        "frontier_s2_mode": "codebase_to_free_pseudo",
+        "prompt": "Distill src:// into dst://spec.pseudo and dst://roundtrip.py.",
+        "verifier": {
+            "kind": "repo_transform_cli",
+            "frontier_s2_mode": "codebase_to_free_pseudo",
+            "workspace_files": SAMPLE_MULTI_FILE_SRC,
+            "target_starter_files": {"driver.py": "print('{}')\n"},
+            "target_edit_files": ["spec.pseudo", "roundtrip.py", "LICENSE"],
+            "required_source_copies": {"LICENSE": "LICENSE"},
+            "target_contract": {
+                "language": "python",
+                "entry": "driver.py",
+                "build_cmd": [],
+                "run_interface": {"kind": "cli", "exports": ["cli"]},
+            },
+            "public_cases": [{"argv": [], "stdin": "", "expected": {"exit": 0, "stdout": "{}\n", "stderr": "", "world_sha256": ""}}],
+            "private_cases": [{"argv": [], "stdin": "", "expected": {"exit": 0, "stdout": "{}\n", "stderr": "", "world_sha256": ""}}],
+            "neural_apply_cases": [
+                {
+                    "fixture": {"world": [], "calls": [{"export": "run_case", "args": [{"op": "count"}]}]},
+                    "observable": {"calls": [{"return": {"count": 6}}], "world": [], "root_mode": 448},
+                },
+                {
+                    "fixture": {"world": [], "calls": [{"export": "run_case", "args": [{"op": "num_chars"}]}]},
+                    "observable": {"calls": [{"return": {"count": 8}}], "world": [], "root_mode": 448},
+                },
+            ],
+        },
+    }
+
+    calls_seen = {"n": 0}
+
+    def _wrong_exec(_prompt: str):
+        calls_seen["n"] += 1
+        return ExecutorReply(text='{"calls":[{"return":6}],"world":[]}', input_tokens=10, output_tokens=5, status="ok")
+
+    with tempfile.TemporaryDirectory() as td:
+        with FreePseudoSpecEnv(
+            row,
+            artifact_dir=Path(td),
+            max_turns=8,
+            neural_executor=("exec-a", _wrong_exec),
+            neural_anchor=("exec-b", _wrong_exec),
+        ) as env:
+            obs = env.reset()
+            obs_text = obs[-1]["content"] if isinstance(obs, list) else obs
+            assert "['run_case']" in obs_text
+            assert "PROCEDURE run_case" in obs_text
+            assert "[Execution Budget Guidance]" in obs_text
+
+            # Failing audit skips neural_apply completely (saves sampler calls)
+            env.step(format_tool_call("repo.edit", {"edits": [{"file": "dst://spec.pseudo", "content": "too short"}]}))
+            r_bad = env.step(format_tool_call("repo.run_test", {}))
+            assert r_bad.tool_result["neural_apply"]["status"] == "skipped_audit_failed"
+            assert calls_seen["n"] == 0
+
+            # Passing audit with public_feedback=True returns public_diff; private omits public_diff
+            ev = env.roundtrip_evaluator
+            pub = ev.run_neural_apply({"spec.pseudo": CONCISE_FREE_PSEUDO}, public_feedback=True)
+            assert pub["passed"] is False
+            assert pub["public_diff"]["invoked_calls"][0]["export"] == "run_case"
+            assert pub["public_diff"]["expected_calls"] == [{"return": {"count": 6}}]
+            priv = ev.run_neural_apply({"spec.pseudo": CONCISE_FREE_PSEUDO}, public_feedback=False)
+            assert priv["passed"] is False
+            assert "public_diff" not in priv

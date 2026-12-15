@@ -511,6 +511,7 @@ class FreePseudoRoundTripEvaluator:
         *,
         entry: str = "spec.pseudo",
         cases: Sequence[Mapping[str, Any]] | None = None,
+        public_feedback: bool = False,
     ) -> dict[str, Any]:
         """Run dual-arm frozen neural `Apply(pseudocode, input)` if samplers are attached."""
         if self.executor is None or self.anchor is None:
@@ -536,7 +537,8 @@ class FreePseudoRoundTripEvaluator:
         records: list[dict[str, Any]] = []
         all_ok = True
         speed_pairs: list[tuple[int, int]] = []
-        for case in apply_cases:
+        first_public_diff: dict[str, Any] | None = None
+        for idx, case in enumerate(apply_cases):
             expected = {"verifier": {"expected_json": json.dumps(case["observable"], allow_nan=False)}}
             fx = case["fixture"]
             rec: dict[str, Any] = {}
@@ -546,6 +548,16 @@ class FreePseudoRoundTripEvaluator:
                 rec[role] = {**metrics, **grade}
                 if reply.status == "unavailable":
                     return {"status": "sampler_unavailable", "passed": False, "cases": [*records, rec]}
+                if public_feedback and first_public_diff is None and not grade.get("passed"):
+                    calls = fx.get("calls") if isinstance(fx, Mapping) else None
+                    exp_calls = (case.get("observable") or {}).get("calls") if isinstance(case, Mapping) else None
+                    first_public_diff = {
+                        "case_index": idx,
+                        "role": role,
+                        "invoked_calls": calls,
+                        "expected_calls": exp_calls,
+                        "actual_reply_preview": str(reply.text or "")[:320],
+                    }
                 all_ok &= bool(grade.get("passed"))
             records.append(rec)
 
@@ -561,6 +573,8 @@ class FreePseudoRoundTripEvaluator:
             "artifact_tokens": art_toks,
             "cases": records,
         }
+        if first_public_diff is not None:
+            result["public_diff"] = first_public_diff
         if all_ok:
             if raw_source:
                 for case, rec in zip(apply_cases, records):
@@ -700,14 +714,32 @@ class FreePseudoSpecEnv(TransformRepoEnv):
                     f"description_to_pseudo_to_exec forbids source code in src:// workspace_files: {leaked[:6]}"
                 )
         obs = super().reset()
-        if self.frontier_mode in ("codebase_to_free_pseudo", "description_to_pseudo_to_exec") and isinstance(obs, str):
+        if self.frontier_mode in ("codebase_to_free_pseudo", "description_to_pseudo_to_exec"):
+            exports: list[str] = []
+            for c in list(self.verifier.get("neural_apply_cases") or []) + list(self.verifier.get("public_cases") or []):
+                fx = c.get("fixture") if isinstance(c, Mapping) else None
+                for call in (fx.get("calls") if isinstance(fx, Mapping) else None) or ():
+                    exp = str(call.get("export") or "").strip() if isinstance(call, Mapping) else ""
+                    if exp and exp not in exports:
+                        exports.append(exp)
+            export_clause = (
+                f" A standalone neural executor will directly invoke export(s) {exports} against `dst://spec.pseudo` alone, "
+                f"so `dst://spec.pseudo` itself MUST explicitly define `PROCEDURE {exports[0]}(...)` with exact input fields and exact JSON return schema."
+                if exports
+                else ""
+            )
             hint = (
                 "\n[Execution Budget Guidance] Inspect files concisely, write a compact "
                 "`dst://spec.pseudo` with `MODULE`, `CONTRACT`, `PROCEDURE`, and `EDGE_CASES` "
                 "sections covering all required behaviors (avoid verbatim source copying), "
-                "and call `submit` with at least 2 turns remaining."
+                f"and call `submit` with at least 2 turns remaining.{export_clause}"
             )
-            return obs + hint
+            if isinstance(obs, str):
+                return obs + hint
+            if isinstance(obs, list) and obs and isinstance(obs[-1], dict) and isinstance(obs[-1].get("content"), str):
+                obs = [dict(m) for m in obs]
+                obs[-1]["content"] = obs[-1]["content"] + hint
+                return obs
         return obs
 
     def _apply_edits_atomic(self, args):
@@ -783,6 +815,7 @@ class FreePseudoSpecEnv(TransformRepoEnv):
                         {pseudo_entry: pseudo_text},
                         entry=pseudo_entry,
                         cases=cases,
+                        public_feedback=public_feedback,
                     )
                     if neural.get("status") != "evaluated":
                         return {
@@ -888,7 +921,6 @@ class FreePseudoSpecEnv(TransformRepoEnv):
             pseudo_path = root / "dst" / pseudo_entry
             pseudo_text = pseudo_path.read_text(encoding="utf-8", errors="replace") if pseudo_path.is_file() else ""
             audit = self.roundtrip_evaluator.audit_pseudo_file(pseudo_text)
-            neural = self.roundtrip_evaluator.run_neural_apply({pseudo_entry: pseudo_text}, entry=pseudo_entry)
             if not audit["passed"]:
                 return {
                     **base_res,
@@ -896,8 +928,20 @@ class FreePseudoSpecEnv(TransformRepoEnv):
                     "code_passed": False,
                     "reason": f"free_pseudo_audit_failed:{audit['reason']}",
                     "free_pseudo_audit": audit,
-                    "neural_apply": neural,
+                    "neural_apply": {"status": "skipped_audit_failed", "passed": None},
                 }
+            all_neural_cases = list(self.verifier.get("neural_apply_cases") or [])
+            if public_feedback and all_neural_cases:
+                n_pub = max(1, min(len(self.public_cases) or 2, len(all_neural_cases)))
+                neural_cases = all_neural_cases[:n_pub]
+            else:
+                neural_cases = all_neural_cases
+            neural = self.roundtrip_evaluator.run_neural_apply(
+                {pseudo_entry: pseudo_text},
+                entry=pseudo_entry,
+                cases=neural_cases,
+                public_feedback=public_feedback,
+            )
             if neural.get("passed") is False or (
                 self._neural_executor is not None and neural.get("status") != "evaluated"
             ):
