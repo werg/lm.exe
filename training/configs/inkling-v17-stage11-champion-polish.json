@@ -1,6 +1,6 @@
 {
   "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
-  "initial_checkpoint": "PENDING_STAGE11_RL_FINAL_WEIGHTS",
+  "initial_checkpoint": "tinker://e89506ec-f179-5f8b-bd1c-0229cc3c9692:train:0/weights/stage17b-rl-final-000024",
   "output_dir": "runs/inkling-v17-stage11-champion-polish",
   "max_ctx": 65536,
   "effort": 0.5,
