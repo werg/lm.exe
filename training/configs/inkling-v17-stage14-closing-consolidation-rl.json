@@ -156,12 +156,12 @@
     {
       "name": "wave48_c_bash_wasm_ll",
       "path": "runs/wave48-c-bash-wasm-bridge-exec/train.jsonl",
-      "repeat": 1
+      "repeat": 6
     },
     {
       "name": "wave55_stateful_cbw_ll",
       "path": "runs/wave55-stateful-concurrent-cbw/train.jsonl",
-      "repeat": 1
+      "repeat": 6
     },
     {
       "name": "tier3_long_horizon_handover_ll",
@@ -288,12 +288,12 @@
     {
       "name": "stage6_unified_bridge",
       "path": "runs/stage6-unified-clean/train_bridge.jsonl",
-      "repeat": 3
+      "repeat": 6
     },
     {
       "name": "wave52d_balanced_bridge",
       "path": "runs/curriculum-v17/wave52_balanced_bridge_train.jsonl",
-      "repeat": 4
+      "repeat": 8
     },
     {
       "name": "wave52e_bridge",
@@ -303,17 +303,17 @@
     {
       "name": "wave48_c_bash_wasm_bridge",
       "path": "runs/wave48-c-bash-wasm-bridge-exec/train.jsonl",
-      "repeat": 2
+      "repeat": 8
     },
     {
       "name": "wave54_hard_cbw_bridge",
       "path": "runs/wave54-hard-c-bash-wasm-compressed/train_bridge.jsonl",
-      "repeat": 4
+      "repeat": 10
     },
     {
       "name": "wave55_stateful_cbw_bridge",
       "path": "runs/wave55-stateful-concurrent-cbw/train.jsonl",
-      "repeat": 5
+      "repeat": 10
     },
     {
       "name": "wave49_dwim_strict_bridge",
@@ -328,7 +328,7 @@
     {
       "name": "tier1_bridge_mainstream_replay",
       "path": "runs/curriculum-v17/tier1_bridge_mainstream.jsonl",
-      "repeat": 1
+      "repeat": 6
     },
     {
       "name": "stage8a_wave7_coro_weakspots_bridge",
