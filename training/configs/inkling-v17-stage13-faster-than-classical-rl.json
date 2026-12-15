@@ -620,6 +620,11 @@
       "name": "stage15_wave15_faster_than_classical_vloop",
       "path": "runs/stage13-wave15-faster-than-classical/vloop_train.jsonl",
       "repeat": 18
+    },
+    {
+      "name": "stage14b_wave14b_hard_resilience_vloop",
+      "path": "runs/stage14b-wave14b-hard-resilience/vloop_train.jsonl",
+      "repeat": 14
     }
   ],
   "replay_sources": [

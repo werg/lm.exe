@@ -595,6 +595,11 @@
       "name": "stage14_wave14_meta_resilience_vloop",
       "path": "runs/stage14-wave14-meta-and-resilience/vloop_train.jsonl",
       "repeat": 12
+    },
+    {
+      "name": "stage14b_wave14b_hard_resilience_vloop",
+      "path": "runs/stage14b-wave14b-hard-resilience/vloop_train.jsonl",
+      "repeat": 14
     }
   ],
   "replay_sources": [

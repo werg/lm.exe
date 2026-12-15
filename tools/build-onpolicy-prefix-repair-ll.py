@@ -120,7 +120,7 @@ def _collect_held_out_ids() -> set[str]:
     """Scan all dev/eval/held/benchmark JSONLs across runs/ so 0 eval IDs can ever enter."""
     blocked: set[str] = set()
     runs_dir = REPO_ROOT / "runs"
-    for pat in ("**/dev*.jsonl", "**/*_dev.jsonl", "**/eval*.jsonl", "**/held*.jsonl", "**/benchmark*.jsonl", "**/*_bench.jsonl"):
+    for pat in ("**/dev*.jsonl", "**/*_dev.jsonl", "**/eval*.jsonl", "**/held*.jsonl", "**/benchmark*.jsonl", "**/*_bench*.jsonl"):
         for path in runs_dir.glob(pat):
             if not path.is_file() or path.stat().st_size > 50_000_000:
                 continue
