@@ -184,6 +184,9 @@ STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
         ("runs/stage12-wave16-breakthrough-3pillar/bridge_dev.jsonl", 2, "bridge"),
         ("runs/stage12-wave16-breakthrough-3pillar/vloop_dev.jsonl", 6, "interactive"),
     ],
+    "stage17_wave17_promptable_software": [
+        ("runs/promptable-software-bench/promptable_software_bench.jsonl", 36, "auto"),
+    ],
     "bug_resilience_bench": [
         ("runs/bug-resilience-bench/bug_resilience_bench.jsonl", 20, "auto"),
     ],
@@ -313,6 +316,9 @@ STAGE5_HELD_PANEL_EXPANDED: dict[str, list[tuple[str, int, str]]] = {
         ("runs/stage12-wave16-breakthrough-3pillar/single_dev.jsonl", 4, "single"),
         ("runs/stage12-wave16-breakthrough-3pillar/bridge_dev.jsonl", 2, "bridge"),
         ("runs/stage12-wave16-breakthrough-3pillar/vloop_dev.jsonl", 6, "interactive"),
+    ],
+    "stage17_wave17_promptable_software": [
+        ("runs/promptable-software-bench/promptable_software_bench.jsonl", 36, "auto"),
     ],
     "bug_resilience_bench": [
         ("runs/bug-resilience-bench/bug_resilience_bench.jsonl", 20, "auto"),

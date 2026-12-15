@@ -1280,10 +1280,17 @@ def run_stage17b_unified_rl(
     vloop_pool = [r for r in raw_vloop_pool if classify_interactive_env(r) is not None]
     encoder_sources = frozenset(cfg.downstream_encoder_sources)
     from tinker_multimodal import free_pseudo
-    free_rows = [r for r in vloop_pool if r.get("verifier", {}).get("target_contract", {}).get("language") == free_pseudo.LANGUAGE]
     s2_free_rows = [
         r for r in vloop_pool
-        if (r.get("frontier_s2_mode") or r.get("verifier", {}).get("frontier_s2_mode")) == "codebase_to_free_pseudo"
+        if (r.get("frontier_s2_mode") or r.get("verifier", {}).get("frontier_s2_mode")) in (
+            "codebase_to_free_pseudo",
+            "description_to_pseudo_to_exec",
+        )
+    ]
+    free_rows = [
+        r for r in vloop_pool
+        if r.get("verifier", {}).get("target_contract", {}).get("language") == free_pseudo.LANGUAGE
+        and (r.get("frontier_s2_mode") or r.get("verifier", {}).get("frontier_s2_mode")) != "description_to_pseudo_to_exec"
     ]
     if any(r.get("_source_name") not in encoder_sources for r in free_rows):
         raise ValueError("free pseudocode rows require configured downstream encoder sources")
@@ -2534,7 +2541,10 @@ def run_stage17b_unified_rl(
                         )
                         env_ctx = env_obj if hasattr(env_obj, "__enter__") else contextlib.nullcontext(env_obj)
                         with env_ctx as env:
-                            free_form = row.get("verifier", {}).get("target_contract", {}).get("language") == free_pseudo.LANGUAGE
+                            free_form = (
+                                row.get("verifier", {}).get("target_contract", {}).get("language") == free_pseudo.LANGUAGE
+                                and (row.get("frontier_s2_mode") or row.get("verifier", {}).get("frontier_s2_mode")) != "description_to_pseudo_to_exec"
+                            )
                             if free_form:
                                 env.free_evaluator = free_pseudo.FreeEvaluator(row, free_executor, free_anchor,
                                                                                lambda text: len(tokenizer.encode(text)))

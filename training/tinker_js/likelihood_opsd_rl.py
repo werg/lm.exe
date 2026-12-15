@@ -928,6 +928,25 @@ def build_privileged_hint_text(
             + "do not be misled by bugs or red herrings in the broken implementation below—diagnose and heal step-by-step).\n\n"
         )
 
+    # 0b) Description -> lm.pseudo/free OPSD teacher hint (teacher sees real multi-file OSS codebase in <hidden_source>)
+    if isinstance(row, Mapping):
+        try:
+            from tinker_multimodal.free_pseudo_spec_env import (
+                build_description_to_pseudo_opsd_teacher_messages,
+                is_description_to_pseudo_opsd_row,
+            )
+
+            if is_description_to_pseudo_opsd_row(row):
+                probe = build_description_to_pseudo_opsd_teacher_messages(
+                    [{"role": "user", "content": ""}],
+                    row,
+                    max_source_chars=max(max_hint_chars * 2, 10000),
+                )
+                if probe and isinstance(probe[0].get("content"), str) and probe[0]["content"].strip():
+                    return probe[0]["content"]
+        except Exception:
+            pass
+
     # 1) Minimal root-cause diff for native_bugfix rows (Waves 30–39: 780/780 = 100%!)
     if verifier is not None and "bugfix" in str(verifier.get("kind") or ""):
         gold_vis = ""
@@ -1075,7 +1094,24 @@ def build_teacher_thinking_prompt(
     task = row.get("task") if (isinstance(row, Mapping) and isinstance(row.get("task"), Mapping)) else None
 
     teacher_msgs: list[dict[str, Any]] | None = None
-    if task is not None:
+    if isinstance(row, Mapping) or task is not None:
+        try:
+            from tinker_multimodal.free_pseudo_spec_env import (
+                build_description_to_pseudo_opsd_teacher_messages,
+                is_description_to_pseudo_opsd_row,
+            )
+
+            target_obj = row if is_description_to_pseudo_opsd_row(row) else (task if is_description_to_pseudo_opsd_row(task) else None)
+            if target_obj is not None:
+                teacher_msgs = build_description_to_pseudo_opsd_teacher_messages(
+                    prefix_messages,
+                    target_obj,
+                    max_source_chars=max(max_hint_chars * 2, 10000),
+                )
+        except Exception:
+            teacher_msgs = None
+
+    if teacher_msgs is None and task is not None:
         try:
             from tinker_js.spec_to_exec import (
                 build_spec_to_exec_opsd_teacher_messages,

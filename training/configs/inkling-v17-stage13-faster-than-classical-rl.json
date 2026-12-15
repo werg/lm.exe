@@ -277,6 +277,21 @@
       "name": "stage16_wave16_breakthrough_3pillar_teacher_ll",
       "path": "runs/stage12-wave16-breakthrough-3pillar/teacher_ll.jsonl",
       "repeat": 16
+    },
+    {
+      "name": "stage17_wave17b_opsd_desc_to_pseudo",
+      "path": "runs/stage12-wave17-promptable-software/opsd_desc_to_pseudo_train.jsonl",
+      "repeat": 14
+    },
+    {
+      "name": "wave27b_spec_to_exec_ll",
+      "path": "runs/wave27b-compiled-systems/spec-to-exec.jsonl",
+      "repeat": 4
+    },
+    {
+      "name": "wave21_spec_to_exec_ll",
+      "path": "runs/wave21-targeted-oss/spec-to-exec/wave20a-wave19-spec-to-exec.jsonl",
+      "repeat": 4
     }
   ],
   "bridge_sources": [
@@ -374,6 +389,21 @@
       "name": "stage16_wave16_breakthrough_3pillar_bridge",
       "path": "runs/stage12-wave16-breakthrough-3pillar/bridge_train.jsonl",
       "repeat": 16
+    },
+    {
+      "name": "stage17_wave17c_pseudo_codebase_exec_bridge",
+      "path": "runs/stage12-wave17-promptable-software/pseudo_codebase_exec_bridge_train.jsonl",
+      "repeat": 14
+    },
+    {
+      "name": "wave27b_spec_to_exec",
+      "path": "runs/wave27b-compiled-systems/spec-to-exec.jsonl",
+      "repeat": 4
+    },
+    {
+      "name": "wave21_spec_to_exec",
+      "path": "runs/wave21-targeted-oss/spec-to-exec/wave20a-wave19-spec-to-exec.jsonl",
+      "repeat": 4
     }
   ],
   "single_turn_sources": [
@@ -487,6 +517,11 @@
       "name": "stage16_wave16_breakthrough_3pillar_single",
       "path": "runs/stage12-wave16-breakthrough-3pillar/single_train.jsonl",
       "repeat": 16
+    },
+    {
+      "name": "stage17_wave17c_pseudo_codebase_exec_single",
+      "path": "runs/stage12-wave17-promptable-software/pseudo_codebase_exec_single_train.jsonl",
+      "repeat": 14
     }
   ],
   "visual_loop_sources": [
@@ -645,6 +680,16 @@
       "name": "stage16_wave16_breakthrough_3pillar_vloop",
       "path": "runs/stage12-wave16-breakthrough-3pillar/vloop_train.jsonl",
       "repeat": 16
+    },
+    {
+      "name": "stage17_wave17a_warmup_codebase_to_pseudo",
+      "path": "runs/stage12-wave17-promptable-software/warmup_codebase_to_pseudo_train.jsonl",
+      "repeat": 10
+    },
+    {
+      "name": "stage17_wave17d_e2e_desc_to_pseudo_exec",
+      "path": "runs/stage12-wave17-promptable-software/e2e_desc_to_pseudo_exec_train.jsonl",
+      "repeat": 14
     }
   ],
   "replay_sources": [

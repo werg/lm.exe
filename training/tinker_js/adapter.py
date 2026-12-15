@@ -709,7 +709,12 @@ class TinkerAdapter:
             build_spec_to_exec_opsd_teacher_messages,
             is_spec_to_exec_row,
         )
+        from tinker_multimodal.free_pseudo_spec_env import (
+            build_description_to_pseudo_opsd_teacher_messages,
+            is_description_to_pseudo_opsd_row,
+        )
         is_spec_task = bool(task is not None and is_spec_to_exec_row(task))
+        is_desc_pseudo_task = bool(task is not None and is_description_to_pseudo_opsd_row(task))
 
         def _strip_thinking(msg: Mapping[str, Any]) -> dict:
             if msg.get("role") != "assistant":
@@ -789,7 +794,19 @@ class TinkerAdapter:
                 if not target_action_tokens:
                     continue
                 teacher_thinking_prompt_tokens: list[int] | None = None
-                if is_spec_task and task is not None:
+                if is_desc_pseudo_task and task is not None:
+                    teacher_prefix_messages = build_description_to_pseudo_opsd_teacher_messages(
+                        prefix_messages,
+                        task,
+                        max_source_chars=max(trace_limit * 2, 10000),
+                    )
+                    teacher_prefix_tokens = list(
+                        sdk.renderer.build_generation_prompt(teacher_prefix_messages, effort=self.effort).to_ints()
+                    )
+                    candidate_teacher = teacher_prefix_tokens + [msg_model_id, content_thinking_id]
+                    if len(candidate_teacher) + 256 < self.max_context_tokens:
+                        teacher_thinking_prompt_tokens = candidate_teacher
+                elif is_spec_task and task is not None:
                     teacher_prefix_messages = build_spec_to_exec_opsd_teacher_messages(
                         prefix_messages,
                         task,
@@ -1096,7 +1113,28 @@ class TinkerAdapter:
                     build_spec_to_exec_opsd_teacher_messages,
                     is_spec_to_exec_row,
                 )
+                from tinker_multimodal.free_pseudo_spec_env import (
+                    build_description_to_pseudo_opsd_teacher_messages,
+                    is_description_to_pseudo_opsd_row,
+                )
                 if (
+                    effective_spec_task is not None
+                    and is_description_to_pseudo_opsd_row(effective_spec_task)
+                    and prefix_messages
+                ):
+                    teacher_prefix_messages = build_description_to_pseudo_opsd_teacher_messages(
+                        prefix_messages,
+                        effective_spec_task,
+                        max_source_chars=max(self.opsd_max_trace_chars * 2, 10000),
+                    )
+                    with self._lock:
+                        teacher_prefix_tokens = list(
+                            sdk.renderer.build_generation_prompt(
+                                self._messages(teacher_prefix_messages), effort=self.effort
+                            ).to_ints()
+                        )
+                    teacher_thinking_prompt = teacher_prefix_tokens + [msg_model_id, content_thinking_id]
+                elif (
                     effective_spec_task is not None
                     and is_spec_to_exec_row(effective_spec_task)
                     and prefix_messages

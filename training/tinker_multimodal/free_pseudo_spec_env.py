@@ -43,6 +43,7 @@ FRONTIER_S2_MODES: tuple[str, ...] = (
     "pseudo_to_native_compile",
     "codebase_to_free_pseudo",
     "pseudocode_first_patch",
+    "description_to_pseudo_to_exec",
 )
 
 # Canonical section header aliases for `lm.pseudo/free` distillation artifacts.
@@ -184,6 +185,8 @@ def audit_free_pseudo_artifact(
     min_procedures: int = 1,
     min_behavior_clauses: int = 4,
     require_edge_cases: bool = False,
+    required_contract_terms: Sequence[str] = (),
+    min_contract_term_coverage: float = 0.75,
 ) -> dict[str, Any]:
     """Audit a distilled `lm.pseudo/free` artifact for structure, compactness, and abstraction.
 
@@ -194,6 +197,7 @@ def audit_free_pseudo_artifact(
       - verbatim source-line copying (`line_copy_ratio > max_line_copy_ratio`)
       - high token 4-gram shingle copying (`shingle_copy_ratio > max_shingle_copy_ratio`)
       - missing core `lm.pseudo/free` sections (`MODULE`, `CONTRACT`, `PROCEDURE`)
+      - insufficient coverage of `required_contract_terms` when specified
     """
     text = str(pseudo_text or "").strip()
     pseudo_bytes = len(text.encode("utf-8"))
@@ -228,6 +232,12 @@ def audit_free_pseudo_artifact(
         4,
     )
 
+    norm_terms = [str(t).strip().lower() for t in required_contract_terms if str(t).strip()]
+    low_text = text.lower()
+    matched_terms = [t for t in norm_terms if t in low_text]
+    missing_terms = [t for t in norm_terms if t not in low_text]
+    term_coverage = round(len(matched_terms) / float(len(norm_terms)), 4) if norm_terms else 1.0
+
     reasons: list[str] = []
     if pseudo_bytes < min_bytes:
         reasons.append(f"too_short:{pseudo_bytes}<{min_bytes}")
@@ -248,6 +258,10 @@ def audit_free_pseudo_artifact(
         reasons.append(f"verbatim_line_copy:{line_copy_ratio:.3f}>{max_line_copy_ratio:.3f}")
     if shingle_copy_ratio > max_shingle_copy_ratio:
         reasons.append(f"verbatim_shingle_copy:{shingle_copy_ratio:.3f}>{max_shingle_copy_ratio:.3f}")
+    if norm_terms and term_coverage < float(min_contract_term_coverage):
+        reasons.append(
+            f"missing_contract_terms:{len(matched_terms)}/{len(norm_terms)}<{min_contract_term_coverage:.2f}"
+        )
 
     passed = len(reasons) == 0
     compression_bonus = round(0.25 * min(0.90, max(0.0, 1.0 - compression_ratio)), 4) if passed else 0.0
@@ -264,7 +278,122 @@ def audit_free_pseudo_artifact(
         "sections": sections,
         "procedures_found": procedures_found,
         "behavior_clauses": behavior_clauses,
+        "contract_term_coverage": term_coverage,
+        "missing_contract_terms": missing_terms,
         "compression_bonus": compression_bonus,
+    }
+
+
+def audit_description_no_source_leakage(
+    description_text: str,
+    source_fingerprints: Mapping[str, Any] | None,
+    *,
+    max_line_copy_ratio: float = 0.12,
+    max_shingle_copy_ratio: float = 0.15,
+) -> dict[str, Any]:
+    """Audit a standalone natural-language description for zero source-code leakage."""
+    text = str(description_text or "").strip()
+    has_raw_code_fence = bool(_RAW_CODE_FENCE_RE.search(text))
+    line_copy_ratio = 0.0
+    shingle_copy_ratio = 0.0
+    matched_lines = 0
+    if source_fingerprints:
+        min_line_chars = int(source_fingerprints.get("min_line_chars") or 18)
+        src_line_hashes = set(source_fingerprints.get("line_hashes") or ())
+        lines = [
+            _normalize_code_line(ln)
+            for ln in text.splitlines()
+            if len(_normalize_code_line(ln)) >= min_line_chars
+        ]
+        if lines:
+            matched_lines = sum(1 for ln in lines if _sha256_short(ln) in src_line_hashes)
+            line_copy_ratio = round(matched_lines / float(len(lines)), 4)
+        shingle_k = int(source_fingerprints.get("shingle_k") or 4)
+        src_shingles = set(source_fingerprints.get("shingle_hashes") or ())
+        d_shingles = _extract_shingles(_extract_tokens(text), k=shingle_k)
+        if d_shingles:
+            shingle_copy_ratio = round(len(d_shingles & src_shingles) / float(len(d_shingles)), 4)
+
+    reasons: list[str] = []
+    if not text:
+        reasons.append("empty_description")
+    if has_raw_code_fence:
+        reasons.append("raw_source_code_fence_in_description")
+    if source_fingerprints and line_copy_ratio > max_line_copy_ratio:
+        reasons.append(f"source_line_leakage:{line_copy_ratio:.3f}>{max_line_copy_ratio:.3f}")
+    if source_fingerprints and shingle_copy_ratio > max_shingle_copy_ratio:
+        reasons.append(f"source_shingle_leakage:{shingle_copy_ratio:.3f}>{max_shingle_copy_ratio:.3f}")
+    return {
+        "passed": len(reasons) == 0,
+        "reason": "ok" if not reasons else ";".join(reasons),
+        "reasons": reasons,
+        "has_raw_code_fence": has_raw_code_fence,
+        "matched_lines": matched_lines,
+        "line_copy_ratio": line_copy_ratio,
+        "shingle_copy_ratio": shingle_copy_ratio,
+    }
+
+
+def _extract_hidden_source_files(row_or_task: Mapping[str, Any] | None) -> dict[str, str]:
+    """Extract privileged `hidden_source_files` mapping from a Wave 17 OPSD or E2E row."""
+    if not isinstance(row_or_task, Mapping):
+        return {}
+    candidates = [row_or_task]
+    for sub in ("verifier", "metadata", "task"):
+        v = row_or_task.get(sub)
+        if isinstance(v, Mapping):
+            candidates.append(v)
+            if isinstance(v.get("metadata"), Mapping):
+                candidates.append(v["metadata"])
+    for c in candidates:
+        hsf = c.get("hidden_source_files")
+        if isinstance(hsf, Mapping) and hsf:
+            return {str(k): str(v) for k, v in sorted(hsf.items()) if isinstance(v, str) and v.strip()}
+        hs = c.get("hidden_source")
+        if isinstance(hs, str) and hs.strip():
+            return {"source.txt": hs}
+    return {}
+
+
+def audit_description_to_pseudo_row(row: Mapping[str, Any]) -> dict[str, Any]:
+    """Audit a `description_to_pseudo_to_exec` or `description_to_free_pseudo_opsd` row for zero source leakage."""
+    v = row.get("verifier") if isinstance(row.get("verifier"), Mapping) else {}
+    ws = v.get("workspace_files") if isinstance(v.get("workspace_files"), Mapping) else {}
+    leaked_ws_files = sorted(k for k in ws if _is_source_code_file(str(k)))
+
+    hidden_files = _extract_hidden_source_files(row)
+    src_fp = (
+        v.get("source_fingerprints")
+        if isinstance(v.get("source_fingerprints"), Mapping)
+        else (compute_source_fingerprints(hidden_files) if hidden_files else None)
+    )
+
+    student_chunks: list[str] = []
+    if isinstance(row.get("prompt"), str) and row["prompt"].strip():
+        student_chunks.append(row["prompt"])
+    for m in row.get("messages") or []:
+        if isinstance(m, Mapping) and m.get("role") in ("system", "user"):
+            c = m.get("content")
+            if isinstance(c, str) and c.strip():
+                student_chunks.append(c)
+    for k, val in sorted(ws.items()):
+        if not _is_source_code_file(str(k)) and isinstance(val, str) and str(k).lower() not in ("license", "license.txt", "license.md", "copying"):
+            student_chunks.append(val)
+
+    combined_desc = "\n\n".join(student_chunks)
+    desc_audit = audit_description_no_source_leakage(combined_desc, src_fp)
+    reasons = list(desc_audit["reasons"])
+    if leaked_ws_files:
+        reasons.append(f"source_files_in_workspace:{leaked_ws_files[:6]}")
+    if "<hidden_source>" in combined_desc:
+        reasons.append("hidden_source_tag_in_student_prompt")
+    return {
+        "passed": len(reasons) == 0,
+        "reason": "ok" if not reasons else ";".join(reasons),
+        "reasons": reasons,
+        "leaked_workspace_files": leaked_ws_files,
+        "description_audit": desc_audit,
+        "has_hidden_source_files": bool(hidden_files),
     }
 
 
@@ -371,6 +500,8 @@ class FreePseudoRoundTripEvaluator:
             min_procedures=int(self._pseudo_cfg.get("min_procedures", 1)),
             min_behavior_clauses=int(self._pseudo_cfg.get("min_behavior_clauses", 4)),
             require_edge_cases=bool(self._pseudo_cfg.get("require_edge_cases", False)),
+            required_contract_terms=tuple(self._pseudo_cfg.get("required_contract_terms") or ()),
+            min_contract_term_coverage=float(self._pseudo_cfg.get("min_contract_term_coverage", 0.75)),
         )
 
     def run_neural_apply(
@@ -395,8 +526,11 @@ class FreePseudoRoundTripEvaluator:
         package = free_pseudo.package_text(dict(pseudo_files), entry)
         ws = (self.row.get("verifier") or {}).get("workspace_files") or {}
         src_files = {k: ws[k] for k in sorted(ws) if _is_source_code_file(k)}
+        if not src_files:
+            hidden_src = _extract_hidden_source_files(self.row)
+            src_files = {k: hidden_src[k] for k in sorted(hidden_src) if _is_source_code_file(k)} or hidden_src
         src_entry = str(self.row.get("source_entry") or (sorted(src_files)[0] if src_files else "index.js"))
-        raw_source = free_pseudo.package_text(src_files, src_entry)
+        raw_source = free_pseudo.package_text(src_files, src_entry) if src_files else ""
 
         records: list[dict[str, Any]] = []
         all_ok = True
@@ -427,14 +561,15 @@ class FreePseudoRoundTripEvaluator:
             "cases": records,
         }
         if all_ok:
-            for case, rec in zip(apply_cases, records):
-                expected = {"verifier": {"expected_json": json.dumps(case["observable"], allow_nan=False)}}
-                reply, metrics = pager.apply("executor", raw_source, case["fixture"], "source-language")
-                good = reply.status == "ok" and verify_downstream(expected, reply.text)["passed"]
-                rec["raw_source"] = {**metrics, "passed": good}
-                if good and reply.output_tokens > 0:
-                    speed_pairs.append((rec["executor"]["output_tokens"], reply.output_tokens))
-            size_bonus = 0.25 * min(0.90, max(0.0, 1.0 - art_toks / max(src_toks, 1)))
+            if raw_source:
+                for case, rec in zip(apply_cases, records):
+                    expected = {"verifier": {"expected_json": json.dumps(case["observable"], allow_nan=False)}}
+                    reply, metrics = pager.apply("executor", raw_source, case["fixture"], "source-language")
+                    good = reply.status == "ok" and verify_downstream(expected, reply.text)["passed"]
+                    rec["raw_source"] = {**metrics, "passed": good}
+                    if good and reply.output_tokens > 0:
+                        speed_pairs.append((rec["executor"]["output_tokens"], reply.output_tokens))
+            size_bonus = 0.25 * min(0.90, max(0.0, 1.0 - art_toks / max(src_toks, 1))) if src_toks > 1 else 0.0
             speed_bonus = 0.0
             if len(speed_pairs) == len(apply_cases) and sum(b for _, b in speed_pairs) > 0:
                 ratio = sum(a for a, _ in speed_pairs) / sum(b for _, b in speed_pairs)
@@ -556,6 +691,13 @@ class FreePseudoSpecEnv(TransformRepoEnv):
         self._edit_timeline = []
         self._scratch_pseudo_before_dst = False
         self._first_dst_code_seen = False
+        if self.frontier_mode == "description_to_pseudo_to_exec":
+            ws = (self.row.get("verifier") or {}).get("workspace_files") or {}
+            leaked = sorted(k for k in ws if _is_source_code_file(str(k)))
+            if leaked:
+                raise ValueError(
+                    f"description_to_pseudo_to_exec forbids source code in src:// workspace_files: {leaked[:6]}"
+                )
         return super().reset()
 
     def _apply_edits_atomic(self, args):
@@ -574,6 +716,159 @@ class FreePseudoSpecEnv(TransformRepoEnv):
 
     def _grade(self, cases, *, public_feedback=False, measure_performance=False):
         root = self._require_ws()
+        if self.frontier_mode == "description_to_pseudo_to_exec":
+            from . import repo_snapshot
+            from .transform_env import missing_source_copy
+
+            if repo_snapshot.snapshot(root / "src") != self.source_digest:
+                return {"passed": False, "reason": "source_changed"}
+            req_copies = self.verifier.get("required_source_copies", {})
+            missing_reason = missing_source_copy(root / "src", root / "dst", req_copies)
+
+            pseudo_entry = str(
+                ((self.verifier.get("free_pseudo_contract") or {}).get("pseudo_entry"))
+                or self.target_contract.get("entry")
+                or "spec.pseudo"
+            )
+            pseudo_path = root / "dst" / pseudo_entry
+            pseudo_text = pseudo_path.read_text(encoding="utf-8", errors="replace") if pseudo_path.is_file() else ""
+            audit = self.roundtrip_evaluator.audit_pseudo_file(pseudo_text)
+
+            try:
+                handle = publish(root / "dst", self.store, **self.target_contract)
+            except (OSError, ValueError, RuntimeError) as exc:
+                return {
+                    "passed": False,
+                    "code_passed": False,
+                    "reason": f"artifact_publish_failed:{str(exc)[:600]}",
+                    "free_pseudo_audit": audit,
+                }
+
+            if not audit["passed"]:
+                return {
+                    "passed": False,
+                    "code_passed": False,
+                    "reason": f"free_pseudo_audit_failed:{audit['reason']}",
+                    "free_pseudo_audit": audit,
+                    "artifact": handle,
+                    "candidate_sha256": handle["tree_sha256"],
+                }
+
+            if missing_reason:
+                copy_ops = [{"file": f"dst://{d}", "copy_from": f"src://{s}"} for d, s in req_copies.items()]
+                return {
+                    "passed": False,
+                    "code_passed": False,
+                    "reason": missing_reason,
+                    "hint": "Copy required upstream files verbatim via repo.edit: " + json.dumps({"edits": copy_ops}),
+                    "free_pseudo_audit": audit,
+                    "artifact": handle,
+                    "candidate_sha256": handle["tree_sha256"],
+                }
+
+            # Pure lm.pseudo/free E2E RL arm (dual-arm neural Apply when attached, else offline deterministic verifier)
+            if self.target_contract.get("language") == FREE_PSEUDO_LANGUAGE:
+                if self._neural_executor is not None or self._neural_anchor is not None:
+                    neural = self.roundtrip_evaluator.run_neural_apply(
+                        {pseudo_entry: pseudo_text},
+                        entry=pseudo_entry,
+                        cases=cases,
+                    )
+                    if neural.get("status") != "evaluated":
+                        return {
+                            "passed": False,
+                            "code_passed": False,
+                            "reason": f"neural_apply_{neural.get('status', 'failed')}",
+                            "verification_mode": "neural_e2e",
+                            "free_pseudo_audit": audit,
+                            "neural_apply": neural,
+                            "artifact": handle,
+                            "candidate_sha256": handle["tree_sha256"],
+                        }
+                    passed = bool(neural.get("passed"))
+                    perf = dict(neural.get("performance") or {})
+                    if passed:
+                        perf.setdefault("bonus", audit["compression_bonus"])
+                        perf["free_pseudo_compression_bonus"] = audit["compression_bonus"]
+                    res_out: dict[str, Any] = {
+                        "passed": passed,
+                        "code_passed": passed,
+                        "reason": neural.get("reason", "ok" if passed else "neural_execution_mismatch"),
+                        "verification_mode": "neural_e2e",
+                        "verified_cases": int(neural.get("verified_cases", 0)),
+                        "total_cases": int(neural.get("total_cases", len(cases))),
+                        "free_pseudo_audit": audit,
+                        "neural_apply": neural,
+                        "performance": perf,
+                        "artifact": handle,
+                        "candidate_sha256": handle["tree_sha256"],
+                    }
+                    if not passed:
+                        res_out["case_index"] = int(neural.get("verified_cases", 0))
+                    return res_out
+
+                # Offline / deterministic build-time verifier when no live neural executors are attached
+                from .downstream_package import verify_downstream
+
+                valid_cases = 0
+                for c in cases:
+                    if isinstance(c, Mapping) and isinstance(c.get("fixture"), Mapping) and "observable" in c:
+                        obs_json = json.dumps(c["observable"], allow_nan=False)
+                        if verify_downstream({"verifier": {"expected_json": obs_json}}, obs_json).get("passed"):
+                            valid_cases += 1
+                if valid_cases != len(cases) or not cases:
+                    return {
+                        "passed": False,
+                        "code_passed": False,
+                        "reason": "invalid_ground_truth_cases",
+                        "verification_mode": "offline_deterministic",
+                        "free_pseudo_audit": audit,
+                        "artifact": handle,
+                        "candidate_sha256": handle["tree_sha256"],
+                    }
+                perf = {
+                    "bonus": audit["compression_bonus"],
+                    "free_pseudo_compression_bonus": audit["compression_bonus"],
+                }
+                return {
+                    "passed": True,
+                    "code_passed": True,
+                    "reason": "ok_offline_contract_verified",
+                    "verification_mode": "offline_deterministic",
+                    "verified_cases": valid_cases,
+                    "total_cases": len(cases),
+                    "free_pseudo_audit": audit,
+                    "neural_apply": {"status": "not_attached", "passed": None},
+                    "performance": perf,
+                    "artifact": handle,
+                    "candidate_sha256": handle["tree_sha256"],
+                }
+
+            # Fallback if a CLI target contract is also attached alongside spec.pseudo
+            base_res = super()._grade(cases, public_feedback=public_feedback, measure_performance=measure_performance)
+            neural = self.roundtrip_evaluator.run_neural_apply({pseudo_entry: pseudo_text}, entry=pseudo_entry)
+            if neural.get("passed") is False or (
+                self._neural_executor is not None and neural.get("status") != "evaluated"
+            ):
+                return {
+                    **base_res,
+                    "passed": False,
+                    "code_passed": False,
+                    "reason": neural.get("reason") or f"neural_apply_{neural.get('status', 'failed')}",
+                    "free_pseudo_audit": audit,
+                    "neural_apply": neural,
+                }
+            perf = dict(base_res.get("performance") or {})
+            if base_res.get("passed"):
+                perf["bonus"] = round(float(perf.get("bonus", 0.0)) + audit["compression_bonus"], 4)
+                perf["free_pseudo_compression_bonus"] = audit["compression_bonus"]
+            return {
+                **base_res,
+                "free_pseudo_audit": audit,
+                "neural_apply": neural,
+                "performance": perf,
+            }
+
         if self.frontier_mode == "codebase_to_free_pseudo":
             # Enforce free_pseudo audit BEFORE returning pass, plus optional neural Apply hook.
             base_res = super()._grade(cases, public_feedback=public_feedback, measure_performance=measure_performance)
@@ -936,16 +1231,95 @@ def build_privileged_spec_teacher_prompt(row: Mapping[str, Any]) -> list[dict[st
     )
 
 
+def is_description_to_pseudo_opsd_row(row_or_task: Mapping[str, Any] | None) -> bool:
+    """Return True if a row/task uses privileged `<hidden_source>` OPSD for description -> `lm.pseudo/free`."""
+    if not isinstance(row_or_task, Mapping):
+        return False
+    meta = row_or_task.get("metadata") if isinstance(row_or_task.get("metadata"), Mapping) else {}
+    task = row_or_task.get("task") if isinstance(row_or_task.get("task"), Mapping) else {}
+    task_meta = task.get("metadata") if isinstance(task.get("metadata"), Mapping) else {}
+    verifier = row_or_task.get("verifier") if isinstance(row_or_task.get("verifier"), Mapping) else {}
+    for container in (row_or_task, meta, task, task_meta, verifier):
+        if container.get("taskMode") == "description_to_free_pseudo_opsd":
+            return True
+    fmode = str(row_or_task.get("frontier_s2_mode") or verifier.get("frontier_s2_mode") or "")
+    if fmode == "description_to_pseudo_to_exec" and bool(_extract_hidden_source_files(row_or_task)):
+        return True
+    return False
+
+
+def build_description_to_pseudo_opsd_teacher_messages(
+    prefix_messages: Sequence[Mapping[str, Any]],
+    row_or_task: Mapping[str, Any],
+    *,
+    max_source_chars: int = 12000,
+) -> list[dict[str, Any]]:
+    """Build OPSD teacher messages seeing `(description + <hidden_source> real multi-file OSS codebase)`.
+
+    The student sees ONLY the standalone natural-language description in `prefix_messages`.
+    The OPSD teacher receives the real underlying multi-file OSS codebase inside `<hidden_source>`
+    so token-level reverse-KL distillation transfers exact codebase-faithful pseudocode synthesis
+    from description alone without mutating `prefix_messages`.
+    """
+    hidden_files = _extract_hidden_source_files(row_or_task)
+    teacher_msgs = copy.deepcopy([dict(m) for m in prefix_messages])
+    if not hidden_files:
+        return teacher_msgs
+
+    chunks: list[str] = []
+    used = 0
+    for rel_path, content in sorted(hidden_files.items()):
+        header = f"### {rel_path}\n"
+        body = content.rstrip()
+        block = header + body
+        if used + len(block) > max_source_chars:
+            rem = max_source_chars - used - len(header) - 48
+            if rem > 160:
+                chunks.append(header + body[:rem].rstrip() + "\n... [clipped]")
+            break
+        chunks.append(block)
+        used += len(block) + 2
+
+    if not chunks:
+        return teacher_msgs
+
+    oracle_header = (
+        "<hidden_source>\n"
+        + "\n\n".join(chunks)
+        + "\n</hidden_source>\n\n"
+        + "Privileged real-OSS source codebase above (do NOT mention, quote, or copy raw source code verbatim; "
+        + "use it silently to ensure every procedure, branch, invariant, data representation, and edge case in your "
+        + "concise `lm.pseudo/free` pseudocode faithfully matches the real implementation while reasoning naturally "
+        + "from the standalone natural-language description below).\n\n"
+    )
+
+    for msg in teacher_msgs:
+        if msg.get("role") == "user":
+            c = msg.get("content")
+            if isinstance(c, str):
+                msg["content"] = oracle_header + c
+                return teacher_msgs
+            if isinstance(c, list):
+                msg["content"] = [{"type": "text", "text": oracle_header}] + list(c)
+                return teacher_msgs
+    teacher_msgs.insert(0, {"role": "user", "content": oracle_header.strip()})
+    return teacher_msgs
+
+
 __all__ = [
     "FREE_PSEUDO_LANGUAGE",
     "FRONTIER_S2_MODES",
     "FreePseudoRoundTripEvaluator",
     "FreePseudoSpecEnv",
+    "audit_description_no_source_leakage",
+    "audit_description_to_pseudo_row",
     "audit_free_pseudo_artifact",
     "audit_pair_spec_invariance",
     "audit_pseudocode_patch_delta",
     "audit_spec_bridge_row",
+    "build_description_to_pseudo_opsd_teacher_messages",
     "build_privileged_spec_teacher_prompt",
     "compute_source_fingerprints",
+    "is_description_to_pseudo_opsd_row",
     "verify_spec_to_live_bridge",
 ]

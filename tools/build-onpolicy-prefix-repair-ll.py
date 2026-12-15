@@ -69,6 +69,8 @@ CONTINUATION_SOURCES: list[tuple[str, Path]] = [
     ("stage8a_distill", REPO_ROOT / "runs/inkling-v17-stage8a-numerical-engine1-rl/distill_trajectories.jsonl"),
     ("stage7_distill_us", REPO_ROOT / "runs/stage8a-ultra-concise-pools/stage7_ultrashort.jsonl"),
     ("stage6b_distill_us", REPO_ROOT / "runs/stage8a-ultra-concise-pools/stage6b_ultrashort.jsonl"),
+    ("stage17_wave17b_opsd_desc_to_pseudo", REPO_ROOT / "runs/stage12-wave17-promptable-software/opsd_desc_to_pseudo_train.jsonl"),
+    ("stage17_wave17c_bridge_train", REPO_ROOT / "runs/stage12-wave17-promptable-software/pseudo_codebase_exec_bridge_train.jsonl"),
     ("stage16_wave16_bridge_train", REPO_ROOT / "runs/stage12-wave16-breakthrough-3pillar/bridge_train.jsonl"),
     ("stage16_wave16_teacher_ll", REPO_ROOT / "runs/stage12-wave16-breakthrough-3pillar/teacher_ll.jsonl"),
     ("stage15_wave15_bridge_train", REPO_ROOT / "runs/stage13-wave15-faster-than-classical/bridge_train.jsonl"),
@@ -122,7 +124,15 @@ def _collect_held_out_ids() -> set[str]:
     """Scan all dev/eval/held/benchmark JSONLs across runs/ so 0 eval IDs can ever enter."""
     blocked: set[str] = set()
     runs_dir = REPO_ROOT / "runs"
-    for pat in ("**/dev*.jsonl", "**/*_dev.jsonl", "**/eval*.jsonl", "**/held*.jsonl", "**/benchmark*.jsonl", "**/*_bench*.jsonl"):
+    for pat in (
+        "**/dev*.jsonl",
+        "**/*_dev.jsonl",
+        "**/eval*.jsonl",
+        "**/held*.jsonl",
+        "**/benchmark*.jsonl",
+        "**/*_bench*.jsonl",
+        "**/promptable_software_bench*.jsonl",
+    ):
         for path in runs_dir.glob(pat):
             if not path.is_file() or path.stat().st_size > 50_000_000:
                 continue
@@ -133,7 +143,7 @@ def _collect_held_out_ids() -> set[str]:
                         if not line:
                             continue
                         row = json.loads(line)
-                        for key in ("id", "task_id", "eval_id"):
+                        for key in ("id", "task_id", "eval_id", "package_id"):
                             val = row.get(key)
                             if isinstance(val, str) and val.strip():
                                 blocked.add(val.strip())
