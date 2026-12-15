@@ -60,9 +60,11 @@ WASM_LIFT_FIRST_STRATEGY = (
     "\n\n[WASM Lift-First Strategy]\n"
     "- Lift lazily from the entry function only up to the next host import call—emit host tool calls "
     "immediately as you reach them instead of lifting the entire WASM module before your first tool call.\n"
-    "- Lift each relevant WASM function and data segment into a compact high-level C/pseudocode "
-    "summary (recognizing string, buffer, parsing, or arithmetic helpers), then execute that lifted logic "
-    "directly. Do NOT simulate loops or string parsing one register/instruction at a time."
+    "- Lift each relevant WASM/binary function and data segment into a compact high-level C/pseudocode "
+    "summary (recognizing string, buffer, decompression, parsing, or arithmetic helpers), then execute that lifted logic "
+    "directly. Do NOT simulate loops or byte/string parsing one instruction at a time.\n"
+    "- If linear memory or buffer state spans multiple phases, checkpoint concise live buffer/offset summaries "
+    "via `context.handover` before approaching turn token limits."
 )
 
 OPTIMALITY_FEASIBLE_FIRST_STRATEGY = (
@@ -89,9 +91,11 @@ SPEC_LANGUAGE_DISCIPLINE = (
     "\n\n[Execution Discipline]\n"
     "- Start stepping through the program immediately, consulting the language manual inline only "
     "for the exact operator or rule you need — do NOT summarize or restate the manual upfront.\n"
-    "- Trace each state transition once in order, recording live registers/stack/stores concisely.\n"
-    "- Do not re-derive already-verified steps or loop over syntax uncertainty; once execution "
-    "halts, stop reasoning and emit the exact requested JSON output immediately."
+    "- Use a compact 1-line-per-step state table (`step | op | stack/array/registers`) instead of "
+    "prose paragraphs, recording live stores concisely.\n"
+    "- Do not re-derive already-verified steps or loop over syntax uncertainty; if you catch yourself "
+    "re-checking a step, stop immediately and continue forward from the last recorded state. Once "
+    "execution halts, emit the exact requested JSON output immediately."
 )
 
 STATE_NOTE_PROTOCOL_PROMPT = (
@@ -133,6 +137,10 @@ def _detect_strategy_cues(messages: Sequence[Mapping[str, Any]]) -> tuple[bool, 
         "```wasm-ir" in body
         or "```wat" in body
         or "execute this webassembly module" in body
+        or ".wasm" in body
+        or "webassembly" in body
+        or "wasm-oss" in body
+        or "stripped elf" in body
         or ("(module" in body and "(func" in body)
     )
     is_opt = any(

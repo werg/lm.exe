@@ -861,6 +861,7 @@ class Stage17MixConfig:
     output_dir: str = "runs/inkling-v15-stage17-unified"
     max_ctx: int = 65536
     effort: float = 0.5
+    lora_rank: int = 32
     total_steps: int = 150
     sft_batch_size: int = 12
     num_batch_size: int = 8
@@ -1204,7 +1205,7 @@ def run_stage17_unified_sft(
         else:
             tc = sc.create_lora_training_client(
                 base_model=cfg.model,
-                rank=32,
+                rank=cfg.lora_rank,
                 seed=42,
                 train_mlp=True,
                 train_attn=True,
@@ -1464,6 +1465,7 @@ def main(argv: list[str] | None = None) -> int:
         output_dir=str(raw.get("output_dir", Stage17MixConfig.output_dir)),
         max_ctx=int(raw.get("max_ctx", 65536)),
         effort=float(raw.get("effort", 0.5)),
+        lora_rank=int(raw.get("lora_rank", 32)),
         total_steps=int(raw.get("total_steps", 150)),
         sft_batch_size=int(raw.get("sft_batch_size", 12)),
         num_batch_size=int(raw.get("num_batch_size", 8)),

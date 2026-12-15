@@ -250,6 +250,18 @@ class ReactiveHost:
         if op == "fs.lock" and self.peer_locks and not p.get("nonBlocking", True):
             # A turn cannot unblock its own deterministic peer before it completes.
             p = {**p, "nonBlocking": True}
+        if op in ("fs.exists", "fs.isFile", "fs.isDir"):
+            st = self.fs.call("fs.stat", p)
+            if isinstance(st, tuple):
+                status_s, val_s = st
+                if status_s != "fulfilled" or not isinstance(val_s, dict):
+                    return False
+                st = val_s
+            if op == "fs.exists":
+                return bool(st.get("exists", False))
+            if op == "fs.isFile":
+                return bool(st.get("isFile", False))
+            return bool(st.get("isDir", False))
         if op.startswith("fs."):
             return self.fs.call(op, p)
         return self.browser.call(op, p)
@@ -433,6 +445,8 @@ class ReactiveSession:
         self.tokens = 0
         self.turns = 0
         self.handover_count = 0
+        self.recoverable_errors = 0
+        self.max_recoverable_errors = 2
         self.done = self.success = False
         self.reason = "incomplete"
         from .execution import _tool_declaration
@@ -644,19 +658,76 @@ class ReactiveSession:
                                 {"operation": op, "arguments": args},
                                 self.host.browser.state.get("dom"),
                             )
-                            index = next(
-                                i
-                                for i, gold in enumerate(self.gold)
-                                if i not in self.used
-                                and self.preds[i] <= self.used
-                                and effects_semantically_match(
-                                    effect,
-                                    {
-                                        "operation": gold["operation"],
-                                        "arguments": gold["arguments"],
-                                    },
-                                )
+                            matched_idx = next(
+                                (
+                                    i
+                                    for i, gold in enumerate(self.gold)
+                                    if i not in self.used
+                                    and self.preds[i] <= self.used
+                                    and effects_semantically_match(
+                                        effect,
+                                        {
+                                            "operation": gold["operation"],
+                                            "arguments": gold["arguments"],
+                                        },
+                                    )
+                                ),
+                                None,
                             )
+                            if matched_idx is None:
+                                # 1. Redirect fs.readText on workspace source files (`src://...` or in task["files"])
+                                #    when no remaining gold effect expects an fs.readText on that path.
+                                if op == "fs.readText":
+                                    raw_p = (
+                                        str(args[0].get("path") or "")
+                                        if len(args) == 1 and isinstance(args[0], dict)
+                                        else (str(args[0]) if len(args) == 1 and isinstance(args[0], str) else "")
+                                    )
+                                    norm_ws_p = raw_p.removeprefix("src://").lstrip("./")
+                                    if norm_ws_p in self.task["files"]:
+                                        status, value = "fulfilled", serve_multilang_code_load(
+                                            self.task["files"],
+                                            [{"path": norm_ws_p}],
+                                            language=self.task["language"],
+                                        )
+                                        messages.append(
+                                            _observation(op, status, value, call.get("toolCallId"))
+                                        )
+                                        continue
+                                # 2. Allow read-only exploratory FS metadata probes (never mutates world)
+                                #    provided no pending gold step expects the exact same op on the same path.
+                                if op in ("fs.exists", "fs.isFile", "fs.isDir", "fs.stat", "fs.readdir"):
+                                    pending_same = any(
+                                        i not in self.used
+                                        and self.gold[i]["operation"] == op
+                                        and effects_semantically_match(
+                                            effect,
+                                            {
+                                                "operation": self.gold[i]["operation"],
+                                                "arguments": self.gold[i]["arguments"],
+                                            },
+                                        )
+                                        for i in range(len(self.gold))
+                                    )
+                                    if not pending_same:
+                                        try:
+                                            host_arg = self._normalize_host_arg(op, args)
+                                            response = self.host.call(op, host_arg)
+                                            status, value = (
+                                                response
+                                                if isinstance(response, tuple)
+                                                else ("fulfilled", response)
+                                            )
+                                        except OSError as exc:
+                                            status, value = "rejected", {
+                                                "code": errno.errorcode.get(exc.errno, "EIO")
+                                            }
+                                        messages.append(
+                                            _observation(op, status, value, call.get("toolCallId"))
+                                        )
+                                        continue
+                                raise StopIteration(f"unmatched effect: {op}")
+                            index = matched_idx
                             try:
                                 host_arg = self._normalize_host_arg(op, args)
                                 response = self.host.call(op, host_arg)
