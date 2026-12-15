@@ -31,7 +31,9 @@ from tinker_js.likelihood_opsd_rl import detect_repetition_loop
 from tinker_js.multimodal_stage17 import hydrate_multimodal_messages
 
 ROLLOUT_LOGS: list[tuple[str, Path]] = [
+    ("stage14_closing", REPO_ROOT / "runs/inkling-v17-stage14-closing-consolidation-rl/rollout_trajectories.jsonl"),
     ("stage14", REPO_ROOT / "runs/inkling-v17-stage14-meta-and-resilience-rl/rollout_trajectories.jsonl"),
+    ("stage13_ftc", REPO_ROOT / "runs/inkling-v17-stage13-faster-than-classical-rl/rollout_trajectories.jsonl"),
     ("stage13", REPO_ROOT / "runs/inkling-v17-stage13-extreme-stretch-rl/rollout_trajectories.jsonl"),
     ("stage12", REPO_ROOT / "runs/inkling-v17-stage12-copyleft-giants-rl/rollout_trajectories.jsonl"),
     ("stage11", REPO_ROOT / "runs/inkling-v17-stage11-extreme-stretch-rl/rollout_trajectories.jsonl"),
@@ -67,6 +69,8 @@ CONTINUATION_SOURCES: list[tuple[str, Path]] = [
     ("stage8a_distill", REPO_ROOT / "runs/inkling-v17-stage8a-numerical-engine1-rl/distill_trajectories.jsonl"),
     ("stage7_distill_us", REPO_ROOT / "runs/stage8a-ultra-concise-pools/stage7_ultrashort.jsonl"),
     ("stage6b_distill_us", REPO_ROOT / "runs/stage8a-ultra-concise-pools/stage6b_ultrashort.jsonl"),
+    ("stage15_wave15_bridge_train", REPO_ROOT / "runs/stage13-wave15-faster-than-classical/bridge_train.jsonl"),
+    ("stage15_wave15_teacher", REPO_ROOT / "runs/stage13-wave15-faster-than-classical/teacher.jsonl"),
     ("stage14_wave14_bridge_train", REPO_ROOT / "runs/stage14-wave14-meta-and-resilience/bridge_train.jsonl"),
     ("stage14_wave14_teacher", REPO_ROOT / "runs/stage14-wave14-meta-and-resilience/teacher.jsonl"),
     ("stage13_wave13_bridge_train", REPO_ROOT / "runs/stage13-wave13-extreme-stretch/bridge_train.jsonl"),
