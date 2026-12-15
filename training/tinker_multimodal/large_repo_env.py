@@ -756,8 +756,8 @@ class LargeRepoExecLoopEnv:
         obs_role: str = "tool",
         file_prefix: str | None = None,
         default_timeout_s: float = 30.0,
-        max_output_chars: int = 4000,
-        max_read_lines: int = 250,
+        max_output_chars: int = 12000,
+        max_read_lines: int = 350,
         max_tree_files: int = 200,
         max_tree_chars: int = 8000,
         repo_context: str = "stored",
@@ -773,7 +773,7 @@ class LargeRepoExecLoopEnv:
         self.obs_role = obs_role
         self.default_timeout_s = max(1.0, float(self.verifier.get("timeout_s", default_timeout_s)))
         self.max_output_chars = max(512, int(max_output_chars))
-        self.max_read_lines = max(20, min(250, int(max_read_lines)))
+        self.max_read_lines = max(20, min(500, int(max_read_lines)))
         self.max_tree_files = max(10, int(max_tree_files))
         self.max_tree_chars = max(512, int(max_tree_chars))
 

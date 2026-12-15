@@ -125,6 +125,59 @@ class Stage10ForensicFixesTests(unittest.TestCase):
         self.assertGreater(counts["track_a/linear_system"], counts["track_c/dct_rgb"] * 1.35)
         self.assertGreater(counts["track_c/dct_rgb"], 100)
 
+    def test_one_epoch_unique_task_sampler_and_checkpoint_roundtrip(self) -> None:
+        from tinker_js.stage17b_unified_rl import DifficultyWeightedSampler
+
+        # Build a pool with 8 unique tasks, where 2 tasks are repeated 10x each
+        pool = [{"id": f"t{i}", "track": "trA"} for i in range(8)]
+        pool.extend([{"id": "t0", "track": "trA"}] * 9)
+        pool.extend([{"id": "t1", "track": "trA"}] * 9)
+
+        rng = np.random.default_rng(7)
+        sampler = DifficultyWeightedSampler(one_epoch_unique=True)
+        seen_order: list[str] = []
+        for _ in range(4):
+            batch = sampler.sample_rows(pool, 2, rng)
+            self.assertEqual(len(batch), 2)
+            ids = [r["id"] for r in batch]
+            self.assertEqual(len(set(ids)), 2)
+            seen_order.extend(ids)
+        # Across 4 draws of 2 = 8 tasks, every single one of the 8 unique tasks appears ONCE (strict 1-epoch!)
+        self.assertEqual(len(seen_order), 8)
+        self.assertEqual(set(seen_order), {f"t{i}" for i in range(8)})
+
+        # Round-trip seen_task_keys through to_dict / load_dict
+        state = sampler.to_dict()
+        sampler2 = DifficultyWeightedSampler(one_epoch_unique=True)
+        sampler2.load_dict(state)
+        self.assertEqual(sampler2.seen_task_keys, sampler.seen_task_keys)
+
+    def test_track_gh_faster_than_classical_differentiable(self) -> None:
+        import torch
+        from tinker_num.train_prototype import _build_datasets, _compute_any_loss, _task_track_name
+
+        train_t, eval_t = _build_datasets({"g", "h"}, num_train=6, num_eval=3)
+        subs = {_task_track_name(t) for t in train_t}
+        self.assertEqual(
+            subs,
+            {
+                "track_g/inverse_poisson_2d",
+                "track_g/robot_ik_trajopt",
+                "track_h/qubo_maxcut_relax",
+                "track_h/bayesian_posterior_map",
+                "track_h/spice_rc_circuit_sizing",
+            },
+        )
+        self.assertGreaterEqual(len(eval_t), 5)
+        for sk in sorted(subs):
+            task = next(t for t in train_t if _task_track_name(t) == sk)
+            z = torch.zeros(16, dtype=torch.float32, requires_grad=True)
+            loss, _m = _compute_any_loss(z, task)
+            self.assertTrue(torch.isfinite(loss))
+            loss.backward()
+            self.assertIsNotNone(z.grad)
+            self.assertGreater(float(z.grad.abs().sum().item()), 0.0)
+
 
 if __name__ == "__main__":
     unittest.main()

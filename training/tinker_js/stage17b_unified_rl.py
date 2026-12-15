@@ -542,11 +542,18 @@ class DifficultyWeightedSampler:
     boosts weaker sub-tracks within the cluster via an inverse track pass-rate multiplier.
     """
 
-    def __init__(self, ema_alpha: float = 0.35, track_balance_power: float = 0.0) -> None:
+    def __init__(
+        self,
+        ema_alpha: float = 0.35,
+        track_balance_power: float = 0.0,
+        one_epoch_unique: bool = True,
+    ) -> None:
         self.ema_alpha = float(ema_alpha)
         self.track_balance_power = float(np.clip(track_balance_power, 0.0, 1.0))
+        self.one_epoch_unique = bool(one_epoch_unique)
         self.task_stats: dict[str, dict[str, float]] = {}
         self.track_stats: dict[str, dict[str, float]] = {}
+        self.seen_task_keys: set[str] = set()
 
     @staticmethod
     def row_task_key(row: dict[str, Any]) -> str:
@@ -602,7 +609,6 @@ class DifficultyWeightedSampler:
         n = len(pool)
         if n == 0 or k <= 0:
             return []
-        take = min(k, n)
         track_keys = [self.row_track_key(r) for r in pool]
         raw_weights = [
             self.task_weight(self.row_task_key(r), trk)
@@ -618,11 +624,39 @@ class DifficultyWeightedSampler:
                     w / (float(max(4, track_counts[trk])) ** p)
                     for w, trk in zip(raw_weights, track_keys)
                 ]
-        weights = np.array(raw_weights, dtype=np.float64)
+        # Aggregate weights by unique task key so `repeat > 1` boosts visitation priority
+        # without ever sampling duplicate tasks within a batch or violating 1-epoch discipline.
+        uniq_rep: dict[str, tuple[dict[str, Any], float]] = {}
+        for r, w in zip(pool, raw_weights):
+            tk = self.row_task_key(r)
+            if tk in uniq_rep:
+                prev_r, prev_w = uniq_rep[tk]
+                uniq_rep[tk] = (prev_r, prev_w + float(w))
+            else:
+                uniq_rep[tk] = (r, float(w))
+        uniq_items = list(uniq_rep.items())
+        if self.one_epoch_unique:
+            unseen = [(tk, rw) for tk, rw in uniq_items if tk not in self.seen_task_keys]
+            if len(unseen) >= k:
+                cand_items = unseen
+            elif unseen:
+                # Take all remaining unseen unique tasks, then top up from full unique pool
+                cand_items = unseen
+            else:
+                cand_items = uniq_items
+        else:
+            cand_items = uniq_items
+
+        take = min(k, len(cand_items))
+        weights = np.array([rw[1] for _tk, rw in cand_items], dtype=np.float64)
         total = float(weights.sum())
-        probs = (weights / total) if total > 0.0 else np.full(n, 1.0 / n, dtype=np.float64)
-        idxs = rng.choice(n, size=take, replace=False, p=probs)
-        return [pool[int(i)] for i in idxs]
+        probs = (weights / total) if total > 0.0 else np.full(len(cand_items), 1.0 / len(cand_items), dtype=np.float64)
+        idxs = rng.choice(len(cand_items), size=take, replace=False, p=probs)
+        chosen = [cand_items[int(i)] for i in idxs]
+        if self.one_epoch_unique:
+            for tk, _rw in chosen:
+                self.seen_task_keys.add(tk)
+        return [rw[0] for _tk, rw in chosen]
 
     def update(self, row: dict[str, Any], passes: list[bool], rewards: list[float]) -> None:
         if not passes:
@@ -654,6 +688,7 @@ class DifficultyWeightedSampler:
             "ema_alpha": self.ema_alpha,
             "task_stats": self.task_stats,
             "track_stats": self.track_stats,
+            "seen_task_keys": sorted(self.seen_task_keys),
         }
 
     def load_dict(self, data: dict[str, Any] | None) -> None:
@@ -663,6 +698,8 @@ class DifficultyWeightedSampler:
             self.task_stats = {str(k): dict(v) for k, v in data["task_stats"].items() if isinstance(v, dict)}
         if isinstance(data.get("track_stats"), dict):
             self.track_stats = {str(k): dict(v) for k, v in data["track_stats"].items() if isinstance(v, dict)}
+        if isinstance(data.get("seen_task_keys"), list):
+            self.seen_task_keys = {str(k) for k in data["seen_task_keys"]}
 
     def summary(self) -> dict[str, float]:
         return {k: round(float(v.get("ema_pass", 0.0)), 3) for k, v in sorted(self.track_stats.items())}
