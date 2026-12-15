@@ -63,15 +63,16 @@ _PATCH_DELTA_SECTION_ALIASES: dict[str, tuple[str, ...]] = {
 
 _TOKEN_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|\d+|==|!=|<=|>=|&&|\|\||->|=>")
 _SECTION_LINE_RE = re.compile(
-    r"^(?:#{1,4}\s*)?([A-Z][A-Z0-9_ ]{1,32})\s*(?::|\b)",
-    re.MULTILINE,
+    r"^(?:#{1,4}\s*)?([A-Za-z][A-Za-z0-9_ ]{1,32})\s*(?::|\b)",
+    re.MULTILINE | re.IGNORECASE,
 )
 _PROCEDURE_DECL_RE = re.compile(
-    r"^\s*(?:[-*]\s*)?(?:ASYNC\s+)?(?:PROCEDURE|PROC|ALGORITHM|FUNCTION|OP)\s+[A-Za-z_][A-Za-z0-9_./-]*",
-    re.MULTILINE,
+    r"^\s*(?:[-*]\s*)?(?:ASYNC\s+)?(?:PROCEDURE|PROC|ALGORITHM|FUNCTION|OP|DEF)\s+[A-Za-z_][A-Za-z0-9_./-]*",
+    re.MULTILINE | re.IGNORECASE,
 )
 _BEHAVIOR_CLAUSE_RE = re.compile(
-    r"\b(?:IF|ELIF|ELSE|FOR|WHILE|MATCH|CASE|RETURN|RAISE|THROW|SET|CALL|EMIT|ASSERT|LOOP|WHEN|EACH|MUST|REJECT|FALLBACK|NORMALIZE|PARSE|VALIDATE|UPDATE|WRITE|READ)\b"
+    r"\b(?:IF|ELIF|ELSE|FOR|WHILE|MATCH|CASE|RETURN|RAISE|THROW|SET|CALL|EMIT|ASSERT|LOOP|WHEN|EACH|MUST|REJECT|FALLBACK|NORMALIZE|PARSE|VALIDATE|UPDATE|WRITE|READ)\b",
+    re.IGNORECASE,
 )
 _RAW_CODE_FENCE_RE = re.compile(r"```(?:python|py|javascript|js|cjs|mjs|ts|typescript|go|golang|c|cpp|rust)\b", re.IGNORECASE)
 _CODE_BROWSE_TOOLS: frozenset[str] = frozenset({

@@ -138,7 +138,12 @@ def main() -> int:
     ap.add_argument("--model", type=str, default="thinkingmachines/Inkling-2-Mini:peft:65536:free")
     ap.add_argument("--checkpoint", type=str, default=None)
     ap.add_argument("--downstream-executor-checkpoint", type=str, default=None)
-    ap.add_argument("--downstream-anchor-checkpoint", type=str, default=None)
+    ap.add_argument(
+        "--downstream-anchor-checkpoint",
+        type=str,
+        default="tinker://ee80cf83-9083-59be-81c8-07ff4185ca6e:train:0/sampler_weights/stage17-final-000024",
+    )
+    ap.add_argument("--offline-only", action="store_true", help="Skip dual-arm neural Apply and use offline contract verification only")
     ap.add_argument("--output-dir", type=Path, default=REPO_ROOT / "runs/eval-promptable-software-bench")
     ap.add_argument("--label", type=str, default="promptable-software-bench")
     ap.add_argument("--max-turns", type=int, default=12)
@@ -180,16 +185,28 @@ def main() -> int:
     )
     neural_executor = None
     neural_anchor = None
-    if args.downstream_executor_checkpoint:
-        ec = client.create_sampling_client(model_path=args.downstream_executor_checkpoint)
+    if not args.offline_only:
+        exec_ckpt = args.downstream_executor_checkpoint or args.checkpoint
+        if exec_ckpt:
+            ec = client.create_sampling_client(model_path=exec_ckpt)
+            exec_id = exec_ckpt
+        else:
+            ec = sampler
+            exec_id = f"base::{args.model}"
         neural_executor = ev._make_downstream_sampler_fn(
-            args.downstream_executor_checkpoint, ec, renderer, stop_seqs, max_ctx=args.max_ctx, effort=0.0
+            exec_id, ec, renderer, stop_seqs, max_ctx=args.max_ctx, effort=0.0
         )
-    if args.downstream_anchor_checkpoint:
-        ac = client.create_sampling_client(model_path=args.downstream_anchor_checkpoint)
-        neural_anchor = ev._make_downstream_sampler_fn(
-            args.downstream_anchor_checkpoint, ac, renderer, stop_seqs, max_ctx=args.max_ctx, effort=0.0
-        )
+        anchor_ckpt = args.downstream_anchor_checkpoint
+        if anchor_ckpt and anchor_ckpt != exec_id:
+            ac = client.create_sampling_client(model_path=anchor_ckpt)
+            neural_anchor = ev._make_downstream_sampler_fn(
+                anchor_ckpt, ac, renderer, stop_seqs, max_ctx=args.max_ctx, effort=0.0
+            )
+        else:
+            ac = client.create_sampling_client(base_model=args.model)
+            neural_anchor = ev._make_downstream_sampler_fn(
+                f"anchor_base::{args.model}", ac, renderer, stop_seqs, max_ctx=args.max_ctx, effort=0.0
+            )
 
     tasks: list[dict[str, Any]] = []
     for r in rows:

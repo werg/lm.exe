@@ -609,7 +609,7 @@ class ReactiveSession:
                             }
                         elif (
                             op in ("code.list", "code.search")
-                            and len(self.task["files"]) > 1
+                            and len(self.task["files"]) >= 1
                         ):
                             handler = (
                                 serve_code_list
@@ -620,9 +620,19 @@ class ReactiveSession:
                                 self.task["files"], args
                             )
                         elif op == "code.load":
+                            raw_items = []
+                            for item in args:
+                                if isinstance(item, dict) and isinstance(item.get("requests"), list):
+                                    raw_items.extend(item["requests"])
+                                else:
+                                    raw_items.append(item)
                             directives = [
-                                {**item, "path": item["path"].removeprefix("src://")}
-                                for item in args
+                                (
+                                    {**item, "path": str(item.get("path") or item.get("file") or "").removeprefix("src://")}
+                                    if isinstance(item, dict)
+                                    else {"path": str(item).removeprefix("src://")}
+                                )
+                                for item in raw_items
                             ]
                             status, value = "fulfilled", serve_multilang_code_load(
                                 self.task["files"],
