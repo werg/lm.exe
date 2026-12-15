@@ -806,6 +806,46 @@ class TestCausalDagGrader(unittest.TestCase):
         self.assertFalse(extra["passed"])
         self.assertEqual(extra["first_violation"]["kind"], "unexpected_or_mismatched_effect")
 
+    def test_fs_write_text_and_world_matches_semantic_json(self) -> None:
+        from tinker_multilang.reactive import world_matches
+
+        expected = {
+            "operation": "fs.writeText",
+            "arguments": [{"path": "out/report.json", "content": '{"a":1,"b":true}\n'}],
+        }
+        # Pretty-printed, reordered keys, no trailing newline -> semantic PASS
+        actual_ok = {
+            "operation": "fs.writeText",
+            "arguments": [{"path": "./out/report.json", "content": '{\n  "b": true,\n  "a": 1\n}'}],
+        }
+        self.assertTrue(effects_semantically_match(actual_ok, expected))
+        # Wrong value -> strict FAIL
+        actual_bad = {
+            "operation": "fs.writeText",
+            "arguments": [{"path": "out/report.json", "content": '{"a":2,"b":true}\n'}],
+        }
+        self.assertFalse(effects_semantically_match(actual_bad, expected))
+        # Non-JSON file stays byte-exact
+        self.assertFalse(
+            effects_semantically_match(
+                {"operation": "fs.writeText", "arguments": [{"path": "out/a.txt", "content": "hi"}]},
+                {"operation": "fs.writeText", "arguments": [{"path": "out/a.txt", "content": "hi\n"}]},
+            )
+        )
+        # world_matches canonicalizes valid .json FS entries while preserving exact compare for non-JSON/truncated files
+        self.assertTrue(
+            world_matches(
+                {"fs": {"out/report.json": '{"b": true, "a": 1}', "raw.json": '{"trunc":'}, "browser": {}},
+                {"fs": {"out/report.json": '{"a":1,"b":true}\n', "raw.json": '{"trunc":'}, "browser": {}},
+            )
+        )
+        self.assertFalse(
+            world_matches(
+                {"fs": {"out/report.json": '{"a":2,"b":true}'}, "browser": {}},
+                {"fs": {"out/report.json": '{"a":1,"b":true}\n'}, "browser": {}},
+            )
+        )
+
     def test_proc_subagent_recursion_depth_guard(self) -> None:
         with ProcExecHost(
             in_repo_programs=["loop.py"],

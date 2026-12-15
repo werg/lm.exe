@@ -401,6 +401,19 @@ def world_matches(actual, expected):
         for world in worlds:
             if "dom" in world["browser"]:
                 world["browser"]["dom"] = normalized_dom(world["browser"]["dom"])
+    for world in worlds:
+        fs_map = world.get("fs")
+        if isinstance(fs_map, dict):
+            norm_fs = dict(fs_map)
+            for fpath, fval in fs_map.items():
+                if isinstance(fpath, str) and fpath.lower().endswith(".json") and isinstance(fval, str):
+                    s = fval.strip()
+                    if s and s[0] in "{[":
+                        try:
+                            norm_fs[fpath] = json.loads(s)
+                        except Exception:
+                            pass
+            world["fs"] = norm_fs
     return grade_causal_effect_trace(*requests)[
         "passed"
     ] and effects_semantically_match(

@@ -675,6 +675,15 @@ def effects_semantically_match(
         a_fs = _canonicalize_fs_args(a_op, a_args)
         e_fs = _canonicalize_fs_args(e_op, e_args)
         if a_fs is not None and e_fs is not None:
+            if (
+                a_op == "fs.writeText"
+                and len(a_fs) == 2
+                and len(e_fs) == 2
+                and a_fs[0] == e_fs[0]
+                and isinstance(a_fs[0], str)
+                and a_fs[0].lower().endswith(".json")
+            ):
+                return _http_bodies_match(a_fs[1], e_fs[1], strict_bytes=False)
             return _semantic_flat_equal(a_fs, e_fs)
 
     if a_op in ("db.query", "db.exec"):
