@@ -61,6 +61,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 LARGE_REPO_EXEC_LOOP_KINDS: frozenset[str] = frozenset({
     "large_repo_bugfix",
+    "large_repo_direct_exec",
     "large_repo_exec_loop",
     "wave40_large_repo_bugfix",
     "wave41_large_repo_bugfix",
@@ -674,8 +675,19 @@ def format_large_repo_contract(
     allowed_edit_paths: tuple[str, ...] = (),
     max_read_lines: int = 250,
     forbid_test_edits: bool = True,
+    direct_exec_mode: bool = False,
 ) -> str:
     """Return the canonical `<tool_call>` contract string for `LargeRepoExecLoopEnv`."""
+    if direct_exec_mode:
+        return (
+            f"Interactive repository tools (budget: {max_turns} turns total):\n"
+            f"Emit ONE tool call per turn wrapped verbatim in `{TOOL_CALL_OPEN}{{\"name\": \"...\", \"arguments\": {{...}}}}{TOOL_CALL_CLOSE}`:\n"
+            '- `repo.list`: `{"glob": "*", "offset": 0, "max_results": 80}` — list files with line/byte counts.\n'
+            '- `repo.search`: `{"pattern": "regex", "glob": "*", "max_results": 40}` — search code across files.\n'
+            f'- `repo.read`: `{{"path": "rel/path", "start_line": 1, "end_line": {min(220, max_read_lines)}}}` (or `{{"requests": [{{"path": "..."}}, ...]}}` to batch up to 10 files).\n'
+            '- `context.handover`: `{"state": "..."}` — optional context compaction checkpoint.\n'
+            "When finished, respond WITHOUT `<tool_call>` with ONLY your final JSON object matching the output envelope schema."
+        )
     edit_note = ""
     if allowed_edit_paths:
         edit_note += f" Allowed edit paths: {list(allowed_edit_paths)}."
@@ -782,6 +794,10 @@ class LargeRepoExecLoopEnv:
         raw_forbidden = self.verifier.get("forbidden_edit_paths") or ()
         self.forbidden_edit_paths: tuple[str, ...] = tuple(str(p) for p in raw_forbidden if str(p).strip())
         self.forbid_test_edits: bool = bool(self.verifier.get("forbid_test_edits", True))
+        self.direct_exec_mode: bool = (
+            self.verifier.get("kind") == "large_repo_direct_exec"
+            or bool(self.verifier.get("direct_exec_mode", False))
+        )
         # Secure-by-default: disable arbitrary model-supplied shell commands unless explicitly opted in
         # inside an OS-isolated sandbox!
         self.isolate_tests = bool(self.verifier.get("isolate_test_commands",
@@ -993,10 +1009,14 @@ class LargeRepoExecLoopEnv:
             allowed_edit_paths=self.allowed_edit_paths,
             max_read_lines=self.max_read_lines,
             forbid_test_edits=self.forbid_test_edits,
+            direct_exec_mode=self.direct_exec_mode,
         )
 
-        stored_contract = any("Large-repository interactive tools available" in str(m.get("content", ""))
-                              for m in base_msgs if m.get("role") == "user")
+        stored_contract = any(
+            ("Large-repository interactive tools available" in str(m.get("content", ""))
+             or "Interactive repository tools (budget:" in str(m.get("content", "")))
+            for m in base_msgs if m.get("role") == "user"
+        )
         for m in reversed(base_msgs):
             if m.get("role") == "user":
                 c = m.get("content")
@@ -1004,7 +1024,7 @@ class LargeRepoExecLoopEnv:
                     additions: list[str] = []
                     if "Repository files (" not in c:
                         additions.append(self.tree_summary)
-                    if "repo.run_test" not in c:
+                    if "repo.run_test" not in c and "Interactive repository tools (budget:" not in c:
                         additions.append(contract)
                     if additions:
                         m["content"] = f"{c.rstrip()}\n\n" + "\n\n".join(additions)
@@ -1013,13 +1033,13 @@ class LargeRepoExecLoopEnv:
                     additions = []
                     if "Repository files (" not in joined:
                         additions.append(self.tree_summary)
-                    if "repo.run_test" not in joined:
+                    if "repo.run_test" not in joined and "Interactive repository tools (budget:" not in joined:
                         additions.append(contract)
                     if additions:
                         c.append({"type": "text", "text": "\n\n" + "\n\n".join(additions)})
                 break
 
-        cmd, cwd, _, _ = self._resolve_test_command(hidden=False, override_cmd=None)
+        cmd, cwd, _, _ = (None, ws, {}, self.default_timeout_s) if self.direct_exec_mode else self._resolve_test_command(hidden=False, override_cmd=None)
         navigation = REPO_NAVIGATION
         if self.tree_meta["build_files"]:
             navigation += "\nBuild manifests: " + ", ".join(self.tree_meta["build_files"])
@@ -2125,7 +2145,116 @@ class LargeRepoExecLoopEnv:
     # Authoritative Final Verification
     # ------------------------------------------------------------------
 
+    def _grade_direct_exec_submission(self, assistant_text: str) -> dict[str, Any]:
+        """100% semantic grading for read-only `direct_exec_mode` (matches `brb2_common.grade_direct_exec`)."""
+        import math as _math
+
+        def _sem_eq(got: Any, exp: Any, tol: float = 1e-6) -> bool:
+            if isinstance(exp, bool) or isinstance(got, bool):
+                return isinstance(got, bool) and isinstance(exp, bool) and got == exp
+            if isinstance(exp, (int, float)) and isinstance(got, (int, float)):
+                if _math.isnan(exp) or _math.isnan(got):
+                    return False
+                return abs(float(got) - float(exp)) <= tol * max(1.0, abs(float(exp)))
+            if exp is None or got is None:
+                return got is None and exp is None
+            if isinstance(exp, str) and isinstance(got, str):
+                return got.strip() == exp.strip()
+            if isinstance(exp, list) and isinstance(got, list):
+                return len(got) == len(exp) and all(_sem_eq(a, b, tol) for a, b in zip(got, exp))
+            if isinstance(exp, dict) and isinstance(got, dict):
+                return set(got.keys()) == set(exp.keys()) and all(_sem_eq(got[k], exp[k], tol) for k in exp)
+            return False
+
+        def _extract_obj(text: str) -> dict[str, Any] | None:
+            s = str(text or "").strip()
+            if not s:
+                return None
+            fences = re.findall(r"```(?:json)?\s*\n(.*?)```", s, re.DOTALL | re.IGNORECASE)
+            for blk in reversed(fences):
+                bs = blk.strip()
+                if bs.startswith("{"):
+                    try:
+                        obj = json.loads(bs)
+                        if isinstance(obj, dict):
+                            return obj
+                    except Exception:
+                        pass
+            if s.startswith("{"):
+                try:
+                    obj = json.loads(s)
+                    if isinstance(obj, dict):
+                        return obj
+                except Exception:
+                    pass
+            dec = json.JSONDecoder()
+            starts = [i for i, ch in enumerate(s) if ch == "{"]
+            for idx in reversed(starts[-64:]):
+                try:
+                    obj, _ = dec.raw_decode(s[idx:])
+                    if isinstance(obj, dict):
+                        return obj
+                except Exception:
+                    continue
+            return None
+
+        expected = self.verifier.get("expected_direct_output") or {}
+        float_tol = float(self.verifier.get("float_tol", 1e-6))
+        parsed = _extract_obj(assistant_text)
+        base_meta = {
+            "submitted_final": True,
+            "direct_exec_mode": True,
+            "context_resets": self._context_resets,
+            "read_calls": self._read_calls,
+            "read_observation_bytes": self._read_bytes,
+            "read_files": sorted(self._read_files),
+            "edited_files": sorted(self._edited_files),
+        }
+        if parsed is None:
+            return {**base_meta, "passed": False, "final_passed": False, "score": 0.0, "reason": "no_valid_json_object"}
+        cand = parsed
+        if set(parsed.keys()) == {"output"} and isinstance(parsed["output"], dict):
+            cand = parsed["output"]
+        elif "status" not in parsed and isinstance(parsed.get("output"), dict) and "status" in parsed["output"]:
+            cand = parsed["output"]
+
+        exp_status = expected.get("status")
+        got_status = cand.get("status")
+        exp_exit = expected.get("exit_code")
+        got_exit = cand.get("exit_code")
+        if exp_status == "error":
+            if got_status != "error":
+                return {**base_meta, "passed": False, "final_passed": False, "score": 0.0, "reason": "overhealed_error_to_ok"}
+            if not isinstance(got_exit, int) or isinstance(got_exit, bool) or got_exit != exp_exit:
+                return {**base_meta, "passed": False, "final_passed": False, "score": 0.25, "reason": f"exit_code_mismatch:{got_exit}!={exp_exit}"}
+            exp_et = str(expected.get("error_type") or "").strip().lower()
+            got_et = str(cand.get("error_type") or "").strip().lower()
+            et_ok = (got_et == exp_et) or (exp_et and exp_et in got_et) or (got_et and got_et in exp_et)
+            if not et_ok:
+                return {**base_meta, "passed": False, "final_passed": False, "score": 0.4, "reason": f"error_type_mismatch:{got_et}!={exp_et}"}
+            exp_pay = expected.get("payload")
+            got_pay = cand.get("payload")
+            if _sem_eq(got_pay, exp_pay, float_tol):
+                return {**base_meta, "passed": True, "final_passed": True, "score": 1.0, "reason": "exact_error_match"}
+            if isinstance(exp_pay, dict) and isinstance(got_pay, dict):
+                non_msg = [k for k in exp_pay.keys() if k not in ("message", "detail", "stderr")]
+                if non_msg and all(k in got_pay and _sem_eq(got_pay[k], exp_pay[k], float_tol) for k in non_msg):
+                    return {**base_meta, "passed": True, "final_passed": True, "score": 1.0, "reason": "semantic_error_fields_match"}
+            return {**base_meta, "passed": False, "final_passed": False, "score": 0.6, "reason": "error_payload_mismatch"}
+
+        if got_status != "ok":
+            return {**base_meta, "passed": False, "final_passed": False, "score": 0.0, "reason": f"status_not_ok:{got_status}"}
+        if got_exit != 0 or isinstance(got_exit, bool):
+            return {**base_meta, "passed": False, "final_passed": False, "score": 0.1, "reason": f"exit_code_not_zero:{got_exit}"}
+        if cand.get("error_type") not in (None, ""):
+            return {**base_meta, "passed": False, "final_passed": False, "score": 0.1, "reason": f"unexpected_error_type:{cand.get('error_type')}"}
+        if _sem_eq(cand.get("payload"), expected.get("payload"), float_tol):
+            return {**base_meta, "passed": True, "final_passed": True, "score": 1.0, "reason": "exact_semantic_payload_match"}
+        return {**base_meta, "passed": False, "final_passed": False, "score": 0.2, "reason": "payload_mismatch"}
+
     def _run_final_verification(self, assistant_text: str) -> dict[str, Any]:
+        if self.direct_exec_mode:
+            return self._grade_direct_exec_submission(assistant_text)
         ws = self._require_ws()
 
         # 1) Optional final JSON `{"edits": [...]}` patch
@@ -2594,12 +2723,19 @@ class LargeRepoExecLoopEnv:
             _ro_count = int(getattr(self, "_read_only_turns_since_edit", 0))
             _max_ro_budget = max(10, min(20, self.max_turns // 2))
             _block_read = (
-                name in _read_only_ops
+                not self.direct_exec_mode
+                and name in _read_only_ops
                 and not getattr(self, "_applied_valid_edit", False)
                 and self.max_turns >= 10
                 and (_ro_count >= _max_ro_budget or (rem <= 4 and _ro_count >= 4))
             )
-            if _block_read:
+            if self.direct_exec_mode and name in ("repo.edit", "repo.run_test"):
+                payload = {
+                    "ok": False,
+                    "error": f"{name}_disabled_in_direct_exec_mode",
+                    "allowed_tools": ["repo.list", "repo.search", "repo.read", "context.handover"],
+                }
+            elif _block_read:
                 _req_entry = ""
                 if isinstance(getattr(self, "target_contract", None), dict) and self.target_contract.get("entry"):
                     _req_entry = f' (required entry: `dst://{str(self.target_contract["entry"]).lstrip("/")}`)'
@@ -2677,7 +2813,13 @@ class LargeRepoExecLoopEnv:
                     "Repetition loop detected in your previous reasoning. Stop repeating lines, "
                     "keep thinking under 250 tokens, and execute the next concrete edit, test, or final submission."
                 )
-            if name == "repo.run_test" and payload.get("passed"):
+            if self.direct_exec_mode:
+                if rem == 1:
+                    payload["hint"] = (
+                        "FINAL TURN NEXT (1 turn left — DO NOT emit `<tool_call>`!): emit ONLY your final "
+                        "JSON object matching the output envelope schema."
+                    )
+            elif name == "repo.run_test" and payload.get("passed"):
                 payload["hint"] = (
                     "PUBLIC TESTS PASSED! Submit a concise final text response now (NO `<tool_call>`) "
                     "to publish and run private verification."

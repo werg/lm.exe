@@ -277,6 +277,11 @@
       "name": "stage14_onpolicy_prefix_repair_ll",
       "path": "runs/stage14-onpolicy-prefix-repair/prefix_repair_ll.jsonl",
       "repeat": 8
+    },
+    {
+      "name": "stage16_wave16_breakthrough_3pillar_teacher_ll",
+      "path": "runs/stage12-wave16-breakthrough-3pillar/teacher_ll.jsonl",
+      "repeat": 14
     }
   ],
   "bridge_sources": [
@@ -368,6 +373,11 @@
     {
       "name": "stage15_wave15_faster_than_classical_bridge",
       "path": "runs/stage13-wave15-faster-than-classical/bridge_train.jsonl",
+      "repeat": 14
+    },
+    {
+      "name": "stage16_wave16_breakthrough_3pillar_bridge",
+      "path": "runs/stage12-wave16-breakthrough-3pillar/bridge_train.jsonl",
       "repeat": 14
     }
   ],
@@ -476,6 +486,11 @@
     {
       "name": "stage15_wave15_faster_than_classical_single",
       "path": "runs/stage13-wave15-faster-than-classical/single_train.jsonl",
+      "repeat": 14
+    },
+    {
+      "name": "stage16_wave16_breakthrough_3pillar_single",
+      "path": "runs/stage12-wave16-breakthrough-3pillar/single_train.jsonl",
       "repeat": 14
     }
   ],
@@ -629,6 +644,11 @@
     {
       "name": "stage14b_wave14b_hard_resilience_vloop",
       "path": "runs/stage14b-wave14b-hard-resilience/vloop_train.jsonl",
+      "repeat": 14
+    },
+    {
+      "name": "stage16_wave16_breakthrough_3pillar_vloop",
+      "path": "runs/stage12-wave16-breakthrough-3pillar/vloop_train.jsonl",
       "repeat": 14
     }
   ],

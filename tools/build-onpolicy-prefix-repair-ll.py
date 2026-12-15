@@ -69,6 +69,8 @@ CONTINUATION_SOURCES: list[tuple[str, Path]] = [
     ("stage8a_distill", REPO_ROOT / "runs/inkling-v17-stage8a-numerical-engine1-rl/distill_trajectories.jsonl"),
     ("stage7_distill_us", REPO_ROOT / "runs/stage8a-ultra-concise-pools/stage7_ultrashort.jsonl"),
     ("stage6b_distill_us", REPO_ROOT / "runs/stage8a-ultra-concise-pools/stage6b_ultrashort.jsonl"),
+    ("stage16_wave16_bridge_train", REPO_ROOT / "runs/stage12-wave16-breakthrough-3pillar/bridge_train.jsonl"),
+    ("stage16_wave16_teacher_ll", REPO_ROOT / "runs/stage12-wave16-breakthrough-3pillar/teacher_ll.jsonl"),
     ("stage15_wave15_bridge_train", REPO_ROOT / "runs/stage13-wave15-faster-than-classical/bridge_train.jsonl"),
     ("stage15_wave15_teacher", REPO_ROOT / "runs/stage13-wave15-faster-than-classical/teacher.jsonl"),
     ("stage14_wave14_bridge_train", REPO_ROOT / "runs/stage14-wave14-meta-and-resilience/bridge_train.jsonl"),

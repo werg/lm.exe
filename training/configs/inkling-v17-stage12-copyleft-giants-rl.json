@@ -262,6 +262,11 @@
       "name": "stage14_wave14_meta_resilience_bridge_ll",
       "path": "runs/stage14-wave14-meta-and-resilience/bridge_train.jsonl",
       "repeat": 12
+    },
+    {
+      "name": "stage16_wave16_breakthrough_3pillar_teacher_ll",
+      "path": "runs/stage12-wave16-breakthrough-3pillar/teacher_ll.jsonl",
+      "repeat": 16
     }
   ],
   "bridge_sources": [
@@ -349,6 +354,11 @@
       "name": "stage14_wave14_meta_resilience_bridge",
       "path": "runs/stage14-wave14-meta-and-resilience/bridge_train.jsonl",
       "repeat": 12
+    },
+    {
+      "name": "stage16_wave16_breakthrough_3pillar_bridge",
+      "path": "runs/stage12-wave16-breakthrough-3pillar/bridge_train.jsonl",
+      "repeat": 16
     }
   ],
   "single_turn_sources": [
@@ -452,6 +462,11 @@
       "name": "stage14_wave14_meta_resilience_single",
       "path": "runs/stage14-wave14-meta-and-resilience/single_train.jsonl",
       "repeat": 12
+    },
+    {
+      "name": "stage16_wave16_breakthrough_3pillar_single",
+      "path": "runs/stage12-wave16-breakthrough-3pillar/single_train.jsonl",
+      "repeat": 16
     }
   ],
   "visual_loop_sources": [
@@ -600,6 +615,11 @@
       "name": "stage14b_wave14b_hard_resilience_vloop",
       "path": "runs/stage14b-wave14b-hard-resilience/vloop_train.jsonl",
       "repeat": 14
+    },
+    {
+      "name": "stage16_wave16_breakthrough_3pillar_vloop",
+      "path": "runs/stage12-wave16-breakthrough-3pillar/vloop_train.jsonl",
+      "repeat": 16
     }
   ],
   "replay_sources": [

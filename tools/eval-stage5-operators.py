@@ -179,6 +179,11 @@ STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
         ("runs/stage13-wave15-faster-than-classical/bridge_dev.jsonl", 2, "bridge"),
         ("runs/stage13-wave15-faster-than-classical/vloop_dev.jsonl", 4, "interactive"),
     ],
+    "stage16_wave16_breakthrough_3pillar": [
+        ("runs/stage12-wave16-breakthrough-3pillar/single_dev.jsonl", 4, "single"),
+        ("runs/stage12-wave16-breakthrough-3pillar/bridge_dev.jsonl", 2, "bridge"),
+        ("runs/stage12-wave16-breakthrough-3pillar/vloop_dev.jsonl", 6, "interactive"),
+    ],
     "bug_resilience_bench": [
         ("runs/bug-resilience-bench/bug_resilience_bench.jsonl", 20, "auto"),
     ],
@@ -303,6 +308,11 @@ STAGE5_HELD_PANEL_EXPANDED: dict[str, list[tuple[str, int, str]]] = {
         ("runs/stage13-wave15-faster-than-classical/single_dev.jsonl", 4, "single"),
         ("runs/stage13-wave15-faster-than-classical/bridge_dev.jsonl", 2, "bridge"),
         ("runs/stage13-wave15-faster-than-classical/vloop_dev.jsonl", 4, "interactive"),
+    ],
+    "stage16_wave16_breakthrough_3pillar": [
+        ("runs/stage12-wave16-breakthrough-3pillar/single_dev.jsonl", 4, "single"),
+        ("runs/stage12-wave16-breakthrough-3pillar/bridge_dev.jsonl", 2, "bridge"),
+        ("runs/stage12-wave16-breakthrough-3pillar/vloop_dev.jsonl", 6, "interactive"),
     ],
     "bug_resilience_bench": [
         ("runs/bug-resilience-bench/bug_resilience_bench.jsonl", 20, "auto"),
