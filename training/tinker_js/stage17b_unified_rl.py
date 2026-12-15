@@ -902,7 +902,7 @@ class Stage17BRLConfig:
     downstream_encoder_sources: tuple[str, ...] = ()
     downstream_executor_checkpoint: str | None = None
     downstream_executor_model: str | None = None
-    downstream_executor_max_tokens: int = 2048
+    downstream_executor_max_tokens: int = 4096
     downstream_anchor_checkpoint: str | None = None
     downstream_anchor_model: str | None = None
     round1_predictions: str | None = None
@@ -3543,7 +3543,7 @@ def main(argv: list[str] | None = None) -> int:
         downstream_encoder_sources=tuple(raw.get("downstream_encoder_sources", ())),
         downstream_executor_checkpoint=raw.get("downstream_executor_checkpoint"),
         downstream_executor_model=raw.get("downstream_executor_model"),
-        downstream_executor_max_tokens=int(raw.get("downstream_executor_max_tokens", 2048)),
+        downstream_executor_max_tokens=int(raw.get("downstream_executor_max_tokens", 4096)),
         downstream_anchor_checkpoint=raw.get("downstream_anchor_checkpoint"),
         downstream_anchor_model=raw.get("downstream_anchor_model"),
         round1_predictions=raw.get("round1_predictions"),
