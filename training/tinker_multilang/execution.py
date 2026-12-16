@@ -575,7 +575,7 @@ def _tool_declaration(operation: str, language: str) -> dict[str, Any]:
             "fs.rename": "Atomically rename a workspace file/path. Schema: {from, to} -> {ok}",
             "fs.lock": "Acquire an advisory file lock. Schema: {path, mode?, nonBlocking?} -> {locked}",
             "fs.unlock": "Release an advisory file lock. Schema: {path} -> {unlocked}",
-            "dom.commit": "Commit the rendered browser DOM snapshot after EVERY handled event (including initial navigate). Schema: {eventId?, state: {title, body: '<body>...</body>' | {tag: 'body', attrs?, children: [...]}}} OR {eventId?, html: '<html>...'} OR {eventId?, patch: [...]} -> {ok}",
+            "dom.commit": "Commit the complete rendered browser DOM snapshot (include all body elements such as canvas, modals, inputs, and containers, omitting script/style) after EVERY handled event (including initial navigate). Schema: {eventId?, state: {title, body: '<body>...</body>' | {tag: 'body', attrs?, children: [...]}}} OR {eventId?, html: '<html>...'} OR {eventId?, patch: [...]} -> {ok}",
             "browser.download": "Trigger a browser file download. Schema: {filename, content, mimeType?} -> {ok}",
             "browser.timerSchedule": "Schedule a browser timer callback. Schema: {delayMs, timerId?} -> {ok}",
             "mujoco.observe": "Observe the current MuJoCo simulation state (qpos, qvel, sensors, contacts). Schema: {} -> {time, qpos, qvel, sensors, contacts}",

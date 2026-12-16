@@ -310,12 +310,13 @@ def main(argv: list[str] | None = None) -> int:
     py_bin = str(REPO_ROOT / ".venv-tinker/bin/python")
     env = {**os.environ, "OMP_NUM_THREADS": "1", "MALLOC_ARENA_MAX": "2"}
 
-    # 1. Zero-loop filter finished stage's distill trajectories (both uc <=3/10k and ultrashort <=2/7.5k)
+    # 1. Zero-loop filter finished stage's distill trajectories (uc <=3/10k, ultrashort <=2/7.5k, strict top1 <=1/6k)
     distill_src = REPO_ROOT / spec["rl_dir"] / "distill_trajectories.jsonl"
     uc_dst = REPO_ROOT / spec["uc_dir"] / f"{args.stage}_distill_uc.jsonl"
     us_dst = REPO_ROOT / spec["uc_dir"] / f"{args.stage}_distill_ultrashort.jsonl"
+    top1_dst = REPO_ROOT / spec["uc_dir"] / f"{args.stage}_distill_top1.jsonl"
     if not args.skip_filter and distill_src.is_file():
-        for dst_path, mtl, mch in ((uc_dst, "3", "10000"), (us_dst, "2", "7500")):
+        for dst_path, mtl, mch in ((uc_dst, "3", "10000"), (us_dst, "2", "7500"), (top1_dst, "1", "6000")):
             cmd = [
                 py_bin,
                 str(REPO_ROOT / "tools/filter-zero-loop-sft.py"),

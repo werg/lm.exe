@@ -156,7 +156,7 @@
     {
       "name": "wave48_c_bash_wasm_ll",
       "path": "runs/wave48-c-bash-wasm-bridge-exec/train.jsonl",
-      "repeat": 6
+      "repeat": 9
     },
     {
       "name": "wave55_stateful_cbw_ll",
@@ -281,7 +281,7 @@
     {
       "name": "stage16_wave16_breakthrough_3pillar_teacher_ll",
       "path": "runs/stage12-wave16-breakthrough-3pillar/teacher_ll.jsonl",
-      "repeat": 14
+      "repeat": 18
     },
     {
       "name": "stage17_wave17b_opsd_desc_to_pseudo",
@@ -318,7 +318,7 @@
     {
       "name": "wave48_c_bash_wasm_bridge",
       "path": "runs/wave48-c-bash-wasm-bridge-exec/train.jsonl",
-      "repeat": 8
+      "repeat": 11
     },
     {
       "name": "wave54_hard_cbw_bridge",
@@ -393,12 +393,12 @@
     {
       "name": "stage16_wave16_breakthrough_3pillar_bridge",
       "path": "runs/stage12-wave16-breakthrough-3pillar/bridge_train.jsonl",
-      "repeat": 14
+      "repeat": 18
     },
     {
       "name": "stage17_wave17c_pseudo_codebase_exec_bridge",
       "path": "runs/stage12-wave17-promptable-software/pseudo_codebase_exec_bridge_train.jsonl",
-      "repeat": 14
+      "repeat": 19
     },
     {
       "name": "wave27b_spec_to_exec",
@@ -521,7 +521,7 @@
     {
       "name": "stage16_wave16_breakthrough_3pillar_single",
       "path": "runs/stage12-wave16-breakthrough-3pillar/single_train.jsonl",
-      "repeat": 14
+      "repeat": 18
     },
     {
       "name": "stage17_wave17c_pseudo_codebase_exec_single",
@@ -684,17 +684,17 @@
     {
       "name": "stage16_wave16_breakthrough_3pillar_vloop",
       "path": "runs/stage12-wave16-breakthrough-3pillar/vloop_train.jsonl",
-      "repeat": 14
+      "repeat": 18
     },
     {
       "name": "stage17_wave17a_warmup_codebase_to_pseudo",
       "path": "runs/stage12-wave17-promptable-software/warmup_codebase_to_pseudo_train.jsonl",
-      "repeat": 8
+      "repeat": 11
     },
     {
       "name": "stage17_wave17d_e2e_desc_to_pseudo_exec",
       "path": "runs/stage12-wave17-promptable-software/e2e_desc_to_pseudo_exec_train.jsonl",
-      "repeat": 16
+      "repeat": 22
     }
   ],
   "replay_sources": [

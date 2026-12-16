@@ -11,7 +11,7 @@
   "calib_warmup_steps": 0,
   "checkpoint_every": 16,
   "lr": 1e-06,
-  "num_lr": 1.8e-05,
+  "num_lr": 2.2e-05,
   "num_grad_clip_norm": 0.2,
   "num_logit_scale": 0.2,
   "num_scaled_corpus": true,
@@ -29,15 +29,15 @@
   ],
   "sft_sources": [
     {
-      "path": "runs/stage14-ultra-concise-pools/stage14_distill_ultrashort.jsonl",
+      "path": "runs/stage14-ultra-concise-pools/stage14_distill_top1.jsonl",
       "repeat": 4
     },
     {
-      "path": "runs/stage13-ultra-concise-pools/stage13_distill_ultrashort.jsonl",
+      "path": "runs/stage13-ultra-concise-pools/stage13_distill_top1.jsonl",
       "repeat": 3
     },
     {
-      "path": "runs/stage12-ultra-concise-pools/stage12_distill_ultrashort.jsonl",
+      "path": "runs/stage12-ultra-concise-pools/strict_top1/stage12_top1.jsonl",
       "repeat": 3
     },
     {
@@ -45,35 +45,19 @@
       "repeat": 2
     },
     {
-      "path": "runs/stage10-ultra-concise-pools/stage10_distill_ultrashort.jsonl",
-      "repeat": 2
-    },
-    {
-      "path": "runs/stage9-ultra-concise-pools/stage9_distill_ultrashort.jsonl",
-      "repeat": 2
-    },
-    {
-      "path": "runs/stage8b-ultra-concise-pools/tier12_ultrashort.jsonl",
+      "path": "runs/stage12-ultra-concise-pools/strict_top1/tier12_top1.jsonl",
       "repeat": 6
     },
     {
-      "path": "runs/stage8b-ultra-concise-pools/wave30b_34_31_ultrashort.jsonl",
-      "repeat": 5
+      "path": "runs/stage12-ultra-concise-pools/strict_top1/wave30b_34_31_top1.jsonl",
+      "repeat": 6
     },
     {
       "path": "runs/stage12-wave16-breakthrough-3pillar/teacher_ll.jsonl",
-      "repeat": 2
+      "repeat": 3
     },
     {
-      "path": "runs/stage8b-ultra-concise-pools/stage8b_distill_ultrashort.jsonl",
-      "repeat": 2
-    },
-    {
-      "path": "runs/stage8a-ultra-concise-pools/stage6b_ultrashort.jsonl",
-      "repeat": 2
-    },
-    {
-      "path": "runs/stage8a-ultra-concise-pools/stage7_ultrashort.jsonl",
+      "path": "runs/stage12-ultra-concise-pools/strict_top1/stage7_top1.jsonl",
       "repeat": 3
     }
   ]

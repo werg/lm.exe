@@ -740,6 +740,97 @@ class ReactiveSession:
                                             _observation(op, status, value, call.get("toolCallId"))
                                         )
                                         continue
+                                # 3. Multi-statement SQLite `db.exec` script (e.g. `BEGIN; CREATE INDEX ...; COMMIT;`):
+                                #    split cleanly and match each statement sequentially against ready gold `db.exec` steps.
+                                if op == "db.exec":
+                                    raw_sql = (
+                                        str(args[0].get("sql") or "")
+                                        if len(args) == 1 and isinstance(args[0], dict)
+                                        else (str(args[0]) if len(args) >= 1 and isinstance(args[0], str) else "")
+                                    )
+                                    has_params = (
+                                        bool(args[0].get("params"))
+                                        if len(args) == 1 and isinstance(args[0], dict)
+                                        else (len(args) > 1 and bool(args[1]))
+                                    )
+                                    if raw_sql and not has_params and ";" in raw_sql:
+                                        stmts: list[str] = []
+                                        buf: list[str] = []
+                                        in_sq = in_dq = False
+                                        i_ch = 0
+                                        n_ch = len(raw_sql)
+                                        while i_ch < n_ch:
+                                            ch = raw_sql[i_ch]
+                                            nxt = raw_sql[i_ch + 1] if i_ch + 1 < n_ch else ""
+                                            if not in_sq and not in_dq and ch == "-" and nxt == "-":
+                                                nl = raw_sql.find("\n", i_ch)
+                                                i_ch = n_ch if nl < 0 else nl + 1
+                                                continue
+                                            if not in_sq and not in_dq and ch == "/" and nxt == "*":
+                                                end_c = raw_sql.find("*/", i_ch + 2)
+                                                i_ch = n_ch if end_c < 0 else end_c + 2
+                                                continue
+                                            if ch == "'" and not in_dq:
+                                                in_sq = not in_sq
+                                                buf.append(ch)
+                                            elif ch == '"' and not in_sq:
+                                                in_dq = not in_dq
+                                                buf.append(ch)
+                                            elif ch == ";" and not in_sq and not in_dq:
+                                                stmt = "".join(buf).strip()
+                                                if stmt:
+                                                    stmts.append(stmt)
+                                                buf = []
+                                            else:
+                                                buf.append(ch)
+                                            i_ch += 1
+                                        tail_stmt = "".join(buf).strip()
+                                        if tail_stmt:
+                                            stmts.append(tail_stmt)
+                                        if len(stmts) >= 2:
+                                            sim_used = set(self.used)
+                                            matched_indices: list[tuple[int, dict]] = []
+                                            all_matched = True
+                                            for st in stmts:
+                                                sub_eff = {"operation": "db.exec", "arguments": [{"sql": st}]}
+                                                sub_idx = next(
+                                                    (
+                                                        gi
+                                                        for gi, gold in enumerate(self.gold)
+                                                        if gi not in sim_used
+                                                        and self.preds[gi] <= sim_used
+                                                        and effects_semantically_match(
+                                                            sub_eff,
+                                                            {
+                                                                "operation": gold["operation"],
+                                                                "arguments": gold["arguments"],
+                                                            },
+                                                        )
+                                                    ),
+                                                    None,
+                                                )
+                                                if sub_idx is None:
+                                                    all_matched = False
+                                                    break
+                                                sim_used.add(sub_idx)
+                                                matched_indices.append((sub_idx, sub_eff))
+                                            if all_matched:
+                                                last_status, last_value = "fulfilled", {"ok": True}
+                                                for sub_idx, sub_eff in matched_indices:
+                                                    sub_resp = self.host.call("db.exec", sub_eff["arguments"][0])
+                                                    last_status, last_value = (
+                                                        sub_resp
+                                                        if isinstance(sub_resp, tuple)
+                                                        else ("fulfilled", sub_resp)
+                                                    )
+                                                    sub_eff.update(status=last_status, result=last_value)
+                                                    self.trace.append(sub_eff)
+                                                    self.used.add(sub_idx)
+                                                    self.host.advance_peer(operation="db.exec")
+                                                messages.append(
+                                                    _observation(op, last_status, last_value, call.get("toolCallId"))
+                                                )
+                                                continue
                                 raise StopIteration(f"unmatched effect: {op}")
                             index = matched_idx
                             try:

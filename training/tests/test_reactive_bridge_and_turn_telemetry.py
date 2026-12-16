@@ -369,6 +369,77 @@ class TestReactiveBridgeAndTurnTelemetry(unittest.TestCase):
             {"path": "summary.json", "data": "hello", "content": "hello"},
         )
 
+    def test_reactive_session_multistatement_sqlite_migration_db_exec(self) -> None:
+        task = {
+            "id": "unit-sqlite-multi-stmt-1",
+            "language": "sql",
+            "worldMode": "reactive",
+            "files": {"001.sql": "CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT);\nCREATE INDEX idx_items_name ON items(name);\n"},
+            "prompt": "Apply 001.sql in a single transaction.",
+            "declaredTools": ["code.load", "db.exec"],
+            "initialWorld": {"sqlite": {}},
+            "expectedEffects": [
+                {"operation": "db.exec", "arguments": [{"sql": "BEGIN TRANSACTION"}]},
+                {"operation": "db.exec", "arguments": [{"sql": "CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT)"}]},
+                {"operation": "db.exec", "arguments": [{"sql": "CREATE INDEX idx_items_name ON items(name)"}]},
+                {"operation": "db.exec", "arguments": [{"sql": "COMMIT"}]},
+            ],
+            "expectedFinalWorld": {"browser": {}, "stdout": "", "stderr": ""},
+            "expectedReturn": None,
+        }
+        s = ReactiveSession(task)
+        try:
+            out = s.step({
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [{
+                    "id": "db1",
+                    "type": "function",
+                    "function": {
+                        "name": "db.exec",
+                        "arguments": json.dumps({
+                            "arguments": [{
+                                "sql": (
+                                    "-- apply migration\n"
+                                    "BEGIN TRANSACTION;\n"
+                                    "CREATE TABLE items (id INTEGER PRIMARY KEY, name TEXT);\n"
+                                    "CREATE INDEX idx_items_name ON items(name);\n"
+                                    "COMMIT;"
+                                )
+                            }]
+                        }),
+                    },
+                }],
+            })
+            self.assertFalse(out["done"])
+            self.assertEqual(len(s.used), 4)
+            fin = s.step({"role": "assistant", "content": json.dumps({"type": "complete", "kind": "return", "value": None})})
+            self.assertTrue(fin["grade"]["success"])
+        finally:
+            s.close()
+
+        # Negative: wrong statement inside multi-statement script MUST still fail!
+        s_bad = ReactiveSession(task)
+        try:
+            out_bad = s_bad.step({
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [{
+                    "id": "db_bad",
+                    "type": "function",
+                    "function": {
+                        "name": "db.exec",
+                        "arguments": json.dumps({
+                            "arguments": [{"sql": "BEGIN TRANSACTION; DROP TABLE items; COMMIT;"}]
+                        }),
+                    },
+                }],
+            })
+            self.assertTrue(out_bad["done"])
+            self.assertEqual(s_bad.reason, "invalid-action-or-causal-order")
+        finally:
+            s_bad.close()
+
 
 if __name__ == "__main__":
     unittest.main()

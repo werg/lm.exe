@@ -411,14 +411,24 @@ def _html_string_to_dom_body(html_text: str) -> dict[str, Any]:
     """Parse an HTML fragment/body string into a canonical `{tag, attrs?, children?}` DOM tree."""
     from html.parser import HTMLParser
 
+    _IGNORED_HTML_TAGS = frozenset({"script", "style", "noscript", "template"})
+
     class _DomBuilder(HTMLParser):
         def __init__(self) -> None:
             super().__init__(convert_charrefs=True)
             self.root: dict[str, Any] = {"tag": "body", "children": []}
             self.stack: list[dict[str, Any]] = [self.root]
+            self.skip_depth: int = 0
 
         def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
             t = tag.lower()
+            if self.skip_depth > 0:
+                if t not in _VOID_HTML_TAGS:
+                    self.skip_depth += 1
+                return
+            if t in _IGNORED_HTML_TAGS:
+                self.skip_depth = 1
+                return
             if t == "body" and len(self.stack) == 1 and not self.root["children"]:
                 if attrs:
                     self.root["attrs"] = {k: ("" if v is None else v) for k, v in attrs}
@@ -433,7 +443,11 @@ def _html_string_to_dom_body(html_text: str) -> dict[str, Any]:
                 self.stack.append(node_d)
 
         def handle_startendtag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+            if self.skip_depth > 0:
+                return
             t = tag.lower()
+            if t in _IGNORED_HTML_TAGS:
+                return
             node_d: dict[str, Any] = {"tag": t}
             if attrs:
                 node_d["attrs"] = {k: ("" if v is None else v) for k, v in attrs}
@@ -441,13 +455,16 @@ def _html_string_to_dom_body(html_text: str) -> dict[str, Any]:
 
         def handle_endtag(self, tag: str) -> None:
             t = tag.lower()
+            if self.skip_depth > 0:
+                self.skip_depth -= 1
+                return
             for i in range(len(self.stack) - 1, 0, -1):
                 if self.stack[i].get("tag") == t:
                     del self.stack[i:]
                     break
 
         def handle_data(self, data: str) -> None:
-            if not data:
+            if self.skip_depth > 0 or not data:
                 return
             parent = self.stack[-1]
             if parent.get("tag") in ("pre", "textarea") or data.strip():

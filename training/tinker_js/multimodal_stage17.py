@@ -749,20 +749,20 @@ def readout_linear_system_iterative(
 
 
 DEFAULT_NUM_FOCUS_PRIORS: dict[str, float] = {
-    "track_a/linear_system": 1.35,
-    "track_a/box_qp": 1.25,
-    "track_0/calib_q10_decode": 1.15,
-    "track_c/2dgs": 1.02,
-    "track_d/ml_gmm_cluster": 1.02,
-    "track_e/wsp_lora_adapt": 1.02,
-    "track_f/3d_pose_edit": 1.02,
-    "track_f/3dgs": 1.04,
-    "track_f/3dgs_hd": 1.06,
-    "track_g/inverse_poisson_2d": 1.12,
-    "track_g/robot_ik_trajopt": 1.12,
-    "track_g/bayesian_posterior_map": 1.12,
-    "track_h/qubo_maxcut_relax": 1.12,
-    "track_h/spice_rc_circuit_sizing": 1.12,
+    "track_a/linear_system": 1.40,
+    "track_a/box_qp": 1.30,
+    "track_0/calib_q10_decode": 1.25,
+    "track_c/2dgs": 1.05,
+    "track_d/ml_gmm_cluster": 1.25,
+    "track_e/wsp_lora_adapt": 1.05,
+    "track_f/3d_pose_edit": 1.25,
+    "track_f/3dgs": 1.25,
+    "track_f/3dgs_hd": 1.25,
+    "track_g/inverse_poisson_2d": 1.18,
+    "track_g/robot_ik_trajopt": 1.18,
+    "track_h/bayesian_posterior_map": 1.18,
+    "track_h/qubo_maxcut_relax": 1.18,
+    "track_h/spice_rc_circuit_sizing": 1.18,
 }
 
 

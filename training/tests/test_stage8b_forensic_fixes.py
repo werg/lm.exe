@@ -149,6 +149,23 @@ class TestStage8BForensicFixes(unittest.TestCase):
         bw = BrowserWorld({})
         bw.call("dom.commit", html_eff["arguments"][0])
         self.assertEqual(normalized_dom(bw.state["dom"]), normalized_dom(expected_dom))
+        # Script/style/noscript tags inside HTML strings are omitted from semantic DOM snapshots
+        html_with_script = {
+            "operation": "dom.commit",
+            "arguments": [
+                {
+                    "eventId": "e0",
+                    "html": (
+                        "<html><head><title>Drawing app</title><style>body{margin:0}</style></head>"
+                        '<body><canvas id="canvas" width="800" height="700"></canvas>'
+                        '<div class="toolbox"><button id="decrease">-</button><span id="size">10</span></div>'
+                        "<script>console.log('ignored');</script><noscript>js</noscript></body></html>"
+                    ),
+                }
+            ],
+            "result": None,
+        }
+        self.assertTrue(effects_semantically_match(html_with_script, exp_eff))
 
     def test_event_reply_semantic_wrapper_canonicalization(self) -> None:
         exp_eff = {
