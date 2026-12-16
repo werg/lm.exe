@@ -460,7 +460,12 @@ def _canonicalize_fs_args(op: str, args: list[Any]) -> tuple[Any, ...] | None:
         if len(args) == 2 and isinstance(args[0], str):
             return (_norm_path(args[0]), args[1])
         if len(args) == 1 and isinstance(args[0], dict) and isinstance(args[0].get("path"), str):
-            text = args[0].get("text") if "text" in args[0] else args[0].get("content")
+            if "text" in args[0]:
+                text = args[0]["text"]
+            elif "content" in args[0]:
+                text = args[0]["content"]
+            else:
+                text = args[0].get("data")
             return (_norm_path(args[0]["path"]), text)
         return None
     if op == "fs.writeBytes":

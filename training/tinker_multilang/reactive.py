@@ -530,6 +530,20 @@ class ReactiveSession:
                 return {"command": args[0].strip()}
             if len(args) == 2 and isinstance(args[0], str) and isinstance(args[1], str):
                 return {"command": args[1].strip()}
+        if op in ("fs.readText", "fs.readBytes", "fs.exists", "fs.isFile", "fs.isDir", "fs.stat", "fs.readdir", "fs.unlink", "fs.mkdir"):
+            if len(args) == 1 and isinstance(args[0], str):
+                return {"path": args[0]}
+        if op in ("fs.writeText", "fs.appendText"):
+            if len(args) == 2 and isinstance(args[0], str):
+                return {"path": args[0], "content": str(args[1])}
+            if len(args) == 1 and isinstance(args[0], dict):
+                d = dict(args[0])
+                if "content" not in d:
+                    if "data" in d:
+                        d["content"] = str(d["data"])
+                    elif "text" in d:
+                        d["content"] = str(d["text"])
+                return d
         return args[0] if (args and isinstance(args[0], dict)) else (args[0] if args else {})
 
     def step(self, raw, total=None):

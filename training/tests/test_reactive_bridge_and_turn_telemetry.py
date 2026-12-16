@@ -342,6 +342,33 @@ class TestReactiveBridgeAndTurnTelemetry(unittest.TestCase):
         self.assertEqual(parsed_bare["operation"], "event.recv")
         self.assertEqual(parsed_bare["arguments"], [{"timeoutMs": 30000}])
 
+        # 4. fs.writeText accepts data/text/content dict keys and positional [path, text],
+        #    and ReactiveSession._normalize_host_arg normalizes positional fs.readText/fs.writeText.
+        self.assertTrue(
+            effects_semantically_match(
+                {"operation": "fs.writeText", "arguments": ["summary.json", '["a","b"]']},
+                {"operation": "fs.writeText", "arguments": [{"path": "summary.json", "data": '["a", "b"]'}]},
+            )
+        )
+        self.assertFalse(
+            effects_semantically_match(
+                {"operation": "fs.writeText", "arguments": ["summary.json", '["a","WRONG"]']},
+                {"operation": "fs.writeText", "arguments": [{"path": "summary.json", "data": '["a", "b"]'}]},
+            )
+        )
+        self.assertEqual(
+            ReactiveSession._normalize_host_arg("fs.readText", ["ep1.json"]),
+            {"path": "ep1.json"},
+        )
+        self.assertEqual(
+            ReactiveSession._normalize_host_arg("fs.writeText", ["summary.json", "hello"]),
+            {"path": "summary.json", "content": "hello"},
+        )
+        self.assertEqual(
+            ReactiveSession._normalize_host_arg("fs.writeText", [{"path": "summary.json", "data": "hello"}]),
+            {"path": "summary.json", "data": "hello", "content": "hello"},
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

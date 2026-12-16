@@ -462,7 +462,12 @@ class PosixFsExtHost:
         if operation == "fs.unlock":
             return self.unlock(p["handleId"] if "handleId" in p else p["handle_id"])
         if operation == "fs.writeText":
-            self.write_file(p["path"], str(p.get("content", "")))
+            text_val = (
+                p["content"]
+                if "content" in p
+                else (p["data"] if "data" in p else p.get("text", ""))
+            )
+            self.write_file(p["path"], str(text_val))
             return self._record("fs.writeText", {"path": p["path"]}, {"ok": True})
         if operation == "fs.readText":
             content = self.read_text(p["path"])
