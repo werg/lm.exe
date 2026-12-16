@@ -187,6 +187,11 @@ STAGE5_HELD_PANEL: dict[str, list[tuple[str, int, str]]] = {
     "stage17_wave17_promptable_software": [
         ("runs/promptable-software-bench/promptable_software_bench.jsonl", 36, "auto"),
     ],
+    "stage18_wave18_weakness_saturation_stretch": [
+        ("runs/stage14-wave18-weakness-saturation-stretch/single_dev.jsonl", 3, "single"),
+        ("runs/stage14-wave18-weakness-saturation-stretch/bridge_dev.jsonl", 4, "bridge"),
+        ("runs/stage14-wave18-weakness-saturation-stretch/vloop_dev.jsonl", 5, "interactive"),
+    ],
     "bug_resilience_bench": [
         ("runs/bug-resilience-bench/bug_resilience_bench.jsonl", 20, "auto"),
     ],
@@ -319,6 +324,11 @@ STAGE5_HELD_PANEL_EXPANDED: dict[str, list[tuple[str, int, str]]] = {
     ],
     "stage17_wave17_promptable_software": [
         ("runs/promptable-software-bench/promptable_software_bench.jsonl", 36, "auto"),
+    ],
+    "stage18_wave18_weakness_saturation_stretch": [
+        ("runs/stage14-wave18-weakness-saturation-stretch/single_dev.jsonl", 3, "single"),
+        ("runs/stage14-wave18-weakness-saturation-stretch/bridge_dev.jsonl", 4, "bridge"),
+        ("runs/stage14-wave18-weakness-saturation-stretch/vloop_dev.jsonl", 5, "interactive"),
     ],
     "bug_resilience_bench": [
         ("runs/bug-resilience-bench/bug_resilience_bench.jsonl", 20, "auto"),

@@ -284,6 +284,11 @@
       "repeat": 18
     },
     {
+      "name": "stage18_wave18_weakness_saturation_teacher_ll",
+      "path": "runs/stage14-wave18-weakness-saturation-stretch/teacher_ll.jsonl",
+      "repeat": 18
+    },
+    {
       "name": "stage17_wave17b_opsd_desc_to_pseudo",
       "path": "runs/stage12-wave17-promptable-software/opsd_desc_to_pseudo_train.jsonl",
       "repeat": 12
@@ -393,6 +398,11 @@
     {
       "name": "stage16_wave16_breakthrough_3pillar_bridge",
       "path": "runs/stage12-wave16-breakthrough-3pillar/bridge_train.jsonl",
+      "repeat": 18
+    },
+    {
+      "name": "stage18_wave18_weakness_saturation_bridge",
+      "path": "runs/stage14-wave18-weakness-saturation-stretch/bridge_train.jsonl",
       "repeat": 18
     },
     {
@@ -521,6 +531,11 @@
     {
       "name": "stage16_wave16_breakthrough_3pillar_single",
       "path": "runs/stage12-wave16-breakthrough-3pillar/single_train.jsonl",
+      "repeat": 18
+    },
+    {
+      "name": "stage18_wave18_weakness_saturation_single",
+      "path": "runs/stage14-wave18-weakness-saturation-stretch/single_train.jsonl",
       "repeat": 18
     },
     {
@@ -684,6 +699,11 @@
     {
       "name": "stage16_wave16_breakthrough_3pillar_vloop",
       "path": "runs/stage12-wave16-breakthrough-3pillar/vloop_train.jsonl",
+      "repeat": 18
+    },
+    {
+      "name": "stage18_wave18_weakness_saturation_vloop",
+      "path": "runs/stage14-wave18-weakness-saturation-stretch/vloop_train.jsonl",
       "repeat": 18
     },
     {

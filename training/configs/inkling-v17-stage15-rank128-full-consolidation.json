@@ -88,6 +88,10 @@
     {
       "path": "runs/stage12-wave17-promptable-software/opsd_desc_to_pseudo_train.jsonl",
       "repeat": 3
+    },
+    {
+      "path": "runs/stage14-wave18-weakness-saturation-stretch/teacher_ll.jsonl",
+      "repeat": 3
     }
   ]
 }

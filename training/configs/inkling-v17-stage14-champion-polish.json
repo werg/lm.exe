@@ -57,6 +57,10 @@
       "repeat": 3
     },
     {
+      "path": "runs/stage14-wave18-weakness-saturation-stretch/teacher_ll.jsonl",
+      "repeat": 3
+    },
+    {
       "path": "runs/stage12-ultra-concise-pools/strict_top1/stage7_top1.jsonl",
       "repeat": 3
     }

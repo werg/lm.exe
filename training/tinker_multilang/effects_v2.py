@@ -1309,10 +1309,14 @@ def _split_top_level_sql(sql: str) -> list[str]:
             i += 1
             continue
         if ch == ";":
-            stmt = "".join(buf).strip()
-            if stmt:
-                stmts.append(stmt)
-            buf = []
+            candidate = "".join(buf) + ";"
+            if sqlite3.complete_statement(candidate):
+                stmt = "".join(buf).strip()
+                if stmt:
+                    stmts.append(stmt)
+                buf = []
+            else:
+                buf.append(ch)
             i += 1
             continue
         buf.append(ch)
