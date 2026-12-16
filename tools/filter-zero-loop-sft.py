@@ -67,6 +67,33 @@ def has_format_contamination(row: dict[str, Any]) -> bool:
     return False
 
 
+
+def _collect_blocked_eval_ids() -> set[str]:
+    """Collect strictly held-out benchmark IDs (incl. miniF2F-test) that must never enter SFT pools."""
+    blocked: set[str] = set()
+    runs_dir = Path(__file__).resolve().parents[1] / "runs"
+    for pat in (
+        "minif2f-lean4-time-to-proof-bench/**/*.jsonl",
+        "**/minif2f*.jsonl",
+        "**/promptable_software_bench*.jsonl",
+    ):
+        for path in runs_dir.glob(pat):
+            if not path.is_file() or path.stat().st_size > 50_000_000:
+                continue
+            try:
+                for line in path.read_text(encoding="utf-8").splitlines():
+                    if not line.strip():
+                        continue
+                    obj = json.loads(line)
+                    for k in ("id", "task_id", "eval_id"):
+                        v = obj.get(k)
+                        if isinstance(v, str) and v.strip():
+                            blocked.add(v.strip())
+            except Exception:
+                continue
+    return blocked
+
+
 def filter_jsonl(
     src: Path,
     dst: Path,
@@ -80,11 +107,17 @@ def filter_jsonl(
     dropped_loop = 0
     dropped_len = 0
     dropped_contaminated = 0
+    dropped_blocked_eval = 0
+    blocked_eval_ids = _collect_blocked_eval_ids()
     for line in src.read_text(encoding="utf-8").splitlines():
         if not line.strip():
             continue
         total += 1
         row = json.loads(line)
+        row_ids = {str(row.get(k) or "").strip() for k in ("id", "task_id", "eval_id")}
+        if any(rid in blocked_eval_ids or rid.startswith("minif2f_test_") for rid in row_ids if rid):
+            dropped_blocked_eval += 1
+            continue
         if has_format_contamination(row):
             dropped_contaminated += 1
             continue
@@ -105,6 +138,7 @@ def filter_jsonl(
         "dropped_loop": dropped_loop,
         "dropped_len": dropped_len,
         "dropped_contaminated": dropped_contaminated,
+        "dropped_blocked_eval": dropped_blocked_eval,
     }
 
 

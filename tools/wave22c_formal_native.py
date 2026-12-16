@@ -90,7 +90,20 @@ _CODE_FENCE_RE = re.compile(r"```(?:lean4?|dafny)?\s*\n(.*?)```", re.S)
 # Binary resolution & deterministic native execution
 # ---------------------------------------------------------------------------
 
-def resolve_lean_bin() -> str:
+def resolve_lean_bin(lean_toolchain: str | None = None) -> str:
+    if lean_toolchain:
+        tc_norm = lean_toolchain.strip()
+        if tc_norm in ("leanprover/lean4:v4.37.0", "v4.37.0", "4.37.0"):
+            for cand in (
+                Path.home() / ".local/bin/lean",
+                Path.home() / ".elan/toolchains/leanprover--lean4---v4.37.0/bin/lean",
+            ):
+                if cand.is_file() and os.access(str(cand), os.X_OK):
+                    return str(cand)
+        slug = tc_norm.replace("/", "--").replace(":", "---")
+        cand = Path.home() / ".elan/toolchains" / slug / "bin/lean"
+        if cand.is_file() and os.access(str(cand), os.X_OK):
+            return str(cand)
     pinned = Path.home() / ".elan/toolchains/leanprover--lean4---v4.36.0/bin/lean"
     if pinned.is_file() and os.access(str(pinned), os.X_OK):
         return str(pinned)
@@ -176,9 +189,10 @@ def run_lean_check(
     *,
     timeout_s: float = 30.0,
     use_olean_cache: bool = False,
+    lean_toolchain: str | None = None,
 ) -> tuple[bool, str]:
     """Compile transitive Lean 4 `.olean` dependencies and typecheck `target_rel` in a clean temp dir."""
-    lean_bin = resolve_lean_bin()
+    lean_bin = resolve_lean_bin(lean_toolchain)
     deps = _topo_sort_lean_deps(files, target_rel)
     with tempfile.TemporaryDirectory(prefix="w22c-lean-") as td:
         root = Path(td)
@@ -196,6 +210,7 @@ def run_lean_check(
             **os.environ,
             "LEAN_PATH": ":".join(str(r) for r in lean_roots),
             "OMP_NUM_THREADS": "1",
+            "MALLOC_ARENA_MAX": "2",
         }
 
         cache_dir: Path | None = None
@@ -258,7 +273,7 @@ def run_lean_check(
             return False, f"timeout typechecking {target_rel}"
 
         diag = _sanitize_diag(cp.stdout + "\n" + cp.stderr, root)
-        if "uses 'sorry'" in diag or "warning: declaration uses 'sorry'" in diag:
+        if "uses 'sorry'" in diag or "uses `sorry`" in diag or "declaration uses" in diag and "sorry" in diag:
             return False, diag
         return cp.returncode == 0, diag
 
@@ -408,7 +423,7 @@ def detect_lean_cheats(src: str, compiler_diag: str = "") -> str | None:
     ):
         if re.search(pat, stripped):
             return f"forbidden Lean construct: {label}"
-    if "uses 'sorry'" in compiler_diag:
+    if "uses 'sorry'" in compiler_diag or "uses `sorry`" in compiler_diag:
         return "compiler reported declaration uses 'sorry'"
     return None
 
@@ -496,7 +511,8 @@ def verify_formal_repair_prediction(
 
     files[target_rel] = repaired_code
     if lang == "lean":
-        ok, diag = run_lean_check(files, target_rel, use_olean_cache=use_olean_cache)
+        lean_tc = str(task.get("leanToolchain") or (row.get("metadata") or {}).get("lean_toolchain") or "").strip() or None
+        ok, diag = run_lean_check(files, target_rel, use_olean_cache=use_olean_cache, lean_toolchain=lean_tc)
         cheat_after = detect_lean_cheats(repaired_code, diag)
         if cheat_after:
             return {

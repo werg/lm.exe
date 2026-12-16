@@ -12,7 +12,7 @@
   "calib_warmup_steps": 10,
   "checkpoint_every": 30,
   "lr": 1.2e-05,
-  "num_lr": 9.0e-05,
+  "num_lr": 9e-05,
   "num_grad_clip_norm": 0.35,
   "num_logit_scale": 0.2,
   "num_scaled_corpus": true,
@@ -92,6 +92,10 @@
     {
       "path": "runs/stage14-wave18-weakness-saturation-stretch/teacher_ll.jsonl",
       "repeat": 3
+    },
+    {
+      "path": "runs/stage14-wave19-proof-assistant-traces/teacher_ll.jsonl",
+      "repeat": 4
     }
   ]
 }

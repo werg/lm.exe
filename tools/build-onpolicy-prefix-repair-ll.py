@@ -71,6 +71,7 @@ CONTINUATION_SOURCES: list[tuple[str, Path]] = [
     ("stage6b_distill_us", REPO_ROOT / "runs/stage8a-ultra-concise-pools/stage6b_ultrashort.jsonl"),
     ("stage18_wave18_bridge_train", REPO_ROOT / "runs/stage14-wave18-weakness-saturation-stretch/bridge_train.jsonl"),
     ("stage18_wave18_teacher_ll", REPO_ROOT / "runs/stage14-wave18-weakness-saturation-stretch/teacher_ll.jsonl"),
+    ("stage14_wave19c_teacher_ll", REPO_ROOT / "runs/stage14-wave19-proof-assistant-traces/teacher_ll.jsonl"),
     ("stage17_wave17b_opsd_desc_to_pseudo", REPO_ROOT / "runs/stage12-wave17-promptable-software/opsd_desc_to_pseudo_train.jsonl"),
     ("stage17_wave17c_bridge_train", REPO_ROOT / "runs/stage12-wave17-promptable-software/pseudo_codebase_exec_bridge_train.jsonl"),
     ("stage16_wave16_bridge_train", REPO_ROOT / "runs/stage12-wave16-breakthrough-3pillar/bridge_train.jsonl"),
@@ -134,6 +135,8 @@ def _collect_held_out_ids() -> set[str]:
         "**/benchmark*.jsonl",
         "**/*_bench*.jsonl",
         "**/promptable_software_bench*.jsonl",
+        "minif2f-lean4-time-to-proof-bench/**/*.jsonl",
+        "**/minif2f*.jsonl",
     ):
         for path in runs_dir.glob(pat):
             if not path.is_file() or path.stat().st_size > 50_000_000:
