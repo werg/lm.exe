@@ -730,5 +730,6 @@
       "path": "runs/stage8a-ultra-concise-pools/stage6b_ultrashort.jsonl",
       "repeat": 2
     }
-  ]
+  ],
+  "downstream_executor_effort": 0.25
 }

@@ -1,7 +1,7 @@
 {
   "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
-  "initial_checkpoint": "PENDING_STAGE12_CHAMPION_WEIGHTS",
-  "canary_gate": "runs/eval-v17-stage12-champion-polish-canary-gate/canary_gate.json",
+  "initial_checkpoint": "tinker://ce5f2760-abaa-53aa-9a5b-ba9b0e7936fc:train:0/weights/stage17-final-000006",
+  "canary_gate": null,
   "output_dir": "runs/inkling-v17-stage13-faster-than-classical-rl",
   "max_ctx": 65536,
   "effort": 0.5,
@@ -34,7 +34,7 @@
     "source:stage5_specialize_vloop": "tinker://60661210-edbc-5ffc-bb49-4b17db5080c1:train:0/sampler_weights/stage17-final-000006",
     "source:stage5_futamura_f23_vloop": "tinker://60661210-edbc-5ffc-bb49-4b17db5080c1:train:0/sampler_weights/stage17-final-000006"
   },
-  "downstream_executor_checkpoint": "tinker://60661210-edbc-5ffc-bb49-4b17db5080c1:train:0/sampler_weights/stage17-final-000006",
+  "downstream_executor_checkpoint": "tinker://ce5f2760-abaa-53aa-9a5b-ba9b0e7936fc:train:0/sampler_weights/stage17-final-000006",
   "downstream_anchor_checkpoint": "tinker://ee80cf83-9083-59be-81c8-07ff4185ca6e:train:0/sampler_weights/stage17-final-000024",
   "downstream_executor_max_tokens": 4096,
   "reference_kl_coef": 0.055,
@@ -725,5 +725,6 @@
       "path": "runs/stage8a-ultra-concise-pools/stage6b_ultrashort.jsonl",
       "repeat": 2
     }
-  ]
+  ],
+  "downstream_executor_effort": 0.25
 }
