@@ -200,7 +200,7 @@ def _sample_once(
 ) -> tuple[str | None, str, float]:
     """Sample a single assistant completion from Tinker and return `(thinking, visible_text, inference_s)`."""
     import tinker
-    from tinker_js.multimodal_stage17 import extract_thinking_and_text, parse_renderer_response
+    from tinker_js.multimodal_stage17 import extract_tml_thinking_and_text
 
     t0 = time.monotonic()
     prompt_input = renderer.build_generation_prompt(messages, effort=effort)
@@ -212,8 +212,8 @@ def _sample_once(
     resp = sampler.sample(prompt=prompt_input, num_samples=1, sampling_params=params).result()
     inf_s = time.monotonic() - t0
     seq = resp.sequences[0]
-    parsed_msg = parse_renderer_response(renderer, seq.tokens)
-    thinking, visible = extract_thinking_and_text(parsed_msg)
+    parsed_msg, _ = renderer.parse_response(list(seq.tokens))
+    thinking, visible = extract_tml_thinking_and_text(parsed_msg)
     return thinking, visible, inf_s
 
 
