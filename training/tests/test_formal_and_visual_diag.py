@@ -65,12 +65,23 @@ class TestFormalAndVisualDiagnostics(unittest.TestCase):
             self.assertFalse(s2.done)
             self.assertTrue(s2.tool_result["passed"])
 
-            # Turn 3: final submission -> episode completes with reward=1.0
+            # Turn 3: final submission -> episode completes with reward = 1.0 + rpc_efficiency_bonus (0.03 for 2 search RPCs)
             s3 = env.step(f"```{fence}\n{gt_src}\n```", thinking="Verified cleanly, submitting final file.")
             self.assertFalse(s3.is_tool_call)
             self.assertTrue(s3.done)
             self.assertTrue(s3.passed)
-            self.assertEqual(s3.reward, 1.0)
+            self.assertAlmostEqual(s3.reward, 1.03, places=4)
+            self.assertEqual(s3.metrics["search_rpc_count"], 2)
+            self.assertEqual(s3.metrics["kernel_rpc_count"], 3)
+            self.assertGreaterEqual(s3.metrics["kernel_seconds"], 0.0)
+
+            # Direct 0-RPC internalized-kernel submission earns full +0.15 efficiency bonus (1.15)
+            env0 = FormalLoopEnv(row, max_turns=4)
+            s0 = env0.step(f"```{fence}\n{gt_src}\n```", thinking="Simulated tactics mentally -> QED.")
+            self.assertTrue(s0.passed)
+            self.assertAlmostEqual(s0.reward, 1.15, places=4)
+            self.assertEqual(s0.metrics["search_rpc_count"], 0)
+            self.assertEqual(s0.metrics["kernel_rpc_count"], 1)
 
     def test_parse_formal_diagnostics_lean_and_dafny(self) -> None:
         lean_diag = "Foo/Bar.lean:42:4: error: unsolved goals\n⊢ a = b"

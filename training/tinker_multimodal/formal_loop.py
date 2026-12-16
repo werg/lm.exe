@@ -19,6 +19,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import time
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -176,6 +177,8 @@ class FormalLoopEnv:
         self.max_diag_chars = max(256, int(max_diag_chars))
         self.turn = 0
         self.done = False
+        self.kernel_rpc_count = 0
+        self.kernel_seconds = 0.0
         self.messages: list[dict[str, Any]] = []
         self.history: list[FormalStepResult] = []
         self.reset()
@@ -183,6 +186,8 @@ class FormalLoopEnv:
     def reset(self) -> list[dict[str, Any]]:
         self.turn = 0
         self.done = False
+        self.kernel_rpc_count = 0
+        self.kernel_seconds = 0.0
         self.history = []
         raw_msgs = list(self.row.get("messages") or [])
         if raw_msgs and raw_msgs[-1].get("role") == "assistant":
@@ -224,8 +229,13 @@ class FormalLoopEnv:
             fenced = f"```{self.fence}\n{code_str}\n```"
         else:
             fenced = code_str
+        t0 = time.monotonic()
         res = w22c.verify_formal_repair_prediction(self.row, fenced, use_olean_cache=True)
+        elapsed_k = time.monotonic() - t0
+        self.kernel_rpc_count += 1
+        self.kernel_seconds += elapsed_k
         out = dict(res)
+        out["kernel_elapsed_s"] = round(elapsed_k, 4)
         clipped = _clip_diagnostic(str(res.get("diagnostic") or ""), max_chars=self.max_diag_chars)
         out["diagnostic"] = clipped
         if not out.get("passed"):
@@ -349,9 +359,20 @@ class FormalLoopEnv:
             return res
 
         # Final submission (no `<tool_call>`) -> run authoritative native verifier and close episode
+        search_rpcs = self.kernel_rpc_count
         ver = self._run_verifier(assistant_text)
         passed = bool(ver.get("passed"))
-        score = 1.0 if passed else 0.0
+        # RPC-efficiency bonus strictly on verified proofs to incentivize internalized-kernel search:
+        # 0 search RPCs (direct 1-shot QED) = +0.15, 1 search RPC = +0.08, 2 search RPCs = +0.03
+        rpc_bonus = 0.0
+        if passed:
+            if search_rpcs == 0:
+                rpc_bonus = 0.15
+            elif search_rpcs == 1:
+                rpc_bonus = 0.08
+            elif search_rpcs == 2:
+                rpc_bonus = 0.03
+        score = round(1.0 + rpc_bonus, 4) if passed else 0.0
         self.done = True
         res = FormalStepResult(
             turn=self.turn,
@@ -359,7 +380,14 @@ class FormalLoopEnv:
             done=True,
             passed=passed,
             reward=score,
-            metrics={**ver, "score": score},
+            metrics={
+                **ver,
+                "score": score,
+                "search_rpc_count": search_rpcs,
+                "kernel_rpc_count": self.kernel_rpc_count,
+                "kernel_seconds": round(self.kernel_seconds, 4),
+                "rpc_efficiency_bonus": rpc_bonus,
+            },
         )
         self.history.append(res)
         return res
