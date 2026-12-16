@@ -461,6 +461,7 @@ def main() -> int:
     ap.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT_DIR)
     ap.add_argument("--label", type=str, default="minif2f-lean4-time-to-proof")
     ap.add_argument("--baseline-summary", type=Path, default=None, help="Optional baseline summary.json for speedup ratio")
+    ap.add_argument("--resume", action="store_true", help="Reuse completed (mode, id) rows from output-dir/results.jsonl")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
@@ -499,7 +500,22 @@ def main() -> int:
                 baseline_wall = float(ms["mean_wall_seconds_to_qed"])
                 break
 
-    modes_to_run = ["blind_pass_k", "formal_loop", "direct_1shot"] if args.mode == "all" else [args.mode]
+    modes_to_run = ["direct_1shot", "formal_loop", "blind_pass_k"] if args.mode == "all" else [args.mode]
+    results_path = args.output_dir / "results.jsonl"
+    cached: dict[tuple[str, str], dict[str, Any]] = {}
+    if args.resume and results_path.is_file():
+        for ln in results_path.read_text(encoding="utf-8").splitlines():
+            if not ln.strip():
+                continue
+            try:
+                obj = json.loads(ln)
+                if obj.get("mode") and obj.get("id") and not obj.get("error"):
+                    cached[(str(obj["mode"]), str(obj["id"]))] = obj
+            except Exception:
+                continue
+        if cached:
+            print(f"[minif2f] resumed {len(cached)} completed rows from {results_path}", flush=True)
+
     all_results: list[dict[str, Any]] = []
     mode_summaries: dict[str, dict[str, Any]] = {}
     t_total0 = time.monotonic()
@@ -507,46 +523,78 @@ def main() -> int:
     for m in modes_to_run:
         temp = args.temperature if args.temperature is not None else (0.6 if m == "blind_pass_k" else 0.0)
         mode_res: list[dict[str, Any]] = []
-        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.concurrency)) as ex:
-            if m == "direct_1shot":
-                futs = [
-                    ex.submit(
-                        _eval_direct_1shot, r,
+        todo_rows: list[dict[str, Any]] = []
+        for r in rows:
+            key = (m, str(r["id"]))
+            if key in cached:
+                mode_res.append(cached[key])
+            else:
+                todo_rows.append(r)
+
+        def _run_one(row_item: dict[str, Any]) -> dict[str, Any]:
+            try:
+                if m == "direct_1shot":
+                    return _eval_direct_1shot(
+                        row_item,
                         sampler=sampler, renderer=renderer, stop_seqs=stop_seqs,
                         max_tokens=args.max_tokens, temperature=temp, effort=args.effort,
                     )
-                    for r in rows
-                ]
-            elif m == "formal_loop":
-                futs = [
-                    ex.submit(
-                        _eval_formal_loop, r,
+                if m == "formal_loop":
+                    return _eval_formal_loop(
+                        row_item,
                         sampler=sampler, renderer=renderer, stop_seqs=stop_seqs,
                         max_turns=args.max_turns, max_tokens=args.max_tokens,
                         temperature=temp, effort=args.effort,
                     )
-                    for r in rows
-                ]
-            else:
-                futs = [
-                    ex.submit(
-                        _eval_blind_pass_k, r,
-                        sampler=sampler, renderer=renderer, stop_seqs=stop_seqs,
-                        k=args.k, max_tokens=args.max_tokens, temperature=temp, effort=args.effort,
-                    )
-                    for r in rows
-                ]
-            for f in concurrent.futures.as_completed(futs):
-                mode_res.append(f.result())
+                return _eval_blind_pass_k(
+                    row_item,
+                    sampler=sampler, renderer=renderer, stop_seqs=stop_seqs,
+                    k=args.k, max_tokens=args.max_tokens, temperature=temp, effort=args.effort,
+                )
+            except Exception as exc:
+                return {
+                    "id": row_item["id"],
+                    "mode": m,
+                    "passed": False,
+                    "error": f"{type(exc).__name__}: {str(exc)[:240]}",
+                    "wall_seconds": 0.0,
+                    "inference_seconds": 0.0,
+                    "kernel_seconds": 0.0,
+                    "kernel_rpcs": 0,
+                    "samples_used": 0,
+                }
+
+        if todo_rows:
+            with results_path.open("a", encoding="utf-8") as fout:
+                with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.concurrency)) as ex:
+                    futs = [ex.submit(_run_one, r) for r in todo_rows]
+                    for fut in concurrent.futures.as_completed(futs):
+                        rec = fut.result()
+                        mode_res.append(rec)
+                        fout.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                        fout.flush()
+                        if len(mode_res) % 10 == 0 or len(mode_res) == len(rows):
+                            sol = sum(1 for x in mode_res if x.get("passed"))
+                            print(
+                                f"[minif2f] {args.label} mode={m} {len(mode_res)}/{len(rows)} "
+                                f"solved={sol} elapsed={time.monotonic() - t_total0:.1f}s",
+                                flush=True,
+                            )
 
         mode_res.sort(key=lambda x: x["id"])
         all_results.extend(mode_res)
-        ref_wall = baseline_wall
-        if ref_wall is None and "blind_pass_k" in mode_summaries:
-            ref_wall = mode_summaries["blind_pass_k"].get("mean_wall_seconds_to_qed")
-        mode_summaries[m] = summarize_mode_results(m, mode_res, k=args.k, baseline_mean_wall_qed=ref_wall)
+        mode_summaries[m] = summarize_mode_results(m, mode_res, k=args.k, baseline_mean_wall_qed=baseline_wall)
 
-    (args.output_dir / "results.jsonl").write_text(
+    # Recompute speedup ratios against blind_pass_k if no external baseline was supplied
+    ref_wall = baseline_wall
+    if ref_wall is None and "blind_pass_k" in mode_summaries:
+        ref_wall = mode_summaries["blind_pass_k"].get("mean_wall_seconds_to_qed")
+    if ref_wall is not None:
+        for m in modes_to_run:
+            m_rows = [r for r in all_results if r.get("mode") == m]
+            mode_summaries[m] = summarize_mode_results(m, m_rows, k=args.k, baseline_mean_wall_qed=ref_wall)
+
+    results_path.write_text(
         "\n".join(json.dumps(r, ensure_ascii=False) for r in all_results) + "\n",
         encoding="utf-8",
     )
