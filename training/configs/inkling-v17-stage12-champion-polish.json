@@ -46,11 +46,15 @@
     },
     {
       "path": "runs/stage8b-ultra-concise-pools/tier12_ultrashort.jsonl",
-      "repeat": 5
+      "repeat": 6
     },
     {
       "path": "runs/stage8b-ultra-concise-pools/wave30b_34_31_ultrashort.jsonl",
-      "repeat": 4
+      "repeat": 5
+    },
+    {
+      "path": "runs/stage12-wave16-breakthrough-3pillar/teacher_ll.jsonl",
+      "repeat": 2
     },
     {
       "path": "runs/stage8b-ultra-concise-pools/stage8b_distill_ultrashort.jsonl",
