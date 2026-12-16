@@ -610,7 +610,7 @@ def effects_semantically_match(
             )
 
     if a_op == "dom.commit" and len(a_args) == len(e_args) == 1:
-        from .browser_world import _html_string_to_dom_snapshot, normalized_dom
+        from .browser_world import _dom_tree_has_focused, _html_string_to_dom_snapshot, normalized_dom
         a, e = a_args[0], e_args[0]
         if isinstance(a, dict) and "state" not in a:
             if isinstance(a.get("html"), str):
@@ -634,13 +634,19 @@ def effects_semantically_match(
             if _semantic_flat_equal(a_other_meta, e_other_meta):
                 a_st, e_st = a["state"], e["state"]
                 if isinstance(a_st, dict) and isinstance(e_st, dict):
-                    # Ignore optional viewport/url metadata on actual if gold omits them
+                    # Symmetrically ignore optional Chromium-only metadata (url/viewport/aria)
+                    # whenever either side omits it, while enforcing equality when both provide it.
                     optional_dom_meta = {"url", "viewport", "aria"}
                     a_st_cmp = {
                         k: v for k, v in a_st.items() if (k in e_st or k not in optional_dom_meta)
                     }
-                    if _semantic_flat_equal(a_st_cmp, e_st) or _semantic_flat_equal(
-                        normalized_dom(a_st_cmp), normalized_dom(e_st)
+                    e_st_cmp = {
+                        k: v for k, v in e_st.items() if (k in a_st or k not in optional_dom_meta)
+                    }
+                    drop_focus = not _dom_tree_has_focused(a_st_cmp.get("body"))
+                    if _semantic_flat_equal(a_st_cmp, e_st_cmp) or _semantic_flat_equal(
+                        normalized_dom(a_st_cmp, drop_focus=drop_focus),
+                        normalized_dom(e_st_cmp, drop_focus=drop_focus),
                     ):
                         return True
                 elif _semantic_flat_equal(a_st, e_st) or _semantic_flat_equal(

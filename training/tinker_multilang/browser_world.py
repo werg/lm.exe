@@ -510,7 +510,27 @@ def _html_string_to_dom_snapshot(html_text: str, title: str | None = None) -> di
     return snap
 
 
-def normalized_dom(snapshot):
+def _normalize_inline_handler_attr(val: str) -> str:
+    """Normalize trivial quote/whitespace differences in inline JS event handler attrs."""
+    s = re.sub(r"[ \t\n\r\f]+", " ", val).strip().rstrip(";").strip()
+    if "'" in s and '"' not in s:
+        s = s.replace("'", '"')
+    return s
+
+
+def _dom_tree_has_focused(node: Any) -> bool:
+    if isinstance(node, dict):
+        if "focused" in node:
+            return True
+        for group in ("children", "shadow"):
+            if any(_dom_tree_has_focused(c) for c in (node.get(group) or [])):
+                return True
+    elif isinstance(node, list):
+        return any(_dom_tree_has_focused(c) for c in node)
+    return False
+
+
+def normalized_dom(snapshot, *, drop_focus: bool = False):
     """Collapse layout whitespace in HTML text while retaining preformatted and form values."""
     if not isinstance(snapshot, dict) or "body" not in snapshot:
         return snapshot
@@ -529,15 +549,40 @@ def normalized_dom(snapshot):
             t_val = value.get("value") if isinstance(value.get("value"), str) else value.get("text")
             if isinstance(t_val, str):
                 return t_val if inherited else re.sub(r"[ \t\n\r\f]+", " ", t_val)
+        tag = value.get("tag")
         keep = (
             inherited
-            or value.get("tag") in ("pre", "textarea")
+            or tag in ("pre", "textarea")
             or value.get("preserveWhitespace", False)
         )
         result = dict(value)
-        if result.get("attrs") == {}:
+        attrs = result.get("attrs")
+        if isinstance(attrs, dict):
+            norm_attrs = {}
+            for ak, av in attrs.items():
+                if ak == "value" and tag in ("input", "textarea", "option", "select"):
+                    if "value" not in result and isinstance(av, str) and av != "":
+                        result["value"] = av
+                    continue
+                if ak == "checked" and tag == "input":
+                    if "checked" not in result and av not in ("false", "0", False):
+                        result["checked"] = True
+                    continue
+                if isinstance(ak, str) and ak.lower().startswith("on") and isinstance(av, str):
+                    norm_attrs[ak] = _normalize_inline_handler_attr(av)
+                else:
+                    norm_attrs[ak] = av
+            if norm_attrs:
+                result["attrs"] = norm_attrs
+            else:
+                result.pop("attrs", None)
+        elif attrs == {}:
             result.pop("attrs", None)
-        if result.get("tag") == "body" and result.get("focused") is True:
+        if tag in ("input", "textarea", "option", "button") and result.get("value") == "":
+            result.pop("value", None)
+        if tag == "input" and result.get("checked") is False:
+            result.pop("checked", None)
+        if drop_focus or (tag == "body" and result.get("focused") is True):
             result.pop("focused", None)
         # Canonicalize inline element `"text": "..."` shorthand into canonical `"children": [...]`
         shorthand_text = result.pop("text", None) if isinstance(result.get("text"), str) else None

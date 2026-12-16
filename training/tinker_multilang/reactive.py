@@ -408,11 +408,21 @@ def world_matches(actual, expected):
         requests.append([{"operation": "http.request", "arguments": [r]} for r in reqs])
         worlds.append({**world, "browser": browser})
     if worlds[0]["browser"].get("dom") != worlds[1]["browser"].get("dom"):
-        from .browser_world import normalized_dom
+        from .browser_world import _dom_tree_has_focused, normalized_dom
 
-        for world in worlds:
-            if "dom" in world["browser"]:
-                world["browser"]["dom"] = normalized_dom(world["browser"]["dom"])
+        dom0 = worlds[0]["browser"].get("dom")
+        dom1 = worlds[1]["browser"].get("dom")
+        optional_dom_meta = {"url", "viewport", "aria"}
+        if isinstance(dom0, dict) and isinstance(dom1, dict):
+            dom0_cmp = {k: v for k, v in dom0.items() if (k in dom1 or k not in optional_dom_meta)}
+            dom1_cmp = {k: v for k, v in dom1.items() if (k in dom0 or k not in optional_dom_meta)}
+            drop_focus = not _dom_tree_has_focused(dom0_cmp.get("body"))
+            worlds[0]["browser"]["dom"] = normalized_dom(dom0_cmp, drop_focus=drop_focus)
+            worlds[1]["browser"]["dom"] = normalized_dom(dom1_cmp, drop_focus=drop_focus)
+        else:
+            for world in worlds:
+                if "dom" in world["browser"]:
+                    world["browser"]["dom"] = normalized_dom(world["browser"]["dom"])
     for world in worlds:
         fs_map = world.get("fs")
         if isinstance(fs_map, dict):

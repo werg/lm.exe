@@ -167,6 +167,93 @@ class TestStage8BForensicFixes(unittest.TestCase):
         }
         self.assertTrue(effects_semantically_match(html_with_script, exp_eff))
 
+    def test_dom_commit_symmetric_optional_meta_empty_input_and_onclick_quotes(self) -> None:
+        from tinker_multilang.reactive import world_matches
+
+        gold_state = {
+            "title": "Todo Calc",
+            "url": "/index.html",
+            "viewport": {"width": 800, "height": 600},
+            "aria": [{"role": "RootWebArea", "name": "Todo Calc"}],
+            "body": {
+                "tag": "body",
+                "focused": True,
+                "children": [
+                    {
+                        "tag": "input",
+                        "attrs": {"id": "new-todo", "type": "text"},
+                        "value": "",
+                    },
+                    {
+                        "tag": "button",
+                        "attrs": {"onclick": 'insertNum("8")'},
+                        "children": ["8"],
+                    },
+                ],
+            },
+        }
+        gold_eff = {"operation": "dom.commit", "arguments": [{"eventId": "e0", "state": gold_state}], "result": None}
+        model_html_eff = {
+            "operation": "dom.commit",
+            "arguments": [
+                {
+                    "eventId": "e0",
+                    "html": (
+                        "<html><head><title>Todo Calc</title></head>"
+                        '<body><input id="new-todo" type="text">'
+                        "<button onclick=\"insertNum('8')\">8</button></body></html>"
+                    ),
+                }
+            ],
+            "result": None,
+        }
+        self.assertTrue(effects_semantically_match(model_html_eff, gold_eff))
+        # Filled input value must match when present and fail when wrong!
+        gold_filled = {
+            "title": "Todo Calc",
+            "aria": [{"role": "RootWebArea", "name": "Todo Calc"}],
+            "body": {
+                "tag": "body",
+                "children": [
+                    {
+                        "tag": "input",
+                        "attrs": {"id": "new-todo", "type": "text"},
+                        "value": "Buy milk",
+                        "focused": True,
+                    }
+                ],
+            },
+        }
+        gold_filled_eff = {"operation": "dom.commit", "arguments": [{"eventId": "e1", "state": gold_filled}], "result": None}
+        model_filled_ok = {
+            "operation": "dom.commit",
+            "arguments": [
+                {
+                    "eventId": "e1",
+                    "html": '<html><head><title>Todo Calc</title></head><body><input id="new-todo" type="text" value="Buy milk"></body></html>',
+                }
+            ],
+            "result": None,
+        }
+        model_filled_wrong = {
+            "operation": "dom.commit",
+            "arguments": [
+                {
+                    "eventId": "e1",
+                    "html": '<html><head><title>Todo Calc</title></head><body><input id="new-todo" type="text" value="Wrong"></body></html>',
+                }
+            ],
+            "result": None,
+        }
+        self.assertTrue(effects_semantically_match(model_filled_ok, gold_filled_eff))
+        self.assertFalse(effects_semantically_match(model_filled_wrong, gold_filled_eff))
+        # Final world comparison must also ignore one-sided aria/url/viewport
+        from tinker_multilang.browser_world import BrowserWorld
+
+        bw = BrowserWorld({})
+        bw.call("dom.commit", model_filled_ok["arguments"][0])
+        self.assertTrue(world_matches({"browser": bw.state}, {"browser": {"dom": gold_filled}}))
+
     def test_event_reply_semantic_wrapper_canonicalization(self) -> None:
         exp_eff = {
             "operation": "event.reply",
