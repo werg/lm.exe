@@ -1,0 +1,52 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "initial_checkpoint": "tinker://b53a33c4-cec2-56af-9875-a6c9e7052bdf:train:0/weights/stage17-final-000016",
+  "output_dir": "runs/inkling-v17-stage12-champion-polish-v2",
+  "max_ctx": 65536,
+  "effort": 0.5,
+  "total_steps": 6,
+  "sft_batch_size": 16,
+  "num_batch_size": 26,
+  "num_every_n_steps": 1,
+  "calib_warmup_steps": 0,
+  "checkpoint_every": 6,
+  "lr": 7e-07,
+  "num_lr": 1.5e-05,
+  "num_grad_clip_norm": 0.2,
+  "num_logit_scale": 0.2,
+  "num_scaled_corpus": true,
+  "shared_candidate_ids": true,
+  "num_tracks": [
+    "0",
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g",
+    "h"
+  ],
+  "sft_sources": [
+    {
+      "path": "runs/stage12-ultra-concise-pools/strict_top1/stage12_top1.jsonl",
+      "repeat": 2
+    },
+    {
+      "path": "runs/stage12-ultra-concise-pools/strict_top1/tier12_top1.jsonl",
+      "repeat": 3
+    },
+    {
+      "path": "runs/stage12-ultra-concise-pools/strict_top1/wave30b_34_31_top1.jsonl",
+      "repeat": 6
+    },
+    {
+      "path": "runs/stage12-ultra-concise-pools/strict_top1/stage7_top1.jsonl",
+      "repeat": 2
+    },
+    {
+      "path": "runs/stage12-wave16-breakthrough-3pillar/teacher_ll.jsonl",
+      "repeat": 2
+    }
+  ]
+}
