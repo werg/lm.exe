@@ -1524,6 +1524,7 @@ def run_stage17b_unified_rl(
     bridge: Any = None
     bridge_adapter: Any = None
     bridge_cfg: dict[str, Any] = {}
+    tc: Any = None
     try:
         free_executor = None
         free_anchor = None
@@ -3451,6 +3452,16 @@ def run_stage17b_unified_rl(
         if bridge is not None:
             try:
                 bridge.close()
+            except Exception:
+                pass
+        if tc is not None and hasattr(tc, "unload_model"):
+            try:
+                tc.unload_model()
+            except Exception:
+                pass
+        if aux_sc is not None:
+            try:
+                aux_sc.close("success", "stage17b-unified-rl-aux").result()
             except Exception:
                 pass
         try:
