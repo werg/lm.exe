@@ -929,7 +929,7 @@ class Stage17BRLConfig:
     lr_warmup_fraction: float = 0.08
     record_trajectories: bool = True
     checkpoint_every: int = 10
-    rpc_timeout_s: float = 600.0
+    rpc_timeout_s: float = 1200.0
     concurrency: int = 6
     num_tracks: tuple[str, ...] = ("0", "a", "b", "c", "d", "e", "f")
     strip_short_synthetic_thinking_chars: int = 0
@@ -1657,12 +1657,38 @@ def run_stage17b_unified_rl(
                 ref_label = ref_uri
             elif ref_mode == "initial_weights" and ref_uri:
                 if resuming_same_run:
-                    # On resume, `tc` holds the latest recovery checkpoint; load the true initial weights separately!
-                    ref_tc = sc.create_training_client_from_state(ref_uri).result()
-                    reference_sampler = ref_tc.save_weights_and_get_sampling_client().result()
+                    # Prefer sibling sampler_weights/ (zero extra training clients + offloads to aux account!)
+                    sibling_sampler_uri = (
+                        ref_uri.replace("/weights/", "/sampler_weights/", 1)
+                        if "/weights/" in ref_uri
+                        else None
+                    )
+                    if sibling_sampler_uri:
+                        try:
+                            reference_sampler = _create_read_sampler(
+                                "reference_sampler", model_path=sibling_sampler_uri
+                            )
+                            ref_label = f"initial_sampler:{sibling_sampler_uri}"
+                        except Exception as exc:
+                            print(
+                                f"[stage17b-rl] sibling reference sampler unavailable ({exc}); "
+                                "falling back to temporary training client",
+                                flush=True,
+                            )
+                            reference_sampler = None
+                    if reference_sampler is None:
+                        # On resume, `tc` holds the latest recovery checkpoint; load true initial weights separately!
+                        ref_tc = sc.create_training_client_from_state(ref_uri).result()
+                        reference_sampler = ref_tc.save_weights_and_get_sampling_client().result()
+                        if hasattr(ref_tc, "unload_model"):
+                            try:
+                                ref_tc.unload_model()
+                            except Exception:
+                                pass
+                        ref_label = f"initial:{ref_uri}"
                 else:
                     reference_sampler = tc.save_weights_and_get_sampling_client().result()
-                ref_label = f"initial:{ref_uri}"
+                    ref_label = f"initial:{ref_uri}"
             else:
                 reference_sampler = sc.create_sampling_client(base_model=cfg.model)
                 if hasattr(reference_sampler, "result"):
@@ -3529,7 +3555,7 @@ def main(argv: list[str] | None = None) -> int:
         truncation_penalty=float(raw.get("truncation_penalty", 0.35)),
         record_trajectories=bool(raw.get("record_trajectories", True)),
         checkpoint_every=int(raw.get("checkpoint_every", 10)),
-        rpc_timeout_s=float(raw.get("rpc_timeout_s", 600.0)),
+        rpc_timeout_s=float(raw.get("rpc_timeout_s", 1200.0)),
         concurrency=int(raw.get("concurrency", 6)),
         num_tracks=tuple(raw.get("num_tracks", ("0", "a", "b", "c", "d", "e", "f"))),
         strip_short_synthetic_thinking_chars=int(raw.get("strip_short_synthetic_thinking_chars", 0)),
