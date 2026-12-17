@@ -518,6 +518,27 @@ def _normalize_inline_handler_attr(val: str) -> str:
     return s
 
 
+def _normalize_inline_style_attr(val: str) -> str:
+    """Normalize trivial whitespace/semicolon differences in inline CSS `style` attrs."""
+    parts: list[str] = []
+    for raw_decl in val.split(";"):
+        decl = raw_decl.strip()
+        if not decl:
+            continue
+        if ":" in decl:
+            prop, prop_val = decl.split(":", 1)
+            prop = prop.strip().lower()
+            prop_val = re.sub(r"[ \t\n\r\f]+", " ", prop_val).strip()
+            if prop:
+                parts.append(f"{prop}: {prop_val}")
+        else:
+            parts.append(re.sub(r"[ \t\n\r\f]+", " ", decl))
+    return "; ".join(parts)
+
+
+_INERT_DOM_TAGS = frozenset({"script", "style", "noscript", "template"})
+
+
 def _dom_tree_has_focused(node: Any) -> bool:
     if isinstance(node, dict):
         if "focused" in node:
@@ -570,6 +591,10 @@ def normalized_dom(snapshot, *, drop_focus: bool = False):
                     continue
                 if isinstance(ak, str) and ak.lower().startswith("on") and isinstance(av, str):
                     norm_attrs[ak] = _normalize_inline_handler_attr(av)
+                elif isinstance(ak, str) and ak.lower() == "style" and isinstance(av, str):
+                    norm_style = _normalize_inline_style_attr(av)
+                    if norm_style:
+                        norm_attrs[ak] = norm_style
                 else:
                     norm_attrs[ak] = av
             if norm_attrs:
@@ -589,7 +614,10 @@ def normalized_dom(snapshot, *, drop_focus: bool = False):
         for group in ("children", "shadow"):
             if group in value:
                 norm_kids = [
-                    nk for nk in (node(child, keep) for child in value[group])
+                    nk for nk in (
+                        node(child, keep) for child in value[group]
+                        if not (isinstance(child, dict) and str(child.get("tag", "")).lower() in _INERT_DOM_TAGS)
+                    )
                     if not (isinstance(nk, str) and not keep and nk == "")
                 ]
                 if norm_kids:

@@ -440,6 +440,60 @@ class TestReactiveBridgeAndTurnTelemetry(unittest.TestCase):
         finally:
             s_bad.close()
 
+    def test_dom_commit_html_symmetric_inert_template_and_inline_style_normalization(self):
+        from tinker_multilang.browser_world import semantic_dom_effect
+        from tinker_multilang.reactive import effects_semantically_match
+
+        gold = semantic_dom_effect(
+            {
+                "operation": "dom.commit",
+                "arguments": [{
+                    "eventId": "e0",
+                    "state": {
+                        "title": "Todo list",
+                        "body": {
+                            "tag": "body",
+                            "focused": True,
+                            "children": [
+                                {"tag": "div", "attrs": {"class": "todo-list", "style": "display: none;"}, "children": ["Tasks"]},
+                                {"tag": "template", "attrs": {"id": "task-template"}},
+                            ],
+                        },
+                    },
+                }],
+            },
+            None,
+        )
+        # Positive: HTML string with `<title>`, `style="display:none"`, and `<template>` (stripped by HTML parser) MUST match gold!
+        pred_ok = semantic_dom_effect(
+            {
+                "operation": "dom.commit",
+                "arguments": [{
+                    "eventId": "e0",
+                    "html": (
+                        "<html><head><title>Todo list</title></head>"
+                        '<body><div class="todo-list" style="display:none">Tasks</div>'
+                        '<template id="task-template"><li>item</li></template></body></html>'
+                    ),
+                }],
+            },
+            None,
+        )
+        self.assertTrue(effects_semantically_match(pred_ok, gold))
+
+        # Negative: real CSS value difference (`display: block` vs `display: none`) MUST still fail!
+        pred_bad = semantic_dom_effect(
+            {
+                "operation": "dom.commit",
+                "arguments": [{
+                    "eventId": "e0",
+                    "html": '<html><head><title>Todo list</title></head><body><div class="todo-list" style="display:block">Tasks</div></body></html>',
+                }],
+            },
+            None,
+        )
+        self.assertFalse(effects_semantically_match(pred_bad, gold))
+
 
 if __name__ == "__main__":
     unittest.main()
