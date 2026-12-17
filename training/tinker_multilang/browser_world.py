@@ -537,18 +537,18 @@ def normalized_dom(snapshot, *, drop_focus: bool = False):
 
     def node(value, inherited=False):
         if isinstance(value, str):
-            return value if inherited else re.sub(r"[ \t\n\r\f]+", " ", value)
+            return value if inherited else re.sub(r"[ \t\n\r\f]+", " ", value).strip()
         if not isinstance(value, dict):
             return value
         # Canonicalize explicit text-node objects `{"tag": "#text", "text": "..."}`
         # or `{"type": "text", "value"|"text": "..."}` -> plain string
         if value.get("tag") == "#text" and isinstance(value.get("text"), str):
             t_val = value["text"]
-            return t_val if inherited else re.sub(r"[ \t\n\r\f]+", " ", t_val)
+            return t_val if inherited else re.sub(r"[ \t\n\r\f]+", " ", t_val).strip()
         if value.get("type") == "text":
             t_val = value.get("value") if isinstance(value.get("value"), str) else value.get("text")
             if isinstance(t_val, str):
-                return t_val if inherited else re.sub(r"[ \t\n\r\f]+", " ", t_val)
+                return t_val if inherited else re.sub(r"[ \t\n\r\f]+", " ", t_val).strip()
         tag = value.get("tag")
         keep = (
             inherited
@@ -588,11 +588,28 @@ def normalized_dom(snapshot, *, drop_focus: bool = False):
         shorthand_text = result.pop("text", None) if isinstance(result.get("text"), str) else None
         for group in ("children", "shadow"):
             if group in value:
-                norm_kids = [node(child, keep) for child in value[group]]
+                norm_kids = [
+                    nk for nk in (node(child, keep) for child in value[group])
+                    if not (isinstance(nk, str) and not keep and nk == "")
+                ]
                 if norm_kids:
                     result[group] = norm_kids
                 else:
                     result.pop(group, None)
+        if tag == "select" and "value" not in result and isinstance(result.get("children"), list):
+            # HTML <select> defaults to its selected <option> (or first <option>) value.
+            opts = [c for c in result["children"] if isinstance(c, dict) and c.get("tag") == "option"]
+            if opts:
+                chosen = next(
+                    (o for o in opts if isinstance(o.get("attrs"), dict) and "selected" in o["attrs"]),
+                    opts[0],
+                )
+                opt_val = chosen.get("value")
+                if not opt_val and isinstance(chosen.get("children"), list) and chosen["children"]:
+                    if isinstance(chosen["children"][0], str):
+                        opt_val = chosen["children"][0]
+                if isinstance(opt_val, str) and opt_val != "":
+                    result["value"] = opt_val
         if shorthand_text is not None:
             norm_txt = node(shorthand_text, keep)
             if norm_txt != "":
