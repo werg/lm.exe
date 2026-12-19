@@ -10,7 +10,7 @@
   "num_batch_size": 26,
   "num_every_n_steps": 1,
   "calib_warmup_steps": 10,
-  "checkpoint_every": 30,
+  "checkpoint_every": 60,
   "lr": 1.2e-05,
   "num_lr": 9e-05,
   "num_grad_clip_norm": 0.35,
@@ -30,55 +30,51 @@
   ],
   "sft_sources": [
     {
-      "path": "runs/stage14-ultra-concise-pools/stage14_distill_ultrashort.jsonl",
-      "repeat": 3,
-      "optional": true
+      "path": "runs/stage14-ultra-concise-pools/stage14_distill_top1.jsonl",
+      "repeat": 4
     },
     {
-      "path": "runs/stage13-ultra-concise-pools/stage13_distill_ultrashort.jsonl",
-      "repeat": 3,
-      "optional": true
-    },
-    {
-      "path": "runs/stage12-ultra-concise-pools/stage12_distill_ultrashort.jsonl",
-      "repeat": 3,
-      "optional": true
-    },
-    {
-      "path": "runs/stage11-ultra-concise-pools/stage11_distill_ultrashort.jsonl",
-      "repeat": 3,
-      "optional": true
-    },
-    {
-      "path": "runs/stage10-ultra-concise-pools/stage10_distill_ultrashort.jsonl",
-      "repeat": 2
-    },
-    {
-      "path": "runs/stage9-ultra-concise-pools/stage9_distill_ultrashort.jsonl",
-      "repeat": 2
-    },
-    {
-      "path": "runs/stage8b-ultra-concise-pools/tier12_ultrashort.jsonl",
+      "path": "runs/stage13-ultra-concise-pools/stage13_distill_top1.jsonl",
       "repeat": 3
     },
     {
-      "path": "runs/stage8b-ultra-concise-pools/wave30b_34_31_ultrashort.jsonl",
+      "path": "runs/stage12-ultra-concise-pools/strict_top1/stage12_top1.jsonl",
       "repeat": 3
     },
     {
-      "path": "runs/stage8b-ultra-concise-pools/stage8b_distill_ultrashort.jsonl",
+      "path": "runs/stage11-ultra-concise-pools/stage11_distill_top1.jsonl",
       "repeat": 2
     },
     {
-      "path": "runs/stage8a-ultra-concise-pools/stage7_ultrashort.jsonl",
+      "path": "runs/stage10-ultra-concise-pools/stage10_distill_top1.jsonl",
+      "repeat": 2
+    },
+    {
+      "path": "runs/stage9-ultra-concise-pools/stage9_distill_top1.jsonl",
+      "repeat": 2
+    },
+    {
+      "path": "runs/stage12-ultra-concise-pools/strict_top1/tier12_top1.jsonl",
+      "repeat": 5
+    },
+    {
+      "path": "runs/stage12-ultra-concise-pools/strict_top1/wave30b_34_31_top1.jsonl",
+      "repeat": 6
+    },
+    {
+      "path": "runs/stage8b-ultra-concise-pools/stage8b_distill_top1.jsonl",
+      "repeat": 2
+    },
+    {
+      "path": "runs/stage12-ultra-concise-pools/strict_top1/stage7_top1.jsonl",
       "repeat": 3
     },
     {
-      "path": "runs/stage8a-ultra-concise-pools/stage6b_ultrashort.jsonl",
+      "path": "runs/stage8a-ultra-concise-pools/stage6b_top1.jsonl",
       "repeat": 2
     },
     {
-      "path": "runs/stage8a-ultra-concise-pools/stage8a_distill_ultrashort.jsonl",
+      "path": "runs/stage8a-ultra-concise-pools/stage8a_distill_top1.jsonl",
       "repeat": 2
     },
     {
