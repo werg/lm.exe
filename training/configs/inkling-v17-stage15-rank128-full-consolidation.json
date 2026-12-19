@@ -4,7 +4,7 @@
   "output_dir": "runs/inkling-v17-stage15-rank128-full-consolidation",
   "max_ctx": 65536,
   "effort": 0.5,
-  "lora_rank": 128,
+  "lora_rank": 64,
   "total_steps": 180,
   "sft_batch_size": 16,
   "num_batch_size": 26,
