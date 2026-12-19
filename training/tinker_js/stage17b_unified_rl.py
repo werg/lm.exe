@@ -540,20 +540,82 @@ class DifficultyWeightedSampler:
     maximum Bernoulli variance `p*(1-p)` around `p=0.5`), gives optimistic exploration weight
     to unseen tasks, smoothly down-weights saturated tasks (`p >= 0.85` -> floor `0.15`), and
     boosts weaker sub-tracks within the cluster via an inverse track pass-rate multiplier.
+
+    Optional anti-saturation rebalancing (disabled by default for 100% backward compatibility):
+      - `antisat_ema_threshold`: caps sampling weight of any track with `EMA >= threshold`
+        to `antisat_cap_weight` (default `0.05` anchor replay), even across `repeat > 1` copies.
+      - `weak_track_boost`: up-weights tracks with `EMA <= weak_track_ema_threshold` (default
+        `0.25`), with an extra priority frontier boost for `PRIORITY_WEAK_TRACKS`.
     """
+
+    PRIORITY_WEAK_TRACKS: frozenset[str] = frozenset({
+        "bridge",
+        "dafny-formal-oss",
+        "c_syscall_stateful",
+        "bash-messy-io",
+        "concurrent_reactive_oss_bridge",
+        "coro_persistent_subagent",
+        "wave27b-spec-to-exec-cpp",
+        "browser_exec_reactive",
+    })
 
     def __init__(
         self,
         ema_alpha: float = 0.35,
         track_balance_power: float = 0.0,
         one_epoch_unique: bool = True,
+        *,
+        antisat_ema_threshold: float | None = None,
+        antisat_cap_weight: float = 0.05,
+        weak_track_boost: float = 1.0,
+        weak_track_ema_threshold: float = 0.25,
+        priority_weak_tracks: tuple[str, ...] | frozenset[str] | None = None,
     ) -> None:
         self.ema_alpha = float(ema_alpha)
         self.track_balance_power = float(np.clip(track_balance_power, 0.0, 1.0))
         self.one_epoch_unique = bool(one_epoch_unique)
+        self.antisat_ema_threshold = (
+            float(np.clip(antisat_ema_threshold, 0.0, 1.0))
+            if antisat_ema_threshold is not None
+            else None
+        )
+        self.antisat_cap_weight = float(max(1e-4, antisat_cap_weight))
+        self.weak_track_boost = float(max(1.0, weak_track_boost))
+        self.weak_track_ema_threshold = float(np.clip(weak_track_ema_threshold, 0.0, 1.0))
+        self.priority_weak_tracks: frozenset[str] = (
+            frozenset(priority_weak_tracks)
+            if priority_weak_tracks is not None
+            else self.PRIORITY_WEAK_TRACKS
+        )
         self.task_stats: dict[str, dict[str, float]] = {}
         self.track_stats: dict[str, dict[str, float]] = {}
         self.seen_task_keys: set[str] = set()
+
+    def is_saturated_track(self, track_key: str) -> bool:
+        if self.antisat_ema_threshold is None:
+            return False
+        tst = self.track_stats.get(track_key)
+        if tst is None or tst.get("n", 0.0) <= 0.0:
+            return False
+        tp = float(np.clip(tst.get("ema_pass", 0.5), 0.0, 1.0))
+        return tp >= self.antisat_ema_threshold
+
+    def load_track_stats_from_state(self, state_path: Path) -> int:
+        """Seed `track_stats` from a prior stage's `state.json` (preserving fresh `seen_task_keys`)."""
+        raw = json.loads(Path(state_path).read_text(encoding="utf-8"))
+        ds = raw.get("difficulty_sampler") if isinstance(raw, dict) else None
+        src = ds.get("track_stats") if isinstance(ds, dict) else None
+        if not isinstance(src, dict):
+            return 0
+        loaded = 0
+        for k, v in src.items():
+            if isinstance(v, dict) and "ema_pass" in v:
+                self.track_stats[str(k)] = {
+                    "n": float(v.get("n", 1.0)),
+                    "ema_pass": float(v.get("ema_pass", 0.5)),
+                }
+                loaded += 1
+        return loaded
 
     @staticmethod
     def row_task_key(row: dict[str, Any]) -> str:
@@ -602,8 +664,25 @@ class DifficultyWeightedSampler:
             else:
                 track_mult = 1.0 + 0.8 * (1.0 - tp)
         else:
+            tp = None
             track_mult = 1.4
-        return float(max(0.05, base * track_mult))
+
+        raw_w = float(max(0.05, base * track_mult))
+
+        # Anti-saturation cap: clamp tracks with EMA >= threshold to anchor replay weight
+        if self.antisat_ema_threshold is not None and tp is not None and tp >= self.antisat_ema_threshold:
+            return float(min(raw_w, self.antisat_cap_weight))
+
+        # Weak-track frontier boost: concentrate sampling mass onto low-EMA & priority frontier tracks
+        if self.weak_track_boost > 1.0:
+            is_priority = track_key in self.priority_weak_tracks
+            if tp is not None and tp <= self.weak_track_ema_threshold:
+                prio_mult = 1.25 if is_priority else 1.0
+                return float(raw_w * self.weak_track_boost * prio_mult)
+            if tp is None and is_priority:
+                return float(raw_w * self.weak_track_boost)
+
+        return raw_w
 
     def sample_rows(self, pool: list[dict[str, Any]], k: int, rng: np.random.Generator) -> list[dict[str, Any]]:
         n = len(pool)
@@ -626,15 +705,19 @@ class DifficultyWeightedSampler:
                 ]
         # Aggregate weights by unique task key so `repeat > 1` boosts visitation priority
         # without ever sampling duplicate tasks within a batch or violating 1-epoch discipline.
-        uniq_rep: dict[str, tuple[dict[str, Any], float]] = {}
-        for r, w in zip(pool, raw_weights):
+        uniq_rep: dict[str, tuple[dict[str, Any], float, str]] = {}
+        for r, w, trk in zip(pool, raw_weights, track_keys):
             tk = self.row_task_key(r)
             if tk in uniq_rep:
-                prev_r, prev_w = uniq_rep[tk]
-                uniq_rep[tk] = (prev_r, prev_w + float(w))
+                prev_r, prev_w, prev_trk = uniq_rep[tk]
+                new_w = prev_w + float(w)
+                if self.is_saturated_track(prev_trk):
+                    new_w = min(new_w, self.antisat_cap_weight)
+                uniq_rep[tk] = (prev_r, new_w, prev_trk)
             else:
-                uniq_rep[tk] = (r, float(w))
-        uniq_items = list(uniq_rep.items())
+                init_w = min(float(w), self.antisat_cap_weight) if self.is_saturated_track(trk) else float(w)
+                uniq_rep[tk] = (r, init_w, trk)
+        uniq_items = [(tk, (r, w)) for tk, (r, w, _trk) in uniq_rep.items()]
         if self.one_epoch_unique:
             unseen = [(tk, rw) for tk, rw in uniq_items if tk not in self.seen_task_keys]
             if len(unseen) >= k:
@@ -873,6 +956,11 @@ class Stage17BRLConfig:
     num_scaled_corpus: bool = False
     difficulty_weighted_sampling: bool = True
     track_balance_power: float = 0.0
+    antisat_ema_threshold: float | None = None
+    antisat_cap_weight: float = 0.05
+    weak_track_boost: float = 1.0
+    weak_track_ema_threshold: float = 0.25
+    init_track_stats_from: str | None = None
     dual_granularity_grpo: bool = True
     dg_step_weight: float = 0.20
     paired_counterfactual_bonus: float = 0.25
@@ -904,6 +992,8 @@ class Stage17BRLConfig:
     reference_kl_clip: float = 20.0
     reference_checkpoint: str | None = None
     loop_penalty: float = 0.60
+    loop_penalty_scale: float = 1.0
+    mid_rollout_loop_guard: bool = False
     datum_length_norm_power: float = 1.0
     clamp_fail_positive_adv: bool = True
     filter_clean_replay: bool = True
@@ -1462,11 +1552,34 @@ def run_stage17b_unified_rl(
     prev_rec_train: str | None = None
     prev_rec_sampler: str | None = None
     saved_rng_state: dict[str, Any] | None = None
+    effective_loop_penalty = float(cfg.loop_penalty) * float(max(0.0, cfg.loop_penalty_scale))
     diff_sampler = (
-        DifficultyWeightedSampler(track_balance_power=cfg.track_balance_power)
+        DifficultyWeightedSampler(
+            track_balance_power=cfg.track_balance_power,
+            antisat_ema_threshold=cfg.antisat_ema_threshold,
+            antisat_cap_weight=cfg.antisat_cap_weight,
+            weak_track_boost=cfg.weak_track_boost,
+            weak_track_ema_threshold=cfg.weak_track_ema_threshold,
+        )
         if cfg.difficulty_weighted_sampling
         else None
     )
+    if (
+        diff_sampler is not None
+        and cfg.init_track_stats_from
+        and not (resume and state_file.is_file())
+    ):
+        init_p = Path(cfg.init_track_stats_from)
+        if not init_p.is_absolute():
+            init_p = _REPO_ROOT / init_p
+        if init_p.is_file():
+            seeded_n = diff_sampler.load_track_stats_from_state(init_p)
+            print(
+                f"[stage17b-rl] seeded {seeded_n} track EMAs from {init_p} "
+                f"(antisat>={cfg.antisat_ema_threshold}->{cfg.antisat_cap_weight}, "
+                f"weak_boost={cfg.weak_track_boost}x<=EMA {cfg.weak_track_ema_threshold})",
+                flush=True,
+            )
     pinned_source_digest = _pinned_source_digest(cfg)
     if resume and state_file.is_file():
         st = json.loads(state_file.read_text(encoding="utf-8"))
@@ -1603,6 +1716,7 @@ def run_stage17b_unified_rl(
                 "enable_handover_on_long_tasks": bool(cfg.auto_enable_handover_on_long_tasks),
                 "enable_scratch_mem": bool(cfg.enable_scratch_memory),
                 "recoverable_truncation_turns": int(cfg.bridge_recoverable_truncation_turns),
+                "mid_rollout_loop_guard": bool(cfg.mid_rollout_loop_guard),
                 "handover_long_task_min_prompt_tokens": int(cfg.handover_long_task_min_prompt_tokens),
             }
             if cfg.handover_pressure_tokens is not None and int(cfg.handover_pressure_tokens) > 0:
@@ -1789,7 +1903,9 @@ def run_stage17b_unified_rl(
                 )
 
                 def _rollout_bridge_one(row: dict[str, Any], g_idx: int) -> tuple[list[dict[str, Any]], float, bool, bool, bool, dict[str, Any], list[float]]:
-                    from tinker_js.likelihood_opsd_rl import detect_turn_repetition_loop
+                    from tinker_js.likelihood_opsd_rl import MidRolloutLoopGuard, detect_turn_repetition_loop
+
+                    vloop_guard = MidRolloutLoopGuard() if cfg.mid_rollout_loop_guard else None
 
                     task_obj = dict(row["task"])
                     override = extract_spec_to_exec_prompt_prefix(row) if is_spec_to_exec_row(row) else None
@@ -1824,7 +1940,7 @@ def run_stage17b_unified_rl(
                         except Exception:
                             return detect_turn_repetition_loop(t_ids, "", "", truncated=bool(s.get("truncated")))
 
-                    is_loop = any(_bridge_sample_is_loop(s) for s in samples_out)
+                    is_loop = bool(grade.get("loopAborted")) or any(_bridge_sample_is_loop(s) for s in samples_out)
                     rew = compute_bridge_reward(
                         success=ok,
                         gen_tokens=gtok,
@@ -1836,7 +1952,7 @@ def run_stage17b_unified_rl(
                         concise_bonus=max(0.12, cfg.concise_bonus),
                         concise_floor_frac=cfg.concise_floor_frac,
                         loop_detected=is_loop,
-                        loop_penalty=cfg.loop_penalty,
+                        loop_penalty=effective_loop_penalty,
                     )
                     if ok and (not is_loop) and int(rec.get("handover_count") or 0) > 0 and cfg.handover_success_bonus > 0.0:
                         rew += float(cfg.handover_success_bonus)
@@ -2143,7 +2259,9 @@ def run_stage17b_unified_rl(
                 def _rollout_single_group(
                     row: dict[str, Any],
                 ) -> tuple[Any, list[list[tuple[Any, list[int], list[float]]]], list[float], list[bool], list[float], list[tuple[str | None, str, int, bool, bool, dict[str, Any] | None]], int, int]:
-                    from tinker_js.likelihood_opsd_rl import detect_turn_repetition_loop
+                    from tinker_js.likelihood_opsd_rl import MidRolloutLoopGuard, detect_turn_repetition_loop
+
+                    vloop_guard = MidRolloutLoopGuard() if cfg.mid_rollout_loop_guard else None
                     from tinker_js.prompt_standards import enhance_messages_prompts
                     from tinker_js.state_note import build_state_note_distill_messages, run_state_note_rollout
 
@@ -2218,7 +2336,7 @@ def run_stage17b_unified_rl(
                                 concise_bonus=cfg.concise_bonus,
                                 concise_floor_frac=cfg.concise_floor_frac,
                                 loop_detected=is_lp,
-                                loop_penalty=cfg.loop_penalty,
+                                loop_penalty=effective_loop_penalty,
                             )
                             sn_meta = {
                                 "distill_msgs": build_state_note_distill_messages(
@@ -2294,7 +2412,7 @@ def run_stage17b_unified_rl(
                                 concise_bonus=cfg.concise_bonus,
                                 concise_floor_frac=cfg.concise_floor_frac,
                                 loop_detected=is_lp,
-                                loop_penalty=cfg.loop_penalty,
+                                loop_penalty=effective_loop_penalty,
                             )
                             # Penalize hallucinated tool calls (e.g. `<tool_call>proc.exec`) on pure no-tool single-turn tasks
                             if (not passed) and not any(
@@ -2541,7 +2659,9 @@ def run_stage17b_unified_rl(
                 def _rollout_vloop_episode(
                     row: dict[str, Any], g_idx: int
                 ) -> tuple[list[tuple[Any, list[int], list[float]]], float, bool, bool, bool, float, dict[str, Any], bool, list[float]]:
-                    from tinker_js.likelihood_opsd_rl import detect_turn_repetition_loop
+                    from tinker_js.likelihood_opsd_rl import MidRolloutLoopGuard, detect_turn_repetition_loop
+
+                    vloop_guard = MidRolloutLoopGuard() if cfg.mid_rollout_loop_guard else None
 
                     turns_data: list[tuple[Any, list[int], list[float]]] = []
                     turn_scores: list[float] = []
@@ -2659,6 +2779,22 @@ def run_stage17b_unified_rl(
                                     turns_data.append((pmi, toks, lps, copy.deepcopy(hmsgs)))
                                     turn_scores.append(sc_here)
                                     turn_truncs.append(turn_tr)
+                                if vloop_guard is not None and not env.done:
+                                    last_obs_msg = env.messages[-1] if env.messages else {}
+                                    obs_raw = (
+                                        json.dumps(last_obs_msg.get("content"), sort_keys=True, ensure_ascii=False)
+                                        if isinstance(last_obs_msg, dict)
+                                        else ""
+                                    )
+                                    aborted, _abort_reason = vloop_guard.record_turn(
+                                        action_sig=visible,
+                                        obs_sig=obs_raw,
+                                        turn_loop=turn_loop,
+                                    )
+                                    if aborted:
+                                        any_loop = True
+                                        final_passed = False
+                                        break
                             keep_for_distill = (
                                 submitted_final
                                 and final_passed
@@ -2695,7 +2831,7 @@ def run_stage17b_unified_rl(
                         concise_bonus=0.6 * cfg.concise_bonus,
                         concise_floor_frac=cfg.concise_floor_frac,
                         loop_detected=any_loop,
-                        loop_penalty=cfg.loop_penalty,
+                        loop_penalty=effective_loop_penalty,
                     )
                     v_scratch_calls = int((step_res.metrics or {}).get("scratch_writes", 0) or 0) + int((step_res.metrics or {}).get("scratch_reads", 0) or 0)
                     if cfg.enable_scratch_memory and (not any_loop) and v_scratch_calls > 0:
@@ -3521,8 +3657,85 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--config", type=Path, required=True)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--resume", action="store_true")
+    ap.add_argument(
+        "--antisat-ema-threshold",
+        type=float,
+        default=None,
+        help="Cap sampling weight of any track with EMA >= threshold to --antisat-cap-weight (default: disabled).",
+    )
+    ap.add_argument(
+        "--antisat-cap-weight",
+        type=float,
+        default=None,
+        help="Capped anchor replay weight for saturated tracks when --antisat-ema-threshold is set (default: 0.05).",
+    )
+    ap.add_argument(
+        "--weak-track-boost",
+        type=float,
+        default=None,
+        help="Sampling weight multiplier for low-EMA frontier tracks (EMA <= --weak-track-ema-threshold; default: 1.0 = disabled).",
+    )
+    ap.add_argument(
+        "--weak-track-ema-threshold",
+        type=float,
+        default=None,
+        help="EMA pass-rate ceiling below which --weak-track-boost applies (default: 0.25).",
+    )
+    ap.add_argument(
+        "--init-track-stats-from",
+        type=str,
+        default=None,
+        help="Optional prior stage state.json path to warm-start track EMA stats on step 1 (no effect on --resume).",
+    )
+    ap.add_argument(
+        "--loop-penalty-scale",
+        type=float,
+        default=None,
+        help="Multiplier applied to loop_penalty across all RL environments (default: 1.0 = unchanged).",
+    )
+    ap.add_argument(
+        "--mid-rollout-loop-guard",
+        action="store_true",
+        default=None,
+        help="Enable mid-rollout early-stop loop guard on repeated tool/obs cycles and looping truncations (default: disabled).",
+    )
     args = ap.parse_args(argv)
     raw = json.loads(args.config.read_text(encoding="utf-8"))
+    antisat_ema_threshold = (
+        args.antisat_ema_threshold
+        if args.antisat_ema_threshold is not None
+        else raw.get("antisat_ema_threshold")
+    )
+    antisat_cap_weight = float(
+        args.antisat_cap_weight
+        if args.antisat_cap_weight is not None
+        else raw.get("antisat_cap_weight", 0.05)
+    )
+    weak_track_boost = float(
+        args.weak_track_boost
+        if args.weak_track_boost is not None
+        else raw.get("weak_track_boost", 1.0)
+    )
+    weak_track_ema_threshold = float(
+        args.weak_track_ema_threshold
+        if args.weak_track_ema_threshold is not None
+        else raw.get("weak_track_ema_threshold", 0.25)
+    )
+    init_track_stats_from = (
+        args.init_track_stats_from
+        if args.init_track_stats_from is not None
+        else raw.get("init_track_stats_from")
+    )
+    loop_penalty_scale = float(
+        args.loop_penalty_scale
+        if args.loop_penalty_scale is not None
+        else raw.get("loop_penalty_scale", 1.0)
+    )
+    mid_rollout_loop_guard = bool(
+        args.mid_rollout_loop_guard
+        if args.mid_rollout_loop_guard is not None
+        else raw.get("mid_rollout_loop_guard", False)
+    )
     if specialist := raw.get("operator_course_specialist"):
         _include_operator_course(raw, _REPO_ROOT / "tools/operator_portfolio/specialist-inputs.json", specialist)
     cfg = Stage17BRLConfig(
@@ -3558,6 +3771,13 @@ def main(argv: list[str] | None = None) -> int:
         num_scaled_corpus=bool(raw.get("num_scaled_corpus", False)),
         difficulty_weighted_sampling=bool(raw.get("difficulty_weighted_sampling", True)),
         track_balance_power=float(raw.get("track_balance_power", 0.0)),
+        antisat_ema_threshold=(
+            float(antisat_ema_threshold) if antisat_ema_threshold is not None else None
+        ),
+        antisat_cap_weight=antisat_cap_weight,
+        weak_track_boost=weak_track_boost,
+        weak_track_ema_threshold=weak_track_ema_threshold,
+        init_track_stats_from=init_track_stats_from,
         dual_granularity_grpo=bool(raw.get("dual_granularity_grpo", True)),
         dg_step_weight=float(raw.get("dg_step_weight", 0.20)),
         paired_counterfactual_bonus=float(raw.get("paired_counterfactual_bonus", 0.25)),
@@ -3597,6 +3817,8 @@ def main(argv: list[str] | None = None) -> int:
         reference_kl_clip=float(raw.get("reference_kl_clip", 20.0)),
         reference_checkpoint=raw.get("reference_checkpoint"),
         loop_penalty=float(raw.get("loop_penalty", 0.60)),
+        loop_penalty_scale=loop_penalty_scale,
+        mid_rollout_loop_guard=mid_rollout_loop_guard,
         datum_length_norm_power=float(raw.get("datum_length_norm_power", 1.0)),
         clamp_fail_positive_adv=bool(raw.get("clamp_fail_positive_adv", True)),
         filter_clean_replay=bool(raw.get("filter_clean_replay", True)),

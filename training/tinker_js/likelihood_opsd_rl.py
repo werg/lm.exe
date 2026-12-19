@@ -349,6 +349,89 @@ def detect_turn_repetition_loop(
     return False
 
 
+_VOLATILE_OBS_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
+    (re.compile(r'"remaining_turns"\s*:\s*\d+'), '"remaining_turns":0'),
+    (re.compile(r'"tool_call_id"\s*:\s*"[^"]*"'), '"tool_call_id":""'),
+    (re.compile(r'"call_id"\s*:\s*"[^"]*"'), '"call_id":""'),
+    (re.compile(r"_t\d+\.png\b"), "_tN.png"),
+    (re.compile(r"/tmp/[A-Za-z0-9_.\-/]+"), "/tmp/<TMP>"),
+)
+
+
+def normalize_obs_signature(text: str) -> str:
+    """Normalize volatile per-turn counters/temp paths so identical tool observations compare equal."""
+    s = str(text or "")
+    for pat, repl in _VOLATILE_OBS_PATTERNS:
+        s = pat.sub(repl, s)
+    return " ".join(s.split())
+
+
+class MidRolloutLoopGuard:
+    """Mid-rollout loop breaker for multi-turn Bridge and Interactive/VisualLoop rollouts.
+
+    Stops runaway token-burning rollouts early when any of three loop modes triggers:
+      1. A turn trips `detect_turn_repetition_loop` (e.g. `wave48-wasm-oss-bytecode` thinking
+         spirals across truncation recovery, `protobuf_descriptor` hex-count spirals, or
+         malformed `<scratch_mem_tool_name>` tag spam).
+      2. 1-cycle identical `(action, observation)` repeat (`repeat_1cycle` consecutive identical
+         turns, e.g. `protobuf_descriptor` calling `scratch.mem bytes_get` 8x in a row).
+      3. 2-cycle ping-pong `(action, observation)` repeat (`[A, B, A, B]`, e.g.
+         `stage8a_w5a_sparse_direct_multigrid` alternating `repo.read` <-> `repo.run_test` 26x).
+    """
+
+    def __init__(
+        self,
+        *,
+        abort_on_turn_loop: bool = True,
+        repeat_1cycle: int = 2,
+        repeat_2cycle: int = 2,
+    ) -> None:
+        self.abort_on_turn_loop = bool(abort_on_turn_loop)
+        self.repeat_1cycle = max(2, int(repeat_1cycle))
+        self.repeat_2cycle = max(2, int(repeat_2cycle))
+        self.history: list[tuple[str, str]] = []
+        self.triggered: bool = False
+        self.reason: str = ""
+
+    def record_turn(
+        self,
+        *,
+        action_sig: str,
+        obs_sig: str,
+        turn_loop: bool = False,
+    ) -> tuple[bool, str]:
+        """Record one completed turn and return `(should_abort, reason)`."""
+        if turn_loop and self.abort_on_turn_loop:
+            self.triggered = True
+            self.reason = "turn_repetition_loop"
+            return True, self.reason
+
+        a = " ".join(str(action_sig or "").split())
+        o = normalize_obs_signature(obs_sig)
+        if a:
+            self.history.append((a, o))
+            n = len(self.history)
+            # 1-cycle check: last `repeat_1cycle` turns have identical (action, normalized_obs)
+            if n >= self.repeat_1cycle:
+                tail = self.history[-self.repeat_1cycle :]
+                if all(item == tail[0] for item in tail[1:]):
+                    self.triggered = True
+                    self.reason = f"identical_tool_obs_1cycle_x{self.repeat_1cycle}"
+                    return True, self.reason
+            # 2-cycle check: [A, B, A, B] (where A != B) repeated `repeat_2cycle` times
+            span2 = 2 * self.repeat_2cycle
+            if n >= span2:
+                seg = self.history[-span2:]
+                pair0 = (seg[0], seg[1])
+                if pair0[0] != pair0[1] and all(
+                    (seg[2 * i], seg[2 * i + 1]) == pair0 for i in range(1, self.repeat_2cycle)
+                ):
+                    self.triggered = True
+                    self.reason = f"alternating_tool_obs_2cycle_x{self.repeat_2cycle}"
+                    return True, self.reason
+        return False, ""
+
+
 def is_boilerplate_thinking_stub(text: str) -> bool:
     """Return True if `text` is a template/boilerplate stub rather than a real mechanistic trace."""
     s = str(text or "").strip()
@@ -1912,6 +1995,7 @@ def run_likelihood_opsd_turn_group(
 
 
 __all__ = [
+    "MidRolloutLoopGuard",
     "build_privileged_hint_text",
     "build_teacher_thinking_prompt",
     "combine_token_deltas",
@@ -1923,8 +2007,10 @@ __all__ = [
     "compute_trace_aware_free_budget",
     "detect_repetition_loop",
     "detect_token_repetition_loop",
+    "detect_turn_repetition_loop",
     "extract_turn_targets_from_row",
     "is_boilerplate_thinking_stub",
+    "normalize_obs_signature",
     "resolve_thinking_token_ids",
     "run_likelihood_opsd_turn_group",
     "score_failure_opsd_deltas",

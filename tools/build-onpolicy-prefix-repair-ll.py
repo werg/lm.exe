@@ -137,6 +137,8 @@ def _collect_held_out_ids() -> set[str]:
         "**/promptable_software_bench*.jsonl",
         "minif2f-lean4-time-to-proof-bench/**/*.jsonl",
         "**/minif2f*.jsonl",
+        "putnambench-lean4-bench/**/*.jsonl",
+        "**/putnambench*.jsonl",
     ):
         for path in runs_dir.glob(pat):
             if not path.is_file() or path.stat().st_size > 50_000_000:

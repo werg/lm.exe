@@ -142,6 +142,7 @@ DEFAULTS: dict[str, Any] = {
     "tolerate_rollout_errors": False,
     "skip_baseline_eval": False,
     "rollback_on_validation_regression": True,
+    "mid_rollout_loop_guard": False,
 }
 
 
@@ -1447,6 +1448,52 @@ def rollout(
     thinking_only_turn = False
     max_trunc_recoveries = max(0, int(config.get("recoverable_truncation_turns") or 0))
     trunc_recoveries = 0
+    loop_guard_enabled = bool(config.get("mid_rollout_loop_guard", False))
+    loop_guard = None
+    loop_abort_reason: str | None = None
+    _detect_turn_loop_fn = None
+    if loop_guard_enabled:
+        from tinker_js.likelihood_opsd_rl import MidRolloutLoopGuard, detect_turn_repetition_loop
+
+        loop_guard = MidRolloutLoopGuard()
+        _detect_turn_loop_fn = detect_turn_repetition_loop
+
+    def _extract_msg_parts_for_loop(msg: Any, fallback_text: str = "") -> tuple[str, str]:
+        if not isinstance(msg, dict):
+            return "", str(fallback_text or "")
+        content = msg.get("content")
+        th_parts: list[str] = []
+        tx_parts: list[str] = []
+        if isinstance(content, list):
+            for part in content:
+                if not isinstance(part, dict):
+                    continue
+                if part.get("type") == "thinking":
+                    th_parts.append(str(part.get("thinking") or part.get("text") or ""))
+                elif part.get("type") == "text":
+                    tx_parts.append(str(part.get("text") or ""))
+        elif isinstance(content, str):
+            tx_parts.append(content)
+        vis_s = "".join(tx_parts) or str(fallback_text or "")
+        if not vis_s and msg.get("tool_calls"):
+            vis_s = "<tool_call>{}</tool_call>"
+        return "".join(th_parts), vis_s
+
+    def _canonical_tool_calls_sig(tcs: Any) -> str:
+        if not isinstance(tcs, list):
+            return str(tcs or "")
+        cleaned = []
+        for tc in tcs:
+            if isinstance(tc, dict):
+                fn = tc.get("function") if isinstance(tc.get("function"), dict) else {}
+                cleaned.append({
+                    "name": tc.get("name") or fn.get("name") or "",
+                    "arguments": tc.get("arguments") if "arguments" in tc else fn.get("arguments"),
+                })
+            else:
+                cleaned.append(tc)
+        return json.dumps(cleaned, sort_keys=True, ensure_ascii=False)
+
     grade: dict = {}
     try:
         turn_budget = config["max_turns"]
@@ -1523,6 +1570,12 @@ def rollout(
                 messages.append(copy.deepcopy(message))
             if not sample.get("complete", True) or sample.get("stop_reason") in ("length", "max_tokens", "max_length"):
                 is_truncated = sample.get("stop_reason") in ("length", "max_tokens", "max_length")
+                if loop_guard is not None and _detect_turn_loop_fn is not None:
+                    th_m, vis_m = _extract_msg_parts_for_loop(message, str(sample.get("text") or ""))
+                    if _detect_turn_loop_fn(token_ids, th_m, vis_m, truncated=is_truncated):
+                        loop_abort_reason = "truncated_turn_repetition_loop"
+                        forced_failure = "repetition_loop_abort"
+                        break
                 can_recover = (
                     is_truncated
                     and not sample.get("failure_reason")
@@ -1581,6 +1634,20 @@ def rollout(
                     if not other_tcs:
                         # Pure scratch turn: never forward to Bridge (100% untracked/uncounted!)
                         messages.extend(scratch_obs)
+                        if loop_guard is not None and _detect_turn_loop_fn is not None:
+                            th_m, vis_m = _extract_msg_parts_for_loop(message, text)
+                            turn_lp = _detect_turn_loop_fn(token_ids, th_m, vis_m, truncated=False)
+                            act_sig = _canonical_tool_calls_sig(scratch_tcs)
+                            obs_sig = json.dumps(scratch_obs, sort_keys=True, ensure_ascii=False)
+                            aborted, reason = loop_guard.record_turn(
+                                action_sig=act_sig,
+                                obs_sig=obs_sig,
+                                turn_loop=turn_lp,
+                            )
+                            if aborted:
+                                loop_abort_reason = reason
+                                forced_failure = "repetition_loop_abort"
+                                break
                         continue
                     bridge_message = dict(message)
                     bridge_message["tool_calls"] = other_tcs
@@ -1629,6 +1696,24 @@ def rollout(
                 grade = response.get("grade") or bridge.request("grade", sessionId=session_id,
                                                                 totalGeneratedTokens=total)
                 break
+            if loop_guard is not None and _detect_turn_loop_fn is not None and not response.get("compacted"):
+                th_m, vis_m = _extract_msg_parts_for_loop(message, text)
+                turn_lp = _detect_turn_loop_fn(token_ids, th_m, vis_m, truncated=False)
+                act_sig = (
+                    _canonical_tool_calls_sig(bridge_message.get("tool_calls"))
+                    if isinstance(bridge_message, dict) and bridge_message.get("tool_calls")
+                    else str(text or "")
+                )
+                obs_sig = json.dumps(observations, sort_keys=True, ensure_ascii=False)
+                aborted, reason = loop_guard.record_turn(
+                    action_sig=act_sig,
+                    obs_sig=obs_sig,
+                    turn_loop=turn_lp,
+                )
+                if aborted:
+                    loop_abort_reason = reason
+                    forced_failure = "repetition_loop_abort"
+                    break
         if not done and forced_failure is None:
             forced_failure = "turn_budget_exhausted"
         if not grade:
@@ -1650,6 +1735,9 @@ def rollout(
             grade["scratchCalls"] = int(scratch_store.calls)
         if trunc_recoveries > 0:
             grade["truncationRecoveries"] = trunc_recoveries
+        if loop_abort_reason:
+            grade["loopAborted"] = True
+            grade["loopAbortReason"] = loop_abort_reason
         expected_ext = grade.get("expectedExternalCalls")
         if expected_ext is None:
             expected_ext = grade.get("expected_external_calls")

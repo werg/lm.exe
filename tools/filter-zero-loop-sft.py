@@ -75,6 +75,8 @@ def _collect_blocked_eval_ids() -> set[str]:
     for pat in (
         "minif2f-lean4-time-to-proof-bench/**/*.jsonl",
         "**/minif2f*.jsonl",
+        "putnambench-lean4-bench/**/*.jsonl",
+        "**/putnambench*.jsonl",
         "**/promptable_software_bench*.jsonl",
     ):
         for path in runs_dir.glob(pat):
