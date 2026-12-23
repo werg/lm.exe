@@ -11,15 +11,15 @@
 \toprule
 \textbf{Runtime / Language} & \textbf{Native Med (ms)} & \textbf{Native p90 (ms)} & \textbf{\futamura{} Med (ms)} & \textbf{Med.\ Toks} & \textbf{Slowdown (Med)} \\
 \midrule
-C (gcc -O3 native binary) & 1.40 & 1.55 & 21,461 & 1,514 & \textbf{15,297$\times$} \\
-C++ (g++ -O3 native binary) & 2.68 & 2.79 & 22,451 & 1,500 & \textbf{8,383$\times$} \\
-SQL (sqlite3 in-process) & 0.86 & 0.96 & 4,126 & 482 & \textbf{4,781$\times$} \\
-jq (jq CLI binary) & 5.22 & 5.49 & 16,106 & 2,258 & \textbf{3,088$\times$} \\
-Python (python3 interpreter) & 45.94 & 67.38 & 15,220 & 2,733 & \textbf{331$\times$} \\
-TypeScript/JS (node v22) & 172.64 & 180.75 & 15,275 & 2,566 & \textbf{88$\times$} \\
-Ruby (ruby interpreter) & 90.37 & 98.29 & 27,400 & 5,666 & \textbf{303$\times$} \\
-PHP (php CLI interpreter) & 61.29 & 69.61 & 18,415 & 3,180 & \textbf{300$\times$} \\
-Prolog (swipl engine) & 29.93 & 32.06 & 4,915 & 613 & \textbf{164$\times$} \\
+C (gcc -O3 native binary) & 3.20 & 5.50 & 24,420 & 1,787 & \textbf{7,631$\times$} \\
+C++ (g++ -O3 native binary) & 4.25 & 5.31 & 35,215 & 1,622 & \textbf{8,282$\times$} \\
+SQL (sqlite3 in-process) & 0.49 & 0.60 & 5,161 & 530 & \textbf{10,494$\times$} \\
+jq (jq CLI binary) & 7.21 & 10.45 & 14,970 & 1,659 & \textbf{2,077$\times$} \\
+Python (python3 interpreter) & 58.46 & 61.52 & 18,290 & 3,412 & \textbf{313$\times$} \\
+TypeScript/JS (node v22) & 271.77 & 313.73 & 27,380 & 4,684 & \textbf{101$\times$} \\
+Ruby (ruby interpreter) & 136.22 & 153.73 & 16,660 & 3,306 & \textbf{122$\times$} \\
+PHP (php CLI interpreter) & 78.50 & 89.45 & 10,060 & 1,680 & \textbf{128$\times$} \\
+Prolog (swipl engine) & 34.96 & 43.39 & 5,695 & 876 & \textbf{163$\times$} \\
 \bottomrule
 \end{tabular}%
 }
@@ -28,7 +28,7 @@ Prolog (swipl engine) & 29.93 & 32.06 & 4,915 & 613 & \textbf{164$\times$} \\
 \begin{table}[htbp]
 \centering
 \scriptsize
-\caption{Continuous numerical crossover (\tinkernum{}): single-prefill \futamura{} readout vs.\ classical CPU iterative solvers (PyTorch Adam and SciPy L-BFGS-B on 13th Gen Intel(R) Core(TM) i7-1360P, \texttt{OMP\_NUM\_THREADS=1}) on identical held-out tasks. Remote Tinker API amortized throughput is 0.76\,s/task (758\,ms, measured); local 3.4B-active prefill (15\,ms) is an explicit FLOP/hardware-calibrated estimate (1$\times$ H100 SXM BF16, $L=512$). Time-to-match is reported over tasks where \futamura{} beats $z=0$; 100-step Adam and full L-BFGS-B solve times reflect standard iterative convergence budgets.}
+\caption{Continuous numerical crossover (\tinkernum{}): single-prefill \futamura{} readout vs.\ classical CPU iterative solvers (PyTorch Adam and SciPy L-BFGS-B on 13th Gen Intel(R) Core(TM) i7-1360P, \texttt{OMP\_NUM\_THREADS=1}) on identical held-out tasks. Remote Tinker API amortized throughput is 0.73\,s/task (732\,ms, measured); local 3.4B-active prefill (15\,ms) is an explicit FLOP/hardware-calibrated estimate (1$\times$ H100 SXM BF16, $L=512$). Time-to-match is reported over tasks where \futamura{} beats $z=0$; 100-step Adam and full L-BFGS-B solve times reflect standard iterative convergence budgets.}
 \label{tab:continuous-crossover}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lcrrrrrr@{}}
@@ -36,15 +36,15 @@ Prolog (swipl engine) & 29.93 & 32.06 & 4,915 & 613 & \textbf{164$\times$} \\
 \textbf{Subtrack} & \textbf{Dim} & \textbf{Beats $z{=}0$} & \textbf{Adam Match} & \textbf{L-BFGS Match} & \textbf{Adam 100-it} & \textbf{L-BFGS Full} & \textbf{15\,ms Est.\ Speedup} \\
  & & (tasks) & (ms / it) & (ms / ev) & (ms) & (ms) & (Match / 100-it) \\
 \midrule
-\texttt{track\_a/box\_qp} & 6--16 & 1/6 & 4.5 / 2 & 2.8 / 2 & 140.7 & 11.4 & 0.30$\times$ / \textbf{9.4$\times$} \\
-\texttt{track\_a/linear\_system} & 6--48 & 6/12 & 1.7 / 2 & 1.5 / 3 & 74.7 & 8.6 & 0.12$\times$ / \textbf{5.0$\times$} \\
-\texttt{track\_b/ode\_cheb} & 16 & 6/12 & 4.4 / 3 & 2.3 / 2 & 151.5 & 45.7 & 0.30$\times$ / \textbf{10.1$\times$} \\
-\texttt{track\_c/2dgs} & 64 & 4/4 & 25.0 / 2 & 15.7 / 2 & 1038.4 & 1502.9 & 1.67$\times$ / \textbf{69.2$\times$} \\
-\texttt{track\_d/ml\_mlp\_hypernet} & 43 & 3/3 & saddle$^*$ & saddle$^*$ & 130.8 & 3.2 & $\infty^*$ / \textbf{8.7$\times$} \\
-\texttt{track\_f/3dgs} & 80 & 1/4 & 33.5 / 2 & 34.2 / 2 & 2492.3 & 3031.9 & 2.24$\times$ / \textbf{166.2$\times$} \\
-\texttt{track\_f/3d\_sdf\_primitives} & 45 & 1/4 & 12.9 / 2 & 12.6 / 2 & 860.0 & 1421.3 & 0.86$\times$ / \textbf{57.3$\times$} \\
+\texttt{track\_a/box\_qp} & 6--16 & 1/6 & 2.0 / 2 & 1.8 / 2 & 146.0 & 7.3 & 0.13$\times$ / \textbf{9.7$\times$} \\
+\texttt{track\_a/linear\_system} & 6--48 & 5/12 & 1.4 / 2 & 2.5 / 2 & 73.8 & 9.2 & 0.09$\times$ / \textbf{4.9$\times$} \\
+\texttt{track\_b/ode\_cheb} & 16 & 7/12 & 5.1 / 2 & 6.7 / 3 & 282.0 & 82.1 & 0.34$\times$ / \textbf{18.8$\times$} \\
+\texttt{track\_c/2dgs} & 64 & 4/4 & 38.3 / 3 & 22.8 / 2 & 1492.1 & 1482.7 & 2.55$\times$ / \textbf{99.5$\times$} \\
+\texttt{track\_d/ml\_mlp\_hypernet} & 43 & 3/3 & saddle$^*$ & saddle$^*$ & 140.5 & 4.4 & $\infty^*$ / \textbf{9.4$\times$} \\
+\texttt{track\_f/3dgs} & 80 & 1/4 & 40.9 / 2 & 42.5 / 2 & 4440.4 & 4327.2 & 2.73$\times$ / \textbf{296.0$\times$} \\
+\texttt{track\_f/3d\_sdf\_primitives} & 45 & 2/4 & 44.1 / 4 & 16.9 / 2 & 1488.2 & 1571.9 & 2.94$\times$ / \textbf{99.2$\times$} \\
 \bottomrule
-\multicolumn{8}{@{}p{0.96\textwidth}@{}}{\scriptsize $^*$On \texttt{ml\_mlp\_hypernet}, $z{=}0$ is an exact zero-weight symmetry saddle point ($\nabla_{W_1}\mathcal{L}{=}0$); single-prefill \futamura{} leaps out of the saddle to mean loss $0.8168$ ($R^2{=}0.201$).}\\
+\multicolumn{8}{@{}p{0.96\textwidth}@{}}{\scriptsize $^*$On \texttt{ml\_mlp\_hypernet}, $z{=}0$ is an exact zero-weight symmetry saddle point ($\nabla_{W_1}\mathcal{L}{=}0$); single-prefill \futamura{} leaps out of the saddle to mean loss $0.7248$ ($R^2{=}0.297$).}\\
 \end{tabular}%
 }
 \end{table}
@@ -59,11 +59,11 @@ Prolog (swipl engine) & 29.93 & 32.06 & 4,915 & 613 & \textbf{164$\times$} \\
 \toprule
 \textbf{Kernel} & \textbf{Suite} & \textbf{\texttt{gcc -O3} (ms)} & \textbf{NumPy/SciPy (ms)} & \textbf{\texttt{python3} (ms)} & \textbf{py3 / gcc} & \textbf{Discrete / gcc} \\
 \midrule
-PolyBench/C gemm (N=192, FP64) & PolyBench/C 4.2 & 2.65 & 10.46 & 452.1 & 170$\times$ & \textbf{8,652$\times$} \\
-PolyBench/C jacobi-2d (N=128, T=40) & PolyBench/C 4.2 & 1.04 & 13.08 & 170.2 & 163$\times$ & \textbf{21,972$\times$} \\
-PolyBench/C cholesky (N=128, SPD) & PolyBench/C 4.2 & 0.30 & 0.20 & 32.2 & 107$\times$ & \textbf{76,283$\times$} \\
-CLBG n-body (5-body, 50k steps) & CLBG & 4.81 & 1685.06 & 329.3 & 68$\times$ & \textbf{4,770$\times$} \\
-CLBG spectral-norm (N=250, 10 it) & CLBG & 4.90 & 0.56 & 434.2 & 89$\times$ & \textbf{4,685$\times$} \\
+PolyBench/C gemm (N=192, FP64) & PolyBench/C 4.2 & 4.89 & 1.42 & 563.8 & 115$\times$ & \textbf{5,005$\times$} \\
+PolyBench/C jacobi-2d (N=128, T=40) & PolyBench/C 4.2 & 1.08 & 10.40 & 213.5 & 198$\times$ & \textbf{22,677$\times$} \\
+PolyBench/C cholesky (N=128, SPD) & PolyBench/C 4.2 & 0.25 & 0.19 & 27.9 & 111$\times$ & \textbf{97,187$\times$} \\
+CLBG n-body (5-body, 50k steps) & CLBG & 7.47 & 2618.01 & 497.4 & 67$\times$ & \textbf{3,278$\times$} \\
+CLBG spectral-norm (N=250, 10 it) & CLBG & 4.59 & 0.53 & 661.2 & 144$\times$ & \textbf{5,331$\times$} \\
 \bottomrule
 \end{tabular}%
 }

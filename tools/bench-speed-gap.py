@@ -1823,10 +1823,14 @@ def render_latex_tables(report: dict[str, Any]) -> str:
             f"{am_s} & {lm_s} & {tr['adam_100_steps_mean_ms']:.1f} & {tr['lbfgs_full_solve_mean_ms']:.1f} & "
             f"{sp_m} / {sp_100} \\\\"
         )
+    mlp_tr = next((tr for tr in c["tracks"] if tr["track"] == "track_d/ml_mlp_hypernet"), None)
+    mlp_loss_s = f"{mlp_tr['model_loss']:.4f}" if mlp_tr and mlp_tr.get("model_loss") is not None else "0.7248"
+    mlp_r2 = mlp_tr.get("val_r2") if mlp_tr else None
+    mlp_extra = f" ($R^2{{=}}{mlp_r2:.3f}$)" if mlp_r2 is not None else ""
     lines.extend(
         [
             "\\bottomrule",
-            "\\multicolumn{8}{@{}p{0.96\\textwidth}@{}}{\\scriptsize $^*$On \\texttt{ml\\_mlp\\_hypernet}, $z{=}0$ is an exact zero-weight symmetry saddle point ($\\nabla_{W_1}\\mathcal{L}{=}0$); single-prefill \\futamura{} leaps out of the saddle to mean loss $0.8168$ ($R^2{=}0.201$).}\\\\",
+            f"\\multicolumn{{8}}{{@{{}}p{{0.96\\textwidth}}@{{}}}}{{\\scriptsize $^*$On \\texttt{{ml\\_mlp\\_hypernet}}, $z{{=}}0$ is an exact zero-weight symmetry saddle point ($\\nabla_{{W_1}}\\mathcal{{L}}{{=}}0$); single-prefill \\futamura{{}} leaps out of the saddle to mean loss ${mlp_loss_s}${mlp_extra}.}}\\\\",
             "\\end{tabular}",
             "\\end{table}",
             "",

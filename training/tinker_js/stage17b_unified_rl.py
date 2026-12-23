@@ -941,6 +941,7 @@ class Stage17BRLConfig:
     vloop_tasks_per_step: int = 2
     group_size: int = 4
     vloop_max_turns: int = 3
+    formal_loop_max_tokens: int = 0
     max_tokens: int = 6144
     temperature: float = 0.8
     rl_lr: float = 4.0e-6
@@ -2715,7 +2716,12 @@ def run_stage17b_unified_rl(
                                 if avail < 512:
                                     any_trunc = True
                                     break
-                                step_max = min(cfg.max_tokens, avail)
+                                step_max_cap = (
+                                    int(cfg.formal_loop_max_tokens)
+                                    if (env_kind == "formal_loop" and int(cfg.formal_loop_max_tokens) > 0)
+                                    else cfg.max_tokens
+                                )
+                                step_max = min(step_max_cap, avail)
                                 out = _await_rpc(
                                     sampler.sample(
                                         prompt=pmi,
@@ -3751,6 +3757,7 @@ def main(argv: list[str] | None = None) -> int:
         vloop_tasks_per_step=int(raw.get("vloop_tasks_per_step", 2)),
         group_size=int(raw.get("group_size", 4)),
         vloop_max_turns=int(raw.get("vloop_max_turns", 3)),
+        formal_loop_max_tokens=int(raw.get("formal_loop_max_tokens", 0)),
         max_tokens=int(raw.get("max_tokens", 6144)),
         bridge_max_tokens=int(raw.get("bridge_max_tokens", 4096)),
         bridge_max_generated_tokens=int(raw.get("bridge_max_generated_tokens", 8192)),

@@ -22,6 +22,7 @@ from pathlib import Path
 import re
 import sys
 import tempfile
+import time
 from typing import Any
 import xml.etree.ElementTree as ET
 
@@ -629,7 +630,14 @@ def render_3d(
             }
 
     try:
-        pred_sdf = w24.eval_csg_sdf(python_code)
+        _raw_pred_sdf = w24.eval_csg_sdf(python_code)
+        _deadline_holder = [time.monotonic() + float(verifier.get("render_timeout_s", 60.0))]
+
+        def pred_sdf(pts: torch.Tensor) -> torch.Tensor:
+            if time.monotonic() > _deadline_holder[0]:
+                raise TimeoutError("render_timeout_exceeded")
+            return _raw_pred_sdf(pts)
+
         probe = pred_sdf(torch.zeros((2, 3), dtype=torch.float32))
         if not isinstance(probe, torch.Tensor) or probe.numel() != 2 or not torch.isfinite(probe).all():
             return {
@@ -670,6 +678,7 @@ def render_3d(
             _cached_gt["gt_sdf"] = gt_sdf
             _cached_gt["gt_views"] = gt_views
 
+    _deadline_holder[0] = time.monotonic() + float(verifier.get("render_timeout_s", 60.0))
     try:
         pred_views = w24.render_sdf_multiview(pred_sdf, views_spec, size=render_size, base_color=base_color)
     except Exception as exc:

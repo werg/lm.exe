@@ -757,6 +757,7 @@ def main() -> int:
     ap.add_argument("--expanded", action="store_true", help="Use expanded held-out panel (~162 core tasks) for tighter CIs.")
     ap.add_argument("--downstream-executor-checkpoint", default=None, help="Frozen neural Apply executor checkpoint for FreePseudoSpecEnv.")
     ap.add_argument("--downstream-anchor-checkpoint", default=None, help="Independent frozen neural Apply anchor checkpoint for FreePseudoSpecEnv.")
+    ap.add_argument("--resume", action="store_true", help="Resume from existing results.jsonl in --output-dir, skipping completed eval_ids.")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
@@ -838,41 +839,64 @@ def main() -> int:
         )
 
     t_start = time.monotonic()
+    results_path = args.output_dir / "results.jsonl"
     results: list[dict[str, Any]] = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.concurrency)) as ex:
-        futs = [
-            ex.submit(
-                _eval_one_task,
-                t,
-                sampler=sampler,
-                renderer=renderer,
-                stop_seqs=stop_seqs,
-                max_tokens=args.max_tokens,
-                max_turns=args.max_turns,
-                max_ctx=args.max_ctx,
-                effort=args.effort,
-                temperature=args.temperature,
-                enhance_prompts=not args.no_enhance_prompts,
-                artifact_root=args.output_dir,
-                neural_executor=neural_executor,
-                neural_anchor=neural_anchor,
-                allow_state_note=not args.no_state_note,
-                state_note_max_segments=args.state_note_max_segments,
-            )
-            for t in tasks
-        ]
-        for f in concurrent.futures.as_completed(futs):
-            res = f.result()
-            results.append(res)
-            print(
-                f"[stage5-eval] {len(results):2d}/{len(tasks)} {res['operator']:11s} "
-                f"pass={int(res['passed'])} score={res['score']:.2f} turns={res['turns']} "
-                f"tok={res['tokens']} trunc={int(res['truncated'])} {res['eval_id']}",
-                flush=True,
-            )
+    done_keys: set[tuple[str, str]] = set()
+    if args.resume and results_path.is_file():
+        with results_path.open("r", encoding="utf-8") as fh:
+            for line in fh:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    rec = json.loads(line)
+                    key = (str(rec.get("operator", "")), str(rec.get("eval_id", "")))
+                    if key not in done_keys:
+                        done_keys.add(key)
+                        results.append(rec)
+                except Exception:
+                    continue
+        print(f"[stage5-eval] --resume loaded {len(results)}/{len(tasks)} completed tasks from {results_path}", flush=True)
+
+    pending_tasks = [t for t in tasks if (str(t["_operator"]), str(t["_eval_id"])) not in done_keys]
+    stream_mode = "a" if (args.resume and results_path.is_file()) else "w"
+    with results_path.open(stream_mode, encoding="utf-8") as stream_fh:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.concurrency)) as ex:
+            futs = [
+                ex.submit(
+                    _eval_one_task,
+                    t,
+                    sampler=sampler,
+                    renderer=renderer,
+                    stop_seqs=stop_seqs,
+                    max_tokens=args.max_tokens,
+                    max_turns=args.max_turns,
+                    max_ctx=args.max_ctx,
+                    effort=args.effort,
+                    temperature=args.temperature,
+                    enhance_prompts=not args.no_enhance_prompts,
+                    artifact_root=args.output_dir,
+                    neural_executor=neural_executor,
+                    neural_anchor=neural_anchor,
+                    allow_state_note=not args.no_state_note,
+                    state_note_max_segments=args.state_note_max_segments,
+                )
+                for t in pending_tasks
+            ]
+            for f in concurrent.futures.as_completed(futs):
+                res = f.result()
+                results.append(res)
+                stream_fh.write(json.dumps(res, ensure_ascii=False) + "\n")
+                stream_fh.flush()
+                print(
+                    f"[stage5-eval] {len(results):2d}/{len(tasks)} {res['operator']:11s} "
+                    f"pass={int(res['passed'])} score={res['score']:.2f} turns={res['turns']} "
+                    f"tok={res['tokens']} trunc={int(res['truncated'])} {res['eval_id']}",
+                    flush=True,
+                )
 
     results.sort(key=lambda r: (r["operator"], r["eval_id"]))
-    with (args.output_dir / "results.jsonl").open("w", encoding="utf-8") as fh:
+    with results_path.open("w", encoding="utf-8") as fh:
         for r in results:
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")
 
