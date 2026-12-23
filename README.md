@@ -6,10 +6,10 @@
 
 Its published champion model, **Futamura-26B** (a unified **rank-64 LoRA** adapter on [`thinkingmachines/Inkling-2-Mini`](https://huggingface.co/thinkingmachines/Inkling-2-Mini), 26.4B total / 3.4B active / 5.4B effective parameters), is publicly available today:
 
-- **Hugging Face Weights (PEFT LoRA, Rank-64, Apache 2.0):** **[`vitamin-browser/futamura-26b`](https://huggingface.co/vitamin-browser/futamura-26b)** *(Tinker weights source: `tinker://d89cd714-aa1c-515a-897e-0ad3e11a6ccf:train:0/weights/stage17-final-000028`)*
+- **Hugging Face Weights (PEFT LoRA, Rank-64, Apache 2.0):** **[`vitamin-browser/futamura-26b`](https://huggingface.co/vitamin-browser/futamura-26b)** *(Tinker weights source: `tinker://c0e96fff-b6a0-5038-9c02-5d199427d6da:train:0/weights/stage17-final-000004`)*
 - **Public Zero-GPU Tinker Sampler (ready to sample immediately):**
-  `tinker://d89cd714-aa1c-515a-897e-0ad3e11a6ccf:train:0/sampler_weights/stage17-final-000028` *(Stage 16c Rank-64 Champion — Anti-Saturation RL + All-Capabilities Preservation + Bold Semantic Healing + Native Lean 4 Proof Polish, verified **9/9 Canary Gate v2 PASS**)*
-  *(Prior Stage 15 Rank-64 9/9 gated checkpoint remains available at `tinker://b61f60ad-5959-589d-8d1a-f45d7f5fb283:train:0/sampler_weights/stage17-final-000020`; Stage 14 Rank-32 remains at `tinker://a8b2e545-1ffe-561e-a7f4-c077a7db53e1:train:0/sampler_weights/stage17-final-000020`; Stage 7H remains at `tinker://fdbf675e-79f2-5089-9978-d67dbb97f2ae:train:0/sampler_weights/stage17-final-000006`)*
+  `tinker://c0e96fff-b6a0-5038-9c02-5d199427d6da:train:0/sampler_weights/stage17-final-000004` *(Stage 19n Rank-64 Champion — Multi-Turn Lean 4 + Bold Semantic Healing RL + Stage 7/8A/Polyglot Micro-Polish, verified **9/9 Canary Gate v2 PASS**)*
+  *(Prior Stage 16c Rank-64 9/9 gated checkpoint remains available at `tinker://d89cd714-aa1c-515a-897e-0ad3e11a6ccf:train:0/sampler_weights/stage17-final-000028`; Stage 15 Rank-64 remains at `tinker://b61f60ad-5959-589d-8d1a-f45d7f5fb283:train:0/sampler_weights/stage17-final-000020`; Stage 14 Rank-32 remains at `tinker://a8b2e545-1ffe-561e-a7f4-c077a7db53e1:train:0/sampler_weights/stage17-final-000020`; Stage 7H remains at `tinker://fdbf675e-79f2-5089-9978-d67dbb97f2ae:train:0/sampler_weights/stage17-final-000006`)*
 - **Technical Paper:** [`paper/main.pdf`](paper/main.pdf) ([LaTeX source](paper/main.tex))
 
 ---
@@ -49,7 +49,7 @@ Every training and evaluation task in `lm.exe` is harvested from **real open-sou
 
 ## Training Progress & Verified Benchmarks
 
-`Futamura-26B` was trained through a 16-stage curriculum on Tinker (`thinkingmachines/Inkling-2-Mini:peft:65536:free`), evolving a unified rank-32 LoRA across Stages 1–14, scaling to **Rank-64 LoRA (2× adapter capacity)** in Stage 15 (`69301990` + `b61f60ad`), and advancing through Stage 16 Anti-Saturation RL + All-Capabilities Preservation Polish (`d89cd714`), gated after every stage on our mandatory **9-check Canary Gate v2**.
+`Futamura-26B` was trained through a 19-stage curriculum on Tinker (`thinkingmachines/Inkling-2-Mini:peft:65536:free`), evolving a unified rank-32 LoRA across Stages 1–14, scaling to **Rank-64 LoRA (2× adapter capacity)** in Stage 15 (`69301990` + `b61f60ad`), advancing through Stage 16 (`d89cd714`), and breaking out on Waves 20–21 Multi-Turn Lean 4 + Bold Semantic Healing RL + Stage 7/8A Micro-Polish (`c0e96fff`), gated after every stage on our mandatory **9-check Canary Gate v2**.
 
 ### 1. Stage-by-Stage Progression vs. Base `Inkling-2-Mini` (Mandatory 9/9 Canary Gate v2)
 
@@ -69,9 +69,10 @@ Every training and evaluation task in `lm.exe` is harvested from **real open-sou
 | **Stage 14 Polish v3** (`a8b2e545`, R32) | 8/16 *(50.0%)* | 21/24 *(87.5%)* | 17/50 *(34.0%)* | **9/12 (75.0%)** | 14/21 | 7/12 *(58.3%)* | 5/12 *(41.7%)* | 11.1% / 13.9% | **9/9 PASS** |
 | **Stage 15 Raw Consol.** (`69301990`, R64) | 8/16 *(50.0%)* | 20/24 *(83.3%)* | 10/50 *(20.0%)* | 6/12 *(50.0%)* | 14/21 | 8/12 *(66.7%)* | 6/12 *(50.0%)* | **2.8%** / **8.3%** | **9/9 PASS** |
 | **Stage 15 Rank-64 Champion (`b61f60ad`, Prior Pub.)** | 9/16 *(56.2%)* | **22/24 (91.7%)** | **18/50 (36.0%)** | 7/12 *(58.3%)* | 14/18 | **8/12 (66.7%)** | 6/12 *(50.0%)* | **5.6% / 8.3%** | **9/9 PASS** |
-| **Stage 16c Rank-64 Champion (`d89cd714`, Published)** | **10/16 (62.5%)** *(+6.3 vs S15)* | 20/24 *(83.3%)* | **18/50 (36.0%)** *(+8.0 vs base, TIED HIGH)* | 6/12 *(50.0%)* | **17/18** *(+3 vs S15)* | 7/12 *(58.3%)* | 4/12 *(33.3%)* | **11.1% / 8.3%** | **9/9 PASS** |
+| **Stage 16c Rank-64 Champion (`d89cd714`, Prior Pub.)** | **10/16 (62.5%)** | 20/24 *(83.3%)* | **18/50 (36.0%)** | 6/12 *(50.0%)* | **17/18** | 7/12 *(58.3%)* | 4/12 *(33.3%)* | 11.1% / 8.3% | **9/9 PASS** |
+| **Stage 19n Rank-64 Champion (`c0e96fff`, Published)** | 8/16 *(50.0%)* | 20/24 *(83.3%)* | 15/50 *(30.0%)* *(+2.0 vs base)* | **7/12 (58.3%)** *(+16.6 vs base)* | 12/21 | 6/12 *(50.0%)* | 3/12 *(25.0%)* | **8.3% / 11.1%** | **9/9 PASS** |
 
-**Stage 16c Rank-64 Champion Highlights:** `9/9 PASS` Canary Gate v2 (`17/18` continuous `tinker_num`, `62.5%` Polyglot Bridge, tied all-time high `36.0%` OOD `AlienLangBench` with `64.3%` finished precision), **`22/40 (55.0%)` `BugResilienceBench v2` native `exec_and_patch` (`18/32 = 56.25%` Bold Families A–D, `4×` Stage 15 on `real_git_bug_commit`)**, and **`miniF2F-Lean4` `15/58 (25.9%)` `direct_1shot` (`7.5×` Stage 15) / `12/58 (20.7%)` `formal_loop` / `25/58 (43.1%)` `blind_pass@4`**.
+**Stage 19n Rank-64 Champion Highlights:** `9/9 PASS` Canary Gate v2 (`0.0%` empty thinking, `8.3%` repetition loops, `84.4%` finished precision, `58.3%` Frontier Wave 31), **all-time records on `miniF2F-Lean4`: `21/58 (36.2%)` `direct_1shot` (`+10.3 pp` vs. Stage 16c, median `5.08s`), `21/58 (36.2%)` `formal_loop` (`+15.5 pp` vs. Stage 16c, median `3.91s`), and `27/58 (46.6%)` `blind_pass@4` (`+3.5 pp`)**, plus **`12/32 (37.5%)` Bold `BugResilienceBench v2` `direct_exec` (`+9.4 pp` vs. Stage 16c)** and `17/32 (53.1%)` native `exec_and_patch`.
 
 ### 2. Final Cross-Stage Benchmark Scoreboard
 
@@ -103,7 +104,7 @@ from tinker import types
 
 client = tinker.ServiceClient(api_key=os.environ["TINKER_API_KEY"])
 sampler = client.create_sampling_client(
-    model_path="tinker://d89cd714-aa1c-515a-897e-0ad3e11a6ccf:train:0/sampler_weights/stage17-final-000028"
+    model_path="tinker://c0e96fff-b6a0-5038-9c02-5d199427d6da:train:0/sampler_weights/stage17-final-000004"
 )
 ```
 
@@ -158,7 +159,7 @@ PYTHONPATH=training:tools .venv-tinker/bin/python -m pytest training/tests/test_
 TINKER_API_KEY="$(tr -d '[:space:]' < "$HOME/tinker")" \
   PYTHONPATH=training:tools .venv-tinker/bin/python tools/eval-canary-gate.py \
     --label futamura-26b-stage15-rank64 \
-    --checkpoint "tinker://d89cd714-aa1c-515a-897e-0ad3e11a6ccf:train:0/sampler_weights/stage17-final-000028" \
+    --checkpoint "tinker://c0e96fff-b6a0-5038-9c02-5d199427d6da:train:0/sampler_weights/stage17-final-000004" \
     --phase rl --allow-state-note --include-stage6-canary --include-stage7-8a-canary \
     --output-dir runs/eval-custom-canary
 ```
