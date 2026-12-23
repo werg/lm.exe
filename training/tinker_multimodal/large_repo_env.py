@@ -2612,14 +2612,16 @@ class LargeRepoExecLoopEnv:
 
         parsed_call: tuple[str, dict[str, Any]] | None = None
         parse_err: str | None = None
+        wf_edits: list[dict[str, Any]] = []
         try:
             parsed_call = parse_tool_call(assistant_text)
         except Exception as exc:
             parse_err = f"tool_call_parse_error:{exc}"
-        if parsed_call is None and parse_err is None:
+        if parse_err is None:
             wf_edits = parse_write_file_blocks(assistant_text)
-            if wf_edits:
+            if parsed_call is None and wf_edits:
                 parsed_call = ("repo.edit", {"edits": wf_edits})
+                wf_edits = []
 
         rem = max(0, self.max_turns - self.turn)
 
@@ -2719,6 +2721,16 @@ class LargeRepoExecLoopEnv:
                 if isinstance(args, dict) and "requests" not in args and isinstance(args.get("arguments"), list):
                     args = {"requests": args["arguments"]}
                 name = "repo.read"
+            _wf_applied_files: list[str] = []
+            _wf_error_payload: dict[str, Any] | None = None
+            if wf_edits and not self.direct_exec_mode:
+                _wf_res = self._tool_edit({"edits": wf_edits})
+                if not _wf_res.get("ok"):
+                    _wf_error_payload = _wf_res
+                else:
+                    _wf_applied_files = list(_wf_res.get("edited_files") or [])
+                    self._read_only_turns_since_edit = 0
+                    self._serial_single_reads = 0
             _read_only_ops = ("repo.list", "repo.read", "repo.search", "repo.atlas", "repo.build_graph", "artifact.inspect", "artifact.slice")
             _ro_count = int(getattr(self, "_read_only_turns_since_edit", 0))
             _max_ro_budget = max(10, min(20, self.max_turns // 2))
@@ -2729,7 +2741,9 @@ class LargeRepoExecLoopEnv:
                 and self.max_turns >= 10
                 and (_ro_count >= _max_ro_budget or (rem <= 4 and _ro_count >= 4))
             )
-            if self.direct_exec_mode and name in ("repo.edit", "repo.run_test"):
+            if _wf_error_payload is not None:
+                payload = _wf_error_payload
+            elif self.direct_exec_mode and name in ("repo.edit", "repo.run_test"):
                 payload = {
                     "ok": False,
                     "error": f"{name}_disabled_in_direct_exec_mode",
@@ -2776,6 +2790,8 @@ class LargeRepoExecLoopEnv:
                     "error": f"unknown_tool:{name}",
                     "allowed_tools": list(ALLOWED_LARGE_REPO_TOOLS),
                 }
+            if _wf_applied_files and isinstance(payload, dict):
+                payload["write_file_applied"] = _wf_applied_files
 
             if name in ("repo.read", "artifact.slice") and payload.get("ok"):
                 self._read_calls += 1

@@ -233,3 +233,26 @@ def test_write_file_zero_escape_blocks_and_utf8_previews_and_full_stderr(tmp_pat
         r_err = env2.step('<tool_call>\n{"name": "repo.edit", "arguments": {"edits": [{"file": "dst://a.py" "content": "x"}]}}\n</tool_call>')
         assert not r_err.tool_result["ok"]
         assert "<write_file" in r_err.tool_result["error"]
+
+
+def test_write_file_combined_with_run_test_in_same_turn(tmp_path: Path):
+    """Regression: <write_file> + <tool_call>repo.run_test in one turn must apply edits BEFORE running tests."""
+    row = _make_python_transform_row(tmp_path, required_copies={"LICENSE": "LICENSE"})
+    with create_interactive_env(row, artifact_dir=tmp_path / "wf_combo", repo_store=tmp_path / "store", max_turns=4) as env:
+        combined_turn = (
+            '<write_file path="dst://helper.py">\n'
+            'MSG = "hello"\n'
+            '</write_file>\n'
+            '<write_file path="dst://main.py">\n'
+            'import helper\n'
+            'print(helper.MSG)\n'
+            '</write_file>\n\n'
+            + format_tool_call("repo.run_test", {})
+        )
+        r1 = env.step(combined_turn)
+        assert r1.tool_name == "repo.run_test"
+        assert r1.tool_result["ok"] is True, r1.tool_result
+        assert r1.tool_result["passed"] is True, r1.tool_result
+        assert set(r1.tool_result.get("write_file_applied") or []) == {"dst/helper.py", "dst/main.py"}
+        r_done = env.step("All tests passed.")
+        assert r_done.done and r_done.passed, r_done.metrics
