@@ -6,10 +6,10 @@
 
 Its published champion model, **Futamura-26B** (a unified **rank-64 LoRA** adapter on [`thinkingmachines/Inkling-2-Mini`](https://huggingface.co/thinkingmachines/Inkling-2-Mini), 26.4B total / 3.4B active / 5.4B effective parameters), is publicly available today:
 
-- **Hugging Face Weights (PEFT LoRA, Rank-64, Apache 2.0):** **[`vitamin-browser/futamura-26b`](https://huggingface.co/vitamin-browser/futamura-26b)** *(Tinker weights source: `tinker://8a1d48ea-7c6d-5114-8945-08a8df0a3597:train:0/weights/stage17b-rl-final-000002`)*
+- **Hugging Face Weights (PEFT LoRA, Rank-64, Apache 2.0):** **[`vitamin-browser/futamura-26b`](https://huggingface.co/vitamin-browser/futamura-26b)** *(Tinker weights source: `tinker://cae132d7-a0d0-569f-a037-3902932456fd:train:0/weights/stage17b-rl-final-000002`)*
 - **Public Zero-GPU Tinker Sampler (ready to sample immediately):**
-  `tinker://8a1d48ea-7c6d-5114-8945-08a8df0a3597:train:0/sampler_weights/stage17b-rl-final-000002` *(Stage 20c Rank-64 Champion — Clean Wave 22 Multi-Turn RL + `formal_loop_max_tokens=4096`, verified **9/9 Canary Gate v2 PASS**, **all-time `31/58 (53.4%)` `miniF2F-Lean4` `blind_pass_k` record**, **`90.0%` External 450**, and **`15/32` Bold `exec_and_patch` / `12/32` Bold `direct_exec`**)*
-  *(Prior 9/9 gated checkpoints remain archived: Stage 19n R64 `tinker://c0e96fff-b6a0-5038-9c02-5d199427d6da:train:0/sampler_weights/stage17-final-000004`; Stage 16c R64 `tinker://d89cd714-aa1c-515a-897e-0ad3e11a6ccf:train:0/sampler_weights/stage17-final-000028`; Stage 15 R64 `tinker://b61f60ad-5959-589d-8d1a-f45d7f5fb283:train:0/sampler_weights/stage17-final-000020`; Stage 14 R32 `tinker://a8b2e545-1ffe-561e-a7f4-c077a7db53e1:train:0/sampler_weights/stage17-final-000020`)*
+  `tinker://cae132d7-a0d0-569f-a037-3902932456fd:train:0/sampler_weights/stage17b-rl-final-000002` *(Stage 23f Rank-64 Champion — Masked-Verifier-Turn Lean 4 + Balanced Wave-25 No-Overheal/Specialize + P2-Guarded RL, verified **ALL-TIME BEST 9/9 Canary Gate v2 PASS** [`P1 62.5%`, `P2 91.7%`, `P4 66.7%`, `loops 5.6%`, `trunc 5.6%`, `Finished Prec 88.2%`], **ALL-TIME `BugResilienceBench v2` `19/40` direct / `20/40` Native / `14/40` Joint RECORDS**, **ALL-TIME `miniF2F-Lean4` `direct_1shot 22/58` & `formal_loop 25/58 (43.1%)` RECORDS**, **`12/36` PSB**, and **`403/450` External 450** [`MATH-500 98%`, `MMLU-Pro 78%`])*
+  *(Prior 9/9 gated checkpoints remain archived: Stage 20c R64 `tinker://8a1d48ea-7c6d-5114-8945-08a8df0a3597:train:0/sampler_weights/stage17b-rl-final-000002`; Stage 19n R64 `tinker://c0e96fff-b6a0-5038-9c02-5d199427d6da:train:0/sampler_weights/stage17-final-000004`; Stage 16c R64 `tinker://d89cd714-aa1c-515a-897e-0ad3e11a6ccf:train:0/sampler_weights/stage17-final-000028`; Stage 15 R64 `tinker://b61f60ad-5959-589d-8d1a-f45d7f5fb283:train:0/sampler_weights/stage17-final-000020`; Stage 14 R32 `tinker://a8b2e545-1ffe-561e-a7f4-c077a7db53e1:train:0/sampler_weights/stage17-final-000020`)*
 - **Technical Paper:** [`paper/main.pdf`](paper/main.pdf) ([LaTeX source](paper/main.tex))
 
 ---
@@ -71,9 +71,10 @@ Every training and evaluation task in `lm.exe` is harvested from **real open-sou
 | **Stage 15 Rank-64 Champion (`b61f60ad`, Prior Pub.)** | 9/16 *(56.2%)* | **22/24 (91.7%)** | **18/50 (36.0%)** | 7/12 *(58.3%)* | 14/21 | **8/12 (66.7%)** | 6/12 *(50.0%)* | **5.6% / 8.3%** | **9/9 PASS** |
 | **Stage 16c Rank-64 Champion (`d89cd714`, Prior Pub.)** | **10/16 (62.5%)** | 20/24 *(83.3%)* | **18/50 (36.0%)** | 6/12 *(50.0%)* | **17/21** | 7/12 *(58.3%)* | 4/12 *(33.3%)* | 11.1% / 8.3% | **9/9 PASS** |
 | **Stage 19n Rank-64 Champion (`c0e96fff`, Prior Pub.)** | 8/16 *(50.0%)* | 20/24 *(83.3%)* | 15/50 *(30.0%)* | 7/12 *(58.3%)* | 12/21 | 6/12 *(50.0%)* | 3/12 *(25.0%)* | 8.3% / 11.1% | **9/9 PASS** |
-| **Stage 20c Rank-64 Champion (`8a1d48ea`, Published)** | 8/16 *(50.0%)* | **21/24 (87.5%)** | 13/50 *(26.0%)* | 5/12 *(41.7%)* | **14/21** | **7/12 (58.3%)** | **5/12 (41.7%)** | 11.1% / 16.7% | **9/9 PASS** |
+| **Stage 20c Rank-64 Champion (`8a1d48ea`, Prior Pub.)** | 8/16 *(50.0%)* | 21/24 *(87.5%)* | 13/50 *(26.0%)* | 5/12 *(41.7%)* | 14/21 | 7/12 *(58.3%)* | 5/12 *(41.7%)* | 11.1% / 16.7% | **9/9 PASS** |
+| **Stage 23f Rank-64 Champion (`cae132d7`, Published)** | **10/16 (62.5%)** | **22/24 (91.7%)** | **17/50 (34.0%)** | **8/12 (66.7%)** | **14/21** | **6/12 (50.0%)** | **5/12 (41.7%)** | **5.6% / 5.6%** | **9/9 PASS** |
 
-**Stage 20c Rank-64 Champion Highlights:** `9/9 PASS` Canary Gate v2 (`0.0%` empty thinking, `11.1%` loops, `86.7%` finished precision, `+4.2 pp` Base Retention / `+2` `tinker_num` / `+8.3 pp` Stage 6 / `+16.7 pp` Stage 7+8A vs. Stage 19n), **all-time record on `miniF2F-Lean4`: `31/58 (53.4%)` `blind_pass_k`** (`1.84×` faster than Base; `direct_1shot 21/58 = 36.2%`, `formal_loop 20/58 = 34.5%` at `3.51×` speedup & `1.60` RPCs), **`405/450 (90.0%)` zero-shot External 450** (`HumanEval+ 90.0%`, `LCB-Exec 94.0%`, `MATH-500 94.0%`), and **`12/32 (37.5%)` Bold `direct_exec` + `15/32 (46.9%)` Bold `exec_and_patch`** on `BugResilienceBench v2`.
+**Stage 23f Rank-64 Champion Highlights:** **All-time cleanest `9/9 PASS` Canary Gate v2** (`0.0%` empty thinking, **`5.6%` loops**, **`5.6%` truncation**, **`88.2%` finished precision**, **`P4 Wave 31 = 8/12 (66.7%)`**, `P1 = 62.5%`, `P2 = 91.7%`, `P3 OOD = 34.0%`), **ALL-TIME RECORDS across EVERY column of `BugResilienceBench v2`** (**`19/40 (47.5%)` `direct_exec`** / **`17/32 (53.1%)` Bold A–D**, **`20/40 (50.0%)` `exec_and_patch` Native** / **`17/32` Bold A–D** & **`3/8` `E_no_overheal`**, **`14/40 (35.0%)` Joint**), **ALL-TIME RECORDS on `miniF2F-Lean4` `direct_1shot` (`22/58 = 37.9%`) and `formal_loop` (`25/58 = 43.1%`)** (`blind_pass@4 28/58 = 48.3%`), **`12/36 (33.3%)` `PromptableSoftwareBench`**, and **`403/450 (89.56%)` External 450** (all-time highs **`MATH-500 49/50 = 98.0%`** & **`MMLU-Pro 39/50 = 78.0%`**). Key ML breakthrough: masking `95` failed Turn-1/2 Lean verifier attempts (`trainable: false`) in multi-turn repair replay/LL pools eliminated a `-10` theorem regression while preserving `100%` of repair conditioning.
 
 ### 2. Final Cross-Stage Benchmark Scoreboard
 
@@ -104,7 +105,7 @@ from tinker import types
 
 client = tinker.ServiceClient(api_key=os.environ["TINKER_API_KEY"])
 sampler = client.create_sampling_client(
-    model_path="tinker://8a1d48ea-7c6d-5114-8945-08a8df0a3597:train:0/sampler_weights/stage17b-rl-final-000002"
+    model_path="tinker://cae132d7-a0d0-569f-a037-3902932456fd:train:0/sampler_weights/stage17b-rl-final-000002"
 )
 ```
 
@@ -155,11 +156,11 @@ uv pip install --python .venv-tinker/bin/python -e ./training
 npm test
 PYTHONPATH=training:tools .venv-tinker/bin/python -m pytest training/tests/test_coro_primitive.py training/tests/test_effects_v2_and_causal_dag.py
 
-# 4. Run the mandatory 9-check Canary Gate v2 on the published Stage 20c Rank-64 Champion
+# 4. Run the mandatory 9-check Canary Gate v2 on the published Stage 23f Rank-64 Champion
 TINKER_API_KEY="$(tr -d '[:space:]' < "$HOME/tinker")" \
   PYTHONPATH=training:tools .venv-tinker/bin/python tools/eval-canary-gate.py \
-    --label futamura-26b-stage20c-rank64 \
-    --checkpoint "tinker://8a1d48ea-7c6d-5114-8945-08a8df0a3597:train:0/sampler_weights/stage17b-rl-final-000002" \
+    --label futamura-26b-stage23f-rank64 \
+    --checkpoint "tinker://cae132d7-a0d0-569f-a037-3902932456fd:train:0/sampler_weights/stage17b-rl-final-000002" \
     --phase rl --allow-state-note --include-stage6-canary --include-stage7-8a-canary \
     --output-dir runs/eval-custom-canary
 ```
