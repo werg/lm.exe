@@ -6,7 +6,7 @@
 
 Its published champion model, **Futamura-26B** (a unified **rank-64 LoRA** adapter on [`thinkingmachines/Inkling-2-Mini`](https://huggingface.co/thinkingmachines/Inkling-2-Mini), 26.4B total / 3.4B active / 5.4B effective parameters), is publicly available today:
 
-- **Hugging Face Weights (PEFT LoRA, Rank-64, Apache 2.0):** **[`vitamin-browser/futamura-26b`](https://huggingface.co/vitamin-browser/futamura-26b)** *(Tinker weights source: `tinker://cae132d7-a0d0-569f-a037-3902932456fd:train:0/weights/stage17b-rl-final-000002`)*
+- **Hugging Face Weights (PEFT LoRA, Rank-64, Apache 2.0):** **[`gabrielpickard/futamura-26b`](https://huggingface.co/gabrielpickard/futamura-26b)** *(Tinker weights source: `tinker://cae132d7-a0d0-569f-a037-3902932456fd:train:0/weights/stage17b-rl-final-000002`)*
 - **Public Zero-GPU Tinker Sampler (ready to sample immediately):**
   `tinker://cae132d7-a0d0-569f-a037-3902932456fd:train:0/sampler_weights/stage17b-rl-final-000002` *(Stage 23f Rank-64 Champion — Masked-Verifier-Turn Lean 4 + Balanced Wave-25 No-Overheal/Specialize + P2-Guarded RL, verified **ALL-TIME BEST 9/9 Canary Gate v2 PASS** [`P1 62.5%`, `P2 91.7%`, `P4 66.7%`, `loops 5.6%`, `trunc 5.6%`, `Finished Prec 88.2%`], **ALL-TIME `BugResilienceBench v2` `19/40` direct / `20/40` Native / `14/40` Joint RECORDS**, **ALL-TIME `miniF2F-Lean4` `direct_1shot 22/58` & `formal_loop 25/58 (43.1%)` RECORDS**, **`12/36` PSB**, and **`403/450` External 450** [`MATH-500 98%`, `MMLU-Pro 78%`])*
   *(Prior 9/9 gated checkpoints remain archived: Stage 20c R64 `tinker://8a1d48ea-7c6d-5114-8945-08a8df0a3597:train:0/sampler_weights/stage17b-rl-final-000002`; Stage 19n R64 `tinker://c0e96fff-b6a0-5038-9c02-5d199427d6da:train:0/sampler_weights/stage17-final-000004`; Stage 16c R64 `tinker://d89cd714-aa1c-515a-897e-0ad3e11a6ccf:train:0/sampler_weights/stage17-final-000028`; Stage 15 R64 `tinker://b61f60ad-5959-589d-8d1a-f45d7f5fb283:train:0/sampler_weights/stage17-final-000020`; Stage 14 R32 `tinker://a8b2e545-1ffe-561e-a7f4-c077a7db53e1:train:0/sampler_weights/stage17-final-000020`)*
@@ -117,7 +117,7 @@ from peft import PeftModel
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 base_id = "thinkingmachines/Inkling-2-Mini"
-adapter_id = "vitamin-browser/futamura-26b"
+adapter_id = "gabrielpickard/futamura-26b"
 
 tokenizer = AutoTokenizer.from_pretrained(base_id)
 base = AutoModelForCausalLM.from_pretrained(base_id, torch_dtype=torch.bfloat16, device_map="auto")

@@ -7,8 +7,8 @@ Enforces our release invariants automatically:
      the FIRST `tinker://...` URI in the file MUST equal the training `weights` URI being pushed
      (with the public `sampler_weights` URI listed second).
   3. Publishes the public sampler checkpoint on Tinker (`tinker checkpoint publish <sampler_uri>`).
-  4. Uploads the updated model card `README.md` to Hugging Face (`vitamin-browser/futamura-26b`)
-     and runs `tinker checkpoint push-hf --repo vitamin-browser/futamura-26b --public --no-model-card <weights_uri>`.
+  4. Uploads the updated model card `README.md` to Hugging Face (`gabrielpickard/futamura-26b`)
+     and runs `tinker checkpoint push-hf --repo gabrielpickard/futamura-26b --public --no-model-card <weights_uri>`.
   5. Optionally refreshes `/home/werg/chunky/runs/lm_exe_transfer` (inside a RAM-capped systemd scope)
      and syncs to `gdrive:chunky-lm-exe-transfer/` via `rclone sync`.
 
@@ -108,7 +108,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--weights-uri", required=True, help="Tinker training weights URI (tinker://.../weights/...)")
     ap.add_argument("--sampler-uri", required=True, help="Tinker sampler weights URI (tinker://.../sampler_weights/...)")
     ap.add_argument("--hf-readme", type=Path, required=True, help="Prepared Hugging Face model card README.md")
-    ap.add_argument("--hf-repo", default="vitamin-browser/futamura-26b")
+    ap.add_argument("--hf-repo", default="gabrielpickard/futamura-26b")
     ap.add_argument("--skip-chunky-sync", action="store_true")
     ap.add_argument("--skip-tinker-prune", action="store_true")
     ap.add_argument(

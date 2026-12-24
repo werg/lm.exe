@@ -17,13 +17,13 @@ We are executing the closing stages of continued execution pretraining for **`lm
 2. **Higher-Order Meta-Computation & Promptable Software**: whole-codebase transpilation (`src:// -> dst://`), Futamura F1/F2/F3 specialization, **Semantic Futamura F1** (informal spec → fast formal code), and the 4-stage **Promptable Software** stack (`17A` codebase→`lm.pseudo/free`, `17B` OPSD description→pseudo, `17C` pseudo codebase execution, `17D` E2E description→pseudo→execution).
 3. **Bug-Resilient Execution (`BugResilienceBench v2`)**: both **Direct Resilient Execution** (execute buggy/incomplete OSS as intended without crashing) and **Execute-and-Patch** (detect bug + minimal verified patch), plus unhinted **Family E No-Over-Healing** (never corrupt intentional exceptions).
 4. **Faster-Than-Classical Domains & Continuous Numerical Computing (`training/tinker_num/`)**: 26 Track G/H amortized continuous solvers (3DGS/2DGS/INR, Chebyshev ODE, Box-QP, MLP hypernet, LoRA adapt, etc.), Engine 1 `NumericalOptLoopEnv` (PolyBench/C, CLBG, SciPy/GSL/FFTW), NP-hard combinatorial/ASP primal heuristics, and **Wave 19 Proof-Assistant Traces (`miniF2F-Lean4` Time-to-Proof)**.
-5. **Downstream `~/chunky` Transfer & Academic Paper (`paper/main.tex`)**: continually sync trajectories to `/home/werg/chunky/runs/lm_exe_transfer` + `gdrive:chunky-lm-exe-transfer/`, keep `README.md` & Hugging Face `vitamin-browser/futamura-26b` updated with verified 9/9 champions, and finalize every table in `paper/main.tex` + `paper/main.pdf`.
+5. **Downstream `~/chunky` Transfer & Academic Paper (`paper/main.tex`)**: continually sync trajectories to `/home/werg/chunky/runs/lm_exe_transfer` + `gdrive:chunky-lm-exe-transfer/`, keep `README.md` & Hugging Face `gabrielpickard/futamura-26b` updated with verified 9/9 champions, and finalize every table in `paper/main.tex` + `paper/main.pdf`.
 
 ### Strict Operating Constraints (from `AGENTS.md` & User Directives)
 - **Real OSS programs ONLY**: never fabricate synthetic toy programs for training or benchmarks. Any OSS license is allowed (permissive OR copyleft GPL/LGPL/AGPL/MPL). Zero eval leakage across all held-out eval IDs.
 - **1-epoch-only unique-task discipline**: keep feeding fresh unique real-OSS tasks across stages; do not repeat epochs to inflate scores.
 - **100% semantic verification & honest gating**:
-  - **Hugging Face (`vitamin-browser/futamura-26b`)** is **strictly gated on 9/9 Canary Gate v2 PASS**. Never publish an 8/9 checkpoint to HF.
+  - **Hugging Face (`gabrielpickard/futamura-26b`)** is **strictly gated on 9/9 Canary Gate v2 PASS**. Never publish an 8/9 checkpoint to HF.
   - **Tinker `pub=True` sampler checkpoints** may be published earlier strictly for read-only benchmarking on `~/tinker2` and live `downstream_executor_checkpoint` offloading (`aux_offloaded=4`), while keeping HF gated on 9/9.
   - Always benchmark our **exact latest champion** (never an older proxy).
 - **Do ALL worthwhile improvements by default**: when diagnostics surface multiple valid harness fixes, grading fixes, or capability stretches, execute all of them cleanly and push small verified commits promptly to `origin/main`.
@@ -132,7 +132,7 @@ We are executing the closing stages of continued execution pretraining for **`lm
 3. Inspect `runs/eval-v17-stage13-champion-polish-canary-gate/canary_gate.md`:
    - **If 9/9 PASS**:
      - Update the HF model card & repo `README.md` with the new champion's URIs (remember Tinker `push-hf` rule: **FIRST** `tinker://` URI in HF README MUST be the `weights/` URI, second is `sampler_weights/`!).
-     - Run `tools/publish-champion-release.py --dry-run` first, then run live to publish to Tinker + HF `vitamin-browser/futamura-26b` + `~/chunky` (`gdrive:chunky-lm-exe-transfer/`).
+     - Run `tools/publish-champion-release.py --dry-run` first, then run live to publish to Tinker + HF `gabrielpickard/futamura-26b` + `~/chunky` (`gdrive:chunky-lm-exe-transfer/`).
      - Prune superseded Stage 12 Champion `ce5f2760` + Stage 8A `60661210` + raw Stage 13 RL weights on Tinker Account A (keeping ONLY `ee80cf83`, `fdbf675e`, and the new Stage 13 Champion!).
    - **If 8/9**:
      - Diagnose the single failing check; if it's loops/truncs, run a tight 6-step strict `top1=1` Polish v2 (just like Stage 12 Polish v2).

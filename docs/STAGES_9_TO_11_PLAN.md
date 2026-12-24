@@ -18,7 +18,7 @@ Every stage (8B, 9, 10, 11) enforces the exact same invariant loop:
    - Never polish on raw `distill_trajectories.jsonl` or legacy `stage4c` pools.
    - Always pass fresh distill pools through `tools/filter-zero-loop-sft.py --max-top-line 3 --max-chars 10000` (unpacking structured `[{"type": "thinking", ...}]` blocks) before Zero-Loop Champion Polish.
 4. **Mandatory 9/9 Canary Gate v2 → Continuous Publish → Chunky Sync:**
-   - Only a checkpoint clearing **all 9/9 Canary Gate v2 checks** AND advancing held-out evals may overwrite `https://huggingface.co/vitamin-browser/futamura-26b` and publish on Tinker via `tools/publish-champion-release.py`.
+   - Only a checkpoint clearing **all 9/9 Canary Gate v2 checks** AND advancing held-out evals may overwrite `https://huggingface.co/gabrielpickard/futamura-26b` and publish on Tinker via `tools/publish-champion-release.py`.
    - Every published champion triggers an updated [README.md](file:///home/werg/lm.exe/README.md) + HF model card (with training `weights` URI first and public `sampler_weights` URI second for `tinker checkpoint push-hf`) and a refreshed Chunky bundle (`rclone sync` to `gdrive:chunky-lm-exe-transfer/`).
 
 ---
