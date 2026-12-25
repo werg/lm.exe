@@ -206,6 +206,8 @@ class ReadOnlyRepoSession:
         self.edited_snapshots: dict[str, str] = {}
         self.turn = 0
         self.tool_calls = 0
+        self._last_failed_edit_sig: tuple[str, str] | None = None
+        self._consecutive_failed_edits: int = 0
 
         sys_prompt = NEUTRAL_DIRECT_EXEC_SYSTEM if mode == "direct_exec" else NEUTRAL_EXEC_AND_PATCH_SYSTEM
         user_body = build_neutral_user_prompt(
@@ -233,7 +235,15 @@ class ReadOnlyRepoSession:
         self.close()
 
     def _safe_path(self, raw_p: str) -> tuple[Path | None, str | None]:
-        cleaned = str(raw_p or "").strip().replace("\\", "/").lstrip("./")
+        cleaned = str(raw_p or "").strip().replace("\\", "/")
+        for pref in ("src://", "dst://"):
+            if cleaned.startswith(pref):
+                cleaned = cleaned[len(pref):]
+                break
+        if cleaned.startswith("/"):
+            return None, f"invalid_path:{raw_p!r}"
+        while cleaned.startswith("./"):
+            cleaned = cleaned[2:]
         if not cleaned or cleaned.startswith("/") or ".." in cleaned.split("/"):
             return None, f"invalid_path:{raw_p!r}"
         fp = (self.ws / cleaned).resolve()
@@ -319,7 +329,21 @@ class ReadOnlyRepoSession:
             edits = [args]
         ok, touched, err = apply_edits_to_workspace(self.ws, edits, forbidden_files=self.forbidden)
         if not ok:
-            return {"ok": False, "error": err}
+            sig = (json.dumps(edits, sort_keys=True, ensure_ascii=False, default=str), str(err))
+            if sig == self._last_failed_edit_sig:
+                self._consecutive_failed_edits += 1
+            else:
+                self._last_failed_edit_sig = sig
+                self._consecutive_failed_edits = 1
+            res: dict[str, Any] = {"ok": False, "error": err}
+            if self._consecutive_failed_edits >= 2:
+                res["hint"] = (
+                    "Repeated identical failing repo.edit detected. Re-read the exact target lines "
+                    "with repo.read before retrying, or include corrected edits directly in your final JSON submission."
+                )
+            return res
+        self._last_failed_edit_sig = None
+        self._consecutive_failed_edits = 0
         for rel in touched:
             self.edited_snapshots[rel] = (self.ws / rel).read_text(encoding="utf-8")
         return {"ok": True, "edited_files": touched}
@@ -362,6 +386,8 @@ def _run_mode_episode(
     error: str | None = None
     final_visible = ""
     submitted_final = False
+    auto_graded_on_turn_limit = False
+    trunc_recoveries = 0
     turns_trace: list[dict[str, Any]] = []
 
     with ReadOnlyRepoSession(row, mode=mode, max_turns=max_turns) as sess:
@@ -387,6 +413,10 @@ def _run_mode_episode(
                 seq = out.sequences[0]
                 toks = list(seq.tokens)
                 total_gen_tokens += len(toks)
+                stop_reason = str(getattr(seq, "stop_reason", "") or "")
+                turn_truncated = (stop_reason in ("length", "max_tokens", "max_length")) or (
+                    len(toks) >= step_max_toks - 2
+                )
                 parsed_msg, _ok = renderer.parse_response(toks)
                 thinking, visible, native_calls = _extract_response_parts(parsed_msg)
             except Exception as exc:
@@ -394,6 +424,34 @@ def _run_mode_episode(
                 break
 
             rem = max_turns - sess.turn
+
+            # 0) Mid-thinking truncation with empty visible text and no tool calls:
+            #    recover cleanly when turns remain instead of prematurely submitting "".
+            if (
+                not native_calls
+                and not visible.strip()
+                and turn_truncated
+                and rem > 0
+                and trunc_recoveries < 2
+            ):
+                trunc_recoveries += 1
+                sess.messages.append({"role": "assistant", "content": ""})
+                sess.messages.append({
+                    "role": "user",
+                    "content": (
+                        f"Your previous turn hit the per-turn token limit ({step_max_toks} tokens) "
+                        "while thinking before emitting any visible tool call or JSON answer. "
+                        f"Keep reasoning brief ({rem} turns remaining) and emit either ONE `<tool_call>` "
+                        "or your final JSON answer directly."
+                    ),
+                })
+                turns_trace.append({
+                    "turn": sess.turn,
+                    "tool": "truncation_recovery",
+                    "ok": False,
+                    "gen_tokens": len(toks),
+                })
+                continue
 
             # 1) Native TmlV0Renderer tool_calls (supports 1 or multiple parallel tool calls per turn!)
             if native_calls:
@@ -463,7 +521,15 @@ def _run_mode_episode(
             break
 
         if not submitted_final:
-            grade = {"passed": False, "score": 0.0, "reason": error or "max_turns_without_final_submit"}
+            if error is None and mode == "exec_and_patch" and sess.edited_snapshots:
+                auto_graded_on_turn_limit = True
+                grade = grade_exec_and_patch(
+                    row,
+                    "",
+                    workspace_overrides=sess.edited_snapshots,
+                )
+            else:
+                grade = {"passed": False, "score": 0.0, "reason": error or "max_turns_without_final_submit"}
         elif mode == "direct_exec":
             grade = grade_direct_exec(row, final_visible)
         else:
@@ -484,6 +550,7 @@ def _run_mode_episode(
             "score": float(grade.get("score", 0.0)),
             "reason": str(grade.get("reason", "")),
             "submitted_final": submitted_final,
+            "auto_graded_on_turn_limit": auto_graded_on_turn_limit,
             "turns": sess.turn,
             "tool_calls": sess.tool_calls,
             "gen_tokens": total_gen_tokens,

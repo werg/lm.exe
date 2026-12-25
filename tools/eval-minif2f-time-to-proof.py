@@ -48,6 +48,7 @@ for _p in (str(REPO_ROOT / "training"), str(REPO_ROOT / "tools")):
 import lean4_proof_trace_capture as l4t  # noqa: E402
 import wave22c_formal_native as w22c  # noqa: E402
 from tinker_multimodal.formal_loop import FormalLoopEnv  # noqa: E402
+from tinker_multimodal.visual_loop import format_tool_call, parse_tool_call  # noqa: E402
 
 DEFAULT_BENCH_PATH = REPO_ROOT / "runs/minif2f-lean4-time-to-proof-bench/minif2f_test_bench.jsonl"
 DEFAULT_WAVE19_DIR = REPO_ROOT / "runs/stage14-wave19-proof-assistant-traces"
@@ -188,6 +189,45 @@ def dry_run_verify_bench(
     }
 
 
+def _extract_native_formal_tool_calls(parsed_msg: Any) -> list[tuple[str, dict[str, Any]]]:
+    """Extract native `parsed_msg['tool_calls']` entries as `(name, args_dict)` pairs."""
+    out: list[tuple[str, dict[str, Any]]] = []
+    if not isinstance(parsed_msg, dict) or not parsed_msg.get("tool_calls"):
+        return out
+    for tc in parsed_msg["tool_calls"]:
+        fn = getattr(tc, "function", None) if not isinstance(tc, dict) else tc.get("function")
+        if fn is None:
+            continue
+        fname = getattr(fn, "name", None) if not isinstance(fn, dict) else fn.get("name")
+        fargs = getattr(fn, "arguments", None) if not isinstance(fn, dict) else fn.get("arguments")
+        if isinstance(fargs, str):
+            try:
+                fargs = json.loads(fargs)
+            except Exception:
+                fargs = {"code": fargs}
+        if isinstance(fname, str) and fname.strip():
+            out.append((fname.strip(), fargs if isinstance(fargs, dict) else {}))
+    return out
+
+
+def _coerce_native_formal_tool_call(
+    native_calls: list[tuple[str, dict[str, Any]]],
+    *,
+    expected_tool_name: str,
+) -> str | None:
+    """Convert a native `check_lean`/`check_dafny` tool call into canonical `<tool_call>` XML for `FormalLoopEnv`."""
+    if not native_calls:
+        return None
+    chosen: tuple[str, dict[str, Any]] | None = None
+    for fname, fargs in native_calls:
+        if fname == expected_tool_name or fname in ("check_lean", "check_dafny"):
+            chosen = (fname, fargs)
+            break
+    if chosen is None:
+        chosen = native_calls[0]
+    return format_tool_call(chosen[0], chosen[1])
+
+
 def _sample_once(
     sampler: Any,
     renderer: Any,
@@ -197,24 +237,45 @@ def _sample_once(
     max_tokens: int,
     temperature: float,
     effort: float,
-) -> tuple[str | None, str, float]:
-    """Sample a single assistant completion from Tinker and return `(thinking, visible_text, inference_s)`."""
+    max_ctx: int = 65536,
+) -> tuple[str | None, str, float, dict[str, Any]]:
+    """Sample a single assistant completion from Tinker and return `(thinking, visible_text, inference_s, meta)`."""
     import tinker
     from tinker_js.multimodal_stage17 import extract_tml_thinking_and_text
 
     t0 = time.monotonic()
     prompt_input = renderer.build_generation_prompt(messages, effort=effort)
+    avail = int(max_ctx) - int(prompt_input.length) - 16
+    if avail < 16:
+        return None, "", 0.0, {
+            "truncated": True,
+            "context_exhausted": True,
+            "native_tool_calls": [],
+            "gen_tokens": 0,
+            "stop_reason": "context_exhausted",
+        }
+    step_max_tokens = min(int(max_tokens), avail)
     params = tinker.SamplingParams(
-        max_tokens=max_tokens,
+        max_tokens=step_max_tokens,
         temperature=temperature,
         stop=stop_seqs,
     )
     resp = sampler.sample(prompt=prompt_input, num_samples=1, sampling_params=params).result()
     inf_s = time.monotonic() - t0
     seq = resp.sequences[0]
-    parsed_msg, _ = renderer.parse_response(list(seq.tokens))
+    toks = list(seq.tokens)
+    stop_reason = str(getattr(seq, "stop_reason", "") or "")
+    truncated = (stop_reason in ("length", "max_tokens", "max_length")) or (len(toks) >= step_max_tokens - 2)
+    parsed_msg, _ = renderer.parse_response(toks)
     thinking, visible = extract_tml_thinking_and_text(parsed_msg)
-    return thinking, visible, inf_s
+    native_calls = _extract_native_formal_tool_calls(parsed_msg)
+    return thinking, visible, inf_s, {
+        "truncated": truncated,
+        "context_exhausted": False,
+        "native_tool_calls": native_calls,
+        "gen_tokens": len(toks),
+        "stop_reason": stop_reason,
+    }
 
 
 def _eval_direct_1shot(
@@ -226,12 +287,13 @@ def _eval_direct_1shot(
     max_tokens: int,
     temperature: float,
     effort: float,
+    max_ctx: int = 65536,
 ) -> dict[str, Any]:
     t_wall0 = time.monotonic()
     msgs = list(row["messages"])
-    _, visible, inf_s = _sample_once(
+    _, visible, inf_s, _meta = _sample_once(
         sampler, renderer, stop_seqs, msgs,
-        max_tokens=max_tokens, temperature=temperature, effort=effort,
+        max_tokens=max_tokens, temperature=temperature, effort=effort, max_ctx=max_ctx,
     )
     t_k0 = time.monotonic()
     ver = w22c.verify_formal_repair_prediction(row, visible, use_olean_cache=True)
@@ -268,6 +330,7 @@ def _eval_formal_loop(
     max_tokens: int,
     temperature: float,
     effort: float,
+    max_ctx: int = 65536,
 ) -> dict[str, Any]:
     t_wall0 = time.monotonic()
     env = FormalLoopEnv(row, max_turns=max_turns, obs_role="tool")
@@ -276,12 +339,52 @@ def _eval_formal_loop(
     first_try_passed = False
 
     for turn_idx in range(max_turns):
-        thinking, visible, inf_s = _sample_once(
+        thinking, visible, inf_s, meta = _sample_once(
             sampler, renderer, stop_seqs, env.messages,
-            max_tokens=max_tokens, temperature=temperature, effort=effort,
+            max_tokens=max_tokens, temperature=temperature, effort=effort, max_ctx=max_ctx,
         )
         inf_total += inf_s
-        step_res = env.step(visible, thinking=thinking)
+        if meta.get("context_exhausted"):
+            break
+
+        native_calls = meta.get("native_tool_calls") or []
+        visible_for_env = visible
+        if native_calls:
+            has_xml_call = False
+            try:
+                has_xml_call = parse_tool_call(visible) is not None
+            except Exception:
+                has_xml_call = False
+            if not has_xml_call:
+                coerced = _coerce_native_formal_tool_call(native_calls, expected_tool_name=env.tool_name)
+                if coerced is not None:
+                    visible_for_env = coerced
+
+        if (
+            turn_idx < max_turns - 1
+            and not native_calls
+            and not str(visible_for_env or "").strip()
+        ):
+            # Mid-thinking truncation or empty visible output before final turn:
+            # prompt recovery instead of terminating FormalLoopEnv on Turn 1.
+            env.turn += 1
+            env.messages.append({"role": "assistant", "content": ""})
+            trunc_note = (
+                " because it hit the per-turn token limit during thinking."
+                if meta.get("truncated")
+                else "."
+            )
+            env.messages.append({
+                "role": "user",
+                "content": (
+                    f"Your previous turn produced no visible {env.fence} code or tool call{trunc_note} "
+                    f"Keep reasoning brief ({max_turns - env.turn} turns remaining) and emit either a "
+                    f"`{env.tool_name}` `<tool_call>` or your complete fenced ```{env.fence} ... ``` proof directly."
+                ),
+            })
+            continue
+
+        step_res = env.step(visible_for_env, thinking=thinking)
         if turn_idx == 0 and step_res.passed:
             first_try_passed = True
         final_res = step_res
@@ -320,6 +423,7 @@ def _eval_blind_pass_k(
     max_tokens: int,
     temperature: float,
     effort: float,
+    max_ctx: int = 65536,
 ) -> dict[str, Any]:
     t_wall0 = time.monotonic()
     msgs = list(row["messages"])
@@ -331,9 +435,9 @@ def _eval_blind_pass_k(
     last_reason = None
 
     for attempt in range(1, max(1, k) + 1):
-        _, visible, inf_s = _sample_once(
+        _, visible, inf_s, _meta = _sample_once(
             sampler, renderer, stop_seqs, msgs,
-            max_tokens=max_tokens, temperature=temperature, effort=effort,
+            max_tokens=max_tokens, temperature=temperature, effort=effort, max_ctx=max_ctx,
         )
         inf_total += inf_s
         t_k0 = time.monotonic()
@@ -538,18 +642,20 @@ def main() -> int:
                         row_item,
                         sampler=sampler, renderer=renderer, stop_seqs=stop_seqs,
                         max_tokens=args.max_tokens, temperature=temp, effort=args.effort,
+                        max_ctx=args.max_ctx,
                     )
                 if m == "formal_loop":
                     return _eval_formal_loop(
                         row_item,
                         sampler=sampler, renderer=renderer, stop_seqs=stop_seqs,
                         max_turns=args.max_turns, max_tokens=args.max_tokens,
-                        temperature=temp, effort=args.effort,
+                        temperature=temp, effort=args.effort, max_ctx=args.max_ctx,
                     )
                 return _eval_blind_pass_k(
                     row_item,
                     sampler=sampler, renderer=renderer, stop_seqs=stop_seqs,
                     k=args.k, max_tokens=args.max_tokens, temperature=temp, effort=args.effort,
+                    max_ctx=args.max_ctx,
                 )
             except Exception as exc:
                 return {

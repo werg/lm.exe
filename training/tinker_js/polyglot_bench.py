@@ -411,7 +411,14 @@ def _execute_one_polyglot_task(
     handover_pressure_tokens: int | None = None,
     recoverable_truncation_turns: int = 2,
 ) -> dict[str, Any]:
-    task = row["task"]
+    task = copy.deepcopy(row["task"])
+    if (
+        isinstance(handover_pressure_tokens, int)
+        and not isinstance(handover_pressure_tokens, bool)
+        and handover_pressure_tokens > 0
+        and not task.get("handoverPressureTokens")
+    ):
+        task["handoverPressureTokens"] = handover_pressure_tokens
     t0 = time.monotonic()
     started = bridge.request("start", task=task)
     session_id = started["sessionId"]

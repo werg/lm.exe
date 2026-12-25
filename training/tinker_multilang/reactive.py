@@ -433,6 +433,14 @@ def world_matches(actual, expected):
                     if s and s[0] in "{[":
                         try:
                             norm_fs[fpath] = json.loads(s)
+                            continue
+                        except Exception:
+                            pass
+                    if s:
+                        try:
+                            decoded = base64.b64decode(s, validate=True).decode("utf-8").strip()
+                            if decoded and decoded[0] in "{[":
+                                norm_fs[fpath] = json.loads(decoded)
                         except Exception:
                             pass
             world["fs"] = norm_fs

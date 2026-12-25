@@ -218,18 +218,19 @@ class TestStage17BUnifiedRL(unittest.TestCase):
         b_ok = compute_bridge_turn_deltas(3, success=True, matched_external=2, expected_external=2)
         self.assertEqual(b_ok, [0.25, 0.25, 0.50])
 
-        # 4) Interactive env: Turn 1 -> Turn 2 improves (+0.30), Turn 3 overshoots (-0.25) and truncates
+        # 4) Interactive env: Turn 0 gets raw score (no -0.50 penalty!), Turn 1 -> Turn 2 improves (+0.30),
+        #    Turn 3 overshoots (-0.25) and truncates
         e_deltas = compute_env_turn_deltas(
             [0.40, 0.70, 0.45],
             [False, False, True],
             final_passed=False,
             submitted_final=False,
         )
-        self.assertAlmostEqual(e_deltas[0], -0.10, places=5)
+        self.assertAlmostEqual(e_deltas[0], 0.40, places=5)
         self.assertAlmostEqual(e_deltas[1], 0.30, places=5)
         self.assertLess(e_deltas[2], -0.80)
-        self.assertGreater(e_deltas[1], e_deltas[0])
         self.assertGreater(e_deltas[0], e_deltas[2])
+        self.assertGreater(e_deltas[1], e_deltas[2])
 
         # 5) DG-GRPO yields localized non-zero turn advantages even when all 4 rollouts tie on final failure
         tied_final_rewards = [0.2, 0.2, 0.2, 0.2]

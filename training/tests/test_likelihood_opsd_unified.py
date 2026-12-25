@@ -281,7 +281,7 @@ class TestLikelihoodOpsdUnified(unittest.TestCase):
         )
         self.assertIsNotNone(d)
         adv_arr = d.loss_fn_inputs["advantages"].to_numpy()
-        expected = np.array([0.2, -0.3, 0.1], dtype=np.float32) / np.sqrt(3.0)
+        expected = np.array([0.2, -0.3, 0.1], dtype=np.float32)
         np.testing.assert_allclose(adv_arr[-3:], expected, atol=1e-5)
 
     def test_end_to_end_stage16b_parity_group_with_em_anchors_opsd_and_ref_kl(self) -> None:

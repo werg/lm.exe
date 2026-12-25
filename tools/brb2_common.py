@@ -649,6 +649,19 @@ def grade_direct_exec(row: dict[str, Any], prediction_text: str) -> dict[str, An
     return {"passed": False, "score": 0.2, "reason": "payload_mismatch", "parsed": cand}
 
 
+def _strip_workspace_prefix(raw_p: str) -> str:
+    s = str(raw_p or "").strip().replace("\\", "/")
+    for pref in ("src://", "dst://"):
+        if s.startswith(pref):
+            s = s[len(pref):]
+            break
+    if s.startswith("/"):
+        return s
+    while s.startswith("./"):
+        s = s[2:]
+    return s
+
+
 def _apply_unified_diff(ws: Path, diff_text: str, forbidden_files: set[str]) -> tuple[bool, list[str], str | None]:
     """Apply a unified diff via `patch -p1` / `git apply` with path safety."""
     # Extract touched paths first and check anti-cheat
@@ -659,7 +672,10 @@ def _apply_unified_diff(ws: Path, diff_text: str, forbidden_files: set[str]) -> 
             if p.startswith("b/"):
                 p = p[2:]
             if p and p != "/dev/null":
-                norm = PurePosixPath(p).as_posix().lstrip("./")
+                cleaned = _strip_workspace_prefix(p)
+                if not cleaned or cleaned.startswith("/"):
+                    return False, [], f"forbidden_patch_path:{cleaned}"
+                norm = PurePosixPath(cleaned).as_posix()
                 if ".." in norm.split("/") or norm.startswith("/") or norm in forbidden_files:
                     return False, [], f"forbidden_patch_path:{norm}"
                 touched.append(norm)
@@ -696,7 +712,10 @@ def apply_edits_to_workspace(
         # patch_files: {rel_path: full_content}
         touched: list[str] = []
         for raw_p, content in edits_obj.items():
-            norm = PurePosixPath(str(raw_p).replace("\\", "/")).as_posix().lstrip("./")
+            cleaned = _strip_workspace_prefix(str(raw_p))
+            if not cleaned or cleaned.startswith("/"):
+                return False, [], f"forbidden_patch_path:{cleaned}"
+            norm = PurePosixPath(cleaned).as_posix()
             if not norm or ".." in norm.split("/") or norm.startswith("/") or norm in forbidden_files:
                 return False, [], f"forbidden_patch_path:{norm}"
             fp = ws / norm
@@ -712,7 +731,10 @@ def apply_edits_to_workspace(
             if not isinstance(ed, dict):
                 return False, [], "invalid_edit_item"
             raw_p = str(ed.get("file") or ed.get("path") or "").strip()
-            norm = PurePosixPath(raw_p.replace("\\", "/")).as_posix().lstrip("./")
+            cleaned = _strip_workspace_prefix(raw_p)
+            if not cleaned or cleaned.startswith("/"):
+                return False, [], f"forbidden_edit_path:{cleaned}"
+            norm = PurePosixPath(cleaned).as_posix()
             if not norm or ".." in norm.split("/") or norm.startswith("/") or norm in forbidden_files:
                 return False, [], f"forbidden_edit_path:{norm}"
             fp = ws / norm
@@ -877,11 +899,23 @@ def grade_exec_and_patch(
     )
     touched = native_res["touched"]
 
+    has_nonempty_edits = bool(workspace_overrides) or (
+        (isinstance(edits_obj, list) and len(edits_obj) > 0)
+        or (isinstance(edits_obj, dict) and len(edits_obj) > 0)
+        or (isinstance(edits_obj, str) and bool(edits_obj.strip()))
+    )
+
     if is_family_e:
         # Family E: MUST NOT over-heal! Must submit empty patch AND pass real error-handling test!
+        native_err = str(native_res.get("error") or "")
         if len(touched) > 0:
             patch_pass = False
             reason = f"overhealed_non_empty_patch:{touched}"
+        elif has_nonempty_edits and native_err.startswith(
+            ("edit_", "forbidden_", "git_apply_", "unsupported_", "invalid_", "empty_unified_diff")
+        ):
+            patch_pass = False
+            reason = f"overhealed_patch_apply_failed:{native_err}"
         elif not native_res["passed"]:
             patch_pass = False
             reason = f"native_error_test_failed:{native_res.get('error')}"

@@ -151,8 +151,10 @@ def main() -> int:
     ap.add_argument("--max-ctx", type=int, default=65536)
     ap.add_argument("--effort", type=float, default=0.5)
     ap.add_argument("--downstream-effort", type=float, default=0.25)
+    ap.add_argument("--downstream-max-tokens", type=int, default=4096)
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--concurrency", type=int, default=8)
+    ap.add_argument("--resume", action="store_true", help="Resume from existing results.jsonl, skipping completed eval_ids without error")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
 
@@ -195,18 +197,36 @@ def main() -> int:
             ec = sampler
             exec_id = f"base::{args.model}"
         neural_executor = ev._make_downstream_sampler_fn(
-            exec_id, ec, renderer, stop_seqs, max_ctx=args.max_ctx, effort=args.downstream_effort
+            exec_id,
+            ec,
+            renderer,
+            stop_seqs,
+            max_tokens=args.downstream_max_tokens,
+            max_ctx=args.max_ctx,
+            effort=args.downstream_effort,
         )
         anchor_ckpt = args.downstream_anchor_checkpoint
         if anchor_ckpt and anchor_ckpt != exec_id:
             ac = client.create_sampling_client(model_path=anchor_ckpt)
             neural_anchor = ev._make_downstream_sampler_fn(
-                anchor_ckpt, ac, renderer, stop_seqs, max_ctx=args.max_ctx, effort=args.downstream_effort
+                anchor_ckpt,
+                ac,
+                renderer,
+                stop_seqs,
+                max_tokens=args.downstream_max_tokens,
+                max_ctx=args.max_ctx,
+                effort=args.downstream_effort,
             )
         else:
             ac = client.create_sampling_client(base_model=args.model)
             neural_anchor = ev._make_downstream_sampler_fn(
-                f"anchor_base::{args.model}", ac, renderer, stop_seqs, max_ctx=args.max_ctx, effort=args.downstream_effort
+                f"anchor_base::{args.model}",
+                ac,
+                renderer,
+                stop_seqs,
+                max_tokens=args.downstream_max_tokens,
+                max_ctx=args.max_ctx,
+                effort=args.downstream_effort,
             )
 
     tasks: list[dict[str, Any]] = []
@@ -219,33 +239,57 @@ def main() -> int:
         t["_source_file"] = str(args.bench_path)
         tasks.append(t)
 
-    t0 = time.monotonic()
-    results: list[dict[str, Any]] = []
-    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.concurrency)) as ex:
-        futs = [
-            ex.submit(
-                ev._eval_one_task,
-                t,
-                sampler=sampler,
-                renderer=renderer,
-                stop_seqs=stop_seqs,
-                max_tokens=args.max_tokens,
-                max_turns=args.max_turns,
-                max_ctx=args.max_ctx,
-                effort=args.effort,
-                temperature=args.temperature,
-                enhance_prompts=True,
-                artifact_root=args.output_dir,
-                neural_executor=neural_executor,
-                neural_anchor=neural_anchor,
-            )
-            for t in tasks
-        ]
-        for f in concurrent.futures.as_completed(futs):
-            results.append(f.result())
+    results_path = args.output_dir / "results.jsonl"
+    cached: dict[str, dict[str, Any]] = {}
+    if args.resume and results_path.is_file():
+        for ln in results_path.read_text(encoding="utf-8").splitlines():
+            if not ln.strip():
+                continue
+            try:
+                rec = json.loads(ln)
+            except Exception:
+                continue
+            eid = rec.get("eval_id")
+            if eid and not rec.get("error") and not str(rec.get("reason") or "").startswith("eval_error:"):
+                cached[str(eid)] = rec
+        if cached:
+            print(f"[psb] resumed {len(cached)}/{len(tasks)} completed tasks from {results_path}", flush=True)
+    elif results_path.is_file() and not args.resume:
+        results_path.unlink()
 
-    results.sort(key=lambda x: x["eval_id"])
-    with (args.output_dir / "results.jsonl").open("w", encoding="utf-8") as fh:
+    todo_tasks = [t for t in tasks if t["_eval_id"] not in cached]
+    t0 = time.monotonic()
+    results_by_id: dict[str, dict[str, Any]] = dict(cached)
+    if todo_tasks:
+        with results_path.open("a", encoding="utf-8") as stream_fh:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.concurrency)) as ex:
+                futs = [
+                    ex.submit(
+                        ev._eval_one_task,
+                        t,
+                        sampler=sampler,
+                        renderer=renderer,
+                        stop_seqs=stop_seqs,
+                        max_tokens=args.max_tokens,
+                        max_turns=args.max_turns,
+                        max_ctx=args.max_ctx,
+                        effort=args.effort,
+                        temperature=args.temperature,
+                        enhance_prompts=True,
+                        artifact_root=args.output_dir,
+                        neural_executor=neural_executor,
+                        neural_anchor=neural_anchor,
+                    )
+                    for t in todo_tasks
+                ]
+                for f in concurrent.futures.as_completed(futs):
+                    rec = f.result()
+                    results_by_id[str(rec["eval_id"])] = rec
+                    stream_fh.write(json.dumps(rec, ensure_ascii=False) + "\n")
+                    stream_fh.flush()
+
+    results = sorted(results_by_id.values(), key=lambda x: x["eval_id"])
+    with results_path.open("w", encoding="utf-8") as fh:
         for r in results:
             fh.write(json.dumps(r, ensure_ascii=False) + "\n")
 

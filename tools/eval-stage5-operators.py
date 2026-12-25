@@ -498,6 +498,33 @@ def _make_downstream_sampler_fn(
     return (checkpoint_id, _call)
 
 
+def _apply_bridge_step_messages(
+    msgs: list[dict[str, Any]],
+    step_out: dict[str, Any],
+) -> list[dict[str, Any]]:
+    """Advance bridge conversation messages without emitting orphaned `role: 'tool'` turns after handover."""
+    obs_msgs = list(step_out.get("messages") or [])
+    if step_out.get("compacted") and step_out.get("compactedMessages"):
+        new_msgs = [dict(m) for m in step_out["compactedMessages"]]
+        extra_obs = [
+            {
+                "name": str(m.get("name") or "tool"),
+                "content": m.get("content"),
+            }
+            for m in obs_msgs
+            if m.get("name") != "context.handover"
+        ]
+        if extra_obs and new_msgs and new_msgs[-1].get("role") == "user":
+            tail = new_msgs[-1]
+            extra_block = "\n\n[Parallel Tool Observations]\n" + json.dumps(extra_obs, ensure_ascii=False)
+            if isinstance(tail.get("content"), str):
+                tail["content"] = tail["content"] + extra_block
+            elif isinstance(tail.get("content"), list):
+                tail["content"] = [*tail["content"], {"type": "text", "text": extra_block}]
+        return new_msgs
+    return [*msgs, *obs_msgs]
+
+
 def _eval_one_task(
     task: dict[str, Any],
     *,
@@ -639,11 +666,7 @@ def _eval_one_task(
                     asst_msg.setdefault("role", "assistant")
                     msgs.append(asst_msg)
                     step_out = sess.step(asst_msg, total=total_toks)
-                    obs_msgs = list(step_out.get("messages") or [])
-                    if step_out.get("compacted") and step_out.get("compactedMessages"):
-                        msgs = list(step_out["compactedMessages"]) + obs_msgs
-                    else:
-                        msgs.extend(obs_msgs)
+                    msgs = _apply_bridge_step_messages(msgs, step_out)
                 grade = sess.grade(total_toks)
                 passed = bool(grade.get("success"))
                 score = float(grade.get("reward", 1.0 if passed else 0.0))

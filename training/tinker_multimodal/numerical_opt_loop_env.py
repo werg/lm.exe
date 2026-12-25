@@ -68,29 +68,52 @@ def compute_numerical_opt_reward(
     """
     tol = max(float(target_tol), 1e-15)
 
-    # Identify primary scalar error metric
+    # Identify primary scalar error metric & reject any non-finite (NaN/Inf) error or max_ulp immediately
+    has_non_finite = False
     err_val: float | None = None
     for key in ("rel_residual", "l2_err", "kkt_gap", "max_abs_err", "error"):
         v = metrics.get(key)
-        if isinstance(v, (int, float)) and math.isfinite(float(v)) and float(v) >= 0.0:
-            err_val = float(v)
-            break
+        if isinstance(v, (int, float)) and not isinstance(v, bool):
+            fv = float(v)
+            if not math.isfinite(fv):
+                has_non_finite = True
+            elif fv >= 0.0 and err_val is None:
+                err_val = fv
 
     max_ulp = metrics.get("max_ulp")
-    max_ulp_f = float(max_ulp) if isinstance(max_ulp, (int, float)) and math.isfinite(float(max_ulp)) else None
+    max_ulp_f: float | None = None
+    if isinstance(max_ulp, (int, float)) and not isinstance(max_ulp, bool):
+        fv = float(max_ulp)
+        if not math.isfinite(fv):
+            has_non_finite = True
+        else:
+            max_ulp_f = fv
     max_ulp_tol = metrics.get("max_ulp_tol")
-    max_ulp_tol_f = float(max_ulp_tol) if isinstance(max_ulp_tol, (int, float)) else None
+    max_ulp_tol_f = (
+        float(max_ulp_tol)
+        if isinstance(max_ulp_tol, (int, float)) and not isinstance(max_ulp_tol, bool) and math.isfinite(float(max_ulp_tol))
+        else None
+    )
 
-    if "accuracy_passed" in metrics:
+    if has_non_finite:
+        acc_passed = False
+    elif "accuracy_passed" in metrics:
         acc_passed = bool(metrics["accuracy_passed"])
-    elif max_ulp_f is not None and max_ulp_tol_f is not None:
-        acc_passed = max_ulp_f <= max_ulp_tol_f
-    elif err_val is not None:
-        acc_passed = err_val <= tol
     else:
-        acc_passed = bool(metrics.get("passed", False))
+        has_ulp_check = max_ulp_f is not None and max_ulp_tol_f is not None
+        has_err_check = err_val is not None
+        if has_ulp_check and has_err_check:
+            acc_passed = (max_ulp_f <= max_ulp_tol_f) and (err_val <= tol)
+        elif has_ulp_check:
+            acc_passed = max_ulp_f <= max_ulp_tol_f
+        elif has_err_check:
+            acc_passed = err_val <= tol
+        else:
+            acc_passed = bool(metrics.get("passed", False))
 
-    if acc_passed:
+    if has_non_finite:
+        acc_score = 0.0
+    elif acc_passed:
         acc_score = 1.0
     elif err_val is not None:
         # Smooth log-residual shaping: err >= 1.0 -> 0.0, err == tol -> 0.90 (strictly below 1.0 until passed)
@@ -112,23 +135,38 @@ def compute_numerical_opt_reward(
     # Optimization bonus strictly gated on `acc_passed` (prevents returning fast garbage)
     opt_bonus = 0.0
     passed = acc_passed
+    fail_reason: str | None = None
     speedup_val = metrics.get("speedup")
-    speedup_f = float(speedup_val) if isinstance(speedup_val, (int, float)) and math.isfinite(float(speedup_val)) else None
+    speedup_f = (
+        float(speedup_val)
+        if isinstance(speedup_val, (int, float)) and not isinstance(speedup_val, bool) and math.isfinite(float(speedup_val))
+        else None
+    )
     iters_val = metrics.get("iters")
-    iters_f = float(iters_val) if isinstance(iters_val, (int, float)) and math.isfinite(float(iters_val)) else None
+    iters_f = (
+        float(iters_val)
+        if isinstance(iters_val, (int, float)) and not isinstance(iters_val, bool) and math.isfinite(float(iters_val))
+        else None
+    )
     b_iters = baseline_iters if baseline_iters is not None else metrics.get("baseline_iters")
-    b_iters_f = float(b_iters) if isinstance(b_iters, (int, float)) and float(b_iters) > 0.0 else None
+    b_iters_f = float(b_iters) if isinstance(b_iters, (int, float)) and not isinstance(b_iters, bool) and float(b_iters) > 0.0 else None
     b_ulp = baseline_ulp if baseline_ulp is not None else metrics.get("baseline_ulp")
-    b_ulp_f = float(b_ulp) if isinstance(b_ulp, (int, float)) and float(b_ulp) > 1.0 else None
+    b_ulp_f = float(b_ulp) if isinstance(b_ulp, (int, float)) and not isinstance(b_ulp, bool) and float(b_ulp) > 1.0 else None
 
     if acc_passed:
-        if mode == "preconditioner_warmstart" and iters_f is not None and b_iters_f is not None:
+        if float(min_speedup) > 1.0 and (speedup_f is None or speedup_f < float(min_speedup)):
+            passed = False
+            acc_score = 0.85  # Accurate but missed required speedup gate
+            opt_bonus = 0.0
+            fail_reason = "speedup_gate_failed"
+        elif mode == "preconditioner_warmstart" and iters_f is not None and b_iters_f is not None:
             red = max(0.0, min(0.95, 1.0 - (iters_f / b_iters_f)))
             opt_bonus = 0.5 * red
         elif mode in ("numerical_f1_specializer", "adjoint_jacobian_synth") and speedup_f is not None:
             if speedup_f < float(min_speedup):
                 passed = False
                 acc_score = 0.85  # Accurate but missed required speedup gate
+                fail_reason = "speedup_gate_failed"
             else:
                 opt_bonus = 0.5 * max(0.0, min(1.0, math.log2(max(speedup_f, 1.0)) / 4.0))
         elif mode == "ulp_stability_repair" and max_ulp_f is not None and b_ulp_f is not None:
@@ -145,6 +183,7 @@ def compute_numerical_opt_reward(
     return {
         "passed": bool(passed),
         "accuracy_passed": bool(acc_passed),
+        "reason": fail_reason or ("ok" if passed else ("non_finite_metric" if has_non_finite else "numerical_tol_failed")),
         "score": total_score,
         "accuracy_score": round(acc_score, 5),
         "optimization_bonus": round(opt_bonus, 5),
@@ -216,8 +255,8 @@ def render_numerical_diagnostic_png(
 
         if label == "2D |error| heatmap":
             arr = np.abs(np.asarray(data, dtype=np.float64))
-            arr = np.nan_to_num(arr, nan=1.0, posinf=1.0, neginf=0.0)
-            hi = float(np.percentile(arr, 98)) if arr.size else 1.0
+            finite = arr[np.isfinite(arr)]
+            hi = float(np.percentile(finite, 98)) if finite.size else 1.0
             arr = np.nan_to_num(arr, nan=1e15, posinf=1e15, neginf=1e15)
             hi = max(hi, 1e-12) if math.isfinite(hi) else 1e15
             norm = np.clip(arr / hi, 0.0, 1.0)
@@ -312,6 +351,12 @@ class NumericalOptLoopEnv(TransformRepoEnv):
             float(self.numerical_cfg["baseline_ulp"]) if self.numerical_cfg.get("baseline_ulp") is not None else None
         )
         self.min_speedup: float = float(self.numerical_cfg.get("min_speedup", 1.0))
+        raw_case_timeout = self.numerical_cfg.get("case_timeout_s")
+        self.case_timeout_s: float = (
+            max(1.0, min(20.0, float(raw_case_timeout)))
+            if isinstance(raw_case_timeout, (int, float)) and not isinstance(raw_case_timeout, bool) and math.isfinite(float(raw_case_timeout))
+            else 5.0
+        )
         self._last_diag_image: str | None = None
         super().__init__(row, repo_store=repo_store, **kwargs)
 
@@ -434,7 +479,7 @@ class NumericalOptLoopEnv(TransformRepoEnv):
                 per_case_scored: list[dict[str, Any]] = []
                 durations: list[float] = []
                 for idx, case in enumerate(cases):
-                    actual, elapsed = transform_cli.observe(case, candidate)
+                    actual, elapsed = transform_cli.observe(case, candidate, seconds=self.case_timeout_s)
                     durations.append(round(float(elapsed), 5))
                     out_txt = base64.b64decode(actual.get("stdout", "")).decode("utf-8", errors="replace")
                     err_txt = base64.b64decode(actual.get("stderr", "")).decode("utf-8", errors="replace")
@@ -489,7 +534,7 @@ class NumericalOptLoopEnv(TransformRepoEnv):
         )
         return {
             "passed": bool(agg_scored["passed"]),
-            "reason": "ok" if agg_scored["passed"] else "numerical_tol_failed",
+            "reason": str(agg_scored.get("reason") or ("ok" if agg_scored["passed"] else "numerical_tol_failed")),
             "verified_cases": len(cases),
             "numeric_metrics": agg_metrics,
             "run_seconds": durations,
@@ -498,6 +543,8 @@ class NumericalOptLoopEnv(TransformRepoEnv):
         }
 
     def _apply_numerical_scoring(self, result: dict[str, Any], *, is_public: bool) -> dict[str, Any]:
+        if result.get("reason") == "source_changed" or (result.get("code_passed") and not result.get("passed")):
+            return result
         num_metrics = _extract_numeric_metrics_from_grade(result)
         if num_metrics is None:
             # If the underlying CLI passed with exact expected stdout, respect binary pass + speedup if present
@@ -526,6 +573,8 @@ class NumericalOptLoopEnv(TransformRepoEnv):
             },
             "numeric_reward": scored,
         }
+        if not scored["passed"] and scored.get("reason") == "speedup_gate_failed":
+            out["reason"] = "speedup_gate_failed"
         if is_public and not scored["passed"]:
             gap_parts: list[str] = []
             for err_k in ("rel_residual", "l2_err", "kkt_gap", "max_abs_err", "error"):
@@ -559,6 +608,8 @@ class NumericalOptLoopEnv(TransformRepoEnv):
                         gap_parts.append(f"speedup={sp:.2f}x < min_speedup={self.min_speedup:.2f}x")
                 except (TypeError, ValueError):
                     pass
+            elif float(self.min_speedup) > 1.0:
+                gap_parts.append(f"speedup=missing < min_speedup={self.min_speedup:.2f}x")
             if num_metrics.get("accuracy_passed") is False:
                 gap_parts.append("accuracy_passed=False")
             sign_note = ""

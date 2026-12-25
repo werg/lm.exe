@@ -268,6 +268,8 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         # The trusted author supplies a public task description. Verifier cases and gold candidates
         # never enter the conversation via metadata or demonstration messages.
         tree, _ = build_compact_repo_tree(root / "src", max_files=80, max_chars=3600)
+        req_targets = self._required_write_targets()
+        primary_target = req_targets[0] if req_targets else self.target_contract["entry"]
         prompt = (
             self.row["prompt"] + "\nSource tree, relative to src://\n" + tree +
             "\nTarget contract " + json.dumps(self.target_contract) +
@@ -275,7 +277,7 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             "\nUse <tool_call> on its own line, then a JSON object with name and arguments, then </tool_call>. "
             'Use repo.atlas {"tree":"src"} for dependency-first components, or {"path":"dst://file"} for an interface. '
             "Read source with repo.read, repo.list and repo.search. Batch up to 12 related views in repo.read.requests. Use src:// and dst:// paths. "
-            'Write target files directly with ZERO JSON escaping using one or more <write_file path="dst://' + self.target_contract["entry"] +
+            'Write target files directly with ZERO JSON escaping using one or more <write_file path="dst://' + primary_target +
             '">\n...raw file contents...\n</write_file> blocks in a single turn (or use repo.edit {"edits":[...]}). '
             "repo.run_test builds a fresh checkout and runs public cases. Use context.handover to retain "
             "progress across windows. Submit a final text response to publish and trigger private verification, "
@@ -518,6 +520,15 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                 op.update(mode="invalid", error=str(exc))
         return ops
 
+    def _validate_staged_contents(self, staged_contents):
+        errs = []
+        for rel, content in staged_contents.items():
+            if str(rel).startswith("dst/") and str(rel).endswith(".json"):
+                jerr = _validate_dst_json_content(str(rel), content)
+                if jerr is not None:
+                    errs.append(jerr)
+        return errs
+
     def _apply_edits_atomic(self, args):
         ops = self._normalize_edit_requests(args)
         destination = self._require_ws() / "dst"
@@ -526,19 +537,12 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         if not any(op["mode"] in STRUCTURAL_FIELDS | {"binary"} for op in ops):
             # Preserve the standard text/IR path. Validate lexical paths before it
             # resolves them, so an alias cannot bypass the target file allowlist.
+            # Resulting `.json`/`.ir.json` content across ALL edit modes (`write`,
+            # `replace`, `ir_replace`) is validated atomically in `_validate_staged_contents`.
             try:
                 for op in ops:
                     if op["mode"] != "invalid":
                         self._structural_path(destination, op["file"])
-                        if (
-                            op["mode"] == "write"
-                            and str(op["file"]).startswith("dst/")
-                            and str(op["file"]).endswith(".json")
-                            and isinstance(op.get("content"), str)
-                        ):
-                            jerr = _validate_dst_json_content(str(op["file"]), op["content"])
-                            if jerr is not None:
-                                return {"ok": False, "error": jerr, "edits_applied": 0}
             except (ValueError, OSError) as exc:
                 return {"ok": False, "error": str(exc), "edits_applied": 0}
             prev_applied = bool(getattr(self, "_applied_valid_edit", False))
@@ -579,17 +583,26 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                 for op in ops:
                     if op["mode"] == "invalid":
                         raise ValueError(op["error"])
-                    if (
-                        op["mode"] == "write"
-                        and str(op["file"]).startswith("dst/")
-                        and str(op["file"]).endswith(".json")
-                        and isinstance(op.get("content"), str)
-                    ):
-                        jerr = _validate_dst_json_content(str(op["file"]), op["content"])
-                        if jerr is not None:
-                            return {"ok": False, "error": jerr, "edits_applied": 0}
                     self._stage_structural_edit(shadow, op)
                     edited.add(op["file"])
+                # Validate resulting `.json`/`.ir.json` files across ALL staged edit modes
+                # (`write`, `replace`, `ir_replace`, `content_base64`, `binary`, `copy_from`).
+                for rel_f in sorted(edited):
+                    if str(rel_f).startswith("dst/") and str(rel_f).endswith(".json"):
+                        staged_p = shadow / str(rel_f).removeprefix("dst/")
+                        if staged_p.is_file() and not staged_p.is_symlink():
+                            try:
+                                raw_txt = staged_p.read_bytes().decode("utf-8")
+                            except UnicodeDecodeError:
+                                rel_dst = str(rel_f).removeprefix("dst/")
+                                return {
+                                    "ok": False,
+                                    "error": f"invalid_json_in_dst://{rel_dst}: file is not valid UTF-8",
+                                    "edits_applied": 0,
+                                }
+                            jerr = _validate_dst_json_content(str(rel_f), raw_txt)
+                            if jerr is not None:
+                                return {"ok": False, "error": jerr, "edits_applied": 0}
                 for directory, folders, files in os.walk(shadow, followlinks=False):
                     for name in (*folders, *files):
                         link = Path(directory) / name
@@ -769,7 +782,13 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         if result.get("code_passed"):
             return 0.85
         reason = str(result.get("code_reason") or result.get("reason") or "")
-        if reason in ("semantic_mismatch", "apply_mismatch", "performance_repetition_mismatch"):
+        if reason in (
+            "semantic_mismatch",
+            "apply_mismatch",
+            "performance_repetition_mismatch",
+            "package_semantic_mismatch",
+            "advance_mismatch",
+        ):
             try:
                 ci = max(0, int(result.get("case_index", 0) or 0))
             except (TypeError, ValueError):

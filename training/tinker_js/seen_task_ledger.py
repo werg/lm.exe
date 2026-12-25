@@ -106,6 +106,29 @@ def compute_prompt_hash(row: dict[str, Any]) -> str:
     return hashlib.sha256(prompt.encode("utf-8")).hexdigest()
 
 
+def extract_row_prompt_hashes(row: dict[str, Any]) -> list[str]:
+    """Return all distinct non-empty prompt SHA-256 hashes associated with `row`.
+
+    Includes explicit `raw_prompt_hash` and `env_prompt_hash` recorded on trajectory
+    artifacts alongside the hash computed from `row`'s messages/prompt, so wrapped
+    interactive environments (e.g. `visual_loop`) match raw dataset rows 100%.
+    """
+    if not isinstance(row, dict):
+        return []
+    hashes: list[str] = []
+    seen: set[str] = set()
+    for candidate in (
+        row.get("raw_prompt_hash"),
+        row.get("env_prompt_hash"),
+        compute_prompt_hash(row),
+    ):
+        s = str(candidate or "").strip()
+        if s and s not in seen:
+            seen.add(s)
+            hashes.append(s)
+    return hashes
+
+
 def extract_primary_task_id(row: dict[str, Any]) -> str:
     """Return the canonical task ID for a trajectory or dataset row."""
     if not isinstance(row, dict):
@@ -242,20 +265,28 @@ def record_task_exposure(
     *,
     task_id: str = "",
     prompt_hash: str = "",
+    extra_prompt_hashes: Iterable[str] = (),
     kind: str = "rl",
     stream: str = "",
     run_name: str = "",
     count: int = 1,
 ) -> None:
-    """Increment exposure count in-place for `task_id` and/or `prompt_hash`."""
+    """Increment exposure count in-place for `task_id` and/or prompt hash(es)."""
     inc = int(count)
     if inc <= 0:
         return
     field = _kind_field(kind)
     tid = str(task_id or "").strip()
-    ph = str(prompt_hash or "").strip()
     rn = str(run_name or "").strip()
     st = str(stream or "").strip()
+
+    all_phs: list[str] = []
+    seen_phs: set[str] = set()
+    for candidate_ph in (prompt_hash, *extra_prompt_hashes):
+        s = str(candidate_ph or "").strip()
+        if s and s not in seen_phs:
+            seen_phs.add(s)
+            all_phs.append(s)
 
     if tid:
         tasks = ledger.setdefault("tasks", {})
@@ -269,23 +300,25 @@ def record_task_exposure(
             streams = entry.setdefault("streams", [])
             if st not in streams:
                 streams.append(st)
-        if ph:
+        if all_phs:
             phs = entry.setdefault("prompt_hashes", [])
-            if ph not in phs:
-                phs.append(ph)
+            for ph in all_phs:
+                if ph not in phs:
+                    phs.append(ph)
 
-    if ph:
+    if all_phs:
         ph_map = ledger.setdefault("prompt_hashes", {})
-        p_entry = _ensure_prompt_entry(ph_map, ph, rn)
-        p_entry[field] = int(p_entry.get(field, 0)) + inc
-        if rn:
-            if not p_entry.get("first_seen_run"):
-                p_entry["first_seen_run"] = rn
-            p_entry["last_seen_run"] = rn
-        if tid:
-            tids = p_entry.setdefault("task_ids", [])
-            if tid not in tids:
-                tids.append(tid)
+        for ph in all_phs:
+            p_entry = _ensure_prompt_entry(ph_map, ph, rn)
+            p_entry[field] = int(p_entry.get(field, 0)) + inc
+            if rn:
+                if not p_entry.get("first_seen_run"):
+                    p_entry["first_seen_run"] = rn
+                p_entry["last_seen_run"] = rn
+            if tid:
+                tids = p_entry.setdefault("task_ids", [])
+                if tid not in tids:
+                    tids.append(tid)
 
 
 def record_row_exposures(
@@ -305,18 +338,20 @@ def record_row_exposures(
             continue
         tids = extract_row_task_keys(row, include_embedded_traj_id=False)
         primary_tid = tids[0] if tids else ""
-        ph = compute_prompt_hash(row)
-        if not primary_tid and not ph:
+        phs = extract_row_prompt_hashes(row)
+        primary_ph = phs[0] if phs else ""
+        if not primary_tid and not primary_ph:
             continue
-        dedup_key = (primary_tid, ph)
+        dedup_key = (primary_tid, primary_ph)
         if dedup_within_call and dedup_key in seen_keys:
             continue
         seen_keys.add(dedup_key)
-        # Record on primary task ID + prompt hash; also mirror onto secondary task_id alias if distinct
+        # Record on primary task ID + all prompt hashes; also mirror onto secondary task_id alias if distinct
         record_task_exposure(
             ledger,
             task_id=primary_tid,
-            prompt_hash=ph,
+            prompt_hash=primary_ph,
+            extra_prompt_hashes=phs[1:],
             kind=kind,
             stream=stream,
             run_name=run_name,
@@ -362,7 +397,8 @@ def get_row_exposures(
     ph_map = ledger.get("prompt_hashes") or {}
 
     tids = extract_row_task_keys(row, include_embedded_traj_id=match_embedded_traj_id)
-    ph = compute_prompt_hash(row)
+    phs = extract_row_prompt_hashes(row)
+    ph = phs[0] if phs else ""
 
     rl_max = 0
     rep_max = 0
@@ -378,12 +414,13 @@ def get_row_exposures(
             rep_max = max(rep_max, int(entry.get("replay_exposures", 0)))
             ll_max = max(ll_max, int(entry.get("ll_exposures", 0)))
 
-    if ph and ph in ph_map and isinstance(ph_map[ph], dict):
-        p_entry = ph_map[ph]
-        matched_ph = True
-        rl_max = max(rl_max, int(p_entry.get("rl_exposures", 0)))
-        rep_max = max(rep_max, int(p_entry.get("replay_exposures", 0)))
-        ll_max = max(ll_max, int(p_entry.get("ll_exposures", 0)))
+    for cand_ph in phs:
+        p_entry = ph_map.get(cand_ph)
+        if isinstance(p_entry, dict):
+            matched_ph = True
+            rl_max = max(rl_max, int(p_entry.get("rl_exposures", 0)))
+            rep_max = max(rep_max, int(p_entry.get("replay_exposures", 0)))
+            ll_max = max(ll_max, int(p_entry.get("ll_exposures", 0)))
 
     if matched_tids and matched_ph:
         matched_by = "both"
@@ -540,7 +577,7 @@ def ingest_run_directory(
         except Exception:
             pass
 
-    rl_step_keys: dict[tuple[int, str, str], str] = {}
+    rl_step_keys: dict[tuple[int, str, str], list[str]] = {}
     traj_task_ids: set[str] = set()
     traj_lines = 0
     has_traj_file = traj_path.is_file() and traj_path.stat().st_size > 0
@@ -564,16 +601,18 @@ def ingest_run_directory(
                 step = int(obj.get("step") or 0)
                 stream = str(obj.get("source") or "rl").strip() or "rl"
                 key = (step, stream, tid)
-                ph = compute_prompt_hash(obj)
-                if key not in rl_step_keys or (not rl_step_keys[key] and ph):
-                    rl_step_keys[key] = ph
+                bucket = rl_step_keys.setdefault(key, [])
+                for ph in extract_row_prompt_hashes(obj):
+                    if ph not in bucket:
+                        bucket.append(ph)
                 traj_task_ids.add(tid)
 
-        for (_step, stream, tid), ph in sorted(rl_step_keys.items()):
+        for (_step, stream, tid), ph_list in sorted(rl_step_keys.items()):
             record_task_exposure(
                 ledger,
                 task_id=tid,
-                prompt_hash=ph,
+                prompt_hash=ph_list[0] if ph_list else "",
+                extra_prompt_hashes=ph_list[1:],
                 kind="rl",
                 stream=stream,
                 run_name=run_name,

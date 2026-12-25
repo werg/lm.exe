@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import math
 import os
 import platform
 import random
@@ -190,7 +191,7 @@ def final_world_digest(world, case, *, manifest_out=None):
     return repo_snapshot.snapshot(world, semantic_digests=semantic, manifest_out=manifest_out)
 
 
-def observe(case, program, *, runtime=None, cpu=None, manifest_out=None, world_observer=None):
+def observe(case, program, *, runtime=None, cpu=None, manifest_out=None, world_observer=None, seconds=5):
     """Observe the CLI streams and the complete final fixture tree on this invocation."""
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
@@ -226,9 +227,11 @@ def observe(case, program, *, runtime=None, cpu=None, manifest_out=None, world_o
             cmd = runtime
         if not all(isinstance(s, str) for s in case.get("argv", [])):
             raise VerificationError("invalid argv")
+        sec_limit = max(1, min(60, int(math.ceil(float(seconds)))))
         status, stdout, stderr, elapsed = invoke(
             mounts, [*cmd, *case.get("argv", [])], cwd="/world",
             stdin=base64.b64decode(case.get("stdin", ""), validate=True), env=case.get("env"), cpu=cpu,
+            seconds=sec_limit,
             memory_mb=1792 if isinstance(program, transform_script.ScriptTarget) else 1024)
         # Special files require a separate declared observer. Never flatten their semantics.
         for directory, dirs, names in os.walk(world):

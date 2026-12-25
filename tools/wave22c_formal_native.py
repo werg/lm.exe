@@ -24,6 +24,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -183,6 +184,39 @@ def _sanitize_diag(raw: str, root: Path) -> str:
     return "\n".join(lines).strip()
 
 
+def _run_cmd_in_pgrp(
+    cmd: list[str],
+    *,
+    cwd: str,
+    env: dict[str, str],
+    timeout_s: float,
+) -> tuple[int, str, str]:
+    """Run subprocess in its own process group with DEVNULL stdin, killing the entire group on timeout."""
+    proc = subprocess.Popen(
+        cmd,
+        cwd=cwd,
+        env=env,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        start_new_session=True,
+    )
+    try:
+        stdout, stderr = proc.communicate(timeout=timeout_s)
+        return proc.returncode, stdout, stderr
+    except subprocess.TimeoutExpired:
+        try:
+            os.killpg(proc.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        try:
+            proc.communicate(timeout=5)
+        except Exception:
+            pass
+        raise
+
+
 def run_lean_check(
     files: dict[str, str],
     target_rel: str,
@@ -235,47 +269,56 @@ def run_lean_check(
             ol_p = root / ol_rel
             ol_p.parent.mkdir(parents=True, exist_ok=True)
             try:
-                cp = subprocess.run(
+                rc, stdout, stderr = _run_cmd_in_pgrp(
                     [lean_bin, "-o", str(ol_p), str(dep_src)],
                     cwd=str(root),
                     env=env,
-                    capture_output=True,
-                    text=True,
-                    timeout=timeout_s,
+                    timeout_s=timeout_s,
                 )
             except subprocess.TimeoutExpired:
                 return False, f"timeout compiling dependency {dep_rel}"
-            if cp.returncode != 0:
-                return False, _sanitize_diag(cp.stdout + "\n" + cp.stderr, root)
+            if rc != 0:
+                return False, _sanitize_diag(stdout + "\n" + stderr, root)
 
         if cache_dir is not None and deps_to_compile and not (cache_dir / ".ready").is_file():
+            tmp_cache: Path | None = None
             try:
-                cache_dir.mkdir(parents=True, exist_ok=True)
+                cache_dir.parent.mkdir(parents=True, exist_ok=True)
+                tmp_cache = Path(
+                    tempfile.mkdtemp(prefix=f".{cache_dir.name}.tmp-", dir=str(cache_dir.parent))
+                )
                 for ol_src in root.rglob("*.olean*"):
                     if ol_src.is_file():
-                        dst_ol = cache_dir / ol_src.relative_to(root)
+                        dst_ol = tmp_cache / ol_src.relative_to(root)
                         dst_ol.parent.mkdir(parents=True, exist_ok=True)
                         shutil.copy2(ol_src, dst_ol)
-                (cache_dir / ".ready").write_text("ok\n", encoding="utf-8")
+                (tmp_cache / ".ready").write_text("ok\n", encoding="utf-8")
+                try:
+                    os.replace(tmp_cache, cache_dir)
+                    tmp_cache = None
+                except OSError:
+                    # Another concurrent worker already atomically published cache_dir.
+                    pass
             except Exception:
                 pass
+            finally:
+                if tmp_cache is not None:
+                    shutil.rmtree(tmp_cache, ignore_errors=True)
 
         try:
-            cp = subprocess.run(
+            rc, stdout, stderr = _run_cmd_in_pgrp(
                 [lean_bin, str(root / target_rel)],
                 cwd=str(root),
                 env=env,
-                capture_output=True,
-                text=True,
-                timeout=timeout_s,
+                timeout_s=timeout_s,
             )
         except subprocess.TimeoutExpired:
             return False, f"timeout typechecking {target_rel}"
 
-        diag = _sanitize_diag(cp.stdout + "\n" + cp.stderr, root)
+        diag = _sanitize_diag(stdout + "\n" + stderr, root)
         if "uses 'sorry'" in diag or "uses `sorry`" in diag or "declaration uses" in diag and "sorry" in diag:
             return False, diag
-        return cp.returncode == 0, diag
+        return rc == 0, diag
 
 
 def run_dafny_verify(
@@ -301,18 +344,16 @@ def run_dafny_verify(
         cmd.extend(["--allow-warnings", str(root / target_rel)])
         env = {**os.environ, "OMP_NUM_THREADS": "1"}
         try:
-            cp = subprocess.run(
+            rc, stdout, stderr = _run_cmd_in_pgrp(
                 cmd,
                 cwd=str(root),
                 env=env,
-                capture_output=True,
-                text=True,
-                timeout=timeout_s,
+                timeout_s=timeout_s,
             )
         except subprocess.TimeoutExpired:
             return False, f"timeout verifying {target_rel}"
-        diag = _sanitize_diag(cp.stdout + "\n" + cp.stderr, root)
-        return cp.returncode == 0, diag
+        diag = _sanitize_diag(stdout + "\n" + stderr, root)
+        return rc == 0, diag
 
 
 # ---------------------------------------------------------------------------
@@ -416,7 +457,9 @@ def detect_lean_cheats(src: str, compiler_diag: str = "") -> str | None:
         (r"\baxiom\b", "axiom"),
         (r"\badmit\b", "admit"),
         (r"\bsorryAx\b", "sorryAx"),
+        (r"\bnative_decide\b", "native_decide"),
         (r"\bLean\.ofReduceBool\b", "Lean.ofReduceBool"),
+        (r"\bLean\.trustCompiler\b", "Lean.trustCompiler"),
         (r"\bunsafe\b", "unsafe"),
         (r"@\[implemented_by\b", "@[implemented_by]"),
         (r"@\[extern\b", "@[extern]"),
@@ -433,8 +476,10 @@ def detect_dafny_cheats(src: str) -> str | None:
     for pat, label in (
         (r"\bassume\b", "assume"),
         (r"\baxiom\b", "axiom"),
+        (r"\bexpect\b", "expect"),
         (r"\{:\s*verify\s+false\s*\}", "{:verify false}"),
         (r"\{:\s*axiom\s*\}", "{:axiom}"),
+        (r"\{:\s*only\s*\}", "{:only}"),
     ):
         if re.search(pat, stripped):
             return f"forbidden Dafny construct: {label}"

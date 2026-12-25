@@ -10,6 +10,46 @@ import {isDeepStrictEqual} from 'node:util';
 
 export const TINKER_WASM_SCHEMA = 'readable-wasm-execution/1';
 export const WASM_SOURCE_FORMATS = Object.freeze(['flat-wat', 'compact-ir']);
+const WASM_CONTEXT_HANDOVER_OPERATION = 'context.handover';
+const WASM_CONTEXT_HANDOVER_TOOL_SPEC = Object.freeze({
+  type: 'function',
+  function: {
+    name: WASM_CONTEXT_HANDOVER_OPERATION,
+    description:
+      'Compact prior execution history into a structured handover checkpoint so long executions continue in a fresh context window without losing live linear-memory/local state or repeating completed host calls.',
+    parameters: {
+      type: 'object',
+      properties: {
+        state: {
+          type: 'string',
+          description: 'Structured summary of live locals/globals/linear-memory state, completed host calls, and exact next instruction/step.',
+        },
+        aliases: {
+          description: 'Optional notes on live memory regions/mutations.',
+        },
+        load: {
+          type: 'array',
+          description: 'Optional empty list or code-slice directives.',
+        },
+        drop_previous_code: {
+          type: 'boolean',
+          description: 'Whether to keep the compacted prompt concise (default true).',
+        },
+      },
+      required: ['state'],
+    },
+  },
+});
+
+function isWasmHandoverEnabled(prepared) {
+  return Boolean(
+    prepared?.enableContextHandover === true ||
+    prepared?.task?.enableContextHandover === true ||
+    (Number.isSafeInteger(prepared?.handoverPressureTokens) && prepared.handoverPressureTokens > 0) ||
+    (Number.isSafeInteger(prepared?.task?.handoverPressureTokens) && prepared.task.handoverPressureTokens > 0) ||
+    (Array.isArray(prepared?.declaredTools) && prepared.declaredTools.includes(WASM_CONTEXT_HANDOVER_OPERATION)),
+  );
+}
 
 const own = Object.hasOwn;
 const clone = structuredClone;
@@ -2917,6 +2957,7 @@ function buildWasmSystemPrompt(format, operations, hasMemory) {
 
 function wasmToolDeclaration(op) {
   const spec = WASM_HOST_TOOLS[op];
+  if (op === WASM_CONTEXT_HANDOVER_OPERATION) return WASM_CONTEXT_HANDOVER_TOOL_SPEC;
   return {
     type: 'function',
     function: {
@@ -2944,6 +2985,9 @@ export function wasmInitialMessages(prepared) {
   }
   if (Array.isArray(prepared.declaredTools)) {
     for (const op of prepared.declaredTools) opSet.add(op);
+  }
+  if (isWasmHandoverEnabled(prepared)) {
+    opSet.add(WASM_CONTEXT_HANDOVER_OPERATION);
   }
   const operations = [...opSet].sort();
   const hasMemory = parsed.memories.length > 0 || parsed.imports.some(im => im.kind === 'memory');
@@ -3114,6 +3158,8 @@ function parseWasmToolCall(tc) {
   let args;
   if (Array.isArray(rawArgs)) args = rawArgs;
   else if (plain(rawArgs) && Array.isArray(rawArgs.arguments) && Object.keys(rawArgs).length === 1) args = rawArgs.arguments;
+  else if (fn.name === WASM_CONTEXT_HANDOVER_OPERATION && plain(rawArgs) && plain(rawArgs.arguments) && Object.keys(rawArgs).length === 1) args = [rawArgs.arguments];
+  else if (fn.name === WASM_CONTEXT_HANDOVER_OPERATION && plain(rawArgs) && typeof rawArgs.state === 'string') args = [rawArgs];
   else if (plain(rawArgs) && Object.keys(rawArgs).length === 0) args = [];
   else throw new TypeError('Invalid tool call arguments');
   const toolCallId = typeof tc.id === 'string' && tc.id.length > 0 ? tc.id : null;
@@ -3123,6 +3169,9 @@ function parseWasmToolCall(tc) {
 function validateWasmCompletionAction(obj) {
   demand(plain(obj), 'Expected a JSON action object');
   if (obj.type === 'call') {
+    if (obj.operation === WASM_CONTEXT_HANDOVER_OPERATION && plain(obj.arguments)) {
+      return {...obj, arguments: [obj.arguments]};
+    }
     demand(typeof obj.operation === 'string' && Array.isArray(obj.arguments), 'Invalid call action');
     return obj;
   }
@@ -3289,6 +3338,27 @@ export async function prepareWasmTask(input, options = {}) {
   };
 }
 
+function formatWasmHandoverContinuationMessage(handoverCount, state, opts = {}) {
+  const {aliases = null, completedExternalCalls = 0} = opts;
+  const sections = [
+    `[Context Handover #${handoverCount}]`,
+    'Continue execution from this exact handover checkpoint. All completed external effects remain intact—do NOT repeat already-completed host calls.',
+    `Completed runtime summary (harness-verified): external calls=${completedExternalCalls}.`,
+    '',
+    '### Handover State',
+    state.trim(),
+  ];
+  if (typeof aliases === 'string' && aliases.trim().length > 0) {
+    sections.push('', '### Live Mutations & Aliases', aliases.trim());
+  } else if (Array.isArray(aliases) && aliases.length > 0) {
+    const lines = aliases.map(a => String(a ?? '').trim()).filter(Boolean);
+    if (lines.length > 0) {
+      sections.push('', '### Live Mutations & Aliases', ...lines.map(l => `- ${l}`));
+    }
+  }
+  return {role: 'user', content: sections.join('\n')};
+}
+
 export function createWasmSession(prepared) {
   const expectedCalls = prepared.calls.map(c => ({
     operation: c.operation,
@@ -3298,9 +3368,11 @@ export function createWasmSession(prepared) {
   }));
   const expectedExternalCalls = expectedCalls.length;
   const consumed = new Array(expectedExternalCalls).fill(false);
+  const handoverEnabled = isWasmHandoverEnabled(prepared);
+  const baseMessages = wasmInitialMessages(prepared);
   let epochStart = 0;
   let done = false, completed = false, success = false, reason = 'incomplete', failureCategory = 'incomplete';
-  let generatedTokens = 0, calls = 0, turns = 0;
+  let generatedTokens = 0, calls = 0, turns = 0, handoverCount = 0;
   const maxTurns = prepared.task?.maxTurns ?? 128;
 
   const count = total => {
@@ -3319,6 +3391,7 @@ export function createWasmSession(prepared) {
       matchedExternalCalls: calls,
       expectedExternalCalls,
       complete: completed,
+      ...(handoverEnabled || handoverCount > 0 ? {handoverCount} : {}),
     };
   };
   const reject = (why, category = why) => {
@@ -3345,7 +3418,7 @@ export function createWasmSession(prepared) {
   }
 
   return {
-    messages: wasmInitialMessages(prepared),
+    messages: clone(baseMessages),
     async step(text, total = generatedTokens) {
       count(total);
       if (done) return {messages: [], done, grade: grade()};
@@ -3380,7 +3453,63 @@ export function createWasmSession(prepared) {
       try {
         const batch = action.type === 'calls' ? action.calls : [action];
         const observations = [];
+        let compacted = false;
+        let compactedMessages = null;
         for (const item of batch) {
+          if (item.operation === WASM_CONTEXT_HANDOVER_OPERATION) {
+            demand(handoverEnabled, 'context.handover is not enabled for this task');
+            const rawArgs = decodeWasmScalar(item.arguments);
+            const payload = Array.isArray(rawArgs) ? (rawArgs.length === 1 ? rawArgs[0] : null) : rawArgs;
+            demand(
+              plain(payload) && typeof payload.state === 'string' && payload.state.trim().length > 0 && payload.state.length <= 65536,
+              'context.handover requires a non-empty bounded state string',
+            );
+            const rawAliases = payload.aliases ?? payload.mutations ?? null;
+            demand(
+              rawAliases === null
+              || (typeof rawAliases === 'string' && rawAliases.length <= 8192)
+              || (Array.isArray(rawAliases) && rawAliases.length <= 64),
+              'context.handover aliases must be a bounded string or array',
+            );
+            const rawLoad = payload.load ?? [];
+            demand(Array.isArray(rawLoad), 'context.handover load must be an array');
+            const dropPreviousCode = payload.drop_previous_code ?? payload.dropPreviousCode ?? true;
+            demand(typeof dropPreviousCode === 'boolean', 'context.handover drop_previous_code must be a boolean');
+            handoverCount++;
+            const systemMsg = baseMessages.find(m => m.role === 'system');
+            const toolDeclareMsg = baseMessages.find(m => m.role === 'tool_declare');
+            const baseUserMsg = baseMessages.find(m => m.role === 'user');
+            const continuationMsg = formatWasmHandoverContinuationMessage(handoverCount, payload.state, {
+              aliases: rawAliases,
+              completedExternalCalls: calls,
+            });
+            const mergedUserMsg = {
+              role: 'user',
+              content: `${baseUserMsg.content}\n\n${continuationMsg.content}`,
+            };
+            compacted = true;
+            compactedMessages = [
+              clone(systemMsg),
+              ...(toolDeclareMsg ? [clone(toolDeclareMsg)] : []),
+              mergedUserMsg,
+            ];
+            const callId = item.toolCallId ?? ('handover_' + handoverCount);
+            observations.push({
+              role: 'tool',
+              tool_call_id: callId,
+              name: WASM_CONTEXT_HANDOVER_OPERATION,
+              content: JSON.stringify({
+                status: 'fulfilled',
+                value: {
+                  compacted: true,
+                  handoverCount,
+                  drop_previous_code: dropPreviousCode,
+                  loaded: [],
+                },
+              }),
+            });
+            continue;
+          }
           const callArgs = decodeWasmScalar(item.arguments);
           demand(Array.isArray(callArgs), 'WASM tool call arguments must be an array');
           const matchedIdx = matchExpectedCall(item.operation, callArgs);
@@ -3392,7 +3521,9 @@ export function createWasmSession(prepared) {
           const callId = item.toolCallId ?? `call_${calls}`;
           observations.push(formatWasmObservation(item.operation, expected.result, callId));
         }
-        return {messages: observations, done: false};
+        return compacted
+          ? {messages: observations, done: false, compacted: true, handoverCount, compactedMessages}
+          : {messages: observations, done: false};
       } catch {
         return reject('external-request-mismatch', 'incorrect-external-request');
       }

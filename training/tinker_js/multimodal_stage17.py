@@ -30,7 +30,7 @@ import math
 from pathlib import Path
 import sys
 import time
-from typing import Any
+from typing import Any, Callable
 
 import numpy as np
 from PIL import Image
@@ -969,6 +969,7 @@ def load_weighted_sft_pool(
     repo_root: Path = _REPO_ROOT,
     seed: int = 17,
     allow_non_train: bool = False,
+    row_filter: Callable[[dict[str, Any]], bool] | None = None,
 ) -> list[dict[str, Any]]:
     """Load and deterministically interleave existing JSONL sources with `max_rows` & `repeat`.
 
@@ -1038,6 +1039,8 @@ def load_weighted_sft_pool(
                 raise ValueError(f"{p}: duplicate selected training row ID")
         if not loaded and src.get("required"):
             raise ValueError(f"No eligible rows in required training source: {p}")
+        if row_filter is not None and loaded:
+            loaded = [r for r in loaded if row_filter(r)]
         if group := mix.get("dedup_group"):
             if weight != 1:
                 raise ValueError(f"{group}: repeated sources break course deduplication")

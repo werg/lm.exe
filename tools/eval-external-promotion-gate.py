@@ -65,6 +65,11 @@ EXTERNAL450_EXPECTED_SUITES: tuple[str, ...] = (
     "mmlu_pro",
 )
 EXTERNAL450_EXPECTED_TOTAL = 450
+MINIF2F_EXPECTED_TOTAL = 58
+BUGRES_EXPECTED_TOTAL = 40
+ALIEN_EXPECTED_TOTAL = ALIEN_OSS_TASKS
+PSB_EXPECTED_TOTAL = 36
+ENGINE1_SPECIALIZE_EXPECTED_TOTAL = 77
 MINIF2F_MODES: tuple[str, ...] = ("direct_1shot", "formal_loop", "blind_pass_k")
 EXPECTED_CANARY_HARD_CHECKS = 9
 
@@ -75,9 +80,35 @@ EXTERNAL_FAMILIES: dict[str, tuple[str, ...]] = {
     "bugres_v2": ("bugres_direct_exec", "bugres_exec_and_patch_native", "bugres_exec_and_patch_joint"),
     "alien_ood": ("alien_lang_pillar3_ood",),
 }
+OPTIONAL_EXTERNAL_FAMILIES: dict[str, tuple[str, ...]] = {
+    "psb": ("psb_overall",),
+    "engine1_specialize": ("engine1_specialize",),
+}
+METRIC_TASK_COUNTS: dict[str, int] = {
+    "external450_overall": EXTERNAL450_EXPECTED_TOTAL,
+    "minif2f_direct_1shot": MINIF2F_EXPECTED_TOTAL,
+    "minif2f_formal_loop": MINIF2F_EXPECTED_TOTAL,
+    "minif2f_blind_pass_k": MINIF2F_EXPECTED_TOTAL,
+    "bugres_direct_exec": BUGRES_EXPECTED_TOTAL,
+    "bugres_exec_and_patch_native": BUGRES_EXPECTED_TOTAL,
+    "bugres_exec_and_patch_joint": BUGRES_EXPECTED_TOTAL,
+    "alien_lang_pillar3_ood": ALIEN_EXPECTED_TOTAL,
+    "psb_overall": PSB_EXPECTED_TOTAL,
+    "engine1_specialize": ENGINE1_SPECIALIZE_EXPECTED_TOTAL,
+}
 ALL_TRACKED_EXTERNAL_METRICS: tuple[str, ...] = tuple(
     m for ms in EXTERNAL_FAMILIES.values() for m in ms
 )
+
+
+def _metric_max_drop_pp(metric_key: str, base_max_drop_pp: float) -> float:
+    """Size-aware regression tolerance: -2.0 pp on >=50-task suites, -2.5 pp on 40-task BugRes, -3.0 pp on 36-task PSB."""
+    n_tasks = METRIC_TASK_COUNTS.get(metric_key, 50)
+    if n_tasks <= 36:
+        return round(float(base_max_drop_pp) + 1.0, 4)
+    if n_tasks <= 40:
+        return round(float(base_max_drop_pp) + 0.5, 4)
+    return round(float(base_max_drop_pp), 4)
 
 
 def _read_json(path: Path | str | None) -> tuple[dict[str, Any] | None, str | None]:
@@ -226,19 +257,14 @@ def _parse_minif2f(path: Path | str | None) -> dict[str, Any]:
             continue
         tot = md.get("total")
         solved = md.get("solved")
-        if type(tot) is int and tot > 0 and type(solved) is int and 0 <= solved <= tot:
-            pct = round(100.0 * solved / tot, 4)
-        else:
-            raw_rate = md.get("pass@k") if m_name != "direct_1shot" else md.get("pass@1")
-            if type(raw_rate) in (int, float) and math.isfinite(raw_rate) and 0.0 <= float(raw_rate) <= 1.0:
-                pct = round(100.0 * float(raw_rate), 4)
-            else:
-                return {
-                    "present": True,
-                    "valid": False,
-                    "error": f"invalid_minif2f_mode:{m_name}",
-                    "checkpoint": data.get("checkpoint"),
-                }
+        if type(tot) is not int or tot != MINIF2F_EXPECTED_TOTAL or type(solved) is not int or not (0 <= solved <= tot):
+            return {
+                "present": True,
+                "valid": False,
+                "error": f"incomplete_or_invalid_minif2f_mode:{m_name}:total={tot}/{MINIF2F_EXPECTED_TOTAL},solved={solved}",
+                "checkpoint": data.get("checkpoint"),
+            }
+        pct = round(100.0 * solved / tot, 4)
         mode_metrics[m_name] = {
             "solved": solved,
             "total": tot,
@@ -298,11 +324,23 @@ def _parse_bugres(path: Path | str | None) -> dict[str, Any]:
     nat_pp, nat_pa, nat_cnt = _pct_from_counts(ep_ov, "passed", "pass_rate")
     jnt_pp, jnt_pa, jnt_cnt = _pct_from_counts(ep_ov, "joint_passed", "joint_rate")
 
-    if de_pp is None or nat_pp is None or jnt_pp is None:
+    if (
+        de_pp is None
+        or nat_pp is None
+        or jnt_pp is None
+        or de_cnt != BUGRES_EXPECTED_TOTAL
+        or nat_cnt != BUGRES_EXPECTED_TOTAL
+        or jnt_cnt != BUGRES_EXPECTED_TOTAL
+    ):
         return {
             "present": True,
             "valid": False,
-            "error": "invalid_bugres_metric_values",
+            "error": (
+                f"incomplete_or_invalid_bugres_counts:"
+                f"direct={de_cnt}/{BUGRES_EXPECTED_TOTAL},"
+                f"native={nat_cnt}/{BUGRES_EXPECTED_TOTAL},"
+                f"joint={jnt_cnt}/{BUGRES_EXPECTED_TOTAL}"
+            ),
             "checkpoint": data.get("checkpoint"),
         }
 
@@ -328,14 +366,14 @@ def _parse_alien(path: Path | str | None, *, canary_parsed: dict[str, Any]) -> d
             return {"present": True, "valid": False, "error": "missing_alien_overall", "checkpoint": data.get("checkpoint")}
         cnt = ov.get("count")
         pa = ov.get("passed")
-        if type(cnt) is int and cnt > 0 and type(pa) is int and 0 <= pa <= cnt:
-            pct = round(100.0 * pa / cnt, 4)
-        else:
-            acc = ov.get("accuracy")
-            if type(acc) in (int, float) and math.isfinite(acc) and 0.0 <= float(acc) <= 1.0:
-                pct = round(100.0 * float(acc), 4)
-            else:
-                return {"present": True, "valid": False, "error": "invalid_alien_counts", "checkpoint": data.get("checkpoint")}
+        if type(cnt) is not int or cnt != ALIEN_EXPECTED_TOTAL or type(pa) is not int or not (0 <= pa <= cnt):
+            return {
+                "present": True,
+                "valid": False,
+                "error": f"incomplete_or_invalid_alien_counts:count={cnt}/{ALIEN_EXPECTED_TOTAL},passed={pa}",
+                "checkpoint": data.get("checkpoint"),
+            }
+        pct = round(100.0 * pa / cnt, 4)
         return {
             "present": True,
             "valid": True,
@@ -364,6 +402,38 @@ def _parse_alien(path: Path | str | None, *, canary_parsed: dict[str, Any]) -> d
     return {"present": False, "valid": False, "error": "missing_alien_pillar3"}
 
 
+def _parse_count_pass_report(
+    path: Path | str | None,
+    *,
+    expected_total: int,
+    suite_name: str,
+) -> dict[str, Any]:
+    if path is None:
+        return {"present": False, "valid": False, "error": "not_provided"}
+    data, err = _read_json(path)
+    if err or data is None:
+        return {"present": False, "valid": False, "error": err or "missing"}
+    tot = data.get("total")
+    pa = data.get("passed")
+    if type(tot) is not int or tot != expected_total or type(pa) is not int or not (0 <= pa <= tot):
+        return {
+            "present": True,
+            "valid": False,
+            "error": f"incomplete_or_invalid_{suite_name}_counts:total={tot}/{expected_total},passed={pa}",
+            "checkpoint": data.get("checkpoint"),
+        }
+    return {
+        "present": True,
+        "valid": True,
+        "path": str(path),
+        "label": data.get("label"),
+        "checkpoint": data.get("checkpoint"),
+        "passed": pa,
+        "total": tot,
+        "pct": round(100.0 * pa / tot, 4),
+    }
+
+
 def load_benchmark_bundle(
     *,
     label: str | None,
@@ -372,13 +442,19 @@ def load_benchmark_bundle(
     minif2f_path: Path | str | None,
     bugres_path: Path | str | None,
     alien_path: Path | str | None = None,
+    psb_path: Path | str | None = None,
+    engine1_path: Path | str | None = None,
 ) -> dict[str, Any]:
-    """Load and validate all 5 benchmark reports for a checkpoint (champion or candidate)."""
+    """Load and validate all 5 core (+ optional PSB / Engine-1) benchmark reports."""
     canary = _parse_canary(canary_path)
     ext450 = _parse_external450(external450_path)
     minif2f = _parse_minif2f(minif2f_path)
     bugres = _parse_bugres(bugres_path)
     alien = _parse_alien(alien_path, canary_parsed=canary)
+    psb = _parse_count_pass_report(psb_path, expected_total=PSB_EXPECTED_TOTAL, suite_name="psb")
+    engine1 = _parse_count_pass_report(
+        engine1_path, expected_total=ENGINE1_SPECIALIZE_EXPECTED_TOTAL, suite_name="engine1_specialize"
+    )
 
     metrics_pp: dict[str, float | None] = {
         "external450_overall": ext450.get("overall_pp") if ext450.get("valid") else None,
@@ -390,12 +466,32 @@ def load_benchmark_bundle(
         "bugres_exec_and_patch_joint": bugres["exec_and_patch_joint"]["pct"] if bugres.get("valid") else None,
         "alien_lang_pillar3_ood": alien.get("pct") if alien.get("valid") else None,
     }
+    if psb.get("present"):
+        metrics_pp["psb_overall"] = psb.get("pct") if psb.get("valid") else None
+    if engine1.get("present"):
+        metrics_pp["engine1_specialize"] = engine1.get("pct") if engine1.get("valid") else None
 
-    checkpoints_seen = sorted({
-        str(b["checkpoint"]).strip()
-        for b in (canary, ext450, minif2f, bugres, alien)
-        if isinstance(b, dict) and b.get("checkpoint")
-    })
+    report_items: list[tuple[str, dict[str, Any]]] = [
+        ("canary", canary),
+        ("external450", ext450),
+        ("minif2f", minif2f),
+        ("bugres", bugres),
+        ("alien", alien),
+    ]
+    if psb.get("present"):
+        report_items.append(("psb", psb))
+    if engine1.get("present"):
+        report_items.append(("engine1_specialize", engine1))
+
+    checkpoints_by_report = {
+        key: (
+            str(b["checkpoint"]).strip()
+            if isinstance(b, dict) and isinstance(b.get("checkpoint"), str) and b["checkpoint"].strip()
+            else None
+        )
+        for key, b in report_items
+    }
+    checkpoints_seen = sorted({v for v in checkpoints_by_report.values() if v})
     resolved_label = (
         label
         or canary.get("label")
@@ -407,11 +503,14 @@ def load_benchmark_bundle(
     return {
         "label": str(resolved_label),
         "checkpoints_seen": checkpoints_seen,
+        "checkpoints_by_report": checkpoints_by_report,
         "canary": canary,
         "external450": ext450,
         "minif2f": minif2f,
         "bugres": bugres,
         "alien": alien,
+        "psb": psb,
+        "engine1_specialize": engine1,
         "metrics_pp": metrics_pp,
     }
 
@@ -423,6 +522,7 @@ def evaluate_external_promotion_gate(
     max_drop_pp: float = 2.0,
     min_net_gain_pp: float = 0.0,
     allow_mixed_checkpoints: bool = False,
+    allow_base: bool = False,
 ) -> dict[str, Any]:
     """Compare `candidate` vs `champion` across all 5 external generalization benchmarks."""
     if max_drop_pp < 0.0:
@@ -448,65 +548,114 @@ def evaluate_external_promotion_gate(
     if not canary_ok:
         reasons.append(f"canary_gate_failed ({checks[-1]['actual']}; {checks[-1]['detail']})")
 
-    # Rule 2: All 5 benchmark families present & valid on both candidate and champion
+    # Determine active optional tracked suites (`psb`, `engine1_specialize`) whenever supplied on either side
+    active_optional_keys = [
+        opt_k
+        for opt_k in ("psb", "engine1_specialize")
+        if (candidate.get(opt_k) or {}).get("present") or (champion.get(opt_k) or {}).get("present")
+    ]
+    active_report_keys = ("canary", "external450", "minif2f", "bugres", "alien", *active_optional_keys)
+    active_families: dict[str, tuple[str, ...]] = {
+        **EXTERNAL_FAMILIES,
+        **{opt_k: OPTIONAL_EXTERNAL_FAMILIES[opt_k] for opt_k in active_optional_keys},
+    }
+    active_metrics: tuple[str, ...] = tuple(m for ms in active_families.values() for m in ms)
+
+    # Rule 2: All required (+ supplied optional) benchmark families present & valid on both candidate and champion
     missing_or_invalid: list[str] = []
     for side_name, bundle in (("candidate", candidate), ("champion", champion)):
-        for b_key in ("canary", "external450", "minif2f", "bugres", "alien"):
-            if not bundle[b_key].get("valid"):
-                missing_or_invalid.append(f"{side_name}.{b_key}:{bundle[b_key].get('error', 'invalid')}")
+        for b_key in active_report_keys:
+            if not (bundle.get(b_key) or {}).get("valid"):
+                missing_or_invalid.append(f"{side_name}.{b_key}:{(bundle.get(b_key) or {}).get('error', 'invalid')}")
     all_present_ok = len(missing_or_invalid) == 0
     checks.append({
         "rule": "all_external_benchmarks_present",
         "passed": all_present_ok,
-        "actual": 5 - sum(1 for k in ("canary", "external450", "minif2f", "bugres", "alien") if not candidate[k].get("valid")),
-        "expected": 5,
-        "detail": "all 5 benchmark families valid" if all_present_ok else "; ".join(missing_or_invalid),
+        "actual": len(active_report_keys) - sum(1 for k in active_report_keys if not (candidate.get(k) or {}).get("valid")),
+        "expected": len(active_report_keys),
+        "detail": f"all {len(active_report_keys)} benchmark families valid" if all_present_ok else "; ".join(missing_or_invalid),
     })
     if not all_present_ok:
         reasons.append(f"missing_or_invalid_benchmarks: {', '.join(missing_or_invalid)}")
 
-    # Rule 3: Checkpoint provenance consistency (prevents mixing scores from multiple checkpoints)
+    # Rule 3: Checkpoint provenance consistency (prevents mixing scores or omitting checkpoint URIs)
     cand_ckpts = candidate.get("checkpoints_seen") or []
-    ckpt_ok = allow_mixed_checkpoints or (len(cand_ckpts) <= 1)
+    cand_by_rep = candidate.get("checkpoints_by_report") or {
+        k: (
+            str(candidate[k]["checkpoint"]).strip()
+            if isinstance(candidate.get(k), dict)
+            and isinstance(candidate[k].get("checkpoint"), str)
+            and candidate[k]["checkpoint"].strip()
+            else None
+        )
+        for k in active_report_keys
+    }
+    missing_ckpt_reports = [k for k in active_report_keys if not cand_by_rep.get(k)]
+    if allow_mixed_checkpoints:
+        ckpt_ok = True
+    elif allow_base:
+        ckpt_ok = (len(cand_ckpts) == 0) or (len(cand_ckpts) == 1 and not missing_ckpt_reports)
+    else:
+        ckpt_ok = (len(cand_ckpts) == 1) and (not missing_ckpt_reports)
     checks.append({
         "rule": "checkpoint_consistency",
         "passed": ckpt_ok,
         "actual": cand_ckpts,
-        "expected": "single unique candidate checkpoint URI",
+        "expected": (
+            f"all {len(active_report_keys)} reports empty (base) or sharing one checkpoint URI"
+            if allow_base
+            else f"all {len(active_report_keys)} candidate reports sharing one non-empty checkpoint URI"
+        ),
         "detail": (
-            cand_ckpts[0] if len(cand_ckpts) == 1 else ("no_checkpoint_field" if not cand_ckpts else f"mixed={cand_ckpts}")
+            cand_ckpts[0]
+            if (len(cand_ckpts) == 1 and not missing_ckpt_reports)
+            else (
+                f"base_model_all_{len(active_report_keys)}_empty"
+                if (allow_base and not cand_ckpts)
+                else (
+                    f"mixed={cand_ckpts}"
+                    if len(cand_ckpts) > 1
+                    else f"missing_checkpoint_in={missing_ckpt_reports}"
+                )
+            )
         ),
     })
     if not ckpt_ok:
-        reasons.append(f"mixed_candidate_checkpoints: {cand_ckpts}")
+        if len(cand_ckpts) > 1:
+            reasons.append(f"mixed_candidate_checkpoints: {cand_ckpts}")
+        else:
+            reasons.append(f"missing_candidate_checkpoints: {missing_ckpt_reports}")
 
-    # Per-metric comparison across all 8 external generalization metrics
+    # Per-metric comparison across all active external generalization metrics (with size-aware noise tolerance)
     metric_comparisons: dict[str, dict[str, Any]] = {}
     regressions: list[str] = []
-    for m_key in ALL_TRACKED_EXTERNAL_METRICS:
+    for m_key in active_metrics:
         cand_v = candidate["metrics_pp"].get(m_key)
         champ_v = champion["metrics_pp"].get(m_key)
+        allowed_drop = _metric_max_drop_pp(m_key, max_drop_pp)
         if cand_v is None or champ_v is None:
             metric_comparisons[m_key] = {
                 "champion_pp": champ_v,
                 "candidate_pp": cand_v,
                 "delta_pp": None,
+                "max_drop_pp": allowed_drop,
                 "passed_no_regression": False,
             }
             regressions.append(f"{m_key}=missing")
             continue
         delta = round(float(cand_v) - float(champ_v), 4)
-        ok_m = delta >= (-float(max_drop_pp) - 1e-9)
+        ok_m = delta >= (-allowed_drop - 1e-9)
         metric_comparisons[m_key] = {
             "champion_pp": round(float(champ_v), 4),
             "candidate_pp": round(float(cand_v), 4),
             "delta_pp": delta,
+            "max_drop_pp": allowed_drop,
             "passed_no_regression": ok_m,
         }
         if not ok_m:
-            regressions.append(f"{m_key} ({delta:+.2f} pp < -{max_drop_pp:.2f} pp)")
+            regressions.append(f"{m_key} ({delta:+.2f} pp < -{allowed_drop:.2f} pp)")
 
-    # Rule 4: Zero-regression rule across all 8 tracked external metrics
+    # Rule 4: Zero-regression rule across all tracked external metrics (size-aware tolerance)
     no_reg_ok = len(regressions) == 0
     worst_delta = min(
         (v["delta_pp"] for v in metric_comparisons.values() if v["delta_pp"] is not None),
@@ -516,7 +665,7 @@ def evaluate_external_promotion_gate(
         "rule": "zero_regression_external_benchmarks",
         "passed": no_reg_ok,
         "actual": round(worst_delta, 4) if worst_delta is not None else None,
-        "expected": f">= -{max_drop_pp:.2f} pp on every external metric",
+        "expected": f">= -{max_drop_pp:.2f} pp (>=50 tasks) / >= -{max_drop_pp + 0.5:.2f} pp (40-task BugRes)",
         "detail": "zero regressions" if no_reg_ok else "; ".join(regressions),
     })
     if not no_reg_ok:
@@ -524,7 +673,7 @@ def evaluate_external_promotion_gate(
 
     # Equal-weight family deltas + overall net gain
     family_deltas: dict[str, float | None] = {}
-    for fam_name, m_keys in EXTERNAL_FAMILIES.items():
+    for fam_name, m_keys in active_families.items():
         vals = [metric_comparisons[mk]["delta_pp"] for mk in m_keys]
         if any(v is None for v in vals):
             family_deltas[fam_name] = None
@@ -534,13 +683,13 @@ def evaluate_external_promotion_gate(
     valid_fam_deltas = [v for v in family_deltas.values() if v is not None]
     net_family_gain_pp = (
         round(sum(valid_fam_deltas) / len(valid_fam_deltas), 4)
-        if len(valid_fam_deltas) == len(EXTERNAL_FAMILIES)
+        if len(valid_fam_deltas) == len(active_families)
         else None
     )
     valid_metric_deltas = [v["delta_pp"] for v in metric_comparisons.values() if v["delta_pp"] is not None]
     net_metric_mean_pp = (
         round(sum(valid_metric_deltas) / len(valid_metric_deltas), 4)
-        if len(valid_metric_deltas) == len(ALL_TRACKED_EXTERNAL_METRICS)
+        if len(valid_metric_deltas) == len(active_metrics)
         else None
     )
 
@@ -591,6 +740,7 @@ def evaluate_external_promotion_gate(
             "min_net_gain_pp": float(min_net_gain_pp),
             "expected_canary_hard_checks": EXPECTED_CANARY_HARD_CHECKS,
             "allow_mixed_checkpoints": bool(allow_mixed_checkpoints),
+            "allow_base": bool(allow_base),
         },
         "summary": {
             "canary_passed_9_of_9": canary_ok,
@@ -655,8 +805,7 @@ def render_markdown_report(result: dict[str, Any]) -> str:
         "| Benchmark Metric | Champion | Candidate | Delta | No-Reg Check |",
         "| --- | ---: | ---: | ---: | --- |",
     ])
-    for m_key in ALL_TRACKED_EXTERNAL_METRICS:
-        m = result["metrics"][m_key]
+    for m_key, m in result["metrics"].items():
         status = "PASS" if m["passed_no_regression"] else "FAIL"
         lines.append(
             f"| `{m_key}` | {_fmt_pp(m['champion_pp'])} | {_fmt_pp(m['candidate_pp'])} | "
@@ -710,6 +859,8 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Optional standalone candidate AlienLangBench v1 summary.json (defaults to canary_gate.json pillar3)",
     )
+    ap.add_argument("--candidate-psb", type=Path, default=None, help="Optional candidate PromptableSoftwareBench (36) summary.json")
+    ap.add_argument("--candidate-engine1", type=Path, default=None, help="Optional candidate Engine 1 / specialize (77) summary.json")
 
     ap.add_argument("--champion-label", type=str, default=DEFAULT_CHAMPION_LABEL)
     ap.add_argument("--champion-canary", type=Path, default=DEFAULT_CHAMPION_PATHS["canary"])
@@ -721,10 +872,13 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         default=DEFAULT_CHAMPION_PATHS["alien"] if DEFAULT_CHAMPION_PATHS["alien"].is_file() else None,
     )
+    ap.add_argument("--champion-psb", type=Path, default=None, help="Optional champion PromptableSoftwareBench (36) summary.json")
+    ap.add_argument("--champion-engine1", type=Path, default=None, help="Optional champion Engine 1 / specialize (77) summary.json")
 
     ap.add_argument("--max-drop-pp", type=float, default=2.0, help="Maximum tolerated drop on any external metric (pp)")
     ap.add_argument("--min-net-gain-pp", type=float, default=0.0, help="Minimum strictly-exceeded family net gain (pp)")
     ap.add_argument("--allow-mixed-checkpoints", action="store_true", help="Disable candidate checkpoint URI consistency check")
+    ap.add_argument("--allow-base", action="store_true", help="Allow empty/null checkpoint URIs across all 5 candidate reports (base model evaluation)")
 
     ap.add_argument("--output-dir", type=Path, default=None, help="Directory to write promotion_gate.json and promotion_gate.md")
     ap.add_argument("--out-json", type=Path, default=None, help="Optional explicit path for JSON verdict report")
@@ -738,6 +892,8 @@ def main(argv: list[str] | None = None) -> int:
         minif2f_path=args.champion_minif2f,
         bugres_path=args.champion_bugres,
         alien_path=args.champion_alien,
+        psb_path=args.champion_psb,
+        engine1_path=args.champion_engine1,
     )
     candidate = load_benchmark_bundle(
         label=args.candidate_label,
@@ -746,6 +902,8 @@ def main(argv: list[str] | None = None) -> int:
         minif2f_path=args.candidate_minif2f,
         bugres_path=args.candidate_bugres,
         alien_path=args.candidate_alien,
+        psb_path=args.candidate_psb,
+        engine1_path=args.candidate_engine1,
     )
     result = evaluate_external_promotion_gate(
         candidate,
@@ -753,6 +911,7 @@ def main(argv: list[str] | None = None) -> int:
         max_drop_pp=args.max_drop_pp,
         min_net_gain_pp=args.min_net_gain_pp,
         allow_mixed_checkpoints=args.allow_mixed_checkpoints,
+        allow_base=args.allow_base,
     )
     md = render_markdown_report(result)
 

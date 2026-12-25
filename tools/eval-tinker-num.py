@@ -38,6 +38,27 @@ from tinker_js.multimodal_stage17 import (  # noqa: E402
 )
 
 
+def _aggregate_metric_rows(rows: list[dict[str, float]]) -> dict[str, Any]:
+    """Safely average heterogeneous metric dictionaries across rows in a track bucket."""
+    keys: list[str] = []
+    seen: set[str] = set()
+    for row in rows:
+        for mk in row:
+            if mk not in seen:
+                seen.add(mk)
+                keys.append(mk)
+    agg: dict[str, Any] = {"count": len(rows)}
+    for mk in keys:
+        vals = [
+            float(row[mk])
+            for row in rows
+            if mk in row and isinstance(row[mk], (int, float)) and not isinstance(row[mk], bool) and np.isfinite(float(row[mk]))
+        ]
+        if vals:
+            agg[mk] = round(float(np.mean(vals)), 5)
+    return agg
+
+
 def evaluate_tinker_num_checkpoint(
     *,
     config_path: Path,
@@ -86,10 +107,7 @@ def evaluate_tinker_num_checkpoint(
         zm["loss"] = float(loss_0.item())
         zero_by_track.setdefault(num_task_track_name(t), []).append(zm)
     zero_baseline_summary = {
-        k: {
-            "count": len(rows),
-            **{mk: round(float(np.mean([row[mk] for row in rows])), 5) for mk in rows[0]},
-        }
+        k: _aggregate_metric_rows(rows)
         for k, rows in sorted(zero_by_track.items())
     }
 
@@ -207,10 +225,7 @@ def evaluate_tinker_num_checkpoint(
         eval_num_summary = {}
         beats_zero_count = 0
         for k, rows in sorted(by_track.items()):
-            entry = {
-                "count": len(rows),
-                **{mk: round(float(np.mean([row[mk] for row in rows])), 5) for mk in rows[0]},
-            }
+            entry = _aggregate_metric_rows(rows)
             z0_entry = zero_baseline_summary.get(k)
             if z0_entry:
                 z0_loss = float(z0_entry["loss"])

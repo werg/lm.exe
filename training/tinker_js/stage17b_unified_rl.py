@@ -340,7 +340,7 @@ def compute_env_turn_deltas(
     for t in range(n):
         sc = float(np.clip(turn_scores[t] if math.isfinite(turn_scores[t]) else 0.0, 0.0, 1.0))
         if t == 0:
-            d = sc - 0.50
+            d = sc
         else:
             prev = float(np.clip(turn_scores[t - 1] if math.isfinite(turn_scores[t - 1]) else 0.0, 0.0, 1.0))
             d = sc - prev
@@ -361,10 +361,14 @@ def compute_dual_granularity_turn_advantages(
     step_weight: float = 0.20,
     clip_step: float = 2.0,
     min_std: float = 0.15,
+    clean_pass_flags: list[bool] | None = None,
 ) -> list[list[float]]:
     """Combine inter-trajectory GRPO advantages with intra-trajectory localized turn credit (DG-GRPO).
 
     `A_turn[g][t] = A_traj[g] / max(1, T_g) + step_weight * clip((d[g][t] - mean_d) / std_d, -clip, +clip)`.
+    When `clean_pass_flags` is supplied, turns belonging to clean passing episodes
+    (`final_passed and not any_trunc and not any_loop`) are clamped to `>= 0.0` so valid
+    intermediate inspection/tool turns on a passing trajectory are never punished.
     """
     traj_advs = compute_group_advantages(group_final_rewards, min_std=min_std)
     flat = [float(d) for ds in group_turn_deltas for d in ds]
@@ -378,16 +382,20 @@ def compute_dual_granularity_turn_advantages(
         step_weight = 0.0
 
     out: list[list[float]] = []
-    for t_adv, ds in zip(traj_advs, group_turn_deltas):
+    for g_idx, (t_adv, ds) in enumerate(zip(traj_advs, group_turn_deltas)):
         n_t = max(1, len(ds))
         base = float(t_adv) / float(n_t)
+        is_clean_pass = bool(clean_pass_flags[g_idx]) if (clean_pass_flags is not None and g_idx < len(clean_pass_flags)) else False
         per_turn: list[float] = []
         for d in ds:
             if step_weight > 0.0:
                 nd = float(np.clip((float(d) - mean_d) / std_d, -clip_step, clip_step))
-                per_turn.append(base + float(step_weight) * nd)
+                val = base + float(step_weight) * nd
             else:
-                per_turn.append(base)
+                val = base
+            if is_clean_pass and val < 0.0:
+                val = 0.0
+            per_turn.append(val)
         out.append(per_turn)
     return out
 
@@ -459,6 +467,185 @@ def _make_step_rng(cfg: Any, start_step: int) -> np.random.Generator:
     return np.random.default_rng(int(getattr(cfg, "seed", 1700)) + int(start_step))
 
 
+def compute_effective_loop_penalty(
+    loop_penalty: float,
+    loop_penalty_scale: float = 1.0,
+    loop_penalty_cap: float = 1.50,
+) -> float:
+    """Compute effective loop penalty with an upper cap to prevent reward-scale distortion."""
+    raw = max(0.0, float(loop_penalty)) * max(0.0, float(loop_penalty_scale))
+    cap = float(loop_penalty_cap)
+    return min(raw, cap) if cap > 0.0 else raw
+
+
+def compute_lr_schedule_mult(
+    step: int,
+    total_steps: int,
+    *,
+    warmup_fraction: float = 0.08,
+    lr_min_mult: float = 0.2,
+) -> float:
+    """Compute linear-warmup + cosine-decay LR multiplier with configurable floor `lr_min_mult`."""
+    floor = float(np.clip(lr_min_mult, 0.0, 1.0))
+    prog = float(step - 1) / float(max(1, total_steps - 1))
+    cos_mult = floor + 0.5 * (1.0 - floor) * (1.0 + math.cos(math.pi * prog))
+    warmup_steps = max(1, int(round(total_steps * max(0.0, float(warmup_fraction))))) if warmup_fraction > 0 else 0
+    warmup_mult = min(1.0, float(step) / float(warmup_steps)) if warmup_steps > 0 else 1.0
+    return float(cos_mult * warmup_mult)
+
+
+_STREAM_GRAD_KEY_ALIASES: dict[str, str] = {
+    "bridge": "bridge",
+    "single": "single",
+    "single_turn": "single",
+    "vloop": "vloop",
+    "visual_loop": "vloop",
+    "ll": "ll_opsd",
+    "ll_opsd": "ll_opsd",
+    "likelihood_rl": "ll_opsd",
+    "state_note": "state_note",
+}
+
+
+def _normalize_stream_grad_weights(raw: Any) -> tuple[tuple[str, float], ...]:
+    """Normalize a JSON dict or pair list of `{stream_name: target_weight}` into a hashable tuple."""
+    if not raw:
+        return ()
+    items = raw.items() if isinstance(raw, dict) else raw
+    merged: dict[str, float] = {}
+    for k, v in items:
+        ks = str(k or "").strip().lower()
+        if not ks:
+            continue
+        canon = _STREAM_GRAD_KEY_ALIASES.get(ks, ks)
+        merged[canon] = max(0.0, float(v))
+    return tuple(merged.items())
+
+
+def apply_stream_grad_weights(
+    datums_by_stream: dict[str, list[Any]],
+    stream_grad_weights: dict[str, float] | tuple[tuple[str, float], ...] | None,
+) -> list[Any]:
+    """Optionally normalize advantage L1 mass across active RL streams according to `stream_grad_weights`.
+
+    Preserves total batch L1 advantage mass while enforcing exact target inter-stream mass ratios
+    (e.g. `{"bridge": 1.0, "vloop": 1.0, "single": 1.0, "ll_opsd": 0.5}`) so high-datum-count
+    streams like `ll_opsd` cannot drown out online multi-turn RL streams.
+    Backward-compatible no-op (concatenates unchanged) when `stream_grad_weights` is empty.
+    """
+    ordered_streams = [s for s, ds in datums_by_stream.items() if ds]
+    if not ordered_streams:
+        return []
+    weights_map = dict(_normalize_stream_grad_weights(stream_grad_weights))
+    if not weights_map:
+        flat: list[Any] = []
+        for s in ordered_streams:
+            flat.extend(datums_by_stream[s])
+        return flat
+
+    from tinker import types
+
+    stream_masses: dict[str, float] = {}
+    for s in ordered_streams:
+        mass = 0.0
+        for d in datums_by_stream[s]:
+            adv_td = d.loss_fn_inputs["advantages"]
+            arr = adv_td.to_numpy() if hasattr(adv_td, "to_numpy") else np.asarray(adv_td.data, dtype=np.float32)
+            mass += float(np.abs(arr).sum())
+        stream_masses[s] = mass
+
+    active_streams = [s for s in ordered_streams if stream_masses[s] > 1e-8]
+    if len(active_streams) <= 1:
+        flat = []
+        for s in ordered_streams:
+            flat.extend(datums_by_stream[s])
+        return flat
+
+    total_mass = sum(stream_masses[s] for s in active_streams)
+    eff_weights = {s: float(weights_map.get(s, 1.0)) for s in active_streams}
+    w_sum = sum(eff_weights.values())
+    if w_sum <= 1e-8:
+        flat = []
+        for s in ordered_streams:
+            flat.extend(datums_by_stream[s])
+        return flat
+
+    out: list[Any] = []
+    for s in ordered_streams:
+        ds = datums_by_stream[s]
+        if s not in active_streams:
+            out.extend(ds)
+            continue
+        target_mass = total_mass * (eff_weights[s] / w_sum)
+        scale = float(target_mass / stream_masses[s])
+        if abs(scale - 1.0) <= 1e-6:
+            out.extend(ds)
+            continue
+        for d in ds:
+            adv_td = d.loss_fn_inputs["advantages"]
+            arr = adv_td.to_numpy() if hasattr(adv_td, "to_numpy") else np.asarray(adv_td.data, dtype=np.float32)
+            scaled_adv = (arr.astype(np.float32) * scale).tolist()
+            new_inputs = dict(d.loss_fn_inputs)
+            new_inputs["advantages"] = types.TensorData(
+                data=scaled_adv,
+                dtype="float32",
+                shape=list(adv_td.shape),
+            )
+            out.append(types.Datum(model_input=d.model_input, loss_fn_inputs=new_inputs))
+    return out
+
+
+def _is_clean_distill_trajectory(row_obj: Any) -> bool:
+    """Verify a passing trajectory has no per-turn assistant thinking repetition loop.
+
+    Checks ONLY assistant `thinking` blocks per turn via `detect_repetition_loop`,
+    never pooling visible code/JSON/tool-call lines (such as `}` or `</tool_call>`)
+    across turns.
+    """
+    if not isinstance(row_obj, dict):
+        return False
+    from tinker_js.likelihood_opsd_rl import detect_repetition_loop
+
+    for msg in row_obj.get("messages") or []:
+        if not isinstance(msg, dict) or msg.get("role") != "assistant":
+            continue
+        content = msg.get("content")
+        if isinstance(content, list):
+            for blk in content:
+                if isinstance(blk, dict) and (
+                    blk.get("type") == "thinking" or (blk.get("type") is None and "thinking" in blk)
+                ):
+                    th = str(blk.get("thinking") or "")
+                    if th.strip() and detect_repetition_loop(th)["is_loop"]:
+                        return False
+    return True
+
+
+def sample_unique_weighted_replay_batch(
+    pool: list[dict[str, Any]],
+    k: int,
+    rng: np.random.Generator,
+) -> list[dict[str, Any]]:
+    """Sample up to `k` unique tasks without replacement from `pool`, preserving `repeat` weights."""
+    if not pool or k <= 0:
+        return []
+    uniq_entries: dict[str, tuple[dict[str, Any], float]] = {}
+    for row in pool:
+        tk = DifficultyWeightedSampler.row_task_key(row)
+        if tk in uniq_entries:
+            rep_row, w = uniq_entries[tk]
+            uniq_entries[tk] = (rep_row, w + 1.0)
+        else:
+            uniq_entries[tk] = (row, 1.0)
+    items = list(uniq_entries.values())
+    take = min(int(k), len(items))
+    weights = np.array([w for _r, w in items], dtype=np.float64)
+    total = float(weights.sum())
+    probs = (weights / total) if total > 0.0 else np.full(len(items), 1.0 / len(items), dtype=np.float64)
+    idxs = rng.choice(len(items), size=take, replace=False, p=probs)
+    return [items[int(i)][0] for i in idxs]
+
+
 def build_multimodal_rl_datum(
     prompt_mi: Any,
     gen_tokens: list[int],
@@ -469,6 +656,7 @@ def build_multimodal_rl_datum(
     normalize_by_length: bool = True,
     length_norm_power: float = 0.5,
     token_advantage_deltas: list[float] | None = None,
+    delta_norm: float | None = None,
 ) -> Any | None:
     """Build a multimodal-safe Tinker `importance_sampling` Datum using `ImageChunk`-aware shifting."""
     from tinker import types
@@ -493,11 +681,15 @@ def build_multimodal_rl_datum(
         return None
 
     # Trajectory-level length normalization (`length_norm_power=1.0` gives exact 1/N sequence-level invariance!).
+    # Per-token regularizer deltas (OPSD / Ref-KL) are NOT divided by per-sequence `n_gen ** length_norm_power`
+    # (which caused up to 16x short-vs-long distortion); they stay un-distorted or uniformly scaled by a
+    # sequence-length-independent `delta_norm` (e.g. step mean_len ** length_norm_power).
     norm = max(1.0, float(n_gen) ** float(length_norm_power)) if normalize_by_length else 1.0
     per_tok_adv = float(advantage) / norm
     lp_vec = [0.0] * prefix_len + [float(x) for x in gen_logprobs]
     if has_deltas and token_advantage_deltas is not None:
-        gen_advs = [per_tok_adv + (float(d) / norm) for d in token_advantage_deltas]
+        d_norm = max(1.0, float(delta_norm)) if (normalize_by_length and delta_norm is not None) else 1.0
+        gen_advs = [per_tok_adv + (float(d) / d_norm) for d in token_advantage_deltas]
     else:
         gen_advs = [per_tok_adv] * n_gen
     adv_vec = [0.0] * prefix_len + gen_advs
@@ -751,7 +943,14 @@ class DifficultyWeightedSampler:
 
         return raw_w
 
-    def sample_rows(self, pool: list[dict[str, Any]], k: int, rng: np.random.Generator) -> list[dict[str, Any]]:
+    def sample_rows(
+        self,
+        pool: list[dict[str, Any]],
+        k: int,
+        rng: np.random.Generator,
+        *,
+        mark_seen: bool = True,
+    ) -> list[dict[str, Any]]:
         n = len(pool)
         if n == 0 or k <= 0:
             return []
@@ -803,7 +1002,7 @@ class DifficultyWeightedSampler:
         probs = (weights / total) if total > 0.0 else np.full(len(cand_items), 1.0 / len(cand_items), dtype=np.float64)
         idxs = rng.choice(len(cand_items), size=take, replace=False, p=probs)
         chosen = [cand_items[int(i)] for i in idxs]
-        if self.one_epoch_unique:
+        if self.one_epoch_unique and mark_seen:
             for tk, _rw in chosen:
                 self.seen_task_keys.add(tk)
         return [rw[0] for _tk, rw in chosen]
@@ -880,19 +1079,21 @@ def sample_paired_batch(
     """Sample up to `k` rows, co-sampling counterfactual partners (`pairId`) into the same batch."""
     if not pool or k <= 0:
         return []
-    by_pair: dict[str, list[dict[str, Any]]] = {}
+    by_pair: dict[str, dict[str, dict[str, Any]]] = {}
     for r in pool:
         pk = row_pair_key(r)
         if pk:
-            by_pair.setdefault(pk, []).append(r)
+            tid = DifficultyWeightedSampler.row_task_key(r)
+            by_pair.setdefault(pk, {}).setdefault(tid, r)
 
     candidates = (
-        diff_sampler.sample_rows(pool, min(k, len(pool)), rng)
+        diff_sampler.sample_rows(pool, min(k, len(pool)), rng, mark_seen=False)
         if diff_sampler is not None
         else [pool[int(i)] for i in rng.choice(len(pool), size=min(k, len(pool)), replace=False)]
     )
     selected: list[dict[str, Any]] = []
     seen_ids: set[str] = set()
+    enforce_unseen_partner = bool(diff_sampler is not None and diff_sampler.one_epoch_unique)
     for row in candidates:
         if len(selected) >= k:
             break
@@ -904,14 +1105,20 @@ def sample_paired_batch(
         pk = row_pair_key(row)
         if pk and len(selected) < k:
             partners = [
-                p for p in by_pair.get(pk, [])
-                if DifficultyWeightedSampler.row_task_key(p) not in seen_ids
+                p
+                for ptid, p in by_pair.get(pk, {}).items()
+                if ptid not in seen_ids
+                and (not enforce_unseen_partner or ptid not in diff_sampler.seen_task_keys)
             ]
             if partners:
                 partner = partners[int(rng.integers(0, len(partners)))]
                 selected.append(partner)
                 seen_ids.add(DifficultyWeightedSampler.row_task_key(partner))
-    return selected[:k]
+    selected = selected[:k]
+    if diff_sampler is not None and diff_sampler.one_epoch_unique:
+        for row in selected:
+            diff_sampler.seen_task_keys.add(DifficultyWeightedSampler.row_task_key(row))
+    return selected
 
 
 def scale_paired_counterfactual_advantages(
@@ -1059,8 +1266,10 @@ class Stage17BRLConfig:
     reference_kl_coef: float = 0.0
     reference_kl_clip: float = 20.0
     reference_checkpoint: str | None = None
+    ll_anchor_kl_scale: float = 0.25
     loop_penalty: float = 0.60
     loop_penalty_scale: float = 1.0
+    loop_penalty_cap: float = 1.50
     mid_rollout_loop_guard: bool = False
     max_neg_turns_per_failed_episode: int = 4
     seed: int = 1700
@@ -1068,6 +1277,7 @@ class Stage17BRLConfig:
     strict_single_epoch_rl: bool = False
     max_replay_task_exposures: int = 0
     datum_length_norm_power: float = 1.0
+    stream_grad_weights: tuple[tuple[str, float], ...] = ()
     clamp_fail_positive_adv: bool = True
     filter_clean_replay: bool = True
     handover_pressure_tokens: int | None = None
@@ -1090,6 +1300,7 @@ class Stage17BRLConfig:
     bridge_recoverable_truncation_turns: int = 2
     failure_anchor_weight: float = 0.08
     lr_warmup_fraction: float = 0.08
+    lr_min_mult: float = 0.2
     record_trajectories: bool = True
     checkpoint_every: int = 10
     rpc_timeout_s: float = 1200.0
@@ -1132,9 +1343,15 @@ def _expand_handover_pool(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             # Raw winning trajectories may also enter the pool directly, without
             # going through the standalone specialist distillation exporter.
             base = {k: v for k, v in row.items() if k != "handover_events"}
+            base_id = str(row.get("id") or row.get("source_id") or "repo")
+            orig_source_id = str(row.get("source_id") or base_id)
             for idx, event in enumerate(events):
-                expanded.append({**base, "id": f"{row.get('id', 'repo')}::ho_seg{idx}",
-                                 "messages": event["pre_handover_messages"]})
+                expanded.append({
+                    **base,
+                    "id": f"{base_id}::ho_seg{idx}",
+                    "source_id": orig_source_id,
+                    "messages": event["pre_handover_messages"],
+                })
             expanded.append(base)
             continue
         msgs = row.get("messages")
@@ -1154,7 +1371,8 @@ def _expand_handover_pool(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
             try:
                 segs = expand_handover_sft_examples(row)
                 if segs and len(segs) > 1:
-                    base_id = str(row.get("id") or "ho")
+                    base_id = str(row.get("id") or row.get("source_id") or "ho")
+                    orig_source_id = str(row.get("source_id") or base_id)
                     for s_idx, seg in enumerate(segs):
                         merged = {
                             k: v
@@ -1162,6 +1380,7 @@ def _expand_handover_pool(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
                             if k not in ("messages", "metadata")
                         }
                         merged["id"] = f"{base_id}::ho_seg{s_idx}"
+                        merged["source_id"] = orig_source_id
                         merged["messages"] = seg["messages"]
                         merged["metadata"] = seg.get("metadata", {})
                         expanded.append(merged)
@@ -1549,16 +1768,94 @@ def run_stage17b_unified_rl(
     renderer = get_renderer(rname, tokenizer)
     stop_seqs = renderer.get_stop_sequences()
 
-    raw_bridge_pool = load_weighted_sft_pool(list(cfg.bridge_sources), seed=13)
+    seen_ledger: dict[str, Any] | None = None
+    seen_ledger_path: Path | None = None
+    seen_ledger_startup_stats: dict[str, Any] | None = None
+    if cfg.seen_task_ledger_path:
+        from tinker_js.seen_task_ledger import load_ledger as _load_seen_ledger
+
+        lp = Path(cfg.seen_task_ledger_path)
+        if not lp.is_absolute():
+            lp = _REPO_ROOT / lp
+        seen_ledger_path = lp
+        seen_ledger = _load_seen_ledger(seen_ledger_path)
+        print(
+            f"[stage17b-rl] loaded seen-task ledger {seen_ledger_path} "
+            f"(tasks={len(seen_ledger.get('tasks') or {})}, "
+            f"prompt_hashes={len(seen_ledger.get('prompt_hashes') or {})}, "
+            f"strict_single_epoch_rl={cfg.strict_single_epoch_rl}, "
+            f"max_replay_task_exposures={cfg.max_replay_task_exposures})",
+            flush=True,
+        )
+    elif cfg.strict_single_epoch_rl or int(cfg.max_replay_task_exposures) > 0:
+        from tinker_js.seen_task_ledger import empty_ledger as _empty_seen_ledger
+
+        seen_ledger = _empty_seen_ledger()
+        print(
+            "[stage17b-rl] warning: strict_single_epoch_rl/max_replay_task_exposures enabled without "
+            "seen_task_ledger_path; enforcing within-run in-memory ledger only",
+            flush=True,
+        )
+
+    pre_filter_stats: dict[str, dict[str, Any]] = {}
+
+    def _make_pre_downsample_filter(stream_key: str, *, mode: str) -> Any | None:
+        if seen_ledger is None:
+            return None
+        if mode == "rl" and not cfg.strict_single_epoch_rl:
+            return None
+        if mode == "replay_ll" and int(cfg.max_replay_task_exposures) <= 0:
+            return None
+        from tinker_js.seen_task_ledger import _row_unique_key, get_row_exposures
+
+        cap = int(cfg.max_replay_task_exposures)
+        rec: dict[str, Any] = {
+            "total_rows": 0,
+            "kept_rows": 0,
+            "excluded_rows": 0,
+            "all_uniq": set(),
+            "kept_uniq": set(),
+            "excluded_uniq": set(),
+        }
+        pre_filter_stats[stream_key] = rec
+
+        def _pred(r: dict[str, Any]) -> bool:
+            idx = rec["total_rows"]
+            rec["total_rows"] += 1
+            uk = _row_unique_key(r, idx)
+            rec["all_uniq"].add(uk)
+            if mode == "rl":
+                exp = get_row_exposures(r, seen_ledger, match_embedded_traj_id=True)
+                excluded = exp["rl_exposures"] > 0
+            else:
+                exp = get_row_exposures(r, seen_ledger, match_embedded_traj_id=False)
+                excluded = exp["total_replay_ll_exposures"] >= cap
+            if excluded:
+                rec["excluded_rows"] += 1
+                rec["excluded_uniq"].add(uk)
+                return False
+            rec["kept_rows"] += 1
+            rec["kept_uniq"].add(uk)
+            return True
+
+        return _pred
+
+    raw_bridge_pool = load_weighted_sft_pool(
+        list(cfg.bridge_sources), seed=13, row_filter=_make_pre_downsample_filter("bridge", mode="rl")
+    )
     bridge_pool = [r for r in raw_bridge_pool if isinstance(r.get("task"), dict)]
-    raw_single_pool = load_weighted_sft_pool(list(cfg.single_turn_sources), seed=17)
+    raw_single_pool = load_weighted_sft_pool(
+        list(cfg.single_turn_sources), seed=17, row_filter=_make_pre_downsample_filter("single", mode="rl")
+    )
     single_pool = [
         r for r in raw_single_pool
         if isinstance(r.get("verifier"), dict)
         or r.get("schema") in ("tinker-formal-repair/v1", "wave29b-active-inspection/v1")
         or r.get("track") in ("lean4-proof-repair", "dafny-verify-repair")
     ]
-    raw_vloop_pool = load_weighted_sft_pool(list(cfg.visual_loop_sources), seed=23)
+    raw_vloop_pool = load_weighted_sft_pool(
+        list(cfg.visual_loop_sources), seed=23, row_filter=_make_pre_downsample_filter("vloop", mode="rl")
+    )
     vloop_pool = [r for r in raw_vloop_pool if classify_interactive_env(r) is not None]
     encoder_sources = frozenset(cfg.downstream_encoder_sources)
     from tinker_multimodal import free_pseudo
@@ -1620,61 +1917,61 @@ def run_stage17b_unified_rl(
                 free_pseudo.validate(row)
             else:
                 validate_encoder_row(row)
-    likelihood_rl_pool = _expand_handover_pool(load_weighted_sft_pool(list(cfg.likelihood_rl_sources), seed=31))
-    raw_replay_pool = _expand_handover_pool(load_weighted_sft_pool(list(cfg.replay_sources), seed=29))
+    raw_likelihood_rl_pool = _expand_handover_pool(
+        load_weighted_sft_pool(
+            list(cfg.likelihood_rl_sources),
+            seed=31,
+            row_filter=_make_pre_downsample_filter("likelihood_rl", mode="replay_ll"),
+        )
+    )
+    if cfg.filter_clean_replay and raw_likelihood_rl_pool:
+        likelihood_rl_pool = [r for r in raw_likelihood_rl_pool if _is_clean_replay_row(r)]
+    else:
+        likelihood_rl_pool = raw_likelihood_rl_pool
+    raw_replay_pool = _expand_handover_pool(
+        load_weighted_sft_pool(
+            list(cfg.replay_sources),
+            seed=29,
+            row_filter=_make_pre_downsample_filter("replay", mode="replay_ll"),
+        )
+    )
     if cfg.filter_clean_replay and raw_replay_pool:
         replay_pool = [r for r in raw_replay_pool if _is_clean_replay_row(r)]
     else:
         replay_pool = raw_replay_pool
 
-    seen_ledger: dict[str, Any] | None = None
-    seen_ledger_path: Path | None = None
-    seen_ledger_startup_stats: dict[str, Any] | None = None
-    if cfg.seen_task_ledger_path:
-        from tinker_js.seen_task_ledger import load_ledger as _load_seen_ledger
-
-        lp = Path(cfg.seen_task_ledger_path)
-        if not lp.is_absolute():
-            lp = _REPO_ROOT / lp
-        seen_ledger_path = lp
-        seen_ledger = _load_seen_ledger(seen_ledger_path)
-        print(
-            f"[stage17b-rl] loaded seen-task ledger {seen_ledger_path} "
-            f"(tasks={len(seen_ledger.get('tasks') or {})}, "
-            f"prompt_hashes={len(seen_ledger.get('prompt_hashes') or {})}, "
-            f"strict_single_epoch_rl={cfg.strict_single_epoch_rl}, "
-            f"max_replay_task_exposures={cfg.max_replay_task_exposures})",
-            flush=True,
-        )
-    elif cfg.strict_single_epoch_rl or int(cfg.max_replay_task_exposures) > 0:
-        from tinker_js.seen_task_ledger import empty_ledger as _empty_seen_ledger
-
-        seen_ledger = _empty_seen_ledger()
-        print(
-            "[stage17b-rl] warning: strict_single_epoch_rl/max_replay_task_exposures enabled without "
-            "seen_task_ledger_path; enforcing within-run in-memory ledger only",
-            flush=True,
-        )
-
     if seen_ledger is not None:
-        (
-            bridge_pool,
-            single_pool,
-            vloop_pool,
-            likelihood_rl_pool,
-            replay_pool,
-            seen_ledger_startup_stats,
-        ) = apply_seen_task_ledger_filters(
-            bridge_pool=bridge_pool,
-            single_pool=single_pool,
-            vloop_pool=vloop_pool,
-            likelihood_rl_pool=likelihood_rl_pool,
-            replay_pool=replay_pool,
-            ledger=seen_ledger,
-            strict_single_epoch_rl=bool(cfg.strict_single_epoch_rl),
-            max_replay_task_exposures=int(cfg.max_replay_task_exposures),
-            verbose=True,
-        )
+        seen_ledger_startup_stats = {
+            "strict_single_epoch_rl": bool(cfg.strict_single_epoch_rl),
+            "max_replay_task_exposures": int(cfg.max_replay_task_exposures),
+            "pre_downsample": True,
+            "streams": {},
+        }
+        for s_name, rec in pre_filter_stats.items():
+            st_d = {
+                "total_rows": int(rec["total_rows"]),
+                "kept_rows": int(rec["kept_rows"]),
+                "excluded_rows": int(rec["excluded_rows"]),
+                "total_unique": len(rec["all_uniq"]),
+                "kept_unique": len(rec["kept_uniq"]),
+                "excluded_unique": len(rec["excluded_uniq"]),
+            }
+            seen_ledger_startup_stats["streams"][s_name] = st_d
+            if st_d["total_unique"] > 0:
+                if s_name in ("bridge", "single", "vloop"):
+                    print(
+                        f"[single-epoch] excluded {st_d['excluded_unique']}/{st_d['total_unique']} "
+                        f"previously trained RL tasks from {s_name} before max_rows "
+                        f"(rows {st_d['excluded_rows']}/{st_d['total_rows']})",
+                        flush=True,
+                    )
+                else:
+                    print(
+                        f"[replay-cap] excluded {st_d['excluded_unique']}/{st_d['total_unique']} "
+                        f"capped tasks (max_exposures={int(cfg.max_replay_task_exposures)}) from {s_name} "
+                        f"before max_rows/handover (rows {st_d['excluded_rows']}/{st_d['total_rows']})",
+                        flush=True,
+                    )
     thinking_ids: tuple[int, int, int] | None = None
     if (
         (likelihood_rl_pool and cfg.likelihood_rl_tasks_per_step > 0)
@@ -1805,7 +2102,11 @@ def run_stage17b_unified_rl(
     prev_rec_train: str | None = None
     prev_rec_sampler: str | None = None
     saved_rng_state: dict[str, Any] | None = None
-    effective_loop_penalty = float(cfg.loop_penalty) * float(max(0.0, cfg.loop_penalty_scale))
+    effective_loop_penalty = compute_effective_loop_penalty(
+        cfg.loop_penalty,
+        cfg.loop_penalty_scale,
+        cfg.loop_penalty_cap,
+    )
     diff_sampler = (
         DifficultyWeightedSampler(
             track_balance_power=cfg.track_balance_power,
@@ -2083,14 +2384,21 @@ def run_stage17b_unified_rl(
         run_seen_rl_recorded = 0
         run_seen_ll_recorded = 0
         run_seen_replay_recorded = 0
+        step_delta_ref_len = 512.0
 
         for step in range(start_step, cfg.rl_steps + 1):
             st0 = time.monotonic()
-            prog = (step - 1) / max(1, cfg.rl_steps - 1)
-            cos_mult = 0.2 + 0.4 * (1.0 + math.cos(math.pi * prog))
-            warmup_steps = max(1, int(round(cfg.rl_steps * max(0.0, cfg.lr_warmup_fraction)))) if cfg.lr_warmup_fraction > 0 else 0
-            warmup_mult = min(1.0, float(step) / float(warmup_steps)) if warmup_steps > 0 else 1.0
-            cos_mult = cos_mult * warmup_mult
+            cos_mult = compute_lr_schedule_mult(
+                step,
+                cfg.rl_steps,
+                warmup_fraction=cfg.lr_warmup_fraction,
+                lr_min_mult=cfg.lr_min_mult,
+            )
+            step_delta_norm = (
+                max(1.0, float(step_delta_ref_len) ** float(cfg.datum_length_norm_power))
+                if float(cfg.datum_length_norm_power) > 0.0
+                else 1.0
+            )
             step_rec: dict[str, Any] = {"step": step}
             from collections import Counter
             from tinker_multilang.interaction_surface import GROUPS, observed_counts
@@ -2108,6 +2416,14 @@ def run_stage17b_unified_rl(
                 bridge_adapter.sampling_revision = f"stage17b-step-{step}"
 
             rl_datums: list[Any] = []
+            rl_datums_by_stream: dict[str, list[Any]] = {
+                "bridge": [],
+                "single": [],
+                "vloop": [],
+                "ll_opsd": [],
+                "state_note": [],
+            }
+            step_datum_gen_lens: list[int] = []
             bridge_rewards: list[float] = []
             bridge_passes: list[bool] = []
             bridge_truncs = 0
@@ -2195,9 +2511,8 @@ def run_stage17b_unified_rl(
                 step_rl_rows_by_stream["bridge"] = list(b_rows)
 
                 def _rollout_bridge_one(row: dict[str, Any], g_idx: int) -> tuple[list[dict[str, Any]], float, bool, bool, bool, dict[str, Any], list[float]]:
-                    from tinker_js.likelihood_opsd_rl import MidRolloutLoopGuard, detect_turn_repetition_loop
-
-                    vloop_guard = MidRolloutLoopGuard() if cfg.mid_rollout_loop_guard else None
+                    from tinker_js.likelihood_opsd_rl import detect_turn_repetition_loop
+                    from tinker_js.seen_task_ledger import compute_prompt_hash as _compute_prompt_hash
 
                     task_obj = dict(row["task"])
                     override = extract_spec_to_exec_prompt_prefix(row) if is_spec_to_exec_row(row) else None
@@ -2289,6 +2604,7 @@ def run_stage17b_unified_rl(
                         if raw_fail_idx is not None
                         else max(0, len(samples_out) - 1)
                     )
+                    b_traj_msgs = list(rec.get("messages") or [])
                     traj = {
                         "schema": "lm-exe-rl-trajectory/v1",
                         "step": step,
@@ -2296,6 +2612,8 @@ def run_stage17b_unified_rl(
                         "source_name": str(row.get("_source_name", "")),
                         "id": f"step{step:04d}_bridge_{row.get('id', 'task')}_g{g_idx}",
                         "task_id": str(row.get("id") or task_obj.get("id") or ""),
+                        "raw_prompt_hash": _compute_prompt_hash(row),
+                        "env_prompt_hash": _compute_prompt_hash({"messages": b_traj_msgs}),
                         "family": str(row.get("family") or task_obj.get("family") or ""),
                         "track": str(row.get("track") or ""),
                         "language": str(row.get("language") or task_obj.get("language") or ""),
@@ -2311,7 +2629,7 @@ def run_stage17b_unified_rl(
                         "fwt_turn_idx": fwt_turn_idx,
                         "handover_count": int(rec.get("handover_count") or 0),
                         "handover_events": copy.deepcopy(list(rec.get("handover_events") or [])),
-                        "messages": list(rec.get("messages") or []),
+                        "messages": b_traj_msgs,
                     }
                     turn_deltas = compute_bridge_turn_deltas(
                         len(samples_out),
@@ -2361,10 +2679,12 @@ def run_stage17b_unified_rl(
                     if diff_sampler is not None and b_eps:
                         diff_sampler.update(row, [e[2] for e in b_eps], rews)
                     if cfg.dual_granularity_grpo:
+                        clean_pass_b = [bool(e[2] and not e[3] and not e[4]) for e in b_eps]
                         base_turn_advs = compute_dual_granularity_turn_advantages(
                             rews,
                             [e[6] for e in b_eps],
                             step_weight=cfg.dg_step_weight,
+                            clean_pass_flags=clean_pass_b,
                         )
                         # Preserve post-normalization paired counterfactual boost on positive turns & clamp ineligible rollouts
                         turn_advs_list = []
@@ -2542,9 +2862,11 @@ def run_stage17b_unified_rl(
                                     max_ctx=cfg.max_ctx,
                                     length_norm_power=cfg.datum_length_norm_power,
                                     token_advantage_deltas=comb,
+                                    delta_norm=step_delta_norm,
                                 )
                                 if d is not None:
-                                    rl_datums.append(d)
+                                    rl_datums_by_stream["bridge"].append(d)
+                                    step_datum_gen_lens.append(len(g_toks))
 
             # --- 1) Single-turn multimodal/3D/proof-repair GRPO rollouts ---
             if active_single_pool and cfg.single_tasks_per_step > 0:
@@ -2559,9 +2881,7 @@ def run_stage17b_unified_rl(
                 def _rollout_single_group(
                     row: dict[str, Any],
                 ) -> tuple[Any, list[list[tuple[Any, list[int], list[float]]]], list[float], list[bool], list[float], list[tuple[str | None, str, int, bool, bool, dict[str, Any] | None]], int, int]:
-                    from tinker_js.likelihood_opsd_rl import MidRolloutLoopGuard, detect_turn_repetition_loop
-
-                    vloop_guard = MidRolloutLoopGuard() if cfg.mid_rollout_loop_guard else None
+                    from tinker_js.likelihood_opsd_rl import detect_turn_repetition_loop
                     from tinker_js.prompt_standards import enhance_messages_prompts
                     from tinker_js.state_note import build_state_note_distill_messages, run_state_note_rollout
 
@@ -2852,10 +3172,14 @@ def run_stage17b_unified_rl(
                                         max_ctx=cfg.max_ctx,
                                         length_norm_power=cfg.datum_length_norm_power,
                                         token_advantage_deltas=comb,
+                                        delta_norm=step_delta_norm,
                                     )
                                     if d is not None:
-                                        rl_datums.append(d)
+                                        rl_datums_by_stream["single"].append(d)
+                                        step_datum_gen_lens.append(len(s_toks))
                         if cfg.record_trajectories:
+                            from tinker_js.seen_task_ledger import compute_prompt_hash as _compute_prompt_hash
+
                             if isinstance(sn_meta, dict) and sn_meta.get("distill_msgs"):
                                 traj_msgs = sn_meta["distill_msgs"]
                             else:
@@ -2867,6 +3191,8 @@ def run_stage17b_unified_rl(
                                 "source_name": str(row_r.get("_source_name", "")),
                                 "id": f"step{step:04d}_single_{row_r.get('id', 'task')}_g{g_idx}",
                                 "task_id": str(row_r.get("id") or ""),
+                                "raw_prompt_hash": _compute_prompt_hash(row_r),
+                                "env_prompt_hash": _compute_prompt_hash({"messages": traj_msgs}),
                                 "family": str(row_r.get("family") or ""),
                                 "track": str(row_r.get("track") or ""),
                                 "passed": passed,
@@ -2940,7 +3266,8 @@ def run_stage17b_unified_rl(
                                                     length_norm_power=cfg.datum_length_norm_power,
                                                 )
                                                 if ad is not None:
-                                                    rl_datums.append(ad)
+                                                    rl_datums_by_stream["single"].append(ad)
+                                                    step_datum_gen_lens.append(len(t_toks))
                         except Exception:
                             pass
                     single_rewards.extend(rews)
@@ -3157,6 +3484,8 @@ def run_stage17b_unified_rl(
                             free_calls=cfg.scratch_free_calls,
                             large_task=is_large_vloop,
                         )
+                    from tinker_js.seen_task_ledger import compute_prompt_hash as _compute_prompt_hash
+
                     lift = final_score - t1_score
                     traj = {
                         "schema": "lm-exe-rl-trajectory/v1",
@@ -3166,6 +3495,8 @@ def run_stage17b_unified_rl(
                         "source_name": str(row.get("_source_name", "")),
                         "id": f"step{step:04d}_vloop_{row.get('id', 'task')}_g{g_idx}",
                         "task_id": str(row.get("id") or ""),
+                        "raw_prompt_hash": _compute_prompt_hash(row),
+                        "env_prompt_hash": _compute_prompt_hash({"messages": persisted_msgs}),
                         "family": str(row.get("family") or ""),
                         "track": str(row.get("track") or ""),
                         "passed": final_passed,
@@ -3232,7 +3563,7 @@ def run_stage17b_unified_rl(
                     scoped_encoder = row.get("_source_name") in encoder_sources
                     if scoped_encoder:
                         for episode in ep_results:
-                            downstream = episode[7]["encoder_downstream"]
+                            downstream = episode[6]["encoder_downstream"]
                             downstream_metrics[f"status_{downstream['status']}"] += 1
                             for case in downstream["cases"]:
                                 for name, value in case.items():
@@ -3244,7 +3575,7 @@ def run_stage17b_unified_rl(
                                     downstream_metrics[f"executor_status_{case['executor_status']}"] += 1
                         ep_results = [
                             episode for episode in ep_results
-                            if episode[7]["encoder_downstream"]["status"] != "sampler_unavailable"
+                            if episode[6]["encoder_downstream"]["status"] != "sampler_unavailable"
                         ]
                         if not ep_results:
                             continue
@@ -3253,7 +3584,7 @@ def run_stage17b_unified_rl(
                         diff_sampler.update(row, [e[2] for e in ep_results], rews)
                     raw_advs = compute_group_advantages(rews)
                     eligible_pos_flags = [
-                        bool((e[2] or (e[5] > 0.10)) and (not e[3]) and (not e[4]))
+                        bool(e[2] and (not e[3]) and (not e[4]))
                         for e in ep_results
                     ]
                     advs = (
@@ -3266,6 +3597,7 @@ def run_stage17b_unified_rl(
                             rews,
                             [e[8] for e in ep_results],
                             step_weight=cfg.dg_step_weight,
+                            clean_pass_flags=eligible_pos_flags,
                         )
                         if cfg.clamp_fail_positive_adv or scoped_encoder:
                             turn_advs_list = [
@@ -3374,9 +3706,11 @@ def run_stage17b_unified_rl(
                                 max_ctx=cfg.max_ctx,
                                 length_norm_power=cfg.datum_length_norm_power,
                                 token_advantage_deltas=v_comb,
+                                delta_norm=step_delta_norm,
                             )
                             if d is not None:
-                                rl_datums.append(d)
+                                rl_datums_by_stream["vloop"].append(d)
+                                step_datum_gen_lens.append(len(toks))
 
             # --- 2d) Constrained Reasoning-Only Likelihood RL + Per-Turn Chain Splitting + EM Anchors + OPSD + Ref-KL ---
             if active_ll_pool and thinking_ids is not None and cfg.likelihood_rl_tasks_per_step > 0:
@@ -3447,7 +3781,9 @@ def run_stage17b_unified_rl(
                             reference_sampler=reference_sampler,
                             reference_kl_coef=cfg.reference_kl_coef,
                             reference_kl_clip=cfg.reference_kl_clip,
+                            anchor_kl_scale=cfg.ll_anchor_kl_scale,
                             datum_length_norm_power=cfg.datum_length_norm_power,
+                            delta_norm=step_delta_norm,
                         )
                         return row_i, res_i, spec_key_l
 
@@ -3462,7 +3798,9 @@ def run_stage17b_unified_rl(
                             if res_i.get("skipped"):
                                 continue
                             step_ll_rows.append(row_i)
-                            rl_datums.extend(res_i.get("datums", []))
+                            rl_datums_by_stream["ll_opsd"].extend(res_i.get("datums", []))
+                            if float(res_i.get("mean_think_tokens", 0.0)) > 0.0:
+                                step_datum_gen_lens.append(int(round(float(res_i["mean_think_tokens"]))))
                             ll_term_cnt += int(res_i.get("terminated_count", 0))
                             ll_total_cnt += int(res_i.get("group_size", 0))
                             ll_loops += int(res_i.get("loop_count", 0))
@@ -3491,7 +3829,8 @@ def run_stage17b_unified_rl(
             if cfg.state_note_tasks_per_step > 0 and thinking_ids is not None:
                 from tinker_js.state_note import run_state_note_opsd_group
 
-                sn_pool = likelihood_rl_pool if likelihood_rl_pool else single_pool
+                sn_from_ll = bool(active_ll_pool)
+                sn_pool = active_ll_pool if sn_from_ll else active_single_pool
                 if sn_pool:
                     sn_rows = sample_paired_batch(
                         sn_pool,
@@ -3502,13 +3841,13 @@ def run_stage17b_unified_rl(
 
                     sn_seeds = [int(rng.integers(0, 2**31 - 1)) for _ in sn_rows]
 
-                    def _run_sn_row(item_sn: tuple[dict[str, Any], int]) -> dict[str, Any]:
+                    def _run_sn_row(item_sn: tuple[dict[str, Any], int]) -> tuple[dict[str, Any], dict[str, Any]]:
                         row_sn, seed_sn = item_sn
                         row_t_sn, _sk_sn = resolve_specialist_teacher_sampler(
                             row_sn, specialist_teacher_samplers, step_teacher_sampler
                         )
                         sn_rng = np.random.default_rng(seed_sn)
-                        return run_state_note_opsd_group(
+                        res_sn_inner = run_state_note_opsd_group(
                             sampler,
                             row_t_sn,
                             renderer,
@@ -3536,18 +3875,23 @@ def run_stage17b_unified_rl(
                             continuation_target_anchor_weight=cfg.target_anchor_weight,
                             continuation_tool_turn_anchor_weight=cfg.tool_turn_anchor_weight,
                         )
+                        return row_sn, res_sn_inner
 
                     with ThreadPoolExecutor(max_workers=min(len(sn_rows), cfg.concurrency)) as ex:
                         futs_sn = [ex.submit(_run_sn_row, pair) for pair in zip(sn_rows, sn_seeds)]
                         for fut_sn in as_completed(futs_sn):
                             try:
-                                res_sn = fut_sn.result()
+                                row_sn, res_sn = fut_sn.result()
                             except Exception as exc:
                                 print(f"[stage17b-rl] state_note group skip: {exc}", flush=True)
                                 continue
                             if res_sn.get("skipped"):
                                 continue
-                            rl_datums.extend(res_sn.get("datums", []))
+                            if sn_from_ll:
+                                step_ll_rows.append(row_sn)
+                            else:
+                                step_rl_rows_by_stream.setdefault("single_turn", []).append(row_sn)
+                            rl_datums_by_stream["state_note"].extend(res_sn.get("datums", []))
                             sn_valid_cnt += int(res_sn.get("valid_count", 0))
                             sn_total_cnt += int(res_sn.get("group_size", 0))
                             sn_loops += int(res_sn.get("loop_count", 0))
@@ -3560,6 +3904,11 @@ def run_stage17b_unified_rl(
                                 sn_lls.append(float(res_sn.get("mean_cont_ll", -12.0)))
                             if float(res_sn.get("ref_kl_mean", 0.0)) != 0.0:
                                 ref_kl_means.append(float(res_sn["ref_kl_mean"]))
+
+            # Apply per-stream normalized gradient budget (no-op when `stream_grad_weights` is empty)
+            rl_datums = apply_stream_grad_weights(rl_datums_by_stream, cfg.stream_grad_weights)
+            if step_datum_gen_lens:
+                step_delta_ref_len = 0.7 * float(step_delta_ref_len) + 0.3 * float(np.mean(step_datum_gen_lens))
 
             # Apply GRPO `importance_sampling` update FIRST, then persist trajectories so an
             # interrupted pre-optim attempt never leaves orphaned rows in the trajectory corpus!
@@ -3585,26 +3934,7 @@ def run_stage17b_unified_rl(
                                 tr = {**tr, "step": step}
                             af.write(json.dumps(tr) + "\n")
                 if step_distill_trajs:
-                    from collections import Counter as _LoopCtr
-
-                    def _distill_think_top_line(row_obj: Any) -> int:
-                        if not isinstance(row_obj, dict):
-                            return 0
-                        parts: list[str] = []
-                        for _m in row_obj.get("messages") or []:
-                            if not isinstance(_m, dict) or _m.get("role") != "assistant":
-                                continue
-                            _c = _m.get("content")
-                            if isinstance(_c, str):
-                                parts.append(_c)
-                            elif isinstance(_c, list):
-                                for _blk in _c:
-                                    if isinstance(_blk, dict):
-                                        parts.append(str(_blk.get("thinking") or _blk.get("text") or ""))
-                        _lines = [ln.strip() for ln in "\n".join(parts).splitlines() if ln.strip()]
-                        return int(_LoopCtr(_lines).most_common(1)[0][1]) if _lines else 0
-
-                    clean_distill = [tr for tr in step_distill_trajs if _distill_think_top_line(tr) <= 3]
+                    clean_distill = [tr for tr in step_distill_trajs if _is_clean_distill_trajectory(tr)]
                     if clean_distill:
                         with distill_traj_file.open("a", encoding="utf-8") as df:
                             for tr in clean_distill:
@@ -3657,12 +3987,11 @@ def run_stage17b_unified_rl(
 
             # --- 3) Core execution & formal replay anchor ---
             if active_replay_pool and cfg.replay_every_n_steps > 0 and step % cfg.replay_every_n_steps == 0:
-                r_idxs = rng.choice(len(active_replay_pool), size=min(cfg.replay_batch_size, len(active_replay_pool)), replace=False)
+                r_batch = sample_unique_weighted_replay_batch(active_replay_pool, cfg.replay_batch_size, rng)
                 r_datums: list[Any] = []
                 r_used_rows: list[dict[str, Any]] = []
-                for idx in r_idxs:
+                for r_row in r_batch:
                     try:
-                        r_row = active_replay_pool[int(idx)]
                         ds, _ln = build_multimodal_sft_datums(
                             renderer,
                             TrainOnWhat.CUSTOMIZED,
@@ -4047,6 +4376,24 @@ def main(argv: list[str] | None = None) -> int:
         help="Multiplier applied to loop_penalty across all RL environments (default: 1.0 = unchanged).",
     )
     ap.add_argument(
+        "--loop-penalty-cap",
+        type=float,
+        default=None,
+        help="Maximum effective loop penalty after scaling (default: 1.50; <=0 disables cap).",
+    )
+    ap.add_argument(
+        "--ll-anchor-kl-scale",
+        type=float,
+        default=None,
+        help="Fraction of reference_kl_coef applied to likelihood_rl EM target anchors (default: 0.25).",
+    )
+    ap.add_argument(
+        "--lr-min-mult",
+        type=float,
+        default=None,
+        help="Cosine LR decay floor multiplier (default: 0.2; e.g. 0.7 for gentle short-run floor).",
+    )
+    ap.add_argument(
         "--mid-rollout-loop-guard",
         action="store_true",
         default=None,
@@ -4113,6 +4460,21 @@ def main(argv: list[str] | None = None) -> int:
         args.loop_penalty_scale
         if args.loop_penalty_scale is not None
         else raw.get("loop_penalty_scale", 1.0)
+    )
+    loop_penalty_cap = float(
+        args.loop_penalty_cap
+        if args.loop_penalty_cap is not None
+        else raw.get("loop_penalty_cap", 1.50)
+    )
+    ll_anchor_kl_scale = float(
+        args.ll_anchor_kl_scale
+        if args.ll_anchor_kl_scale is not None
+        else raw.get("ll_anchor_kl_scale", 0.25)
+    )
+    lr_min_mult = float(
+        args.lr_min_mult
+        if args.lr_min_mult is not None
+        else raw.get("lr_min_mult", 0.2)
     )
     mid_rollout_loop_guard = bool(
         args.mid_rollout_loop_guard
@@ -4221,8 +4583,10 @@ def main(argv: list[str] | None = None) -> int:
         reference_kl_coef=float(raw.get("reference_kl_coef", 0.0)),
         reference_kl_clip=float(raw.get("reference_kl_clip", 20.0)),
         reference_checkpoint=raw.get("reference_checkpoint"),
+        ll_anchor_kl_scale=ll_anchor_kl_scale,
         loop_penalty=float(raw.get("loop_penalty", 0.60)),
         loop_penalty_scale=loop_penalty_scale,
+        loop_penalty_cap=loop_penalty_cap,
         mid_rollout_loop_guard=mid_rollout_loop_guard,
         max_neg_turns_per_failed_episode=max_neg_turns_per_failed_episode,
         seed=seed,
@@ -4230,6 +4594,7 @@ def main(argv: list[str] | None = None) -> int:
         strict_single_epoch_rl=strict_single_epoch_rl,
         max_replay_task_exposures=max_replay_task_exposures,
         datum_length_norm_power=float(raw.get("datum_length_norm_power", 1.0)),
+        stream_grad_weights=_normalize_stream_grad_weights(raw.get("stream_grad_weights")),
         clamp_fail_positive_adv=bool(raw.get("clamp_fail_positive_adv", True)),
         filter_clean_replay=bool(raw.get("filter_clean_replay", True)),
         handover_pressure_tokens=(
@@ -4256,6 +4621,7 @@ def main(argv: list[str] | None = None) -> int:
         bridge_recoverable_truncation_turns=int(raw.get("bridge_recoverable_truncation_turns", 2)),
         failure_anchor_weight=float(raw.get("failure_anchor_weight", 0.08)),
         lr_warmup_fraction=float(raw.get("lr_warmup_fraction", 0.08)),
+        lr_min_mult=lr_min_mult,
         bridge_sources=tuple(raw.get("bridge_sources", ())),
         single_turn_sources=tuple(raw.get("single_turn_sources", ())),
         visual_loop_sources=tuple(raw.get("visual_loop_sources", ())),

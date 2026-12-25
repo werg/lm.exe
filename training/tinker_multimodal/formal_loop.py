@@ -327,8 +327,7 @@ class FormalLoopEnv:
                     obs_payload["first_error"] = ver["first_error"]
             if passed:
                 obs_payload["hint"] = (
-                    f"Verification SUCCEEDED! Emit ONLY the verified ```{self.fence} ... ``` "
-                    "file as your final answer with no `<tool_call>`."
+                    f"Verification SUCCEEDED! Accepted verified ```{self.fence} ... ``` proof."
                 )
             elif rem == 1:
                 obs_payload["hint"] = (
@@ -341,27 +340,115 @@ class FormalLoopEnv:
                 "content": json.dumps(obs_payload, ensure_ascii=False),
             }
             self.messages.append(obs_msg)
+            if passed:
+                # Immediately accept a kernel-verified proof on ANY turn so models never
+                # waste extra turns or lose credit for ending on a passing tool call.
+                self.done = True
+                search_rpcs = max(0, self.kernel_rpc_count - 1)
+                res = FormalStepResult(
+                    turn=self.turn,
+                    is_tool_call=True,
+                    done=True,
+                    passed=True,
+                    reward=1.0,
+                    tool_name=self.tool_name,
+                    tool_result=obs_payload,
+                    metrics={
+                        **ver,
+                        "passed": True,
+                        "submitted_final": True,
+                        "score": 1.0,
+                        "search_rpc_count": search_rpcs,
+                        "kernel_rpc_count": self.kernel_rpc_count,
+                        "kernel_seconds": round(self.kernel_seconds, 4),
+                        "rpc_efficiency_bonus": 0.0,
+                    },
+                    observation_message=obs_msg,
+                )
+                self.history.append(res)
+                return res
+
             done = self.turn >= self.max_turns
             self.done = done
-            score = 1.0 if passed else (0.25 if ver.get("contractPreserved") and not ver.get("cheatDetected") else 0.0)
+            score = 0.25 if ver.get("contractPreserved") and not ver.get("cheatDetected") else 0.0
             res = FormalStepResult(
                 turn=self.turn,
                 is_tool_call=True,
                 done=done,
-                passed=passed if done else False,
+                passed=False,
                 reward=score if done else 0.0,
                 tool_name=self.tool_name,
                 tool_result=obs_payload,
-                metrics={"passed": passed, "score": score, "reason": ver.get("reason")},
+                metrics={
+                    **ver,
+                    "passed": False,
+                    "submitted_final": False,
+                    "score": score,
+                    "reason": ver.get("reason"),
+                },
                 observation_message=obs_msg,
             )
             self.history.append(res)
             return res
 
-        # Final submission (no `<tool_call>`) -> run authoritative native verifier and close episode
+        # Direct submission (no `<tool_call>`) -> run authoritative native verifier
         search_rpcs = self.kernel_rpc_count
         ver = self._run_verifier(assistant_text)
         passed = bool(ver.get("passed"))
+        rem = max(0, self.max_turns - self.turn)
+        if not passed and rem > 0:
+            # Auto-return the Lean/Dafny kernel error diagnostic on failed Turn 1..max_turns-1
+            # direct submissions instead of terminating early.
+            obs_payload = {
+                "passed": False,
+                "reason": ver.get("reason"),
+                "contractPreserved": bool(ver.get("contractPreserved")),
+                "cheatDetected": bool(ver.get("cheatDetected")),
+                "compilerOk": bool(ver.get("compilerOk")),
+                "diagnostic": ver.get("diagnostic", ""),
+                "remaining_turns": rem,
+            }
+            if ver.get("error_lines"):
+                obs_payload["error_lines"] = ver["error_lines"]
+            if ver.get("error_categories"):
+                obs_payload["error_categories"] = ver["error_categories"]
+            if ver.get("first_error"):
+                obs_payload["first_error"] = ver["first_error"]
+            obs_payload["hint"] = (
+                f"Verification FAILED ({rem} turn{'s' if rem != 1 else ''} remaining). "
+                f"Inspect the compiler/verifier diagnostic above and emit a corrected "
+                f"fenced ```{self.fence} ... ``` file"
+                + (" (or call `" + self.tool_name + "`)." if rem > 1 else " (FINAL TURN NEXT).")
+            )
+            obs_msg = {
+                "role": self.obs_role,
+                "name": self.tool_name,
+                "content": json.dumps(obs_payload, ensure_ascii=False),
+            }
+            self.messages.append(obs_msg)
+            res = FormalStepResult(
+                turn=self.turn,
+                is_tool_call=False,
+                done=False,
+                passed=False,
+                reward=0.0,
+                tool_name=self.tool_name,
+                tool_result=obs_payload,
+                metrics={
+                    **ver,
+                    "passed": False,
+                    "submitted_final": False,
+                    "auto_diagnostic_feedback": True,
+                    "score": 0.0,
+                    "search_rpc_count": search_rpcs,
+                    "kernel_rpc_count": self.kernel_rpc_count,
+                    "kernel_seconds": round(self.kernel_seconds, 4),
+                },
+                observation_message=obs_msg,
+            )
+            self.history.append(res)
+            return res
+
         # RPC-efficiency bonus strictly on verified proofs to incentivize internalized-kernel search:
         # 0 search RPCs (direct 1-shot QED) = +0.15, 1 search RPC = +0.08, 2 search RPCs = +0.03
         rpc_bonus = 0.0
@@ -382,6 +469,8 @@ class FormalLoopEnv:
             reward=score,
             metrics={
                 **ver,
+                "passed": passed,
+                "submitted_final": True,
                 "score": score,
                 "search_rpc_count": search_rpcs,
                 "kernel_rpc_count": self.kernel_rpc_count,

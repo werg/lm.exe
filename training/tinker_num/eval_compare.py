@@ -19,6 +19,12 @@ from .track_c_vision_graphics import TrackCTask, compute_track_c_loss
 from .track_d_ml import TrackDTask, compute_track_d_loss
 from .track_e_weight_space import TrackETask, compute_track_e_loss
 from .track_f_3d import TrackFTask, compute_track_f_loss
+from .track_gh_faster_than_classical import (
+    TrackGTask,
+    TrackHTask,
+    compute_track_g_loss,
+    compute_track_h_loss,
+)
 
 
 _FLOAT_RE = re.compile(r"[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?")
@@ -72,6 +78,10 @@ def evaluate_text_baseline_response(task: Any, response_text: str, generated_tok
             loss, metrics = compute_track_e_loss(t_vec, task)
         elif isinstance(task, TrackFTask):
             loss, metrics = compute_track_f_loss(t_vec, task)
+        elif isinstance(task, TrackGTask):
+            loss, metrics = compute_track_g_loss(t_vec, task)
+        elif isinstance(task, TrackHTask):
+            loss, metrics = compute_track_h_loss(t_vec, task)
         else:
             raise TypeError(f"Unsupported task type: {type(task)}")
     return {
@@ -104,6 +114,16 @@ def format_comparison_markdown(
             km = f"RMSE={ds['traj_rmse']:.4f}, ODE={ds.get('ode_residual', 0):.4f}"
         elif "kkt_residual" in ds:
             km = f"KKT={ds['kkt_residual']:.4f}, err={ds.get('max_abs_err', 0):.4f}"
+        elif "source_nrmse" in ds:
+            km = f"srcNRMSE={ds['source_nrmse']:.4f}, uRMSE={ds.get('u_rmse', 0):.4f}"
+        elif "ee_err" in ds:
+            km = f"eeErr={ds['ee_err']:.4f}, obsPen={ds.get('obstacle_pen', 0):.4f}"
+        elif "cut_ratio" in ds:
+            km = f"cutRatio={ds['cut_ratio']:.4f}"
+        elif "elbo" in ds:
+            km = f"ELBO={ds['elbo']:.4f}"
+        elif "bode_rmse_db" in ds:
+            km = f"BodeRMSE={ds['bode_rmse_db']:.3f}dB"
         else:
             km = f"res={ds.get('rel_residual', 0):.4f}, err={ds.get('max_abs_err', 0):.4f}"
         if text_baseline_summary and sub in text_baseline_summary:

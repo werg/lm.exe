@@ -368,7 +368,7 @@ def evaluate_alien_lang_bench(
         for ln in results_file.read_text(encoding="utf-8").splitlines():
             if ln.strip():
                 rec = json.loads(ln)
-                if rec.get("id"):
+                if rec.get("id") and not rec.get("error"):
                     existing[str(rec["id"])] = rec
         print(f"[eval-alien-lang-bench] protocol-locked resume: {len(existing)}/{len(rows)} cached tasks", flush=True)
     elif results_file.is_file() and not resume:

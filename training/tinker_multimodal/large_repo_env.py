@@ -1721,6 +1721,32 @@ class LargeRepoExecLoopEnv:
 
         return ops
 
+    def _required_write_targets(self) -> list[str]:
+        """Return normalized dst-relative paths the model is expected to write/edit.
+
+        Prefers explicit `verifier.target_edit_files` when non-empty so tasks with
+        read-only starter drivers (`driver.mjs`, `main.mjs`) steer edits to the actual
+        editable target files rather than `target_contract["entry"]`.
+        """
+        raw_targets = self.verifier.get("target_edit_files")
+        if isinstance(raw_targets, list) and raw_targets:
+            targets = [
+                str(p).strip().replace("\\", "/").lstrip("/")
+                for p in raw_targets
+                if isinstance(p, str) and p.strip()
+            ]
+            if targets:
+                return targets
+        tc = getattr(self, "target_contract", None)
+        if isinstance(tc, dict) and tc.get("entry"):
+            entry = str(tc["entry"]).strip().replace("\\", "/").lstrip("/")
+            if entry:
+                return [entry]
+        return []
+
+    def _validate_staged_contents(self, staged_contents: dict[str, str]) -> list[str]:
+        return []
+
     def _apply_edits_atomic(self, args: dict[str, Any]) -> dict[str, Any]:
         """Validate ALL edits in memory before touching disk; commit atomically if all succeed."""
         ws = self._require_ws()
@@ -1855,6 +1881,8 @@ class LargeRepoExecLoopEnv:
                         f"Write raw source code directly into {rel}, not JSON."
                     )
 
+        errors.extend(self._validate_staged_contents(staged_contents))
+
         if errors:
             return {
                 "ok": False,
@@ -1918,17 +1946,16 @@ class LargeRepoExecLoopEnv:
             "edited_files": edited_files,
             "edits_applied": len(ops),
         }
-        tc_entry = (
-            str(self.target_contract.get("entry") or "").lstrip("/")
-            if isinstance(getattr(self, "target_contract", None), dict)
-            else ""
-        )
+        req_targets = self._required_write_targets()
         ws_dir = getattr(self, "workspace_dir", None)
-        if tc_entry and ws_dir is not None and not (ws_dir / "dst" / tc_entry).is_file():
-            out_res["hint"] = (
-                f"Note: required entry file `dst://{tc_entry}` does not exist yet. "
-                f'Write `dst://{tc_entry}` before running `repo.run_test` or submitting.'
-            )
+        if req_targets and ws_dir is not None:
+            missing_targets = [t for t in req_targets if not (ws_dir / "dst" / t).is_file()]
+            if missing_targets:
+                first_missing = missing_targets[0]
+                out_res["hint"] = (
+                    f"Note: required target file `dst://{first_missing}` does not exist yet. "
+                    f'Write `dst://{first_missing}` before running `repo.run_test` or submitting.'
+                )
         return out_res
 
     def _tool_edit(self, args: dict[str, Any]) -> dict[str, Any]:
@@ -2740,18 +2767,23 @@ class LargeRepoExecLoopEnv:
                 "using only allowed tools (repo.list, repo.read, repo.search, repo.edit, repo.run_test, scratch.mem)."
             )
 
+        _req_targets = self._required_write_targets()
         if (
             parse_err is None
             and parsed_call is None
             and rem > 0
             and int(getattr(self, "_reminded_missing_entry", 0)) < 2
-            and isinstance(getattr(self, "target_contract", None), dict)
-            and self.target_contract.get("entry")
+            and _req_targets
         ):
-            _req_entry = str(self.target_contract["entry"]).lstrip("/")
             _ws_dir = getattr(self, "workspace_dir", None)
             _looks_like_json_edits = _txt_stripped.startswith("{") and '"edits"' in _txt_stripped
-            if _ws_dir is not None and not _looks_like_json_edits and not (_ws_dir / "dst" / _req_entry).is_file():
+            _missing_targets = (
+                [t for t in _req_targets if not (_ws_dir / "dst" / t).is_file()]
+                if _ws_dir is not None
+                else []
+            )
+            if _ws_dir is not None and not _looks_like_json_edits and _missing_targets:
+                _req_entry = _missing_targets[0]
                 self._reminded_missing_entry = int(getattr(self, "_reminded_missing_entry", 0)) + 1
                 _dst_root = _ws_dir / "dst"
                 _existing = (
@@ -2812,6 +2844,42 @@ class LargeRepoExecLoopEnv:
             self.messages.append(obs)
             self.done = self.turn >= self.max_turns
             self.turn_scores.append(0.0)
+            if (
+                self.done
+                and bool(getattr(self, "AUTO_GRADE_ON_TURN_LIMIT", False))
+                and bool(getattr(self, "_applied_valid_edit", False))
+            ):
+                self.submitted_final = True
+                verdict = self._run_final_verification("")
+                final_passed = bool(verdict.get("passed", False))
+                final_score = float(verdict.get("score", 1.0 if final_passed else 0.0))
+                self.final_passed = final_passed
+                self.turn_scores[-1] = final_score
+                metrics = {
+                    **verdict,
+                    "passed": final_passed,
+                    "final_passed": final_passed,
+                    "submitted_final": True,
+                    "auto_graded_on_turn_limit": True,
+                    "score": final_score,
+                    "turn_scores": list(self.turn_scores),
+                    "parse_error": parse_err,
+                    "remaining_turns": 0,
+                    "loop_detected": self.loop_detected,
+                }
+                res = LargeRepoStepResult(
+                    turn=self.turn,
+                    is_tool_call=True,
+                    done=True,
+                    passed=final_passed,
+                    reward=final_score,
+                    tool_name="large_repo",
+                    tool_result=payload,
+                    metrics=metrics,
+                    observation_message=obs,
+                )
+                self.history.append(res)
+                return res
             res = LargeRepoStepResult(
                 turn=self.turn,
                 is_tool_call=True,
@@ -2870,9 +2938,14 @@ class LargeRepoExecLoopEnv:
                     "allowed_tools": ["repo.list", "repo.search", "repo.read", "context.handover"],
                 }
             elif _block_read:
+                _req_targets = self._required_write_targets()
                 _req_entry = ""
-                if isinstance(getattr(self, "target_contract", None), dict) and self.target_contract.get("entry"):
-                    _req_entry = f' (required entry: `dst://{str(self.target_contract["entry"]).lstrip("/")}`)'
+                if _req_targets:
+                    _req_entry = (
+                        " (required target: "
+                        + ", ".join(f"`dst://{t}`" for t in _req_targets[:3])
+                        + ")"
+                    )
                 payload = {
                     "ok": False,
                     "error": "read_budget_exceeded_write_now",
@@ -2976,21 +3049,25 @@ class LargeRepoExecLoopEnv:
                     "to publish and run private verification."
                 )
             elif rem == 1:
-                _tc = getattr(self, "target_contract", None)
-                _req_entry = str(_tc["entry"]).lstrip("/") if isinstance(_tc, dict) and _tc.get("entry") else None
+                _req_targets = self._required_write_targets()
                 _ws_dir = getattr(self, "workspace_dir", None)
-                _missing_req_entry = bool(
-                    _req_entry and _ws_dir is not None and not (_ws_dir / "dst" / _req_entry).is_file()
+                _missing_targets = (
+                    [t for t in _req_targets if not (_ws_dir / "dst" / t).is_file()]
+                    if (_req_targets and _ws_dir is not None)
+                    else []
                 )
+                _primary_target = _missing_targets[0] if _missing_targets else (_req_targets[0] if _req_targets else None)
+                _missing_req_entry = bool(_missing_targets)
                 _no_transform_edit = bool(
-                    _req_entry
+                    _primary_target
                     and bool(getattr(self, "AUTO_GRADE_ON_TURN_LIMIT", False))
                     and not getattr(self, "_applied_valid_edit", False)
                 )
                 if _missing_req_entry or _no_transform_edit:
+                    _status_msg = "is STILL MISSING" if _missing_req_entry else "has NOT been edited yet"
                     payload["hint"] = (
-                        f'FINAL TURN NEXT and dst://{_req_entry} is STILL MISSING — emit '
-                        f'<write_file path="dst://{_req_entry}">...</write_file> NOW (auto-graded on turn limit)!'
+                        f'FINAL TURN NEXT and dst://{_primary_target} {_status_msg} — emit '
+                        f'<write_file path="dst://{_primary_target}">...</write_file> NOW (auto-graded on turn limit)!'
                     )
                 else:
                     payload["hint"] = (

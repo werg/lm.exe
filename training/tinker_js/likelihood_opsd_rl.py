@@ -409,29 +409,28 @@ class MidRolloutLoopGuard:
             self.reason = "turn_repetition_loop"
             return True, self.reason
 
-        a = " ".join(str(action_sig or "").split())
+        a = " ".join(str(action_sig or "").split()) or "<empty>"
         o = normalize_obs_signature(obs_sig)
-        if a:
-            self.history.append((a, o))
-            n = len(self.history)
-            # 1-cycle check: last `repeat_1cycle` turns have identical (action, normalized_obs)
-            if n >= self.repeat_1cycle:
-                tail = self.history[-self.repeat_1cycle :]
-                if all(item == tail[0] for item in tail[1:]):
-                    self.triggered = True
-                    self.reason = f"identical_tool_obs_1cycle_x{self.repeat_1cycle}"
-                    return True, self.reason
-            # 2-cycle check: [A, B, A, B] (where A != B) repeated `repeat_2cycle` times
-            span2 = 2 * self.repeat_2cycle
-            if n >= span2:
-                seg = self.history[-span2:]
-                pair0 = (seg[0], seg[1])
-                if pair0[0] != pair0[1] and all(
-                    (seg[2 * i], seg[2 * i + 1]) == pair0 for i in range(1, self.repeat_2cycle)
-                ):
-                    self.triggered = True
-                    self.reason = f"alternating_tool_obs_2cycle_x{self.repeat_2cycle}"
-                    return True, self.reason
+        self.history.append((a, o))
+        n = len(self.history)
+        # 1-cycle check: last `repeat_1cycle` turns have identical (action, normalized_obs)
+        if n >= self.repeat_1cycle:
+            tail = self.history[-self.repeat_1cycle :]
+            if all(item == tail[0] for item in tail[1:]):
+                self.triggered = True
+                self.reason = f"identical_tool_obs_1cycle_x{self.repeat_1cycle}"
+                return True, self.reason
+        # 2-cycle check: [A, B, A, B] (where A != B) repeated `repeat_2cycle` times
+        span2 = 2 * self.repeat_2cycle
+        if n >= span2:
+            seg = self.history[-span2:]
+            pair0 = (seg[0], seg[1])
+            if pair0[0] != pair0[1] and all(
+                (seg[2 * i], seg[2 * i + 1]) == pair0 for i in range(1, self.repeat_2cycle)
+            ):
+                self.triggered = True
+                self.reason = f"alternating_tool_obs_2cycle_x{self.repeat_2cycle}"
+                return True, self.reason
         return False, ""
 
 
@@ -1735,7 +1734,9 @@ def run_likelihood_opsd_turn_group(
     reference_sampler: Any | None = None,
     reference_kl_coef: float = 0.08,
     reference_kl_clip: float = 20.0,
+    anchor_kl_scale: float = 0.0,
     datum_length_norm_power: float = 0.5,
+    delta_norm: float | None = None,
 ) -> dict[str, Any]:
     """Execute one full Stage-16B-parity Constrained Likelihood RL + EM Anchor + OPSD + Ref-KL turn group."""
     from tinker import types
@@ -1920,6 +1921,14 @@ def run_likelihood_opsd_turn_group(
     kl_means: list[float] = []
     anchor_count = 0
 
+    valid_gen_lens = [ln for ln in gen_lens if ln > 0]
+    if delta_norm is not None:
+        eff_delta_norm = max(1.0, float(delta_norm))
+    elif valid_gen_lens and float(datum_length_norm_power) > 0.0:
+        eff_delta_norm = max(1.0, float(np.mean(valid_gen_lens)) ** float(datum_length_norm_power))
+    else:
+        eff_delta_norm = 1.0
+
     for z_toks, z_lps, adv, t_lps, r_lps, tgt_lps, a_w in zip(
         z_tokens_list, z_lps_list, advs, teacher_lps_list, ref_lps_list, target_lps_list, anchor_weights
     ):
@@ -1961,13 +1970,26 @@ def run_likelihood_opsd_turn_group(
             max_ctx=max_ctx,
             length_norm_power=datum_length_norm_power,
             token_advantage_deltas=combined_deltas,
+            delta_norm=eff_delta_norm,
         )
         if d is not None:
             datums.append(d)
 
-        # Posterior-Weighted EM Target-Action Anchor Datum (NOT penalized by reference KL, matching adapter.py:1889!)
+        # Posterior-Weighted EM Target-Action Anchor Datum (optional mild Reference-KL via `anchor_kl_scale`)
         if a_w > 1e-6 and tgt_lps is not None and len(tgt_lps) == len(target_tokens):
             anchor_prompt_mi = _append_tokens_to_model_input(thinking_prompt_mi, z_toks)
+            anc_kl_deltas: list[float] | None = None
+            eff_anc_kl_coef = float(reference_kl_coef) * max(0.0, float(anchor_kl_scale))
+            if reference_sampler is not None and eff_anc_kl_coef > 0.0:
+                anc_kl_deltas, _anc_mkl = compute_reference_kl_deltas(
+                    reference_sampler,
+                    anchor_prompt_mi,
+                    target_tokens,
+                    tgt_lps,
+                    kl_coef=eff_anc_kl_coef,
+                    kl_clip=reference_kl_clip,
+                    max_ctx=max_ctx,
+                )
             d_anc = build_multimodal_rl_datum(
                 anchor_prompt_mi,
                 target_tokens,
@@ -1975,6 +1997,8 @@ def run_likelihood_opsd_turn_group(
                 float(a_w),
                 max_ctx=max_ctx,
                 length_norm_power=datum_length_norm_power,
+                token_advantage_deltas=anc_kl_deltas,
+                delta_norm=eff_delta_norm,
             )
             if d_anc is not None:
                 datums.append(d_anc)
