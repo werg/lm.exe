@@ -1,0 +1,773 @@
+#!/usr/bin/env python3
+"""Strict External Generalization Promotion Gate for lm.exe checkpoints.
+
+Aggregates & compares a candidate checkpoint against the live champion
+(`cae132d7` Stage 23f by default) across ALL 5 untouched / off-the-shelf
+generalization benchmarks:
+  1. 9/9 Canary Gate v2 (`canary_gate.json`, re-verified via `evaluate_gate_verdict`)
+  2. External 450 (`cruxeval_o`, `cruxeval_i`, `lcb_exec`, `humaneval_plus`,
+     `mbpp_plus`, `math500`, `mmlu_pro`)
+  3. miniF2F-Lean4 (`direct_1shot`, `formal_loop`, `blind_pass_k`)
+  4. BugResilienceBench v2 (`direct_exec`, `exec_and_patch` Native & Joint)
+  5. AlienLangBench v1 OOD Control (`pillar3`)
+
+Enforces zero-regression & anti-cherry-picking promotion rules:
+  - Canary Gate v2 must pass ALL 9/9 non-diagnostic checks
+  - All 5 benchmark families must be present and complete (no selective omission)
+  - All candidate benchmark reports must match the same checkpoint URI
+  - No > 2.0 pp drop (configurable via `--max-drop-pp`) on ANY external metric
+  - Strictly positive net gain (`> 0.0 pp`) across external/frontier families
+    (prevents Canary-only winner's curse)
+
+Writes both Markdown (`promotion_gate.md`) and JSON (`promotion_gate.json`)
+verdict reports. Exits 0 on PROMOTE, 1 on REJECT.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import math
+from pathlib import Path
+import sys
+from typing import Any
+
+_REPO_ROOT = Path(__file__).resolve().parents[1]
+for _p in (str(_REPO_ROOT / "training"), str(_REPO_ROOT / "tools")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+from tinker_js.canary_gate import (  # noqa: E402
+    ALIEN_OSS_TASKS,
+    PHASE_THRESHOLDS,
+    evaluate_gate_verdict,
+)
+
+SCHEMA_VERSION = "lm_exe.external_promotion_gate.v1"
+
+# Default live champion: Stage 23f (`cae132d7`)
+DEFAULT_CHAMPION_LABEL = "stage23f-cae132d7"
+DEFAULT_CHAMPION_PATHS: dict[str, Path] = {
+    "canary": _REPO_ROOT / "runs/eval-v17-stage23f-leanmask-rl-canary-gate/canary_gate.json",
+    "external450": _REPO_ROOT / "runs/eval-stage23f-cae132d7-external450/summary.json",
+    "minif2f": _REPO_ROOT / "runs/eval-stage23f-r64-minif2f/summary.json",
+    "bugres": _REPO_ROOT / "runs/eval-stage23f-r64-bug-resilience-v2/summary.json",
+    "alien": _REPO_ROOT / "runs/eval-v17-stage23f-leanmask-rl-canary-gate/pillar3_alien_oss_withspec/summary.json",
+}
+
+EXTERNAL450_EXPECTED_SUITES: tuple[str, ...] = (
+    "cruxeval_o",
+    "cruxeval_i",
+    "lcb_exec",
+    "humaneval_plus",
+    "mbpp_plus",
+    "math500",
+    "mmlu_pro",
+)
+EXTERNAL450_EXPECTED_TOTAL = 450
+MINIF2F_MODES: tuple[str, ...] = ("direct_1shot", "formal_loop", "blind_pass_k")
+EXPECTED_CANARY_HARD_CHECKS = 9
+
+# Tracked external metrics grouped by equal-weight benchmark family
+EXTERNAL_FAMILIES: dict[str, tuple[str, ...]] = {
+    "external450": ("external450_overall",),
+    "minif2f": ("minif2f_direct_1shot", "minif2f_formal_loop", "minif2f_blind_pass_k"),
+    "bugres_v2": ("bugres_direct_exec", "bugres_exec_and_patch_native", "bugres_exec_and_patch_joint"),
+    "alien_ood": ("alien_lang_pillar3_ood",),
+}
+ALL_TRACKED_EXTERNAL_METRICS: tuple[str, ...] = tuple(
+    m for ms in EXTERNAL_FAMILIES.values() for m in ms
+)
+
+
+def _read_json(path: Path | str | None) -> tuple[dict[str, Any] | None, str | None]:
+    if path is None:
+        return None, "not_provided"
+    p = Path(path)
+    if not p.is_file():
+        return None, f"missing_file:{p}"
+    try:
+        data = json.loads(p.read_text(encoding="utf-8"))
+    except Exception as exc:
+        return None, f"invalid_json:{p}:{exc}"
+    if not isinstance(data, dict):
+        return None, f"not_a_json_object:{p}"
+    return data, None
+
+
+def _parse_canary(path: Path | str | None) -> dict[str, Any]:
+    data, err = _read_json(path)
+    if err or data is None:
+        return {"present": False, "valid": False, "error": err or "missing", "passed_9_of_9": False}
+
+    phase = data.get("phase")
+    metrics = data.get("metrics")
+    if phase not in PHASE_THRESHOLDS or not isinstance(metrics, dict):
+        return {
+            "present": True,
+            "valid": False,
+            "error": f"invalid_canary_schema:phase={phase!r}",
+            "passed_9_of_9": False,
+            "checkpoint": data.get("checkpoint"),
+            "label": data.get("label"),
+        }
+
+    recomputed_pass, checks = evaluate_gate_verdict(metrics, phase=phase)
+    hard_checks = [c for c in checks if not c.get("diagnostic")]
+    hard_passed = sum(1 for c in hard_checks if c.get("passed"))
+    hard_total = len(hard_checks)
+    failed_checks = [c["check"] for c in hard_checks if not c.get("passed")]
+    passed_9_of_9 = (
+        bool(data.get("passed") is True)
+        and bool(recomputed_pass)
+        and hard_total >= EXPECTED_CANARY_HARD_CHECKS
+        and hard_passed == hard_total
+    )
+
+    # Also extract Pillar 3 AlienLangBench OOD control if complete
+    alien_pp: float | None = None
+    alien_passed = metrics.get("alien_oss_passed")
+    alien_total = metrics.get("alien_oss_total")
+    if type(alien_passed) is int and type(alien_total) is int and alien_total == ALIEN_OSS_TASKS and 0 <= alien_passed <= alien_total:
+        alien_pp = round(100.0 * alien_passed / alien_total, 4)
+
+    return {
+        "present": True,
+        "valid": True,
+        "path": str(path),
+        "label": data.get("label"),
+        "checkpoint": data.get("checkpoint"),
+        "phase": phase,
+        "reported_passed": bool(data.get("passed") is True),
+        "recomputed_passed": bool(recomputed_pass),
+        "hard_passed": hard_passed,
+        "hard_total": hard_total,
+        "passed_9_of_9": passed_9_of_9,
+        "failed_checks": failed_checks,
+        "pillar3_alien_pp": alien_pp,
+        "pillar3_alien_passed": alien_passed if alien_pp is not None else None,
+        "pillar3_alien_total": alien_total if alien_pp is not None else None,
+        "checks": checks,
+    }
+
+
+def _parse_external450(path: Path | str | None) -> dict[str, Any]:
+    data, err = _read_json(path)
+    if err or data is None:
+        return {"present": False, "valid": False, "error": err or "missing"}
+
+    suites = data.get("suites")
+    if not isinstance(suites, dict):
+        return {"present": True, "valid": False, "error": "missing_suites_dict", "checkpoint": data.get("checkpoint")}
+
+    missing_suites = [s for s in EXTERNAL450_EXPECTED_SUITES if s not in suites]
+    tot_passed = 0
+    tot_eval = 0
+    suite_breakdown: dict[str, dict[str, Any]] = {}
+    for s_name in EXTERNAL450_EXPECTED_SUITES:
+        sd = suites.get(s_name)
+        if not isinstance(sd, dict):
+            continue
+        ev = sd.get("evaluated")
+        pa = sd.get("passed")
+        if type(ev) is not int or type(pa) is not int or ev <= 0 or not (0 <= pa <= ev):
+            return {
+                "present": True,
+                "valid": False,
+                "error": f"invalid_suite_counts:{s_name}",
+                "checkpoint": data.get("checkpoint"),
+            }
+        tot_eval += ev
+        tot_passed += pa
+        suite_breakdown[s_name] = {
+            "passed": pa,
+            "evaluated": ev,
+            "pct": round(100.0 * pa / ev, 4),
+        }
+
+    if missing_suites or tot_eval != EXTERNAL450_EXPECTED_TOTAL:
+        return {
+            "present": True,
+            "valid": False,
+            "error": f"incomplete_external450:missing={missing_suites},evaluated={tot_eval}/{EXTERNAL450_EXPECTED_TOTAL}",
+            "checkpoint": data.get("checkpoint"),
+            "suites": suite_breakdown,
+        }
+
+    overall_pp = round(100.0 * tot_passed / tot_eval, 4)
+    return {
+        "present": True,
+        "valid": True,
+        "path": str(path),
+        "label": data.get("label"),
+        "checkpoint": data.get("checkpoint"),
+        "passed": tot_passed,
+        "evaluated": tot_eval,
+        "overall_pp": overall_pp,
+        "suites": suite_breakdown,
+    }
+
+
+def _parse_minif2f(path: Path | str | None) -> dict[str, Any]:
+    data, err = _read_json(path)
+    if err or data is None:
+        return {"present": False, "valid": False, "error": err or "missing"}
+
+    modes = data.get("modes")
+    if not isinstance(modes, dict):
+        return {"present": True, "valid": False, "error": "missing_modes_dict", "checkpoint": data.get("checkpoint")}
+
+    mode_metrics: dict[str, dict[str, Any]] = {}
+    missing_modes: list[str] = []
+    for m_name in MINIF2F_MODES:
+        md = modes.get(m_name)
+        if not isinstance(md, dict):
+            missing_modes.append(m_name)
+            continue
+        tot = md.get("total")
+        solved = md.get("solved")
+        if type(tot) is int and tot > 0 and type(solved) is int and 0 <= solved <= tot:
+            pct = round(100.0 * solved / tot, 4)
+        else:
+            raw_rate = md.get("pass@k") if m_name != "direct_1shot" else md.get("pass@1")
+            if type(raw_rate) in (int, float) and math.isfinite(raw_rate) and 0.0 <= float(raw_rate) <= 1.0:
+                pct = round(100.0 * float(raw_rate), 4)
+            else:
+                return {
+                    "present": True,
+                    "valid": False,
+                    "error": f"invalid_minif2f_mode:{m_name}",
+                    "checkpoint": data.get("checkpoint"),
+                }
+        mode_metrics[m_name] = {
+            "solved": solved,
+            "total": tot,
+            "pct": pct,
+        }
+
+    if missing_modes:
+        return {
+            "present": True,
+            "valid": False,
+            "error": f"missing_minif2f_modes:{missing_modes}",
+            "checkpoint": data.get("checkpoint"),
+            "modes": mode_metrics,
+        }
+
+    return {
+        "present": True,
+        "valid": True,
+        "path": str(path),
+        "label": data.get("label"),
+        "checkpoint": data.get("checkpoint"),
+        "total_theorems": data.get("total_theorems"),
+        "modes": mode_metrics,
+    }
+
+
+def _parse_bugres(path: Path | str | None) -> dict[str, Any]:
+    data, err = _read_json(path)
+    if err or data is None:
+        return {"present": False, "valid": False, "error": err or "missing"}
+
+    modes = data.get("modes")
+    if not isinstance(modes, dict):
+        return {"present": True, "valid": False, "error": "missing_modes_dict", "checkpoint": data.get("checkpoint")}
+
+    de_ov = (modes.get("direct_exec") or {}).get("overall") if isinstance(modes.get("direct_exec"), dict) else None
+    ep_ov = (modes.get("exec_and_patch") or {}).get("overall") if isinstance(modes.get("exec_and_patch"), dict) else None
+    if not isinstance(de_ov, dict) or not isinstance(ep_ov, dict):
+        return {
+            "present": True,
+            "valid": False,
+            "error": "missing_bugres_direct_exec_or_exec_and_patch_overall",
+            "checkpoint": data.get("checkpoint"),
+        }
+
+    def _pct_from_counts(ov: dict[str, Any], pass_key: str, rate_key: str) -> tuple[float | None, int | None, int | None]:
+        cnt = ov.get("count")
+        pa = ov.get(pass_key)
+        if type(cnt) is int and cnt > 0 and type(pa) is int and 0 <= pa <= cnt:
+            return round(100.0 * pa / cnt, 4), pa, cnt
+        rk = ov.get(rate_key)
+        if type(rk) in (int, float) and math.isfinite(rk) and 0.0 <= float(rk) <= 100.0:
+            return round(float(rk), 4), pa if type(pa) is int else None, cnt if type(cnt) is int else None
+        return None, None, None
+
+    de_pp, de_pa, de_cnt = _pct_from_counts(de_ov, "passed", "pass_rate")
+    nat_pp, nat_pa, nat_cnt = _pct_from_counts(ep_ov, "passed", "pass_rate")
+    jnt_pp, jnt_pa, jnt_cnt = _pct_from_counts(ep_ov, "joint_passed", "joint_rate")
+
+    if de_pp is None or nat_pp is None or jnt_pp is None:
+        return {
+            "present": True,
+            "valid": False,
+            "error": "invalid_bugres_metric_values",
+            "checkpoint": data.get("checkpoint"),
+        }
+
+    return {
+        "present": True,
+        "valid": True,
+        "path": str(path),
+        "label": data.get("label"),
+        "checkpoint": data.get("checkpoint"),
+        "direct_exec": {"passed": de_pa, "count": de_cnt, "pct": de_pp},
+        "exec_and_patch_native": {"passed": nat_pa, "count": nat_cnt, "pct": nat_pp},
+        "exec_and_patch_joint": {"passed": jnt_pa, "count": jnt_cnt, "pct": jnt_pp},
+    }
+
+
+def _parse_alien(path: Path | str | None, *, canary_parsed: dict[str, Any]) -> dict[str, Any]:
+    if path is not None:
+        data, err = _read_json(path)
+        if err or data is None:
+            return {"present": False, "valid": False, "error": err or "missing"}
+        ov = data.get("overall")
+        if not isinstance(ov, dict):
+            return {"present": True, "valid": False, "error": "missing_alien_overall", "checkpoint": data.get("checkpoint")}
+        cnt = ov.get("count")
+        pa = ov.get("passed")
+        if type(cnt) is int and cnt > 0 and type(pa) is int and 0 <= pa <= cnt:
+            pct = round(100.0 * pa / cnt, 4)
+        else:
+            acc = ov.get("accuracy")
+            if type(acc) in (int, float) and math.isfinite(acc) and 0.0 <= float(acc) <= 1.0:
+                pct = round(100.0 * float(acc), 4)
+            else:
+                return {"present": True, "valid": False, "error": "invalid_alien_counts", "checkpoint": data.get("checkpoint")}
+        return {
+            "present": True,
+            "valid": True,
+            "source": "standalone_summary",
+            "path": str(path),
+            "label": data.get("label"),
+            "checkpoint": data.get("checkpoint"),
+            "passed": pa,
+            "count": cnt,
+            "pct": pct,
+        }
+
+    # Fallback: extract Pillar 3 directly from Canary Gate v2 JSON
+    if canary_parsed.get("valid") and canary_parsed.get("pillar3_alien_pp") is not None:
+        return {
+            "present": True,
+            "valid": True,
+            "source": "canary_gate_pillar3",
+            "path": canary_parsed.get("path"),
+            "label": canary_parsed.get("label"),
+            "checkpoint": canary_parsed.get("checkpoint"),
+            "passed": canary_parsed.get("pillar3_alien_passed"),
+            "count": canary_parsed.get("pillar3_alien_total"),
+            "pct": float(canary_parsed["pillar3_alien_pp"]),
+        }
+    return {"present": False, "valid": False, "error": "missing_alien_pillar3"}
+
+
+def load_benchmark_bundle(
+    *,
+    label: str | None,
+    canary_path: Path | str | None,
+    external450_path: Path | str | None,
+    minif2f_path: Path | str | None,
+    bugres_path: Path | str | None,
+    alien_path: Path | str | None = None,
+) -> dict[str, Any]:
+    """Load and validate all 5 benchmark reports for a checkpoint (champion or candidate)."""
+    canary = _parse_canary(canary_path)
+    ext450 = _parse_external450(external450_path)
+    minif2f = _parse_minif2f(minif2f_path)
+    bugres = _parse_bugres(bugres_path)
+    alien = _parse_alien(alien_path, canary_parsed=canary)
+
+    metrics_pp: dict[str, float | None] = {
+        "external450_overall": ext450.get("overall_pp") if ext450.get("valid") else None,
+        "minif2f_direct_1shot": minif2f["modes"]["direct_1shot"]["pct"] if minif2f.get("valid") else None,
+        "minif2f_formal_loop": minif2f["modes"]["formal_loop"]["pct"] if minif2f.get("valid") else None,
+        "minif2f_blind_pass_k": minif2f["modes"]["blind_pass_k"]["pct"] if minif2f.get("valid") else None,
+        "bugres_direct_exec": bugres["direct_exec"]["pct"] if bugres.get("valid") else None,
+        "bugres_exec_and_patch_native": bugres["exec_and_patch_native"]["pct"] if bugres.get("valid") else None,
+        "bugres_exec_and_patch_joint": bugres["exec_and_patch_joint"]["pct"] if bugres.get("valid") else None,
+        "alien_lang_pillar3_ood": alien.get("pct") if alien.get("valid") else None,
+    }
+
+    checkpoints_seen = sorted({
+        str(b["checkpoint"]).strip()
+        for b in (canary, ext450, minif2f, bugres, alien)
+        if isinstance(b, dict) and b.get("checkpoint")
+    })
+    resolved_label = (
+        label
+        or canary.get("label")
+        or ext450.get("label")
+        or minif2f.get("label")
+        or bugres.get("label")
+        or "unnamed"
+    )
+    return {
+        "label": str(resolved_label),
+        "checkpoints_seen": checkpoints_seen,
+        "canary": canary,
+        "external450": ext450,
+        "minif2f": minif2f,
+        "bugres": bugres,
+        "alien": alien,
+        "metrics_pp": metrics_pp,
+    }
+
+
+def evaluate_external_promotion_gate(
+    candidate: dict[str, Any],
+    champion: dict[str, Any],
+    *,
+    max_drop_pp: float = 2.0,
+    min_net_gain_pp: float = 0.0,
+    allow_mixed_checkpoints: bool = False,
+) -> dict[str, Any]:
+    """Compare `candidate` vs `champion` across all 5 external generalization benchmarks."""
+    if max_drop_pp < 0.0:
+        raise ValueError("max_drop_pp must be >= 0.0")
+
+    checks: list[dict[str, Any]] = []
+    reasons: list[str] = []
+
+    # Rule 1: Canary Gate v2 9/9 PASS
+    c_canary = candidate["canary"]
+    canary_ok = bool(c_canary.get("valid") and c_canary.get("passed_9_of_9"))
+    checks.append({
+        "rule": "canary_gate_9_of_9",
+        "passed": canary_ok,
+        "actual": f"{c_canary.get('hard_passed', 0)}/{c_canary.get('hard_total', EXPECTED_CANARY_HARD_CHECKS)}",
+        "expected": f"{EXPECTED_CANARY_HARD_CHECKS}/{EXPECTED_CANARY_HARD_CHECKS} PASS",
+        "detail": (
+            "PASS"
+            if canary_ok
+            else f"error={c_canary.get('error')}, failed_checks={c_canary.get('failed_checks')}"
+        ),
+    })
+    if not canary_ok:
+        reasons.append(f"canary_gate_failed ({checks[-1]['actual']}; {checks[-1]['detail']})")
+
+    # Rule 2: All 5 benchmark families present & valid on both candidate and champion
+    missing_or_invalid: list[str] = []
+    for side_name, bundle in (("candidate", candidate), ("champion", champion)):
+        for b_key in ("canary", "external450", "minif2f", "bugres", "alien"):
+            if not bundle[b_key].get("valid"):
+                missing_or_invalid.append(f"{side_name}.{b_key}:{bundle[b_key].get('error', 'invalid')}")
+    all_present_ok = len(missing_or_invalid) == 0
+    checks.append({
+        "rule": "all_external_benchmarks_present",
+        "passed": all_present_ok,
+        "actual": 5 - sum(1 for k in ("canary", "external450", "minif2f", "bugres", "alien") if not candidate[k].get("valid")),
+        "expected": 5,
+        "detail": "all 5 benchmark families valid" if all_present_ok else "; ".join(missing_or_invalid),
+    })
+    if not all_present_ok:
+        reasons.append(f"missing_or_invalid_benchmarks: {', '.join(missing_or_invalid)}")
+
+    # Rule 3: Checkpoint provenance consistency (prevents mixing scores from multiple checkpoints)
+    cand_ckpts = candidate.get("checkpoints_seen") or []
+    ckpt_ok = allow_mixed_checkpoints or (len(cand_ckpts) <= 1)
+    checks.append({
+        "rule": "checkpoint_consistency",
+        "passed": ckpt_ok,
+        "actual": cand_ckpts,
+        "expected": "single unique candidate checkpoint URI",
+        "detail": (
+            cand_ckpts[0] if len(cand_ckpts) == 1 else ("no_checkpoint_field" if not cand_ckpts else f"mixed={cand_ckpts}")
+        ),
+    })
+    if not ckpt_ok:
+        reasons.append(f"mixed_candidate_checkpoints: {cand_ckpts}")
+
+    # Per-metric comparison across all 8 external generalization metrics
+    metric_comparisons: dict[str, dict[str, Any]] = {}
+    regressions: list[str] = []
+    for m_key in ALL_TRACKED_EXTERNAL_METRICS:
+        cand_v = candidate["metrics_pp"].get(m_key)
+        champ_v = champion["metrics_pp"].get(m_key)
+        if cand_v is None or champ_v is None:
+            metric_comparisons[m_key] = {
+                "champion_pp": champ_v,
+                "candidate_pp": cand_v,
+                "delta_pp": None,
+                "passed_no_regression": False,
+            }
+            regressions.append(f"{m_key}=missing")
+            continue
+        delta = round(float(cand_v) - float(champ_v), 4)
+        ok_m = delta >= (-float(max_drop_pp) - 1e-9)
+        metric_comparisons[m_key] = {
+            "champion_pp": round(float(champ_v), 4),
+            "candidate_pp": round(float(cand_v), 4),
+            "delta_pp": delta,
+            "passed_no_regression": ok_m,
+        }
+        if not ok_m:
+            regressions.append(f"{m_key} ({delta:+.2f} pp < -{max_drop_pp:.2f} pp)")
+
+    # Rule 4: Zero-regression rule across all 8 tracked external metrics
+    no_reg_ok = len(regressions) == 0
+    worst_delta = min(
+        (v["delta_pp"] for v in metric_comparisons.values() if v["delta_pp"] is not None),
+        default=None,
+    )
+    checks.append({
+        "rule": "zero_regression_external_benchmarks",
+        "passed": no_reg_ok,
+        "actual": round(worst_delta, 4) if worst_delta is not None else None,
+        "expected": f">= -{max_drop_pp:.2f} pp on every external metric",
+        "detail": "zero regressions" if no_reg_ok else "; ".join(regressions),
+    })
+    if not no_reg_ok:
+        reasons.append(f"external_regression: {', '.join(regressions)}")
+
+    # Equal-weight family deltas + overall net gain
+    family_deltas: dict[str, float | None] = {}
+    for fam_name, m_keys in EXTERNAL_FAMILIES.items():
+        vals = [metric_comparisons[mk]["delta_pp"] for mk in m_keys]
+        if any(v is None for v in vals):
+            family_deltas[fam_name] = None
+        else:
+            family_deltas[fam_name] = round(sum(float(v) for v in vals) / len(vals), 4)
+
+    valid_fam_deltas = [v for v in family_deltas.values() if v is not None]
+    net_family_gain_pp = (
+        round(sum(valid_fam_deltas) / len(valid_fam_deltas), 4)
+        if len(valid_fam_deltas) == len(EXTERNAL_FAMILIES)
+        else None
+    )
+    valid_metric_deltas = [v["delta_pp"] for v in metric_comparisons.values() if v["delta_pp"] is not None]
+    net_metric_mean_pp = (
+        round(sum(valid_metric_deltas) / len(valid_metric_deltas), 4)
+        if len(valid_metric_deltas) == len(ALL_TRACKED_EXTERNAL_METRICS)
+        else None
+    )
+
+    # Rule 5: Strictly positive net gain on external/frontier benchmarks (prevents Canary-only winner's curse)
+    net_gain_ok = (net_family_gain_pp is not None) and (net_family_gain_pp > float(min_net_gain_pp) + 1e-9)
+    checks.append({
+        "rule": "positive_net_external_gain",
+        "passed": net_gain_ok,
+        "actual": net_family_gain_pp,
+        "expected": f"> {min_net_gain_pp:+.2f} pp family-weighted net external gain",
+        "detail": (
+            f"family_net={net_family_gain_pp:+.2f} pp, metric_mean={net_metric_mean_pp:+.2f} pp"
+            if (net_family_gain_pp is not None and net_metric_mean_pp is not None)
+            else "incomplete external benchmarks"
+        ),
+    })
+    if not net_gain_ok:
+        reasons.append(
+            f"insufficient_net_external_gain ({net_family_gain_pp} pp <= {min_net_gain_pp:+.2f} pp)"
+        )
+
+    # External 450 per-suite diagnostic delta table
+    ext450_suites_delta: dict[str, dict[str, Any]] = {}
+    if candidate["external450"].get("valid") and champion["external450"].get("valid"):
+        for s_name in EXTERNAL450_EXPECTED_SUITES:
+            cs = candidate["external450"]["suites"][s_name]
+            bs = champion["external450"]["suites"][s_name]
+            ext450_suites_delta[s_name] = {
+                "champion_pp": bs["pct"],
+                "candidate_pp": cs["pct"],
+                "delta_pp": round(cs["pct"] - bs["pct"], 4),
+                "champion_frac": f"{bs['passed']}/{bs['evaluated']}",
+                "candidate_frac": f"{cs['passed']}/{cs['evaluated']}",
+            }
+
+    promote = all(c["passed"] for c in checks)
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "generated_at": dt.datetime.now(dt.timezone.utc).isoformat(),
+        "verdict": "PROMOTE" if promote else "REJECT",
+        "promote": promote,
+        "candidate_label": candidate["label"],
+        "champion_label": champion["label"],
+        "candidate_checkpoints": cand_ckpts,
+        "champion_checkpoints": champion.get("checkpoints_seen") or [],
+        "thresholds": {
+            "max_drop_pp": float(max_drop_pp),
+            "min_net_gain_pp": float(min_net_gain_pp),
+            "expected_canary_hard_checks": EXPECTED_CANARY_HARD_CHECKS,
+            "allow_mixed_checkpoints": bool(allow_mixed_checkpoints),
+        },
+        "summary": {
+            "canary_passed_9_of_9": canary_ok,
+            "worst_external_delta_pp": worst_delta,
+            "net_external_family_gain_pp": net_family_gain_pp,
+            "net_external_metric_mean_pp": net_metric_mean_pp,
+            "family_deltas_pp": family_deltas,
+        },
+        "checks": checks,
+        "failure_reasons": reasons,
+        "metrics": metric_comparisons,
+        "external450_suites": ext450_suites_delta,
+        "canary_candidate": {
+            "hard_passed": c_canary.get("hard_passed"),
+            "hard_total": c_canary.get("hard_total"),
+            "failed_checks": c_canary.get("failed_checks"),
+        },
+        "canary_champion": {
+            "hard_passed": champion["canary"].get("hard_passed"),
+            "hard_total": champion["canary"].get("hard_total"),
+            "failed_checks": champion["canary"].get("failed_checks"),
+        },
+    }
+
+
+def _fmt_pp(val: float | None, *, signed: bool = False) -> str:
+    if val is None:
+        return "MISSING"
+    return f"{val:+.2f} pp" if signed else f"{val:.2f}%"
+
+
+def render_markdown_report(result: dict[str, Any]) -> str:
+    """Render a crisp Markdown promotion verdict report."""
+    verdict = result["verdict"]
+    summ = result["summary"]
+    lines = [
+        f"# External Generalization Promotion Gate: **{verdict}**",
+        "",
+        f"- **Candidate:** `{result['candidate_label']}` (`{', '.join(result['candidate_checkpoints']) or 'unspecified'}`)",
+        f"- **Champion:** `{result['champion_label']}` (`{', '.join(result['champion_checkpoints']) or 'unspecified'}`)",
+        f"- **Net External Gain (4-family equal weight):** `{_fmt_pp(summ['net_external_family_gain_pp'], signed=True)}` "
+        f"(8-metric mean: `{_fmt_pp(summ['net_external_metric_mean_pp'], signed=True)}`)",
+        f"- **Worst External Delta:** `{_fmt_pp(summ['worst_external_delta_pp'], signed=True)}` "
+        f"(limit: `>= -{result['thresholds']['max_drop_pp']:.2f} pp`)",
+        f"- **Canary Gate v2:** `{'9/9 PASS' if summ['canary_passed_9_of_9'] else 'FAIL'}`",
+        "",
+        "## Gate Rules",
+        "",
+        "| Rule | Verdict | Actual | Required | Details |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for chk in result["checks"]:
+        badge = "PASS" if chk["passed"] else "FAIL"
+        lines.append(
+            f"| `{chk['rule']}` | **{badge}** | `{chk['actual']}` | `{chk['expected']}` | {chk['detail']} |"
+        )
+
+    lines.extend([
+        "",
+        "## Untouched / External Generalization Benchmarks",
+        "",
+        "| Benchmark Metric | Champion | Candidate | Delta | No-Reg Check |",
+        "| --- | ---: | ---: | ---: | --- |",
+    ])
+    for m_key in ALL_TRACKED_EXTERNAL_METRICS:
+        m = result["metrics"][m_key]
+        status = "PASS" if m["passed_no_regression"] else "FAIL"
+        lines.append(
+            f"| `{m_key}` | {_fmt_pp(m['champion_pp'])} | {_fmt_pp(m['candidate_pp'])} | "
+            f"{_fmt_pp(m['delta_pp'], signed=True)} | **{status}** |"
+        )
+
+    lines.extend([
+        "",
+        "## Equal-Weight External Family Deltas",
+        "",
+        "| Family | Mean Delta |",
+        "| --- | ---: |",
+    ])
+    for fam, dv in summ["family_deltas_pp"].items():
+        lines.append(f"| `{fam}` | {_fmt_pp(dv, signed=True)} |")
+
+    if result.get("external450_suites"):
+        lines.extend([
+            "",
+            "## External 450 Per-Suite Breakdown",
+            "",
+            "| Suite | Champion | Candidate | Delta |",
+            "| --- | ---: | ---: | ---: |",
+        ])
+        for s_name in EXTERNAL450_EXPECTED_SUITES:
+            sd = result["external450_suites"][s_name]
+            lines.append(
+                f"| `{s_name}` | {sd['champion_frac']} ({sd['champion_pp']:.1f}%) | "
+                f"{sd['candidate_frac']} ({sd['candidate_pp']:.1f}%) | {sd['delta_pp']:+.2f} pp |"
+            )
+
+    if result["failure_reasons"]:
+        lines.extend(["", "## Rejection Reasons", ""])
+        for r in result["failure_reasons"]:
+            lines.append(f"- {r}")
+
+    lines.append("")
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--candidate-label", type=str, default=None, help="Human-readable label for candidate checkpoint")
+    ap.add_argument("--candidate-canary", type=Path, required=True, help="Candidate canary_gate.json")
+    ap.add_argument("--candidate-external450", type=Path, required=True, help="Candidate External 450 summary.json")
+    ap.add_argument("--candidate-minif2f", type=Path, required=True, help="Candidate miniF2F-Lean4 summary.json")
+    ap.add_argument("--candidate-bugres", type=Path, required=True, help="Candidate BugResilienceBench v2 summary.json")
+    ap.add_argument(
+        "--candidate-alien",
+        type=Path,
+        default=None,
+        help="Optional standalone candidate AlienLangBench v1 summary.json (defaults to canary_gate.json pillar3)",
+    )
+
+    ap.add_argument("--champion-label", type=str, default=DEFAULT_CHAMPION_LABEL)
+    ap.add_argument("--champion-canary", type=Path, default=DEFAULT_CHAMPION_PATHS["canary"])
+    ap.add_argument("--champion-external450", type=Path, default=DEFAULT_CHAMPION_PATHS["external450"])
+    ap.add_argument("--champion-minif2f", type=Path, default=DEFAULT_CHAMPION_PATHS["minif2f"])
+    ap.add_argument("--champion-bugres", type=Path, default=DEFAULT_CHAMPION_PATHS["bugres"])
+    ap.add_argument(
+        "--champion-alien",
+        type=Path,
+        default=DEFAULT_CHAMPION_PATHS["alien"] if DEFAULT_CHAMPION_PATHS["alien"].is_file() else None,
+    )
+
+    ap.add_argument("--max-drop-pp", type=float, default=2.0, help="Maximum tolerated drop on any external metric (pp)")
+    ap.add_argument("--min-net-gain-pp", type=float, default=0.0, help="Minimum strictly-exceeded family net gain (pp)")
+    ap.add_argument("--allow-mixed-checkpoints", action="store_true", help="Disable candidate checkpoint URI consistency check")
+
+    ap.add_argument("--output-dir", type=Path, default=None, help="Directory to write promotion_gate.json and promotion_gate.md")
+    ap.add_argument("--out-json", type=Path, default=None, help="Optional explicit path for JSON verdict report")
+    ap.add_argument("--out-md", type=Path, default=None, help="Optional explicit path for Markdown verdict report")
+    args = ap.parse_args(argv)
+
+    champion = load_benchmark_bundle(
+        label=args.champion_label,
+        canary_path=args.champion_canary,
+        external450_path=args.champion_external450,
+        minif2f_path=args.champion_minif2f,
+        bugres_path=args.champion_bugres,
+        alien_path=args.champion_alien,
+    )
+    candidate = load_benchmark_bundle(
+        label=args.candidate_label,
+        canary_path=args.candidate_canary,
+        external450_path=args.candidate_external450,
+        minif2f_path=args.candidate_minif2f,
+        bugres_path=args.candidate_bugres,
+        alien_path=args.candidate_alien,
+    )
+    result = evaluate_external_promotion_gate(
+        candidate,
+        champion,
+        max_drop_pp=args.max_drop_pp,
+        min_net_gain_pp=args.min_net_gain_pp,
+        allow_mixed_checkpoints=args.allow_mixed_checkpoints,
+    )
+    md = render_markdown_report(result)
+
+    out_json = args.out_json or (args.output_dir / "promotion_gate.json" if args.output_dir else None)
+    out_md = args.out_md or (args.output_dir / "promotion_gate.md" if args.output_dir else None)
+    if out_json:
+        out_json.parent.mkdir(parents=True, exist_ok=True)
+        out_json.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+    if out_md:
+        out_md.parent.mkdir(parents=True, exist_ok=True)
+        out_md.write_text(md, encoding="utf-8")
+
+    print(md)
+    return 0 if result["promote"] else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1064,6 +1064,9 @@ class Stage17BRLConfig:
     mid_rollout_loop_guard: bool = False
     max_neg_turns_per_failed_episode: int = 4
     seed: int = 1700
+    seen_task_ledger_path: str | None = None
+    strict_single_epoch_rl: bool = False
+    max_replay_task_exposures: int = 0
     datum_length_norm_power: float = 1.0
     clamp_fail_positive_adv: bool = True
     filter_clean_replay: bool = True
@@ -1399,6 +1402,124 @@ def resolve_reference_checkpoint_spec(
     return "model_path", ref
 
 
+def apply_seen_task_ledger_filters(
+    *,
+    bridge_pool: list[dict[str, Any]],
+    single_pool: list[dict[str, Any]],
+    vloop_pool: list[dict[str, Any]],
+    likelihood_rl_pool: list[dict[str, Any]],
+    replay_pool: list[dict[str, Any]],
+    ledger: dict[str, Any] | None,
+    strict_single_epoch_rl: bool = False,
+    max_replay_task_exposures: int = 0,
+    verbose: bool = True,
+) -> tuple[
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+    list[dict[str, Any]],
+    dict[str, Any],
+]:
+    """Apply strict single-epoch RL exclusion & replay/LL exposure capping against `ledger`.
+
+    Backward-compatible no-op when `ledger is None` or both enforcement flags are disabled.
+    """
+    from tinker_js.seen_task_ledger import (
+        filter_replay_or_ll_by_cap,
+        filter_strict_single_epoch_rl,
+    )
+
+    stats: dict[str, Any] = {
+        "strict_single_epoch_rl": bool(strict_single_epoch_rl),
+        "max_replay_task_exposures": int(max_replay_task_exposures),
+        "streams": {},
+    }
+    if ledger is None:
+        return bridge_pool, single_pool, vloop_pool, likelihood_rl_pool, replay_pool, stats
+
+    out_bridge = bridge_pool
+    out_single = single_pool
+    out_vloop = vloop_pool
+    out_ll = likelihood_rl_pool
+    out_replay = replay_pool
+
+    if strict_single_epoch_rl:
+        out_bridge, st_b = filter_strict_single_epoch_rl(bridge_pool, ledger, max_prior_rl_exposures=0)
+        out_single, st_s = filter_strict_single_epoch_rl(single_pool, ledger, max_prior_rl_exposures=0)
+        out_vloop, st_v = filter_strict_single_epoch_rl(vloop_pool, ledger, max_prior_rl_exposures=0)
+        for s_name, st_d in (("bridge", st_b), ("single", st_s), ("vloop", st_v)):
+            stats["streams"][s_name] = st_d
+            if verbose and st_d["total_unique"] > 0:
+                print(
+                    f"[single-epoch] excluded {st_d['excluded_unique']}/{st_d['total_unique']} "
+                    f"previously trained RL tasks from {s_name} "
+                    f"(rows {st_d['excluded_rows']}/{st_d['total_rows']})",
+                    flush=True,
+                )
+
+    if int(max_replay_task_exposures) > 0:
+        cap = int(max_replay_task_exposures)
+        out_ll, st_ll = filter_replay_or_ll_by_cap(likelihood_rl_pool, ledger, max_exposures=cap)
+        out_replay, st_rep = filter_replay_or_ll_by_cap(replay_pool, ledger, max_exposures=cap)
+        for s_name, st_d in (("likelihood_rl", st_ll), ("replay", st_rep)):
+            stats["streams"][s_name] = st_d
+            if verbose and st_d["total_unique"] > 0:
+                print(
+                    f"[replay-cap] excluded {st_d['excluded_unique']}/{st_d['total_unique']} "
+                    f"capped tasks (max_exposures={cap}) from {s_name} "
+                    f"(rows {st_d['excluded_rows']}/{st_d['total_rows']})",
+                    flush=True,
+                )
+
+    return out_bridge, out_single, out_vloop, out_ll, out_replay, stats
+
+
+def commit_step_to_seen_ledger(
+    ledger: dict[str, Any] | None,
+    *,
+    ledger_path: Path | None,
+    run_name: str,
+    rl_rows_by_stream: dict[str, list[dict[str, Any]]] | None = None,
+    ll_rows: list[dict[str, Any]] | None = None,
+    replay_rows: list[dict[str, Any]] | None = None,
+) -> dict[str, int]:
+    """Commit a completed training step's RL/LL/replay exposures to `ledger` and persist atomically."""
+    if ledger is None:
+        return {
+            "rl_recorded": 0,
+            "ll_recorded": 0,
+            "replay_recorded": 0,
+            "ledger_unique_tasks": 0,
+            "ledger_unique_prompt_hashes": 0,
+        }
+    from tinker_js.seen_task_ledger import record_row_exposures, save_ledger
+
+    rl_rec = 0
+    for stream_name, rows in (rl_rows_by_stream or {}).items():
+        if rows:
+            rl_rec += record_row_exposures(ledger, rows, kind="rl", stream=stream_name, run_name=run_name)
+    ll_rec = (
+        record_row_exposures(ledger, ll_rows, kind="ll", stream="likelihood_rl", run_name=run_name)
+        if ll_rows
+        else 0
+    )
+    rep_rec = (
+        record_row_exposures(ledger, replay_rows, kind="replay", stream="replay", run_name=run_name)
+        if replay_rows
+        else 0
+    )
+    if ledger_path is not None and (rl_rec > 0 or ll_rec > 0 or rep_rec > 0 or not ledger_path.is_file()):
+        save_ledger(ledger, ledger_path)
+    return {
+        "rl_recorded": rl_rec,
+        "ll_recorded": ll_rec,
+        "replay_recorded": rep_rec,
+        "ledger_unique_tasks": len(ledger.get("tasks") or {}),
+        "ledger_unique_prompt_hashes": len(ledger.get("prompt_hashes") or {}),
+    }
+
+
 def run_stage17b_unified_rl(
     cfg: Stage17BRLConfig,
     *,
@@ -1505,6 +1626,55 @@ def run_stage17b_unified_rl(
         replay_pool = [r for r in raw_replay_pool if _is_clean_replay_row(r)]
     else:
         replay_pool = raw_replay_pool
+
+    seen_ledger: dict[str, Any] | None = None
+    seen_ledger_path: Path | None = None
+    seen_ledger_startup_stats: dict[str, Any] | None = None
+    if cfg.seen_task_ledger_path:
+        from tinker_js.seen_task_ledger import load_ledger as _load_seen_ledger
+
+        lp = Path(cfg.seen_task_ledger_path)
+        if not lp.is_absolute():
+            lp = _REPO_ROOT / lp
+        seen_ledger_path = lp
+        seen_ledger = _load_seen_ledger(seen_ledger_path)
+        print(
+            f"[stage17b-rl] loaded seen-task ledger {seen_ledger_path} "
+            f"(tasks={len(seen_ledger.get('tasks') or {})}, "
+            f"prompt_hashes={len(seen_ledger.get('prompt_hashes') or {})}, "
+            f"strict_single_epoch_rl={cfg.strict_single_epoch_rl}, "
+            f"max_replay_task_exposures={cfg.max_replay_task_exposures})",
+            flush=True,
+        )
+    elif cfg.strict_single_epoch_rl or int(cfg.max_replay_task_exposures) > 0:
+        from tinker_js.seen_task_ledger import empty_ledger as _empty_seen_ledger
+
+        seen_ledger = _empty_seen_ledger()
+        print(
+            "[stage17b-rl] warning: strict_single_epoch_rl/max_replay_task_exposures enabled without "
+            "seen_task_ledger_path; enforcing within-run in-memory ledger only",
+            flush=True,
+        )
+
+    if seen_ledger is not None:
+        (
+            bridge_pool,
+            single_pool,
+            vloop_pool,
+            likelihood_rl_pool,
+            replay_pool,
+            seen_ledger_startup_stats,
+        ) = apply_seen_task_ledger_filters(
+            bridge_pool=bridge_pool,
+            single_pool=single_pool,
+            vloop_pool=vloop_pool,
+            likelihood_rl_pool=likelihood_rl_pool,
+            replay_pool=replay_pool,
+            ledger=seen_ledger,
+            strict_single_epoch_rl=bool(cfg.strict_single_epoch_rl),
+            max_replay_task_exposures=int(cfg.max_replay_task_exposures),
+            verbose=True,
+        )
     thinking_ids: tuple[int, int, int] | None = None
     if (
         (likelihood_rl_pool and cfg.likelihood_rl_tasks_per_step > 0)
@@ -1597,6 +1767,18 @@ def run_stage17b_unified_rl(
             "checked_likelihood": checked_likelihood,
             "checked_replay": checked_replay,
             **({"downstream_encoder_rows": len(selected)} if encoder_sources else {}),
+            **(
+                {
+                    "seen_task_ledger": {
+                        "ledger_path": str(seen_ledger_path) if seen_ledger_path is not None else None,
+                        "startup_filter": seen_ledger_startup_stats,
+                        "ledger_unique_tasks": len(seen_ledger.get("tasks") or {}),
+                        "ledger_unique_prompt_hashes": len(seen_ledger.get("prompt_hashes") or {}),
+                    }
+                }
+                if seen_ledger is not None
+                else {}
+            ),
             "shared_candidate_ids": cfg.shared_candidate_ids,
             "candidate_pool_size": len(candidate_pool),
             "seed": int(getattr(cfg, "seed", 1700)),
@@ -1898,6 +2080,9 @@ def run_stage17b_unified_rl(
                 flush=True,
             )
         num_subtrack_ema: dict[str, float] = dict(DEFAULT_NUM_FOCUS_PRIORS)
+        run_seen_rl_recorded = 0
+        run_seen_ll_recorded = 0
+        run_seen_replay_recorded = 0
 
         for step in range(start_step, cfg.rl_steps + 1):
             st0 = time.monotonic()
@@ -1958,14 +2143,43 @@ def run_stage17b_unified_rl(
             specialist_opsd_hits: dict[str, int] = {}
             step_all_trajs: list[dict[str, Any]] = []
             step_distill_trajs: list[dict[str, Any]] = []
+            step_rl_rows_by_stream: dict[str, list[dict[str, Any]]] = {}
+            step_ll_rows: list[dict[str, Any]] = []
+            step_replay_rows: list[dict[str, Any]] = []
             step_teacher_sampler = (
                 base_teacher_sampler
                 if (cfg.opsd_use_base_teacher and base_teacher_sampler is not None)
                 else sampler
             )
 
+            # Enforce within-run single-epoch / replay-cap filtering across steps when ledger is active
+            active_bridge_pool = bridge_pool
+            active_single_pool = single_pool
+            active_vloop_pool = vloop_pool
+            active_ll_pool = likelihood_rl_pool
+            active_replay_pool = replay_pool
+            if seen_ledger is not None and step > start_step:
+                (
+                    active_bridge_pool,
+                    active_single_pool,
+                    active_vloop_pool,
+                    active_ll_pool,
+                    active_replay_pool,
+                    _step_filt_stats,
+                ) = apply_seen_task_ledger_filters(
+                    bridge_pool=bridge_pool,
+                    single_pool=single_pool,
+                    vloop_pool=vloop_pool,
+                    likelihood_rl_pool=likelihood_rl_pool,
+                    replay_pool=replay_pool,
+                    ledger=seen_ledger,
+                    strict_single_epoch_rl=bool(cfg.strict_single_epoch_rl),
+                    max_replay_task_exposures=int(cfg.max_replay_task_exposures),
+                    verbose=False,
+                )
+
             # --- 0) Live 20-language + Formal + spec_to_exec Bridge GRPO rollouts ---
-            if bridge is not None and bridge_adapter is not None and bridge_pool and cfg.bridge_tasks_per_step > 0:
+            if bridge is not None and bridge_adapter is not None and active_bridge_pool and cfg.bridge_tasks_per_step > 0:
                 from tinker_js.runner import rollout as bridge_rollout
                 from tinker_js.spec_to_exec import (
                     extract_spec_to_exec_prompt_prefix,
@@ -1973,11 +2187,12 @@ def run_stage17b_unified_rl(
                 )
 
                 b_rows = sample_paired_batch(
-                    bridge_pool,
+                    active_bridge_pool,
                     cfg.bridge_tasks_per_step,
                     rng,
                     diff_sampler=diff_sampler,
                 )
+                step_rl_rows_by_stream["bridge"] = list(b_rows)
 
                 def _rollout_bridge_one(row: dict[str, Any], g_idx: int) -> tuple[list[dict[str, Any]], float, bool, bool, bool, dict[str, Any], list[float]]:
                     from tinker_js.likelihood_opsd_rl import MidRolloutLoopGuard, detect_turn_repetition_loop
@@ -2332,13 +2547,14 @@ def run_stage17b_unified_rl(
                                     rl_datums.append(d)
 
             # --- 1) Single-turn multimodal/3D/proof-repair GRPO rollouts ---
-            if single_pool and cfg.single_tasks_per_step > 0:
+            if active_single_pool and cfg.single_tasks_per_step > 0:
                 s_rows = sample_paired_batch(
-                    single_pool,
+                    active_single_pool,
                     cfg.single_tasks_per_step,
                     rng,
                     diff_sampler=diff_sampler,
                 )
+                step_rl_rows_by_stream["single_turn"] = list(s_rows)
 
                 def _rollout_single_group(
                     row: dict[str, Any],
@@ -2733,12 +2949,13 @@ def run_stage17b_unified_rl(
                     single_loops += lp_c
 
             # --- 2) Live multi-turn interactive env GRPO rollouts (`multi_env.create_interactive_env`) ---
-            if vloop_pool and cfg.vloop_tasks_per_step > 0:
+            if active_vloop_pool and cfg.vloop_tasks_per_step > 0:
                 if diff_sampler is not None:
-                    v_rows = diff_sampler.sample_rows(vloop_pool, cfg.vloop_tasks_per_step, rng)
+                    v_rows = diff_sampler.sample_rows(active_vloop_pool, cfg.vloop_tasks_per_step, rng)
                 else:
-                    v_idxs = rng.choice(len(vloop_pool), size=min(cfg.vloop_tasks_per_step, len(vloop_pool)), replace=False)
-                    v_rows = [vloop_pool[int(i)] for i in v_idxs]
+                    v_idxs = rng.choice(len(active_vloop_pool), size=min(cfg.vloop_tasks_per_step, len(active_vloop_pool)), replace=False)
+                    v_rows = [active_vloop_pool[int(i)] for i in v_idxs]
+                step_rl_rows_by_stream["visual_loop"] = list(v_rows)
 
                 def _rollout_vloop_episode(
                     row: dict[str, Any], g_idx: int
@@ -3162,7 +3379,7 @@ def run_stage17b_unified_rl(
                                 rl_datums.append(d)
 
             # --- 2d) Constrained Reasoning-Only Likelihood RL + Per-Turn Chain Splitting + EM Anchors + OPSD + Ref-KL ---
-            if likelihood_rl_pool and thinking_ids is not None and cfg.likelihood_rl_tasks_per_step > 0:
+            if active_ll_pool and thinking_ids is not None and cfg.likelihood_rl_tasks_per_step > 0:
                 from tinker_js.likelihood_opsd_rl import (
                     extract_turn_targets_from_row,
                     run_likelihood_opsd_turn_group,
@@ -3170,7 +3387,7 @@ def run_stage17b_unified_rl(
                 )
 
                 l_rows = sample_paired_batch(
-                    likelihood_rl_pool,
+                    active_ll_pool,
                     cfg.likelihood_rl_tasks_per_step,
                     rng,
                     diff_sampler=diff_sampler,
@@ -3244,6 +3461,7 @@ def run_stage17b_unified_rl(
                                 continue
                             if res_i.get("skipped"):
                                 continue
+                            step_ll_rows.append(row_i)
                             rl_datums.extend(res_i.get("datums", []))
                             ll_term_cnt += int(res_i.get("terminated_count", 0))
                             ll_total_cnt += int(res_i.get("group_size", 0))
@@ -3438,20 +3656,24 @@ def run_stage17b_unified_rl(
             step_rec["loop_count"] = bridge_loops + single_loops + vloop_loops + ll_loops + sn_loops
 
             # --- 3) Core execution & formal replay anchor ---
-            if replay_pool and cfg.replay_every_n_steps > 0 and step % cfg.replay_every_n_steps == 0:
-                r_idxs = rng.choice(len(replay_pool), size=min(cfg.replay_batch_size, len(replay_pool)), replace=False)
+            if active_replay_pool and cfg.replay_every_n_steps > 0 and step % cfg.replay_every_n_steps == 0:
+                r_idxs = rng.choice(len(active_replay_pool), size=min(cfg.replay_batch_size, len(active_replay_pool)), replace=False)
                 r_datums: list[Any] = []
+                r_used_rows: list[dict[str, Any]] = []
                 for idx in r_idxs:
                     try:
+                        r_row = active_replay_pool[int(idx)]
                         ds, _ln = build_multimodal_sft_datums(
                             renderer,
                             TrainOnWhat.CUSTOMIZED,
-                            replay_pool[int(idx)],
+                            r_row,
                             effort=cfg.effort,
                             max_ctx=cfg.max_ctx,
                             strip_short_synthetic_thinking_chars=cfg.strip_short_synthetic_thinking_chars,
                         )
-                        r_datums.extend(ds)
+                        if ds:
+                            r_datums.extend(ds)
+                            r_used_rows.append(r_row)
                     except Exception:
                         pass
                 if r_datums:
@@ -3465,6 +3687,7 @@ def run_stage17b_unified_rl(
                         cfg.rpc_timeout_s,
                         f"step {step} replay optim_step",
                     )
+                    step_replay_rows.extend(r_used_rows)
                     step_rec["replay_loss"] = round(float(fb_rep.metrics.get("loss:sum", 0.0)), 5)
 
             # --- 4) Gentle shared-unused `tinker_num` refinement (failure-weighted subtrack-stratified, lazy datum prep!) ---
@@ -3537,6 +3760,28 @@ def run_stage17b_unified_rl(
                     step_rec["num_loss"] = round(float(np.mean(n_norm_vals)), 5)
                 if n_vals:
                     step_rec["num_loss_raw"] = round(float(np.mean(n_vals)), 5)
+
+            if seen_ledger is not None:
+                commit_stats = commit_step_to_seen_ledger(
+                    seen_ledger,
+                    ledger_path=seen_ledger_path,
+                    run_name=out_dir.name,
+                    rl_rows_by_stream=step_rl_rows_by_stream,
+                    ll_rows=step_ll_rows,
+                    replay_rows=step_replay_rows,
+                )
+                run_seen_rl_recorded += commit_stats["rl_recorded"]
+                run_seen_ll_recorded += commit_stats["ll_recorded"]
+                run_seen_replay_recorded += commit_stats["replay_recorded"]
+                step_rec["seen_task_ledger"] = {
+                    "strict_single_epoch_rl": bool(cfg.strict_single_epoch_rl),
+                    "max_replay_task_exposures": int(cfg.max_replay_task_exposures),
+                    "step_rl_recorded": commit_stats["rl_recorded"],
+                    "step_ll_recorded": commit_stats["ll_recorded"],
+                    "step_replay_recorded": commit_stats["replay_recorded"],
+                    "ledger_unique_tasks": commit_stats["ledger_unique_tasks"],
+                    "ledger_unique_prompt_hashes": commit_stats["ledger_unique_prompt_hashes"],
+                }
 
             if diff_sampler is not None and diff_sampler.track_stats:
                 step_rec["track_ema_pass"] = diff_sampler.summary()
@@ -3677,6 +3922,18 @@ def run_stage17b_unified_rl(
             "elapsed_seconds": round(time.monotonic() - t0, 2),
             "eval_num_summary": eval_num_summary,
         }
+        if seen_ledger is not None:
+            summary["seen_task_ledger"] = {
+                "ledger_path": str(seen_ledger_path) if seen_ledger_path is not None else None,
+                "strict_single_epoch_rl": bool(cfg.strict_single_epoch_rl),
+                "max_replay_task_exposures": int(cfg.max_replay_task_exposures),
+                "startup_filter": seen_ledger_startup_stats,
+                "run_rl_exposures_recorded": run_seen_rl_recorded,
+                "run_ll_exposures_recorded": run_seen_ll_recorded,
+                "run_replay_exposures_recorded": run_seen_replay_recorded,
+                "ledger_unique_tasks": len(seen_ledger.get("tasks") or {}),
+                "ledger_unique_prompt_hashes": len(seen_ledger.get("prompt_hashes") or {}),
+            }
         (out_dir / "summary.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
         print(f"[stage17b-rl] DONE! sampler={sampler_saved.path}", flush=True)
         return summary
@@ -3807,6 +4064,24 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Max negative turns retained per failed/looping multi-turn episode (default: 4; <=0 disables).",
     )
+    ap.add_argument(
+        "--seen-task-ledger-path",
+        type=str,
+        default=None,
+        help="Optional path to persistent seen-task ledger JSON (default: disabled unless set in config/CLI).",
+    )
+    ap.add_argument(
+        "--strict-single-epoch-rl",
+        action="store_true",
+        default=None,
+        help="When enabled with a seen-task ledger, exclude tasks with rl_exposures >= 1 from bridge/single/vloop pools.",
+    )
+    ap.add_argument(
+        "--max-replay-task-exposures",
+        type=int,
+        default=None,
+        help="When > 0 with a seen-task ledger, cap cross-stage replay/LL exposures per task (default: 0 = uncapped).",
+    )
     args = ap.parse_args(argv)
     raw = json.loads(args.config.read_text(encoding="utf-8"))
     antisat_ema_threshold = (
@@ -3849,6 +4124,21 @@ def main(argv: list[str] | None = None) -> int:
         args.max_neg_turns_per_failed_episode
         if args.max_neg_turns_per_failed_episode is not None
         else raw.get("max_neg_turns_per_failed_episode", 4)
+    )
+    seen_task_ledger_path = (
+        args.seen_task_ledger_path
+        if args.seen_task_ledger_path is not None
+        else raw.get("seen_task_ledger_path")
+    )
+    strict_single_epoch_rl = bool(
+        args.strict_single_epoch_rl
+        if args.strict_single_epoch_rl is not None
+        else raw.get("strict_single_epoch_rl", False)
+    )
+    max_replay_task_exposures = int(
+        args.max_replay_task_exposures
+        if args.max_replay_task_exposures is not None
+        else raw.get("max_replay_task_exposures", 0)
     )
     if specialist := raw.get("operator_course_specialist"):
         _include_operator_course(raw, _REPO_ROOT / "tools/operator_portfolio/specialist-inputs.json", specialist)
@@ -3936,6 +4226,9 @@ def main(argv: list[str] | None = None) -> int:
         mid_rollout_loop_guard=mid_rollout_loop_guard,
         max_neg_turns_per_failed_episode=max_neg_turns_per_failed_episode,
         seed=seed,
+        seen_task_ledger_path=seen_task_ledger_path,
+        strict_single_epoch_rl=strict_single_epoch_rl,
+        max_replay_task_exposures=max_replay_task_exposures,
         datum_length_norm_power=float(raw.get("datum_length_norm_power", 1.0)),
         clamp_fail_positive_adv=bool(raw.get("clamp_fail_positive_adv", True)),
         filter_clean_replay=bool(raw.get("filter_clean_replay", True)),
