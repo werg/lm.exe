@@ -111,6 +111,18 @@ def _metric_max_drop_pp(metric_key: str, base_max_drop_pp: float) -> float:
     return round(float(base_max_drop_pp), 4)
 
 
+def _metric_tradeoff_max_drop_pp(metric_key: str, base_tradeoff_drop_pp: float) -> float:
+    """Hard catastrophe floor on smaller specialized suites (36-77 tasks) when net external gain is strongly positive.
+    Note: `external450_overall` (450 tasks) is NEVER relaxed — it always enforces the strict `-max_drop_pp` guard.
+    """
+    n_tasks = METRIC_TASK_COUNTS.get(metric_key, 50)
+    if n_tasks <= 36:
+        return round(float(base_tradeoff_drop_pp) + 2.5, 4)
+    if n_tasks <= 40:
+        return round(float(base_tradeoff_drop_pp) + 1.5, 4)
+    return round(float(base_tradeoff_drop_pp), 4)
+
+
 def _read_json(path: Path | str | None) -> tuple[dict[str, Any] | None, str | None]:
     if path is None:
         return None, "not_provided"
@@ -521,10 +533,20 @@ def evaluate_external_promotion_gate(
     *,
     max_drop_pp: float = 2.0,
     min_net_gain_pp: float = 0.0,
+    tradeoff_min_net_gain_pp: float = 1.5,
+    tradeoff_max_drop_pp: float = 6.0,
     allow_mixed_checkpoints: bool = False,
     allow_base: bool = False,
 ) -> dict[str, Any]:
-    """Compare `candidate` vs `champion` across all 5 external generalization benchmarks."""
+    """Compare `candidate` vs `champion` across all tracked external generalization benchmarks.
+
+    Two promotion tiers prevent 1-2 task noise on small suites from blocking genuine advances while
+    still strictly rejecting regressions on `external450_overall` or catastrophic drops anywhere:
+      1. Strict Tier: zero drops beyond `-max_drop_pp` (size-aware: -2.0/-2.5/-3.0 pp) and `family_net > min_net_gain_pp`.
+      2. Significant-Advance Tradeoff Tier: `family_net >= tradeoff_min_net_gain_pp` (+1.5 pp),
+         `external450_overall >= -max_drop_pp`, and every specialized 36-77 task metric stays above the
+         hard catastrophe floor (`-tradeoff_max_drop_pp`, size-aware: -6.0/-7.5/-8.5 pp).
+    """
     if max_drop_pp < 0.0:
         raise ValueError("max_drop_pp must be >= 0.0")
 
@@ -628,50 +650,39 @@ def evaluate_external_promotion_gate(
 
     # Per-metric comparison across all active external generalization metrics (with size-aware noise tolerance)
     metric_comparisons: dict[str, dict[str, Any]] = {}
-    regressions: list[str] = []
+    # Equal-weight family deltas + overall net gain (computed before Rule 4 so the significant-advance
+    # tradeoff tier can distinguish 1-3 task noise undulation on small suites from true regressions)
     for m_key in active_metrics:
         cand_v = candidate["metrics_pp"].get(m_key)
         champ_v = champion["metrics_pp"].get(m_key)
         allowed_drop = _metric_max_drop_pp(m_key, max_drop_pp)
+        catastrophe_drop = (
+            allowed_drop
+            if m_key == "external450_overall"
+            else _metric_tradeoff_max_drop_pp(m_key, tradeoff_max_drop_pp)
+        )
         if cand_v is None or champ_v is None:
             metric_comparisons[m_key] = {
                 "champion_pp": champ_v,
                 "candidate_pp": cand_v,
                 "delta_pp": None,
                 "max_drop_pp": allowed_drop,
+                "tradeoff_max_drop_pp": catastrophe_drop,
                 "passed_no_regression": False,
+                "passed_catastrophe_floor": False,
             }
-            regressions.append(f"{m_key}=missing")
             continue
         delta = round(float(cand_v) - float(champ_v), 4)
-        ok_m = delta >= (-allowed_drop - 1e-9)
         metric_comparisons[m_key] = {
             "champion_pp": round(float(champ_v), 4),
             "candidate_pp": round(float(cand_v), 4),
             "delta_pp": delta,
             "max_drop_pp": allowed_drop,
-            "passed_no_regression": ok_m,
+            "tradeoff_max_drop_pp": catastrophe_drop,
+            "passed_no_regression": delta >= (-allowed_drop - 1e-9),
+            "passed_catastrophe_floor": delta >= (-catastrophe_drop - 1e-9),
         }
-        if not ok_m:
-            regressions.append(f"{m_key} ({delta:+.2f} pp < -{allowed_drop:.2f} pp)")
 
-    # Rule 4: Zero-regression rule across all tracked external metrics (size-aware tolerance)
-    no_reg_ok = len(regressions) == 0
-    worst_delta = min(
-        (v["delta_pp"] for v in metric_comparisons.values() if v["delta_pp"] is not None),
-        default=None,
-    )
-    checks.append({
-        "rule": "zero_regression_external_benchmarks",
-        "passed": no_reg_ok,
-        "actual": round(worst_delta, 4) if worst_delta is not None else None,
-        "expected": f">= -{max_drop_pp:.2f} pp (>=50 tasks) / >= -{max_drop_pp + 0.5:.2f} pp (40-task BugRes)",
-        "detail": "zero regressions" if no_reg_ok else "; ".join(regressions),
-    })
-    if not no_reg_ok:
-        reasons.append(f"external_regression: {', '.join(regressions)}")
-
-    # Equal-weight family deltas + overall net gain
     family_deltas: dict[str, float | None] = {}
     for fam_name, m_keys in active_families.items():
         vals = [metric_comparisons[mk]["delta_pp"] for mk in m_keys]
@@ -692,6 +703,54 @@ def evaluate_external_promotion_gate(
         if len(valid_metric_deltas) == len(active_metrics)
         else None
     )
+
+    significant_advance = (
+        net_family_gain_pp is not None
+        and net_family_gain_pp >= float(tradeoff_min_net_gain_pp) - 1e-9
+        and metric_comparisons.get("external450_overall", {}).get("passed_no_regression", False)
+    )
+
+    regressions: list[str] = []
+    undulations: list[str] = []
+    for m_key in active_metrics:
+        mc = metric_comparisons[m_key]
+        delta = mc["delta_pp"]
+        if delta is None:
+            regressions.append(f"{m_key}=missing")
+            continue
+        if mc["passed_no_regression"]:
+            continue
+        if significant_advance and mc["passed_catastrophe_floor"]:
+            undulations.append(f"{m_key} ({delta:+.2f} pp, within tradeoff floor -{mc['tradeoff_max_drop_pp']:.1f} pp)")
+            continue
+        limit = mc["tradeoff_max_drop_pp"] if significant_advance else mc["max_drop_pp"]
+        regressions.append(f"{m_key} ({delta:+.2f} pp < -{limit:.2f} pp)")
+
+    # Rule 4: Zero-regression / Tradeoff-aware catastrophe guard across all tracked external metrics
+    no_reg_ok = len(regressions) == 0
+    worst_delta = min(
+        (v["delta_pp"] for v in metric_comparisons.values() if v["delta_pp"] is not None),
+        default=None,
+    )
+    checks.append({
+        "rule": "zero_regression_external_benchmarks",
+        "passed": no_reg_ok,
+        "actual": round(worst_delta, 4) if worst_delta is not None else None,
+        "expected": (
+            f"strict >= -{max_drop_pp:.1f}/-{max_drop_pp + 0.5:.1f} pp, or tradeoff >= -{tradeoff_max_drop_pp:.1f}/-{tradeoff_max_drop_pp + 1.5:.1f} pp when family_net >= +{tradeoff_min_net_gain_pp:.1f} pp & ext450 >= -{max_drop_pp:.1f} pp"
+        ),
+        "detail": (
+            "zero regressions"
+            if (no_reg_ok and not undulations)
+            else (
+                f"tradeoff_tier_pass (family_net={net_family_gain_pp:+.2f} pp): " + "; ".join(undulations)
+                if no_reg_ok
+                else "; ".join(regressions)
+            )
+        ),
+    })
+    if not no_reg_ok:
+        reasons.append(f"external_regression: {', '.join(regressions)}")
 
     # Rule 5: Strictly positive net gain on external/frontier benchmarks (prevents Canary-only winner's curse)
     net_gain_ok = (net_family_gain_pp is not None) and (net_family_gain_pp > float(min_net_gain_pp) + 1e-9)

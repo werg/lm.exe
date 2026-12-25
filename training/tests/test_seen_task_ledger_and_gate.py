@@ -702,3 +702,66 @@ def test_external_promotion_gate_parses_live_stage23f_champion_artifacts() -> No
     assert self_res["verdict"] == "REJECT"
     assert self_res["summary"]["worst_external_delta_pp"] == pytest.approx(0.0)
     assert self_res["summary"]["net_external_family_gain_pp"] == pytest.approx(0.0)
+
+
+def test_external_promotion_gate_tradeoff_tier_and_catastrophe_floor(tmp_path: Path) -> None:
+    gate = _load_promotion_gate_module()
+    champ_paths = _write_synthetic_benchmark_bundle(
+        tmp_path / "champ",
+        label="champ",
+        checkpoint="tinker://champ:train:0/sampler_weights/final-000002",
+        minif2f_solved=(22, 25, 28),
+        bugres_counts=(19, 20, 14),
+        alien_passed=17,
+    )
+    champ = gate.load_benchmark_bundle(
+        label="champ",
+        canary_path=champ_paths["canary"],
+        external450_path=champ_paths["external450"],
+        minif2f_path=champ_paths["minif2f"],
+        bugres_path=champ_paths["bugres"],
+        alien_path=champ_paths["alien"],
+    )
+
+    # Slight -4.0 pp undulation on 50-task AlienLang OOD + strong net external advance (+5+ pp) -> PROMOTE
+    tradeoff_paths = _write_synthetic_benchmark_bundle(
+        tmp_path / "cand_tradeoff",
+        label="cand-tradeoff",
+        checkpoint="tinker://tradeoff:train:0/sampler_weights/final-000002",
+        ext450_suite_passed={"lcb_exec": 48},
+        minif2f_solved=(24, 32, 31),
+        bugres_counts=(22, 23, 18),
+        alien_passed=15,  # -4.0 pp (within -6.0 pp tradeoff floor)
+    )
+    tradeoff_bundle = gate.load_benchmark_bundle(
+        label="cand-tradeoff",
+        canary_path=tradeoff_paths["canary"],
+        external450_path=tradeoff_paths["external450"],
+        minif2f_path=tradeoff_paths["minif2f"],
+        bugres_path=tradeoff_paths["bugres"],
+        alien_path=tradeoff_paths["alien"],
+    )
+    res_ok = gate.evaluate_external_promotion_gate(tradeoff_bundle, champ)
+    assert res_ok["verdict"] == "PROMOTE", res_ok["failure_reasons"]
+
+    # Catastrophic -14.0 pp drop on AlienLang OOD despite positive net gain -> REJECT
+    catast_paths = _write_synthetic_benchmark_bundle(
+        tmp_path / "cand_catast",
+        label="cand-catast",
+        checkpoint="tinker://catast:train:0/sampler_weights/final-000002",
+        ext450_suite_passed={"lcb_exec": 49},
+        minif2f_solved=(28, 35, 34),
+        bugres_counts=(25, 26, 20),
+        alien_passed=10,  # -14.0 pp > -6.0 pp catastrophe floor -> REJECT
+    )
+    catast_bundle = gate.load_benchmark_bundle(
+        label="cand-catast",
+        canary_path=catast_paths["canary"],
+        external450_path=catast_paths["external450"],
+        minif2f_path=catast_paths["minif2f"],
+        bugres_path=catast_paths["bugres"],
+        alien_path=catast_paths["alien"],
+    )
+    res_bad = gate.evaluate_external_promotion_gate(catast_bundle, champ)
+    assert res_bad["verdict"] == "REJECT"
+    assert any("alien_lang_pillar3_ood" in r for r in res_bad["failure_reasons"])
