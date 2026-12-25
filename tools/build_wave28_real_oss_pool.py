@@ -3079,11 +3079,13 @@ def build_part_numerical(
         dst_tar, _dst_sha, _dst_bytes = write_artifact_tar_gz(sp["starter"], out_dir, f"{tag}_dst")
 
         tid = f"w28c-num-{idx:02d}-{slug_id(sp['subtrack'])}"
+        raw_ld = sp["locked_driver"]
+        locked_driver_map = raw_ld if isinstance(raw_ld, dict) else {sp["driver_contract"]["entry"]: raw_ld}
         num_cfg: dict[str, Any] = {
             "mode": sp["mode"],
             "target_tol": sp["target_tol"],
             "use_numerical_case_runner": True,
-            "locked_driver": sp["locked_driver"],
+            "locked_driver": locked_driver_map,
             "driver_contract": sp["driver_contract"],
         }
         if "baseline_iters" in sp:
