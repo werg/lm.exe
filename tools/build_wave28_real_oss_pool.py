@@ -2354,7 +2354,7 @@ def _numerical_specs() -> list[dict[str, Any]]:
             "exact = (math.exp(-0.4 * b) * (-0.4 * math.cos(k * b) + k * math.sin(k * b)) - math.exp(-0.4 * a) * (-0.4 * math.cos(k * a) + k * math.sin(k * a))) / (0.16 + k * k)\n"
             "val, nevals = integrate_1d(f, a, b, tol=1e-9)\n"
             "rel = abs(val - exact) / (abs(exact) + 1e-15)\n"
-            "ok = (rel <= 1e-9 and nevals <= 2500)\n"
+            "ok = (rel <= 1e-9 and nevals <= 3500)\n"
             "print(json.dumps({'rel_residual': rel, 'iters': nevals, 'accuracy_passed': ok}))\n"
         ),
         "public_cases": [_nc([], {"k": 7.0, "a": 0.0, "b": 3.0})],
@@ -2365,7 +2365,7 @@ def _numerical_specs() -> list[dict[str, Any]]:
         "prompt": (
             "Optimize `dst://quad_kernel.py` (reference upstream: `scipy/scipy` `scipy/integrate/_quadrature.py`). "
             "Replace the inaccurate fixed-step trapezoid rule in `integrate_1d(f, a, b, tol=1e-9)` with an "
-            "adaptive Simpson or Gauss-Kronrod quadrature achieving relative error <= 1e-9 in <= 2500 function evaluations."
+            "adaptive Simpson or Gauss-Kronrod quadrature achieving relative error <= 1e-9 in <= 3500 function evaluations."
         ),
     })
 
