@@ -392,6 +392,73 @@ def compute_dual_granularity_turn_advantages(
     return out
 
 
+def cap_failed_episode_negative_turns(
+    per_turn_advs: list[float],
+    *,
+    passed: bool,
+    max_neg_turns: int = 4,
+    episode_adv: float | None = None,
+    focus_turn_idx: int | None = None,
+) -> list[float]:
+    """Bound negative-turn count and total negative advantage mass on failed/looping multi-turn episodes.
+
+    Prevents a single runaway multi-turn failure/loop from flooding the RL batch with 32x negative
+    `<tool_call>`/`repo.edit` datums and crushing multi-turn tool use, while preserving 100% of
+    positive multi-turn trajectories unchanged.
+    """
+    out = [float(a) for a in per_turn_advs]
+    if passed or max_neg_turns <= 0 or not out:
+        return out
+
+    neg_idxs = [i for i, a in enumerate(out) if a < 0.0]
+    if not neg_idxs:
+        return out
+
+    if len(neg_idxs) > max_neg_turns:
+        kept: list[int] = []
+        if focus_turn_idx is not None and focus_turn_idx in neg_idxs:
+            kept.append(focus_turn_idx)
+        for idx in reversed(neg_idxs):
+            if len(kept) >= max_neg_turns:
+                break
+            if idx not in kept:
+                kept.append(idx)
+        kept_set = set(kept)
+        for idx in neg_idxs:
+            if idx not in kept_set:
+                out[idx] = 0.0
+        active_neg_idxs = sorted(kept_set)
+        was_capped = True
+    else:
+        active_neg_idxs = neg_idxs
+        was_capped = False
+
+    if len(out) > 1 and (was_capped or episode_adv is not None):
+        neg_mass = sum(abs(out[i]) for i in active_neg_idxs)
+        budget = max(1.0, abs(float(episode_adv))) if episode_adv is not None else 1.0
+        if neg_mass > budget and neg_mass > 1e-8:
+            scale = budget / neg_mass
+            for idx in active_neg_idxs:
+                out[idx] *= scale
+
+    return out
+
+
+def _extract_vloop_obs_raw(last_obs_msg: Any) -> str:
+    """Extract raw observation string for MidRolloutLoopGuard without double-JSON-escaping str content."""
+    if not isinstance(last_obs_msg, dict):
+        return ""
+    content = last_obs_msg.get("content")
+    if isinstance(content, str):
+        return content
+    return json.dumps(content, sort_keys=True, ensure_ascii=False)
+
+
+def _make_step_rng(cfg: Any, start_step: int) -> np.random.Generator:
+    """Construct the deterministic step sampling RNG from `cfg.seed` (default 1700) + `start_step`."""
+    return np.random.default_rng(int(getattr(cfg, "seed", 1700)) + int(start_step))
+
+
 def build_multimodal_rl_datum(
     prompt_mi: Any,
     gen_tokens: list[int],
@@ -995,6 +1062,8 @@ class Stage17BRLConfig:
     loop_penalty: float = 0.60
     loop_penalty_scale: float = 1.0
     mid_rollout_loop_guard: bool = False
+    max_neg_turns_per_failed_episode: int = 4
+    seed: int = 1700
     datum_length_norm_power: float = 1.0
     clamp_fail_positive_adv: bool = True
     filter_clean_replay: bool = True
@@ -1530,6 +1599,7 @@ def run_stage17b_unified_rl(
             **({"downstream_encoder_rows": len(selected)} if encoder_sources else {}),
             "shared_candidate_ids": cfg.shared_candidate_ids,
             "candidate_pool_size": len(candidate_pool),
+            "seed": int(getattr(cfg, "seed", 1700)),
         }
 
     import tinker
@@ -1817,10 +1887,16 @@ def run_stage17b_unified_rl(
             )
 
         num_train_pool = [(t,) for t in num_train]
-        rng = np.random.default_rng(1700 + start_step)
+        rng_seed = int(getattr(cfg, "seed", 1700))
+        rng = _make_step_rng(cfg, start_step)
         if saved_rng_state is not None:
             if _restore_rng_state(rng, saved_rng_state):
                 print(f"[stage17b-rl] restored exact sampling RNG state from step {completed_step}", flush=True)
+        else:
+            print(
+                f"[stage17b-rl] initialized sampling RNG with seed={rng_seed} (start_step={start_step})",
+                flush=True,
+            )
         num_subtrack_ema: dict[str, float] = dict(DEFAULT_NUM_FOCUS_PRIORS)
 
         for step in range(start_step, cfg.rl_steps + 1):
@@ -1916,7 +1992,7 @@ def run_stage17b_unified_rl(
                         bridge_adapter,
                         task_obj,
                         bridge_cfg,
-                        seed=int(17000 + step * 100 + g_idx * 7),
+                        seed=int(rng_seed * 10 + step * 100 + g_idx * 7),
                         temperature=g_temp,
                         prompt_override=override,
                     )
@@ -2094,6 +2170,13 @@ def run_stage17b_unified_rl(
                     for (samples, _raw_rew, ok, is_tr, is_loop, traj, _td), rew, adv, per_turn_advs in zip(
                         b_eps, rews, advs, turn_advs_list
                     ):
+                        per_turn_advs = cap_failed_episode_negative_turns(
+                            per_turn_advs,
+                            passed=bool(ok and not is_loop),
+                            max_neg_turns=cfg.max_neg_turns_per_failed_episode,
+                            episode_adv=adv,
+                            focus_turn_idx=int(traj.get("fwt_turn_idx", max(0, len(samples) - 1))),
+                        )
                         traj["reward"] = round(float(rew), 5)
                         observed_interactions.update(observed_counts(traj.get("messages", []), traj.get("peer_mutations", 0)))
                         bridge_rewards.append(rew)
@@ -2789,11 +2872,7 @@ def run_stage17b_unified_rl(
                                     turn_truncs.append(turn_tr)
                                 if vloop_guard is not None and not env.done:
                                     last_obs_msg = env.messages[-1] if env.messages else {}
-                                    obs_raw = (
-                                        json.dumps(last_obs_msg.get("content"), sort_keys=True, ensure_ascii=False)
-                                        if isinstance(last_obs_msg, dict)
-                                        else ""
-                                    )
+                                    obs_raw = _extract_vloop_obs_raw(last_obs_msg)
                                     aborted, _abort_reason = vloop_guard.record_turn(
                                         action_sig=visible,
                                         obs_sig=obs_raw,
@@ -2986,6 +3065,12 @@ def run_stage17b_unified_rl(
                     for (turns_data, rew, fp, is_tr_v, is_lp_v, lift, traj, keep_distill, _td), adv, per_turn_advs in zip(
                         ep_results, advs, turn_advs_list
                     ):
+                        per_turn_advs = cap_failed_episode_negative_turns(
+                            per_turn_advs,
+                            passed=bool(fp and not is_lp_v),
+                            max_neg_turns=cfg.max_neg_turns_per_failed_episode,
+                            episode_adv=adv,
+                        )
                         observed_interactions.update(observed_counts(traj.get("messages", [])))
                         vloop_rewards.append(rew)
                         vloop_passes.append(fp)
@@ -3488,6 +3573,7 @@ def run_stage17b_unified_rl(
                 )
                 state_payload: dict[str, Any] = {
                     "completed_step": step,
+                    "seed": rng_seed,
                     "pinned_source_digest": pinned_source_digest,
                     "initial_checkpoint": cfg.initial_checkpoint,
                     "recovery_training_checkpoint": rec_tr.path,
@@ -3530,6 +3616,7 @@ def run_stage17b_unified_rl(
         )
         final_state_payload: dict[str, Any] = {
             "pinned_source_digest": pinned_source_digest,
+            "seed": rng_seed,
             "completed_step": cfg.rl_steps,
             "completed": True,
             "initial_checkpoint": cfg.initial_checkpoint,
@@ -3581,6 +3668,7 @@ def run_stage17b_unified_rl(
 
         summary = {
             "pinned_source_digest": pinned_source_digest,
+            "seed": rng_seed,
             "model": cfg.model,
             "initial_checkpoint": cfg.initial_checkpoint,
             "training_checkpoint": saved.path,
@@ -3707,6 +3795,18 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help="Enable mid-rollout early-stop loop guard on repeated tool/obs cycles and looping truncations (default: disabled).",
     )
+    ap.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Sampling RNG base seed (default: config `seed` or 1700).",
+    )
+    ap.add_argument(
+        "--max-neg-turns-per-failed-episode",
+        type=int,
+        default=None,
+        help="Max negative turns retained per failed/looping multi-turn episode (default: 4; <=0 disables).",
+    )
     args = ap.parse_args(argv)
     raw = json.loads(args.config.read_text(encoding="utf-8"))
     antisat_ema_threshold = (
@@ -3743,6 +3843,12 @@ def main(argv: list[str] | None = None) -> int:
         args.mid_rollout_loop_guard
         if args.mid_rollout_loop_guard is not None
         else raw.get("mid_rollout_loop_guard", False)
+    )
+    seed = int(args.seed if args.seed is not None else raw.get("seed", 1700))
+    max_neg_turns_per_failed_episode = int(
+        args.max_neg_turns_per_failed_episode
+        if args.max_neg_turns_per_failed_episode is not None
+        else raw.get("max_neg_turns_per_failed_episode", 4)
     )
     if specialist := raw.get("operator_course_specialist"):
         _include_operator_course(raw, _REPO_ROOT / "tools/operator_portfolio/specialist-inputs.json", specialist)
@@ -3828,6 +3934,8 @@ def main(argv: list[str] | None = None) -> int:
         loop_penalty=float(raw.get("loop_penalty", 0.60)),
         loop_penalty_scale=loop_penalty_scale,
         mid_rollout_loop_guard=mid_rollout_loop_guard,
+        max_neg_turns_per_failed_episode=max_neg_turns_per_failed_episode,
+        seed=seed,
         datum_length_norm_power=float(raw.get("datum_length_norm_power", 1.0)),
         clamp_fail_positive_adv=bool(raw.get("clamp_fail_positive_adv", True)),
         filter_clean_replay=bool(raw.get("filter_clean_replay", True)),

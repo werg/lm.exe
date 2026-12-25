@@ -351,8 +351,11 @@ def detect_turn_repetition_loop(
 
 _VOLATILE_OBS_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r'"remaining_turns"\s*:\s*\d+'), '"remaining_turns":0'),
+    (re.compile(r'\\"remaining_turns\\"\s*:\s*\d+'), '\\"remaining_turns\\":0'),
     (re.compile(r'"tool_call_id"\s*:\s*"[^"]*"'), '"tool_call_id":""'),
+    (re.compile(r'\\"tool_call_id\\"\s*:\s*\\"[^"\\]*\\"'), '\\"tool_call_id\\":\\"\\"'),
     (re.compile(r'"call_id"\s*:\s*"[^"]*"'), '"call_id":""'),
+    (re.compile(r'\\"call_id\\"\s*:\s*\\"[^"\\]*\\"'), '\\"call_id\\":\\"\\"'),
     (re.compile(r"_t\d+\.png\b"), "_tN.png"),
     (re.compile(r"/tmp/[A-Za-z0-9_.\-/]+"), "/tmp/<TMP>"),
 )

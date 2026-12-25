@@ -890,7 +890,11 @@ def grade_exec_and_patch(
             reason = "preserved_intended_error_empty_patch"
     else:
         # Families A-D: MUST apply valid minimal source patch AND pass real native test!
-        if len(touched) == 0:
+        native_err = str(native_res.get("error") or "")
+        if native_err.startswith(("edit_", "forbidden_", "git_apply_", "unsupported_")):
+            patch_pass = False
+            reason = f"patch_apply_failed:{native_err}"
+        elif len(touched) == 0:
             patch_pass = False
             reason = "empty_patch_on_buggy_repo"
         elif not native_res["passed"]:

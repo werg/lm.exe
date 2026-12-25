@@ -49,6 +49,7 @@ from brb2_common import (
     NEUTRAL_EXEC_AND_PATCH_SYSTEM,
     apply_edits_to_workspace,
     build_neutral_user_prompt,
+    extract_json_object,
     grade_direct_exec,
     grade_exec_and_patch,
 )
@@ -61,6 +62,26 @@ from tinker_multimodal.visual_tool_wire import (
 
 DEFAULT_MODEL = "thinkingmachines/Inkling-2-Mini:peft:65536:free"
 DEFAULT_BENCHMARK = BENCH_OUT_DIR / "bug_resilience_bench_v2.jsonl"
+
+
+def _count_parsed_edits(final_visible: str) -> int:
+    """Count emitted edits parsed from `final_visible` JSON (or fenced diff) for forensics."""
+    if not final_visible:
+        return 0
+    parsed = extract_json_object(final_visible)
+    if isinstance(parsed, dict):
+        raw_edits = parsed.get("edits")
+        if isinstance(raw_edits, list):
+            return len(raw_edits)
+        raw_patch_files = parsed.get("patch_files")
+        if isinstance(raw_patch_files, dict):
+            return len(raw_patch_files)
+        raw_patch = parsed.get("patch")
+        if isinstance(raw_patch, str) and raw_patch.strip():
+            return 1
+        return 0
+    m_diff = re.search(r"```diff\s*\n(.*?)```", final_visible, re.DOTALL | re.IGNORECASE)
+    return 1 if (m_diff and m_diff.group(1).strip()) else 0
 
 
 def _extract_response_parts(parsed_msg: Any) -> tuple[str | None, str, list[tuple[str, dict[str, Any], str | None]]]:
@@ -475,6 +496,9 @@ def _run_mode_episode(
             rec["output_semantic_pass"] = bool(grade.get("output_semantic_pass", False))
             rec["joint_pass"] = bool(grade.get("joint_pass", False))
             rec["touched_files"] = grade.get("touched_files", [])
+            rec["native_error"] = grade.get("native_error")
+            rec["final_visible"] = (final_visible or "")[:500]
+            rec["edits_count"] = _count_parsed_edits(final_visible)
         return rec
 
 
