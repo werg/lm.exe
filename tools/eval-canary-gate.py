@@ -411,8 +411,6 @@ def main(argv: list[str] | None = None) -> int:
                     f"{args.label}-polyglot",
                     "--concurrency",
                     str(min(4, args.concurrency)),
-                    "--handover-pressure-tokens",
-                    "4096",
                     "--resume",
                 ],
                 env,
