@@ -2751,6 +2751,8 @@ def run_stage17b_unified_rl(
                                     step_res = env.step(visible, thinking=thinking, truncated=turn_tr, loop_detected=turn_loop)
                                 else:
                                     step_res = env.step(visible, thinking=thinking)
+                                if bool(getattr(env, "loop_detected", False)) or bool((step_res.metrics or {}).get("loop_detected", False)):
+                                    any_loop = True
                                 if step_res.is_tool_call:
                                     used_tool = True
                                 sc_here = float(

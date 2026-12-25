@@ -161,6 +161,6 @@ def require_passing_canary(
     if not sep or not run.startswith("tinker://") or not name or "/" in name:
         raise ValueError(f"Invalid Tinker sampler checkpoint in {report_path}")
     training = f"{run}/weights/{name}"
-    if initial_checkpoint is not None and initial_checkpoint != training:
-        raise ValueError(f"Initial checkpoint must match the gated sampler's training state {training}")
-    return training, sampler
+    if initial_checkpoint is not None and initial_checkpoint not in (training, sampler):
+        raise ValueError(f"Initial checkpoint must match the gated sampler {sampler} or its training state {training}")
+    return (initial_checkpoint or training), sampler

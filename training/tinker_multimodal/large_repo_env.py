@@ -837,6 +837,11 @@ class LargeRepoExecLoopEnv:
         self._last_test_score: float | None = None
         self._anti_cheat_violated = False
         self._anti_cheat_reason: str | None = None
+        self.loop_detected: bool = False
+        self._last_test_tree_sha: str | None = None
+        self._consecutive_unchanged_run_tests: int = 0
+        self._last_failed_tool_sig: tuple[str, str, str] | None = None
+        self._consecutive_identical_tool_errors: int = 0
 
         self.reset()
 
@@ -976,6 +981,11 @@ class LargeRepoExecLoopEnv:
         self._anti_cheat_violated = False
         self._anti_cheat_reason = None
         self._serial_single_reads = 0
+        self.loop_detected = False
+        self._last_test_tree_sha = None
+        self._consecutive_unchanged_run_tests = 0
+        self._last_failed_tool_sig = None
+        self._consecutive_identical_tool_errors = 0
 
         raw_msgs = list(self.row.get("messages") or [])
         base_msgs: list[dict[str, Any]] = []
@@ -1608,19 +1618,31 @@ class LargeRepoExecLoopEnv:
                     and "old" not in item
                     and "old_str" not in item
                     and "old_text" not in item
+                    and "find" not in item
+                    and "search" not in item
                 ):
                     ops.append({"mode": "write", "file": fpath, "content": item["content"]})
                 else:
-                    old_val = (
-                        item["old"]
-                        if "old" in item
-                        else item.get("old_str", item.get("old_text"))
-                    )
-                    new_val = (
-                        item["new"]
-                        if "new" in item
-                        else item.get("new_str", item.get("new_text"))
-                    )
+                    if "old" in item:
+                        old_val = item["old"]
+                    elif "old_str" in item:
+                        old_val = item["old_str"]
+                    elif "old_text" in item:
+                        old_val = item["old_text"]
+                    elif "find" in item:
+                        old_val = item["find"]
+                    else:
+                        old_val = item.get("search")
+                    if "new" in item:
+                        new_val = item["new"]
+                    elif "new_str" in item:
+                        new_val = item["new_str"]
+                    elif "new_text" in item:
+                        new_val = item["new_text"]
+                    elif "replace" in item:
+                        new_val = item["replace"]
+                    else:
+                        new_val = item.get("replacement")
                     ops.append(
                         {
                             "mode": "replace",
@@ -1645,19 +1667,31 @@ class LargeRepoExecLoopEnv:
                 and "old" not in args
                 and "old_str" not in args
                 and "old_text" not in args
+                and "find" not in args
+                and "search" not in args
             ):
                 ops.append({"mode": "write", "file": fpath, "content": args["content"]})
             else:
-                old_val = (
-                    args["old"]
-                    if "old" in args
-                    else args.get("old_str", args.get("old_text"))
-                )
-                new_val = (
-                    args["new"]
-                    if "new" in args
-                    else args.get("new_str", args.get("new_text"))
-                )
+                if "old" in args:
+                    old_val = args["old"]
+                elif "old_str" in args:
+                    old_val = args["old_str"]
+                elif "old_text" in args:
+                    old_val = args["old_text"]
+                elif "find" in args:
+                    old_val = args["find"]
+                else:
+                    old_val = args.get("search")
+                if "new" in args:
+                    new_val = args["new"]
+                elif "new_str" in args:
+                    new_val = args["new_str"]
+                elif "new_text" in args:
+                    new_val = args["new_text"]
+                elif "replace" in args:
+                    new_val = args["replace"]
+                else:
+                    new_val = args.get("replacement")
                 ops.append(
                     {
                         "mode": "replace",
@@ -1859,6 +1893,8 @@ class LargeRepoExecLoopEnv:
                 return {"ok": False, "error": f"edit_failed:{error}", "edits_applied": 0}
         self._edited_files.update(edited_files)
         self._applied_valid_edit = True
+        if self._last_test_tree_sha is not None and self._test_tree_sha() != self._last_test_tree_sha:
+            self._consecutive_unchanged_run_tests = 0
         out_res: dict[str, Any] = {
             "ok": True,
             "edited_files": edited_files,
@@ -2081,6 +2117,22 @@ class LargeRepoExecLoopEnv:
         if not cmd:
             return {"ok": False, "error": "no_test_command_configured"}
 
+        if custom_cmd is None:
+            cur_sha = self._test_tree_sha()
+            if self._last_test_tree_sha is not None and cur_sha == self._last_test_tree_sha:
+                self._consecutive_unchanged_run_tests += 1
+                if self._consecutive_unchanged_run_tests >= 2:
+                    self.loop_detected = True
+                return {
+                    "ok": False,
+                    "error": "duplicate_run_test_no_edits_since_last_test",
+                    "message": (
+                        "Workspace has NOT changed since your previous repo.run_test. "
+                        "Write your fix using repo.edit before testing again."
+                    ),
+                }
+            self._consecutive_unchanged_run_tests = 0
+
         res = self._exec_command(cmd, cwd=cwd, extra_env=extra_env, timeout_s=timeout_s)
 
         # Disk-level anti-cheat check immediately after running any command
@@ -2093,6 +2145,9 @@ class LargeRepoExecLoopEnv:
             res["score"] = 0.0
             res["error"] = tamper_reason
             return res
+
+        if custom_cmd is None:
+            self._last_test_tree_sha = self._test_tree_sha()
 
         self._last_test = {k: res.get(k) for k in ("passed", "exit_code", "timed_out")}
         self._last_test["turn"] = self.turn
@@ -2442,6 +2497,9 @@ class LargeRepoExecLoopEnv:
     def _workspace_digest(self):
         return repo_snapshot.snapshot(self._require_ws())
 
+    def _test_tree_sha(self) -> str:
+        return self._workspace_digest()
+
     def _checkpoint_identity(self):
         def binary(value):
             if isinstance(value, bytes):
@@ -2455,6 +2513,7 @@ class LargeRepoExecLoopEnv:
         "turn", "turn_scores", "_located_target", "_read_target", "_applied_valid_edit",
         "_best_test_score", "_last_test_score", "_last_test", "_anti_cheat_violated",
         "_anti_cheat_reason", "_saved_state", "_compacted_turn", "_context_resets", "_read_calls", "_read_bytes",
+        "loop_detected", "_last_test_tree_sha", "_consecutive_unchanged_run_tests",
     )
 
     def save_checkpoint(self):
@@ -2484,7 +2543,8 @@ class LargeRepoExecLoopEnv:
             raise
         self.workspace_dir = staged
         for field in self._CHECKPOINT_FIELDS:
-            setattr(self, field, data["state"][field])
+            if field in data["state"]:
+                setattr(self, field, data["state"][field])
         self._read_files = set(data["read"])
         self._edited_files = set(data["edited"])
         self.handover_events = data["handover_events"]
@@ -2608,6 +2668,8 @@ class LargeRepoExecLoopEnv:
         if self.done:
             raise RuntimeError("LargeRepoExecLoopEnv episode is already done")
         self.turn += 1
+        if loop_detected:
+            self.loop_detected = True
         self._append_assistant(assistant_text, thinking=thinking)
 
         parsed_call: tuple[str, dict[str, Any]] | None = None
@@ -2639,7 +2701,8 @@ class LargeRepoExecLoopEnv:
                 parse_err = (
                     "turn_truncated_before_tool_call: your previous turn hit the per-turn token limit "
                     "before closing `<tool_call>`. Keep thinking brief (do NOT draft full target "
-                    "code or full `.ir.json` in thinking) and emit `<tool_call>` directly."
+                    'code or full `.ir.json` in thinking) and emit `<write_file path="dst://...">` '
+                    "or `<tool_call>` directly."
                 )
 
         if (
@@ -2684,11 +2747,24 @@ class LargeRepoExecLoopEnv:
                 )
 
         if parse_err is not None:
+            _parse_fail_sig = ("large_repo", _txt_stripped, parse_err)
+            if _parse_fail_sig == self._last_failed_tool_sig:
+                self._consecutive_identical_tool_errors += 1
+            else:
+                self._last_failed_tool_sig = _parse_fail_sig
+                self._consecutive_identical_tool_errors = 1
+            if self._consecutive_identical_tool_errors >= 2:
+                self.loop_detected = True
             payload = {
                 "ok": False,
                 "error": parse_err,
                 "remaining_turns": rem,
             }
+            if self.loop_detected:
+                payload["loop_warning"] = (
+                    "Repeated identical tool failure detected across consecutive turns. "
+                    "Stop repeating the same failing call and emit a valid fix or submission."
+                )
             obs = {"role": self.obs_role, "name": "large_repo", "content": json.dumps(payload, ensure_ascii=False)}
             self.messages.append(obs)
             self.done = self.turn >= self.max_turns
@@ -2708,6 +2784,7 @@ class LargeRepoExecLoopEnv:
                     "score": 0.0,
                     "turn_scores": list(self.turn_scores),
                     "reason": parse_err,
+                    "loop_detected": self.loop_detected,
                 },
                 observation_message=obs,
             )
@@ -2793,6 +2870,21 @@ class LargeRepoExecLoopEnv:
             if _wf_applied_files and isinstance(payload, dict):
                 payload["write_file_applied"] = _wf_applied_files
 
+            _err_str = payload.get("error") if isinstance(payload, dict) else None
+            if not payload.get("ok", False) and isinstance(_err_str, str) and _err_str:
+                _args_json = json.dumps(args, sort_keys=True, ensure_ascii=False)
+                _fail_sig = (name, _args_json, _err_str)
+                if _fail_sig == self._last_failed_tool_sig:
+                    self._consecutive_identical_tool_errors += 1
+                else:
+                    self._last_failed_tool_sig = _fail_sig
+                    self._consecutive_identical_tool_errors = 1
+                if self._consecutive_identical_tool_errors >= 2:
+                    self.loop_detected = True
+            else:
+                self._last_failed_tool_sig = None
+                self._consecutive_identical_tool_errors = 0
+
             if name in ("repo.read", "artifact.slice") and payload.get("ok"):
                 self._read_calls += 1
                 self._read_bytes += len(json.dumps(payload, ensure_ascii=False).encode())
@@ -2824,9 +2916,9 @@ class LargeRepoExecLoopEnv:
                 if name == "repo.edit":
                     self._read_only_turns_since_edit = 0
             payload["remaining_turns"] = rem
-            if loop_detected:
+            if loop_detected or self.loop_detected:
                 payload["loop_warning"] = (
-                    "Repetition loop detected in your previous reasoning. Stop repeating lines, "
+                    "Repetition loop detected in your previous reasoning or tool calls. Stop repeating identical actions, "
                     "keep thinking under 250 tokens, and execute the next concrete edit, test, or final submission."
                 )
             if self.direct_exec_mode:
@@ -2902,6 +2994,7 @@ class LargeRepoExecLoopEnv:
                     "turn_scores": list(self.turn_scores),
                     "tool_ok": bool(payload.get("ok", False)),
                     "remaining_turns": 0,
+                    "loop_detected": self.loop_detected,
                 }
                 res = LargeRepoStepResult(
                     turn=self.turn,
@@ -2934,6 +3027,7 @@ class LargeRepoExecLoopEnv:
                     "turn_scores": list(self.turn_scores),
                     "tool_ok": bool(payload.get("ok", False)),
                     "remaining_turns": rem,
+                    "loop_detected": self.loop_detected,
                 },
                 observation_message=obs,
             )
@@ -2955,6 +3049,7 @@ class LargeRepoExecLoopEnv:
         self.done = True
         self.turn_scores.append(final_score)
         ver["turn_scores"] = list(self.turn_scores)
+        ver["loop_detected"] = self.loop_detected
 
         res = LargeRepoStepResult(
             turn=self.turn,

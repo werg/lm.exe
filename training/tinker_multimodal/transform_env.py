@@ -21,7 +21,7 @@ STRUCTURAL_FIELDS = {"remove", "directory", "symlink", "hardlink", "content_base
 STRUCTURAL_GUIDE = (
     " Structural edits use one of remove:true (regular file, link, or empty directory), "
     "directory:true, symlink:<relative target>, hardlink:<dst://regular file>, or content_base64:<base64 bytes>. "
-    "copy_from accepts a source asset. json_content writes a JSON object/array directly without string double-escaping (preferred for .json/.ir.json files). "
+    'copy_from accepts a source asset. json_content writes small JSON objects directly; for .ir.json or large JSON files, prefer <write_file path="dst://..."> with raw valid JSON. '
     "Batches follow list order and commit together."
 )
 
@@ -272,7 +272,10 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         if rel.startswith("scratch/"):
             return rel
         if not rel.startswith("dst/"):
-            raise ValueError(f"target edit outside dst or scratch: {rel}")
+            raise ValueError(
+                f"target edit outside dst or scratch: {rel}. "
+                f'Use path=\'dst://{rel}\' (e.g. <write_file path="dst://{rel}">).'
+            )
         allowed, reason = _check_edit_allowed(
             rel, allowed_edit_paths=self.allowed_edit_paths,
             forbidden_edit_paths=self.forbidden_edit_paths, forbid_test_edits=self.forbid_test_edits,
@@ -406,8 +409,9 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                                     "ok": False,
                                     "error": (
                                         f"invalid_json_in_dst://{rel_dst}: {jexc.msg} at line {jexc.lineno} "
-                                        f"col {jexc.colno} near {snippet!r}. Tip: pass a JSON object directly "
-                                        f'via {{"file":"dst://{rel_dst}","json_content":{{...}}}} instead of an escaped string.'
+                                        f"col {jexc.colno} near {snippet!r}. Tip: write raw valid JSON directly "
+                                        f'using <write_file path="dst://{rel_dst}">\n...\n</write_file> instead of '
+                                        f"giant inline json_content inside <tool_call>."
                                     ),
                                     "edits_applied": 0,
                                 }
@@ -421,6 +425,8 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                 if not has_dst:
                     # Scratch-only edits are untracked and never grant dst:// progress credit.
                     self._applied_valid_edit = prev_applied
+                elif self._last_test_tree_sha is not None and repo_snapshot.snapshot(destination) != self._last_test_tree_sha:
+                    self._consecutive_unchanged_run_tests = 0
             return res
         if scratch_ops and has_dst:
             return {"ok": False, "error": "cannot mix structural dst:// edits with scratch:// edits in one batch", "edits_applied": 0}
@@ -468,6 +474,8 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             return {"ok": False, "error": f"edit_failed:{exc}", "edits_applied": 0}
         self._edited_files.update(edited)
         self._applied_valid_edit = True
+        if self._last_test_tree_sha is not None and repo_snapshot.snapshot(destination) != self._last_test_tree_sha:
+            self._consecutive_unchanged_run_tests = 0
         return {"ok": True, "edited_files": sorted(edited), "edits_applied": len(ops)}
 
     @staticmethod
@@ -642,14 +650,33 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             return 0.05
         return 0.0
 
+    def _test_tree_sha(self) -> str:
+        return repo_snapshot.snapshot(self._require_ws() / "dst")
+
     def _tool_run_test(self, args):
         if isinstance(args, dict) and any(
             args.get(k) for k in ("cmd", "command", "script", "shell", "argv", "args")
         ):
             return {"ok": False, "error": "public verification takes no arguments; call repo.run_test with {}"}
+        dst_sha = self._test_tree_sha()
+        if self._last_test_tree_sha is not None and dst_sha == self._last_test_tree_sha:
+            self._consecutive_unchanged_run_tests += 1
+            if self._consecutive_unchanged_run_tests >= 2:
+                self.loop_detected = True
+            return {
+                "ok": False,
+                "error": "duplicate_run_test_no_edits_since_last_test",
+                "message": (
+                    "dst:// has NOT changed since your previous repo.run_test. "
+                    'Write your fix to dst:// using <write_file path="dst://..."> or repo.edit before testing again.'
+                ),
+            }
+        self._consecutive_unchanged_run_tests = 0
         result = self._grade(self.public_cases, public_feedback=True)
         self._last_test = {k: result[k] for k in ("passed", "reason")}
-        self._last_test["target_revision"] = repo_snapshot.snapshot(self._require_ws() / "dst")
+        target_rev = repo_snapshot.snapshot(self._require_ws() / "dst")
+        self._last_test["target_revision"] = target_rev
+        self._last_test_tree_sha = target_rev
         score = self._grade_progress_score(
             result,
             len(self.public_cases),
