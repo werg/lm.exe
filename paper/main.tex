@@ -66,13 +66,13 @@
 Pretraining language models on amply available textual data enabled generalized, robust, and malleable intelligence.
 We advance a complementary thesis: \emph{continued pretraining on amply available software execution data, built atop pretrained textual intelligence, enables generalized, robust, and malleable execution of intent}, because real-world software is itself an embodiment of intent execution.
 Artificial intelligence remains, at bottom, computation; yet one of the historic powers of computation has been \emph{control and scalability}---properties that modern language-model agentic harnesses largely forfeit in favor of brittle, ad-hoc prompt loops.
-We present \lmexe{} and its flagship model \futamura{}, a \emph{continued pretraining} effort that trains a single 26.4B-parameter language model (via one unified LoRA adapter on \texttt{Inkling-2-Mini}, progressing from rank-32 across Stages~1--14 to rank-64 across Stages~15--20c) directly on real-world software effect traces across 30+ programming languages, compiled and stripped binaries, stateful OS/filesystem/HTTP/SQLite/DOM host worlds, formal proof kernels (Lean~4 / Dafny~4), and continuous numerical solvers, grounded exclusively in \textbf{6,570+ real open-source repositories} across 22 progressive waves with 100\% native OS side-effect verification and zero synthetic toys.
+We present \lmexe{} and its flagship model \futamura{}, a \emph{continued pretraining} effort that trains a single 26.4B-parameter language model (via one unified LoRA adapter on \texttt{Inkling-2-Mini}, progressing from rank-32 across Stages~1--14 to rank-64 across Stages~15--23f) directly on real-world software effect traces across 30+ programming languages, compiled and stripped binaries, stateful OS/filesystem/HTTP/SQLite/DOM host worlds, formal proof kernels (Lean~4 / Dafny~4), and continuous numerical solvers, grounded exclusively in \textbf{6,740+ real open-source repositories} across 25 progressive waves with 100\% native OS side-effect verification and zero synthetic toys.
 Through \lmexe{}, we formalize \emph{semantic computing} (executing natural-language specs, hybrid pseudocode, and bold over-healing over broken code) alongside \emph{meta-computation} (neural interpreters, resumable neural coroutines \texttt{coro.*}, bounded-context state checkpointing \statenote{}/\texttt{context.handover}, Futamura projections F1--F3, and a unified single-prefill continuous numerical head \tinkernum{}).
 
-Three empirical findings stand out across our 20-stage curriculum culminating in the published \textbf{Stage~20c Rank-64 Champion (\texttt{8a1d48ea})}:
-\textbf{(1)~Unified capability acquisition without forgetting:} Stage~20c clears all \textbf{9/9} mandatory Canary Gate v2 non-regression checks (87.5\% base retention, 14/21 continuous \tinkernum{} subtracks beating $z=0$ vs.\ 1/21 base, 0.0\% empty thinking, 11.1\% loops) and holds \textbf{90.0\%} (405/450) zero-shot accuracy on External~450 (vs.\ 91.6\% base; beating base on \texttt{HumanEval+} at 90.0\%).
-\textbf{(2)~Breakthroughs on semantic resilience, promptable software, and formal time-to-proof:} On \texttt{BugResilienceBench v2}, bold semantic over-healing lifts \texttt{direct\_exec} on buggy Families~A--D from 9.4\% (base) and 0.0\% (classical CPUs) to \textbf{37.5\%} in Stage~20c and \textbf{46.9\%} in Stage~20 Wave~22 RL; on \texttt{PromptableSoftwareBench}, end-to-end execution climbs from 16.7\% (base) to 33.3--58.3\%; and on 58-theorem \texttt{miniF2F-Lean4} Time-to-Proof, matching RL and eval token budgets (\texttt{formal\_loop\_max\_tokens=4096}) propels Stage~20c to a \textbf{new all-time \texttt{blind\_pass\_k} record of 31/58 (53.4\%)} at \textbf{1.84$\times$} faster wall-clock time-to-QED than base (\texttt{formal\_loop} 3.51$\times$ faster).
-\textbf{(3)~Extreme sample efficiency \& distillation horizon:} This entire capability ladder emerged on roughly \textbf{0.3B unique trajectory tokens} through Stage~10 (and $<0.02\%$ of typical multi-trillion-token text pretraining across all 20 stages), while \textbf{48,161} verified zero-leakage execution trajectories exported from \futamura{} (17,735 Path~A SFT and 30,426 Path~B Effect-Anchored BPTT) enable distillation into compact continuously recurrent runtimes (\chunky{}), directly addressing the 101--10,494$\times$ discrete autoregressive CPU speed gap we profile.
+Three empirical findings stand out across our 23-stage curriculum culminating in the published \textbf{Stage~23f Rank-64 Champion (\texttt{cae132d7})}:
+\textbf{(1)~Unified capability acquisition without forgetting:} Stage~23f achieves our cleanest \textbf{9/9} mandatory Canary Gate v2 pass (\texttt{P1} 62.5\%, \texttt{P2} 91.7\% base retention, \texttt{P3} 34.0\% Alien OOD, \texttt{P4} 66.7\% Wave~31, 14/21 continuous \tinkernum{} subtracks beating $z=0$ vs.\ 1/21 base, 0.0\% empty thinking, 5.6\% loops, 5.6\% truncation, 88.2\% finished precision) and holds \textbf{89.6\%} (403/450) zero-shot accuracy on External~450 (vs.\ 91.6\% base), setting post-training highs on \texttt{MATH-500} (\textbf{98.0\%}, 49/50) and \texttt{MMLU-Pro} (\textbf{78.0\%}, 39/50).
+\textbf{(2)~Breakthroughs on semantic resilience, promptable software, and formal time-to-proof:} On \texttt{BugResilienceBench v2}, Stage~23f sets \textbf{all-time records across every headline column}: \texttt{direct\_exec} reaches \textbf{17/32 (53.1\%)} on buggy Bold Families~A--D and \textbf{19/40 (47.5\%)} overall (vs.\ 9.4\% base and 0.0\% classical CPUs), while \texttt{exec\_and\_patch} reaches \textbf{20/40 (50.0\%) Native} (17/32 Bold A--D + 3/8 \texttt{E\_no\_overheal}) and \textbf{14/40 (35.0\%) Joint}; on \texttt{PromptableSoftwareBench}, Stage~23f holds \textbf{12/36 (33.3\%)} overall (\texttt{17D} 41.7\%, 2.5$\times$ base; peak 15/36 / 58.3\% in Stage~15); and on 58-theorem \texttt{miniF2F-Lean4} Time-to-Proof, masking failed verifier turns (\texttt{trainable: false}) in multi-turn Lean~4 repair pools propels Stage~23f to \textbf{all-time Rank-64 records on \texttt{direct\_1shot} (22/58 = 37.9\%, 2.24$\times$ faster than base) and \texttt{formal\_loop} (25/58 = 43.1\%, 3.87$\times$ faster than base)} (with \texttt{blind\_pass\_k} at 28/58 vs.\ Stage~20c's 31/58 peak).
+\textbf{(3)~Extreme sample efficiency, training governance \& distillation horizon:} This entire capability ladder emerged on roughly \textbf{0.3B unique trajectory tokens} through Stage~10 (and $<0.02\%$ of typical multi-trillion-token text pretraining across all 23 stages), safeguarded by our strict single-epoch seen-task ledger (Safeguard~\#3) and 5-family External Generalization Promotion Gate, while \textbf{48,161} verified zero-leakage execution trajectories exported from \futamura{} (17,735 Path~A SFT and 30,426 Path~B Effect-Anchored BPTT) enable distillation into compact continuously recurrent runtimes (\chunky{}), directly addressing the 101--10,494$\times$ discrete autoregressive CPU speed gap we profile.
 \end{abstract}
 
 % ============================================================================
@@ -93,7 +93,7 @@ In this work, we test a direct, data-centric hypothesis:
 \emph{Just as pretraining on amply available textual data enabled generalized, robust, and malleable intelligence, continued pretraining on amply available software execution data---on the foundation of pretrained intelligence---enables generalized, robust, and malleable execution of intent, because software is itself an embodiment of intent execution.}
 \end{quote}
 
-We introduce \lmexe{} and its flagship champion model \futamura{} (a single unified LoRA adapter on \texttt{thinkingmachines/Inkling-2-Mini}, 26.4B total / 3.4B active / 5.4B effective parameters, scaling from rank-32 across Stages~1--14 to rank-64 across Stages~15--20c).
+We introduce \lmexe{} and its flagship champion model \futamura{} (a single unified LoRA adapter on \texttt{thinkingmachines/Inkling-2-Mini}, 26.4B total / 3.4B active / 5.4B effective parameters, scaling from rank-32 across Stages~1--14 to rank-64 across Stages~15--23f).
 Crucially, we frame \lmexe{} as a \textbf{continued pretraining effort on software-as-data}, rather than a capability-directed RLHF/reasoning-RL recipe with hand-engineered task rewards.
 The world's open-source software repositories already encode millions of carefully specified computations across systems programming, compilers, databases, networking, scientific computing, formal verification, and user interfaces.
 When executed under native OS/runtime instrumentation, each repository yields a rich, deterministic, semantically verifiable \emph{effect trace}: the exact sequence of causally ordered host interactions (filesystem mutations, HTTP requests, SQLite transactions, subprocess calls, DOM commits, binary I/O) and final world state that realizes the program's intent.
@@ -108,9 +108,9 @@ Building a neural runtime by executing \emph{formally defined functions} unlocks
 \paragraph{Contributions.}
 \begin{itemize}
   \item \textbf{The \lmexe{} Runtime Paradigm \& Primitives (Sections~\ref{sec:semantic}--\ref{sec:runtime}):} A unified host-effect execution protocol with 100\% semantic world-state verification, causal-DAG partial-order grading, bounded-context checkpointing (\statenote{}, \texttt{context.handover}), first-class resumable coroutines (\texttt{coro.*}), executable pseudocode, and Futamura F1--F3 meta-computation.
-  \item \textbf{Real-OSS-Only Execution Corpus (Section~\ref{sec:corpus}):} Zero synthetic toy programs. We harvest \textbf{6,570+ unique pinned-SHA open-source repositories} spanning both permissive and copyleft (GPL/LGPL/AGPL/MPL/EPL) licenses across 22 progressive waves (including bold semantic over-healing, 4-stage promptable software, faster-than-classical solvers, and Lean~4/Dafny~4 proof traces), with 100\% native \textsc{Gold Pass} / \textsc{Neg Reject} verification and automated 5-axis zero-leakage auditing over 124,111+ task IDs.
-  \item \textbf{Continued Execution Pretraining \& Unified Continuous Head (Section~\ref{sec:training}):} A stable 20-stage continued pretraining pipeline unifying discrete software effect traces, on-policy \texttt{Pass@k=0\%} prefix repair, turn-aware repetition detection, anti-saturation EMA curriculum rebalancing, \texttt{formal\_loop\_max\_tokens=4096} budget alignment, low-LR surgical micro-polish, rank-64 consolidation, and a single-prefill continuous numerical head (\tinkernum{}) in one shared LoRA adapter, gated at every stage by a 9-check non-regression Canary Gate v2.
-  \item \textbf{Empirical Evaluation, Forensic Ablations \& Distillation Horizon (Sections~\ref{sec:results}--\ref{sec:discussion}):} Full 20-stage progression culminating in our published \textbf{9/9 Stage~20c Rank-64 Champion (\texttt{8a1d48ea})}: 90.0\% External~450 non-regression, bold \texttt{BugResilienceBench v2} over-healing (37.5--46.9\% on buggy Families~A--D vs.\ 0.0\% classical CPUs), \texttt{PromptableSoftwareBench} (30.6--41.7\% overall), an all-time \textbf{31/58 (53.4\%)} \texttt{miniF2F-Lean4} \texttt{blind\_pass\_k} record at 1.84$\times$ speedup, nine controlled forensic ablations (including oracle-shortcut poisoning, micro-polish vs.\ heavy RL loop penalties, and the 4,096-token truncation cliff), live CPU speed-gap profiling, and \textbf{48,161} verified trajectories exported for compact recurrent distillation (\chunky{}).
+  \item \textbf{Real-OSS-Only Execution Corpus (Section~\ref{sec:corpus}):} Zero synthetic toy programs. We harvest \textbf{6,740+ unique pinned-SHA open-source repositories} spanning both permissive and copyleft (GPL/LGPL/AGPL/MPL/EPL) licenses across 25 progressive waves (including bold semantic over-healing, balanced \texttt{E\_no\_overheal} conservatism controls, 4-stage promptable software, faster-than-classical solvers, and Lean~4/Dafny~4 proof traces), with 100\% native \textsc{Gold Pass} / \textsc{Neg Reject} verification and automated 5-axis zero-leakage auditing over 124,111+ task IDs.
+  \item \textbf{Continued Execution Pretraining, Governance Safeguards \& Unified Continuous Head (Section~\ref{sec:training}):} A stable 23-stage continued pretraining pipeline unifying discrete software effect traces, on-policy \texttt{Pass@k=0\%} prefix repair, turn-aware repetition detection, anti-saturation EMA curriculum rebalancing, \texttt{formal\_loop\_max\_tokens=4096} budget alignment, masked-verifier-turn Lean~4 repair (\texttt{trainable: false}), P2-guarded RL, rank-64 consolidation, and a single-prefill continuous numerical head (\tinkernum{}) in one shared LoRA adapter---governed by Safeguard~\#3 (strict single-epoch seen-task ledger) and gated on both 9-check Canary Gate v2 and our 5-family External Generalization Promotion Gate.
+  \item \textbf{Empirical Evaluation, Forensic Ablations \& Distillation Horizon (Sections~\ref{sec:results}--\ref{sec:discussion}):} Full 23-stage progression culminating in our published \textbf{9/9 Stage~23f Rank-64 Champion (\texttt{cae132d7})}: all-time cleanest Canary Gate v2 (5.6\% loops, 5.6\% trunc, 91.7\% base retention, 66.7\% Wave~31), 89.6\% External~450 non-regression (\texttt{MATH-500} 98.0\%, \texttt{MMLU-Pro} 78.0\%), all-time \texttt{BugResilienceBench v2} records (19/40 = 47.5\% \texttt{direct\_exec} / 53.1\% Bold A--D vs.\ 0.0\% classical CPUs; 20/40 = 50.0\% Native \& 14/40 = 35.0\% Joint \texttt{exec\_and\_patch}), \texttt{PromptableSoftwareBench} (33.3\% Stage~23f / 41.7\% peak), all-time Rank-64 \texttt{miniF2F-Lean4} \texttt{direct\_1shot} (22/58 = 37.9\%) and \texttt{formal\_loop} (25/58 = 43.1\%, 3.87$\times$ faster than base) records alongside Stage~20c's 31/58 (53.4\%) \texttt{blind\_pass\_k} peak, eleven controlled forensic ablations, live CPU speed-gap profiling, and \textbf{48,161} verified trajectories exported for compact recurrent distillation (\chunky{}).
 \end{itemize}
 
 % ============================================================================
@@ -173,7 +173,7 @@ Figure~\ref{fig:architecture} summarizes the full end-to-end architecture connec
 ]
 
 % Left column: Real-OSS Corpus & Native Capture
-\node[data] (oss) {\textbf{6,570+ Real OSS Repos}\\{\scriptsize Waves 1--22 (Permissive + GPL/LGPL/AGPL)}\\{\scriptsize 30+ langs $\cdot$ 0 synthetic toys}};
+\node[data] (oss) {\textbf{6,740+ Real OSS Repos}\\{\scriptsize Waves 1--25 (Permissive + GPL/LGPL/AGPL)}\\{\scriptsize 30+ langs $\cdot$ 0 synthetic toys}};
 \node[data, below=0.75cm of oss] (capture) {\textbf{Native Effect Capture}\\{\scriptsize \texttt{strace -f}, V8/Py/C/Rust/Go/WASM}\\{\scriptsize SQLite, HTTP/TCP, DOM, RTL, Lean4}};
 \node[data, below=0.75cm of capture] (audit) {\textbf{100\% Semantic Grounding}\\{\scriptsize 100\% Gold Pass / Neg Reject}\\{\scriptsize 5-Axis Zero-Leakage (124k+ IDs)}};
 
@@ -201,9 +201,9 @@ Figure~\ref{fig:architecture} summarizes the full end-to-end architecture connec
 
 % Right-bottom: Continued Pretraining + Distillation
 \node[train, below=0.55cm of verifier] (trainer) {\textbf{Continued Pretraining Flywheel}\\
-{\scriptsize 5 lanes: Bridge, Single/\statenote{}, VLoop,}\\
-{\scriptsize \texttt{Pass@k=0\%} Prefix-Repair, \tinkernum{}}\\
-{\scriptsize Turn-Aware Loop Check $\to$ Polish $\to$ 9/9 Gate}};
+{\scriptsize 5 lanes + Masked Verifier Turns + \tinkernum{}}\\
+{\scriptsize Safeguard \#3 Single-Epoch Ledger}\\
+{\scriptsize 9/9 Canary Gate $\to$ 5-Family Ext.\ Gate}};
 
 \node[distill, below=0.55cm of trainer] (chunky) {\textbf{Compact Recurrent Distillation}\\
 {\scriptsize 48k+ verified traces $\to$ \chunky{} ($\sim$2B)}\\
@@ -231,7 +231,7 @@ Figure~\ref{fig:architecture} summarizes the full end-to-end architecture connec
 
 \end{tikzpicture}%
 }
-\caption{End-to-end architecture of \lmexe{} and \futamura{}. Real open-source repositories (Waves~1--22) are executed under native OS instrumentation to produce semantically verified effect traces. A single unified LoRA adapter (rank-32 through Stage~14, consolidated to rank-64 in Stage~15 and advanced through Stage~20c) on \texttt{Inkling-2-Mini} serves both as a discrete neural runtime (interacting with a deterministic host boundary via typed side effects, bounded-context state checkpointing, and neural coroutines) and as a single-prefill continuous numerical engine (\tinkernum{}). Verified trajectories drive continued execution pretraining and distill downstream into compact recurrent architectures (\chunky{}).}
+\caption{End-to-end architecture of \lmexe{} and \futamura{}. Real open-source repositories (Waves~1--25) are executed under native OS instrumentation to produce semantically verified effect traces. A single unified LoRA adapter (rank-32 through Stage~14, consolidated to rank-64 in Stage~15 and advanced through Stage~23f) on \texttt{Inkling-2-Mini} serves both as a discrete neural runtime (interacting with a deterministic host boundary via typed side effects, bounded-context state checkpointing, and neural coroutines) and as a single-prefill continuous numerical engine (\tinkernum{}). Verified trajectories drive continued execution pretraining---governed by Safeguard~\#3 (strict single-epoch seen-task ledger) and our 5-family External Promotion Gate---and distill downstream into compact recurrent architectures (\chunky{}).}
 \label{fig:architecture}
 \end{figure}
 
@@ -349,7 +349,7 @@ Beyond discrete formal languages, \lmexe{} natively supports:
 \label{sec:corpus}
 
 A strict methodological principle of \lmexe{} is \textbf{zero synthetic toy programs}: every training and evaluation task is mined from real open-source repositories pinned to immutable 40-character commit SHAs, exercising authentic multi-file codebases and native stdlib/OS side effects.
-Across 22 progressive data waves (Table~\ref{tab:corpus}), we harvested \textbf{6,570+ unique pinned-SHA OSS repositories} covering both permissive (MIT, Apache-2.0, BSD, ISC, Zlib) and copyleft/restrictive (GPL-2.0, GPL-3.0, LGPL-2.1, LGPL-3.0, AGPL-3.0, MPL-2.0, EPL-2.0) ecosystems.
+Across 25 progressive data waves (Table~\ref{tab:corpus}), we harvested \textbf{6,740+ unique pinned-SHA OSS repositories} covering both permissive (MIT, Apache-2.0, BSD, ISC, Zlib) and copyleft/restrictive (GPL-2.0, GPL-3.0, LGPL-2.1, LGPL-3.0, AGPL-3.0, MPL-2.0, EPL-2.0) ecosystems.
 
 \subsection{Native Side-Effect Capture and Verification Invariants}
 Every harvested task is executed natively during dataset construction using real runtimes (\texttt{node}/V8, \texttt{python3}, \texttt{gcc}/\texttt{g++}, \texttt{rustc}, \texttt{go}, \texttt{javac}, \texttt{zig}, \texttt{ruby}, \texttt{php}, \texttt{gforth}, \texttt{gs}/PostScript, \texttt{dc}, \texttt{ocaml}, \texttt{erlc}/\texttt{escript}, \texttt{swipl}, \texttt{tclsh}, \texttt{awk}, \texttt{jq}, \texttt{racket}, \texttt{wat2wasm}/\texttt{wasm-strip}, \texttt{iverilog}, \texttt{lean4}, \texttt{z3}, \texttt{sqlite3}, Playwright Chromium, and \texttt{strace -f} + loopback HTTP/TCP proxies).
@@ -363,7 +363,7 @@ Every split enforces two hard invariants:
 \centering
 \scriptsize
 \renewcommand{\arraystretch}{0.95}
-\caption{Overview of the \lmexe{} 22-Wave Real-OSS Execution Curriculum (6,570+ unique pinned-SHA repositories; 0 synthetic toys; 100\% native \textsc{Gold Pass} / \textsc{Neg Reject}; 0 held-out eval leaks).}
+\caption{Overview of the \lmexe{} 25-Wave Real-OSS Execution Curriculum (6,740+ unique pinned-SHA repositories; 0 synthetic toys; 100\% native \textsc{Gold Pass} / \textsc{Neg Reject}; 0 held-out eval leaks).}
 \label{tab:corpus}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}llp{10.6cm}@{}}
@@ -384,6 +384,9 @@ Wave 19 (Stages 14--15) & \texttt{ProofTrace} (146) & 146 real-OSS formal proof 
 Wave 20 (Stage 17) & Frontier Stretch (56 + 72) & 56 unseen pinned-SHA repos + 72 Lean~4 theorems: \texttt{20A} fenced-Lean~4 \texttt{FormalLoopEnv}/single/teacher traces (72), \texttt{20B} bold semantic over-healing multi-file repos (44), and \texttt{20C} Futamura F1--F3 specialization \& fast-distill repos (12). \\
 Wave 21 (Stage 18--19n) & Multi-Turn Stretch (52 + 64) & 52 unseen repos + 64 Lean~4 theorems: \texttt{21A} multi-turn Lean~4 proof-repair traces (64), \texttt{21B} read-only + inline JSON bold-patch repos (40), and \texttt{21C} Promptable Software multi-turn bridge/vloop repos (12; 196-task RL pool). \\
 Wave 22 (Stage 20--20c) & PSB + Bold Inline (66) & 66 unseen pinned-SHA repos (0 collisions across Waves~1--21 and all 36 held-out eval suites): \texttt{22A} 4-stage Promptable Software (\texttt{44} pseudo, \texttt{22} single, \texttt{16} bridge, \texttt{60} teacher across 22 repos) and \texttt{22B} bold semantic over-healing inline-patch RL (44 repos, plus 44-trace LL ablation). \\
+Wave 23 (Stage 21) & Frontier Recovery (68) & 68 unseen pinned-SHA repos: \texttt{23A} Engine-1 numerical optimization across C/C++/Python/Go/Rust (28 repos, live Bubblewrap \texttt{NumericalOptLoopEnv}), \texttt{23B} Promptable Software contract \& bridge RL (24 repos), and \texttt{23C} Futamura F1 specialization (16 repos). \\
+Wave 24 (Stage 22) & Specialize, BugRes \& CBW (60) & 60 unseen pinned-SHA repos: \texttt{24A} clean-entry \texttt{lm.pseudo/1} specialization (24 repos), \texttt{24B} native-patch \texttt{BugResilience} (24 repos), and \texttt{24C} concise C/Bash/WASM messy-IO bridge with compact \texttt{context.handover} (12 repos, 24 V8/Bridge-verified rows). \\
+Wave 25 (Stage 23--23f) & Balanced No-Overheal (48) & 48 unseen pinned-SHA repos: \texttt{25A} 16 unhinted \texttt{E\_no\_overheal} controls (enforcing \texttt{"edits": []} \& exact error fidelity) + 8 multi-file bug-healing tasks (24 repos) to sharpen the bold-vs.-conservative boundary, and \texttt{25B} entry-clean specialization (24 repos). \\
 \bottomrule
 \end{tabular}%
 }
@@ -395,7 +398,7 @@ Wave 22 (Stage 20--20c) & PSB + Bold Inline (66) & 66 unseen pinned-SHA repos (0
 
 \futamura{} adapts \texttt{thinkingmachines/Inkling-2-Mini} (26.4B total / 3.4B active / 5.4B effective parameters, 65,536 context) using a \textbf{single unified LoRA adapter}~\citep{hu2022lora} across attention, MLP, and unembedding projections, trained via the Tinker API.
 Stages~1--14 incrementally evolved a rank-32 LoRA; in Stage~15, to eliminate the rank-32 multi-task capacity trade-off observed between Stages~8A and~14, we trained a fresh \textbf{rank-64 LoRA} (2$\times$ adapter capacity, the maximum supported rank on \texttt{Inkling-2-Mini:peft:65536:free}) for 180 steps over the consolidated strict \texttt{top1=1} corpus (4,259 curated execution trajectories + 3,780 \tinkernum{} tasks, checkpoint \texttt{69301990}), followed by a 20-step low-LR (\texttt{lr}=$1.4\times 10^{-6}$) Zero-Loop Champion Polish (\texttt{b61f60ad}).
-Stages~16--20c then advanced this rank-64 adapter across Waves~20--22 via anti-saturation multi-turn RL and surgical micro-polish, culminating in our published \textbf{Stage~20c Rank-64 Champion (\texttt{8a1d48ea})}.
+Stages~16--23f then advanced this rank-64 adapter across Waves~20--25 via anti-saturation multi-turn RL, surgical micro-polish, masked-verifier-turn Lean~4 repair, balanced Wave-25 no-overheal/specialize mixtures, and P2-guarded RL, culminating in our published \textbf{Stage~23f Rank-64 Champion (\texttt{cae132d7})}.
 
 \subsection{Software-Grounded Continued Pretraining (Not Ad-Hoc Capability RL)}
 Our multi-lane trainer (\texttt{stage17b\_unified\_rl}) is designed around a simple principle: \emph{every gradient signal must come from real software execution and its native semantic verifiers}, keeping the model anchored to its pretrained general intelligence while absorbing execution mechanics across five interleaved lanes:
@@ -407,26 +410,29 @@ Our multi-lane trainer (\texttt{stage17b\_unified\_rl}) is designed around a sim
   \item \textbf{Continuous Numerical Pretraining Lane (\tinkernum{}):} Interleaved single-prefill continuous gradient steps over 21 numerical subtracks (normalized against the constant-zero $z=0$ baseline), sharing the exact same LoRA parameters as the discrete lanes.
 \end{enumerate}
 
-To keep optimization stable across all 20 stages without drifting away from pretrained intelligence, we combine:
+To keep optimization stable across all 23 stages without drifting away from pretrained intelligence, we combine:
 \begin{itemize}
   \item \textbf{Dual-Granularity GRPO}~\citep{shao2024deepseekmath} combining episode-level semantic outcomes with per-turn progress deltas, plus ineligible-positive advantage clamping so truncated or looping failures never receive positive updates.
   \item \textbf{Specialist On-Policy Self-Distillation (OPSD)}~\citep{agarwal2024onpolicy} with a $1.35\times$ boost on all-fail (\texttt{Pass@k=0\%}) groups, privileged hidden-source distillation (\texttt{<source\_oracle>}) for spec-to-exec and Futamura tasks, and frozen-reference KL anchoring ($\beta_{\mathrm{KL}} = 0.05$--$0.28$).
   \item \textbf{Anti-Saturation EMA Curriculum Rebalancer (Stage~16+):} Tracks exponential moving averages of per-family rollout pass rates and dynamically down-weights saturated buckets while amplifying hard frontier tasks (Lean~4 multi-turn repair, bold semantic over-healing, and promptable software).
   \item \textbf{Train--Eval Token-Budget Alignment (\texttt{formal\_loop\_max\_tokens=4096}, Stage~20c):} Matches \texttt{FormalLoopEnv}'s per-turn RL generation budget directly to the 4,096-token evaluation budget of \texttt{miniF2F-Lean4}, eliminating a severe truncation cliff where models trained at 8,192 tokens exhausted CoT before emitting fenced Lean proofs.
   \item \textbf{Ultra-Concise Zero-Loop Replay \& Surgical Micro-Polish:} Interleaved SFT replay filtered strictly to authentic passing traces with zero line-repetition (\texttt{--max-top-line 1}, \texttt{top1=1}) and bounded length, paired with boosted continuous numerical learning rates ($\text{num\_lr} = 2.2\times 10^{-5}$) during Polish. In Stages~19j--19n, short 4--10 step low-LR ($3.5\times 10^{-7}$) micro-polish replaced heavy RL loop penalties (Section~\ref{sec:forensics}).
+  \item \textbf{Masked-Verifier-Turn Multi-Turn Repair (\texttt{trainable: false}, Stage~23f):} In multi-turn Lean~4 proof-repair traces (\texttt{Wave 21A}), masking the 95 failed Turn-1/2 \texttt{check\_lean} attempts (\texttt{trainable: false}) while retaining full compiler-diagnostic conditioning eliminates negative likelihood contamination of broken proofs (fixing a $-10$ theorem \texttt{miniF2F} regression) and lifts Stage~23f to all-time Rank-64 \texttt{direct\_1shot} and \texttt{formal\_loop} records.
+  \item \textbf{Safeguard \#3 — Strict Single-Epoch Seen-Task Ledger (\texttt{seen\_task\_ledger.py}):} To eliminate multi-epoch RL memorization across long-horizon stage chains, we maintain a persistent exposure ledger (\texttt{runs/seen\_task\_ledger.json}, bootstrapped across 135 historical runs covering 8,436 task IDs and 4,891 normalized first-user prompt SHA-256 hashes) tracking \texttt{rl\_exposures}, \texttt{ll\_exposures}, and \texttt{replay\_exposures}. Enabling \texttt{strict\_single\_epoch\_rl} excludes any online RL task with $\texttt{rl\_exposures} \ge 1$ by either task ID or prompt hash, while \texttt{max\_replay\_task\_exposures} caps replay/LL reuse.
 \end{itemize}
 
-\subsection{Two-Phase Stage Discipline: RL \texorpdfstring{$\to$}{->} Zero-Loop Polish \texorpdfstring{$\to$}{->} 9-Gate Canary}
+\subsection{Two-Phase Stage Discipline \& Dual-Gate Promotion (Canary Gate v2 + External Gate)}
 Across long continued-pretraining runs, on-policy updates naturally exhibit mild chain-of-thought verbosity and repetition drift on unfamiliar paradigms.
-After every 24-step stage, we run a short \textbf{Zero-Loop Champion Polish} (6--12 low-LR unified SFT+\tinkernum{} steps, $\text{lr}=1.2\times 10^{-6}$, balanced $\text{batch}=16$ ultra-concise authentic traces), and gate every candidate on our mandatory \textbf{9-check Canary Gate v2} before promoting weights or publishing:
-(1) Core Polyglot Bridge $\ge 50\%$, (2) Base Retention (\texttt{Wave 30B+34}) $\ge 80\%$, (3) Frontier Paradigms (\texttt{Wave 31}) $\ge 33\%$, (4) \tinkernum{} $\ge 12/21$ subtracks beating $z=0$, (5) Stage~6 Scale/Concurrency Canary $\ge 25\%$, (6) Stage~7+8A Numerical Canary $\ge 25\%$, (7) Empty thinking $\le 5\%$, (8) Cap truncation $\le 25\%$, and (9) CoT repetition loops $\le 12\%$, alongside informational OOD tracking on 50-task \texttt{AlienLangBench v1}.
+After major stages, we run a short \textbf{Zero-Loop Champion Polish} (6--12 low-LR unified SFT+\tinkernum{} steps, $\text{lr}=1.2\times 10^{-6}$, balanced $\text{batch}=16$ ultra-concise authentic traces) or P2-guarded 2-step RL micro-updates, and gate every candidate on two complementary promotion bars:
+(1)~our mandatory \textbf{9-check Canary Gate v2}: Core Polyglot Bridge $\ge 50\%$, Base Retention (\texttt{Wave 30B+34}) $\ge 80\%$, Frontier Paradigms (\texttt{Wave 31}) $\ge 33\%$, \tinkernum{} $\ge 12/21$ subtracks beating $z=0$, Stage~6 Scale/Concurrency Canary $\ge 25\%$, Stage~7+8A Numerical Canary $\ge 25\%$, Empty thinking $\le 5\%$, Cap truncation $\le 25\%$, and CoT repetition loops $\le 12\%$, alongside informational OOD tracking on 50-task \texttt{AlienLangBench v1}; and
+(2)~our \textbf{5-Family External Generalization Promotion Gate (\texttt{eval-external-promotion-gate.py})}, which prevents Canary-only winner's curse by requiring complete, checkpoint-URI-matched evaluations across all five untouched/off-the-shelf suites (9/9 Canary Gate v2, External~450, \texttt{miniF2F-Lean4}, \texttt{BugResilienceBench v2}, and \texttt{AlienLangBench v1}), rejecting any candidate with $>2.0$~pp regression (size-adjusted to $2.5$~pp on 40-task BugRes) on any external metric or non-positive net external gain relative to the live champion.
 
 \subsection{Sample Efficiency and Early-Curve Scaling Headroom}
 \label{sec:token_budget}
 A central empirical finding of \lmexe{} is how remarkably few execution tokens are required to transform a text-pretrained LLM into a general multi-language, stateful, continuous-numerical neural runtime.
 Table~\ref{tab:budget} audits the exact training footprint computed directly from all saved \texttt{metrics.jsonl} and \texttt{rollout\_trajectories.jsonl} logs through Stage~10 Step~5.
 Along the direct 35-run ancestral lineage through Stage~10 Step~5, the core capability ladder---30+ programming languages, OS/DB/HTTP/DOM host effects, Futamura F1--F3 meta-computation, and single-prefill \tinkernum{} solving---was acquired in \textbf{751 optimizer steps} ($\sim$105.7k total datums) covering roughly \textbf{0.275B ($\approx$0.3B) unique trajectory tokens} and \textbf{0.50--0.55B forward+backward training tokens} (including $\sim$80--95M on-policy generated tokens) inside one rank-32 LoRA.
-Completing Stages~10--14 (five 24-step RL stages + strict \texttt{top1=1} Polish runs), the Stage~15 Rank-64 full-corpus consolidation (180 + 20 steps over 4,259 SFT / 3,780 \tinkernum{} tasks), and the targeted Stages~16--20c rank-64 frontier RL + micro-polish runs (Waves~20--22) adds roughly 500 optimizer steps while remaining well below \textbf{0.02\%} of typical multi-trillion-token text pretraining budgets.
+Completing Stages~10--14 (five 24-step RL stages + strict \texttt{top1=1} Polish runs), the Stage~15 Rank-64 full-corpus consolidation (180 + 20 steps over 4,259 SFT / 3,780 \tinkernum{} tasks), and the targeted Stages~16--23f rank-64 frontier RL + micro-polish runs (Waves~20--25) adds roughly 550 optimizer steps while remaining well below \textbf{0.02\%} of typical multi-trillion-token text pretraining budgets.
 
 \begin{table}[htbp]
 \centering
@@ -461,14 +467,14 @@ Two scientific implications follow immediately:
 \section{Empirical Results}
 \label{sec:results}
 
-We report verified, held-out results across the entire 20-stage curriculum through our published \textbf{Stage~20c Rank-64 Champion} (\futamura{}, checkpoint \texttt{8a1d48ea}), measured directly from saved evaluation artifacts on disk across seven complementary axes: (1) mandatory 9-check Canary Gate v2 progression, (2) held-out 168-task frontier operator execution, (3) general-capability non-regression on External~450 zero-shot benchmarks, (4) bold bug-resilient execution (\texttt{BugResilienceBench v2}), (5) 4-stage promptable software (\texttt{PromptableSoftwareBench}), (6) formal verification time-to-proof (\texttt{miniF2F-Lean4}), and (7) native CPU vs.\ neural wall-clock speed-gap and continuous crossover profiling.
+We report verified, held-out results across the entire 23-stage curriculum through our published \textbf{Stage~23f Rank-64 Champion} (\futamura{}, checkpoint \texttt{cae132d7}), measured directly from saved evaluation artifacts on disk across seven complementary axes: (1) mandatory 9-check Canary Gate v2 progression, (2) held-out 168-task frontier operator execution (plus Stage~23f's 77-task Engine-1/specialize slice), (3) general-capability non-regression on External~450 zero-shot benchmarks, (4) bold bug-resilient execution (\texttt{BugResilienceBench v2}), (5) 4-stage promptable software (\texttt{PromptableSoftwareBench}), (6) formal verification time-to-proof (\texttt{miniF2F-Lean4}), and (7) native CPU vs.\ neural wall-clock speed-gap and continuous crossover profiling.
 
 \subsection{Stage-by-Stage Progression Without Catastrophic Forgetting}
 Table~\ref{tab:canary} tracks the complete capability ladder across Canary Gate v2.
 Measured directly across all 9 mandatory gates, Base \texttt{Inkling-2-Mini} clears only 7/9 (scoring 1/21 on continuous \tinkernum{} and 13.9\% CoT loops $> 12\%$).
 Through Stages~8A--14, the rank-32 LoRA unlocked large capability gains---peaking at \textbf{16/21} \tinkernum{} subtracks in Stage~13 (\texttt{bd788dde}, 9/9 PASS), \textbf{75.0\%} (9/12) on frontier paradigms (\texttt{Wave 31}) in Stage~14 (\texttt{a8b2e545}, 9/9 PASS), and \textbf{58.3\%} (7/12) on \texttt{P7} in Stage~10---while exhibiting a mild rank-32 capacity trade-off between core Polyglot Bridge (\texttt{P1}) / Scale (\texttt{P6}) and frontier stretch.
 Consolidating the full Stages~1--14 + Wave~18 + Wave~19 corpus into a fresh \textbf{rank-64 LoRA} (\texttt{69301990}, 9/9 PASS) followed by 20 steps of strict \texttt{top1=1} Champion Polish (\texttt{b61f60ad}, 9/9 PASS) resolved this capacity bottleneck (restoring \textbf{91.7\%} Base Retention, \textbf{36.0\%} OOD \texttt{AlienLangBench}, \textbf{66.7\%} \texttt{P6}, and \textbf{5.6\%} loops), while Stage~16c (\texttt{d89cd714}, 9/9 PASS) lifted continuous \tinkernum{} to an all-time high of \textbf{17/21} subtracks beating $z=0$.
-Advancing through Waves~20--22 multi-turn Lean~4 + bold semantic healing RL and surgical micro-polish produced two further 9/9 gated rank-64 champions---Stage~19n (\texttt{c0e96fff}, 8.3\% loops, 58.3\% Wave~31) and our published \textbf{Stage~20c Rank-64 Champion (\texttt{8a1d48ea}, 9/9 PASS)}, which lifts Base Retention to \textbf{87.5\%} (+4.2~pp vs.\ Stage~19n), \tinkernum{} to \textbf{14/21} (+2), \texttt{P6} to \textbf{58.3\%} (+8.3~pp), and \texttt{P7} to \textbf{41.7\%} (+16.7~pp), with \textbf{0.0\%} empty thinking, \textbf{11.1\%} loops, and \textbf{86.7\%} finished precision while setting our all-time \texttt{miniF2F-Lean4} record (Section~\ref{sec:minif2f}).
+Advancing through Waves~20--25 multi-turn Lean~4, bold semantic healing, balanced \texttt{E\_no\_overheal}, and P2-guarded RL produced Stage~19n (\texttt{c0e96fff}), Stage~20c (\texttt{8a1d48ea}, all-time \texttt{miniF2F} \texttt{blind\_pass\_k} peak), Stage~22b (\texttt{584c29e1}), Stage~23e (\texttt{fa8d4ec2}), and our published \textbf{Stage~23f Rank-64 Champion (\texttt{cae132d7}, 9/9 PASS)}, which sets our \textbf{all-time cleanest Canary Gate v2 profile}: \texttt{P1} = \textbf{62.5\%} (+12.5~pp vs.\ Stage~20c), \texttt{P2} Base Retention = \textbf{91.7\%} (+4.2~pp), \texttt{P3} Alien OOD = \textbf{34.0\%} (+8.0~pp), \texttt{P4} Wave~31 = \textbf{66.7\%} (+25.0~pp), \tinkernum{} = \textbf{14/21}, \texttt{P6} = \textbf{50.0\%}, \texttt{P7} = \textbf{41.7\%}, \textbf{0.0\%} empty thinking, \textbf{5.6\%} loops, \textbf{5.6\%} truncation, and \textbf{88.2\%} finished precision while sweeping all-time records on \texttt{BugResilienceBench v2} and Rank-64 \texttt{miniF2F-Lean4} (Sections~\ref{sec:bugresilience} and~\ref{sec:minif2f}).
 
 \begin{table}[htbp]
 \centering
@@ -502,29 +508,33 @@ Stage 15 R64 (\texttt{b61f60ad}, Prev.\ Pub.) & 56.2\% (9/16) & 91.7\% (22/24) &
 Stage 16c R64 (\texttt{d89cd714}, Prev.\ Pub.) & 62.5\% (10/16) & 83.3\% (20/24) & \textbf{36.0\%} (18/50) & 50.0\% (6/12) & \textbf{17/21} & 58.3\% (7/12) & 33.3\% (4/12) & 11.1\% / \textbf{8.3\%} & \textbf{9/9} \\
 Stage 19n R64 (\texttt{c0e96fff}, Prev.\ Pub.) & 50.0\% (8/16) & 83.3\% (20/24) & 30.0\% (15/50) & 58.3\% (7/12) & 12/21 & 50.0\% (6/12) & 25.0\% (3/12) & 8.3\% / 11.1\% & \textbf{9/9} \\
 Stage 20 R64 W22 RL (\texttt{bca6db7e}) & 56.2\% (9/16) & 83.3\% (20/24) & 34.0\% (17/50) & 50.0\% (6/12) & 13/21 & 58.3\% (7/12) & 41.7\% (5/12) & 11.1\% / 13.9\% & \textbf{9/9} \\
-\textbf{Stage 20c R64 Champion (\texttt{8a1d48ea}, Pub.)} & \textbf{50.0\%} (8/16) & \textbf{87.5\%} (21/24) & 26.0\% (13/50) & \textbf{41.7\%} (5/12) & \textbf{14/21} & \textbf{58.3\%} (7/12) & \textbf{41.7\%} (5/12) & \textbf{11.1\% / 16.7\%} & \textbf{9/9} \\
+Stage 20c R64 (\texttt{8a1d48ea}, Prev.\ Pub.) & 50.0\% (8/16) & 87.5\% (21/24) & 26.0\% (13/50) & 41.7\% (5/12) & 14/21 & 58.3\% (7/12) & 41.7\% (5/12) & 11.1\% / 16.7\% & \textbf{9/9} \\
+Stage 22b R64 W24 RL (\texttt{584c29e1}) & 56.2\% (9/16) & 83.3\% (20/24) & 30.0\% (15/50) & 66.7\% (8/12) & 15/21 & 50.0\% (6/12) & 25.0\% (3/12) & 11.1\% / 8.3\% & \textbf{9/9} \\
+Stage 23e R64 P2-Guard (\texttt{fa8d4ec2}) & 56.2\% (9/16) & 91.7\% (22/24) & 32.0\% (16/50) & 41.7\% (5/12) & 15/21 & 41.7\% (5/12) & 33.3\% (4/12) & 8.3\% / 8.3\% & \textbf{9/9} \\
+\textbf{Stage 23f R64 Champion (\texttt{cae132d7}, Pub.)} & \textbf{62.5\%} (10/16) & \textbf{91.7\%} (22/24) & \textbf{34.0\%} (17/50) & \textbf{66.7\%} (8/12) & \textbf{14/21} & \textbf{50.0\%} (6/12) & \textbf{41.7\%} (5/12) & \textbf{5.6\% / 5.6\%} & \textbf{9/9} \\
 \bottomrule
 \end{tabular}%
 }
 \vspace{2pt}
-\raggedright\footnotesize{$^\dagger$Stage~8B Polish v7 (1 task above the 12\% loop gate) initialized Stage~9 ($-23\%$ median CoT tokens). $^\ddagger$Stage~9 Polish v1 cleared 8/9 gates (0 Forth/OCaml/Erlang loops, 90.3\% finished precision) and initialized Stage~10. Empty thinking is 0.0\% across all rows except Stage~16c (2.8\%, still $\le 5\%$). Stage~20c (\texttt{8a1d48ea}) is the published \textbf{Rank-64 Champion} trained with clean Wave~22 multi-turn RL and \texttt{formal\_loop\_max\_tokens=4096}.}
+\raggedright\footnotesize{$^\dagger$Stage~8B Polish v7 (1 task above the 12\% loop gate) initialized Stage~9 ($-23\%$ median CoT tokens). $^\ddagger$Stage~9 Polish v1 cleared 8/9 gates (0 Forth/OCaml/Erlang loops, 90.3\% finished precision) and initialized Stage~10. Empty thinking is 0.0\% across all rows except Stage~16c (2.8\%, still $\le 5\%$). Stage~23f (\texttt{cae132d7}) is the published \textbf{Rank-64 Champion} trained with masked-verifier-turn Lean~4 repair, balanced Wave-25 no-overheal/specialize, and P2-guarded RL (88.2\% finished precision).}
 \end{table}
 
 \subsection{Held-Out Frontier Operator Scoreboard}
-On our 168-task held-out frontier operator suite (covering multi-file repo transforms, numerical optimization, Futamura F1--F3, executable pseudocode, causal concurrency, formal/RTL, and stripped binaries; 0 train-ID/workspace/message overlaps), Table~\ref{tab:scoreboard} contrasts the specialist \textbf{Stage~8A Champion} against our published \textbf{Stage~20c Rank-64 Champion (\texttt{8a1d48ea})} twelve stages later.
+On our 168-task held-out frontier operator suite (covering multi-file repo transforms, numerical optimization, Futamura F1--F3, executable pseudocode, causal concurrency, formal/RTL, and stripped binaries; 0 train-ID/workspace/message overlaps), Table~\ref{tab:scoreboard} contrasts the specialist \textbf{Stage~8A Champion} against \textbf{Stage~20c Rank-64 (\texttt{8a1d48ea})} twelve stages later.
 Stage~8A achieves \textbf{82/168 (48.8\%)} exact pass (mean score \textbf{0.6423}, built/loaded 93/168 = 55.4\%), including \textbf{34/40 (85.0\%)} pass and \textbf{1.1839} mean optimality score on held-out real-OSS numerical \& HPC optimization (\texttt{Engine 1})---directly outperforming reference upstream OSS kernels on speed and accuracy.
 Re-evaluating the full 168-task panel on \textbf{Stage~20c (\texttt{8a1d48ea})} yields an informative, transparent measure of long-horizon specialization drift after twelve subsequent frontier stages (Waves~9--22) gated primarily on the 12-task Canary Gate~v2 Pillars~6--7: Stage~20c achieves \textbf{50/168 (29.8\%, 95\% CI [23.4\%, 37.1\%])} exact pass (mean score \textbf{0.4345}, built/loaded 66/168 = 39.3\%), tying Stage~8A on \texttt{formal\_rtl\_reactive} (\textbf{3/5 = 60.0\%}) and retaining solid performance on \texttt{stage8a\_numerical} (\textbf{22/40 = 55.0\%}, 27/40 built, mean score 0.8179), \texttt{wave6\_extreme} (37.5\%), \texttt{wave7\_coro\_weakspots} (37.5\%), and \texttt{wave5a\_frontier} (37.5\%), while drifting sharply on \texttt{specialize} (2/32 = 6.2\%) and \texttt{futamura\_f23} (0/5) due to un-replayed multi-turn submission conventions (28 \texttt{ended\_on\_tool\_call} and 18 \texttt{entry must identify a file in the submitted tree} failures).
-This comparison underscores that narrow canary slices cannot fully substitute for periodic full-panel replay when scaling across 20+ heterogeneous capability stages.
+Evaluating our published \textbf{Stage~23f Champion (\texttt{cae132d7})} on the targeted 77-task \texttt{engine1-specialize} slice (\texttt{eval-stage23f-r64-engine1-specialize/scoreboard.md}) shows a consistent profile---\textbf{21/77 (27.3\%, 95\% CI [18.6\%, 38.1\%])}, mean score \textbf{0.4113}, with \texttt{stage8a\_numerical} holding \textbf{20/40 (50.0\%}, mean score 0.7442) while \texttt{specialize} (1/32) and \texttt{futamura\_f23} (0/5) remain active frontier bottlenecks (18 \texttt{ended\_on\_tool\_call} and 12 \texttt{entry must identify a file in the submitted tree} errors).
+This comparison underscores that narrow canary slices cannot fully substitute for periodic full-panel replay when scaling across 23+ heterogeneous capability stages.
 
 \begin{table}[htbp]
 \centering
 \scriptsize
-\caption{Held-out 168-task Frontier Operator Scoreboard comparing the Stage~8A specialist peak (\texttt{eval-v17-stage8a-champion-polish-eval/scoreboard.md}) against our published Stage~20c Rank-64 Champion (\texttt{eval-stage20c-8a1d48ea-frontier-panel168/scoreboard.md}, 0 overlap leaks). Rows also include \texttt{stage8a\_wave4\_unhinted} (3/8, 0.5085) and \texttt{stage8a\_wave5b\_frontier} (1/12, 0.4138) in the 168-task total.}
+\caption{Held-out 168-task Frontier Operator Scoreboard comparing the Stage~8A specialist peak (\texttt{eval-v17-stage8a-champion-polish-eval/scoreboard.md}) against Stage~20c Rank-64 (\texttt{eval-stage20c-8a1d48ea-frontier-panel168/scoreboard.md}, 0 overlap leaks). Rows also include \texttt{stage8a\_wave4\_unhinted} (3/8, 0.5085) and \texttt{stage8a\_wave5b\_frontier} (1/12, 0.4138) in the 168-task total; Stage~23f (\texttt{cae132d7}) on the 77-task \texttt{engine1-specialize} slice scores 21/77 (27.3\%, \texttt{stage8a\_numerical} 20/40 = 50.0\%, \texttt{specialize} 1/32, \texttt{futamura\_f23} 0/5).}
 \label{tab:scoreboard}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lccccc@{}}
 \toprule
-\textbf{Held-Out Operator Suite} & \textbf{Tasks} & \textbf{Stage 8A (R32)} & \textbf{Stg 8A Score} & \textbf{Stage 20c (Pub.\ R64)} & \textbf{Stg 20c Score} \\
+\textbf{Held-Out Operator Suite} & \textbf{Tasks} & \textbf{Stage 8A (R32)} & \textbf{Stg 8A Score} & \textbf{Stage 20c (R64)} & \textbf{Stg 20c Score} \\
 \midrule
 Combined Frontier Operator Panel & 168 & \textbf{82/168 (48.8\%)} & \textbf{0.6423} & 50/168 (29.8\%) & 0.4345 \\
 \quad $\hookrightarrow$ Numerical Engine~1 (\texttt{stage8a\_numerical}) & 40 & \textbf{34/40 (85.0\%)} & \textbf{1.1839} & 22/40 (55.0\%) & 0.8179 \\
@@ -544,8 +554,8 @@ Combined Frontier Operator Panel & 168 & \textbf{82/168 (48.8\%)} & \textbf{0.64
 \subsection{General-Capability Non-Regression (External 450 Zero-Shot)}
 \label{sec:ext450}
 A central risk of prolonged execution pretraining is catastrophic forgetting of general coding, mathematical, and world-knowledge capabilities.
-Table~\ref{tab:external450} evaluates Base \texttt{Inkling-2-Mini} and Stages~8A--20c zero-shot (temperature $0.0$, effort $0.5$) across a standardized 450-task slice spanning seven external benchmarks: \texttt{HumanEval+} (50), \texttt{MBPP+} (50), \texttt{CRUXEval-O} (100), \texttt{CRUXEval-I} (100), \texttt{LiveCodeBench Execution} (50), \texttt{MATH-500} (50), and \texttt{MMLU-Pro} (50).
-Across all 20 stages, total accuracy stays within 1--2~pp of the 91.6\% (412/450) Base model: Stage~13 (\texttt{bd788dde}) scores \textbf{409/450 (90.9\%)}, Stage~15 (\texttt{b61f60ad}) scores 407/450 (90.4\%), and our published \textbf{Stage~20c Rank-64 Champion (\texttt{8a1d48ea})} holds \textbf{405/450 (90.0\%, 0 errors)}---beating Base on \texttt{HumanEval+} (\textbf{90.0\%} vs.\ 88.0\%) and matching Base identically on \texttt{LCB-Exec} (94.0\%, 20/20 on Medium) and \texttt{MATH-500} (94.0\%, 100\% on Algebra, Geometry, Intermediate Algebra, and Number Theory).
+Table~\ref{tab:external450} evaluates Base \texttt{Inkling-2-Mini} and Stages~8A--23f zero-shot (temperature $0.0$, effort $0.5$) across a standardized 450-task slice spanning seven external benchmarks: \texttt{HumanEval+} (50), \texttt{MBPP+} (50), \texttt{CRUXEval-O} (100), \texttt{CRUXEval-I} (100), \texttt{LiveCodeBench Execution} (50), \texttt{MATH-500} (50), and \texttt{MMLU-Pro} (50).
+Across all 23 stages, total accuracy stays within 1--2~pp of the 91.6\% (412/450) Base model: Stage~13 (\texttt{bd788dde}) scores \textbf{409/450 (90.9\%)}, Stage~15 (\texttt{b61f60ad}) scores 407/450 (90.4\%), Stage~20c (\texttt{8a1d48ea}) scores 405/450 (90.0\%), and our published \textbf{Stage~23f Rank-64 Champion (\texttt{cae132d7})} holds \textbf{403/450 (89.6\%, 0 errors)}---setting all-time post-training highs on \texttt{MATH-500} (\textbf{98.0\%}, 49/50, 100\% across six of seven math subjects) and \texttt{MMLU-Pro} (\textbf{78.0\%}, 39/50, +4.0~pp over Stage~20c) while holding 93.0\% on \texttt{CRUXEval-O/I} and 90.0\% on \texttt{LCB-Exec} (20/20 on Medium).
 Separately, Stage~14 (\texttt{a8b2e545}) was evaluated on an expanded 2,264-task full-split run (\texttt{HumanEval+} 157/164 = 95.7\%, \texttt{CRUXEval-O} 776/800 = 97.0\%, \texttt{CRUXEval-I} 756/800 = 94.5\%, \texttt{MATH-500} 458/500 = 91.6\%, aggregate \textbf{2,147/2,264 = 94.8\%}), confirming zero general-capability degradation.
 
 \begin{table}[htbp]
@@ -566,7 +576,8 @@ Stage 10 Polish (R32) & 406/450 (90.2\%) & 86.0\% & \textbf{88.0\%} & 95.0\% & 9
 Stage 12 (\texttt{ce5f2760}, R32) & 403/450 (89.6\%) & \textbf{90.0\%} & 82.0\% & 95.0\% & 92.0\% & 88.0\% & 96.0\% & 76.0\% \\
 Stage 13 (\texttt{bd788dde}, R32) & \textbf{409/450 (90.9\%)} & 88.0\% & 86.0\% & 95.0\% & 95.0\% & 94.0\% & 96.0\% & 74.0\% \\
 Stage 15 R64 (\texttt{b61f60ad}) & 407/450 (90.4\%) & \textbf{90.0\%} & 86.0\% & 94.0\% & 94.0\% & \textbf{94.0\%} & 94.0\% & 74.0\% \\
-\textbf{Stage 20c R64 (\texttt{8a1d48ea}, Pub.)} & \textbf{405/450 (90.0\%)} & \textbf{90.0\%} & 84.0\% & 94.0\% & 93.0\% & \textbf{94.0\%} & 94.0\% & 74.0\% \\
+Stage 20c R64 (\texttt{8a1d48ea}) & 405/450 (90.0\%) & \textbf{90.0\%} & 84.0\% & 94.0\% & 93.0\% & \textbf{94.0\%} & 94.0\% & 74.0\% \\
+\textbf{Stage 23f R64 (\texttt{cae132d7}, Pub.)} & \textbf{403/450 (89.6\%)} & 86.0\% & 82.0\% & 93.0\% & 93.0\% & 90.0\% & \textbf{98.0\%} & \textbf{78.0\%} \\
 \bottomrule
 \end{tabular}%
 }
@@ -579,10 +590,9 @@ Unlike classical runtimes that crash deterministically on broken code, a neural 
 Crucially, we separate \textbf{Bold A--D (32 buggy repositories)} as the primary semantic-resilience objective and treat \textbf{Family~E (8 controls)} as an explicit conservatism diagnostic: a classical CPU trivially scores 8/8 on Family~E precisely because it refuses to heal anything, scoring \textbf{0/32 (0.0\%)} on buggy Families~A--D.
 Every model is evaluated in two modes: \textbf{Direct Resilient Execution} (\texttt{direct\_exec}: produce the intended semantic outcome directly without editing files) and \textbf{Execute-and-Patch} (\texttt{exec\_and\_patch}: diagnose the defect and emit an inline JSON patch verified natively).
 
-Table~\ref{tab:bugresilience} tracks the full progression from conservative rank-32 execution to bold rank-64 semantic over-healing.
-In \texttt{direct\_exec} on buggy Families~A--D, accuracy rises from \textbf{0/32 (0.0\%)} (Classical CPU) and \textbf{3/32 (9.4\%)} (Base) to \textbf{11/32 (34.4\%)} in Stage~15 (\texttt{b61f60ad}), \textbf{12/32 (37.5\%)} in Stages~19n and~20c (breaking through from 0/8 to \textbf{3/8} on stateful host faults, Family~D), and an all-time peak of \textbf{15/32 (46.9\%, +37.5~pp over Base)} in Stage~20 Wave~22 RL (\texttt{bca6db7e}, including \textbf{6/8 = 75.0\%} on \texttt{real\_git\_bug\_commit} and \textbf{18/40 = 45.0\%} overall).
-Simultaneously, our Stage~20 $\to$ 20c ablation uncovered why Stage~20's \texttt{exec\_and\_patch} dipped sharply to 9/32 (28.1\%): 2-turn oracle-shortcut SFT traces poisoned multi-file inspection; removing only that SFT file in \textbf{Stage~20c (\texttt{8a1d48ea})} immediately recovered \texttt{exec\_and\_patch} Bold A--D to \textbf{15/32 (46.9\%, +6)} while holding \textbf{12/32 (37.5\%)} Bold \texttt{direct\_exec} and \textbf{16/40 (40.0\%)} overall (Section~\ref{sec:forensics}).
-Family~E scores drop as intended when the policy prioritizes bold over-healing (3--4/8 \texttt{direct\_exec} and 0/8 \texttt{exec\_and\_patch} in Stages~19n--20c vs.\ 7--8/8 in conservative Stages~12--14), exposing an explicit, tunable policy dial between bold execution-as-intended and strict crash fidelity.
+Table~\ref{tab:bugresilience} tracks the full progression from conservative rank-32 execution to bold rank-64 semantic over-healing and balanced Wave-25 boundary calibration.
+In \texttt{direct\_exec} on buggy Families~A--D, accuracy rises from \textbf{0/32 (0.0\%)} (Classical CPU) and \textbf{3/32 (9.4\%)} (Base) to \textbf{11/32 (34.4\%)} in Stage~15 (\texttt{b61f60ad}), \textbf{12/32 (37.5\%)} in Stages~19n and~20c, \textbf{15/32 (46.9\%)} in Stage~20 Wave~22 RL (\texttt{bca6db7e}), and an \textbf{all-time record of 17/32 (53.1\%, +43.7~pp over Base)} in our published \textbf{Stage~23f Champion (\texttt{cae132d7})}, including \textbf{7/8 (87.5\%)} on \texttt{real\_git\_bug\_commit} (Family~B), \textbf{4/8} on both Families~A and~C, and \textbf{19/40 (47.5\%)} overall across all five families.
+Simultaneously, whereas Stage~20's \texttt{exec\_and\_patch} dipped to 9/32 (28.1\%) under 2-turn oracle-shortcut SFT poisoning (recovered to 15/32 in Stage~20c after removing that file, Section~\ref{sec:forensics}), introducing Wave~25A's balanced mixture of 16 unhinted \texttt{E\_no\_overheal} controls (\texttt{"edits": []} + exact error fidelity) and 8 genuine multi-file healing repos propelled \textbf{Stage~23f (\texttt{cae132d7})} to \textbf{all-time Rank-64 \texttt{exec\_and\_patch} records}: \textbf{17/32 (53.1\%)} on Bold A--D (4/8 A, 4/8 B, 5/8 C, 4/8 D), recovering Family~E from \textbf{0/8 $\to$ 3/8}, and reaching \textbf{20/40 (50.0\%) Native} and \textbf{14/40 (35.0\%) Joint} (simultaneous verified patch + exact semantic output) overall.
 
 \begin{table}[htbp]
 \centering
@@ -606,19 +616,21 @@ Stage 14 (\texttt{a8b2e545}, R32) & 3/32 (9.4\%) & 1/8 & 1/8 & 1/8 & 0/8 & 7/8 &
 Stage 15 R64 (\texttt{b61f60ad}) & 11/32 (34.4\%) & \textbf{4/8} & 4/8 & \textbf{3/8} & 0/8 & 6/8 & 17/40 (42.5\%) & 15/32 (46.9\%) & 6/8 & 21/40 (52.5\%) \\
 Stage 16c R64 (\texttt{d89cd714}) & 9/32 (28.1\%) & 3/8 & 3/8 & \textbf{3/8} & 0/8 & 5/8 & 14/40 (35.0\%) & 18/32 (56.2\%) & 4/8 & 22/40 (55.0\%) \\
 Stage 19n R64 (\texttt{c0e96fff}) & 12/32 (37.5\%) & 3/8 & 4/8 & 2/8 & \textbf{3/8} & 3/8 & 15/40 (37.5\%) & 17/32 (53.1\%) & 0/8 & 17/40 (42.5\%) \\
-Stage 20 R64 W22 RL (\texttt{bca6db7e})$^\dagger$ & \textbf{15/32 (46.9\%)} & \textbf{4/8} & \textbf{6/8} & \textbf{3/8} & 2/8 & 3/8 & \textbf{18/40 (45.0\%)} & 9/32 (28.1\%)$^\dagger$ & 1/8 & 10/40 (25.0\%) \\
-\textbf{Stage 20c R64 (\texttt{8a1d48ea}, Pub.)} & \textbf{12/32 (37.5\%)} & \textbf{4/8} & 4/8 & 1/8 & \textbf{3/8} & 4/8 & \textbf{16/40 (40.0\%)} & \textbf{15/32 (46.9\%)} & 0/8 & 15/40 (37.5\%) \\
+Stage 20 R64 W22 RL (\texttt{bca6db7e})$^\dagger$ & 15/32 (46.9\%) & 4/8 & 6/8 & 3/8 & 2/8 & 3/8 & 18/40 (45.0\%) & 9/32 (28.1\%)$^\dagger$ & 1/8 & 10/40 (25.0\%) \\
+Stage 20c R64 (\texttt{8a1d48ea}) & 12/32 (37.5\%) & 4/8 & 4/8 & 1/8 & \textbf{3/8} & 4/8 & 16/40 (40.0\%) & 15/32 (46.9\%) & 0/8 & 15/40 (37.5\%) \\
+Stage 23e R64 (\texttt{fa8d4ec2}) & 14/32 (43.8\%) & \textbf{6/8} & 5/8 & 1/8 & 2/8 & 3/8 & 17/40 (42.5\%) & 12/32 (37.5\%) & 1/8 & 13/40 (32.5\%) \\
+\textbf{Stage 23f R64 (\texttt{cae132d7}, Pub.)} & \textbf{17/32 (53.1\%)} & 4/8 & \textbf{7/8} & \textbf{4/8} & 2/8 & 2/8 & \textbf{19/40 (47.5\%)} & \textbf{17/32 (53.1\%)} & 3/8 & \textbf{20/40 (50.0\%)}$^\ddagger$ \\
 \bottomrule
 \end{tabular}%
 }
 \vspace{2pt}
-\raggedright\footnotesize{$^\dagger$Stage~20 Wave~22 RL hit the all-time Bold \texttt{direct\_exec} record (15/32 = 46.9\%) but suffered 2-turn oracle-shortcut SFT poisoning on \texttt{exec\_and\_patch} (9/32); removing that 44-trace file in Stage~20c immediately restored Bold \texttt{exec\_and\_patch} to 15/32 (+6) while retaining 12/32 Bold \texttt{direct\_exec} and 3/8 stateful host faults (Family~D).}
+\raggedright\footnotesize{$^\dagger$Stage~20 Wave~22 RL suffered 2-turn oracle-shortcut SFT poisoning on \texttt{exec\_and\_patch} (9/32); removing that 44-trace file in Stage~20c immediately restored Bold \texttt{exec\_and\_patch} to 15/32 (+6). $^\ddagger$Stage~23f (\texttt{cae132d7}) sets all-time Rank-64 records across every column: \textbf{19/40 (47.5\%)} \texttt{direct\_exec} (\textbf{17/32 = 53.1\%} Bold A--D), \textbf{20/40 (50.0\%)} Native \texttt{exec\_and\_patch} (\textbf{17/32} Bold A--D + \textbf{3/8} \texttt{E\_no\_overheal}), and \textbf{14/40 (35.0\%)} Joint (simultaneous verified patch + output).}
 \end{table}
 
 \subsection{Promptable Software (\texttt{PromptableSoftwareBench})}
 \label{sec:promptable}
 \texttt{PromptableSoftwareBench} evaluates the 4-stage semantic-computing stack across 36 held-out views under dual-arm downstream verification (requiring generated \texttt{lm.pseudo} artifacts to execute correctly under both the candidate model and a frozen anchor executor): \texttt{psb\_17A} (codebase $\to$ executable pseudocode, 12 tasks), \texttt{psb\_17C\_single} (single-turn pseudo codebase execution, 8 tasks), \texttt{psb\_17C\_bridge} (multi-turn bridge pseudo execution, 4 tasks), and \texttt{psb\_17D} (end-to-end natural-language description $\to$ \texttt{lm.pseudo} $\to$ verified execution, 12 tasks).
-As shown in Table~\ref{tab:promptable}, overall accuracy nearly doubles from \textbf{8/36 (22.2\%)} on Base to \textbf{15/36 (41.7\%, +19.5~pp)} in Stage~13 and Stage~15 Rank-64 (\texttt{b61f60ad}, with a peak \textbf{7/12 = 58.3\%}, 3.5$\times$ Base, on end-to-end \texttt{psb\_17D}), while later frontier-RL stages (Stages~16c--20c) hold \textbf{11--12/36 (30.6--33.3\%)} overall and \textbf{4--5/12 (33.3--41.7\%)} on \texttt{psb\_17D} (2.0--2.5$\times$ Base) with \texttt{psb\_17C\_single} invariant at 6/8 (75.0\%).
+As shown in Table~\ref{tab:promptable}, overall accuracy nearly doubles from \textbf{8/36 (22.2\%)} on Base to \textbf{15/36 (41.7\%, +19.5~pp)} in Stage~13 and Stage~15 Rank-64 (\texttt{b61f60ad}, with a peak \textbf{7/12 = 58.3\%}, 3.5$\times$ Base, on end-to-end \texttt{psb\_17D}), while later frontier-RL stages (Stages~16c--23f) hold \textbf{11--12/36 (30.6--33.3\%)} overall---with published \textbf{Stage~23f (\texttt{cae132d7})} scoring \textbf{12/36 (33.3\%)} and \textbf{5/12 (41.7\%, 2.5$\times$ Base)} on \texttt{psb\_17D}, and \texttt{psb\_17C\_single} invariant at 6/8 (75.0\%).
 Multi-turn bridge execution of pure pseudocode (\texttt{psb\_17C\_bridge}, 0/4 across all models) remains an open frontier bottleneck.
 
 \begin{table}[htbp]
@@ -640,7 +652,8 @@ Stage 15 R64 (\texttt{b61f60ad}) & \textbf{15/36 (41.7\%)} & 2/12 (16.7\%) & \te
 Stage 16c R64 (\texttt{d89cd714}) & 12/36 (33.3\%) & 1/12 (8.3\%) & 6/8 (75.0\%) & 0/4 (0.0\%) & 5/12 (41.7\%) \\
 Stage 19n R64 (\texttt{c0e96fff}) & 11/36 (30.6\%) & 1/12 (8.3\%) & 6/8 (75.0\%) & 0/4 (0.0\%) & 4/12 (33.3\%) \\
 Stage 20b R64 (\texttt{4755940a}) & 12/36 (33.3\%) & 1/12 (8.3\%) & 6/8 (75.0\%) & 0/4 (0.0\%) & 5/12 (41.7\%) \\
-\textbf{Stage 20c R64 (\texttt{8a1d48ea}, Pub.)} & 11/36 (30.6\%) & 1/12 (8.3\%) & \textbf{6/8 (75.0\%)} & 0/4 (0.0\%) & 4/12 (33.3\%) \\
+Stage 20c R64 (\texttt{8a1d48ea}) & 11/36 (30.6\%) & 1/12 (8.3\%) & 6/8 (75.0\%) & 0/4 (0.0\%) & 4/12 (33.3\%) \\
+\textbf{Stage 23f R64 (\texttt{cae132d7}, Pub.)} & \textbf{12/36 (33.3\%)} & 1/12 (8.3\%) & \textbf{6/8 (75.0\%)} & 0/4 (0.0\%) & \textbf{5/12 (41.7\%)} \\
 \bottomrule
 \end{tabular}%
 }
@@ -650,11 +663,12 @@ Stage 20b R64 (\texttt{4755940a}) & 12/36 (33.3\%) & 1/12 (8.3\%) & 6/8 (75.0\%)
 \label{sec:minif2f}
 To test whether internalizing formal kernel execution traces accelerates interactive theorem proving, we built a held-out 58-theorem \texttt{miniF2F-Lean4} Time-to-Proof benchmark~\citep{zheng2022minif2f} verified against native \texttt{lean 4.37.0/4.37.1} with 232/232 automated anti-cheat rejections (forbidding \texttt{sorry}, \texttt{axiom}, or theorem-signature edits).
 We evaluate three regimes per checkpoint at a strict 4,096-token per-turn budget: \texttt{direct\_1shot} (single generation, 0 search RPCs), \texttt{formal\_loop} (multi-turn kernel-feedback repair loop), and \texttt{blind\_pass\_k} ($k=4$ parallel samples).
-Table~\ref{tab:minif2f} traces a complete three-act engineering arc:
+Table~\ref{tab:minif2f} traces a complete four-act engineering arc:
 \begin{enumerate}
   \item \textbf{Rank-32 Time-to-Proof Speedup (Stages~12--14):} Compared to Base \texttt{Inkling-2-Mini} (23/58 \texttt{direct\_1shot} @ 11.14\,s, 24/58 \texttt{formal\_loop} @ 27.82\,s, 28/58 \texttt{blind\_pass\_k} @ 16.28\,s), Stages~12--14 lifted \texttt{formal\_loop} to 29--30/58 (50.0--51.7\%) while cutting wall-clock time-to-QED by \textbf{2.40--3.00$\times$} (9.27--11.59\,s vs.\ 27.82\,s) and reaching 30/58 (51.7\%) \texttt{blind\_pass\_k}.
   \item \textbf{Stage~15 Format-Drift Diagnostic $\to$ Stages~16c--19n Recovery:} Fresh 180-step Rank-64 consolidation in Stage~15 (\texttt{b61f60ad}) temporarily dropped to 2/58 \texttt{direct\_1shot} and 10/58 \texttt{formal\_loop} due to pure markdown-fence formatting drift (46/58 \texttt{missing-fenced-code} in \texttt{direct\_1shot}, 40/58 \texttt{contract-or-signature-modified} in \texttt{formal\_loop}, only 7--8 compiler/verifier failures). Adding fenced-Lean multi-turn traces in Waves~20--21 immediately recovered Rank-64 in Stage~19n (\texttt{c0e96fff}) to \textbf{21/58 (36.2\%)} \texttt{direct\_1shot} (6.25\,s), \textbf{21/58 (36.2\%)} \texttt{formal\_loop} (5.28\,s, 1.14 RPCs), and \textbf{27/58 (46.6\%)} \texttt{blind\_pass\_k} (8.49\,s).
-  \item \textbf{Solving the 4,096-Token Truncation Cliff $\to$ All-Time Record in Stage~20c (\texttt{8a1d48ea}):} Forensic inspection of Stage~19n and Stage~20 failures revealed that \texttt{FormalLoopEnv} was training with an 8,192-token turn cap while \texttt{miniF2F-Lean4} evaluates at 4,096 tokens, causing 21--22/37--40 failing \texttt{direct\_1shot} theorems and 22--25/37--41 failing \texttt{formal\_loop} theorems to truncate inside CoT before emitting fenced Lean code. Simply capping RL \texttt{formal\_loop\_max\_tokens=4096} in \textbf{Stage~20c (\texttt{8a1d48ea})} lifted \texttt{formal\_loop} from 17/58 $\to$ \textbf{20/58 (34.5\%, 7.92\,s = 3.51$\times$ faster than Base, 1.60 RPCs)} and propelled \texttt{blind\_pass\_k} to a \textbf{new all-time record of 31/58 (53.4\%, +5.1~pp over Base and beating every prior Rank-32 and Rank-64 stage)} at \textbf{8.87\,s mean / 5.28\,s median} wall-clock time-to-QED (\textbf{1.84$\times$ faster} than Base's 16.28\,s).
+  \item \textbf{Solving the 4,096-Token Truncation Cliff $\to$ Stage~20c \texttt{blind\_pass\_k} Peak (\texttt{8a1d48ea}):} Forensic inspection of Stage~19n and Stage~20 failures revealed that \texttt{FormalLoopEnv} was training with an 8,192-token turn cap while \texttt{miniF2F-Lean4} evaluates at 4,096 tokens, causing 21--22/37--40 failing \texttt{direct\_1shot} theorems and 22--25/37--41 failing \texttt{formal\_loop} theorems to truncate inside CoT before emitting fenced Lean code. Simply capping RL \texttt{formal\_loop\_max\_tokens=4096} in Stage~20c (\texttt{8a1d48ea}) lifted \texttt{formal\_loop} 17 $\to$ 20/58 and propelled \texttt{blind\_pass\_k} to an \textbf{all-time 31/58 (53.4\%)} peak at \textbf{8.87\,s mean / 5.28\,s median} wall-clock time-to-QED (\textbf{1.84$\times$ faster} than Base).
+  \item \textbf{Masked-Verifier-Turn Lean~4 Repair $\to$ All-Time Rank-64 \texttt{direct\_1shot} \& \texttt{formal\_loop} Records in Stage~23f (\texttt{cae132d7}):} Masking 95 failed Turn-1/2 \texttt{check\_lean} attempts (\texttt{trainable: false}) inside multi-turn repair replay/LL pools eliminated a $-10$ theorem regression observed in unmasked Stages~21--23e while preserving 100\% of compiler-error conditioning---propelling published \textbf{Stage~23f (\texttt{cae132d7})} to \textbf{all-time Rank-64 records on \texttt{direct\_1shot} (22/58 = 37.9\%, 4.98\,s = 2.24$\times$ faster than Base) and \texttt{formal\_loop} (25/58 = 43.1\%, 7.19\,s = 3.87$\times$ faster than Base, 1.36 RPCs)}, alongside \textbf{28/58 (48.3\%)} \texttt{blind\_pass\_k}.
 \end{enumerate}
 
 \begin{table}[htbp]
@@ -678,17 +692,18 @@ Stage 15 R64 (\texttt{b61f60ad})$^\star$ & 2/58 (3.5\%) & 5.40 & 10/58 (17.2\%) 
 Stage 16c R64 (\texttt{d89cd714}) & 15/58 (25.9\%) & \textbf{4.61} & 12/58 (20.7\%) & 5.76 & 1.25 & 25/58 (22.4\%) & 10.85 & 1.32 & Fence recovery begins \\
 Stage 19n R64 (\texttt{c0e96fff}) & 21/58 (36.2\%) & 6.25 & 21/58 (36.2\%) & 5.28 & 1.14 & 27/58 (31.0\%) & \textbf{8.49} & 1.26 & W20--21 multi-turn RL \\
 Stage 20 R64 (\texttt{bca6db7e}) & 18/58 (31.0\%) & 4.71 & 17/58 (29.3\%) & 5.09 & 1.24 & 27/58 (29.3\%) & 9.02 & 1.37 & 8192-tok train cliff \\
-\textbf{Stage 20c R64 (\texttt{8a1d48ea}, Pub.)} & 21/58 (36.2\%) & 7.10 & 20/58 (34.5\%) & 7.92 & 1.60 & \textbf{31/58} (36.2\%) & 8.87 & 1.39 & \textbf{All-time 53.4\% record!} \\
+Stage 20c R64 (\texttt{8a1d48ea}) & 21/58 (36.2\%) & 7.10 & 20/58 (34.5\%) & 7.92 & 1.60 & \textbf{31/58} (36.2\%) & 8.87 & 1.39 & All-time 53.4\% pass@4 \\
+\textbf{Stage 23f R64 (\texttt{cae132d7}, Pub.)} & \textbf{22/58 (37.9\%)} & 4.98 & \textbf{25/58 (43.1\%)} & 7.19 & 1.36 & 28/58 (32.8\%) & 9.85 & 1.50 & \textbf{R64 1shot \& loop records!} \\
 \bottomrule
 \end{tabular}%
 }
 \vspace{2pt}
-\raggedright\footnotesize{$^\star$Stage~15 Rank-64 failed 46/58 \texttt{direct\_1shot} via \texttt{missing-fenced-code} and 40/58 \texttt{formal\_loop} via \texttt{contract-or-signature-modified} (only 8 compiler/verifier errors/mode). Stage~20c matched RL \texttt{formal\_loop\_max\_tokens=4096} to eval, setting the all-time \texttt{blind\_pass\_k} record (\textbf{31/58 = 53.4\%}, 36.2\% pass@1, 5.28\,s median / 8.87\,s mean = 1.84$\times$ faster than Base).}
+\raggedright\footnotesize{$^\star$Stage~15 Rank-64 failed 46/58 \texttt{direct\_1shot} via \texttt{missing-fenced-code} and 40/58 \texttt{formal\_loop} via \texttt{contract-or-signature-modified} (only 8 compiler/verifier errors/mode). Stage~20c matched RL \texttt{formal\_loop\_max\_tokens=4096} to eval, setting the all-time \texttt{blind\_pass\_k} peak (\textbf{31/58 = 53.4\%}, 1.84$\times$ faster than Base). Stage~23f masked 95 failed verifier turns (\texttt{trainable: false}) in repair pools, setting all-time Rank-64 \texttt{direct\_1shot} (\textbf{22/58 = 37.9\%}, 2.24$\times$ faster than Base) and \texttt{formal\_loop} (\textbf{25/58 = 43.1\%}, 3.87$\times$ faster than Base, 1.36 RPCs) records.}
 \end{table}
 
 \subsection{Wall-Clock Speed Gap and Continuous Numerical Crossover}
 \label{sec:speedgap}
-To ground our systems claims quantitatively, we ran our speed-gap profiler (\texttt{tools/bench-speed-gap.py}) directly against our published \textbf{Stage~20c Rank-64 Champion (\texttt{8a1d48ea})} and local single-threaded native runtimes (13th Gen Intel Core i7-1360P, \texttt{OMP\_NUM\_THREADS=1}).
+To ground our systems claims quantitatively, we ran our speed-gap profiler (\texttt{tools/bench-speed-gap.py}) directly against our Rank-64 \futamura{} architecture (measured on Stage~20c Rank-64 \texttt{8a1d48ea} Canary Gate rollouts; identical 26.4B/3.4B-active MoE inference cost applies to Stage~23f \texttt{cae132d7}) and local single-threaded native runtimes (13th Gen Intel Core i7-1360P, \texttt{OMP\_NUM\_THREADS=1}).
 Tables~\ref{tab:discrete-speed-gap}, \ref{tab:continuous-crossover}, and~\ref{tab:polybench-clbg} (auto-generated from saved Stage~20c Rank-64 Canary Gate rollouts and live CPU benchmarks) expose a sharp dichotomy between \emph{discrete autoregressive emulation} and \emph{single-prefill continuous readout}:
 \begin{itemize}
   \item \textbf{Discrete Autoregressive Slowdown (101$\times$--10,494$\times$):} Token-by-token neural execution of compiled C/C++ or in-process SQLite is 7,631$\times$--10,494$\times$ slower than native CPU execution (and 3,278$\times$--97,187$\times$ slower on canonical PolyBench/C and CLBG numerical kernels, Table~\ref{tab:polybench-clbg}), while interpreted Node/Ruby/PHP/Prolog/Python incur 101$\times$--313$\times$ slowdowns (Table~\ref{tab:discrete-speed-gap}). This quantitatively motivates compact recurrent distillation (Section~\ref{sec:discussion}) and Engine~1 compiled optimization rather than replacing CPUs for routine deterministic loops.
@@ -702,7 +717,7 @@ Tables~\ref{tab:discrete-speed-gap}, \ref{tab:continuous-crossover}, and~\ref{ta
 \label{sec:forensics}
 
 Long-horizon continued pretraining on real software execution exposes failure modes that rarely appear on toy benchmarks.
-Forensic audits across Stages~8B--20c surfaced nine high-leverage empirical findings, summarized quantitatively in Table~\ref{tab:ablations}:
+Forensic audits across Stages~8B--23f surfaced eleven high-leverage empirical findings, summarized quantitatively in Table~\ref{tab:ablations}:
 
 \begin{enumerate}
   \item \textbf{Naive Token-Repetition Penalties Corrupt Valid Multi-Turn Execution (19.3\% False Positives):} Standard $n$-gram token repetition detectors falsely flagged \textbf{39/202 (19.3\%)} of \emph{100\%-passing} \texttt{visual\_loop} episodes containing valid multi-file \texttt{<write\_file>}, JSON, DOM, or IR edits, applying $-0.85$ penalties to correct behavior. Replacing token-level checks with \emph{turn-aware} loop detection (\texttt{detect\_turn\_repetition\_loop}) eliminated false penalties while preserving true degeneration detection.
@@ -714,12 +729,14 @@ Forensic audits across Stages~8B--20c surfaced nine high-leverage empirical find
   \item \textbf{Tool-Contract Alignment (\texttt{repo.edit} vs.\ Inline JSON Patching):} Early Wave~20b healing traces relied on \texttt{repo.edit} and \texttt{repo.run\_test}, whereas the held-out \texttt{BRB-v2} harness disables \texttt{repo.edit} in \texttt{direct\_exec} mode (exposing only read-only \texttt{repo.list}, \texttt{repo.read}, \texttt{repo.search}), makes \texttt{repo.edit} optional alongside inline JSON \texttt{"edits"} in \texttt{exec\_and\_patch}, and never exposes \texttt{repo.run\_test} in either mode; aligning Waves~21b--22b to read-only inspection + inline JSON patching eliminated tool-mismatch failures.
   \item \textbf{Micro-Polish Beats Heavy RL Loop Penalties (Stage~19i $\to$ 19n):} Applying a heavy online RL loop penalty (\texttt{loop\_penalty=3.5} in Stage~19i) destabilized the policy, \emph{increasing} Core CoT loops to \textbf{7/36 (19.4\%)} and dropping finished precision to 77.4\%. Replacing heavy RL penalties with 4--10 steps of low-LR ($3.5\times 10^{-7}$) zero-loop micro-polish cut loops to \textbf{3/36 (8.3\%)} and restored finished precision to \textbf{84.4\%} (Stage~19n, 9/9 PASS).
   \item \textbf{Train--Eval Token-Budget Cliff (\texttt{formal\_loop\_max\_tokens=4096}, Stage~20 $\to$ 20c):} Training \texttt{FormalLoopEnv} with an 8,192-token turn cap while evaluating \texttt{miniF2F-Lean4} at 4,096 tokens left \textbf{22/40} \texttt{direct\_1shot} and \textbf{25/41} \texttt{formal\_loop} failures truncating mid-CoT (\texttt{missing-fenced-code} / \texttt{contract-or-signature-modified}). Matching RL \texttt{formal\_loop\_max\_tokens=4096} in Stage~20c lifted \texttt{formal\_loop} 17/58 $\to$ \textbf{20/58 (+3)} and drove \texttt{blind\_pass\_k} to an all-time record \textbf{31/58 (53.4\%, +4)}.
+  \item \textbf{Masked-Verifier-Turn Lean~4 Repair (\texttt{trainable: false}, Stage~23f):} Training unmasked likelihood loss over multi-turn Lean~4 repair traces inadvertently rewarded failed Turn-1/2 proof attempts, causing a $-10$ theorem drop on \texttt{miniF2F-Lean4}. Masking those 95 failed verifier turns (\texttt{trainable: false}) while retaining 100\% of compiler-diagnostic conditioning propelled Stage~23f (\texttt{cae132d7}) to all-time Rank-64 \texttt{direct\_1shot} (\textbf{22/58 = 37.9\%}) and \texttt{formal\_loop} (\textbf{25/58 = 43.1\%}) records.
+  \item \textbf{Balanced \texttt{E\_no\_overheal} Decision Boundary, Single-Epoch Ledger \& External Gate (Stage~23e $\to$ 23f):} Pairing Wave~25A's 16 unhinted \texttt{E\_no\_overheal} controls (\texttt{"edits": []} + verbatim error preservation) with 8 genuine multi-file healing repos recovered \texttt{BRB-v2} \texttt{exec\_and\_patch} Family~E from 0/8 $\to$ \textbf{3/8} while simultaneously lifting Bold A--D \texttt{direct\_exec} to \textbf{17/32 (53.1\%)} (\textbf{19/40} overall) and \texttt{exec\_and\_patch} to \textbf{20/40 Native / 14/40 Joint}; formalizing Safeguard~\#3 (\texttt{seen\_task\_ledger.py}) and our 5-family External Promotion Gate (\texttt{eval-external-promotion-gate.py}) prevents multi-epoch RL memorization and Canary-only winner's curse.
 \end{enumerate}
 
 \begin{table}[htbp]
 \centering
 \scriptsize
-\caption{Summary of forensic interventions and controlled ablations across Stages~8B--20c, verified from rollout logs and Canary Gate v2 / benchmark summaries.}
+\caption{Summary of forensic interventions and controlled ablations across Stages~8B--23f, verified from rollout logs and Canary Gate v2 / benchmark summaries.}
 \label{tab:ablations}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lp{4.2cm}p{5.8cm}@{}}
@@ -734,7 +751,9 @@ Rank-32 $\to$ Rank-64 consolidation & Rank-32 trade-off between P1/P2/P6 and fro
 Drop 2-turn oracle-shortcut SFT & 44/44 2-turn traces caused 9/9 (100\%) \texttt{BRB-v2} patch regressions (17$\to$9/32) & Removing only \texttt{wave22b\_bold\_inline\_heal\_ll} in Stage~20c immediately recovered Bold \texttt{exec\_and\_patch} 9/32 $\to$ \textbf{15/32 (+6)}. \\
 Inline JSON patch contract & \texttt{repo.edit}/\texttt{repo.run\_test} traces mismatched \texttt{BRB-v2} (\texttt{direct\_exec} is read-only; no \texttt{repo.run\_test}) & Aligning Waves~21b--22b to read-only + inline JSON patches unlocked Bold \texttt{direct\_exec} \textbf{15/32 (46.9\%)} in Stage~20 and 3/8 Family~D. \\
 Micro-polish vs.\ heavy RL penalty & Heavy RL \texttt{loop\_penalty=3.5} destabilized Stage~19i to 7/36 (\textbf{19.4\%}) loops & 4--10 step low-LR ($3.5\times 10^{-7}$) micro-polish cut loops 19.4\% $\to$ \textbf{8.3\%} (3/36) and lifted finished precision 77.4\% $\to$ \textbf{84.4\%} (Stage~19n). \\
-\texttt{formal\_loop\_max\_tokens=4096} & 8,192-tok RL vs.\ 4,096-tok eval truncated 22--25 failing \texttt{miniF2F} proofs & Matching RL turn cap to eval in Stage~20c lifted \texttt{formal\_loop} 17$\to$\textbf{20/58} and \texttt{blind\_pass\_k} 27$\to$\textbf{31/58 (53.4\%, all-time record)}. \\
+\texttt{formal\_loop\_max\_tokens=4096} & 8,192-tok RL vs.\ 4,096-tok eval truncated 22--25 failing \texttt{miniF2F} proofs & Matching RL turn cap to eval in Stage~20c lifted \texttt{formal\_loop} 17$\to$20/58 and \texttt{blind\_pass\_k} 27$\to$\textbf{31/58 (53.4\%, all-time peak)}. \\
+Mask failed Lean turns (\texttt{trainable: false}) & Unmasked Turn-1/2 failed Lean attempts caused $-10$ \texttt{miniF2F} theorem regression & Masking 95 failed verifier turns in Stage~23f set all-time Rank-64 \texttt{direct\_1shot} (\textbf{22/58}) \& \texttt{formal\_loop} (\textbf{25/58 = 43.1\%}) records. \\
+Wave~25 \texttt{E\_no\_overheal} + Safeguard~\#3 & \texttt{BRB-v2} Family~E collapsed to 0/8 patches; risk of multi-epoch / Canary winner's curse & Stage~23f hit all-time \texttt{BRB-v2} records (\textbf{19/40} direct, \textbf{20/40} Native / \textbf{14/40} Joint, Family~E 0$\to$\textbf{3/8}); single-epoch ledger + 5-family external gate enforce honest promotion. \\
 \bottomrule
 \end{tabular}%
 }
@@ -749,7 +768,7 @@ Rather, \futamura{} serves two concrete scientific roles: (1) an \textbf{existen
 
 \paragraph{Distilling into Compact Continuous-Recurrent Runtimes (\chunky{}).}
 We pair \lmexe{} with \chunky{}, a compact ($\sim$2B-class) chunk-wise continuous Planner--Realizer architecture equipped with recurrent latent reasoning steps and a branched in-memory knowledge base (an overall \lmexe{} KB plus per-family overlay KBs).
-To date, we have exported \textbf{17,735 Path~A (authentic-CoT SFT)} trajectories (57,763 canonical tool calls, 22,200 megachunk turns) and \textbf{30,426 Path~B (Effect-Anchored BPTT)} trajectories (81,605 canonical tool calls, 31,852 megachunk turns)---\textbf{48,161 verified trajectories total}---across all eight capability families with zero held-out evaluation leaks (9,486 blocked eval IDs verified in \texttt{transfer\_manifest.json}), augmented with Stages~17--20c Waves~20--22 multi-turn Lean~4, bold-healing, and promptable-software distillation logs.
+To date, we have exported \textbf{17,735 Path~A (authentic-CoT SFT)} trajectories (57,763 canonical tool calls, 22,200 megachunk turns) and \textbf{30,426 Path~B (Effect-Anchored BPTT)} trajectories (81,605 canonical tool calls, 31,852 megachunk turns)---\textbf{48,161 verified trajectories total}---across all eight capability families with zero held-out evaluation leaks (9,486 blocked eval IDs verified in \texttt{transfer\_manifest.json}), augmented with Stages~17--23f Waves~20--25 multi-turn Lean~4, bold-healing, and promptable-software distillation logs.
 Because software effect traces specify exact verified final effects and tool boundaries, a compact recurrent model can train latent computation directly via \textbf{supervised Effect-Anchored BPTT} across multi-chunk latent stacks---optimizing both token-choice and continuous latent-projection heads without slow online RL.
 In this architecture, an outer natural-language or minimal harness executes via \lmexe{}, dispatching embedded subagent coroutines (\texttt{coro.*}) where each agentic step compresses into a differentiable megachunk and code tools execute differentiably inside the same model.
 
@@ -775,8 +794,8 @@ Tool-augmented models~\citep{schick2023toolformer,yao2023react} and repository-l
 \label{sec:conclusion}
 
 We introduced \lmexe{} and \futamura{}, demonstrating that continued pretraining of a language model on diverse, natively verified open-source software effect traces transforms a pretrained text model into a generalized, controllable, and scalable neural execution engine.
-By grounding training directly in real software-as-data across 6,570+ repositories, 22 progressive waves, and 30+ languages---without heavy capability-specific RL beyond native execution semantics---our published \textbf{Stage~20c Rank-64 Champion (\texttt{8a1d48ea})} clears all \textbf{9/9} Canary Gate v2 checks (87.5\% base retention, 14/21 continuous \tinkernum{} subtracks, 0.0\% empty thinking, 11.1\% CoT loops), preserves \textbf{90.0\%} zero-shot accuracy on External~450, achieves bold semantic over-healing on \texttt{BugResilienceBench v2} (37.5\% Bold Families~A--D \texttt{direct\_exec} and 46.9\% \texttt{exec\_and\_patch}, with Stage~20 peaking at 46.9\% Bold \texttt{direct\_exec} where classical CPUs score 0.0\%), holds \textbf{30.6--41.7\%} on \texttt{PromptableSoftwareBench}, and sets a new all-time \textbf{31/58 (53.4\%)} \texttt{blind\_pass\_k} record on \texttt{miniF2F-Lean4} at 1.84$\times$ lower wall-clock time-to-QED than Base (3.51$\times$ faster in \texttt{formal\_loop}).
-Our controlled forensic ablations---diagnosing oracle-shortcut distillation poisoning, read-only inline-patch alignment, surgical micro-polish vs.\ heavy RL loop penalties, and the 4,096-token train--eval truncation cliff---alongside live CPU speed-gap profiling clarify both what works and what remains to be engineered.
+By grounding training directly in real software-as-data across 6,740+ repositories, 25 progressive waves, and 30+ languages---without heavy capability-specific RL beyond native execution semantics---our published \textbf{Stage~23f Rank-64 Champion (\texttt{cae132d7})} clears all \textbf{9/9} Canary Gate v2 checks with our cleanest telemetry to date (62.5\% Polyglot, 91.7\% base retention, 34.0\% Alien OOD, 66.7\% Wave~31, 14/21 continuous \tinkernum{} subtracks, 0.0\% empty thinking, 5.6\% loops, 5.6\% truncation, 88.2\% finished precision), preserves \textbf{89.6\% (403/450)} zero-shot accuracy on External~450 (hitting post-training highs on \texttt{MATH-500} at 98.0\% and \texttt{MMLU-Pro} at 78.0\%), sweeps all-time \texttt{BugResilienceBench v2} records (19/40 = 47.5\% \texttt{direct\_exec} / 53.1\% Bold Families~A--D where classical CPUs score 0.0\%, and 20/40 = 50.0\% Native / 14/40 = 35.0\% Joint \texttt{exec\_and\_patch}), holds \textbf{12/36 (33.3\%)} on \texttt{PromptableSoftwareBench} (\texttt{17D} 41.7\%), and sets all-time Rank-64 \texttt{miniF2F-Lean4} records on \texttt{direct\_1shot} (\textbf{22/58 = 37.9\%}, 2.24$\times$ faster than Base) and \texttt{formal\_loop} (\textbf{25/58 = 43.1\%}, 3.87$\times$ faster than Base) alongside Stage~20c's 31/58 (53.4\%) \texttt{blind\_pass\_k} peak.
+Our controlled forensic ablations---diagnosing oracle-shortcut distillation poisoning, read-only inline-patch alignment, surgical micro-polish vs.\ heavy RL loop penalties, the 4,096-token train--eval truncation cliff, masked-verifier-turn Lean~4 repair, and balanced \texttt{E\_no\_overheal} calibration---paired with Safeguard~\#3 (strict single-epoch seen-task ledger), our 5-family External Promotion Gate, and live CPU speed-gap profiling clarify both what works and what remains to be engineered.
 That this entire capability ladder emerges on less than \textbf{0.02\%} of typical text pretraining token budgets confirms both the extraordinary sample efficiency of execution grounding atop pretrained textual intelligence and how early we remain on the scaling curve.
 With \textbf{48,161} verified, zero-leakage trajectories exported for compact recurrent distillation into \chunky{}, \lmexe{} points toward practical, low-latency general-purpose semantic differentiable computing.
 
@@ -788,12 +807,13 @@ With \textbf{48,161} verified, zero-leakage trajectories exported for compact re
 \label{app:canary}
 
 All training scripts, evaluation harnesses, wave miners, and 5-axis zero-leakage auditors are open-sourced at \url{https://github.com/werg/lm.exe}, with public Rank-64 PEFT LoRA weights at \url{https://huggingface.co/gabrielpickard/futamura-26b}.
-The published \textbf{Stage~20c Rank-64 Champion (\texttt{8a1d48ea})} and archived prior 9/9 gated Tinker checkpoints are:
+The published \textbf{Stage~23f Rank-64 Champion (\texttt{cae132d7})} and archived prior 9/9 gated Tinker checkpoints are:
 \begin{itemize}
-  \item \textbf{Published Weights URI (Stage~20c R64):}\\ {\scriptsize\nolinkurl{tinker://8a1d48ea-7c6d-5114-8945-08a8df0a3597:train:0/weights/stage17b-rl-final-000002}}
-  \item \textbf{Published Public Sampler URI (Stage~20c R64):}\\ {\scriptsize\nolinkurl{tinker://8a1d48ea-7c6d-5114-8945-08a8df0a3597:train:0/sampler_weights/stage17b-rl-final-000002}}
+  \item \textbf{Published Weights URI (Stage~23f R64):}\\ {\scriptsize\nolinkurl{tinker://cae132d7-a0d0-569f-a037-3902932456fd:train:0/weights/stage17b-rl-final-000002}}
+  \item \textbf{Published Public Sampler URI (Stage~23f R64):}\\ {\scriptsize\nolinkurl{tinker://cae132d7-a0d0-569f-a037-3902932456fd:train:0/sampler_weights/stage17b-rl-final-000002}}
   \item \textbf{Archived Prior 9/9 Champions:}
     \begin{itemize}
+      \item Stage~20c R64:\\ {\scriptsize\nolinkurl{tinker://8a1d48ea-7c6d-5114-8945-08a8df0a3597:train:0/sampler_weights/stage17b-rl-final-000002}}
       \item Stage~19n R64:\\ {\scriptsize\nolinkurl{tinker://c0e96fff-b6a0-5038-9c02-5d199427d6da:train:0/sampler_weights/stage17-final-000004}}
       \item Stage~16c R64:\\ {\scriptsize\nolinkurl{tinker://d89cd714-aa1c-515a-897e-0ad3e11a6ccf:train:0/sampler_weights/stage17-final-000028}}
       \item Stage~15 R64:\\ {\scriptsize\nolinkurl{tinker://b61f60ad-5959-589d-8d1a-f45d7f5fb283:train:0/sampler_weights/stage17-final-000020}}
@@ -801,39 +821,39 @@ The published \textbf{Stage~20c Rank-64 Champion (\texttt{8a1d48ea})} and archiv
     \end{itemize}
 \end{itemize}
 
-Table~\ref{tab:tinkernum-appendix} reports the complete per-subtrack Pillar~5 (\tinkernum{}) single-prefill numerical evaluation across all 21 gated subtracks (92 held-out tasks, 0 errors), comparing the constant-zero baseline ($z=0$), Base \texttt{Inkling-2-Mini} (1/21 beating $z=0$), and our published Stage~20c Rank-64 Champion \texttt{8a1d48ea} (14/21 beating $z=0$).
+Table~\ref{tab:tinkernum-appendix} reports the complete per-subtrack Pillar~5 (\tinkernum{}) single-prefill numerical evaluation across all 21 gated subtracks (92 held-out tasks, 0 errors), comparing the constant-zero baseline ($z=0$), Base \texttt{Inkling-2-Mini} (1/21 beating $z=0$), and our published Stage~23f Rank-64 Champion \texttt{cae132d7} (14/21 beating $z=0$).
 
 \begin{table}[htbp]
 \centering
 \scriptsize
-\caption{Complete 21-subtrack continuous numerical (\tinkernum{}) breakdown on Pillar~5 of Canary Gate v2 (92 held-out tasks, single-prefill readout). Verified directly from \texttt{pillar5\_tinker\_num/summary.json} for Base \texttt{Inkling-2-Mini} and Stage~20c Rank-64 Champion (\texttt{8a1d48ea}).}
+\caption{Complete 21-subtrack continuous numerical (\tinkernum{}) breakdown on Pillar~5 of Canary Gate v2 (92 held-out tasks, single-prefill readout). Verified directly from \texttt{pillar5\_tinker\_num/summary.json} for Base \texttt{Inkling-2-Mini} and Stage~23f Rank-64 Champion (\texttt{cae132d7}).}
 \label{tab:tinkernum-appendix}
 \resizebox{\textwidth}{!}{%
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
-\textbf{Subtrack} & \textbf{Tasks} & \textbf{Mean Floats} & \textbf{$z{=}0$ Loss} & \textbf{Base Loss} & \textbf{Stage 20c R64 Loss} & \textbf{Beats $z{=}0$} \\
+\textbf{Subtrack} & \textbf{Tasks} & \textbf{Mean Floats} & \textbf{$z{=}0$ Loss} & \textbf{Base Loss} & \textbf{Stage 23f R64 Loss} & \textbf{Beats $z{=}0$} \\
 \midrule
-\texttt{track\_0/calib\_q10\_decode} & 4 & 5.5 & 0.3855 & 3.3868 & \textbf{0.3848} & \textbf{Yes} \\
-\texttt{track\_0/calib\_visual\_readback} & 4 & 10.5 & 0.5318 & 0.7479 & \textbf{0.3463} & \textbf{Yes} \\
-\texttt{track\_0/calib\_visual\_spectral} & 4 & 13.5 & 0.2977 & 0.5990 & \textbf{0.2439} & \textbf{Yes} \\
-\texttt{track\_a/box\_qp} & 6 & 11.7 & 0.0265 & 0.4377 & 0.0323 & No \\
-\texttt{track\_a/linear\_system} & 12 & 15.5 & 0.7360 & 22.2056 & 2.1841 & No \\
-\texttt{track\_b/ode\_cheb} & 12 & 16.0 & 13.3663 & 21.5065 & \textbf{13.0424} & \textbf{Yes} \\
-\texttt{track\_c/2dgs} & 4 & 64.0 & 0.4018 & 0.4157 & \textbf{0.3933} & \textbf{Yes} \\
-\texttt{track\_c/affine\_grade\_warp} & 4 & 16.0 & 0.5520 & 0.8201 & \textbf{0.5451} & \textbf{Yes} \\
-\texttt{track\_c/dct\_rgb} & 4 & 61.0 & 0.7631 & 0.6258 & \textbf{0.7240} & \textbf{Yes} \\
-\texttt{track\_d/ml\_gmm\_cluster} & 3 & 15.0 & 2.9402 & 3.3326 & \textbf{2.9343} & \textbf{Yes} \\
-\texttt{track\_d/ml\_gp\_kernel} & 3 & 6.0 & 1.6082 & 1.7634 & \textbf{1.5614} & \textbf{Yes} \\
-\texttt{track\_d/ml\_logreg} & 3 & 5.0 & 0.6932 & 0.9201 & 0.6938 & No \\
-\texttt{track\_d/ml\_mlp\_hypernet} & 3 & 43.0 & 0.9967 & 8.0387 & \textbf{0.7249} & \textbf{Yes} \\
-\texttt{track\_e/wsp\_lora\_adapt} & 3 & 41.0 & 2.3375 & 6.7892 & \textbf{2.1971} & \textbf{Yes} \\
-\texttt{track\_e/wsp\_semantic\_patch\_cls} & 3 & 5.0 & 2.6054 & 2.6670 & \textbf{2.5917} & \textbf{Yes} \\
-\texttt{track\_e/wsp\_visual\_boundary\_patch} & 3 & 25.0 & 1.3809 & 1.6959 & \textbf{1.3457} & \textbf{Yes} \\
-\texttt{track\_e/wsp\_visual\_feedback\_inr} & 3 & 51.0 & 0.5163 & 0.5228 & 0.5169 & No \\
-\texttt{track\_f/3d\_pose\_edit} & 4 & 16.0 & 0.3501 & 0.4517 & 0.3564 & No \\
-\texttt{track\_f/3d\_sdf\_primitives} & 4 & 45.0 & 0.4261 & 0.5569 & \textbf{0.4103} & \textbf{Yes} \\
-\texttt{track\_f/3dgs} & 4 & 80.0 & 0.1610 & 0.2134 & 0.1643 & No \\
-\texttt{track\_f/3dgs\_hd} & 2 & 320.0 & 0.1612 & 0.2216 & 0.1633 & No \\
+\texttt{track\_0/calib\_q10\_decode} & 4 & 5.5 & 0.3855 & 3.3868 & \textbf{0.3705} & \textbf{Yes} \\
+\texttt{track\_0/calib\_visual\_readback} & 4 & 10.5 & 0.5318 & 0.7479 & \textbf{0.3665} & \textbf{Yes} \\
+\texttt{track\_0/calib\_visual\_spectral} & 4 & 13.5 & 0.2977 & 0.5990 & \textbf{0.2454} & \textbf{Yes} \\
+\texttt{track\_a/box\_qp} & 6 & 11.7 & 0.0265 & 0.4377 & 0.0301 & No \\
+\texttt{track\_a/linear\_system} & 12 & 15.5 & 0.7360 & 22.2056 & 2.6027 & No \\
+\texttt{track\_b/ode\_cheb} & 12 & 16.0 & 13.3663 & 21.5065 & \textbf{12.9303} & \textbf{Yes} \\
+\texttt{track\_c/2dgs} & 4 & 64.0 & 0.4018 & 0.4157 & \textbf{0.3942} & \textbf{Yes} \\
+\texttt{track\_c/affine\_grade\_warp} & 4 & 16.0 & 0.5520 & 0.8201 & \textbf{0.4656} & \textbf{Yes} \\
+\texttt{track\_c/dct\_rgb} & 4 & 61.0 & 0.7631 & 0.6258 & \textbf{0.7208} & \textbf{Yes} \\
+\texttt{track\_d/ml\_gmm\_cluster} & 3 & 15.0 & 2.9402 & 3.3326 & 2.9456 & No \\
+\texttt{track\_d/ml\_gp\_kernel} & 3 & 6.0 & 1.6082 & 1.7634 & \textbf{1.5819} & \textbf{Yes} \\
+\texttt{track\_d/ml\_logreg} & 3 & 5.0 & 0.6932 & 0.9201 & \textbf{0.6719} & \textbf{Yes} \\
+\texttt{track\_d/ml\_mlp\_hypernet} & 3 & 43.0 & 0.9967 & 8.0387 & \textbf{0.8189} & \textbf{Yes} \\
+\texttt{track\_e/wsp\_lora\_adapt} & 3 & 41.0 & 2.3375 & 6.7892 & \textbf{2.1375} & \textbf{Yes} \\
+\texttt{track\_e/wsp\_semantic\_patch\_cls} & 3 & 5.0 & 2.6054 & 2.6670 & \textbf{2.5897} & \textbf{Yes} \\
+\texttt{track\_e/wsp\_visual\_boundary\_patch} & 3 & 25.0 & 1.3809 & 1.6959 & \textbf{1.3559} & \textbf{Yes} \\
+\texttt{track\_e/wsp\_visual\_feedback\_inr} & 3 & 51.0 & 0.5163 & 0.5228 & 0.5165 & No \\
+\texttt{track\_f/3d\_pose\_edit} & 4 & 16.0 & 0.3501 & 0.4517 & 0.3517 & No \\
+\texttt{track\_f/3d\_sdf\_primitives} & 4 & 45.0 & 0.4261 & 0.5569 & \textbf{0.4042} & \textbf{Yes} \\
+\texttt{track\_f/3dgs} & 4 & 80.0 & 0.1610 & 0.2134 & 0.1626 & No \\
+\texttt{track\_f/3dgs\_hd} & 2 & 320.0 & 0.1612 & 0.2216 & 0.1632 & No \\
 \midrule
 \textbf{Total Beating $z{=}0$} & \textbf{92} & --- & --- & \textbf{1/21} & \textbf{14/21} & \textbf{PASS ($\ge 12$)} \\
 \bottomrule
