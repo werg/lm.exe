@@ -1,0 +1,1004 @@
+{
+  "model": "thinkingmachines/Inkling-2-Mini:peft:65536:free",
+  "initial_checkpoint": "tinker://4bd93807-d1e5-5733-b9d9-cbdcb2cb80de:train:0/weights/stage17b-rl-final-000006",
+  "canary_gate": null,
+  "output_dir": "runs/inkling-v17-stage26-wave28-rl",
+  "max_ctx": 65536,
+  "effort": 0.5,
+  "rl_steps": 4,
+  "likelihood_rl_tasks_per_step": 6,
+  "likelihood_rl_max_turns_per_row": 3,
+  "likelihood_rl_max_thought_tokens": 4096,
+  "likelihood_rl_std_floor": 0.5,
+  "likelihood_rl_concise_nats": 1.5,
+  "relative_concise_bonus_nats": 0.75,
+  "tool_turn_boost": 1.8,
+  "temperature_spread": 0.1,
+  "compress_only_accurate_groups": true,
+  "compression_ll_threshold": -0.6,
+  "target_anchor_weight": 0.25,
+  "tool_turn_anchor_weight": 0.25,
+  "opsd_coef": 0.32,
+  "opsd_clip": 5.0,
+  "opsd_ll_threshold": -0.5,
+  "opsd_center_deltas": false,
+  "opsd_use_base_teacher": false,
+  "failure_opsd_enabled": true,
+  "truncation_opsd_prefix_tokens": 1600,
+  "require_specialist_teachers": false,
+  "specialist_teacher_checkpoints": {},
+  "downstream_executor_checkpoint": "tinker://4bd93807-d1e5-5733-b9d9-cbdcb2cb80de:train:0/sampler_weights/stage17b-rl-final-000006",
+  "downstream_anchor_checkpoint": "tinker://ee80cf83-9083-59be-81c8-07ff4185ca6e:train:0/sampler_weights/stage17-final-000024",
+  "downstream_executor_max_tokens": 4096,
+  "reference_kl_coef": 0.75,
+  "reference_kl_clip": 20.0,
+  "reference_checkpoint": "tinker://4bd93807-d1e5-5733-b9d9-cbdcb2cb80de:train:0/sampler_weights/stage17b-rl-final-000006",
+  "loop_penalty": 2.8,
+  "datum_length_norm_power": 1.0,
+  "clamp_fail_positive_adv": true,
+  "filter_clean_replay": true,
+  "enable_scratch_memory": true,
+  "scratch_encourage_bonus": 0.0,
+  "scratch_cost_per_call": 0.015,
+  "scratch_free_calls": 2,
+  "bridge_recoverable_truncation_turns": 2,
+  "handover_pressure_tokens": 4096,
+  "auto_enable_handover_on_long_tasks": true,
+  "handover_long_task_min_prompt_tokens": 3500,
+  "handover_opsd_enabled": true,
+  "handover_success_bonus": 0.15,
+  "state_note_tasks_per_step": 0,
+  "state_note_max_tokens": 2048,
+  "state_note_max_segments": 8,
+  "state_note_train_continuation": true,
+  "state_note_continuation_max_tokens": 2048,
+  "state_note_continuation_group_size": 2,
+  "enhance_prompts": true,
+  "single_allow_state_note": true,
+  "bridge_tasks_per_step": 4,
+  "single_tasks_per_step": 2,
+  "vloop_tasks_per_step": 4,
+  "vloop_max_turns": 32,
+  "group_size": 4,
+  "max_tokens": 8192,
+  "bridge_max_tokens": 8192,
+  "bridge_max_generated_tokens": 32768,
+  "bridge_max_turns": 28,
+  "bridge_reactive_max_turns": 112,
+  "bridge_timeout_seconds": 60.0,
+  "temperature": 0.8,
+  "rl_lr": 5e-08,
+  "replay_lr": 5e-08,
+  "replay_batch_size": 24,
+  "replay_every_n_steps": 1,
+  "num_lr": 2e-07,
+  "num_grad_clip_norm": 0.2,
+  "num_batch_size": 26,
+  "num_every_n_steps": 1,
+  "shared_candidate_ids": true,
+  "num_logit_scale": 0.2,
+  "num_scaled_corpus": true,
+  "difficulty_weighted_sampling": true,
+  "dual_granularity_grpo": true,
+  "dg_step_weight": 0.2,
+  "paired_counterfactual_bonus": 0.25,
+  "concise_bonus": 0.45,
+  "concise_floor_frac": 0.15,
+  "truncation_penalty": 1.1,
+  "record_trajectories": true,
+  "checkpoint_every": 4,
+  "rpc_timeout_s": 2400.0,
+  "concurrency": 6,
+  "num_tracks": [
+    "0",
+    "a",
+    "b",
+    "c",
+    "d",
+    "e",
+    "f",
+    "g",
+    "h"
+  ],
+  "likelihood_rl_sources": [
+    {
+      "name": "wave25b_specialize_entry_clean_ll",
+      "path": "runs/stage23-wave25-nooverheal-specialize/wave25b_specialize_entry_clean_ll.jsonl",
+      "repeat": 36
+    },
+    {
+      "name": "wave24c_cbw_concise_ll",
+      "path": "runs/stage22-wave24-specialize-bugres-cbw/wave24c_cbw_concise_ll.jsonl",
+      "repeat": 20
+    },
+    {
+      "name": "wave23a_engine1_numerical_teacher_ll",
+      "path": "runs/stage21-wave23-engine1-futamura-psb/wave23a_engine1_numerical_teacher_ll.jsonl",
+      "repeat": 36
+    },
+    {
+      "name": "wave23b_psb_teacher_ll",
+      "path": "runs/stage21-wave23-engine1-futamura-psb/wave23b_psb_teacher_ll.jsonl",
+      "repeat": 36
+    },
+    {
+      "name": "wave23c_futamura_f1_teacher_ll",
+      "path": "runs/stage21-wave23-engine1-futamura-psb/wave23c_futamura_f1_teacher_ll.jsonl",
+      "repeat": 36
+    },
+    {
+      "name": "wave22a_psb_teacher_ll",
+      "path": "runs/stage20-wave22-psb-and-bold-inline/wave22a_psb_teacher_ll.jsonl",
+      "repeat": 48
+    },
+    {
+      "name": "fenced_lean_contract_ll",
+      "path": "runs/stage16-regression-killer-polish/fenced_lean_contract_masked_top1.jsonl",
+      "repeat": 56
+    },
+    {
+      "name": "wave30b_34_31_retention_ll",
+      "path": "runs/stage12-ultra-concise-pools/strict_top1/wave30b_34_31_top1.jsonl",
+      "repeat": 240
+    },
+    {
+      "name": "wave21a_lean4_repair_ll",
+      "path": "runs/stage18-wave21-multiturn-stretch/wave21a_lean4_repair_masked_ll.jsonl",
+      "repeat": 48
+    },
+    {
+      "name": "wave20a_lean4_proofs_ll",
+      "path": "runs/stage17-wave20-frontier-stretch/wave20a_lean4_teacher_masked_ll.jsonl",
+      "repeat": 60
+    },
+    {
+      "name": "wave20c_futamura_fast_distill_ll",
+      "path": "runs/stage17-wave20-frontier-stretch/wave20c_futamura_fast_distill_ll.jsonl",
+      "repeat": 28
+    },
+    {
+      "name": "wave20c_futamura_opsd_ll",
+      "path": "runs/stage17-wave20-frontier-stretch/wave20c_futamura_opsd_ll.jsonl",
+      "repeat": 16
+    },
+    {
+      "name": "stage8a_numerical_teacher_ll",
+      "path": "runs/stage23g-clean-pools/stage8a_numerical_teacher_s23g_clean.jsonl",
+      "repeat": 4
+    },
+    {
+      "name": "stage8a_deep_stretch_v2_teacher_ll",
+      "path": "runs/stage8a-deep-stretch-v2/teacher.jsonl",
+      "repeat": 4
+    },
+    {
+      "name": "stage7_unified_teacher_ll",
+      "path": "runs/stage23g-clean-pools/stage7_unified_teacher_s23g_clean.jsonl",
+      "repeat": 6
+    },
+    {
+      "name": "stage6_unified_teacher_ll",
+      "path": "runs/stage23g-clean-pools/stage6_unified_teacher_s23g_clean.jsonl",
+      "repeat": 6
+    },
+    {
+      "name": "stage5_specialize_ll",
+      "path": "runs/curriculum-v17/stage5_consolidate/stage5_specialize_ll.jsonl",
+      "repeat": 5
+    },
+    {
+      "name": "stage5_futamura_f23_teacher_ll",
+      "path": "runs/stage23g-clean-pools/stage5_futamura_f23_writefile.jsonl",
+      "repeat": 6
+    },
+    {
+      "name": "stage5_pseudo_ll",
+      "path": "runs/curriculum-v17/stage5_consolidate/stage5_pseudo_ll.jsonl",
+      "repeat": 1
+    },
+    {
+      "name": "wave48_c_bash_wasm_ll",
+      "path": "runs/wave48-c-bash-wasm-bridge-exec/train.jsonl",
+      "repeat": 54
+    },
+    {
+      "name": "wave55_stateful_cbw_ll",
+      "path": "runs/wave55-stateful-concurrent-cbw/train.jsonl",
+      "repeat": 36
+    },
+    {
+      "name": "tier3_long_horizon_handover_ll",
+      "path": "runs/curriculum-v17/tier3_long_horizon_handover.jsonl",
+      "repeat": 1
+    },
+    {
+      "name": "stage7_clean_distill_ll",
+      "path": "runs/stage23g-clean-pools/stage7_clean_distill_s23g_clean.jsonl",
+      "repeat": 1
+    },
+    {
+      "name": "stage8a_formal_rtl_reactive_teacher_ll",
+      "path": "runs/stage23g-clean-pools/stage8a_formal_rtl_reactive_teacher_s23g_clean.jsonl",
+      "repeat": 2
+    },
+    {
+      "name": "stage8a_wave4_unhinted_teacher_ll",
+      "path": "runs/stage8a-wave4-unhinted-stretch/teacher.jsonl",
+      "repeat": 4
+    },
+    {
+      "name": "stage8a_wave5a_frontier_teacher_ll",
+      "path": "runs/stage23g-clean-pools/stage8a_wave5a_frontier_teacher_s23g_clean.jsonl",
+      "repeat": 4
+    },
+    {
+      "name": "stage8a_wave5b_frontier_teacher_ll",
+      "path": "runs/stage8a-wave5b-frontier-numerical/teacher.jsonl",
+      "repeat": 6
+    },
+    {
+      "name": "stage8a_wave6_extreme_teacher_ll",
+      "path": "runs/stage23g-clean-pools/stage8a_wave6_extreme_teacher_s23g_clean.jsonl",
+      "repeat": 10
+    },
+    {
+      "name": "stage8a_wave7_coro_weakspots_teacher_ll",
+      "path": "runs/stage8a-wave7-coro-weakspots/teacher.jsonl",
+      "repeat": 10
+    },
+    {
+      "name": "stage8a_wave7_coro_weakspots_bridge_ll",
+      "path": "runs/stage8a-wave7-coro-weakspots/bridge_train.jsonl",
+      "repeat": 15
+    },
+    {
+      "name": "stage8b_wave8_bridge_ll",
+      "path": "runs/stage8b-wave8-frontier-stretch/bridge_train.jsonl",
+      "repeat": 9
+    },
+    {
+      "name": "stage9_wave9_bridge_ll",
+      "path": "runs/stage9-wave9-hard-frontier/bridge_train.jsonl",
+      "repeat": 9
+    },
+    {
+      "name": "stage10_wave10_bridge_ll",
+      "path": "runs/stage10-wave10-compositional-coro/bridge_train.jsonl",
+      "repeat": 12
+    },
+    {
+      "name": "stage11_wave11_bridge_ll",
+      "path": "runs/stage11-wave11-extreme-stretch/bridge_train.jsonl",
+      "repeat": 15
+    },
+    {
+      "name": "stage12_wave12_copyleft_bridge_ll",
+      "path": "runs/stage12-wave12-copyleft-giants/bridge_train.jsonl",
+      "repeat": 15
+    },
+    {
+      "name": "stage13_wave13_extreme_bridge_ll",
+      "path": "runs/stage13-wave13-extreme-stretch/bridge_train.jsonl",
+      "repeat": 15
+    },
+    {
+      "name": "stage14_wave14_meta_resilience_bridge_ll",
+      "path": "runs/stage14-wave14-meta-and-resilience/bridge_train.jsonl",
+      "repeat": 21
+    },
+    {
+      "name": "stage15_wave15_faster_than_classical_bridge_ll",
+      "path": "runs/stage13-wave15-faster-than-classical/bridge_train.jsonl",
+      "repeat": 21
+    },
+    {
+      "name": "stage14_onpolicy_prefix_repair_ll",
+      "path": "runs/stage23g-clean-pools/stage14_prefix_repair_ll_s23g_clean.jsonl",
+      "repeat": 8
+    },
+    {
+      "name": "stage16_wave16_breakthrough_3pillar_teacher_ll",
+      "path": "runs/stage12-wave16-breakthrough-3pillar/teacher_ll.jsonl",
+      "repeat": 18
+    },
+    {
+      "name": "stage18_wave18_weakness_saturation_teacher_ll",
+      "path": "runs/stage14-wave18-weakness-saturation-stretch/teacher_ll.jsonl",
+      "repeat": 18
+    },
+    {
+      "name": "stage17_wave17b_opsd_desc_to_pseudo",
+      "path": "runs/stage12-wave17-promptable-software/opsd_desc_to_pseudo_train.jsonl",
+      "repeat": 12
+    },
+    {
+      "name": "wave27b_spec_to_exec_ll",
+      "path": "runs/wave27b-compiled-systems/spec-to-exec.jsonl",
+      "repeat": 4
+    },
+    {
+      "name": "wave21_spec_to_exec_ll",
+      "path": "runs/wave21-targeted-oss/spec-to-exec/wave20a-wave19-spec-to-exec.jsonl",
+      "repeat": 4
+    },
+    {
+      "name": "stage14_wave19c_mental_kernel_teacher_ll",
+      "path": "runs/stage14-wave19-proof-assistant-traces/teacher_ll.jsonl",
+      "repeat": 16
+    }
+  ],
+  "bridge_sources": [
+    {
+      "name": "wave28b_real_oss_bridge",
+      "path": "runs/stage24-wave28-real-oss-pool/wave28b_real_oss_bridge.jsonl",
+      "repeat": 80
+    },
+    {
+      "name": "wave23b_psb_bridge",
+      "path": "runs/stage21-wave23-engine1-futamura-psb/wave23b_psb_bridge_rl.jsonl",
+      "repeat": 56
+    },
+    {
+      "name": "wave22a_psb_bridge",
+      "path": "runs/stage20-wave22-psb-and-bold-inline/wave22a_psb_bridge_rl.jsonl",
+      "repeat": 24,
+      "max_rows": 24
+    },
+    {
+      "name": "wave20c_futamura_apply_bridge",
+      "path": "runs/stage17-wave20-frontier-stretch/wave20c_futamura_bridge.jsonl",
+      "repeat": 24,
+      "max_rows": 24
+    },
+    {
+      "name": "stage6_unified_bridge",
+      "path": "runs/stage6-unified-clean/train_bridge.jsonl",
+      "repeat": 20,
+      "max_rows": 32
+    },
+    {
+      "name": "wave52d_balanced_bridge",
+      "path": "runs/curriculum-v17/wave52_balanced_bridge_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "wave52e_bridge",
+      "path": "runs/curriculum-v17/wave52e_bridge_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "wave48_c_bash_wasm_bridge",
+      "path": "runs/wave48-c-bash-wasm-bridge-exec/train.jsonl",
+      "repeat": 28,
+      "max_rows": 36
+    },
+    {
+      "name": "wave54_hard_cbw_bridge",
+      "path": "runs/wave54-hard-c-bash-wasm-compressed/train_bridge.jsonl",
+      "repeat": 18,
+      "max_rows": 32
+    },
+    {
+      "name": "wave55_stateful_cbw_bridge",
+      "path": "runs/wave55-stateful-concurrent-cbw/train.jsonl",
+      "repeat": 20,
+      "max_rows": 32
+    },
+    {
+      "name": "wave49_dwim_strict_bridge",
+      "path": "runs/wave49-dwim-self-healing-bridge/train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "tier3_long_horizon_handover",
+      "path": "runs/curriculum-v17/tier3_long_horizon_handover.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "tier1_bridge_mainstream_replay",
+      "path": "runs/curriculum-v17/tier1_bridge_mainstream.jsonl",
+      "repeat": 44,
+      "max_rows": 48
+    },
+    {
+      "name": "stage8a_wave7_coro_weakspots_bridge",
+      "path": "runs/stage8a-wave7-coro-weakspots/bridge_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage8b_wave8_frontier_bridge",
+      "path": "runs/stage8b-wave8-frontier-stretch/bridge_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage9_wave9_hard_frontier_bridge",
+      "path": "runs/stage9-wave9-hard-frontier/bridge_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage10_wave10_compositional_bridge",
+      "path": "runs/stage10-wave10-compositional-coro/bridge_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage11_wave11_extreme_bridge",
+      "path": "runs/stage11-wave11-extreme-stretch/bridge_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage12_wave12_copyleft_bridge",
+      "path": "runs/stage12-wave12-copyleft-giants/bridge_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage13_wave13_extreme_bridge",
+      "path": "runs/stage13-wave13-extreme-stretch/bridge_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage14_wave14_meta_resilience_bridge",
+      "path": "runs/stage14-wave14-meta-and-resilience/bridge_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage15_wave15_faster_than_classical_bridge",
+      "path": "runs/stage13-wave15-faster-than-classical/bridge_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage16_wave16_breakthrough_3pillar_bridge",
+      "path": "runs/stage12-wave16-breakthrough-3pillar/bridge_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage18_wave18_weakness_saturation_bridge",
+      "path": "runs/stage14-wave18-weakness-saturation-stretch/bridge_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage17_wave17c_pseudo_codebase_exec_bridge",
+      "path": "runs/stage12-wave17-promptable-software/pseudo_codebase_exec_bridge_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "wave27b_spec_to_exec",
+      "path": "runs/wave27b-compiled-systems/spec-to-exec.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "wave21_spec_to_exec",
+      "path": "runs/wave21-targeted-oss/spec-to-exec/wave20a-wave19-spec-to-exec.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    }
+  ],
+  "single_turn_sources": [
+    {
+      "name": "wave28a_mathlib4_single",
+      "path": "runs/stage24-wave28-real-oss-pool/wave28a_mathlib4_single.jsonl",
+      "repeat": 64
+    },
+    {
+      "name": "wave22a_psb_single",
+      "path": "runs/stage20-wave22-psb-and-bold-inline/wave22a_psb_single_rl.jsonl",
+      "repeat": 36
+    },
+    {
+      "name": "wave21a_lean4_single",
+      "path": "runs/stage18-wave21-multiturn-stretch/wave21a_lean4_single.jsonl",
+      "repeat": 32
+    },
+    {
+      "name": "wave20a_lean4_proofs_1shot",
+      "path": "runs/stage17-wave20-frontier-stretch/wave20a_lean4_single.jsonl",
+      "repeat": 28
+    },
+    {
+      "name": "wave20c_futamura_apply_single",
+      "path": "runs/stage17-wave20-frontier-stretch/wave20c_futamura_single.jsonl",
+      "repeat": 24
+    },
+    {
+      "name": "stage8a_deep_state_note",
+      "path": "runs/stage8a-deep-stretch-v2/deep_state_note_train.jsonl",
+      "repeat": 4
+    },
+    {
+      "name": "stage7_ood_state_note",
+      "path": "runs/stage7-unified-clean/ood_state_note_train.jsonl",
+      "repeat": 3
+    },
+    {
+      "name": "stage6_bigstep_single",
+      "path": "runs/stage6-unified-clean/train_single.jsonl",
+      "repeat": 2
+    },
+    {
+      "name": "stage5_pseudo_single",
+      "path": "runs/curriculum-v17/stage5_consolidate/stage5_pseudo_single.jsonl",
+      "repeat": 1
+    },
+    {
+      "name": "stage5_interpreter_single",
+      "path": "runs/curriculum-v17/stage5_consolidate/stage5_interpreter_single.jsonl",
+      "max_rows": 400,
+      "repeat": 6
+    },
+    {
+      "name": "stage5_transpile_single",
+      "path": "runs/curriculum-v17/stage5_consolidate/stage5_transpile_single.jsonl",
+      "repeat": 1
+    },
+    {
+      "name": "wave50_optimality_rl",
+      "path": "runs/wave50-end-to-end-optimality-rl/train.jsonl",
+      "repeat": 2
+    },
+    {
+      "name": "wave51_code_as_reasoning",
+      "path": "runs/wave51-code-as-reasoning-step/train.jsonl",
+      "repeat": 3
+    },
+    {
+      "name": "stage8a_wave4_unhinted_single",
+      "path": "runs/stage8a-wave4-unhinted-stretch/train_single.jsonl",
+      "repeat": 4
+    },
+    {
+      "name": "stage8a_wave6_extreme_single",
+      "path": "runs/stage8a-wave6-extreme-stretch/train_single.jsonl",
+      "repeat": 5
+    },
+    {
+      "name": "stage8a_wave7_state_note_single",
+      "path": "runs/stage8a-wave7-coro-weakspots/single_train.jsonl",
+      "repeat": 10
+    },
+    {
+      "name": "stage9_wave9_hard_frontier_single",
+      "path": "runs/stage9-wave9-hard-frontier/single_train.jsonl",
+      "repeat": 6
+    },
+    {
+      "name": "stage10_wave10_compositional_single",
+      "path": "runs/stage10-wave10-compositional-coro/single_train.jsonl",
+      "repeat": 8
+    },
+    {
+      "name": "stage10_wave10b_stack_functional_single",
+      "path": "runs/stage10-wave10b-stack-functional-stretch/single_train.jsonl",
+      "repeat": 12
+    },
+    {
+      "name": "stage11_wave11_extreme_single",
+      "path": "runs/stage11-wave11-extreme-stretch/single_train.jsonl",
+      "repeat": 10
+    },
+    {
+      "name": "stage12_wave12_copyleft_single",
+      "path": "runs/stage12-wave12-copyleft-giants/single_train.jsonl",
+      "repeat": 10
+    },
+    {
+      "name": "stage13_wave13_extreme_single",
+      "path": "runs/stage13-wave13-extreme-stretch/single_train.jsonl",
+      "repeat": 10
+    },
+    {
+      "name": "stage14_wave14_meta_resilience_single",
+      "path": "runs/stage14-wave14-meta-and-resilience/single_train.jsonl",
+      "repeat": 14
+    },
+    {
+      "name": "stage15_wave15_faster_than_classical_single",
+      "path": "runs/stage13-wave15-faster-than-classical/single_train.jsonl",
+      "repeat": 14
+    },
+    {
+      "name": "stage18_wave18_weakness_saturation_single",
+      "path": "runs/stage14-wave18-weakness-saturation-stretch/single_train.jsonl",
+      "repeat": 18
+    },
+    {
+      "name": "stage17_wave17c_pseudo_codebase_exec_single",
+      "path": "runs/stage12-wave17-promptable-software/pseudo_codebase_exec_single_train.jsonl",
+      "repeat": 14
+    },
+    {
+      "name": "stage14_wave19a_proof_state_step_exec",
+      "path": "runs/stage14-wave19-proof-assistant-traces/proof_state_step_exec_train.jsonl",
+      "repeat": 14
+    }
+  ],
+  "visual_loop_sources": [
+    {
+      "name": "wave28a_mathlib4_vloop",
+      "path": "runs/stage24-wave28-real-oss-pool/wave28a_mathlib4_vloop.jsonl",
+      "repeat": 64
+    },
+    {
+      "name": "wave28c_real_scipy_numerical",
+      "path": "runs/stage24-wave28-real-oss-pool/wave28c_real_scipy_numerical.jsonl",
+      "repeat": 48
+    },
+    {
+      "name": "wave26a_lm_pseudo_ir_specialize_vloop",
+      "path": "runs/stage23g-wave26-ir-and-freepseudo/wave26a_lm_pseudo_ir_specialize_vloop.jsonl",
+      "repeat": 24
+    },
+    {
+      "name": "wave26b_num_free_pseudo_vloop",
+      "path": "runs/stage23g-wave26-ir-and-freepseudo/wave26b_num_free_pseudo_vloop.jsonl",
+      "repeat": 20
+    },
+    {
+      "name": "wave25b_specialize_entry_clean_vloop",
+      "path": "runs/stage23-wave25-nooverheal-specialize/wave25b_specialize_entry_clean_vloop.jsonl",
+      "repeat": 64
+    },
+    {
+      "name": "wave25a_bugres_no_overheal_vloop",
+      "path": "runs/stage23-wave25-nooverheal-specialize/wave25a_bugres_no_overheal_vloop.jsonl",
+      "repeat": 64
+    },
+    {
+      "name": "wave23a_engine1_numerical_vloop",
+      "path": "runs/stage21-wave23-engine1-futamura-psb/wave23a_engine1_numerical_rl.jsonl",
+      "repeat": 96
+    },
+    {
+      "name": "wave23b_psb_contract_vloop",
+      "path": "runs/stage21-wave23-engine1-futamura-psb/wave23b_psb_contract_rl.jsonl",
+      "repeat": 96
+    },
+    {
+      "name": "wave23c_futamura_f1_vloop",
+      "path": "runs/stage21-wave23-engine1-futamura-psb/wave23c_futamura_f1_rl.jsonl",
+      "repeat": 110
+    },
+    {
+      "name": "wave22b_bold_inline_heal_vloop",
+      "path": "runs/stage20-wave22-psb-and-bold-inline/wave22b_bold_inline_heal_rl.jsonl",
+      "repeat": 20,
+      "max_rows": 24
+    },
+    {
+      "name": "wave22a_psb_pseudo_vloop",
+      "path": "runs/stage20-wave22-psb-and-bold-inline/wave22a_psb_pseudo_rl.jsonl",
+      "repeat": 20,
+      "max_rows": 24
+    },
+    {
+      "name": "wave21a_lean4_vloop",
+      "path": "runs/stage18-wave21-multiturn-stretch/wave21a_lean4_vloop.jsonl",
+      "repeat": 16,
+      "max_rows": 24
+    },
+    {
+      "name": "wave20a_lean4_vloop",
+      "path": "runs/stage17-wave20-frontier-stretch/wave20a_lean4_vloop.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "wave20b_bold_healing_vloop",
+      "path": "runs/stage17-wave20-frontier-stretch/wave20b_bold_healing_vloop.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "wave20c_futamura_vloop",
+      "path": "runs/stage17-wave20-frontier-stretch/wave20c_futamura_vloop.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage8a_numerical_opt",
+      "path": "runs/stage8a-numerical-unified/train_numerical_opt.jsonl",
+      "repeat": 8,
+      "max_rows": 24
+    },
+    {
+      "name": "stage8a_numerical_pseudo",
+      "path": "runs/stage8a-numerical-unified/train_numerical_pseudo.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage8a_deep_stretch_v2",
+      "path": "runs/stage8a-deep-stretch-v2/train_interactive.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage7_unified_interactive",
+      "path": "runs/stage7-unified-clean/train_interactive.jsonl",
+      "repeat": 8,
+      "max_rows": 32
+    },
+    {
+      "name": "stage7_causal_dag_online",
+      "path": "runs/stage7-unified-clean/train_causal_dag.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage6_unified_interactive",
+      "path": "runs/stage6-unified-clean/train_interactive.jsonl",
+      "max_rows": 32,
+      "repeat": 8
+    },
+    {
+      "name": "stage5_specialize_vloop",
+      "path": "runs/curriculum-v17/stage5_consolidate/stage5_specialize_vloop.jsonl",
+      "repeat": 24,
+      "max_rows": 32
+    },
+    {
+      "name": "stage5_pseudo_vloop",
+      "path": "runs/curriculum-v17/stage5_consolidate/stage5_pseudo_vloop.jsonl",
+      "max_rows": 16,
+      "repeat": 1
+    },
+    {
+      "name": "wave25_visual_loop",
+      "path": "runs/wave25-visual-loop/train.jsonl",
+      "max_rows": 16,
+      "repeat": 1
+    },
+    {
+      "name": "wave22c_formal_native",
+      "path": "runs/wave22c-formal-native/train.jsonl",
+      "max_rows": 16,
+      "repeat": 1
+    },
+    {
+      "name": "wave28e_verilog_rtl",
+      "path": "runs/wave28e-verilog-rtl/train.jsonl",
+      "max_rows": 16,
+      "repeat": 1
+    },
+    {
+      "name": "wave28c_constraints_logic",
+      "path": "runs/wave28c-constraints-logic/train.jsonl",
+      "max_rows": 16,
+      "repeat": 1
+    },
+    {
+      "name": "stage8a_formal_rtl_stretch",
+      "path": "runs/stage8a-formal-rtl-reactive-stretch/train_interactive.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage8a_wave4_unhinted_interactive",
+      "path": "runs/stage8a-wave4-unhinted-stretch/train_interactive.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage8a_wave5a_frontier_interactive",
+      "path": "runs/stage8a-wave5a-frontier-numerical/train_interactive.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage8a_wave5b_frontier_interactive",
+      "path": "runs/stage8a-wave5b-frontier-numerical/train_interactive.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage8a_wave6_extreme_interactive",
+      "path": "runs/stage8a-wave6-extreme-stretch/train_interactive.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage8a_wave7_visual_spec_vloop",
+      "path": "runs/stage8a-wave7-coro-weakspots/vloop_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage8b_wave8_frontier_vloop",
+      "path": "runs/stage8b-wave8-frontier-stretch/vloop_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage9_wave9_hard_frontier_vloop",
+      "path": "runs/stage9-wave9-hard-frontier/vloop_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage10_wave10_compositional_vloop",
+      "path": "runs/stage10-wave10-compositional-coro/vloop_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage14_wave14_meta_resilience_vloop",
+      "path": "runs/stage14-wave14-meta-and-resilience/vloop_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage14b_wave14b_hard_resilience_vloop",
+      "path": "runs/stage14b-wave14b-hard-resilience/vloop_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage16_wave16_breakthrough_3pillar_vloop",
+      "path": "runs/stage12-wave16-breakthrough-3pillar/vloop_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage17_wave17a_warmup_codebase_to_pseudo",
+      "path": "runs/stage12-wave17-promptable-software/warmup_codebase_to_pseudo_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage17_wave17d_e2e_desc_to_pseudo_exec",
+      "path": "runs/stage12-wave17-promptable-software/e2e_desc_to_pseudo_exec_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    },
+    {
+      "name": "stage14_wave19b_formal_loop_proof",
+      "path": "runs/stage14-wave19-proof-assistant-traces/formal_loop_proof_train.jsonl",
+      "repeat": 1,
+      "max_rows": 16
+    }
+  ],
+  "replay_sources": [
+    {
+      "path": "runs/stage23-wave25-nooverheal-specialize/wave25b_specialize_entry_clean_ll.jsonl",
+      "repeat": 8
+    },
+    {
+      "path": "runs/stage23-wave25-nooverheal-specialize/wave25a_bugres_no_overheal_ll.jsonl",
+      "repeat": 4
+    },
+    {
+      "path": "runs/stage22-wave24-specialize-bugres-cbw/wave24c_cbw_concise_ll.jsonl",
+      "repeat": 6
+    },
+    {
+      "path": "runs/stage20-wave22-psb-and-bold-inline/wave22a_psb_teacher_ll.jsonl",
+      "repeat": 22
+    },
+    {
+      "path": "runs/stage8a-ultra-concise-pools/stage8a_distill_top1.jsonl",
+      "repeat": 18
+    },
+    {
+      "path": "runs/stage23g-clean-pools/stage8a_distill_zl_s23g_clean.jsonl",
+      "repeat": 10
+    },
+    {
+      "path": "runs/stage23g-clean-pools/stage8b_distill_top1_s23g_clean.jsonl",
+      "repeat": 8
+    },
+    {
+      "path": "runs/stage16-regression-killer-polish/bug_resilience_heal_patch_top1.jsonl",
+      "repeat": 4
+    },
+    {
+      "path": "runs/stage12-ultra-concise-pools/strict_top1/wave30b_34_31_top1.jsonl",
+      "repeat": 112
+    },
+    {
+      "path": "runs/stage12-ultra-concise-pools/strict_top1/tier12_top1.jsonl",
+      "repeat": 48
+    },
+    {
+      "path": "runs/stage16-regression-killer-polish/fenced_lean_contract_masked_top1.jsonl",
+      "repeat": 22
+    },
+    {
+      "path": "runs/stage18-wave21-multiturn-stretch/wave21a_lean4_repair_masked_ll.jsonl",
+      "repeat": 10
+    },
+    {
+      "path": "runs/stage17-wave20-frontier-stretch/wave20a_lean4_teacher_masked_ll.jsonl",
+      "repeat": 14
+    },
+    {
+      "path": "runs/stage17-wave20-frontier-stretch/wave20c_futamura_fast_distill_ll.jsonl",
+      "repeat": 6
+    },
+    {
+      "path": "runs/stage12-wave16-breakthrough-3pillar/teacher_ll.jsonl",
+      "repeat": 12
+    },
+    {
+      "path": "runs/stage14-wave18-weakness-saturation-stretch/teacher_ll.jsonl",
+      "repeat": 5
+    },
+    {
+      "path": "runs/stage14-wave19-proof-assistant-traces/teacher_ll.jsonl",
+      "repeat": 4
+    },
+    {
+      "path": "runs/stage23g-clean-pools/stage7_top1_s23g_clean.jsonl",
+      "repeat": 5
+    },
+    {
+      "path": "runs/stage23g-clean-pools/stage16_distill_top1_s23g_clean.jsonl",
+      "repeat": 4
+    },
+    {
+      "path": "runs/stage23g-clean-pools/stage17_distill_concise_top1_s23g_clean.jsonl",
+      "repeat": 3
+    },
+    {
+      "path": "runs/stage23g-clean-pools/stage18_distill_ultra_short_s23g_clean.jsonl",
+      "repeat": 2
+    },
+    {
+      "path": "runs/stage16-regression-killer-polish/wave31_frontier_top1.jsonl",
+      "repeat": 16
+    },
+    {
+      "path": "runs/stage14-ultra-concise-pools/stage14_distill_top1.jsonl",
+      "repeat": 3
+    },
+    {
+      "path": "runs/stage23g-clean-pools/stage13_distill_top1_s23g_clean.jsonl",
+      "repeat": 3
+    },
+    {
+      "path": "runs/stage23g-clean-pools/stage12_top1_s23g_clean.jsonl",
+      "repeat": 12
+    },
+    {
+      "path": "runs/stage23g-clean-pools/stage19b_distill_ultra_short_s23g_clean.jsonl",
+      "repeat": 12
+    }
+  ],
+  "downstream_executor_effort": 0.25,
+  "antisat_ema_threshold": 0.9,
+  "antisat_cap_weight": 0.05,
+  "weak_track_boost": 2.5,
+  "weak_track_ema_threshold": 0.25,
+  "init_track_stats_from": null,
+  "loop_penalty_scale": 2.0,
+  "mid_rollout_loop_guard": true,
+  "seed": 2600,
+  "formal_loop_max_tokens": 4096,
+  "max_neg_turns_per_failed_episode": 4,
+  "seen_task_ledger_path": "runs/seen_task_ledger.json",
+  "strict_single_epoch_rl": true,
+  "max_replay_task_exposures": 2,
+  "lr_min_mult": 0.7,
+  "loop_penalty_cap": 1.5,
+  "ll_anchor_kl_scale": 0.25,
+  "stream_grad_weights": {
+    "bridge": 0.35,
+    "vloop": 0.3,
+    "single": 0.15,
+    "ll_opsd": 0.2
+  }
+}
