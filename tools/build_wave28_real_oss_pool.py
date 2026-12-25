@@ -3058,6 +3058,10 @@ def build_part_numerical(
         lang = sp["lang"]
         print(f"[Wave28C {idx:02d}/{len(selected)}] Sparse-cloning & verifying {slug} ({lang}/{sp['subtrack']})...", flush=True)
 
+        raw_ld = sp["locked_driver"]
+        locked_driver_map = raw_ld if isinstance(raw_ld, dict) else {sp["driver_contract"]["entry"]: raw_ld}
+        starter_files = {**locked_driver_map, **sp["starter"]}
+
         with sparse_checkout_repo(
             slug, sp["sparse_paths"], work_root=work_root, license_hint=sp["license_hint"]
         ) as (rdir, sha, lic):
@@ -3071,16 +3075,14 @@ def build_part_numerical(
                 fp = rdir / rel
                 if fp.is_file() and fp.stat().st_size <= 80_000:
                     src_files[f"upstream/{rel}"] = sanitize_upstream_bytes(fp.read_bytes())
-            for k, v in sp["starter"].items():
+            for k, v in starter_files.items():
                 src_files[f"starter/{k}"] = v.encode("utf-8")
 
         tag = f"w28c_{idx:02d}_{slug_id(sp['subtrack'])}"
         src_tar, src_sha, src_bytes = write_artifact_tar_gz(src_files, out_dir, f"{tag}_src")
-        dst_tar, _dst_sha, _dst_bytes = write_artifact_tar_gz(sp["starter"], out_dir, f"{tag}_dst")
+        dst_tar, _dst_sha, _dst_bytes = write_artifact_tar_gz(starter_files, out_dir, f"{tag}_dst")
 
         tid = f"w28c-num-{idx:02d}-{slug_id(sp['subtrack'])}"
-        raw_ld = sp["locked_driver"]
-        locked_driver_map = raw_ld if isinstance(raw_ld, dict) else {sp["driver_contract"]["entry"]: raw_ld}
         num_cfg: dict[str, Any] = {
             "mode": sp["mode"],
             "target_tol": sp["target_tol"],
