@@ -262,6 +262,11 @@ class ReactiveHost:
             if op == "fs.isFile":
                 return bool(st.get("isFile", False))
             return bool(st.get("isDir", False))
+        if op in ("fs.writeText", "fs.appendText") and isinstance(p, dict) and "content" not in p:
+            if "data" in p:
+                p = {**p, "content": str(p["data"])}
+            elif "text" in p:
+                p = {**p, "content": str(p["text"])}
         if op.startswith("fs."):
             return self.fs.call(op, p)
         return self.browser.call(op, p)

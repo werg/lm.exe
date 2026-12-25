@@ -1736,6 +1736,16 @@ class LargeRepoExecLoopEnv:
                 if isinstance(p, str) and p.strip()
             ]
             if targets:
+                req_copies = self.verifier.get("required_source_copies")
+                if isinstance(req_copies, dict) and req_copies:
+                    prestaged = {
+                        str(k).strip().replace("\\", "/").lstrip("/")
+                        for k in req_copies.keys()
+                        if isinstance(k, str) and k.strip()
+                    }
+                    non_prestaged = [t for t in targets if t not in prestaged]
+                    if non_prestaged:
+                        return non_prestaged
                 return targets
         tc = getattr(self, "target_contract", None)
         if isinstance(tc, dict) and tc.get("entry"):

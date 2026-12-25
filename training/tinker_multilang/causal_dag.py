@@ -315,7 +315,11 @@ def _analyze_sql_tables(sql: str) -> tuple[set[str], set[str], bool]:
 
 
 def _normalize_sql_for_match(sql: str) -> str:
-    # Collapse whitespace outside single-quoted strings and drop trailing semicolons
+    # Normalize SQL outside single-quoted string literals:
+    # - collapse whitespace & strip trailing semicolons
+    # - lowercase unquoted SQL keywords/identifiers (SQLite is case-insensitive for them)
+    # - canonicalize spacing around `(`, `)`, `,` so `INSERT INTO t (a, b)` == `INSERT INTO t(a,b)`
+    # Single-quoted string literals are preserved verbatim.
     out: list[str] = []
     i = 0
     n = len(sql)
@@ -345,10 +349,41 @@ def _normalize_sql_for_match(sql: str) -> str:
                 prev_space = True
             i += 1
             continue
-        out.append(ch)
+        out.append(ch.lower())
         prev_space = False
         i += 1
-    norm = "".join(out).strip().rstrip(";").strip()
+    raw_norm = "".join(out).strip().rstrip(";").strip()
+    # Remove spaces directly adjacent to `(`, `)`, `,` outside single quotes
+    canon: list[str] = []
+    in_sq = False
+    j = 0
+    m = len(raw_norm)
+    while j < m:
+        c = raw_norm[j]
+        if in_sq:
+            canon.append(c)
+            if c == "'" and j + 1 < m and raw_norm[j + 1] == "'":
+                canon.append("'")
+                j += 2
+                continue
+            if c == "'":
+                in_sq = False
+            j += 1
+            continue
+        if c == "'":
+            in_sq = True
+            canon.append(c)
+            j += 1
+            continue
+        if c == " ":
+            prev_c = canon[-1] if canon else ""
+            next_c = raw_norm[j + 1] if j + 1 < m else ""
+            if prev_c in ("(", ",") or next_c in ("(", ")", ","):
+                j += 1
+                continue
+        canon.append(c)
+        j += 1
+    norm = "".join(canon).strip()
     up = norm.upper()
     if up in ("BEGIN", "BEGIN TRANSACTION", "BEGIN DEFERRED", "BEGIN DEFERRED TRANSACTION", "BEGIN IMMEDIATE", "BEGIN IMMEDIATE TRANSACTION", "BEGIN EXCLUSIVE", "BEGIN EXCLUSIVE TRANSACTION"):
         return "BEGIN"
@@ -357,6 +392,116 @@ def _normalize_sql_for_match(sql: str) -> str:
     if up in ("ROLLBACK", "ROLLBACK TRANSACTION"):
         return "ROLLBACK"
     return norm
+
+
+def _normalize_sql_json_literals(sql: str) -> str:
+    """Canonicalize JSON object/array string literals embedded inside single-quoted SQL literals."""
+    out: list[str] = []
+    i = 0
+    n = len(sql)
+    while i < n:
+        if sql[i] != "'":
+            out.append(sql[i])
+            i += 1
+            continue
+        j = i + 1
+        chars: list[str] = []
+        while j < n:
+            if sql[j] == "'":
+                if j + 1 < n and sql[j + 1] == "'":
+                    chars.append("'")
+                    j += 2
+                    continue
+                j += 1
+                break
+            chars.append(sql[j])
+            j += 1
+        lit = "".join(chars)
+        trimmed = lit.strip()
+        if trimmed and trimmed[0] in "{[":
+            try:
+                parsed = json.loads(trimmed)
+                lit = json.dumps(parsed, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+            except Exception:
+                pass
+        out.append("'" + lit.replace("'", "''") + "'")
+        i = j
+    return "".join(out)
+
+
+def _inline_sql_params(sql: str, params: list[Any]) -> str | None:
+    """Substitute `?` SQLite placeholders outside single-quoted strings with SQL literals."""
+    if not params:
+        return sql
+    out: list[str] = []
+    in_sq = False
+    p_idx = 0
+    i = 0
+    n = len(sql)
+    while i < n:
+        c = sql[i]
+        if in_sq:
+            out.append(c)
+            if c == "'" and i + 1 < n and sql[i + 1] == "'":
+                out.append("'")
+                i += 2
+                continue
+            if c == "'":
+                in_sq = False
+            i += 1
+            continue
+        if c == "'":
+            in_sq = True
+            out.append(c)
+            i += 1
+            continue
+        if c == "?":
+            if p_idx >= len(params):
+                return None
+            val = params[p_idx]
+            p_idx += 1
+            if val is None:
+                out.append("null")
+            elif isinstance(val, bool):
+                out.append("1" if val else "0")
+            elif isinstance(val, (int, float)):
+                out.append(str(val))
+            else:
+                out.append("'" + str(val).replace("'", "''") + "'")
+            i += 1
+            continue
+        out.append(c)
+        i += 1
+    if p_idx != len(params):
+        return None
+    return "".join(out)
+
+
+def _db_param_equal(a: Any, b: Any) -> bool:
+    if _semantic_flat_equal(a, b):
+        return True
+    if isinstance(a, str) and isinstance(b, str):
+        return _http_bodies_match(a, b, strict_bytes=False)
+    return False
+
+
+def _db_args_match(a_db: tuple[str, Any], e_db: tuple[str, Any]) -> bool:
+    a_sql, a_params = a_db
+    e_sql, e_params = e_db
+    if a_sql == e_sql:
+        if _semantic_flat_equal(a_params, e_params):
+            return True
+        if isinstance(a_params, list) and isinstance(e_params, list) and len(a_params) == len(e_params):
+            if all(_db_param_equal(x, y) for x, y in zip(a_params, e_params)):
+                return True
+    # Match parameterized SQL (`VALUES (?, ?)`) against semantically identical inline SQL (`VALUES ('a', 'b')`)
+    if isinstance(a_params, list) and isinstance(e_params, list):
+        a_inlined = _inline_sql_params(a_sql, a_params)
+        e_inlined = _inline_sql_params(e_sql, e_params)
+        if a_inlined is not None and e_inlined is not None:
+            if _normalize_sql_json_literals(a_inlined) == _normalize_sql_json_literals(e_inlined):
+                return True
+    return False
 
 
 # ===========================================================================
@@ -712,7 +857,7 @@ def effects_semantically_match(
         a_db = _canonicalize_db_args(a_args)
         e_db = _canonicalize_db_args(e_args)
         if a_db is not None and e_db is not None:
-            return _semantic_flat_equal(a_db, e_db)
+            return _db_args_match(a_db, e_db)
 
     if a_op == "proc.exec":
         a_proc = _canonicalize_proc_args(a_args)

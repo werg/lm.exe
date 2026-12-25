@@ -797,6 +797,8 @@ def evaluate_external_promotion_gate(
         "thresholds": {
             "max_drop_pp": float(max_drop_pp),
             "min_net_gain_pp": float(min_net_gain_pp),
+            "tradeoff_min_net_gain_pp": float(tradeoff_min_net_gain_pp),
+            "tradeoff_max_drop_pp": float(tradeoff_max_drop_pp),
             "expected_canary_hard_checks": EXPECTED_CANARY_HARD_CHECKS,
             "allow_mixed_checkpoints": bool(allow_mixed_checkpoints),
             "allow_base": bool(allow_base),
@@ -806,6 +808,7 @@ def evaluate_external_promotion_gate(
             "worst_external_delta_pp": worst_delta,
             "net_external_family_gain_pp": net_family_gain_pp,
             "net_external_metric_mean_pp": net_metric_mean_pp,
+            "significant_advance_tier": bool(significant_advance),
             "family_deltas_pp": family_deltas,
         },
         "checks": checks,
@@ -835,13 +838,16 @@ def render_markdown_report(result: dict[str, Any]) -> str:
     """Render a crisp Markdown promotion verdict report."""
     verdict = result["verdict"]
     summ = result["summary"]
+    n_fams = len(summ.get("family_deltas_pp") or {})
+    n_metrics = len(result.get("metrics") or {})
+    sig_adv = bool(summ.get("significant_advance_tier", False))
     lines = [
         f"# External Generalization Promotion Gate: **{verdict}**",
         "",
         f"- **Candidate:** `{result['candidate_label']}` (`{', '.join(result['candidate_checkpoints']) or 'unspecified'}`)",
         f"- **Champion:** `{result['champion_label']}` (`{', '.join(result['champion_checkpoints']) or 'unspecified'}`)",
-        f"- **Net External Gain (4-family equal weight):** `{_fmt_pp(summ['net_external_family_gain_pp'], signed=True)}` "
-        f"(8-metric mean: `{_fmt_pp(summ['net_external_metric_mean_pp'], signed=True)}`)",
+        f"- **Net External Gain ({n_fams}-family equal weight):** `{_fmt_pp(summ['net_external_family_gain_pp'], signed=True)}` "
+        f"({n_metrics}-metric mean: `{_fmt_pp(summ['net_external_metric_mean_pp'], signed=True)}`)",
         f"- **Worst External Delta:** `{_fmt_pp(summ['worst_external_delta_pp'], signed=True)}` "
         f"(limit: `>= -{result['thresholds']['max_drop_pp']:.2f} pp`)",
         f"- **Canary Gate v2:** `{'9/9 PASS' if summ['canary_passed_9_of_9'] else 'FAIL'}`",
@@ -865,7 +871,12 @@ def render_markdown_report(result: dict[str, Any]) -> str:
         "| --- | ---: | ---: | ---: | --- |",
     ])
     for m_key, m in result["metrics"].items():
-        status = "PASS" if m["passed_no_regression"] else "FAIL"
+        if m["passed_no_regression"]:
+            status = "PASS"
+        elif sig_adv and m.get("passed_catastrophe_floor"):
+            status = "TRADEOFF"
+        else:
+            status = "FAIL"
         lines.append(
             f"| `{m_key}` | {_fmt_pp(m['champion_pp'])} | {_fmt_pp(m['candidate_pp'])} | "
             f"{_fmt_pp(m['delta_pp'], signed=True)} | **{status}** |"
@@ -936,6 +947,8 @@ def main(argv: list[str] | None = None) -> int:
 
     ap.add_argument("--max-drop-pp", type=float, default=2.0, help="Maximum tolerated drop on any external metric (pp)")
     ap.add_argument("--min-net-gain-pp", type=float, default=0.0, help="Minimum strictly-exceeded family net gain (pp)")
+    ap.add_argument("--tradeoff-min-net-gain-pp", type=float, default=1.5, help="Family net gain threshold enabling significant-advance tradeoff floor (pp)")
+    ap.add_argument("--tradeoff-max-drop-pp", type=float, default=6.0, help="Base catastrophe floor on small specialized suites when significant-advance tier activates (pp)")
     ap.add_argument("--allow-mixed-checkpoints", action="store_true", help="Disable candidate checkpoint URI consistency check")
     ap.add_argument("--allow-base", action="store_true", help="Allow empty/null checkpoint URIs across all 5 candidate reports (base model evaluation)")
 
@@ -969,6 +982,8 @@ def main(argv: list[str] | None = None) -> int:
         champion,
         max_drop_pp=args.max_drop_pp,
         min_net_gain_pp=args.min_net_gain_pp,
+        tradeoff_min_net_gain_pp=args.tradeoff_min_net_gain_pp,
+        tradeoff_max_drop_pp=args.tradeoff_max_drop_pp,
         allow_mixed_checkpoints=args.allow_mixed_checkpoints,
         allow_base=args.allow_base,
     )

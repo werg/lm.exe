@@ -274,6 +274,7 @@ def test_free_pseudo_spec_env_mode_distill_and_patch_live_bubblewrap():
                 {"file": "dst://spec.pseudo", "content": verbatim},
                 {"file": "dst://roundtrip.py", "content": roundtrip_good},
             ]}))
+            env_neg.step(format_tool_call("repo.run_test", {}))
             f_neg = env_neg.step("Submit verbatim copy.")
             assert f_neg.passed is False
             assert "free_pseudo_audit_failed" in str(f_neg.metrics.get("reason"))
@@ -316,6 +317,7 @@ def test_free_pseudo_spec_env_mode_distill_and_patch_live_bubblewrap():
                 {"file": "dst://LICENSE", "copy_from": "src://LICENSE"},
                 {"file": "dst://roundtrip.py", "content": roundtrip_good},
             ]}))
+            env.step(format_tool_call("repo.run_test", {}))
             f_res = env.step("Submit verified patch.")
             assert f_res.passed is True
             assert f_res.metrics["scratch_writes"] >= 1
@@ -330,6 +332,7 @@ def test_free_pseudo_spec_env_mode_distill_and_patch_live_bubblewrap():
             env_late.step(format_tool_call("repo.edit", {"edits": [
                 {"file": "scratch://fix.pseudo", "content": good_delta},
             ]}))
+            env_late.step(format_tool_call("repo.run_test", {}))
             f_late = env_late.step("Submit late scratch.")
             assert f_late.passed is False
             assert f_late.metrics.get("reason") == "pseudocode_not_written_before_dst_patch"

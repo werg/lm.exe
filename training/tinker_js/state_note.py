@@ -548,6 +548,7 @@ def run_state_note_opsd_group(
     reference_kl_clip: float = 20.0,
     std_floor: float = 0.5,
     length_norm_power: float = 1.0,
+    delta_norm: float | None = None,
     clamp_fail_positive_adv: bool = True,
     rng: Any = None,
     tool_turn_boost: float = 1.8,
@@ -710,6 +711,13 @@ def run_state_note_opsd_group(
     datums: list[Any] = []
     opsd_active = 0
     ref_kls: list[float] = []
+    cand_lens = [len(r["toks"]) for r in cand_records if r.get("toks")]
+    if delta_norm is not None:
+        eff_delta_norm = max(1.0, float(delta_norm))
+    elif cand_lens and float(length_norm_power) > 0.0:
+        eff_delta_norm = max(1.0, float(np.mean(cand_lens)) ** float(length_norm_power))
+    else:
+        eff_delta_norm = 1.0
     for rec, adv in zip(cand_records, advs):
         toks = rec["toks"]
         lps = rec["lps"]
@@ -769,6 +777,7 @@ def run_state_note_opsd_group(
             max_ctx=max_ctx,
             length_norm_power=length_norm_power,
             token_advantage_deltas=comb,
+            delta_norm=eff_delta_norm,
         )
         if d is not None:
             datums.append(d)
@@ -838,6 +847,7 @@ def run_state_note_opsd_group(
                     reference_kl_coef=reference_kl_coef,
                     reference_kl_clip=reference_kl_clip,
                     datum_length_norm_power=length_norm_power,
+                    delta_norm=eff_delta_norm,
                 )
                 if not cont_res.get("skipped"):
                     c_datums = list(cont_res.get("datums") or [])

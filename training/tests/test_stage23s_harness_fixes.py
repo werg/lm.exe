@@ -152,7 +152,7 @@ class TestStage23sHarnessFixes(unittest.TestCase):
             ) as env:
                 r1 = env.step(format_tool_call("repo.read", {"path": "src://main.py"}))
                 hint = r1.tool_result.get("hint", "")
-                self.assertIn("FINAL TURN NEXT and dst://main.py is STILL MISSING", hint)
+                self.assertIn("FINAL TURN NEXT and dst://main.py has NOT been edited yet", hint)
                 self.assertIn('<write_file path="dst://main.py">', hint)
                 self.assertNotIn("DO NOT emit `<tool_call>`", hint)
 

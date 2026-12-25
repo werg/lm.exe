@@ -28,7 +28,7 @@ for _p in (str(REPO_ROOT / "training"), str(REPO_ROOT / "tools")):
         sys.path.insert(0, _p)
 
 from tinker_js.multimodal_stage17 import dispatch_unified_verifier  # noqa: E402
-from tinker_multilang.reactive import ReactiveSession  # noqa: E402
+from tinker_multilang.reactive import ReactiveSession, verified_messages  # noqa: E402
 from tinker_multimodal.free_pseudo_spec_env import (  # noqa: E402
     FreePseudoSpecEnv,
     audit_description_to_pseudo_row,
@@ -87,13 +87,20 @@ def audit_bench_disjointness(
     }
 
 
-def dry_run_verify_bench(bench_rows: list[dict[str, Any]], *, max_turns: int = 8) -> dict[str, Any]:
+def dry_run_verify_bench(
+    bench_rows: list[dict[str, Any]],
+    *,
+    max_turns: int = 8,
+    strict_bridge_gold: bool = False,
+) -> dict[str, Any]:
     """Verify every held-out task opens cleanly, enforces zero source leakage on 17D, and routes to the right env."""
     disjoint = audit_bench_disjointness(bench_rows)
     if not disjoint["passed"]:
         raise RuntimeError(f"Train/Bench leakage detected: {disjoint}")
 
     by_view: Counter[str] = Counter()
+    bridge_gold_passed = 0
+    bridge_gold_failed: list[dict[str, str]] = []
     for r in bench_rows:
         view = str(r.get("view") or "")
         by_view[view] += 1
@@ -115,6 +122,14 @@ def dry_run_verify_bench(bench_rows: list[dict[str, Any]], *, max_turns: int = 8
                 assert sess.messages
             finally:
                 sess.close()
+            entry = sorted((r["task"].get("files") or {}).keys())[0] if r["task"].get("files") else "spec.pseudo"
+            try:
+                verified_messages(r["task"], entry)
+                bridge_gold_passed += 1
+            except Exception as exc:
+                bridge_gold_failed.append({"id": str(r.get("id") or ""), "error": str(exc)})
+                if strict_bridge_gold:
+                    raise RuntimeError(f"{r['id']}: 17C_bridge gold replay failed: {exc}") from exc
         elif view == "17C_single":
             gold = str(r["messages"][-1]["content"])
             assert dispatch_unified_verifier(r, gold).get("passed") is True
@@ -127,6 +142,11 @@ def dry_run_verify_bench(bench_rows: list[dict[str, Any]], *, max_turns: int = 8
         "passed": True,
         "disjointness": disjoint,
         "by_view": dict(sorted(by_view.items())),
+        "bridge_gold_replay": {
+            "passed": bridge_gold_passed,
+            "total": bridge_gold_passed + len(bridge_gold_failed),
+            "failed": bridge_gold_failed,
+        },
         "total_tasks": len(bench_rows),
     }
 

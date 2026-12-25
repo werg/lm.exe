@@ -71,6 +71,8 @@ def test_auto_stages_required_source_copies_and_catches_tampering(tmp_path: Path
         # Writing ONLY main.py (without manually copying LICENSE) should pass!
         r1 = env.step(format_tool_call("repo.edit", {"edits": [{"file": "dst://main.py", "content": "print('hello')\n"}]}))
         assert r1.tool_result["ok"]
+        rt = env.step(format_tool_call("repo.run_test", {}))
+        assert rt.tool_result["passed"]
         r2 = env.step("Done.")
         assert r2.done and r2.passed, f"Expected pass with auto-staged LICENSE, got {r2.metrics}"
 
@@ -80,6 +82,7 @@ def test_auto_stages_required_source_copies_and_catches_tampering(tmp_path: Path
             {"file": "dst://main.py", "content": "print('hello')\n"},
             {"file": "dst://source-notices/LICENSE", "content": "tampered"},
         ]}))
+        env2.step(format_tool_call("repo.run_test", {}))
         r_bad = env2.step("Done.")
         assert not r_bad.passed
         assert "source-notices/LICENSE" in str(r_bad.metrics.get("reason", ""))
@@ -188,7 +191,7 @@ def test_dst_json_write_rejects_broken_json_with_actionable_tip(tmp_path: Path):
         ok = env.step(
             format_tool_call(
                 "repo.edit",
-                {"edits": [{"file": "dst://index.ir.json", "json_content": {"format": "lm.pseudo/1", "ok": 1}}]},
+                {"edits": [{"file": "dst://index.ir.json", "json_content": {"format": "lm.pseudo/1", "body": []}}]},
             )
         )
         assert ok.tool_result["ok"]
@@ -222,9 +225,11 @@ def test_write_file_zero_escape_blocks_and_utf8_previews_and_full_stderr(tmp_pat
         stderr_diff = r_test.tool_result["public_diff"]["stderr"]
         assert "UNIQUE_TRACEBACK_SENTINEL_LINE_42" in stderr_diff["actual_tail"]
 
-        # 4. Fix via <write_file> and pass cleanly!
+        # 4. Fix via <write_file>, verify with repo.run_test, and pass cleanly!
         r_fix = env.step('<write_file path="dst://main.py">\nimport helper\nprint(helper.MSG)\n</write_file>')
         assert r_fix.tool_result["ok"]
+        r_retest = env.step(format_tool_call("repo.run_test", {}))
+        assert r_retest.tool_result["passed"]
         r_done = env.step("Done.")
         assert r_done.done and r_done.passed, r_done.metrics
 

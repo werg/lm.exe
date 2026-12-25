@@ -439,6 +439,20 @@ MATHLIB4_SPARSE_PATHS: tuple[str, ...] = (
     "Mathlib/Data/List/Defs.lean",
 )
 
+# Additional elementary Mathlib4 core files for Wave 29+ expansion (`--extra-mathlib4`)
+MATHLIB4_EXTRA_SPARSE_PATHS: tuple[str, ...] = (
+    "Mathlib/Data/Char/Basic.lean",
+    "Mathlib/Data/Fin/Basic.lean",
+    "Mathlib/Data/BitVec/Defs.lean",
+    "Mathlib/Data/Nat/GCD/Basic.lean",
+    "Mathlib/Data/Nat/ModEq.lean",
+    "Mathlib/Data/List/Basic.lean",
+    "Mathlib/Logic/Relation.lean",
+    "Mathlib/Logic/Equiv/Defs.lean",
+    "Mathlib/Data/String/Defs.lean",
+    "Mathlib/Data/Vector/Defs.lean",
+)
+
 # Tokens that indicate a theorem requires uncompiled Mathlib-only algebra/analysis types
 _MATHLIB_EXTERNAL_TOKENS: tuple[str, ...] = (
     "ℝ", "ℂ", "ℚ", "Real.", "Complex.", "Rat.", "Finset", "Multiset", "Fintype",
@@ -543,19 +557,23 @@ def _fetch_lean_workbook_candidates(
     *,
     max_candidates: int = 80,
     timeout_s: float = 20.0,
+    start_offset: int = 0,
+    max_pages: int = 6,
 ) -> list[dict[str, Any]]:
     """Lightweight paginated fetch from `internlm/Lean-Workbook` via HF Datasets Server REST API.
 
     Zero bulk download: fetches small JSON slices (<=100 rows/request) and filters to
-    `status == 'proved'` rows with pure Lean 4 core/Std types.
+    `status == 'proved'` rows with pure Lean 4 core/Std types. Supports `start_offset`
+    so subsequent waves (e.g. Wave 29) scan fresh slices beyond Wave 28's rows.
     """
     out: list[dict[str, Any]] = []
     page_size = 100
-    max_pages = 6
-    for page in range(max_pages):
+    base_offset = max(0, int(start_offset))
+    pages = max(1, int(max_pages))
+    for page in range(pages):
         if len(out) >= max_candidates:
             break
-        offset = page * page_size
+        offset = base_offset + page * page_size
         url = (
             "https://datasets-server.huggingface.co/rows?"
             + urllib.parse.urlencode({
@@ -657,8 +675,9 @@ def _load_local_lean_jsonl(path: Path, *, max_candidates: int = 200) -> list[dic
     return out
 
 
-def _make_lean_source(idx: int, name: str, header: str, body: str) -> str:
-    ns = f"Wave28A_{idx:03d}"
+def _make_lean_source(idx: int, name: str, header: str, body: str, *, wave_tag: str = "w28") -> str:
+    ns_prefix = re.sub(r"[^A-Za-z0-9_]", "", str(wave_tag or "w28")).upper() or "W28"
+    ns = f"{ns_prefix}A_{idx:03d}"
     return (
         "import Std\n\n"
         f"namespace {ns}\n\n"
@@ -678,20 +697,35 @@ def build_part_mathlib4(
     sources: Sequence[str],
     local_lean_jsonl: Path | None,
     lean_timeout_s: float,
+    wave_tag: str = "w28",
+    lean_workbook_offset: int = 0,
+    lean_workbook_max_pages: int = 6,
+    extra_mathlib4: bool = False,
 ) -> dict[str, Any]:
     """Part A: Real Lean 4 / Mathlib4 / Lean-Workbook theorem builder."""
     target = limit if limit > 0 else 48
+    tag = slug_id(wave_tag) or "w28"
+    sparse_paths = (
+        (*MATHLIB4_SPARSE_PATHS, *MATHLIB4_EXTRA_SPARSE_PATHS)
+        if extra_mathlib4
+        else MATHLIB4_SPARSE_PATHS
+    )
+    out_vloop_name = f"wave28a_mathlib4_vloop.jsonl" if tag == "w28" else f"{tag}a_mathlib4_vloop.jsonl"
+    out_single_name = f"wave28a_mathlib4_single.jsonl" if tag == "w28" else f"{tag}a_mathlib4_single.jsonl"
     plan = {
         "part": "mathlib4",
+        "wave_tag": tag,
         "target_theorems": target,
         "sources": list(sources),
         "mathlib4_repo": "leanprover-community/mathlib4",
-        "mathlib4_sparse_paths": list(MATHLIB4_SPARSE_PATHS),
+        "mathlib4_sparse_paths": list(sparse_paths),
         "lean_workbook_dataset": "internlm/Lean-Workbook",
+        "lean_workbook_offset": int(lean_workbook_offset),
+        "lean_workbook_max_pages": int(lean_workbook_max_pages),
         "local_lean_jsonl": str(local_lean_jsonl) if local_lean_jsonl else None,
         "outputs": [
-            str(out_dir / "wave28a_mathlib4_vloop.jsonl"),
-            str(out_dir / "wave28a_mathlib4_single.jsonl"),
+            str(out_dir / out_vloop_name),
+            str(out_dir / out_single_name),
         ],
     }
 
@@ -724,16 +758,16 @@ def build_part_mathlib4(
         candidates.extend(loc_cands)
 
     if "mathlib4" in sources:
-        print(f"[Wave28A] Sparse-checking out {len(MATHLIB4_SPARSE_PATHS)} files from leanprover-community/mathlib4...", flush=True)
+        print(f"[Wave28A] Sparse-checking out {len(sparse_paths)} files from leanprover-community/mathlib4...", flush=True)
         with sparse_checkout_repo(
             "leanprover-community/mathlib4",
-            MATHLIB4_SPARSE_PATHS,
+            sparse_paths,
             work_root=work_root,
             timeout_s=120,
             license_hint="Apache-2.0",
         ) as (rdir, sha, lic):
             mathlib4_sha = sha
-            for rel in MATHLIB4_SPARSE_PATHS:
+            for rel in sparse_paths:
                 fp = rdir / rel
                 if fp.is_file():
                     extracted = _extract_mathlib4_theorems_from_file(fp, rel, max_candidates=60)
@@ -744,7 +778,11 @@ def build_part_mathlib4(
         print(f"[Wave28A] Extracted {len(candidates)} Mathlib4 candidates (sha={mathlib4_sha[:10]}; /tmp cleaned)", flush=True)
 
     if "lean-workbook" in sources:
-        lw_cands = _fetch_lean_workbook_candidates(max_candidates=max(60, target * 3))
+        lw_cands = _fetch_lean_workbook_candidates(
+            max_candidates=max(60, target * 3),
+            start_offset=lean_workbook_offset,
+            max_pages=lean_workbook_max_pages,
+        )
         for c in lw_cands:
             c.setdefault("oss_commit", "hf-main")
         print(f"[Wave28A] Fetched {len(lw_cands)} Lean-Workbook candidates via HF API", flush=True)
@@ -774,8 +812,9 @@ def build_part_mathlib4(
             continue
 
         idx = len(vloop_rows) + 1
-        target_file = f"Wave28A/{name}.lean"
-        sorry_src = _make_lean_source(idx, name, header, "  sorry")
+        target_dir_name = "Wave28A" if tag == "w28" else f"{tag.upper()}A"
+        target_file = f"{target_dir_name}/{name}.lean"
+        sorry_src = _make_lean_source(idx, name, header, "  sorry", wave_tag=tag)
 
         # Try exact upstream proof first; if it fails due to missing Mathlib tactic, test Std witnesses
         # against the EXACT verbatim real upstream theorem statement.
@@ -783,7 +822,7 @@ def build_part_mathlib4(
         proof_source = ""
         attempts = [("upstream_verbatim", cand["upstream_proof_body"]), *std_fallback_bodies]
         for psrc, body in attempts:
-            gt_src = _make_lean_source(idx, name, header, body)
+            gt_src = _make_lean_source(idx, name, header, body, wave_tag=tag)
             task_probe = {
                 "language": "lean",
                 "leanToolchain": LEAN_TOOLCHAIN,
@@ -874,8 +913,8 @@ def build_part_mathlib4(
             "lean_toolchain": LEAN_TOOLCHAIN,
             "lean_version": lean_ver,
         }
-        vloop_id = f"w28a_vloop_{idx:03d}_{slug_id(name)[:40]}"
-        single_id = f"w28a_1shot_{idx:03d}_{slug_id(name)[:40]}"
+        vloop_id = f"{tag}a_vloop_{idx:03d}_{slug_id(name)[:40]}"
+        single_id = f"{tag}a_1shot_{idx:03d}_{slug_id(name)[:40]}"
 
         vloop_row = {
             "id": vloop_id,
@@ -951,8 +990,8 @@ def build_part_mathlib4(
         print(f"[Wave28A {idx:02d}/{target}] PASS {name} ({cand['source']}/{proof_source})", flush=True)
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    vloop_path = out_dir / "wave28a_mathlib4_vloop.jsonl"
-    single_path = out_dir / "wave28a_mathlib4_single.jsonl"
+    vloop_path = out_dir / out_vloop_name
+    single_path = out_dir / out_single_name
     write_jsonl(vloop_path, vloop_rows)
     write_jsonl(single_path, single_rows)
 
@@ -987,6 +1026,11 @@ WASM_SPEC_REPOS: tuple[dict[str, Any], ...] = (
             "tests/spec_testsuite/local_get.wast",
             "tests/spec_testsuite/call.wast",
             "tests/spec_testsuite/i32.wast",
+            "tests/spec_testsuite/if.wast",
+            "tests/spec_testsuite/block.wast",
+            "tests/spec_testsuite/br.wast",
+            "tests/spec_testsuite/br_if.wast",
+            "tests/spec_testsuite/int_exprs.wast",
         ),
     },
     {
@@ -997,6 +1041,8 @@ WASM_SPEC_REPOS: tuple[dict[str, Any], ...] = (
             "test/core/loop.wast",
             "test/core/switch.wast",
             "test/core/forward.wast",
+            "test/core/return.wast",
+            "test/core/endianness.wast",
         ),
     },
 )
@@ -1178,9 +1224,11 @@ def _export_wasm_pair_via_v8(
     lic: str,
     case: dict[str, Any],
     pair_idx: int,
+    wave_tag: str = "w28",
 ) -> list[dict[str, Any]]:
-    pair_id = f"w28b-wasm-{slug_id(slug)[:14]}-{pair_idx:02d}"
-    family = f"w28b-wasm-{slug_id(Path(case['rel_path']).stem)}-{slug_id(case['entry'])[:20]}"
+    tag = slug_id(wave_tag) or "w28"
+    pair_id = f"{tag}b-wasm-{slug_id(slug)[:14]}-{pair_idx:02d}"
+    family = f"{tag}b-wasm-{slug_id(Path(case['rel_path']).stem)}-{slug_id(case['entry'])[:20]}"
     rows: list[dict[str, Any]] = []
     for role, args in (("a", case["args_a"]), ("b", case["args_b"])):
         tid = f"{pair_id}{role}"
@@ -1954,13 +2002,16 @@ def build_part_bridge(
     limit: int,
     dry_run: bool,
     verify_bridge: bool,
+    wave_tag: str = "w28",
+    wasm_pairs: int = 4,
 ) -> dict[str, Any]:
     """Part B: Real GitHub C / Rust / Go / WASM / Bash messy-IO bridge pool."""
     c_specs = _bridge_c_specs()
     rust_specs = _bridge_rust_specs()
     go_specs = _bridge_go_specs()
     bash_specs = _bridge_bash_specs()
-    wasm_target_pairs = 4
+    tag = slug_id(wave_tag) or "w28"
+    wasm_target_pairs = max(0, int(wasm_pairs))
 
     all_repo_slugs = [
         *(r["slug"] for r in WASM_SPEC_REPOS),
@@ -2018,7 +2069,7 @@ def build_part_bridge(
     excluded: Counter[str] = Counter()
 
     def _maybe_accept_pair(pair_rows: list[dict[str, Any]], lang: str, *, add_to_bridge_verify: bool) -> None:
-        if len(rows) >= target_rows:
+        if len(rows) + len(pair_rows) > target_rows:
             return
         for r in pair_rows:
             reason = ctx.row_forbidden_reason(r)
@@ -2026,8 +2077,6 @@ def build_part_bridge(
                 excluded[reason.split(":")[0]] += 1
                 return
         for r in pair_rows:
-            if len(rows) >= target_rows:
-                break
             ctx.register_emitted(r)
             rows.append(r)
             by_lang[lang] += 1
@@ -2068,7 +2117,7 @@ def build_part_bridge(
                         break
                     try:
                         pair = _export_wasm_pair_via_v8(
-                            slug=slug, sha=sha, lic=lic, case=case, pair_idx=wasm_pairs_built + 1
+                            slug=slug, sha=sha, lic=lic, case=case, pair_idx=wasm_pairs_built + 1, wave_tag=tag
                         )
                     except Exception as exc:
                         print(f"  [skip wasm {rel}:{case['entry']}] {exc}", flush=True)
@@ -3276,6 +3325,35 @@ def parse_args(argv: Sequence[str] | None = None) -> argparse.Namespace:
         help="Per-theorem Lean 4.37.1 kernel verification timeout in seconds.",
     )
     ap.add_argument(
+        "--wave-tag",
+        type=str,
+        default="w28",
+        help="Short wave tag prefix for task IDs and non-w28 output filenames (default: w28; e.g. w29 for Wave 29).",
+    )
+    ap.add_argument(
+        "--lean-workbook-offset",
+        type=int,
+        default=0,
+        help="Starting row offset into internlm/Lean-Workbook HF API (default: 0; e.g. 600 for Wave 29).",
+    )
+    ap.add_argument(
+        "--lean-workbook-max-pages",
+        type=int,
+        default=6,
+        help="Max 100-row HF API pages to scan from internlm/Lean-Workbook (default: 6).",
+    )
+    ap.add_argument(
+        "--extra-mathlib4",
+        action="store_true",
+        help="Include 10 additional elementary Mathlib4 std-compatible modules for Wave 29+ yield.",
+    )
+    ap.add_argument(
+        "--wasm-pairs",
+        type=int,
+        default=4,
+        help="Target counterfactual WASM pairs to extract from wasmtime/WebAssembly spec .wast tests (default: 4).",
+    )
+    ap.add_argument(
         "--no-verify-bridge",
         action="store_true",
         help="Skip final parallel Bridge GOLD/NEG replay check on Part B (not recommended for production).",
@@ -3305,6 +3383,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                     sources=srcs,
                     local_lean_jsonl=args.local_lean_jsonl,
                     lean_timeout_s=args.lean_timeout,
+                    wave_tag=args.wave_tag,
+                    lean_workbook_offset=args.lean_workbook_offset,
+                    lean_workbook_max_pages=args.lean_workbook_max_pages,
+                    extra_mathlib4=bool(args.extra_mathlib4),
                 )
             elif part == "bridge":
                 results["bridge"] = build_part_bridge(
@@ -3314,6 +3396,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                     limit=args.limit,
                     dry_run=bool(args.dry_run),
                     verify_bridge=not bool(args.no_verify_bridge),
+                    wave_tag=args.wave_tag,
+                    wasm_pairs=args.wasm_pairs,
                 )
             elif part == "numerical":
                 results["numerical"] = build_part_numerical(

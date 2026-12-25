@@ -93,9 +93,10 @@ class TestLargeRepoErgonomics(unittest.TestCase):
                 r_miss = env.step("I am done with the task.")
                 self.assertFalse(r_miss.done, "Premature submit with missing dst://main.py should remind once!")
                 self.assertIn("missing_required_entry", str(r_miss.tool_result.get("error") or ""))
-                # 3. Writing dst://main.py and submitting triggers real grading (not missing_entry)!
+                # 3. Writing dst://main.py, testing, and submitting triggers real grading (not missing_entry)!
                 r_wf = env.step('<write_file path="dst://main.py">\nimport sys\nn=int(sys.stdin.read().strip())\nprint(n*n)\n</write_file>')
                 self.assertTrue(r_wf.tool_result["ok"], r_wf.tool_result)
+                env.step('<tool_call>\n{"name": "repo.run_test", "arguments": {}}\n</tool_call>')
                 r_fin = env.step("Implemented dst://main.py.")
                 self.assertTrue(r_fin.done and r_fin.metrics.get("submitted_final"), r_fin.metrics)
                 self.assertNotIn("entry must identify", str(r_fin.metrics.get("reason") or ""))

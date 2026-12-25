@@ -67,7 +67,7 @@ _SECTION_LINE_RE = re.compile(
     re.MULTILINE | re.IGNORECASE,
 )
 _PROCEDURE_DECL_RE = re.compile(
-    r"^\s*(?:[-*]\s*)?(?:ASYNC\s+)?(?:PROCEDURE|PROC|ALGORITHM|FUNCTION|OP|DEF)\s+[A-Za-z_][A-Za-z0-9_./-]*",
+    r"^\s*(?:(?:#{1,4}\s*)|(?:[-*]\s*)|(?:\d+\.\s*))?(?:\*\*)?(?:ASYNC\s+)?(?:PROCEDURE|PROC|ALGORITHM|FUNCTION|OP|DEF)(?:\s*:\s*|\s+)[A-Za-z_][A-Za-z0-9_./-]*",
     re.MULTILINE | re.IGNORECASE,
 )
 _BEHAVIOR_CLAUSE_RE = re.compile(
@@ -732,13 +732,16 @@ class FreePseudoSpecEnv(TransformRepoEnv):
                 "\n[Execution Budget Guidance] Inspect files concisely, write a compact "
                 "`dst://spec.pseudo` with `MODULE`, `CONTRACT`, `PROCEDURE`, and `EDGE_CASES` "
                 "sections covering all required behaviors (avoid verbatim source copying), "
-                f"and call `submit` with at least 2 turns remaining.{export_clause}"
+                "verify via `repo.run_test`, and emit a final text response (NO `<tool_call>`) "
+                f"with at least 2 turns remaining.{export_clause}"
             )
             if isinstance(obs, str):
                 return obs + hint
             if isinstance(obs, list) and obs and isinstance(obs[-1], dict) and isinstance(obs[-1].get("content"), str):
                 obs = [dict(m) for m in obs]
                 obs[-1]["content"] = obs[-1]["content"] + hint
+                self.messages = obs
+                self._initial_messages = copy.deepcopy(obs)
                 return obs
         return obs
 

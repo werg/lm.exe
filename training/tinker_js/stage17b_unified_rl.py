@@ -879,7 +879,12 @@ class DifficultyWeightedSampler:
     @staticmethod
     def row_task_key(row: dict[str, Any]) -> str:
         t = row.get("task")
-        tid = row.get("id") or (t.get("id") if isinstance(t, dict) else None) or row.get("source_id")
+        tid = (
+            row.get("id")
+            or row.get("task_id")
+            or (t.get("id") if isinstance(t, dict) else None)
+            or row.get("source_id")
+        )
         return str(tid or id(row))
 
     @staticmethod
@@ -3249,8 +3254,14 @@ def run_stage17b_unified_rl(
                                     )
                                     if int(anchor_pmi.length) + len(t_toks) + 16 <= cfg.max_ctx:
                                         full_a_mi = _append_tokens_to_model_input(anchor_pmi, t_toks)
+                                        try:
+                                            lp_fut = sampler.compute_logprobs(
+                                                full_a_mi, prompt_logprobs_last_n=len(t_toks)
+                                            )
+                                        except TypeError:
+                                            lp_fut = sampler.compute_logprobs(full_a_mi)
                                         a_vals = _await_rpc(
-                                            sampler.compute_logprobs(full_a_mi),
+                                            lp_fut,
                                             cfg.rpc_timeout_s,
                                             "single_anchor_lp",
                                         )
@@ -3866,6 +3877,7 @@ def run_stage17b_unified_rl(
                             reference_kl_coef=cfg.reference_kl_coef,
                             reference_kl_clip=cfg.reference_kl_clip,
                             length_norm_power=cfg.datum_length_norm_power,
+                            delta_norm=step_delta_norm,
                             clamp_fail_positive_adv=cfg.clamp_fail_positive_adv,
                             rng=sn_rng,
                             tool_turn_boost=cfg.tool_turn_boost,
