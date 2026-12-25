@@ -842,6 +842,9 @@ class LargeRepoExecLoopEnv:
         self._consecutive_unchanged_run_tests: int = 0
         self._last_failed_tool_sig: tuple[str, str, str] | None = None
         self._consecutive_identical_tool_errors: int = 0
+        self._reminded_missing_entry: int = 0
+        self._reminded_run_test: bool = False
+        self._tested_since_last_edit: bool = False
 
         self.reset()
 
@@ -986,6 +989,9 @@ class LargeRepoExecLoopEnv:
         self._consecutive_unchanged_run_tests = 0
         self._last_failed_tool_sig = None
         self._consecutive_identical_tool_errors = 0
+        self._reminded_missing_entry = 0
+        self._reminded_run_test = False
+        self._tested_since_last_edit = False
 
         raw_msgs = list(self.row.get("messages") or [])
         base_msgs: list[dict[str, Any]] = []
@@ -1440,6 +1446,8 @@ class LargeRepoExecLoopEnv:
                 "slice": "range",
             }
             mode = _mode_alias.get(mode.strip().lower(), mode.strip().lower())
+        if mode is None and args.get("cursor") is not None and norm_start is None and norm_end is None:
+            mode = "file"
         if mode is not None:
             if mode not in ("file", "range", "symbol", "imports", "outline", "ir"):
                 return {"ok": False, "error": "supported modes: file, range, symbol, imports, outline, ir"}
@@ -1527,6 +1535,15 @@ class LargeRepoExecLoopEnv:
             numbered = _clip_text(full, max_chars=budget)
             if numbered != full:
                 window_capped = True
+
+        if (
+            mode is None
+            and norm_start is None
+            and norm_end is None
+            and window_capped
+            and total_lines <= 3
+        ):
+            return LargeRepoExecLoopEnv._read_one(self, {**args, "path": rel, "mode": "file"}, budget)
 
         self._read_files.add(rel)
         if self.target_files:
@@ -1893,6 +1910,7 @@ class LargeRepoExecLoopEnv:
                 return {"ok": False, "error": f"edit_failed:{error}", "edits_applied": 0}
         self._edited_files.update(edited_files)
         self._applied_valid_edit = True
+        self._tested_since_last_edit = False
         if self._last_test_tree_sha is not None and self._test_tree_sha() != self._last_test_tree_sha:
             self._consecutive_unchanged_run_tests = 0
         out_res: dict[str, Any] = {
@@ -2151,6 +2169,7 @@ class LargeRepoExecLoopEnv:
 
         self._last_test = {k: res.get(k) for k in ("passed", "exit_code", "timed_out")}
         self._last_test["turn"] = self.turn
+        self._tested_since_last_edit = True
         if not res["passed"]:
             self._last_test["diagnostic"] = (res["stderr"] or res["stdout"])[-640:]
         self._last_test_score = float(res["score"])
@@ -2514,6 +2533,7 @@ class LargeRepoExecLoopEnv:
         "_best_test_score", "_last_test_score", "_last_test", "_anti_cheat_violated",
         "_anti_cheat_reason", "_saved_state", "_compacted_turn", "_context_resets", "_read_calls", "_read_bytes",
         "loop_detected", "_last_test_tree_sha", "_consecutive_unchanged_run_tests",
+        "_reminded_missing_entry", "_reminded_run_test", "_tested_since_last_edit",
     )
 
     def save_checkpoint(self):
@@ -2724,7 +2744,7 @@ class LargeRepoExecLoopEnv:
             parse_err is None
             and parsed_call is None
             and rem > 0
-            and not getattr(self, "_reminded_missing_entry", False)
+            and int(getattr(self, "_reminded_missing_entry", 0)) < 2
             and isinstance(getattr(self, "target_contract", None), dict)
             and self.target_contract.get("entry")
         ):
@@ -2732,7 +2752,7 @@ class LargeRepoExecLoopEnv:
             _ws_dir = getattr(self, "workspace_dir", None)
             _looks_like_json_edits = _txt_stripped.startswith("{") and '"edits"' in _txt_stripped
             if _ws_dir is not None and not _looks_like_json_edits and not (_ws_dir / "dst" / _req_entry).is_file():
-                self._reminded_missing_entry = True
+                self._reminded_missing_entry = int(getattr(self, "_reminded_missing_entry", 0)) + 1
                 _dst_root = _ws_dir / "dst"
                 _existing = (
                     sorted(str(p.relative_to(_dst_root)) for p in _dst_root.rglob("*") if p.is_file())[:12]
@@ -2740,10 +2760,33 @@ class LargeRepoExecLoopEnv:
                     else []
                 )
                 _have_note = f" Existing files in dst/: {_existing}." if _existing else ""
+                _final_note = (
+                    " (FINAL TURN NEXT — auto-graded on turn limit!)"
+                    if rem == 1
+                    else " and run `repo.run_test` before submitting your final text response."
+                )
                 parse_err = (
                     f"missing_required_entry: dst://{_req_entry} does not exist yet in dst/.{_have_note} "
                     f'Write it first using `<write_file path="dst://{_req_entry}">...</write_file>` '
-                    "(or `repo.edit`) and run `repo.run_test` before submitting your final text response."
+                    f"(or `repo.edit`){_final_note}"
+                )
+
+        if (
+            parse_err is None
+            and parsed_call is None
+            and rem >= 2
+            and not getattr(self, "_reminded_run_test", False)
+            and isinstance(getattr(self, "target_contract", None), dict)
+            and bool(getattr(self, "_applied_valid_edit", False))
+            and not getattr(self, "_tested_since_last_edit", False)
+        ):
+            _looks_like_json_edits = _txt_stripped.startswith("{") and '"edits"' in _txt_stripped
+            if not _looks_like_json_edits:
+                self._reminded_run_test = True
+                parse_err = (
+                    "untested_edits_before_submit: you have not called `repo.run_test` since your latest edit "
+                    f"({rem} turns remaining). Run `repo.run_test` with `{{}}` now to verify your changes on "
+                    "the public cases before submitting your final text response."
                 )
 
         if parse_err is not None:
@@ -2933,10 +2976,27 @@ class LargeRepoExecLoopEnv:
                     "to publish and run private verification."
                 )
             elif rem == 1:
-                payload["hint"] = (
-                    "FINAL TURN NEXT (1 turn left — DO NOT emit `<tool_call>`!): emit a concise final "
-                    "text response now so your workspace is verified—ending on a tool call fails."
+                _tc = getattr(self, "target_contract", None)
+                _req_entry = str(_tc["entry"]).lstrip("/") if isinstance(_tc, dict) and _tc.get("entry") else None
+                _ws_dir = getattr(self, "workspace_dir", None)
+                _missing_req_entry = bool(
+                    _req_entry and _ws_dir is not None and not (_ws_dir / "dst" / _req_entry).is_file()
                 )
+                _no_transform_edit = bool(
+                    _req_entry
+                    and bool(getattr(self, "AUTO_GRADE_ON_TURN_LIMIT", False))
+                    and not getattr(self, "_applied_valid_edit", False)
+                )
+                if _missing_req_entry or _no_transform_edit:
+                    payload["hint"] = (
+                        f'FINAL TURN NEXT and dst://{_req_entry} is STILL MISSING — emit '
+                        f'<write_file path="dst://{_req_entry}">...</write_file> NOW (auto-graded on turn limit)!'
+                    )
+                else:
+                    payload["hint"] = (
+                        "FINAL TURN NEXT (1 turn left — DO NOT emit `<tool_call>`!): emit a concise final "
+                        "text response now so your workspace is verified—ending on a tool call fails."
+                    )
             elif rem == 2 and not getattr(self, "_applied_valid_edit", False):
                 payload["hint"] = (
                     "2 turns remaining and 0 edits written yet: write your implementation NOW "

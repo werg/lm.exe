@@ -528,21 +528,30 @@ class NumericalOptLoopEnv(TransformRepoEnv):
         }
         if is_public and not scored["passed"]:
             gap_parts: list[str] = []
-            for err_k in ("rel_residual", "l2_err", "kkt_gap"):
+            for err_k in ("rel_residual", "l2_err", "kkt_gap", "max_abs_err", "error"):
                 if num_metrics.get(err_k) is not None:
                     try:
                         ev = float(num_metrics[err_k])
-                        if ev > self.target_tol:
+                        if not math.isfinite(ev) or ev > self.target_tol:
                             gap_parts.append(f"{err_k}={ev:.3e} > target_tol={self.target_tol:.3e}")
                     except (TypeError, ValueError):
                         pass
-            if self.baseline_ulp is not None and num_metrics.get("max_ulp") is not None:
-                try:
-                    uv = float(num_metrics["max_ulp"])
-                    if uv > self.baseline_ulp:
-                        gap_parts.append(f"max_ulp={uv:.2f} > baseline_ulp={self.baseline_ulp:.2f}")
-                except (TypeError, ValueError):
-                    pass
+            if num_metrics.get("max_ulp") is not None:
+                ulp_tol_raw = num_metrics.get("max_ulp_tol")
+                if ulp_tol_raw is not None:
+                    ulp_label = "max_ulp_tol"
+                    ulp_thresh_raw = ulp_tol_raw
+                else:
+                    ulp_label = "baseline_ulp"
+                    ulp_thresh_raw = self.baseline_ulp
+                if ulp_thresh_raw is not None:
+                    try:
+                        uv = float(num_metrics["max_ulp"])
+                        ut = float(ulp_thresh_raw)
+                        if not math.isfinite(uv) or uv > ut:
+                            gap_parts.append(f"max_ulp={uv:.2f} > {ulp_label}={ut:.2f}")
+                    except (TypeError, ValueError):
+                        pass
             if num_metrics.get("speedup") is not None:
                 try:
                     sp = float(num_metrics["speedup"])
@@ -552,11 +561,22 @@ class NumericalOptLoopEnv(TransformRepoEnv):
                     pass
             if num_metrics.get("accuracy_passed") is False:
                 gap_parts.append("accuracy_passed=False")
+            sign_note = ""
+            if num_metrics.get("l2_err") is not None:
+                try:
+                    l2v = float(num_metrics["l2_err"])
+                    if 1.95 <= l2v <= 2.05:
+                        sign_note = (
+                            " Note: l2_err ≈ 2.0 often indicates an inverted sign on the gradient or vector."
+                        )
+                except (TypeError, ValueError):
+                    pass
             if gap_parts:
                 out["numeric_gap_hint"] = (
                     "Public numerical target not yet met ("
                     + "; ".join(gap_parts)
                     + "). Diagnose the numerical bottleneck and refine your solver before re-testing."
+                    + sign_note
                 )
         # On public test turns, render visual-residual diagnostic plot as an `ImageChunk` observation!
         if is_public and self.artifact_dir is not None:

@@ -58,6 +58,109 @@ def _preview_b64_stream(raw_b64: str, max_chars: int = 320) -> tuple[str, str]:
     return "b64", raw_b64[:max_chars]
 
 
+def _format_ir_param(param) -> str:
+    if isinstance(param, str):
+        return param
+    if isinstance(param, dict):
+        name = param.get("name")
+        if isinstance(name, str) and name:
+            return name
+        props = param.get("properties")
+        if isinstance(props, list) and props:
+            keys = [str(pr.get("key", "")) for pr in props if isinstance(pr, dict) and pr.get("key")]
+            if keys:
+                return "{" + ", ".join(keys[:4]) + (", …" if len(keys) > 4 else "") + "}"
+        return "{…}"
+    return "?"
+
+
+def _extract_ir_top_level_define_signatures(raw_text: str, *, max_sigs: int = 40) -> list[str]:
+    """Safely extract top-level `define` signatures from object or positional lm.pseudo/1 IR."""
+    try:
+        doc = json.loads(raw_text)
+    except (ValueError, TypeError):
+        return []
+    if not isinstance(doc, dict) or doc.get("format") != "lm.pseudo/1" or not isinstance(doc.get("body"), list):
+        return []
+    body = doc["body"]
+    try:
+        from .pseudo_notation import restore_module
+        body = restore_module(doc)["body"]
+    except (ValueError, TypeError, RecursionError):
+        pass
+    sigs: list[str] = []
+    total = 0
+    for stmt in body:
+        name = None
+        params = None
+        if isinstance(stmt, dict) and stmt.get("op") == "define":
+            name = stmt.get("name")
+            params = stmt.get("params")
+        elif isinstance(stmt, list) and len(stmt) >= 4 and stmt[0] == "define":
+            name = stmt[1]
+            params = stmt[3]
+        else:
+            continue
+        total += 1
+        if len(sigs) < max_sigs:
+            fn_name = str(name) if isinstance(name, str) and name else "(anonymous)"
+            param_list = [_format_ir_param(p) for p in params] if isinstance(params, list) else []
+            sigs.append(f"{fn_name}({', '.join(param_list)})")
+    if total > max_sigs:
+        sigs.append(f"... (+{total - max_sigs} more)")
+    return sigs
+
+
+def _validate_dst_json_content(rel_file: str, raw_json: str) -> str | None:
+    """Validate JSON syntax for `dst/*.json` and lm.pseudo/1 envelope/arity for `dst/*.ir.json`."""
+    rel_dst = rel_file.removeprefix("dst/")
+    try:
+        parsed = json.loads(raw_json)
+    except json.JSONDecodeError as jexc:
+        pos = max(0, int(jexc.pos))
+        snippet = raw_json[max(0, pos - 40) : pos + 40]
+        return (
+            f"invalid_json_in_dst://{rel_dst}: {jexc.msg} at line {jexc.lineno} "
+            f"col {jexc.colno} near {snippet!r}. Tip: write raw valid JSON directly "
+            f'using <write_file path="dst://{rel_dst}">\n...\n</write_file> instead of '
+            f"giant inline json_content inside <tool_call>."
+        )
+    if rel_file.endswith(".ir.json"):
+        from .pseudo_notation import restore_module
+        try:
+            restored = restore_module(parsed)
+        except (ValueError, TypeError, RecursionError) as irexc:
+            return (
+                f"invalid_ir_in_dst://{rel_dst}: {irexc}. "
+                'Ensure the file is a valid lm.pseudo/1 module '
+                '({"format":"lm.pseudo/1","notation":"positional","body":[...]} '
+                'or {"format":"lm.pseudo/1","body":[...]}) with exact opcode operand counts.'
+            )
+        # Validate any jsonData node payloads are parseable JSON strings (core.mjs calls JSON.parse(node.json))
+        stack = [restored.get("body")]
+        while stack:
+            cur = stack.pop()
+            if isinstance(cur, dict):
+                if cur.get("op") == "jsonData":
+                    jpayload = cur.get("json")
+                    if not isinstance(jpayload, str):
+                        return (
+                            f"invalid_ir_in_dst://{rel_dst}: jsonData operand must be a JSON-encoded string "
+                            '(e.g. ["jsonData","[1,2,3]"]).'
+                        )
+                    try:
+                        json.loads(jpayload)
+                    except json.JSONDecodeError as jerr:
+                        return (
+                            f"invalid_ir_in_dst://{rel_dst}: invalid JSON inside jsonData string: {jerr.msg}."
+                        )
+                else:
+                    stack.extend(cur.values())
+            elif isinstance(cur, list):
+                stack.extend(cur)
+    return None
+
+
 class TransformRepoEnv(LargeRepoExecLoopEnv):
     AUTO_GRADE_ON_TURN_LIMIT = True
 
@@ -178,17 +281,47 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             "progress across windows. Submit a final text response to publish and trigger private verification, "
             "or submit one final JSON edits object."
         )
+        dst_ir_files = sorted(
+            p for p in (root / "dst").rglob("*.ir.json")
+            if p.is_file() and not p.is_symlink()
+        )
         if self.verifier.get("structural_edits"):
             prompt += STRUCTURAL_GUIDE
         if self.target_contract["language"] == "lm.pseudo/1" or self.row.get("source_entry", "").endswith(".ir.json"):
             from .pseudo_notation import module_reference
-            prompt += ("\nExplore a shared IR module with repo.read mode ir, node [] and view symbols or outline. "
-                       "Append field names or list indices to node to descend. View text returns lossless instruction text. "
-                       "Replace a subtree with repo.edit edits [{file,ir_replace:{node,nodeSha256,text}}] "
-                       "using its last read digest.\n" + module_reference())
+            ir_guide = (
+                "\nExplore a shared IR module with repo.read mode ir, node [] and view symbols or outline. "
+                "Append field names or list indices to node to descend. View text returns lossless instruction text."
+            )
+            if dst_ir_files:
+                ir_guide += (
+                    " Replace a subtree with repo.edit edits [{file,ir_replace:{node,nodeSha256,text}}] "
+                    "using its last read digest."
+                )
+            ir_guide += (
+                '\nFor large constant arrays or tables in lm.pseudo/1, use ["jsonData","[...]"] '
+                "(compact serialized JSON literal) rather than verbose element-by-element literal nodes.\n"
+                + module_reference(compact_data=True)
+            )
+            prompt += ir_guide
         if self.verifier.get("target_starter_files") or self.verifier.get("target_starter_tar_gz"):
             tree, _ = build_compact_repo_tree(root / "dst", max_files=80, max_chars=3600)
             prompt += "\nSupplied target files, relative to dst://\n" + tree
+        ir_sig_lines = []
+        for p in dst_ir_files:
+            try:
+                if p.stat().st_size > 10_240:
+                    sigs = _extract_ir_top_level_define_signatures(p.read_text(encoding="utf-8", errors="replace"))
+                    if sigs:
+                        rel_dst = p.relative_to(root / "dst").as_posix()
+                        line = f"  dst://{rel_dst}: " + ", ".join(sigs)
+                        if len(line) > 1200:
+                            line = line[:1197] + "..."
+                        ir_sig_lines.append(line)
+            except OSError:
+                continue
+        if ir_sig_lines:
+            prompt += "\nStarter IR top-level define signatures:\n" + "\n".join(ir_sig_lines[:8])
         if self.verifier.get("target_edit_files"):
             prompt += "\nImplement these target files: " + json.dumps(self.verifier["target_edit_files"])
         if req_copies := self.verifier.get("required_source_copies"):
@@ -367,6 +500,11 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                         except UnicodeDecodeError:
                             op.update(mode="binary", value=raw)
                     elif field == "json_content":
+                        if isinstance(value, str):
+                            raise ValueError(
+                                "json_content requires a JSON object/array, not a string; "
+                                "pass an object or use <write_file>"
+                            )
                         op.update(mode="write", content=json.dumps(value, ensure_ascii=False) + "\n")
                     ops.append(op)
                 except (ValueError, OSError, RuntimeError) as exc:
@@ -398,26 +536,13 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                             and str(op["file"]).endswith(".json")
                             and isinstance(op.get("content"), str)
                         ):
-                            raw_json = op["content"]
-                            try:
-                                json.loads(raw_json)
-                            except json.JSONDecodeError as jexc:
-                                pos = max(0, int(jexc.pos))
-                                snippet = raw_json[max(0, pos - 40) : pos + 40]
-                                rel_dst = str(op["file"]).removeprefix("dst/")
-                                return {
-                                    "ok": False,
-                                    "error": (
-                                        f"invalid_json_in_dst://{rel_dst}: {jexc.msg} at line {jexc.lineno} "
-                                        f"col {jexc.colno} near {snippet!r}. Tip: write raw valid JSON directly "
-                                        f'using <write_file path="dst://{rel_dst}">\n...\n</write_file> instead of '
-                                        f"giant inline json_content inside <tool_call>."
-                                    ),
-                                    "edits_applied": 0,
-                                }
+                            jerr = _validate_dst_json_content(str(op["file"]), op["content"])
+                            if jerr is not None:
+                                return {"ok": False, "error": jerr, "edits_applied": 0}
             except (ValueError, OSError) as exc:
                 return {"ok": False, "error": str(exc), "edits_applied": 0}
             prev_applied = bool(getattr(self, "_applied_valid_edit", False))
+            prev_tested = bool(getattr(self, "_tested_since_last_edit", False))
             res = super()._apply_edits_atomic(args)
             if res.get("ok"):
                 if scratch_ops:
@@ -425,6 +550,7 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                 if not has_dst:
                     # Scratch-only edits are untracked and never grant dst:// progress credit.
                     self._applied_valid_edit = prev_applied
+                    self._tested_since_last_edit = prev_tested
                 elif self._last_test_tree_sha is not None and repo_snapshot.snapshot(destination) != self._last_test_tree_sha:
                     self._consecutive_unchanged_run_tests = 0
             return res
@@ -453,6 +579,15 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
                 for op in ops:
                     if op["mode"] == "invalid":
                         raise ValueError(op["error"])
+                    if (
+                        op["mode"] == "write"
+                        and str(op["file"]).startswith("dst/")
+                        and str(op["file"]).endswith(".json")
+                        and isinstance(op.get("content"), str)
+                    ):
+                        jerr = _validate_dst_json_content(str(op["file"]), op["content"])
+                        if jerr is not None:
+                            return {"ok": False, "error": jerr, "edits_applied": 0}
                     self._stage_structural_edit(shadow, op)
                     edited.add(op["file"])
                 for directory, folders, files in os.walk(shadow, followlinks=False):
@@ -474,6 +609,7 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
             return {"ok": False, "error": f"edit_failed:{exc}", "edits_applied": 0}
         self._edited_files.update(edited)
         self._applied_valid_edit = True
+        self._tested_since_last_edit = False
         if self._last_test_tree_sha is not None and repo_snapshot.snapshot(destination) != self._last_test_tree_sha:
             self._consecutive_unchanged_run_tests = 0
         return {"ok": True, "edited_files": sorted(edited), "edits_applied": len(ops)}
@@ -674,6 +810,7 @@ class TransformRepoEnv(LargeRepoExecLoopEnv):
         self._consecutive_unchanged_run_tests = 0
         result = self._grade(self.public_cases, public_feedback=True)
         self._last_test = {k: result[k] for k in ("passed", "reason")}
+        self._tested_since_last_edit = True
         target_rev = repo_snapshot.snapshot(self._require_ws() / "dst")
         self._last_test["target_revision"] = target_rev
         self._last_test_tree_sha = target_rev
