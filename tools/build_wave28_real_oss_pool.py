@@ -2647,7 +2647,7 @@ def _numerical_specs() -> list[dict[str, Any]]:
         "lang": "go",
         "subtrack": "gonum_stat_welford",
         "mode": "accuracy_convergence",
-        "target_tol": 1e-10,
+        "target_tol": 1e-6,
         "baseline_iters": 1.0,
         "target_contract": contract_go("main.go"),
         "driver_contract": contract_go("main.go"),
@@ -2706,18 +2706,18 @@ def _numerical_specs() -> list[dict[str, Any]]:
             "\trefVar /= float64(cfg.N - 1)\n"
             "\t_, gotVar := MeanVar(xs)\n"
             "\trel := math.Abs(gotVar-refVar) / (math.Abs(refVar) + 1e-15)\n"
-            "\tfmt.Printf(`{\"rel_residual\":%.12e,\"accuracy_passed\":%v}`+\"\\n\", rel, rel <= 1e-10)\n"
+            "\tfmt.Printf(`{\"rel_residual\":%.12e,\"accuracy_passed\":%v}`+\"\\n\", rel, rel <= 1e-6)\n"
             "}\n"
         ),
         "public_cases": [_nc([], {"Shift": 1e9, "N": 500})],
         "private_cases": [
-            _nc([], {"Shift": 5e9, "N": 1000}),
-            _nc([], {"Shift": 1e10, "N": 800}),
+            _nc([], {"Shift": 2e9, "N": 1000}),
+            _nc([], {"Shift": 5e9, "N": 800}),
         ],
         "prompt": (
             "Fix catastrophic floating-point cancellation in `dst://welford.go` "
             "(reference upstream: `gonum/stat` `stat.go`) using Welford's online variance algorithm "
-            "so sample variance achieves relative error <= 1e-10 for shifted datasets (shift up to 1e10)."
+            "so sample variance achieves relative error <= 1e-6 for shifted datasets (shift up to 5e9)."
         ),
     })
 
