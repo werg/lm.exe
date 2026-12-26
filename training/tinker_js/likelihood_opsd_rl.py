@@ -1099,6 +1099,16 @@ def build_privileged_hint_text(
         if plan_hint:
             sections.append(plan_hint)
 
+    # 3b) Privileged transform / native probe oracle (uses stage5_reference_oracles.json BEFORE rem_actions fallback)
+    if verifier is not None and str(verifier.get("kind") or "") in (
+        "repo_transform_cli",
+        "repo_transform_effects",
+        "native_language_probe_encode",
+    ):
+        tf_hint = _build_repo_transform_opsd_hint(row, verifier, max_chars=min(3200, max_hint_chars))
+        if tf_hint:
+            sections.append(tf_hint)
+
     # 4) Compact structured solution outline (for JSON-wrapped targets like Waves 43/44/45/46)
     #    or globally prefix-invariant full-trajectory action outline (independent of `turn_msg_index`
     #    so the prepended teacher hint stays 100% KV-cache-reusable across all turns of a trajectory!).
@@ -1662,7 +1672,7 @@ def score_failure_opsd_deltas(
     if is_loop:
         return None, 0.0
 
-    raw_msgs = row.get("messages") if isinstance(row.get("messages"), list) else list(prefix_messages)
+    raw_msgs = row.get("messages") if isinstance(row.get("messages"), list) else []
     teacher_prompt_mi = build_teacher_thinking_prompt(
         renderer,
         prefix_messages,

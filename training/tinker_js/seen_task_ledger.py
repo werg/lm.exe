@@ -296,6 +296,12 @@ def record_task_exposure(
             if not entry.get("first_seen_run"):
                 entry["first_seen_run"] = rn
             entry["last_seen_run"] = rn
+            if field == "rl_exposures":
+                entry["last_rl_run"] = rn
+            elif field == "ll_exposures":
+                entry["last_ll_run"] = rn
+            elif field == "replay_exposures":
+                entry["last_replay_run"] = rn
         if st:
             streams = entry.setdefault("streams", [])
             if st not in streams:
@@ -315,6 +321,12 @@ def record_task_exposure(
                 if not p_entry.get("first_seen_run"):
                     p_entry["first_seen_run"] = rn
                 p_entry["last_seen_run"] = rn
+                if field == "rl_exposures":
+                    p_entry["last_rl_run"] = rn
+                elif field == "ll_exposures":
+                    p_entry["last_ll_run"] = rn
+                elif field == "replay_exposures":
+                    p_entry["last_replay_run"] = rn
             if tid:
                 tids = p_entry.setdefault("task_ids", [])
                 if tid not in tids:
@@ -369,6 +381,126 @@ def record_row_exposures(
             )
         recorded += 1
     return recorded
+
+
+def _record_ingested_run_commit(
+    ledger: dict[str, Any],
+    *,
+    run_name: str,
+    rl_rec: int,
+    ll_rec: int,
+    rep_rec: int,
+) -> None:
+    """Record `run_name` in `ledger['ingested_runs']` (deduped) and separate `last_rl_run` / `last_ll_run` fields."""
+    rn = str(run_name or "").strip()
+    if not rn:
+        return
+    if rl_rec > 0:
+        ledger["last_rl_run"] = rn
+    if ll_rec > 0:
+        ledger["last_ll_run"] = rn
+    if rep_rec > 0:
+        ledger["last_replay_run"] = rn
+    ingested = ledger.get("ingested_runs")
+    if isinstance(ingested, list):
+        if rn not in ingested:
+            ingested.append(rn)
+        return
+    if not isinstance(ingested, dict):
+        ingested = {}
+        ledger["ingested_runs"] = ingested
+    now_iso = dt.datetime.now(dt.timezone.utc).isoformat()
+    rec = ingested.get(rn)
+    if not isinstance(rec, dict):
+        rec = {
+            "rl_task_exposures": 0,
+            "ll_task_exposures": 0,
+            "replay_task_exposures": 0,
+            "ingested_at": now_iso,
+        }
+        ingested[rn] = rec
+    rec["rl_task_exposures"] = int(rec.get("rl_task_exposures", 0)) + int(rl_rec)
+    rec["ll_task_exposures"] = int(rec.get("ll_task_exposures", 0)) + int(ll_rec)
+    rec["replay_task_exposures"] = int(rec.get("replay_task_exposures", 0)) + int(rep_rec)
+    rec["updated_at"] = now_iso
+
+
+def commit_step_to_seen_ledger(
+    ledger: dict[str, Any] | None,
+    *,
+    ledger_path: Path | str | None,
+    run_name: str,
+    rl_rows_by_stream: dict[str, list[dict[str, Any]]] | None = None,
+    ll_rows: list[dict[str, Any]] | None = None,
+    replay_rows: list[dict[str, Any]] | None = None,
+    write_mode: str = "in_place",
+    delta_ledger: dict[str, Any] | None = None,
+    delta_path: Path | str | None = None,
+) -> dict[str, int]:
+    """Commit a completed training step's RL/LL/replay exposures to `ledger` and persist atomically.
+
+    Updates `ledger["ingested_runs"]` (deduped) and separate `last_rl_run` / `last_ll_run` fields.
+    When `write_mode == "delta"`, updates `ledger` in memory without overwriting `ledger_path`,
+    and persists incremental exposures to `delta_path` instead.
+    """
+    if ledger is None:
+        return {
+            "rl_recorded": 0,
+            "ll_recorded": 0,
+            "replay_recorded": 0,
+            "ledger_unique_tasks": 0,
+            "ledger_unique_prompt_hashes": 0,
+        }
+    if write_mode not in ("in_place", "delta"):
+        raise ValueError(f"Unsupported seen_task_ledger_write_mode: {write_mode!r} (expected 'in_place' or 'delta')")
+
+    def _apply_to(target: dict[str, Any]) -> tuple[int, int, int]:
+        rl_r = 0
+        for stream_name, rows in (rl_rows_by_stream or {}).items():
+            if rows:
+                rl_r += record_row_exposures(target, rows, kind="rl", stream=stream_name, run_name=run_name)
+        ll_r = (
+            record_row_exposures(target, ll_rows, kind="ll", stream="likelihood_rl", run_name=run_name)
+            if ll_rows
+            else 0
+        )
+        rep_r = (
+            record_row_exposures(target, replay_rows, kind="replay", stream="replay", run_name=run_name)
+            if replay_rows
+            else 0
+        )
+        if rl_r > 0 or ll_r > 0 or rep_r > 0:
+            _record_ingested_run_commit(
+                target,
+                run_name=run_name,
+                rl_rec=rl_r,
+                ll_rec=ll_r,
+                rep_rec=rep_r,
+            )
+        return rl_r, ll_r, rep_r
+
+    rl_rec, ll_rec, rep_rec = _apply_to(ledger)
+
+    if write_mode == "delta":
+        if delta_path is not None:
+            dp = Path(delta_path)
+            target_delta = delta_ledger if delta_ledger is not None else load_ledger(dp)
+            _apply_to(target_delta)
+            if rl_rec > 0 or ll_rec > 0 or rep_rec > 0 or not dp.is_file():
+                save_ledger(target_delta, dp)
+    else:
+        if ledger_path is not None:
+            lp = Path(ledger_path)
+            if rl_rec > 0 or ll_rec > 0 or rep_rec > 0 or not lp.is_file():
+                save_ledger(ledger, lp)
+
+    return {
+        "rl_recorded": rl_rec,
+        "ll_recorded": ll_rec,
+        "replay_recorded": rep_rec,
+        "ledger_unique_tasks": len(ledger.get("tasks") or {}),
+        "ledger_unique_prompt_hashes": len(ledger.get("prompt_hashes") or {}),
+    }
 
 
 def get_row_exposures(

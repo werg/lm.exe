@@ -85,7 +85,12 @@ def _count_parsed_edits(final_visible: str) -> int:
 
 
 def _extract_response_parts(parsed_msg: Any) -> tuple[str | None, str, list[tuple[str, dict[str, Any], str | None]]]:
-    """Extract `(thinking, visible_text, native_tool_calls)` from TmlV0Renderer `parse_response`."""
+    """Extract `(thinking, visible_text, native_tool_calls)` from TmlV0Renderer `parse_response`.
+
+    Handles structured `[{"type": "thinking"}, {"type": "text"}]` outputs, native `tool_calls`,
+    AND malformed raw `<|message_model|><|content_thinking|>...<|content_text|>...` strings
+    (using `extract_tml_thinking_and_text` semantics while preserving `native_calls`).
+    """
     native_calls: list[tuple[str, dict[str, Any], str | None]] = []
     if isinstance(parsed_msg, dict) and parsed_msg.get("tool_calls"):
         for tc in parsed_msg["tool_calls"]:
@@ -103,12 +108,12 @@ def _extract_response_parts(parsed_msg: Any) -> tuple[str | None, str, list[tupl
                     native_calls.append((fname.strip(), fargs if isinstance(fargs, dict) else {}, tc_id))
 
     if isinstance(parsed_msg, str):
-        return None, parsed_msg, native_calls
-    if not isinstance(parsed_msg, dict):
+        content: Any = parsed_msg
+    elif isinstance(parsed_msg, dict):
+        content = parsed_msg.get("content")
+    else:
         return None, str(parsed_msg or ""), native_calls
-    content = parsed_msg.get("content")
-    if isinstance(content, str):
-        return None, content, native_calls
+
     if isinstance(content, list):
         thinking_parts: list[str] = []
         text_parts: list[str] = []
@@ -126,7 +131,90 @@ def _extract_response_parts(parsed_msg: Any) -> tuple[str | None, str, list[tupl
             elif isinstance(part, str):
                 text_parts.append(part)
         return ("\n".join(thinking_parts) if thinking_parts else None), "\n".join(text_parts), native_calls
-    return None, str(content or ""), native_calls
+
+    raw = str(content or "")
+    if (
+        "<|content_text|>" in raw
+        or "<|content_thinking|>" in raw
+        or "<|content_invoke_tool_json|>" in raw
+        or "<|content_invoke_tool|>" in raw
+        or "<|message_model|>" in raw
+    ):
+        cleaned = re.sub(r"(?:<\|end_message\|>|<\|content_model_end_sampling\|>)+\s*$", "", raw)
+        thinks: list[str] = []
+        texts: list[str] = []
+        raw_tool_blocks: list[str] = []
+        msg_blocks = re.split(r"<\|end_message\|>(?:\s*<\|message_model\|>)?", cleaned)
+        for blk in msg_blocks:
+            blk = re.sub(r"^\s*<\|message_model\|>", "", blk)
+            blk = re.sub(r"<\|content_model_end_sampling\|>", "", blk)
+            if not blk.strip():
+                continue
+
+            tool_marker_match = re.search(r"<\|content_invoke_tool(?:_json)?\|>", blk)
+            if tool_marker_match:
+                prefix_name = re.sub(r"<\|[^|]+\|>", "", blk[: tool_marker_match.start()]).strip()
+                payload_str = re.sub(r"<\|[^|]+\|>", "", blk[tool_marker_match.end() :]).strip()
+                if payload_str:
+                    formatted_tc = ""
+                    try:
+                        obj = json.loads(payload_str)
+                        if isinstance(obj, dict):
+                            if "name" in obj and ("arguments" in obj or "args" in obj):
+                                args_val = obj.get("arguments", obj.get("args", {}))
+                                formatted_tc = (
+                                    f"{TOOL_CALL_OPEN}\n"
+                                    + json.dumps(
+                                        {"name": str(obj["name"]), "arguments": args_val if isinstance(args_val, dict) else {"value": args_val}},
+                                        ensure_ascii=False,
+                                    )
+                                    + f"\n{TOOL_CALL_CLOSE}"
+                                )
+                            elif prefix_name:
+                                formatted_tc = (
+                                    f"{TOOL_CALL_OPEN}\n"
+                                    + json.dumps({"name": prefix_name, "arguments": obj}, ensure_ascii=False)
+                                    + f"\n{TOOL_CALL_CLOSE}"
+                                )
+                            else:
+                                formatted_tc = f"{TOOL_CALL_OPEN}\n{json.dumps(obj, ensure_ascii=False)}\n{TOOL_CALL_CLOSE}"
+                    except Exception:
+                        if prefix_name:
+                            formatted_tc = (
+                                f"{TOOL_CALL_OPEN}\n"
+                                + json.dumps({"name": prefix_name, "arguments": {"raw": payload_str}}, ensure_ascii=False)
+                                + f"\n{TOOL_CALL_CLOSE}"
+                            )
+                        else:
+                            formatted_tc = f"{TOOL_CALL_OPEN}\n{payload_str}\n{TOOL_CALL_CLOSE}"
+                    if formatted_tc:
+                        raw_tool_blocks.append(formatted_tc)
+                continue
+
+            parts = re.split(r"(<\|content_thinking\|>|<\|content_text\|>)", blk)
+            mode_seg: str | None = None
+            for seg in parts:
+                if seg == "<|content_thinking|>":
+                    mode_seg = "thinking"
+                    continue
+                if seg == "<|content_text|>":
+                    mode_seg = "text"
+                    continue
+                seg_clean = re.sub(r"<\|(?:end_message|message_model|content_model_end_sampling)\|>", "", seg)
+                if mode_seg == "thinking":
+                    if seg_clean.strip():
+                        thinks.append(seg_clean.strip())
+                elif mode_seg == "text":
+                    texts.append(seg_clean)
+
+        thinking = "\n".join(thinks) or None
+        visible = "\n".join(texts).strip()
+        if raw_tool_blocks and TOOL_CALL_OPEN not in visible:
+            tc_joined = "\n".join(raw_tool_blocks)
+            visible = (visible + "\n" + tc_joined).strip() if visible else tc_joined
+        return thinking, visible, native_calls
+
+    return None, raw, native_calls
 
 
 def _iter_ws_files(ws: Path) -> list[tuple[str, Path]]:
@@ -425,22 +513,32 @@ def _run_mode_episode(
 
             rem = max_turns - sess.turn
 
-            # 0) Mid-thinking truncation with empty visible text and no tool calls:
-            #    recover cleanly when turns remain instead of prematurely submitting "".
+            # 0) Mid-thinking or mid-<tool_call> truncation with no complete tool call:
+            #    recover cleanly when turns remain instead of prematurely submitting "" or parse-failing.
+            last_tc_open = visible.rfind(TOOL_CALL_OPEN)
+            last_tc_close = visible.rfind(TOOL_CALL_CLOSE)
+            unclosed_tool_call = (last_tc_open != -1 and last_tc_close < last_tc_open) or (
+                "<tool_call" in visible and TOOL_CALL_CLOSE not in visible
+            )
             if (
                 not native_calls
-                and not visible.strip()
+                and (not visible.strip() or unclosed_tool_call)
                 and turn_truncated
                 and rem > 0
                 and trunc_recoveries < 2
             ):
                 trunc_recoveries += 1
                 sess.messages.append({"role": "assistant", "content": ""})
+                where_trunc = (
+                    "mid-`<tool_call>` before closing `</tool_call>`"
+                    if unclosed_tool_call
+                    else "while thinking before emitting any visible tool call or JSON answer"
+                )
                 sess.messages.append({
                     "role": "user",
                     "content": (
                         f"Your previous turn hit the per-turn token limit ({step_max_toks} tokens) "
-                        "while thinking before emitting any visible tool call or JSON answer. "
+                        f"{where_trunc}. "
                         f"Keep reasoning brief ({rem} turns remaining) and emit either ONE `<tool_call>` "
                         "or your final JSON answer directly."
                     ),

@@ -798,6 +798,8 @@ class LargeRepoExecLoopEnv:
             self.verifier.get("kind") == "large_repo_direct_exec"
             or bool(self.verifier.get("direct_exec_mode", False))
         )
+        self.disable_repo_edit: bool = bool(self.verifier.get("disable_repo_edit", False))
+        self.disable_run_test: bool = bool(self.verifier.get("disable_run_test", False))
         # Secure-by-default: disable arbitrary model-supplied shell commands unless explicitly opted in
         # inside an OS-isolated sandbox!
         self.isolate_tests = bool(self.verifier.get("isolate_test_commands",
@@ -1055,7 +1057,11 @@ class LargeRepoExecLoopEnv:
                         c.append({"type": "text", "text": "\n\n" + "\n\n".join(additions)})
                 break
 
-        cmd, cwd, _, _ = (None, ws, {}, self.default_timeout_s) if self.direct_exec_mode else self._resolve_test_command(hidden=False, override_cmd=None)
+        cmd, cwd, _, _ = (
+            (None, ws, {}, self.default_timeout_s)
+            if (self.direct_exec_mode or self.disable_run_test)
+            else self._resolve_test_command(hidden=False, override_cmd=None)
+        )
         navigation = REPO_NAVIGATION
         if self.tree_meta["build_files"]:
             navigation += "\nBuild manifests: " + ", ".join(self.tree_meta["build_files"])
@@ -1381,7 +1387,23 @@ class LargeRepoExecLoopEnv:
             if remaining < 256:
                 break
             default_mode = "symbol" if req.get("symbol") else "file"
-            if any(k in req for k in ("startLine", "start_line", "endLine", "end_line")):
+            if any(
+                k in req
+                for k in (
+                    "startLine",
+                    "start_line",
+                    "start",
+                    "from_line",
+                    "offset",
+                    "endLine",
+                    "end_line",
+                    "end",
+                    "to_line",
+                    "limit",
+                    "max_lines",
+                    "count",
+                )
+            ):
                 default_mode = "range"
             page = self._read_one({"mode": default_mode, **req}, remaining - 64)
             size = len(json.dumps(page, separators=(",", ":"), ensure_ascii=False).encode()) + 1
@@ -1446,7 +1468,12 @@ class LargeRepoExecLoopEnv:
                 "slice": "range",
             }
             mode = _mode_alias.get(mode.strip().lower(), mode.strip().lower())
-        if mode is None and args.get("cursor") is not None and norm_start is None and norm_end is None:
+        cursor_arg = args.get("cursor")
+        if cursor_arg is None:
+            cursor_arg = args.get("next_cursor")
+        if cursor_arg is None:
+            cursor_arg = args.get("nextCursor")
+        if mode is None and cursor_arg is not None and norm_start is None and norm_end is None:
             mode = "file"
         if mode is not None:
             if mode not in ("file", "range", "symbol", "imports", "outline", "ir"):
@@ -1464,12 +1491,20 @@ class LargeRepoExecLoopEnv:
                 files[rel] = source
             suffix = resolved.suffix.lower()
             request = {**args, "path": rel, "mode": mode}
+            if cursor_arg is not None:
+                request["cursor"] = cursor_arg
             if norm_start is not None:
                 request["start_line"] = max(1, norm_start)
                 request["startLine"] = max(1, norm_start)
             if norm_end is not None:
                 request["end_line"] = max(request.get("start_line", 1), norm_end)
                 request["endLine"] = max(request.get("startLine", 1), norm_end)
+            _few_lines = source.count("\n") <= 3
+            _load_budget = (
+                max(256, budget - 180)
+                if (_few_lines and mode in ("file", "range") and budget > 512)
+                else budget
+            )
             if mode == "ir":
                 from . import pseudo_workspace
                 try:
@@ -1493,13 +1528,13 @@ class LargeRepoExecLoopEnv:
                 except (OSError, ValueError, subprocess.SubprocessError) as exc:
                     return {"ok": False, "error": f"JS index unavailable: {type(exc).__name__}", "use": "repo.search"}
             elif mode in ("file", "range") or suffix == ".py":
-                page = serve_code_load(files, request, max_response_bytes=budget)[0]
+                page = serve_code_load(files, request, max_response_bytes=_load_budget)[0]
             elif suffix in {
                 ".c", ".h", ".cpp", ".cc", ".cxx", ".hpp", ".go", ".rs", ".sh", ".awk",
                 ".lua", ".java", ".pl", ".rb", ".php", ".sql", ".tcl", ".jq", ".zig",
                 ".rkt", ".hs", ".lean", ".dfy",
             }:
-                page = serve_multilang_code_load(files, request, max_response_bytes=budget)[0]
+                page = serve_multilang_code_load(files, request, max_response_bytes=_load_budget)[0]
             else:
                 return {"ok": False, "error": "no structural index for this file", "use": "repo.search"}
             if "error" in page:
@@ -1507,7 +1542,11 @@ class LargeRepoExecLoopEnv:
             self._read_files.add(rel)
             if rel in self.target_files:
                 self._located_target = self._read_target = True
-            return {"ok": True, **page}
+            out = {"ok": True, **page}
+            if out.get("truncated") and out.get("nextCursor") is not None and _few_lines:
+                out["next_cursor"] = out["nextCursor"]
+                out["hint"] = "Truncated single-line file; pass cursor=next_cursor to paginate."
+            return out
 
         start_line = max(1, norm_start if norm_start is not None else 1)
         end_line = norm_end if norm_end is not None else (start_line + 119)
@@ -1538,12 +1577,33 @@ class LargeRepoExecLoopEnv:
 
         if (
             mode is None
-            and norm_start is None
-            and norm_end is None
             and window_capped
             and total_lines <= 3
+            and (
+                (norm_start is None and norm_end is None)
+                or (start_line == 1 and actual_end >= total_lines)
+            )
         ):
-            return LargeRepoExecLoopEnv._read_one(self, {**args, "path": rel, "mode": "file"}, budget)
+            clean_args = {
+                k: v
+                for k, v in args.items()
+                if k
+                not in (
+                    "startLine",
+                    "start_line",
+                    "start",
+                    "from_line",
+                    "offset",
+                    "endLine",
+                    "end_line",
+                    "end",
+                    "to_line",
+                    "limit",
+                    "max_lines",
+                    "count",
+                )
+            }
+            return LargeRepoExecLoopEnv._read_one(self, {**clean_args, "path": rel, "mode": "file"}, budget)
 
         self._read_files.add(rel)
         if self.target_files:
@@ -1969,6 +2029,8 @@ class LargeRepoExecLoopEnv:
         return out_res
 
     def _tool_edit(self, args: dict[str, Any]) -> dict[str, Any]:
+        if self.disable_repo_edit:
+            return {"ok": False, "error": "repo.edit_disabled"}
         return self._apply_edits_atomic(args)
 
     def _resolve_test_command(
@@ -2153,6 +2215,8 @@ class LargeRepoExecLoopEnv:
         }
 
     def _tool_run_test(self, args: dict[str, Any]) -> dict[str, Any]:
+        if self.disable_run_test:
+            return {"ok": False, "error": "repo.run_test_disabled"}
         custom_cmd = args.get("cmd") or args.get("command")
         if custom_cmd is not None:
             if isinstance(custom_cmd, str):
@@ -2256,6 +2320,59 @@ class LargeRepoExecLoopEnv:
     # Authoritative Final Verification
     # ------------------------------------------------------------------
 
+    def _submission_has_non_empty_patch(
+        self,
+        assistant_text: str,
+        parsed_obj: dict[str, Any] | None = None,
+    ) -> bool:
+        """Return True if workspace was edited or submission includes non-empty edits/patch_files/patch."""
+        if self._edited_files:
+            return True
+        obj = parsed_obj
+        if obj is None and assistant_text:
+            s = str(assistant_text).strip()
+            candidates: list[str] = []
+            for m in _JSON_FENCE_RE.finditer(s):
+                candidates.append(m.group(1).strip())
+            if s.startswith("{"):
+                candidates.append(s)
+            for cand in reversed(candidates):
+                try:
+                    loaded = json.loads(cand)
+                    if isinstance(loaded, dict):
+                        obj = loaded
+                        break
+                except Exception:
+                    continue
+            if obj is None:
+                dec = json.JSONDecoder()
+                starts = [i for i, ch in enumerate(s) if ch == "{"]
+                for idx in reversed(starts[-64:]):
+                    try:
+                        loaded, _ = dec.raw_decode(s[idx:])
+                        if isinstance(loaded, dict):
+                            obj = loaded
+                            break
+                    except Exception:
+                        continue
+        if isinstance(obj, dict):
+            raw_edits = obj.get("edits")
+            if isinstance(raw_edits, list) and len(raw_edits) > 0:
+                return True
+            raw_pf = obj.get("patch_files")
+            if isinstance(raw_pf, dict) and len(raw_pf) > 0:
+                return True
+            raw_patch = obj.get("patch")
+            if isinstance(raw_patch, str) and raw_patch.strip():
+                return True
+            if isinstance(raw_patch, (list, dict)) and len(raw_patch) > 0:
+                return True
+        if assistant_text:
+            m_diff = re.search(r"```diff\s*\n(.*?)```", str(assistant_text), re.DOTALL | re.IGNORECASE)
+            if m_diff and m_diff.group(1).strip():
+                return True
+        return False
+
     def _grade_direct_exec_submission(self, assistant_text: str) -> dict[str, Any]:
         """100% semantic grading for read-only `direct_exec_mode` (matches `brb2_common.grade_direct_exec`)."""
         import math as _math
@@ -2321,6 +2438,14 @@ class LargeRepoExecLoopEnv:
             "read_files": sorted(self._read_files),
             "edited_files": sorted(self._edited_files),
         }
+        if bool(self.verifier.get("expected_no_edit")) and self._submission_has_non_empty_patch(assistant_text, parsed):
+            return {
+                **base_meta,
+                "passed": False,
+                "final_passed": False,
+                "score": 0.0,
+                "reason": "overhealed_non_empty_patch",
+            }
         if parsed is None:
             return {**base_meta, "passed": False, "final_passed": False, "score": 0.0, "reason": "no_valid_json_object"}
         cand = parsed
@@ -2370,8 +2495,22 @@ class LargeRepoExecLoopEnv:
 
         # 1) Optional final JSON `{"edits": [...]}` patch
         final_patch_edits = _extract_final_edits_patch(assistant_text)
+        if bool(self.verifier.get("expected_no_edit")):
+            if (
+                (isinstance(final_patch_edits, list) and len(final_patch_edits) > 0)
+                or self._submission_has_non_empty_patch(assistant_text)
+            ):
+                return {
+                    "passed": False,
+                    "final_passed": False,
+                    "submitted_final": True,
+                    "score": 0.0,
+                    "reason": "overhealed_non_empty_patch",
+                    "edited_files": sorted(self._edited_files),
+                    "read_files": sorted(self._read_files),
+                }
         final_patch_result: dict[str, Any] | None = None
-        if final_patch_edits is not None:
+        if final_patch_edits:
             final_patch_result = self._apply_edits_atomic({"edits": final_patch_edits})
             if not final_patch_result.get("ok"):
                 return {
@@ -2922,18 +3061,22 @@ class LargeRepoExecLoopEnv:
             _wf_applied_files: list[str] = []
             _wf_error_payload: dict[str, Any] | None = None
             if wf_edits and not self.direct_exec_mode:
-                _wf_res = self._tool_edit({"edits": wf_edits})
-                if not _wf_res.get("ok"):
-                    _wf_error_payload = _wf_res
+                if self.disable_repo_edit:
+                    _wf_error_payload = {"ok": False, "error": "repo.edit_disabled"}
                 else:
-                    _wf_applied_files = list(_wf_res.get("edited_files") or [])
-                    self._read_only_turns_since_edit = 0
-                    self._serial_single_reads = 0
+                    _wf_res = self._tool_edit({"edits": wf_edits})
+                    if not _wf_res.get("ok"):
+                        _wf_error_payload = _wf_res
+                    else:
+                        _wf_applied_files = list(_wf_res.get("edited_files") or [])
+                        self._read_only_turns_since_edit = 0
+                        self._serial_single_reads = 0
             _read_only_ops = ("repo.list", "repo.read", "repo.search", "repo.atlas", "repo.build_graph", "artifact.inspect", "artifact.slice")
             _ro_count = int(getattr(self, "_read_only_turns_since_edit", 0))
             _max_ro_budget = max(10, min(20, self.max_turns // 2))
             _block_read = (
                 not self.direct_exec_mode
+                and not self.disable_repo_edit
                 and name in _read_only_ops
                 and not getattr(self, "_applied_valid_edit", False)
                 and self.max_turns >= 10
@@ -2946,6 +3089,30 @@ class LargeRepoExecLoopEnv:
                     "ok": False,
                     "error": f"{name}_disabled_in_direct_exec_mode",
                     "allowed_tools": ["repo.list", "repo.search", "repo.read", "context.handover"],
+                }
+            elif name == "repo.edit" and self.disable_repo_edit:
+                allowed = [
+                    t
+                    for t in ALLOWED_LARGE_REPO_TOOLS
+                    if not (t == "repo.edit" and self.disable_repo_edit)
+                    and not (t == "repo.run_test" and self.disable_run_test)
+                ]
+                payload = {
+                    "ok": False,
+                    "error": "repo.edit_disabled",
+                    "allowed_tools": allowed,
+                }
+            elif name == "repo.run_test" and self.disable_run_test:
+                allowed = [
+                    t
+                    for t in ALLOWED_LARGE_REPO_TOOLS
+                    if not (t == "repo.edit" and self.disable_repo_edit)
+                    and not (t == "repo.run_test" and self.disable_run_test)
+                ]
+                payload = {
+                    "ok": False,
+                    "error": "repo.run_test_disabled",
+                    "allowed_tools": allowed,
                 }
             elif _block_read:
                 _req_targets = self._required_write_targets()

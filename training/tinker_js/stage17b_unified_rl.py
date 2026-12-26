@@ -18,7 +18,7 @@ import argparse
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import contextlib
 import copy
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, fields, replace
 import json
 import math
 import os
@@ -1279,6 +1279,7 @@ class Stage17BRLConfig:
     max_neg_turns_per_failed_episode: int = 4
     seed: int = 1700
     seen_task_ledger_path: str | None = None
+    seen_task_ledger_write_mode: str = "in_place"
     strict_single_epoch_rl: bool = False
     max_replay_task_exposures: int = 0
     datum_length_norm_power: float = 1.0
@@ -1699,6 +1700,30 @@ def apply_seen_task_ledger_filters(
     return out_bridge, out_single, out_vloop, out_ll, out_replay, stats
 
 
+_EXTRA_ALLOWED_CONFIG_KEYS = frozenset({
+    "operator_course_specialist",
+    "operator_course_exclude_paths",
+    "operator_course_max_rows_overrides",
+})
+
+
+def validate_stage17b_config_keys(
+    raw: dict[str, Any],
+    *,
+    config_path: Path | str | None = None,
+) -> list[str]:
+    """Validate top-level config JSON keys against `Stage17BRLConfig` and warn loudly on unknown keys."""
+    valid_keys = {f.name for f in fields(Stage17BRLConfig)} | _EXTRA_ALLOWED_CONFIG_KEYS
+    unknown = sorted(k for k in raw.keys() if k not in valid_keys)
+    if unknown:
+        src = f" in {config_path}" if config_path else ""
+        print(
+            f"[stage17b-rl] WARNING: unknown config key(s){src} not in Stage17BRLConfig (ignored): {unknown}",
+            flush=True,
+        )
+    return unknown
+
+
 def commit_step_to_seen_ledger(
     ledger: dict[str, Any] | None,
     *,
@@ -1707,41 +1732,24 @@ def commit_step_to_seen_ledger(
     rl_rows_by_stream: dict[str, list[dict[str, Any]]] | None = None,
     ll_rows: list[dict[str, Any]] | None = None,
     replay_rows: list[dict[str, Any]] | None = None,
+    write_mode: str = "in_place",
+    delta_ledger: dict[str, Any] | None = None,
+    delta_path: Path | None = None,
 ) -> dict[str, int]:
     """Commit a completed training step's RL/LL/replay exposures to `ledger` and persist atomically."""
-    if ledger is None:
-        return {
-            "rl_recorded": 0,
-            "ll_recorded": 0,
-            "replay_recorded": 0,
-            "ledger_unique_tasks": 0,
-            "ledger_unique_prompt_hashes": 0,
-        }
-    from tinker_js.seen_task_ledger import record_row_exposures, save_ledger
+    from tinker_js.seen_task_ledger import commit_step_to_seen_ledger as _commit_step
 
-    rl_rec = 0
-    for stream_name, rows in (rl_rows_by_stream or {}).items():
-        if rows:
-            rl_rec += record_row_exposures(ledger, rows, kind="rl", stream=stream_name, run_name=run_name)
-    ll_rec = (
-        record_row_exposures(ledger, ll_rows, kind="ll", stream="likelihood_rl", run_name=run_name)
-        if ll_rows
-        else 0
+    return _commit_step(
+        ledger,
+        ledger_path=ledger_path,
+        run_name=run_name,
+        rl_rows_by_stream=rl_rows_by_stream,
+        ll_rows=ll_rows,
+        replay_rows=replay_rows,
+        write_mode=write_mode,
+        delta_ledger=delta_ledger,
+        delta_path=delta_path,
     )
-    rep_rec = (
-        record_row_exposures(ledger, replay_rows, kind="replay", stream="replay", run_name=run_name)
-        if replay_rows
-        else 0
-    )
-    if ledger_path is not None and (rl_rec > 0 or ll_rec > 0 or rep_rec > 0 or not ledger_path.is_file()):
-        save_ledger(ledger, ledger_path)
-    return {
-        "rl_recorded": rl_rec,
-        "ll_recorded": ll_rec,
-        "replay_recorded": rep_rec,
-        "ledger_unique_tasks": len(ledger.get("tasks") or {}),
-        "ledger_unique_prompt_hashes": len(ledger.get("prompt_hashes") or {}),
-    }
 
 
 def run_stage17b_unified_rl(
@@ -1750,6 +1758,30 @@ def run_stage17b_unified_rl(
     dry_run: bool = False,
     resume: bool = False,
 ) -> dict[str, Any]:
+    if cfg.seen_task_ledger_write_mode not in ("in_place", "delta"):
+        raise ValueError(
+            f"Invalid seen_task_ledger_write_mode={cfg.seen_task_ledger_write_mode!r}; expected 'in_place' or 'delta'"
+        )
+    raw_loop_penalty = max(0.0, float(cfg.loop_penalty)) * max(0.0, float(cfg.loop_penalty_scale))
+    effective_loop_penalty = compute_effective_loop_penalty(
+        cfg.loop_penalty,
+        cfg.loop_penalty_scale,
+        cfg.loop_penalty_cap,
+    )
+    if cfg.loop_penalty_cap > 0.0 and raw_loop_penalty > float(cfg.loop_penalty_cap) + 1e-9:
+        print(
+            f"[stage17b-rl] WARNING: effective_loop_penalty={effective_loop_penalty:.4f} "
+            f"CLAMPED by loop_penalty_cap={cfg.loop_penalty_cap:.4f} "
+            f"(requested loop_penalty={cfg.loop_penalty} * scale={cfg.loop_penalty_scale} = {raw_loop_penalty:.4f})",
+            flush=True,
+        )
+    else:
+        print(
+            f"[stage17b-rl] effective_loop_penalty={effective_loop_penalty:.4f} "
+            f"(loop_penalty={cfg.loop_penalty}, scale={cfg.loop_penalty_scale}, cap={cfg.loop_penalty_cap})",
+            flush=True,
+        )
+
     gate_sampler_checkpoint: str | None = None
     if cfg.canary_gate and not dry_run:
         report_path = _REPO_ROOT / cfg.canary_gate
@@ -1977,6 +2009,43 @@ def run_stage17b_unified_rl(
                         f"before max_rows/handover (rows {st_d['excluded_rows']}/{st_d['total_rows']})",
                         flush=True,
                     )
+        if cfg.strict_single_epoch_rl:
+            from tinker_js.seen_task_ledger import _row_unique_key
+
+            per_source_fresh: dict[str, dict[str, Any]] = {}
+            for s_name, src_list, pool in (
+                ("bridge", cfg.bridge_sources, bridge_pool),
+                ("single", cfg.single_turn_sources, single_pool),
+                ("vloop", cfg.visual_loop_sources, vloop_pool),
+            ):
+                for src in src_list:
+                    if not isinstance(src, dict) or not src.get("path"):
+                        continue
+                    src_name = str(src.get("name") or Path(src["path"]).stem)
+                    repeat_w = max(1, int(src.get("repeat", 1)))
+                    src_rows = [r for r in pool if r.get("_source_name") == src_name]
+                    fresh_unique = len({_row_unique_key(r, i) for i, r in enumerate(src_rows)})
+                    src_key = f"{s_name}/{src_name}"
+                    per_source_fresh[src_key] = {
+                        "stream": s_name,
+                        "source": src_name,
+                        "repeat": repeat_w,
+                        "fresh_unique": fresh_unique,
+                        "weighted_rows": len(src_rows),
+                    }
+                    print(
+                        f"[single-epoch] source={src_key}: fresh_unique={fresh_unique}, "
+                        f"weighted_rows={len(src_rows)}, repeat={repeat_w}",
+                        flush=True,
+                    )
+                    if repeat_w >= 20 and fresh_unique == 0:
+                        print(
+                            f"[stage17b-rl] WARNING: high-priority source {src_key} (repeat={repeat_w}) "
+                            f"dropped to 0 fresh rows after strict_single_epoch_rl filtering!",
+                            flush=True,
+                        )
+            if per_source_fresh:
+                seen_ledger_startup_stats["per_source"] = per_source_fresh
     thinking_ids: tuple[int, int, int] | None = None
     if (
         (likelihood_rl_pool and cfg.likelihood_rl_tasks_per_step > 0)
@@ -2098,6 +2167,21 @@ def run_stage17b_unified_rl(
     all_traj_file = out_dir / "rollout_trajectories.jsonl"
     distill_traj_file = out_dir / "distill_trajectories.jsonl"
     distill_img_dir = out_dir / "distill_images"
+    seen_delta_path: Path | None = (
+        out_dir / "seen_task_delta.json"
+        if (seen_ledger is not None and cfg.seen_task_ledger_write_mode == "delta")
+        else None
+    )
+    seen_delta_ledger: dict[str, Any] | None = None
+    if seen_delta_path is not None:
+        from tinker_js.seen_task_ledger import empty_ledger as _empty_delta_ledger, load_ledger as _load_delta_ledger
+
+        seen_delta_ledger = _load_delta_ledger(seen_delta_path) if (resume and seen_delta_path.is_file()) else _empty_delta_ledger()
+        print(
+            f"[stage17b-rl] seen_task_ledger_write_mode=delta: writing incremental exposures to {seen_delta_path} "
+            f"(leaving shared ledger {seen_ledger_path} untouched)",
+            flush=True,
+        )
     t0 = time.monotonic()
 
     start_step = 1
@@ -2107,11 +2191,6 @@ def run_stage17b_unified_rl(
     prev_rec_train: str | None = None
     prev_rec_sampler: str | None = None
     saved_rng_state: dict[str, Any] | None = None
-    effective_loop_penalty = compute_effective_loop_penalty(
-        cfg.loop_penalty,
-        cfg.loop_penalty_scale,
-        cfg.loop_penalty_cap,
-    )
     diff_sampler = (
         DifficultyWeightedSampler(
             track_balance_power=cfg.track_balance_power,
@@ -4110,6 +4189,9 @@ def run_stage17b_unified_rl(
                     rl_rows_by_stream=step_rl_rows_by_stream,
                     ll_rows=step_ll_rows,
                     replay_rows=step_replay_rows,
+                    write_mode=cfg.seen_task_ledger_write_mode,
+                    delta_ledger=seen_delta_ledger,
+                    delta_path=seen_delta_path,
                 )
                 run_seen_rl_recorded += commit_stats["rl_recorded"]
                 run_seen_ll_recorded += commit_stats["ll_recorded"]
@@ -4266,6 +4348,8 @@ def run_stage17b_unified_rl(
         if seen_ledger is not None:
             summary["seen_task_ledger"] = {
                 "ledger_path": str(seen_ledger_path) if seen_ledger_path is not None else None,
+                "write_mode": cfg.seen_task_ledger_write_mode,
+                **({"delta_path": str(seen_delta_path)} if seen_delta_path is not None else {}),
                 "strict_single_epoch_rl": bool(cfg.strict_single_epoch_rl),
                 "max_replay_task_exposures": int(cfg.max_replay_task_exposures),
                 "startup_filter": seen_ledger_startup_stats,
@@ -4430,6 +4514,13 @@ def main(argv: list[str] | None = None) -> int:
         help="Optional path to persistent seen-task ledger JSON (default: disabled unless set in config/CLI).",
     )
     ap.add_argument(
+        "--seen-task-ledger-write-mode",
+        type=str,
+        choices=("in_place", "delta"),
+        default=None,
+        help="How to persist seen-task exposures: 'in_place' (default) or 'delta' (<output_dir>/seen_task_delta.json).",
+    )
+    ap.add_argument(
         "--strict-single-epoch-rl",
         action="store_true",
         default=None,
@@ -4443,6 +4534,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = ap.parse_args(argv)
     raw = json.loads(args.config.read_text(encoding="utf-8"))
+    validate_stage17b_config_keys(raw, config_path=args.config)
     antisat_ema_threshold = (
         args.antisat_ema_threshold
         if args.antisat_ema_threshold is not None
@@ -4468,16 +4560,20 @@ def main(argv: list[str] | None = None) -> int:
         if args.init_track_stats_from is not None
         else raw.get("init_track_stats_from")
     )
+    loop_penalty = float(raw.get("loop_penalty", 0.60))
     loop_penalty_scale = float(
         args.loop_penalty_scale
         if args.loop_penalty_scale is not None
         else raw.get("loop_penalty_scale", 1.0)
     )
-    loop_penalty_cap = float(
-        args.loop_penalty_cap
-        if args.loop_penalty_cap is not None
-        else raw.get("loop_penalty_cap", 1.50)
-    )
+    if args.loop_penalty_cap is not None:
+        loop_penalty_cap = float(args.loop_penalty_cap)
+    elif "loop_penalty_cap" in raw and raw.get("loop_penalty_cap") is not None:
+        loop_penalty_cap = float(raw["loop_penalty_cap"])
+    else:
+        default_cap = 1.50
+        raw_scaled = max(0.0, loop_penalty) * max(0.0, loop_penalty_scale)
+        loop_penalty_cap = max(default_cap, raw_scaled) if "loop_penalty" in raw else default_cap
     ll_anchor_kl_scale = float(
         args.ll_anchor_kl_scale
         if args.ll_anchor_kl_scale is not None
@@ -4503,6 +4599,11 @@ def main(argv: list[str] | None = None) -> int:
         args.seen_task_ledger_path
         if args.seen_task_ledger_path is not None
         else raw.get("seen_task_ledger_path")
+    )
+    seen_task_ledger_write_mode = str(
+        args.seen_task_ledger_write_mode
+        if args.seen_task_ledger_write_mode is not None
+        else raw.get("seen_task_ledger_write_mode", "in_place")
     )
     strict_single_epoch_rl = bool(
         args.strict_single_epoch_rl
@@ -4596,13 +4697,14 @@ def main(argv: list[str] | None = None) -> int:
         reference_kl_clip=float(raw.get("reference_kl_clip", 20.0)),
         reference_checkpoint=raw.get("reference_checkpoint"),
         ll_anchor_kl_scale=ll_anchor_kl_scale,
-        loop_penalty=float(raw.get("loop_penalty", 0.60)),
+        loop_penalty=loop_penalty,
         loop_penalty_scale=loop_penalty_scale,
         loop_penalty_cap=loop_penalty_cap,
         mid_rollout_loop_guard=mid_rollout_loop_guard,
         max_neg_turns_per_failed_episode=max_neg_turns_per_failed_episode,
         seed=seed,
         seen_task_ledger_path=seen_task_ledger_path,
+        seen_task_ledger_write_mode=seen_task_ledger_write_mode,
         strict_single_epoch_rl=strict_single_epoch_rl,
         max_replay_task_exposures=max_replay_task_exposures,
         datum_length_norm_power=float(raw.get("datum_length_norm_power", 1.0)),

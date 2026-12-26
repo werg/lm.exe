@@ -33,7 +33,7 @@ try {
     }
     result = {indices};
   }
-} catch {
-  result = {error: 'interpreter_failed'};
+} catch (err) {
+  result = {error: 'interpreter_failed', detail: String(err?.message || err).slice(0, 240)};
 }
 process.stdout.write(JSON.stringify(result));

@@ -1007,7 +1007,16 @@ def load_weighted_sft_pool(
                 if actual != src["sha256"]:
                     raise ValueError(f"Training source digest mismatch: {p}")
                 fh.seek(0)
-            loaded = [json.loads(ln) for ln in fh if ln.strip()]
+            loaded = []
+            for lineno, ln in enumerate(fh, 1):
+                if not ln.strip():
+                    continue
+                try:
+                    loaded.append(json.loads(ln))
+                except json.JSONDecodeError as exc:
+                    raise ValueError(
+                        f"Malformed JSONL in {p} at line {lineno}: {exc.msg} (col {exc.colno})"
+                    ) from exc
         src_allow_failed = not selected_ids and bool(src.get("allow_failed", False))
         raw_langs = src.get("languages")
         allowed_langs = (
