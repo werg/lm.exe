@@ -556,8 +556,8 @@ def run_state_note_opsd_group(
     continuation_max_thought_tokens: int = 2048,
     continuation_group_size: int = 2,
     continuation_concise_bonus_nats: float = 1.0,
-    continuation_target_anchor_weight: float = 0.25,
-    continuation_tool_turn_anchor_weight: float = 0.30,
+    continuation_target_anchor_weight: float = 0.0,
+    continuation_tool_turn_anchor_weight: float = 0.0,
 ) -> dict[str, Any]:
     """Train two-sided `<state_note>` checkpoints via continuation log-likelihood + privileged OPSD.
 
@@ -826,6 +826,13 @@ def run_state_note_opsd_group(
                     "teacher_thinking_prompt_mi": teacher_cont_think_mi,
                 }
                 c_gs = max(2, min(int(group_size), int(continuation_group_size)))
+                eff_cont_target_w = float(continuation_target_anchor_weight)
+                eff_cont_tool_w = float(continuation_tool_turn_anchor_weight)
+                # Guard against off-policy CE spikes (e.g., sn_cont_ll=-1343.46):
+                # best_rec["cont_ll"] is the per-token mean LL of target_tokens given best_rec["note"].
+                if (eff_cont_target_w > 0.0 or eff_cont_tool_w > 0.0) and float(best_rec["cont_ll"]) < -3.0:
+                    eff_cont_target_w = 0.0
+                    eff_cont_tool_w = 0.0
                 cont_res = run_likelihood_opsd_turn_group(
                     sampler,
                     cont_turn_target,
@@ -837,8 +844,8 @@ def run_state_note_opsd_group(
                     max_ctx=max_ctx,
                     std_floor=std_floor,
                     concise_bonus_nats=float(continuation_concise_bonus_nats),
-                    target_anchor_weight=float(continuation_target_anchor_weight),
-                    tool_turn_anchor_weight=float(continuation_tool_turn_anchor_weight),
+                    target_anchor_weight=eff_cont_target_w,
+                    tool_turn_anchor_weight=eff_cont_tool_w,
                     opsd_coef=opsd_coef,
                     opsd_clip=opsd_clip,
                     opsd_center_deltas=opsd_center_deltas,
@@ -851,8 +858,6 @@ def run_state_note_opsd_group(
                 )
                 if not cont_res.get("skipped"):
                     c_datums = list(cont_res.get("datums") or [])
-                    datums.extend(c_datums)
-                    cont_datums_count = len(c_datums)
                     cont_terminated_count = int(cont_res.get("terminated_count", 0))
                     cont_group_size_actual = int(cont_res.get("group_size", 0))
                     cont_anchor_datums = int(cont_res.get("anchor_datums", 0))
@@ -860,6 +865,32 @@ def run_state_note_opsd_group(
                     loop_count += int(cont_res.get("loop_count", 0))
                     if cont_terminated_count > 0:
                         cont_mean_ll = float(cont_res.get("mean_ll", -200.0))
+                    # Post-hoc guard: if an explicit continuation anchor weight > 0 was requested
+                    # but continuation mean per-token LL is < -3.0 nats/tok, drop anchor datums.
+                    if (
+                        cont_anchor_datums > 0
+                        and cont_mean_ll is not None
+                        and (cont_mean_ll / max(1, len(target_tokens))) < -3.0
+                    ):
+                        tgt_len = len(target_tokens)
+                        tgt_seq = [int(t) for t in target_tokens]
+                        filtered_c_datums: list[Any] = []
+                        dropped_anchors = 0
+                        for cd in c_datums:
+                            tt_td = getattr(cd, "loss_fn_inputs", {}).get("target_tokens")
+                            tt_vals = (
+                                tt_td.to_numpy().tolist()
+                                if hasattr(tt_td, "to_numpy")
+                                else list(getattr(tt_td, "data", []) or [])
+                            )
+                            if tgt_len > 0 and len(tt_vals) >= tgt_len and [int(x) for x in tt_vals[-tgt_len:]] == tgt_seq:
+                                dropped_anchors += 1
+                                continue
+                            filtered_c_datums.append(cd)
+                        c_datums = filtered_c_datums
+                        cont_anchor_datums = max(0, cont_anchor_datums - dropped_anchors)
+                    datums.extend(c_datums)
+                    cont_datums_count = len(c_datums)
                     if float(cont_res.get("ref_kl_mean", 0.0)) != 0.0:
                         ref_kls.append(float(cont_res["ref_kl_mean"]))
         except Exception:

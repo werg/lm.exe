@@ -52,6 +52,12 @@ from tinker_multimodal.visual_loop import format_tool_call, parse_tool_call  # n
 
 DEFAULT_BENCH_PATH = REPO_ROOT / "runs/minif2f-lean4-time-to-proof-bench/minif2f_test_bench.jsonl"
 DEFAULT_WAVE19_DIR = REPO_ROOT / "runs/stage14-wave19-proof-assistant-traces"
+DEFAULT_EXTRA_MATHLIB4_POOLS: tuple[tuple[Path, str], ...] = (
+    (REPO_ROOT / "runs/stage17-wave20-frontier-stretch", "wave20a*.jsonl"),
+    (REPO_ROOT / "runs/stage18-wave21-multiturn-stretch", "wave21a*.jsonl"),
+    (REPO_ROOT / "runs/stage24-wave28-real-oss-pool", "wave28a*.jsonl"),
+    (REPO_ROOT / "runs/stage25-wave29-real-oss-pool", "w*29a*.jsonl"),
+)
 DEFAULT_OUTPUT_DIR = REPO_ROOT / "runs/eval-minif2f-time-to-proof"
 
 
@@ -65,8 +71,9 @@ def load_bench_rows(bench_path: Path = DEFAULT_BENCH_PATH, *, limit: int | None 
 def audit_zero_wave19_leakage(
     bench_rows: list[dict[str, Any]],
     wave19_dir: Path = DEFAULT_WAVE19_DIR,
+    extra_pool_globs: tuple[tuple[Path, str], ...] | None = None,
 ) -> dict[str, Any]:
-    """Verify strictly 0 theorem/id/file/header overlap between miniF2F-test and Wave 19 datasets."""
+    """Verify strictly 0 theorem/id/file/header overlap between miniF2F-test and Wave 19/20a/21a/28a/29a pools."""
     bench_ids = {str(r.get("id") or "") for r in bench_rows}
     bench_thms = {str(r.get("theorem_name") or "").lower() for r in bench_rows if r.get("theorem_name")}
     bench_hdrs = {
@@ -79,32 +86,50 @@ def audit_zero_wave19_leakage(
     thm_overlaps: list[str] = []
     hdr_overlaps: list[str] = []
     scanned_rows = 0
+    scanned_files: list[str] = []
+    seen_paths: set[Path] = set()
 
+    jsonl_files: list[Path] = []
     if wave19_dir.is_dir():
         for jf in sorted(wave19_dir.glob("*.jsonl")):
-            for ln in jf.read_text(encoding="utf-8").splitlines():
-                if not ln.strip():
-                    continue
-                scanned_rows += 1
-                obj = json.loads(ln)
-                oid = str(obj.get("id") or "")
-                if oid in bench_ids:
-                    id_overlaps.append(oid)
-                blob = json.dumps(obj, ensure_ascii=False)
-                low_blob = blob.lower()
-                if "minif2f" in low_blob:
-                    thm_overlaps.append(f"{jf.name}:{oid}:minif2f_ref")
-                for tn in bench_thms:
-                    if tn and re.search(rf"\b{re.escape(tn)}\b", low_blob):
-                        thm_overlaps.append(f"{jf.name}:{oid}:{tn}")
-                for hdr in bench_hdrs:
-                    if hdr in blob:
-                        hdr_overlaps.append(f"{jf.name}:{oid}")
+            rp = jf.resolve()
+            if rp not in seen_paths:
+                seen_paths.add(rp)
+                jsonl_files.append(jf)
+    for pool_dir, pattern in (extra_pool_globs if extra_pool_globs is not None else DEFAULT_EXTRA_MATHLIB4_POOLS):
+        if pool_dir.is_dir():
+            for jf in sorted(pool_dir.glob(pattern)):
+                rp = jf.resolve()
+                if rp not in seen_paths:
+                    seen_paths.add(rp)
+                    jsonl_files.append(jf)
+
+    for jf in jsonl_files:
+        scanned_files.append(jf.name)
+        for ln in jf.read_text(encoding="utf-8").splitlines():
+            if not ln.strip():
+                continue
+            scanned_rows += 1
+            obj = json.loads(ln)
+            oid = str(obj.get("id") or "")
+            if oid in bench_ids:
+                id_overlaps.append(oid)
+            blob = json.dumps(obj, ensure_ascii=False)
+            low_blob = blob.lower()
+            if "minif2f" in low_blob:
+                thm_overlaps.append(f"{jf.name}:{oid}:minif2f_ref")
+            for tn in bench_thms:
+                if tn and re.search(rf"\b{re.escape(tn)}\b", low_blob):
+                    thm_overlaps.append(f"{jf.name}:{oid}:{tn}")
+            for hdr in bench_hdrs:
+                if hdr in blob:
+                    hdr_overlaps.append(f"{jf.name}:{oid}")
 
     return {
         "passed": not (id_overlaps or thm_overlaps or hdr_overlaps),
         "bench_theorems": len(bench_rows),
         "wave19_rows_scanned": scanned_rows,
+        "files_scanned": scanned_files,
         "id_overlaps": sorted(set(id_overlaps)),
         "theorem_overlaps": sorted(set(thm_overlaps)),
         "header_overlaps": sorted(set(hdr_overlaps)),
@@ -660,13 +685,18 @@ def main() -> int:
             except Exception as exc:
                 return {
                     "id": row_item["id"],
+                    "theorem_name": row_item.get("theorem_name", ""),
+                    "category": row_item.get("category", "other"),
                     "mode": m,
                     "passed": False,
+                    "pass_at_1": False,
+                    "pass_at_k": False,
                     "error": f"{type(exc).__name__}: {str(exc)[:240]}",
                     "wall_seconds": 0.0,
                     "inference_seconds": 0.0,
                     "kernel_seconds": 0.0,
-                    "kernel_rpcs": 0,
+                    "kernel_rpc_count": 0,
+                    "search_rpc_count": 0,
                     "samples_used": 0,
                 }
 

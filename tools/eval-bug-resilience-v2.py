@@ -296,6 +296,7 @@ class ReadOnlyRepoSession:
         self.tool_calls = 0
         self._last_failed_edit_sig: tuple[str, str] | None = None
         self._consecutive_failed_edits: int = 0
+        self._seen_read_calls: set[tuple[str, str]] = set()
 
         sys_prompt = NEUTRAL_DIRECT_EXEC_SYSTEM if mode == "direct_exec" else NEUTRAL_EXEC_AND_PATCH_SYSTEM
         user_body = build_neutral_user_prompt(
@@ -442,15 +443,26 @@ class ReadOnlyRepoSession:
                 args = {"requests": args["arguments"]}
             name = "repo.read"
         if name == "repo.list":
-            return self._tool_list(args)
-        if name == "repo.search":
-            return self._tool_search(args)
-        if name == "repo.read":
-            return self._tool_read(args)
-        if name == "repo.edit":
+            payload = self._tool_list(args)
+        elif name == "repo.search":
+            payload = self._tool_search(args)
+        elif name == "repo.read":
+            payload = self._tool_read(args)
+        elif name == "repo.edit":
             return self._tool_edit(args)
-        allowed = ["repo.list", "repo.search", "repo.read"] + (["repo.edit"] if self.mode == "exec_and_patch" else [])
-        return {"ok": False, "error": f"tool_not_available:{name}", "allowed_tools": allowed}
+        else:
+            allowed = ["repo.list", "repo.search", "repo.read"] + (["repo.edit"] if self.mode == "exec_and_patch" else [])
+            return {"ok": False, "error": f"tool_not_available:{name}", "allowed_tools": allowed}
+        if name in ("repo.read", "repo.search"):
+            sig = (name, json.dumps(args, sort_keys=True, ensure_ascii=False, default=str))
+            if sig in self._seen_read_calls:
+                payload["duplicate_call_warning"] = (
+                    f"You already ran this exact `{name}` call earlier in this episode. "
+                    "Do not repeat read-only calls—proceed directly to writing edits or submitting your final JSON answer."
+                )
+            else:
+                self._seen_read_calls.add(sig)
+        return payload
 
 
 def _run_mode_episode(

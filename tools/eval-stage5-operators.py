@@ -609,7 +609,11 @@ def _eval_one_task(
                             step_res = env.step(visible, thinking=thinking, truncated=turn_tr, loop_detected=turn_loop)
                         else:
                             step_res = env.step(visible, thinking=thinking)
-                        submitted_final = bool((step_res.metrics or {}).get("submitted_final", not bool(step_res.is_tool_call)))
+                        auto_grade_limit = bool(getattr(env, "AUTO_GRADE_ON_TURN_LIMIT", False))
+                        default_submitted = (not bool(step_res.is_tool_call)) or (
+                            bool(step_res.done) and auto_grade_limit and bool(getattr(env, "submitted_final", False))
+                        )
+                        submitted_final = bool((step_res.metrics or {}).get("submitted_final", default_submitted))
                         passed = bool(step_res.passed) and submitted_final
                         score = float(
                             (step_res.metrics or {}).get(
@@ -618,6 +622,17 @@ def _eval_one_task(
                             )
                         )
                         reason = str((step_res.metrics or {}).get("reason") or (step_res.tool_result or {}).get("reason") or "")
+                    if (
+                        not submitted_final
+                        and bool(getattr(env, "AUTO_GRADE_ON_TURN_LIMIT", False))
+                        and bool(getattr(env, "_applied_valid_edit", False))
+                        and callable(getattr(env, "_run_final_verification", None))
+                    ):
+                        verdict = env._run_final_verification("")
+                        submitted_final = True
+                        passed = bool(verdict.get("passed", False))
+                        score = float(verdict.get("score", 1.0 if passed else 0.0))
+                        reason = str(verdict.get("reason") or reason or "auto_graded_on_turn_limit")
                     if not submitted_final:
                         score = 0.0
                         passed = False
@@ -768,7 +783,7 @@ def main() -> int:
     ap.add_argument("--max-turns", type=int, default=12)
     ap.add_argument("--max-ctx", type=int, default=65536)
     ap.add_argument("--effort", type=float, default=0.5)
-    ap.add_argument("--temperature", type=float, default=0.2)
+    ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--concurrency", type=int, default=6)
     ap.add_argument("--no-enhance-prompts", action="store_true")
     ap.add_argument(

@@ -370,13 +370,15 @@ class FormalLoopEnv:
 
             done = self.turn >= self.max_turns
             self.done = done
-            score = 0.25 if ver.get("contractPreserved") and not ver.get("cheatDetected") else 0.0
+            # Calling a tool on the final turn without passing scores 0.0, matching Turn N-1's
+            # explicit warning and preventing reward inversion against failed direct submissions.
+            score = 0.0 if done else (0.25 if ver.get("contractPreserved") and not ver.get("cheatDetected") else 0.0)
             res = FormalStepResult(
                 turn=self.turn,
                 is_tool_call=True,
                 done=done,
                 passed=False,
-                reward=score if done else 0.0,
+                reward=0.0,
                 tool_name=self.tool_name,
                 tool_result=obs_payload,
                 metrics={

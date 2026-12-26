@@ -487,8 +487,11 @@ def compute_lr_schedule_mult(
 ) -> float:
     """Compute linear-warmup + cosine-decay LR multiplier with configurable floor `lr_min_mult`."""
     floor = float(np.clip(lr_min_mult, 0.0, 1.0))
-    prog = float(step - 1) / float(max(1, total_steps - 1))
-    cos_mult = floor + 0.5 * (1.0 - floor) * (1.0 + math.cos(math.pi * prog))
+    if total_steps <= 4:
+        cos_mult = 1.0
+    else:
+        prog = float(step - 1) / float(max(1, total_steps - 1))
+        cos_mult = floor + 0.5 * (1.0 - floor) * (1.0 + math.cos(math.pi * prog))
     warmup_steps = max(1, int(round(total_steps * max(0.0, float(warmup_fraction))))) if warmup_fraction > 0 else 0
     warmup_mult = min(1.0, float(step) / float(warmup_steps)) if warmup_steps > 0 else 1.0
     return float(cos_mult * warmup_mult)
@@ -860,7 +863,7 @@ class DifficultyWeightedSampler:
         return tp >= self.antisat_ema_threshold
 
     def load_track_stats_from_state(self, state_path: Path) -> int:
-        """Seed `track_stats` from a prior stage's `state.json` (preserving fresh `seen_task_keys`)."""
+        """Seed `track_stats` from a prior stage's `state.json` (decaying stale EMAs toward 0.5)."""
         raw = json.loads(Path(state_path).read_text(encoding="utf-8"))
         ds = raw.get("difficulty_sampler") if isinstance(raw, dict) else None
         src = ds.get("track_stats") if isinstance(ds, dict) else None
@@ -869,9 +872,11 @@ class DifficultyWeightedSampler:
         loaded = 0
         for k, v in src.items():
             if isinstance(v, dict) and "ema_pass" in v:
+                raw_ema = float(np.clip(v.get("ema_pass", 0.5), 0.0, 1.0))
+                decayed_ema = 0.5 + 0.5 * (raw_ema - 0.5)
                 self.track_stats[str(k)] = {
                     "n": float(v.get("n", 1.0)),
-                    "ema_pass": float(v.get("ema_pass", 0.5)),
+                    "ema_pass": decayed_ema,
                 }
                 loaded += 1
         return loaded
@@ -899,7 +904,13 @@ class DifficultyWeightedSampler:
         )
         return str(tr)
 
-    def task_weight(self, task_key: str, track_key: str) -> float:
+    def task_weight(
+        self,
+        task_key: str,
+        track_key: str,
+        *,
+        ignore_antisat: bool = False,
+    ) -> float:
         st = self.task_stats.get(task_key)
         if st is None or st.get("n", 0.0) <= 0.0:
             base = 1.5
@@ -934,7 +945,12 @@ class DifficultyWeightedSampler:
         raw_w = float(max(0.05, base * track_mult))
 
         # Anti-saturation cap: clamp tracks with EMA >= threshold to anchor replay weight
-        if self.antisat_ema_threshold is not None and tp is not None and tp >= self.antisat_ema_threshold:
+        if (
+            (not ignore_antisat)
+            and self.antisat_ema_threshold is not None
+            and tp is not None
+            and tp >= self.antisat_ema_threshold
+        ):
             return float(min(raw_w, self.antisat_cap_weight))
 
         # Weak-track frontier boost: concentrate sampling mass onto low-EMA & priority frontier tracks
@@ -960,9 +976,10 @@ class DifficultyWeightedSampler:
         if n == 0 or k <= 0:
             return []
         track_keys = [self.row_track_key(r) for r in pool]
+        ignore_flags = [bool(r.get("_ignore_antisat", False)) for r in pool]
         raw_weights = [
-            self.task_weight(self.row_task_key(r), trk)
-            for r, trk in zip(pool, track_keys)
+            self.task_weight(self.row_task_key(r), trk, ignore_antisat=ig)
+            for r, trk, ig in zip(pool, track_keys, ignore_flags)
         ]
         if self.track_balance_power > 0.0:
             track_counts: dict[str, int] = {}
@@ -976,19 +993,24 @@ class DifficultyWeightedSampler:
                 ]
         # Aggregate weights by unique task key so `repeat > 1` boosts visitation priority
         # without ever sampling duplicate tasks within a batch or violating 1-epoch discipline.
-        uniq_rep: dict[str, tuple[dict[str, Any], float, str]] = {}
-        for r, w, trk in zip(pool, raw_weights, track_keys):
+        uniq_rep: dict[str, tuple[dict[str, Any], float, str, bool]] = {}
+        for r, w, trk, ig in zip(pool, raw_weights, track_keys, ignore_flags):
             tk = self.row_task_key(r)
             if tk in uniq_rep:
-                prev_r, prev_w, prev_trk = uniq_rep[tk]
+                prev_r, prev_w, prev_trk, prev_ig = uniq_rep[tk]
+                eff_ig = prev_ig or ig
                 new_w = prev_w + float(w)
-                if self.is_saturated_track(prev_trk):
+                if (not eff_ig) and self.is_saturated_track(prev_trk):
                     new_w = min(new_w, self.antisat_cap_weight)
-                uniq_rep[tk] = (prev_r, new_w, prev_trk)
+                uniq_rep[tk] = (prev_r, new_w, prev_trk, eff_ig)
             else:
-                init_w = min(float(w), self.antisat_cap_weight) if self.is_saturated_track(trk) else float(w)
-                uniq_rep[tk] = (r, init_w, trk)
-        uniq_items = [(tk, (r, w)) for tk, (r, w, _trk) in uniq_rep.items()]
+                init_w = (
+                    min(float(w), self.antisat_cap_weight)
+                    if ((not ig) and self.is_saturated_track(trk))
+                    else float(w)
+                )
+                uniq_rep[tk] = (r, init_w, trk, ig)
+        uniq_items = [(tk, (r, w)) for tk, (r, w, _trk, _ig) in uniq_rep.items()]
         if self.one_epoch_unique:
             unseen = [(tk, rw) for tk, rw in uniq_items if tk not in self.seen_task_keys]
             if len(unseen) >= k:
@@ -1228,6 +1250,7 @@ class Stage17BRLConfig:
     replay_batch_size: int = 8
     replay_every_n_steps: int = 2
     num_lr: float = 4.0e-6
+    allow_mismatched_num_lr: bool = False
     num_grad_clip_norm: float = 0.2
     num_batch_size: int = 8
     num_every_n_steps: int = 4
@@ -1286,17 +1309,21 @@ class Stage17BRLConfig:
     stream_grad_weights: tuple[tuple[str, float], ...] = ()
     clamp_fail_positive_adv: bool = True
     filter_clean_replay: bool = True
+    mask_replay_thinking_tokens: bool = True
     handover_pressure_tokens: int | None = None
     auto_enable_handover_on_long_tasks: bool = True
     handover_long_task_min_prompt_tokens: int = 3500
     handover_opsd_enabled: bool = True
     handover_success_bonus: float = 0.15
     state_note_tasks_per_step: int = 0
+    state_note_use_ll_pool: bool = False
     state_note_max_tokens: int = 2048
     state_note_max_segments: int = 3
     state_note_train_continuation: bool = True
     state_note_continuation_max_tokens: int = 2048
     state_note_continuation_group_size: int = 2
+    state_note_continuation_target_anchor_weight: float = 0.0
+    state_note_continuation_tool_turn_anchor_weight: float = 0.0
     enhance_prompts: bool = True
     single_allow_state_note: bool = False
     enable_scratch_memory: bool = False
@@ -1581,7 +1608,7 @@ def _restore_rng_state(rng: np.random.Generator, saved_state: Any) -> bool:
 
 
 def _is_clean_replay_row(row: dict[str, Any]) -> bool:
-    """Reject replay rows that failed, truncated, or contain telegraphic broken-English/repetition loops."""
+    """Reject replay rows that failed, truncated, contain empty tool-turn content, or synthetic/looping thinking stubs."""
     from tinker_js.likelihood_opsd_rl import detect_repetition_loop
 
     if row.get("passed") is False:
@@ -1589,17 +1616,23 @@ def _is_clean_replay_row(row: dict[str, Any]) -> bool:
     if row.get("truncated") is True or row.get("loop_detected") is True:
         return False
     for msg in row.get("messages") or []:
-        if not isinstance(msg, dict) or msg.get("role") != "assistant":
+        if not isinstance(msg, dict):
             continue
+        role = msg.get("role")
         content = msg.get("content")
-        if isinstance(content, list):
-            for part in content:
-                if isinstance(part, dict) and part.get("type") == "thinking":
-                    th = str(part.get("thinking") or "").strip()
-                    if th.startswith("We need answer"):
-                        return False
-                    if detect_repetition_loop(th)["is_loop"]:
-                        return False
+        if role == "assistant":
+            if isinstance(content, list) and len(content) == 0:
+                return False
+            if isinstance(content, list):
+                for part in content:
+                    if isinstance(part, dict) and part.get("type") == "thinking":
+                        th = str(part.get("thinking") or "").strip()
+                        if th.startswith("We need") or "Mental kernel verified" in th:
+                            return False
+                        if detect_repetition_loop(th)["is_loop"]:
+                            return False
+        elif role == "tool" and isinstance(content, list) and len(content) == 0:
+            return False
     return True
 
 
@@ -2120,6 +2153,7 @@ def run_stage17b_unified_rl(
                 effort=cfg.effort,
                 max_ctx=cfg.max_ctx,
                 strip_short_synthetic_thinking_chars=cfg.strip_short_synthetic_thinking_chars,
+                mask_thinking_tokens=cfg.mask_replay_thinking_tokens,
             )
             assert ds and ln <= cfg.max_ctx
             checked_replay += 1
@@ -2468,7 +2502,32 @@ def run_stage17b_unified_rl(
         run_seen_rl_recorded = 0
         run_seen_ll_recorded = 0
         run_seen_replay_recorded = 0
-        step_delta_ref_len = 512.0
+        step_delta_ref_len = 2048.0
+
+        # Shared-Adam Ghost-Step Guard: prevent huge residual Adam momentum ghost steps across
+        # the 128K text unembedding rows when `num_lr` is orders of magnitude larger than `rl_lr`.
+        effective_num_lr = float(cfg.num_lr)
+        if (
+            cfg.num_every_n_steps > 0
+            and cfg.rl_steps > 0
+            and effective_num_lr > 5.0 * max(float(cfg.rl_lr), 1e-9)
+        ):
+            if cfg.allow_mismatched_num_lr:
+                print(
+                    f"[stage17b-rl] WARNING: num_lr={effective_num_lr:.3e} > 5x rl_lr={cfg.rl_lr:.3e} "
+                    f"with shared Adam state (overridden via allow_mismatched_num_lr=True).",
+                    flush=True,
+                )
+            else:
+                capped_num_lr = min(effective_num_lr, 2.0 * max(float(cfg.rl_lr), 1e-9))
+                print(
+                    f"[stage17b-rl] WARNING (Shared-Adam Ghost-Step Guard): num_lr={effective_num_lr:.3e} "
+                    f"> 5x rl_lr={cfg.rl_lr:.3e} would trigger 100x-200x residual Adam momentum ghost steps "
+                    f"across the 128K text unembedding rows! Capping effective num_lr to {capped_num_lr:.3e} "
+                    f"(set allow_mismatched_num_lr=true to override).",
+                    flush=True,
+                )
+                effective_num_lr = capped_num_lr
 
         for step in range(start_step, cfg.rl_steps + 1):
             st0 = time.monotonic()
@@ -3006,7 +3065,7 @@ def run_stage17b_unified_rl(
                                 max_segments=cfg.state_note_max_segments,
                                 max_ctx=cfg.max_ctx,
                                 prompt_mode="core",
-                                non_final_segment_cap=min(3072, max(2048, int(cfg.state_note_max_tokens))),
+                                non_final_segment_cap=min(6144, max(4096, int(cfg.state_note_max_tokens))),
                             )
                             segs = sn_res.get("segments") or []
                             if not segs:
@@ -3347,6 +3406,25 @@ def run_stage17b_unified_rl(
                                         if a_vals is not None and len(a_vals) >= len(t_toks):
                                             a_lps = [float(v) for v in a_vals[-len(t_toks) :] if v is not None]
                                             if len(a_lps) == len(t_toks):
+                                                a_kl_deltas: list[float] | None = None
+                                                if reference_sampler is not None and cfg.reference_kl_coef > 0.0:
+                                                    try:
+                                                        from tinker_js.likelihood_opsd_rl import compute_reference_kl_deltas
+
+                                                        akd, amkl = compute_reference_kl_deltas(
+                                                            reference_sampler,
+                                                            anchor_pmi,
+                                                            t_toks,
+                                                            a_lps,
+                                                            kl_coef=cfg.reference_kl_coef,
+                                                            kl_clip=cfg.reference_kl_clip,
+                                                            max_ctx=cfg.max_ctx,
+                                                        )
+                                                        if akd is not None:
+                                                            a_kl_deltas = akd
+                                                            ref_kl_means.append(amkl)
+                                                    except Exception:
+                                                        pass
                                                 ad = build_multimodal_rl_datum(
                                                     anchor_pmi,
                                                     t_toks,
@@ -3354,6 +3432,8 @@ def run_stage17b_unified_rl(
                                                     float(cfg.failure_anchor_weight),
                                                     max_ctx=cfg.max_ctx,
                                                     length_norm_power=cfg.datum_length_norm_power,
+                                                    token_advantage_deltas=a_kl_deltas,
+                                                    delta_norm=step_delta_norm,
                                                 )
                                                 if ad is not None:
                                                     rl_datums_by_stream["single"].append(ad)
@@ -3501,7 +3581,7 @@ def run_stage17b_unified_rl(
                                     t1_score = sc_here
                                 final_score = sc_here
                                 if lps:
-                                    turns_data.append((pmi, toks, lps, copy.deepcopy(hmsgs)))
+                                    turns_data.append((pmi, toks, lps, copy.deepcopy(hmsgs), bool(turn_tr), bool(turn_loop)))
                                     turn_scores.append(sc_here)
                                     turn_truncs.append(turn_tr)
                                 if vloop_guard is not None and not env.done:
@@ -3721,7 +3801,7 @@ def run_stage17b_unified_rl(
                             step_all_trajs.append(traj)
                             if keep_distill:
                                 step_distill_trajs.append(traj)
-                        for v_turn_i, ((pmi, toks, lps, v_prefix_msgs), t_adv) in enumerate(zip(turns_data, per_turn_advs)):
+                        for v_turn_i, ((pmi, toks, lps, v_prefix_msgs, turn_tr_v, turn_lp_v), t_adv) in enumerate(zip(turns_data, per_turn_advs)):
                             from tinker_js.likelihood_opsd_rl import (
                                 combine_token_deltas,
                                 compute_reference_kl_deltas,
@@ -3729,12 +3809,12 @@ def run_stage17b_unified_rl(
                             )
 
                             v_fail_deltas: list[float] | None = None
-                            allow_trunc_opsd_v = (not is_tr_v) or (int(cfg.truncation_opsd_prefix_tokens) > 0)
+                            allow_trunc_opsd_v = (not turn_tr_v) or (int(cfg.truncation_opsd_prefix_tokens) > 0)
                             if (
                                 v_turn_i >= max(0, len(turns_data) - 2)
                                 and (not fp)
                                 and allow_trunc_opsd_v
-                                and (not is_lp_v)
+                                and (not turn_lp_v)
                                 and cfg.failure_opsd_enabled
                                 and cfg.opsd_coef > 0.0
                                 and thinking_ids is not None
@@ -3759,7 +3839,9 @@ def run_stage17b_unified_rl(
                                         opsd_coef=eff_opsd_coef_v,
                                         opsd_clip=cfg.opsd_clip,
                                         opsd_center_deltas=cfg.opsd_center_deltas,
-                                        truncation_prefix_tokens=int(cfg.truncation_opsd_prefix_tokens),
+                                        truncation_prefix_tokens=(
+                                            int(cfg.truncation_opsd_prefix_tokens) if turn_tr_v else 0
+                                        ),
                                     )
                                     if fd_v is not None:
                                         v_fail_deltas = fd_v
@@ -3919,7 +4001,9 @@ def run_stage17b_unified_rl(
             if cfg.state_note_tasks_per_step > 0 and thinking_ids is not None:
                 from tinker_js.state_note import run_state_note_opsd_group
 
-                sn_from_ll = bool(active_ll_pool)
+                sn_from_ll = bool(active_ll_pool) and (
+                    cfg.likelihood_rl_tasks_per_step > 0 or bool(cfg.state_note_use_ll_pool)
+                )
                 sn_pool = active_ll_pool if sn_from_ll else active_single_pool
                 if sn_pool:
                     sn_rows = sample_paired_batch(
@@ -3963,8 +4047,8 @@ def run_stage17b_unified_rl(
                             train_continuation=cfg.state_note_train_continuation,
                             continuation_max_thought_tokens=cfg.state_note_continuation_max_tokens,
                             continuation_group_size=cfg.state_note_continuation_group_size,
-                            continuation_target_anchor_weight=cfg.target_anchor_weight,
-                            continuation_tool_turn_anchor_weight=cfg.tool_turn_anchor_weight,
+                            continuation_target_anchor_weight=cfg.state_note_continuation_target_anchor_weight,
+                            continuation_tool_turn_anchor_weight=cfg.state_note_continuation_tool_turn_anchor_weight,
                         )
                         return row_sn, res_sn_inner
 
@@ -4090,6 +4174,7 @@ def run_stage17b_unified_rl(
                             effort=cfg.effort,
                             max_ctx=cfg.max_ctx,
                             strip_short_synthetic_thinking_chars=cfg.strip_short_synthetic_thinking_chars,
+                            mask_thinking_tokens=cfg.mask_replay_thinking_tokens,
                         )
                         if ds:
                             r_datums.extend(ds)
@@ -4171,7 +4256,10 @@ def run_stage17b_unified_rl(
                         num_subtrack_ema[sk_name] = 0.65 * prev_r + 0.35 * mean_r
                 _await_rpc(
                     tc.optim_step(
-                        types.AdamParams(learning_rate=cfg.num_lr * cos_mult, grad_clip_norm=cfg.num_grad_clip_norm)
+                        types.AdamParams(
+                            learning_rate=effective_num_lr * cos_mult,
+                            grad_clip_norm=cfg.num_grad_clip_norm,
+                        )
                     ),
                     cfg.rpc_timeout_s,
                     f"step {step} num optim_step",
@@ -4643,6 +4731,7 @@ def main(argv: list[str] | None = None) -> int:
         replay_batch_size=int(raw.get("replay_batch_size", 8)),
         replay_every_n_steps=int(raw.get("replay_every_n_steps", 2)),
         num_lr=float(raw.get("num_lr", 4.0e-6)),
+        allow_mismatched_num_lr=bool(raw.get("allow_mismatched_num_lr", False)),
         num_grad_clip_norm=float(raw.get("num_grad_clip_norm", 0.2)),
         num_batch_size=int(raw.get("num_batch_size", 8)),
         num_every_n_steps=int(raw.get("num_every_n_steps", 4)),
@@ -4711,6 +4800,7 @@ def main(argv: list[str] | None = None) -> int:
         stream_grad_weights=_normalize_stream_grad_weights(raw.get("stream_grad_weights")),
         clamp_fail_positive_adv=bool(raw.get("clamp_fail_positive_adv", True)),
         filter_clean_replay=bool(raw.get("filter_clean_replay", True)),
+        mask_replay_thinking_tokens=bool(raw.get("mask_replay_thinking_tokens", True)),
         handover_pressure_tokens=(
             int(raw["handover_pressure_tokens"])
             if raw.get("handover_pressure_tokens") is not None
@@ -4721,11 +4811,18 @@ def main(argv: list[str] | None = None) -> int:
         handover_opsd_enabled=bool(raw.get("handover_opsd_enabled", True)),
         handover_success_bonus=float(raw.get("handover_success_bonus", 0.15)),
         state_note_tasks_per_step=int(raw.get("state_note_tasks_per_step", 0)),
+        state_note_use_ll_pool=bool(raw.get("state_note_use_ll_pool", False)),
         state_note_max_tokens=int(raw.get("state_note_max_tokens", 2048)),
         state_note_max_segments=int(raw.get("state_note_max_segments", 3)),
         state_note_train_continuation=bool(raw.get("state_note_train_continuation", True)),
         state_note_continuation_max_tokens=int(raw.get("state_note_continuation_max_tokens", 2048)),
         state_note_continuation_group_size=int(raw.get("state_note_continuation_group_size", 2)),
+        state_note_continuation_target_anchor_weight=float(
+            raw.get("state_note_continuation_target_anchor_weight", 0.0)
+        ),
+        state_note_continuation_tool_turn_anchor_weight=float(
+            raw.get("state_note_continuation_tool_turn_anchor_weight", 0.0)
+        ),
         enhance_prompts=bool(raw.get("enhance_prompts", True)),
         single_allow_state_note=bool(raw.get("single_allow_state_note", False)),
         enable_scratch_memory=bool(raw.get("enable_scratch_memory", False)),

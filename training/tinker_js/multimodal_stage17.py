@@ -176,6 +176,86 @@ def _maybe_strip_synthetic_thinking(
     return cleaned
 
 
+_THINKING_SPAN_IDS_CACHE: dict[int, tuple[int, int] | None] = {}
+
+
+def _resolve_thinking_span_ids(renderer: Any) -> tuple[int, int] | None:
+    """Resolve `(content_thinking_id, end_message_id)` for `renderer` (cached per renderer)."""
+    key = id(renderer)
+    if key in _THINKING_SPAN_IDS_CACHE:
+        return _THINKING_SPAN_IDS_CACHE[key]
+    tok = getattr(renderer, "tokenizer", None)
+    ct_id: int | None = None
+    em_id: int | None = None
+    if tok is not None:
+        if hasattr(tok, "convert_tokens_to_ids"):
+            try:
+                c_cand = tok.convert_tokens_to_ids("<|content_thinking|>")
+                e_cand = tok.convert_tokens_to_ids("<|end_message|>")
+                if isinstance(c_cand, int) and c_cand >= 0 and isinstance(e_cand, int) and e_cand >= 0:
+                    ct_id, em_id = c_cand, e_cand
+            except Exception:
+                pass
+        if (ct_id is None or em_id is None) and hasattr(renderer, "build_supervised_example"):
+            try:
+                probe = [
+                    {"role": "user", "content": "x"},
+                    {"role": "assistant", "content": [{"type": "thinking", "thinking": "y"}, {"type": "text", "text": "z"}]},
+                ]
+                probe_mi, _ = renderer.build_supervised_example(probe)
+                for tid in probe_mi.to_ints():
+                    piece = tok.decode([int(tid)])
+                    if piece == "<|content_thinking|>":
+                        ct_id = int(tid)
+                    elif piece == "<|end_message|>":
+                        em_id = int(tid)
+            except Exception:
+                pass
+    res = (ct_id, em_id) if (ct_id is not None and em_id is not None) else None
+    _THINKING_SPAN_IDS_CACHE[key] = res
+    return res
+
+
+def _zero_thinking_span_weights(
+    mi: Any,
+    w_t: torch.Tensor,
+    renderer: Any,
+) -> torch.Tensor:
+    """Zero loss weights across `[<|content_thinking|> ... <|end_message|>]` spans (ImageChunk-safe)."""
+    span_ids = _resolve_thinking_span_ids(renderer)
+    if span_ids is None:
+        return w_t
+    content_thinking_id, end_message_id = span_ids
+    chunks = getattr(mi, "chunks", None)
+    if not chunks:
+        return w_t
+    w_out = w_t.clone()
+    n_w = int(w_out.shape[0])
+    offset = 0
+    in_thinking = False
+    for chunk in chunks:
+        toks = getattr(chunk, "tokens", None)
+        if toks is not None:
+            for tid in toks:
+                if offset >= n_w:
+                    break
+                t_int = int(tid)
+                if t_int == content_thinking_id:
+                    in_thinking = True
+                    w_out[offset] = 0.0
+                elif in_thinking:
+                    w_out[offset] = 0.0
+                    if t_int == end_message_id:
+                        in_thinking = False
+                offset += 1
+        else:
+            clen = int(getattr(chunk, "length", 0))
+            if in_thinking and clen > 0:
+                w_out[offset : min(n_w, offset + clen)] = 0.0
+            offset += clen
+    return w_out
+
+
 def build_multimodal_sft_datums(
     renderer: Any,
     train_on_what: Any,
@@ -185,6 +265,7 @@ def build_multimodal_sft_datums(
     max_ctx: int = 65536,
     repo_root: Path = _REPO_ROOT,
     strip_short_synthetic_thinking_chars: int = 0,
+    mask_thinking_tokens: bool = False,
 ) -> tuple[list[Any], int]:
     """Render any text, tool-calling, or multimodal JSONL row into Tinker `Datum` objects using `mi.length`.
 
@@ -192,6 +273,8 @@ def build_multimodal_sft_datums(
       direct-answer datasets NEVER teaches empty thinking blocks at `effort=0.5`!
     - Optionally strips short synthetic `thinking` blocks (via source `strip_thinking: true` or
       `strip_short_synthetic_thinking_chars > 0`) so harvested OSS waves don't compress `effort=0.5` CoT.
+    - Optionally zeroes loss weights across thinking token spans (`mask_thinking_tokens=True`) so
+      replay anchors supervise visible actions/tool calls without reinforcing off-policy CoT styles.
     - Normalizes per-example weights (`example` weighting, matching Stage 16A) so 16K-token
       multi-file rows never drown out shorter tool-calling trajectories.
     """
@@ -220,6 +303,8 @@ def build_multimodal_sft_datums(
             raise ValueError(f"Row {row.get('id')} length {n_tok} exceeds max_ctx {max_ctx}")
         # Example-level weight normalization (matching Stage16A `sft_weighting: "example"`)
         w_t = weights if isinstance(weights, torch.Tensor) else torch.tensor(weights, dtype=torch.float32)
+        if mask_thinking_tokens:
+            w_t = _zero_thinking_span_weights(mi, w_t, renderer)
         w_sum = float(w_t[1:].sum().item()) if len(w_t) > 1 else 0.0
         if w_sum > 0.0:
             w_t = (w_t.to(dtype=torch.float32) / w_sum) * 256.0
@@ -1068,11 +1153,14 @@ def load_weighted_sft_pool(
         if group:
             selected.update(dedup_identity(row, fields) for row in loaded)
         strip_thinking = bool(src.get("strip_thinking", False))
+        ignore_antisat = bool(src.get("ignore_antisat", False))
         for _ in range(weight):
             for r in loaded:
                 row_copy = {**r, "_source_name": src.get("name", p.stem)}
                 if strip_thinking:
                     row_copy["_strip_thinking"] = True
+                if ignore_antisat:
+                    row_copy["_ignore_antisat"] = True
                 rows.append(row_copy)
     return rows
 

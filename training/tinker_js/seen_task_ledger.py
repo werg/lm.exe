@@ -192,6 +192,26 @@ def empty_ledger() -> dict[str, Any]:
     }
 
 
+def _normalize_ingested_runs(ledger: dict[str, Any]) -> dict[str, Any]:
+    """Normalize `ledger['ingested_runs']` to a dict (converting legacy list entries safely)."""
+    raw = ledger.get("ingested_runs")
+    if isinstance(raw, dict):
+        return raw
+    normalized: dict[str, Any] = {}
+    if isinstance(raw, list):
+        for item in raw:
+            if isinstance(item, str):
+                rn = item.strip()
+                if rn and rn not in normalized:
+                    normalized[rn] = {"legacy_list_entry": True}
+            elif isinstance(item, dict):
+                rn = str(item.get("run_name") or item.get("name") or item.get("run_dir") or "").strip()
+                if rn:
+                    normalized[rn] = dict(item)
+    ledger["ingested_runs"] = normalized
+    return normalized
+
+
 def load_ledger(path: Path | str = DEFAULT_LEDGER_PATH) -> dict[str, Any]:
     """Load a seen-task ledger JSON from disk, or return an empty ledger if absent."""
     p = Path(path)
@@ -203,7 +223,7 @@ def load_ledger(path: Path | str = DEFAULT_LEDGER_PATH) -> dict[str, Any]:
     data.setdefault("schema_version", SCHEMA_VERSION)
     data.setdefault("tasks", {})
     data.setdefault("prompt_hashes", {})
-    data.setdefault("ingested_runs", {})
+    _normalize_ingested_runs(data)
     return data
 
 
@@ -801,7 +821,7 @@ def ingest_run_directory(
         "completed": bool(state_meta.get("completed")) or ("sampler_checkpoint" in summary_meta),
         "ingested_at": dt.datetime.now(dt.timezone.utc).isoformat(),
     }
-    ledger.setdefault("ingested_runs", {})[run_name] = run_rec
+    _normalize_ingested_runs(ledger)[run_name] = run_rec
     return run_rec
 
 

@@ -719,8 +719,11 @@ def apply_edits_to_workspace(
             if not norm or ".." in norm.split("/") or norm.startswith("/") or norm in forbidden_files:
                 return False, [], f"forbidden_patch_path:{norm}"
             fp = ws / norm
+            new_text = str(content)
+            if fp.is_file() and fp.read_text(encoding="utf-8", errors="replace") == new_text:
+                continue
             fp.parent.mkdir(parents=True, exist_ok=True)
-            fp.write_text(str(content), encoding="utf-8")
+            fp.write_text(new_text, encoding="utf-8")
             touched.append(norm)
         return True, sorted(set(touched)), None
     if isinstance(edits_obj, list):
@@ -739,8 +742,11 @@ def apply_edits_to_workspace(
                 return False, [], f"forbidden_edit_path:{norm}"
             fp = ws / norm
             if "content" in ed and "old" not in ed:
+                new_text = str(ed["content"])
+                if fp.is_file() and fp.read_text(encoding="utf-8", errors="replace") == new_text:
+                    continue
                 fp.parent.mkdir(parents=True, exist_ok=True)
-                fp.write_text(str(ed["content"]), encoding="utf-8")
+                fp.write_text(new_text, encoding="utf-8")
                 touched.append(norm)
                 continue
             if not fp.is_file():
@@ -755,6 +761,8 @@ def apply_edits_to_workspace(
                     touched.append(norm)
                     continue
                 return False, [], f"edit_old_snippet_not_found:{norm}"
+            if old_s == new_s:
+                continue
             fp.write_text(cur.replace(old_s, new_s, 1), encoding="utf-8")
             touched.append(norm)
         return True, sorted(set(touched)), None

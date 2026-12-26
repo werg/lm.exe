@@ -10,7 +10,7 @@ Enforces our release invariants automatically:
   4. Uploads the updated model card `README.md` to Hugging Face (`gabrielpickard/futamura-26b`)
      and runs `tinker checkpoint push-hf --repo gabrielpickard/futamura-26b --public --no-model-card <weights_uri>`.
   5. Optionally refreshes `/home/werg/chunky/runs/lm_exe_transfer` (inside a RAM-capped systemd scope)
-     and syncs to `gdrive:chunky-lm-exe-transfer/` via `rclone sync`.
+     and uploads to `gdrive:chunky-lm-exe-transfer/` via manifest-last 3-pass `rclone copy`.
 
 Always test with `--dry-run` first!
 """
@@ -200,19 +200,29 @@ def main(argv: list[str] | None = None) -> int:
                 dry_run=args.dry_run,
                 cwd=chunky_root,
             )
-            _run(
-                [
-                    "rclone",
-                    "sync",
-                    str(chunky_root / "runs/lm_exe_transfer"),
-                    "gdrive:chunky-lm-exe-transfer/",
-                    "--transfers",
-                    "4",
-                    "--stats-one-line",
-                ],
-                env=env,
-                dry_run=args.dry_run,
-            )
+            transfer_dir = str(chunky_root / "runs/lm_exe_transfer")
+            remote_dir = "gdrive:chunky-lm-exe-transfer/"
+            # Manifest-last 3-pass additive copy (never destructive `rclone sync`, so concurrent readers
+            # never observe deleted shards or indexes/manifests pointing to un-uploaded files).
+            for extra_filters in (
+                ["--filter", "- *manifest.json", "--filter", "- *_index.json"],
+                ["--filter", "+ *_index.json", "--filter", "- *"],
+                ["--filter", "+ *manifest.json", "--filter", "- *"],
+            ):
+                _run(
+                    [
+                        "rclone",
+                        "copy",
+                        transfer_dir,
+                        remote_dir,
+                        *extra_filters,
+                        "--transfers",
+                        "4",
+                        "--stats-one-line",
+                    ],
+                    env=env,
+                    dry_run=args.dry_run,
+                )
 
     # 5. Auto-prune superseded remote Tinker checkpoints (keep new champion + anchor teachers)
     if not args.skip_tinker_prune:
