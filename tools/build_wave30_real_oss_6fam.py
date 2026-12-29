@@ -1749,6 +1749,11 @@ def build_part_bugres(
         'language:Python in:description "zero dependencies" stars:30..5000 size:15..600 fork:false archived:false',
         "language:Python topic:parser stars:40..4000 size:15..600 fork:false archived:false",
         "language:Python topic:python-library stars:40..4000 size:15..600 fork:false archived:false",
+        "language:Python topic:algorithms stars:30..4000 size:15..600 fork:false archived:false",
+        "language:Python topic:data-structures stars:30..4000 size:15..600 fork:false archived:false",
+        "language:Python topic:utilities stars:30..4000 size:15..600 fork:false archived:false",
+        "language:Python topic:math stars:30..4000 size:15..600 fork:false archived:false",
+        "language:Python topic:cli stars:40..4000 size:15..600 fork:false archived:false",
     ]
     seen_slugs: set[str] = set()
     vloop_rows: list[dict[str, Any]] = []
@@ -1757,7 +1762,7 @@ def build_part_bugres(
     n_gitbug = 0
     n_draft = 0
     idx = 0
-    max_pages = 1 if target_repos <= 4 else 2
+    max_pages = 1 if target_repos <= 4 else 4
 
     for q in queries:
         if n_gitbug >= target_gitbug and n_draft >= target_draft:
@@ -2823,7 +2828,18 @@ def build_part_psb_specialize(
         "language:Python topic:validation stars:20..4000 size:10..500 fork:false archived:false",
         "language:Python topic:serialization stars:20..4000 size:10..500 fork:false archived:false",
         'language:Python in:description "pure python" parser stars:15..4000 size:10..500 fork:false archived:false',
+        'language:Python in:description "pure python" stars:25..4000 size:10..500 fork:false archived:false',
+        'language:Python in:description "no dependencies" stars:20..4000 size:10..500 fork:false archived:false',
+        'language:Python in:description "zero dependencies" stars:20..4000 size:10..500 fork:false archived:false',
         "language:Python topic:converter stars:20..4000 size:10..500 fork:false archived:false",
+        "language:Python topic:algorithms stars:20..4000 size:10..500 fork:false archived:false",
+        "language:Python topic:data-structures stars:20..4000 size:10..500 fork:false archived:false",
+        "language:Python topic:json stars:20..4000 size:10..500 fork:false archived:false",
+        "language:Python topic:markdown stars:20..4000 size:10..500 fork:false archived:false",
+        "language:Python topic:datetime stars:20..4000 size:10..500 fork:false archived:false",
+        "language:Python topic:compiler stars:20..4000 size:10..500 fork:false archived:false",
+        "language:Python topic:lexer stars:15..4000 size:10..500 fork:false archived:false",
+        "language:Python topic:math stars:20..4000 size:10..500 fork:false archived:false",
     ]
     seen_slugs: set[str] = set()
     vloop_rows: list[dict[str, Any]] = []
@@ -2831,7 +2847,7 @@ def build_part_psb_specialize(
     receipts: list[dict[str, Any]] = []
     n_psb = 0
     n_spec = 0
-    max_pages = 1 if (target_psb + target_specialize) <= 4 else 2
+    max_pages = 1 if (target_psb + target_specialize) <= 4 else 4
 
     for q in queries:
         if n_psb >= target_psb and n_spec >= target_specialize:
@@ -3368,170 +3384,179 @@ def build_part_alien(
     by_lang: Counter[str] = Counter()
 
     per_lang_cap = max(1, (target_tasks + len(langs_active) - 1) // max(1, len(langs_active)))
+    max_pages = 1 if target_tasks <= 4 else 4
+    seen_slugs: set[str] = set()
 
     for cfg in langs_active:
         if len(rows) >= target_tasks:
             break
         lang = cfg["language"]
         manual = UNFAMILIAR_LANG_MANUALS[lang]
-        try:
-            repos = gh.search_repositories(cfg["gh_query"], sort="stars", per_page=25, page=1)
-        except Exception as exc:
-            print(f"[Wave30D {lang}] GitHub search error: {exc}", flush=True)
-            continue
-
         lang_done = 0
-        for repo_info in repos:
+        for page in range(1, max_pages + 1):
             if len(rows) >= target_tasks or lang_done >= per_lang_cap:
                 break
-            slug = repo_info["slug"]
-            if ctx.repo_forbidden_reason(slug):
-                continue
-
-            print(f"[Wave30D {lang} {len(rows) + 1}/{target_tasks}] Probing {slug} ({repo_info['license']})...", flush=True)
             try:
-                with shallow_clone_repo(
-                    slug, work_root=work_root, depth=1, license_hint=repo_info["license"], timeout_s=45
-                ) as (rdir, sha, lic):
-                    script_files: list[Path] = []
-                    for ext in cfg["exts"]:
-                        for fp in sorted(rdir.rglob(f"*{ext}")):
-                            if fp.is_symlink() or not fp.is_file():
-                                continue
-                            if any(part.startswith(".") for part in fp.relative_to(rdir).parts):
-                                continue
-                            sz = fp.stat().st_size
-                            if 80 <= sz <= 6000:
-                                script_files.append(fp)
+                repos = gh.search_repositories(cfg["gh_query"], sort="stars", per_page=25, page=page)
+            except Exception as exc:
+                print(f"[Wave30D {lang} p{page}] GitHub search error: {exc}", flush=True)
+                break
+            if not repos:
+                break
 
-                    found = False
-                    for sf in script_files[:12]:
-                        src_text = sf.read_text(encoding="utf-8", errors="ignore")
-                        n_lines = len(src_text.splitlines())
-                        if not (4 <= n_lines <= 160):
-                            continue
-                        if _UNSAFE_SCRIPT_RE.search(src_text):
-                            continue
-                        rel_sf = sf.relative_to(rdir).as_posix()
-                        with tempfile.TemporaryDirectory(prefix=f"w30d_{lang}_", dir=work_root) as run_td:
-                            run_dir = Path(run_td)
-                            local_sf = run_dir / sf.name
-                            local_sf.write_text(src_text, encoding="utf-8")
-                            ok, exit_code, stdout = _run_native_script_twice(
-                                cfg["cmd"](local_sf),
-                                cwd=run_dir,
-                                stdin_text=cfg["stdin"],
-                                timeout_s=5.0,
+            for repo_info in repos:
+                if len(rows) >= target_tasks or lang_done >= per_lang_cap:
+                    break
+                slug = repo_info["slug"]
+                nr = norm_repo(slug)
+                if nr in seen_slugs or ctx.repo_forbidden_reason(slug):
+                    continue
+                seen_slugs.add(nr)
+
+                print(f"[Wave30D {lang} {len(rows) + 1}/{target_tasks}] Probing {slug} ({repo_info['license']})...", flush=True)
+                try:
+                    with shallow_clone_repo(
+                        slug, work_root=work_root, depth=1, license_hint=repo_info["license"], timeout_s=45
+                    ) as (rdir, sha, lic):
+                        script_files: list[Path] = []
+                        for ext in cfg["exts"]:
+                            for fp in sorted(rdir.rglob(f"*{ext}")):
+                                if fp.is_symlink() or not fp.is_file():
+                                    continue
+                                if any(part.startswith(".") for part in fp.relative_to(rdir).parts):
+                                    continue
+                                sz = fp.stat().st_size
+                                if 80 <= sz <= 6000:
+                                    script_files.append(fp)
+
+                        repo_taken = 0
+                        for sf in script_files[:24]:
+                            if len(rows) >= target_tasks or lang_done >= per_lang_cap or repo_taken >= 3:
+                                break
+                            src_text = sf.read_text(encoding="utf-8", errors="ignore")
+                            n_lines = len(src_text.splitlines())
+                            if not (4 <= n_lines <= 160):
+                                continue
+                            if _UNSAFE_SCRIPT_RE.search(src_text):
+                                continue
+                            rel_sf = sf.relative_to(rdir).as_posix()
+                            with tempfile.TemporaryDirectory(prefix=f"w30d_{lang}_", dir=work_root) as run_td:
+                                run_dir = Path(run_td)
+                                local_sf = run_dir / sf.name
+                                local_sf.write_text(src_text, encoding="utf-8")
+                                ok, exit_code, stdout = _run_native_script_twice(
+                                    cfg["cmd"](local_sf),
+                                    cwd=run_dir,
+                                    stdin_text=cfg["stdin"],
+                                    timeout_s=5.0,
+                                )
+                            if not ok:
+                                continue
+
+                            expected_obj = {
+                                "exit_code": int(exit_code),
+                                "stdout": stdout,
+                            }
+                            neg_obj = {
+                                "exit_code": int(exit_code),
+                                "stdout": stdout + "_WRONG",
+                            }
+                            idx = len(rows) + 1
+                            tid = f"w30d-alien-{idx:03d}-{lang}-{slug_id(slug)[:24]}"
+                            stdin_section = (
+                                f"\n### Exact STDIN Input\n```text\n{cfg['stdin']}```\n"
+                                if cfg["stdin"]
+                                else "\n### Exact STDIN Input\n(empty stdin)\n"
                             )
-                        if not ok:
-                            continue
-
-                        expected_obj = {
-                            "exit_code": int(exit_code),
-                            "stdout": stdout,
-                        }
-                        neg_obj = {
-                            "exit_code": int(exit_code),
-                            "stdout": stdout + "_WRONG",
-                        }
-                        idx = len(rows) + 1
-                        tid = f"w30d-alien-{idx:03d}-{lang}-{slug_id(slug)[:24]}"
-                        stdin_section = (
-                            f"\n### Exact STDIN Input\n```text\n{cfg['stdin']}```\n"
-                            if cfg["stdin"]
-                            else "\n### Exact STDIN Input\n(empty stdin)\n"
-                        )
-                        user_msg = (
-                            f"{manual}\n\n"
-                            f"### Manual-Guided Real-OSS Execution | Language: `{lang}` (`{cfg['runtime']}`)\n"
-                            f"- Source repository: `{slug}` (license: `{lic}`, commit `{sha[:10]}`)\n"
-                            f"- File: `{rel_sf}`\n\n"
-                            f"```{lang}\n{src_text.rstrip()}\n```\n"
-                            f"{stdin_section}\n"
-                            "Trace the program step-by-step strictly according to the language manual above.\n"
-                            'Output ONLY the final deterministic JSON object `{"exit_code": int, "stdout": string}` '
-                            "inside a single ```json ... ``` fenced block."
-                        )
-                        gold_ans = f"```json\n{json.dumps(expected_obj, ensure_ascii=False, sort_keys=True)}\n```"
-                        row: dict[str, Any] = {
-                            "id": tid,
-                            "task_id": tid,
-                            "split": "train",
-                            "track": "wave30d_alien_oss_manual_single",
-                            "subtrack": f"alien_manual_{lang}",
-                            "operator": "manual_guided_exec",
-                            "language": lang,
-                            "runtime": cfg["runtime"],
-                            "lineage": LINEAGE,
-                            "oss_repo": f"https://github.com/{slug}",
-                            "repo_url": f"https://github.com/{slug}",
-                            "repo_slug": slug,
-                            "oss_commit": sha,
-                            "commit_sha": sha,
-                            "oss_license": lic,
-                            "oss_files": [rel_sf],
-                            "messages": [
-                                {
-                                    "role": "system",
-                                    "content": (
-                                        "You are a precise operational-semantics execution engine. "
-                                        "Carefully trace the program according to the exact language manual provided, "
-                                        "tracking all state, stacks/bindings, and exact output formatting. "
-                                        "Output ONLY the final deterministic JSON object inside a single ```json ... ``` fenced block."
-                                    ),
-                                },
-                                {"role": "user", "content": user_msg},
-                                {"role": "assistant", "content": gold_ans},
-                            ],
-                            "verifier": {
-                                "kind": "wave31_exec_json",
-                                "language": lang,
-                                "expectedOutput": expected_obj,
-                                "float_tol": 1e-6,
-                            },
-                            "metadata": {
-                                "pillar": "wave30d_alien_oss_manual",
+                            user_msg = (
+                                f"{manual}\n\n"
+                                f"### Manual-Guided Real-OSS Execution | Language: `{lang}` (`{cfg['runtime']}`)\n"
+                                f"- Source repository: `{slug}` (license: `{lic}`, commit `{sha[:10]}`)\n"
+                                f"- File: `{rel_sf}`\n\n"
+                                f"```{lang}\n{src_text.rstrip()}\n```\n"
+                                f"{stdin_section}\n"
+                                "Trace the program step-by-step strictly according to the language manual above.\n"
+                                'Output ONLY the final deterministic JSON object `{"exit_code": int, "stdout": string}` '
+                                "inside a single ```json ... ``` fenced block."
+                            )
+                            gold_ans = f"```json\n{json.dumps(expected_obj, ensure_ascii=False, sort_keys=True)}\n```"
+                            row: dict[str, Any] = {
+                                "id": tid,
+                                "task_id": tid,
+                                "split": "train",
+                                "track": "wave30d_alien_oss_manual_single",
+                                "subtrack": f"alien_manual_{lang}",
+                                "operator": "manual_guided_exec",
                                 "language": lang,
                                 "runtime": cfg["runtime"],
+                                "lineage": LINEAGE,
                                 "oss_repo": f"https://github.com/{slug}",
+                                "repo_url": f"https://github.com/{slug}",
+                                "repo_slug": slug,
                                 "oss_commit": sha,
+                                "commit_sha": sha,
                                 "oss_license": lic,
-                                "source_file": rel_sf,
-                            },
-                        }
-                        assert classify_interactive_env(row) is None, f"{tid} must be single-turn!"
-                        if ctx.row_forbidden_reason(row):
-                            continue
+                                "oss_files": [rel_sf],
+                                "messages": [
+                                    {
+                                        "role": "system",
+                                        "content": (
+                                            "You are a precise operational-semantics execution engine. "
+                                            "Carefully trace the program according to the exact language manual provided, "
+                                            "tracking all state, stacks/bindings, and exact output formatting. "
+                                            "Output ONLY the final deterministic JSON object inside a single ```json ... ``` fenced block."
+                                        ),
+                                    },
+                                    {"role": "user", "content": user_msg},
+                                    {"role": "assistant", "content": gold_ans},
+                                ],
+                                "verifier": {
+                                    "kind": "wave31_exec_json",
+                                    "language": lang,
+                                    "expectedOutput": expected_obj,
+                                    "float_tol": 1e-6,
+                                },
+                                "metadata": {
+                                    "pillar": "wave30d_alien_oss_manual",
+                                    "language": lang,
+                                    "runtime": cfg["runtime"],
+                                    "oss_repo": f"https://github.com/{slug}",
+                                    "oss_commit": sha,
+                                    "oss_license": lic,
+                                    "source_file": rel_sf,
+                                },
+                            }
+                            assert classify_interactive_env(row) is None, f"{tid} must be single-turn!"
+                            if ctx.row_forbidden_reason(row):
+                                continue
 
-                        # Live verify via `dispatch_unified_verifier` (GOLD PASS + NEG off-by-one + NEG NaN)
-                        if not dispatch_unified_verifier(row, gold_ans).get("passed"):
-                            continue
-                        if dispatch_unified_verifier(row, f"```json\n{json.dumps(neg_obj)}\n```").get("passed"):
-                            continue
-                        if dispatch_unified_verifier(row, '```json\n{"exit_code": NaN, "stdout": ""}\n```').get("passed"):
-                            continue
+                            # Live verify via `dispatch_unified_verifier` (GOLD PASS + NEG off-by-one + NEG NaN)
+                            if not dispatch_unified_verifier(row, gold_ans).get("passed"):
+                                continue
+                            if dispatch_unified_verifier(row, f"```json\n{json.dumps(neg_obj)}\n```").get("passed"):
+                                continue
+                            if dispatch_unified_verifier(row, '```json\n{"exit_code": NaN, "stdout": ""}\n```').get("passed"):
+                                continue
 
-                        ctx.register_repo(slug)
-                        ctx.register_emitted(row)
-                        rows.append(row)
-                        by_lang[lang] += 1
-                        lang_done += 1
-                        receipts.append({
-                            "id": tid,
-                            "language": lang,
-                            "repo": slug,
-                            "commit_sha": sha,
-                            "license": lic,
-                            "file": rel_sf,
-                            "stdout_bytes": len(stdout.encode("utf-8")),
-                        })
-                        print(f"  -> PASS {lang} {slug}:{rel_sf} (stdout={len(stdout)} chars)", flush=True)
-                        found = True
-                        break
-                    if found:
-                        continue
-            except Exception:
-                continue
+                            ctx.register_emitted(row)
+                            rows.append(row)
+                            by_lang[lang] += 1
+                            lang_done += 1
+                            repo_taken += 1
+                            receipts.append({
+                                "id": tid,
+                                "language": lang,
+                                "repo": slug,
+                                "commit_sha": sha,
+                                "license": lic,
+                                "file": rel_sf,
+                                "stdout_bytes": len(stdout.encode("utf-8")),
+                            })
+                            print(f"  -> PASS {lang} {slug}:{rel_sf} (stdout={len(stdout)} chars)", flush=True)
+                        if repo_taken > 0:
+                            ctx.register_repo(slug)
+                except Exception:
+                    continue
 
     out_dir.mkdir(parents=True, exist_ok=True)
     write_jsonl(out_path, rows)
