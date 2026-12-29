@@ -52,7 +52,13 @@
     "source:stage14_wave14_meta_resilience_single": "tinker://cae132d7-a0d0-569f-a037-3902932456fd:train:0/sampler_weights/stage17b-rl-final-000002",
     "source:stage14_wave19b_formal_loop_proof": "tinker://cae132d7-a0d0-569f-a037-3902932456fd:train:0/sampler_weights/stage17b-rl-final-000002",
     "source:wave24b_bugres_native_vloop": "tinker://cae132d7-a0d0-569f-a037-3902932456fd:train:0/sampler_weights/stage17b-rl-final-000002",
-    "source:wave24a_specialize_clean_vloop": "tinker://cae132d7-a0d0-569f-a037-3902932456fd:train:0/sampler_weights/stage17b-rl-final-000002"
+    "source:wave24a_specialize_clean_vloop": "tinker://cae132d7-a0d0-569f-a037-3902932456fd:train:0/sampler_weights/stage17b-rl-final-000002",
+    "source:wave30c_mathlib4_1shot_and_loop": "tinker://cae132d7-a0d0-569f-a037-3902932456fd:train:0/sampler_weights/stage17b-rl-final-000002",
+    "source:wave30c_mathlib4_single": "tinker://cae132d7-a0d0-569f-a037-3902932456fd:train:0/sampler_weights/stage17b-rl-final-000002",
+    "source:wave30d_alien_oss_manual_single": "tinker://cae132d7-a0d0-569f-a037-3902932456fd:train:0/sampler_weights/stage17b-rl-final-000002",
+    "source:wave30a_bugres_patch_vloop": "tinker://cae132d7-a0d0-569f-a037-3902932456fd:train:0/sampler_weights/stage17b-rl-final-000002",
+    "source:wave30b_psb_specialize_vloop": "tinker://cae132d7-a0d0-569f-a037-3902932456fd:train:0/sampler_weights/stage17b-rl-final-000002",
+    "source:wave30c_mathlib4_vloop": "tinker://cae132d7-a0d0-569f-a037-3902932456fd:train:0/sampler_weights/stage17b-rl-final-000002"
   },
   "downstream_executor_checkpoint": "tinker://cae132d7-a0d0-569f-a037-3902932456fd:train:0/sampler_weights/stage17b-rl-final-000002",
   "downstream_anchor_checkpoint": "tinker://ee80cf83-9083-59be-81c8-07ff4185ca6e:train:0/sampler_weights/stage17-final-000024",
@@ -128,6 +134,16 @@
     "h"
   ],
   "likelihood_rl_sources": [
+    {
+      "name": "wave30b_psb_specialize_ll",
+      "path": "runs/stage24-wave30-real-oss-6fam/wave30b_psb_specialize_ll.jsonl",
+      "repeat": 64
+    },
+    {
+      "name": "wave30a_bugres_patch_ll",
+      "path": "runs/stage24-wave30-real-oss-6fam/wave30a_bugres_patch_ll.jsonl",
+      "repeat": 64
+    },
     {
       "name": "fenced_lean_contract_ll",
       "path": "runs/stage16-regression-killer-polish/fenced_lean_contract_masked_top1.jsonl",
@@ -557,6 +573,21 @@
   ],
   "single_turn_sources": [
     {
+      "name": "wave30d_alien_oss_manual_single",
+      "path": "runs/stage24-wave30-real-oss-6fam/wave30d_alien_oss_manual_single.jsonl",
+      "repeat": 96
+    },
+    {
+      "name": "wave30c_mathlib4_single",
+      "path": "runs/stage24-wave30-real-oss-6fam/wave30c_mathlib4_single.jsonl",
+      "repeat": 96
+    },
+    {
+      "name": "wave30c_mathlib4_1shot_and_loop",
+      "path": "runs/stage24-wave30-real-oss-6fam/wave30c_mathlib4_1shot_and_loop.jsonl",
+      "repeat": 96
+    },
+    {
       "name": "wave29a_mathlib4_single",
       "path": "runs/stage25-wave29-real-oss-pool/w29a_mathlib4_single.jsonl",
       "repeat": 96
@@ -714,6 +745,21 @@
     }
   ],
   "visual_loop_sources": [
+    {
+      "name": "wave30c_mathlib4_vloop",
+      "path": "runs/stage24-wave30-real-oss-6fam/wave30c_mathlib4_vloop.jsonl",
+      "repeat": 160
+    },
+    {
+      "name": "wave30b_psb_specialize_vloop",
+      "path": "runs/stage24-wave30-real-oss-6fam/wave30b_psb_specialize_vloop.jsonl",
+      "repeat": 160
+    },
+    {
+      "name": "wave30a_bugres_patch_vloop",
+      "path": "runs/stage24-wave30-real-oss-6fam/wave30a_bugres_patch_vloop.jsonl",
+      "repeat": 160
+    },
     {
       "name": "wave24a_specialize_clean_vloop",
       "path": "runs/stage22-wave24-specialize-bugres-cbw/wave24a_specialize_clean_vloop.jsonl",
@@ -987,6 +1033,18 @@
     }
   ],
   "replay_sources": [
+    {
+      "name": "wave30b_psb_specialize_ll",
+      "path": "runs/stage24-wave30-real-oss-6fam/wave30b_psb_specialize_ll.jsonl",
+      "family": "psb",
+      "repeat": 20
+    },
+    {
+      "name": "wave30a_bugres_patch_ll",
+      "path": "runs/stage24-wave30-real-oss-6fam/wave30a_bugres_patch_ll.jsonl",
+      "family": "bugres_patch",
+      "repeat": 20
+    },
     {
       "name": "bug_resilience_heal_patch_top1",
       "path": "runs/stage16-regression-killer-polish/bug_resilience_heal_patch_top1.jsonl",
