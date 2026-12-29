@@ -1154,9 +1154,12 @@ def load_weighted_sft_pool(
             selected.update(dedup_identity(row, fields) for row in loaded)
         strip_thinking = bool(src.get("strip_thinking", False))
         ignore_antisat = bool(src.get("ignore_antisat", False))
+        src_family = str(src.get("family") or "").strip()
         for _ in range(weight):
             for r in loaded:
                 row_copy = {**r, "_source_name": src.get("name", p.stem)}
+                if src_family:
+                    row_copy["_source_family"] = src_family
                 if strip_thinking:
                     row_copy["_strip_thinking"] = True
                 if ignore_antisat:

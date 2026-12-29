@@ -256,8 +256,21 @@ def clamp_ineligible_positive_advantages(
     ]
 
 
-def compute_group_advantages(rewards: list[float], *, min_std: float = 0.15) -> list[float]:
-    """Group-centered GRPO advantages with safe denominator; returns zeros if degenerate."""
+def clip_advantages(advs: list[float], advantage_clip: float = 0.0) -> list[float]:
+    """Symmetrically clip per-group/per-turn advantages to `[-advantage_clip, +advantage_clip]` when > 0."""
+    clip = float(advantage_clip)
+    if clip <= 0.0:
+        return [float(a) for a in advs]
+    return [float(np.clip(float(a), -clip, clip)) for a in advs]
+
+
+def compute_group_advantages(
+    rewards: list[float],
+    *,
+    min_std: float = 0.15,
+    advantage_clip: float = 0.0,
+) -> list[float]:
+    """Group-centered GRPO advantages with safe denominator and optional symmetric clipping."""
     if len(rewards) < 2:
         return [0.0 for _ in rewards]
     arr = np.asarray(rewards, dtype=np.float64)
@@ -265,7 +278,8 @@ def compute_group_advantages(rewards: list[float], *, min_std: float = 0.15) -> 
         return [0.0 for _ in rewards]
     mean = float(arr.mean())
     std = max(float(arr.std()), float(min_std))
-    return [float((r - mean) / std) for r in rewards]
+    raw = [float((r - mean) / std) for r in rewards]
+    return clip_advantages(raw, advantage_clip)
 
 
 def compute_bridge_turn_deltas(
@@ -362,6 +376,7 @@ def compute_dual_granularity_turn_advantages(
     clip_step: float = 2.0,
     min_std: float = 0.15,
     clean_pass_flags: list[bool] | None = None,
+    advantage_clip: float = 0.0,
 ) -> list[list[float]]:
     """Combine inter-trajectory GRPO advantages with intra-trajectory localized turn credit (DG-GRPO).
 
@@ -369,8 +384,15 @@ def compute_dual_granularity_turn_advantages(
     When `clean_pass_flags` is supplied, turns belonging to clean passing episodes
     (`final_passed and not any_trunc and not any_loop`) are clamped to `>= 0.0` so valid
     intermediate inspection/tool turns on a passing trajectory are never punished.
+    When `advantage_clip > 0.0`, both trajectory-level and per-turn advantages are symmetrically
+    clipped to `[-advantage_clip, +advantage_clip]` to prevent outlier negative groups from nuking
+    tool-call formatting.
     """
-    traj_advs = compute_group_advantages(group_final_rewards, min_std=min_std)
+    traj_advs = compute_group_advantages(
+        group_final_rewards,
+        min_std=min_std,
+        advantage_clip=advantage_clip,
+    )
     flat = [float(d) for ds in group_turn_deltas for d in ds]
     if len(flat) >= 2 and (max(flat) - min(flat)) > 1e-6 and step_weight > 0.0:
         arr = np.asarray(flat, dtype=np.float64)
@@ -381,6 +403,7 @@ def compute_dual_granularity_turn_advantages(
         std_d = 1.0
         step_weight = 0.0
 
+    adv_clip = float(advantage_clip)
     out: list[list[float]] = []
     for g_idx, (t_adv, ds) in enumerate(zip(traj_advs, group_turn_deltas)):
         n_t = max(1, len(ds))
@@ -395,6 +418,8 @@ def compute_dual_granularity_turn_advantages(
                 val = base
             if is_clean_pass and val < 0.0:
                 val = 0.0
+            if adv_clip > 0.0:
+                val = float(np.clip(val, -adv_clip, adv_clip))
             per_turn.append(val)
         out.append(per_turn)
     return out
@@ -647,6 +672,674 @@ def sample_unique_weighted_replay_batch(
     probs = (weights / total) if total > 0.0 else np.full(len(items), 1.0 / len(items), dtype=np.float64)
     idxs = rng.choice(len(items), size=take, replace=False, p=probs)
     return [items[int(i)][0] for i in idxs]
+
+
+CANONICAL_TRAINING_FAMILIES: tuple[str, ...] = (
+    "bugres_patch",
+    "bugres_no_overheal",
+    "polyglot",
+    "stage8a_num",
+    "lean4_1shot",
+    "psb",
+    "specialize",
+    "base_retention",
+)
+
+
+def _normalize_replay_family_quotas(raw: Any) -> tuple[tuple[str, float], ...]:
+    """Normalize a JSON dict or pair list of `{family: target_fraction}` into a hashable tuple."""
+    if not raw:
+        return ()
+    items = raw.items() if isinstance(raw, dict) else raw
+    merged: dict[str, float] = {}
+    for k, v in items:
+        ks = str(k or "").strip().lower()
+        if not ks:
+            continue
+        merged[ks] = max(0.0, float(v))
+    return tuple(merged.items())
+
+
+def classify_training_family(item: dict[str, Any] | None) -> str:
+    """Classify a replay row or RL trajectory into a canonical capability/promotion family.
+
+    Honors explicit `_source_family` (from `replay_sources[].family`) or `replay_family` first;
+    otherwise infers from source name, family, track, verifier kind, env kind, or stream source.
+    """
+    if not isinstance(item, dict):
+        return "base_retention"
+    explicit = str(item.get("_source_family") or item.get("replay_family") or "").strip().lower()
+    if explicit:
+        return explicit
+
+    verifier = item.get("verifier") if isinstance(item.get("verifier"), dict) else {}
+    task = item.get("task") if isinstance(item.get("task"), dict) else {}
+    haystack = " ".join(
+        str(v or "").strip().lower()
+        for v in (
+            item.get("_source_name"),
+            item.get("source_name"),
+            item.get("family"),
+            item.get("track"),
+            item.get("env_kind"),
+            verifier.get("kind"),
+            task.get("family"),
+        )
+        if v
+    )
+    stream_src = str(item.get("source") or "").strip().lower()
+
+    if any(tok in haystack for tok in ("no_overheal", "nooverheal")):
+        return "bugres_no_overheal"
+    if any(
+        tok in haystack
+        for tok in (
+            "bug_resilience",
+            "bugres",
+            "resilience",
+            "heal_patch",
+            "self_heal",
+            "bold_heal",
+            "bold_inline",
+        )
+    ):
+        return "bugres_patch"
+    if any(
+        tok in haystack
+        for tok in (
+            "fenced_lean",
+            "lean4",
+            "mathlib",
+            "formal_loop",
+            "proof_assistant",
+            "proof_state",
+            "dafny",
+            "minif2f",
+        )
+    ):
+        return "lean4_1shot"
+    if any(
+        tok in haystack
+        for tok in (
+            "psb",
+            "promptable",
+            "pseudo_codebase",
+            "desc_to_pseudo",
+            "free_pseudo",
+        )
+    ):
+        return "psb"
+    if any(
+        tok in haystack
+        for tok in (
+            "specialize",
+            "futamura",
+            "lm_pseudo_ir",
+            "lm.pseudo",
+            "ir_specialize",
+        )
+    ):
+        return "specialize"
+    if any(
+        tok in haystack
+        for tok in (
+            "stage8a",
+            "stage8b",
+            "numerical",
+            "scipy",
+            "engine1",
+            "numopt",
+        )
+    ):
+        return "stage8a_num"
+    if stream_src == "bridge" or any(
+        tok in haystack
+        for tok in (
+            "tier12",
+            "wave30b",
+            "wave31",
+            "wave48",
+            "wave54",
+            "wave55",
+            "cbw",
+            "real_oss_bridge",
+            "mainstream",
+            "polyglot",
+        )
+    ):
+        return "polyglot"
+    return "base_retention"
+
+
+def sample_family_stratified_replay_batch(
+    pool: list[dict[str, Any]],
+    k: int,
+    rng: np.random.Generator,
+    *,
+    family_quotas: dict[str, float] | tuple[tuple[str, float], ...] | None = None,
+    source_max_frac: float = 0.0,
+) -> tuple[list[dict[str, Any]], dict[str, int]]:
+    """Sample up to `k` unique tasks using family-stratified quotas and optional per-source caps.
+
+    Prevents flat `repeat`-weighted replay from over-sampling timid single-turn anchors (such as
+    `wave25a_bugres_no_overheal`) while starving multi-turn `bugres_patch`, `specialize`,
+    `stage8a_num`, `lean4_1shot`, `psb`, and `polyglot` anchors.
+    Returns `(selected_rows, family_counts)`.
+    """
+    if not pool or k <= 0:
+        return [], {}
+
+    # 1. Deduplicate by task key while accumulating repeat weight and preserving family/source tags
+    uniq_entries: dict[str, tuple[dict[str, Any], float, str, str]] = {}
+    for row in pool:
+        tk = DifficultyWeightedSampler.row_task_key(row)
+        if tk in uniq_entries:
+            rep_row, w, fam, sname = uniq_entries[tk]
+            uniq_entries[tk] = (rep_row, w + 1.0, fam, sname)
+        else:
+            fam = classify_training_family(row)
+            sname = str(row.get("_source_name") or row.get("source_name") or "default")
+            uniq_entries[tk] = (row, 1.0, fam, sname)
+
+    by_family: dict[str, list[tuple[dict[str, Any], float, str]]] = {}
+    for rep_row, w, fam, sname in uniq_entries.values():
+        by_family.setdefault(fam, []).append((rep_row, w, sname))
+
+    avail_fams = sorted(by_family.keys())
+    if not avail_fams:
+        return [], {}
+
+    k_int = int(k)
+    src_max_f = float(source_max_frac)
+    source_cap = max(1, int(math.floor(k_int * src_max_f + 1e-9))) if src_max_f > 0.0 else k_int
+
+    explicit_map = dict(_normalize_replay_family_quotas(family_quotas))
+
+    # 2. Compute target shares per available family
+    shares: dict[str, float] = {}
+    hard_family_caps: dict[str, int] = {}
+    if explicit_map:
+        pos_listed = {f: explicit_map[f] for f in avail_fams if explicit_map.get(f, 0.0) > 0.0}
+        unlisted = [f for f in avail_fams if f not in explicit_map]
+        sum_listed = sum(pos_listed.values())
+        if pos_listed:
+            if sum_listed < 1.0 - 1e-9 and unlisted:
+                rem_share = (1.0 - sum_listed) / float(len(unlisted))
+                for f in avail_fams:
+                    if f in pos_listed:
+                        shares[f] = pos_listed[f]
+                    elif f in unlisted:
+                        shares[f] = rem_share
+                    else:
+                        shares[f] = 0.0
+            else:
+                for f in avail_fams:
+                    shares[f] = (pos_listed[f] / sum_listed) if f in pos_listed else 0.0
+        else:
+            # None of the explicitly quoted families exist in pool -> fall back to equal across non-zeroed
+            non_zeroed = [f for f in avail_fams if explicit_map.get(f, 1.0) > 0.0]
+            if not non_zeroed:
+                return [], {}
+            for f in avail_fams:
+                shares[f] = (1.0 / float(len(non_zeroed))) if f in non_zeroed else 0.0
+
+        for f in avail_fams:
+            if f in explicit_map:
+                if explicit_map[f] <= 0.0:
+                    hard_family_caps[f] = 0
+                elif explicit_map[f] <= 0.12:
+                    # Strictly bound small capped families (e.g. bugres_no_overheal <= 8%) even during redistribution
+                    hard_family_caps[f] = max(1, int(math.floor(k_int * explicit_map[f] + 0.5 + 1e-9)))
+                else:
+                    hard_family_caps[f] = len(by_family[f])
+            else:
+                hard_family_caps[f] = len(by_family[f])
+    else:
+        eq_share = 1.0 / float(len(avail_fams))
+        for f in avail_fams:
+            shares[f] = eq_share
+            hard_family_caps[f] = len(by_family[f])
+
+    # 3. Compute per-family feasible upper bound given pool size and source_cap
+    def _family_feasible_cap(f: str) -> int:
+        if hard_family_caps.get(f, 0) <= 0:
+            return 0
+        per_src: dict[str, int] = {}
+        for _r, _w, sn in by_family[f]:
+            per_src[sn] = per_src.get(sn, 0) + 1
+        max_by_src = sum(min(cnt, source_cap) for cnt in per_src.values())
+        return min(len(by_family[f]), max_by_src, hard_family_caps[f])
+
+    fam_feasible = {f: _family_feasible_cap(f) for f in avail_fams}
+
+    # 4. Hamilton (Largest Remainder) integer slot apportionment with random tie-break
+    raw_slots = {f: float(k_int) * float(shares.get(f, 0.0)) for f in avail_fams}
+    alloc = {f: min(fam_feasible[f], int(math.floor(raw_slots[f] + 1e-9))) for f in avail_fams}
+    rem_slots = max(0, k_int - sum(alloc.values()))
+
+    tie_noise = {f: float(rng.random()) for f in avail_fams}
+    rem_order = sorted(
+        avail_fams,
+        key=lambda f: (raw_slots[f] - math.floor(raw_slots[f] + 1e-9), tie_noise[f]),
+        reverse=True,
+    )
+    for f in rem_order:
+        if rem_slots <= 0:
+            break
+        if shares.get(f, 0.0) > 0.0 and alloc[f] < fam_feasible[f]:
+            alloc[f] += 1
+            rem_slots -= 1
+
+    # Redistribute any surplus from exhausted/small families to other non-capped families with capacity
+    if rem_slots > 0:
+        for _round in range(k_int):
+            progressed = False
+            for f in sorted(avail_fams, key=lambda x: (shares.get(x, 0.0), tie_noise[x]), reverse=True):
+                if rem_slots <= 0:
+                    break
+                if shares.get(f, 0.0) > 0.0 and alloc[f] < fam_feasible[f]:
+                    alloc[f] += 1
+                    rem_slots -= 1
+                    progressed = True
+            if not progressed or rem_slots <= 0:
+                break
+
+    # 5. Sample without replacement inside each family while strictly honoring `source_cap`
+    selected: list[dict[str, Any]] = []
+    family_counts: dict[str, int] = {}
+    source_counts: dict[str, int] = {}
+    chosen_keys: set[str] = set()
+
+    def _draw_from_family(fam: str, target_n: int) -> int:
+        drawn = 0
+        if target_n <= 0:
+            return 0
+        cands = list(by_family.get(fam, ()))
+        while drawn < target_n:
+            eligible = [
+                (r, w, sn)
+                for (r, w, sn) in cands
+                if DifficultyWeightedSampler.row_task_key(r) not in chosen_keys
+                and source_counts.get(sn, 0) < source_cap
+            ]
+            if not eligible:
+                break
+            weights = np.array([w for _r, w, _sn in eligible], dtype=np.float64)
+            tot_w = float(weights.sum())
+            probs = (
+                (weights / tot_w)
+                if tot_w > 0.0
+                else np.full(len(eligible), 1.0 / float(len(eligible)), dtype=np.float64)
+            )
+            pick_idx = int(rng.choice(len(eligible), p=probs))
+            r_pick, _w_pick, sn_pick = eligible[pick_idx]
+            chosen_keys.add(DifficultyWeightedSampler.row_task_key(r_pick))
+            source_counts[sn_pick] = source_counts.get(sn_pick, 0) + 1
+            family_counts[fam] = family_counts.get(fam, 0) + 1
+            selected.append(r_pick)
+            drawn += 1
+        return drawn
+
+    fam_draw_order = list(avail_fams)
+    rng.shuffle(fam_draw_order)
+    shortfall = 0
+    for f in fam_draw_order:
+        want = alloc.get(f, 0)
+        got = _draw_from_family(f, want)
+        shortfall += max(0, want - got)
+
+    # Top up any shortfall caused by cross-family shared source_cap without violating hard_family_caps
+    if shortfall > 0:
+        for _round in range(shortfall):
+            progressed = False
+            for f in fam_draw_order:
+                if len(selected) >= k_int:
+                    break
+                if shares.get(f, 0.0) <= 0.0:
+                    continue
+                if family_counts.get(f, 0) >= hard_family_caps.get(f, 0):
+                    continue
+                if _draw_from_family(f, 1) > 0:
+                    progressed = True
+            if not progressed or len(selected) >= k_int:
+                break
+
+    return selected, dict(sorted(family_counts.items()))
+
+
+class OnlineVerifiedWinBuffer:
+    """Family-stratified Best-of-N verified-win buffer for Online ReST-EM SFT consolidation.
+
+    Captures strictly clean verified multi-turn/single-turn wins (`passed=True`, `score >= min_score`,
+    `truncated=False`, `loop_detected=False`, no per-turn thinking repetition loop), deduplicates
+    per `task_id` keeping the best (highest score -> highest reward -> shortest tokens) trace,
+    and samples family-stratified batches prioritizing least-consolidated wins.
+    """
+
+    def __init__(
+        self,
+        *,
+        min_score: float = 0.99,
+        max_per_family: int = 64,
+    ) -> None:
+        self.min_score = float(min_score)
+        self.max_per_family = max(1, int(max_per_family))
+        self._buckets: dict[str, dict[str, dict[str, Any]]] = {}
+
+    def is_eligible(self, traj: dict[str, Any] | None) -> bool:
+        if not isinstance(traj, dict):
+            return False
+        if not bool(traj.get("passed")):
+            return False
+        if bool(traj.get("truncated", False)) or bool(traj.get("loop_detected", False)):
+            return False
+        if traj.get("submitted_final") is False:
+            return False
+        raw_score = traj.get("score", 1.0)
+        try:
+            score = float(raw_score)
+        except (TypeError, ValueError):
+            return False
+        if (not math.isfinite(score)) or score < self.min_score:
+            return False
+        msgs = traj.get("messages")
+        if not isinstance(msgs, list) or not msgs:
+            return False
+        if not any(isinstance(m, dict) and m.get("role") == "assistant" for m in msgs):
+            return False
+        return _is_clean_distill_trajectory(traj)
+
+    @staticmethod
+    def _quality_tuple(entry: dict[str, Any]) -> tuple[float, float, int]:
+        return (
+            float(entry.get("score", 0.0)),
+            float(entry.get("reward", 0.0)),
+            -int(entry.get("generated_tokens", 0)),
+        )
+
+    def add(self, traj: dict[str, Any], *, step: int = 0) -> bool:
+        if not self.is_eligible(traj):
+            return False
+        fam = classify_training_family(traj)
+        task_key = str(traj.get("task_id") or traj.get("id") or "")
+        if not task_key:
+            return False
+        entry: dict[str, Any] = {
+            "id": str(traj.get("id") or task_key),
+            "task_id": task_key,
+            "_source_family": fam,
+            "_source_name": str(traj.get("source_name") or traj.get("_source_name") or traj.get("source") or "online_win"),
+            "source": str(traj.get("source") or ""),
+            "family": str(traj.get("family") or ""),
+            "track": str(traj.get("track") or ""),
+            "score": float(traj.get("score", 1.0)),
+            "reward": float(traj.get("reward", 1.0)),
+            "generated_tokens": int(traj.get("generated_tokens", 0)),
+            "step_added": int(step),
+            "sft_uses": 0,
+            "messages": copy.deepcopy(list(traj["messages"])),
+        }
+        bucket = self._buckets.setdefault(fam, {})
+        if task_key in bucket:
+            if self._quality_tuple(entry) > self._quality_tuple(bucket[task_key]):
+                # Upgrade to cleaner/higher-scoring/more concise Best-of-N winner
+                bucket.pop(task_key)
+                bucket[task_key] = entry
+                return True
+            return False
+        if len(bucket) >= self.max_per_family:
+            oldest_key = next(iter(bucket))
+            bucket.pop(oldest_key, None)
+        bucket[task_key] = entry
+        return True
+
+    def add_many(self, trajs: list[dict[str, Any]], *, step: int = 0) -> int:
+        added = 0
+        for tr in trajs:
+            if self.add(tr, step=step):
+                added += 1
+        return added
+
+    def total_size(self) -> int:
+        return sum(len(b) for b in self._buckets.values())
+
+    def family_counts(self) -> dict[str, int]:
+        return {f: len(b) for f, b in sorted(self._buckets.items()) if b}
+
+    def sample_stratified(
+        self,
+        batch_size: int,
+        rng: np.random.Generator,
+        *,
+        mark_used: bool = True,
+    ) -> list[dict[str, Any]]:
+        """Sample up to `batch_size` unique wins round-robin across all non-empty families."""
+        k = int(batch_size)
+        if k <= 0:
+            return []
+        non_empty = [f for f, b in self._buckets.items() if b]
+        if not non_empty:
+            return []
+        rng.shuffle(non_empty)
+
+        # Within each family, order by fewest `sft_uses` first (fresh wins first), randomized within ties
+        fam_queues: dict[str, list[dict[str, Any]]] = {}
+        for fam in non_empty:
+            items = list(self._buckets[fam].values())
+            tie_keys = [float(rng.random()) for _ in items]
+            ordered = [
+                it
+                for it, _t in sorted(
+                    zip(items, tie_keys),
+                    key=lambda pair: (int(pair[0].get("sft_uses", 0)), -int(pair[0].get("step_added", 0)), pair[1]),
+                )
+            ]
+            fam_queues[fam] = ordered
+
+        selected: list[dict[str, Any]] = []
+        fam_pos = {f: 0 for f in non_empty}
+        while len(selected) < k:
+            progressed = False
+            for fam in non_empty:
+                if len(selected) >= k:
+                    break
+                pos = fam_pos[fam]
+                q = fam_queues[fam]
+                if pos < len(q):
+                    entry = q[pos]
+                    fam_pos[fam] = pos + 1
+                    if mark_used:
+                        entry["sft_uses"] = int(entry.get("sft_uses", 0)) + 1
+                    selected.append(entry)
+                    progressed = True
+            if not progressed:
+                break
+        return selected
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "min_score": self.min_score,
+            "max_per_family": self.max_per_family,
+            "buckets": {
+                fam: copy.deepcopy(list(bucket.values()))
+                for fam, bucket in sorted(self._buckets.items())
+                if bucket
+            },
+        }
+
+    def load_dict(self, data: dict[str, Any] | None) -> None:
+        if not isinstance(data, dict):
+            return
+        self._buckets = {}
+        raw_buckets = data.get("buckets")
+        if not isinstance(raw_buckets, dict):
+            return
+        for fam, entries in raw_buckets.items():
+            if not isinstance(entries, list):
+                continue
+            bucket: dict[str, dict[str, Any]] = {}
+            for entry in entries[-self.max_per_family :]:
+                if not isinstance(entry, dict):
+                    continue
+                tk = str(entry.get("task_id") or entry.get("id") or "")
+                if tk:
+                    bucket[tk] = copy.deepcopy(entry)
+            if bucket:
+                self._buckets[str(fam)] = bucket
+
+
+def build_token_masked_sft_datum(
+    prompt_mi: Any,
+    gen_tokens: list[int],
+    *,
+    max_ctx: int = 65536,
+    example_weight_scale: float = 256.0,
+) -> Any | None:
+    """Build an exact assistant-token-masked cross-entropy SFT `Datum` from `(prompt_mi, gen_tokens)`."""
+    from tinker import types
+    from tinker_cookbook.supervised.common import create_rightshifted_model_input_and_leftshifted_targets
+
+    if not gen_tokens:
+        return None
+    if int(prompt_mi.length) + len(gen_tokens) > max_ctx:
+        return None
+    chunks = list(prompt_mi.chunks) + [types.EncodedTextChunk(tokens=list(gen_tokens))]
+    input_mi, target_tokens = create_rightshifted_model_input_and_leftshifted_targets(chunks)
+    total_len = len(target_tokens)
+    n_gen = len(gen_tokens)
+    prefix_len = total_len - n_gen
+    if prefix_len < 0:
+        return None
+    per_tok_w = float(example_weight_scale) / float(max(1, n_gen))
+    weights = [0.0] * prefix_len + [per_tok_w] * n_gen
+    return types.Datum(
+        model_input=input_mi,
+        loss_fn_inputs={
+            "target_tokens": types.TensorData(data=list(target_tokens), dtype="int64", shape=[total_len]),
+            "weights": types.TensorData(data=weights, dtype="float32", shape=[total_len]),
+        },
+    )
+
+
+def build_online_win_sft_datums(
+    renderer: Any,
+    train_on_what: Any,
+    win_entries: list[dict[str, Any]],
+    *,
+    effort: float = 0.5,
+    max_ctx: int = 65536,
+    mask_thinking_tokens: bool = False,
+) -> tuple[list[Any], dict[str, int]]:
+    """Convert sampled verified-win entries into assistant-masked multi-turn SFT datums."""
+    datums: list[Any] = []
+    fam_counts: dict[str, int] = {}
+    for entry in win_entries:
+        try:
+            ds, _ln = build_multimodal_sft_datums(
+                renderer,
+                train_on_what,
+                entry,
+                effort=effort,
+                max_ctx=max_ctx,
+                strip_short_synthetic_thinking_chars=0,
+                mask_thinking_tokens=mask_thinking_tokens,
+            )
+            if ds:
+                datums.extend(ds)
+                fam = classify_training_family(entry)
+                fam_counts[fam] = fam_counts.get(fam, 0) + len(ds)
+        except Exception:
+            continue
+    return datums, dict(sorted(fam_counts.items()))
+
+
+class AdaptiveKLController:
+    """Smooth trust-region KL controller that damps `rl_lr` and boosts `reference_kl_coef` on overshoot.
+
+    Keeps multi-step RL runs cleanly inside the reference checkpoint's trust region:
+      - `step_kl > target_kl`: damps `lr_scale` by `max(0.35, 1/sqrt(ratio))` down to `min_lr_scale`,
+        and smoothly boosts `kl_coef` by `min(1.5, sqrt(ratio))` up to `base_kl_coef * max_kl_coef_mult`.
+      - `0.5 * target_kl <= step_kl <= target_kl`: deadband (holds steady, preventing oscillation).
+      - `step_kl < 0.5 * target_kl`: gently relaxes `lr_scale` toward `1.0` and `kl_coef` toward `base_kl_coef`.
+    """
+
+    def __init__(
+        self,
+        *,
+        target_kl: float,
+        base_kl_coef: float,
+        min_lr_scale: float = 0.25,
+        max_kl_coef_mult: float = 3.0,
+    ) -> None:
+        self.target_kl = max(0.0, float(target_kl))
+        self.base_kl_coef = max(0.0, float(base_kl_coef))
+        self.min_lr_scale = float(np.clip(min_lr_scale, 0.01, 1.0))
+        self.max_kl_coef_mult = max(1.0, float(max_kl_coef_mult))
+        self.lr_scale: float = 1.0
+        self.kl_coef: float = self.base_kl_coef
+        self.last_kl: float | None = None
+        self.steps_over_target: int = 0
+
+    @property
+    def enabled(self) -> bool:
+        return self.target_kl > 0.0
+
+    def update(self, step_kl: float) -> dict[str, float]:
+        if not self.enabled or not math.isfinite(float(step_kl)):
+            return {
+                "step_kl": float(step_kl) if math.isfinite(float(step_kl)) else 0.0,
+                "lr_scale": self.lr_scale,
+                "kl_coef": self.kl_coef,
+            }
+        eff_kl = max(0.0, float(step_kl))
+        self.last_kl = eff_kl
+        if eff_kl > self.target_kl:
+            self.steps_over_target += 1
+            ratio = eff_kl / self.target_kl
+            damp = max(0.35, 1.0 / math.sqrt(ratio))
+            self.lr_scale = max(self.min_lr_scale, self.lr_scale * damp)
+            if self.base_kl_coef > 0.0:
+                boost = min(1.5, math.sqrt(ratio))
+                self.kl_coef = min(self.base_kl_coef * self.max_kl_coef_mult, self.kl_coef * boost)
+        elif eff_kl < 0.5 * self.target_kl:
+            self.lr_scale = min(1.0, self.lr_scale * 1.10)
+            if self.base_kl_coef > 0.0:
+                self.kl_coef = max(self.base_kl_coef, self.kl_coef * 0.90)
+        return {
+            "step_kl": eff_kl,
+            "lr_scale": self.lr_scale,
+            "kl_coef": self.kl_coef,
+        }
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "target_kl": self.target_kl,
+            "base_kl_coef": self.base_kl_coef,
+            "min_lr_scale": self.min_lr_scale,
+            "max_kl_coef_mult": self.max_kl_coef_mult,
+            "lr_scale": self.lr_scale,
+            "kl_coef": self.kl_coef,
+            "last_kl": self.last_kl,
+            "steps_over_target": self.steps_over_target,
+        }
+
+    def load_dict(self, data: dict[str, Any] | None) -> None:
+        if not isinstance(data, dict):
+            return
+        if "lr_scale" in data:
+            self.lr_scale = float(np.clip(float(data["lr_scale"]), self.min_lr_scale, 1.0))
+        if "kl_coef" in data and self.base_kl_coef > 0.0:
+            self.kl_coef = float(
+                np.clip(
+                    float(data["kl_coef"]),
+                    self.base_kl_coef,
+                    self.base_kl_coef * self.max_kl_coef_mult,
+                )
+            )
+        if "last_kl" in data and data["last_kl"] is not None:
+            self.last_kl = float(data["last_kl"])
+        if "steps_over_target" in data:
+            self.steps_over_target = int(data["steps_over_target"])
 
 
 def build_multimodal_rl_datum(
@@ -1340,6 +2033,23 @@ class Stage17BRLConfig:
     concurrency: int = 6
     num_tracks: tuple[str, ...] = ("0", "a", "b", "c", "d", "e", "f")
     strip_short_synthetic_thinking_chars: int = 0
+    # Stage 24 Algorithmic Upgrades (opt-in, backward-compatible defaults)
+    online_win_sft_enabled: bool = False
+    online_win_sft_lr: float = 0.0
+    online_win_sft_batch_size: int = 8
+    online_win_sft_min_score: float = 0.99
+    online_win_sft_every_n_steps: int = 1
+    online_win_sft_max_buffer_per_family: int = 64
+    online_win_sft_mask_thinking_tokens: bool = False
+    replay_family_stratified: bool = False
+    replay_source_max_frac: float = 0.0
+    replay_family_quotas: tuple[tuple[str, float], ...] = ()
+    adaptive_kl_target: float = 0.0
+    adaptive_kl_min_scale: float = 0.25
+    adaptive_kl_max_coef_mult: float = 3.0
+    advantage_clip: float = 0.0
+    rl_grad_clip_norm: float = 0.5
+    replay_grad_clip_norm: float = 0.5
     bridge_sources: tuple[dict[str, Any], ...] = ()
     single_turn_sources: tuple[dict[str, Any], ...] = ()
     visual_loop_sources: tuple[dict[str, Any], ...] = ()
@@ -1737,6 +2447,7 @@ _EXTRA_ALLOWED_CONFIG_KEYS = frozenset({
     "operator_course_specialist",
     "operator_course_exclude_paths",
     "operator_course_max_rows_overrides",
+    "grad_clip_norm",
 })
 
 
@@ -2157,6 +2868,25 @@ def run_stage17b_unified_rl(
             )
             assert ds and ln <= cfg.max_ctx
             checked_replay += 1
+        replay_pool_family_unique: dict[str, int] = {}
+        if replay_pool:
+            seen_rep_keys: set[str] = set()
+            for row in replay_pool:
+                tk = DifficultyWeightedSampler.row_task_key(row)
+                if tk in seen_rep_keys:
+                    continue
+                seen_rep_keys.add(tk)
+                fam = classify_training_family(row)
+                replay_pool_family_unique[fam] = replay_pool_family_unique.get(fam, 0) + 1
+        replay_sample_preview_families: dict[str, int] = {}
+        if replay_pool and (cfg.replay_family_stratified or cfg.replay_source_max_frac > 0.0 or cfg.replay_family_quotas):
+            _preview_rows, replay_sample_preview_families = sample_family_stratified_replay_batch(
+                replay_pool,
+                cfg.replay_batch_size,
+                _make_step_rng(cfg, 1),
+                family_quotas=cfg.replay_family_quotas,
+                source_max_frac=cfg.replay_source_max_frac,
+            )
         return {
             "mode": "dry_run",
             "bridge_pool": len(bridge_pool),
@@ -2164,6 +2894,8 @@ def run_stage17b_unified_rl(
             "vloop_pool": len(vloop_pool),
             "likelihood_rl_pool": len(likelihood_rl_pool),
             "replay_pool": len(replay_pool),
+            "replay_pool_family_unique": dict(sorted(replay_pool_family_unique.items())),
+            **({"replay_stratified_sample_preview": replay_sample_preview_families} if replay_sample_preview_families else {}),
             "num_train": len(num_train),
             "num_eval": len(num_eval),
             "checked_bridge": checked_bridge,
@@ -2171,6 +2903,20 @@ def run_stage17b_unified_rl(
             "checked_vloop": checked_vloop,
             "checked_likelihood": checked_likelihood,
             "checked_replay": checked_replay,
+            "stage24_algo_upgrade": {
+                "online_win_sft_enabled": bool(cfg.online_win_sft_enabled),
+                "online_win_sft_lr": float(cfg.online_win_sft_lr),
+                "online_win_sft_batch_size": int(cfg.online_win_sft_batch_size),
+                "online_win_sft_min_score": float(cfg.online_win_sft_min_score),
+                "replay_family_stratified": bool(cfg.replay_family_stratified),
+                "replay_source_max_frac": float(cfg.replay_source_max_frac),
+                "replay_family_quotas": dict(cfg.replay_family_quotas),
+                "adaptive_kl_target": float(cfg.adaptive_kl_target),
+                "adaptive_kl_min_scale": float(cfg.adaptive_kl_min_scale),
+                "advantage_clip": float(cfg.advantage_clip),
+                "rl_grad_clip_norm": float(cfg.rl_grad_clip_norm),
+                "replay_grad_clip_norm": float(cfg.replay_grad_clip_norm),
+            },
             **({"downstream_encoder_rows": len(selected)} if encoder_sources else {}),
             **(
                 {
@@ -2252,6 +2998,24 @@ def run_stage17b_unified_rl(
                 f"weak_boost={cfg.weak_track_boost}x<=EMA {cfg.weak_track_ema_threshold})",
                 flush=True,
             )
+    win_buffer = (
+        OnlineVerifiedWinBuffer(
+            min_score=cfg.online_win_sft_min_score,
+            max_per_family=cfg.online_win_sft_max_buffer_per_family,
+        )
+        if cfg.online_win_sft_enabled
+        else None
+    )
+    kl_controller = (
+        AdaptiveKLController(
+            target_kl=cfg.adaptive_kl_target,
+            base_kl_coef=cfg.reference_kl_coef,
+            min_lr_scale=cfg.adaptive_kl_min_scale,
+            max_kl_coef_mult=cfg.adaptive_kl_max_coef_mult,
+        )
+        if float(cfg.adaptive_kl_target) > 0.0
+        else None
+    )
     pinned_source_digest = _pinned_source_digest(cfg)
     if resume and state_file.is_file():
         st = json.loads(state_file.read_text(encoding="utf-8"))
@@ -2269,6 +3033,10 @@ def run_stage17b_unified_rl(
             prev_rec_sampler = str(st["recovery_sampler_checkpoint"])
         if diff_sampler is not None and isinstance(st.get("difficulty_sampler"), dict):
             diff_sampler.load_dict(st["difficulty_sampler"])
+        if win_buffer is not None and isinstance(st.get("online_win_buffer"), dict):
+            win_buffer.load_dict(st["online_win_buffer"])
+        if kl_controller is not None and isinstance(st.get("adaptive_kl_controller"), dict):
+            kl_controller.load_dict(st["adaptive_kl_controller"])
         if isinstance(st.get("rng_bit_generator_state"), dict):
             saved_rng_state = st["rng_bit_generator_state"]
         print(f"[stage17b-rl] resuming from step {start_step} via {load_ckpt} (restore_optimizer={resuming_same_run})", flush=True)
@@ -2537,12 +3305,17 @@ def run_stage17b_unified_rl(
                 warmup_fraction=cfg.lr_warmup_fraction,
                 lr_min_mult=cfg.lr_min_mult,
             )
+            active_kl_lr_scale = kl_controller.lr_scale if kl_controller is not None else 1.0
+            active_ref_kl_coef = kl_controller.kl_coef if kl_controller is not None else float(cfg.reference_kl_coef)
             step_delta_norm = (
                 max(1.0, float(step_delta_ref_len) ** float(cfg.datum_length_norm_power))
                 if float(cfg.datum_length_norm_power) > 0.0
                 else 1.0
             )
             step_rec: dict[str, Any] = {"step": step}
+            if kl_controller is not None:
+                step_rec["adaptive_kl_lr_scale"] = round(float(active_kl_lr_scale), 4)
+                step_rec["adaptive_kl_coef"] = round(float(active_ref_kl_coef), 4)
             from collections import Counter
             from tinker_multilang.interaction_surface import GROUPS, observed_counts
             observed_interactions = Counter(dict.fromkeys(GROUPS, 0))
@@ -2807,7 +3580,10 @@ def run_stage17b_unified_rl(
                         if b_eps:
                             b_batch_raw.append((row, b_eps))
 
-                b_raw_advs = [compute_group_advantages([e[1] for e in eps]) for _r, eps in b_batch_raw]
+                b_raw_advs = [
+                    compute_group_advantages([e[1] for e in eps], advantage_clip=cfg.advantage_clip)
+                    for _r, eps in b_batch_raw
+                ]
                 if cfg.clamp_fail_positive_adv:
                     b_raw_advs = [
                         clamp_ineligible_positive_advantages(advs, [bool(e[2] and not e[3] and not e[4]) for e in eps])
@@ -2817,6 +3593,8 @@ def run_stage17b_unified_rl(
                     [(r, [e[2] for e in eps], advs) for (r, eps), advs in zip(b_batch_raw, b_raw_advs)],
                     bonus=cfg.paired_counterfactual_bonus,
                 )
+                if cfg.advantage_clip > 0.0:
+                    b_scaled_advs = [clip_advantages(advs, cfg.advantage_clip) for advs in b_scaled_advs]
                 for (row, b_eps), advs in zip(b_batch_raw, b_scaled_advs):
                     rews = [e[1] for e in b_eps]
                     if diff_sampler is not None and b_eps:
@@ -2828,10 +3606,16 @@ def run_stage17b_unified_rl(
                             [e[6] for e in b_eps],
                             step_weight=cfg.dg_step_weight,
                             clean_pass_flags=clean_pass_b,
+                            advantage_clip=cfg.advantage_clip,
                         )
                         # Preserve post-normalization paired counterfactual boost on positive turns & clamp ineligible rollouts
                         turn_advs_list = []
-                        for e_item, t_advs, a_raw, a_sc in zip(b_eps, base_turn_advs, compute_group_advantages(rews), advs):
+                        for e_item, t_advs, a_raw, a_sc in zip(
+                            b_eps,
+                            base_turn_advs,
+                            compute_group_advantages(rews, advantage_clip=cfg.advantage_clip),
+                            advs,
+                        ):
                             eligible_pos = bool(e_item[2] and not e_item[3] and not e_item[4])
                             adj_turns = []
                             for ta in t_advs:
@@ -2839,7 +3623,7 @@ def run_stage17b_unified_rl(
                                 if cfg.clamp_fail_positive_adv and (not eligible_pos) and val > 0.0:
                                     val = 0.0
                                 adj_turns.append(val)
-                            turn_advs_list.append(adj_turns)
+                            turn_advs_list.append(clip_advantages(adj_turns, cfg.advantage_clip))
                     else:
                         turn_advs_list = [
                             [adv / max(1.0, float(len(e[0])))] * len(e[0])
@@ -2863,9 +3647,10 @@ def run_stage17b_unified_rl(
                             bridge_truncs += 1
                         if is_loop:
                             bridge_loops += 1
-                        if cfg.record_trajectories and traj.get("messages"):
+                        if (cfg.record_trajectories or cfg.online_win_sft_enabled) and traj.get("messages"):
                             traj["advantage"] = round(float(adv), 5)
-                            step_all_trajs.append(traj)
+                            if cfg.record_trajectories:
+                                step_all_trajs.append(traj)
                             if ok and (not is_tr) and (not is_loop):
                                 step_distill_trajs.append(traj)
                         if samples:
@@ -2980,14 +3765,14 @@ def run_stage17b_unified_rl(
                                 if abs(t_adv) <= 1e-6 and fail_deltas is None:
                                     continue
                                 kl_deltas: list[float] | None = None
-                                if reference_sampler is not None and cfg.reference_kl_coef > 0.0:
+                                if reference_sampler is not None and active_ref_kl_coef > 0.0:
                                     try:
                                         kd, mkl = compute_reference_kl_deltas(
                                             reference_sampler,
                                             pmi,
                                             g_toks,
                                             g_lps_f,
-                                            kl_coef=cfg.reference_kl_coef,
+                                            kl_coef=active_ref_kl_coef,
                                             kl_clip=cfg.reference_kl_clip,
                                             max_ctx=cfg.max_ctx,
                                         )
@@ -3208,7 +3993,7 @@ def run_stage17b_unified_rl(
                             print(f"[stage17b-rl] single group skip: {exc}", flush=True)
 
                 s_raw_advs = [
-                    compute_group_advantages(rews)
+                    compute_group_advantages(rews, advantage_clip=cfg.advantage_clip)
                     for _r, _pmi, _seqs, rews, _ps, _scs, _pl, _tr, _lpc in s_batch_raw
                 ]
                 if cfg.clamp_fail_positive_adv:
@@ -3226,6 +4011,8 @@ def run_stage17b_unified_rl(
                     ],
                     bonus=cfg.paired_counterfactual_bonus,
                 )
+                if cfg.advantage_clip > 0.0:
+                    s_scaled_advs = [clip_advantages(advs, cfg.advantage_clip) for advs in s_scaled_advs]
                 for (row_r, pmi, seqs, rews, ps, scs, parts_l, tr, lp_c), advs in zip(s_batch_raw, s_scaled_advs):
                     if diff_sampler is not None and ps:
                         diff_sampler.update(row_r, ps, rews)
@@ -3290,14 +4077,14 @@ def run_stage17b_unified_rl(
                                         pass
                                 if abs(seg_adv) > 1e-6 or fail_deltas is not None:
                                     kl_deltas: list[float] | None = None
-                                    if reference_sampler is not None and cfg.reference_kl_coef > 0.0:
+                                    if reference_sampler is not None and active_ref_kl_coef > 0.0:
                                         try:
                                             kd, mkl = compute_reference_kl_deltas(
                                                 reference_sampler,
                                                 seg_pmi,
                                                 s_toks,
                                                 lps,
-                                                kl_coef=cfg.reference_kl_coef,
+                                                kl_coef=active_ref_kl_coef,
                                                 kl_clip=cfg.reference_kl_clip,
                                                 max_ctx=cfg.max_ctx,
                                             )
@@ -3320,7 +4107,7 @@ def run_stage17b_unified_rl(
                                     if d is not None:
                                         rl_datums_by_stream["single"].append(d)
                                         step_datum_gen_lens.append(len(s_toks))
-                        if cfg.record_trajectories:
+                        if cfg.record_trajectories or (cfg.online_win_sft_enabled and passed and (not is_tr) and (not is_lp)):
                             from tinker_js.seen_task_ledger import compute_prompt_hash as _compute_prompt_hash
 
                             if isinstance(sn_meta, dict) and sn_meta.get("distill_msgs"):
@@ -3349,7 +4136,8 @@ def run_stage17b_unified_rl(
                                 "budget_checkpoints": int(sn_meta.get("budget_checkpoints", 0)) if isinstance(sn_meta, dict) else 0,
                                 "messages": traj_msgs,
                             }
-                            step_all_trajs.append(traj)
+                            if cfg.record_trajectories:
+                                step_all_trajs.append(traj)
                             if passed and (not is_tr) and (not is_lp):
                                 step_distill_trajs.append(traj)
                     if (not any(ps)) and cfg.failure_anchor_weight > 0.0 and thinking_ids is not None:
@@ -3407,7 +4195,7 @@ def run_stage17b_unified_rl(
                                             a_lps = [float(v) for v in a_vals[-len(t_toks) :] if v is not None]
                                             if len(a_lps) == len(t_toks):
                                                 a_kl_deltas: list[float] | None = None
-                                                if reference_sampler is not None and cfg.reference_kl_coef > 0.0:
+                                                if reference_sampler is not None and active_ref_kl_coef > 0.0:
                                                     try:
                                                         from tinker_js.likelihood_opsd_rl import compute_reference_kl_deltas
 
@@ -3416,7 +4204,7 @@ def run_stage17b_unified_rl(
                                                             anchor_pmi,
                                                             t_toks,
                                                             a_lps,
-                                                            kl_coef=cfg.reference_kl_coef,
+                                                            kl_coef=active_ref_kl_coef,
                                                             kl_clip=cfg.reference_kl_clip,
                                                             max_ctx=cfg.max_ctx,
                                                         )
@@ -3602,7 +4390,7 @@ def run_stage17b_unified_rl(
                                 and (not any_trunc)
                                 and (not any_loop)
                             )
-                            if cfg.record_trajectories:
+                            if cfg.record_trajectories or (cfg.online_win_sft_enabled and keep_for_distill):
                                 if keep_for_distill:
                                     # Copy ephemeral `obs_*.png` diff images before `TemporaryDirectory` exits!
                                     persisted_msgs = persist_trajectory_messages(
@@ -3752,7 +4540,7 @@ def run_stage17b_unified_rl(
                     rews = [e[1] for e in ep_results]
                     if diff_sampler is not None and ep_results:
                         diff_sampler.update(row, [e[2] for e in ep_results], rews)
-                    raw_advs = compute_group_advantages(rews)
+                    raw_advs = compute_group_advantages(rews, advantage_clip=cfg.advantage_clip)
                     eligible_pos_flags = [
                         bool(e[2] and (not e[3]) and (not e[4]))
                         for e in ep_results
@@ -3768,6 +4556,7 @@ def run_stage17b_unified_rl(
                             [e[8] for e in ep_results],
                             step_weight=cfg.dg_step_weight,
                             clean_pass_flags=eligible_pos_flags,
+                            advantage_clip=cfg.advantage_clip,
                         )
                         if cfg.clamp_fail_positive_adv or scoped_encoder:
                             turn_advs_list = [
@@ -3796,9 +4585,10 @@ def run_stage17b_unified_rl(
                         vloop_lifts.append(lift)
                         if is_lp_v:
                             vloop_loops += 1
-                        if cfg.record_trajectories and traj.get("messages"):
+                        if (cfg.record_trajectories or cfg.online_win_sft_enabled) and traj.get("messages"):
                             traj["advantage"] = round(float(adv), 5)
-                            step_all_trajs.append(traj)
+                            if cfg.record_trajectories:
+                                step_all_trajs.append(traj)
                             if keep_distill:
                                 step_distill_trajs.append(traj)
                         for v_turn_i, ((pmi, toks, lps, v_prefix_msgs, turn_tr_v, turn_lp_v), t_adv) in enumerate(zip(turns_data, per_turn_advs)):
@@ -3853,14 +4643,14 @@ def run_stage17b_unified_rl(
                             if abs(t_adv) <= 1e-6 and v_fail_deltas is None:
                                 continue
                             kl_deltas: list[float] | None = None
-                            if reference_sampler is not None and cfg.reference_kl_coef > 0.0:
+                            if reference_sampler is not None and active_ref_kl_coef > 0.0:
                                 try:
                                     kd, mkl = compute_reference_kl_deltas(
                                         reference_sampler,
                                         pmi,
                                         toks,
                                         lps,
-                                        kl_coef=cfg.reference_kl_coef,
+                                        kl_coef=active_ref_kl_coef,
                                         kl_clip=cfg.reference_kl_clip,
                                         max_ctx=cfg.max_ctx,
                                     )
@@ -3951,7 +4741,7 @@ def run_stage17b_unified_rl(
                             opsd_center_deltas=cfg.opsd_center_deltas,
                             teacher_sampler=row_teacher_l,
                             reference_sampler=reference_sampler,
-                            reference_kl_coef=cfg.reference_kl_coef,
+                            reference_kl_coef=active_ref_kl_coef,
                             reference_kl_clip=cfg.reference_kl_clip,
                             anchor_kl_scale=cfg.ll_anchor_kl_scale,
                             datum_length_norm_power=cfg.datum_length_norm_power,
@@ -4037,7 +4827,7 @@ def run_stage17b_unified_rl(
                             opsd_clip=cfg.opsd_clip,
                             opsd_center_deltas=cfg.opsd_center_deltas,
                             reference_sampler=reference_sampler,
-                            reference_kl_coef=cfg.reference_kl_coef,
+                            reference_kl_coef=active_ref_kl_coef,
                             reference_kl_clip=cfg.reference_kl_clip,
                             length_norm_power=cfg.datum_length_norm_power,
                             delta_norm=step_delta_norm,
@@ -4094,12 +4884,20 @@ def run_stage17b_unified_rl(
                     f"step {step} rl forward_backward ({len(rl_datums)} datums)",
                 )
                 _await_rpc(
-                    tc.optim_step(types.AdamParams(learning_rate=cfg.rl_lr * cos_mult, grad_clip_norm=0.5)),
+                    tc.optim_step(
+                        types.AdamParams(
+                            learning_rate=cfg.rl_lr * cos_mult * active_kl_lr_scale,
+                            grad_clip_norm=cfg.rl_grad_clip_norm,
+                        )
+                    ),
                     cfg.rpc_timeout_s,
                     f"step {step} rl optim_step",
                 )
                 step_rec["rl_datums"] = len(rl_datums)
                 step_rec["rl_loss"] = round(float(fb_rl.metrics.get("loss:sum", 0.0)), 5)
+
+            if step_distill_trajs:
+                step_distill_trajs = [tr for tr in step_distill_trajs if _is_clean_distill_trajectory(tr)]
 
             if cfg.record_trajectories:
                 if step_all_trajs:
@@ -4109,16 +4907,58 @@ def run_stage17b_unified_rl(
                                 tr = {**tr, "step": step}
                             af.write(json.dumps(tr) + "\n")
                 if step_distill_trajs:
-                    clean_distill = [tr for tr in step_distill_trajs if _is_clean_distill_trajectory(tr)]
-                    if clean_distill:
-                        with distill_traj_file.open("a", encoding="utf-8") as df:
-                            for tr in clean_distill:
-                                if isinstance(tr, dict):
-                                    tr = {**tr, "step": step}
-                                df.write(json.dumps(tr) + "\n")
-                    step_distill_trajs = clean_distill
+                    with distill_traj_file.open("a", encoding="utf-8") as df:
+                        for tr in step_distill_trajs:
+                            if isinstance(tr, dict):
+                                tr = {**tr, "step": step}
+                            df.write(json.dumps(tr) + "\n")
                 step_rec["traj_recorded"] = len(step_all_trajs)
                 step_rec["distill_saved"] = len(step_distill_trajs)
+
+            # --- 2C) Online Verified-Win Self-Distillation (ReST-EM / Filtered Best-of-N SFT Buffer) ---
+            if win_buffer is not None:
+                added_wins = win_buffer.add_many(step_distill_trajs, step=step)
+                step_rec["online_win_added"] = added_wins
+                step_rec["online_win_buffer_size"] = win_buffer.total_size()
+                step_rec["online_win_buffer_families"] = win_buffer.family_counts()
+                if (
+                    cfg.online_win_sft_every_n_steps > 0
+                    and step % cfg.online_win_sft_every_n_steps == 0
+                    and win_buffer.total_size() > 0
+                ):
+                    win_batch = win_buffer.sample_stratified(cfg.online_win_sft_batch_size, rng)
+                    win_datums, win_fam_counts = build_online_win_sft_datums(
+                        renderer,
+                        TrainOnWhat.CUSTOMIZED,
+                        win_batch,
+                        effort=cfg.effort,
+                        max_ctx=cfg.max_ctx,
+                        mask_thinking_tokens=cfg.online_win_sft_mask_thinking_tokens,
+                    )
+                    if win_datums:
+                        eff_win_sft_lr = (
+                            float(cfg.online_win_sft_lr)
+                            if float(cfg.online_win_sft_lr) > 0.0
+                            else min(float(cfg.replay_lr), float(cfg.rl_lr))
+                        )
+                        fb_win = _await_rpc(
+                            tc.forward_backward(win_datums, loss_fn="cross_entropy"),
+                            cfg.rpc_timeout_s,
+                            f"step {step} online_win_sft forward_backward ({len(win_datums)} datums)",
+                        )
+                        _await_rpc(
+                            tc.optim_step(
+                                types.AdamParams(
+                                    learning_rate=eff_win_sft_lr * cos_mult * active_kl_lr_scale,
+                                    grad_clip_norm=cfg.rl_grad_clip_norm,
+                                )
+                            ),
+                            cfg.rpc_timeout_s,
+                            f"step {step} online_win_sft optim_step",
+                        )
+                        step_rec["online_win_sft_datums"] = len(win_datums)
+                        step_rec["online_win_sft_families"] = win_fam_counts
+                        step_rec["online_win_sft_loss"] = round(float(fb_win.metrics.get("loss:sum", 0.0)), 5)
             if bridge_rewards:
                 step_rec["bridge_reward"] = round(float(np.mean(bridge_rewards)), 4)
                 step_rec["bridge_pass"] = round(float(np.mean(bridge_passes)), 4)
@@ -4157,12 +4997,28 @@ def run_stage17b_unified_rl(
             if specialist_opsd_hits:
                 step_rec["specialist_opsd_hits"] = dict(sorted(specialist_opsd_hits.items()))
             if ref_kl_means:
-                step_rec["ref_kl"] = round(float(np.mean(ref_kl_means)), 4)
+                step_kl_mean = float(np.mean(ref_kl_means))
+                step_rec["ref_kl"] = round(step_kl_mean, 4)
+                if kl_controller is not None:
+                    kl_upd = kl_controller.update(step_kl_mean)
+                    step_rec["adaptive_kl_next_lr_scale"] = round(float(kl_upd["lr_scale"]), 4)
+                    step_rec["adaptive_kl_next_coef"] = round(float(kl_upd["kl_coef"]), 4)
             step_rec["loop_count"] = bridge_loops + single_loops + vloop_loops + ll_loops + sn_loops
 
-            # --- 3) Core execution & formal replay anchor ---
+            # --- 3) Core execution & formal replay anchor (with optional Family-Stratified Replay Shield) ---
             if active_replay_pool and cfg.replay_every_n_steps > 0 and step % cfg.replay_every_n_steps == 0:
-                r_batch = sample_unique_weighted_replay_batch(active_replay_pool, cfg.replay_batch_size, rng)
+                if cfg.replay_family_stratified or cfg.replay_source_max_frac > 0.0 or cfg.replay_family_quotas:
+                    r_batch, r_fam_counts = sample_family_stratified_replay_batch(
+                        active_replay_pool,
+                        cfg.replay_batch_size,
+                        rng,
+                        family_quotas=cfg.replay_family_quotas,
+                        source_max_frac=cfg.replay_source_max_frac,
+                    )
+                    if r_fam_counts:
+                        step_rec["replay_family_counts"] = r_fam_counts
+                else:
+                    r_batch = sample_unique_weighted_replay_batch(active_replay_pool, cfg.replay_batch_size, rng)
                 r_datums: list[Any] = []
                 r_used_rows: list[dict[str, Any]] = []
                 for r_row in r_batch:
@@ -4188,7 +5044,12 @@ def run_stage17b_unified_rl(
                         f"step {step} replay forward_backward ({len(r_datums)} datums)",
                     )
                     _await_rpc(
-                        tc.optim_step(types.AdamParams(learning_rate=cfg.replay_lr * cos_mult, grad_clip_norm=0.5)),
+                        tc.optim_step(
+                            types.AdamParams(
+                                learning_rate=cfg.replay_lr * cos_mult,
+                                grad_clip_norm=cfg.replay_grad_clip_norm,
+                            )
+                        ),
                         cfg.rpc_timeout_s,
                         f"step {step} replay optim_step",
                     )
@@ -4338,6 +5199,10 @@ def run_stage17b_unified_rl(
                 }
                 if diff_sampler is not None:
                     state_payload["difficulty_sampler"] = diff_sampler.to_dict()
+                if win_buffer is not None:
+                    state_payload["online_win_buffer"] = win_buffer.to_dict()
+                if kl_controller is not None:
+                    state_payload["adaptive_kl_controller"] = kl_controller.to_dict()
                 _atomic_write_json(state_file, state_payload)
                 if prev_rec_train and prev_rec_train != cfg.initial_checkpoint:
                     _safe_delete_remote_checkpoint(prev_rec_train)
@@ -4382,6 +5247,10 @@ def run_stage17b_unified_rl(
         }
         if diff_sampler is not None:
             final_state_payload["difficulty_sampler"] = diff_sampler.to_dict()
+        if win_buffer is not None:
+            final_state_payload["online_win_buffer"] = win_buffer.to_dict()
+        if kl_controller is not None:
+            final_state_payload["adaptive_kl_controller"] = kl_controller.to_dict()
         _atomic_write_json(state_file, final_state_payload)
         if prev_rec_train and prev_rec_train != cfg.initial_checkpoint and prev_rec_train != saved.path:
             _safe_delete_remote_checkpoint(prev_rec_train)
@@ -4833,6 +5702,22 @@ def main(argv: list[str] | None = None) -> int:
         failure_anchor_weight=float(raw.get("failure_anchor_weight", 0.08)),
         lr_warmup_fraction=float(raw.get("lr_warmup_fraction", 0.08)),
         lr_min_mult=lr_min_mult,
+        online_win_sft_enabled=bool(raw.get("online_win_sft_enabled", False)),
+        online_win_sft_lr=float(raw.get("online_win_sft_lr", 0.0)),
+        online_win_sft_batch_size=int(raw.get("online_win_sft_batch_size", 8)),
+        online_win_sft_min_score=float(raw.get("online_win_sft_min_score", 0.99)),
+        online_win_sft_every_n_steps=int(raw.get("online_win_sft_every_n_steps", 1)),
+        online_win_sft_max_buffer_per_family=int(raw.get("online_win_sft_max_buffer_per_family", 64)),
+        online_win_sft_mask_thinking_tokens=bool(raw.get("online_win_sft_mask_thinking_tokens", False)),
+        replay_family_stratified=bool(raw.get("replay_family_stratified", False)),
+        replay_source_max_frac=float(raw.get("replay_source_max_frac", 0.0)),
+        replay_family_quotas=_normalize_replay_family_quotas(raw.get("replay_family_quotas")),
+        adaptive_kl_target=float(raw.get("adaptive_kl_target", 0.0)),
+        adaptive_kl_min_scale=float(raw.get("adaptive_kl_min_scale", 0.25)),
+        adaptive_kl_max_coef_mult=float(raw.get("adaptive_kl_max_coef_mult", 3.0)),
+        advantage_clip=float(raw.get("advantage_clip", 0.0)),
+        rl_grad_clip_norm=float(raw.get("rl_grad_clip_norm", raw.get("grad_clip_norm", 0.5))),
+        replay_grad_clip_norm=float(raw.get("replay_grad_clip_norm", raw.get("grad_clip_norm", 0.5))),
         bridge_sources=tuple(raw.get("bridge_sources", ())),
         single_turn_sources=tuple(raw.get("single_turn_sources", ())),
         visual_loop_sources=tuple(raw.get("visual_loop_sources", ())),
