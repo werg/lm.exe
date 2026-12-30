@@ -112,6 +112,31 @@ def compute_single_turn_reward(
     return float(reward)
 
 
+def is_multifile_bugres_row(row: dict[str, Any]) -> bool:
+    """True for multi-file BugResilience / bugres_patch tasks where Turn-2 blind guessing must not be rewarded."""
+    src = str(row.get("_source_name") or "").lower()
+    trk = str(row.get("track") or "").lower()
+    vkind = str((row.get("verifier") or {}).get("kind") or "").lower()
+    return ("bugres" in src) or ("bugres" in trk) or (vkind in {"bugres_repo", "bugres_exec_and_patch", "bugres_direct_exec"})
+
+
+def compute_bugres_grounded_read_delta(
+    *,
+    is_bugres: bool,
+    final_passed: bool,
+    tool_turns: int,
+    step_metrics: dict[str, Any] | None,
+) -> float:
+    """Penalize blind Turn-2 patch_apply_failed / edit_old_snippet_not_found without reading source files."""
+    if not is_bugres or final_passed or tool_turns > 1:
+        return 0.0
+    m = step_metrics or {}
+    reason = " ".join(str(m.get(k) or "") for k in ("reason", "error", "native_error", "detail")).lower()
+    if ("edit_old_snippet_not_found" in reason) or ("patch_apply_failed" in reason):
+        return -0.25
+    return 0.0
+
+
 def compute_visual_loop_reward(
     *,
     final_passed: bool,
@@ -4384,11 +4409,14 @@ def run_stage17b_unified_rl(
                                         any_loop = True
                                         final_passed = False
                                         break
+                            is_bugres_row = is_multifile_bugres_row(row)
+                            vloop_tool_turns = sum(1 for m in env.messages if m.get("role") == "tool")
                             keep_for_distill = (
                                 submitted_final
                                 and final_passed
                                 and (not any_trunc)
                                 and (not any_loop)
+                                and ((not is_bugres_row) or vloop_tool_turns >= 2)
                             )
                             if cfg.record_trajectories or (cfg.online_win_sft_enabled and keep_for_distill):
                                 if keep_for_distill:
@@ -4417,10 +4445,17 @@ def run_stage17b_unified_rl(
                         total_gen_tokens=total_gen_toks,
                         max_total_tokens=cfg.max_tokens * max(1, row_max_turns),
                         truncation_penalty=cfg.truncation_penalty,
-                        concise_bonus=0.6 * cfg.concise_bonus,
+                        direct_pass_bonus=0.0 if is_bugres_row else 0.05,
+                        concise_bonus=0.0 if is_bugres_row else (0.6 * cfg.concise_bonus),
                         concise_floor_frac=cfg.concise_floor_frac,
                         loop_detected=any_loop,
                         loop_penalty=effective_loop_penalty,
+                    )
+                    rew += compute_bugres_grounded_read_delta(
+                        is_bugres=is_bugres_row,
+                        final_passed=final_passed,
+                        tool_turns=vloop_tool_turns,
+                        step_metrics=step_res.metrics if step_res is not None else None,
                     )
                     v_scratch_calls = int((step_res.metrics or {}).get("scratch_writes", 0) or 0) + int((step_res.metrics or {}).get("scratch_reads", 0) or 0)
                     if cfg.enable_scratch_memory and (not any_loop) and v_scratch_calls > 0:
