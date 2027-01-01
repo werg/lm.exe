@@ -117,7 +117,13 @@ def is_multifile_bugres_row(row: dict[str, Any]) -> bool:
     src = str(row.get("_source_name") or "").lower()
     trk = str(row.get("track") or "").lower()
     vkind = str((row.get("verifier") or {}).get("kind") or "").lower()
-    return ("bugres" in src) or ("bugres" in trk) or (vkind in {"bugres_repo", "bugres_exec_and_patch", "bugres_direct_exec"})
+    return (
+        ("bugres" in src)
+        or ("bugres" in trk)
+        or ("resilience" in src)
+        or ("resilience" in trk)
+        or (vkind in {"bugres_repo", "bugres_exec_and_patch", "bugres_direct_exec", "large_repo_bugfix", "large_repo_direct_exec"})
+    )
 
 
 def compute_bugres_grounded_read_delta(
@@ -127,12 +133,30 @@ def compute_bugres_grounded_read_delta(
     tool_turns: int,
     step_metrics: dict[str, Any] | None,
 ) -> float:
-    """Penalize blind Turn-2 patch_apply_failed / edit_old_snippet_not_found without reading source files."""
-    if not is_bugres or final_passed or tool_turns > 1:
+    """Penalize blind Turn-2 patch guessing without reading target source files.
+
+    Matches both eval (`edit_old_snippet_not_found`, `patch_apply_failed`) and training
+    `LargeRepoExecLoopEnv` (`old_string_not_found`, `final_patch_failed`, `file_not_found`)
+    failure strings, and discounts lucky Turn-2 single-tool passes so thorough multi-turn
+    reads strictly outscore blind shortcuts.
+    """
+    if not is_bugres or tool_turns > 1:
         return 0.0
+    if final_passed:
+        return -0.20
     m = step_metrics or {}
-    reason = " ".join(str(m.get(k) or "") for k in ("reason", "error", "native_error", "detail")).lower()
-    if ("edit_old_snippet_not_found" in reason) or ("patch_apply_failed" in reason):
+    parts = [str(m.get(k) or "") for k in ("reason", "error", "native_error", "detail", "final_patch_result")]
+    reason = " ".join(parts).lower()
+    if any(
+        tok in reason
+        for tok in (
+            "edit_old_snippet_not_found",
+            "patch_apply_failed",
+            "old_string_not_found",
+            "final_patch_failed",
+            "file_not_found",
+        )
+    ):
         return -0.25
     return 0.0
 
