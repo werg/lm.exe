@@ -390,6 +390,10 @@ class TestStage17BUnifiedRL(unittest.TestCase):
         clamped = clamp_ineligible_positive_advantages(raw_advs, [False, False, False, False])
         self.assertEqual(clamped[0], 0.0)
         self.assertLess(clamped[1], 0.0)
+        skipped = clamp_ineligible_positive_advantages(raw_advs, [False, False, False, False], skip_all_fail=True)
+        self.assertEqual(skipped, [0.0, 0.0, 0.0, 0.0])
+        mixed = clamp_ineligible_positive_advantages([1.5, -0.5, -0.5, -0.5], [True, False, False, False], skip_all_fail=True)
+        self.assertEqual(mixed, [1.5, -0.5, -0.5, -0.5])
 
         # 2. Loop penalty strictly lowers single/bridge/vloop rewards
         r_clean = compute_single_turn_reward(passed=False, score=0.0, gen_tokens=500, max_tokens=8192, loop_detected=False)

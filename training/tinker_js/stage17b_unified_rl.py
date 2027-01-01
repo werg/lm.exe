@@ -293,12 +293,19 @@ def compute_bridge_reward(
 def clamp_ineligible_positive_advantages(
     advs: list[float],
     eligible_for_positive: list[bool],
+    *,
+    skip_all_fail: bool = False,
 ) -> list[float]:
     """Ensure failing, truncated, or looping rollouts can NEVER receive positive GRPO advantage.
 
     Prevents the classic GRPO degenerate-group bug where 3 rollouts truncate (-0.55) and a 4th
     failing/looping rollout finishes (0.0) and receives `+1.732` maximum positive reinforcement.
+    When `skip_all_fail=True` and ZERO rollouts in the group are eligible for positive advantage,
+    returns all zeros so all-fail groups do not inject unbalanced pure-negative `-1.732` gradients
+    onto valid syntax/tool tokens (OPSD distillation still rescues 0-pass groups cleanly).
     """
+    if skip_all_fail and not any(eligible_for_positive):
+        return [0.0 for _ in advs]
     return [
         min(0.0, float(a)) if (not ok) else float(a)
         for a, ok in zip(advs, eligible_for_positive)
@@ -2050,6 +2057,7 @@ class Stage17BRLConfig:
     datum_length_norm_power: float = 1.0
     stream_grad_weights: tuple[tuple[str, float], ...] = ()
     clamp_fail_positive_adv: bool = True
+    skip_all_fail_neg_groups: bool = False
     filter_clean_replay: bool = True
     mask_replay_thinking_tokens: bool = True
     handover_pressure_tokens: int | None = None
@@ -3635,7 +3643,11 @@ def run_stage17b_unified_rl(
                 ]
                 if cfg.clamp_fail_positive_adv:
                     b_raw_advs = [
-                        clamp_ineligible_positive_advantages(advs, [bool(e[2] and not e[3] and not e[4]) for e in eps])
+                        clamp_ineligible_positive_advantages(
+                            advs,
+                            [bool(e[2] and not e[3] and not e[4]) for e in eps],
+                            skip_all_fail=cfg.skip_all_fail_neg_groups,
+                        )
                         for (_r, eps), advs in zip(b_batch_raw, b_raw_advs)
                     ]
                 b_scaled_advs = scale_paired_counterfactual_advantages(
@@ -3658,21 +3670,24 @@ def run_stage17b_unified_rl(
                             advantage_clip=cfg.advantage_clip,
                         )
                         # Preserve post-normalization paired counterfactual boost on positive turns & clamp ineligible rollouts
-                        turn_advs_list = []
-                        for e_item, t_advs, a_raw, a_sc in zip(
-                            b_eps,
-                            base_turn_advs,
-                            compute_group_advantages(rews, advantage_clip=cfg.advantage_clip),
-                            advs,
-                        ):
-                            eligible_pos = bool(e_item[2] and not e_item[3] and not e_item[4])
-                            adj_turns = []
-                            for ta in t_advs:
-                                val = (ta * (a_sc / a_raw)) if (ta > 0.0 and a_raw > 1e-6) else ta
-                                if cfg.clamp_fail_positive_adv and (not eligible_pos) and val > 0.0:
-                                    val = 0.0
-                                adj_turns.append(val)
-                            turn_advs_list.append(clip_advantages(adj_turns, cfg.advantage_clip))
+                        if cfg.skip_all_fail_neg_groups and not any(clean_pass_b):
+                            turn_advs_list = [[0.0 for _ in t_advs] for t_advs in base_turn_advs]
+                        else:
+                            turn_advs_list = []
+                            for e_item, t_advs, a_raw, a_sc in zip(
+                                b_eps,
+                                base_turn_advs,
+                                compute_group_advantages(rews, advantage_clip=cfg.advantage_clip),
+                                advs,
+                            ):
+                                eligible_pos = bool(e_item[2] and not e_item[3] and not e_item[4])
+                                adj_turns = []
+                                for ta in t_advs:
+                                    val = (ta * (a_sc / a_raw)) if (ta > 0.0 and a_raw > 1e-6) else ta
+                                    if cfg.clamp_fail_positive_adv and (not eligible_pos) and val > 0.0:
+                                        val = 0.0
+                                    adj_turns.append(val)
+                                turn_advs_list.append(clip_advantages(adj_turns, cfg.advantage_clip))
                     else:
                         turn_advs_list = [
                             [adv / max(1.0, float(len(e[0])))] * len(e[0])
@@ -4050,6 +4065,7 @@ def run_stage17b_unified_rl(
                         clamp_ineligible_positive_advantages(
                             advs,
                             [bool(p and (not pl[3]) and (not pl[4])) for p, pl in zip(ps, parts_l)],
+                            skip_all_fail=cfg.skip_all_fail_neg_groups,
                         )
                         for (_r, _pmi, _seqs, _rews, ps, _scs, parts_l, _tr, _lpc), advs in zip(s_batch_raw, s_raw_advs)
                     ]
@@ -4605,7 +4621,11 @@ def run_stage17b_unified_rl(
                         for e in ep_results
                     ]
                     advs = (
-                        clamp_ineligible_positive_advantages(raw_advs, eligible_pos_flags)
+                        clamp_ineligible_positive_advantages(
+                            raw_advs,
+                            eligible_pos_flags,
+                            skip_all_fail=cfg.skip_all_fail_neg_groups,
+                        )
                         if cfg.clamp_fail_positive_adv or scoped_encoder
                         else raw_advs
                     )
@@ -4617,7 +4637,9 @@ def run_stage17b_unified_rl(
                             clean_pass_flags=eligible_pos_flags,
                             advantage_clip=cfg.advantage_clip,
                         )
-                        if cfg.clamp_fail_positive_adv or scoped_encoder:
+                        if cfg.skip_all_fail_neg_groups and not any(eligible_pos_flags):
+                            turn_advs_list = [[0.0 for _ in t_advs] for t_advs in base_turn_advs]
+                        elif cfg.clamp_fail_positive_adv or scoped_encoder:
                             turn_advs_list = [
                                 [min(0.0, ta) if (not elig) else ta for ta in t_advs]
                                 for t_advs, elig in zip(base_turn_advs, eligible_pos_flags)
@@ -5727,6 +5749,7 @@ def main(argv: list[str] | None = None) -> int:
         datum_length_norm_power=float(raw.get("datum_length_norm_power", 1.0)),
         stream_grad_weights=_normalize_stream_grad_weights(raw.get("stream_grad_weights")),
         clamp_fail_positive_adv=bool(raw.get("clamp_fail_positive_adv", True)),
+        skip_all_fail_neg_groups=bool(raw.get("skip_all_fail_neg_groups", False)),
         filter_clean_replay=bool(raw.get("filter_clean_replay", True)),
         mask_replay_thinking_tokens=bool(raw.get("mask_replay_thinking_tokens", True)),
         handover_pressure_tokens=(
