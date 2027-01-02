@@ -36,7 +36,7 @@ for _p in (str(REPO_ROOT / "training"), str(REPO_ROOT / "tools")):
 
 from build_wave30_real_oss_6fam import (  # noqa: E402
     DEFAULT_LINEAGE_LEDGER,
-    GitHubPacedClient,
+    PacedGitHubClient,
     Wave30ExclusionAudit,
     shallow_clone_repo,
 )
@@ -297,7 +297,7 @@ def harvest_language(
     limit: int,
     out_dir: Path,
     work_root: Path,
-    gh: GitHubPacedClient,
+    gh: PacedGitHubClient,
     ctx: Wave30ExclusionAudit,
 ) -> list[dict[str, Any]]:
     spec = LANG_SPECS[lang]
@@ -452,7 +452,7 @@ def main(argv: list[str] | None = None) -> int:
     args.out_dir.mkdir(parents=True, exist_ok=True)
     args.work_root.mkdir(parents=True, exist_ok=True)
     ctx = Wave30ExclusionAudit(lineage_ledger_path=args.ledger_path)
-    gh = GitHubPacedClient(search_interval_s=args.search_interval)
+    gh = PacedGitHubClient(search_interval_s=args.search_interval)
 
     summary: dict[str, int] = {}
     for lg in langs:
