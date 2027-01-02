@@ -78,10 +78,31 @@ SPECIALIST_RECIPES: dict[str, dict[str, Any]] = {
     "lang_bash": _lang_recipe("bash", "POSIX Bash shell & pipeline execution specialist", "bash-messy-io"),
     "lang_rust": _lang_recipe("rust", "Rust ownership, iterators & systems execution specialist", "rust-messy-io"),
     "lang_cpp": _lang_recipe("cpp", "C++ STL, templates & memory execution specialist", "cpp-messy-io"),
-    "lang_go": _lang_recipe("go", "Go concurrency, slices/maps & stdlib execution specialist", "rust-messy-io"),
+    "lang_go": {
+        **_lang_recipe("go", "Go concurrency, slices/maps & stdlib execution specialist", ""),
+        "eval_cmd": None,  # Go is not in real-polyglot-bench-v2 15-lang tracks
+    },
     "lang_java": _lang_recipe("java", "Java JVM collections, streams & I/O execution specialist", "java-messy-io"),
-    "lang_python": _lang_recipe("python", "Python dynamic semantics & stdlib execution specialist", "c-messy-io"),
-    "lang_js_ts": _lang_recipe("js_ts", "JavaScript/TypeScript async & Node execution specialist", "c-messy-io"),
+    "lang_python": {
+        **_lang_recipe("python", "Python dynamic semantics & stdlib execution specialist", ""),
+        "eval_cmd": [
+            "tools/eval-external-benchmarks.py",
+            "--suites",
+            "cruxeval_o,lcb_exec",
+            "--limit",
+            "50",
+            "--concurrency",
+            "4",
+        ],
+    },
+    "lang_js_ts": {
+        **_lang_recipe("js_ts", "JavaScript/TypeScript async & Node execution specialist", ""),
+        "eval_cmd": None,  # JS/TS is not in real-polyglot-bench-v2 15-lang tracks
+    },
+    "lang_haskell": _lang_recipe("haskell", "Haskell functional types & laziness specialist", "haskell-fp-hard"),
+    "lang_lua": _lang_recipe("lua", "Lua tables, metatables & scripting specialist", "lua-messy-io"),
+    "lang_zig": _lang_recipe("zig", "Zig comptime, slices & systems execution specialist", "zig-messy-io"),
+    "lang_racket": _lang_recipe("racket", "Racket/Scheme recursion & macros specialist", "racket-fp-hard"),
     "lang_sql_jq": _lang_recipe(
         "sql_jq",
         "SQLite relational schema & jq JSON pipeline specialist",
@@ -412,6 +433,8 @@ def build_specialist_config(
         "loop_penalty": 0.60,
         "datum_length_norm_power": 1.0,
         "clamp_fail_positive_adv": True,
+        "skip_all_fail_neg_groups": True,
+        "strict_single_epoch_rl": True,
         "enhance_prompts": True,
         "single_allow_state_note": True,
         "bridge_tasks_per_step": b_per_step,

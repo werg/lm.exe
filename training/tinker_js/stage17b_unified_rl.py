@@ -2088,6 +2088,10 @@ class Stage17BRLConfig:
     checkpoint_every: int = 10
     rpc_timeout_s: float = 1200.0
     concurrency: int = 6
+    # Specialist storage-safe export: save sampler first, optionally export adapter_model.safetensors
+    # directly from the live TrainingClient and skip bulky 8.8 GiB final weights/ state on Tinker.
+    export_final_weights_file: str | None = None
+    save_final_training_state: bool = True
     num_tracks: tuple[str, ...] = ("0", "a", "b", "c", "d", "e", "f")
     strip_short_synthetic_thinking_chars: int = 0
     # Stage 24 Algorithmic Upgrades (opt-in, backward-compatible defaults)
@@ -5306,24 +5310,73 @@ def run_stage17b_unified_rl(
             except Exception:
                 pass
 
-        saved = _await_rpc(
-            tc.save_state(name=f"stage17b-rl-final-{cfg.rl_steps:06d}"),
-            cfg.rpc_timeout_s,
-            "final save_state",
-        )
+        # Always save the compact sampler checkpoint BEFORE bulky 8.8 GiB training state so
+        # a Tinker quota limit on `save_state` can never poison the client and lose the sampler!
         sampler_saved = _await_rpc(
             tc.save_weights_for_sampler(name=f"stage17b-rl-final-{cfg.rl_steps:06d}"),
             cfg.rpc_timeout_s,
             "final save_weights_for_sampler",
         )
+        exported_weights_file: str | None = None
+        if cfg.export_final_weights_file:
+            import urllib.request as _urllib_req
+
+            dst_w = Path(cfg.export_final_weights_file)
+            dst_w.parent.mkdir(parents=True, exist_ok=True)
+            tmp_w = dst_w.with_suffix(dst_w.suffix + ".tmp")
+            rc_exp = tinker.RestClient()
+            ext = _await_rpc(
+                tc.save_weights_external(
+                    name=f"tmp-export-final-{cfg.rl_steps:06d}", ttl_seconds=3600
+                ),
+                cfg.rpc_timeout_s,
+                "final save_weights_external",
+            )
+            try:
+                urls = _await_rpc(
+                    rc_exp.get_external_weights_urls(ext.path),
+                    cfg.rpc_timeout_s,
+                    "get_external_weights_urls",
+                ).urls
+                url = urls.get("adapter_model.safetensors") or next(iter(urls.values()))
+                _urllib_req.urlretrieve(url, tmp_w)
+                if not tmp_w.is_file() or tmp_w.stat().st_size == 0:
+                    raise RuntimeError(f"Exported empty weights file from {ext.path}")
+                os.replace(tmp_w, dst_w)
+                exported_weights_file = str(dst_w)
+                print(
+                    f"[stage17b-rl] Exported final weights directly to {dst_w} "
+                    f"({dst_w.stat().st_size / (1024 * 1024):.1f} MB)",
+                    flush=True,
+                )
+            finally:
+                try:
+                    if tmp_w.exists():
+                        tmp_w.unlink()
+                except Exception:
+                    pass
+                try:
+                    rc_exp.delete_checkpoint_from_tinker_path(ext.path).result()
+                except Exception:
+                    pass
+
+        saved_training_path: str | None = None
+        if cfg.save_final_training_state or not exported_weights_file:
+            saved = _await_rpc(
+                tc.save_state(name=f"stage17b-rl-final-{cfg.rl_steps:06d}"),
+                cfg.rpc_timeout_s,
+                "final save_state",
+            )
+            saved_training_path = saved.path
         final_state_payload: dict[str, Any] = {
             "pinned_source_digest": pinned_source_digest,
             "seed": rng_seed,
             "completed_step": cfg.rl_steps,
             "completed": True,
             "initial_checkpoint": cfg.initial_checkpoint,
-            "recovery_training_checkpoint": saved.path,
+            "recovery_training_checkpoint": saved_training_path,
             "recovery_sampler_checkpoint": sampler_saved.path,
+            "exported_weights_file": exported_weights_file,
             "rng_bit_generator_state": _serialize_rng_state(rng),
         }
         if diff_sampler is not None:
@@ -5333,7 +5386,7 @@ def run_stage17b_unified_rl(
         if kl_controller is not None:
             final_state_payload["adaptive_kl_controller"] = kl_controller.to_dict()
         _atomic_write_json(state_file, final_state_payload)
-        if prev_rec_train and prev_rec_train != cfg.initial_checkpoint and prev_rec_train != saved.path:
+        if prev_rec_train and prev_rec_train != cfg.initial_checkpoint and prev_rec_train != saved_training_path:
             _safe_delete_remote_checkpoint(prev_rec_train)
         if (
             prev_rec_sampler
@@ -5377,8 +5430,9 @@ def run_stage17b_unified_rl(
             "seed": rng_seed,
             "model": cfg.model,
             "initial_checkpoint": cfg.initial_checkpoint,
-            "training_checkpoint": saved.path,
+            "training_checkpoint": saved_training_path,
             "sampler_checkpoint": sampler_saved.path,
+            "exported_weights_file": exported_weights_file,
             "rl_steps": cfg.rl_steps,
             "elapsed_seconds": round(time.monotonic() - t0, 2),
             "eval_num_summary": eval_num_summary,
@@ -5707,6 +5761,8 @@ def main(argv: list[str] | None = None) -> int:
         checkpoint_every=int(raw.get("checkpoint_every", 10)),
         rpc_timeout_s=float(raw.get("rpc_timeout_s", 1200.0)),
         concurrency=int(raw.get("concurrency", 6)),
+        export_final_weights_file=raw.get("export_final_weights_file"),
+        save_final_training_state=bool(raw.get("save_final_training_state", True)),
         num_tracks=tuple(raw.get("num_tracks", ("0", "a", "b", "c", "d", "e", "f"))),
         strip_short_synthetic_thinking_chars=int(raw.get("strip_short_synthetic_thinking_chars", 0)),
         likelihood_rl_tasks_per_step=int(raw.get("likelihood_rl_tasks_per_step", 0)),

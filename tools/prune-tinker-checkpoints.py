@@ -20,7 +20,12 @@ DEFAULT_ANCHOR_TEACHERS = (
 )
 
 
-def _load_tinker_key() -> str:
+def _load_tinker_key(key_file: Path | None = None) -> str:
+    if key_file is not None and key_file.is_file():
+        raw = key_file.read_text(encoding="utf-8").strip()
+        if "=" in raw:
+            raw = raw.split("=", 1)[1].strip().strip("'\"")
+        return raw
     val = os.environ.get("TINKER_API_KEY", "").strip()
     if val:
         return val
@@ -56,14 +61,19 @@ def select_checkpoints_to_prune(
     keep_uris: set[str],
     prune_superseded_public: bool = False,
     owned_prefixes: tuple[str, ...] = DEFAULT_OWNED_PREFIXES,
+    checkpoint_type: str = "all",
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """Partition checkpoints into (kept, to_prune), protecting non-owned projects."""
     kept: list[dict[str, Any]] = []
     to_prune: list[dict[str, Any]] = []
+    ctype_filter = (checkpoint_type or "all").strip().lower()
     for ckpt in checkpoints:
         uri = str(ckpt.get("tinker_path") or "")
         is_public = bool(ckpt.get("public", False))
+        ctype = str(ckpt.get("checkpoint_type") or "").strip().lower()
         if uri in keep_uris or not _is_owned_checkpoint(uri, owned_prefixes):
+            kept.append(ckpt)
+        elif ctype_filter != "all" and ctype != ctype_filter:
             kept.append(ckpt)
         elif is_public and not prune_superseded_public:
             kept.append(ckpt)
@@ -96,6 +106,24 @@ def main(argv: list[str] | None = None) -> int:
         help="Comma-separated checkpoint name prefixes owned by lm.exe (protects other projects sharing the account).",
     )
     ap.add_argument(
+        "--key-file",
+        type=Path,
+        default=None,
+        help="Path to Tinker API key file (e.g. ~/tinker for Account A or ~/tinker2 for Account B).",
+    )
+    ap.add_argument(
+        "--checkpoint-type",
+        choices=("all", "training", "sampler"),
+        default="all",
+        help="Restrict pruning to a specific checkpoint type (use `training` to sweep bulky 8.8 GiB states only).",
+    )
+    ap.add_argument(
+        "--protect-registry",
+        type=Path,
+        default=None,
+        help="Optional specialist registry.json whose active sampler & generalist URIs will be protected.",
+    )
+    ap.add_argument(
         "--apply",
         action="store_true",
         help="Actually unpublish/delete selected checkpoints (default: dry-run).",
@@ -105,12 +133,22 @@ def main(argv: list[str] | None = None) -> int:
     keep_uris = {u.strip() for u in args.keep if u and u.strip()}
     if not args.no_default_anchors:
         keep_uris.update(DEFAULT_ANCHOR_TEACHERS)
+    if args.protect_registry and args.protect_registry.is_file():
+        import json as _json
+
+        reg = _json.loads(args.protect_registry.read_text(encoding="utf-8"))
+        for k in ("generalist_weights", "generalist_sampler"):
+            if reg.get(k):
+                keep_uris.add(str(reg[k]))
+        for rec in (reg.get("specialists") or {}).values():
+            if rec.get("sampler_checkpoint"):
+                keep_uris.add(str(rec["sampler_checkpoint"]))
 
     if not keep_uris:
         print("Refusing to prune with an empty keep set.", file=sys.stderr)
         return 2
 
-    api_key = _load_tinker_key()
+    api_key = _load_tinker_key(args.key_file)
     if api_key:
         os.environ["TINKER_API_KEY"] = api_key
 
@@ -144,6 +182,7 @@ def main(argv: list[str] | None = None) -> int:
         keep_uris=keep_uris,
         prune_superseded_public=args.prune_superseded_public,
         owned_prefixes=owned_prefixes,
+        checkpoint_type=args.checkpoint_type,
     )
 
     total_bytes = sum(r["size_bytes"] for r in records)

@@ -26,7 +26,9 @@ import argparse
 from dataclasses import dataclass
 import json
 import math
+import os
 from pathlib import Path
+import shutil
 import sys
 import tempfile
 import urllib.request
@@ -415,6 +417,106 @@ def extract_specialist_residual_state_dict(
     return res_sd, report
 
 
+def stack_lora_pair_exact(
+    a_gen: torch.Tensor,
+    b_gen: torch.Tensor,
+    residuals: list[tuple[torch.Tensor, torch.Tensor, float]],
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Losslessly stack `(B_gen, A_gen)` + weighted specialist residuals `Σ α_i (B_i, A_i)` by rank concatenation.
+
+    For every 2D `[r, d_in]`/`[d_out, r]` and 3D MoE (`shared_a`/`shared_b`) tensor pair,
+    `(B_cat @ A_cat) == B_gen @ A_gen + Σ α_i (B_i @ A_i)` holds identically with zero SVD truncation error!
+    """
+    orig_dtype = a_gen.dtype
+    a_list = [a_gen.to(torch.float32)]
+    b_list = [b_gen.to(torch.float32)]
+    if a_gen.ndim == 2 and b_gen.ndim == 2:
+        for ar, br, alpha in residuals:
+            if abs(alpha) < 1e-12:
+                continue
+            a_list.append(ar.to(torch.float32))
+            b_list.append(br.to(torch.float32) * float(alpha))
+        return torch.cat(a_list, dim=0).to(orig_dtype), torch.cat(b_list, dim=1).to(orig_dtype)
+    if a_gen.ndim == 3 and b_gen.ndim == 3:
+        if a_gen.shape[0] == 1 and b_gen.shape[0] > 1:
+            # shared_a: A=[1, r, d_in], B=[E, d_out, r]
+            for ar, br, alpha in residuals:
+                if abs(alpha) < 1e-12:
+                    continue
+                a_list.append(ar.to(torch.float32))
+                b_list.append(br.to(torch.float32) * float(alpha))
+            return torch.cat(a_list, dim=1).to(orig_dtype), torch.cat(b_list, dim=2).to(orig_dtype)
+        if b_gen.shape[0] == 1 and a_gen.shape[0] > 1:
+            # shared_b: A=[E, r, d_in], B=[1, d_out, r]
+            for ar, br, alpha in residuals:
+                if abs(alpha) < 1e-12:
+                    continue
+                a_list.append(ar.to(torch.float32))
+                b_list.append(br.to(torch.float32) * float(alpha))
+            return torch.cat(a_list, dim=1).to(orig_dtype), torch.cat(b_list, dim=2).to(orig_dtype)
+    raise ValueError(f"Unsupported LoRA tensor shapes for stacking: A={tuple(a_gen.shape)}, B={tuple(b_gen.shape)}")
+
+
+def compose_specialist_residuals_state_dict(
+    gen_sd: dict[str, torch.Tensor],
+    residual_specs: list[tuple[dict[str, torch.Tensor], float]],
+    *,
+    target_rank: int | None = None,
+) -> tuple[dict[str, torch.Tensor], dict[str, Any]]:
+    """Compose frozen generalist LoRA `W_gen` with one or more compact specialist residuals `Σ α_i ΔW_i`.
+
+    - When `target_rank is None`: exact lossless rank concatenation (`rank = r_gen + Σ r_i`).
+    - When `target_rank` is set: exact QR-SVD projection back to `target_rank`.
+    """
+    gen_pairs, gen_used = _find_lora_pairs(gen_sd)
+    res_pairs_list = [(_find_lora_pairs(rsd)[0], rsd, float(alpha)) for rsd, alpha in residual_specs]
+
+    out_sd: dict[str, torch.Tensor] = {}
+    counts: dict[str, int] = {}
+    stacked_ranks: set[int] = set()
+
+    for prefix, (gak, gbk) in gen_pairs.items():
+        kind = classify_lora_module(prefix)
+        counts[kind] = counts.get(kind, 0) + 1
+        active: list[tuple[torch.Tensor, torch.Tensor, float]] = []
+        for rpairs, rsd, alpha in res_pairs_list:
+            if prefix in rpairs and abs(alpha) >= 1e-12:
+                rak, rbk = rpairs[prefix]
+                active.append((rsd[rak], rsd[rbk], alpha))
+        if not active:
+            out_sd[gak] = gen_sd[gak].clone()
+            out_sd[gbk] = gen_sd[gbk].clone()
+            continue
+
+        a_cat, b_cat = stack_lora_pair_exact(gen_sd[gak], gen_sd[gbk], active)
+        if target_rank is None:
+            out_sd[gak] = a_cat
+            out_sd[gbk] = b_cat
+            stacked_ranks.add(int(a_cat.shape[0] if a_cat.ndim == 2 else a_cat.shape[1]))
+        else:
+            # Project stacked pair back to `target_rank` via exact QR-SVD (zero-residual diff against zeros).
+            zero_a = torch.zeros_like(a_cat)
+            zero_b = torch.zeros_like(b_cat)
+            am, bm, _ = qr_svd_extract_residual_lora_pair(zero_a, zero_b, a_cat, b_cat, target_rank=int(target_rank))
+            out_sd[gak] = am
+            out_sd[gbk] = bm
+            stacked_ranks.add(int(target_rank))
+
+    for k, v in gen_sd.items():
+        if k not in gen_used:
+            out_sd[k] = v.clone()
+
+    report = {
+        "mode": "compose_residual",
+        "num_residuals": len(residual_specs),
+        "weights": [float(a) for _, a in residual_specs],
+        "target_rank": target_rank,
+        "output_ranks": sorted(stacked_ranks),
+        "module_counts": counts,
+    }
+    return out_sd, report
+
+
 @dataclass(frozen=True)
 class MergeConfig:
     main_weight: float = 1.0
@@ -620,27 +722,96 @@ def main(argv: list[str] | None = None) -> int:
         help="Extract compact rank-(--spec-rank) specialist residual ΔW_spec = W_spec - W_main for stacked serving",
     )
     ap.add_argument("--spec-rank", type=int, default=16, help="Target rank when using --extract-residual")
+    ap.add_argument(
+        "--compose-residual",
+        action="store_true",
+        help="Compose frozen generalist (--main-file) with one or more --residual-file <path[:weight]> adapters",
+    )
+    ap.add_argument(
+        "--residual-file",
+        action="append",
+        default=[],
+        help="Specialist residual safetensors path (optionally `<path>:<weight>`, repeatable with --compose-residual)",
+    )
+    ap.add_argument(
+        "--compose-target-rank",
+        type=int,
+        default=None,
+        help="Optional target rank for QR-SVD projection during --compose-residual (default: lossless concat)",
+    )
+    ap.add_argument(
+        "--main-cache-file",
+        type=Path,
+        default=None,
+        help="Local cache path for --main-ckpt (reused if already valid safetensors; downloaded once if missing)",
+    )
+    ap.add_argument(
+        "--report-out",
+        type=Path,
+        default=None,
+        help="Optional path to write the JSON report atomically (avoids fragile `| tee || true` shell pipes)",
+    )
+    ap.add_argument(
+        "--prune-spec-ckpt-after-extract",
+        action="store_true",
+        help="Delete remote --spec-ckpt ONLY after atomic output safetensors write and reload verification succeed",
+    )
     args = ap.parse_args(argv)
 
     from safetensors.torch import load_file, save_file
+
+    def _atomic_save_and_verify(sd: dict[str, torch.Tensor], dst: Path) -> int:
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        tmp = dst.with_suffix(dst.suffix + ".tmp")
+        try:
+            save_file(sd, str(tmp))
+            if not tmp.is_file() or tmp.stat().st_size == 0:
+                raise RuntimeError(f"Saved empty safetensors file at {tmp}")
+            chk = load_file(str(tmp))
+            if len(chk) != len(sd) or len(chk) == 0:
+                raise RuntimeError(f"Verification key mismatch: wrote {len(sd)}, reloaded {len(chk)}")
+            for k_chk, t_chk in chk.items():
+                if not bool(torch.isfinite(t_chk).all().item()):
+                    raise RuntimeError(f"Non-finite values detected in verified tensor {k_chk}")
+            os.replace(tmp, dst)
+            return int(dst.stat().st_size)
+        finally:
+            if tmp.exists():
+                try:
+                    tmp.unlink()
+                except Exception:
+                    pass
 
     with tempfile.TemporaryDirectory(prefix="tinker_lora_merge_") as td:
         td_path = Path(td)
         main_path = args.main_file
         spec_path = args.spec_file
 
-        if args.main_ckpt or args.spec_ckpt:
+        if not main_path and args.main_cache_file and args.main_cache_file.is_file() and args.main_cache_file.stat().st_size > 0:
+            main_path = args.main_cache_file
+
+        need_remote_main = bool(args.main_ckpt) and main_path is None
+        need_remote_spec = bool(args.spec_ckpt) and spec_path is None
+        if need_remote_main or need_remote_spec:
             import tinker
 
             sc = tinker.ServiceClient()
             rc = tinker.RestClient()
             try:
-                if args.main_ckpt:
-                    main_path = td_path / "main_adapter.safetensors"
+                if need_remote_main:
+                    dl_main = td_path / "main_adapter.safetensors"
                     _export_and_download_tinker_lora(
-                        sc, rc, args.main_ckpt, main_path, tmp_export_name="tmp-merge-main"
+                        sc, rc, args.main_ckpt, dl_main, tmp_export_name="tmp-merge-main"
                     )
-                if args.spec_ckpt:
+                    if args.main_cache_file is not None:
+                        args.main_cache_file.parent.mkdir(parents=True, exist_ok=True)
+                        tmp_cache = args.main_cache_file.with_suffix(args.main_cache_file.suffix + ".tmp")
+                        shutil.copy2(dl_main, tmp_cache)
+                        os.replace(tmp_cache, args.main_cache_file)
+                        main_path = args.main_cache_file
+                    else:
+                        main_path = dl_main
+                if need_remote_spec:
                     spec_path = td_path / "spec_adapter.safetensors"
                     _export_and_download_tinker_lora(
                         sc, rc, args.spec_ckpt, spec_path, tmp_export_name="tmp-merge-spec"
@@ -648,33 +819,66 @@ def main(argv: list[str] | None = None) -> int:
             finally:
                 sc.close("success", "merge-lora-download").result()
 
-        if not main_path or not spec_path:
-            ap.error("Provide both (--main-file or --main-ckpt) and (--spec-file or --spec-ckpt)")
-
-        main_sd = load_file(str(main_path))
-        spec_sd = load_file(str(spec_path))
-        if args.extract_residual:
-            merged_sd, report = extract_specialist_residual_state_dict(
-                main_sd, spec_sd, target_rank=args.spec_rank
+        if args.compose_residual:
+            if not main_path or not args.residual_file:
+                ap.error("--compose-residual requires (--main-file/--main-ckpt/--main-cache-file) and at least one --residual-file")
+            main_sd = load_file(str(main_path))
+            res_specs: list[tuple[dict[str, torch.Tensor], float]] = []
+            for spec_arg in args.residual_file:
+                if ":" in spec_arg and not Path(spec_arg).exists():
+                    r_path_str, w_str = spec_arg.rsplit(":", 1)
+                    r_weight = float(w_str)
+                else:
+                    r_path_str, r_weight = spec_arg, 1.0
+                res_specs.append((load_file(r_path_str), r_weight))
+            merged_sd, report = compose_specialist_residuals_state_dict(
+                main_sd, res_specs, target_rank=args.compose_target_rank
             )
-            upload_rank = args.spec_rank
+            upload_rank = (
+                int(args.compose_target_rank)
+                if args.compose_target_rank is not None
+                else int((report["output_ranks"] or [args.rank])[0])
+            )
         else:
-            cfg = MergeConfig(
-                main_weight=args.main_weight,
-                alpha_attn=args.alpha_attn,
-                alpha_mlp=args.alpha_mlp,
-                alpha_unembed=args.alpha_unembed,
-                orthogonal_project_spec=args.orthogonal_project_spec,
-                graft_unused_unembed=not args.no_graft_unused_unembed,
-                graft_row_boost=args.graft_row_boost,
-            )
-            merged_sd, report = merge_lora_state_dicts(main_sd, spec_sd, cfg)
-            upload_rank = args.rank
+            if not main_path or not spec_path:
+                ap.error("Provide both (--main-file or --main-ckpt) and (--spec-file or --spec-ckpt)")
+            main_sd = load_file(str(main_path))
+            spec_sd = load_file(str(spec_path))
+            if args.extract_residual:
+                merged_sd, report = extract_specialist_residual_state_dict(
+                    main_sd, spec_sd, target_rank=args.spec_rank
+                )
+                upload_rank = args.spec_rank
+            else:
+                cfg = MergeConfig(
+                    main_weight=args.main_weight,
+                    alpha_attn=args.alpha_attn,
+                    alpha_mlp=args.alpha_mlp,
+                    alpha_unembed=args.alpha_unembed,
+                    orthogonal_project_spec=args.orthogonal_project_spec,
+                    graft_unused_unembed=not args.no_graft_unused_unembed,
+                    graft_row_boost=args.graft_row_boost,
+                )
+                merged_sd, report = merge_lora_state_dicts(main_sd, spec_sd, cfg)
+                upload_rank = args.rank
 
         out_path = args.output_file or (td_path / "merged_adapter.safetensors")
-        out_path.parent.mkdir(parents=True, exist_ok=True)
-        save_file(merged_sd, str(out_path))
+        out_bytes = _atomic_save_and_verify(merged_sd, out_path)
         report["merged_file"] = str(out_path)
+        report["merged_file_bytes"] = out_bytes
+        report["verified"] = True
+
+        if args.prune_spec_ckpt_after_extract and args.spec_ckpt:
+            if args.spec_ckpt == args.main_ckpt:
+                report["pruned_spec_ckpt"] = False
+                report["prune_skipped_reason"] = "refused_to_prune_main_ckpt"
+            else:
+                import tinker
+
+                rc_prune = tinker.RestClient()
+                rc_prune.delete_checkpoint_from_tinker_path(args.spec_ckpt).result()
+                report["pruned_spec_ckpt"] = True
+                report["pruned_spec_ckpt_path"] = args.spec_ckpt
 
         if args.upload_name:
             uploaded = upload_merged_lora_to_tinker(
@@ -684,6 +888,12 @@ def main(argv: list[str] | None = None) -> int:
                 rank=upload_rank,
             )
             report["tinker_upload"] = uploaded
+
+    if args.report_out is not None:
+        args.report_out.parent.mkdir(parents=True, exist_ok=True)
+        tmp_rep = args.report_out.with_suffix(args.report_out.suffix + ".tmp")
+        tmp_rep.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        os.replace(tmp_rep, args.report_out)
 
     print(json.dumps(report, indent=2))
     return 0
