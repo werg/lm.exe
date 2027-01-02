@@ -782,7 +782,14 @@ def main(argv: list[str] | None = None) -> int:
                 except Exception:
                     pass
 
-    with tempfile.TemporaryDirectory(prefix="tinker_lora_merge_") as td:
+    # Place temporary multi-GB Tinker downloads alongside `--output-file` when TMPDIR is unset
+    # so large adapter exports never fill root `/` (`/tmp`).
+    tmp_parent: str | None = None
+    if not os.environ.get("TMPDIR") and args.output_file is not None:
+        args.output_file.parent.mkdir(parents=True, exist_ok=True)
+        tmp_parent = str(args.output_file.parent)
+
+    with tempfile.TemporaryDirectory(prefix="tinker_lora_merge_", dir=tmp_parent) as td:
         td_path = Path(td)
         main_path = args.main_file
         spec_path = args.spec_file
