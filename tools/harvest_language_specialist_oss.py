@@ -319,8 +319,9 @@ def harvest_language(
             for r in repos:
                 if len(rows) >= limit:
                     break
-                slug = str(r.get("full_name") or "").strip()
-                lic = str((r.get("license") or {}).get("spdx_id") or "").strip()
+                slug = str(r.get("slug") or r.get("full_name") or "").strip()
+                raw_lic = r.get("license")
+                lic = str(raw_lic.get("spdx_id") if isinstance(raw_lic, dict) else (raw_lic or "")).strip()
                 if not slug or slug in seen_slugs:
                     continue
                 if lic not in ("MIT", "MIT-0", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib", "Unlicense", "GPL-2.0", "GPL-3.0", "LGPL-3.0", "MPL-2.0"):
