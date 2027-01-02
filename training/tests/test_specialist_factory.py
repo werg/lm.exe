@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import sys
 from pathlib import Path
 
 import torch
@@ -24,6 +25,7 @@ def _load_tool(name: str):
     spec = importlib.util.spec_from_file_location(name.replace("-", "_").replace(".py", ""), path)
     assert spec and spec.loader
     mod = importlib.util.module_from_spec(spec)
+    sys.modules[mod.__name__] = mod
     spec.loader.exec_module(mod)
     return mod
 
