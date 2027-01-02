@@ -161,7 +161,7 @@ LANG_SPECS: dict[str, dict[str, Any]] = {
         "gh_lang": "jq",
         "queries": [
             "language:jq stars:3..5000 archived:false fork:false",
-            "jq examples OR cookbook OR filters stars:5..3000 archived:false fork:false",
+            "\"jq\" (cookbook OR filters OR json) -jquery -javascript stars:3..3000 archived:false fork:false",
         ],
         "exts": (".jq",),
         "runtime": "jq",
