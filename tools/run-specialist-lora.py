@@ -419,7 +419,7 @@ def build_specialist_config(
         "vloop_tasks_per_step": v_per_step,
         "likelihood_rl_tasks_per_step": 2 if ll_srcs else 0,
         "record_trajectories": True,
-        "checkpoint_every": max(1, steps // 2),
+        "checkpoint_every": 999,
         "rpc_timeout_s": 600.0,
         "concurrency": 6,
         "bridge_sources": bridge_srcs,

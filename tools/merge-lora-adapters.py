@@ -530,15 +530,15 @@ def merge_lora_state_dicts(
 
 
 def _export_and_download_tinker_lora(
-    tc: Any,
+    sc: Any,
     rc: Any,
     ckpt_path: str,
     dst_file: Path,
     *,
     tmp_export_name: str,
 ) -> None:
-    """Load `ckpt_path` into an existing TrainingClient, export safetensors, download, and prune temp export."""
-    tc.load_state(ckpt_path).result()
+    """Create a TrainingClient from `ckpt_path`, export safetensors, download, and prune temp export."""
+    tc = sc.create_training_client_from_state(ckpt_path).result()
     ext = tc.save_weights_external(name=tmp_export_name, ttl_seconds=3600).result()
     try:
         urls = rc.get_external_weights_urls(ext.path).result().urls
@@ -635,17 +635,15 @@ def main(argv: list[str] | None = None) -> int:
             sc = tinker.ServiceClient()
             rc = tinker.RestClient()
             try:
-                first_ckpt = args.main_ckpt or args.spec_ckpt
-                tc = sc.create_training_client_from_state(first_ckpt).result()
                 if args.main_ckpt:
                     main_path = td_path / "main_adapter.safetensors"
                     _export_and_download_tinker_lora(
-                        tc, rc, args.main_ckpt, main_path, tmp_export_name="tmp-merge-main"
+                        sc, rc, args.main_ckpt, main_path, tmp_export_name="tmp-merge-main"
                     )
                 if args.spec_ckpt:
                     spec_path = td_path / "spec_adapter.safetensors"
                     _export_and_download_tinker_lora(
-                        tc, rc, args.spec_ckpt, spec_path, tmp_export_name="tmp-merge-spec"
+                        sc, rc, args.spec_ckpt, spec_path, tmp_export_name="tmp-merge-spec"
                     )
             finally:
                 sc.close("success", "merge-lora-download").result()
