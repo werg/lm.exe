@@ -51,8 +51,9 @@ LANG_SPECS: dict[str, dict[str, Any]] = {
     "c": {
         "gh_lang": "C",
         "queries": [
-            'language:C "int main(" stars:5..600 archived:false fork:false',
-            'language:C "printf(" "stdio.h" stars:5..400 archived:false fork:false',
+            "language:C algorithms OR data-structures OR examples stars:10..5000 archived:false fork:false",
+            "language:C c-programming OR exercises OR snippets stars:5..2000 archived:false fork:false",
+            "language:C parser OR codec OR hash OR sort stars:5..1500 archived:false fork:false",
         ],
         "exts": (".c",),
         "runtime": "gcc",
@@ -62,7 +63,8 @@ LANG_SPECS: dict[str, dict[str, Any]] = {
     "cpp": {
         "gh_lang": "C++",
         "queries": [
-            'language:"C++" "int main(" "iostream" stars:5..500 archived:false fork:false',
+            'language:"C++" algorithms OR data-structures OR examples stars:10..5000 archived:false fork:false',
+            'language:"C++" competitive OR exercises OR snippets stars:5..2000 archived:false fork:false',
         ],
         "exts": (".cpp", ".cc"),
         "runtime": "g++",
@@ -72,7 +74,8 @@ LANG_SPECS: dict[str, dict[str, Any]] = {
     "rust": {
         "gh_lang": "Rust",
         "queries": [
-            'language:Rust "fn main()" "println!" stars:5..500 archived:false fork:false',
+            "language:Rust algorithms OR examples OR exercises OR rust-by-example stars:10..5000 archived:false fork:false",
+            "language:Rust learning OR snippets OR puzzles stars:5..2000 archived:false fork:false",
         ],
         "exts": (".rs",),
         "runtime": "rustc",
@@ -82,7 +85,8 @@ LANG_SPECS: dict[str, dict[str, Any]] = {
     "go": {
         "gh_lang": "Go",
         "queries": [
-            'language:Go "package main" "func main()" stars:5..500 archived:false fork:false',
+            "language:Go algorithms OR examples OR exercises OR gobyexample stars:10..5000 archived:false fork:false",
+            "language:Go snippets OR cli OR learning stars:5..2000 archived:false fork:false",
         ],
         "exts": (".go",),
         "runtime": "go",
@@ -92,8 +96,8 @@ LANG_SPECS: dict[str, dict[str, Any]] = {
     "bash": {
         "gh_lang": "Shell",
         "queries": [
-            'language:Shell "#!/usr/bin/env bash" OR "#!/bin/bash" stars:5..500 archived:false fork:false',
-            'language:Shell "awk" OR "sed" OR "printf" stars:10..500 archived:false fork:false',
+            "language:Shell bash examples OR scripts OR exercises stars:10..5000 archived:false fork:false",
+            "language:Shell awk OR sed OR shell-scripting stars:10..2000 archived:false fork:false",
         ],
         "exts": (".sh", ".bash"),
         "runtime": "bash",
@@ -103,7 +107,8 @@ LANG_SPECS: dict[str, dict[str, Any]] = {
     "python": {
         "gh_lang": "Python",
         "queries": [
-            'language:Python "if __name__ ==" "print(" stars:10..500 archived:false fork:false',
+            "language:Python algorithms OR data-structures OR exercises stars:20..5000 archived:false fork:false",
+            "language:Python pure-python OR examples OR puzzles stars:10..2000 archived:false fork:false",
         ],
         "exts": (".py",),
         "runtime": "python3",
@@ -113,7 +118,8 @@ LANG_SPECS: dict[str, dict[str, Any]] = {
     "js_ts": {
         "gh_lang": "JavaScript",
         "queries": [
-            'language:JavaScript "console.log(" stars:10..500 archived:false fork:false',
+            "language:JavaScript algorithms OR data-structures OR exercises stars:20..5000 archived:false fork:false",
+            "language:JavaScript node examples OR snippets stars:10..2000 archived:false fork:false",
         ],
         "exts": (".js", ".mjs"),
         "runtime": "node",
@@ -123,7 +129,7 @@ LANG_SPECS: dict[str, dict[str, Any]] = {
     "ruby": {
         "gh_lang": "Ruby",
         "queries": [
-            'language:Ruby "puts " stars:5..500 archived:false fork:false',
+            "language:Ruby algorithms OR exercises OR examples stars:10..5000 archived:false fork:false",
         ],
         "exts": (".rb",),
         "runtime": "ruby",
@@ -133,7 +139,7 @@ LANG_SPECS: dict[str, dict[str, Any]] = {
     "perl": {
         "gh_lang": "Perl",
         "queries": [
-            'language:Perl "use strict;" "print " stars:5..500 archived:false fork:false',
+            "language:Perl scripts OR examples OR exercises stars:5..3000 archived:false fork:false",
         ],
         "exts": (".pl",),
         "runtime": "perl",
@@ -143,7 +149,8 @@ LANG_SPECS: dict[str, dict[str, Any]] = {
     "sql_sqlite": {
         "gh_lang": "SQL",
         "queries": [
-            'language:SQL "CREATE TABLE" "SELECT" sqlite stars:5..500 archived:false fork:false',
+            "language:SQL sqlite examples OR tutorial OR exercises OR queries stars:5..5000 archived:false fork:false",
+            "language:SQL sql exercises OR practice OR schema stars:10..3000 archived:false fork:false",
         ],
         "exts": (".sql",),
         "runtime": "sqlite3",
@@ -153,7 +160,8 @@ LANG_SPECS: dict[str, dict[str, Any]] = {
     "jq": {
         "gh_lang": "jq",
         "queries": [
-            'language:jq stars:3..500 archived:false fork:false',
+            "language:jq stars:3..5000 archived:false fork:false",
+            "jq examples OR cookbook OR filters stars:5..3000 archived:false fork:false",
         ],
         "exts": (".jq",),
         "runtime": "jq",
@@ -163,7 +171,7 @@ LANG_SPECS: dict[str, dict[str, Any]] = {
     "tcl": {
         "gh_lang": "Tcl",
         "queries": [
-            'language:Tcl "puts " stars:5..500 archived:false fork:false',
+            "language:Tcl examples OR scripts OR exercises stars:3..3000 archived:false fork:false",
         ],
         "exts": (".tcl",),
         "runtime": "tclsh",
@@ -173,7 +181,8 @@ LANG_SPECS: dict[str, dict[str, Any]] = {
     "awk": {
         "gh_lang": "Awk",
         "queries": [
-            'language:Awk "BEGIN" OR "END" stars:3..500 archived:false fork:false',
+            "language:Awk stars:3..3000 archived:false fork:false",
+            "awk scripts OR examples OR exercises stars:5..3000 archived:false fork:false",
         ],
         "exts": (".awk",),
         "runtime": "awk",
@@ -340,8 +349,8 @@ def harvest_language(
                             and not any(part.startswith(".") or part in ("node_modules", "vendor", "third_party") for part in p.parts)
                         ]
                         repo_kept = 0
-                        for sf in cands[:8]:
-                            if len(rows) >= limit or repo_kept >= 2:
+                        for sf in cands[:24]:
+                            if len(rows) >= limit or repo_kept >= 4:
                                 break
                             src_text = sf.read_text(encoding="utf-8", errors="replace")
                             if not _source_looks_deterministic(src_text, lang):
