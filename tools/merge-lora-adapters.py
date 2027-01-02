@@ -136,15 +136,17 @@ def qr_svd_merge_lora_pair(
         if a_main.shape[0] == 1 and b_main.shape[0] >= 1:
             moe_mode = "shared_a"
             e_cnt, d_out_e, r_e = b_main.shape
+            r_spec = b_spec.shape[-1]
             a_main = a_main.squeeze(0)
             a_spec = a_spec.squeeze(0)
             b_main = b_main.reshape(e_cnt * d_out_e, r_e)
-            b_spec = b_spec.reshape(e_cnt * d_out_e, r_e)
+            b_spec = b_spec.reshape(e_cnt * d_out_e, r_spec)
         elif b_main.shape[0] == 1 and a_main.shape[0] >= 1:
             moe_mode = "shared_b"
             e_cnt, r_e, d_in_e = a_main.shape
+            r_spec = a_spec.shape[1]
             a_main = a_main.permute(1, 0, 2).reshape(r_e, e_cnt * d_in_e)
-            a_spec = a_spec.permute(1, 0, 2).reshape(r_e, e_cnt * d_in_e)
+            a_spec = a_spec.permute(1, 0, 2).reshape(r_spec, e_cnt * d_in_e)
             b_main = b_main.squeeze(0)
             b_spec = b_spec.squeeze(0)
         else:
@@ -256,6 +258,161 @@ def qr_svd_merge_lora_pair(
 
     am_out, bm_out = _restore_shape(A_m, B_m)
     return am_out, bm_out, diag
+
+
+def qr_svd_extract_residual_lora_pair(
+    a_gen: torch.Tensor,
+    b_gen: torch.Tensor,
+    a_spec: torch.Tensor,
+    b_spec: torch.Tensor,
+    *,
+    target_rank: int = 16,
+    spectrum_ranks: tuple[int, ...] = (4, 8, 16, 32, 64),
+) -> tuple[torch.Tensor, torch.Tensor, dict[str, Any]]:
+    """Extract compact rank-r specialist residual `ΔW_spec = (B_spec @ A_spec) - (B_gen @ A_gen)`.
+
+    Enables training a specialist on Tinker starting from a frozen generalist LoRA `W_gen = W_0 + B_gen @ A_gen`
+    and then factoring the pure specialist delta `ΔW_spec = W_spec - W_gen` into a smaller rank-`target_rank`
+    PEFT LoRA adapter `(A_res, B_res)` that stacks additively on top of the frozen generalist:
+      `W_eff = W_0 + B_gen @ A_gen + B_res @ A_res`  (exact in vLLM/SGLang/PEFT/llama.cpp!).
+
+    Also computes the exact Frobenius energy retained across `spectrum_ranks` without materializing any dense matrix.
+    """
+    orig_dtype = a_spec.dtype
+    orig_a_shape = tuple(a_spec.shape)
+    orig_b_shape = tuple(b_spec.shape)
+
+    moe_mode: str | None = None
+    if a_spec.ndim == 3 and b_spec.ndim == 3:
+        if a_spec.shape[0] == 1 and b_spec.shape[0] >= 1:
+            moe_mode = "shared_a"
+            e_cnt, d_out_e, r_e = b_spec.shape
+            a_gen = a_gen.squeeze(0)
+            a_spec = a_spec.squeeze(0)
+            b_gen = b_gen.reshape(e_cnt * d_out_e, b_gen.shape[-1])
+            b_spec = b_spec.reshape(e_cnt * d_out_e, r_e)
+        elif b_spec.shape[0] == 1 and a_spec.shape[0] >= 1:
+            moe_mode = "shared_b"
+            e_cnt, r_e, d_in_e = a_spec.shape
+            a_gen = a_gen.permute(1, 0, 2).reshape(a_gen.shape[1], e_cnt * d_in_e)
+            a_spec = a_spec.permute(1, 0, 2).reshape(r_e, e_cnt * d_in_e)
+            b_gen = b_gen.squeeze(0)
+            b_spec = b_spec.squeeze(0)
+        else:
+            raise ValueError(f"Unsupported 3D LoRA shapes: A={orig_a_shape}, B={orig_b_shape}")
+
+    r_target = max(1, int(target_rank))
+    Ag = a_gen.to(torch.float32)
+    Bg = b_gen.to(torch.float32)
+    As = a_spec.to(torch.float32)
+    Bs = b_spec.to(torch.float32)
+
+    # ΔW_spec = Bs @ As + (-Bg) @ Ag
+    B_cat = torch.cat([Bs, -Bg], dim=1)
+    A_cat = torch.cat([As, Ag], dim=0)
+
+    Qb, Rb = torch.linalg.qr(B_cat, mode="reduced")
+    Qa, Ra = torch.linalg.qr(A_cat.T, mode="reduced")
+    core = Rb @ Ra.T
+    U, S, Vh = torch.linalg.svd(core, full_matrices=False)
+
+    total_sq = float((S ** 2).sum().item())
+    k_keep = min(r_target, S.shape[0])
+    S_keep = S[:k_keep].clamp_min(0.0)
+    sqrt_s = torch.sqrt(S_keep)
+
+    B_res = (Qb @ U[:, :k_keep]) * sqrt_s.unsqueeze(0)
+    A_res = sqrt_s.unsqueeze(1) * (Vh[:k_keep, :] @ Qa.T)
+
+    if k_keep < r_target:
+        pad = r_target - k_keep
+        B_res = torch.cat([B_res, torch.zeros((B_res.shape[0], pad), dtype=torch.float32)], dim=1)
+        A_res = torch.cat([A_res, torch.zeros((pad, A_res.shape[1]), dtype=torch.float32)], dim=0)
+
+    def _restore_shape(am_2d: torch.Tensor, bm_2d: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        if moe_mode == "shared_a":
+            return am_2d.unsqueeze(0).to(orig_dtype), bm_2d.reshape(orig_b_shape[0], orig_b_shape[1], -1).to(orig_dtype)
+        if moe_mode == "shared_b":
+            r_out = am_2d.shape[0]
+            am_3d = am_2d.reshape(r_out, orig_a_shape[0], orig_a_shape[2]).permute(1, 0, 2).contiguous()
+            return am_3d.to(orig_dtype), bm_2d.unsqueeze(0).to(orig_dtype)
+        return am_2d.to(orig_dtype), bm_2d.to(orig_dtype)
+
+    dropped_sq = float((S[k_keep:] ** 2).sum().item()) if k_keep < S.shape[0] else 0.0
+    rel_err = (dropped_sq / max(total_sq, 1e-18)) ** 0.5 if total_sq > 1e-18 else 0.0
+    energy_by_rank: dict[str, float] = {}
+    for sr in spectrum_ranks:
+        kk = min(int(sr), S.shape[0])
+        kept = float((S[:kk] ** 2).sum().item()) / max(total_sq, 1e-18) if total_sq > 1e-18 else 1.0
+        energy_by_rank[str(int(sr))] = round(kept, 6)
+
+    gen_norm = _lowrank_frob_norm(Bg, Ag)
+    delta_norm = math.sqrt(max(0.0, total_sq))
+    diag: dict[str, Any] = {
+        "target_rank": r_target,
+        "rel_err": round(rel_err, 6),
+        "kept_energy": round(1.0 - dropped_sq / max(total_sq, 1e-18) if total_sq > 1e-18 else 1.0, 6),
+        "delta_norm": round(delta_norm, 6),
+        "delta_to_gen_ratio": round(delta_norm / max(gen_norm, 1e-12), 6),
+        "energy_by_rank": energy_by_rank,
+    }
+    a_out, b_out = _restore_shape(A_res, B_res)
+    return a_out, b_out, diag
+
+
+def extract_specialist_residual_state_dict(
+    gen_sd: dict[str, torch.Tensor],
+    spec_sd: dict[str, torch.Tensor],
+    *,
+    target_rank: int = 16,
+    spectrum_ranks: tuple[int, ...] = (4, 8, 16, 32, 64),
+) -> tuple[dict[str, torch.Tensor], dict[str, Any]]:
+    """Extract a compact rank-`target_rank` specialist residual adapter `(spec - gen)` for stacked serving."""
+    gen_pairs, _ = _find_lora_pairs(gen_sd)
+    spec_pairs, _ = _find_lora_pairs(spec_sd)
+
+    res_sd: dict[str, torch.Tensor] = {}
+    by_kind_errs: dict[str, list[float]] = {}
+    by_kind_ratios: dict[str, list[float]] = {}
+    energy_accum: dict[str, list[float]] = {str(int(r)): [] for r in spectrum_ranks}
+    counts: dict[str, int] = {}
+
+    for prefix, (sak, sbk) in spec_pairs.items():
+        if prefix not in gen_pairs:
+            continue
+        gak, gbk = gen_pairs[prefix]
+        kind = classify_lora_module(prefix)
+        counts[kind] = counts.get(kind, 0) + 1
+        a_res, b_res, diag = qr_svd_extract_residual_lora_pair(
+            gen_sd[gak],
+            gen_sd[gbk],
+            spec_sd[sak],
+            spec_sd[sbk],
+            target_rank=target_rank,
+            spectrum_ranks=spectrum_ranks,
+        )
+        res_sd[sak] = a_res
+        res_sd[sbk] = b_res
+        by_kind_errs.setdefault(kind, []).append(float(diag["rel_err"]))
+        by_kind_ratios.setdefault(kind, []).append(float(diag["delta_to_gen_ratio"]))
+        for rk, val in diag["energy_by_rank"].items():
+            energy_accum[rk].append(float(val))
+
+    report = {
+        "mode": "extract_residual",
+        "target_rank": int(target_rank),
+        "module_counts": counts,
+        "mean_svd_rel_err_by_kind": {
+            k: round(sum(vs) / len(vs), 6) for k, vs in sorted(by_kind_errs.items()) if vs
+        },
+        "mean_delta_to_gen_ratio_by_kind": {
+            k: round(sum(vs) / len(vs), 6) for k, vs in sorted(by_kind_ratios.items()) if vs
+        },
+        "mean_energy_retained_by_rank": {
+            rk: round(sum(vs) / len(vs), 6) for rk, vs in energy_accum.items() if vs
+        },
+    }
+    return res_sd, report
 
 
 @dataclass(frozen=True)
@@ -457,6 +614,12 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--orthogonal-project-spec", action="store_true")
     ap.add_argument("--no-graft-unused-unembed", action="store_true")
     ap.add_argument("--graft-row-boost", type=float, default=8.0)
+    ap.add_argument(
+        "--extract-residual",
+        action="store_true",
+        help="Extract compact rank-(--spec-rank) specialist residual ΔW_spec = W_spec - W_main for stacked serving",
+    )
+    ap.add_argument("--spec-rank", type=int, default=16, help="Target rank when using --extract-residual")
     args = ap.parse_args(argv)
 
     from safetensors.torch import load_file, save_file
@@ -492,16 +655,23 @@ def main(argv: list[str] | None = None) -> int:
 
         main_sd = load_file(str(main_path))
         spec_sd = load_file(str(spec_path))
-        cfg = MergeConfig(
-            main_weight=args.main_weight,
-            alpha_attn=args.alpha_attn,
-            alpha_mlp=args.alpha_mlp,
-            alpha_unembed=args.alpha_unembed,
-            orthogonal_project_spec=args.orthogonal_project_spec,
-            graft_unused_unembed=not args.no_graft_unused_unembed,
-            graft_row_boost=args.graft_row_boost,
-        )
-        merged_sd, report = merge_lora_state_dicts(main_sd, spec_sd, cfg)
+        if args.extract_residual:
+            merged_sd, report = extract_specialist_residual_state_dict(
+                main_sd, spec_sd, target_rank=args.spec_rank
+            )
+            upload_rank = args.spec_rank
+        else:
+            cfg = MergeConfig(
+                main_weight=args.main_weight,
+                alpha_attn=args.alpha_attn,
+                alpha_mlp=args.alpha_mlp,
+                alpha_unembed=args.alpha_unembed,
+                orthogonal_project_spec=args.orthogonal_project_spec,
+                graft_unused_unembed=not args.no_graft_unused_unembed,
+                graft_row_boost=args.graft_row_boost,
+            )
+            merged_sd, report = merge_lora_state_dicts(main_sd, spec_sd, cfg)
+            upload_rank = args.rank
 
         out_path = args.output_file or (td_path / "merged_adapter.safetensors")
         out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -513,7 +683,7 @@ def main(argv: list[str] | None = None) -> int:
                 out_path,
                 base_model=args.base_model,
                 save_name=args.upload_name,
-                rank=args.rank,
+                rank=upload_rank,
             )
             report["tinker_upload"] = uploaded
 
