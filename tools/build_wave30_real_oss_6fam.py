@@ -1151,7 +1151,10 @@ def _build_and_verify_bugres_pair(
     base_tid = f"w30a-{fam_short}-{idx:02d}-py-{slug_id(slug)[:28]}"
     tar_path = out_dir / "workspaces" / f"{base_tid}.tar.gz"
     tar_sha, _tar_cnt, total_bytes = write_workspace_tar_gz(tar_path, ws_all)
-    tar_rel = tar_path.relative_to(REPO_ROOT).as_posix()
+    try:
+        tar_rel = tar_path.resolve().relative_to(REPO_ROOT.resolve()).as_posix()
+    except ValueError:
+        tar_rel = tar_path.resolve().as_posix()
 
     hidden_script = make_hidden_verifier_script(
         entry_cmd=entry_cmd,
