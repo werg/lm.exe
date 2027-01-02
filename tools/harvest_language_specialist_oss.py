@@ -139,7 +139,8 @@ LANG_SPECS: dict[str, dict[str, Any]] = {
     "perl": {
         "gh_lang": "Perl",
         "queries": [
-            "language:Perl scripts OR examples OR exercises stars:5..3000 archived:false fork:false",
+            "language:Perl algorithms OR exercises OR rosettacode OR examples stars:5..3000 archived:false fork:false",
+            "language:Perl learning OR snippets OR puzzles stars:3..2000 archived:false fork:false",
         ],
         "exts": (".pl",),
         "runtime": "perl",
@@ -149,8 +150,8 @@ LANG_SPECS: dict[str, dict[str, Any]] = {
     "sql_sqlite": {
         "gh_lang": "SQL",
         "queries": [
-            "language:SQL sqlite examples OR tutorial OR exercises OR queries stars:5..5000 archived:false fork:false",
-            "language:SQL sql exercises OR practice OR schema stars:10..3000 archived:false fork:false",
+            'language:SQL (sqlite OR sqlite3) (examples OR tutorial OR exercises OR queries) -mysql -postgres stars:3..5000 archived:false fork:false',
+            'language:SQL sqlite3 schema select stars:3..3000 archived:false fork:false',
         ],
         "exts": (".sql",),
         "runtime": "sqlite3",
@@ -161,7 +162,7 @@ LANG_SPECS: dict[str, dict[str, Any]] = {
         "gh_lang": "jq",
         "queries": [
             "language:jq stars:3..5000 archived:false fork:false",
-            "\"jq\" (cookbook OR filters OR json) -jquery -javascript stars:3..3000 archived:false fork:false",
+            '"jq" (cookbook OR filters OR json) -jquery -javascript stars:3..3000 archived:false fork:false',
         ],
         "exts": (".jq",),
         "runtime": "jq",
@@ -171,7 +172,8 @@ LANG_SPECS: dict[str, dict[str, Any]] = {
     "tcl": {
         "gh_lang": "Tcl",
         "queries": [
-            "language:Tcl examples OR scripts OR exercises stars:3..3000 archived:false fork:false",
+            "language:Tcl (algorithms OR exercises OR rosettacode OR tclsh OR examples) -fpga -vivado -xilinx -quartus -tk -tkinter -f5 -irule stars:3..3000 archived:false fork:false",
+            "language:Tcl (scripts OR snippets OR learning) -fpga -vivado -xilinx -quartus -tk -tkinter stars:3..2000 archived:false fork:false",
         ],
         "exts": (".tcl",),
         "runtime": "tclsh",
@@ -314,8 +316,29 @@ def harvest_language(
         print(f"[lang-harvest:{lang}] SKIP runtime `{spec['runtime']}` not installed")
         return []
 
+    out_path = out_dir / f"lang_{lang}_single.jsonl"
     rows: list[dict[str, Any]] = []
+    seen_repo_files: set[tuple[str, str]] = set()
     seen_slugs: set[str] = set()
+    if out_path.is_file():
+        for line in out_path.read_text(encoding="utf-8", errors="replace").splitlines():
+            s = line.strip()
+            if not s:
+                continue
+            try:
+                old = json.loads(s)
+            except Exception:
+                continue
+            rs = str(old.get("repo_slug") or "")
+            of = str((old.get("oss_files") or [""])[0])
+            key = (rs, of)
+            if rs and of and key in seen_repo_files:
+                continue
+            if rs and of:
+                seen_repo_files.add(key)
+            rows.append(old)
+    if rows:
+        print(f"[lang-harvest:{lang}] Loaded {len(rows)} existing rows from {out_path} (append+dedupe mode)", flush=True)
     for q in spec["queries"]:
         if len(rows) >= limit:
             break
@@ -361,6 +384,9 @@ def harvest_language(
                                 continue
                             exit_code, stdout = res
                             rel_sf = sf.relative_to(rdir).as_posix()
+                            if (slug, rel_sf) in seen_repo_files:
+                                continue
+                            seen_repo_files.add((slug, rel_sf))
                             expected_obj = {"exit_code": int(exit_code), "stdout": stdout}
                             neg_obj = {"exit_code": int(exit_code), "stdout": stdout + "_WRONG"}
                             idx = len(rows) + 1
@@ -438,7 +464,6 @@ def harvest_language(
                 except Exception:
                     continue
 
-    out_path = out_dir / f"lang_{lang}_single.jsonl"
     write_jsonl(out_path, rows)
     print(f"[lang-harvest:{lang}] Wrote {len(rows)} verified zero-contamination rows -> {out_path}", flush=True)
     return rows

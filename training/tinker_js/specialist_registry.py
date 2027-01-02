@@ -56,7 +56,7 @@ def save_registry(root: Path, reg: dict[str, Any]) -> Path:
 
 def extract_eval_headline(spec_dir: Path) -> dict[str, Any]:
     """Normalize heterogeneous evaluator `summary.json` files into one canonical headline dict."""
-    for sub in ("eval-polyglot", "eval-minif2f", "eval-tinker-num", "eval-bugres", "eval-psb", "eval"):
+    for sub in ("eval-polyglot", "eval-minif2f", "eval-alien", "eval-tinker-num", "eval-bugres", "eval-psb", "eval"):
         sfile = spec_dir / sub / "summary.json"
         if not sfile.is_file():
             continue
@@ -64,6 +64,22 @@ def extract_eval_headline(spec_dir: Path) -> dict[str, Any]:
             data = json.loads(sfile.read_text(encoding="utf-8"))
         except Exception:
             continue
+        if isinstance(data.get("modes"), dict) and isinstance(data["modes"].get("formal_loop"), dict):
+            fl = data["modes"]["formal_loop"]
+            d1 = data["modes"].get("direct_1shot") if isinstance(data["modes"].get("direct_1shot"), dict) else {}
+            bp = data["modes"].get("blind_pass_k") if isinstance(data["modes"].get("blind_pass_k"), dict) else {}
+            rate = fl.get("pass_rate", fl.get("pass@k", fl.get("accuracy")))
+            if rate is not None:
+                return {
+                    "eval_suite": sub,
+                    "metric_name": "formal_loop_pass_rate",
+                    "score": round(float(rate), 4),
+                    "passed": int(fl.get("passed", fl.get("successes", 0))),
+                    "total": int(fl.get("total", fl.get("problems", 0))),
+                    "direct_1shot": d1.get("pass_rate", d1.get("accuracy")),
+                    "blind_pass_k": bp.get("pass_rate", bp.get("pass@k", bp.get("accuracy"))),
+                    "summary_path": str(sfile),
+                }
         if isinstance(data.get("overall"), dict) and "task_accuracy" in data["overall"]:
             ov = data["overall"]
             return {
@@ -72,6 +88,17 @@ def extract_eval_headline(spec_dir: Path) -> dict[str, Any]:
                 "score": round(float(ov["task_accuracy"]), 4),
                 "passed": int(ov.get("successes", 0)),
                 "total": int(ov.get("executions", 0)),
+                "summary_path": str(sfile),
+            }
+        if isinstance(data.get("overall"), dict) and "accuracy" in data["overall"]:
+            ov = data["overall"]
+            return {
+                "eval_suite": sub,
+                "metric_name": "accuracy",
+                "score": round(float(ov["accuracy"]), 4),
+                "passed": int(ov.get("passed", ov.get("successes", 0))),
+                "total": int(ov.get("total", ov.get("executions", 0))),
+                "errors": int(ov.get("errors", 0)),
                 "summary_path": str(sfile),
             }
         if "pass_rate" in data:
